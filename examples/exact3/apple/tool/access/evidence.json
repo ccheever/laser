@@ -10,9 +10,15 @@
       "command": "laser build access.lsrk --release --lean --static-lib libaccess.a --emit-abi abi",
       "rung": 1,
       "exit": 0,
-      "approved": 91,
-      "residual": 70,
-      "sha256": "6532c2b439c7dd51c3a62bd540ae86b7707e6088a19d345e64dd0837850d5ccb"
+      "approved": 335,
+      "residual": 312,
+      "sha256": "0c15973885e5a744f8d5c8c8349a37c889bf4d11e920b6c86733423650ee04e3"
+    },
+    {
+      "step": "workspace",
+      "command": "/Library/Developer/CommandLineTools/usr/bin/python3 -B oracle/workspace.py",
+      "rung": 2,
+      "exit": 0
     },
     {
       "step": "socket_oracle",
@@ -22,11 +28,52 @@
       "vectors": 30
     },
     {
+      "step": "plans_oracle",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- admit::access_sample::access_inputs --nocapture --test-threads=1",
+      "rung": 2,
+      "exit": 0,
+      "tree_vectors": 16,
+      "vectors": 37,
+      "rejected": 2
+    },
+    {
+      "step": "observers",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test access_sample -- --nocapture --test-threads=1",
+      "rung": 2,
+      "exit": 0,
+      "passed": 3,
+      "vectors": {
+        "inert": 11,
+        "status": 39,
+        "seed": 3,
+        "visits": 32
+      }
+    },
+    {
+      "step": "generated_build",
+      "command": "rustc -O --edition=2021 generated.rs -L native=. -l static=access -o generated",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "generated",
+      "command": "./generated",
+      "rung": 2,
+      "exit": 0,
+      "seed": 1267183,
+      "per_entry": 1000000,
+      "entries": [
+        "visits",
+        "posts",
+        "work"
+      ]
+    },
+    {
       "step": "replay",
       "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
       "rung": 2,
       "exit": 0,
-      "passed": 31,
+      "passed": 123,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -38,17 +85,358 @@
       "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
       "rung": 2,
       "exit": 0,
-      "approved": 302,
-      "residual": 70
+      "approved": 962,
+      "residual": 348
     },
     {
       "step": "replay_node",
-      "command": "node $TOOL/admission/oracle/wasm.js replay.wasm 31",
+      "command": "node $TOOL/admission/oracle/wasm.js replay.wasm 123",
       "rung": 2,
       "exit": 0,
-      "passed": 31
+      "passed": 123
+    },
+    {
+      "step": "plans",
+      "command": "laser test plans.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 53,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "plans_wasm",
+      "command": "laser build plans.lsrk --release --lean --target=wasm32 -o plans.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 10236,
+      "residual": 6000
+    },
+    {
+      "step": "plans_node",
+      "command": "node $TOOL/admission/oracle/wasm.js plans.wasm 53",
+      "rung": 2,
+      "exit": 0,
+      "passed": 53
+    },
+    {
+      "step": "mutate inert.lsrk",
+      "rung": 2,
+      "command": "kmutate inert.lsrk --root . --run python3 -B mutate.py --max 12 --jobs 1 --out $WORK/faults/inert.tsv",
+      "identity": "b5e098e0b97d9b33152c0d277d0c22db4fe009cfee9d6ca9569f743e68441a83",
+      "total": 12,
+      "refused": 11
+    },
+    {
+      "step": "mutate seed.lsrk",
+      "rung": 2,
+      "command": "kmutate seed.lsrk --root . --run python3 -B mutate.py --max 12 --jobs 1 --out $WORK/faults/seed.tsv",
+      "identity": "73b1906beb8bccaebe1c715e8de937b12413f6004a4414436042fb86bc72f590",
+      "total": 12,
+      "refused": 12
+    },
+    {
+      "step": "mutate socket.lsrk",
+      "rung": 2,
+      "command": "kmutate socket.lsrk --root . --run python3 -B mutate.py --max 12 --jobs 1 --out $WORK/faults/socket.tsv",
+      "identity": "fae5032715474c2a69624a90bce0cd858d24b565c031184df452edddf1dd63f0",
+      "total": 12,
+      "refused": 11
+    },
+    {
+      "step": "mutate status.lsrk",
+      "rung": 2,
+      "command": "kmutate status.lsrk --root . --run python3 -B mutate.py --max 12 --jobs 1 --out $WORK/faults/status.tsv",
+      "identity": "2f2bdda6e3bf9a070d4cdd22a9df1c0ea7bc7304f2147cb89c99e43ff908135a",
+      "total": 12,
+      "refused": 12
+    },
+    {
+      "step": "mutate visits.lsrk",
+      "rung": 2,
+      "command": "kmutate visits.lsrk --root . --run python3 -B mutate.py --max 12 --jobs 1 --out $WORK/faults/visits.tsv",
+      "identity": "f2b66a318f30882c3ad300a8037eb5b07894e7820a3c418e3880888ea4c9cd52",
+      "total": 12,
+      "refused": 12
+    },
+    {
+      "step": "apple_join",
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "rung": 1,
+      "exit": 0,
+      "approved": 9706,
+      "residual": 6046,
+      "sha256": "014c3636b9bf67cac34ceecb36ae3e5de7367057f6ca60295db08146be5f4bce"
+    },
+    {
+      "step": "stock_accessibility",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test accessibility -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 9,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "stock_alerts",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test alerts -- --test-threads=1",
+      "rung": 3,
+      "exit": 101,
+      "output": " to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\nwarning: `exact-apple-shown` (lib) generated 2 warnings\nwarning: associated function `open` is never used\n   --> store/file-host/src/disk.rs:483:12\n    |\n482 | impl Disk {\n    | --------- associated function in this implementation\n483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {\n    |            ^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n   Compiling exact-apple-tool v0.1.0 ($WORK/exact3/apple/tool)\n    Finished `test` profile [unoptimized] target(s) in 1.08s\n     Running tests/alerts.rs ($WORK/cargo/debug/build/exact-apple-tool/321eced6007aa3cb/out/alerts-321eced6007aa3cb)\n\nrunning 6 tests\ntest action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix ... FAILED\ntest action_duplicates::alert_actions_expose_one_automation_button_each_with_w1_seed ... ignored, verifies UIAlertController action deduplication and paired W1 negative seed on a live iOS Simulator via XCTest\ntest alert_fixture_selects_native_presentation ... ok\ntest alerts_equal_independent_controllers_and_actions_return_through_the_door ... ignored, presents native alerts and sheets on a dedicated simulator\ntest dialog_host_stacked_retirement_close_and_deferred_flush ... ignored, exercises DialogHost stacked retirement, non-DIALOG_COMMANDS close, and deferredRetirements on a simulator\ntest resident_alert_press_show_and_presented_wait ... ignored, drives alert actions and presentation waits through the real CLI on its own simulator\n\nfailures:\n\n---- action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix stdout ----\nError: Environment(\"xcrun --sdk iphonesimulator --show-sdk-path refused (exit status: 1):\\n\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: unable to lookup item 'Path' in SDK 'iphonesimulator'\\n\")\n\n\nfailures:\n    action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix\n\ntest result: FAILED. 1 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test alerts`\n",
+      "passed": 1,
+      "failed": 1,
+      "ignored": 4,
+      "filtered": 0,
+      "suites": 1,
+      "failures": [
+        "action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix"
+      ],
+      "diagnostics": "Error: Environment(\"xcrun --sdk iphonesimulator --show-sdk-path refused (exit status: 1):\\n\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: unable to lookup item 'Path' in SDK 'iphonesimulator'\\n\")"
+    },
+    {
+      "step": "stock_identifiers",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test test_identifiers -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "stock_library",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not --test-threads=1",
+      "rung": 3,
+      "exit": 101,
+      "output": "_tests.rs:283:5:\ngenerated ChronoBounce world table failed to compile/link/mount\n\n---- build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow stdout ----\n\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (1405267) panicked at apple/tool/src/build/world_tests.rs:645:74:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"the world table for aarch64-apple-darwin did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`\")\n\n---- build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared stdout ----\n\nthread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' (1409973) panicked at apple/tool/src/build/world_tests.rs:453:5:\ngenerated Plant Life world table failed to compile/link/mount\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1411593) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice\n    build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace\n    build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow\n    build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 419 passed; 5 failed; 43 ignored; 0 measured; 1 filtered out; finished in 115.48s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "passed": 419,
+      "failed": 5,
+      "ignored": 43,
+      "filtered": 1,
+      "suites": 1,
+      "failures": [
+        "build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice",
+        "build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace",
+        "build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow",
+        "build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared",
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "diagnostics": "test build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice ... xcrun: error: SDK \"iphonesimulator\" cannot be located\nld: library 'System' not found\n  Metal tool --sdk macosx metal -std=macos-metal2.4 -mmacosx-version-min=13.0 -c $WORK/exact3/gpu/metal/shim/clamp_indirect.metal -o $WORK/exact3/target/apple-world-table-check/debug/build/exact-gpu-metal/1c922a21343c0cad/out/clamp_indirect.air failed (exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH\n  Metal tool --sdk macosx metal -std=macos-metal2.4 -mmacosx-version-min=13.0 -c $WORK/exact3/gpu/metal/shim/clamp_indirect.metal -o $WORK/exact-apple-world-table-darwin-ld-r-overflow-71260/world-target/aarch64-apple-darwin/release/build/exact-gpu-metal/71c0f4e3e4ed7d49/out/clamp_indirect.air failed (exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH\n  Metal tool --sdk macosx metal -std=macos-metal2.4 -mmacosx-version-min=13.0 -c $WORK/exact3/gpu/metal/shim/clamp_indirect.metal -o $WORK/exact3/target/apple-world-table-check/debug/build/exact-gpu-metal/1c922a21343c0cad/out/clamp_indirect.air failed (exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH\nthread 'build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice' (1369746) panicked at apple/tool/src/build/native_views.rs:246:13:\nthread 'build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace' (1400340) panicked at apple/tool/src/build/world_tests.rs:283:5:\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (1405267) panicked at apple/tool/src/build/world_tests.rs:645:74:\nthread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' (1409973) panicked at apple/tool/src/build/world_tests.rs:453:5:\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1411593) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+    },
+    {
+      "step": "stock_dependent",
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "filtered": 0,
+      "suites": 14,
+      "failures": []
+    },
+    {
+      "step": "linked_accessibility",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test accessibility -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "ignored": 9,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "linked_alerts",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test alerts -- --test-threads=1",
+      "rung": 3,
+      "exit": 101,
+      "output": " to the top of the `build.rs`\n    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n\nwarning: `exact-apple-shown` (lib) generated 2 warnings\nwarning: associated function `open` is never used\n   --> store/file-host/src/disk.rs:483:12\n    |\n482 | impl Disk {\n    | --------- associated function in this implementation\n483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {\n    |            ^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n   Compiling exact-apple-tool v0.1.0 ($WORK/exact3/apple/tool)\n    Finished `test` profile [unoptimized] target(s) in 0.93s\n     Running tests/alerts.rs ($WORK/cargo/debug/build/exact-apple-tool/0d486574e1ae2142/out/alerts-0d486574e1ae2142)\n\nrunning 6 tests\ntest action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix ... FAILED\ntest action_duplicates::alert_actions_expose_one_automation_button_each_with_w1_seed ... ignored, verifies UIAlertController action deduplication and paired W1 negative seed on a live iOS Simulator via XCTest\ntest alert_fixture_selects_native_presentation ... ok\ntest alerts_equal_independent_controllers_and_actions_return_through_the_door ... ignored, presents native alerts and sheets on a dedicated simulator\ntest dialog_host_stacked_retirement_close_and_deferred_flush ... ignored, exercises DialogHost stacked retirement, non-DIALOG_COMMANDS close, and deferredRetirements on a simulator\ntest resident_alert_press_show_and_presented_wait ... ignored, drives alert actions and presentation waits through the real CLI on its own simulator\n\nfailures:\n\n---- action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix stdout ----\nError: Environment(\"xcrun --sdk iphonesimulator --show-sdk-path refused (exit status: 1):\\n\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: unable to lookup item 'Path' in SDK 'iphonesimulator'\\n\")\n\n\nfailures:\n    action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix\n\ntest result: FAILED. 1 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test alerts`\n",
+      "passed": 1,
+      "failed": 1,
+      "ignored": 4,
+      "filtered": 0,
+      "suites": 1,
+      "failures": [
+        "action_duplicates::alert_action_deduplication_contract_seed_and_swift6_matrix"
+      ],
+      "diagnostics": "Error: Environment(\"xcrun --sdk iphonesimulator --show-sdk-path refused (exit status: 1):\\n\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: unable to lookup item 'Path' in SDK 'iphonesimulator'\\n\")"
+    },
+    {
+      "step": "linked_identifiers",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test test_identifiers -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "linked_library",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not --test-threads=1",
+      "rung": 3,
+      "exit": 101,
+      "output": "_tests.rs:283:5:\ngenerated ChronoBounce world table failed to compile/link/mount\n\n---- build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow stdout ----\n\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (1477934) panicked at apple/tool/src/build/world_tests.rs:645:74:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"the world table for aarch64-apple-darwin did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`\")\n\n---- build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared stdout ----\n\nthread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' (1484359) panicked at apple/tool/src/build/world_tests.rs:453:5:\ngenerated Plant Life world table failed to compile/link/mount\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1486394) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice\n    build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace\n    build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow\n    build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 419 passed; 5 failed; 43 ignored; 0 measured; 1 filtered out; finished in 108.70s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "passed": 419,
+      "failed": 5,
+      "ignored": 43,
+      "filtered": 1,
+      "suites": 1,
+      "failures": [
+        "build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice",
+        "build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace",
+        "build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow",
+        "build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared",
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "diagnostics": "test build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice ... xcrun: error: SDK \"iphonesimulator\" cannot be located\nld: library 'System' not found\n  Metal tool --sdk macosx metal -std=macos-metal2.4 -mmacosx-version-min=13.0 -c $WORK/exact3/gpu/metal/shim/clamp_indirect.metal -o $WORK/exact3/target/apple-world-table-check/debug/build/exact-gpu-metal/1c922a21343c0cad/out/clamp_indirect.air failed (exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH\n  Metal tool --sdk macosx metal -std=macos-metal2.4 -mmacosx-version-min=13.0 -c $WORK/exact3/gpu/metal/shim/clamp_indirect.metal -o $WORK/exact-apple-world-table-darwin-ld-r-overflow-82417/world-target/aarch64-apple-darwin/release/build/exact-gpu-metal/71c0f4e3e4ed7d49/out/clamp_indirect.air failed (exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH\n  Metal tool --sdk macosx metal -std=macos-metal2.4 -mmacosx-version-min=13.0 -c $WORK/exact3/gpu/metal/shim/clamp_indirect.metal -o $WORK/exact3/target/apple-world-table-check/debug/build/exact-gpu-metal/1c922a21343c0cad/out/clamp_indirect.air failed (exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH\nthread 'build::native_views::framework_tests::sdk_rejects_an_unloadable_framework_and_embeds_only_the_requested_slice' (1429740) panicked at apple/tool/src/build/native_views.rs:246:13:\nthread 'build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace' (1477677) panicked at apple/tool/src/build/world_tests.rs:283:5:\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (1477934) panicked at apple/tool/src/build/world_tests.rs:645:74:\nthread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' (1484359) panicked at apple/tool/src/build/world_tests.rs:453:5:\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1486394) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+    },
+    {
+      "step": "linked_dependent",
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "filtered": 0,
+      "suites": 14,
+      "failures": []
+    },
+    {
+      "step": "probe_build",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --test accessibility --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0
+    },
+    {
+      "step": "probe_exact_apple_tool",
+      "command": "ACCESS_BYPASS= $TEST_BINARY --exact access_publication_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_selection_alerts": 2,
+        "at_selection_test_identifiers": 1,
+        "at_check_ios_plan": 13,
+        "at_simulator_tree": 1
+      },
+      "skipped": "",
+      "passed": 1
+    },
+    {
+      "step": "probe_at_selection_alerts",
+      "command": "ACCESS_BYPASS=at_selection_alerts $TEST_BINARY --exact access_publication_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_selection_alerts": 0,
+        "at_selection_test_identifiers": 1,
+        "at_check_ios_plan": 13,
+        "at_simulator_tree": 1
+      },
+      "skipped": "at_selection_alerts",
+      "passed": 1
+    },
+    {
+      "step": "probe_at_selection_test_identifiers",
+      "command": "ACCESS_BYPASS=at_selection_test_identifiers $TEST_BINARY --exact access_publication_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_selection_alerts": 2,
+        "at_selection_test_identifiers": 0,
+        "at_check_ios_plan": 13,
+        "at_simulator_tree": 1
+      },
+      "skipped": "at_selection_test_identifiers",
+      "passed": 1
+    },
+    {
+      "step": "probe_at_check_ios_plan",
+      "command": "ACCESS_BYPASS=at_check_ios_plan $TEST_BINARY --exact access_publication_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_selection_alerts": 1,
+        "at_selection_test_identifiers": 1,
+        "at_check_ios_plan": 0,
+        "at_simulator_tree": 1
+      },
+      "skipped": "at_check_ios_plan",
+      "passed": 1
+    },
+    {
+      "step": "probe_at_simulator_tree",
+      "command": "ACCESS_BYPASS=at_simulator_tree $TEST_BINARY --exact access_publication_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_selection_alerts": 2,
+        "at_selection_test_identifiers": 1,
+        "at_check_ios_plan": 13,
+        "at_simulator_tree": 0
+      },
+      "skipped": "at_simulator_tree",
+      "passed": 1
+    },
+    {
+      "step": "probe_accessibility",
+      "command": "ACCESS_BYPASS= $TEST_BINARY --exact status::status_device_is_deleted_when_body_panics --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_simulator_fresh_named": 1,
+        "at_simulator_delete": 1
+      },
+      "skipped": "",
+      "passed": 1
+    },
+    {
+      "step": "probe_at_simulator_fresh_named",
+      "command": "ACCESS_BYPASS=at_simulator_fresh_named $TEST_BINARY --exact status::status_device_is_deleted_when_body_panics --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_simulator_fresh_named": 0,
+        "at_simulator_delete": 1
+      },
+      "skipped": "at_simulator_fresh_named",
+      "passed": 1
+    },
+    {
+      "step": "probe_at_simulator_delete",
+      "command": "ACCESS_BYPASS=at_simulator_delete $TEST_BINARY --exact status::status_device_is_deleted_when_body_panics --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_simulator_fresh_named": 1,
+        "at_simulator_delete": 0
+      },
+      "skipped": "at_simulator_delete",
+      "passed": 1
     }
   ],
   "rung3": false,
-  "base": "007"
+  "base": "007",
+  "joined_files": 269,
+  "matching_host_results": true,
+  "exclusions": [
+    "ignored tests including 14 assigned platform cases",
+    "terminating_an_exited_process_is_done_and_a_refused_signal_is_not (targets PID 1)",
+    "other apple/tool integration binaries"
+  ],
+  "refused_bypasses": 6,
+  "differential_passed": true
 }

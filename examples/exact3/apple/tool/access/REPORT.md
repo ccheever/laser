@@ -63,3 +63,10 @@ Resume with the products writer, a licensed SDK with Metal and a private
 simulator. Repeat the named host controls, replay the real launches and
 outside observations, and keep the stock ratchet visible. No ceiling,
 original assertion or shared source was changed.
+
+The clean default run matched both sets of results. Each set contained
+553 passes, 6 failures, 134 ignored tests and 1 filtered test. The
+standalone socket benchmark made 60,000 allocations in each arm. The
+final medians were 1.904 ms and 2,100,000 requested bytes for K versus
+1.720 ms and 2,400,000 bytes for Rust. The earlier sample reversed the
+timing order. These samples do not establish parity.
