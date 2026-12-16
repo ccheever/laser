@@ -1,3 +1,11 @@
+
+	// Inject a stale provider response, then restore the claim before
+	// retirement. No reference counts are touched by this probe.
+	fn prior(token: u64) -> bool:
+		if rows.len<10: return false
+		rows[8]=token
+		return true
+
 pub fn test_gc_views_snapshot() -> bool:
 	facets no_gc, fuel
 	var proof: GcViewsSnapshot=GcViewsSnapshot()
@@ -132,6 +140,10 @@ pub fn test_gc_views_snapshot_stream() -> bool:
 	var header: FixedArray[u64, 2]=fixed_new()
 	var result: FixedArray[u64, 3]=fixed_new()
 	if a.begin(revision: 71, slots: 1, reads: 2, events: 1, groups: 1, edit words: state.as_mut_slice())!=1: return false
+	if a.begin(revision: 71, slots: 1, reads: 2, events: 1, groups: 1, edit words: state.as_mut_slice())!=0: return false
+	var extra: FixedArray[u64, 14]=fixed_new()
+	for i in 0..<13: extra[i]=state[i]
+	if a.close(edit words: extra.as_mut_slice())!=0: return false
 	if state[0]!=1 or state[1]!=71 or state[2]!=1 or state[3]!=2 or state[4]!=1 or state[5]!=1: return false
 	if state[10]!=0 or state[11]!=1 or state[12]!=1: return false
 	if a.acquire(look: 3, word: 14, behavior: 0, edit projected: result.as_mut_slice())!=1: return false
@@ -149,6 +161,7 @@ pub fn test_gc_views_snapshot_stream() -> bool:
 	if a.append(revision: 71, live: live.as_slice(), scopes: deps.as_slice(), events: events.as_slice(), groups: groups.as_slice(), edit words: state.as_mut_slice())!=1: return false
 	for i in 6..<13:
 		if state[i]!=1: return false
+	if a.capture(live: live.as_slice(), scopes: deps.as_slice(), events: events.as_slice())!=0: return false
 	if a.retire()!=3 or a.seal(revision: 71, edit words: state.as_mut_slice())!=0: return false
 	if a.read(words: state.as_slice(), edit live: live.as_mut_slice(), edit scopes: deps.as_mut_slice(), edit events: events.as_mut_slice(), edit groups: groups.as_mut_slice(), edit header: header.as_mut_slice())!=0: return false
 	deps[0]=77
@@ -156,6 +169,13 @@ pub fn test_gc_views_snapshot_stream() -> bool:
 	if b.seal(revision: 72, edit words: state.as_mut_slice())!=0: return false
 	if b.seal(revision: 71, edit words: state.as_mut_slice())!=1: return false
 	if state[7]!=2 or state[10]!=2 or state[12]!=2: return false
+	events[0]=0
+	groups[0]=0
+	groups[1]=0
+	header[1]=90
+	if not a.prior(token: 0): return false
+	if a.read(words: state.as_slice(), edit live: live.as_mut_slice(), edit scopes: deps.as_mut_slice(), edit events: events.as_mut_slice(), edit groups: groups.as_mut_slice(), edit header: header.as_mut_slice())!=0: return false
+	if not a.prior(token: result[2]): return false
 	events[0]=0
 	groups[0]=0
 	groups[1]=0
@@ -181,4 +201,26 @@ pub fn test_gc_views_snapshot_cancel() -> bool:
 	if state[0]!=2 or state[5]!=3: return false
 	if a.append(revision: 8, live: empty.as_slice().take(0), scopes: empty.as_slice().take(0), events: empty.as_slice(), groups: empty.as_slice().take(0), edit words: state.as_mut_slice())!=1: return false
 	if a.close(edit words: state.as_mut_slice())!=1 or a.release(edit words: state.as_mut_slice())!=1: return false
+	return a.retire()==1
+
+pub fn test_gc_views_snapshot_exclusive() -> bool:
+	facets no_gc, fuel
+	var a: GcViewsSnapshot=GcViewsSnapshot()
+	var live: FixedArray[u64, 10]=fixed_new()
+	var deps: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u64, 1]=fixed_new()
+	var header: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 13]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	if a.acquire(look: 3, word: 41, behavior: 0, edit projected: r.as_mut_slice())!=1: return false
+	live[3]=3
+	live[4]=1
+	live[7]=r[2]
+	if a.capture(live: live.as_slice(), scopes: deps.as_slice(), events: events.as_slice())!=1: return false
+	if a.begin(revision: 3, slots: 1, reads: 1, events: 1, groups: 0, edit words: state.as_mut_slice())!=1: return false
+	if a.append(revision: 3, live: live.as_slice(), scopes: deps.as_slice(), events: events.as_slice(), groups: header.as_slice().take(0), edit words: state.as_mut_slice())!=0: return false
+	if a.close(edit words: state.as_mut_slice())!=1: return false
+	live[8]=178
+	if a.resume(edit deps: deps.as_mut_slice(), edit events: events.as_mut_slice(), edit header: header.as_mut_slice(), edit words: live.as_mut_slice())!=1: return false
+	if live[7]!=41 or live[8]!=178 or live[9]!=0: return false
 	return a.retire()==1
