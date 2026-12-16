@@ -924,3 +924,22 @@ expected. Scenario passed 68 tests, playtest 19, the harvest 75. All
 three million generated cases agreed, including 663,210 drive, 855,862
 history and 794,455 command refusals. The peer refresh brought the
 vendor inventory to 490 files. Their bytes match the merged sources.
+
+### Runner rows
+
+The runner now retains K anchor boxes, name indices and complete name
+bytes. Name loans can split a UTF-8 sequence. The public String already
+guarantees validity and the final conversion checks the complete bytes.
+A restore uses the captured fields and lends each name directly to
+View::with_anchor. Preflight reads the K operand row without allocating
+a Vec of Rust lines, and resumes at subsequent matching players if the
+first row lacks an action. The K clock returns the elapsed ticks and
+confirmation tick. K also debits iterations and accumulates advances.
+
+The compiler refused take on a row slice (LSR0107). I used separate
+one- and two-row arrays and direct loans. The sibling module checked
+independently. The three tests passed on the native paths. A Rust
+comparison with an empty registered game exercised duplicate player
+records, two anchors, save/load and 99 variations on screen and anchor
+coordinates. The implementation still needs game registration, mutable
+worlds, actual renderer calls, delivery and open Rust functions.

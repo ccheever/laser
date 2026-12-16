@@ -1,5 +1,5 @@
 """Compare the public Debug and rollback outputs in stock and integrated binaries."""
-import hashlib, json
+import hashlib, json, re
 from pathlib import Path
 from adapter.bypass import rejected, require_entries
 
@@ -16,8 +16,13 @@ def compare_feedback(s,dest,run,env,ev):
         expected=run(s/'stock-feedback')
         observed=run(built,cwd=dest,env=dict(env,SC_CLI_TRACE=str(trace)))
         assert expected==observed,(expected,observed)
+        expected_geometry=run(s/'stock-feedback','geometry')
+        actual_geometry=run(built,'geometry',cwd=dest)
+        assert expected_geometry==actual_geometry,(expected_geometry[:500],actual_geometry[:500])
+        ev['runner_probe']=dict(cases=len(re.findall(r'^\d+ [0-9a-f]{8} ',actual_geometry,re.M)),
+                                sha256=hashlib.sha256(actual_geometry.encode()).hexdigest())
         entries=set(trace.read_text().splitlines())
-        require_entries({'sc_feedback_debug','sc_insert','sc_record','sc_cause','sc_feedback','sc_plan'},entries)
+        require_entries({'sc_keep_anchor','sc_keep_bytes','sc_binding','sc_feedback_debug','sc_insert','sc_record','sc_cause','sc_feedback','sc_plan'},entries)
         for name in sorted(entries):
             rejected(built,[],dest,env,name)
         ev['skip_k']['feedback']=sorted(entries)

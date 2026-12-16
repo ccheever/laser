@@ -1,3 +1,4 @@
+from source import joined as join_modules
 """Reuse only byte-identical, reachability-selected kmutate inputs on a pin update."""
 from pathlib import Path
 import hashlib, json, re
@@ -9,8 +10,7 @@ def digest(data):
 
 def source(root):
     modules=(root/'modules').read_text().split()
-    body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '',(root/f).read_text(),flags=re.M)
-                   for f in modules)
+    body=join_modules(root)
     oracle=root/'oracle'
     replay='\n'.join(p.read_text() for p in sorted(oracle.glob('*.lsrk'))+
                       sorted((oracle/'seeds').glob('*.lsrk')))

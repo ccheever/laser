@@ -1,3 +1,6 @@
+        let mut clock=[0;2];
+        assert!(scenario_k::sc_clock(tick_before.0,tick_after.0,&mut clock).unwrap());
+        let [advanced,through]=clock;
         let mut phase=0;
         let mut failure=None::<String>;
         let mut hashes=[0;4];
@@ -17,8 +20,8 @@
             failure=(||->Result<(),String>{
                 match phase{
                     1=>{self.reference.as_mut().unwrap().step(1);}
-                    2=>{self.sim.confirm(Tick(tick_after.0-1)).map_err(|e|e.to_string())?;}
-                    3=>{self.reference.as_mut().unwrap().confirm(Tick(tick_after.0-1)).map_err(|e|e.to_string())?;}
+                    2=>{self.sim.confirm(Tick(through)).map_err(|e|e.to_string())?;}
+                    3=>{self.reference.as_mut().unwrap().confirm(Tick(through)).map_err(|e|e.to_string())?;}
                     4=>{
                         let reference=self.reference.as_ref().unwrap();
                         hashes=[self.sim.hash(),self.sim.emitted_digest(),reference.hash(),reference.emitted_digest()];

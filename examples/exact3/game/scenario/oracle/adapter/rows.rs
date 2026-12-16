@@ -24,17 +24,29 @@ impl PendingLines {
 }
 
 // Keep the same geometry for preflight, pointer conversion, observation
-// and restoring a view. The anchor list stays in Rust for restoring the live View.
+// and restoring a view. K owns the ordered boxes and name indices used on restore.
 struct Screen {
     data: scenario_k::ScScreen,
-    anchors: Vec<crate::Anchor>,
+    anchors: Vec<scenario_k::ScAnchor>,
+    names: Vec<Vec<u8>>,
 }
 impl Screen {
     fn capture(v:&ViewStart)->Self {
         let mut data=[scenario_k::ScScreen::default()];
         assert!(scenario_k::sc_screen_put(&mut data,0,v.id,v.size[0].to_bits(),v.size[1].to_bits(),
             v.scale.to_bits(),&v.safe_area.map(f32::to_bits)).unwrap());
-        Self{data:data[0],anchors:v.anchors.clone()}
+        let mut anchors=vec![scenario_k::ScAnchor::default();v.anchors.len()];
+        let mut names=Vec::with_capacity(anchors.len());
+        for (i,a) in v.anchors.iter().enumerate(){
+            let mut bytes=vec![0;a.name.len()];
+            for (src,dst) in a.name.as_bytes().chunks(65536).zip(bytes.chunks_mut(65536)){
+                assert!(scenario_k::sc_keep_bytes(src,dst).unwrap());
+            }
+            assert!(scenario_k::sc_keep_anchor(&mut anchors,i.try_into().unwrap(),bytes.len() as u64,
+                                               &a.rect.map(f32::to_bits)).unwrap());
+            names.push(bytes);
+        }
+        Self{data:data[0],anchors,names}
     }
     fn size(&self)->[f32;2] {
         [self.data.width,self.data.height].map(f32::from_bits)
@@ -48,6 +60,6 @@ impl Screen {
             safe_area:self.safe().map(f32::from_bits),anchors:Vec::new()}
     }
     fn make(&self)->View {
-        self.spec().make_with(&self.anchors)
+        self.spec().make_with(&self.anchors,&self.names)
     }
 }

@@ -8,7 +8,7 @@ def run_overlay(src,body):
     code=code[:a]+code[code.index('struct Runner {',a):]
     code=code.replace('samples: Vec<Sample>', 'samples: Vec<scenario_k::ScTickSample>')
     code=code.replace('specs: Vec<ViewStart>', 'specs: Vec<Screen>')
-    code=code.replace('specs: start.views.clone()', 'specs: start.views.iter().map(Screen::capture).collect()')
+    code=code.replace('specs: start.views.clone()', 'specs')
     code=body(code,'fn open_refused(',"""
         let mut report=Report::refused(&self.name,&why);
         report.refusal_details.push(why.clone());
@@ -28,6 +28,17 @@ def run_overlay(src,body):
     code=code.replace('self.input(player, InputKind::Pointer(spec.pointer(phase, point)))?;\n        self.ticks(1, true).map(|_| ())','self.input(player, InputKind::Pointer(spec.pointer(phase, point)))')
     code=code.replace('if value.holds {','let verdict=scenario_k::sc_wait(value.holds,elapsed,at_most).unwrap();\n            if verdict==0 {')
     code=code.replace('if elapsed == at_most {','if verdict==1 {')
+    code=body(code,'fn ticks(&mut self,',"""
+        let mut state=[ticks,0];
+        let mut delta=0;
+        loop {
+            match scenario_k::sc_ticks(&mut state,delta).unwrap(){
+                0=>return Ok(state[1]),
+                1=>delta=self.advance_one(committed,committed)?,
+                _=>unreachable!("successful advances are bounded by the final clock")
+            }
+        }""")
+    code=code.replace('let advanced = tick_after.0.saturating_sub(tick_before.0);','')
     code=code.replace('if advanced == 0 {','let refusal=scenario_k::sc_advance(tick_before.0,tick_after.0,self.sim.is_paused()).unwrap();\n        if refusal!=0 {')
     code=code.replace('return Err(if self.sim.is_paused() {','return Err(if refusal==1 {')
     from adapter.run_policy import policy

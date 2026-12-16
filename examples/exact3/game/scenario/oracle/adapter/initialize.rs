@@ -6,6 +6,7 @@
         let mut cue_names=vec![];
         let mut journal=vec![];
         let mut views=vec![];
+        let specs=start.views.iter().map(Screen::capture).collect::<Vec<_>>();
         let mut renderer=None;
         let mut error=None;
         #[cfg(debug_assertions)]
@@ -37,7 +38,7 @@
                     drop(recorder.take());
                     recorder=Some(Recorder::start(&sim,1).expect("the start it replaces was admitted"));
                 }
-                7=>views.push(start.views[st[2] as usize].make()),
+                7=>views.push(specs[st[2] as usize].make()),
                 8=>renderer=Some((scenario.renderer)()),
                 10=>return Err(error.unwrap()),
                 _=>unreachable!()

@@ -1,3 +1,4 @@
+from "types.lsrk" import ScTickSample, ScWork, ScVerdict, ScTextPair, ScScreen, ScInsets
 @export_abi
 pub fn sc_sample_put(edit rows: Slice[ScTickSample], at: u32, tick,written,propagated,copied,before,after: u64) -> bool:
 	// Keep the tick delta. An invalid debit leaves the old sample unchanged.

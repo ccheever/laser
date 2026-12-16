@@ -1,3 +1,4 @@
+from source import joined as join_modules
 """Rebuild the reference, generate framed little-endian cases and test the K owner."""
 from results import validate
 import hashlib, json, os, platform, re, subprocess, sys
@@ -98,8 +99,7 @@ def main():
     ev['laser']=compiler_pin()
     ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
-    body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
-                   for x in Path('modules').read_text().split())
+    body=join_modules()
     from audit import audit,float_literals
     ev['source_audit']=audit(body)
     float_literals('\n'.join(Path(x).read_text() for x in Path('modules').read_text().split() if not x.startswith('vendor/')))
@@ -138,6 +138,7 @@ def main():
     tests['tree']=''
     tests['rows']=''
     tests['space']=''
+    tests['runtime']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))

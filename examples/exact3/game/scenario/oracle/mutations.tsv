@@ -186,3 +186,6 @@ payload	h: v[7]	h: v[6]
 space	as_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)	as_u64(pos)+as_u64(count)*as_u64(width)<=as_u64(SC_NONE)
 space	as_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)	count<(SC_NONE-pos)/width
 space	state.len!=4 or result.len!=2 or at>=state[0]	state.len!=4 and result.len!=2 or at>=state[0]
+runtime	values[1]=after-1	values[1]=after
+runtime	if row.tag==15: fields[1]=a.d	if row.tag==15: fields[1]=a.c
+runtime	if players[first+j]==owner	if players[j]==owner

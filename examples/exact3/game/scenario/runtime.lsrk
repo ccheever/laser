@@ -1,0 +1,65 @@
+from "types.lsrk" import ScBox, ScAnchor, ScAuthored, ScOperands
+
+// An anchor name can cross more than one byte loan. Rust supplies UTF-8,
+// so a loan can end within a code point. Offsets count bytes, not scalars.
+@export_abi
+pub fn sc_keep_bytes(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if dst.len!=src.len: return false
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return true
+
+@export_abi
+pub fn sc_keep_anchor(edit rows: Slice[ScAnchor], at: u32, size: u64, bits: Slice[u32]) -> bool:
+	if at>=rows.len or bits.len!=4: return false
+	let rect=ScBox(x: bits[0],y: bits[1],width: bits[2],height: bits[3])
+	rows[at]=ScAnchor(name: at,bytes: size,rect:)
+	return true
+
+// Duplicate player records are legal. A miss resumes the search after
+// that record, even if a different player intervenes.
+@export_abi
+pub fn sc_next_player(players: Slice[u32], owner,first: u32) -> u32:
+	if first>=players.len: return players.len
+	for j in 0..<players.len-first:
+		if players[first+j]==owner: return first+j
+	return players.len
+
+// Decode only the preflight fields. No cloning of authored lines, action
+// strings, rollback input arrays, predicate values or pin saves.
+@export_abi
+pub fn sc_preflight(rows: Slice[ScAuthored], edit fields: Slice[u64]) -> u32:
+	if rows.len!=1 or fields.len!=5: return 4294967295
+	let row=rows[0]
+	if row.tag>18: return 4294967295
+	let a=row.args
+	for i in 0..<5:
+		fields[i]=0
+	if row.tag<=2: fields[0]=a.a
+	if row.tag==3:
+		fields[1]=a.b
+		fields[2]=a.d
+		fields[3]=a.e
+	if row.tag==7: fields[4]=a.b
+	if row.tag==15: fields[1]=a.d
+	return row.tag
+
+// The world supplies the actual before/after ticks. Only a forward step
+// can be confirmed. A refused call must not expose a wrapped through tick.
+@export_abi
+pub fn sc_clock(before,after: u64, edit values: Slice[u64]) -> bool:
+	if values.len!=2 or after<=before: return false
+	values[0]=after-before
+	values[1]=after-1
+	return true
+
+// State is remaining calls and the number of ticks actually advanced.
+// On the first call delta is zero. Charge the last completion too.
+@export_abi
+pub fn sc_ticks(edit state: Slice[u64], delta: u64) -> u32:
+	if state.len!=2: return 2
+	if delta>18446744073709551615-state[1]: return 2
+	state[1]=state[1]+delta
+	if state[0]==0: return 0
+	state[0]=state[0]-1
+	return 1

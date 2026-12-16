@@ -84,6 +84,15 @@ impl Lines {
     pub(crate) fn project(&self)->Vec<Line>{
         (0..self.state[0]).map(|at|self.get(at)).collect()
     }
+    fn preflight(&self,at:u32)->(u32,[u64;5],&str){
+        let mut slot=[0;2];
+        assert!(scenario_k::sc_line_at(&self.state,&self.rows,at,&mut slot).unwrap());
+        let (row,bytes)=&self.payload[slot[0] as usize][slot[1] as usize];
+        let mut fields=[0;5];
+        let tag=scenario_k::sc_preflight(std::slice::from_ref(row),&mut fields).unwrap();
+        assert_ne!(tag,u32::MAX);
+        (tag,fields,std::str::from_utf8(&bytes[..row.key_end as usize]).unwrap())
+    }
     fn get(&self,at:u32)->Line{
         use Step::*;
         let mut slot=[0;2];
