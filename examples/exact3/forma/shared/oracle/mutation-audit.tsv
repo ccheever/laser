@@ -79,6 +79,46 @@ shared/folding.lsrk	141	1	==	!=	refused	if h==0 or data.read_u32_le(h+16)!=0: re
 shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	false	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
 shared/folding.lsrk	146	1	and	or	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
 shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	true	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/generation.lsrk	25	1	row.generation==generation and row.source==source	true	refused	if row.generation==generation and row.source==source: return i
+shared/generation.lsrk	25	1	row.generation==generation and row.source==source	false	refused	if row.generation==generation and row.source==source: return i
+shared/generation.lsrk	32	1	or	and	refused	if design>=designs.len or forma_generation_find(rows:,generation:,source:)!=0xffffffff: return 0xffffffff
+shared/generation.lsrk	32	1	!=	==	refused	if design>=designs.len or forma_generation_find(rows:,generation:,source:)!=0xffffffff: return 0xffffffff
+shared/generation.lsrk	39	1	not	(removed)	refused	if not rows.push(row): return 0xffffffff
+shared/generation.lsrk	43	1	<	<=	refused	return index<rows.len and rows.at(index).generation==generation
+shared/generation.lsrk	46	1	not forma_generation_current(rows:,index:,generation:) or fold>=folds.len	false	refused	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+shared/generation.lsrk	46	1	not forma_generation_current(rows:,index:,generation:) or fold>=folds.len	true	refused	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+shared/generation.lsrk	46	1	false	true	refused	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+shared/generation.lsrk	50	1	false	true	refused	if row.fold!=0xffffffff or f.design!=row.design or f.icons!=h: return false
+shared/generation.lsrk	51	1	false	true	refused	if h<4 or h>results.len or results.len-h<20: return false
+shared/generation.lsrk	51	1	<	<=	refused	if h<4 or h>results.len or results.len-h<20: return false
+shared/generation.lsrk	51	1	<	<=	refused	if h<4 or h>results.len or results.len-h<20: return false
+shared/generation.lsrk	53	1	or	and	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	53	1	!=	==	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	53	1	or	and	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	53	1	end<h+20 or end>results.len or results.read_u32_le(h+16)!=0	false	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	54	1	!=	==	refused	if results.read_u32_le(h+4)!=row.design or results.read_u32_le(h+8)!=probe: return false
+shared/generation.lsrk	54	1	or	and	refused	if results.read_u32_le(h+4)!=row.design or results.read_u32_le(h+8)!=probe: return false
+shared/generation.lsrk	55	1	false	true	refused	if results.read_u32_le(h+12)!=f.tuples: return false
+shared/generation.lsrk	55	1	results.read_u32_le(h+12)!=f.tuples	false	refused	if results.read_u32_le(h+12)!=f.tuples: return false
+shared/generation.lsrk	60	1	true	false	refused	return true
+shared/generation.lsrk	69	1	dst.len<size	true	refused	if dst.len<size: return 0
+shared/generation.lsrk	69	1	<	<=	refused	if dst.len<size: return 0
+shared/generation.lsrk	72	1	<	<=	refused	for i in 0..<32:
+shared/generation.lsrk	74	1	i>=24	true	refused	if i>=24: word=row.fourth
+shared/generation.lsrk	75	1	>=	>	refused	else if i>=16: word=row.third
+shared/generation.lsrk	75	1	i>=16	true	refused	else if i>=16: word=row.third
+shared/generation.lsrk	76	1	i>=8	false	refused	else if i>=8: word=row.second
+shared/generation.lsrk	78	1	hex	true	refused	if hex:
+shared/generation.lsrk	89	1	not	(removed)	refused	if not forma_generation_current(rows:,index:,generation:): return 0
+shared/generation.lsrk	93	1	<	<=	refused	for j in 0..<ordinal:
+shared/generation.lsrk	94	1	p==0	true	refused	if p==0: return 0
+shared/generation.lsrk	94	1	p==0	false	refused	if p==0: return 0
+shared/generation.lsrk	101	1	not forma_generation_current(rows:,index:,generation:)	false	refused	if not forma_generation_current(rows:,index:,generation:): return 0
+shared/generation.lsrk	101	1	not forma_generation_current(rows:,index:,generation:)	true	refused	if not forma_generation_current(rows:,index:,generation:): return 0
+shared/generation.lsrk	103	1	==	!=	refused	if row.header==0: return 0
+shared/generation.lsrk	103	1	row.header==0	false	SURVIVED	if row.header==0: return 0
+shared/generation.lsrk	103	1	row.header==0	true	refused	if row.header==0: return 0
+shared/generation.lsrk	104	1	false	true	refused	return forma_folds_find(data: results,h: row.header,name:,tuple:,icon: false)
 shared/materialize.lsrk	9	1	<=	<	refused	requires p+4<=dst.len
 shared/materialize.lsrk	40	1	!=	==	refused	if row!=value:
 shared/materialize.lsrk	40	1	row!=value	true	refused	if row!=value:

@@ -913,3 +913,24 @@ The sibling checks include 15 module tests and one generated consumer,
 plus a separate opt-in consumer using the downstream K declarations.
 The combined build at 3214567e approves 9,251 sites and retains 9,611
 checks on each target. These interface checks add no Forma file credit.
+
+### A generation loan for the CLI
+
+A parse cache can answer before a fold exists. The new generation
+arena records the materialized design and the exact source hash up
+front. It permits one later publication when the result header and
+folding agree on the design, tuple count and probe. A later source
+version cannot observe a fold by reusing the same cache index.
+Original row handles stay in the materialized frames, so the CLI can
+name a package source and still report the precise conditional value.
+
+The extra consumer imports contract/cli's cache table and checks the
+source digest independently. It reads lib.curve from source 35 at its
+original line 4 and reads the selected 8px parameter. The cache grows
+a K arena in Wasm. Growth detached the Node view used to read the
+test return slot, which produced an undefined result even with a
+successful call. Acquiring a fresh view fixed the original binary.
+The two-space base SHA-256 source is unchanged from snapshot 007.
+Only leading indentation is normalized in the joined build.
+The generation sample rejected 39 of 40 mutations. The redundant
+zero-header rejection is enforced inside the Folding reader as well.

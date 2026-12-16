@@ -228,3 +228,49 @@ these same arenas. [The independent driver](oracle/lower.py) copies
 the module under the filename `cl_design.lsrk` for this test and uses
 lower's own flags operation unchanged. The test records the exact
 consumer hashes in [lower.json](shared/oracle/lower.json).
+
+## Design and Folding
+
+For `contract/cli` vendor [shared/generation.lsrk](shared/generation.lsrk)
+with [shared/folding.lsrk](shared/folding.lsrk), `forma_types.lsrk` and
+[digest.lsrk](vendor/base/digest.lsrk). The vendor command above also
+stages Design and materialization. The cache payload is a u32 index in
+one session's `Arena[FormaGeneration]`. Keep that arena and the design,
+table, folding and result loans alive together. The generation is the
+caller's u64 source version. Give each package its own source ID.
+
+The frozen fields in order are `generation` (u64), `source`, `design`,
+`fold`, `header`, `probe`, `themes` and `params` (u32), then `first`,
+`second`, `third` and `fourth` (u64, the SHA-256 in four little-endian
+loads). The source digest covers the exact input bytes, including line
+endings. A DTCG export's header digest is a separate value.
+
+* `forma_generation_create(edit rows, generation, source, text,
+  designs, design)` publishes a parsed revision using the materialized
+  design index. Use the same source text that supplied the parser.
+  `forma_generation_find(rows, generation, source)` looks it up. Both
+  use 0xffffffff on failure. Duplicate identities cannot replace a
+  cached revision. `forma_generation_current(rows, index, generation)`
+  checks the handle before borrowing fields.
+* `forma_generation_bind(edit rows, index, generation, folds, fold,
+  probe, results)` attaches a finished admitted fold once. It checks
+  the design, probe, tuple count, bounds and refusal count before
+  publication. An absent or stale answer leaves the parse usable.
+* `forma_generation_entry(rows, index, generation, tables, param,
+  ordinal)` returns the materialized frame for the zero-based theme
+  declaration or, when `param` is true, override. Zero is a miss.
+  Its counted name is at +36. Read +4 for the origin source and +8
+  and +12 for declaration and value handles in the original Design.
+* `forma_generation_value(rows, index, generation, results, name,
+  tuple)` returns the Folding value row or zero. For parameters pass
+  the resolved token name, with its home prefix. The returned row
+  includes numeric bits as well as the CSS spelling.
+* `forma_generation_digest(rows, index, generation, hex, edit dst)`
+  writes 32 SHA-256 bytes for the parse cache or, with `hex` true,
+  64 lowercase hexadecimal bytes for the server. A short buffer or
+  stale handle returns zero without writing.
+
+Run `./shared/check.sh cli` beside contract/cli to exercise its cache
+with a real selected parameter, a package token and the two original
+locations. The [consumer](oracle/cli.py) compares the source digest
+with an independent SHA-256 calculation and rejects stale reads.

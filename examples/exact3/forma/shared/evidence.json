@@ -18,6 +18,9 @@
       "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_folding.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_folding.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_generation.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_generation.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_generation.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_generation.wasm",
       "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_materialize.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_materialize.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_materialize.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_materialize.wasm",
@@ -65,6 +68,22 @@
           "approved": 51,
           "residual": 68
         },
+        "shared/generation.lsrk": {
+          "sha256": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+          "passed": 3,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_generation_cache",
+            "laser_test_forma_generation_attach",
+            "laser_test_forma_generation_empty_fold"
+          ],
+          "approved": 208,
+          "residual": 102
+        },
         "shared/materialize.lsrk": {
           "sha256": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
           "passed": 4,
@@ -102,10 +121,10 @@
       },
       "audit": {
         "command": "./shared/check.sh audit",
-        "seeded": 160,
-        "refused": 153,
-        "equivalent": 7,
-        "table_sha256": "e20e9ba9cbb2862b0f65500ba81df4370d3c82f4ed4bbfb37246a591256a8b7d"
+        "seeded": 200,
+        "refused": 192,
+        "equivalent": 8,
+        "table_sha256": "eea4b5850b86331359e166d2899e6e5c60234d8b5889ca5f0e4516cee766a7b8"
       },
       "consumer": {
         "passed": 1,

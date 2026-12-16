@@ -204,3 +204,15 @@ is usable directly as well. Pass the resulting design index and the
 same probe key to both `forma_folds_begin` and `forma_probe_fold`.
 See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
 for byte offsets and lifetime rules.
+
+### Contract CLI parse cache
+
+Use the [Design and Folding loan](EXPORTS.md#design-and-folding) as
+the value of `cli_cache_handle` for a design. Register the parsed
+index and the source bytes once per source version. The immutable
+digest can be read before the checker completes. Bind only the
+selected fold from that design, and check the generation on every
+read after a cache hit. Look up a parameter by its resolved token
+name. For theme names and source diagnostics, walk materialized
+frames and dereference their original handles in the Design loan.
+Use `./shared/check.sh cli` to run the cache integration example.
