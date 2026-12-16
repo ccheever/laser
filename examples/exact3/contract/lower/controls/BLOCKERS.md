@@ -58,3 +58,8 @@ The lead now resolves color and motion through shared provider paths.
 Controls uses those exact color and motion files and the published
 libm dependencies. The earlier assembly conflict is resolved. The
 audit found no incorrect control result or missing policy body.
+
+The 553-file parent assembly on 03cc742837 with the controls changes
+passed laser check on Update 7 with zero diagnostics. The standalone
+test driver also verifies both the parent vendor and base snapshot
+bytes before compilation.

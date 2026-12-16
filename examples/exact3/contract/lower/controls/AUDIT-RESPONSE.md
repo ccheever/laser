@@ -64,3 +64,11 @@ exp, 5 expm1, 103 log, 389 sin, 411 cos and zero sqrt results. Each
 difference measured one ULP. This comparison checks the motion
 provider directly, independent of which spring properties a particular
 button reaches.
+
+Both the Rust-free and full runs passed in the exported tree at
+`7d396d9d15`. All 63,265 tracked files matched their Git blobs afterward.
+The parent join checked all 553 inputs without exclusions. The current
+[coverage ledger](coverage.csv) records controls.rs and menus.rs at
+rung 3 with the paired regression tests in place. The other seven files
+retain their confirmed rung. Detailed counts are in [REPORT.md](REPORT.md)
+and [evidence.json](evidence.json).
