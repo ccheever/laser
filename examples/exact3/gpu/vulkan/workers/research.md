@@ -246,3 +246,15 @@ All 12 thread tests, 12 cache and launch tests, three pipeline and
 meter tests, one launch adapter test and two pipeline adapter tests
 passed. The five trace files matched byte for byte. This supplemental
 run uses the same captures as the worker check and adds no new cases.
+
+## Update 7 follow-up
+
+After merging the integration branch, the unedited full check on
+3214567e produced byte-identical evidence. I tried launch_tests.rs
+first, separately filtering corpus::launch_tests::. The 15 tests
+(775 lines) stay Rust oracle inputs. They require the corpus fixture
+build even for the injected-test policy check which has no device
+of its own. Cargo exited 101 in bake_corpus.rs:37 before any case
+ran. The minimal K diagnostic reader in repro/corpus.lsrk returned
+1 on that log. The missing program is the pinned SPIR-V validator.
+The launch harness alone cannot establish reference pixel equality.
