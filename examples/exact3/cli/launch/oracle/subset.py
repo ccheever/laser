@@ -5,7 +5,7 @@ sys.path.insert(0,'oracle')
 import join
 
 def subset(work):
-    parts=[Path('launch')/s for s in Path('launch/join.list').read_text().splitlines() if s]
+    parts=[Path("launch")/s for s in Path("launch/join.list").read_text().splitlines() if s]
     join.stitch(work,[r for r in join.groups() if r['group'] in ('manual','parse','catalog','fix','process','launch')])
     src=(work/'joined.lsrk').read_text()
     active=set()

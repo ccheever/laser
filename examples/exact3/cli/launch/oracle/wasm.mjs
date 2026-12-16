@@ -1,11 +1,13 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
-const base=k.memory.grow(2)*65536
+const base=k.memory.grow(10)*65536
 const m=Buffer.from(k.memory.buffer)
 let calls=0
 for(const name of Object.keys(k).filter(s=>s.startsWith('laser_test_xcli_'))){
-    assert.equal(k[name](base),0,name)
+    const args=name.startsWith('laser_test_xcli_publish_')?
+        [view(3,base+65536,32768),view(4,base+327680,131072)]:[]
+    assert.equal(k[name](...args,base),0,name)
     assert.equal(m[base],1,name)
     calls++
 }
@@ -44,6 +46,74 @@ for(let i=0;i<2;i++){
                 }
             }
         }
+    }
+}
+const packet=base+320
+function web(utf8,size,space=15){
+    assert.equal(k.laser_xcli_web_options(view(0,packet,size),utf8,view(2,slot,space),dst,base),0)
+    calls++
+    return Number(m.readBigInt64LE(base))
+}
+assert.equal(web(0,0),23)
+assert.equal(m.subarray(base+640,base+663).toString(),'Arguments must be UTF-8')
+assert.equal(web(1,0),-2)
+assert.equal(web(1,0,14),-2)
+m.writeUInt32LE(1,packet)
+for(const at of [7,9]){
+    m.writeUInt32LE(at,packet+4)
+    assert.equal(web(1,8),-2)
+}
+for(let op=0;op<13;op++){
+    for(let reply=0;reply<4;reply++){
+        for(const [n,size,stale] of [[3,15,0],[2,15,0],[3,14,0],[3,15,1]]){
+            m.fill(0,slot,slot+96)
+            m.writeUInt32LE(op+stale,slot)
+            assert.equal(k.laser_xcli_web_step(view(0,slot+16,size),op,reply,0,
+                         view(1,packet,1),view(2,slot,n),view(3,base+1024,256),base),0)
+            const v=m.readUInt32LE(base)
+            calls++
+            const valid=n===3&&size===15&&!stale&&op<11&&
+                (op===0?reply===0:reply===1||reply===2&&(op===1||op===9))
+            assert.equal(!!v,valid)
+            assert.equal(m.readUInt32LE(slot),v||op+stale)
+        }
+    }
+}
+const data=fs.readFileSync(new URL('web-output.bin',import.meta.url))
+let cursor=0
+function field(){
+    const n=data.readUInt32LE(cursor)
+    cursor+=4+n
+    return data.subarray(cursor-n,cursor)
+}
+while(cursor<data.length){
+    const g=field(),extra=field(),terminal=field(),json=field()
+    const start=base+1024
+    g.copy(m,start)
+    extra.copy(m,base+16384)
+    function print(asJson,capacity,end=g.length,stack=192,tmp=8192,table=32768){
+        const buf=base+32768
+        m[buf+capacity]=237
+        const rc=k.laser_xcli_web_print(asJson,view(0,start,end),view(1,base+16384,extra.length),
+                 view(2,base+65536,table),view(3,base+327680,131072),view(4,base+458752,stack),
+                 view(5,base+462848,tmp),view(6,buf,capacity),base)
+        assert.equal(rc,0)
+        calls++
+        assert.equal(m[buf+capacity],237)
+        return Number(m.readBigInt64LE(base))
+    }
+    const n=terminal.length
+    assert.equal(print(0,n,g.readUInt32LE(24)),n)
+    assert.equal(print(0,n-1),-1)
+    assert.equal(print(1,json.length-1),-1)
+    assert.equal(print(1,json.length,47),-2)
+    assert.equal(print(0,n,47),-2)
+    assert.equal(print(0,n,g.length,192,0),-1)
+    if(g.readUInt32LE(24)>g.readUInt32LE(20)+4)assert.equal(print(0,n,g.length,192,8192,0),-1)
+    for(const off of [16,20,24]){
+        m.writeUInt32LE(0,start+off)
+        assert.equal(print(0,n),-2)
+        g.copy(m,start)
     }
 }
 console.log(calls)

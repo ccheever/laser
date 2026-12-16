@@ -139,14 +139,14 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,658 | 319 |
+| Root | 1,666 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,193 | 276 |
 | fix | 4,244 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
-| process | 1,705 | 710 |
-| launch | 391 | 174 |
+| process | 1,710 | 710 |
+| launch | 959 | 350 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

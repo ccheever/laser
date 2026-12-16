@@ -35,6 +35,11 @@ def main():
         for name in files:
             assert (dest/name).read_bytes()==(original/name).read_bytes()
         cmd=['cargo','test','--offline','--locked','-p','exact-cli','--test','render']
+        # The adapter executable in a shared target can outlive its source
+        # tree. Isolate this package's debug build outputs under the lock.
+        stale=target/'debug/build/exact-cli'
+        if stale.is_dir() and not stale.is_symlink():
+            stale.rename(Path(tempfile.mkdtemp(dir=gate.parent,prefix='previous-'))/'exact-cli')
         tests=run(*cmd,cwd=dest)
         print(tests,flush=True)
         report.update(command=' '.join(cmd),cases=sorted(re.findall(r'^test (.+?) \.\.\. ok$',tests,re.M)))

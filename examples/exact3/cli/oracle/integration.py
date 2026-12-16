@@ -110,7 +110,13 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     shutil.copy(process/'panic.rs',src/'process_records.rs')
     launch=oracle.parent/'launch/oracle/adapter'
     with main.open('a') as f:
-        f.write("\n#[doc(hidden)] pub mod launch_abi { pub use crate::bridge::library::*; }\n")
+        f.write("\n#[doc(hidden)] pub mod launch_abi;\n")
+    shutil.copy(launch/'abi.rs',src/'launch_abi.rs')
+    with (src/'render.rs').open('a') as f:
+        f.write((launch/'publish.rs').read_text())
+    web=src/'static_web.rs'
+    stock=web.read_text()
+    web.write_text((launch/'web.rs').read_text()+'\n'+(launch/'web_main.rs').read_text()+'\n'+stock[stock.index('#[cfg(test)]'):])
     shutil.copy(launch/'session.rs',src/'session.rs')
     shutil.copy(launch/'delegate.rs',src/'delegate.rs')
     with (src/'main.rs').open('a') as f:
@@ -265,6 +271,8 @@ def compare_suites(oracle, work, tree):
     assert (dest/'cli/src/ops/release.rs').read_text().endswith(release[release.index('#[cfg(test)]'):])
     verify=(tree/'cli/src/ops/verify.rs').read_text()
     assert (dest/'cli/src/ops/verify.rs').read_text().endswith(verify[verify.index('#[cfg(test)]'):])
+    original=(tree/'cli/src/static_web.rs').read_text()
+    assert (dest/'cli/src/static_web.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/dev_preflight.rs',
@@ -277,7 +285,7 @@ def compare_suites(oracle, work, tree):
                                'cli/src/ops/operations.rs', 'cli/src/ops/release.rs', 'cli/src/ops/update.rs',
                                'cli/src/ops/verify.rs', 'cli/src/ops/version.rs',
                                'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/render.rs', 'cli/src/schema.rs',
-                               'cli/src/session.rs', 'cli/src/spec.rs', 'cli/src/tui.rs'], changed
+                               'cli/src/session.rs', 'cli/src/spec.rs', 'cli/src/static_web.rs', 'cli/src/tui.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:
         def names(label):
