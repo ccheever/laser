@@ -34,6 +34,7 @@
         "command": "./compare compare",
         "exit": 0,
         "results": [
+          "matched 1200108 metric components",
           "matched 1000070 replacements"
         ]
       },
@@ -47,19 +48,30 @@
         "exit": 0
       },
       {
-        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_edits --wasm-export laser_test_cp_seeds --wasm-export laser_test_cp_protocol --wasm-export laser_test_cp_view --wasm-export laser_test_cp_adapter_hello --wasm-export laser_test_cp_adapter_opacity --wasm-export laser_test_cp_adapter_colour --wasm-export laser_test_cp_adapter_list --wasm-export laser_test_cp_adapter_route --wasm-export laser_test_cp_adapter_block_option --wasm-export laser_test_cp_adapter_bound_scroll --wasm-export laser_test_cp_adapter_named --wasm-export laser_test_cp_seed_adapter_hello_data --wasm-export laser_test_cp_seed_adapter_hello_list --wasm-export laser_test_cp_seed_adapter_hello_styles --wasm-export laser_test_cp_bare_hello --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 -o tests.wasm",
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_edits --wasm-export laser_test_cp_seeds --wasm-export laser_test_cp_protocol --wasm-export laser_test_cp_view --wasm-export laser_test_cp_adapter_hello --wasm-export laser_test_cp_adapter_opacity --wasm-export laser_test_cp_adapter_colour --wasm-export laser_test_cp_adapter_list --wasm-export laser_test_cp_adapter_route --wasm-export laser_test_cp_adapter_block_option --wasm-export laser_test_cp_adapter_bound_scroll --wasm-export laser_test_cp_adapter_named --wasm-export laser_test_cp_seed_adapter_hello_data --wasm-export laser_test_cp_seed_adapter_hello_list --wasm-export laser_test_cp_seed_adapter_hello_styles --wasm-export laser_test_cp_bare_hello --wasm-export laser_test_cp_end --wasm-export laser_test_cp_lookup --wasm-export laser_test_cp_written --wasm-export laser_test_cp_join --wasm-export laser_test_cp_paths --wasm-export laser_test_cp_receipt --wasm-export laser_test_cp_empty_interned_string --wasm-export laser_test_job_7 --wasm-export laser_test_job_8 --wasm-export laser_test_job_9 --wasm-export laser_test_job_10 --wasm-export laser_test_job_11 --wasm-export laser_test_job_12 --wasm-export laser_test_job_13 --wasm-export laser_test_job_14 --wasm-export laser_test_job_15 --wasm-export laser_test_job_16 --wasm-export laser_test_job_17 --wasm-export laser_test_job_18 --wasm-export laser_test_job_19 --wasm-export laser_test_job_20 --wasm-export laser_test_job_21 --wasm-export laser_test_job_22 --wasm-export laser_test_job_23 --wasm-export laser_test_job_24 --wasm-export laser_test_job_25 --wasm-export laser_test_job_26 --wasm-export laser_test_job_27 --wasm-export laser_test_job_28 --wasm-export laser_test_job_29 --wasm-export laser_test_job_30 --wasm-export laser_test_job_31 --wasm-export laser_test_job_32 --wasm-export laser_test_job_33 --wasm-export laser_test_job_34 --wasm-export laser_test_job_35 --wasm-export laser_test_job_36 --wasm-export laser_test_job_37 --wasm-export laser_test_job_38 --wasm-export laser_test_job_39 --wasm-export laser_test_job_40 --wasm-export laser_test_job_41 --wasm-export laser_test_job_42 --wasm-export laser_test_job_43 --wasm-export laser_test_job_44 --wasm-export laser_test_job_45 --wasm-export laser_test_job_46 --wasm-export laser_test_job_47 --wasm-export laser_test_job_48 --wasm-export laser_test_job_49 --wasm-export laser_test_job_50 --wasm-export laser_test_job_51 --wasm-export laser_test_job_52 --wasm-export laser_test_job_53 --wasm-export laser_test_job_54 --wasm-export laser_test_job_55 --wasm-export laser_test_job_56 --wasm-export laser_test_job_57 --wasm-export laser_test_job_58 --wasm-export laser_test_job_59 --wasm-export laser_test_job_60 --wasm-export laser_test_job_61 --wasm-export laser_test_job_62 --wasm-export laser_test_job_63 --wasm-export laser_test_job_64 --wasm-export laser_test_job_65 --wasm-export laser_test_job_66 --wasm-export laser_test_job_67 --wasm-export laser_test_job_68 --wasm-export laser_test_job_69 --wasm-export laser_test_job_70 --wasm-export laser_test_job_71 --wasm-export laser_test_job_72 --wasm-export laser_test_job_73 --wasm-export laser_test_job_74 --wasm-export laser_test_job_75 --wasm-export laser_test_job_76 --wasm-export laser_test_job_77 --wasm-export laser_test_job_78 --wasm-export laser_test_job_79 --wasm-export laser_test_job_80 --wasm-export laser_test_job_81 --wasm-export laser_test_job_82 --wasm-export laser_test_job_83 --wasm-export laser_test_job_84 --wasm-export laser_test_job_85 --wasm-export laser_test_job_86 --wasm-export laser_test_job_87 --wasm-export laser_test_job_88 --wasm-export laser_test_job_89 --wasm-export laser_test_job_90 --wasm-export laser_test_job_91 --wasm-export laser_test_job_92 --wasm-export laser_test_job_93 --wasm-export laser_test_job_94 --wasm-export laser_test_job_95 --wasm-export laser_test_job_96 --wasm-export laser_test_job_97 --wasm-export laser_test_job_98 --wasm-export laser_test_job_99 --wasm-export laser_test_job_100 --wasm-export laser_test_job_101 --wasm-export laser_test_job_102 --wasm-export laser_test_job_103 --wasm-export laser_test_job_104 --wasm-export laser_test_job_105 --wasm-export laser_test_job_106 --wasm-export laser_test_job_107 --wasm-export laser_test_job_108 --wasm-export laser_test_job_109 --wasm-export laser_test_job_110 --wasm-export laser_test_job_111 --wasm-export laser_test_job_112 --wasm-export laser_test_job_113 --wasm-export laser_test_job_114 --wasm-export laser_test_job_115 --wasm-export laser_test_job_116 --wasm-export laser_test_job_117 --wasm-export laser_test_job_118 --wasm-export laser_test_job_119 --wasm-export laser_test_job_120 --wasm-export laser_test_job_121 --wasm-export laser_test_job_122 --wasm-export laser_test_job_123 --wasm-export laser_test_job_124 --wasm-export laser_test_job_125 --wasm-export laser_test_job_126 --wasm-export laser_test_job_127 --wasm-export laser_test_job_128 --wasm-export laser_test_job_129 --wasm-export laser_test_job_130 --wasm-export laser_test_job_131 --wasm-export laser_test_job_132 --wasm-export laser_test_job_133 --wasm-export laser_test_job_134 --wasm-export laser_test_job_135 --wasm-export laser_test_job_136 --wasm-export laser_test_job_0 --wasm-export laser_test_job_1 --wasm-export laser_test_job_2 --wasm-export laser_test_job_3 --wasm-export laser_test_job_4 --wasm-export laser_test_job_5 --wasm-export laser_test_job_6 --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 --wasm-export laser_cp_job -o tests.wasm",
         "exit": 0
       },
       {
-        "command": "node ./oracle/wasm.cjs test_cp_capacity test_cp_edits test_cp_seeds test_cp_protocol test_cp_view test_cp_adapter_hello test_cp_adapter_opacity test_cp_adapter_colour test_cp_adapter_list test_cp_adapter_route test_cp_adapter_block_option test_cp_adapter_bound_scroll test_cp_adapter_named test_cp_seed_adapter_hello_data test_cp_seed_adapter_hello_list test_cp_seed_adapter_hello_styles test_cp_bare_hello test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69",
+        "command": "node ./oracle/jobs.cjs test_cp_capacity test_cp_edits test_cp_seeds test_cp_protocol test_cp_view test_cp_adapter_hello test_cp_adapter_opacity test_cp_adapter_colour test_cp_adapter_list test_cp_adapter_route test_cp_adapter_block_option test_cp_adapter_bound_scroll test_cp_adapter_named test_cp_seed_adapter_hello_data test_cp_seed_adapter_hello_list test_cp_seed_adapter_hello_styles test_cp_bare_hello test_cp_end test_cp_lookup test_cp_written test_cp_join test_cp_paths test_cp_receipt test_cp_empty_interned_string test_job_7 test_job_8 test_job_9 test_job_10 test_job_11 test_job_12 test_job_13 test_job_14 test_job_15 test_job_16 test_job_17 test_job_18 test_job_19 test_job_20 test_job_21 test_job_22 test_job_23 test_job_24 test_job_25 test_job_26 test_job_27 test_job_28 test_job_29 test_job_30 test_job_31 test_job_32 test_job_33 test_job_34 test_job_35 test_job_36 test_job_37 test_job_38 test_job_39 test_job_40 test_job_41 test_job_42 test_job_43 test_job_44 test_job_45 test_job_46 test_job_47 test_job_48 test_job_49 test_job_50 test_job_51 test_job_52 test_job_53 test_job_54 test_job_55 test_job_56 test_job_57 test_job_58 test_job_59 test_job_60 test_job_61 test_job_62 test_job_63 test_job_64 test_job_65 test_job_66 test_job_67 test_job_68 test_job_69 test_job_70 test_job_71 test_job_72 test_job_73 test_job_74 test_job_75 test_job_76 test_job_77 test_job_78 test_job_79 test_job_80 test_job_81 test_job_82 test_job_83 test_job_84 test_job_85 test_job_86 test_job_87 test_job_88 test_job_89 test_job_90 test_job_91 test_job_92 test_job_93 test_job_94 test_job_95 test_job_96 test_job_97 test_job_98 test_job_99 test_job_100 test_job_101 test_job_102 test_job_103 test_job_104 test_job_105 test_job_106 test_job_107 test_job_108 test_job_109 test_job_110 test_job_111 test_job_112 test_job_113 test_job_114 test_job_115 test_job_116 test_job_117 test_job_118 test_job_119 test_job_120 test_job_121 test_job_122 test_job_123 test_job_124 test_job_125 test_job_126 test_job_127 test_job_128 test_job_129 test_job_130 test_job_131 test_job_132 test_job_133 test_job_134 test_job_135 test_job_136 test_job_0 test_job_1 test_job_2 test_job_3 test_job_4 test_job_5 test_job_6 test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69",
         "exit": 0,
         "results": [
-          "replayed 87"
+          "replayed 231"
         ]
       },
       {
-        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 2 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 40 --jobs 2 --out survivors.tsv --fast cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --lean --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_edits --wasm-export laser_test_cp_seeds --wasm-export laser_test_cp_protocol --wasm-export laser_test_cp_view --wasm-export laser_test_cp_adapter_hello --wasm-export laser_test_cp_adapter_opacity --wasm-export laser_test_cp_adapter_colour --wasm-export laser_test_cp_adapter_list --wasm-export laser_test_cp_adapter_route --wasm-export laser_test_cp_adapter_block_option --wasm-export laser_test_cp_adapter_bound_scroll --wasm-export laser_test_cp_adapter_named --wasm-export laser_test_cp_seed_adapter_hello_data --wasm-export laser_test_cp_seed_adapter_hello_list --wasm-export laser_test_cp_seed_adapter_hello_styles --wasm-export laser_test_cp_bare_hello --wasm-export laser_test_cp_end --wasm-export laser_test_cp_lookup --wasm-export laser_test_cp_written --wasm-export laser_test_cp_join --wasm-export laser_test_cp_paths --wasm-export laser_test_cp_receipt --wasm-export laser_test_cp_empty_interned_string --wasm-export laser_test_job_7 --wasm-export laser_test_job_8 --wasm-export laser_test_job_9 --wasm-export laser_test_job_10 --wasm-export laser_test_job_11 --wasm-export laser_test_job_12 --wasm-export laser_test_job_13 --wasm-export laser_test_job_14 --wasm-export laser_test_job_15 --wasm-export laser_test_job_16 --wasm-export laser_test_job_17 --wasm-export laser_test_job_18 --wasm-export laser_test_job_19 --wasm-export laser_test_job_20 --wasm-export laser_test_job_21 --wasm-export laser_test_job_22 --wasm-export laser_test_job_23 --wasm-export laser_test_job_24 --wasm-export laser_test_job_25 --wasm-export laser_test_job_26 --wasm-export laser_test_job_27 --wasm-export laser_test_job_28 --wasm-export laser_test_job_29 --wasm-export laser_test_job_30 --wasm-export laser_test_job_31 --wasm-export laser_test_job_32 --wasm-export laser_test_job_33 --wasm-export laser_test_job_34 --wasm-export laser_test_job_35 --wasm-export laser_test_job_36 --wasm-export laser_test_job_37 --wasm-export laser_test_job_38 --wasm-export laser_test_job_39 --wasm-export laser_test_job_40 --wasm-export laser_test_job_41 --wasm-export laser_test_job_42 --wasm-export laser_test_job_43 --wasm-export laser_test_job_44 --wasm-export laser_test_job_45 --wasm-export laser_test_job_46 --wasm-export laser_test_job_47 --wasm-export laser_test_job_48 --wasm-export laser_test_job_49 --wasm-export laser_test_job_50 --wasm-export laser_test_job_51 --wasm-export laser_test_job_52 --wasm-export laser_test_job_53 --wasm-export laser_test_job_54 --wasm-export laser_test_job_55 --wasm-export laser_test_job_56 --wasm-export laser_test_job_57 --wasm-export laser_test_job_58 --wasm-export laser_test_job_59 --wasm-export laser_test_job_60 --wasm-export laser_test_job_61 --wasm-export laser_test_job_62 --wasm-export laser_test_job_63 --wasm-export laser_test_job_64 --wasm-export laser_test_job_65 --wasm-export laser_test_job_66 --wasm-export laser_test_job_67 --wasm-export laser_test_job_68 --wasm-export laser_test_job_69 --wasm-export laser_test_job_70 --wasm-export laser_test_job_71 --wasm-export laser_test_job_72 --wasm-export laser_test_job_73 --wasm-export laser_test_job_74 --wasm-export laser_test_job_75 --wasm-export laser_test_job_76 --wasm-export laser_test_job_77 --wasm-export laser_test_job_78 --wasm-export laser_test_job_79 --wasm-export laser_test_job_80 --wasm-export laser_test_job_81 --wasm-export laser_test_job_82 --wasm-export laser_test_job_83 --wasm-export laser_test_job_84 --wasm-export laser_test_job_85 --wasm-export laser_test_job_86 --wasm-export laser_test_job_87 --wasm-export laser_test_job_88 --wasm-export laser_test_job_89 --wasm-export laser_test_job_90 --wasm-export laser_test_job_91 --wasm-export laser_test_job_92 --wasm-export laser_test_job_93 --wasm-export laser_test_job_94 --wasm-export laser_test_job_95 --wasm-export laser_test_job_96 --wasm-export laser_test_job_97 --wasm-export laser_test_job_98 --wasm-export laser_test_job_99 --wasm-export laser_test_job_100 --wasm-export laser_test_job_101 --wasm-export laser_test_job_102 --wasm-export laser_test_job_103 --wasm-export laser_test_job_104 --wasm-export laser_test_job_105 --wasm-export laser_test_job_106 --wasm-export laser_test_job_107 --wasm-export laser_test_job_108 --wasm-export laser_test_job_109 --wasm-export laser_test_job_110 --wasm-export laser_test_job_111 --wasm-export laser_test_job_112 --wasm-export laser_test_job_113 --wasm-export laser_test_job_114 --wasm-export laser_test_job_115 --wasm-export laser_test_job_116 --wasm-export laser_test_job_117 --wasm-export laser_test_job_118 --wasm-export laser_test_job_119 --wasm-export laser_test_job_120 --wasm-export laser_test_job_121 --wasm-export laser_test_job_122 --wasm-export laser_test_job_123 --wasm-export laser_test_job_124 --wasm-export laser_test_job_125 --wasm-export laser_test_job_126 --wasm-export laser_test_job_127 --wasm-export laser_test_job_128 --wasm-export laser_test_job_129 --wasm-export laser_test_job_130 --wasm-export laser_test_job_131 --wasm-export laser_test_job_132 --wasm-export laser_test_job_133 --wasm-export laser_test_job_134 --wasm-export laser_test_job_135 --wasm-export laser_test_job_136 --wasm-export laser_test_job_0 --wasm-export laser_test_job_1 --wasm-export laser_test_job_2 --wasm-export laser_test_job_3 --wasm-export laser_test_job_4 --wasm-export laser_test_job_5 --wasm-export laser_test_job_6 --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 --wasm-export laser_cp_job -o tests.wasm && node \"$PROBE/wasm.cjs\" test_cp_capacity test_cp_edits test_cp_seeds test_cp_protocol test_cp_view test_cp_adapter_hello test_cp_adapter_opacity test_cp_adapter_colour test_cp_adapter_list test_cp_adapter_route test_cp_adapter_block_option test_cp_adapter_bound_scroll test_cp_adapter_named test_cp_seed_adapter_hello_data test_cp_seed_adapter_hello_list test_cp_seed_adapter_hello_styles test_cp_bare_hello test_cp_end test_cp_lookup test_cp_written test_cp_join test_cp_paths test_cp_receipt test_cp_empty_interned_string test_job_7 test_job_8 test_job_9 test_job_10 test_job_11 test_job_12 test_job_13 test_job_14 test_job_15 test_job_16 test_job_17 test_job_18 test_job_19 test_job_20 test_job_21 test_job_22 test_job_23 test_job_24 test_job_25 test_job_26 test_job_27 test_job_28 test_job_29 test_job_30 test_job_31 test_job_32 test_job_33 test_job_34 test_job_35 test_job_36 test_job_37 test_job_38 test_job_39 test_job_40 test_job_41 test_job_42 test_job_43 test_job_44 test_job_45 test_job_46 test_job_47 test_job_48 test_job_49 test_job_50 test_job_51 test_job_52 test_job_53 test_job_54 test_job_55 test_job_56 test_job_57 test_job_58 test_job_59 test_job_60 test_job_61 test_job_62 test_job_63 test_job_64 test_job_65 test_job_66 test_job_67 test_job_68 test_job_69 test_job_70 test_job_71 test_job_72 test_job_73 test_job_74 test_job_75 test_job_76 test_job_77 test_job_78 test_job_79 test_job_80 test_job_81 test_job_82 test_job_83 test_job_84 test_job_85 test_job_86 test_job_87 test_job_88 test_job_89 test_job_90 test_job_91 test_job_92 test_job_93 test_job_94 test_job_95 test_job_96 test_job_97 test_job_98 test_job_99 test_job_100 test_job_101 test_job_102 test_job_103 test_job_104 test_job_105 test_job_106 test_job_107 test_job_108 test_job_109 test_job_110 test_job_111 test_job_112 test_job_113 test_job_114 test_job_115 test_job_116 test_job_117 test_job_118 test_job_119 test_job_120 test_job_121 test_job_122 test_job_123 test_job_124 test_job_125 test_job_126 test_job_127 test_job_128 test_job_129 test_job_130 test_job_131 test_job_132 test_job_133 test_job_134 test_job_135 test_job_136 test_job_0 test_job_1 test_job_2 test_job_3 test_job_4 test_job_5 test_job_6 test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69 --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
         "exit": 0
+      },
+      {
+        "command": "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ./oracle/seeds.py",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O columns.rs -L native=. -lstatic=port -o columns && ./columns",
+        "exit": 0,
+        "results": [
+          "matched 1000000 interned string tables"
+        ]
       }
     ],
     "3": [
@@ -71,7 +83,7 @@
         "command": "$CARGO_TARGET_DIR/debug/build/exact-core-products/a2fec24520da6454/out/selection-a2fec24520da6454",
         "exit": 0,
         "results": [
-          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s"
+          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.27s"
         ]
       },
       {
@@ -90,8 +102,16 @@
         "command": "$WORK/selection_k",
         "exit": 0,
         "results": [
-          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s"
+          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.62s"
         ]
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/select.rs -L dependency=deps -L native=. -lstatic=port --extern exact_image_api=$CARGO_TARGET_DIR/debug/build/exact-image-api/792afe7dc28718de/out/libexact_image_api-792afe7dc28718de.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib --extern exact_text=$CARGO_TARGET_DIR/debug/build/exact-text/ad8df96e92b4c92b/out/libexact_text-ad8df96e92b4c92b.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/c308cb934ecda251/out/libexact_engine_api-c308cb934ecda251.rlib --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/4ded1edcfa511cdd/out/libexact_core-4ded1edcfa511cdd.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out/libexact_stdlib-8d6aa2dde899556b.rlib --extern exact_location=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out/libexact_location-994d9944002bfc1b.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/409311bcb8257aa5/out/libexact_schema-409311bcb8257aa5.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out/libexact_route-29e8a6ddf4280705.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/215eee8291ec38d2/out/libexact_core_route-215eee8291ec38d2.rlib --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/d680e6de4a94c655/out/libexact_core_plan-d680e6de4a94c655.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/92a61f06ecc5d455/out/libexact_scene-92a61f06ecc5d455.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out/libexact_markdown-688db6c1094d6bda.rlib --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/df26fe0145bc8af7/out/libexact_core_layout-df26fe0145bc8af7.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/4a73c4aac1ca2768/out/libexact_core_engine-4a73c4aac1ca2768.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/deb697cf6553ad74/out/libexact_core_eval-deb697cf6553ad74.rlib --extern exact_core_products=$CARGO_TARGET_DIR/debug/build/exact-core-products/11e769349337a167/out/libexact_core_products-11e769349337a167.rlib --extern exact_core_fetch=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/2445256492d3613e/out/libexact_core_fetch-2445256492d3613e.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/4315b55acbd427be/out/libexact_core_regions-4315b55acbd427be.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/c62eb6c32a69800b/out/libexact_kernel_style-c62eb6c32a69800b.rlib -Copt-level=0 -o select",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/select",
+        "exit": 0
       },
       {
         "command": "rustc --edition=2021 -O $WORK/examples_reference/main.rs -L dependency=deps -L native=. -lstatic=port --extern exact_image_api=$CARGO_TARGET_DIR/debug/build/exact-image-api/792afe7dc28718de/out/libexact_image_api-792afe7dc28718de.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib --extern exact_text=$CARGO_TARGET_DIR/debug/build/exact-text/ad8df96e92b4c92b/out/libexact_text-ad8df96e92b4c92b.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/c308cb934ecda251/out/libexact_engine_api-c308cb934ecda251.rlib --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/4ded1edcfa511cdd/out/libexact_core-4ded1edcfa511cdd.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out/libexact_stdlib-8d6aa2dde899556b.rlib --extern exact_location=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out/libexact_location-994d9944002bfc1b.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/409311bcb8257aa5/out/libexact_schema-409311bcb8257aa5.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out/libexact_route-29e8a6ddf4280705.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/215eee8291ec38d2/out/libexact_core_route-215eee8291ec38d2.rlib --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/d680e6de4a94c655/out/libexact_core_plan-d680e6de4a94c655.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/92a61f06ecc5d455/out/libexact_scene-92a61f06ecc5d455.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out/libexact_markdown-688db6c1094d6bda.rlib --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/df26fe0145bc8af7/out/libexact_core_layout-df26fe0145bc8af7.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/4a73c4aac1ca2768/out/libexact_core_engine-4a73c4aac1ca2768.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/deb697cf6553ad74/out/libexact_core_eval-deb697cf6553ad74.rlib --extern exact_core_products=$CARGO_TARGET_DIR/debug/build/exact-core-products/11e769349337a167/out/libexact_core_products-11e769349337a167.rlib --extern exact_core_fetch=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/2445256492d3613e/out/libexact_core_fetch-2445256492d3613e.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/4315b55acbd427be/out/libexact_core_regions-4315b55acbd427be.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/c62eb6c32a69800b/out/libexact_kernel_style-c62eb6c32a69800b.rlib -Copt-level=0 -o $WORK/examples_reference/suite",
@@ -108,6 +128,12 @@
       {
         "command": "$WORK/examples_k/suite",
         "exit": 0
+      },
+      {
+        "command": "python3 oracle/substitute.py",
+        "exit": 0,
+        "original": "cargo test --offline --locked -p exact-core-products --test selection --no-run --message-format=json",
+        "refused": 11
       }
     ]
   },
@@ -115,14 +141,66 @@
     "text.lsrk": "007"
   },
   "lean": {
-    "approved": 115,
-    "residual": 53
+    "approved": 235,
+    "residual": 58
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 70,
+  "controls": {
+    "entries": [
+      "cp_bindings",
+      "cp_find",
+      "cp_fixture",
+      "cp_input",
+      "cp_job",
+      "cp_metric",
+      "cp_product",
+      "cp_resume",
+      "cp_step",
+      "cp_variant",
+      "cp_viewport"
+    ],
+    "refused": [
+      "cp_metric",
+      "cp_variant",
+      "cp_job",
+      "cp_bindings",
+      "cp_find",
+      "cp_fixture",
+      "cp_product",
+      "cp_step",
+      "cp_input",
+      "cp_viewport",
+      "cp_resume"
+    ],
+    "rust_substitutions": [
+      "cp_metric",
+      "cp_variant",
+      "cp_bindings",
+      "cp_find",
+      "cp_fixture",
+      "cp_input",
+      "cp_job",
+      "cp_product",
+      "cp_resume",
+      "cp_step",
+      "cp_viewport"
+    ]
+  },
+  "vectors": 207,
   "comparison": "matched 1000070 replacements",
+  "additional": [
+    "matched 1200108 metric components",
+    "matched 1000000 interned string tables"
+  ],
+  "entries": [
+    [
+      "tests.lsrk",
+      "complete",
+      231
+    ]
+  ],
   "tests": {
-    "passed": 87,
+    "passed": 231,
     "failed": 0,
     "arms": [
       "native-o3",
@@ -130,10 +208,115 @@
       "pilot"
     ]
   },
-  "wasm": "replayed 87",
-  "mutations": "kmutate: port.lsrk: 462 possible faults, trying 2; unchanged copy passed in 31 s\nkmutate: port.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+  "capacity_checks": 6,
+  "wasm": "replayed 231",
+  "directives": 7,
   "artifacts": 209,
-  "selection": "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s",
+  "mutations": "kmutate: port.lsrk: 1002 possible faults, trying 40; unchanged copy passed in 83 s\nkmutate: port.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: port.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
+  "sweep": {
+    "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 40 --jobs 2 --out survivors.tsv --fast cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --lean --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_edits --wasm-export laser_test_cp_seeds --wasm-export laser_test_cp_protocol --wasm-export laser_test_cp_view --wasm-export laser_test_cp_adapter_hello --wasm-export laser_test_cp_adapter_opacity --wasm-export laser_test_cp_adapter_colour --wasm-export laser_test_cp_adapter_list --wasm-export laser_test_cp_adapter_route --wasm-export laser_test_cp_adapter_block_option --wasm-export laser_test_cp_adapter_bound_scroll --wasm-export laser_test_cp_adapter_named --wasm-export laser_test_cp_seed_adapter_hello_data --wasm-export laser_test_cp_seed_adapter_hello_list --wasm-export laser_test_cp_seed_adapter_hello_styles --wasm-export laser_test_cp_bare_hello --wasm-export laser_test_cp_end --wasm-export laser_test_cp_lookup --wasm-export laser_test_cp_written --wasm-export laser_test_cp_join --wasm-export laser_test_cp_paths --wasm-export laser_test_cp_receipt --wasm-export laser_test_cp_empty_interned_string --wasm-export laser_test_job_7 --wasm-export laser_test_job_8 --wasm-export laser_test_job_9 --wasm-export laser_test_job_10 --wasm-export laser_test_job_11 --wasm-export laser_test_job_12 --wasm-export laser_test_job_13 --wasm-export laser_test_job_14 --wasm-export laser_test_job_15 --wasm-export laser_test_job_16 --wasm-export laser_test_job_17 --wasm-export laser_test_job_18 --wasm-export laser_test_job_19 --wasm-export laser_test_job_20 --wasm-export laser_test_job_21 --wasm-export laser_test_job_22 --wasm-export laser_test_job_23 --wasm-export laser_test_job_24 --wasm-export laser_test_job_25 --wasm-export laser_test_job_26 --wasm-export laser_test_job_27 --wasm-export laser_test_job_28 --wasm-export laser_test_job_29 --wasm-export laser_test_job_30 --wasm-export laser_test_job_31 --wasm-export laser_test_job_32 --wasm-export laser_test_job_33 --wasm-export laser_test_job_34 --wasm-export laser_test_job_35 --wasm-export laser_test_job_36 --wasm-export laser_test_job_37 --wasm-export laser_test_job_38 --wasm-export laser_test_job_39 --wasm-export laser_test_job_40 --wasm-export laser_test_job_41 --wasm-export laser_test_job_42 --wasm-export laser_test_job_43 --wasm-export laser_test_job_44 --wasm-export laser_test_job_45 --wasm-export laser_test_job_46 --wasm-export laser_test_job_47 --wasm-export laser_test_job_48 --wasm-export laser_test_job_49 --wasm-export laser_test_job_50 --wasm-export laser_test_job_51 --wasm-export laser_test_job_52 --wasm-export laser_test_job_53 --wasm-export laser_test_job_54 --wasm-export laser_test_job_55 --wasm-export laser_test_job_56 --wasm-export laser_test_job_57 --wasm-export laser_test_job_58 --wasm-export laser_test_job_59 --wasm-export laser_test_job_60 --wasm-export laser_test_job_61 --wasm-export laser_test_job_62 --wasm-export laser_test_job_63 --wasm-export laser_test_job_64 --wasm-export laser_test_job_65 --wasm-export laser_test_job_66 --wasm-export laser_test_job_67 --wasm-export laser_test_job_68 --wasm-export laser_test_job_69 --wasm-export laser_test_job_70 --wasm-export laser_test_job_71 --wasm-export laser_test_job_72 --wasm-export laser_test_job_73 --wasm-export laser_test_job_74 --wasm-export laser_test_job_75 --wasm-export laser_test_job_76 --wasm-export laser_test_job_77 --wasm-export laser_test_job_78 --wasm-export laser_test_job_79 --wasm-export laser_test_job_80 --wasm-export laser_test_job_81 --wasm-export laser_test_job_82 --wasm-export laser_test_job_83 --wasm-export laser_test_job_84 --wasm-export laser_test_job_85 --wasm-export laser_test_job_86 --wasm-export laser_test_job_87 --wasm-export laser_test_job_88 --wasm-export laser_test_job_89 --wasm-export laser_test_job_90 --wasm-export laser_test_job_91 --wasm-export laser_test_job_92 --wasm-export laser_test_job_93 --wasm-export laser_test_job_94 --wasm-export laser_test_job_95 --wasm-export laser_test_job_96 --wasm-export laser_test_job_97 --wasm-export laser_test_job_98 --wasm-export laser_test_job_99 --wasm-export laser_test_job_100 --wasm-export laser_test_job_101 --wasm-export laser_test_job_102 --wasm-export laser_test_job_103 --wasm-export laser_test_job_104 --wasm-export laser_test_job_105 --wasm-export laser_test_job_106 --wasm-export laser_test_job_107 --wasm-export laser_test_job_108 --wasm-export laser_test_job_109 --wasm-export laser_test_job_110 --wasm-export laser_test_job_111 --wasm-export laser_test_job_112 --wasm-export laser_test_job_113 --wasm-export laser_test_job_114 --wasm-export laser_test_job_115 --wasm-export laser_test_job_116 --wasm-export laser_test_job_117 --wasm-export laser_test_job_118 --wasm-export laser_test_job_119 --wasm-export laser_test_job_120 --wasm-export laser_test_job_121 --wasm-export laser_test_job_122 --wasm-export laser_test_job_123 --wasm-export laser_test_job_124 --wasm-export laser_test_job_125 --wasm-export laser_test_job_126 --wasm-export laser_test_job_127 --wasm-export laser_test_job_128 --wasm-export laser_test_job_129 --wasm-export laser_test_job_130 --wasm-export laser_test_job_131 --wasm-export laser_test_job_132 --wasm-export laser_test_job_133 --wasm-export laser_test_job_134 --wasm-export laser_test_job_135 --wasm-export laser_test_job_136 --wasm-export laser_test_job_0 --wasm-export laser_test_job_1 --wasm-export laser_test_job_2 --wasm-export laser_test_job_3 --wasm-export laser_test_job_4 --wasm-export laser_test_job_5 --wasm-export laser_test_job_6 --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 --wasm-export laser_cp_job -o tests.wasm && node \"$PROBE/wasm.cjs\" test_cp_capacity test_cp_edits test_cp_seeds test_cp_protocol test_cp_view test_cp_adapter_hello test_cp_adapter_opacity test_cp_adapter_colour test_cp_adapter_list test_cp_adapter_route test_cp_adapter_block_option test_cp_adapter_bound_scroll test_cp_adapter_named test_cp_seed_adapter_hello_data test_cp_seed_adapter_hello_list test_cp_seed_adapter_hello_styles test_cp_bare_hello test_cp_end test_cp_lookup test_cp_written test_cp_join test_cp_paths test_cp_receipt test_cp_empty_interned_string test_job_7 test_job_8 test_job_9 test_job_10 test_job_11 test_job_12 test_job_13 test_job_14 test_job_15 test_job_16 test_job_17 test_job_18 test_job_19 test_job_20 test_job_21 test_job_22 test_job_23 test_job_24 test_job_25 test_job_26 test_job_27 test_job_28 test_job_29 test_job_30 test_job_31 test_job_32 test_job_33 test_job_34 test_job_35 test_job_36 test_job_37 test_job_38 test_job_39 test_job_40 test_job_41 test_job_42 test_job_43 test_job_44 test_job_45 test_job_46 test_job_47 test_job_48 test_job_49 test_job_50 test_job_51 test_job_52 test_job_53 test_job_54 test_job_55 test_job_56 test_job_57 test_job_58 test_job_59 test_job_60 test_job_61 test_job_62 test_job_63 test_job_64 test_job_65 test_job_66 test_job_67 test_job_68 test_job_69 test_job_70 test_job_71 test_job_72 test_job_73 test_job_74 test_job_75 test_job_76 test_job_77 test_job_78 test_job_79 test_job_80 test_job_81 test_job_82 test_job_83 test_job_84 test_job_85 test_job_86 test_job_87 test_job_88 test_job_89 test_job_90 test_job_91 test_job_92 test_job_93 test_job_94 test_job_95 test_job_96 test_job_97 test_job_98 test_job_99 test_job_100 test_job_101 test_job_102 test_job_103 test_job_104 test_job_105 test_job_106 test_job_107 test_job_108 test_job_109 test_job_110 test_job_111 test_job_112 test_job_113 test_job_114 test_job_115 test_job_116 test_job_117 test_job_118 test_job_119 test_job_120 test_job_121 test_job_122 test_job_123 test_job_124 test_job_125 test_job_126 test_job_127 test_job_128 test_job_129 test_job_130 test_job_131 test_job_132 test_job_133 test_job_134 test_job_135 test_job_136 test_job_0 test_job_1 test_job_2 test_job_3 test_job_4 test_job_5 test_job_6 test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69 --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cached": false
+  },
+  "selection": "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.62s",
+  "products": {
+    "0": [
+      "hello.links.rs",
+      "hello.plan",
+      "false",
+      "false",
+      "false",
+      "0"
+    ],
+    "1": [
+      "opacity-only.links.rs",
+      "opacity-only.plan",
+      "false",
+      "false",
+      "false",
+      "4136"
+    ],
+    "2": [
+      "colour.links.rs",
+      "colour.plan",
+      "false",
+      "false",
+      "false",
+      "124"
+    ],
+    "3": [
+      "list.links.rs",
+      "list.plan",
+      "false",
+      "true",
+      "false",
+      "65933"
+    ],
+    "6": [
+      "route.links.rs",
+      "route.plan",
+      "false",
+      "true",
+      "true",
+      "8196"
+    ],
+    "7": [
+      "block-option.with.rs",
+      "block-option.plan",
+      "false",
+      "false",
+      "false",
+      "33554588"
+    ],
+    "8": [
+      "bound-overflow.with.rs",
+      "bound-overflow.plan",
+      "false",
+      "false",
+      "false",
+      "156"
+    ],
+    "9": [
+      "named.with.rs",
+      "named.plan",
+      "false",
+      "false",
+      "false",
+      "8"
+    ],
+    "10": [
+      "hello.links.rs",
+      "hello.plan",
+      "true",
+      "false",
+      "false",
+      "4"
+    ],
+    "11": [
+      "hello.links.rs",
+      "hello.plan",
+      "false",
+      "false",
+      "false",
+      "65792"
+    ],
+    "12": [
+      "hello.links.rs",
+      "hello.plan",
+      "false",
+      "false",
+      "false",
+      "248"
+    ],
+    "13": [
+      "hello.links.rs",
+      "hello.plan",
+      "false",
+      "false",
+      "false",
+      "0"
+    ]
+  },
   "example_runs": [
     12,
     12

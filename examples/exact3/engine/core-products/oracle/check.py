@@ -6,6 +6,7 @@ here = P(__file__).resolve().parent
 base = here.parents[2]
 root = P.cwd()
 cfg = json.loads((root/'oracle/config.json').read_text())
+runner='jobs.cjs' if cfg['name']=='core-products' else 'wasm.cjs'
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 env = os.environ
 laser = env['LASER']
@@ -137,11 +138,23 @@ def main():
     assert len(names)==tests['passed']
     if mode=='iterate':return
     flags=[x for n in names for x in ('--wasm-export','laser_'+n)]
+    if runner=='jobs.cjs':
+        flags+=['--wasm-export','laser_cp_job']
+        ev['capacity_checks']=6
     run(2,laser,'build','tests.lsrk',*wasm,*flags,'-o','tests.wasm')
-    ev['wasm']=run(2,'node',here/'wasm.cjs',*names).strip()
-    sweep(pre,body,checks,names)
-    if (root/'oracle/integrate.py').exists():
-        exec((root/'oracle/integrate.py').read_text(),globals())
+    ev['wasm']=run(2,'node',here/runner,*names).strip()
+    if cfg['name']=='core-products':
+        # The mutation copies only use the fixed replay suite. The
+        # independent Cargo integration has its own files and commands.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            future=executor.submit(sweep,pre,body,checks,names)
+            exec((root/'oracle/integrate.py').read_text(),globals())
+            future.result()
+    else:
+        sweep(pre,body,checks,names)
+        if (root/'oracle/integrate.py').exists():
+            exec((root/'oracle/integrate.py').read_text(),globals())
     controls=ev['controls']
     assert sorted(controls['refused'])==controls['entries'],controls
     ev['passed']=True

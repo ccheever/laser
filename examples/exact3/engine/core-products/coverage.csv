@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-products/build.rs,93,build,partial,2,port.lsrk,K source paths variant generation and edit policy. Rust Contract PlanBuilder and link emit remain.
+engine/core-products/build.rs,93,build,partial,2,port.lsrk,"K owns the 65-case catalogue, both variants, Cargo paths, binding writes and first-match lookup. Rust Contract, PlanBuilder and exact_core_link::emit remain."
 engine/core-products/examples/adapter_block_option.rs,16,example,partial,1,port.lsrk,Select block-option fixture and flags. Rust holds linked constants and engine state.
 engine/core-products/examples/adapter_bound_scroll.rs,16,example,partial,1,port.lsrk,Select bound-overflow fixture and flags. Rust holds linked constants and engine state.
 engine/core-products/examples/adapter_colour.rs,15,example,partial,1,port.lsrk,Select colour fixture and flags. Rust holds linked constants and engine state.

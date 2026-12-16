@@ -51,7 +51,8 @@ pub fn cp_fixture(index, field: u32, edit dst: Slice[u8]) -> u32:
 		if index==20: return cp_put(text:b"forma themed\x0a\x0atheme\x0a  ink = #123456 scheme=fixed\x0a",edit dst:)
 		if index==21: return cp_put(text:b"flex",edit dst:)
 		if index==22: return cp_put(text:b"25%",edit dst:)
-		if index==23: return cp_put(text:b"0.875em",edit dst:)
+		if index==24: return cp_put(text:b"selection-theme",edit dst:)
+		if index==25: return cp_put(text:b"app.forma",edit dst:)
 	if field==1:
 		if index==0: return cp_put(text:b"../../apps/hello/app.contract",edit dst:)
 		if index==1: return cp_put(text:b"../core-engine/tests/fixtures/opacity-only.contract",edit dst:)
@@ -63,6 +64,7 @@ pub fn cp_fixture(index, field: u32, edit dst: Slice[u8]) -> u32:
 		if index==21: return cp_put(text:b"#123456",edit dst:)
 		if index==22: return cp_put(text:b"50%",edit dst:)
 		if index==23: return cp_put(text:b"-exact-grouped-card-inset",edit dst:)
+		if index==24: return cp_put(text:b"app.contract",edit dst:)
 	return 0
 
 @export_abi
@@ -144,3 +146,171 @@ pub fn cp_viewport(bare: bool, field: u32) -> u32:
 	if field==1: return 640*scale
 	if field==2: return 16
 	return 1
+
+// The closed CASES catalogue lives in K. No Rust source is read by the build adapter.
+// Each job lends storage until the Plan service has consumed the source.
+fn cp_selection(title, source, fragment, substitute: Slice[u8], present: bool, edit name: Slice[u8], edit input: Slice[u8]) -> u64:
+	facets fuel
+	let length=cp_put(text:title,edit dst:name)
+	var n: u64=0
+	if present:
+		n=as_u64(cp_put(text:source,edit dst:input))
+	else:
+		n=cp_variant(source:,fragment:,replacement:substitute,edit dst:input)
+	return (as_u64(length)<<32)|n
+
+fn cp_catalogue(row: u32, present: bool, edit name: Slice[u8], edit input: Slice[u8]) -> u64:
+	facets fuel
+	if row==0: return cp_selection(title:b"notice-inset",source:b"fn phone(gap: number) -> string = `calc(env(safe-area-inset-top) + ${gap}px)`\x0afn tablet(gap: number) -> string = `max(${gap}px, env(safe-area-inset-top))`\x0acomponent App:\x0a  state seen = false\x0a  state pane = false\x0a  state gap = 16\x0a  action show:\x0a    seen = true\x0a  action switchPane:\x0a    pane = !pane\x0a  action shift:\x0a    gap = -7.375\x0a  view:\x0a    main viewport-fit=\x22cover\x22 position=\x22relative\x22 width=\x22100%\x22 height=\x22100%\x22:\x0a      button \x22Show\x22 testId=\x22show\x22 press=show\x0a      button \x22Switch\x22 testId=\x22switch\x22 press=switchPane\x0a      button \x22Shift\x22 testId=\x22shift\x22 press=shift\x0a      if seen:\x0a        view testId=\x22notice\x22 position=\x22absolute\x22 top=(pane ? tablet(gap) : phone(gap)) left=`calc(env(safe-area-inset-left) - ${gap}px)` width=48 height=44\x0a",fragment:b"${gap}",substitute:b"10",present:,edit name:,edit input:)
+	if row==1: return cp_selection(title:b"route-colour",source:b"routes nav:\x0a  tab home \x22/\x22\x0a  tab cart \x22/cart\x22\x0a  notfound\x0a\x0acomponent App:\x0a  action cart:\x0a    nav = select(nav, \x22cart\x22)\x0a  action home:\x0a    nav = select(nav, \x22home\x22)\x0a  view:\x0a    column:\x0a      text (top(nav).name) color=(top(nav).name == \x22home\x22 ? \x22light-dark(#111, #eee)\x22 : \x22light-dark(#222, #ddd)\x22) testId=\x22name\x22\x0a      button \x22Cart\x22 press=cart testId=\x22cart\x22\x0a      button \x22Home\x22 press=home testId=\x22home\x22\x0a",fragment:b"top(nav).name == \x22home\x22",substitute:b"true",present:,edit name:,edit input:)
+	if row==2: return cp_selection(title:b"photo-pull",source:b"component App\x0a  state pull = 0\x0a  state visible = false\x0a  action reveal\x0a    visible = true\x0a  action stretch\x0a    pull = 17.375\x0a  action extend\x0a    pull = 190\x0a  view\x0a    column width=320\x0a      button testId=\x22show\x22 press=reveal \x22Show\x22\x0a      button testId=\x22pull\x22 press=stretch \x22Stretch\x22\x0a      button testId=\x22extend\x22 press=extend \x22Extend\x22\x0a      if visible\x0a        column testId=\x22photo\x22 height=`calc(50cqh - env(safe-area-inset-top) / 2 + ${pull}px)` width=`calc(25% + 25cqw - env(safe-area-inset-left) - ${pull}px)`\x0a",fragment:b"${pull}",substitute:b"0",present:,edit name:,edit input:)
+	if row==3: return cp_selection(title:b"responsive-leading",source:b"component App:\x0a  state capped = true\x0a  action toggle:\x0a    capped = !capped\x0a  view:\x0a    column font-size=11 line-height=\x22min(0.875rem, 16px, 4vw)\x22:\x0a      text \x22Count\x22 testId=\x22axis\x22\x0a      text \x22Fixed\x22 testId=\x22fixed\x22 line-height=\x2213px\x22\x0a      text \x22Bound\x22 testId=\x22bound\x22 line-height=(capped ? \x22min(0.875rem, 16px, 4vw)\x22 : \x2212px\x22)\x0a      button \x22Toggle\x22 press=toggle testId=\x22flip\x22\x0a",fragment:b"min(0.875rem, 16px, 4vw)",substitute:b"14px",present:,edit name:,edit input:)
+	if row==4: return cp_selection(title:b"responsive-font",source:b"component App\x0a  view\x0a    column font-size=9\x0a      column font-size=\x22min(1rem, clamp(12px, 3vw, 22px))\x22\x0a        text \x22Diary\x22 testId=\x22label\x22\x0a        text \x22Entry\x22 testId=\x22entry\x22 font-size=\x22calc(50% + 1px)\x22\x0a      text \x22Height\x22 testId=\x22height\x22 font-size=\x2220vh\x22\x0a",fragment:b" font-size=\x22min(1rem, clamp(12px, 3vw, 22px))\x22",substitute:b"",present:,edit name:,edit input:)
+	if row==5: return cp_selection(title:b"route-font",source:b"routes nav:\x0a  tab home \x22/\x22\x0a  tab cart \x22/cart\x22\x0a  notfound\x0a\x0acomponent App:\x0a  action cart:\x0a    nav = select(nav, \x22cart\x22)\x0a  action home:\x0a    nav = select(nav, \x22home\x22)\x0a  view:\x0a    column font-size=12:\x0a      text (top(nav).name) font-size=(top(nav).name == \x22home\x22 ? \x2214px\x22 : \x22min(-exact-body, 19px)\x22) testId=\x22title\x22\x0a      button \x22Cart\x22 press=cart testId=\x22cart\x22\x0a      button \x22Home\x22 press=home testId=\x22home\x22\x0a",fragment:b"top(nav).name == \x22home\x22",substitute:b"true",present:,edit name:,edit input:)
+	if row==6: return cp_selection(title:b"prefix-rows",source:b"component App:\x0a  state typed = \x22\x22\x0a  state codes = [\x2212\x22, \x2221\x22]\x0a  action next:\x0a    typed = (typed == \x22\x22 ? \x221\x22 : \x222\x22)\x0a  view:\x0a    column:\x0a      button \x22Next\x22 press=next\x0a      for code in codes key=code:\x0a        view background-color=((typed != \x22\x22 && code.startsWith(typed)) ? \x22light-dark(#fc8, #431)\x22 : \x22light-dark(#fff, #222)\x22):\x0a          text code\x0a",fragment:b"code.startsWith(typed)",substitute:b"code == typed",present:,edit name:,edit input:)
+	if row==7: return cp_selection(title:b"caption",source:b"component App:\x0a  view:\x0a    view direction=\x22rtl\x22:\x0a      button:\x0a        text \x22Save\x22 text-align=\x22center\x22\x0a",fragment:b" direction=\x22rtl\x22",substitute:b"",present:,edit name:,edit input:)
+	if row==8: return cp_selection(title:b"bound-block",source:b"component App:\x0a  state hidden = false\x0a  action toggle:\x0a    hidden = !hidden\x0a  view:\x0a    view:\x0a      view display=(hidden ? \x22none\x22 : \x22block\x22):\x0a        view height=12\x0a        text \x22Panel\x22 height=16\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"block",substitute:b"flex",present:,edit name:,edit input:)
+	if row==9: return cp_selection(title:b"block-slot",source:b"component App:\x0a  state shown = \x22none\x22\x0a  action toggle:\x0a    shown = (shown == \x22block\x22 ? \x22none\x22 : \x22block\x22)\x0a  view:\x0a    view:\x0a      view display=shown height=24\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"block",substitute:b"flex",present:,edit name:,edit input:)
+	if row==10: return cp_selection(title:b"block-option",source:b"component App:\x0a  state fixed = some(24)\x0a  action toggle:\x0a    fixed = (fixed == none ? some(24) : none)\x0a  view:\x0a    view:\x0a      view display=(match fixed { case some(h) => \x22block\x22, case none => \x22none\x22 }) height=24\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"block",substitute:b"flex",present:,edit name:,edit input:)
+	if row==11: return cp_selection(title:b"block-region",source:b"component App:\x0a  state shown = true\x0a  state hidden = false\x0a  action toggle:\x0a    hidden = !hidden\x0a  view:\x0a    view:\x0a      if shown:\x0a        view display=(hidden ? \x22none\x22 : \x22block\x22) height=24\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"block",substitute:b"flex",present:,edit name:,edit input:)
+	if row==12: return cp_selection(title:b"descriptions-between",source:b"component App:\x0a  state shown = true\x0a  action toggle:\x0a    shown = !shown\x0a  view:\x0a    view width=200 font-size=16:\x0a      view height=8\x0a      if shown:\x0a        view height=12\x0a      dl:\x0a        dt:\x0a          text \x22Day\x22 height=16\x0a        dd margin-left=(shown ? \x22unset\x22 : \x221em\x22):\x0a          text \x2224 h\x22 height=16\x0a      if shown:\x0a        view height=12\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"dl:\x0a        dt:\x0a          text \x22Day\x22 height=16\x0a        dd ",substitute:b"view role=\x22status\x22:\x0a        text \x22Day\x22 height=16\x0a        view ",present:,edit name:,edit input:)
+	if row==13: return cp_selection(title:b"description-clear",source:b"component App:\x0a  state shown = true\x0a  state clear = false\x0a  action toggle:\x0a    clear = !clear\x0a  view:\x0a    view:\x0a      if shown:\x0a        dl:\x0a          dt:\x0a            text \x22Day\x22\x0a          dd margin-left=(clear ? \x22UNSET\x22 : \x2212px\x22) testId=\x22detail\x22:\x0a            text \x2224 h\x22\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"UNSET",substitute:b"unset",present:,edit name:,edit input:)
+	if row==14: return cp_selection(title:b"descriptions",source:b"source days() -> number[]:\x0a  url \x22https://rows.example/days\x22\x0a\x0acomponent App:\x0a  resource entries = days() as shape number[] else empty()\x0a  state shown = true\x0a  action toggle:\x0a    shown = !shown\x0a  view:\x0a    view navigationKey=\x22days\x22 navigationBack=\x22back\x22:\x0a      for day in entries key=day:\x0a        view role=\x22tabpanel\x22 aria-busy=false width=200:\x0a          if shown:\x0a            dl margin-top=\x22unset\x22 margin-bottom=\x22\x22:\x0a              dt:\x0a                text \x22Day\x22\x0a              dd margin-left=\x22unset\x22 testId=`detail-${day}`:\x0a                text \x2224 h\x22\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"dl margin-top=\x22unset\x22 margin-bottom=\x22\x22:\x0a              dt:\x0a                text \x22Day\x22\x0a              dd ",substitute:b"view margin-top=\x22unset\x22 margin-bottom=\x22\x22:\x0a              text \x22Day\x22\x0a              view ",present:,edit name:,edit input:)
+	if row==15: return cp_selection(title:b"bound-overflow",source:b"component App:\x0a  state on = true\x0a  action flip:\x0a    on = !on\x0a  view:\x0a    column:\x0a      button \x22Toggle\x22 press=flip testId=\x22apply\x22\x0a      scroll testId=\x22port\x22 width=(on ? 100 : 120) height=40 flex-shrink=0 display=\x22flex\x22 flex-direction=\x22row\x22 overflow-x=(on ? \x22auto\x22 : \x22scroll\x22) overflow-y=\x22hidden\x22:\x0a        view width=240 height=20 flex-shrink=0\x0a        view width=20 height=20 flex-shrink=0\x0a",fragment:b"overflow-x=(on ? \x22auto\x22 : \x22scroll\x22)",substitute:b"overflow-x=\x22auto\x22",present:,edit name:,edit input:)
+	if row==16: return cp_selection(title:b"columns",source:b"component App\x0a  view\x0a    text \x22A\x22 testId=\x22a\x22 disabled=true\x0a",fragment:b" disabled=true",substitute:b"",present:,edit name:,edit input:)
+	if row==17: return cp_selection(title:b"schedule",source:b"component App\x0a  mutation answer as shape number queue\x0a  action ask\x0a    send answer = read(7)\x0a  view\x0a    button \x22Ask\x22 press=ask testId=\x22apply\x22\x0a",fragment:b" queue",substitute:b"",present:,edit name:,edit input:)
+	if row==18: return cp_selection(title:b"state",source:b"component App\x0a  state a = \x22A\x22\x0a  view\x0a    text a\x0a",fragment:b"  state a = \x22A\x22\x0a  view\x0a    text a",substitute:b"  view\x0a    text \x22A\x22",present:,edit name:,edit input:)
+	if row==19: return cp_selection(title:b"styles",source:b"component App\x0a  view\x0a    text \x22A\x22 width=80\x0a",fragment:b" width=80",substitute:b"",present:,edit name:,edit input:)
+	if row==20: return cp_selection(title:b"hidden-text",source:b"component App\x0a  view\x0a    text \x22A\x22 font-size=16 visibility=\x22hidden\x22\x0a",fragment:b" visibility=\x22hidden\x22",substitute:b"",present:,edit name:,edit input:)
+	if row==21: return cp_selection(title:b"binding",source:b"component App\x0a  state a = 40\x0a  action resize\x0a    a = 50\x0a  view\x0a    button \x22Size\x22 press=resize testId=\x22apply\x22 width=a\x0a",fragment:b"width=a",substitute:b"width=40",present:,edit name:,edit input:)
+	if row==22: return cp_selection(title:b"display-toggle",source:b"component App:\x0a  state shown = \x22flex\x22\x0a  action toggle:\x0a    shown = (shown == \x22flex\x22 ? \x22none\x22 : \x22flex\x22)\x0a  view:\x0a    view:\x0a      view display=shown height=24\x0a      button \x22Toggle\x22 press=toggle\x0a      text shown\x0a",fragment:b"(shown == \x22flex\x22 ? \x22none\x22 : \x22flex\x22)",substitute:b"\x22none\x22",present:,edit name:,edit input:)
+	if row==23: return cp_selection(title:b"paint",source:b"component App\x0a  view\x0a    view width=80 background-color=\x22red\x22\x0a",fragment:b" background-color=\x22red\x22",substitute:b"",present:,edit name:,edit input:)
+	if row==24: return cp_selection(title:b"root-font",source:b"component App\x0a  state on = false\x0a  action size\x0a    on = !on\x0a    setRootFontSize(\x22135%\x22)\x0a  view\x0a    column font-size=10\x0a      text \x22Label\x22 width=\x222rem\x22\x0a      button \x22Size\x22 press=size testId=\x22apply\x22\x0a",fragment:b"    setRootFontSize(\x22135%\x22)\x0a",substitute:b"",present:,edit name:,edit input:)
+	if row==25: return cp_selection(title:b"borders",source:b"component App\x0a  view\x0a    view width=80 border-top-width=2 border-top-style=\x22solid\x22\x0a",fragment:b" border-top-style=\x22solid\x22",substitute:b"",present:,edit name:,edit input:)
+	if row==26: return cp_selection(title:b"words",source:b"component App\x0a  view\x0a    text \x22A\x22 testId=\x22a\x22 role=\x22status\x22\x0a",fragment:b" role=\x22status\x22",substitute:b"",present:,edit name:,edit input:)
+	if row==27: return cp_selection(title:b"lists",source:b"component App:\x0a  state full = true\x0a  action toggle:\x0a    full = !full\x0a  view:\x0a    view:\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a      list listStyle=\x22none\x22 height=64 testId=\x22port\x22:\x0a        view height=(full ? \x22100%\x22 : \x220%\x22)\x0a        view height=(full ? \x2212.5%\x22 : \x2275%\x22)\x0a        text \x22A\x22 role=\x22status\x22\x0a",fragment:b"list listStyle=\x22none\x22",substitute:b"scroll appearance=\x22none\x22",present:,edit name:,edit input:)
+	if row==28: return cp_selection(title:b"button-frame",source:b"component App\x0a  state a = \x22x\x22\x0a  action go\x0a    a = a\x0a  view\x0a    view\x0a      button \x22Go\x22 press=go\x0a      button press=go appearance=\x22none\x22\x0a        text \x22go\x22\x0a",fragment:b"      button press=go appearance=\x22none\x22\x0a        text \x22go\x22\x0a",substitute:b"",present:,edit name:,edit input:)
+	if row==29: return cp_selection(title:b"optional-display",source:b"component App:\x0a  state fixed = none\x0a  action show:\x0a    fixed = some(24)\x0a  action hide:\x0a    fixed = none\x0a  view:\x0a    view:\x0a      view display=(match fixed { case some(h) => \x22flex\x22, case none => \x22none\x22 }) height=24:\x0a        text \x22Panel\x22\x0a      button \x22Show\x22 press=show testId=\x22show\x22\x0a      button \x22Hide\x22 press=hide testId=\x22hide\x22\x0a      text (match fixed { case some(h) => \x22shown\x22, case none => \x22hidden\x22 }) testId=\x22status\x22\x0a",fragment:b"(match fixed { case some(h) => \x22flex\x22, case none => \x22none\x22 })",substitute:b"(fixed != none ? \x22flex\x22 : \x22none\x22)",present:,edit name:,edit input:)
+	if row==30: return cp_selection(title:b"flex",source:b"component App\x0a  view\x0a    view display=\x22flex\x22 width=80\x0a      view height=4\x0a",fragment:b"flex",substitute:b"block",present:,edit name:,edit input:)
+	if row==31: return cp_selection(title:b"grid",source:b"component App\x0a  view\x0a    view display=\x22grid\x22 width=80\x0a      view height=4\x0a",fragment:b"grid",substitute:b"block",present:,edit name:,edit input:)
+	if row==32: return cp_selection(title:b"adaptive-grid",source:b"component App\x0a  state centered = true\x0a  action toggle\x0a    centered = !centered\x0a  view\x0a    column padding-left=\x22env(safe-area-inset-left)\x22\x0a      Cards(min=160, id=\x22large\x22, center=centered)\x0a      Cards(min=140, id=\x22small\x22, center=centered)\x0a      button \x22Toggle\x22 testId=\x22toggle\x22 press=toggle\x0a\x0acomponent Cards\x0a  props\x0a    min: number\x0a    id: string\x0a    center: bool\x0a  view\x0a    view display=\x22grid\x22 grid-template-columns=`repeat(auto-fill, minmax(${min}px, 1fr))` gap=14 justify-items=(center ? \x22center\x22 : \x22start\x22)\x0a      view width=\x22100%\x22 max-width=320 aspect-ratio=1 testId=id\x0a      view width=\x22100%\x22 max-width=320 aspect-ratio=1\x0a",fragment:b"justify-items=(center ? \x22center\x22 : \x22start\x22)",substitute:b"",present:,edit name:,edit input:)
+	if row==33: return cp_selection(title:b"grid-choice-only",source:b"component App:\x0a  state wide = false\x0a  view:\x0a    view display=\x22grid\x22 grid-template-columns=(wide ? \x221fr 1fr\x22 : \x221fr\x22):\x0a      view height=4\x0a",fragment:b"1fr 1fr",substitute:b"2fr 1fr",present:,edit name:,edit input:)
+	if row==34: return cp_selection(title:b"grid-between",source:b"component App:\x0a  state shown = true\x0a  state wide = false\x0a  state panel = \x22flex\x22\x0a  action flip:\x0a    panel = (panel == \x22flex\x22 ? \x22none\x22 : \x22flex\x22)\x0a  action toggle:\x0a    wide = !wide\x0a  view:\x0a    view:\x0a      if shown:\x0a        view height=2\x0a      view display=panel height=24\x0a      view:\x0a        view display=\x22grid\x22 width=100 grid-template-columns=(wide ? \x221fr 1fr\x22 : \x221fr\x22):\x0a          view height=4\x0a          view height=4\x0a      if shown:\x0a        view height=2\x0a      button \x22Flip\x22 press=flip testId=\x22flip\x22\x0a      button \x22Move\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"!wide",substitute:b"wide",present:,edit name:,edit input:)
+	if row==35: return cp_selection(title:b"grid-region",source:b"component App:\x0a  state shown = true\x0a  state wide = false\x0a  action toggle:\x0a    wide = !wide\x0a  view:\x0a    view:\x0a      if shown:\x0a        view display=\x22grid\x22 width=100 grid-template-columns=(wide ? \x221fr 1fr\x22 : \x221fr\x22):\x0a          view height=4\x0a          view height=4\x0a      button \x22Move\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"!wide",substitute:b"wide",present:,edit name:,edit input:)
+	if row==36: return cp_selection(title:b"grid-columns",source:b"component App:\x0a  state right = false\x0a  derive tracks = right ? \x2240px 120px\x22 : \x22100px 60px\x22\x0a  action move:\x0a    right = !right\x0a  view:\x0a    view:\x0a      view display=\x22grid\x22 grid-template-columns=(right ? \x22100px 60px\x22 : \x2240px 120px\x22) width=160:\x0a        view height=20\x0a        view height=20\x0a      view display=\x22grid\x22 grid-template-columns=tracks width=160:\x0a        view height=20\x0a        view height=20\x0a      view display=\x22grid\x22 grid-template-columns=\x2240px 120px\x22 width=160:\x0a        view height=20\x0a        view height=20\x0a      button \x22Move\x22 press=move testId=\x22apply\x22\x0a",fragment:b"100px 60px",substitute:b"80px 80px",present:,edit name:,edit input:)
+	if row==37: return cp_selection(title:b"grid-lines",source:b"component App:\x0a  state right = false\x0a  action move:\x0a    right = !right\x0a  view:\x0a    view:\x0a      view display=\x22grid\x22 grid-template-columns=\x22100px 100px 20px\x22 width=220 height=60:\x0a        view grid-column=-2 grid-row=1 height=30\x0a        view grid-column=-2 grid-row=2 height=30\x0a        view grid-column=(right ? 2 : 1) grid-row=(right ? 2 : 1) width=60 height=20\x0a      button \x22Move\x22 press=move testId=\x22apply\x22\x0a",fragment:b"grid-column=(right ? 2 : 1)",substitute:b"grid-column=(right ? 3 : 1)",present:,edit name:,edit input:)
+	if row==38: return cp_selection(title:b"viewport-minima",source:b"component App\x0a  view\x0a    view width=\x22100%\x22 height=\x22100%\x22 min-width=0 min-height=0\x0a      view position=\x22absolute\x22 right=0 bottom=0 width=20 height=20\x0a",fragment:b" min-width=0 min-height=0",substitute:b"",present:,edit name:,edit input:)
+	if row==39: return cp_selection(title:b"style-value",source:b"component App\x0a  view\x0a    view background-color=\x22blue\x22\x0a",fragment:b"blue",substitute:b"red",present:,edit name:,edit input:)
+	if row==40: return cp_selection(title:b"body",source:b"component App\x0a  state a = \x22x\x22\x0a  action go\x0a    a = a\x0a  view\x0a    text a.toUpperCase()\x0a",fragment:b"toUpperCase",substitute:b"toLowerCase",present:,edit name:,edit input:)
+	if row==41: return cp_selection(title:b"display-prefix-suffix",source:b"component App:\x0a  state name = \x22home-edit\x22\x0a  action toggle:\x0a    name = (name == \x22home-edit\x22 ? \x22edit-home\x22 : \x22home-edit\x22)\x0a  view:\x0a    column:\x0a      view height=24 display=(name.startsWith(\x22home\x22) ? \x22flex\x22 : \x22none\x22)\x0a      view height=36 display=(name.endsWith(\x22home\x22) ? \x22flex\x22 : \x22none\x22)\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"startsWith",substitute:b"endsWith",present:,edit name:,edit input:)
+	if row==42: return cp_selection(title:b"display-length",source:b"component App:\x0a  state query = \x22a\x22\x0a  action toggle:\x0a    query = (query.length == 0 ? \x22a\x22 : \x22\x22)\x0a  view:\x0a    view display=\x22grid\x22:\x0a      view height=24 display=(query.length > 0 ? \x22flex\x22 : \x22none\x22)\x0a      button \x22Toggle\x22 display=\x22block\x22 press=toggle testId=\x22apply\x22\x0a      text (query.length > 0 ? \x22#123456\x22 : \x22none\x22)\x0a",fragment:b"query.length > 0",substitute:b"query != \x22\x22",present:,edit name:,edit input:)
+	if row==43: return cp_selection(title:b"display-index-of",source:b"component App:\x0a  state title = \x22\xf0\x9f\x8c\xb1workwork\x22\x0a  state tags: string[4] = [\x22news\x22, \x22home\x22, \x22shop\x22, \x22shop\x22]\x0a  state name = \x22work\x22\x0a  action toggle:\x0a    name = (name == \x22work\x22 ? \x22shop\x22 : \x22work\x22)\x0a  view:\x0a    column:\x0a      view height=24 display=(title.indexOf(name) == 2 ? \x22flex\x22 : \x22none\x22)\x0a      view height=36 display=(tags.indexOf(name) == 2 ? \x22flex\x22 : \x22none\x22)\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"indexOf(name) == 2",substitute:b"includes(name)",present:,edit name:,edit input:)
+	if row==44: return cp_selection(title:b"display-includes",source:b"component App:\x0a  state filter = \x22friends\x22\x0a  state tags: string[2] = [\x22friend\x22, \x22work\x22]\x0a  action toggle:\x0a    filter = (filter == \x22friends\x22 ? \x22work\x22 : \x22friends\x22)\x0a  view:\x0a    column:\x0a      view height=24 display=(filter.includes(\x22friend\x22) ? \x22flex\x22 : \x22none\x22)\x0a      view height=36 display=(tags.includes(filter) ? \x22flex\x22 : \x22none\x22)\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"filter.includes",substitute:b"!filter.includes",present:,edit name:,edit input:)
+	if row==45: return cp_selection(title:b"routes",source:b"routes nav\x0a  tab home \x22/\x22 render=build\x0a\x0acomponent App\x0a  state a = \x22x\x22\x0a  action go\x0a    a = a\x0a  view\x0a    text a\x0a",fragment:b"routes nav\x0a  tab home \x22/\x22 render=build\x0a\x0a",substitute:b"",present:,edit name:,edit input:)
+	if row==46: return cp_selection(title:b"clips",source:b"component App\x0a  view\x0a    scroll height=40\x0a      view height=100\x0a",fragment:b"scroll",substitute:b"view",present:,edit name:,edit input:)
+	if row==47: return cp_selection(title:b"theme",source:b"component App\x0a  view\x0a    text \x22A\x22 color=\x22ink\x22\x0a",fragment:b"color=\x22ink\x22",substitute:b"color=\x22#123456\x22",present:,edit name:,edit input:)
+	if row==48: return cp_selection(title:b"regions",source:b"component App:\x0a  state on = true\x0a  action flip:\x0a    on = !on\x0a  view:\x0a    view:\x0a      if on:\x0a        text \x22shown\x22\x0a",fragment:b"      if on:\x0a        text",substitute:b"      text",present:,edit name:,edit input:)
+	if row==49: return cp_selection(title:b"kept",source:b"component App\x0a  state rows = [\x22a\x22, \x22b\x22]\x0a  action add\x0a    rows = [\x22c\x22, \x22a\x22, \x22b\x22]\x0a  view\x0a    view\x0a      for row in rows key=row\x0a        text row\x0a",fragment:b"      for row in rows key=row\x0a        text row",substitute:b"      if true\x0a        text \x22a\x22",present:,edit name:,edit input:)
+	if row==50: return cp_selection(title:b"data",source:b"component App\x0a  resource answer = read() as shape number\x0a  state a = \x22x\x22\x0a  action go\x0a    a = a\x0a  view\x0a    text a\x0a",fragment:b"  resource answer = read() as shape number\x0a",substitute:b"",present:,edit name:,edit input:)
+	if row==51: return cp_selection(title:b"fetch",source:b"source read() -> number:\x0a  url \x22https://source.example/answer\x22\x0a\x0acomponent App:\x0a  resource answer = read() as shape number\x0a  view:\x0a    text \x22${answer}\x22\x0a",fragment:b"source read() -> number:\x0a  url \x22https://source.example/answer\x22\x0a\x0a",substitute:b"",present:,edit name:,edit input:)
+	if row==52: return cp_selection(title:b"send",source:b"component App\x0a  state sent = false\x0a  resource item = load() as shape number\x0a  mutation answer as shape number\x0a  action ask\x0a    send answer = read(7)\x0a  view\x0a    column\x0a      button \x22Send\x22 press=ask testId=\x22apply\x22\x0a      text \x22${item}\x22\x0a",fragment:b"    send answer = read(7)",substitute:b"    sent = true",present:,edit name:,edit input:)
+	if row==53: return cp_selection(title:b"call-send",source:b"component App\x0a  mutation answer as shape number\x0a  action ask\x0a    send answer = read(7)\x0a  view\x0a    column\x0a      button \x22Send\x22 press=ask testId=\x22apply\x22\x0a      text \x22go\x22\x0a",fragment:b"component App",substitute:b"source read(n: number) as shape number\x0a  url \x22https://source.example/{n}\x22\x0a\x0acomponent App",present:,edit name:,edit input:)
+	if row==54: return cp_selection(title:b"baked",source:b"component App\x0a  view\x0a    view width=\x220.875em\x22 background-color=\x22red\x22\x0a",fragment:b"width=\x220.875em\x22",substitute:b"width=40",present:,edit name:,edit input:)
+	if row==55: return cp_selection(title:b"bound-paint",source:b"component App\x0a  state a = \x22x\x22\x0a  action go\x0a    a = (a == \x22x\x22 ? \x22y\x22 : \x22x\x22)\x0a  view\x0a    column\x0a      button \x22Edit\x22 press=go testId=\x22apply\x22\x0a      view width=(a == \x22x\x22 ? 20 : 40) background-color=(a == \x22x\x22 ? \x22red\x22 : \x22blue\x22)\x0a",fragment:b"background-color=(a == \x22x\x22 ? \x22red\x22 : \x22blue\x22)",substitute:b"background-color=\x22red\x22",present:,edit name:,edit input:)
+	if row==56: return cp_selection(title:b"bound-box",source:b"component App\x0a  state a = \x22x\x22\x0a  action go\x0a    a = (a == \x22x\x22 ? \x22y\x22 : \x22x\x22)\x0a  view\x0a    column\x0a      button \x22Edit\x22 press=go testId=\x22apply\x22\x0a      view width=(a == \x22x\x22 ? 20 : 40) background-color=(a == \x22x\x22 ? \x22red\x22 : \x22blue\x22)\x0a",fragment:b"width=(a == \x22x\x22 ? 20 : 40)",substitute:b"width=20",present:,edit name:,edit input:)
+	if row==57: return cp_selection(title:b"bound-value",source:b"component App\x0a  state a = \x22x\x22\x0a  action go\x0a    a = (a == \x22x\x22 ? \x22y\x22 : \x22x\x22)\x0a  view\x0a    column\x0a      button \x22Edit\x22 press=go testId=\x22apply\x22\x0a      view background-color=(a == \x22x\x22 ? \x22red\x22 : \x22blue\x22)\x0a",fragment:b"\x22blue\x22",substitute:b"\x22green\x22",present:,edit name:,edit input:)
+	if row==58: return cp_selection(title:b"display-first",source:b"component App:\x0a  state items: string[2] = [\x22shop\x22, \x22news\x22]\x0a  action toggle:\x0a    items = (items.isEmpty() ? [\x22shop\x22, \x22news\x22] : [])\x0a  view:\x0a    column:\x0a      view height=24 display=(first(items) == some(\x22shop\x22) ? \x22flex\x22 : \x22none\x22)\x0a      view height=36 display=(first(items) == none ? \x22flex\x22 : \x22none\x22)\x0a      button \x22Toggle\x22 press=toggle testId=\x22apply\x22\x0a",fragment:b"first(items)",substitute:b"(items.isEmpty() ? none : some(\x22shop\x22))",present:,edit name:,edit input:)
+	if row==59: return cp_selection(title:b"display-empty",source:b"component App:\x0a  state query = \x22 \x22\x0a  action edit:\x0a    query = (query == \x22 \x22 ? \x22train\x22 : \x22 \x22)\x0a  view:\x0a    column:\x0a      view height=24 display=(query.trim().isEmpty() ? \x22flex\x22 : \x22none\x22)\x0a      button \x22Edit\x22 press=edit testId=\x22apply\x22\x0a",fragment:b"query.trim()",substitute:b"query",present:,edit name:,edit input:)
+	if row==60: return cp_selection(title:b"metric",source:b"component App\x0a  view\x0a    view width=\x221.125em\x22 margin-left=\x220.875em\x22\x0a",fragment:b"margin-left=\x220.875em\x22",substitute:b"margin-left=3",present:,edit name:,edit input:)
+	if row==61: return cp_selection(title:b"offset-basis",source:b"component App:\x0a  state tall = false\x0a  action grow:\x0a    tall = !tall\x0a  view:\x0a    view height=(tall ? 80 : 40):\x0a      view height=8\x0a      view position=\x22relative\x22 top=(tall ? \x2250%\x22 : \x2210%\x22) height=8\x0a      view top=(tall ? \x2225%\x22 : \x2210%\x22) height=8\x0a      button \x22Grow\x22 press=grow testId=\x22apply\x22\x0a",fragment:b"view height=8\x0a      view position=\x22relative\x22 top=",substitute:b"view height=8 position=\x22relative\x22\x0a      view top=",present:,edit name:,edit input:)
+	if row==62: return cp_selection(title:b"edge-binding",source:b"component App:\x0a  state a = true\x0a  action flip:\x0a    a = !a\x0a  view:\x0a    column:\x0a      button \x22Edit\x22 press=flip testId=\x22apply\x22\x0a      view width=(a ? 20 : 40) border-top-width=(a ? 2 : 4) border-top-style=\x22solid\x22\x0a",fragment:b"border-top-width=(a ? 2 : 4)",substitute:b"border-top-width=2",present:,edit name:,edit input:)
+	if row==63: return cp_selection(title:b"named",source:b"component App\x0a  view\x0a    text \x22A\x22 font-size=\x22-exact-title1\x22\x0a",fragment:b"\x22-exact-title1\x22",substitute:b"27",present:,edit name:,edit input:)
+	if row==64: return cp_selection(title:b"fixed-paint",source:b"component App\x0a  view\x0a    view width=\x220.875em\x22 background-color=\x22red\x22\x0a",fragment:b" background-color=\x22red\x22",substitute:b"",present:,edit name:,edit input:)
+	return 0
+
+fn cp_join(left,right: Slice[u8], edit dest: Slice[u8]) -> u32:
+	facets fuel
+	if left.len>dest.len or right.len>dest.len-left.len: return 0
+	var n:u32=0
+	for i in 0..<left.len:
+		dest[n]=left[i]
+		n+=1
+	for i in 0..<right.len:
+		dest[n]=right[i]
+		n+=1
+	return n
+
+// 0 ends the stream. 1 compiles a file. 2..7 compile inline data
+// with cp_edit action 0..5. Lengths cover source, plan, links and Cargo.
+@export_abi
+pub fn cp_job(cursor:u32, edit sizes:Slice[u32], edit input:Slice[u8], edit plan:Slice[u8], edit link:Slice[u8], edit watch:Slice[u8]) -> u32:
+	facets fuel
+	requires sizes.len>=4 and input.len>=736 and plan.len>=27 and link.len>=32 and watch.len>=128
+	var name: FixedArray[u8,32]=fixed_new()
+	if cursor>=137: return 0
+	if cursor<7:
+		let size=cp_fixture(index:cursor,field:0,edit dst:name.as_mut_slice())
+		let text=name.as_slice().take(size)
+		sizes[0]=cp_fixture(index:cursor,field:1,edit dst:input)
+		sizes[1]=cp_join(left:text,right:b".plan",edit dest:plan)
+		sizes[2]=cp_join(left:text,right:b".links.rs",edit dest:link)
+		sizes[3]=cp_join(left:b"cargo:rerun-if-changed=",right:input.take(sizes[0]),edit dest:watch)
+		return 1
+	let index=cursor-7
+	let present=(index&1)==0
+	let pair=cp_catalogue(row:index/2,present:,edit name:name.as_mut_slice(),edit input:)
+	let title=name.as_slice().take(as_u32(pair>>32))
+	sizes[0]=as_u32(pair&4294967295)
+	sizes[1]=0
+	sizes[3]=0
+	if present:
+		sizes[1]=cp_join(left:title,right:b".plan",edit dest:plan)
+		sizes[2]=cp_join(left:title,right:b".with.rs",edit dest:link)
+	else:
+		sizes[2]=cp_join(left:title,right:b".without.rs",edit dest:link)
+	return 2+cp_edit(name:title,present:)
+
+// The host projects Plan's borrowed typed columns. Select the first
+// exact string and clear the written flag only on matching style rows.
+@export_abi
+pub fn cp_find(words:Slice[u8], ends:Slice[u32]) -> u32:
+	facets fuel
+	var start:u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>words.len: return 4294967295
+		if stop-start==7 and words.eq_at(start,b"0.875em"): return i
+		start=stop
+	return 4294967295
+
+@export_abi
+pub fn cp_bindings(ids,kinds:Slice[u32], margin,style:u32, edit written:Slice[u8]) -> bool:
+	facets fuel
+	if ids.len!=kinds.len or ids.len!=written.len: return false
+	for i in 0..<ids.len:
+		if ids[i]==margin and kinds[i]==style: written[i]=0
+	return true
+
+@export_abi
+pub fn cp_resume(selection:u32, ok,found:bool, session,revision:u64, generation,node:u32, edit loan:Slice[u64]) -> u32:
+	requires loan.len>=6
+	let before=loan[0]
+	if before>13: return 14
+	let step=as_u32(before)
+	let after=cp_step(step:,selection:,bare:false,ok:,found:)
+	loan[0]=as_u64(after)
+	let receipt=CpReceipt(session:,revision:,generation:)
+	loan[1]=0
+	loan[2]=0
+	loan[3]=0
+	loan[4]=0
+	loan[5]=0
+	if after==4:
+		loan[1]=receipt.session
+		loan[2]=receipt.revision
+		loan[3]=as_u64(receipt.generation)
+	if after==6: loan[4]=as_u64(node)
+	if after==5: loan[5]=4
+	if after==8: loan[5]=5
+	if after==9: loan[5]=6
+	return after

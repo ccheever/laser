@@ -1,0 +1,6 @@
+// The six words are lent across engine requests. K alone changes them.
+// Acknowledgement and scroll payloads expire on the matching completion.
+pub record CpReceipt:
+	session:u64
+	revision:u64
+	generation:u32

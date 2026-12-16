@@ -1,9 +1,14 @@
 test_cp_0	dst[pos]=replacement[i]	dst[pos]=0
 test_cp_0	size>as_u64(dst.len)	size>0
 test_cp_edits	if present: return 4	if present: return 3
-test_cp_adapter_named	b"named"	b"namex"
+test_cp_adapter_named	if index==9: return cp_put(text:b"named"	if index==9: return cp_put(text:b"namex"
 test_cp_seeds	mask=mask|65792	mask=mask|256
 test_cp_view	size*0.75	size*0.5
 test_cp_protocol	if step==12: return 11	if step==12: return 13
 test_cp_protocol	if step==9 and found	if step==9 and not found
 test_cp_view	if bare: scale=64	if bare: scale=1
+test_cp_receipt	loan[2]=receipt.revision	loan[2]=receipt.session
+test_cp_paths	if field==6: return cp_put	if field==7: return cp_put
+test_cp_written	ids[i]==margin and kinds[i]==style	ids[i]==margin or kinds[i]==style
+test_cp_lookup	stop-start==7	stop-start==8
+test_job_7	let present=(index&1)==0	let present=(index&1)==1

@@ -35,12 +35,34 @@ compiling the unmodified selection test with the new OUT_DIR.
 
 ## Verification
 
-The [run](evidence.json) matched 1,000,070 native comparisons. Its 87
-K tests passed on optimized native, forced-check sanitizer and Pilot
-builds and on Wasm. Lean approved 115 sites and left 53
-runtime checks. The sample rejected 2 kmutate faults. Separately,
-[paired witnesses](mutations.json) rejected 9 targeted changes.
-These counts include the linked K dependencies. They give no exhaustive
-mutation guarantee.
+The [run](evidence.json) matched 1,000,070 replacements,
+one million generated UTF-8 intern tables and 1,200,108 metric components. All 231
+tests passed on optimized native, forced-check sanitizer, Pilot and Wasm
+builds. Lean approved 235 sites and kept 58 runtime checks.
+The [sweep](sweep.json) rejected 40 sampled faults and the [targeted
+pairs](mutations.json) rejected 14 changes. Each of the 11
+native result challenges changed the observed outcome. These counts
+include linked K dependencies and exclude the foreign host.
 
-All 209 generated files agreed byte for byte. The same 21 Rust tests passed against both output trees. The harness joined the 12 example mains into a reference executable and a second executable with K callbacks. Both completed. Example rows retain rung 1 because the runtime references and linked constants do not have full three-build differential coverage.
+## New ownership
+
+The build adapter no longer includes the Rust CASES table. K publishes
+137 compilation requests, performs first-match string lookup and clears
+written flags on matching margin bindings. All seven Cargo directives,
+72 plans and 137 emitted Rust files agreed byte for byte. Both selection
+runs passed the original 21 tests. The harness compares 12 sets of K
+paths and flags with the original const expressions before compiling
+the adapted examples. Both sets of 12 examples ran.
+
+The K receipt carries the pending acknowledgement between engine calls.
+The Rust bridge still holds the opaque retirement callback and typed
+Links values. These examples remain at rung 1. There is no three-build
+comparison of the full engine state. The metric probe checks the Rust
+calculation on 1,200,108 components by bits, including negative zero,
+infinities, NaN and a subnormal.
+
+Eight first-pass mutation survivors led to explicit field, list and
+capacity checks. The second pass found an empty interned string and a
+weakened precondition. A zero-length string must allow the next string
+to match. The Wasm caller now presents five individual short loans
+and requires a precondition failure before any output is published.

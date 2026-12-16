@@ -13,7 +13,7 @@ def mutation_key(command, fast=''):
     paths+=[root/(part+'.lsrk') for part in cfg['pre']]
     files={str(p.relative_to(root)):digest(p) for p in sorted(set(paths))}
     files['shared/seeds.py']=digest(here/'seeds.py')
-    if fast: files['shared/wasm.cjs']=digest(here/'wasm.cjs')
+    if fast: files['shared/'+runner]=digest(here/runner)
     return dict(compiler=env['K_PIN'],files=files,run=command,fast=fast)
 
 def sweep(pre,body,checks,names):
@@ -35,8 +35,9 @@ def sweep(pre,body,checks,names):
     (source/'port.lsrk').write_text(body)
     (work/'pre').write_text(pre)
     (work/'checks').write_text(checks)
-    shutil.copyfile(here/'wasm.cjs',work/'wasm.cjs')
+    shutil.copyfile(here/runner,work/'wasm.cjs')
     flags=' '.join('--wasm-export laser_'+n for n in names)
+    if runner=='jobs.cjs':flags+=' --wasm-export laser_cp_job'
     cat='cat "$PROBE/pre" port.lsrk "$PROBE/checks" > replay.lsrk && '
     fast=cat+'"$LASER" build replay.lsrk --target=wasm32 --lean '+flags+' -o tests.wasm && node "$PROBE/wasm.cjs" '+' '.join(names)
     cmd=cat+'"$LASER" test replay.lsrk --json'
