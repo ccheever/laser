@@ -1009,3 +1009,28 @@ value slot. Stage and release the concrete value in the normal
 producer path. Only the used prefix belongs to this pass. The run
 retains spare rows until reuse or gc_run_drop. Never clear the row
 arena before dropping its owner claims.
+
+## Reading a view overlay
+
+Import shared/overlayroot.lsrk and the dependencies listed at its head.
+Open gc_overlay_begin on the renderer's GcSimLoan with the restart
+reason and tick for this view. The ticket, view id, generation and
+overlay serial must stay together. The producer owns its durable
+claims. Give this root a separate GcRenderLookRow arena and a
+GcChangeEntry arena. gc_overlay_put consumes an owned row in
+strict (Owner, look id) order, including a claim for the key and for
+each nonempty box. Use gc_owner_clone and gc_buffer_retain when
+the producer keeps its original values. Refusal leaves the input
+untouched. Token zero is allowed only on the predecessor.
+
+Check root.batch.whole after opening. On a restart gc_overlay_seal
+enumerates the retained rows in order. Otherwise use gc_overlay_event
+with a separate key claim per event, the original birth and the change
+kind in log order before sealing. For an absent key use a stored
+nonzero birth from the change. gc_overlay_read performs binary search
+and typed projection while the ticket is live. gc_change_at,
+gc_change_notice and gc_change_value consume the same batch and
+arenas for direct access. Release no claims through these borrowed
+copies. Finish or cancel the simulation ticket, then retire the
+publication with gc_overlay_retire. This also cleans up an unsealed
+staging prefix. Reuse its arenas only after retirement.

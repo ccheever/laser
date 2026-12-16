@@ -3148,3 +3148,30 @@ were checked against the corresponding single-file test program.
 The warm result matched. Changes to each of the six inputs invalidated
 reuse. A missing refusal, a damaged edit and a damaged failure log
 were each refused without replacing a valid result.
+
+### View overlay root
+
+The root consumes published rows in Looks order, so its immutable
+prefix doubles as a binary-search index. Ordinary events own separate
+keys, since the current store might already have removed the row.
+A restart borrows the row claims while enumerating Added notices.
+Both routes pass the original birth to the change reader. Rendering
+a previous value requires the current change serial. A stale ticket
+invalidates both lookup paths.
+
+A real Rust simulation uses the Seen declaration from hints.rs and
+renders eight views with entity and keyed owners. It checks serials,
+counts, current and prior values, missing owners and restart order.
+The K client reconstructs the corresponding publications in its own
+arenas. Its reader is deliberately cancelled after each view to
+exercise a previous cursor, followed by full enumeration beyond the
+two-publication log. Separate tests check ownership, invalid keys,
+capacity retry, ticket retirement and stale births.
+
+Both tests and 112 Rust observations passed on all three native arms
+and Wasm. The skip and replacement checks failed as intended.
+Lean approved 122 of 234 checks per target. The first fault sample
+left seven survivors. Adding duplicate-token ownership, truncated
+arenas, wrong-session and invalid event checks caught six. Looking
+up the lower of two look ids on the same owner caught the last one.
+The final run rejected 40 of 40 faults with no timeout.

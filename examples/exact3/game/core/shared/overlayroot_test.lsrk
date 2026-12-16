@@ -1,0 +1,261 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_entity, gc_owner_instance, gc_owner_release
+from "simread.lsrk" import GcRenderClock, GcRenderRead, GcSimLoan, gc_simread_new, gc_simread_empty, gc_simread_stage, gc_simread_begin, gc_simread_finish
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_retain
+from "boxes.lsrk" import GcLookBox, gc_box_empty, gc_box_fill
+from "typed.lsrk" import GcTypedLook
+from "change.lsrk" import GcRenderLookRow, GcChangeEntry, GcChangeBatch, GcLookNotice, GcChangeLoan, gc_change_at, gc_change_value, gc_change_notice
+from "overlayroot.lsrk" import GcOverlayRoot, gc_overlay_begin, gc_overlay_live, gc_overlay_put, gc_overlay_event, gc_overlay_seal, gc_overlay_read, gc_overlay_retire
+
+fn gc_overlayroot_owner(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], i: u32) -> GcRenderOwner:
+	facets no_gc, fuel
+	if i<2: return gc_owner_entity(index: i, generation: 7)
+	var owner=gc_owner_empty()
+	var key: FixedArray[u8, 4]=fixed_new()
+	key[0]=as_u8(i)
+	if pool.used>pool.limit or pool.used>bytes.len: return owner
+	let held=gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 0, index: 4294967295, value: key.as_slice())
+	return owner
+
+fn gc_overlayroot_word(n, i: u32) -> u64:
+	if n==0 or n==6 or n==i+1: return 0
+	if i==2: return 40
+	return as_u64(20+i*10+n)
+
+fn gc_overlayroot_row(edit buffers: GcLookPool, edit values: Arena[GcLookBuffer], owner: GcRenderOwner, n, prior, i: u32, serial: u64) -> GcRenderLookRow:
+	requires values.len<=buffers.limit
+	let a=gc_overlayroot_word(n:, i:)
+	let b=gc_overlayroot_word(n: prior, i:)
+	var current=gc_box_empty(91)
+	var before=gc_box_empty(91)
+	var born: u64=0
+	if a!=0 and gc_box_fill(edit pool: buffers, edit rows: values, edit box: current, value: a):
+		born=as_u64(i)+1
+		if b!=0 and b!=a:
+			if values.len>buffers.limit or not gc_box_fill(edit pool: buffers, edit rows: values, edit box: before, value: b): born=0
+	return GcRenderLookRow(owner:, born:, changed: serial, current:, before:)
+
+@export_abi
+pub fn gc_overlayroot_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=8 or dst.len!=112: return false
+	var source=gc_simread_new(11)
+	var clock=gc_simread_empty()
+	clock.view=2
+	clock.generation=1
+	clock.lifetime=19
+	clock.presented=true
+	source.committed=clock
+	var rows: Arena[GcRenderLookRow]=arena_new(0)
+	var entries: Arena[GcChangeEntry]=arena_new(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var values: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_payload_pool(32)
+	var buffers=gc_buffer_new(16)
+	var prior: u32=0
+	for turn in 0..<8:
+		let n=as_u32(src[turn])
+		let at=turn*14
+		clock.overlay=as_u64(turn+1)
+		if turn>=3:
+			var checkpoint=source.committed
+			checkpoint.overlay=as_u64(turn-2)
+			source.committed=checkpoint
+		if not gc_simread_stage(edit source:, clock:, width: 64): return false
+		let loan=gc_simread_begin(edit source:)
+		var root=gc_overlay_begin(source:, loan:, restart: 0, tick: 0)
+		if not gc_overlay_live(source:, root:): return false
+		for i in 0..<4:
+			if n==6 or n==i+1: continue
+			let owner=gc_overlayroot_owner(edit pool:, edit cells:, edit bytes:, i:)
+			if values.len>buffers.limit: return false
+			var row=gc_overlayroot_row(edit buffers:, edit values:, owner:, n:, prior:, i:, serial: clock.overlay)
+			if not gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row:): return false
+			if row.born!=0 or row.owner.tag!=0 or row.current.token!=0 or row.before.token!=0: return false
+		if not root.batch.whole:
+			// The first two reads start at zero. Replay in declaration
+			// order, retaining the removed entity key in the log.
+			for pass in 0..<turn+1:
+				for j in 0..<4:
+					var i: u32=0
+					if j==0: i=3
+					if j==1: i=1
+					if j==2: i=2
+					var kind: u32=1
+					if pass==1:
+						if i==2: continue
+						kind=2
+						if i==0: kind=3
+					var owner=gc_overlayroot_owner(edit pool:, edit cells:, edit bytes:, i:)
+					if not gc_overlay_event(source:, edit root:, edit rows:, edit entries:, edit cells:, edit bytes:, edit owner:, look: 91, born: as_u64(i)+1, kind:): return false
+					if owner.tag!=0: return false
+		if not gc_overlay_seal(source:, edit root:, edit rows:, edit entries:, edit cells:): return false
+		dst[at]=as_u64(root.count)
+		dst[at+1]=root.batch.serial
+		for i in 0..<5:
+			var owner=gc_overlayroot_owner(edit pool:, edit cells:, edit bytes:, i:)
+			let row=gc_overlay_read(source:, root:, edit rows:, edit cells:, edit bytes:, edit values:, owner:, look: 91)
+			if row.status>1 or row.has_before!=(row.before!=0): return false
+			dst[at+2+i*2]=row.value
+			dst[at+3+i*2]=row.before
+			let miss=gc_overlay_read(source:, root:, edit rows:, edit cells:, edit bytes:, edit values:, owner:, look: 92)
+			if miss.status!=0 or pool.used>bytes.len: return false
+			if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+		dst[at+12]=0
+		if root.batch.whole: dst[at+12]=1
+		var order: u64=0
+		for j in 0..<root.batch.count:
+			let change=gc_change_at(batch: root.batch, index: j)
+			let notice=gc_change_notice(source:, batch: root.batch, change:, edit entries:, edit cells:)
+			if notice.look!=91 or notice.kind==0: return false
+			var i=as_u32(notice.owner.key.claim.kind>>32)
+			if notice.owner.tag==2:
+				let slot=notice.owner.key.claim.slot
+				if slot>=cells.len: return false
+				i=as_u32(bytes.at(cells.at(slot).start))
+			let row=gc_change_value(source:, batch: root.batch, change:, edit entries:, edit cells:, edit slots: rows, edit values:, wanted: 91)
+			if i>3 or row.value!=dst[at+2+i*2] or row.before!=dst[at+3+i*2]: return false
+			order=order*%257+%as_u64(i*4+notice.kind)
+		dst[at+13]=order
+		if pool.used>bytes.len or values.len>buffers.limit: return false
+		if gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:): return false
+		if not gc_simread_finish(edit source:, loan:, success: false): return false
+		if gc_overlay_live(source:, root:): return false
+		if pool.used>bytes.len or values.len>buffers.limit: return false
+		if not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:): return false
+		if not root.closed or root.count!=0 or rows.len!=0 or entries.len!=0 or pool.used!=0: return false
+		for i in 0..<values.len:
+			if values.at(i).claims!=0: return false
+		prior=n
+	return true
+
+@export_abi
+pub fn test_gc_overlayroot_stage() -> bool:
+	var source=gc_simread_new(19)
+	var clock=gc_simread_empty()
+	clock.view=13
+	clock.generation=5
+	clock.lifetime=2
+	clock.presented=true
+	clock.overlay=7
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	let loan=gc_simread_begin(edit source:)
+	var root=gc_overlay_begin(source:, loan:, restart: 0, tick: 0)
+	if not root.batch.whole or not gc_overlay_live(source:, root:): return false
+	var other=root
+	other.view=9
+	if gc_overlay_live(source:, root: other): return false
+	other=root
+	other.generation=4
+	if gc_overlay_live(source:, root: other): return false
+	other=root
+	var prior=other.batch
+	prior.serial=4
+	other.batch=prior
+	if gc_overlay_live(source:, root: other): return false
+	var rows: Arena[GcRenderLookRow]=arena_new(0)
+	var small: Arena[GcRenderLookRow]=arena_new(1)
+	var entries: Arena[GcChangeEntry]=arena_new(0)
+	var tiny: Arena[GcChangeEntry]=arena_new(1)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var values: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_payload_pool(8)
+	var buffers=gc_buffer_new(8)
+	let owner=gc_owner_entity(index: 1, generation: 7)
+	var row=gc_overlayroot_row(edit buffers:, edit values:, owner:, n: 1, prior: 3, i: 1, serial: 7)
+	let good=row
+	other=root
+	other.count=1
+	if gc_overlay_put(source:, edit root: other, edit rows:, edit cells:, edit bytes:, edit values:, edit row:): return false
+	var denied=owner
+	if gc_overlay_event(source:, edit root:, edit rows:, edit entries:, edit cells:, edit bytes:, edit owner: denied, look: 91, born: 2, kind: 1): return false
+	if denied.tag==0 or root.batch.count!=0: return false
+	if gc_overlay_put(source:, edit root:, edit rows: small, edit cells:, edit bytes:, edit values:, edit row:): return false
+	if root.count!=0 or row.born!=2: return false
+	for i in 0..<7:
+		row=good
+		if i==0: row.born=0
+		if i==1: row.changed=8
+		if i==2: row.owner=gc_owner_empty()
+		if i==3: row.current=gc_box_empty(91)
+		if i==4:
+			var box=row.before
+			box.look=3
+			row.before=box
+		if i==5: row.before=row.current
+		let ok=gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row:)
+		if ok!=(i==6): return false
+	if root.count!=1 or row.born!=0: return false
+	var duplicate=good
+	if gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row: duplicate): return false
+	if gc_overlay_read(source:, root:, edit rows:, edit cells:, edit bytes:, edit values:, owner:, look: 91).status!=3: return false
+	var high=gc_box_empty(92)
+	if values.len>buffers.limit or not gc_box_fill(edit pool: buffers, edit rows: values, edit box: high, value: 42): return false
+	var second=GcRenderLookRow(owner:, born: 3, changed: 7, current: high, before: gc_box_empty(92))
+	if not gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row: second): return false
+	if gc_overlay_seal(source:, edit root:, edit rows:, edit entries: tiny, edit cells:): return false
+	if root.batch.count!=0 or root.batch.sealed: return false
+	if not gc_overlay_seal(source:, edit root:, edit rows:, edit entries:, edit cells:): return false
+	if gc_overlay_seal(source:, edit root:, edit rows:, edit entries:, edit cells:): return false
+	if gc_overlay_read(source:, root:, edit rows:, edit cells:, edit bytes:, edit values:, owner:, look: 90).status!=0: return false
+	let found=gc_overlay_read(source:, root:, edit rows:, edit cells:, edit bytes:, edit values:, owner:, look: 91)
+	if found.status!=1 or not found.has_before or found.before!=33 or found.value!=31: return false
+	if not gc_simread_finish(edit source:, loan:, success: true): return false
+	if gc_overlay_read(source:, root:, edit rows:, edit cells:, edit bytes:, edit values:, owner:, look: 91).status!=3: return false
+	if values.len>buffers.limit or pool.used>bytes.len: return false
+	if not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:): return false
+	if values.len>buffers.limit or pool.used>bytes.len: return false
+	return not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:)
+
+@export_abi
+pub fn test_gc_overlayroot_log() -> bool:
+	var source=gc_simread_new(21)
+	var clock=gc_simread_empty()
+	clock.view=2
+	clock.generation=1
+	clock.lifetime=19
+	clock.presented=true
+	source.committed=clock
+	clock.overlay=1
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	let loan=gc_simread_begin(edit source:)
+	var root=gc_overlay_begin(source:, loan:, restart: 1, tick: 17)
+	if root.batch.whole or root.batch.tick!=17: return false
+	var rows: Arena[GcRenderLookRow]=arena_new(0)
+	var entries: Arena[GcChangeEntry]=arena_new(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var values: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_payload_pool(8)
+	var buffers=gc_buffer_new(8)
+	let owner=gc_overlayroot_owner(edit pool:, edit cells:, edit bytes:, i: 2)
+	var row=gc_overlayroot_row(edit buffers:, edit values:, owner:, n: 1, prior: 0, i: 2, serial: 1)
+	if not gc_buffer_retain(edit rows: values, token: row.current.token): return false
+	row.before=row.current
+	var missing=root
+	missing.count=1
+	if gc_overlay_seal(source:, edit root: missing, edit rows:, edit entries:, edit cells:): return false
+	var invalid=gc_owner_entity(index: 3, generation: 1)
+	if gc_overlay_event(source:, edit root:, edit rows:, edit entries:, edit cells:, edit bytes:, edit owner: invalid, look: 91, born: 3, kind: 0): return false
+	if invalid.tag==0 or root.batch.count!=0: return false
+	if not gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row:): return false
+	for i in 0..<2:
+		var key=gc_overlayroot_owner(edit pool:, edit cells:, edit bytes:, i: 2)
+		if not gc_overlay_event(source:, edit root:, edit rows:, edit entries:, edit cells:, edit bytes:, edit owner: key, look: 91, born: as_u64(i)+2, kind: 1): return false
+		if key.tag!=0: return false
+	if not gc_overlay_seal(source:, edit root:, edit rows:, edit entries:, edit cells:): return false
+	for i in 0..<2:
+		let change=gc_change_at(batch: root.batch, index: i)
+		let item=gc_change_value(source:, batch: root.batch, change:, edit entries:, edit cells:, edit slots: rows, edit values:, wanted: 91)
+		if item.status!=i or item.value!=as_u64(i)*40: return false
+	if not gc_simread_finish(edit source:, loan:, success: false): return false
+	var foreign=source
+	foreign.identity+=1
+	if values.len>buffers.limit or pool.used>bytes.len: return false
+	if gc_overlay_retire(source: foreign, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:): return false
+	if values.len>buffers.limit or pool.used>bytes.len: return false
+	if not gc_overlay_retire(source:, edit root:, edit rows:, edit entries:, edit pool:, edit cells:, edit bytes:, edit buffers:, edit values:): return false
+	return pool.used==0 and rows.len==0 and entries.len==0 and cells.at(0).claims==0

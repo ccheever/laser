@@ -3395,3 +3395,22 @@ interned instance, including scope and bytes. Use the same key pool
 for the producer and the run. The index supplies ordering and key
 retention. Typed converters, destructor handling and publishing the
 Look value remain consumer responsibilities.
+
+## View overlay publication
+
+### Views and Looks
+
+Use shared/overlayroot.lsrk for the immutable overlay index, owner
+claims, typed references and restart notices. Attach it to the same
+renderer read ticket as the view camera and pass its overlay serial.
+After gc_overlay_put has consumed one claim per key and value in
+Looks order, transfer the change log with gc_overlay_event on an
+incremental read. A full restart gets the Added sequence directly
+from the index. Use gc_overlay_seal and the existing shared/change
+reader for log queries. Use gc_overlay_read for a typed lookup.
+See EXPORTS for the release order and for cancellation.
+
+Keep Views' retry and recovery policy on the producer side. This
+read root follows a completed application. It needs a lossless
+producer for each Look type and does not permit a renderer to
+retain Rust references beyond a ticket.
