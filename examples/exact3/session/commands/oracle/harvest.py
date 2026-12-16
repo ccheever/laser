@@ -92,3 +92,24 @@ def harvest_refusal(run):
     run("cargo","build","--offline","--locked","--release","-p","exact-session",
         "--example","ses_refusal",cwd=tree)
     return run(target/"release/examples/ses_refusal",cwd=private)
+
+
+def harvest_engine(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    lib=(tree/"session/src/lib.rs").read_text()
+    macro=lib.index("macro_rules! pick")
+    functions=[lib[macro:lib.index("\n}",macro)+2],
+               next(l for l in cli.splitlines() if l.startswith("type Pick<"))]
+    for f in ("record","explained","not_running","internal","refused","engine_refused",
+              "ask","asked","outstanding","settle","settled"):
+        start=cli.index("fn "+f+("<" if f in ("ask","asked") else "("))
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"engine.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/engine.rs",examples/"ses_command_engine.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_engine",cwd=tree)
+    return run(target/"release/examples/ses_command_engine",cwd=private)
