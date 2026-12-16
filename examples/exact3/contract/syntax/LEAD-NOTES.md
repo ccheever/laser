@@ -805,3 +805,26 @@ numeric or margin spellings. Keep one state and lines loan per source.
 Use parser.lsrk for the runtime Span constructors, compact formatting
 and coordinate stream in place of host projection. Keep the caller's
 hasher, flags and const contexts outside these runtime operations.
+
+## Declaration and view child operations
+
+### decl
+
+Import cs_p_decl_loan, cs_decl_parse, cs_decl_step and cs_decl_query
+from the generated parser.lsrk. Keep the 32-word checkpoint private
+to that declaration. Resource request 3 can call cs_view_step with
+operation 10 for the target. Keep your four-word replies. Do not copy
+adapter-owned private row IDs to a File.
+
+### view
+
+Import cs_view_step, cs_view_packed_step and cs_view_capacity from
+parser.lsrk. The packed step's short-loan retry restores the original
+frame. The resource consumer now tests both an endpoint alias and a
+qualified fallback with a real declaration suspension.
+
+### steps
+
+Use cs_steps_parse from parser.lsrk with the existing steps loan
+layout. No operation numbers changed. The shared source entry
+continues to call the internal production directly.

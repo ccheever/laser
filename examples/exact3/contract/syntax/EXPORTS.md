@@ -537,3 +537,26 @@ including EOF. The cursor owns the unpublished suffixes.
 
 Run bash shared/parser-check.sh for independent imports, three-arm
 tests and the native and Wasm builds. Only the test entry is exported.
+
+### Resuming declaration and view requests
+
+The generated parser.lsrk also exports cs_p_decl_loan, cs_decl_parse,
+cs_decl_step, cs_decl_query, cs_view_step, cs_view_packed_step,
+cs_view_capacity and cs_steps_parse. Use separate 32-word checkpoints
+per live declaration or view. All child IDs belong to one parse attempt.
+Private construction rows stay with their own producer.
+
+For example, start resource operation 42 with an empty reply slice.
+When it returns 402 and header word 4 is 3, send its value as the cursor
+for view operation 10. Supply cumulative alias byte ends in triples
+and the associated names. Initialize view word 10 to 4294967295. Word
+6 is the event count or 4294967295 to disable events. On success save
+the resolved target bytes in the document. Append four reply words
+in order, the operation, requested cursor, view word 2 and target ID.
+Resume the declaration with that prefix. Operation 2 asks for the
+argument list. Store the list and reply in the same format. Drop the
+frame on error. Keep any published diagnostic. A stale starting cursor
+is status 403. For short packed view loans, restore the saved checkpoint
+before retrying with the indicated capacity. See the [declaration
+contract](decl/README.md#calling-the-parser) and [view frame
+layout](view/README.md#runtime-contract) for other requests.

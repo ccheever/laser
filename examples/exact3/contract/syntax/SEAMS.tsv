@@ -19,8 +19,8 @@ file_all	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migra
 attribute_value	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	published
 margin_values	map	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	adopted
 source_lines	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	published
-declaration_children	callback	contract/syntax/src/parser.rs	1430	partial
-view_children	callback	contract/syntax/src/parser.rs	1430	partial
+declaration_children	callback	contract/syntax/src/parser.rs	1430	published
+view_children	callback	contract/syntax/src/parser.rs	1430	published
 normalize_merged	callback	contract/syntax/src/parser.rs	1430	adopted
 collection_writes	map	contract/syntax/src/parser.rs	1430	published
 span_constructor	object	contract/syntax/src/lib.rs	369	published

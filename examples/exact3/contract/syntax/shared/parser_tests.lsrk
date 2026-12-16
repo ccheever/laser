@@ -1,4 +1,4 @@
-from "parser.lsrk" import CsParser, CsSpan, CsResult, CsLexResult, cs_lex, cs_p_boot, cs_p_source_text, cs_p_action, cs_p_attr_value, cs_span_at, cs_span_point, cs_span_token, cs_span_hash, cs_span_fmt, cs_span_debug_fmt, cs_span_eq, cs_p_expr_effects
+from "parser.lsrk" import CsParser, CsSpan, CsResult, CsLexResult, cs_lex, cs_p_boot, cs_p_source_text, cs_p_action, cs_decl_step, cs_view_step, cs_view_packed_step, cs_p_attr_value, cs_span_at, cs_span_point, cs_span_token, cs_span_hash, cs_span_fmt, cs_span_debug_fmt, cs_span_eq, cs_p_expr_effects
 from "children.lsrk" import CsChildBlock, cs_child_block, cs_child_next, cs_child_resume, cs_child_close
 from "pending.lsrk" import CsPendingCall, cs_pending_put, cs_pending_receive, cs_pending_find, cs_pending_resolve
 
@@ -168,6 +168,7 @@ pub fn cs_parser_probe(mode: u32) -> u32:
   if mode==8: return cs_attr_probe(src: b"-0", mode:)
   if mode==9: return cs_attr_probe(src: b"!true", mode:)
   if mode==10: return cs_attr_probe(src: b"- )", mode:)
+  if mode<14: return cs_parser_resource(mode:)
   return 4294967295
 
 fn test_cs_parser_child() -> bool:
@@ -258,5 +259,67 @@ fn cs_attr_probe(src: Slice[u8], mode: u32) -> u32:
 
 fn test_cs_parser_attr() -> bool:
   for i in 5..<11:
+    if cs_parser_probe(mode: i)!=0: return false
+  return true
+
+// Drive an actual declaration's source target through the view parser.
+// The two child document handles are supplied by the test owner.
+fn cs_parser_resource(mode: u32) -> u32:
+  let src=b"resource r = api.read()\n"
+  var words: FixedArray[u32,160]=fixed_new()
+  var data: FixedArray[u8,128]=fixed_new()
+  let n=cs_child_tokens(src:, edit tokens: words.as_mut_slice(), edit text: data.as_mut_slice())
+  if n<9: return 70
+  let tokens=words.as_slice().take(n*11)
+  let text=data.as_slice()
+  var checkpoint: FixedArray[u32,32]=fixed_new()
+  var row: FixedArray[u32,128]=fixed_new()
+  var replies: FixedArray[u32,8]=fixed_new()
+  var msg: FixedArray[u8,256]=fixed_new()
+  var f: FixedArray[u32,32]=fixed_new()
+  f[6]=4294967295
+  f[10]=4294967295
+  var scratch: FixedArray[u32,16]=fixed_new()
+  var keys: FixedArray[u32,3]=fixed_new()
+  var events: FixedArray[u32,8]=fixed_new()
+  keys[0]=3
+  keys[1]=7
+  keys[2]=11
+  let target=cs_decl_step(op: 42, tokens:, text:, replies: replies.as_slice().take(0), edit a: row.as_mut_slice(), edit dst: msg.as_mut_slice(), edit state: checkpoint.as_mut_slice())
+  if target.status!=402 or target.value!=3 or row[4]!=3: return 71
+  let short=cs_view_packed_step(validated: false, op: 10, pos: target.value, tokens:, text:, edit f: f.as_mut_slice(), edit rows: scratch.as_mut_slice(), keys: keys.as_slice(), names: b"apireadload", context: b"", edit dst: msg.as_mut_slice().take_mut(0), edit events: events.as_mut_slice())
+  if short.value!=16 or short.status==0: return 72
+  for i in 0..<32: f[i]=0
+  f[6]=4294967295
+  f[10]=4294967295
+  var size: u32=3
+  if mode==12: size=0
+  let child=cs_view_step(op: 10, pos: target.value, tokens:, text:, edit f: f.as_mut_slice(), edit rows: scratch.as_mut_slice(), keys: keys.as_slice().take(size), names: b"apireadload", context: b"", edit dst: msg.as_mut_slice(), edit events: events.as_mut_slice())
+  if child.status!=0 or f[2]!=6: return 73
+  if mode==12:
+    if child.value!=9 or not msg.as_slice().eq_at(0,b"api__read"): return 74
+  else if child.value!=4 or not msg.as_slice().eq_at(0,b"load"): return 75
+  replies[0]=row[4]
+  replies[1]=target.value
+  replies[2]=f[2]
+  replies[3]=37
+  if mode==13: replies[1]=target.value+1
+  let args=cs_decl_step(op: 42, tokens:, text:, replies: replies.as_slice().take(4), edit a: row.as_mut_slice(), edit dst: msg.as_mut_slice(), edit state: checkpoint.as_mut_slice())
+  if mode==13:
+    if args.status!=403: return 76
+    return 0
+  if args.status!=402 or args.value!=7 or row[4]!=2 or row[2]!=4: return 77
+  replies[4]=row[4]
+  replies[5]=args.value
+  replies[6]=args.value+1
+  replies[7]=41
+  let done=cs_decl_step(op: 42, tokens:, text:, replies: replies.as_slice(), edit a: row.as_mut_slice(), edit dst: msg.as_mut_slice(), edit state: checkpoint.as_mut_slice())
+  if done.status!=0 or row[2]!=8 or done.value>=row[0]: return 78
+  let id=done.value
+  if row[id]!=42 or row[id+4]!=37 or row[id+5]!=41: return 79
+  return 0
+
+fn test_cs_parser_resource() -> bool:
+  for i in 11..<14:
     if cs_parser_probe(mode: i)!=0: return false
   return true

@@ -2273,3 +2273,27 @@ to the same scratch directory before compilation. The pinned pair
 is rerun together. The first mutation launcher used source in a
 non-Bash command and exited 127 before seeding. The corrected runner
 sources the environment inside its Bash script.
+
+## Parser, write map and declaration replies
+
+The signed-value, malformed input, nested control, pending call and
+child tests passed six of six three-arm tests and twelve Wasm calls.
+The document suite passed five of five with 28 Wasm probes, including
+nine for expansion rows and collection writes. Initial sampled faults
+survived on short frames, the EOF boundary, malformed pending text and
+token bounds, the attribute re-record and error return, and malformed
+range or dead lease checks. Removed the unreachable short-frame branch
+in favor of a static loan requirement. Added invalid phase, truncated
+token, malformed pending entry, parser refusal, work-count, inverted
+range and expired-generation probes. The rerun rejected three sampled
+changes each in children, pending, attribute, writes, document and
+source_nodes. The seed was 1 and the limit was 3 per file. This is
+a sample, not exhaustive mutation coverage.
+
+The next package adds the declaration, view and steps entry points to
+the same generated parser. In the resource test the lexer supplies
+the actual token positions. The view owner resolves an alias or
+constructs the fallback spelling. The test lends two child handles
+and checks the resulting private declaration row. A deliberately stale
+child reply returns 403. A short view output returns the next required
+capacity and the untouched checkpoint can be used to retry.
