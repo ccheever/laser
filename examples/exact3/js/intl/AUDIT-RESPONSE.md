@@ -207,7 +207,7 @@ at a difference between `reference.txt` and `integrated.txt`.
 3. **Refusal order and text.** A trailing separator after the language
    now reports an invalid subtag. Duplicate variants take precedence over
    later extension errors. A one-byte invalid singleton reports an
-   invalid extension. [render.rs](oracle/pack/render.rs) obtains the error
+   invalid extension. [locales.rs](oracle/pack/render_parts/locales.rs) obtains the error
    class from Rust for every example in the report. The native probe and
    generator compare the complete diagnostic. The generator also found
    that ICU skips invalid 2–8 byte parts in an ordinary extension when at

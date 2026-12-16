@@ -289,6 +289,10 @@ fn mutated(blob: &[u8]) {
     // Day of year D and day of week in month F, on the year's last day.
     fields.push(("day_of_year", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x41\x03"), vec![], "en", Some(Long), None, None, 1735603200000, None));
     fields.push(("week_in_month", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x42\x01"), vec![], "en", Some(Long), None, None, 1735603200000, None));
+    // A day period before the month: its names must survive the month load.
+    fields.push(("period_first", edit(date, "ym0de", b"\x80\x50\x04", b"\x80\x60\x01"), vec![], "en", Some(Full), None, None, 1704153600000, None));
+    // A year before the common era writes the abbreviated era.
+    fields.push(("era_bce", Wire::parse(blob), vec![], "en", Some(Medium), None, None, -77901177600000, None));
     fields.push(("weekday_six", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x50\x06"), vec![(DatetimeNamesWeekdayV1::INFO, "en", "6")], "en", Some(Long), None, None, 1704153600000, None));
     // Local weekday e in one or two letters is not supported.
     fields.push(("local_weekday", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x51\x01"), vec![], "en", Some(Long), None, None, 1704153600000, None));

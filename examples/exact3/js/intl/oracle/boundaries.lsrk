@@ -1331,3 +1331,24 @@ pub fn test_intl_era_width_order() -> bool:
 	if intl_era_width(data:, d: 0, numeric: false)!=5: return false
 	// A literal U+0005 is text, not a narrow era.
 	return intl_era_width(data: b"\x00\x06\x01\x00\x00\x00\x00\x05", d: 0, numeric: false)==3
+
+@export_abi
+pub fn test_intl_missing_month_room() -> bool:
+	facets no_gc, fuel
+	// The month code fallback refuses each destination one byte short.
+	var fields: FixedArray[u32, 16]=fixed_new()
+	fields[2]=5
+	fields[3]=4
+	var dst: FixedArray[u8, 4]=fixed_new()
+	for n in 0..<3:
+		var w=IntlCursor(at: 0, err: 0)
+		if intl_missing_name(k: 2, fields: fields.as_slice(), cal: 0, edit dst: dst.as_mut_slice().take_mut(n), edit w:): return false
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_missing_name(k: 2, fields: fields.as_slice(), cal: 0, edit dst: dst.as_mut_slice().take_mut(3), edit w:): return false
+	if w.at!=3 or not dst.as_slice().eq_at(0, b"M05"): return false
+	fields[3]=16
+	w=IntlCursor(at: 0, err: 0)
+	if intl_missing_name(k: 2, fields: fields.as_slice(), cal: 2, edit dst: dst.as_mut_slice().take_mut(3), edit w:): return false
+	w=IntlCursor(at: 0, err: 0)
+	if not intl_missing_name(k: 2, fields: fields.as_slice(), cal: 2, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==4 and dst.as_slice().eq_at(0, b"M05L")
