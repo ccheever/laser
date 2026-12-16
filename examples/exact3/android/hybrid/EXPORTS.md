@@ -464,3 +464,17 @@ u32, op: u32)`. Its operations are `ah_drive_create`, `ah_drive_find`,
 2 for scale, 3 for observation or 4 for sampling. Reply to each advance,
 transition, observation or frame request. Zero stops and five returns
 the frame.
+
+## Gesture registration
+
+[shared/binding.lsrk](shared/binding.lsrk) defines
+`AhGestureBinding(named: bool, slot: u32, op: u32, id: u32)`. Its
+operations are `ah_binding_create`, `ah_binding_find`,
+`ah_binding_seed`, `ah_binding_edit`.
+
+[shared/binding_api.lsrk](shared/binding_api.lsrk) exposes
+`ah_registration_start`, `ah_registration_reply`,
+`ah_registration_value`. Supply four u32 words for the named flag,
+property slot, operation and returned ID. Query the seed value only when
+requested. A zero result stops registration. Operation 9 publishes the
+handle.

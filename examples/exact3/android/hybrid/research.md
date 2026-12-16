@@ -1410,3 +1410,16 @@ bypasses of `ah_motion_begin`, `ah_motion_complete`. All 2 K tests
 passed on three arms and wasm32. A million native comparisons covered
 666,837 advances, 290,820 observations, 395,483 completed frames and
 604,517 refusals.
+
+## Isolated trial for binding — Gesture registration
+
+The original swipe test passed when the default value was replaced by
+seven. A focused test now asserts each seed and preservation of
+preexisting values, and rejects that replacement. The original motion
+suite passed 48 tests with one ignored and reproduced 125 vectors.
+
+The motion adapter passed 46 tests with one ignored. It rejected
+bypasses of `ah_registration_start`, `ah_registration_reply`,
+`ah_registration_value`. All 2 K tests passed on three arms and wasm32.
+A million native comparisons covered 187,632 registrations, 1,499,796
+property seeds and 62,457 named registrations.

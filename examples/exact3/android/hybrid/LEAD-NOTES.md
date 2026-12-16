@@ -807,3 +807,18 @@ style changes.
 
 In jni/gestures.rs forward a frame request to the same controller.
 Return the resulting frame without issuing a second advance.
+
+## Gesture registration
+
+### Motion
+
+Import `shared/binding_api.lsrk`. Replace the named height and
+declarative registration branches in gestures.rs with
+`ah_registration_start` and `ah_registration_reply`. Use
+`ah_registration_value` only for an absent property. Preserve an
+existing presentation value.
+
+### JNI
+
+In jni/gestures.rs use the returned ID after publication. Keep the
+command closure with the provider and leave the property order to K.

@@ -28,7 +28,7 @@ JniMeasure bridge	object	android/hybrid/src/jni.rs,android/hybrid/src/jni/window
 ScopedEnv release	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/window.rs	1943	published
 ScopeInvalidations traversal stack	storage	android/hybrid/src/delta.rs,android/hybrid/src/material.rs	1751	published
 HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
-HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
+HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 HybridGestureSession pending_commits	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
 HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	open
 AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open

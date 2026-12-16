@@ -89,3 +89,7 @@ shared/envguard.lsrk	14	s.op==3	false	Borrowed and missing leases request no det
 shared/envguard.lsrk	14	3	2	Borrowed and missing leases request no detachment and accept no further replies. The earlier guard still handles the attach opcode.
 shared/drive.lsrk	32	4	5	Both internal functions get a valid mode from the same boundary. The ABI rejects modes over four before either call.
 shared/drive.lsrk	50	4	5	Both internal functions get a valid mode from the same boundary. The ABI rejects modes over four before either call.
+shared/binding.lsrk	22	<	<=	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
+shared/binding.lsrk	22	4	5	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
+shared/binding.lsrk	28	4	5	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
+shared/binding_api.lsrk	4	4	3	Both registration operations require all four words before constructing the saved record.
