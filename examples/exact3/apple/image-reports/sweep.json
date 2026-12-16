@@ -1,0 +1,22 @@
+{
+  "key": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "oracle/checks.lsrk": "400124d2b37940ad375075c444347f8bc82626efbd482833b6439b6a3c61e7cc",
+      "oracle/config.json": "ee0f7f4e8b3d00178839c3e39dcb20d47ce3fae055ccae24166d867325a2e090",
+      "oracle/seeds.tsv": "a6fd06756adb762a10f383730e134beec63078c0ef5cbcdb4014390b516b71dc",
+      "oracle/vectors.lsrk": "cd5b48648b4d2fdde9adf2f5f0c3410296222ab94dae3c03d01ecaf80dd0c8c3",
+      "port.lsrk": "e34b21d5a7af42866a7960e8c20bcf74b663a4d5220ab70ff6e27843bf17c074",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/images/captured.lsrk": "e6d975fb33f3be3f1718296e93561aa9b1c869959ebdb169c1acf5ec674443fa",
+      "vendor/images/model.lsrk": "dad2c11c9259b73caa728b866883c56ef4703b56f6a783c396bea2ab166d9c44",
+      "vendor/images/session.lsrk": "bf0d680f9f9db7c86d3958f75d355f95bb273ea6fd5f1d1e3310925fcebd0d42",
+      "shared/seeds.py": "8123f9cae915bac67564bab07be291df0e5f35ea7d92e2eda66689aac869ecb2"
+    },
+    "run": "cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "fast": ""
+  },
+  "result": "kmutate: port.lsrk: 25 possible faults, trying 3; unchanged copy passed in 20 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+  "witnesses": "5429226f14fec9d4394d3602aa0da78f016f56b8c5a11010b12a238317336fee"
+}
