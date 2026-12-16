@@ -85,7 +85,7 @@ pages. The Unicode escape property comes from oracle/escape_table.rs
 and is committed in state.lsrk. The limits gate regenerates it with the pinned Rust compiler and checks exact equality. Only the two style objects still need
 Rust Debug. The packed same-session comparator is a separate API.
 
-The adapter directory contains 2,012 lines including its K wire codecs
+The adapter directory contains 2,021 lines including its K wire codecs
 and bypass probes. The other oracle files contain 2,782 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.

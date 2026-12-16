@@ -1,10 +1,7 @@
 # Layout API tree
 
-The tree group covers nine Rust files and 4,842 lines by wc -l.
-The sparse insertion and rollback fixes passed the release suites.
-See AUDIT-RESPONSE.md for both reviews, coverage.csv for each row and
-BLOCKERS.md for the remaining work. Each source path occurs once across
-the port.
+The nine owned files account for 4,842 Rust lines by wc -l. Each path
+occurs once across the port. No row was raised in this round.
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
@@ -14,85 +11,94 @@ the port.
 | 4 | 0 | 0 | |
 
 Rung 2 comprises 2,462 partial implementation lines and 535 replayed
-test lines. The gate preserves the original bodies of all 25 inline
-and standalone Rust tests in scope.
+test lines. The release overlay preserves all original test bodies.
 
 ## Ownership and blockers
 
-* style.rs still needs a job owner that preserves borrowed style, child
-  and text projections across writes and suspension. K owns a standalone
-  slot table, heap and editor. The integrated adapter calls K for text
-  writes, versions, limits, dependency deltas, reads and several style
-  predicates. K validates ancestor cycles, positions and recycling.
-  The adapter still uses Rust slots and Rc payloads for insert, style
-  replacement, anonymous style construction and structural mutation.
-  The packed K version uses one u32-indexed loan for rows. Of 1,429
-  lines, 562 occur in unchanged Rust functions, including wrappers.
-* style/undo.rs still needs the transfer of held payloads from live jobs
-  to rollback and retirement. K chooses the ancestor repair order,
-  reparent phases, child batch boundaries and restoration requests.
-  Rust still captures the actual private payloads, performs shared
-  style assignment and consumes the saved values. 572 of 998 lines
-  occur in unchanged functions. See NOTES.md for the session handoff.
-* style/state.rs uses a K cursor for slot and field selection, formatting
-  keys, epochs, lists, limits and optional leaf pointers. Rust supplies
-  addresses and the requested Debug calls for dependencies, keyword
-  counts, refusals, text, box style and text style. The adapter appends
-  to the caller's String. The exact trace matched the stock writer byte
-  for byte. The independent packed K comparator uses stable handles.
+* style.rs uses shared/tree.lsrk for slot issuance, generation reuse and
+  the free list. The Rust job still materializes borrowed styles and
+  node values and runs high-level insertion, anonymous style construction
+  and structural changes. Full nested calc and grid references need
+  stable cross-group storage. The slot directory and LaStyleHold require
+  paging beyond the current u32 spans. Raw lengths and scan offsets use
+  u64. An oversized snapshot retains its full Rust text view.
+* style/undo.rs now transfers removed rows and uses shared/styles.lsrk
+  to retain, exchange and release immutable blocks. The K leaf journal
+  uses shared/leaves.lsrk for source actions and tracks depth. Rust lends
+  typed views and dynamic measurement callbacks and still coordinates
+  the outer journal and shared style classification. The combined
+  transaction codec needs original ticket identity and depth. See NOTES.md.
+* style/state.rs writes keys, counts, pointers, dependency and keyword
+  values, refusals and escaped text in K. Only BoxStyle and
+  TextStyle still require nested Rust Debug and floating point output.
 
 ## Verification
 
-A fresh archive of a35e4eccc passed on Linux x86-64 with compiler
-91ed8193, Rust 1.100.1 and Exact3 fa6a2bcc. The build used no Rust
-checkout, LANE_ROOT or EXACT3_BASE. The full command then ran with
-RUST_TREE restored. Both commands left all 49,100 archive files
-unchanged. The Python scripts parse under Python 3.9 grammar.
-The Darwin SDK linker failure remains unverified on this machine.
+The clean Linux x86-64 check used compiler 3214567e, Rust 1.100.1 and
+Exact3 fa6a2bcc. The release builds ran without RUST_TREE, LANE_ROOT
+or EXACT3_BASE. Both native64 and wasm32 passed Lean with 2,918 of
+4,802 approved and 1,884 residual. The group checked all vendored
+inputs against snapshot 007. The Python scripts parse as Python 3.9.
 
-Standalone native64 and wasm32 Lean each approved 2,714 of 4,527 sites
-with 1,813 residual. After the integration merge at 8962c013c1, the
-combined build approved 7,513 of 13,120 per target with 5,607 residual.
-All four release builds passed. The joined Wasm module had no imports.
-The combined build confirmed both text modules match snapshot 006.
-The tree check verifies its text, the parent table and five math files.
+The reviewer’s M4 and M6 were rejected in separately linked adapter
+builds. See AUDIT-RESPONSE.md for the two witnesses, the 4 GiB length
+fix and the Darwin workaround. The Apple SDK remains unverified.
 
-The main suite passed 161 checks on native-o3, native-asan-ubsan and
-Pilot, including 136 generated from Rust. The second suite passed 27
-checks including nine from txn and one repeated tree trace. That gives
-187 distinct checks. A native diagnostic replay entered all 349 production
-and 24 K adapter functions. The two other Rust answer records cover
-8,192 and 65,536 children. All eight order traces matched on native
-and Wasm.
+The parent API command stopped at "update the recorded compiler pin"
+with its older pin 335a4d45. Its
+combined build routine ran separately on 3214567e. Both targets built
+with 7,839 of 13,808 sites approved, 5,969 residual. Joined Wasm used
+zero imports. The 66,112 Wasm products and accepted-root replay passed.
+The combined source SHA-256 was
+`e1295c82adc5651253bbe8582f1079b071192a64204922afdd75167e5134088c`.
+Published modules certified 2,200 of 3,452 sites on each target.
+The shared checks passed 51 tests and 822 page operations.
+The tree library imports the published modules. The single-body parent
+join still selects portable.lsrk. See BLOCKERS.md and NOTES.md.
 
-The seeded text comparison matched 1,000,000 valid inputs, 1,000,117
-scan steps and 62,500 invalid UTF-8 refusals. The allocator needed no
-growth retries on this workload. The gate compared 200,000 pending
-bitmap decisions, 2,224,128 Unicode mappings, all 20 one-credit rollback
-traces and ten panic messages. The 29 hand-seeded mutants failed as
-intended. The diagnostic adapter rejected 32 per-method omissions and
-58 binding bypasses including the combined bypass.
+The separate kmutate sweep refused 40 of 42 sampled changes across
+21 files. Each behavioral survivor was refused on resampling after a
+regression test. The two equivalent changes are documented in
+mutation-survivors.tsv. The sweep returns nonzero for the two survivors. Each sample has
+its compiler in oracle/audit.tsv.
+The repository gate passed 22 budget tests, issue validation and 2,288
+references across 337 design documents.
 
-The stock release suites passed all 112 exact-layout and 67
-exact-layout-flex cases, including normally ignored tests. Rust warned
-about unused imports, variables and helpers. The repository check
-passed all 22 budget tests, issue validation and 2,120 references in
-310 LLP documents.
+The clean check used a git archive of acdaf7b59b. After the K-only
+build, the full comparison ran with RUST_TREE restored. Both commands
+left all 60,640 source files unchanged. Harvested answers matched the
+committed file byte for byte. The measured compiler SHA-256 matches
+evidence.json. The two test files each ran separately. Both reported
+complete on native-o3, native-asan-ubsan and Pilot with no failures.
 
-The archived kmutate sweep refused 35 of 36 sampled changes across
-15 production files and three K adapter files. No fault timed out.
-It exited 1 for the equivalent free-list comparison described in
-mutation-survivors.tsv. The site-by-site record is in oracle/audit.tsv.
-The sample does not cover every possible change.
+| Check | Result |
+|---|---|
+| Main replay | 170 passed, including 136 harvested vectors |
+| Limits | 29 passed, including nine transaction cases and one repeat |
+| Function entry in direct replay | 379 production and 24 adapter, none absent |
+| Stock Cargo release suites including ignored cases | 112 exact-layout and 67 exact-layout-flex passed |
+| Integrated omissions refused | 34 methods and 71 binding checks including the combined bypass |
+| Directed K mutations refused | 32 of 32 |
+| Generated text | 1,000,000 valid, 1,000,117 scan steps, 62,500 invalid UTF-8 refused |
+| Bitmap decisions | 200,000 compared |
+| Order | Eight traces per target |
+| Unicode | 2,224,128 case mappings and 1,112,064 debug scalars |
+| Boundaries | 12 wide length checks, 17 refusal formats, 20 rollback poll traces and 10 panic messages |
+
+The first integrated run of the new formatter failed on a private
+UnsupportedSpace value. The next run caught a stale epoch when an
+insertion followed a style snapshot. Both original tests and the
+reduced witnesses pass at acdaf7b59b. See research.md for the errors
+and corrections. The Apple linker change still needs a Darwin run.
 
 ## Baseline
 
-Nine paired samples of 2,000 calls over 16,386 borrowed bytes gave a
-median of 22.39 ms in Rust and 17.89 ms in K. The second Rust control
-varied from 18.8 to 35.1 ms. The Rust entry also pays for dynamic tree
-reads. No speed conclusion follows. Neither scan allocates per call by
-inspection. The K tree uses a 24-word header, 56 u64 words per slot,
-213 per shared style and 27 per text style before heap headers.
-The heap now splits and coalesces ranges. First-fit search takes linear
-time in the number of free blocks. See oracle/samples.csv
-for the raw pairs and research.md for the allocation model.
+Nine samples of 2,000 rendered-text calls over 16,386 bytes gave
+medians of 16.395 ms in Rust, 19.416 ms in K and 17.360 ms in the
+second Rust control. The Rust call includes tree dispatch. Load varied
+across the samples in oracle/samples-acdaf7b59b.csv. Neither scan
+allocates per call by inspection. The integrated scan uses nine words
+and borrows up to 16 KiB per page. The K directory needs a 24-word
+header and 56 u64 words per provisioned slot, in addition to the host
+views. A style ticket uses nine words. See research.md for the storage
+model and earlier samples.

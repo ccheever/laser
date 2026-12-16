@@ -734,3 +734,39 @@ For the final gate the mutation runner uses two workers while the
 stock adapter checks run. They read the same generated input, keep
 separate test roots, and the stock suites use their own target and
 two Cargo jobs. The report is written only after both finish.
+
+## Rollback after insertion
+
+The corrected writer at 77eabaa12c passed all 48 Rust library tests.
+The jobs test
+`an_intrinsic_keyword_edited_in_place_updates_admission_and_undoing_restores_it`
+then failed with `assertion failed: tree_k::la_tree_exchange_hold(...)`.
+The reduced public trace at 5f41eb34ef failed with the same assertion
+in the separately linked adapter. The directory turn lagged the public
+turn until an insertion. This made a snapshot taken before an insertion
+look stale at rollback. The begin-turn operation now advances the
+directory directly. A private entry lends the epoch at capture along
+with its K ticket because one journal can span a revalidation and
+several edit turns. Restore preserves the public turn and validates
+the held ticket against its original epoch. The independent stock
+trace then matched, with 34 method omissions and 71 binding bypasses
+refused. The old shared-ticket test for a mismatched turn stays in place.
+
+## Update 7 final run
+
+The archive at acdaf7b59b passed the build with no Rust tree configured
+and the full comparison with the pinned tree. Its 60,640 file hashes
+were unchanged. Both previously failing release tests passed. The two
+K files ran 170 and 29 checks on all three arms. The trace entered all
+403 measured functions. The compiler binary, shared module hashes,
+counts, traces and command lines are recorded in evidence.json.
+The independent aggregate diagnostic approved 7,839 of 13,808 sites
+on each target and kept 5,969 residual. The parent's older compiler
+pin still stops its own entry point before the build.
+
+The final run of oracle/bench.rs used the release library from this
+archive. Nine alternating pairs and their Rust controls are in
+oracle/samples-acdaf7b59b.csv. For 2,000 calls the medians were
+16.395 ms for Rust, 19.416 ms for K and 17.360 ms for the Rust control.
+The control ranged from 14.47 to 31.40 ms. Variation and the differing
+tree dispatch costs prevent a speed conclusion.

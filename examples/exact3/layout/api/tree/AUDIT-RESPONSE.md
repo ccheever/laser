@@ -183,3 +183,17 @@ survivors in mutation-survivors.tsv are equal-value assignments or an
 unreachable free-list equality. The three newly exposed behavioral
 changes were refused after adding the float, orphan-walk and formatter
 length tests. The last of these includes both short and excess inputs.
+
+### Third audit verification
+
+The Linux archive at acdaf7b59b supersedes the earlier reproduction
+counts. Compiler 3214567e certified both native64 and wasm32 with
+2,918 of 4,802 sites approved per target. The build ran with the Rust
+tree unset. The full check reproduced the committed answers, passed
+170 main and 29 limits tests on all three arms, entered 403 of 403
+tracked functions and refused all 32 directed mutants. The integrated
+release suites passed 112 layout and 67 flex tests. The adapter checks
+refused 34 method omissions and 71 binding bypasses. The new contents
+and counter traces are under contents and turn_boundaries in
+evidence.json. REPORT.md gives the remaining typed storage, journal
+and formatting work. The three implementation rows stay partial.
