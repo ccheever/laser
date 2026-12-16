@@ -5,7 +5,10 @@ build_root = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 here = Path.cwd()
 crate = 'sqlite'
 s = build_root / ('store-'+crate)
-mutate = sys.argv[1:]==['mutate']
+mutate = sys.argv[1:2]==['mutate']
+if not sys.argv[1:]:
+    from pins import verify
+    sweep = verify()
 if mutate:
     import tempfile
     tmp = tempfile.TemporaryDirectory(dir=build_root)
@@ -46,6 +49,8 @@ if sys.argv[1:] in (['bench'],['build']):
 if mutate:
     vectors=(here/'oracle/vectors.txt').read_text()
 else:
+    if not sys.argv[1:]:
+        evidence['seeded_refusals'] = sweep
     evidence.update(exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
                     rustc=run('rustc','--version').strip())
     rust=Path(os.environ['RUST_TREE']).resolve()
@@ -112,6 +117,22 @@ def test(code, negative=False):
         assert r['passed']==len(tests) and len(r['arms'])==3
     return r
 if mutate:
+    if len(sys.argv)==3:
+        # Keep every case which can reach the edited file, including calls
+        # through private replay helpers and other implementation modules.
+        target=here/sys.argv[2]
+        assert target in files and target.parent==here
+        declarations=r'(?m)^(?:pub )?fn (\w+)\('
+        reachable=set(re.findall(declarations,target.read_text()))
+        bodies=re.split(declarations,code+'\n'+replay)
+        previous=-1
+        while previous!=len(reachable):
+            previous=len(reachable)
+            for name,body in zip(bodies[1::2],bodies[2::2]):
+                if reachable.intersection(re.findall(r'\b(\w+)\(',body)):
+                    reachable.add(name)
+        tests=[test for test in tests if reachable.intersection(re.findall(r'\b(\w+)\(',test))]
+        assert tests, target
     (s/'tests.lsrk').write_text(code+'\n'+replay+'\n'+'\n'.join(tests))
     run(laser,'build','tests.lsrk','--lean','--release','--emit-abi','abi')
     # Run every vector in one process. Keep this independent of Cargo.

@@ -54,7 +54,7 @@ pub(super) fn before_sqlite(dir: &Path) -> Result<(), Refusal> {
                             return Err(io::ErrorKind::NotFound.into());
                         };
                         let mut name = name.to_owned();
-                        name.push(".stage");
+                        name.push(super::path_text(2, 5).text());
                         root = dir.with_file_name(name);
                     }
                     outer = Some(fs::read_dir(&root)?);
@@ -69,7 +69,7 @@ pub(super) fn before_sqlite(dir: &Path) -> Result<(), Refusal> {
                     entry = Some(e);
                 }
                 13 => {
-                    path = root.join(["selector", "0", "1", "selector.stage"][s[4] as usize - 1]);
+                    path = root.join(super::path_text(2, s[4]).text());
                     return Ok(ty(fs::symlink_metadata(&path)?.file_type()));
                 }
                 14 => inner = Some(fs::read_dir(&path)?),

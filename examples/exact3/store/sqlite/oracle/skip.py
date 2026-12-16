@@ -27,6 +27,7 @@ def witness(mode, *args):
     binary = next(o['executable'] for o in map(json.loads, log.splitlines()) if o.get('executable'))
     test = mode=='test'
     output = run(binary,*(['--nocapture','--test-threads=1'] if test else []),cwd=src.parent)
+    assert raw_names(output)==evidence['raw_names']
     assert all(f'test {case} ...' in output for case in cases)
     for name, case in re.findall(r'entered (\w+) ([^\n]*)',output):
         witnesses.setdefault(name,(binary,['--exact',case] if test else []))
@@ -74,7 +75,12 @@ def changed_case(name, binary, args):
         who=changed_case(name,binary,['--exact',case])
         if who: return who
     return None
-# Two outcomes that stock tests use without checking the exact value.
+# Exercise identical probes in the stock and adapted private modules.
+def raw_names(log):
+    statuses = re.findall(r'raw_names=(outer,inner,valid|unsupported)',log)
+    assert len(statuses)==1, statuses
+    return statuses[0]
+
 native=src/'native.rs'
 stock=ref/'store/sqlite/src/native.rs'
 observations=(here/'oracle/observations.rs').read_text()
@@ -83,12 +89,13 @@ reference=stock.read_text()
 try:
     stock.write_text(reference+'\n'+observations)
     native.write_text(original+'\n'+observations)
-    args=['--release','-p','exact-store-sqlite','--lib','runtime_observations::']
+    args=['--release','-p','exact-store-sqlite','--lib','runtime_observations::','--','--show-output']
     log=run('cargo','test','--offline','--locked',*args,cwd=ref)
     (s/'observations-rust.log').write_text(log)
     cases=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
     assert cases
-    evidence['observations']=cases
+    evidence['raw_names']=raw_names(log)
+    evidence['observations']=[c for c in cases if not (c.endswith('::raw_directory_names') and evidence['raw_names']=='unsupported')]
     binding_rs.write_text(re.sub(pattern, instrument, re.sub(body_pattern,corrupt,plain)))
     witness('test','--lib','--no-run')
     assert required and set(witnesses)>=required, sorted(required-witnesses.keys())

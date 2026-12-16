@@ -277,3 +277,20 @@ release and debug suites passed 56 and 62 tests respectively plus
 one and two separately run ignored cases. The six serial schema cases,
 including all timing assertions, passed in 949.23 seconds on CPU 76.
 The dependent checks and extra schedules retained their earlier counts.
+
+## Second independent audit
+
+The reviewer reran aa4e82d684 on macOS arm64. Its filesystem would
+not create an invalid UTF-8 name. The new private test runs on both
+unmodified Rust and the adapter. Both Linux debug runs printed
+raw_names=outer,inner,valid, including the control rename. Both invalid
+names also have K replay cases. A fallback marker request no longer
+indexes a Rust array. K supplies the requested path component.
+
+All six production files were swept on 3214567e with two jobs, 40
+edits each. The unchanged and filtered baselines passed. The fast
+replay rejected 239. The only survivor changed op>12 to op>=12 in
+sq_create after op==12 already returned. Both programs return the
+same result. The full replay also accepts it. The explanation is in
+mutation-survivors.tsv. No timeout occurred. The previous ledgers lack
+the new input hashes and are retained as history only.

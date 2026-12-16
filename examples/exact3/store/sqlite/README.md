@@ -14,7 +14,7 @@ distinguishes the complete marker scanner from the partial native module.
 | Store::get, get_many, range, SqliteRead::read, read_many, visit | sq_key, sq_range, sq_limit, sq_bounds, sq_gather, SqCursor, sq_visit, sq_scan_sql, sq_sql | K validates, requests snapshots and chooses cursor actions. Host steps statements and lends transient rows to the caller. |
 | Store::commit | sq_transaction, SqCommit, sq_credit, SqEdit, sq_budget, sq_write, sq_delete, sq_cell, sq_read_epoch, sq_write_epoch | K controls durability, credit, writes, sticky failure, rollback and commit. Host retains the transaction and error payload. |
 | Store::maintain, space | sq_checkpoint, sq_owed, sq_space | K selects checkpoint and counts bytes. Host supplies metadata and executes PRAGMA. |
-| native::kind::before_sqlite (private) | sq_kind | K directs ordered directory probes and validates bytes. Host supplies filesystem completions and drops descriptors. |
+| native::kind::before_sqlite (private) | sq_kind, sq_path | K directs ordered directory probes and validates bytes. Host supplies filesystem completions and drops descriptors. |
 
 ## Reproduction
 
@@ -51,7 +51,8 @@ or value is copied into this loan. The caller retains the original
 buffers for SQLite. K orders the second step of DELETE RETURNING
 before permitting body retirement.
 
-sq_path supplies the stage and removal names. sq_notice supplies stage
+sq_path supplies the live database, lock, stage, removal and marker
+names, including the fallback order for unreadable directories. sq_notice supplies stage
 messages, fixed errors and publication diagnostics. sq_sql writes the
 28 statement texts into transient buffers. Only rusqlite caches prepared
 statements. The host retains the Connection, Transaction, statements,
@@ -60,8 +61,8 @@ the query engine and persistent storage. These foreign objects keep
 native.rs partial.
 
 The integration replaces both production modules and keeps the original
-in-file test tail and test tree. The Rust oracle and benchmark total 783
-lines. Rust adapters total 1,626 lines, including 104 for the scanner
+in-file test tail and test tree. The Rust oracle and benchmark total 835
+lines. Rust adapters total 1,633 lines, including 104 for the scanner
 and 32 for the extra SQLite file-host schedules. Generated bindings,
 orchestration and vendor files are excluded. Other backends and the raw
 SQL controls of the schema suite remain Rust.
@@ -72,14 +73,33 @@ SQL controls of the schema suite remain Rust.
 Run `./check.sh mutate` with the build environment to compare the
 joined K against the committed vectors. This uses a Lean-checked native
 ABI, compiles the test entry points and checks every returned status
-and boolean. An unchanged copy must pass first. For the latest sample, use the compiler listed
-in `oracle/kmutate-pins.tsv` and run from this directory
+and boolean. An unchanged copy must pass first. Pass a file as a second argument to select just the cases
+which call its functions, including through other K functions.
+
+The normal check verifies `oracle/kmutate-pins.tsv` before using the
+cached results. It checks the actual compiler commit against K_PIN and
+compares SHA-256 digests of the source file, vectors, scripts, tests,
+all joined implementations and vendored K, and the result table. Group
+hashes cover a sorted list of digest, two spaces, relative path and
+newline per file. See `oracle/pins.py` for the file sets. The mutation
+mode deliberately exercises edited copies without consulting the ledger.
+
+To reproduce the sample on the recorded pin, export the build variables,
+set OUT to an empty absolute directory outside the crate and run here.
+Check the baseline, timeout and survivor lines in each log before
+recording. Each survivor needs an explanation in mutation-survivors.tsv.
 
 ```sh
-for file in labels.lsrk transactions.lsrk
+for file in *.lsrk
 do
-    kmutate "$file" --root . --max 40 --seed 7 --run './check.sh mutate'
+    name=${file%.lsrk}
+    seed=$(awk -v file="$file" '$1 == file { print $3 }' oracle/kmutate-pins.tsv)
+    echo "$seed" > "$OUT/$name.seed"
+    kmutate "$file" --root . --seed "$seed" --max 40 --jobs 2 \
+        --fast "./check.sh mutate $file" --run './check.sh mutate' \
+        --out "$OUT/$name.tsv" > "$OUT/$name.log" || test -s "$OUT/$name.tsv" || exit 1
 done
+python3 oracle/pins.py record "$OUT"
 ```
 
 The main `./check.sh` compares freshly generated Rust vectors with
@@ -101,7 +121,6 @@ after the probe.
 A second runtime probe lets each call finish, then changes its successful
 return. The check requires a failing caller or a mismatch with the Rust
 transcript. See `AUDIT-RESPONSE.md` for the individual findings and
-the coverage of these probes. The seed 1 sample is retained in
-`oracle/kmutate.tsv`. The unchanged files retain the seed 5 results in
-`oracle/kmutate-5.tsv`. The two new samples in `oracle/kmutate-7.tsv`
-replace the old transaction sample and add the message and path tests.
+the coverage of these probes. The current samples are in `oracle/kmutate-8.tsv`.
+Earlier samples are historical. See `oracle/kmutate-history.tsv` for
+their seeds and compiler pins.

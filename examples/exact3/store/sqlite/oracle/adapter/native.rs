@@ -15,7 +15,9 @@ use rusqlite::{
 
 mod kind;
 
+#[cfg(test)]
 const FILE: &str = "store.sqlite";
+#[cfg(test)]
 const LOCK: &str = "store.sqlite-lock";
 #[cfg(test)]
 const STAGED_JOURNAL: &str = "store.sqlite-new-journal";
@@ -26,6 +28,7 @@ const STAGED: [&str; 4] = [
     "store.sqlite-new-shm",
     STAGED_JOURNAL,
 ];
+#[cfg(test)]
 const WAL: &str = "store.sqlite-wal";
 #[cfg(test)]
 const SIDECARS: [&str; 3] = [WAL, "store.sqlite-shm", "store.sqlite-journal"];
@@ -164,7 +167,7 @@ impl StoreDirectory for SqliteDirectory {
 
 fn leave_wal(path: &Path) -> Result<(), Refusal> {
     let db = connect(path, RW)?;
-    set_journal(&db, query_text(19).text(), "delete").and_then(|()| close(db))
+    set_journal(&db, query_text(19).text(), false).and_then(|()| close(db))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -294,9 +297,9 @@ fn local_payload(page_size: u32, reserved: i32) -> Result<usize, Refusal> {
 /// Makes the staged database a store and publishes it.
 include!("transactions.rs");
 
-fn set_journal(db: &Connection, pragma: &str, mode: &str) -> Result<(), Refusal> {
+fn set_journal(db: &Connection, pragma: &str, wal: bool) -> Result<(), Refusal> {
     let current: String = scalar(db, pragma)?;
-    sq_k::sq_journal(mode == "wal", current.as_bytes())
+    sq_k::sq_journal(wal, current.as_bytes())
         .unwrap()
         .then_some(())
         .ok_or(Refusal::Busy)
@@ -324,7 +327,7 @@ impl Lease {
             .write(true)
             .create(create)
             .truncate(false)
-            .open(dir.join(LOCK))?;
+            .open(dir.join(path_text(2, 0).text()))?;
         Ok(Self { file, held: false })
     }
 
@@ -589,7 +592,7 @@ impl Store for Sqlite {
     }
 
     fn maintain(&mut self) -> Result<bool, Refusal> {
-        let bytes = file_bytes(&self.dir, WAL)?;
+        let bytes = file_bytes(&self.dir, sidecar(true, 0).text())?;
         match sq_k::sq_checkpoint(bytes, self.handle.wal_limit).unwrap() {
             0 => Ok(false),
             1 => checkpoint(&self.db, query_text(11).text()),
@@ -598,10 +601,10 @@ impl Store for Sqlite {
     }
 
     fn space(&self) -> Result<Space, Refusal> {
-        let reclaimable = file_bytes(&self.dir, WAL)?;
+        let reclaimable = file_bytes(&self.dir, sidecar(true, 0).text())?;
         let disk = sq_k::sq_space(
             reclaimable,
-            file_bytes(&self.dir, FILE)?,
+            file_bytes(&self.dir, sidecar(true, 3).text())?,
             file_bytes(&self.dir, sidecar(true, 1).text())?,
             file_bytes(&self.dir, sidecar(true, 2).text())?,
         )
@@ -707,7 +710,7 @@ fn admitted<'a>(
     // A whole transaction can cross the threshold. Small strict writes on the
     // exclusive handle have room to run before the next maintenance slice.
     let tx = db.transaction_with_behavior(Immediate).refusal()?;
-    let bytes = file_bytes(dir, WAL)?;
+    let bytes = file_bytes(dir, sidecar(true, 0).text())?;
     let reserve = edit.map_or(0, |p| p.0);
     let mut action = sq_k::sq_credit(bytes, limit, reserve, false, &[]).unwrap();
     if action == 1 {
@@ -744,7 +747,7 @@ fn checkpoint(db: &Connection, pragma: &str) -> Result<bool, Refusal> {
 
 fn file_bytes(dir: &Path, name: &str) -> Result<u64, Refusal> {
     let info = fs::metadata(dir.join(name));
-    match file_action(if name == FILE { 2 } else { 3 }, &info, true) {
+    match file_action(if name == sidecar(true, 3).text() { 2 } else { 3 }, &info, true) {
         0 => Ok(0),
         1 => Ok(info.unwrap().len()),
         _ => Err(io_refusal(info.unwrap_err())),
@@ -950,7 +953,11 @@ fn notice(id: u32) -> Text {
 }
 
 fn sidecar(live: bool, slot: u32) -> Text {
+    path_text(u32::from(live), slot)
+}
+
+fn path_text(group: u32, slot: u32) -> Text {
     let mut bytes = [0; 256];
-    let len = sq_k::sq_path(live, slot, &mut bytes).unwrap();
+    let len = sq_k::sq_path(group, slot, &mut bytes).unwrap();
     Text { bytes, len }
 }
