@@ -1,15 +1,14 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-Editing is the only lead group. All other groups are open and ready.
+Editing is done at rung 2. Commands is the only lead group. The other 16 groups are open and ready.
 The merge through 31a620780c contains seventeen K implementations.
-Launch now has a K implementation and replay. Commands is the
-remaining group with no directory in this checkout.
+Commands starts with the close findings requested by origin.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 30 | 16,251 | Six awaiting publication, 20 untouched, three partial tests and one test listed as replayed at rung zero |
+| 0 | 30 | 16,251 | 26 untouched, three partial tests and one test listed as replayed at rung zero |
 | 1 | 21 | 6,695 | Three partial sources and 18 tests listed as replayed |
 | 2 | 58 | 23,630 | 29 partial sources, five complete sources and 24 replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |

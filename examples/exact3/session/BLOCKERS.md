@@ -58,7 +58,7 @@ canonicalization operation. The group adapter also converts typed
 engine and session API payloads in Rust. In archive the remaining
 projection needs Requested and CapabilityInfo loans that outlive the
 store lock. All three archive interfaces have live K callers.
-The lead retains editing. Checks, sources and jobs are ready for handoff. The 18 requests
+Editing is complete at rung 2. The lead is now porting commands. Checks, sources and jobs are ready for handoff. The 18 requests
 in [NEEDS.md](NEEDS.md) give the exact paths, operations and counts by
 external owner. [SEAMS.tsv](SEAMS.tsv) tracks the session-owned types.
 A local interface alone cannot complete a file that still calls its

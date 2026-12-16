@@ -8,6 +8,8 @@ unported groups. See [PLAN](PLAN.md) for lifetimes, effects and failure.
 [LEAD-NOTES.md](LEAD-NOTES.md) maps it to the waiting Rust calls.
 [NEEDS.md](NEEDS.md) lists requests to other crate owners.
 
+The lead is porting [commands](commands/README.md). [Editing](editing/README.md) has reached rung 2.
+
 ## Public interface
 
 The prefix in the second column applies to each method listed in the

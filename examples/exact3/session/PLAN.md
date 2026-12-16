@@ -3,7 +3,7 @@
 [GROUPS.tsv](GROUPS.tsv) assigns the 109 files and 46,576 physical lines in
 the brief to 18 groups. Only the lead writes files at this level. Use a
 directory matching the group name for K, vendor, oracle, check.sh, coverage,
-evidence and notes. The lead currently writes editing/, shared/ and the crate entry points.
+evidence and notes. The lead currently writes commands/, shared/ and the crate entry points.
 Checks, sources and jobs are ready for new writers. Keep their existing
 directories and continue from their published coverage and adapters.
 GROUPS.tsv determines ownership as more groups start.
