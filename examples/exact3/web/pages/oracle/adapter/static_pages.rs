@@ -157,7 +157,7 @@ pub(crate) fn expand_route_documents(
     }
     let n = usize::try_from(n).unwrap();
     let mut docs = Vec::with_capacity(n);
-    let table = route_bytes(plan.route_table());
+    let table = route_bytes(plan.route_table())?;
     for &span in &spans[..n] {
         let start = span as u32 as usize;
         let value = std::str::from_utf8(&data[start..start + (span >> 32) as usize]).unwrap();
@@ -181,7 +181,8 @@ pub(crate) fn push_static_documents(
         docs.iter()
             .chain(&candidates)
             .map(|(_, file)| file.as_str()),
-    );
+    )
+    .map_err(transport)?;
     let count =
         usize::try_from(k::web_pages_push(&bytes, &ends, docs.len().try_into().unwrap()).unwrap())
             .unwrap();
@@ -210,7 +211,7 @@ pub(crate) fn enumerated_urls(plan: &Plan) -> Result<Vec<String>, Box<Diagnostic
                 .map(|(url, _)| url),
         );
     }
-    let (bytes, ends) = pack(urls.iter().map(String::as_str));
+    let (bytes, ends) = pack(urls.iter().map(String::as_str)).map_err(transport)?;
     let mut ids = vec![0; urls.len()];
     let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids).unwrap()).unwrap();
     Ok(ids[..n]
@@ -247,7 +248,8 @@ pub(crate) fn check_url_continuity(
             .chain(&literals)
             .chain(&patterns)
             .map(String::as_str),
-    );
+    )
+    .map_err(transport)?;
     let mut lost = vec![0; old.len()];
     let n = k::web_pages_continuity(
         &bytes,
@@ -276,7 +278,11 @@ pub(crate) fn refuse_external_pages(pattern: &str, message: &str, fix: &str) -> 
 
 // Pass neutral fields, including absence vs an empty domain, to K.
 // The K route owner consumes the resulting table through route_run.
-fn route_bytes(table: &exact_route::Table) -> Vec<u8> {
+fn transport(error: String) -> Box<Diagnostic> {
+    issue(4, "", &error, "Use a segmented page table", 0).into()
+}
+
+fn route_bytes(table: &exact_route::Table) -> Result<Vec<u8>, Box<Diagnostic>> {
     let mut strings = Vec::new();
     let mut rows = Vec::new();
     for r in &table.routes {
@@ -291,8 +297,8 @@ fn route_bytes(table: &exact_route::Table) -> Vec<u8> {
                 .map_or(u64::MAX, |v| v.len() as u64),
         ]);
     }
-    let (bytes, ends) = pack(strings.into_iter());
-    text(|dst| k::web_pages_route_table(&bytes, &ends, &rows, dst)).into_bytes()
+    let (bytes, ends) = pack(strings.into_iter()).map_err(transport)?;
+    Ok(text(|dst| k::web_pages_route_table(&bytes, &ends, &rows, dst)).into_bytes())
 }
 
 fn issue(reason: u32, a: &str, b: &str, detail: &str, count: u32) -> Diagnostic {

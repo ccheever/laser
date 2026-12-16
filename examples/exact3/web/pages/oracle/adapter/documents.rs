@@ -10,8 +10,8 @@ fn publish_documents(
     first: usize,
     cold: bool,
     independent: bool,
-) {
-    let (urls, ends) = pack(documents[first..].iter().map(|p| p.0.as_str()));
+) -> Result<(), String> {
+    let (urls, ends) = pack(documents[first..].iter().map(|p| p.0.as_str()))?;
     *table = text(|dst| {
         k::web_pages_prepend(
             &existing,
@@ -24,6 +24,7 @@ fn publish_documents(
         )
     })
     .into_bytes();
+    Ok(())
 }
 
 pub(crate) fn entry_documents(
@@ -59,8 +60,7 @@ pub(crate) fn entry_documents(
             append_document(documents, url.into());
         }
     }
-    publish_documents(table, original, documents, first, false, false);
-    Ok(())
+    publish_documents(table, original, documents, first, false, false)
 }
 
 fn boot_targets(plan: &Plan, url: &str) -> Result<Vec<String>, String> {
@@ -82,7 +82,7 @@ fn boot_targets(plan: &Plan, url: &str) -> Result<Vec<String>, String> {
             }
         }
     }
-    let (data, ends) = pack(targets.iter().map(String::as_str));
+    let (data, ends) = pack(targets.iter().map(String::as_str))?;
     let mut ids = vec![0; targets.len()];
     let n = k::web_pages_enumerate(&data, &ends, &mut ids).unwrap();
     Ok(ids[..usize::try_from(n).unwrap()]
@@ -138,8 +138,7 @@ pub(crate) fn cold_documents(
             _ => panic!("invalid cold document completion {op}"),
         }
     }
-    publish_documents(table, original, documents, first, true, independent);
-    Ok(())
+    publish_documents(table, original, documents, first, true, independent)
 }
 fn route_array(raw: &[u8]) -> Result<Vec<u8>, String> {
     let mut tape = vec![0; raw.len()];
@@ -150,7 +149,8 @@ fn route_array(raw: &[u8]) -> Result<Vec<u8>, String> {
             -3 => {
                 // serde's type visitor supplies the non-array error wording.
                 return Err(serde_json::from_slice::<Vec<serde::de::IgnoredAny>>(raw)
-                    .unwrap_err().to_string());
+                    .unwrap_err()
+                    .to_string());
             }
             n if n < 0 => return Err(json_error(raw)),
             n => {
@@ -169,17 +169,33 @@ pub(crate) fn apply_statuses(
     files: &mut crate::pages_files::Files,
     statuses: std::collections::BTreeMap<String, u16>,
 ) -> Result<std::collections::BTreeMap<String, u16>, String> {
+    // Check the shared flat carrier before it narrows individual lengths.
+    let mut len = 0;
+    for (name, body) in files.iter() {
+        len = crate::pages_bridge::end(len, 8)? as usize;
+        len = crate::pages_bridge::end(len, name.len())? as usize;
+        len = crate::pages_bridge::end(len, body.len())? as usize;
+    }
     let flat = crate::pages_files::flat(files);
-    let (keys, ends) = pack(statuses.keys().map(String::as_str));
+    let (keys, ends) = pack(statuses.keys().map(String::as_str))?;
     let values: Vec<u32> = statuses.values().map(|&v| v.into()).collect();
     let mut size = 512;
     loop {
-        let mut dst = vec![0; flat.len()+size];
+        let mut dst = vec![0; crate::pages_bridge::end(flat.len(), size)? as usize];
         let mut tape = vec![0; size];
         let mut draft = vec![0; size];
         let mut canonical = vec![0; size];
-        let n = k::web_pages_apply(&flat, &keys, &ends, &values, &mut tape, &mut draft,
-                                   &mut canonical, &mut dst).unwrap();
+        let n = k::web_pages_apply(
+            &flat,
+            &keys,
+            &ends,
+            &values,
+            &mut tape,
+            &mut draft,
+            &mut canonical,
+            &mut dst,
+        )
+        .unwrap();
         match n {
             0 => return Ok(statuses),
             -1 => size *= 2,

@@ -36,5 +36,6 @@ def build(work,run):
                     lib=file
     assert lib and plan and route
     deps=[s for path in sorted(dirs) for s in ('-L','dependency='+str(path))]
+    import controls
     run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/generated.rs','--extern','serde_json='+str(lib),
-        '--extern','exact_plan='+str(plan),'--extern','exact_route='+str(route),*deps,'-L',work,'-lstatic=pages','-o',work/'generated')
+        '--extern','exact_plan='+str(plan),'--extern','exact_route='+str(route),*deps,'-L',work,'-lstatic=pages','-o',work/'generated',env=controls.instrument(work))

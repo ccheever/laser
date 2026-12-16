@@ -7,7 +7,36 @@ mod decisions;
 mod publication;
 mod table;
 
+mod width {
+    include!(env!("WIDTH"));
+}
+
+fn skip(name: &str) -> bool {
+    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    if SKIP.get_or_init(|| std::env::var("PAGES_SKIP").unwrap_or_default()) == name {
+        eprintln!("skipping {name}");
+        return true;
+    }
+    false
+}
+
 fn main() {
+    let max = u32::MAX as usize;
+    assert_eq!(width::end(max - 1, 1).unwrap(), u32::MAX);
+    assert!(width::end(max, 1).is_err());
+    assert!(width::end(usize::MAX, 1).is_err());
+    assert_eq!(
+        width::pack(["a", "", "é"].into_iter()).unwrap().1,
+        [0, 1, 1, 3]
+    );
+    if std::env::args().nth(1).as_deref() == Some("probe") {
+        for i in 0..64 {
+            publication::compare(i, "a");
+            publication::entries(i, "x");
+            table::compare(i, "a", &mut [0; 2048]);
+        }
+        return;
+    }
     let decisions = serde_json::to_string(&decisions::run()).unwrap();
     let unicode = table::unicode();
     let mut accepted = 0;

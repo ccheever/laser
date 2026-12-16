@@ -249,3 +249,21 @@ pub fn test_web_pages_error_labels() -> bool:
 	if web_pages_json_error(raw: b"01", edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"invalid number at line "): return false
 	if web_pages_json_error(raw: b"\"\xff\"", edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"invalid unicode code point at line "): return false
 	return web_pages_json_error(raw: b"{1}", edit dst: dst.as_mut_slice())>0 and dst.as_slice().eq_at(0,b"key must be a string at line ")
+
+pub fn test_web_pages_multi_route() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,5]=fixed_new()
+	var rows: FixedArray[u64,8]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	ends[3]=3
+	ends[4]=4
+	rows[3]=0xffffffffffffffff
+	rows[7]=0xffffffffffffffff
+	let both=b"{\"routes\":[{\"name\":\"n\",\"pattern\":\"/\",\"parent\":0,\"tab\":false,\"notfound\":false},{\"name\":\"a\",\"pattern\":\"b\",\"parent\":0,\"tab\":false,\"notfound\":false}]}"
+	if web_pages_route_table(data: b"n/ab", ends: ends.as_slice(), rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(both.len) or not dst.as_slice().eq_at(0,both): return false
+	var n: u32=0
+	if web_pages_debug(s: b"x", edit dst: dst.as_mut_slice().take_mut(0), edit n:): return false
+	var tag: FixedArray[u32,1]=fixed_new()
+	if web_pages_issue(reason: 0, a: b"", b: b"", detail: b"", count: 0, fix: false, edit catalog: tag.as_mut_slice(), edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"Unknown web_host capability"): return false
+	return web_pages_issue(reason: 0, a: b"", b: b"", detail: b"", count: 0, fix: true, edit catalog: tag.as_mut_slice(), edit dst: dst.as_mut_slice())>0 and dst.as_slice().eq_at(0,b"Set web_host to patterns or exact-path")

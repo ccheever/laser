@@ -36,7 +36,7 @@ def sweep(work):
     fresh=[p for p in files if p.name not in old or
            old[p.name]['sha256']!=hashlib.sha256(p.read_bytes()).hexdigest()]
     command=['bash','oracle/mutate.sh',*(p.name for p in fresh)]
-    if fresh and os.environ.get('PAGES_PRECOMPUTED')!='1':
+    if fresh:
         subprocess.run(command,check=True)
     by_file={}
     seeds=[]

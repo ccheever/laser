@@ -131,6 +131,8 @@ def main():
         known.harvest(work,run,mode)
         import grammar
         grammar.build(work,run)
+        import controls
+        stage["native_bypass"]=controls.check(work,run)
         stage['grammar']=json.loads(run(work/'generated'))
         g=stage['grammar']
         assert g['valid']>=1000000 and g['invalid']>0
@@ -183,6 +185,7 @@ def main():
     from results import reference, compare
     from concurrent.futures import ThreadPoolExecutor
     # Keep the Cargo job count from the environment. One mutation at a time.
+    (work/'verified.json').write_text(json.dumps(result,indent=2)+'\n')
     with ThreadPoolExecutor(max_workers=1) as pool:
         from mutations import sweep
         mutation_run=pool.submit(sweep,work)
