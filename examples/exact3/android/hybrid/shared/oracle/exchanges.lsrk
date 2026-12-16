@@ -1,0 +1,30 @@
+@export_abi
+pub fn test_ah_exchange_pending() -> bool:
+	facets fuel
+	var st: FixedArray[u64,11]=fixed_new()
+	if ah_exchange_pending(st:st.as_slice().take(1))!=0xffffffffffffffff: return false
+	if ah_exchange_pending(st:st.as_slice().take(2))!=0: return false
+	st[1]=3
+	st[4]=1
+	st[7]=2
+	if ah_exchange_pending(st:st.as_slice())!=2: return false
+	if ah_exchange_pending(st:st.as_slice().take(10))!=0xffffffffffffffff: return false
+	st[10]=3
+	if ah_exchange_pending(st:st.as_slice())!=0xffffffffffffffff: return false
+	var s=ah_exchanges_create()
+	if s.queued!=0 or s.words!=2: return false
+	if not ah_exchanges_visit(edit s:,status:2): return false
+	if ah_exchanges_find(s:,start:true)!=8 or ah_exchanges_find(s:,start:false)!=1: return false
+	if ah_exchange_size(count:0)!=5 or ah_exchange_size(count:2)!=11: return false
+	if ah_exchange_size(count:1431655763)!=0xfffffffe: return false
+	return ah_exchange_size(count:1431655764)==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_exchange_bound() -> bool:
+	var edge=ah_exchanges_create()
+	edge.words=0xfffffffc
+	if not ah_exchanges_visit(edit s:edge,status:0): return false
+	if edge.queued!=0 or edge.words!=0xffffffff: return false
+	var start=ah_exchanges_create()
+	if not ah_exchanges_visit(edit s:start,status:1): return false
+	return start.queued==1 and start.words==5

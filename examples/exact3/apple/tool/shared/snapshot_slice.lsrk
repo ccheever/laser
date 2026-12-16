@@ -1,0 +1,32 @@
+from "snapshot_rows.lsrk" import AtWatchedInput
+
+// The ABI lends the initialized prefix in stable slot order. The
+// sorted path index stores that slot, even for an absent observation.
+pub fn at_snapshot_slice_find(files: Slice[AtWatchedInput], path: u32) -> u32:
+	facets no_gc
+	if path>=files.len or files[path].path!=path: return 4294967295
+	return path
+
+pub fn at_snapshot_slice_present(files: Slice[AtWatchedInput], slot: u32) -> bool:
+	facets no_gc
+	if at_snapshot_slice_find(files:, path: slot)==4294967295: return false
+	return files[slot].state!=4294967295
+
+// Lend one additional row only on a miss. Require the caller's
+// expected slot to be that final position, never an earlier watch.
+pub fn at_snapshot_slice_watch(edit files: Slice[AtWatchedInput], slot, state: u32) -> bool:
+	facets no_gc
+	if files.len==0 or slot!=files.len-1: return false
+	files[slot]=AtWatchedInput(path: slot, state:)
+	return true
+
+// Match the Arena API for valid input. A malformed loan returns the
+// separate negative status -1. First change wins before later I/O.
+pub fn at_snapshot_slice_first_change(files: Slice[AtWatchedInput], order, after: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if order.len!=after.len: return -1
+	for i in 0..<order.len:
+		let slot=at_snapshot_slice_find(files:, path: order[i])
+		if slot==4294967295: return -1
+		if files[slot].state!=after[i]: return as_i64(slot)
+	return 4294967295

@@ -7,37 +7,23 @@ fn call(v: &[u32], text: &str) -> [u32; 16] {
 fn font_cmd(index: u32, italic: bool) -> [u32; 16] {
     call(&[1, index, italic as u32], "")
 }
-use core::cell::{OnceCell, RefCell};
+use core::cell::RefCell;
 use text_k::owned::host::Session;
 
 struct ParagraphBytes {
     store: RefCell<Session>,
-    // Only Deref/AsRef need a borrow that outlives the K call.
-    view: OnceCell<String>,
+    // Stable UTF-8 loan for as_str, AsRef and Deref. The owner returns
+    // the initial bytes and each appended suffix.
+    view: String,
 }
 impl ParagraphBytes {
-    fn new() -> Self {
+    fn new(view: String) -> Self {
         let mut store = Session::new(1).unwrap();
         store.create(0).unwrap();
         Self {
             store: RefCell::new(store),
-            view: OnceCell::new(),
+            view,
         }
-    }
-
-    fn text(&self) -> &str {
-        self.view.get_or_init(|| {
-            let mut store = self.store.borrow_mut();
-            let n = store.copy(0, 0, &mut []).unwrap();
-            let mut data = vec![0; n as usize];
-            for (i, dst) in data.chunks_mut(LOAN).enumerate() {
-                assert_eq!(
-                    store.copy(0, (i * LOAN).try_into().unwrap(), dst).unwrap(),
-                    n
-                );
-            }
-            String::from_utf8(data).unwrap()
-        })
     }
 }
 
@@ -45,24 +31,30 @@ const LOAN: usize = 1 << 20;
 fn reserve_paragraph(n: usize, default: bool) -> ShapeParagraph {
     let count = text_k::la_text_defaults(9, n.try_into().unwrap(), default.into()).unwrap();
     let capacity = count.checked_sub(1).expect("paragraph exceeds K capacity");
-    let bytes = ParagraphBytes::new();
-    if capacity != 0 {
-        bytes
-            .view
-            .set(String::with_capacity(capacity.try_into().unwrap()))
-            .unwrap();
-    }
+    let bytes = ParagraphBytes::new(String::with_capacity(capacity.try_into().unwrap()));
     ShapeParagraph(alloc::rc::Rc::new(bytes))
 }
 
 fn paragraph(text: &str) -> ShapeParagraph {
-    index(text.len());
-    let mut bytes = ParagraphBytes::new();
-    let mut src = text.as_bytes();
+    let mut bytes = ParagraphBytes::new(String::new());
+    load_bytes(bytes.store.get_mut(), text.as_bytes());
+    finish_paragraph(bytes, vec![0; text.len()])
+}
+fn paragraph_owned(text: String) -> ShapeParagraph {
+    let mut bytes = ParagraphBytes::new(String::new());
+    load_bytes(bytes.store.get_mut(), text.as_bytes());
+    finish_paragraph(bytes, text.into_bytes())
+}
+fn finish_paragraph(mut bytes: ParagraphBytes, mut data: Vec<u8>) -> ShapeParagraph {
+    copy_view(&mut bytes, &mut data);
+    bytes.view = String::from_utf8(data).unwrap();
+    ShapeParagraph(alloc::rc::Rc::new(bytes))
+}
+
+fn load_bytes(store: &mut Session, mut src: &[u8]) {
+    index(src.len());
     loop {
-        let n = bytes
-            .store
-            .get_mut()
+        let n = store
             .load(0, &src[..src.len().min(LOAN + 1)], LOAN as _)
             .unwrap() as usize;
         assert!(n > 0 || src.is_empty());
@@ -71,23 +63,23 @@ fn paragraph(text: &str) -> ShapeParagraph {
             break;
         }
     }
-    ShapeParagraph(alloc::rc::Rc::new(bytes))
+}
+
+fn copy_view(bytes: &mut ParagraphBytes, data: &mut [u8]) {
+    let store = bytes.store.get_mut();
+    let n = store.copy(0, 0, &mut []).unwrap();
+    assert_eq!(n as usize, data.len());
+    for (i, dst) in data.chunks_mut(LOAN).enumerate() {
+        assert_eq!(
+            store.copy(0, (i * LOAN).try_into().unwrap(), dst).unwrap(),
+            n
+        );
+    }
 }
 fn paragraph_view(p: &ShapeParagraph, op: u32) -> &str {
-    let text = p.0.text();
+    let text = &p.0.view;
     let n = text_k::la_text_defaults(op, index(text.len()).into(), 0).unwrap();
     &text[..usize::try_from(n).unwrap()]
-}
-fn fits(r: &ShapeRequest<'_>) -> bool {
-    [
-        r.target.start,
-        r.target.end,
-        r.context.start,
-        r.context.end,
-        r.paragraph.len(),
-    ]
-    .into_iter()
-    .all(|n| text_k::la_text_defaults(15, n.try_into().unwrap(), 0).unwrap() != 0)
 }
 fn index(n: usize) -> u32 {
     assert_ne!(
@@ -186,24 +178,20 @@ fn glyph_words(g: &Glyph) -> [u32; 5] {
     ]
 }
 fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
-    let mut v = vec![op];
+    let mut v = Vec::with_capacity(24);
     let (x, y) = (a.request(), b.request());
     let mut both = bounds(&x).to_vec();
     both.extend(bounds(&y));
-    let order = text_k::la_text_wide_request(0, &both, &mut [], &[], &[]).unwrap();
-    if order != 0 {
-        return order.cmp(&0);
-    }
     v.extend(metadata(&x, a.metric_revision));
     v.extend(metadata(&y, b.metric_revision));
-    text_k::la_text_pair(
+    text_k::la_text_order_request(
         op,
-        &v[1..],
+        &both,
+        &v,
         a.paragraph.as_bytes(),
         b.paragraph.as_bytes(),
         a.paragraph.hash(),
         b.paragraph.hash(),
-        false,
     )
     .unwrap()
     .cmp(&0)
@@ -231,24 +219,23 @@ fn debug_paragraph(p: &ShapeParagraph, f: &mut core::fmt::Formatter<'_>) -> core
     }
 }
 
-fn accepts_run(r: &ShapeRequest<'_>, run: &ShapedRun) -> bool {
-    let mut v = encode(6, r);
-    v.extend([run.font.0, run.font.1]);
-    let mut start = 0;
+fn validate(r: &ShapeRequest<'_>, op: u32, font: FontInstance, glyphs: &[Glyph]) -> bool {
+    let mut v = metadata(r, 0).to_vec();
+    v.extend([font.0, font.1]);
+    let mut cursor = [0; 2];
+    let mut rest = glyphs;
     loop {
-        let end = run.glyphs.len().min(start + WINDOW);
-        v.truncate(15);
-        for g in &run.glyphs[start..end] {
+        let (part, tail) = rest.split_at(rest.len().min(WINDOW));
+        v.truncate(14);
+        for g in part {
             v.extend(glyph_words(g));
         }
-        if call(&v, r.paragraph)[0] == 0 {
-            return false;
+        let ok = text_k::la_text_validate(op, &bounds(r), &v, r.paragraph.as_bytes(), &mut cursor)
+            .unwrap();
+        if !ok || tail.is_empty() {
+            return ok;
         }
-        if end == run.glyphs.len() {
-            return true;
-        }
-        // Keep the preceding cluster for K's cross-window ordering check.
-        start = end - 1;
+        rest = tail;
     }
 }
 
@@ -319,7 +306,7 @@ fn append(p: &mut ShapeParagraph, ch: char) {
         .append(0, ch.into(), &mut suffix)
         .unwrap();
     assert_ne!(n, 0);
-    if let Some(view) = bytes.view.get_mut() {
-        view.push_str(core::str::from_utf8(&suffix[..n as usize]).unwrap());
-    }
+    bytes
+        .view
+        .push_str(core::str::from_utf8(&suffix[..n as usize]).unwrap());
 }

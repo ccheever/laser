@@ -1,5 +1,23 @@
 ## For the lead
 
+The publication-files dependency of web/src/witness.rs is now
+satisfied by shared/file_map.lsrk. web_lower_artifact imports WebFile,
+web_files_load and web_files_count. The host calls shared/adapter/file_map.rs
+flat. The active walk now uses shared/adapter/plan_view.rs code and pack.
+
+Please remove web/src/witness.rs from the diagnostic row of SEAMS.tsv.
+At fa6a2bcc0b validate_witness returns Result<(), String> and has four
+plain string errors. There is no Diagnostic::new, diagnostic::refusal,
+catalogue id, source location, severity or display prefix in this file.
+dg_new, dg_range, dg_render, dg_set and dg_append are private in
+exact3/diag. A shared diagnostic interface for this API would need a
+raw UTF-8 message with no metadata or rendering, including exact Rust
+Debug escaping for lists of BodyWitness. web_lower_review already
+provides that result in K. A rendered Diagnostic would break the
+recorded comparisons. The open item is the generic serde visitor for
+BodyWitness and LoweringWitness. Please keep it separate from the
+publication map and the error string.
+
 No shared descriptor change required for call classification. Import
 `web_call_check(f: u8) -> u32` or `web_call_can_refuse(f: u8) -> bool`.
 Tags 0 through 3 follow CallCheck. Invalid ordinals return 4.

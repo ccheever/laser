@@ -1,0 +1,3 @@
+file	line	was	became	reason
+env_ops.lsrk	40	>	>=	The previous branch handles selector five. At this comparison five is impossible, so the two guards reject the same selectors.
+inspector.lsrk	10	>	>=	When the entry and key have identical lengths the following required eight-byte difference is zero. Both comparisons reject the key.

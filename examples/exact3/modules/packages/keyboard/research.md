@@ -14,17 +14,20 @@ An older Wasm backend rejected a local arena with an undeclared LaserArena ident
 
 K drives the door stream, retained slot indices and reducer dispatch. Rust owns serde for KeyboardCurve and KeyboardMetrics and lends typed string views. The caller's serializer and deserializer are open generic Rust types. The minimal reproducer is repro/serde.lsrk. Concrete schema bytes and operation replies are owned by K. The adapter converts typed Rust values and borrows backing from its caller. The README describes which storage each side lends. The generic derives leave lib.rs partial.
 
-## Clean archive audit
+## Independent audit
 
 The added capacity probe checks 79 versus 80 bytes with both numeric fields at u32::MAX. Invalid slot counts include equality with the backing length and a value larger than u32::MAX. Rust checks the count word and free slot before resizing and reifies typed fields through checked conversions. A synthetic size test covers the maximum valid slot count and its successor.
 
-The package ran under Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25). All 25 vendored base files matched snapshot 006. With both Rust source variables unset, the native, sanitizer, Pilot and Wasm backends each passed 50 checks. Lean approved 56 sites and retained 67 runtime checks. In the full run, Rust and the adapter reproduced the same 38 committed vectors. With seed 1172 the generator compared a million inputs per category (metrics, reducer). The categories share inputs.
+See [the audit response](AUDIT-RESPONSE.md) for the reproduced failures, fixes and remaining limits. Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on Linux x86-64. All 25 vendored base files matched snapshot 007. The library build approved 56 sites and retained 67 runtime checks. The standalone run cleared both Rust source variables. Native release, ASan/UBSan, Pilot and Wasm each passed 50 tests.
 
-The driver rejected all 19 targeted changes and 120 of 120 sampled changes with seed 1. Each implementation file was tested on a separate copy. No sampled edit survived. The original package passed 8 tests. In its own integration run exact-module-registry passed 41 with 23 ignored. All 11 attempts to skip an exported K call failed a test with the expected diagnostic. Each adapter was exercised separately.
+The stock and adapted harvests agreed on 38 vectors. With seed 1172, the generator compared one million inputs in each category (metrics, reducer). Categories share inputs. The unchanged package passed 8 tests and the registry passed 41 with 23 ignored. The separate binding executable detected 11 early errors and 11 corrupted successful results.
 
-The check and benchmark wrote their output outside the archive. The package files kept the same bytes, sizes and modification times. The run was on Linux x86-64. macOS remains unverified. Synthetic capacity tests cover arithmetic at the ABI boundary. Payloads requiring more than u32 addressable storage are outside the measured parity range.
+The targeted replay refused 19 edits. Seed 1 refused 120 of 120 sampled edits. The K implementation, replay and joined kernel are unchanged. The three samples retain their Update 6 pin. The new contention test runs in the Rust harvest and binding probes. Each record gives its compiler pin and source fingerprint. A change to the joined replay invalidates the stored sample. The Linux run left the archived package files unchanged. macOS remains unverified.
 
-## Private helper probes
+## Earlier private helper probes
+
+These diagnostics refer to the case numbering at commit 72263197da. The current totals above exclude them.
+
 
 In a separate scratch run, each private implementation body was replaced individually with `return false` or `return 0` according to its result type. The unchanged copy passed `./check.sh replay` first. Each replacement reached a failing Wasm assertion. These probes are separate from the kmutate sample.
 
@@ -38,4 +41,4 @@ lib.lsrk | `kb_transition` | `laser_test_case21`
 
 ## Paired baseline
 
-The workload runs 4,096 graphical frames with 32 observations each. Both executables use the optimized host-dev profile. Seven alternating pairs after warmup gave equal checksums. The Rust median was 917,105 ns. K with its adapter took 1,987,429 ns (2.17 times Rust). Median process peak RSS was 2,304 KiB for Rust and 2,308 KiB for K, measured with GNU time. Shared-machine load affects these observations. See baseline.json for the raw samples.
+The workload runs 4,096 graphical frames with 32 observations each. The executable pairs used the host-dev profile. Seven alternating measurements after warmup gave equal checksums. Median time was 858,505 ns in Rust and 2,134,896 ns through the K adapter (2.49 times Rust). The median peak RSS was 2,304 KiB and 2,308 KiB respectively. GNU time measured memory under shared-machine load. See baseline.json for raw samples.

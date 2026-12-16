@@ -1,0 +1,14 @@
+pub fn test_at_native_bounds() -> bool:
+	facets fuel
+	var data: FixedArray[u8,8]=fixed_new()
+	data[0]=33
+	if at_packages_native(mode: 1, s: b"x", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 2, s: b"\xff", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 3, s: b"", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 3, s: b"\x00\x00\x00\x00", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 4, s: b"\x00\x00\x00", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 3, s: b"\x02\x00\x00", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 3, s: b"\x00\x02\x00", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_native(mode: 3, s: b"\x00\x00\x02", edit dst: data.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if data[0]!=33: return false
+	return at_packages_native(mode: 2, s: b"", edit dst: data.as_mut_slice())==1 and data[0]==1

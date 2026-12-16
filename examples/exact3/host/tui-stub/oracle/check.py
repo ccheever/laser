@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from laser_test import report as test_report
 import platform
 import re
 import shutil
@@ -34,7 +35,7 @@ def run(*args, cwd=None, fault=None):
     output = p.stdout + p.stderr
     if fault:
         record.update(mutation=fault, expected="test failure")
-        if p.returncode and "FAIL test_" in output:
+        if p.returncode == 1 and test_report(p.stdout, args[2], negative=True):
             return
     elif p.returncode == 0:
         return p.stdout
@@ -50,7 +51,7 @@ def cargo(verb, *args):
 def test(answers):
     path = tmp / "cases.lsrk"
     path.write_text(production() + suite() + answers)
-    r = json.loads(run(laser, "test", path, "--json"))
+    r = test_report(run(laser, "test", path, "--json"), path)
     assert r["ok"] and r["passed"] > 0 and not r["failed"]
     assert set(r["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
     assert r["fuel_exhausted"] == 0
@@ -97,7 +98,7 @@ def challenge(answers):
         assert code.count(before) == 1, before
         prior, tests = focused(path.stem, answers)
         mutant.write_text(prior + code.replace(before, after) + tests)
-        run(laser, "test", mutant, fault=dict(path=str(path), before=before, after=after))
+        run(laser, "test", mutant, "--json", fault=dict(path=str(path), before=before, after=after))
         counts[path.stem] += 1
     assert all(counts.values())
     return counts
@@ -135,7 +136,11 @@ def integration(stock_answers):
     expected = set(re.findall(r"^pub fn (tui_\w+)\(", read(tmp/"tui.rs"), re.M))
     joined = audit.instrument(tmp, "joined.rs")
     assert expected and expected <= joined
+    import facade
+    interface = facade.install(tmp, crate / "src/lib.rs")
     install(crate, tmp, data["groups"]["checked"])
+    import reload_port
+    reload_port.install(crate/"src/reload.rs")
     adapted = test_names()
     assert adapted == stock
     tests = audit.observe(tmp)
@@ -150,10 +155,11 @@ def integration(stock_answers):
         if required.exists():
             missing = set(required.read_text().split()) - tests
             assert not missing, missing
+    runtime = reload_port.controls(tmp, target, stock_answers)
     bypass = audit.bypass(tmp, expected, stock_answers)
     import ownership
     helpers=ownership.helpers(tmp,target,cargo,run)
-    return dict(claimed=False, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
+    return dict(claimed=False, runtime=runtime, facade=interface, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)
 
 

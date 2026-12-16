@@ -1,3 +1,4 @@
 // The production link contains no development constructor.
-fn pa_authority(tag: u32) -> u32:
+@export_abi
+pub fn pa_authority(tag: u32) -> u32:
 	return 0
