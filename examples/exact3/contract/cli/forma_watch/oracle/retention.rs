@@ -33,7 +33,9 @@ fn main(){
     let mut seed=18481u32;
     let parts=["0","1","-","..","1e","E-2","e+3","+","-exact-","Ink","ink","é","_",".","calc(","\n","\t","\u{2003}","-.5","(","_bar","#","a","D","  ","Canvas","px","rgb","%","\u{0}","\"","iNf","nan","infinity","orange"];
     let mut s=String::new();
+    let mut compared=0;
     for i in 0..1_000_000 {
+        compared+=1;
         s.clear();
         for _ in 0..i%12 {
             seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -41,5 +43,5 @@ fn main(){
         }
         assert_eq!(index.key(&s),original(NAMES,&s),"{i}: {s:?}");
     }
-    eprintln!("compared 1000000 retention values");
+    eprintln!("compared {compared} retention values");
 }

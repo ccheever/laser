@@ -47,7 +47,9 @@ fn main() {
     let mut data=[0u8;64];
     let mut dst=[0;128];
     let grammar=b"a.z AZ_-012'0x9(\"a.)b,c,.//";
+    let mut compared=0;
     for i in 0..1_000_000 {
+        compared+=1;
         let n=i%65;
         for c in &mut data[..n] {
             seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -60,5 +62,5 @@ fn main() {
             Err(_)=>assert_eq!(used,-2,"{i}: {src:?}"),
         }
     }
-    eprintln!("compared 1000000 row values");
+    eprintln!("compared {compared} row values");
 }

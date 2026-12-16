@@ -1,7 +1,7 @@
 from pathlib import Path
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 
-root=Path.cwd()
+import replay
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 env=os.environ
 laser=env['LASER']
@@ -21,12 +21,17 @@ def call(args,rung=0):
     lean=re.search(r'LEAN (\d+)/(\d+)',output)
     if lean: row.update(approved=int(lean[1]),residual=int(lean[2])-int(lean[1]))
     runs.append(row)
+    count=re.search(r'compared (\d+) ',r.stderr)
+    if count: row['random']=int(count[1])
+    if r.returncode:
+        (work/'last-failure.log').write_text(output)
     r.check_returncode()
     return r.stdout
 
-import replay
 def tests():
-    return replay.names()+replay.checker()+Path('oracle/walk.lsrk').read_text()+Path('oracle/scrub.lsrk').read_text()+Path('oracle/retention.lsrk').read_text()+replay.retention()
+    guards=['walk','scrub','retention','fingerprint']
+    return '\n'.join([replay.names(),replay.checker(),replay.retention()]+[
+        Path('oracle',g+'.lsrk').read_text() for g in guards])
 
 def original():
     source=(rust/'contract/cli/src/forma_walk.rs').read_text()
@@ -42,8 +47,7 @@ def original():
         Path('oracle/bench.tsv').write_text(samples)
         return
     values=call(['./names'],2)
-    runs[-1].update(vectors=len(values.splitlines()),random=1000000)
-    if mode=='capture': Path('oracle/names.tsv').write_text(values)
+    runs[-1].update(vectors=len(values.splitlines()))
     assert Path('oracle/names.tsv').read_text()==values
     fold=source[source.index('    let fold = |name: &str|'):source.index('    let names: std::collections::HashSet')]
     classify=source[source.index('    let refs = |text: &str|'):source.index('    let mut key = String::new();',source.index('    let refs = |text: &str|'))]
@@ -53,8 +57,7 @@ def original():
     shutil.copy('oracle/retention.rs',work)
     call(['rustc','--edition=2021','-O','retention.rs','-L','.','-l','static=watch'])
     observed=call(['./retention'],2)
-    runs[-1].update(vectors=len(observed.splitlines()),random=1000000)
-    if mode=='capture': Path('oracle/retention.tsv').write_text(observed)
+    runs[-1].update(vectors=len(observed.splitlines()))
     assert Path('oracle/retention.tsv').read_text()==observed
     check=(rust/'contract/cli/src/forma_check.rs').read_text()
     (work/'fingerprint_body.rs').write_text(check[check.index('pub(super) fn fingerprint_read('):check.index('/// Run `job`')])
@@ -70,7 +73,6 @@ def original():
     call(['rustc','--edition=2021','-O','checker.rs'])
     events=call(['./checker'],2)
     runs[-1].update(events=len(events.splitlines()))
-    if mode=='capture': Path('oracle/checker.tsv').write_text(events)
     assert Path('oracle/checker.tsv').read_text()==events
 
 for p in Path('vendor/base').glob('*.lsrk'):
@@ -108,4 +110,32 @@ call([laser,'build','wasm.lsrk','--target=wasm32','--lean','--release','--wasm-e
 shutil.copy('oracle/wasm.js',work)
 call(['node','wasm.js'],2)
 runs[-1].update(passed=len(names))
-if mode!='--k-only': Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+if mode=='--k-only': sys.exit()
+evidence['tests_sha256']=hashlib.sha256(test.encode()).hexdigest()
+evidence['base_snapshot']=newest.name
+evidence['source_files']=Path('sources.txt').read_text().splitlines()
+evidence['oracle_source_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+    for p in sorted((rust/'contract/cli/src').glob('forma_*.rs')) if p.stem in ('forma_check','forma_walk','forma_scrub')}
+(work/'core.json').write_text(json.dumps(evidence,indent=2)+'\n')
+if mode=='core': sys.exit()
+import sweep, integration, report
+errors=[]
+try:
+    evidence['mutations']=[]
+    for group in evidence['source_files']:
+        result=sweep.sweep(Path(group).stem)
+        evidence['mutations'].append(result)
+except Exception as e:
+    errors.append(str(e))
+try:
+    if mode!='collect':
+        integration.run_side('stock')
+        integration.run_side('adapted')
+        integration.trace()
+    evidence['integration']=report.record()
+    if evidence['integration']['added_failures']: errors.append('new suite failures')
+except Exception as e:
+    errors.append(str(e))
+evidence['errors']=errors
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+if errors: raise SystemExit(errors)

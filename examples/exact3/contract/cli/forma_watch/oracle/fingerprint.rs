@@ -52,7 +52,9 @@ fn main(){
     println!("{count} filesystem snapshots");
     let mut seed=187u64;
     let mut dst=[0;128];
+    let mut compared=0;
     for i in 0..1_000_000 {
+        compared+=1;
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         let seconds=if i%7==0{0}else{seed.rotate_left(13)};
         let fraction=(seed%1_000_000_000)as u32;
@@ -67,5 +69,5 @@ fn main(){
         let n=fw::cli_fw_entry(i%5,b"p",b"t",size,seconds,fraction,&mut dst).unwrap();
         assert_eq!(&dst[..n as usize],expected.as_bytes(),"{i}");
     }
-    println!("1000000 stamps");
+    println!("{compared} stamps");
 }

@@ -165,7 +165,7 @@ def traced_bindings():
         file.write_all(b"'''+m[1]+'''\\n").unwrap();
     }
 '''
-    code=re.sub(r'pub fn (cli_\w+)\([^\n]+\n[^}]*?LaserError::from_status\(st\)\?;',inject,code)
+    code=re.sub(r'pub fn (cli_\w+)\([^\n]+\n[\s\S]*?LaserError::from_status\(st\)\?;',inject,code)
     assert code.count('FW_SUCCESS_LOG')==code.count('pub fn cli_')
     (src/'fw.rs').write_text(code)
 

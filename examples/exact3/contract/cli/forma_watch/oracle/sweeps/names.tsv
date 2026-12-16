@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	4	1	<=	<	refused	2	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	4	1	and	or	refused	2	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	4	1	and	or	refused	1	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	4	1	<=	<	refused	2	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	4	1	>=	>	refused	2	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	4	1	==	!=	refused	2	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	4	1	or	and	refused	2	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+names.lsrk	7	1	==	!=	refused	2	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+names.lsrk	7	1	>=	>	refused	3	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+names.lsrk	7	1	or	and	refused	3	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+names.lsrk	7	1	and	or	refused	2	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+names.lsrk	7	1	<=	<	refused	1	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+names.lsrk	7	1	==	!=	refused	1	return cli_fw_initial(c) or c==45 or c==46 or (c>=48 and c<=57)
+names.lsrk	14	1	base_validate(value)!=as_u64(value.len)	true	refused	0	if base_validate(value)!=as_u64(value.len): return -2
+names.lsrk	18	1	pos<value.len	false	refused	2	while pos<value.len:
+names.lsrk	20	1	quote!=0	true	refused	2	if quote!=0:
+names.lsrk	20	1	quote!=0	false	refused	2	if quote!=0:
+names.lsrk	21	1	==	!=	refused	2	if c==quote: quote=0
+names.lsrk	21	1	c==quote	true	refused	1	if c==quote: quote=0
+names.lsrk	24	1	==	!=	refused	2	if c==34 or c==39:
+names.lsrk	24	1	or	and	refused	2	if c==34 or c==39:
+names.lsrk	24	1	c==34 or c==39	false	refused	2	if c==34 or c==39:
+names.lsrk	24	1	c==34 or c==39	true	refused	2	if c==34 or c==39:
+names.lsrk	28	1	or	and	refused	2	if not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1])):
+names.lsrk	28	1	>	>=	refused	4	if not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1])):
+names.lsrk	28	1	not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1]))	true	refused	1	if not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1])):
+names.lsrk	28	1	not	(removed)	refused	2	if not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1])):
+names.lsrk	28	1	not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1]))	false	refused	2	if not cli_fw_initial(c) or (pos>0 and cli_fw_word(value[pos-1])):
+names.lsrk	34	1	and	or	refused	4	while pos<value.len and cli_fw_word(value[pos]):
+names.lsrk	34	1	<	<=	refused	1	while pos<value.len and cli_fw_word(value[pos]):
+names.lsrk	34	1	pos<value.len and cli_fw_word(value[pos])	false	refused	2	while pos<value.len and cli_fw_word(value[pos]):
+names.lsrk	35	1	!=	==	refused	2	if value[pos]!=46: end=pos+1
+names.lsrk	35	1	value[pos]!=46	true	refused	2	if value[pos]!=46: end=pos+1
+names.lsrk	37	1	<	<=	refused	4	if pos<value.len and value[pos]==40: continue
+names.lsrk	37	1	pos<value.len and value[pos]==40	true	refused	3	if pos<value.len and value[pos]==40: continue
+names.lsrk	37	1	pos<value.len and value[pos]==40	false	refused	2	if pos<value.len and value[pos]==40: continue
+names.lsrk	37	1	and	or	refused	1	if pos<value.len and value[pos]==40: continue
+names.lsrk	38	1	<	<=	refused	2	if spans.len-used<2: return -1
+names.lsrk	38	1	spans.len-used<2	false	refused	2	if spans.len-used<2: return -1
+names.lsrk	38	1	spans.len-used<2	true	refused	1	if spans.len-used<2: return -1

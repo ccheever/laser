@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+checker.lsrk	23	1	at==0	true	refused	2	if at==0:
+checker.lsrk	25	1	s.len-at<2	true	refused	2	if s.len-at<2: return false
+checker.lsrk	29	1	true	false	refused	2	return true
+checker.lsrk	34	1	s[0]>64	true	refused	1	if s[0]>64:
+checker.lsrk	34	1	s[0]>64	false	refused	2	if s[0]>64:
+checker.lsrk	37	1	s[CLI_FW_KEYS+2*i+1]==CLI_FW_FAILED	false	refused	2	if s[CLI_FW_KEYS+2*i+1]==CLI_FW_FAILED: count+=1
+checker.lsrk	37	1	s[CLI_FW_KEYS+2*i+1]==CLI_FW_FAILED	true	refused	1	if s[CLI_FW_KEYS+2*i+1]==CLI_FW_FAILED: count+=1
+checker.lsrk	40	1	<	<=	refused	0	for i in 0..<n:
+checker.lsrk	47	1	cli_fw_verdict(s:,key:)==CLI_FW_FAILED	false	refused	1	if cli_fw_verdict(s:,key:)==CLI_FW_FAILED: return 1
+checker.lsrk	60	1	==	!=	refused	1	if outcome==0:
+checker.lsrk	60	1	outcome==0	true	refused	2	if outcome==0:
+checker.lsrk	64	1	==	!=	refused	1	if outcome==CLI_FW_FAILED:
+checker.lsrk	66	1	s[3]!=0 and s[4]==job	true	refused	2	if s[3]!=0 and s[4]==job: s[3]=0
+checker.lsrk	66	1	s[3]!=0 and s[4]==job	false	refused	2	if s[3]!=0 and s[4]==job: s[3]=0
+checker.lsrk	70	1	remove==0 and s[1]==64	true	refused	2	if remove==0 and s[1]==64: remove=5
+checker.lsrk	70	1	and	or	refused	1	if remove==0 and s[1]==64: remove=5
+checker.lsrk	98	1	==	!=	refused	1	if verdict==0 or verdict==CLI_FW_PASSED: return 1
+checker.lsrk	99	1	==	!=	refused	2	if phase==0: return 2
+checker.lsrk	101	1	at!=0	true	refused	1	if at!=0:
+checker.lsrk	102	1	s[at+2]!=CLI_FW_PASSED	false	refused	2	if s[at+2]!=CLI_FW_PASSED: return 0
+checker.lsrk	102	1	s[at+2]!=CLI_FW_PASSED	true	refused	2	if s[at+2]!=CLI_FW_PASSED: return 0
+checker.lsrk	102	1	!=	==	refused	1	if s[at+2]!=CLI_FW_PASSED: return 0
+checker.lsrk	105	1	or	and	refused	2	if s[3]==0 or s[4]!=job:
+checker.lsrk	105	1	s[3]==0 or s[4]!=job	false	refused	2	if s[3]==0 or s[4]!=job:
+checker.lsrk	107	1	==	!=	refused	2	if s[2]==0: return 6
+checker.lsrk	116	1	verdict==CLI_FW_FAILED	false	refused	1	if verdict==CLI_FW_FAILED: return 0
+checker.lsrk	116	1	verdict==CLI_FW_FAILED	true	refused	2	if verdict==CLI_FW_FAILED: return 0
+checker.lsrk	123	1	<	<=	refused	2	if s.len<CLI_FW_KEYS: return 4
+checker.lsrk	124	1	>	>=	refused	2	if s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+checker.lsrk	124	1	s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64	true	refused	2	if s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+checker.lsrk	124	1	s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64	false	refused	1	if s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+checker.lsrk	127	1	op<=8	false	refused	2	if op<=8: return cli_checker_poll(edit s:,key:,fingerprint:,job:,outcome: op-5)
+checker.lsrk	127	1	op<=8	true	refused	2	if op<=8: return cli_checker_poll(edit s:,key:,fingerprint:,job:,outcome: op-5)
+checker.lsrk	128	1	op==9	true	refused	2	if op==9: return cli_fw_verdict(s:,key:)
+checker.lsrk	129	1	op==10	true	refused	1	if op==10:
+checker.lsrk	132	1	op==11	false	refused	1	if op==11:
+checker.lsrk	133	1	cli_checker_failed(s:,key:)	true	refused	2	if cli_checker_failed(s:,key:): return 1
+checker.lsrk	143	1	or	and	refused	3	if not before or not after: return 1
+checker.lsrk	152	1	or	and	refused	2	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return -2
+checker.lsrk	152	1	s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64	false	refused	1	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return -2

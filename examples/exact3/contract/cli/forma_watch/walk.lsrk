@@ -76,6 +76,11 @@ fn cli_fw_copy(edit dst: Slice[u8], pos: u32, data: Slice[u8]) -> u32:
 		dst[pos+i]=data[i]
 	return pos+data.len
 
+fn cli_fw_capacity(needed: u64, available: u32) -> i64:
+	if needed>4294967295: return -3
+	if needed>as_u64(available): return -1
+	return 0
+
 // The path field is the display projection. Keep raw paths in the walk.
 // Format 0 key, 1 fingerprint, 2 manifest, 3 module with debug target.
 @export_abi
@@ -86,8 +91,8 @@ pub fn cli_walk_facts(kind: u32, path, value: Slice[u8], edit dst: Slice[u8]) ->
 	if kind==2: prefix=9
 	if kind==3: prefix=7
 	let size=as_u64(prefix)+as_u64(path.len)+as_u64(value.len)+2
-	if size>4294967295: return -3
-	if size>as_u64(dst.len): return -1
+	let status=cli_fw_capacity(needed: size,available: dst.len)
+	if status!=0: return status
 	if kind==2: let _=cli_fw_copy(edit dst:,pos: 0,data: b"manifest\t")
 	if kind==3: let _=cli_fw_copy(edit dst:,pos: 0,data: b"module\t")
 	let at=cli_fw_copy(edit dst:,pos: prefix,data: path)
@@ -102,8 +107,8 @@ pub fn cli_sources_key(key: Slice[u8], bindable: bool, edit dst: Slice[u8]) -> i
 	if base_validate(key)!=as_u64(key.len): return -2
 	var extra: u32=15
 	if bindable: extra=14
-	if key.len>4294967295-extra: return -3
-	if dst.len<key.len+extra: return -1
+	let status=cli_fw_capacity(needed: as_u64(key.len)+as_u64(extra),available: dst.len)
+	if status!=0: return status
 	let at=cli_fw_copy(edit dst:,pos: 0,data: key)
 	if bindable: return as_i64(cli_fw_copy(edit dst:,pos: at,data: b"bindable true\n"))
 	return as_i64(cli_fw_copy(edit dst:,pos: at,data: b"bindable false\n"))

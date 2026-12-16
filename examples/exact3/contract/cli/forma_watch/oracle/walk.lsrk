@@ -63,3 +63,11 @@ pub fn test_cli_fw_lines() -> bool:
 	if cli_sources_key(key: b"",bindable: false,edit dst: line.as_mut_slice())!=15: return false
 	if cli_sources_key(key: b"\xff",bindable: false,edit dst: dst.as_mut_slice())!=-2: return false
 	return line.as_slice().eq_at(0,b"bindable false\n")
+
+pub fn test_cli_fw_exact_line_capacity() -> bool:
+	var two: FixedArray[u8,2]=fixed_new()
+	if cli_fw_capacity(needed: 4294967295,available: 4294967295)!=0: return false
+	if cli_fw_capacity(needed: 4294967296,available: 4294967295)!=-3: return false
+	if cli_fw_capacity(needed: 4294967295,available: 4294967294)!=-1: return false
+	if cli_walk_facts(kind: 0,path: b"",value: b"",edit dst: two.as_mut_slice())!=2: return false
+	return two[0]==0 and two[1]==10

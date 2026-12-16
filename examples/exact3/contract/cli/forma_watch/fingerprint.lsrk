@@ -65,8 +65,8 @@ pub fn cli_fw_entry(kind: u32, path, target: Slice[u8], size, seconds: u64, nano
 	var need=as_u64(path.len)+as_u64(count)+6
 	if kind==1: need=as_u64(path.len)+4
 	if kind>=2: need=need+as_u64(target.len)+1
-	if need>4294967295: return -3
-	if need>as_u64(dst.len): return -1
+	let status=cli_fw_capacity(needed: need,available: dst.len)
+	if status!=0: return status
 	var at: u32=0
 	if kind==1:
 		at=cli_fw_copy(edit dst:,pos: 0,data: b"dir\t")
@@ -115,8 +115,9 @@ pub fn cli_fingerprint_read(lines: Slice[u8], ends: Slice[u32], edit order: Slic
 	facets fuel
 	if ends.len==0 or ends[0]!=0 or ends[ends.len-1]!=lines.len: return -2
 	let n=ends.len-1
-	if lines.len>4294967295-n: return -3
-	if order.len<n or dst.len<lines.len+n: return -1
+	let status=cli_fw_capacity(needed: as_u64(lines.len)+as_u64(n),available: dst.len)
+	if status!=0: return status
+	if order.len<n: return -1
 	for i in 0..<n:
 		let p=ends[i]
 		let q=ends[i+1]
