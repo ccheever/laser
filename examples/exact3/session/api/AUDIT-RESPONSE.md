@@ -76,6 +76,17 @@ one-byte frame and write. Existing tests cover exact formatting
 capacity and interrupted flush. test_owned_render and test_local_wire
 check row-size arithmetic, a rendered mount, and 256 versus 257 bytes.
 
+### Verified on 3214567e
+
+The archive at 46215c253b built without RUST_TREE. The full run
+passed 286 cases on each of the four builds and rejected all 74
+directed changes. All 254 Rust answers matched the installed adapter.
+The 12 binding and 29 isolated skips failed as expected. The ordinary
+runs recorded no successful original-frame recovery. Each of the
+four deliberate corruptions was observed. The generated inputs,
+numeric send and receive sweeps and DeliveryReport refusal sweep
+each reached one million. The paired run passed all 51 Rust tests.
+
 ## Round 3
 
 The reviewer confirmed the three previous public regressions were

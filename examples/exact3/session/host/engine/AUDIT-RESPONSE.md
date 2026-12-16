@@ -46,6 +46,15 @@ holds the client and scene, performs OS calls and invokes captured
 callbacks. Private named K functions cannot store or move an arbitrary
 Rust closure. The generated owner still fails the Send bound.
 
+### Verified on 3214567e
+
+The archive at 46215c253b built without RUST_TREE. The full run
+passed 189 cases on each of the four builds and rejected all 61
+directed changes. The generator matched one million inputs. All
+34 binding skips and 34 successful return changes were rejected.
+The engine and conformance suites passed 14 and 36 cases. Both
+adapters together passed 51 cases including the API reply limit.
+
 ## Round 3
 
 The reviewer reproduced the engine answers and found a gap in
