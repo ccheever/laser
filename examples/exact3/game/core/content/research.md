@@ -805,3 +805,12 @@ that stage. The archives and tool hashes were stable. The group ledger
 accepted 166 paths with all nine Content rows matching. The offline
 repository gate passed all 22 budget tests, issue formatting and
 validation of 2,288 references across 337 LLP documents.
+
+[Observed] The second full check used 056cfb2b16 with an empty build
+directory and cache. It included the native owner and the original
+eight bypasses. The extension from 5794d92ccf added both constructor
+bypasses and the portable owner replay. Its evidence writer produced
+the same evidence.json byte for byte as the first extended run. The
+ledger also matched. The independent build without RUST_TREE matched
+the production source and content.wasm. The two clean source archives
+each had identical hashes before and after the checks.

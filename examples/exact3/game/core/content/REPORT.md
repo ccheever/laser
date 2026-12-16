@@ -71,8 +71,10 @@ rustc 1.100.1 on Linux x86-64. No macOS host was available. Commit
 5794d92ccf extends only the owner checks, the supporting evidence
 and documentation. The owner stage and evidence writer ran from a
 fresh archive of that extension against the clean run's outputs.
-The original archive, extension archive, compiler and checker hashes
-were stable throughout their respective checks.
+A second full run from 056cfb2b16 included the native owner in
+check.sh. Repeating the extended owner stage on that run gave a
+byte-identical evidence.json and the same aggregate ledger. The
+archives, compiler and checker hashes stayed stable.
 
 * The group joined 95 entries, six shared providers and three History
   declarations. Lean approved 2,647 of 4,769 sites on native64 and
