@@ -546,3 +546,42 @@ AssertionError: vendor/game/data/types.lsrk
 
 I copied the new GDReader definition unchanged from game/data. The
 runner still requires a byte match with the integrated source.
+
+## Pixel-wheel NaN payload
+
+The first Update 7 run with a strict bit comparison failed in the
+wheel comparison.
+
+```text
+RuntimeError: $WORK/float_stress
+wheel 4 NaN 5e-324 NaN
+```
+
+A diagnostic pass printed 528 mismatches in two million wheel
+calls. Every mismatch was the step of a pixel delta. For the first,
+Rust returned 0xfff8000000000001 and K returned 0x7ff8000000000000.
+The provisionally accepted NaN class had hidden this. Run
+`$LASER test repro/nan.lsrk --json` to compare the ordinary K multiply
+and bit conversion with the payload expected here. All three arms
+return false on 3214567e. This is a discrepancy with the Rust host,
+not a disagreement between K backends. The fix passes the scale as
+bits and sets the quiet bit of a NaN in integer form. Other inputs
+use the ordinary K multiply. The focused pointer replay passed
+121 tests, including a signaling NaN, an infinity, negative zero and
+a subnormal. The comparison still requires identical u64 results.
+
+## Repository gate on Update 7
+
+```text
+budgets: spawnSync node ETIMEDOUT
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+5 check(s) failed in 61.92s.
+```
+
+The four standalone commands in scripts/check.mjs returned 0.
+Budgets passed all seven categories, all 22 caps tests passed,
+issue format passed and ref-check counted 337 LLP documents and
+2,289 references in 58,303 files with no errors or unchecked references.
