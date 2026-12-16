@@ -1037,3 +1037,11 @@ of the full crate test runner. The CLI integration now calls the
 same K checker to produce the selected 8px result before lending
 the generation to the cache. It also checks the digest, origin
 locations, incorrect probe and stale generation.
+
+The direct caller also clips a binding list and a nonempty vocabulary
+at every nonzero short length. It rejects an invalid design, an open
+book, duplicate lookups, an empty registry or graph and short output
+loans. The exact-sized destination still accepts the empty design.
+The audit driver limits individual processes to 120 CPU seconds.
+Changing `and` to `or` in the parameter walk can otherwise loop at
+the end of the list indefinitely.

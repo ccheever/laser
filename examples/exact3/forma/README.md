@@ -387,7 +387,7 @@ counts the additional source under themes only.
 |---|---:|
 | K sibling probes | 792 |
 | Rust input and callback oracles | 185 |
-| Python and JavaScript verification, vendoring, callback replay and shell launcher | 706 |
+| Python and JavaScript verification, vendoring, callback replay and shell launcher | 741 |
 
 See [EXPORTS.md](EXPORTS.md) for stable shared K imports and
 [SEAMS.tsv](SEAMS.tsv) for the consumers of each interface.

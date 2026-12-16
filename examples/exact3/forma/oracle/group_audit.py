@@ -66,6 +66,9 @@ def checker_campaign(folder, path):
         body += "Path('shared/forma_probe_kernel.lsrk').write_bytes(Path('before').read_bytes()+Path(sys.argv[1]).read_bytes()+Path('after').read_bytes())\n"
     else:
         assert path.read_bytes() == (folder / path).read_bytes()
+    # A fault can turn the selected-row walk into an infinite loop.
+    # Use per-process CPU time so a busy host does not eat the budget.
+    body += "import resource\nresource.setrlimit(resource.RLIMIT_CPU, (120, 125))\n"
     body += driver[driver.index("r=subprocess.run"):].replace(",p,", ",'shared/runner.lsrk',")
     (folder / "driver.py").write_text(body)
     return source + "python3 driver.py " + str(path)

@@ -51,8 +51,43 @@ def program(rows, debug=False, selected=None):
     args = ", ".join(f"edit {k}: {k}.as_mut_slice()" for k in
                      "packet filtered tab digits graph work tmp buf icons vals err result".split())
     size = "" if debug else ".take_mut(expected.len)"
-    emit('let h=forma_check_probe(designs:,design: 0,probe: 0,rows: rows.as_slice().take(end),bindings: b"",vocab: b"",authored: false,' + args + ',edit book: answers,edit dst: store.as_mut_slice()' + size + ',edit folds:)')
+    def invoke(index="0", defs='b""', vocab='b""', cap="", scratch=args):
+        return ('forma_check_probe(designs:,design: ' + index +
+                ',probe: 0,rows: rows.as_slice().take(end),bindings: ' + defs +
+                ',vocab: ' + vocab + ',authored: false,' + scratch +
+                ',edit book: answers,edit dst: store.as_mut_slice()' + cap + ',edit folds:)')
+    # Exercise the public failure paths on the smallest valid design.
+    # Each incomplete declaration and vocabulary loan must be rejected.
+    if not debug:
+        defs = word(0) + word(1) + counted("lib/view#Card")
+        vocab = (word(1) + counted("ink") + word(1) + counted("#111111") + counted("#ffffff") + word(0)
+                 + word(1) + counted("spacer") + word(1) + counted("large") + counted("14px")
+                 + word(1) + counted("wide"))
+        emit('if text.len==8:')
+        emit('\tlet bindings=' + lit(defs.decode()))
+        emit('\tlet vocabulary=' + lit(vocab.decode()))
+        emit('\tif ' + invoke(index="designs.len") + '!=0: return 20')
+        emit('\tanswers.active=4')
+        emit('\tif ' + invoke() + '!=0: return 21')
+        emit('\tanswers.active=0')
+        emit('\tfor cut in 1..<bindings.len:')
+        emit('\t\tif ' + invoke(defs="bindings.take(cut)") + '!=0: return 22')
+        emit('\tfor cut in 1..<vocabulary.len:')
+        emit('\t\tif ' + invoke(vocab="vocabulary.take(cut)") + '!=0: return 23')
+        emit('\tfor cut in 3..<expected.len:')
+        emit('\t\tif ' + invoke(cap=".take_mut(cut)") + '!=0: return 24')
+        emit('\tif ' + invoke(scratch=args.replace("tab.as_mut_slice()", "tab.as_mut_slice().take_mut(0)")) + '!=0: return 25')
+        emit('\tif ' + invoke(scratch=args.replace("graph.as_mut_slice()", "graph.as_mut_slice().take_mut(0)")) + '!=0: return 26')
+        emit('\tif answers.end!=4 or answers.active!=0 or answers.count!=0 or folds.len!=0: return 27')
+        emit('\tvar separate=forma_folds_create()')
+        emit('\tvar held: Arena[FormaFolding]=arena_new(0)')
+        exact = invoke(defs="bindings", vocab="vocabulary", cap=".take_mut(expected.len)")
+        emit('\tif ' + exact.replace('book: answers', 'book: separate').replace('edit folds:)', 'edit folds: held)') + '!=4: return 28')
+        emit('\tif separate.count!=1 or held.len!=1: return 29')
+    emit('let h=' + invoke(cap=size))
     emit("if h!=4: return 4")
+    if not debug:
+        emit('if ' + invoke() + '!=0: return 30')
     emit("if answers.active!=0 or answers.count!=1: return 5")
     emit("let bytes=store.as_slice().take(answers.end)")
     emit("for j in 4..<expected.len:")

@@ -17,7 +17,7 @@
     "forma_types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
     "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
     "probe.lsrk": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
-    "test_probe.lsrk": "4ae62fd9122d06e623a58ffd88622264120b65ea8fa367ace7be553059bb5b76"
+    "test_probe.lsrk": "0038f7810207567fc4d943fa2132057cdbb7185cc8c94280121ff461bb37c485"
   },
   "passed": 20,
   "arms": [
@@ -48,5 +48,5 @@
     "laser_test_forma_checked_18"
   ],
   "approved": 4737,
-  "residual": 4756
+  "residual": 4771
 }
