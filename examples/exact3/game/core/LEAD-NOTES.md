@@ -3673,3 +3673,20 @@ The adapter must still supply the Rust held_moves Vec to the public
 caller and lend the live payloads to Pending::queued, arguments and
 the save writers. Keep input.rs partial until these borrows share a
 single backing event batch.
+
+## Paged instance key claim
+
+### Views, Looks and Frames
+
+Use shared/pieces.lsrk for the paged key requested in Views. See
+EXPORTS.md for ownership, stream comparison and release. A complete
+key owns one sequence of immutable pages and one header. Retain the
+same header for previous and live instances and the log. Its serial
+identifies the capture. Use whole-key comparison for Owner equality.
+Include the entire channel prefix and ordinal in the stream. Do not
+compare page ids or require matching page widths.
+
+Each host loan must still fit its binding. Total lengths, used bytes
+and comparison cursors are u64. The page owner supplies and retires
+the buffers. The ABI does not need a contiguous whole-key return.
+The separate request for segmented scope capture remains open.

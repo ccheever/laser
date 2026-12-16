@@ -1229,3 +1229,30 @@ of arguments at or before that tick. A return of u32::MAX refuses the
 whole operation. Set keep only for AdmissionKeepsHeldMove. For ordinary
 admission a pointer replaces held pointers and a contact replaces only
 its contact slot at the same tick, player and view.
+
+## Paged instance keys
+
+Use shared/pieces.lsrk. The page owner keeps one GcKeyHead per
+capture and a non-rewinding u64 serial counter shared by all
+comparable captures. Pack namespace and index in the high and
+low halves of scope. Use gc_pieces_begin with the exact total u64
+length. A zero serial refuses exhaustion. The owner must retain the
+single live header through all claims. Never copy a header to fork.
+
+For each nonempty input loan, give gc_pieces_write its own private
+page with at least that much storage. Keep the returned GcKeyPart
+and initialized bytes together. A zero serial refuses without
+advancing the prefix. Seal the entire key with gc_pieces_seal.
+An empty key has no pages. The original owner has one claim. Retain
+additional claims through gc_pieces_share on the header. Each
+gc_pieces_drop returns 0 for a stale claim, 1 while another claim
+remains or 2 to release every page, including on an aborted capture.
+
+Read with gc_pieces_read at an absolute u64 offset, lending the page
+that covers it. Advance by the returned length. A zero before the end
+requires checking the loan and destination. Compare two sealed keys
+with gc_pieces_order. Codes 1, 2 and 3 mean less, equal and greater.
+While the result is 4, lend the two pages covering the cursor offset
+to gc_pieces_compare. Zero rejects the loans without advancing. Scope
+and all bytes determine equality, even across different segmentations.
+Deduplicate complete keys only after code 2.

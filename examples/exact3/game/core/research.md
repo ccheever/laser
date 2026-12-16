@@ -3443,3 +3443,27 @@ test restored the two approvals. The revised driver passed two tests
 on all three native arms and Wasm, matched all 128 observations and
 approved 36 of 84 sites per target. The fresh sweep again refused
 39 faults with the same full-queue equivalence.
+
+## Instance comparisons across page boundaries
+
+The new streaming form stores a nonzero serial and scope per entire
+key. Each page carries that serial, its absolute start and a bounded
+initialized length. Comparison orders scopes first and advances only
+by bytes available in both current pages. A serial mismatch, gap or
+short page refuses without changing the cursor. The final claim
+authorizes retirement of all storage. The host or K page owner must
+keep each page paired with its bytes until then.
+
+Sixteen Rust Owner::Instance values give the complete 16 by 16
+ordering matrix plus byte folds and ordered_ordinal results.
+K captures the same bytes in one to seven byte segments. The
+fixtures include zero, high bytes, repeated keys with different
+page widths, different scopes, prefix ties, little-endian ordinals
+and a trailing suffix. A separate control resumes after a simulated
+equal prefix at u32::MAX. This exercises wide arithmetic and serial
+exhaustion without a multi-gigabyte memory measurement.
+
+All three controls passed on the three native arms and Wasm. The
+release clients matched 288 Rust observations and rejected the
+skip and changed-result controls. Lean approved 39 of 111 sites
+per target. All 40 faults were refused by fixed-vector Wasm.

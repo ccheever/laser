@@ -1,0 +1,114 @@
+// The page owner keeps one mutable header per complete key. A serial
+// comes from the same non-rewinding counter for all owners in a pool.
+pub record GcKeyHead:
+	serial: u64
+	scope: u64
+	length: u64
+	used: u64
+	claims: u64
+	sealed: u32
+
+pub record GcKeyPart:
+	serial: u64
+	start: u64
+	count: u32
+
+pub record GcKeyCompare:
+	left: u64
+	right: u64
+	at: u64
+	code: u32
+
+pub fn gc_pieces_begin(edit issued: u64, scope, length: u64) -> GcKeyHead:
+	var head=GcKeyHead(serial: 0, scope:, length:, used: 0, claims: 0, sealed: 0)
+	if issued==18446744073709551615: return head
+	issued+=1
+	head.serial=issued
+	head.claims=1
+	return head
+
+pub fn gc_pieces_none() -> GcKeyPart:
+	return GcKeyPart(serial: 0, start: 0, count: 0)
+
+// Copy one nonempty loan into an unpublished page. The initialized
+// prefix stays immutable until the last claim on this key is dropped.
+pub fn gc_pieces_write(edit head: GcKeyHead, src: Slice[u8], edit page: Slice[u8]) -> GcKeyPart:
+	facets no_gc, fuel
+	if head.claims!=1 or head.sealed!=0 or head.used>head.length: return gc_pieces_none()
+	if src.len==0 or src.len>page.len or as_u64(src.len)>head.length-head.used: return gc_pieces_none()
+	let part=GcKeyPart(serial: head.serial, start: head.used, count: src.len)
+	for i in 0..<src.len: page[i]=src[i]
+	head.used+=as_u64(src.len)
+	return part
+
+pub fn gc_pieces_seal(edit head: GcKeyHead) -> bool:
+	if head.sealed!=0 or head.claims!=1 or head.used!=head.length: return false
+	head.sealed=1
+	return true
+
+pub fn gc_pieces_share(edit head: GcKeyHead, serial: u64) -> bool:
+	if head.sealed!=1 or head.serial!=serial or head.claims==18446744073709551615: return false
+	head.claims+=1
+	return true
+
+// 0 stale claim, 1 still held, 2 return all pages. Also aborts an
+// incomplete capture without publishing any part of it.
+pub fn gc_pieces_drop(edit head: GcKeyHead, serial: u64) -> u32:
+	if head.serial!=serial or head.claims==0: return 0
+	head.claims-=1
+	if head.claims!=0: return 1
+	head.sealed=0
+	head.serial=0
+	return 2
+
+fn gc_pieces_fits(head: GcKeyHead, part: GcKeyPart, bytes: Slice[u8], at: u64) -> bool:
+	if head.sealed!=1 or part.serial!=head.serial or part.count>bytes.len: return false
+	if part.start>at or part.start>head.length: return false
+	let n=as_u64(part.count)
+	return n<=head.length-part.start and at-part.start<n
+
+// Return the bytes copied. Zero denotes end, an empty destination or
+// a rejected page. Resume at the original absolute offset plus n.
+pub fn gc_pieces_read(head: GcKeyHead, part: GcKeyPart, page: Slice[u8], at: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gc_pieces_fits(head:, part:, bytes: page, at:): return 0
+	let first=as_u32(at-part.start)
+	var n=part.count-first
+	if dst.len<n: n=dst.len
+	for i in 0..<n: dst[i]=page[first+i]
+	return n
+
+// Codes 1, 2 and 3 mean less, equal and greater. Code 4 requests
+// both pages covering at. A refused loan returns 0 without advancing.
+pub fn gc_pieces_order(left, right: GcKeyHead) -> GcKeyCompare:
+	var c=GcKeyCompare(left: left.serial, right: right.serial, at: 0, code: 0)
+	if left.sealed!=1 or right.sealed!=1: return c
+	if left.scope<right.scope: c.code=1
+	else if left.scope>right.scope: c.code=3
+	else if left.length==0 and right.length==0: c.code=2
+	else if left.length==0: c.code=1
+	else if right.length==0: c.code=3
+	else: c.code=4
+	return c
+
+pub fn gc_pieces_compare(edit c: GcKeyCompare, left, right: GcKeyHead, a, b: GcKeyPart, x, y: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if c.code!=4 or left.serial!=c.left or right.serial!=c.right: return 0
+	if not gc_pieces_fits(head: left, part: a, bytes: x, at: c.at): return 0
+	if not gc_pieces_fits(head: right, part: b, bytes: y, at: c.at): return 0
+	let i=as_u32(c.at-a.start)
+	let j=as_u32(c.at-b.start)
+	var n=a.count-i
+	if b.count-j<n: n=b.count-j
+	for k in 0..<n:
+		if x[i+k]<y[j+k]:
+			c.code=1
+			return 1
+		if x[i+k]>y[j+k]:
+			c.code=3
+			return 3
+	c.at+=as_u64(n)
+	if c.at==left.length and c.at==right.length: c.code=2
+	else if c.at==left.length: c.code=1
+	else if c.at==right.length: c.code=3
+	return c.code

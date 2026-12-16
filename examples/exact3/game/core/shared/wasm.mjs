@@ -819,3 +819,21 @@ if (name === 'loanq') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 128)], values)
   console.log('Wasm matched', values.length, 'Rust loanq observations')
 }
+
+if (name === 'pieces') {
+  const input = readFileSync(new URL('../oracle/base/pieces-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/pieces.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 432)
+  assert.equal(values.length, 288)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 432, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 288, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 432).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 288 * 8).fill(0xff)
+  assert.equal(k.laser_gc_pieces_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 288)], values)
+  console.log('Wasm matched', values.length, 'Rust pieces observations')
+}
