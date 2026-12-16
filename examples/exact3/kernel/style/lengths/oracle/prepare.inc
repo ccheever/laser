@@ -2,11 +2,7 @@ let StyleValue::Text(text)=value else{return Ok((None,None))};
     let mut route=laser_style::ks_len_route(id.bit(),text.as_bytes(),false).unwrap();
     if route==5{
         if let Some(expr)=super::calc::font_length(text,id){
-            let literal=match expr.node(){
-                Some(super::calc::Node::Value(n,super::calc::Unit::Px))=>Some(*n),
-                _=>None,
-            };
-            let bits=laser_style::ks_len_font(literal.is_some(),literal.unwrap_or_default()).unwrap();
+            let bits=crate::ln::register(&expr);
             if bits!=u32::MAX{return Ok((None,Some(pixels(id,f32::from_bits(bits)))))}
             let retained=(Unit::FontMath(expr),1.);
             let converted=provisional(id,&retained);

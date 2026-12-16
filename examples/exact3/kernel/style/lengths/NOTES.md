@@ -1,6 +1,6 @@
 # Lengths interface
 
-## For the lead
+## Shared interface
 
 The lengths group selects schema metric and ramp declarations
 through oracle/provider.py. It reuses the cell policy, viewport
@@ -91,3 +91,20 @@ Keep that normalization inside arithmetic. ks_len_scale restores
 Cells on the terminal column for authored values, including radius.full.
 Use ks_len_fold for CSS text after substitution. The calculation
 provider handles the full grammar and its refusal boundaries.
+
+At integration 2eb275736a the named module command fails before
+selection with `AssertionError: storage` in oracle/groups.py:25.
+Reconcile the storage paths in GROUPS.tsv with the root ledger.
+The focused recipe resolves the same shared declarations once from
+the listed files with the lead's flat import rule.
+
+For relative.rs the shared relative module now selects the copy plan,
+pixel form and resolved row transfer. The insets and calculation entries
+supply the initial unit conversion and the keyed comparison view.
+A prepared font uses a per-call pool. The published pool lacks a
+snapshot-owned hold tying the u64 comparison key to the u32
+KsRelativeEntry.argument after the call. Please provide that mapping
+with retain and release on replacement, plus conversion of the three
+live row blocks to KsPropertySnapshot. A projection of one borrowed
+row cannot replace the lifetime of those owners. The focused bridge
+continues to use the calc interner for live Comparison handles.

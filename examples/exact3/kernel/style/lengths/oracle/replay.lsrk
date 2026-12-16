@@ -80,6 +80,8 @@ fn ks_len_test_base(m: u32,w,s,t: Slice[u8]) -> bool:
 	if m==7:
 		let present=ks_len_leading(id: a,column: b,root: f32_from_bits(w.read_u32_le(8)),edit dst: dst.as_mut_slice())
 		let bits=w.read_u32_le(12)
+		let h=ks_len_height(id: a,column: b,root: f32_from_bits(w.read_u32_le(8)))
+		if (h.tag==1)!=present or (present and h.valueBits!=bits): return false
 		return present==(bits!=SC_NONE) and (not present or bits==f32_to_bits(dst[0]))
 	return ks_len_override(column: 2,name: s)==a
 
@@ -689,3 +691,28 @@ fn test_ks_len_query_order() -> bool:
 	if ks_len_query(s: b" ",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())!=0: return false
 	if ks_len_query(s: b"x y",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())!=0: return false
 	return ks_len_query(s: b"name",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())==4
+
+@export_abi
+fn test_ks_len_comparison_key() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	tree[0]=512
+	tree[1]=f64_to_bits(2.0)
+	if ks_len_register(key: 19,tree: tree.as_slice(),edit state: state.as_mut_slice(),edit data: data.as_mut_slice().take_mut(3))!=0: return false
+	if state[0]!=0 or state[1]!=0: return false
+	if ks_len_register(key: 19,tree: tree.as_slice(),edit state: state.as_mut_slice(),edit data: data.as_mut_slice())!=0x140000000: return false
+	if state[0]!=4 or state[1]!=1 or data[0]!=19: return false
+	tree[1]=f64_to_bits(3.0)
+	return ks_len_register(key: 19,tree: tree.as_slice(),edit state: state.as_mut_slice(),edit data: data.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_prepared_slot() -> bool:
+	var words: FixedArray[u64,3]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	if ks_len_prepared(row: 69,tag: 0,index: 0,n: 1.0,sample: 0.0,edit values: words.as_mut_slice(),edit text: text.as_mut_slice())!=4: return false
+	if ks_style_value_read(data: words.as_slice(),at: 0).tag!=1 or not text.as_slice().eq_at(0,b"16px"): return false
+	if ks_len_prepared(row: 64,tag: 0,index: 0,n: 2.0,sample: 0.0,edit values: words.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	let v=ks_style_value_read(data: words.as_slice(),at: 0)
+	return v.tag==0 and v.bits==f64_to_bits(32.0)

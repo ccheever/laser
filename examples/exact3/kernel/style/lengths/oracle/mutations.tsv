@@ -118,7 +118,7 @@ advance	state[0]=remaining-1	state[0]=remaining-2
 pending	state[2]=dst[1]	state[2]=SC_NONE
 ready	dst[4]=0x3f800000	dst[4]=0
 fontPixel	if (bits>>31)!=0: return 0	if (bits>>31)==0: return 0
-initialRoot	tag:,id: index,root: 16.0	tag:,id: index,root: 17.0
+initialRoot	tag:,id: index,root: 0x41800000	tag:,id: index,root: 0x41880000
 afterRead	if route==2 or route==3: return route	if route==2 or route==3: return 0
 fontZero	if tag==7 and sample>0.0: return sample	if tag==7 and sample>=0.0: return sample
 noteBits	state[0]|ks_len_bit(s)	state[0]^ks_len_bit(s)
@@ -139,3 +139,6 @@ queryDepth	phase<3 and accepted and depth<8	phase<3 and accepted and depth<=8
 queryRetry	if phase==1 and not accepted: return 2	if phase==1 and accepted: return 2
 queryAlias	if phase==4: return 4	if phase==4: return 0
 wireFirstOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 and dst.len<6 or mask.len!=4
+identity	state[1]=pool.count	state[1]=pool.count+1
+projection	v.bits=f64_to_bits(f32_to_f64(px))	v.bits=0
+heightTag	KsLineHeight(tag: 1,valueBits: f32_to_bits(v[0]))	KsLineHeight(tag: 0,valueBits: f32_to_bits(v[0]))

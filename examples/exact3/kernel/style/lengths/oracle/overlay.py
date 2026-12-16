@@ -171,8 +171,8 @@ def apply(dest):
         ('device_pixel(', 'laser_style::ks_len_pixel(scale).unwrap()'),
         ('named_length(', 'crate::ln::parse(name,2).map(|p|p.0)'),
         ('text_style(', 'crate::ln::parse(name,1).map(|p|crate::ln::components(&p.0).1 as u8)'),
-        ('text_style_leading(','''let mut v=[0.];
-    if laser_style::ks_len_leading(id as u32,column as u32,root,&mut v).unwrap(){crate::LineHeight::Number(v[0])}else{crate::LineHeight::Normal}'''),
+        ('text_style_leading(','''let h=laser_style::ks_len_height(id as u32,column as u32,root).unwrap();
+    match h.tag{0=>crate::LineHeight::Normal,1=>crate::LineHeight::Number(f32::from_bits(h.valueBits)),_=>unreachable!()}'''),
         ('parse(', 'crate::ln::parse(text,0)'),
         ('admits_relative(', 'laser_style::ks_len_policy(id.bit()).unwrap()&1!=0'),
         ('pixels_only(', 'laser_style::ks_len_policy(id.bit()).unwrap()&2!=0'),
@@ -185,7 +185,14 @@ def apply(dest):
         Unit::FontMath(c)=>c.value(&crate::Env::default(),Some(MEDIUM)).unwrap_or_default(),
         _=>0.,
     };
-    pixels(id,laser_style::ks_len_initial(tag,index,*n,sample).unwrap())'''),
+    let mut values=[0;3];
+    let mut text=[0;96];
+    let len=laser_style::ks_len_prepared(id.bit(),tag,index,*n,sample,&mut values,&mut text).unwrap();
+    match values[0] as u32{
+        0=>StyleValue::Number(f64::from_bits(values[1])),
+        1=>StyleValue::Text(std::str::from_utf8(&text[..len as usize]).unwrap().to_owned().into()),
+        _=>unreachable!()
+    }'''),
         ('prepare(', (here/'prepare.inc').read_text().strip())
     ]:s=body(s,name,forward)
     (home/'k_relative.rs').write_text(s)
