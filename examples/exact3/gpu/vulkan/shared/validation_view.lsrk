@@ -1,0 +1,88 @@
+// GvObjectEntry.payload indexes this frame's descriptor table. All spans
+// use zero-based offsets and counts in their own typed backing store.
+pub record GvDescriptorView:
+	generation: u32
+	bindings: u32
+	binding_count: u32
+	mips: u32
+	mip_count: u32
+	minimums: u32
+	minimum_count: u32
+	error: u32
+
+pub record GvBindingView:
+	binding: u32
+	kind: u32
+	handle: u32
+	generation: u32
+	offset: u64
+	bytes: u64
+	error: u32
+
+pub record GvAttachmentMip:
+	width: u32
+	height: u32
+	depth: u32
+	error: u32
+
+// GvShaderEntry.reflection selects a directory, not a host pointer.
+pub record GvReflectionView:
+	generation: u32
+	entries: u32
+	entry_count: u32
+	error: u32
+
+pub record GvEntryView:
+	generation: u32
+	name: u32
+	name_bytes: u32
+	stage: u32
+	interface: u32
+	interface_count: u32
+	local_x: u32
+	local_y: u32
+	local_z: u32
+	bindings: u32
+	binding_count: u32
+	vertices: u32
+	vertex_count: u32
+	layouts: u32
+	layout_count: u32
+	error: u32
+
+pub record GvReflectedBinding:
+	group: u32
+	binding: u32
+	visibility: u32
+	kind: u32
+	min_bytes: u64
+	error: u32
+
+pub record GvViewCursor:
+	generation: u32
+	next: u32
+	end: u32
+	error: u32
+
+pub fn gv_view_span(start, count, capacity: u32) -> bool:
+	if start>capacity: return false
+	return count<=capacity-start
+
+// Start at an absolute row in the immutable registry. Only indices cross
+// a chunk boundary. A failed read leaves next on the failing row.
+pub fn gv_view_open(generation, start, count, capacity, invalid: u32) -> GvViewCursor:
+	requires invalid!=0
+	if not gv_view_span(start:, count:, capacity:):
+		return GvViewCursor(generation:, next: start, end: start, error: invalid)
+	return GvViewCursor(generation:, next: start, end: start+count, error: 0)
+
+pub fn gv_view_read(edit cursor: GvViewCursor, generation, index, error, invalid: u32) -> u32:
+	requires invalid!=0
+	if cursor.error!=0: return cursor.error
+	if cursor.generation!=generation or cursor.next!=index or index>=cursor.end:
+		cursor.error=invalid
+	else if error!=0:
+		cursor.error=error
+	else:
+		cursor.next+=1
+	return cursor.error

@@ -1,0 +1,34 @@
+// One row per flight. The commands owner supplies both opaque native
+// identities from the held encoder. No host pointer is dereferenced here.
+pub record GvFlightLoan:
+	serial: u64
+	encoder: u32
+	pool: u64
+	dedicated: u32
+	readbacks: u32
+	readback_count: u32
+	accepted: u32
+	retired: u32
+
+pub record GvReadbackSlot:
+	serial: u64
+	id: u64
+
+// GvRead.readback is local to this flight. rows.len signals a bad loan.
+pub fn gv_loan_slot(rows: Arena[GvReadbackSlot], loan: GvFlightLoan, slot: u32) -> u32:
+	if slot>=loan.readback_count or loan.readbacks>rows.len: return rows.len
+	if loan.readback_count>rows.len-loan.readbacks: return rows.len
+	let index=loan.readbacks+slot
+	let row=rows.at(index)
+	if row.serial!=loan.serial: return rows.len
+	return index
+
+// The front flight receives one completion, including on terminal loss.
+// A rejected submission keeps its resources in the submitting owner.
+pub fn gv_loan_retire(edit loan: GvFlightLoan, serial: u64, encoder: u32, pool: u64, dedicated: u32) -> bool:
+	requires dedicated<2
+	if loan.accepted!=1 or loan.retired!=0: return false
+	if loan.serial!=serial or loan.encoder!=encoder: return false
+	if loan.pool!=pool or loan.dedicated!=dedicated: return false
+	loan.retired=1
+	return true

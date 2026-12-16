@@ -18,6 +18,10 @@
       "source": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
       "test": "debe00ccb015b09d39fcc510fb15375c2ef188c2d46bb2fa2ba5875cdf90c119"
     },
+    "validation_view": {
+      "source": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
+      "test": "e73f097f9b264ed40acb095be4cd25145092b0a2d1a63c15d24779a250a61007"
+    },
     "encoder": {
       "source": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
       "test": "8f2c5d0d77d3a67cc878e7b823cc38b75e11fdb0ba3ace294735d42b714b75c5"
@@ -82,6 +86,10 @@
       "source": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
       "test": "2eb9263077a29695d10f113b96bb716ff170ecc7507a89bf2a122a36ce9bb101"
     },
+    "flight_loans": {
+      "source": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
+      "test": "ea79cd3c0bab895dd7342a6bcd9b85f429837c76b28e5797cef10fa3a5273c22"
+    },
     "display_update": {
       "source": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
       "test": "672305fd9f672bcbf36fa82bfef8d0fa361f74fcd8b2083dc58f016c556315f3"
@@ -137,17 +145,17 @@
       "exit": 0
     }
   ],
-  "tests": 31,
+  "tests": 35,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 31,
-  "contracts": 34,
+  "wasm": 35,
+  "contracts": 37,
   "wasm_lean": [
-    147,
-    187
+    152,
+    198
   ],
-  "sweeps_sha256": "d8bf04616ff8a7d232e64dfdc7657ca4a7f4d6b3be1fcd0745e92158c116c37d"
+  "sweeps_sha256": "574ad678db40d597000fe157fd37f2fe93aa85b48e0f1e83813d6b1d09eab3eb"
 }

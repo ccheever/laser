@@ -19,9 +19,10 @@ None of the arena functions is a host ABI.
 
 A published seam is available to its consumers. Only an adopted seam
 has an end-to-end replacement in a coverage row. Waiting line counts
-overlap and describe the original inventory. The joined graph uses
-native_result and provider in complete rows. It also consumes context
-and adapter in partial rows. The partial uses remain marked published.
+overlap and describe the original inventory. The eleven adopted modules have complete
+consumers in adapter, access or workers. See [the inventory](SEAMS.tsv)
+for the current list. A partially ported consumer alone leaves a module
+published.
 
 ## [native_result](shared/native_result.lsrk)
 
@@ -204,3 +205,54 @@ Replace Worker.stop and close retention. Signal control once, keep the join acro
 Replace the directory and saved file request state. Dispatch named creation, open, stat and relative file effects with a retained descriptor.
 
 `GvCacheOpen`, `gv_saved_cache_find`, `gv_saved_cache_store`, `gv_saved_cache_flags`, `gv_saved_cache_mode`
+
+## [validation_view](shared/validation_view.lsrk)
+
+The object owner lends an immutable registry for one validation of a
+frame. Pin its generation until validation ends. A continuation may
+outlive a chunk, never the registry it indexes. Keep borrowed Rust
+references, device handles and raw addresses outside these rows.
+
+* Use GvObjectEntry.payload to index GvDescriptorView. Check the registry
+  generation before reading a descriptor. Its bindings index GvBindingView
+  rows in the group's order. Each handle has its own resource generation,
+  independent of the registry generation. Offsets and byte sizes are u64.
+  Mips index GvAttachmentMip rows starting at mip zero.
+* The pipeline descriptor's minimums index the existing GvMinimum rows
+  in shared.lsrk. Publish a contiguous prefix ordered by (group, binding)
+  with unique keys and the maximum required byte size per key. This
+  replaces the three object maps and the corresponding constructor input.
+  Keep the current group index across chunks so its first minimum borrows
+  the group once. Advance only after that minimum has been consumed.
+* GvShaderEntry.reflection indexes GvReflectionView. Its entries index
+  GvEntryView in the same generation. Names are checked UTF-8 byte
+  ranges. Interface and vertex ranges count u32 words, bindings count
+  GvReflectedBinding rows, layouts count sorted 32-byte digest rows.
+  Local sizes retain all three components. Use the mip depth only for
+  the attachment. GvFormatSnapshot remains the 2D format result.
+* Use gv_view_span for each range against the corresponding row count.
+  Use gv_view_open with a nonzero invalid-loan error for an ordered
+  range. GvViewCursor.next and end are absolute and end is exclusive.
+  Check cursor.error before using next. Supply a fresh chunk at next
+  until next equals end. Before consuming each descriptor, binding or
+  entry, call gv_view_read with that row's error and absolute index.
+  Zero means success. Nonzero is the owner's exact error token into the
+  frame's error table. Return that error immediately, without evaluating
+  later rows. The first error sticks and next remains at the failed row.
+  A wrong generation, index or exhausted range returns the designated
+  invalid-loan error. Give nested reads their own cursor.
+
+## [flight_loans](shared/flight_loans.lsrk)
+
+The queue keeps a GvFlightLoan alongside each GvFlightEntry. Set encoder
+to its GvEncoderLease index. Copy the actual u64 pool and dedicated bit
+from the commands owner. The transfer owner lends a contiguous range of
+GvReadbackSlot rows for that serial. Resolve GvRead.readback through
+gv_loan_slot, check for rows.len before indexing, and publish the full u64
+id. Retain the table until replies have been consumed.
+
+Give gv_loan_retire only the front completion. It checks the serial,
+encoder index, pool identity and dedicated flag before marking one
+accepted loan retired. A stale completion, second completion or rejected
+submission releases nothing. On loss the submitter still owns every
+unaccepted resource. Only the native pool owner runs the destructor.

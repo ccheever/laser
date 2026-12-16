@@ -5,12 +5,13 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import shutil
 import sys
 
 from schema import generate
-import seams, laser_report
+import seams, laser_report, fixture_deps
 from inventory import combined_coverage
 
 S = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_join"
@@ -67,18 +68,48 @@ def stage_interfaces():
     actual = {p for p in Path("shared").glob("*.lsrk") if not p.name.endswith("_tests.lsrk")}
     if len(files) != len(set(files)) or set(files) != actual:
         raise SystemExit("SEAMS.tsv must list each published shared source exactly once")
-    imports = set()
-    bodies = []
     for path in files:
-        body = path.read_text()
-        for line in re.findall(r'^from "shared\.lsrk" import (.+)$', body, re.M):
-            imports.update(line.split(", "))
-        body = re.sub(r'^from "shared\.lsrk" import .+$', "", body, flags=re.M)
-        bodies.append("// "+str(path)+"\n"+body)
-    header = 'from "shared.lsrk" import '+", ".join(sorted(imports))+"\n" if imports else ""
-    (S/"interfaces.lsrk").write_text(header+"\n".join(bodies))
+        shutil.copyfile(path, S/path.name)
     shutil.copyfile("shared.lsrk", S/"shared.lsrk")
     return {p.stem: seams.sha(p) for p in files}
+
+
+WORKER_OWNER = ("compiler", "handoff", "warm_queue", "compiler_owner")
+
+
+def worker_archive():
+    # Use the writer's production recipe. The persistent session ABI is
+    # emitted only in owner mode, which does not take an explicit target.
+    dest = S/"worker"
+    dest.mkdir(exist_ok=True)
+    try:
+        os.chdir("workers")
+        recipe = runpy.run_path("oracle/owner.py")
+        recipe["stage"](dest)
+        args = recipe["assemble"](dest, dest)
+    finally:
+        os.chdir(root)
+    output = dest/"libgvcompiler.a"
+    output.unlink(missing_ok=True)
+    print(run(args, "worker-owner"), end="", flush=True)
+    if not output.read_bytes().startswith(b"!<arch>\n") or not (dest/"ownerabi/gvcompiler.rs").is_file():
+        raise SystemExit("missing native worker session archive or binding")
+    return seams.sha(dest/"gvcompiler.lsrk")
+
+
+def group_files(folder):
+    manifests = [folder/"join.txt"]
+    if folder.name == "access":
+        manifests.append(folder/"owner/order.txt")
+    if folder.name == "admission":
+        manifests.append(folder/"owner.txt")
+    for manifest in manifests:
+        for name in manifest.read_text().splitlines():
+            if name.strip() and not name.startswith("#"):
+                yield manifest.parent/name
+    if folder.name == "workers":
+        for unit in WORKER_OWNER:
+            yield folder/(unit+".lsrk")
 
 
 def compile_target(target, output, magic, options, log):
@@ -114,42 +145,52 @@ def build(rows):
         order.append(group)
         for key,source in providers(group):
             parts.setdefault(key,source)
-        for name in join.read_text().splitlines():
-            if not name.strip() or name.startswith("#"):
-                continue
-            path = folder/name
+        for path in group_files(folder):
             if not path.resolve().is_relative_to(folder.resolve()) or path.suffix != ".lsrk" or path in files:
                 raise SystemExit(f"invalid or duplicate production source {path}")
             files.append(path)
-        missing = set(folder.glob("*.lsrk")) - set(files)
+        missing = (set(folder.glob("*.lsrk")) | set((folder/"owner").glob("*.lsrk"))) - set(files)
         if missing:
             raise SystemExit(f"{join} omits {sorted(map(str, missing))}")
     if not files:
         raise SystemExit("empty production graph")
+    imports = {"native_result.lsrk": {"gv_native_error", "gv_native_lost", "gv_submit_error"},
+               "shared.lsrk": {"GvSubmitError"}}
     bodies = []
     for path in files:
-        body = re.sub(r'^from "[^"]+\.lsrk" import [^\n]+$',"",path.read_text(),flags=re.M)
-        bodies.append("// "+str(path)+"\n"+body)
-    source = "\n\n".join([*parts.values(),*bodies])+"\n"
-    types = re.findall(r"^pub record (\w+):",Path("shared.lsrk").read_text(),re.M)
-    code = re.sub(r'//[^\n]*|"(?:[^"\\]|\\.)*"',"",source)
-    identifiers = set(re.findall(r"\b\w+\b", code))
-    used = [t for t in types if t in identifiers]
-    # The inferred return type of gv_submit_error must be in scope too.
-    used = list(dict.fromkeys(["GvSubmitError", *used]))
-    public = re.findall(r"^pub (?:fn|record) (\w+)", (S/"interfaces.lsrk").read_text(), re.M)
-    symbols = [name for name in public if name in identifiers]
-    source = ('from "interfaces.lsrk" import '+", ".join(symbols)+"\n"+
-              'from "shared.lsrk" import '+", ".join(used)+"\n"+source)
+        body = []
+        for line in path.read_text().splitlines(keepends=True):
+            match = re.fullmatch(r'from "(\w+\.lsrk)" import (.+)', line.strip())
+            if not match:
+                body.append(line)
+                continue
+            module, names = match.groups()
+            if module != "shared.lsrk" and Path(module).stem not in shared:
+                raise SystemExit(f"unknown import {module} in {path}")
+            imports.setdefault(module, set()).update(n.strip() for n in names.split(","))
+        bodies.append("// "+str(path)+"\n"+"".join(body))
+    source = "\n\n".join([*parts.values(), *bodies])+"\n"
+    types = re.findall(r"^pub record (\w+):", Path("shared.lsrk").read_text(), re.M)
+    code = re.sub(r'//[^\n]*|"(?:[^"\\]|\\.)*"', "", source)
+    imports["shared.lsrk"].update(set(types) & set(re.findall(r"\b\w+\b", code)))
+    # Keep all published K in the graph. Unconsumed helpers share a
+    # sibling with the native error functions, away from the Wasm ABI.
+    with (S/"native_result.lsrk").open("a") as sibling:
+        for name in shared:
+            if name+".lsrk" not in imports:
+                sibling.write("\n// shared/"+name+".lsrk\n"+(S/(name+".lsrk")).read_text())
+    source = "".join(f'from "{module}" import {", ".join(sorted(names))}\n'
+                     for module, names in sorted(imports.items())) + source
     (S/"vulkan.lsrk").write_text(source)
     print(f"Joining {len(files)} sources from {len(order)} group manifests and "
           f"{len(shared)} shared modules with shared.lsrk", flush=True)
     native = compile_target("native64", S/"libvulkan.a", b"!<arch>\n",
                             ["--emit-abi", S/"abi", "--static-lib"], "joined")
     wasm = compile_target("wasm32", S/"vulkan.wasm", b"\0asm\1\0\0\0", ["-o"], "joined-wasm")
-    return dict(wasm_lean=wasm, shared=shared, order=order, sources=list(map(str, files)),
+    owner = worker_archive()
+    return dict(wasm_lean=wasm, shared=shared, worker_owner_sha256=owner, order=order, sources=list(map(str, files)),
                 providers=list(parts), approved=native[0], sites=native[1],
-                sha256=seams.sha(S/"vulkan.lsrk"), interfaces_sha256=seams.sha(S/"interfaces.lsrk"),
+                sha256=seams.sha(S/"vulkan.lsrk"), providers_sha256={n: seams.sha(S/n) for n in imports},
                 schema_sha256=seams.sha(S/"shared.lsrk"))
 
 
@@ -168,8 +209,8 @@ def fleet_build(rows):
     if combined["order"] != [r["group"] for r in rows]:
         raise SystemExit("fleet build skipped or reordered Vulkan groups")
     builds = result["commands"]
-    if len(builds) != 2:
-        raise SystemExit("expected only native64 and wasm32 production builds")
+    if len(builds) != 3 or "--owner GvWorkersCompiler --lean --release" not in builds[2]["command"] or builds[2]["exit"]:
+        raise SystemExit("expected two production targets and the native worker session")
     for entry, target in zip(builds, ("native64", "wasm32")):
         args = entry["command"].split()
         if (entry["exit"] or args[:3] != ["$LASER", "build", "$JOIN/vulkan.lsrk"]
@@ -198,6 +239,13 @@ def combine(rows):
         count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
         assert count==vectors.read_text().count("step ")
         requests[name]=count
+    expanded={}
+    for group, name in (("access", "expanded-vectors"), ("admission", "expanded")):
+        vectors=Path(group)/"oracle"/name
+        log=run(["node","admission/oracle/joined.cjs",S/"vulkan.wasm",vectors],"joined-"+group)
+        expanded[group]=int(log.split()[-1])
+        assert expanded[group]==len(vectors.read_bytes().splitlines())>0
+    combined["expanded_wasm"]=expanded
     combined.update(wasm_results=actual, wasm_runtime=flow, wasm_requests=requests, schema=schema)
     return combined
 
@@ -209,8 +257,11 @@ def exercise_archive(checks):
     worker=target/"vulkan_workers"
     core=target/"vulkan_core"
     bridge=S/"libworker_bridge.rlib"
+    bindings = S/"worker_bridge.rs"
+    bindings.write_text((S/"abi/vulkan.rs").read_text()+
+                        '\n#[path="worker/ownerabi/gvcompiler.rs"] pub mod compiler;\n')
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",
-         S/"abi/vulkan.rs","-L",f"native={S}","-lstatic=vulkan","-o",bridge],"archive-bridge")
+         bindings,"-L",f"native={S}","-L",f"native={S}/worker","-lstatic=vulkan","-lstatic=gvcompiler","-o",bridge],"archive-bridge")
     run(["rustc","--edition=2024","--test",worker/"overlay/src/lib.rs","--cfg",'feature="surface-tests"',
          "--extern",f"worker_bridge={bridge}","-o",S/"archive-tests"],"archive-threads")
     log=run([S/"archive-tests","--test-threads=1"],"archive-test",
@@ -223,19 +274,19 @@ def exercise_archive(checks):
     if not isinstance(data,dict):
         return result
     # The core checker left a private copy of the whole Exact3 workspace.
-    # Install the three additional worker adapters only in that copy.
+    # Install all five worker adapters only in that copy.
     triple=data["target"]
     tree=core/"overlay"
     source=tree/"gpu/vulkan/src"
-    for name in ("thread_join","kept"):
-        shutil.copyfile(f"workers/oracle/adapter/{name}.rs",source/(name+".rs"))
+    for name in ("thread_join","kept","ffi/pipelines","resources/warm"):
+        shutil.copyfile(f"workers/oracle/adapter/{Path(name).name}.rs",source/(name+".rs"))
     original=(Path(os.environ["RUST_TREE"])/"gpu/vulkan/src/cache.rs").read_text()
     report=original[original.index("#[derive(Clone, Debug"):original.index("impl PipelineCacheReport")]
     tests=original[original.index("#[cfg(test)]\n#[path"):]
     (source/"cache.rs").write_text(Path("workers/oracle/adapter/cache.in").read_text()+"\n"+report+tests)
     meta=S/"libworker_bridge.rmeta"
     run(["rustc","--target",triple,"--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",
-         "--emit=metadata",S/"abi/vulkan.rs","-o",meta],"archive-android-bridge")
+         "--emit=metadata",bindings,"-o",meta],"archive-android-bridge")
     flags=f"--extern=gv_bridge={core}/libgv_bridge.rmeta --extern=worker_bridge={meta} -Ldependency={core} -Ldependency={S}"
     env={"CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS":flags}
     cargo=["cargo","check","--offline","--locked","--target",triple]
@@ -245,7 +296,7 @@ def exercise_archive(checks):
             ("game","exact-game-android-surface-ffi",["--tests"])]:
         run([*cargo,"--manifest-path",tree/workspace/"Cargo.toml","-p",package,*options],
             "archive-"+package,extra=env)
-    result["android"]=dict(target=triple,executed=False,adapters=["kept","thread_join","cache"],
+    result["android"]=dict(target=triple,executed=False,adapters=["kept","thread_join","cache","ffi/pipelines","resources/warm"],
                            interfaces=["exact-gpu-vulkan","exact-game-android --lib","exact-game-android-surface-ffi --tests"])
     return result
 
@@ -303,7 +354,11 @@ def main():
                     if working.exists():
                         shutil.rmtree(working)
                     shutil.copytree(root,working,ignore=shutil.ignore_patterns("__pycache__","target",".git"))
-                run(["./check.sh"],group,cwd=working/path,group=group)
+                    if group == "workers":
+                        import worker_proofs
+                        worker_proofs.stage(working/path/"oracle/check.py")
+                run(["./check.sh"],group,cwd=working/path,group=group,
+                    extra=fixture_deps.environment(S,group))
                 evidence=working/path/"evidence.json"
             checks[group]=dict(exit=0)
             raw=evidence.read_bytes()
@@ -314,12 +369,17 @@ def main():
             if group!="corpus":
                 replay=observed["rung2" if group in ("workers","core") else "replay"]
                 checks[group]["tests"]=replay["tests"]
+            if group=="access":
+                checks[group]["leases"]=observed["leases"]["passed"]
             if group=="adapter":
                 checks[group]["additional"]=adapter_reports(working/path)
             if group=="workers":
                 worker=S.parent/"vulkan_workers"
                 laser_report.check(json.loads((worker/"test.log").read_text()),worker/"replay.lsrk")
                 checks[group]["threads"]=observed["native"]["passed_per_side"]
+                checks[group]["session_tests"]={name: observed["rung2"][name]["tests"]
+                                                for name in ("meter","handoff","warm_queue")}
+                checks[group]["worker_owner_sha256"]=observed["rung1"]["owner_sha256"]
             if row["state"]=="open":
                 # Preserve each writer's ledger and evidence. Save our actual run separately.
                 copy=S/"reports"/(group+".json")
@@ -339,6 +399,7 @@ def main():
                             **combined["wasm_requests"]}.items():
             assert count==totals[name]["comparisons"]
         if "workers" in combined["order"]:
+            assert combined["worker_owner_sha256"] == checks["workers"]["worker_owner_sha256"]
             combined["archive_tests"]=exercise_archive(checks)
         data = dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
                     groups=checks,coverage=combined_coverage(rows,checks),joined=combined,commands=commands)

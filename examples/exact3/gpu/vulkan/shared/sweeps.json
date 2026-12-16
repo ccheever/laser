@@ -174,6 +174,49 @@
     "refused": 16,
     "seeded": 16
   },
+  "flight_loans": {
+    "command": [
+      "kmutate",
+      "flight_loans.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; \"$LASER\" build flight_loans_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs flight_loans_tests.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; \"$LASER\" test flight_loans_tests.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [
+      [
+        "19",
+        ">",
+        ">=",
+        "SURVIVED",
+        "if slot>=loan.readback_count or loan.readbacks>rows.len: return rows.len"
+      ]
+    ],
+    "fast_refused": 39,
+    "files": {
+      "flight_loans.lsrk": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
+      "flight_loans_tests.lsrk": "ea79cd3c0bab895dd7342a6bcd9b85f429837c76b28e5797cef10fa3a5273c22",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "full_runs": 1,
+    "inputs_sha256": "766081766c2e4b75b663cc203d5f4874ce2f8ca8903e411fa0a8368de21beef9",
+    "refused": 39,
+    "seeded": 40
+  },
   "format_properties": {
     "command": [
       "kmutate",
@@ -731,6 +774,41 @@
     "inputs_sha256": "bab0cfb9336a210eb212731ff2c8d5e19c35d7a5dbde10cd679b1c3fa6b883e9",
     "refused": 31,
     "seeded": 31
+  },
+  "validation_view": {
+    "command": [
+      "kmutate",
+      "validation_view.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; \"$LASER\" build validation_view_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs validation_view_tests.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; \"$LASER\" test validation_view_tests.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [],
+    "fast_refused": 32,
+    "files": {
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "validation_view.lsrk": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
+      "validation_view_tests.lsrk": "e73f097f9b264ed40acb095be4cd25145092b0a2d1a63c15d24779a250a61007",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "full_runs": 0,
+    "inputs_sha256": "1d8ce85d257573dfb8460b00207795aaa1084da45316cc1dc74b6a3923268fc2",
+    "refused": 32,
+    "seeded": 32
   },
   "view_lease": {
     "command": [

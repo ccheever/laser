@@ -1,0 +1,37 @@
+from "validation_view.lsrk" import GvViewCursor, gv_view_span, gv_view_open, gv_view_read
+
+@export_abi
+pub fn test_gv_view_bounds() -> bool:
+	if not gv_view_span(start: 6, count: 0, capacity: 6): return false
+	if gv_view_span(start: 7, count: 0, capacity: 6): return false
+	if gv_view_span(start: 1, count: 4294967295, capacity: 4294967295): return false
+	let bad=gv_view_open(generation: 7, start: 5, count: 2, capacity: 6, invalid: 19)
+	if bad.generation!=7 or bad.next!=5 or bad.end!=5 or bad.error!=19: return false
+	var c=gv_view_open(generation: 4, start: 4294967294, count: 1, capacity: 4294967295, invalid: 9)
+	if gv_view_read(edit cursor: c, generation: 4, index: 4294967294, error: 0, invalid: 9)!=0: return false
+	if c.next!=4294967295: return false
+	return gv_view_read(edit cursor: c, generation: 4, index: 4294967295, error: 0, invalid: 9)==9
+
+@export_abi
+pub fn test_gv_view_chunks() -> bool:
+	var c=gv_view_open(generation: 15, start: 2, count: 3, capacity: 7, invalid: 13)
+	if c.generation!=15 or c.next!=2 or c.end!=5 or c.error!=0: return false
+	if gv_view_read(edit cursor: c, generation: 15, index: 2, error: 0, invalid: 13)!=0 or c.next!=3: return false
+	if gv_view_read(edit cursor: c, generation: 15, index: 3, error: 4294967295, invalid: 13)!=4294967295: return false
+	if gv_view_read(edit cursor: c, generation: 16, index: 4, error: 3, invalid: 13)!=4294967295: return false
+	if c.next!=3 or c.error!=4294967295: return false
+	var stale=gv_view_open(generation: 15, start: 2, count: 1, capacity: 3, invalid: 13)
+	if gv_view_read(edit cursor: stale, generation: 16, index: 2, error: 3, invalid: 13)!=13: return false
+	var skipped=gv_view_open(generation: 15, start: 2, count: 2, capacity: 4, invalid: 13)
+	if gv_view_read(edit cursor: skipped, generation: 15, index: 3, error: 0, invalid: 13)!=13: return false
+	return skipped.next==2 and stale.next==2
+
+@export_abi
+pub fn reject_0_view(n: u32) -> bool:
+	let c=gv_view_open(generation: 0, start: 0, count: 0, capacity: 0, invalid: n)
+	return c.error==0
+
+@export_abi
+pub fn reject_0_view_read(n: u32) -> bool:
+	var c=gv_view_open(generation: 0, start: 0, count: 1, capacity: 1, invalid: 1)
+	return gv_view_read(edit cursor: c, generation: 0, index: 0, error: 0, invalid: n)==0

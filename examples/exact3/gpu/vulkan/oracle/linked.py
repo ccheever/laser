@@ -1,6 +1,7 @@
 """Re-run the typed group oracles against one uninstrumented production archive."""
 import csv, hashlib, json, os, platform, re, runpy, shutil, subprocess
 from pathlib import Path
+import fixture_deps
 
 root=Path.cwd()
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -29,9 +30,11 @@ def test(name,bridge):
     if ws.exists():shutil.rmtree(ws)
     shutil.copytree(rust/"gpu",ws,ignore=shutil.ignore_patterns(".git","target"))
     crate=ws/"vulkan"
+    fixture_deps.enable(crate,name)
     os.chdir(directory)
     try:
-        stage=runpy.run_path("oracle/stage.py",init_globals={"Path":Path})["stage"]
+        script="oracle/expanded.py" if name=="access" else "oracle/stage.py"
+        stage=runpy.run_path(script,init_globals={"Path":Path})["stage"]
         main=stage(crate)
     finally:
         os.chdir(root)
@@ -47,11 +50,12 @@ def test(name,bridge):
     cases=calls.read_text().splitlines()
     vectors=capture.read_bytes().splitlines(True)
     evidence=json.loads((directory/"evidence.json").read_text())
-    assert sorted(set(cases))==evidence["native"]["cases"] and len(cases)==len(vectors)
+    assert sorted(set(cases))==evidence["expanded" if name=="access" else "native"]["cases"] and len(cases)==len(vectors)
     if name=="readings":
         vectors=[v for c,v in zip(cases,vectors) if c.startswith("private::")]
     if name in ("processor","present"):vectors=list(dict.fromkeys(vectors))
-    assert b"".join(vectors)==(directory/"oracle/vectors").read_bytes()
+    path={"access":"expanded-vectors","admission":"expanded"}.get(name,"vectors")
+    assert b"".join(vectors)==(directory/"oracle"/path).read_bytes()
     passed=int(re.search(r"test result: ok\. (\d+) passed",log)[1])
     return dict(tests_reaching_k=len(set(cases)),rust_controls=passed-len(set(cases)),
                 native_calls=len(cases),replayed_rows=len(vectors))
