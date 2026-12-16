@@ -330,3 +330,31 @@ native configuration compiled. The separate contract target still
 failed to compile with the same missing clipboard field in both copies.
 The overall result remains false at verified rung 2. See REPORT.md for
 the diagnostic and evidence.json for commands and per-stage results.
+
+## Shared interfaces at aa4e82d684
+
+The lead now installs the origin adapter after the engine shell and
+resolves the old private CeProjection name collision in the assembler.
+For origin_hooks.rs the standalone bridge used to build a descriptor
+on each access. It now stores the actual CeEngine initialized by
+ce_shell_new. Opening, failed projection, retirement and detachment all
+change the same shell. The public accessors read that field.
+
+The retained handle column uses CeTurnStore and the data owner's
+constant-time append operation. The API lends the payload at a one-based
+position in the retained vector. K chooses the index and checks the
+append watermark. On release a K arena holds the live handles for
+ce_turn_discard. Only after the release buffer fits does K rebase the
+remaining handles and return the exact prefix to drop. The engine's
+public suffix and newest-turn borrows use this table. The API object
+still contains real Turn values, including arrival and diagnostic data.
+
+An initial concurrent capture changed the first scene generation from
+14 to 15 because the extra turn test constructed another engine. Running
+the two cases serially kept the unmodified stock trace exact. The new
+test appends 512 deliveries with generated forget positions and checks
+the actual retained indices at four starts after each round. It runs
+on both copies. The first access sweep found duplicate capacity and
+overflow guards, an unused identity lookup and an early-exit change.
+The new append reports distinct capacity and index exhaustion statuses.
+A malformed handle probe checks the integrity of the borrowed suffix.

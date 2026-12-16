@@ -74,3 +74,22 @@ origin itself, pass together. The shell installer followed by install_source
 on scratch sources produces one ce_shell_open and one ce_shell_exchange_closed
 in terminal_reload and uses self.shell in the origin accessors. The aggregate
 Rust installation still needs the lead to select this transform.
+
+### Origin hooks after the shared store publication
+
+The adapter now consumes the actual CeEngine field installed by the
+lead. The standalone transform installs the same shell in scratch. The
+origin transform attaches CeTurnStore to the API log at the journal
+sink so data, snapshots and ordinary records share one live prefix.
+It imports data/turns.lsrk for the single-row append loan and absolute
+lookup. OriginTurns keeps the contiguous Vec<Turn> for the published
+references. On forget the state transform still compacts diagnostics.
+The release count must agree with ce_turn_discard. The payload is
+drained once. If the engine or state adapter starts storing CeTurnStore
+itself, please expose that store and its dense handle column here and
+remove this installation step.
+
+Still needed for origin_hooks.rs are the exact_engine_api::Turn payload
+loan including writes, arrivals and work events, a retained Session
+provider with Value and reader epochs, and lifetime-bearing ActionHook
+and clock registration. CeTurnStore deliberately contains none of those.

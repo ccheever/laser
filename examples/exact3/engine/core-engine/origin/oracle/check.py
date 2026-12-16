@@ -124,6 +124,8 @@ def replay():
                  ("entry.meta=meta","entry.meta=source[0].meta"),("return fields[base+8]","return fields[base]"),
                  ("if row.number==number:","if row.number!=number:"),("stage.target=1","stage.target=0"),("stage.published=1","stage.published=0"),
                  ("dst[end+i]=suffix[i]","dst[end+i]=0"),("ce_origin_literal(name:b\"hideWindow\"","ce_origin_literal(name:b\"hideWinDow\""),
+                 ("handles[i]=rows.at(i)-drop","handles[i]=rows.at(i)"),
+                 ("let handle=store.count+1","let handle=store.count+2"),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"
