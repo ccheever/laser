@@ -1,36 +1,100 @@
-// Normalize and sort fixture names in K. Host directory order is arbitrary.
-fn dg_files(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+// A relative path from read_dir contains only normal components. A
+// separator sorts before any further byte of the same component. Compare
+// original bytes, even when two names have the same lossy spelling.
+fn dg_path_cmp(s: Slice[u8], a, z: u64) -> u32:
+	facets no_gc, fuel
+	let n=dg_len(z)
+	for i in 0..<dg_len(a):
+		if i==n: return 2
+		let x=s[as_u32(a)+i]
+		let y=s[as_u32(z)+i]
+		if x==y: continue
+		if x==47: return 0
+		if y==47: return 2
+		if x<y: return 0
+		return 2
+	if dg_len(a)<n: return 0
+	return 1
+
+fn dg_display_path(s: Slice[u8], normalize: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let width=dg_width(s:, i:)
+		if width==0:
+			if not dg_put(edit w:, edit dst:, v: b"\xef\xbf\xbd"): return false
+			i+=dg_invalid(s:, i:)
+		else:
+			if normalize and s[i]==92:
+				if not dg_byte(edit w:, edit dst:, x: 47): return false
+			else:
+				if not dg_write(edit w:, edit dst:, b: s, a: dg_span(lo: i, hi: i+width)): return false
+			i+=width
+	return true
+
+// Bottom-up merges use the next links of the file nodes. Slot zero
+// acts as the dummy head and is restored before returning.
+fn dg_sort_files(edit t: Slice[u64], s: Slice[u8], count, start: u32) -> u32:
+	facets no_gc, fuel
+	var head=start
+	var width: u32=1
+	while width<count:
+		var link: u32=0
+		var a=head
+		while a!=0:
+			var z=a
+			var left: u32=0
+			while z!=0 and left<width:
+				z=dg_next(t:, n: z)
+				left+=1
+			var right=width
+			while left!=0 or (right!=0 and z!=0):
+				var take=left!=0
+				if take and right!=0 and z!=0:
+					take=dg_path_cmp(s:, a: t[a+1], z: t[z+1])==0
+				var n=z
+				if take:
+					n=a
+					a=dg_next(t:, n: a)
+					left-=1
+				else:
+					z=dg_next(t:, n: z)
+					right-=1
+				t[link]=as_u64(n)
+				link=n+5
+			a=z
+		t[link]=0
+		head=as_u32(t[0])
+		t[0]=0
+		width=width*2
+	return head
+
+fn dg_files(edit p: DgState, edit t: Slice[u64], s: Slice[u8], source: bool, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var r=dg_reader()
 	var head: u32=0
+	var count: u32=0
 	while r.i<s.len:
 		let path=dg_part(s:, edit r:)
 		let bytes=dg_part(s:, edit r:)
 		if r.bad: return false
-		let rest=s.tail(as_u32(path))
-		let rel=rest.take(dg_len(path))
-		if not dg_utf(rel): return false
-		let start=p.used
-		for i in 0..<rel.len:
-			var x=rel[i]
-			if x==92: x=47
-			if not dg_save(edit p:, edit b:, x:): return false
-		let name=dg_span(lo: start, hi: p.used)
-		let n=dg_add(edit p:, edit t:, parent: 0, key: name, kind: 1, val: bytes)
+		let n=dg_add(edit p:, edit t:, parent: 0, key: path, kind: 1, val: bytes)
 		if n==0: return false
-		var prev: u32=0
-		var cur=head
-		while cur!=0 and dg_cmp(b:, a: t[cur+1], z: name)==0:
-			prev=cur
-			cur=dg_next(t:, n: cur)
-		if cur!=0 and dg_cmp(b:, a: t[cur+1], z: name)==1: return false
-		t[n+5]=as_u64(cur)
-		if prev==0: head=n
-		else: t[prev+5]=as_u64(n)
+		t[n+5]=as_u64(head)
+		head=n
+		count+=1
+	head=dg_sort_files(edit t:, s:, count:, start: head)
 	while head!=0:
-		let ok1025=dg_frame(edit w:, edit dst:, b:, a: t[head+1])
-		let ok1074=dg_frame(edit w:, edit dst:, b: s, a: t[head+2])
-		head=dg_next(t:, n: head)
+		let path=t[head+1]
+		let next=dg_next(t:, n: head)
+		if next!=0 and dg_cmp(b: s, a: path, z: t[next+1])==1: return false
+		let rest=s.tail(as_u32(path))
+		let pos=w.pos
+		if not dg_size(edit w:, edit dst:, n: 0): return false
+		if not dg_display_path(s: rest.take(dg_len(path)), normalize: not source, edit w:, edit dst:): return false
+		if not dg_patch(edit w:, edit dst:, pos:): return false
+		if not dg_frame(edit w:, edit dst:, b: s, a: t[head+2]): return false
+		head=next
 	return not w.full
 
 fn dg_directories(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, s: Slice[u8]) -> bool:

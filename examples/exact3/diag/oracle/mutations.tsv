@@ -36,3 +36,6 @@ file_crlf	s[i]==13 and s.len-i>1	s[i]==13 and s.len-i>2	250
 typed_class	if tag==7: return dg_copy	if tag==6: return dg_copy	299
 typed_labels	if op==41 and w.binary:	if op==42 and w.binary:	304
 typed_class_out	as_u8(5+dg_class(b:, a: v))	as_u8(4+dg_class(b:, a: v))	298
+component_order	if x==47: return 0	if x==47: return 2	341
+lossy_file	if width==0:	if width==1 or width==0:	346
+raw_list	let path=tail.take(dg_len(name))	let path=tail.take(0)	350

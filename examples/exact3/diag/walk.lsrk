@@ -16,7 +16,6 @@ fn dg_walk(s, prefix: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 		if r.bad or dg_len(name)==0: return false
 		let tail=s.tail(as_u32(name))
 		let path=tail.take(dg_len(name))
-		if not dg_utf(path): return false
 		if not dg_byte(edit w:, edit dst:, x: kind): return false
 		let pos=w.pos
 		if not dg_size(edit w:, edit dst:, n: 0): return false

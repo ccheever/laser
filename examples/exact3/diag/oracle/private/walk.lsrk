@@ -12,7 +12,7 @@ pub fn test_dg_walk_replies() -> bool:
 	if not dg_refusal(op: 25, s: b"\x01x", aux: b""): return false
 	if not dg_refusal(op: 25, s: b"\x02", aux: b""): return false
 	if not dg_refusal(op: 25, s: b"\x00\x03\x01\x00\x00\x00x", aux: b""): return false
-	if not dg_refusal(op: 25, s: b"\x00\x01\x01\x00\x00\x00\xff", aux: b""): return false
+	if not dg_replay(op: 25, s: b"\x00\x01\x01\x00\x00\x00\xff", aux: b"", want: b"\x01\x01\x00\x00\x00\xff"): return false
 	if not dg_refusal(op: 25, s: b"\x00\x01\x00\x00\x00\x00", aux: b""): return false
 	if not dg_refusal(op: 25, s: b"\x00\x01", aux: b""): return false
 	if not dg_replay(op: 25, s: b"\x01", aux: b"", want: b""): return false
