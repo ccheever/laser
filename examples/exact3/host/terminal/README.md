@@ -127,14 +127,14 @@ See coverage.csv for the work retained in Rust per module. The K names are in fi
 * Pointer queries return one-based indices into the original paint arrays. Bit 30 denotes a run and bit 31 a click outside the active layer. Zero means no hit. Invalid array lengths return u32::MAX. Grid containment and intersection use wrapping i32 arithmetic. Separate K operations identify checked overflows on the evaluated path for debug adapters.
 * Surface transitions edit nine persistent u64 words per slot. K looks up slots by ID. Each call executes under the store lock. The frame token instructs the adapter to keep, drop or replace the Arc. The counter delta is published atomically. Rebinding a still visible surface keeps its generation across a reload.
 * The decoder owns the streaming parser state in 23 u32 words. K returns one event and the next byte index. The adapter projects payloads and supplies bounded scratch space for paste bytes. Large inputs use 1 MiB windows with one byte of lookbehind and two bytes of lookahead. K distinguishes a window edge from the end of the original feed.
-* The wrap iterator consumes validated UTF-8 and a parallel grapheme boundary and width stream. K segments graphemes, computes natural widths and chooses display glyphs. Unicode data is committed with the implementation. The output is a prefix of start, end and width triples. Discard on refusal.
+* The wrap iterator consumes validated UTF-8 and a parallel grapheme boundary and width stream. K segments graphemes, computes natural widths and chooses display glyphs. Unicode data is committed with the implementation. For texts over 65,536 bytes the adapter lends scalar-aligned windows. K carries the boundary state forward, folds long cluster widths in reverse, and wraps batches of at most 1,024 clusters with 64-bit byte positions and column counts. A full low word in a definite offer sends the caller to term_measure_columns for the full limit. The width cap in the short path exceeds the maximum size of a short row. The output is a prefix of start, end and width triples. Discard on refusal.
 * The image reader asks for the header before requesting any body bytes. The eviction heap selects unmounted sources by tick and lexical order. Rust lends unsorted key spans and retains decoded payloads. K builds the mounted set and compares tied paths byte by byte.
 * The grid renderer takes a 24-byte descriptor for each cell and contiguous text and URL payloads. It validates each range, compares URL contents across grids, backs up to a wide character's lead cell, and emits complete absolute or relative updates. The prior-frame flag distinguishes a present zero-column grid from a missing grid. The high result word carries the relative cursor row. Discard the output on u64::MAX.
 * The TermField arena stores byte ranges and stops. K selects a viewport, maps hits, moves the caret and produces clipped drawing requests. The field layout publishes one row, column, width and glyph tag per stop. Tags select the original grapheme, a mask, an empty break or a space. The final stop represents the caret after the last grapheme. The hit map carries only positions and indices.
 * The image writer encodes 3,072-byte inputs into at most 4,096 Base64 bytes per step. K writes Kitty continuation flags or the iTerm envelope. Rust allocates the destination. Pixel fitting returns both a target cell rectangle and four double-precision source coordinates.
 * K removes the OSC 11 reply in place while preserving early keystrokes. Unix readiness uses the platform's input, output, hangup and error masks. The result distinguishes final data from closure on the wake descriptor. Rust still polls and owns all file descriptors.
 * The native library imports TermKey from shared.lsrk for surface, image and reload. It describes one byte span. K compares authored IDs first and distinguishes absent from empty IDs. Native and Wasm replay use the same imported record. Focused mutations assemble just the declarations and functions they reach.
-* K builds the TermShown table in an arena, carries first-show generations across publications and writes the resulting table into a typed slice. The driver lends the current table and retains the published one. Inline history uses a separate packed FIFO of node and authored keys.
+* K builds the TermShown table in an arena, carries first-show generations across publications and writes the resulting table into a typed slice. The driver lends the current table and retains the published one. Inline history uses a separate packed FIFO of node and authored keys. A 17-word buffer stores the length and cursor rows for up to 16 outstanding queries. K consumes the oldest row and calculates the mouse anchor before the host applies it.
 * K stores grid link bytes and offsets. The raster path projects K requests into Grid.put after K handles clipping, width and styles. Grid cells themselves still carry Rust strings.
 * TermResponse carries status and a body span. Rust projects public fixture routes and keeps the request log. K chooses the response and writes the body or refusal. Open-ended application handlers stay in Rust.
 * The VT emulator supplies screen rows. K appends trimmed lines and missed-row notices, commits cumulative offsets and extracts the requested suffix. The driver owns buffer capacity.
@@ -143,9 +143,9 @@ See coverage.csv for the work retained in Rust per module. The K names are in fi
 
 Only the portions in [coverage.csv](coverage.csv) are implemented. The table above also describes planned types and responsibilities. Rust still owns product linkage, the engine, retained session and grid data, synchronized surfaces, PNG decoding, VT emulation, scene traversal and the certified raster kernel. K selects the next settlement request, publication generation and revision action. The host supplies each result. K also controls the Ibex request sequence, but the original tests do not invoke the VM. A separate example compiles a module, runs 128 carrier calls before and after adaptation and requires the same values, errors and fault counts plus a successful term_ibex_next trace. The feature test count excludes this example.
 
-The adapter is generated from [oracle/adapter](oracle/adapter) in a scratch copy of the pinned Rust tree. Tests are unchanged. The only substitutions computed at build time are COLUMN and ROW, the two Rust constants in lib.rs. The call trace in [evidence.json](evidence.json) lists successful direct returns by test. The independent answers test asserts values and output buffers for every export missing from the original tests and every function whose bypass only affected their trace. The gate reruns that test with each of its K calls disabled and requires an assertion failure. The default suite does not exercise every entry. Key parsing, surface parsing, image protocol output, OSC parsing and several error cases have direct differential checks. The Unix driver has sequence tests without live TTY manipulation.
+The adapter is generated from [oracle/adapter](oracle/adapter) in a scratch copy of the pinned Rust tree. Tests are unchanged. The only substitutions computed at build time are COLUMN and ROW, the two Rust constants in lib.rs. The call trace in [evidence.json](evidence.json) lists successful direct returns by test. The independent answers test asserts values and output buffers for every export missing from the original tests and every function whose bypass only affected their trace. The gate reruns that test with each of its K calls disabled and requires an assertion failure. For each entry seen by each package the check also changes a successful result after the call. It requires a failing Rust test or a reproducible difference in the actual consumer output. This second control does not accept a missing trace as evidence. The default suite does not exercise every entry. Key parsing, surface parsing, image protocol output, OSC parsing and several error cases have direct differential checks. The Unix driver has sequence tests without live TTY manipulation.
 
-A call lends its buffers until return. The adapter checks counts and offsets at entry. Unbounded policy ceilings such as maximum rows saturate at the largest representable buffer. Packed return values split into tag and payload. Link insertion preserves the Rust u16 wrap at 65,536, while a repeated lookup at that index returns a distinct overflow result that becomes the Rust test-profile panic. The generated comparison checks both outcomes against the original method. Frame validation distinguishes overflow, empty pixels and insufficient bytes in that order, including public error strings.
+A call lends its buffers until return. The adapter checks counts and offsets at entry. Unbounded policy ceilings such as maximum rows saturate at the largest representable buffer. Packed return values split into tag and payload. Link insertion preserves the Rust u16 wrap at 65,536, while a repeated lookup at that index returns a distinct overflow result that reproduces the Rust build’s overflow behavior. The generated comparison checks both outcomes against the original method. Frame validation distinguishes overflow, empty pixels and insufficient bytes in that order, including public error strings.
 
 ## Verification
 
@@ -157,7 +157,7 @@ The [audit response](AUDIT-RESPONSE.md) maps findings to regression cases. The c
 | --- | --- |
 | `./check.sh build` | Verify with Lean and emit the ABI and archive without a Rust source tree |
 | `./check.sh replay` | Run the committed vectors on optimized native code, ASan/UBSan and Pilot without a Rust source tree |
-| `./check.sh` | Run the stock suite, verify width data and vectors, compare generated cases, run native and Wasm replay, integrated suites, bypass controls and semantic faults, then write evidence.json |
+| `./check.sh` | Run the stock suite, verify width data and vectors, compare generated cases, run native and Wasm replay, integrated suites, bypass and result controls, retained sweep validation and semantic faults, then write evidence.json |
 | `./check.sh generated` | Compare generated cases alone after building the archive |
 | `./check.sh harvest` or `./check.sh width` | Regenerate vectors.txt or data.lsrk in scratch for review |
 | `./check.sh bench` | Write bench.csv and, on Linux, memory.csv in scratch |
@@ -167,16 +167,32 @@ The check requires version 2 test reports, a complete entry for the requested pa
 The supplementary kmutate campaign uses the committed replay and the transitive call graph for each module. Run it from this directory with TMPDIR set to writable scratch.
 
 ```bash
-for file in grid.lsrk handlers.lsrk host.lsrk ibex.lsrk image.lsrk inline.lsrk input.lsrk paint.lsrk raster.lsrk reload.lsrk shared.lsrk surface.lsrk unix.lsrk vt.lsrk; do
-    kmutate "$file" --root . --timeout 600 \
-        --run "python3 -B oracle/fault.py ${file%.lsrk}" \
-        --out "$TMPDIR/${file%.lsrk}.tsv"
-done
-python3 -B oracle/recheck.py oracle/ownership-sample.tsv
+# Repeat only for a changed implementation or its cases.
+file=measure.lsrk
+kmutate "$file" --root . --timeout 600 --max 40 --jobs 2 \
+    --fast "python3 -B oracle/fault.py ${file%.lsrk}" \
+    --run "python3 -B oracle/fault.py --all" \
+    --out "$TMPDIR/sample.tsv"
+python3 -B oracle/recheck.py "$TMPDIR/sample.tsv"
 ```
 
-See oracle/ownership-pins.tsv for each file digest, compiler and sample origin. The current sample combines the retained audit rows for unchanged modules with fresh runs for edited modules and the Ibex vectors. Shared records and lib constants have no candidates. Recheck tries every matching column where the reported seed location was ambiguous. The results are in oracle/ownership-rechecks.tsv and mutation-survivors.tsv. Historical samples and their explanations remain under oracle, including pre-ownership-survivors.tsv. The default gate also changes the cell width constant.
+The check validates the raw samples, rechecked columns, equivalences and digests in oracle/ownership-*.tsv and oracle/sweep-inputs.json. The manifest covers each implementation, the focused replay including its reachable helpers, shared and vendor files, the sweep scripts and the pin recorded for that sample. It also identifies the combined replay sources and vectors. After reviewing a changed sample, regenerate the manifest with `python3 -B oracle/sweeps.py`. The manifest binds the assembled evidence to this checkout. Older samples keep their original compiler and are historical. Shared records and lib constants had no candidates. Historical data and earlier explanations remain under oracle. The default gate also changes the cell width constant.
+
+The optional optimized timing and large-input probes use the same environment as the full check. They build the Unicode dependencies offline with one job and write products under the target directory. The large case needs a 64-bit process and room for a zero-filled 4 GiB string.
+
+```bash
+./check.sh build
+python3 -B oracle/bench/build.py
+probe="$CARGO_TARGET_DIR/terminal-check/bench/compare"
+"$probe"
+"$probe" large
+# Linux peak resident memory, one process per workload and side
+for workload in ascii mixed queue; do
+    "$probe" "$workload" rust
+    "$probe" "$workload" k
+done
+```
 
 ## Accounting
 
-The 19 local K files contain 2,605 lines. Vendor sources are separate. The adapter has 427 Rust lines including 41 in include fragments, plus 823 Python lines and a 74-name witness list. The oracle has 3,313 Rust, 765 Python and 1,279 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.
+The 19 local K files contain 2,768 lines. Vendor sources are separate. The adapter has 537 Rust lines including 41 in include fragments, plus 963 Python lines and a 74-name witness list. The oracle has 3,456 Rust, 942 Python and 1,397 K test lines. The shell and Node runners add 33 lines. The optional probe in oracle/bench adds 104 Rust lines and 50 Python lines. These figures exclude generated bindings, vector data, reports and manifests.
