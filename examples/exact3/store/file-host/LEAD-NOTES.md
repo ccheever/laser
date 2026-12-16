@@ -198,6 +198,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/fault.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
 | `src/native/names.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 | `src/native/names.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
+| `src/native/names.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
 
 ### identity
 
@@ -311,6 +312,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/mod.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
 | `src/native/mod.rs` | [`shared/native_directory.lsrk`](shared/native_directory.lsrk) | Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening. |
 | `src/native/mod.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
+| `src/native/mod.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
 
 ### store
 
@@ -332,3 +334,4 @@ keep their coverage status until their adapters invoke the shared owners.
 | `powercut/guest.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
 | `powercut/guest.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
 | `powercut/guest.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
+| `powercut/guest.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |

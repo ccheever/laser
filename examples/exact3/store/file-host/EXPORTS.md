@@ -160,3 +160,9 @@ Initialize root and head arrays with slots_start. Publish a completed write with
 [`shared/manifests.lsrk`](shared/manifests.lsrk) exports `ManifestPair`, `manifest_empty`, `manifest_write`, `manifest_show`, `manifest_read`.
 
 Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation.
+
+### Names.events and trace
+
+[`shared/name_events.lsrk`](shared/name_events.lsrk) exports `EventLog`, `event_begin`, `event_record`, `event_take`.
+
+Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults.
