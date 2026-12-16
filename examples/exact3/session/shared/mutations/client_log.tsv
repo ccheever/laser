@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/client_log.lsrk	18	1	<=	<	refused	1	requires log.pages<=pages.len
+shared/client_log.lsrk	20	1	!=	==	refused	1	if log.pages!=0:
+shared/client_log.lsrk	22	1	<	<=	refused	1	if tail.rows<words/3 and tail.bytes<=space-size: return log.pages
+shared/client_log.lsrk	22	1	and	or	refused	1	if tail.rows<words/3 and tail.bytes<=space-size: return log.pages
+shared/client_log.lsrk	22	1	tail.rows<words/3 and tail.bytes<=space-size	true	refused	1	if tail.rows<words/3 and tail.bytes<=space-size: return log.pages
+shared/client_log.lsrk	23	1	log.pages==pages.len	true	refused	1	if log.pages==pages.len: return 0
+shared/client_log.lsrk	30	1	expected!=log.count or page==0	false	refused	1	if expected!=log.count or page==0: return false
+shared/client_log.lsrk	31	1	page!=ses_log_page(log:,edit pages:,size:,words:,space:)	true	refused	1	if page!=ses_log_page(log:,edit pages:,size:,words:,space:): return false
+shared/client_log.lsrk	39	1	true	false	refused	1	return true
+shared/client_log.lsrk	45	1	>=	>	refused	1	if ordinal>=log.count: return 0
+shared/client_log.lsrk	51	1	ordinal<row.first	false	refused	1	if ordinal<row.first:
+shared/client_log.lsrk	55	1	offset<as_u64(row.rows)	true	refused	1	if offset<as_u64(row.rows): return (as_u64(mid+1)<<32)|offset

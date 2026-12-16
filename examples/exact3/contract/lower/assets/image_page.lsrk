@@ -1,0 +1,51 @@
+// A page is a prefix of the authored expression tree. Unavailable
+// subtrees carry a hole with a deferred bit. Only holes in value arms
+// become requests for the next page. The adapter retains the handles.
+@export_abi
+pub fn cl_assets_image_page(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text,deferred: Slice[u8], edit expr: Slice[u8], edit more: Slice[u32]) -> u64:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  let lease=cl_assets_open(rows:,cells:,ranges:,kinds:,edges:,text:,edit entries:,edit links:,edit uses:)
+  if lease.generation==0 or uses.len==0: return CL_ASSETS_ABSENT
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var n: u32=0
+  var count: u32=0
+  var i: u32=0
+  while i<uses.len:
+    let id=cl_syntax_visit(lease:,uses:,edit visits:,id: i,parent: CL_NONE,scope: 0)
+    if id==CL_NONE: return CL_ASSETS_ABSENT
+    let node=visits.at(id).node
+    let e=cs_expr_read(lease:,edit entries:,cells:,node:)
+    let end=uses.at(i).end
+    i+=1
+    if node>=deferred.len: return CL_ASSETS_ABSENT
+    if deferred[node]!=0:
+      if e.tag!=19 or count>=more.len or n==0: return CL_ASSETS_ABSENT
+      more[count]=node
+      count+=1
+      continue
+    if count!=0 or n>=expr.len: return CL_ASSETS_ABSENT
+    if e.tag==1:
+      if expr.len-n<5: return CL_ASSETS_ABSENT
+      let size=cs_ast_text(lease:,id: e.name,ranges:,kinds:,text:,edit dst: expr.tail_mut(n+5))
+      if size==CL_NONE: return CL_ASSETS_ABSENT
+      expr[n]=0
+      for k in 0..<4: expr[n+1+k]=as_u8(size>>(8*k))
+      n+=5+size
+      continue
+    var op: u8=5
+    if e.tag==14 or e.tag==15 or e.tag==22:
+      if i>=end: return CL_ASSETS_ABSENT
+      i=uses.at(i).end
+      if e.tag==14: op=1
+      if e.tag==15: op=2
+      if e.tag==22: op=4
+    else if e.tag==23:
+      op=3
+    else:
+      i=end
+    expr[n]=op
+    n+=1
+  return cl_assets_span(a: count,b: n)

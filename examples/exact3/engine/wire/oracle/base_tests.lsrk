@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_base_compare() -> bool:
+	facets no_gc, fuel
+	return base_compare(a: b"ab", b: b"abc")==-1 and base_compare(a: b"z", b: b"a")==1 and base_compare(a: b"", b: b"")==0
+@export_abi
+pub fn test_base_text() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 3]=fixed_new()
+	if base_split(s: b"::", sep: 58, edit ends: ends.as_mut_slice())!=3 or ends[1]!=1: return false
+	if base_find(s: b"xyz", needle: b"yz", start: 0)!=1: return false
+	var buf: FixedArray[u8, 5]=fixed_new()
+	if base_case(s: b"\xc3\x9f", upper: true, edit dst: buf.as_mut_slice())!=2 or buf[1]!=83: return false
+	if base_ascii(edit s: buf.as_mut_slice(), upper: false)!=5 or buf[0]!=115: return false
+	if base_validate(b"\xed\xa0\x80")!=0x100000000: return false
+	return base_scalar(s: b"\xf0\x9f\x98\x80", at: 0)==0x40001f600

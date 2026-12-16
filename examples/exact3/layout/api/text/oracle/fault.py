@@ -5,7 +5,7 @@ from gate import API, LASER, replay
 
 shared=["shared.lsrk","core/budget.lsrk","core/pages.lsrk","core/lib.lsrk"]
 paths=[API/p for p in shared]+[Path(p) for p in Path("SOURCES").read_text().split()]
-paths.extend(Path("oracle",p+".lsrk") for p in ("shape_abi","line_abi"))
+paths.extend(Path("oracle",p+".lsrk") for p in ("shape_abi","line_abi","adapter_ops"))
 src="\n".join(p.read_text() for p in paths)+"\n"
 rows=Path("oracle/vectors.jsonl").read_text().splitlines()
 suite=replay("\n".join(line for line in rows if line.startswith("{")))

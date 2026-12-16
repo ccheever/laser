@@ -1,0 +1,7 @@
+// Ten bytes suffice for a u32. Use the same decimal formatting as base.
+fn ce_error_number(edit dst: Slice[u8], pos, number: u32) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	let n=base_digits(bits:as_u64(number),is_signed:false,edit dst:digits.as_mut_slice())
+	if n<0: return SC_SHORT
+	return sc_copy(edit dst:,pos:,s:digits.as_slice().take(as_u32(n)))

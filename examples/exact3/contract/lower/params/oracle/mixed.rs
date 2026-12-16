@@ -166,7 +166,7 @@ fn scale_and_depth() {
 }
 
 mod visitors {
-    use super::{Stream, cl_ffi};
+    use super::{Stream, cl_ffi, live};
     use contract_lower::params::PREFIX;
     use contract_syntax::{Attr, BinOp, Expr, Node, Span, TemplatePart};
     type Event = (String, (bool, bool), Option<char>, Span, bool, bool);

@@ -12,7 +12,7 @@ has landed. Continue using the owners' unchanged K where available.
 | exact-core-plan | AdmissionSite variants with stable IDs and iteration over refusals including empty sets. The bytecode group already supplies instruction decoding and native clipboard entry selection. | check_admit.rs, check.rs, release.rs | 1,999 |
 | contract | CompileSession graph driver for mapped compilation, policy, migration, diagnostic projection and release. CLI uses the published key and overlay stores and target and editor request protocol from contract/cli/session. | check.rs, check_overlays.rs, release.rs | 1,610 |
 | exact-module-schema | local Release and inspection result including structured manifest errors, alongside the vendored validator and printer | module.rs, release.rs | 1,379 |
-| exact-apple-stamp | HostPackManifest, HostPartPin, SdkTarget, StampRequest, StepEvent, SignBundle requests and stamp errors | release.rs | 1,156 |
+| exact-apple-stamp | HostPackManifest, HostPartPin, SdkTarget and StampRequest object loans and stamp errors. CLI consumes the published event, label and signer-step decisions. | release.rs | 1,156 |
 | exact-delivery | FaultRecord, SymbolArchive and EvolutionManifest decoded rows and failed lookups alongside vendored fault and evolution decisions | release.rs | 1,156 |
 | exact-static-web | Build options, publication and builder completion | release.rs | 1,156 |
 | exact-macos | MacosBuildOptions, package ReleaseOptions and typed BuildError completions | release.rs | 1,156 |

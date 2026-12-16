@@ -56,3 +56,18 @@ fn part_vectors(){
         }
     }
 }
+
+fn scan_vectors(){
+    // Scanner cursor and partial match state are observable protocol words.
+    for (mode,s,byte,pos,state) in [(1,"'a' a",97,4,1024),(1,"aa","b".as_bytes()[0] as u32,2,512),
+        (1,"'a",97,2,39+512),(1,"'\\",97,2,39+256),(0,"'a'",97,1,1024)] {
+        let mut answer=(pos as u32).to_le_bytes().to_vec();
+        answer.extend((state as u32).to_le_bytes());
+        emit("script_part",&[0,mode,0,0,byte],s.as_bytes(),&answer);
+    }
+    for (mode,last,s,state) in [(1,1,"aab",0),(0,1,"aab",2),(1,1,"aa",514),(1,0,"aa",1),(1,1,"ab",0)]{
+        let mut answer=1u32.to_le_bytes().to_vec();
+        answer.extend((state as u32).to_le_bytes());
+        emit("script_part",&[1,mode,last,1],s.as_bytes(),&answer);
+    }
+}

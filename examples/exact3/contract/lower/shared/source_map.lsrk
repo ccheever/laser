@@ -1,0 +1,54 @@
+from "types.lsrk" import ClThemeOrigin
+from "origin_ops.lsrk" import cl_theme_token_span, cl_package_band_line, cl_theme_packages_band
+
+// Keep the app origin and the three immutable source loans in the same
+// binding generation. payload is a file ID or the inline span range ID.
+pub record ClSourceMap:
+  generation: u64
+  origin: ClThemeOrigin
+  packages: u32
+  defaults: u32
+  lines: u32
+
+pub fn cl_source_map_open(generation: u64, tag, payload, packages, defaults, lines: u32) -> ClSourceMap:
+  requires tag<=1 and payload<4294967295
+  return ClSourceMap(generation:, origin: ClThemeOrigin(tag:, payload:), packages:, defaults:, lines:)
+
+// Never let an oversized line become the next package or a parameter.
+// Round-trip through the same design functions used for diagnostics.
+pub fn cl_source_map_line(map: ClSourceMap, generation: u64, package, line: u32) -> u32:
+  if map.generation!=generation or package>=map.packages: return 4294967295
+  let value=cl_package_band_line(band: package, line:)
+  let decoded=cl_theme_packages_band(line: value)
+  if as_u32(decoded>>32)!=package or as_u32(decoded)!=line: return 4294967295
+  return value
+
+// Each saved span occupies six words: authored ID and the five words
+// expected by cl_messages_add. Return the design origin kind above
+// its span ID (absent for a new file position or the default span).
+// Invalid input is all ones and leaves dst unchanged.
+pub fn cl_source_map_span(map: ClSourceMap, generation: u64, sources, defaults, lines: Slice[u32], line, col: u32, edit dst: Slice[u32]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  if map.generation!=generation or dst.len<5 or sources.len!=map.packages: return bad
+  if defaults.len%6!=0 or defaults.len/6!=map.defaults: return bad
+  if lines.len%6!=0 or lines.len/6!=map.lines: return bad
+  var payload=map.origin.payload
+  if map.origin.tag==1: payload=map.lines
+  var span: FixedArray[u32,5]=fixed_new()
+  let kind=cl_theme_token_span(sources:, params: map.defaults, tag: map.origin.tag, payload:, line:, col:, edit span: span.as_mut_slice())
+  var handle: u32=4294967295
+  if kind==0:
+    span[4]=4294967295
+  else if kind==2 or kind==3:
+    let at=span[0]*6
+    if kind==2:
+      handle=defaults[at]
+      for i in 0..<5: span[i]=defaults[at+1+i]
+    else:
+      handle=lines[at]
+      for i in 0..<5: span[i]=lines[at+1+i]
+    if handle==4294967295: return bad
+  else if kind!=1: return bad
+  for i in 0..<5: dst[i]=span[i]
+  return (as_u64(kind)<<32)|as_u64(handle)

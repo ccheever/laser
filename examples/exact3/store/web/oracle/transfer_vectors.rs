@@ -55,7 +55,7 @@ fn transfer_vectors() {
             .collect::<Vec<_>>();
         let mut bytes = 0;
         case("mccopy", i);
-        println!("\tvar s: FixedArray[u64,8]=fixed_new()\n\tvar b: FixedArray[u8,20]=fixed_new()");
+        println!("\tvar s: FixedArray[u64,4]=fixed_new()\n\tvar p=sw_pointer_new()\n\tvar b: FixedArray[u8,20]=fixed_new()");
         for (key, value, _, pointer) in given {
             let raw = value.unwrap_or_default();
             let bad = pointer && raw.len() != 20;
@@ -65,7 +65,7 @@ fn transfer_vectors() {
                 .iter()
                 .map(|b| format!("\\x{b:02x}"))
                 .collect::<String>();
-            println!("\tif sw_transfer_row(edit s: s.as_mut_slice(), victim: 8, stop: {stop}, total: {bytes}, pointer: {pointer}, value: b\"{encoded}\")!={op}: return false");
+            println!("\tif sw_transfer_row(edit s: s.as_mut_slice(), edit p:, victim: 8, stop: {stop}, total: {bytes}, pointer: {pointer}, value: b\"{encoded}\")!={op}: return false");
             if bad {
                 break;
             }
@@ -78,8 +78,8 @@ fn transfer_vectors() {
                     .iter()
                     .map(|b| format!("\\x{b:02x}"))
                     .collect::<String>();
-                println!("\tif not sw_transfer_copied(edit s: s.as_mut_slice(), file: {to}, offset: {}, drop_row: false, edit value: b.as_mut_slice()): return false",expected.offset);
-                println!("\tif s[6]!={from} or s[7]!={to} or s[4]!={n}: return false");
+                println!("\tif not sw_transfer_copied(edit s: s.as_mut_slice(), edit p:, file: {to}, offset: {}, drop_row: false, edit value: b.as_mut_slice()): return false",expected.offset);
+                println!("\tif s[2]!={from} or s[3]!={to} or p.file!={to} or p.offset!={} or p.length!={n} or p.checksum!={}: return false",expected.offset,expected.checksum);
                 println!("\tif sw_run_order(a: b.as_slice(), b: b\"{data}\")!=0: return false");
                 bytes += n as u64;
             }

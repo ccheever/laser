@@ -3,7 +3,10 @@ use idna_adapter::{Adapter, RTL_MASK};
 fn main() {
     let mapping = Adapter::new();
     let valid = |ch: char| {
-        !mapping.is_mark(ch)
+        // K checks label position and direction after decoding A-labels.
+        matches!(ch as u32, 0x621..=0x63a | 0x641..=0x64a |
+            0x900..=0x903 | 0x93e..=0x94d | 0x955..=0x957 | 0x962..=0x963)
+        || !mapping.is_mark(ch)
             && !mapping.bidi_class(ch).to_mask().intersects(RTL_MASK)
             && !matches!(ch as u32, 0x1100..=0x11ff | 0x200c | 0x200d | 0xfffd)
     };

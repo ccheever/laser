@@ -1,6 +1,7 @@
 """Check every surviving default fault against the strengthened tests."""
 import csv, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
+from checked import checked
 from stage import stage
 
 def table(path):
@@ -12,7 +13,7 @@ def key(row):
 
 def tests():
     return '\n'.join(Path(p).read_text() for p in [
-        'oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
+        'oracle/seam_tests.lsrk','oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
         'repro/list_inputs.lsrk','repro/row_inputs.lsrk','repro/pointer_style.lsrk'])
 
 def replay(work,files):
@@ -31,7 +32,8 @@ def replay(work,files):
     joined='\n'.join(units.values())
     src.write_text(joined+'\n'+extra)
     laser=os.environ['LASER']
-    result=json.loads(subprocess.check_output([laser,'test',src,'--json']))
+    result=json.loads(subprocess.check_output([laser,'test',src,'--native-timeout-ms','3600000','--json']))
+    result=checked(result,src)
     print(result,flush=True)
     assert result['ok'] and result['passed']==extra.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']

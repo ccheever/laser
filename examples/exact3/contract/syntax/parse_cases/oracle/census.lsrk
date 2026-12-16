@@ -1,0 +1,14 @@
+fn cs_cases_form(tag: u32, word, tail, src: Slice[u8], second, served: bool, paths: u32, partition: bool, tags: Slice[u8]) -> bool:
+  var buf: FixedArray[u8, 256]=fixed_new()
+  let name=cs_collection_form_word(tag:, edit dst: buf.as_mut_slice())
+  if name!=word.len or not buf.as_slice().eq_at(0,word): return false
+  let more=cs_collection_form_tail(tag:, edit dst: buf.as_mut_slice())
+  if more!=tail.len or not buf.as_slice().eq_at(0,tail): return false
+  let size=cs_collection_form_example(tag:, edit dst: buf.as_mut_slice())
+  if size!=src.len or not buf.as_slice().eq_at(0,src): return false
+  var key=CS_NONE
+  if second: key=0
+  var account=CS_NONE
+  if partition: account=0
+  let count=cs_collection_decl_forms(second: key, served:, paths:, partition: account, edit dst: buf.as_mut_slice())
+  return count==tags.len and buf.as_slice().eq_at(0,tags)

@@ -1,0 +1,54 @@
+from pathlib import Path
+
+def replay():
+    body=["@export_abi","pub fn test_ses_origin_drain() -> bool:",
+          "\tvar cell: FixedArray[u32,1]=fixed_new()",
+          "\tif ses_origin_observe(edit slot: cell.as_mut_slice().take_mut(0))!=0: return false"]
+    for i,row in enumerate(Path("oracle/observe.tsv").read_text().splitlines()):
+        a,b,c,d,r=row.split()
+        body.extend([f"\tcell[0]={i+1}",
+              f"\tif ses_origin_observe(edit slot: cell.as_mut_slice())!={i+1}: return false",
+              f"\tif ses_origin_drained(outstanding: {a}, unsaved: {b}, unstored: {c}, failed: {d})!={str(r=='1').lower()}: return false",
+              "\tif ses_origin_observe(edit slot: cell.as_mut_slice())!=0: return false"])
+    return "\n".join(body)+"\n\treturn true\n"+portable()
+
+def literal(s):
+    return 'b"'+''.join(chr(c) if 32<=c<=126 and c not in (34,92) else f'\\x{c:02x}' for c in s.encode())+'"'
+
+def test(name,lines):
+    return '@export_abi\npub fn test_ses_origin_'+name+'() -> bool:\n'+''.join('\t'+line+'\n' for line in lines)+'\treturn true\n'
+
+def portable():
+    import json
+    tests=Path('oracle/private.lsrk').read_text()+'\n'
+    if not Path('oracle/vectors.tsv').exists(): return tests
+    for i,line in enumerate(Path('oracle/vectors.tsv').read_text().split('\n')):
+        if not line: continue
+        tag,*fields=line.split('\t')
+        args=['var dst: FixedArray[u8,512]=fixed_new()']
+        if tag=='admit':
+            op,inner,value=fields
+            args=[f'if ses_origin_admit(fixed: true, op: {op}, inner: {inner})!={value}: return false',
+                  f'if not ses_origin_admit(fixed: false, op: {op}, inner: {inner}): return false']
+        elif tag=='json':
+            ok,s,value=fields
+            s=json.loads(s)
+            value=json.loads(value)
+            args+=['var cursor: FixedArray[u32,1]=fixed_new()',f'let n=ses_origin_manifest(s: {literal(s)}, edit cursor: cursor.as_mut_slice(), edit dst: dst.as_mut_slice())']
+            if ok=='true':
+                args+=[f'if n!={len(value.encode())} or not dst.as_slice().eq_at(0,{literal(value)}): return false']
+            else: args+=['if n>= -2: return false']
+        elif tag=='path':
+            s,value,parent=fields
+            args+=[f'if ses_origin_path(path: {literal(s)}, edit dst: dst.as_mut_slice())!={len(value.encode())}: return false',
+                   f'if not dst.as_slice().eq_at(0,{literal(value)}): return false',
+                   f'if ses_origin_parent({literal(value)})!={parent}: return false']
+        else:
+            code,generated,detail,text=fields if tag=='message' else ('24','false','',fields[0])
+            name='kept' if code=='8' else 'notes'
+            extra='/app/.shells/app.json' if generated=='true' else ''
+            call=f'ses_origin_message(tag: {code}, name: {literal(name)}, path: b"/path/\\xcf\\x80", id: b"dev.exact.notes", detail: {literal(detail)}, file: b"/app/app.json", generated: {literal(extra)}, edit dst: dst.as_mut_slice()'
+            n=len(text.encode())
+            args+=[f'if {call}.take_mut({n-1}))!={n}: return false',f'if {call}.take_mut({n}))!={n}: return false',f'if not dst.as_slice().eq_at(0,{literal(text)}): return false']
+        tests+=test(tag+str(i),args)
+    return tests

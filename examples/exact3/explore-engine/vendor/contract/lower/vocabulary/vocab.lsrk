@@ -1,0 +1,303 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
+// Text ranges in the immutable schema are valid for the program lifetime.
+// Flat vocabulary tables use a field ordinal within a NUL-delimited list.
+fn cl_vocab_field(table: Slice[u8], index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var first: u32=0
+  var k: u32=0
+  for i in 0..<table.len:
+    if table[i]!=0: continue
+    if k==index: return cl_put(edit dst:, pos: 0, part: table.tail(first).take(i-first))
+    first=i+1
+    k+=1
+  return CL_NONE
+
+@export_abi
+pub fn cl_vocab_compile_attr(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_vocab_lookup(table: CL_VOCAB_COMPILE_ATTRS, stride: 4, column: 0, key: name)
+
+@export_abi
+pub fn cl_vocab_compile_field(index, field: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if index>=3 or field>=4: return CL_NONE
+  return cl_vocab_field(table: CL_VOCAB_COMPILE_ATTRS, index: index*4+field, edit dst:)
+
+@export_abi
+pub fn cl_vocab_screen_lock_note(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"wakelock"): return cl_vocab_field(table: CL_VOCAB_SCREEN, index: 0, edit dst:)
+  if cl_same(a: name, b: b"orientationlock"): return cl_vocab_field(table: CL_VOCAB_SCREEN, index: 1, edit dst:)
+  return CL_NONE
+
+@export_abi
+pub fn cl_vocab_accepts(prop: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var temp: FixedArray[u8,10]=fixed_new()
+  let n=cl_decimal(edit dst: temp.as_mut_slice(), pos: 0, value: prop)
+  let index=cl_vocab_lookup(table: CL_VOCAB_ACCEPTS, stride: 2, column: 0, key: temp.as_slice().take(n))
+  if index==CL_NONE: return CL_NONE
+  return cl_vocab_field(table: CL_VOCAB_ACCEPTS, index: index*2+1, edit dst:)
+
+@export_abi
+pub fn cl_vocab_tag_note(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let index=cl_vocab_lookup(table: CL_VOCAB_TAG_NOTES, stride: 2, column: 0, key: name)
+  if index==CL_NONE: return CL_NONE
+  return cl_vocab_field(table: CL_VOCAB_TAG_NOTES, index: index*2+1, edit dst:)
+
+@export_abi
+pub fn cl_vocab_collection_edge_refusal(event: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(event): return CL_NONE
+  let begin=cl_vocab_char(edit dst:, p: 0, c: 96)
+  let p=cl_put(edit dst:, pos: begin, part: event)
+  return cl_put(edit dst:, pos: p, part: CL_VOCAB_EDGE)
+
+@export_abi
+pub fn cl_vocab_shorthand_rows(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let id=cl_tags_find(family: 6, name:)
+  if id==CL_NONE: return 0
+  return cl_tags_entry(ordinal: id, edit dst:)
+
+@export_abi
+pub fn cl_vocab_style_longhand(id: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id>=256: return CL_NONE
+  var names: FixedArray[u8,24576]=fixed_new()
+  let n=cl_vocab_attrs(edit dst: names.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  let table=names.as_slice().take(n)
+  var first: u32=0
+  var desc: FixedArray[u8,512]=fixed_new()
+  for i in 0..<n:
+    if table[i]!=0: continue
+    let word=table.tail(first).take(i-first)
+    let size=cl_tags_entry(ordinal: cl_tags_attr(word), edit dst: desc.as_mut_slice())
+    if size==2 and desc[0]==0 and as_u32(desc[1])==id: return cl_put(edit dst:, pos: 0, part: word)
+    first=i+1
+  return CL_NONE
+
+@export_abi
+pub fn cl_vocab_detent_word(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return sc_detent_word(word)
+
+@export_abi
+pub fn cl_vocab_detent_out_of_order(text: Slice[u8], ends: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return sc_order(s: text, ends:)
+
+@export_abi
+pub fn cl_vocab_codec(row: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let index=sc_codec(sc_row(key: b"styles", i: row))
+  if index==CL_NONE: return CL_NONE
+  let n=cl_vocab_field(table: CL_VOCAB_CODECS, index:, edit dst:)
+  if n!=CL_NONE and n>0: dst[0]=sc_lower(dst[0])
+  return n
+
+@export_abi
+pub fn cl_vocab_takes_roles(row: u32) -> bool:
+  facets no_gc, fuel
+  let codec=sc_codec(sc_row(key: b"styles", i: row))
+  return codec==8 or codec==9
+
+fn cl_vocab_schema_string(field, p: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if field==0: return p
+  return cl_put(edit dst:, pos: p, part: SC_ROM.tail(field+5).take(sc_len(field)))
+
+@export_abi
+pub fn cl_vocab_color_roles(css: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let rows=sc_group(b"colors")
+  var p: u32=0
+  let n=sc_len(rows)
+  for i in 0..<n:
+    let name=sc_child(p: sc_child(p: rows, i:), i: 0)
+    let c=SC_ROM[name+5]
+    if (c>=65 and c<=90)!=css: continue
+    p=cl_vocab_schema_string(field: name, p:, edit dst:)
+    p=cl_vocab_char(edit dst:, p:, c: 0)
+  return p
+
+@export_abi
+pub fn cl_vocab_authored_names(row: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let style=sc_row(key: b"styles", i: row)
+  if style==0: return CL_NONE
+  let all=sc_field(p: sc_style_enum(p: style, keywords: true), key: b"values")
+  let refused=sc_field(p: sc_style_enum(p: style, keywords: false), key: b"refused")
+  var p: u32=0
+  let n=sc_len(all)
+  for i in 0..<n:
+    let name=sc_child(p: all, i:)
+    if sc_index(rows: refused, key: name, col: CL_NONE)!=CL_NONE: continue
+    p=cl_vocab_schema_string(field: name, p:, edit dst:)
+    p=cl_vocab_char(edit dst:, p:, c: 0)
+  return p
+
+// Build defaults are strings, scalar JSON or numeric lists at this pin.
+fn cl_vocab_default_node(style: u32) -> u32:
+  facets no_gc, fuel
+  let value=sc_field(p: style, key: b"default")
+  if value!=0 and sc_kind(value)!=110: return value
+  let e=sc_style_enum(p: style, keywords: false)
+  return sc_field(p: e, key: b"default")
+
+@export_abi
+pub fn cl_vocab_build_default(row: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let value=cl_vocab_default_node(sc_row(key: b"styles", i: row))
+  if value==0 or sc_kind(value)==110: return CL_NONE
+  if sc_kind(value)!=91: return sc_output(p: value, edit dst:)
+  var p=cl_vocab_char(edit dst:, p: 0, c: 91)
+  let count=sc_len(value)
+  for i in 0..<count:
+    if i>0: p=cl_vocab_char(edit dst:, p:, c: 44)
+    p=cl_vocab_schema_string(field: sc_child(p: value, i:), p:, edit dst:)
+  return cl_vocab_char(edit dst:, p:, c: 93)
+
+@export_abi
+pub fn cl_vocab_default(row: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let style=sc_row(key: b"styles", i: row)
+  let value=cl_vocab_default_node(style)
+  if value==0 or sc_kind(value)==110: return CL_NONE
+  if row==213 or row==214: return cl_put(edit dst:, pos: 0, part: b"none (the node's own)")
+  if row==253: return cl_put(edit dst:, pos: 0, part: b"none")
+  if sc_codec(style)==8 and sc_is(p: value, s: b"0"): return cl_put(edit dst:, pos: 0, part: b"transparent")
+  return cl_vocab_build_default(row:, edit dst:)
+
+// A field is a ROM offset. Host codes 1..5 select ios, macos, linux,
+// windows and android. On and why retain their source identity.
+fn cl_vocab_host_code(field: u32) -> u32:
+  facets no_gc, fuel
+  if sc_is(p: field, s: b"ios"): return 1
+  if sc_is(p: field, s: b"macos"): return 2
+  if sc_is(p: field, s: b"linux"): return 3
+  if sc_is(p: field, s: b"windows"): return 4
+  if sc_is(p: field, s: b"android"): return 5
+  return 0
+
+fn cl_vocab_host_row(style, index: u32) -> ClStyleHost:
+  facets no_gc, fuel
+  let rows=sc_field(p: style, key: b"hosts")
+  let count=sc_len(rows)
+  var k: u32=0
+  for i in 0..<count:
+    let entry=sc_child(p: rows, i:)
+    let host=sc_field(p: entry, key: b"host")
+    var width: u32=1
+    if sc_is(p: host, s: b"painted"): width=3
+    if index-k<width:
+      var code=cl_vocab_host_code(host)
+      if width==3: code=3+(index-k)
+      var none: u8=0
+      if sc_is(p: sc_field(p: entry, key: b"fidelity"), s: b"none"): none=1
+      return ClStyleHost(host: code, on: sc_field(p: entry, key: b"on"), none:, why: sc_field(p: entry, key: b"why"))
+    k+=width
+  return ClStyleHost(host: 0, on: 0, none: 0, why: 0)
+
+@export_abi
+pub fn cl_vocab_style_hosts(row, index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let entry=cl_vocab_host_row(style: sc_row(key: b"styles", i: row), index:)
+  if entry.host==0: return CL_NONE
+  let hosts=b"ios\x00macos\x00linux\x00windows\x00android\x00"
+  var p=cl_vocab_field(table: hosts, index: entry.host-1, edit dst:)
+  p=cl_vocab_char(edit dst:, p:, c: 0)
+  p=cl_vocab_schema_string(field: entry.on, p:, edit dst:)
+  p=cl_vocab_char(edit dst:, p:, c: 0)
+  p=cl_vocab_char(edit dst:, p:, c: entry.none)
+  return cl_vocab_schema_string(field: entry.why, p:, edit dst:)
+
+@export_abi
+pub fn cl_vocab_build_image_hint(index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let props=sc_group(b"props")
+  var found: u32=0
+  let n=sc_len(props)
+  for i in 0..<n:
+    let row=sc_child(p: props, i:)
+    let hint=sc_field(p: row, key: b"image_hint")
+    if hint==0 or sc_kind(hint)==110: continue
+    if found==index:
+      let p=sc_output(p: sc_field(p: row, key: b"name"), edit dst:)
+      let next=cl_vocab_char(edit dst:, p:, c: 0)
+      return cl_decimal(edit dst:, pos: next, value: sc_nat(sc_field(p: row, key: b"id")))
+    found+=1
+  return CL_NONE
+
+// Motion wire rows are 0 through 26. Append D (28), omit Layout (27)
+// and the non-authorable ShadowColor (23). Keep motion declaration order.
+@export_abi
+pub fn cl_vocab_transition_properties(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_put(edit dst:, pos: 0, part: b"all\x00border-color\x00")
+  let table=CL_VOCAB_MOTION_NAMES
+  var row: u32=0
+  var first: u32=0
+  for i in 0..<table.len:
+    if table[i]!=0: continue
+    if row!=23 and row!=27:
+      p=cl_put(edit dst:, pos: p, part: table.tail(first).take(i+1-first))
+    first=i+1
+    row+=1
+  return p
+
+// module_tag is the transforms group's cl_is_module_tag reply.
+@export_abi
+pub fn cl_vocab_open_set(name: Slice[u8], module_tag: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  if cl_dataset_word(name)!=CL_NONE: return cl_put(edit dst:, pos: 0, part: CL_VOCAB_DATA_NOTE)
+  if not module_tag or (name.len>=5 and name.eq_at(0,b"aria-")): return CL_NONE
+  if cl_same(a: name, b: b"column-span") or cl_same(a: name, b: b"page-break-before"): return CL_NONE
+  if cl_same(a: name, b: b"page-break-after") or cl_same(a: name, b: b"page-break-inside"): return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: CL_VOCAB_MODULE_NOTE)
+
+fn cl_vocab_hint_offset(message, prefix, name: Slice[u8]) -> u32:
+  if message.len<=prefix.len or not message.eq_at(0,prefix): return 0
+  if name.len>=message.len-prefix.len or not message.eq_at(prefix.len,name): return 0
+  let pos=prefix.len+name.len
+  if message[pos]!=96: return 0
+  return pos+1
+
+// A refusal has one synthetic source expression. A fresh invocation
+// owns the visit. Return the target tag followed by the requested
+// attribute name, with explicit Boolean and written fields.
+@export_abi
+pub fn cl_vocab_hint_request(name: Slice[u8], edit payload: Slice[u8], edit fields: Slice[u32]) -> bool:
+  facets fuel
+  if fields.len<4 or payload.len<4 or name.len>payload.len-4 or not cl_text(name): return false
+  let generation=as_u64(name.len)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let id=cl_occ_add(edit rows: visits, generation:, node: 0, parent: CL_NONE, scope: 0)
+  let visit=cl_occ_find(rows: visits, generation:, scope: 0, id:)
+  if visit==CL_NONE: return false
+  let first=cl_put(edit dst: payload, pos: 0, part: b"view")
+  let end=cl_put(edit dst: payload, pos: first, part: name)
+  if end==CL_NONE: return false
+  fields[0]=first
+  fields[1]=end
+  fields[2]=1
+  fields[3]=1
+  return visits.at(visit).node==0
+
+// The diagnostics group supplies unknown_tag and unknown_attr("view", true).
+@export_abi
+pub fn cl_vocab_refusal(name, tag, attr: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(tag) or not cl_text(attr): return CL_NONE
+  let a=tag.tail(cl_vocab_hint_offset(message: tag, prefix: b"unknown tag \x60", name:))
+  let b=attr.tail(cl_vocab_hint_offset(message: attr, prefix: b"\x60view\x60 has no attribute \x60", name:))
+  var p=cl_vocab_char(edit dst:, p: 0, c: 96)
+  p=cl_put(edit dst:, pos: p, part: name)
+  p=cl_put(edit dst:, pos: p, part: b"\x60 is not a tag or an attribute")
+  p=cl_put(edit dst:, pos: p, part: a)
+  if cl_same(a:, b:): return p
+  return cl_put(edit dst:, pos: p, part: b)

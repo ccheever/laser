@@ -1,13 +1,12 @@
 file	line	change	reason	seed
-execute.lsrk	49	<= to <	At column 81 or length 160 the minimum of the two nonnegative candidate starts is zero. Smaller inputs still return early.	1
+execute.lsrk	50	<= to <	At column 81 or length 160 the minimum of the two nonnegative candidate starts is zero. Smaller inputs still return early.	1
 upload.lsrk	13	< to <=	When remaining equals room both returns equal room.	1
-submit.lsrk	79	< to <=	When total equals available both branches return the same worker count.	1
 directory.lsrk	23	< to <=	Equality returns the found slot immediately above this comparison.	1
 diagnostic.lsrk	85	< to <=	The last line ends at the Unicode-trimmed limit. It cannot end with a carriage return. Earlier lines take the same branch.	1
 attachments.lsrk	33	false to true	An unsigned 32-bit surface ID widened to u64 never sets bit 63. base_digits tests that bit before formatting a minus sign.	2
 diagnostic.lsrk	56	or to and	The pinned Unicode transition table contains only classes 0 and 2. The standalone flag is read only for class 1. Verified for all Unicode scalars.	2
-submit.lsrk	77	< to <=	When total equals six both branches return six. At five and seven the selected branch does not change.	2
-execute.lsrk	49	<= to <	Both sampled comparisons give the same zero start at equality. The remaining distance is zero at count 160 or column 81.	2
+submit.lsrk	78	< to <=	When total equals six both branches return six. At five and seven the selected branch does not change.	2
+execute.lsrk	50	<= to <	Both sampled comparisons give the same zero start at equality. The remaining distance is zero at count 160 or column 81.	2
 diagnostic.lsrk	85	< to <=	Unicode trimming removes a terminal CR before line processing, as in seed 1.	2
 directory.lsrk	23	< to <=	The equality branch already returned the slot, as in seed 1.	2
-platform.lsrk	41	< to <=	When the adapter grant equals the default both branches select the same limit.	1
+execute.lsrk	110	> to >=	At equality assigning limit to n preserves the original count and byte size.	1

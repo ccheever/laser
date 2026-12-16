@@ -9,6 +9,23 @@ contains one unmodified copy of
 [shared/join.list](shared/join.list) gives production order for consumers
 that still assemble one source. Tests and oracle code stay outside it.
 
+## Engine and paint handoff
+
+The engine group can import the committed turn store from
+shared/journal_store.lsrk and the publication, receiver and data
+dispatch operations from shared/services.lsrk. Keep the CeEngine,
+CeLifecycle, CeTurnLog and CeRowPairConfig definitions in types.lsrk.
+Use shared/shell.lsrk, shared/posted.lsrk, shared/clock_source.lsrk,
+shared/hooks.lsrk and shared/dispatch.lsrk for the shell, ordered
+inputs, clock, lifecycle hook and publisher calls. The staging command
+above supplies their transitive readers.
+
+The paint group can import CeStackInput and CeVectorNodeRow from
+types.lsrk. Its ordered slots and vector parent reads use
+shared/paint_store.lsrk. Its host effect cursor and buffer loans use
+shared/build_store.lsrk. Stage the two generated readers together
+with those modules. Their operations are listed below.
+
 ## Posted input
 
 Import `CeQueuedInput` from `types.lsrk` and `CeInputRing` from
@@ -338,3 +355,69 @@ the callback once. ce_facts_updated consumes it and selects the
 session operation. ce_facts_complete returns the clone for the store
 and dirty outcomes only. Release a refused clone without replacing
 the held sample. The external caller owns its captures.
+
+## Web boot, settlement and snapshot reads
+
+Vendor [shared/web.lsrk](shared/web.lsrk), [shared/shell.lsrk](shared/shell.lsrk),
+[shared/projection_store.lsrk](shared/projection_store.lsrk) and
+[types.lsrk](types.lsrk) as siblings. Import CeEngine and CeDevStyleSnapshot
+from types, CeDevBuilder and CeSnapshotOwner from projection_store, and
+the names below from web. The four files are also in the staged directory.
+The client owns one boot's buffers. Intern equal URL bytes to the same
+nonzero handle across all batches. Keep plan, evaluation, mounted data
+and style tree loans alive until the last snapshot read. Release failed
+candidates immediately. Start fresh buffers for the next boot.
+
+Start with **ce_web_boot** for the admitted plan and URL. The returned
+CeWebJob selects the next operation by phase. Use one of these paths.
+
+* For live settlement create a fresh ce_shell_new with session ID 1,
+  the default viewport, monospace platform and column metrics in the host
+  loan, and inspection disabled. In phase 1 complete the session open
+  with **ce_web_open**. Supply zero and the diagnostic on failure.
+  Phase 2 appends the next ordered take_work batch to a single
+  Arena[CeWebWork]. Set get to 1 only for GET. Pass the entire arena
+  and a fresh per-boot URL dictionary of CeWebReply rows (one row per
+  URL, answered initially zero) to **ce_web_settle** with verdict 0.
+  Keep both arenas for the next call. In phase 3 deliver the indicated
+  capability, status 200, no headers and the indicated body, then pass
+  the resulting verdict to ce_web_settle (0 means Accepted). A take
+  that appended nothing reaches phase 4. Call **ce_web_resources**
+  with the failed-resource list handle, zero for none. Web owns auth
+  before boot and the development census after settlement.
+* For plan.rs boot with the cached index and routes, call **ce_web_static**
+  in phase 1 with the ordered initializer code handles, one-based router
+  slot or zero, Unit handle and writable slot array. Phase 6 requests
+  launch at job.url and phase 7 requests launch at slash. Phase 8 asks
+  for root evaluation of codes[job.slot] against the current slot array.
+  Complete each request with **ce_web_evaluated** using the same arrays.
+  Zero value indicates failure. A failed initializer preserves Unit.
+  This entry is for web's empty override list.
+
+In phase 5 build the roots with the session or initialized slots. Append
+**CeWebView** rows in view ID order with **ce_web_mount** to the arena
+identified by builder.views. Parents precede children. The tree producer
+provides inactive from its head query, the authored site and mapped bit
+(site zero is valid), instance path, property, style, text and collection
+handles and the NavigationKey and Href string handles. Zero means absent
+for handles, so an empty string needs its own handle. **ce_web_update**
+can replace a row under the same parent until publication.
+**ce_web_publish** accepts the tree, roots, pairs and read journal after
+apply, or skips the apply requirement for zero operations. It returns
+a one-based snapshot handle. Allocation and publication failures leave
+job.snapshot zero.
+
+Phase 9 permits **ce_web_snapshot** for the CeDevStyleSnapshot image.
+Iterate **ce_web_child** with parent zero for roots, or a mounted parent
+for child_nodes. Start after zero, advance after each result and stop
+at zero. Read **ce_web_view_node** at a returned ID for the row,
+including mapped/site and inactive. **ce_web_eval_root** returns a
+CeWebEval request for exact_core_eval::run using that image's evaluation
+state, the code handle and no local frames. The evaluator supplies the
+value or trap. The session, route launcher, evaluator and style tree
+still need their owning crates' live operations in a full K product.
+
+Phase 0 is terminal. Error and detail pairs are 1/open diagnostic,
+2/URL lacking a matching bodyless GET reply, 3/repeated URL,
+4/delivery verdict, 5/failed resources, 6/fallback launch diagnostic,
+7/mount allocation failure and 8/projection diagnostic.

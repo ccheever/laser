@@ -109,7 +109,9 @@ fn trace(case: &str, before: &str, after: &str) {
     drop(lease);
 }
 
+mod choice;
 mod component;
+mod compiler;
 mod ranges;
 fn main() {
     #[cfg(adapted)]
@@ -138,6 +140,8 @@ fn main() {
         assert!(!path.with_added_extension("edit").exists());
     }
     component::cases();
+    choice::cases();
+    compiler::cases();
     ranges::cases();
     let tests = include_str!("../src/edit_tests.rs");
     assert!(tests.contains("stage_text(&path, \"before\", \"second candidate\")"));

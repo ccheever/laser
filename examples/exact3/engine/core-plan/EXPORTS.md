@@ -267,3 +267,426 @@ provider owns the payloads and issues distinct nonzero ids.
   zero for the clone on 1 and 3. Replace the caller's holder
   only when the answer returns a nonzero id. On refusal release
   any temporary clone at the provider. The old holder remains.
+
+## Action batches
+
+Import CpActionIntents directly from `types.lsrk`, then CpIntentRow
+and CpIntentBatch from `shared/intent_types.lsrk`. Operations
+are in `shared/intents.lsrk`. The two records require that direct
+import of CpActionIntents in the client.
+
+- Use `cp_intent_begin` with an empty private Arena of CpIntentRow.
+  Each `cp_intent_push` accepts a kind, key and payload. The six
+  kinds are write (0), journal (1), demand (2), send (3), command
+  (4) and optional queue head (5). Slot ids fit u32. Resource,
+  mutation and queue indices use u64. Journal and command keys are
+  zero. Payloads are nonzero typed loans except for a demand tag
+  (0 through 4) and the queue head (zero). A second head fails.
+- `cp_intent_publish` records the reset bit and reverses the lists
+  in place exactly once. Until publication `cp_intent_first`
+  returns zero. Afterwards follow each one-based id through
+  `cp_intent_row` and its next field to zero. This preserves
+  duplicates and submission order within each kind.
+- Drop or reuse the batch with `cp_intent_discard` after consumption
+  or a callback refusal. Never change its private arena directly.
+  Keep each typed loan alive until the consumer or its provider
+  releases it.
+
+## Settlement write callback
+
+Use CpWriteCall from `shared/write_types.lsrk` and the operations
+in `shared/writes.lsrk` with the action batch above. Plan and state
+are nonzero immutable loans. Validate any incoming reply before
+creating the callback.
+
+- `cp_write_start` uses tags 0 for an empty callback, 1 for a
+  queue head, 2 for resource refresh, 3 for slots and journal
+  lines, and 4 for evaluator-backed actions. Phase 0 denotes an
+  absent plan or state. Phase 1 permits one invocation.
+- `cp_write_invoke` takes an empty batch, its private arena,
+  the input keys and a journal count. Supply one key for the
+  queue and no keys for an empty or evaluator call. Only tag 3
+  takes lines. The per-row operations assign refresh tags or
+  one-based value loans. Slot keys fit u32. A local success
+  returns 0 with a published batch at phase 3. Refused insertion
+  returns 6 and discards partial lists at phase 4.
+- Result 2 requests the action evaluator at phase 2. Use the
+  original loans to fill the batch. Submit the same two ids,
+  error loan and reset flag to `cp_write_answer`. Zero error
+  publishes. An error drops the batch and retains the error loan
+  in the call for the original ActionError at the outer boundary.
+  Status 8 rejects an invalid invocation or mismatched answer.
+
+## CLI admission for exact-plan and exact-core-plan
+
+The three callers are `cli/src/ops/check_admit.rs`, `check.rs` and
+`release.rs` (1,999 lines together). The two interfaces below can
+be used independently. Both preserve zero-based Exact3 row ids.
+
+### exact-plan loans
+
+Vendor `shared/admission_plan_types.lsrk` and
+`shared/admission_plan.lsrk`, plus the unchanged `records.lsrk`,
+`rows.lsrk` and `tables.lsrk` from `vendor/plan/shared/`. Use one
+copy of each provider file, including when opening a plan with
+`plan_open` from exact-plan's `shared/plan.lsrk`.
+
+`cp_admission_plan(tables)` returns `CpAdmissionPlan`. Its five
+fields in order are `nodes`, `arms`, `regions`, `handlers` and
+`locales`, all original `PlanTable` descriptors. Keep the validated
+plan's bytes, cells, spans and owned strings alive and unchanged.
+Use the same ids as the core-plan bytecode projection.
+
+* `cp_admission_node(plan, cells, data, id, edit dst)` writes the
+  node type wire, parent and enclosing region parent at words
+  0 through 2 of the supplied slice. Pass the tail beginning at
+  `3*id` of the CLI's extra columns. An absent parent is 0xffffffff.
+  An invalid node, arm, region or short destination returns false
+  before any write. Read the underlying rows with the provider's
+  `plan_nodes_read`, `plan_arms_read` and `plan_regions_read`.
+* `cp_admission_handler(plan, cells, data, id)` returns the provider's
+  `PlanHandlersRow` for `id < plan.handlers.rows`. Use `event.wire`
+  for identity. Converting that wire to Debug text for a diagnostic
+  remains the consumer's presentation step.
+* `cp_admission_locale(plan, cells, data, spans, id)` returns the
+  name's `PlanText` for `id < plan.locales.rows`. Its offset and
+  length index data when lent and the owned string arena otherwise.
+
+### AdmissionSite and ordered refusals
+
+Vendor `types.lsrk` at the crate root unchanged beside
+`shared/refusal_types.lsrk` and `shared/refusals.lsrk`. Refer to
+the same frozen `CpAdmissionSite` declaration throughout. If your
+build stages it under an alias, select one canonical file at join.
+`cp_admission_site(tag, primary, secondary)` checks the variant
+and constructs that record (u8, u32, u32).
+
+| tag | variant | primary | secondary |
+|---:|---|---|---|
+| 0 | Node | node | 0 |
+| 1 | Handler | node | handler |
+| 2 | ModuleSource | string | 0 |
+| 3 | Send | string | 0 |
+| 4 | Binding | binding | 0 |
+| 5 | NodeBinding | node | binding |
+| 6 | Resource | resource | 0 |
+
+`CpRefusal` has fields `key` (u32), `uses` (u64), `listed` (bool),
+`first` and `count` (u32). Start with two empty private arenas of
+`CpRefusal` and `CpAdmissionSite`. Use the ordinal in the sorted
+union of construct names as key. Keep its spelling in the caller.
+
+1. `cp_refusal_set(edit rows, key, uses, listed)` inserts or updates
+   a refusal, preserving the original occurrence count independently
+   of the number of unique sites. Set listed for a present set,
+   even if empty. Clearing listed on a nonempty set fails.
+2. `cp_refusal_add(edit rows, edit sites, key, site)` inserts in
+   variant and id order, sets listed, and accepts duplicates once.
+   Missing keys, malformed sites and capacity failure return false.
+3. `cp_refusal_find(rows, key)` returns a row index. To visit each
+   refusal, including both kinds of empty set, pass a zero cursor
+   to `cp_refusal_next(rows, edit cursor)` and repeat. Both return
+   0xffffffff for absence or end. Finish edits before retaining
+   indices or borrowing rows.
+4. For each `row = rows.at(index)`, read `cp_refusal_site(row, sites,
+   i)` for `i < row.count`, or supply exactly `3 * row.count` u32
+   words to `cp_refusal_ids(row, sites, edit dst)`. Pass those
+   triples and `row.listed` to `xcli_admit_requests`. A missing
+   construct with an explicitly empty set suppresses range lookup.
+   The caller still selects the missing or refusal diagnostic path.
+
+See `shared/admission_plan_tests.lsrk` and
+`shared/refusals_tests.lsrk` for native and wasm32 clients.
+
+## Mounted state
+
+Copy `types.lsrk`, `shared/state_types.lsrk` and
+`shared/mounted_state.lsrk` together. The original state and font
+records stay in the root file. `CpMountedState` has three bool fields
+in order, `installed`, `with_font` and `font_present`.
+
+* `cp_state_selection(stateful, rooted, command)` gives 0 for no
+  state, 1 for plain state, 2 for an empty root font option and
+  3 for a populated one. `cp_state_view(mount, stateful, rooted)`
+  also checks the installed product before returning a loan kind.
+* Start with `cp_state_empty()` and two exclusive empty arenas of
+  `CpState` and `CpRootFont`. `cp_state_install(edit mount, edit
+  states, edit fonts, state, font, stateful, rooted, command)`
+  returns false without publishing on a refused installation.
+* Use `cp_state_get(mount, states)` on an installed state. Use
+  `cp_state_set(mount, edit states, state)` for updated handles
+  without changing the root font link. Only kind 3 permits
+  `cp_state_font(mount, fonts)`. `cp_state_resized(mount, edit
+  fonts, accepted, host)` changes a present font on success only.
+* Release nested provider handles before
+  `cp_state_drop(edit mount, edit states, edit fonts)`. Reuse
+  the two arenas only after a successful drop.
+
+## Executable and action step tables
+
+Vendor `shared/step_types.lsrk` and `shared/steps.lsrk`. To lower
+a body directly, add `shared/step_eval.lsrk` and the provider's
+`eval_types.lsrk` and `eval.lsrk` in `vendor/engine/core-eval/shared/`.
+
+`CpStepSpan` contains `id`, `first` and `count` (u32). First is
+a word offset. Count is the number of instructions. `CpStepTable`
+contains `actions`, `sealed` (bool) and `holders` (u64). Keep each
+table with its own empty `Arena[CpStepSpan]` and `Arena[u64]`.
+Serialize edits to all three.
+
+* `cp_steps_start(actions)` opens the session's initial holder.
+  Install actions in dense plan order from zero. For executable
+  derives, install only unsettled rows by increasing plan id.
+* `cp_steps_lower(table, edit rows, edit words, id, code, edit scratch)`
+  uses the provider's lowering and returns its instruction count
+  or original error. A refused installation has 0xffffffff in
+  the high word and the id below. The scratch can be reused on
+  return. For an already lowered body call `cp_steps_install`
+  with the exact three words per instruction from `ce_eval_lower`.
+  Keep the trailing program counters after the instruction pairs.
+* `cp_steps_publish(edit table)` seals a table. Use
+  `cp_steps_find(table, rows, id)` to get a one-based handle or
+  zero for absence. `cp_steps_read(table, rows, words, handle,
+  edit dst)` copies that program, refusing a short destination.
+  Give `rows.at(handle-1).count` to `ce_eval_job`.
+* `cp_steps_retain(edit table)` keeps an executable available
+  across nested calls. `cp_steps_release(edit table, edit rows,
+  edit words)` clears both arenas on last drop. Release the
+  initial holder even if mounting fails before publication.
+
+## Exceptional value loans
+
+Vendor `shared/value_loan_types.lsrk`, `shared/value_loans.lsrk`
+and the original `records.lsrk` and `values.lsrk` in
+`vendor/plan/shared/`. Use one store of `PlanValuesSlot` rows
+and `PlanValue` cells. The caller retains the original inputs.
+
+`CpValueLoan` contains `slot` (u32), `present` (bool) and
+`value` (PlanValue). One private arena follows the session's
+pending candidate indices. Use the index returned by op 116.
+
+* `cp_loan_write(edit loans, edit slots, cells, index, slot,
+  present, value)` appends the next index or replaces a slot at
+  the same index. Use present for an exceptional value. Otherwise
+  the row reserves the position with no retained payload. The
+  operation retains the replacement before releasing the old one.
+* `cp_loan_get(loans, index, slot, edit value)` borrows until the
+  next write or clear. `cp_loan_clone(loans, edit slots, index,
+  slot, edit value)` returns a new holder. Pass an unowned output
+  slot and release each successful clone with `plan_value_release`.
+  Failed reads preserve the output.
+* `cp_loans_clear(edit loans, edit slots, cells)` releases all
+  outstanding table holders. Clear with the pending prefix.
+
+## ActionHook
+
+Vendor `shared/hook_types.lsrk` and `shared/hooks.lsrk` alongside
+`shared/run_types.lsrk` and `shared/run.lsrk`. A provider is a
+session-local hook loan. Zero represents absence.
+
+`CpHookCommit` stores `provider` (u32) and `closed` (bool).
+Create one `cp_hook_commit(provider)` at each settlement boundary.
+After restoring pane styles on a failed turn, before installing
+an accepted turn, call `cp_hook_commit_concluded(edit commit,
+refused)`. High bits select the hook. The low word is 1 for
+success or 2 for refusal. Zero skips the notification. A second
+call returns zero. This applies even to turns with no marked action.
+
+`CpHookAction` stores `provider`, `action` and `phase` (u32).
+Use `cp_hook_action(provider, action)` for one action. Phase 1
+requests the provider's markers. Return the presence of the
+list through `cp_hook_markers(edit call, provider, action, present)`.
+A present empty list selects the marked path too.
+
+* Phase 2 selects an ordinary action. Phase 3 selects a marked
+  action. For phase 3 call `cp_hook_snapshot(call, roots, pending,
+  payloads, edit dst)` with root value loans in slot order and
+  parallel pending slot ids and value loans. Use the same length
+  for dst and roots. It ignores private slots.
+* Call `cp_hook_eval_marked(edit call, link, edit run)`. Request
+  4 lends the action, steps, scope, markers and snapshot to the
+  hook. Otherwise follow the normal evaluator requests.
+* Complete a marked action with `cp_hook_answer(edit call, edit run,
+  provider, action, trapped)`. Request 7 appends extra writes
+  and journal lines. Request 6 discards both and propagates the
+  trap. The settlement notification remains independent.
+
+## Derived slots and aliases
+
+Vendor `shared/derive_types.lsrk` and `shared/derives.lsrk`.
+`CpDerived` stores `kind`, `slot` (u32) and `cell` (u64).
+`cp_derived_start(edit rows, count)` allocates an absent row
+for every derive. Use one private arena per state.
+
+* `cp_derived_install(edit rows, id, slot, authored, paginated,
+  alias, cell)` writes a successful subscription or graph alias.
+  Pass zero for a computed row's cell. The full graph cell index
+  of an alias is independent of its slot.
+* `cp_derived_get(rows, id)` returns kind 0 computed, 1 slot
+  alias, 2 projection alias or 3 absent. `cp_derived_kind`
+  classifies installed rows by slot and pagination selection.
+* `cp_derived_flags(id, deriving, alias, linked)` takes the row
+  kind as alias. Bit 0 subscribes to the forward wait source
+  and bit 1 requests the projected value. An absent row returns
+  8 for malformed. A projection miss falls back to the slot.
+* `cp_derived_next(rows, edit cursor, edit cell)` visits alias
+  cells from cursor zero in declaration order. Retain each for
+  settlement and stop on the first refusal.
+
+## Index reservations and read loans
+
+Copy `shared/index_types.lsrk`, `shared/index_views.lsrk` and the
+frozen `types.lsrk` as siblings. Import CpAnchor, CpRowHeight and
+CpSpan from the frozen file. CpMeasurementToken, CpWindow and
+CpIndexError also remain there. The owner and tree stay private to
+[index](index/README.md).
+
+- `cp_index_reserve(first, limit, length, entries, narrow)` computes
+  CpIndexReserve before appending nodes. Supply the current node
+  count, exclusive node budget, required leaf count, logical work so
+  far and whether the reference target is 32-bit. A zero base means
+  status 6. Otherwise append through end exclusive. On allocation
+  failure pop back to first and retain the saved work charge. The
+  caller still handles allocation and publication.
+- `cp_index_observe` adds each call's word 9 once to a CpIndexWork
+  shared by all owners on the calling thread. Include refused calls.
+  The host owns the binding of that observer to a thread.
+- `cp_index_request` takes the captured CpAnchor and viewport, zero
+  for retarget. Resolve only when CpIndexResolver.waiting is set.
+  `cp_index_answer` consumes the matching old row once. Pass answer
+  to op 31 word 6 or op 32 word 7. A missing row is 0xffffffff.
+- `cp_index_ordered_key` returns the byte span for one row of the
+  ordered snapshot. Supply exactly the live exclusive ends and the
+  live byte count. A count of 0xffffffff together with first of
+  0xffffffff indicates failure. Keep the snapshot alive and unchanged
+  through the last read.
+- `cp_index_debug` validates the extent of an exact fingerprint loan
+  and publishes CpIndexDebug offsets. Read generation and epoch at
+  words 1 and 2, ordered positions from word 3, then use
+  `cp_index_debug_row` for the three-word height rows. Each tree
+  occupies twice base words. The work field indexes the final charge.
+  Borrow the corresponding ordered keys for the entire view. The
+  adapter still supplies Rust Debug formatting.
+
+## Destination bindings
+
+Use `shared/destinations.lsrk` with `bound_types.lsrk`, `bound.lsrk`
+and `types.lsrk`. Append an immutable CpDestination per graph binding
+with `cp_destination_resource`, `cp_destination_field` or
+`cp_destination_derive`. Tags 0 through 3 identify resource, field,
+prepared style and derive. Pin the field table and parallel CpStyleCall
+arena for the binding lifetime. Only a prepared style carries a one-based
+style id and view ordinal. `cp_destination_style` resolves that call.
+`cp_destination_trap` returns 0 on invalid input, 1 for a refused
+unsettable field and 2 to propagate. Only 2 writes the four-word
+reader frame consumed by ce_chain. Supply the original field's unset
+policy and the byte span of the reader's label.
+
+## Route guards
+
+Use `shared/guard_types.lsrk` and `shared/guards.lsrk` with
+`image_types.lsrk`, `image.lsrk` and `types.lsrk`. At mount call
+`cp_guard_add` in plan order with an immutable nonzero step handle.
+Rows own a one-based resource span. Hold slot 0xffffffff means absent.
+`cp_guard_hold` returns the first present slot. `cp_guard_union`
+returns the number of sorted distinct keys or 0xffffffff on refusal.
+
+Start with `cp_guard_empty` and two separate u64 buffers. Use the
+right buffer as live exactly when CpGuardSet.right is true. Call
+`cp_guard_begin` with live and inactive buffers, then
+`cp_guard_settle` for delivered resources and owed failures.
+`cp_guard_finish` publishes on acceptance, clearing the published
+set for a redirect reset. Discard a failed batch with accepted false.
+
+Start `cp_guard_walk` per route. Pass the chosen set and its bank
+to `cp_guard_next`. A returned program needs one `cp_guard_answer`
+with that handle. Only a successful Bool(true) allows the next rule.
+Verdict 0 means unfinished, 1 allows, 2 holds and 3 redirects to
+the saved target. The router owns URL construction and reset policy.
+
+## Action demand map
+
+Copy `shared/demands.lsrk` with `vendor/base/order.lsrk` and
+`vendor/engine/core-eval/shared/{eval,eval_types}.lsrk` as siblings.
+`cp_demand_map` takes one u64 resource key and u8 tag per callback.
+Tags 0 through 4 are Observe, More, Retry, MoreOrRetry and Refresh.
+Lend a u32 permutation buffer of at least the input count and two
+u64 output words per input. The returned count selects the prefix of
+ascending unique resource and merged tag pairs. Status 0xffffffff
+rejects invalid tags, inconsistent sizes or short storage before
+writing any pair. All buffers belong to the caller.
+
+## Split panes and modal bounds
+
+Copy `shared/pane_types.lsrk` and `shared/panes.lsrk` alongside
+`types.lsrk`. The session owns a CpPaneStyleState and two arenas of
+CpPaneRow. Start with `cp_pane_empty` and both arenas empty.
+`cp_pane_find` looks up a packed core SlotId and returns an index
+or 0xffffffff. `cp_pane_bounds` takes the modal group and returns
+a width and height in the high and low words, or zero. Saved panes
+precede groups. The pane key swaps the id words so the order is by
+slot and then generation. `cp_pane_key` also inverts that transform.
+
+Before a turn call `cp_pane_begin` with the current and empty backup
+arenas. Use `cp_pane_save` on the current arena for installation,
+replacement or withdrawal and `cp_pane_modal` to install a positive
+pair or clear with zero. Use `cp_pane_blank` for a new row. The
+style provider keeps CpSavedPane handles immutable while either
+arena can reference them. At `cp_pane_finish` pass the winning arena
+as live and the other as discarded. On refusal the backup becomes
+live and the edited arena becomes empty. On acceptance retain the
+edited arena. Release retired style loans after finish.
+
+## Journal and command loans
+
+Copy `shared/view_types.lsrk` and `shared/views.lsrk`. Keep the
+complete reply alive until the last read. Skip the one-word length
+for a full op 50 journal reply or the two-word size and count for
+a full op 121 command reply. Give `cp_view_next` the remaining
+words and a CpQueueView initialized by `cp_view_start`. Mode 0
+walks journal lines, 1 walks command names with arities and 2 walks
+complete commands. Status 1 publishes one row, 2 finishes and 0
+rejects malformed input without moving the cursor. The ABI form
+`cp_view_step` takes seven words starting with zero. Its outputs
+are next offset, name offset, name byte length, arity, exceptional
+loan id, wire offset and wire byte length. Offsets count words
+relative to the borrowed body. Call `cp_view_copy` with the exact
+byte length and chosen offset. A nonzero loan replaces the wire
+payload and stays valid until the owning queue releases it.
+
+## Kept values and enclosing frames
+
+Use `shared/kept_types.lsrk`, `shared/kept.lsrk` and the value loan
+modules with the same plan store and frozen CpKept. The session
+assigns each CpKeptBatch a fresh nonzero u64 generation. Start
+`cp_kept_begin` with private empty row, frame and value loan arenas.
+`cp_kept_append` accepts a row with unbound key and item. It retains
+both PlanValues and installs one-based handles together. Zero
+`cp_kept_enclose` result means refusal. Append frames outermost
+first and pass the previous frame id as outer. To render, start at
+the last frame and follow outer to zero. A missing value has id zero.
+An absent index has indexed false. Context and lazy call handles,
+node names, slot lists and nested row stores stay with the providers.
+Pin them while any batch holder can reach them.
+
+Publish once with `cp_kept_publish`. Check `cp_kept_live` before
+reading the arenas and call `cp_kept_value` for the borrowed key,
+item or enclosing value. Pin the batch with `cp_kept_retain` across
+a replacement. `cp_kept_release` drops one holder. At final release
+or unpublished discard it drops all retained plan values and empties
+the three arenas. Retire the other provider handles at that point.
+
+## Before settlement
+
+Import CpBefore from `shared/before_types.lsrk` and functions from
+`shared/before.lsrk`. Call `cp_before_issue` after staging work.
+Supply nonzero turn and state handles and the full command count.
+Phase 1 lends the turn exclusively and state read-only for a single
+callback. Return its fault handle or zero with `cp_before_answer`.
+Phase 2 requests validation of command next, starting at zero. Reply
+with `cp_before_dialog` in order. Phase 3 proceeds to panes and
+effects. Phase 4 returns the original fault immediately. Zero
+indicates a bad call. The native `cp_before_step` form keeps four
+cursor words initialized to zero per turn. Its first call requests
+the callback. Later calls take its answer or the next validation.
+Keep the provider pair and command count fixed until termination.

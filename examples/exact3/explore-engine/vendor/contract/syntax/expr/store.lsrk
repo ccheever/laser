@@ -193,7 +193,7 @@ fn cs_p_record_expression(edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
   x.work=x.work+1
   if occ==0:
     if p.expression_ranges==CS_NONE:
-      let _=cs_ex_full(edit x:)
+      x.status=131
       return false
     p.expression_ranges=p.expression_ranges+1
     cells[at]=as_u64(p.expression_ranges)
@@ -232,7 +232,8 @@ fn cs_p_nest(edit p: CsParser, edit x: CsEx, edit msg: Slice[u8], at: CsSpan) ->
   return true
 
 fn cs_p_built(edit p: CsParser, edit x: CsEx, edit msg: Slice[u8], below: u32, at: CsSpan) -> bool:
-  p.last=below+1
+  p.last=below
+  if below!=CS_NONE: p.last=below+1
   if p.last<=100: return true
   let _=cs_ex_error(edit x:, edit msg:, code: 102, at:, why: b"this expression is more than 100 operations deep: split it into `derive`s")
   return false

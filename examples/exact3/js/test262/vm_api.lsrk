@@ -1,0 +1,38 @@
+// The public defaults and the test runner give distinct fuel and snapshot
+// limits. Keep byte counts wide on wasm too.
+@export_abi
+pub fn t262_limits(runner,images: bool,edit words: Slice[u64]) -> bool:
+	if words.len<4: return false
+	words[0]=67108864
+	words[1]=16000000
+	words[2]=1000000
+	words[3]=67108864
+	if runner:
+		words[1]=20000000
+		words[2]=20000000
+		if not images: words[3]=1048576
+	return true
+
+@export_abi
+pub fn t262_session(edit seed: Slice[u8],edit locale: Slice[u8],edit zone: Slice[u8]) -> bool:
+	if seed.len!=32 or locale.len!=2 or zone.len!=3: return false
+	for i in 0..<32: seed[i]=0
+	return t262_put(edit dst:locale,pos:0,s:b"en")==2 and t262_put(edit dst:zone,pos:0,s:b"UTC")==3
+
+@export_abi
+pub fn t262_thrown_equal(a,b: Slice[u8]) -> bool:
+	return t262_eq(a:,b:)
+
+// Shape tags follow js/value. Value tags follow exact-plan. Values stay
+// borrowed from the host while its caller obtains the selected string.
+@export_abi
+pub fn t262_shape(request: u32) -> u32:
+	if request==1: return JV_NULL
+	if request==5: return JV_STR
+	return JV_END
+
+@export_abi
+pub fn t262_log_value(tag: u32) -> bool:
+	if tag>7: return false
+	let v=PlanValue(payload:0,meta:as_u64(tag)<<56)
+	return plan_value_is_str(v)

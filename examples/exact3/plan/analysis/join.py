@@ -36,7 +36,7 @@ modules['surface']='vendor/plan/types vendor/base/text vendor/plan/reader vendor
 modules['check']='vendor/plan/types vendor/base/text vendor/base/fields vendor/base/number vendor/base/radix vendor/base/pull vendor/base/json common format tools'
 modules['values']='vendor/plan/types vendor/base/text vendor/plan/reader vendor/base/fields vendor/base/number common format plan lib canvas_performance surface_record values'
 modules['scans']='vendor/plan/types vendor/base/text vendor/plan/reader layout vendor/plan/decode common plan code rows row_deps scans'
-modules['delivery']='vendor/base/text vendor/base/fields vendor/base/number vendor/base/radix vendor/base/pull vendor/base/json vendor/plan/types types common space strings oracle/linked delivery'
+modules['delivery']='vendor/base/text vendor/base/fields vendor/base/number vendor/base/radix vendor/base/pull vendor/base/json vendor/plan/types types common space strings linked delivery'
 modules['device']='vendor/plan/types types common space device_table device'
 modules['viewport']='vendor/plan/types vendor/base/fields vendor/base/number common format viewport'
 def join(parts):

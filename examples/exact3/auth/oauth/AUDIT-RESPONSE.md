@@ -2,8 +2,8 @@
 
 The audit of `3b5476346` found six missing fast checks and no observed
 incorrect K answer. The 4 GiB case was inferred. This response separates
-the observed results from the limits that still apply. The new run uses
-compiler update 4. See [evidence.json](evidence.json) for the executable
+the observed results from the limits that still apply. The original response used
+compiler update 4. The current evidence uses update 7. See [evidence.json](evidence.json) for the executable
 digest, compiler and Rust pins, commands, actual counts and case names.
 
 ## F3 · Full check in a Git checkout
@@ -20,7 +20,7 @@ Git checkout. The independent export check removes both Rust variables.
 
 [The new oracle](oracle/audit.rs) runs unmodified Rust on 17 cases and
 regenerates [the committed answers](oracle/audit.lsrk). The direct tests
-are in [boundaries.lsrk](oracle/boundaries.lsrk). The last six rows of
+are in [boundaries.lsrk](oracle/boundaries.lsrk). Rows 21 through 26 of
 [mutations.tsv](oracle/mutations.tsv) reproduce the following changes.
 A nonzero compiler exit alone cannot pass the control. Each mutated
 test run must report at least one failed assertion.
@@ -82,7 +82,7 @@ source rows are partial in [coverage.csv](coverage.csv). See the
 [The manifest](oracle/vendor.json) records all 17 origins and hashes.
 The source of vendor/secrets/text.lsrk is
 `secrets/vendor/grants/text.lsrk`. All nine base files match snapshot
-006 byte for byte. The build checks them against the newest published
+007 byte for byte. The build checks them against the newest published
 snapshot when present, checks the pinned hashes in standalone exports
 and reports each origin. The standalone negative control edits one copy
 of base text in scratch and requires a refusal.
@@ -99,7 +99,7 @@ filesystem, process locking, staging or umask semantics.
 
 ## Mutation results beyond the sampled audit
 
-The [11 sweep reports](oracle/sweeps) contain 440 seeded changes.
+The [11 update 4 sweep reports](oracle/sweeps) contain 440 seeded changes.
 The focused runs reported 366 refusals. One of those changes removed
 the invalid UTF-8 branch at config.lsrk line 109. It made the decoder
 loop without advancing. I stopped the two looping native processes by
@@ -107,10 +107,23 @@ PID. The tool classified the run as refused. The cause was nontermination.
 
 The 74 initially surviving rows corresponded to 77 distinct edits after
 expanding repeated operators on a single line. The follow-up reports show
-69 test failures. [Eight equivalent changes](mutation-survivors.tsv)
-remain. Every initial survivor has a matching replay row. The replays
+69 test failures. Eight changes were equivalent in that run. Every initial survivor has a matching replay row. The replays
 use full controller traces for session, flow, refresh and install.
 [Additional tests](oracle/sweep_cases.lsrk) cover refresh flight names,
 digest lengths, scalar fields during compaction, positional record tails,
 authority characters, query separators, default ports and diagnostics.
 The reference probe separately checks both positional record endings.
+
+## Update 7 follow-up
+
+The two new K modules received 40 mutations each. Of 80 edits,
+75 were refused on the first pass. Three more failed the new tests.
+[The two remaining edits](mutation-survivors.tsv) have the same output
+at equality. The earlier files and their mutation results are unchanged.
+Five more explicit seeds exercise input loans, form chunks, exact-fit
+publication, form-row scratch and IPv6 validation.
+
+The new scope grammar checks unmodified Rust's public result and error
+text. Callback and endpoint comparisons also use the exact validation
+space requested by K. The Rust diagnostic cache and scope length framing
+are gone. The remaining URL and controller limits in F6 still apply.
