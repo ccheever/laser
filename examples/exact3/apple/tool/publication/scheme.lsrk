@@ -1,0 +1,47 @@
+from "text.lsrk" import base_validate
+
+fn at_publication_alnum(b: u8) -> bool:
+	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122)
+
+fn at_publication_prefix(s, prefix: Slice[u8]) -> bool:
+	if s.len<prefix.len: return false
+	return s.eq_at(0,prefix)
+
+// Delay punctuation until a following word. The first pass computes
+// exact credit so that a short destination is never partially filled.
+fn at_publication_slug(id: Slice[u8], start: u32, write: bool, edit dst: Slice[u8]) -> u64:
+	var dash=false
+	var n: u64=7
+	for i in start..<id.len:
+		var b=id[i]
+		if not at_publication_alnum(b):
+			dash=n>7
+			continue
+		if dash:
+			if write: dst[as_u32(n)]=45
+			n+=1
+			dash=false
+		if b>=65 and b<=90: b+=32
+		if write: dst[as_u32(n)]=b
+		n+=1
+	if n==7:
+		if write:
+			dst[7]=97
+			dst[8]=112
+			dst[9]=112
+		return 10
+	return n
+
+@export_abi
+pub fn at_publication_scheme(id: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(id)!=as_u64(id.len): return 0
+	var start: u32=0
+	if at_publication_prefix(s: id, prefix: b"org.exact.skeleton."): start=19
+	else if at_publication_prefix(s: id, prefix: b"org.exact3."): start=11
+	else if at_publication_prefix(s: id, prefix: b"org.exact."): start=10
+	let size=at_publication_slug(id:, start:, write: false, edit dst:)
+	if size>as_u64(dst.len): return -as_i64(size)
+	let head=b"exact3-"
+	for i in 0..<head.len: dst[i]=head[i]
+	return as_i64(at_publication_slug(id:, start:, write: true, edit dst:))
