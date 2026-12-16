@@ -846,6 +846,12 @@ fn parser_cases() {
         "module:\n  async f(a: int[01]) -> string\n",
     ] { check_id(s,"local/x"); }
     let check=|s:&str| check_id(s,id);
+    for value in ["true","false","null"] {
+        check(&format!("module:\n  view audit-demo:\n    prop x: option<bool> = {value}\n"));
+    }
+    for depth in [126,127,128,129,1000] {
+        check(&format!("module:\n  view audit-demo:\n    prop x: option<int> = {}0{}\n","[".repeat(depth),"]".repeat(depth)));
+    }
     for input in audit_depth(){check(&input);}
     for n in [126,127,128,129] {
         check(&format!("module:\n  value x: option<int{}>", "[]".repeat(n)));
