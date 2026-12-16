@@ -1693,3 +1693,21 @@ ignored cases enabled. Physics-hulls passed four and ignored one.
 Terrain, Search and Drift passed 837, 1,228 and 480 with the
 updated dependency. Inventory covers 10,597 three-arm cases
 across 14 groups.
+
+## Native page probe and family sweep
+
+The native page accounting matched all 12,295 allocation readings,
+including retirement, recreation and a cleared list with retained
+heap space. The first focused Wasm run printed
+`p3_fault_0_probe_broad 1792` and failed the rejection check.
+Changing the page formula from (index+2)/3 to (index+1)/3 moved
+a row to unused space in the preceding page. A write followed by
+a read could still round trip. The test now checks the first
+five physical page indices as well as their contents.
+
+On the earlier 1,660-vector snapshot the bounded family pass
+refused 39 of 40 edits with zero timeouts. The survivor removes
+an unreachable early stop. Every link is inserted with the
+requested root and the loop runs once per link. See
+broad/family-1660.sweep.json and broad/mutation-survivors.tsv.
+The changed Broad join and inputs prevent reuse of that result.
