@@ -25,6 +25,11 @@ This includes one FFI call per K sample. Neither kernel allocates. The
 shared host, active builds and range of Rust times make the magnitude
 uncertain. This measures a kernel only and gives no replacement evidence.
 
+A [repeat with 3214567e](oracle/bench7.txt) kept the same checksum in
+18 measurements. Rust took 1.81 to 8.16 ms with a median of 4.83 ms.
+K took 4.99 to 10.60 ms with a median of 6.42 ms. Both reached 1,536 KiB.
+The ranges overlap. The machine was running other checks throughout.
+
 No Exact3 stand-in is needed for rng.rs. Follow the frozen layout for
 subsequent modules. K now plans batches and claims work in each phase.
 Rust still supplies process and thread primitives. K routes the command
