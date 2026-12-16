@@ -28,6 +28,85 @@ EOF
 
 ## Friction
 
+### Shared imports on compiler 3214567e
+
+The [sibling experiment](oracle/imports.json) passed 53 public
+records and 237 fields, including a round trip through the reader
+for every record. Boolean fields work on individual records. The
+`flag_use.lsrk` and `arena_use.lsrk` examples now check. Older
+compiler diagnostics below are historical.
+
+The `key_use.lsrk` and `choice_use.lsrk` reductions under Other
+signatures and layouts still give LSR0203, `argument 1 is neither
+a scalar nor a slice`. Both providers pass separately. Keep
+handle and sum operations local or pass checked integer IDs and
+tags. An edit loan of a shared arena works on both targets. For
+example, use the existing pair.lsrk below with these two files.
+
+```
+// arena.lsrk
+from "pair.lsrk" import Pair
+pub fn append(edit rows: Arena[Pair], n: u32) -> bool:
+	return rows.push(Pair(n: n))
+// arena_use.lsrk
+from "pair.lsrk" import Pair
+from "arena.lsrk" import append
+pub fn test_ct_arena() -> bool:
+	var rows: Arena[Pair]=arena_new(0)
+	if not append(edit rows:,n: 11): return false
+	return rows.at(0).n==11
+```
+
+The schema and the signature reader each define CtSignature.
+The schema and the syntax input each define CtExpansion.
+`laser check both.lsrk` fails on the second import with
+`K line 2: invalid or duplicate imported name`. A module
+qualifier would allow one consumer to name both. Today the
+two consumer tests run separately and the scratch join qualifies
+only the service definitions.
+
+```
+// left.lsrk
+pub record CtSignature:
+	params: u32
+	result: u32
+// right.lsrk
+pub record CtSignature:
+	generation: u32
+	result: u32
+// both.lsrk
+from "left.lsrk" import CtSignature
+from "right.lsrk" import CtSignature
+pub fn read(s: CtSignature) -> u32:
+	return s.result
+```
+
+### Arena operations at the Wasm boundary
+
+The checker needs the syntax lease and its arenas to remain with
+the K caller. A sibling call with an arena works. Promoting the
+same signature to the public root of the combined library fails
+when generating a host export. Run `laser build arena_root.lsrk
+--target=wasm32 --release --lean -o arena-root.wasm` with this file.
+
+```
+// arena_root.lsrk
+pub fn length(edit rows: Arena[u32]) -> u32:
+	return rows.len
+```
+
+```
+error: arena_root.length: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+At 613b033643 the failing symbol was `ct.ct_input_ambiguous`.
+The build now stages both arena operations as private functions
+in the flat root. They stay public in their original K module.
+An explicit distinction between K visibility and host exports
+would let the assembler carry those declarations unchanged.
+
+### Earlier import results
+
 Update 3 (2f0700f0) resolves the imported Pair example on native
 and wasm32. The earlier output below describes the original failure.
 A record result needs the explicit import in both files. Without it

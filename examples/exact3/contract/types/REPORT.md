@@ -2228,3 +2228,28 @@ the summary rejected that result. Replaying the exact change
 failed all 15 expansion tests. The manifest preserves both original
 statuses and both replay hashes. Its four entries matched the
 independent audit counts and rechecked without a fresh mutation.
+
+### Joined build and import check on December 15
+
+The [import probe](oracle/imports.json) passed 53 record definitions
+with 237 fields in two sibling consumers per set. There are 52
+distinct names because two modules each declare CtSignature.
+All records passed native O3, ASan/UBSan, Pilot and Wasm. The
+root gate now includes both sets. The 23 shared interfaces are
+published and there are no requests in group NOTES.md files.
+
+The first timing command tried to assign zsh's read-only `status`
+before invoking the compiler. The corrected wrapper uses `ret`.
+At 613b033643 the expanded graph compiled natively but Wasm
+reported `ct.ct_input_ambiguous: Wasm Arena, Pool and Handle values
+must stay inside a call`. See BLOCKERS.md for the two-line
+reproduction. Staging the two arena services as internal
+functions in the flat root fixed the export. No original record,
+K function or test vector changed. The four supplemental audit
+keys verified without repeating a sweep.
+
+A cold archive of 4082f0746b passed `./check.sh build` in 144.49
+seconds. Its 13 groups plus Plan, route, branch and expansion
+inputs produced the native library and Wasm module. Lean approved
+8,828 sites per target and retained 7,597 checks. This measures
+compilation only. The driver coverage and adoption blockers stand.

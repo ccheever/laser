@@ -653,3 +653,14 @@ The local integration branch remains aa4e82d684. All thirteen
 groups are ready and only the driver retains a partial row.
 General expansion and hygiene remain blocked on types_expansion
 in the syntax owner's SEAMS.tsv. See NEEDS.md and BLOCKERS.md.
+
+## Shared record imports on 3214567e
+
+All 40 frozen schema records and all 13 service records passed
+sibling calls with both the provider and client importing each
+type from its defining module. See `./check.sh imports`. The
+existing group paths and declarations stay fixed. The two records
+named CtSignature are separate K types. Use the declaration from
+shared/signatures.lsrk only for the signature service. The flat
+assembler qualifies that service type and the expansion input
+type in scratch. No group has a pending request under For the lead.

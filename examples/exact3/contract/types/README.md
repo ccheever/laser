@@ -471,7 +471,8 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh bench-providers` | Measure actions, 128-level ternary recording and publication with all checker inputs installed. |
 | `python3 oracle/input_audit.py` | Run kmutate on all four supplemental K files using the committed Rust vectors. |
 | `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
-| `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
+| `./check.sh build` | Build the native providers and the full 13-group graph with the four checker inputs. Verify native and Wasm with Lean. This uses no Rust tree, Cargo build or test runner. |
+| `./check.sh imports` | Test the 40 schema records and 13 service records through sibling modules on both targets. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
 | `./check.sh bench-joined facts` | Rebuild all groups and repeat the action control, refinement programs and timed refinement checker with the joined archive. |
@@ -510,6 +511,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 967 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2777 |
+| Python runners | 2823 |
 | K replay helpers and private state tests | 1238 |
 | Shell entry and Node Wasm runners | 23 + 158 |
