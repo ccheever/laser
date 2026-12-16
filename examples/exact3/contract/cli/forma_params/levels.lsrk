@@ -1,0 +1,156 @@
+// The rightmost axis varies fastest. In light mode a dark-only
+// condition loses even to a less specific condition.
+fn cli_fp_holds(b: Slice[u8], axes, cond, tuple: u32, dark: bool) -> bool:
+	facets fuel
+	let n=b.read_u32_le(axes)
+	var rest=tuple
+	var matches=false
+	for i in 0..<n:
+		let axis=cli_fp_at(b:,list: axes,i: n-1-i)
+		let values=b.read_u32_le(axis+4)
+		let width=b.read_u32_le(values)
+		if width==0: return false
+		if cli_fp_same(b:,x: b.read_u32_le(axis),y: b.read_u32_le(cond)):
+			if not dark and b.read_u32_le(axis+8)!=0: return false
+			let chosen=cli_fp_at(b:,list: values,i: rest%width)
+			matches=cli_fp_same(b:,x: chosen,y: b.read_u32_le(cond+4))
+		rest=rest/width
+	return matches
+
+fn cli_fp_value(b: Slice[u8], line, tuple: u32, dark: bool) -> u32:
+	facets fuel
+	let axes=b.read_u32_le(b.read_u32_le(12)+12)
+	let whens=b.read_u32_le(line+12)
+	let n=b.read_u32_le(whens)
+	var result=b.read_u32_le(line+4)
+	var minimum: u32=0
+	for i in 0..<n:
+		let w=cli_fp_at(b:,list: whens,i:)
+		let conds=b.read_u32_le(w)
+		let count=b.read_u32_le(conds)
+		if count<minimum: continue
+		var holds=true
+		for j in 0..<count:
+			if not cli_fp_holds(b:,axes:,cond: cli_fp_at(b:,list: conds,i: j),tuple:,dark:):
+				holds=false
+				break
+		if holds:
+			minimum=count+1
+			result=b.read_u32_le(w+4)
+	return result
+
+// A step borrows its name. A base points at a value to be trimmed.
+// Tags in walk order are default, app-param, app-token, package, base, role.
+record CliFpWalk:
+	step: CliStep
+	value: u32
+
+fn cli_fp_start(b: Slice[u8], p, tuple: u32, dark: bool) -> CliFpWalk:
+	facets fuel
+	let e=cli_designs_set(b:,p:)
+	let name=b.read_u32_le(p+4)
+	if e==CLI_FP_NONE:
+		return CliFpWalk(step: CliStep(level: 0,name:),value: b.read_u32_le(p+8))
+	return CliFpWalk(step: CliStep(level: 1,name:),value: cli_fp_value(b:,line: e,tuple:,dark:))
+
+fn cli_fp_follow(b: Slice[u8], value, tuple: u32, dark: bool) -> CliFpWalk:
+	facets fuel
+	let r=cli_fp_trim(b:,id: value)
+	let key=b.tail(r.start).take(r.size)
+	let stop=CliFpWalk(step: CliStep(level: CLI_FP_NONE,name: CLI_FP_NONE),value: CLI_FP_NONE)
+	if not cli_bare(key): return stop
+	let q=cli_fp_find(b:,list: b.read_u32_le(4),key:)
+	if q!=CLI_FP_NONE: return cli_fp_start(b:,p: q,tuple:,dark:)
+	let role=cli_designs_role(b:,key:,alias: true)
+	let t=cli_fp_line(b:,d: b.read_u32_le(12),key:,role:)
+	if t!=CLI_FP_NONE:
+		var name=role
+		if name==CLI_FP_NONE: name=b.read_u32_le(t)
+		return CliFpWalk(step: CliStep(level: 2,name:),value: cli_fp_value(b:,line: t,tuple:,dark:))
+	let pkg=cli_fp_package(b:,key:)
+	if pkg.line!=CLI_FP_NONE:
+		return CliFpWalk(step: CliStep(level: 3,name: b.read_u32_le(pkg.line)),value: cli_fp_value(b:,line: pkg.line,tuple:,dark:))
+	if cli_fp_base(key): return CliFpWalk(step: CliStep(level: 4,name: value),value: CLI_FP_NONE)
+	if role!=CLI_FP_NONE and cli_designs_role(b:,key:,alias: false)!=CLI_FP_NONE:
+		return CliFpWalk(step: CliStep(level: 5,name: role),value: CLI_FP_NONE)
+	return stop
+
+fn cli_designs_reference(b: Slice[u8], value: u32) -> bool:
+	facets fuel
+	let hit=cli_fp_follow(b:,value:,tuple: 0,dark: false)
+	return hit.step.level!=CLI_FP_NONE
+
+fn cli_designs_walk(b: Slice[u8], p, tuple: u32, dark: bool) -> CliStep:
+	facets fuel
+	var current=cli_fp_start(b:,p:,tuple:,dark:)
+	for hop in 0..<CLI_HOPS:
+		let next=cli_fp_follow(b:,value: current.value,tuple:,dark:)
+		if next.step.level==CLI_FP_NONE: break
+		if next.value==CLI_FP_NONE: return next.step
+		current=next
+	return current.step
+
+fn cli_fp_tuples(b: Slice[u8]) -> u32:
+	facets fuel
+	let axes=b.read_u32_le(b.read_u32_le(12)+12)
+	let n=b.read_u32_le(axes)
+	var total: u32=1
+	for i in 0..<n:
+		let axis=cli_fp_at(b:,list: axes,i:)
+		let width=b.read_u32_le(b.read_u32_le(axis+4))
+		if width==0 or total>CLI_FP_NONE/width: return 0
+		total=total*width
+	return total
+
+fn cli_fp_common(b: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let n=cli_fp_tuples(b)
+	var base=CLI_FP_NONE
+	for i in 0..<n:
+		for side in 0..<2:
+			let step=cli_designs_walk(b:,p:,tuple: i,dark: side==1)
+			if step.level!=4: return CLI_FP_NONE
+			if base!=CLI_FP_NONE:
+				let x=cli_fp_trim(b:,id: base)
+				let y=cli_fp_trim(b:,id: step.name)
+				if x.size!=y.size or not b.eq_at(x.start,b.tail(y.start).take(y.size)): return CLI_FP_NONE
+			base=step.name
+	return base
+
+record CliFpLevels:
+	present: bool
+	line: u32
+	source: u32
+	name: u32
+	app: u32
+	base: u32
+	param: u32
+
+// Follow only defaults here. There are seven intermediate parameter
+// references available before the final token consumes the eighth hop.
+fn cli_designs_levels(b: Slice[u8], p: u32) -> CliFpLevels:
+	facets fuel
+	var value=b.read_u32_le(p+8)
+	var levels=CliFpLevels(present: cli_designs_reference(b:,value:),line: CLI_FP_NONE,source: CLI_FP_NONE,name: CLI_FP_NONE,app: CLI_FP_NONE,base: CLI_FP_NONE,param: cli_designs_set(b:,p:))
+	if not levels.present: return levels
+	for i in 1..<CLI_HOPS:
+		let r=cli_fp_trim(b:,id: value)
+		let q=cli_fp_find(b:,list: b.read_u32_le(4),key: b.tail(r.start).take(r.size))
+		if q==CLI_FP_NONE: break
+		value=b.read_u32_le(q+8)
+	let r=cli_fp_trim(b:,id: value)
+	let key=b.tail(r.start).take(r.size)
+	let pkg=cli_fp_package(b:,key:)
+	let role=cli_designs_role(b:,key:,alias: true)
+	let t=cli_fp_line(b:,d: b.read_u32_le(12),key:,role:)
+	if pkg.line!=CLI_FP_NONE:
+		levels.line=pkg.line
+		levels.name=b.read_u32_le(pkg.line)
+		levels.source=pkg.source
+		levels.app=t
+	else if t!=CLI_FP_NONE:
+		levels.line=t
+		levels.name=b.read_u32_le(t)
+		if role!=CLI_FP_NONE: levels.name=role
+	levels.base=cli_fp_common(b:,p:)
+	return levels

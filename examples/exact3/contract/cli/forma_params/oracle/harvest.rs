@@ -6,7 +6,13 @@ fn hex(s: &str) -> String {
 }
 
 fn pair(text: &str, name: &str) {
-    println!("word\t{}\t{}\t{}\t{}", hex(text), hex(name), bare(text) as u8, names(text, name) as u8);
+    println!(
+        "word\t{}\t{}\t{}\t{}",
+        hex(text),
+        hex(name),
+        bare(text) as u8,
+        names(text, name) as u8
+    );
 }
 
 fn main() {

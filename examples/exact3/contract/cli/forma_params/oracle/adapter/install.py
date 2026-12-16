@@ -1,0 +1,20 @@
+from pathlib import Path
+import os,shutil,subprocess
+here=Path(__file__).resolve().parent
+
+def install(work,tree,rust):
+    src=tree/'contract/cli/src'
+    stock=rust/'contract/cli/src'
+    shutil.copy(here/'packet.rs',src/'fp_packet.rs')
+    orig=(stock/'forma_levels.rs').read_text()
+    (src/'forma_levels.rs').write_text(orig.split("impl<'a> Designs")[0].replace('{self, ParamToken}','ParamToken').replace('{json, Value}','Value')+(here/'designs.rs').read_text())
+    uses=(stock/'forma_uses.rs').read_text()
+    start=uses.index('    let part =')
+    uses=uses[:start]+'    cli_k::cli_names(text.as_bytes(),name.as_bytes()).unwrap()'+uses[uses.index('\n}',start):]
+    (src/'forma_uses.rs').write_text(uses)
+    (work/'link.rs').write_text('#[link(name="forma",kind="static")]\nunsafe extern "C" {}\ninclude!("abi/forma.rs");\n')
+    subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib','link.rs','-L','native=.'],cwd=work,check=True)
+
+if __name__=='__main__':
+    w=Path(os.environ['CARGO_TARGET_DIR'])/'fp'
+    install(w,w/'tree',Path(os.environ['RUST_TREE']))
