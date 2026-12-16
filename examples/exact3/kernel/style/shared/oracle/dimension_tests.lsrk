@@ -1,0 +1,71 @@
+from "api.lsrk" import KsDimension, ks_dimension_new, ks_dimension_set, ks_dimension_find, ks_dimension_read, ks_dimension_valid
+
+@export_abi
+pub fn test_ks_dimension_storage() -> bool:
+	var buf: FixedArray[u64,30]=fixed_new()
+	var v=ks_dimension_new()
+	if v.tag!=0 or v.kind!=0 or v.edge!=0 or v.x!=0 or v.y!=0 or v.aBits!=0 or v.bBits!=0 or v.comparison!=0: return false
+	v.aBits=0x80000000
+	v.bBits=0xffc00081
+	v.comparison=0xffffffff
+	v.kind=2
+	v.edge=3
+	v.x=14
+	v.y=15
+	for i in 0..<10:
+		v.tag=i
+		if not ks_dimension_set(edit data: buf.as_mut_slice(),at: i,v:): return false
+		if ks_dimension_find(data: buf.as_slice(),v:)!=i: return false
+		let d=ks_dimension_read(data: buf.as_slice(),at: i)
+		if d.tag!=i or d.kind!=2 or d.edge!=3 or d.x!=14 or d.y!=15: return false
+		if d.aBits!=0x80000000 or d.bBits!=0xffc00081 or d.comparison!=0xffffffff: return false
+	if buf[0]!=0x0f0e030200 or buf[1]!=0xffc0008180000000 or buf[2]!=0xffffffff: return false
+	if ks_dimension_set(edit data: buf.as_mut_slice(),at: 10,v:): return false
+	if ks_dimension_read(data: buf.as_slice(),at: 10).tag!=10: return false
+	v.comparison=0
+	if ks_dimension_set(edit data: buf.as_mut_slice(),at: 9,v:): return false
+	if ks_dimension_find(data: buf.as_slice(),v:)!=10: return false
+	v.comparison=1
+	if not ks_dimension_set(edit data: buf.as_mut_slice(),at: 9,v:): return false
+	if ks_dimension_read(data: buf.as_slice(),at: 9).comparison!=1: return false
+	v.tag=0
+	v.y=256
+	return not ks_dimension_set(edit data: buf.as_mut_slice(),at: 0,v:)
+
+fn ks_cd(tag,kind,edge,x,y: u32) -> bool:
+	return ks_dimension_valid(KsDimension(tag:,kind:,edge:,x:,y:,aBits: 0,bBits: 0,comparison: 0))
+
+@export_abi
+pub fn test_ks_dimension_limits() -> bool:
+	if ks_cd(tag: 1,kind: 3,edge: 0,x: 0,y: 0): return false
+	if ks_cd(tag: 5,kind: 0,edge: 4,x: 0,y: 0): return false
+	if not ks_cd(tag: 6,kind: 4,edge: 3,x: 0,y: 0): return false
+	if ks_cd(tag: 6,kind: 5,edge: 3,x: 0,y: 0): return false
+	if ks_cd(tag: 6,kind: 4,edge: 4,x: 0,y: 0): return false
+	if not ks_cd(tag: 7,kind: 5,edge: 0,x: 15,y: 15): return false
+	if ks_cd(tag: 7,kind: 6,edge: 0,x: 15,y: 15): return false
+	if ks_cd(tag: 7,kind: 5,edge: 0,x: 16,y: 15): return false
+	if ks_cd(tag: 7,kind: 5,edge: 0,x: 15,y: 16): return false
+	if not ks_cd(tag: 8,kind: 9,edge: 0,x: 0,y: 0): return false
+	if ks_cd(tag: 8,kind: 10,edge: 0,x: 0,y: 0): return false
+	if ks_cd(tag: 9,kind: 0,edge: 0,x: 0,y: 0): return false
+	return not ks_cd(tag: 10,kind: 0,edge: 0,x: 0,y: 0)
+
+@export_abi
+pub fn test_ks_dimension_field_identity() -> bool:
+	var data: FixedArray[u64,3]=fixed_new()
+	var v=ks_dimension_new()
+	if not ks_dimension_valid(v): return false
+	if not ks_dimension_set(edit data: data.as_mut_slice(),at: 0,v:): return false
+	for j in 0..<8:
+		v=ks_dimension_new()
+		if j==0: v.tag=1
+		if j==1: v.kind=1
+		if j==2: v.edge=1
+		if j==3: v.x=1
+		if j==4: v.y=1
+		if j==5: v.aBits=0x80000000
+		if j==6: v.bBits=0x7fc00000
+		if j==7: v.comparison=1
+		if ks_dimension_find(data: data.as_slice(),v:)!=1: return false
+	return true

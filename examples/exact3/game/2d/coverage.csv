@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/2d/examples/lantern_sparks_wasm.rs,24,example,complete,3,examples.lsrk,"K selects frame, preparation, measurement and digest requests. Host runs lantern fixture and holds page memory"
 game/2d/examples/layered_wasm.rs,26,example,complete,3,examples.lsrk,K chooses hostile or bounded fixture and writes packet. Host runs scene and retains page allocation
 game/2d/examples/particles_wasm.rs,26,example,complete,3,examples.lsrk,"K requests frames, report and stationary pairs, orders the packets, computes lengths and writes bytes. Host runs external fixtures and GPU encoder and publishes memory. Native page tests"
-game/2d/examples/picture_wait_wasm.rs,86,example,partial,3,examples.lsrk,"K stage values, RGBA bytes, request sequence, completion, tint and count. Host builds game, shelf and renderer"
+game/2d/examples/picture_wait_wasm.rs,86,example,partial,3,examples.lsrk,"K stage data, startup order, producer registration mode, wait policy, completion, tint and count. Rust retains live game objects, constructs asset records and supplies the renderer upload closure"
 game/2d/examples/text_layout_hash.rs,3,example,complete,3,examples.lsrk,K computes digest and console line. Host prints
 game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,3,examples.lsrk,"K computes exported digest, checked alongside original export in both page configurations"
 game/2d/src/atlas.rs,254,src,complete,3,atlas.lsrk,"K owns Sprite edits, profile-aware byte counts and E0200 arguments, grid precedence, palette narrowing, flat bytes, regions and pixel lookup. Host lends u32 byte windows and transports refusals"

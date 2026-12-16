@@ -15,6 +15,7 @@ root = Path.cwd().parent
 sys.path.append(str(root / "oracle"))
 from optimized import optimized
 import compiler_guard
+import native_report
 
 work = Path(os.environ["AT_WORK"]).resolve()
 folder = work / "selection"
@@ -62,12 +63,8 @@ def mutations(program, data):
         if fragment not in program:
             raise ValueError(fragment)
         (folder / "seed.lsrk").write_text(program.replace(fragment, changed, 1) + "\n" + tests(data))
-        result = subprocess.run([laser, "test", "seed.lsrk"], cwd=folder, env=env,
-                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        (folder / f"seed-{name}.log").write_text(result.stdout)
-        counts[name] = result.stdout.count("FAIL test_at_selection_")
-        if not result.returncode or not counts[name]:
-            raise RuntimeError(f"seed {name} " + result.stdout[:560])
+        counts[name] = native_report.run(folder, env, "seed.lsrk", seed="test_at_selection_",
+                                         log=f"seed-{name}.log")
     return counts
 
 def main():
@@ -101,8 +98,8 @@ def main():
     evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], **toolchain,
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(), host=platform.platform(),
         rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
-            "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",
-            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk", "python3 -B oracle/matrix.py"],
+            "cmp actual.jsonl oracle/vectors.jsonl", native_report.command("selection_test.lsrk"),
+            "node ../oracle/wasm.js selection.wasm " + str(count), native_report.command("seed.lsrk"), "python3 -B oracle/matrix.py"],
             vectors=len(data), private_checks=count-len(data), native=count, wasm=count, refused=faults, kmutate=matrix, generated=comparison), rung3=dict(claimed=False))
     Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Selection vectors", count, "rejected mutations", len(faults))

@@ -162,3 +162,70 @@ fn test_ks_rows_projection_bounds() -> bool:
 	if ks_rows_scan(s: b"x",last: true,slash: false,edit state: st.as_mut_slice())!=1: return false
 	if st[3]!= ~as_u64(0)-1 or st[4]!= ~as_u64(0): return false
 	return ks_rows_scan(s: b"",last: true,slash: false,edit state: st.as_mut_slice())==3
+
+@export_abi
+fn test_ks_snapshot_actions() -> bool:
+	let expected=b"\x04\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x0d\x00\x03\x0a\x0b\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x06\x01\x00\x02\x00\x07\x00\x08\x09\x0e"
+	for i in 0..<expected.len:
+		if ks_rows_action(i)!=as_u32(expected[i]): return false
+	return ks_rows_action(0xffffffff)==14
+
+@export_abi
+fn test_ks_snapshot_guard() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	let v=KsRowValue(tag: 0,payload: 1,bits: 1)
+	if ks_rows_snapshot(ids: b"\x00",written: written.as_slice(),edit data: data.as_mut_slice().take_mut(519)).width!=0: return false
+	if ks_rows_snapshot(ids: b"\x00",written: written.as_slice().take(3),edit data: data.as_mut_slice()).width!=0: return false
+	if ks_rows_snapshot(ids: b"\x01\x01",written: written.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	if ks_rows_snapshot(ids: b"\x01\x00",written: written.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	var table=ks_rows_snapshot(ids: b"",written: written.as_slice(),edit data: data.as_mut_slice())
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=1: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: false)!=0: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 257,value: v,valid: false)!=0: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice().take_mut(519),at: 256,value: v,valid: false)!=0: return false
+	table.width=255
+	return ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)==0
+
+@export_abi
+fn test_ks_snapshot_first_failure() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	written[3]=0x8000000000000000
+	var table=ks_rows_snapshot(ids: b"\x00\x41\xff",written: written.as_slice(),edit data: data.as_mut_slice())
+	if table.width!=256 or table.count!=3: return false
+	let start=ks_props_find(table:,data: data.as_slice(),id: 0)
+	if start.tag!=37 or start.flags!=1 or start.handle!=0 or start.bits!=0: return false
+	var v=KsRowValue(tag: 37,payload: 0xffffffff,bits: 0x8000ffffffffffff)
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=512: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: true)!=0: return false
+	v.tag=36
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: true)!=577: return false
+	let first=ks_props_find(table:,data: data.as_slice(),id: 0)
+	if first.tag!=36 or first.handle!=v.payload or first.bits!=v.bits or first.flags!=1: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 0,value: v,valid: true)!=0: return false
+	if ks_rows_request(edit table:,edit data: data.as_mut_slice(),at: 65,value: v,valid: false)!=321: return false
+	let last=ks_props_find(table:,data: data.as_slice(),id: 255)
+	if last.tag!=37 or last.flags!=3 or last.handle!=255: return false
+	var next=ks_rows_snapshot(ids: b"\xff",written: written.as_slice(),edit data: data.as_mut_slice())
+	if ks_rows_request(edit table: next,edit data: data.as_mut_slice(),at: 256,value: v,valid: false)!=767: return false
+	return ks_rows_request(edit table: next,edit data: data.as_mut_slice(),at: 255,value: v,valid: true)==1
+
+@export_abi
+fn test_ks_snapshot_full_mask() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u8,257]=fixed_new()
+	for i in 0..<256:
+		ids[i]=as_u8(i)
+	for w in 0..<4:
+		mask[w]=0xffffffffffffffff
+	if ks_rows_snapshot(ids: ids.as_slice(),written: mask.as_slice(),edit data: data.as_mut_slice()).width!=0: return false
+	let all=ks_rows_snapshot(ids: ids.as_slice().take(256),written: mask.as_slice(),edit data: data.as_mut_slice())
+	if all.width!=256 or all.count!=256: return false
+	for j in 0..<8:
+		if data[j]!=0xffffffffffffffff: return false
+	return ks_props_find(table: all,data: data.as_slice(),id: 255).flags==3

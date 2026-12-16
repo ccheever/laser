@@ -1,5 +1,17 @@
 # Collator audit response
 
+## Round 3
+
+**H1. Locale validation.** Before editing K, 26 of 39 new vectors failed on the old singleton mask. The collator uses the corrected packer source unchanged. The native and Wasm runs include every audit example and a mix of real duplicates, private use and pairs in reverse order. A seeded mutation restores the old collision. The coverage row stays partial for the coordinator's freeze check.
+
+**n1, n3, n4 and n5. Shortcut and stable ordering.** The main K suite now uses one scalar of scratch at 64 and 65 bytes. A shorter input requires a retry, so changing the threshold to zero is visible even when the final order would agree. A synthetic trie gives a nonzero decomposition to a scalar with a decisive root weight. The leading comparison must decline it. The stable scatter fixture uses distinct class-230 scalars interleaved with class 220. The seeded edit swaps class-230 neighbours. The shifted guard has a separate negative control. The complete native and Wasm traces add the Chinese leading pair and a canonically ordered equivalent of a disordered run.
+
+**G2. Adapter controls.** Thirteen public traces exercise both directions, a Chinese contraction, every collision pair and refusals. Each altered K comparison, error message or counter must change the public output. This remains a sampled check.
+
+**BCP 47 grammar.** The extra million seeded cases start with every ordered pair of the 36 singletons. The rest compose languages, extended languages, scripts, regions, variants, extension sequences, transformed and Unicode fields, private use and malformed parts. The grammar generates inputs only. The pinned Rust implementation decides acceptance, order and error text. Both consumers share the seed. The old validator differed on 33,780 of these inputs in a direct parse comparison. The corrected validator agreed on all one million, with 404,783 accepted.
+
+The full check compares the base files with snapshot 007. The earlier sections below describe the preceding audit rounds.
+
 ## Round 2
 
 **G0. Other extensions.** Seven of the new Rust-derived locale cases failed on all three K arms before the fix. The vendored parser now matches the packer. It skips malformed parts of two to eight bytes inside other extensions and leaves the requirement for a valid part intact. The native and Wasm trace includes co-b-true-İ, en-b-ab-İ, JJK-a-İ-Z3l9RaXi and vG-j-J4dnx-st_ECY0-e69-kf, along with rejecting controls. A second locale grammar exercises another million public comparisons with order, errors and both counters.

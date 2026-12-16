@@ -34,11 +34,14 @@ pub fn cl_theme_inherit(data: Slice[u8], dials: Slice[u32], literal: bool, name,
     if at>data.len or size>data.len-at or dials[j+2]>8: return 5
     let token=data.tail(at).take(size)
     if not cl_text(token): return 5
+    if work[0]==18446744073709551615: return 5
     work[0]+=1
     if cl_same(a: token,b: name):
+      if work[1]==18446744073709551615: return 5
       work[1]+=1
       if cl_theme_inherit_kind(kind: dials[j+2],rows:): return 1
       return 0
+  if work[2]==18446744073709551615: return 5
   work[2]+=1
   return 0
 

@@ -250,3 +250,35 @@ pub fn del_asset_chunk(edit pos: Slice[u64],src: Slice[u8],edit dst: Slice[u8]) 
   let n=del_read_asset(edit position: local.as_mut_slice(),data: src,edit dst:)
   pos[0]+=as_u64(n)
   return n
+
+// When the receipt exceeds a single ABI loan, borrow one pair of byte
+// windows at a time. State holds lo, hi, requested row and byte offset.
+// 1 requests another loan, 2 found the row, 0 exhausted the search.
+@export_abi
+pub fn del_wide_lookup(edit state: Slice[u64],start: bool,count: u64,left,right: Slice[u8],more: bool) -> u32:
+  facets no_gc, fuel
+  if start:
+    state[0]=0
+    state[1]=count
+  else:
+    let n=left.len
+    var less=n<right.len
+    var equal=n==right.len
+    for i in 0..<n:
+      if i==right.len: break
+      if left[i]!=right[i]:
+        equal=false
+        less=left[i]<right[i]
+        break
+    if equal:
+      if not more: return 2
+      state[3]+=as_u64(n)
+      return 1
+    if less:
+      state[0]=state[2]+1
+    else:
+      state[1]=state[2]
+  if state[0]>=state[1]: return 0
+  state[2]=state[0]+(state[1]-state[0])/2
+  state[3]=0
+  return 1

@@ -1,0 +1,4 @@
+pub fn test_gn_advance_tick() -> bool:
+	if gn_advance_tick(tick: 4294967295,checked: true)!=4294967296: return false
+	if gn_advance_tick(tick: 4294967295,checked: false)!=0: return false
+	return gn_advance_tick(tick: 4294967294,checked: false)==4294967295 and gn_advance_tick(tick: 0,checked: true)==1

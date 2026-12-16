@@ -7,22 +7,22 @@ def patch(dst):
     with (dst/'lib.rs').open('a') as lib: lib.write('mod session_k;\n')
     p=dst/'worker_modules.rs'
     s=p.read_text().replace("live: BTreeMap<u64, (CapabilityInfo, bool)>,",
-        "state:[u32;2], live:Vec<u64>, tracking:Vec<u64>, stamps:Vec<Option<CapabilityInfo>>,")
+        "state:[u32;2], live:Vec<u64>, tracking:Vec<u64>, stamps:Vec<crate::k::EaCapabilityInfo>,")
     a=s.index('let live = &mut meta.appkit.modules.live;')
     b=s.index('        let capability = WorkerCapability',a)
     s=s[:a]+"""let p=&mut meta.appkit.modules;
             let (id,finish)=match answer {Answer::Sample(i)=>(i,false),Answer::Finish(i)=>(i,true)};
-            let mut slot=[0];
-            if !crate::k::ai_answer(&mut p.state,&mut p.live,id,finish,body.is_some(),&mut slot).unwrap(){
-                return false
-            }
-            let stamp=&mut p.stamps[usize::try_from(slot[0]).unwrap()];
-            if finish {stamp.take().unwrap()} else {stamp.as_ref().unwrap().clone()}
+            let Some(info)=reply_stamp(p,id,finish,body.is_some()) else {return false};
+            info
         };
 """+s[b:]
-    p.write_text(s)
+    p.write_text(s+Path('oracle/adapter/stamps.rs').read_text())
     p=dst/'worker_mac.rs'
     s=p.read_text()
+    s=s.replace('BTreeMap<u32, (f64, f64)>','InputRows')
+    a=s.index('#[derive(Default)]\nstruct IdentifierRows')
+    b=s.index('impl Frame {',a)
+    s=s[:a]+Path('oracle/adapter/names.rs').read_text()+s[b:]
     a=s.index('let since = previous')
     b=s.index('self.documents.insert(',a)
     s=s[:a]+'''let since=previous.and_then(|frame|frame.readers.documents.get(&node))
@@ -39,6 +39,26 @@ def patch(dst):
     p.write_text(s)
     p=dst/'worker.rs'
     s=p.read_text()
+    s+=Path('oracle/adapter/tables.rs').read_text()
+    for old,new in [
+        ('cancelled_queue: VecDeque<Ticket>,','cancelled_queue: Vec<Ticket>, abort_cursor:[u32;1],'),
+        ('cancelled_queue: VecDeque::new(),','cancelled_queue: Vec::new(), abort_cursor:[0],'),
+        ('BTreeMap<u32, (f64, f64)>','InputRows'),
+        ('BTreeMap<u32, f64>','InputRows'),
+        ('BTreeMap<u32, (u32, u64)>','InputRows'),
+        ('BTreeMap<Ticket, Exchange>','InputExchanges'),
+        ('live_exchanges: BTreeMap::new()', 'live_exchanges: InputExchanges::default()'),
+        ('BTreeMap::new()', 'InputRows::default()'),
+        ('quiet.insert(node, iv);','quiet.put(node.into(),0,0,iv.0,iv.1);'),
+        ('.quiet.get(&node)', '.quiet.interval(node)'),
+        ('Some(&(lo, hi)) = interval', 'Some((lo, hi)) = interval'),
+        ('.insert(target.node, (target.generation, _sequence));',
+         '.put(target.node.into(),target.generation.into(),_sequence,0.,0.);'),
+        ('.retain(|_, (_, sequence)| *sequence > published.revision_through);',
+         '.acknowledge(published.revision_through);'),
+    ]:
+        assert old in s,old
+        s=s.replace(old,new)
     # Keep the sorted K prefix between revisions. No host set reconstruction.
     assert s.count('BTreeSet<u32>')==2 and s.count('BTreeSet::new()')==1
     s=s.replace('BTreeSet<u32>','Vec<u32>').replace('BTreeSet::new()','Vec::new()')
@@ -69,7 +89,7 @@ def patch(dst):
     b=s.index('Notification::Opened',a)
     s=s[:a]+'''Notification::Verdict { verdict, .. } => {
                     if crate::k::ai_notification(verdict as u32,cfg!(any(exact_mac_calls,exact_mac_modules))).unwrap(){
-                        self.error=format!("worker turn {verdict:?}");
+                        self.error=crate::session_k::diagnostic(6,verdict);
                     }
                 }
                 '''+s[b:]
@@ -82,7 +102,6 @@ def patch(dst):
         ('f64::from(height).max(200.0)', 'crate::k::ai_height(f64::from(height)).unwrap()'),
         ('f64::from(viewport.height).max(200.0)', 'crate::k::ai_height(f64::from(viewport.height)).unwrap()'),
         ('(m.ready_cond && !m.closed).then_some', 'crate::k::ai_notify(m.ready_cond,m.closed).unwrap().then_some'),
-        ('*sequence > published.revision_through', 'crate::k::ai_edit(*sequence,published.revision_through).unwrap()'),
         ('AxisOffer::MinContent => 0.,','AxisOffer::MinContent => f32::from_bits(crate::k::ai_measure(1,0).unwrap()),'),
         ('AxisOffer::Definite(w) => w,','AxisOffer::Definite(w) => f32::from_bits(crate::k::ai_measure(0,w.to_bits()).unwrap()),'),
         ('AxisOffer::MaxContent => f32::INFINITY,','AxisOffer::MaxContent => f32::from_bits(crate::k::ai_measure(2,0).unwrap()),'),

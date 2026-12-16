@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+exclusions.lsrk	11	1	lo<hi	false	refused	5	while lo<hi:
+exclusions.lsrk	11	1	<	<=	refused	4	while lo<hi:
+exclusions.lsrk	15	1	order==0	true	refused	4	if order==0: return true
+exclusions.lsrk	15	1	order==0	false	refused	5	if order==0: return true
+exclusions.lsrk	16	1	<	<=	SURVIVED	4	if order<0: lo=mid+1
+exclusions.lsrk	26	1	<	<=	refused	10	if dst.len<2: return -1
+exclusions.lsrk	26	1	dst.len<2	false	SURVIVED	5	if dst.len<2: return -1
+exclusions.lsrk	36	1	used<0	true	refused	4	if used<0: return used
+exclusions.lsrk	39	1	n>=dst.len	false	refused	4	if n>=dst.len: return -1
+exclusions.lsrk	48	1	!=	==	refused	5	if groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len: return -2
+exclusions.lsrk	48	1	or	and	refused	4	if groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len: return -2
+exclusions.lsrk	48	1	groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len	false	refused	4	if groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len: return -2
+exclusions.lsrk	48	1	>	>=	refused	7	if groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len: return -2
+exclusions.lsrk	48	1	groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len	true	refused	6	if groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len: return -2
+exclusions.lsrk	50	1	groups[i]<=groups[i-1]	true	refused	4	if groups[i]<=groups[i-1]: return -2
+exclusions.lsrk	50	1	groups[i]<=groups[i-1]	false	refused	4	if groups[i]<=groups[i-1]: return -2
+exclusions.lsrk	50	1	<=	<	refused	6	if groups[i]<=groups[i-1]: return -2
+exclusions.lsrk	51	1	<=	<	refused	5	if marks.len<=groups[1]-groups[0]: return -1
+exclusions.lsrk	52	1	base_validate(item)!=as_u64(item.len)	false	refused	4	if base_validate(item)!=as_u64(item.len): return -2
+exclusions.lsrk	55	1	<	<=	refused	0	for i in 0..<ends.len:
+exclusions.lsrk	57	1	end<start or end>text.len	true	refused	5	if end<start or end>text.len: return -2
+exclusions.lsrk	59	1	!=	==	refused	4	if base_validate(s)!=as_u64(s.len): return -2
+exclusions.lsrk	60	1	not rows.push(WebSpan(start:, count: end-start))	false	refused	5	if not rows.push(WebSpan(start:, count: end-start)): return -1
+exclusions.lsrk	62	1	!=	==	refused	4	if start!=text.len: return -2
+exclusions.lsrk	65	1	<	<=	refused	0	for i in groups[0]..<groups[1]:
+exclusions.lsrk	68	1	false	true	refused	4	var any=false
+exclusions.lsrk	69	1	web_bindings_has(text:, edit rows:, first: 0, limit: groups[0], key:)	false	refused	4	if web_bindings_has(text:, edit rows:, first: 0, limit: groups[0], key:):
+exclusions.lsrk	70	1	<	<=	refused	0	for j in 2..<groups.len:
+exclusions.lsrk	72	1	web_bindings_has(text:, edit rows:, first: at+1, limit: groups[j], key:)	false	refused	4	if web_bindings_has(text:, edit rows:, first: at+1, limit: groups[j], key:): continue
+exclusions.lsrk	73	1	and	or	refused	4	if any and not web_sanitize_append(s: b"||", edit dst:, edit n:): return -1
+exclusions.lsrk	74	1	not web_sanitize_append(s: item, edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: item, edit dst:, edit n:): return -1
+exclusions.lsrk	75	1	not	(removed)	refused	4	if not web_sanitize_append(s: b"[1]===", edit dst:, edit n:): return -1
+exclusions.lsrk	75	1	not web_sanitize_append(s: b"[1]===", edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: b"[1]===", edit dst:, edit n:): return -1
+exclusions.lsrk	78	1	<	<=	SURVIVED	4	if size<0: return size
+exclusions.lsrk	78	1	size<0	true	refused	4	if size<0: return size
+exclusions.lsrk	81	1	any	true	refused	5	if any:
+exclusions.lsrk	81	1	any	false	refused	4	if any:
+exclusions.lsrk	82	1	not web_sanitize_append(s: b"?undefined:", edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: b"?undefined:", edit dst:, edit n:): return -1
+exclusions.lsrk	82	1	not web_sanitize_append(s: b"?undefined:", edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: b"?undefined:", edit dst:, edit n:): return -1
+exclusions.lsrk	84	1	not web_sanitize_append(s: key, edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: key, edit dst:, edit n:): return -1
