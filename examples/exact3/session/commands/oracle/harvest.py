@@ -57,3 +57,20 @@ def harvest_clock(run):
     run("cargo","build","--offline","--locked","--release","-p","exact-session",
         "--example","ses_clock",cwd=tree)
     return run(target/"release/examples/ses_clock",cwd=private)
+
+
+def harvest_settlement(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    functions=[]
+    for f in ("released","settled_at","report_reply_refusal"):
+        start=cli.index("fn "+f+"(")
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"settlement.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/settlement.rs",examples/"ses_settlement.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_settlement",cwd=tree)
+    return run(target/"release/examples/ses_settlement",cwd=private)
