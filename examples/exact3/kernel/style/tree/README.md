@@ -12,7 +12,8 @@ the published buffers together and releases them together. A snapshot
 has its own copy of every buffer. Traversals own their stacks.
 A node view borrows its graph. The Rust boundary keeps the public
 types, physical allocations, property lists and style payloads. The
-[file](coverage.csv) is partial.
+[file](coverage.csv) is partial at rung 3. See the [joined results](evidence.json)
+and the [remaining limits](research.md#joined-check-on-3214567e).
 
 | Rust surface | Implementation and limits |
 |---|---|

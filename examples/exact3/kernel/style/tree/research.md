@@ -221,3 +221,28 @@ All four single-inset changes failed and the 53 positive controls
 still passed on native O3, ASan and UBSan, Pilot and Node. The Wasm
 proof retained 333 sites and approved 630. Eleven production sweeps
 covered 431 seeds. Eight equivalent changes are listed separately.
+
+## Joined check on 3214567e
+
+The tree run matched 41,000 fixed records across the joined library,
+including 741 for this group. All 1,764 tests passed on optimized
+native, ASan and UBSan, Pilot and Wasm. Lean approved 7,178 sites
+and retained 3,066 on each library target. The replay detected all
+222 tree mutations. The integrated clients detected all 313 omitted
+bindings and matched 1,114,112 public tree queries in 4,352 sessions.
+Both stock and integrated suites passed 153 style tests and 30 tests
+in exact-svg-file. The tree run only seeds this group's faults.
+The whole-crate flag stays false.
+
+This run started at eebc8a3f98. Its replay includes the tests through
+e0a52301a0. The numeric provider added NumAction during the run.
+K-only rebuilds on either side of the vendor update at d731e088e3
+gave identical native archive and Wasm bytes. The source digest in
+the report belongs to the earlier input.
+
+The graph owns growth and live prefixes. Its u32 slice limit remains.
+The adapter still holds typed properties, styles and synchronized
+cache cells, calls into the relative-unit provider and lends a live
+Rust row to a capturing reader. The tests check emitted values and
+failure order. They do not demonstrate K ownership of those payloads,
+a wider native backing or identical private Debug formatting.
