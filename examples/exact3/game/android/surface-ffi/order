@@ -1,3 +1,4 @@
+bridge.lsrk
 stream.lsrk
 vendor/data/text.lsrk
 sdk.lsrk
@@ -5,3 +6,4 @@ aaudio.lsrk
 errors.lsrk
 private.lsrk
 stream_test.lsrk
+bridge_test.lsrk

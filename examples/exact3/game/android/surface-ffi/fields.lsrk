@@ -3,3 +3,7 @@ pub record AsStream:
 	failure: u32
 	rate: u32
 	code: i32
+
+pub record AsBridge:
+	step: u32
+	result: i32

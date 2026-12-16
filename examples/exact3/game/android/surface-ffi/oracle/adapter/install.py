@@ -5,7 +5,7 @@ def patch(text,start,end,body):
 dest=work/'candidate'
 dest.mkdir(exist_ok=True)
 text=(reference/'src/lib.rs').read_text()
-(dest/'lib.rs').write_text(patch(text,'    CStr::from_bytes_until_nul','\n}', '    crate::k::as_sdk(&value).unwrap()'))
+(dest/'lib.rs').write_text(text[:text.index('/// The view')]+(oracle/'adapter/bridge.rs').read_text())
 text=(reference/'src/aaudio.rs').read_text()
 text=text[:text.index('    let mut builder:')]+(oracle/'adapter/open.rs').read_text()
 text=text.replace('    sample_rate_hz: u32,','    job:crate::k::AsStream,')
