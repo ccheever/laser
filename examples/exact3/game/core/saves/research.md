@@ -856,3 +856,19 @@ two functions. A preflight identified both sites before the first
 archive reached its fault stage. The run was stopped and two explicit
 targets now exercise the two consumers independently. The repeated
 run refused all 53 named edits including both of these faults.
+
+### Verification from a clean archive
+
+The refresh ran on 85174a0da6 and the default check on 2c9ce70095.
+Both compared all 76,836 regular files before and after the run. The
+default check started with new Cargo and Laser caches. The committed
+receipt, generated source, bindings, native archive and Wasm all
+matched byte for byte. The independent build with RUST_TREE and
+EXACT3_BASE unset produced the same four build outputs. The joined
+314-source library passed Lean verification on both targets with
+9,535 of 17,263 sites approved. The group alone approved 2,901 of
+5,259 per target. The remaining sites retain dynamic checks.
+
+The [report](REPORT.md) records each suite count. All 20 assigned
+tests ran unchanged. The status and K paths matched both group
+ledger modes for seven files. No source was promoted to complete.

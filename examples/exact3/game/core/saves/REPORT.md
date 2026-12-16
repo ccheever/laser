@@ -120,7 +120,12 @@ archive run was stopped and each site now has an independent fault.
 
 The refresh from 85174a0da6 left all 76,836 archive file hashes
 unchanged. A build with both Rust source variables unset reproduced the
-joined source, archive, bindings and Wasm byte for byte.
+joined source, archive, bindings and Wasm byte for byte. The default
+check from 2c9ce70095 with empty caches reproduced the same four
+artifacts and the entire committed receipt. All 76,836 file hashes
+matched afterward. npm run check and both group ledger modes passed.
+The assignment uses 3,250 newline-counted lines. The lead ledger
+counts one extra terminal line per file, for 3,257.
 
 ## Remaining work
 
