@@ -143,7 +143,7 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     install_fix(oracle,src)
     import runpy
     dev=oracle.parent/'dev/oracle'
-    runpy.run_path(str(dev/'server.py'))['install'](dev,src/'ops/dev/server.rs')
+    runpy.run_path(str(dev/'live.py'))['install'](dev,src/'ops/dev/server.rs')
     shutil.copy(oracle.parent/'dev/oracle/adapter/terminal.rs',src/'ops/dev/terminal.rs')
     watch=src/'ops/dev/watch.rs'
     tests=watch.read_text().split('#[cfg(test)]',1)[1]

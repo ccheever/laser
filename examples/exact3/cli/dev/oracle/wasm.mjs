@@ -192,4 +192,17 @@ for(const [op,method,loc,n] of [[0,'POST','',2],[1,'GET','',3],[2,'HEAD','\r',0]
     scratch()
     step(k.laser_xcli_serve(op,200,0,1,0,0,1,put(0,method),view(1,0),put(2,loc),view(4,4),view(5,n),base),0)
 }
+for(const [op,last,size,value] of [[0,0,3,0],[1,0,4,0],[9,9,4,0],[0,0,4,65537],[2,2,4,65536]]){
+    scratch(last)
+    step(k.laser_xcli_server(op,value,1,view(4,size),base),0)
+}
+for(const [op,last,size,gen] of [[0,0,7,0n],[1,0,8,0n],[9,9,8,0n],[0,0,8,0xffffffffffffffffn]]){
+    m.fill(0,start(4),start(4)+64)
+    m.writeBigUInt64LE(BigInt(last),start(4))
+    m.writeBigUInt64LE(gen,start(4)+8)
+    step(k.laser_xcli_publish(op,0,0,view(4,size),base),0)
+}
+for(const [i,n,cap,want] of [[0,0,0,-1],[1,2,1,-1],[1,2,2,-1],[2,2,8,-2],[1,0,0,-2],[1,2,3,3]]){
+    num(k.laser_xcli_summary(i,n,put(0,'x'),view(1,cap),base),want)
+}
 console.log(calls)

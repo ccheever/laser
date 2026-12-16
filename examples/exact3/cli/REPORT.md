@@ -2,6 +2,20 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:50 Pacific
+
+The listener and publication comparison matched all 252 schedules.
+The dev suite passed 793 cases per backend, 2,662 Wasm calls and
+126 directed mutations. The extra ABI tests passed 2,677 calls.
+Automatic changes to listener and publish gave 79 refusals and one
+equivalent branch after follow-ups. The separate process rerun passed
+96 tests per backend, 5,293 Wasm calls and 53 directed mutations.
+All 96 single findings matched Rust. After the extra short loan
+tests the full diagnostic mutation sweep gave 27 refusals and six
+equivalent changes. See mutation-survivors.tsv. Both of these are
+partial additions to the server path. The paired lifecycle run is
+pending. The file totals have not changed.
+
 ## December 15, 22:42 Pacific
 
 The paired request-path run matched all 167 named CLI and 33 verifier

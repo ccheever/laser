@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['dev/oracle','oracle','fix/oracle']
-import run, batch, terminal, watch, route, response, http_cases, asset_cases
+import run, batch, terminal, watch, route, response, http_cases, asset_cases, live
 from module_schema import select
 group=Path('dev').resolve()
 oracle=group/'oracle'
@@ -26,7 +26,8 @@ def main():
     responses=response.replay(oracle)
     http=http_cases.replay(oracle)
     assets=asset_cases.replay(oracle)
-    tests=guard+watch_tests+routes+responses+http+assets
+    lifecycle=live.replay(oracle)
+    tests=guard+watch_tests+routes+responses+http+assets+lifecycle
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -49,6 +50,7 @@ def main():
         report['response']=response.compare(run,w,oracle)
         report['http']=http_cases.compare(run,w,oracle)
         report['serve']=asset_cases.compare(run,w,oracle)
+        report['lifecycle']=live.compare(run,w,oracle)
         print('Transcripts',report['terminal'],flush=True)
     if mode=='bench':
         import cost
@@ -58,8 +60,9 @@ def main():
         cost.measure(w,oracle,report,'response_cases',2000)
         cost.measure(w,oracle,report,'http_cases',20000)
         cost.measure(w,oracle,report,'asset_cases',2000)
+        cost.measure(w,oracle,report,'live_cases',500)
     if mode=='all':
-        report['mutations']=terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)+route.mutations(run,batch,body,routes)+response.mutations(run,batch,body,responses)+http_cases.mutations(run,batch,body,http)+asset_cases.mutations(run,batch,body,assets)
+        report['mutations']=terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)+route.mutations(run,batch,body,routes)+response.mutations(run,batch,body,responses)+http_cases.mutations(run,batch,body,http)+asset_cases.mutations(run,batch,body,assets)+live.mutations(run,batch,body,lifecycle)
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

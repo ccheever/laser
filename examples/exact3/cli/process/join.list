@@ -7,3 +7,4 @@ arguments.lsrk
 vendor/op/request.lsrk
 finish.lsrk
 invoke.lsrk
+diagnostic.lsrk

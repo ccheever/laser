@@ -1,5 +1,5 @@
 import shutil
-import server
+import live as server
 
 
 def stage(root,w,oracle):

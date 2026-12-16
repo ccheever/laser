@@ -160,3 +160,35 @@ The follow-up Wasm run added 18 invalid-completion probes to the
 2,578 calls in the first full report. The initial Wasm size probe
 reused a pending file request as the resolver's initial state and
 got 0 instead of 1. The two controllers now receive separate state.
+
+## Listener and publication
+
+The [driver](oracle/live_cases.rs) compares 240 bind and publication
+traces and twelve listener traces against the pinned functions. It
+models OS calls, an opaque build session and a scheduler retaining
+guards through saturation. It compares startup and shutdown order,
+selected ports, error text, generations, routes, pages, diagnostics,
+observations, retained files and cleanup. The first mock supplied a
+vector where read_dir yields an iterator. Returning its iterator
+fixed the harness. A Rust clock projection assumes Unix milliseconds
+fit in u64. The reference formats u128. Windows shutdown sockets and
+Windows path handling remain unverified. The Unix host owns the
+mutex, reference counts and atomic guard decrement. The static web
+session provider remains Rust.
+
+The [live cost](oracle/live-cost.json) includes 500 runs of nine
+builds over simulated completions and trace allocations per process.
+Independent medians were 25.53 µs Rust, 18.65 µs K and 20.21 µs repeat.
+The paired K change was +7.6% [-26.9%, +30.5%] and the repeat Rust
+change was -12.1% [-39.4%, +23.3%]. Peak RSS medians were 3227648,
+3276800 and 3211264 bytes. Do not divide independent medians to infer
+paired speed. This comparison is too noisy for adoption.
+
+## Sub-RFC for a checked completion type
+
+The listener and publication protocols both reject a stale operation
+number before reading any result fields. Could the ABI expose a
+move-only request token whose variant determines the payload shape
+of the next call? Test double completion, abandonment and wrong
+worker completions. Measure code size and overhead against the
+existing numeric tags including a release build with checks enabled.

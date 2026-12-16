@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --target=wasm32 --release --lean --wasm-export laser_xcli_receipt_input --wasm-export laser_xcli_finish --wasm-export laser_xcli_invoke --wasm-export laser_xcli_os_args --wasm-export laser_xcli_emit --wasm-export laser_xcli_process_json --wasm-export laser_xcli_emit_detail --wasm-export laser_xp_private_checks --wasm-export laser_xr_private_checks --wasm-export laser_xcli_render --wasm-export laser_xcli_render_field --wasm-export laser_xcli_process_record --wasm-export laser_xcli_public_location --json",
+      "cmd": "$LASER build manual.lsrk --target=wasm32 --release --lean --wasm-export laser_xcli_receipt_input --wasm-export laser_xcli_finish --wasm-export laser_xcli_invoke --wasm-export laser_xcli_os_args --wasm-export laser_xcli_emit --wasm-export laser_xcli_process_json --wasm-export laser_xcli_emit_detail --wasm-export laser_xp_private_checks --wasm-export laser_xr_private_checks --wasm-export laser_xcli_dev_diagnostic --wasm-export laser_xcli_render --wasm-export laser_xcli_render_field --wasm-export laser_xcli_process_record --wasm-export laser_xcli_public_location --json",
       "exit": 0
     },
     {
@@ -98,16 +98,20 @@
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
     }
   ],
   "lean": {
-    "approved": 5027,
-    "residual": 3060,
-    "modules": 18
+    "approved": 5417,
+    "residual": 3248,
+    "modules": 19
   },
   "tests": {
     "ok": true,
-    "passed": 94,
+    "passed": 96,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -117,7 +121,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 35627.74,
+    "elapsed_ms": 23913.247,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -171,6 +175,14 @@
           },
           {
             "name": "test_xcli_render_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_finding_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_finding_5",
             "status": "passed"
           },
           {
@@ -509,13 +521,14 @@
     ]
   },
   "wasm32": {
-    "approved": 5044,
-    "residual": 3060,
-    "calls": 5279
+    "approved": 5447,
+    "residual": 3249,
+    "calls": 5293
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "os_arguments": 100008,
   "compared": 100,
+  "diagnostics": 96,
   "streams": 800,
   "pretty": 100,
   "decisions": 64,
@@ -525,6 +538,8 @@
   "hooks": 3,
   "record_vectors": 25,
   "mutations": [
+    "line terminator",
+    "one record",
     "argument spacing",
     "quoted scalar width",
     "applicability",

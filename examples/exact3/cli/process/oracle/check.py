@@ -24,6 +24,13 @@ def replay(oracle):
 	facets fuel
 	return xr_test(g: {lit(g)},want: {lit(want)})""")
     assert len(parts)==13
+    for i in (4,5):
+        g,want=list(cases(oracle))[i]
+        a,b=struct.unpack_from('<II',g,20)
+        target=want[want.index(b'error['):].split(b'\n\n')[0]+b"\n"
+        parts.append(f"""pub fn test_xcli_finding_{i}() -> bool:
+	facets fuel
+	return xd_finding(g: {lit(g[a:b])},want: {lit(target)})""")
     return '\n'.join(parts)+'\n'
 
 def mutations(body,tests):
@@ -42,7 +49,10 @@ def mutations(body,tests):
         ('action','code=18+tag','code=19-tag',5),
         ('null','s: b"null"','s: b"NULL"',0),
     ]
-    return refuse(run,body,tests,['fields','render'],
+    single=refuse(run,body,tests,['diagnostic'],[
+        ('line terminator','as_i64(w.pos-1)','as_i64(w.pos)','finding_4'),
+        ('one record','g.read_u32_le(0)!=1','g.read_u32_le(0)==1','finding_5')],2,'process')
+    return single+refuse(run,body,tests,['fields','render'],
         [(key,before,after,'render_'+str(i)) for key,before,after,i in seeds],6,'process')
 
 def main():
@@ -68,7 +78,7 @@ def main():
         info=json.loads(run.run(run.laser,'build','manual.lsrk','--target=wasm32','--release','--lean',
                                 '--wasm-export','laser_xcli_receipt_input','--wasm-export','laser_xcli_finish','--wasm-export','laser_xcli_invoke',
           '--wasm-export','laser_xcli_os_args','--wasm-export','laser_xcli_emit','--wasm-export','laser_xcli_process_json','--wasm-export','laser_xcli_emit_detail',
-          '--wasm-export','laser_xp_private_checks','--wasm-export','laser_xr_private_checks','--wasm-export','laser_xcli_render','--wasm-export','laser_xcli_render_field',
+          '--wasm-export','laser_xp_private_checks','--wasm-export','laser_xr_private_checks','--wasm-export','laser_xcli_dev_diagnostic','--wasm-export','laser_xcli_render','--wasm-export','laser_xcli_render_field',
                                 '--wasm-export','laser_xcli_process_record','--wasm-export','laser_xcli_public_location','--json'))
         assert info['ok'] and info['verification_mode']=='lean4'
         report['wasm32']=dict(approved=info['lean_approved'],residual=info['lean_total']-info['lean_approved'],
@@ -88,7 +98,7 @@ def main():
         assert report['compared']==100 and (w/'render.bin').read_bytes()==(oracle/'render.bin').read_bytes()
         assert (w/'pretty.bin').read_bytes()==(oracle/'pretty.bin').read_bytes()
         assert (w/'projection.bin').read_bytes()==(oracle/'projection.bin').read_bytes()
-        report.update(streams=800,pretty=100,decisions=64,receipts=100,invocations=15)
+        report.update(diagnostics=96,streams=800,pretty=100,decisions=64,receipts=100,invocations=15)
         process_records.compare(run,oracle,w)
         print('Rust comparisons',report['compared'],flush=True)
     if mode=='bench':

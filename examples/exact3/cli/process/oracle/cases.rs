@@ -129,6 +129,17 @@ fn main() {
             println!("{} 24", now.elapsed().as_nanos());
             return;
         }
+        if task.ends_with("-finding") {
+            let rows = [case(4), case(8)];
+            let now = std::time::Instant::now();
+            for i in 0..24 {
+                let item = &rows[i%2].findings[0];
+                let text = if task.starts_with("rust") { exact_diag::render(item) } else { render::dev_diagnostic(item) };
+                std::hint::black_box(text);
+            }
+            println!("{} 24", now.elapsed().as_nanos());
+            return;
+        }
         let start = if task.ends_with("-diagnostics") { 7 } else { 1 };
         let rows: Vec<_> = (0..24).map(|i| case(start + 16 * (i % 4))).collect();
         if task.ends_with("-json") || task.ends_with("-emit") {
@@ -194,6 +205,9 @@ fn main() {
     let mut json_rows = Loan(vec![]);
     for i in 0..100 {
         let e = case(i);
+        for item in &e.findings {
+            assert_eq!(render::dev_diagnostic(item),exact_diag::render(item),"diagnostic {i}");
+        }
         let answer = exact_cli::render::envelope(&e);
         let mut j = e.clone();
         if i % 2 == 0 {

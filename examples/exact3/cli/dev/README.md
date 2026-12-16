@@ -74,3 +74,21 @@ snapshot, then selects the status, content type and body source.
 xcli_reload and xcli_error_page build HTML. xcli_mime, xcli_http_header
 and xcli_http_send select the wire format and write order. Host storage
 for results stays live until the last write completes.
+
+## Listener and generations
+
+xcli_server starts from four zero words. Pass zero for automatic port
+selection or one plus an explicit port. Requests 1 through 8 bind,
+read the port, configure nonblocking mode, create the shutdown pair,
+read the clock, prune, create the directory and start the worker.
+Result 9 publishes the listener. Results 10 through 15 select the
+error text. xcli_shutdown orders wake closure and worker join.
+
+xcli_listen drives the accept loop, including interruption, shutdown,
+overload and delay. The host rechecks xcli_slot during each atomic
+update. Guard release is an atomic decrement. xcli_publish controls
+eight words per server. The generation is monotonic across failures.
+Publish the snapshot before discarding an older directory. Only a
+success rotates the pair of retained directories. Host operations
+supply the build envelope, paths, rendered records, file handles and
+synchronization. Stale names must pass xcli_stale before a PID probe.

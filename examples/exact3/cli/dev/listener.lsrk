@@ -1,0 +1,122 @@
+// Bind requests carry a one-based port option so Some(0) remains
+// distinct from automatic selection. A failure selects one message.
+// Slot 0 records the outstanding request, 1 the bind candidate,
+// 2 the chosen port and 3 the explicit flag.
+@export_abi
+pub fn xcli_server(op,value: u32,ok: bool,edit st: Slice[u32]) -> u32:
+	if st.len<4 or st[0]!=op or op>8: return 0
+	var next=op+1
+	if op==0:
+		if value>65536: return 0
+		st[1]=8765
+		st[2]=0
+		st[3]=0
+		if value!=0:
+			st[1]=value-1
+			st[3]=1
+	else if op==1 and not ok:
+		if st[3]!=0: next=10
+		else if st[1]>=8864: next=11
+		else:
+			st[1]+=1
+			next=1
+	else if op==2 and ok:
+		if value>65535: return 0
+		st[2]=value
+	else if not ok:
+		if op>=2 and op<=4: next=op+10
+		if op==7: next=15
+	st[0]=next
+	return next
+
+// The host lends either the run id, a path display or the platform
+// error. Request 1 builds the run id itself from PID and clock.
+@export_abi
+pub fn xcli_dev_text(task: u32,x,y: u64,s,error: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	var ok=false
+	if task==1:
+		ok=xds_unsigned(edit d:,edit p:,x:) and xd_put(edit d:,edit p:,s: b"-") and xds_unsigned(edit d:,edit p:,x: y)
+	else if task==2:
+		ok=xd_put(edit d:,edit p:,s: b"run-") and xd_put(edit d:,edit p:,s:)
+	else if task==3:
+		ok=xd_put(edit d:,edit p:,s:) and xd_put(edit d:,edit p:,s: b"-") and xds_unsigned(edit d:,edit p:,x:)
+	else if task==4:
+		ok=xd_put(edit d:,edit p:,s: b"gen-") and xds_unsigned(edit d:,edit p:,x:)
+	else if task==5:
+		ok=xd_put(edit d:,edit p:,s: b"http://127.0.0.1:") and xds_unsigned(edit d:,edit p:,x:) and xd_put(edit d:,edit p:,s: b"/")
+	else if task==6: ok=xd_put(edit d:,edit p:,s: b"Too many concurrent connections")
+	else if task==7: ok=xd_put(edit d:,edit p:,s: b".exact/dev-web")
+	else if task==8: ok=xd_put(edit d:,edit p:,s: b"127.0.0.1")
+	else if task==9: ok=xd_put(edit d:,edit p:,s: b".exact/dev-ios")
+	else if task==10: ok=xd_put(edit d:,edit p:,s: b"cannot bind 127.0.0.1:") and xds_unsigned(edit d:,edit p:,x:)
+	else if task==11: ok=xd_put(edit d:,edit p:,s: b"no free loopback port in 8765..=8864")
+	else if task==12: ok=xd_put(edit d:,edit p:,s: b"read bound port")
+	else if task==13: ok=xd_put(edit d:,edit p:,s: b"configure listener")
+	else if task==14: ok=xd_put(edit d:,edit p:,s: b"create shutdown pair")
+	else if task==15: ok=xd_put(edit d:,edit p:,s: b"create ") and xd_put(edit d:,edit p:,s:)
+	else: return -2
+	if not ok: return -1
+	if task>=10:
+		if not xd_put(edit d:,edit p:,s: b": ") or not xd_put(edit d:,edit p:,s: error): return -1
+	return as_i64(p)
+
+// The first dash after the PID terminates the Rust parse::<u32>.
+// A successful parse returns one plus the PID, including for zero.
+@export_abi
+pub fn xcli_stale(name: Slice[u8],current: u32) -> u64:
+	if name.len<=4 or not name.eq_at(0,b"run-"): return 0
+	if base_validate(s: name)!=as_u64(name.len): return 0
+	var start: u32=4
+	if name[4]==43: start=5
+	let end=xdh_find(s: name,a: start,c: 45)
+	if start==end: return 0
+	var pid: u64=0
+	for i in start..<end:
+		if name[i]<48 or name[i]>57: return 0
+		pid=pid*10+as_u64(name[i]-48)
+		if pid>4294967295: return 0
+	if pid==as_u64(current): return 0
+	return pid+1
+
+@export_abi
+pub fn xcli_prune(unix,alive: bool) -> bool:
+	return not unix or not alive
+
+// Claim decisions are re-evaluated by the host for every failed CAS.
+// Saturation returns zero. No two guards release the same lease.
+@export_abi
+pub fn xcli_slot(n: u64) -> u32:
+	if n>=32: return 0
+	return as_u32(n)+1
+
+// 1 poll, 2 accept, 3 block, 4 acquire, 5 overload, 6 launch,
+// 7 wait, 8 end. Poll results are ok, interrupt or error.
+@export_abi
+pub fn xcli_listen(op,status: u32,stop: bool) -> u32:
+	if op==0 or op==5 or op==6 or op==7: return 1
+	if op==1:
+		if status==1: return 1
+		if status!=0 or stop: return 8
+		return 2
+	if op==2:
+		if status!=0: return 7
+		return 3
+	if op==3: return 4
+	if op==4:
+		if status!=0: return 5
+		return 6
+	return 0
+
+@export_abi
+pub fn xcli_timeout(op: u32) -> u64:
+	if op==7: return 20
+	if op==5: return 250
+	return 2000
+
+@export_abi
+pub fn xcli_shutdown(op: u32,live: bool) -> u32:
+	if op==0 and live: return 1
+	if op==1: return 2
+	return 0

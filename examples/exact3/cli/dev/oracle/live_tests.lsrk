@@ -1,0 +1,46 @@
+fn xdl_bind(value,tries,fault,want,port: u32) -> bool:
+	facets fuel
+	var st: FixedArray[u32,4]=fixed_new()
+	var n: u32=0
+	var op=xcli_server(op: 0,value:,ok: true,edit st: st.as_mut_slice())
+	while op==1:
+		if n>=100: return false
+		if value==0:
+			if st[1]!=8765+n: return false
+		else if st[1]!=value-1: return false
+		n+=1
+		op=xcli_server(op:,value: 0,ok: n>tries,edit st: st.as_mut_slice())
+	if op==2:
+		for i in 2..<9:
+			if op!=i: return false
+			op=xcli_server(op:,value: port,ok: i!=fault,edit st: st.as_mut_slice())
+			if op>=10: break
+	if op==9 and st[2]!=port: return false
+	return op==want and (n==tries+1 or (n==100 and value==0) or (n==1 and value!=0))
+
+fn xdl_publish(plan,trace: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64,8]=fixed_new()
+	var pos: u32=0
+	for i in 0..<plan.len:
+		let pass=plan[i]%2!=0
+		let n=as_u32(plan[i])/2
+		var op: u32=0
+		while true:
+			op=xcli_publish(op:,passed: pass,count: n,edit state: st.as_mut_slice())
+			if pos>=trace.len or op!=as_u32(trace[pos]): return false
+			pos+=1
+			if op==10: break
+		if i+1!=as_u32(st[1]) or st[0]!=0 or as_u32(st[6])!=n: return false
+		for j in 2..<5:
+			if pos>=trace.len or as_u64(trace[pos])!=st[j]: return false
+			pos+=1
+		if (st[7]!=0)!=pass: return false
+	return pos==trace.len
+
+fn xdl_text(task: u32,x,y: u64,s,want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=xcli_dev_text(task:,x:,y:,s:,error: b"offline",edit d: d.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not d.as_slice().eq_at(0,want): return false
+	return xcli_dev_text(task:,x:,y:,s:,error: b"offline",edit d: d.as_mut_slice().take_mut(want.len-1))==-1

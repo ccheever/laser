@@ -80,3 +80,10 @@ dev/watch.lsrk	43	<	<=	At rows.len == 2 the table contains only its header. A po
 dev/route.lsrk	25	<	<=	The extra iteration at pattern.len reads no bytes. xdr_part returns that same offset twice and the first break runs before looking at the request.
 dev/response.lsrk	16	<	<=	At end of input the additional empty tail validates with zero valid bytes. The empty write succeeds at the current cursor and the loop breaks before replacement.
 dev/http.lsrk	90	>=	>	When value.len is seven the only possible matching scheme leaves an empty authority. xdh_authority rejects that value on every port.
+dev/publish.lsrk	35	op==8	false	The initial next value is 10. The last branch only reassigns 10 and has no other effects.
+process/diagnostic.lsrk	8	<	<=	One accepted diagnostic serializes a nonempty array. Zero is impossible and negative errors propagate unchanged.
+process/diagnostic.lsrk	8	0	1	The signed integer comparison n < 1 only adds the impossible empty array serialization of length zero.
+process/diagnostic.lsrk	12	w.pos==0	false	A single accepted finding writes at least a severity label and a newline before the separator. No empty success reaches this guard.
+process/diagnostic.lsrk	12	0	1	The shortest accepted record including its separator occupies more than one byte.
+process/diagnostic.lsrk	12	2	3	The unreachable empty-success guard has no observable return.
+process/diagnostic.lsrk	12	2	1	The unreachable empty-success guard has no observable return.

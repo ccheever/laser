@@ -158,3 +158,21 @@ flag comparison is equivalent on the typed domain, as recorded in
 [the mutation ledger](../mutation-survivors.tsv). The first replay
 build rejected a test parameter named fail. Renaming the parameter
 to failure left the assertions unchanged.
+
+## Single build diagnostic
+
+The dev adapter passes one record in the process renderer's existing
+field layout. Retain the record's final LF and drop only the extra list
+separator. Both new replay tests initially failed because the extraction
+cut off both line feeds. Direct comparison showed identical prefixes
+and a trailing LF from K. The pinned render_into uses writeln for each
+line. Restore the missing byte in the captured expectation and compare
+each of the 96 original findings directly with exact_diag::render.
+
+The [paired finding measurements](oracle/finding-timing.json) record
+24 calls per process, alternating a nested record and an edit.
+Medians were 53.00 µs Rust, 320.17 µs K and 52.96 µs repeat per batch.
+K increased cost by 510.3% [460.5%, 643.0%]. The repeat control changed
+by -3.9% [-22.1%, 27.7%]. Peak RSS maxima were 8830976, 8945664 and
+8847360 bytes. Measure sharing an immutable catalog before considering
+adoption. The current call pays for materializing the catalog each time.
