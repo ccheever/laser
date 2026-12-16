@@ -10,6 +10,12 @@ fn ses_origin_step(edit q: SesRequest, payload, expected: u32) -> bool:
 
 @export_abi
 pub fn test_ses_origin_start() -> bool:
+	// A direct hit must not create even a completed canonicalization request.
+	let cursor=SesTransportCursor(at: 0,phase: 0)
+	var scan=SesTransportRoot(left: cursor,right: cursor,pending: 0)
+	var choice=SesRootCheck(request: SesRequest(session: 0,epoch: 0,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0),contained: false)
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"/app", path: b"/app/db", root_end: true, path_end: true)!=1: return false
+	if choice.request.serial!=0 or choice.contained: return false
 	for i in 0..<4:
 		let parent=i>=2
 		let carrier=i%2==1
