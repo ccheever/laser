@@ -1184,3 +1184,47 @@ fn result_locations_preserve_class_and_exclusive_coverage() {
     t.write("entry.lsrk", &implicit);
     assert!(t.run(LASER, &query, false).contains("explicit contiguous"));
 }
+
+// @ref LLP 0046.036#revision — the zero idiom still reads both sources.
+#[test]
+fn vector_eor_requires_whole_inputs_before_tied_writes() {
+    let t = Trial::new("vector-eor");
+    let src = include_str!("../../../../examples/ibex3/bytecode/walk.lsrk");
+    let query = ["query", "machine", "entry.lsrk", "changed", "--proof-input"];
+    t.write("entry.lsrk", src);
+    let report = t.run(LASER, &query, true);
+    for word in ["0x6e201c84", "0x6e211ca5"] {
+        assert!(report.contains(word), "{report}");
+    }
+    let op = "eor v4.16b, v4.16b, v0.16b";
+    for (bad, error) in [
+        ("eor v6.16b, v6.16b, v6.16b", "16 initialized"),
+        ("eor v4.16b, v4.16b, v7.16b", "16 initialized"),
+        ("eor v4.8b, v4.16b, v0.16b", "shape .16b"),
+        ("eor v8.16b, v4.16b, v0.16b", "0..8"),
+        (
+            r#"umaxv b4, v4.16b" "eor v4.16b, v4.16b, v0.16b"#,
+            "16 initialized",
+        ),
+    ] {
+        t.write("entry.lsrk", &src.replace(op, bad));
+        let report = t.run(LASER, &query, false);
+        assert!(report.contains(error), "{report}");
+    }
+}
+
+#[test]
+fn vector_eor_leaves_scalar_xor_and_live_loans_intact() {
+    let t = Trial::new("xor-and-loans");
+    let query = ["query", "machine", "entry.lsrk", "scalar", "--proof-input"];
+    let good = "pub fn scalar(a,b:u64)->u64:\n  unsafe asm arm64 block inputs x0 x1 output x0 \"eor x0, x0, x1\"\n  facets no_gc\n  return a^b\n";
+    t.write("entry.lsrk", good);
+    assert!(t.run(LASER, &query, true).contains("0xca010000"));
+    let walk = include_str!("../../../../examples/ibex3/bytecode/walk.lsrk");
+    let bad = walk.replace(
+        "let row=changed(next:incoming.tail(a),",
+        "let before=incoming.tail(a)\n        incoming[i]=0\n        let row=changed(next:before,",
+    );
+    t.write("entry.lsrk", &format!("{good}\n{bad}"));
+    assert!(t.run(LASER, &query, false).contains("LSR1003"));
+}

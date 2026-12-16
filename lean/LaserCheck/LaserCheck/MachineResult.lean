@@ -135,6 +135,7 @@ def laneCount (x : Word) : Byte := BitVec.ofNat 8 (ones 8 x)
 inductive Lanes where
   | word (i : Nat)
   | bor (x y : Lanes)
+  | eor (x y : Lanes)
   | bic (x y : Lanes)
   | count (x : Lanes)
   | add (x y : Lanes)
@@ -142,6 +143,7 @@ inductive Lanes where
 def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
   | .word j => lane (w j) i
   | .bor x y => x.read w i ||| y.read w i
+  | .eor x y => x.read w i ^^^ y.read w i
   | .bic x y => x.read w i &&& ~~~(y.read w i)
   | .count x => laneCount ((x.read w i).setWidth 64)
   | .add x y => x.read w i + y.read w i
@@ -185,6 +187,7 @@ def Lanes.scalar? : Lanes → Option Value
   | .word j => some (.input j)
   | .bic a b => do return .clear (← a.scalar?) (← b.scalar?)
   | .bor a b => do return .alu .bor (← a.scalar?) (← b.scalar?)
+  | .eor a b => do return .alu .xor (← a.scalar?) (← b.scalar?)
   | _ => none
 
 mutual
@@ -378,9 +381,15 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
   guard (d < 8)
   let .full a b := v | none
   let op := w &&& 0xffe0fc00
-  if op == 0x4ea01c00 || op == 0x4e601c00 || op == 0x4e208400 then
+  -- @ref LLP 0046.036#proposal — decode only the full-width register forms.
+  let combine := match op with
+    | 0x4ea01c00 => some Lanes.bor
+    | 0x4e601c00 => some Lanes.bic
+    | 0x6e201c00 => some Lanes.eor
+    | 0x4e208400 => some Lanes.add
+    | _ => none
+  if let some f := combine then
     let .full c e ← s.v m | none
-    let f := if op == 0x4ea01c00 then Lanes.bor else if op == 0x4e601c00 then Lanes.bic else Lanes.add
     return s.putV d (.full (f a c) (f b e))
   match w &&& 0xfffffc00 with
   | 0x4e205800 => return s.putV d (.full (.count a) (.count b))
@@ -779,17 +788,12 @@ theorem projection (xs : Lanes) (w : Nat → Word) (i : Nat) (hi : i < 8)
   induction xs generalizing v with
   | word j => simp [Lanes.scalar?] at h; subst v; rfl
   | count | add => simp [Lanes.scalar?] at h
-  | bor x y hx hy =>
+  | bor x y hx hy | eor x y hx hy | bic x y hx hy =>
     cases a : x.scalar? <;> cases b : y.scalar? <;> simp [Lanes.scalar?, a, b] at h
     subst v
     rw [Lanes.read, hx _ a, hy _ b, eval]
-    simp only [lane, BitVec.extractLsb'_or]
-  | bic x y hx hy =>
-    cases a : x.scalar? <;> cases b : y.scalar? <;> simp [Lanes.scalar?, a, b] at h
-    subst v
-    rw [Lanes.read, hx _ a, hy _ b, eval]
-    simp only [lane, BitVec.extractLsb'_and]
-    congr 1
-    exact (lane_not _ i hi).symm
+    unfold lane
+    first | rw [BitVec.extractLsb'_or] | rw [BitVec.extractLsb'_xor]
+          | rw [BitVec.extractLsb'_and]; congr 1; exact (lane_not _ i hi).symm
 
 end Laser.Machine

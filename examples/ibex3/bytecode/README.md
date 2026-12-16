@@ -561,3 +561,83 @@ for linked caller costs and the adoption decision.
 [Raw transfer timings](result-placement.csv) include both store
 orders and the Rust NEON and fixed-size array comparisons. The
 earlier [placement timings](placement.csv) cover the scanner.
+
+## Whole liveness traversal
+
+[walk.lsrk](walk.lsrk) computes the least live sets from empty
+columns. Its caller supplies the graph, handler edges, definitions,
+uses and two disjoint scratch columns. All row offsets are in words.
+Each four-word graph row holds up to two successors (`0xffffffff`
+means absent) and a contiguous half-open range of words in the
+edge list. Each pair in that list names a handler row and exception
+register. Graph and edges are u32. Each set is four u64s.
+
+Invalid input returns `0xffffffffffffffff` before writing. That
+limit is reserved. Zero means the pass budget ran out. A valid
+positive count includes the last unchanged pass. Scratch starts
+empty and cannot be reused as a partial solution. Discard it after
+a check failure. On success every row matches the engine's original
+order, including reads of its own previous value. See [the
+assessment](../../../llp/0046.037-reverse-traversal.rfc.md).
+
+Use the same pinned engine, release toolchain and host as for
+[transfer](#borrowing-four-sets-for-liveness). Run from the root
+with a new CSV path. Omitting `--csv` still checks all three links.
+
+```sh
+(cd lean/LaserCheck && lean -DwarningAsError=true ../../examples/ibex3/bytecode/Walk.lean)
+python3 -B examples/ibex3/bytecode/walk.py "$IBEX" --csv /tmp/traversal.csv
+```
+
+The driver checks [Walk.lean](Walk.lean) and its axiom lists. It
+also forces the original Rust fallback by reducing the maximum
+representable row and edge counts separately in temporary builds.
+The proof establishes convergence from empty sets and the stopping
+rule for the ordered equations. The independent machine proof concerns `changed`.
+[walk_checks.rs](walk_checks.rs) uses a queue to propagate live bits
+to predecessors, checks every budget prefix against the original
+Rust loop and exercises invalid, exceptional, cyclic and large
+inputs. [walk.py](walk.py) patches temporary copies only. The
+integrated run compares final sets, PC maps and generated C. It
+never executes the emitted C. To inspect the generated carry case,
+run this in `examples/ibex3/bytecode`.
+
+```sh
+python3 -B -c 'from walk import variants; print(variants()["carry"])'
+```
+
+| Implementation | Contents |
+| --- | --- |
+| `control` | Original analyzer rebuilt with access for the harness |
+| `flat` | Checked flat Rust, direct successor for the common case |
+| `carried` | Checked flat Rust carrying the fallthrough row |
+| `prepared` | Flat Rust for a graph the engine constructed, omitting preflight |
+| `tuned` | Rust with native sets, row indices, fallthrough carry and direct results |
+| `kplain` | Ordinary K using the general word loop for every row |
+| `kcarry` | Ordinary K carrying the preceding result on fallthrough |
+| `kportable` | Common single-successor branch using the portable K helper |
+| `kexact` | Same K with the proved inline Arm64 block |
+
+[Paired times](walk.csv) follow the transfer protocol with alternating
+executable order between process pairs. `prep_flat` compares graph
+construction and destruction with the original. `rows_` times the
+whole solver including reset on preallocated buffers, against flat
+Rust. `rows_carry` uses carried Rust. `rows_replay` runs the portable
+comparison with certification removed. `rows_words` pairs exact with
+portable K, `rows_local` pairs carry with plain K, `rows_rust` pairs
+carried with flat Rust and `rows_internal` pairs exact K with prepared
+Rust. `rows_clear` times clearing alone relative to the flat solver
+with clearing. `noise` is a Rust self-pair.
+
+`live_` times liveness including graph construction and result conversion
+against the original rebuild. `analysis_` and `emit_` use shipping
+Cargo Rust. After any of those prefixes, `direct_` means the checked
+flat Rust comparison (carried for `kcarry`), `internal_` means prepared
+Rust and `tuned_` means the native-set Rust experiment. The last two
+operate only on graphs constructed within the engine.
+
+[Allocation measurements](walk-memory.csv) give incremental Rust
+allocation counts and peak live bytes for the reference and candidate
+in each pair. Solver measurements exclude preallocated inputs and
+scratch. The [assessment](../../../llp/0046.037-reverse-traversal.rfc.md#measurements)
+includes their sizes and the time intervals.

@@ -685,3 +685,49 @@ fn result_extent_cannot_exceed_its_record() {
         assert!(!t.0.join(lib).exists());
     }
 }
+
+// @ref LLP 0046.036#revision — test the bridge with each input short.
+// The enclosing graph validator would reject these before reaching changed.
+#[test]
+fn vector_difference_checks_three_prefixes_and_all_six_fields() {
+    let src = include_str!("../../../../examples/ibex3/bytecode/walk.lsrk");
+    let t = Trial::new("vector-difference");
+    let bad = src.replace("eor v5.16b", "orr v5.16b");
+    let msg = reject(&t, &bad, &[]);
+    assert!(
+        msg.contains("Lean did not prove") && !msg.contains("timeout"),
+        "{msg}"
+    );
+    t.write("entry.lsrk", src);
+    t.run(LASER, &args("out", "out/lib.a"), true);
+    t.write("host.c",r#"#include "out/entry.c"
+#include <string.h>
+int main(void){
+    uint64_t w[12]={0};
+    const Step sent={1,2,3,4,5,6};
+    for(unsigned shortarg=0; shortarg<3; ++shortarg){
+        LaserSliceU64 v[3]={{w,4},{w+4,4},{w+8,4}};
+        for(unsigned i=0;i<4;++i){
+            Step out=sent;
+            v[shortarg].len=i;
+            if (laser_changed(v[0],v[1],v[2],&out)!=LASER_TRAP_BOUNDS ||
+                memcmp(&out,&sent,sizeof out)) return 1;
+        }
+    }
+    for(unsigned j=0;j<256;++j){
+        const uint64_t high=UINT64_C(1)<<(j%64);
+        memset(w,0,sizeof w);
+        w[j/64]=high;
+        LaserSliceU64 a={w,4}, b={w+4,4}, c={w+8,4};
+        Step out=sent;
+        if(laser_changed(a,b,c,&out))return 2;
+        if(memcmp(&out,w,32) || out.lo!=(j/64%2 ? 0:high) || out.hi!=(j/64%2 ? high:0))return 3;
+        if(laser_changed(a,b,a,&out) || out.lo || out.hi)return 4;
+        if(laser_changed(a,a,c,&out) || out.a || out.b || out.c || out.d || out.lo || out.hi)return 5;
+    }
+    return 0;
+}
+"#);
+    t.run("clang", &["-O3", "host.c", "-o", "host"], true);
+    t.run("./host", &[], true);
+}

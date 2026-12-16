@@ -1,0 +1,125 @@
+// @ref LLP 0046.037#revision — reject malformed rows before touching scratch.
+const NONE: u32=0xffffffff
+const ALL: u64=0xffffffffffffffff
+
+fn valid(graph, edges: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0 or (edges.len&1)!=0: return false
+  var end:u32=0
+  var i:u32=0
+  while n-i>=4:
+    invariant i<=n
+    let a=graph[i]
+    let b=graph[i+1]
+    if a!=NONE and (a>=n or (a&3)!=0): return false
+    if b!=NONE and (b>=n or (b&3)!=0): return false
+    if graph[i+2]!=end: return false
+    let next=graph[i+3]
+    if next<end or (next&1)!=0 or next>edges.len: return false
+    end=next
+    i=i+4
+  if end!=edges.len: return false
+  var k:u32=0
+  while end-k>=2:
+    invariant k<=end
+    let h=edges[k]
+    if h>=n or (h&3)!=0: return false
+    k=k+%2
+  return true
+
+// @ref LLP 0046.036#proposal — only full vectors can supply both D lanes.
+record Step:
+  a: u64
+  b: u64
+  c: u64
+  d: u64
+  lo: u64
+  hi: u64
+
+fn changed(next: Slice[u64], kill: Slice[u64], old: Slice[u64]) -> Step:
+  unsafe asm arm64 block inline inputs x9 x10 x11 outputs a v0.d[0] b v0.d[1] c v1.d[0] d v1.d[1] lo v4.d[0] hi v4.d[1] "ldp q0, q1, [x9]" "ldp q2, q3, [x10]" "ldp q4, q5, [x11]" "bic v0.16b, v0.16b, v2.16b" "bic v1.16b, v1.16b, v3.16b" "eor v4.16b, v4.16b, v0.16b" "eor v5.16b, v5.16b, v1.16b" "orr v4.16b, v4.16b, v5.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let n0=next[0]
+  let n1=next[1]
+  let n2=next[2]
+  let n3=next[3]
+  let k0=kill[0]
+  let k1=kill[1]
+  let k2=kill[2]
+  let k3=kill[3]
+  let w=old[0]
+  let x=old[1]
+  let y=old[2]
+  let z=old[3]
+  let a=n0&(k0^0xffffffffffffffff)
+  let b=n1&(k1^0xffffffffffffffff)
+  let c=n2&(k2^0xffffffffffffffff)
+  let d=n3&(k3^0xffffffffffffffff)
+  return Step(a:,b:,c:,d:,lo:(w^a)|(y^c),hi:(x^b)|(z^d))
+
+// A valid fixed point returns its pass count. Zero means exhausted,
+// ALL means invalid input. Discard scratch on an internal trap.
+@export_abi
+pub fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit after: Slice[u64], limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if limit==ALL or defs.len!=n or uses.len!=n or incoming.len!=n or after.len!=n: return ALL
+  if not valid(graph:,edges:): return ALL
+  // Empty start makes any use sufficient to require a second pass.
+  var first:u64=0
+  for p in 0..<n:
+    first=first|uses[p]
+    if (incoming[p]|after[p])!=0: return ALL
+  var passes:u64=0
+  while passes<limit:
+    passes=passes+%1
+    var diff=first
+    first=0
+    var i=n
+    while i>=4:
+      invariant i<=n
+      i=i-4
+      let a=graph[i]
+      let b=graph[i+1]
+      let start=graph[i+2]
+      let end=graph[i+3]
+      if a!=NONE and b==NONE and start==end:
+        let row=changed(next:incoming.tail(a), kill:defs.tail(i), old:after.tail(i))
+        diff=diff|(row.lo|row.hi)
+        let u=uses[i]|row.a
+        let v=uses[i+1]|row.b
+        let w=uses[i+2]|row.c
+        let x=uses[i+3]|row.d
+        after[i]=row.a
+        after[i+1]=row.b
+        after[i+2]=row.c
+        after[i+3]=row.d
+        incoming[i]=u
+        incoming[i+1]=v
+        incoming[i+2]=w
+        incoming[i+3]=x
+      else:
+        for j in 0..<4:
+          let at=i+j
+          var bits:u64=0
+          if a!=NONE: bits=incoming[a+%j]
+          if b!=NONE: bits=bits|incoming[b+%j]
+          bits=bits&(defs[at]^ALL)
+          var k=start
+          while k<end:
+            let h=edges[k]
+            let r=edges[k+%1]
+            var ex=incoming[h+%j]
+            if (r>>6)==j: ex=ex&((as_u64(1)<<(r&63))^ALL)
+            bits=bits|ex
+            k=k+%2
+          let lin=uses[at]|bits
+          diff=diff|(after[at]^bits)
+          after[at]=bits
+          incoming[at]=lin
+    if diff==0: return passes
+  return 0

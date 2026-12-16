@@ -328,7 +328,7 @@ impl State {
             }
             // @ref LLP 0046.018#proposal — OR reads both full vectors
             // before updating the destination, including tied operands.
-            ("orr" | "bic" | "add", [d, n, m]) if d.starts_with('v') => {
+            ("orr" | "bic" | "eor" | "add", [d, n, m]) if d.starts_with('v') => {
                 let d = reg(d, 'v', ".16b")?;
                 let n = self.bytes(n)?;
                 let m = self.bytes(m)?;
@@ -336,6 +336,8 @@ impl State {
                 let base = match op {
                     "orr" => 0x4ea01c00,
                     "bic" => 0x4e601c00,
+                    // @ref LLP 0046.036#proposal — both operands must be full, even for EOR vN,vN,vN.
+                    "eor" => 0x6e201c00,
                     _ => 0x4e208400,
                 };
                 Ok((

@@ -291,3 +291,21 @@ Moving two stores saves instructions in the helper. The
 caller still materializes the full result for each transfer.
 Test keeping the traversal in K before adding further
 special cases to the single-instruction interface.
+
+## Keeping the reverse traversal in K
+
+[observed] On [both applications](0046.037-reverse-traversal.rfc.md#measurements)
+the complete borrowed K traversal matched 249 Rust pass
+boundaries, both sets, PC maps and emitted C. Carrying
+the previous incoming row reduced liveness time by about
+19% against the original rebuild. Flat storage reduced
+peak incremental Rust allocation from 120,560 to 98,400
+bytes for both languages. Checked carried Rust took less
+time. K used 6–8% more time against that control and
+12–13% more against tuned Rust. Analysis took 5–6% longer
+than tuned Rust and emission parity remains unresolved.
+
+[inferred] Keep the traversal as an experiment and retain
+production Rust. The direct [XOR](0046.036-vector-exclusive-or.rfc.md)
+block worked but lost to portable K. Prioritize register
+reuse across rows and evidence for validated indices.

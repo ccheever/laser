@@ -271,6 +271,48 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
     for index, bits in [(4,"0x4e221c00"), (10,"0x4e003c00"), (11,"0x4e1c3c01"),
                         (4,"0x4e228400")]:  # modular sum cannot use a word projection
         add(f"(machine {literal(changed(transfer,index,bits))}).isNone = true")
+    # @ref LLP 0046.036#revision — distinguish OR and both BIC operand
+    # orders, including the top bit in the last word of each half.
+    step = query(HERE.parent/"ibex3/bytecode/walk.lsrk", "changed")
+    proof([step])
+    for pos in range(4):
+        old = [0]*12
+        old[pos+8] = 1 << 63
+        same = old.copy()
+        same[pos] = 1 << 63
+        half = pos//2
+        op = int(step["code"][5+half]["expected_word"],16)
+        require(op == (0x6e211ca5 if half else 0x6e201c84), "review difference order")
+        diff(changed(step,5+half,hex(op ^ 0x20800000)), same)  # OR
+        diff(changed(step,5+half,hex(op ^ 0x20400000)), same[:8]+[0]*4)  # old BIC new
+        diff(changed(step,5+half,hex(0x4e601c00 | ((half+4)<<16) | (half<<5) | (half+4))), old)
+    for idx, word in [(5,"0x2e201c84"), (5,"0x6e201c88"), (5,"0x6e281c84"),
+                      (5,"0x6e201d04"), (3,"0x4e228400"), (3,"0x6e30a800")]:
+        add(f"(machine {literal(changed(step,idx,word))}).isNone = true")
+    # Counted bytes are fully defined but have no D projection. Change
+    # only a temporary source of EOR, which can never be returned directly.
+    for eor in (0x6e201c84,0x6e241c04):
+        q = changed(step,5,hex(eor))
+        q["code"].insert(5,{"expected_word":"0x4e205884"})  # CNT v4.16b, v4.16b
+        add(f"(machine {literal(q)}).isNone = true")
+        q["code"][5]["expected_word"]="0x4ea41c84"  # ORR identity
+        add(f"(machine {literal(q)}).isSome = true")
+    # A kernel-checked implication from the actual decoded result in
+    # declaration order, independent of the portable equivalence proof.
+    i = len(checks)
+    checks.append(f"""def delta (w : Nat → Word) : List Word :=
+  ((machine {literal(step)}).getD []).map (eval w)
+theorem result{i} (w : Nat → Word) :
+    let r := delta w
+    (r.getD 4 0 ||| r.getD 5 0 = 0#64) ↔
+      w 8 = r.getD 0 0 ∧ w 9 = r.getD 1 0 ∧ w 10 = r.getD 2 0 ∧ w 11 = r.getD 3 0 := by
+  let r := delta w
+  change (((w 8 ^^^ r.getD 0 0) ||| (w 10 ^^^ r.getD 2 0)) |||
+           ((w 9 ^^^ r.getD 1 0) ||| (w 11 ^^^ r.getD 3 0)) = 0#64) ↔ _
+  simp only [BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff]
+  exact ⟨fun h => ⟨h.1.1,h.2.1,h.1.2,h.2.2⟩, fun h => ⟨⟨h.1,h.2.2.1⟩,h.2.1,h.2.2.2⟩⟩
+#print axioms result{i}
+""")
     # @ref LLP 0046.035#revision — a changed map alone is malformed.
     # A consistent change to map and instruction has a concrete witness.
     stores = query(HERE.parent/"ibex3/bytecode/stores.lsrk", "transfer")
@@ -356,7 +398,9 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
                     (mutated+f"theorem result0 : {test} := by decide +kernel\n#print axioms result0\n", 1)):
         out = subprocess.run(["lean","-M","2048","-DwarningAsError=true","--stdin"],text=True,
                              input=body+"end Laser.Machine\n", cwd=LEAN, timeout=60, capture_output=True)
-        require(out.returncode == 0, (out.stdout+out.stderr)[:2000])
+        diagnostic = "\n".join(line for line in (out.stdout+out.stderr).splitlines()
+                               if "depends on axioms:" not in line)
+        require(out.returncode == 0, diagnostic[:2000])
         check_axioms(out.stdout,n)
     print("loop projections, register aliases, rejected words and concrete witnesses", len(checks)+1)
 

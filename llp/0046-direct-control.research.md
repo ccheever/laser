@@ -1470,3 +1470,91 @@ that keeps several results in registers between steps and
 test the cost of the whole caller. Preserve the current
 successful-input proof and add evidence for the traversal
 before making claims about it.
+
+## Keeping the reverse traversal in K
+
+[observed] The [result placement trial](0046.035-result-stores.rfc.md#measurements)
+removed eight register moves and halved stores. The enclosing
+liveness pass still lost 6–8% against unmodified rebuilt Rust.
+Even the thin Rust call lost. For most updates there is one
+normal successor and no handler. [The census](0046.031-several-inputs.rfc.md#revision)
+also recorded hundreds of joins and exception edges on both
+applications. The Rust loop touches two 256-bit sets for each
+instruction, consumes the newest values available in reverse
+order and repeats until neither set changes.
+
+[inferred] Move the entire fixed point into K. Compute the
+graph and per-instruction uses and definitions in the engine.
+Pass those as flat arrays to one allocation-free function with
+two disjoint editable word slices. Keep checked indexing even
+on malformed graph input. Preserve duplicate successors,
+backward and self edges, the order of updates and removal of
+the exception register before union. A definition masks the
+normal contribution only. Avoid a separate copy of the graph
+or the live sets simply to call K. Charge any representation
+change to the integrated experiment.
+
+[inferred] Try ordinary K first, then an inline register block
+for the common case. Keep the two new sets and a difference
+mask in registers. A five-view block could read the successor,
+definitions, uses and both old sets, do BIC and ORR, then
+compare with EOR and ORR. A zero OR of XORs means equality,
+including differences confined to bit 255. Return the four
+new vectors and one difference vector by naming ten D lanes.
+This needs vector exclusive OR and more than eight named
+fields. Alternatives are two half blocks, a separate comparison
+in K, or leaving all comparisons to Clang. Exact-result stores
+force materialization. Avoid exposing a new writable pointer
+or assuming that read-only views of the same array are disjoint.
+
+[inferred] Compare the original Rust pass, equivalent Rust
+over the same data, K on that data and a Rust self-pair.
+Check intermediate passes and termination, not just the last
+generated C. Separate the cost of graph construction, traversal,
+full analysis and emission. Record stack and allocation changes,
+compiler time and disk. Keep the word proof local. No induction
+for the traversal follows from a proof about one transfer.
+Measure before adding branch syntax or a new calling convention.
+
+## Traversal review
+
+[observed] [Astra](reviews/0046-walkstudy60.astra.md),
+[Neon](reviews/0046-walkstudy60.neon.md) and
+[Fable](reviews/0046-walkstudy60.fable.md) challenged the
+ten-field proposal. All wanted a flat Rust comparison.
+Astra observed that after visiting a row, incoming equals
+uses OR after. On later visits, changes to incoming alone
+cannot require another pass. Neon suggested unconditional
+writes and a sticky difference. Fable proposed carrying
+incoming through a fallthrough in ordinary K. The first
+portable prototype compiled with `certify no_alloc` and
+5 of 15 checks discharged. Ten checks remained in C.
+
+[inferred] Drop both the ten-field extension and the split
+blocks. Try an [EOR](0046.036-vector-exclusive-or.rfc.md)
+block with six output fields, using Astra's invariant.
+Compare with [ordinary K and a carried row](0046.037-reverse-traversal.rfc.md).
+Inspect instructions after linking. Validate graph indices
+before mutation. Keep ordinary dynamic checks wherever a
+proof is missing. Consider reusable evidence for immutable
+index columns if a live guard remains. The earlier census
+does not tell us which successors are fallthroughs or the
+branch misprediction rate.
+
+## Traversal assessment
+
+[observed] [Vector EOR](0046.036-vector-exclusive-or.rfc.md#assessment)
+now has independent decoding and projection evidence. In the
+[whole traversal](0046.037-reverse-traversal.rfc.md#measurements)
+an exact eight-instruction block made its matched solver
+35–38% slower. Carrying the preceding row in ordinary K
+saved 25–28% against plain K. Safe Rust gained more from
+the same idea. The K result still took 12–13% longer than
+the tuned Rust liveness implementation.
+
+[inferred] Keep exact instruction selection available and
+leave this loop portable. The next useful degree of control
+is the ability to retain a checked vector value across
+iterations. Test that alongside reusable bounds on immutable
+rows. Measure the complete caller and preserve a checked
+fallback for paths outside the proof.

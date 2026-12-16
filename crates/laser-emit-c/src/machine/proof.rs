@@ -227,7 +227,7 @@ impl<'a> Proved<'a> {
                 loops |= word & 0xfffffc00 == 0x4e205800;
                 maximum |= word & 0xfffffc00 == 0x6e30a800;
                 projection |= matches!(word & 0xfffffc00, 0x4e083c00 | 0x4e183c00)
-                    || matches!(word & 0xffe0fc00, 0x4ea01c00 | 0x4e601c00);
+                    || matches!(word & 0xffe0fc00, 0x4ea01c00 | 0x4e601c00 | 0x6e201c00);
             }
         }
         let (core, extra) = MODEL

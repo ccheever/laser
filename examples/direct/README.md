@@ -107,11 +107,13 @@ Use at most 64 instructions. `query machine` shows the expected words.
   two distinct registers of the same class. There is no writeback.
   Either integer destination may replace the base on the last load.
   See [words.lsrk](../ibex3/bytecode/words.lsrk).
-- Use v0 through v7 for `cnt`, `orr`, `bic` and wrapping `add` on sixteen bytes.
+- Use v0 through v7 for `cnt`, `orr`, `bic`, `eor` and wrapping `add` on sixteen bytes.
   `umov x3, v5.d[1]` selects the high 64 bits of a full vector. Use
   `d[0]` for the low word. The proof path supports these projections
-  on loaded values, OR and bit clear. See the four input views in
-  [transfer.lsrk](../ibex3/bytecode/transfer.lsrk).
+  on loaded values, OR, exclusive OR and bit clear. Both sources must
+  be fully defined, even for `eor v0.16b, v0.16b, v0.16b`. See the
+  four input views in [transfer.lsrk](../ibex3/bytecode/transfer.lsrk)
+  and the register difference in [walk.lsrk](../ibex3/bytecode/walk.lsrk).
   `addv` and `umaxv` leave one byte. `uaddlv h0, v0.16b` adds unsigned
   bytes into a halfword. `umov w10, v0.h[0]` extracts that halfword
   or the first halfword of a full register. `umov w10, v0.b[1]`

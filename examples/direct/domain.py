@@ -134,9 +134,11 @@ def bit_cases():
                     ops, count = [f"ldr q{n}, [x9]"], 2
                 else:
                     ops, count = [f"ldp q{n}, q{m}, [x9]"], 4
-                ops += [f"bic v{d}.16b, v{n}.16b, v{m}.16b", f"umov x9, v{d}.d[0]"]
                 reads = "".join(f"  let w{i}=a[{i}]\n" for i in range(count))
-                yield "a:Slice[u64]", "x9", 9, ops, reads, f"w0&(w{count-2}^0xffffffffffffffff)"
+                for name, expr in [("bic", f"w0&(w{count-2}^0xffffffffffffffff)"),
+                                   ("eor", f"w0^w{count-2}")]:
+                    code = ops + [f"{name} v{d}.16b, v{n}.16b, v{m}.16b", f"umov x9, v{d}.d[0]"]
+                    yield "a:Slice[u64]", "x9", 9, code, reads, expr
         for d in range(16):
             for lane in range(2):
                 ops = [f"ldr q{n}, [x9]", f"umov x{d}, v{n}.d[{lane}]"]
@@ -173,9 +175,10 @@ def load_pairs(work):
             expected = f"instruction 1 requires word {pin}"
             if not wrong.returncode or expected not in wrong.stdout + wrong.stderr:
                 raise ValueError("changing the second destination must fail the pin check")
-    if len(pairs) != 18048 or len(bits) != 4864:
+    eors = {op for op in lines if op.startswith("eor v")}
+    if len(pairs) != 18048 or len(bits) != 4096 + 512 + 512 + 256 or len(eors) != 8**3:
         raise ValueError("incomplete instruction domain")
-    print("checked", len(pairs), "paired loads and", len(bits), "bit clear and D moves against llvm-mc", flush=True)
+    print("checked", len(pairs), "paired loads and", len(bits), "bit clear, vector EOR and D moves against llvm-mc", flush=True)
 
 
 # @ref LLP 0046.035#revision — generate every admitted store
