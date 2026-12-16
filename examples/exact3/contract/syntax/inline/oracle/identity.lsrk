@@ -41,13 +41,14 @@ fn cs_in_visit_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     let result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
     if a[0]==0: return CS_NONE
     return cs_in_first(a:, x: result)
-  if op==62:
+  if op==62 or op==91:
     let plan=cs_in_bodies(edit a:, file: x, compiled: y)
     let requests=cs_norm_get(a:, x: plan, i: 2)
     if cs_norm_len(a:, x: requests)!=0:
       let _=cs_in_body_reply(edit a:, plan:, index: cs_in_first(a:, x: cs_in_first(a:, x: requests)), reply: z)
     let _=cs_in_body_done(edit a:, plan:)
     if a[0]==0: return CS_NONE
+    if op==91: return cs_norm_get(a:, x: plan, i: 4)
     return cs_norm_get(a:, x: cs_in_second(a:, x: cs_in_first(a:, x: plan)), i: 16)
   return CS_NONE
 
@@ -161,7 +162,7 @@ fn cs_in_frame_probe(edit a: Slice[u64], file, name, op: u32) -> u32:
 
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
-  if op==61 or op==62 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
+  if op==61 or op==62 or op==91 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
   if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
   if op==89 or op==90: return cs_in_frame_probe(edit a:, file: x, name: y, op:)
   if op==84:

@@ -65,9 +65,6 @@ visits.lsrk	62	1	shape!=0	false	refused	21
 visits.lsrk	128	1	tag==3	false	refused	24
 rename.lsrk	42	1	and	or	refused	13
 rename.lsrk	65	1	==	!=	refused	10
-selective.lsrk	24	1	(t>=11 and t<=14) or t==22	false	refused	6
-selective.lsrk	36	1	>=	>	refused	7
-selective.lsrk	41	1	or	and	refused	8
 sharing.lsrk	4	1	not	(removed)	refused	6
 sharing.lsrk	46	1	and	or	refused	7
 sharing.lsrk	72	1	cs_norm_len(a:, x: jobs)!=0	false	refused	9
@@ -110,3 +107,6 @@ entry.lsrk	61	1	op==49	false	refused	3
 frames.lsrk	39	1	<	<=	refused	0
 frames.lsrk	49	1	fill==0	true	refused	3
 frames.lsrk	74	1	cs_norm_len(a:, x: frames)>1	true	refused	3
+selective.lsrk	24	1	(t>=11 and t<=14) or t==22	false	refused	3
+selective.lsrk	36	1	>=	>	refused	3
+selective.lsrk	41	1	or	and	refused	3

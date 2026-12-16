@@ -123,7 +123,7 @@ fn sharing(file:&File){
         if mode==1{f.components[1].view.push(Node::Children{span:s});}
         if mode==2{f.components[2].states.push(Binding{name:"local".into(),expr:Expr::None(s),span:s});}
         if mode==3{f.components[1].view.clear();}
-        let (_,components,errors)=inline::expand_selective(&f,&set,true);
+        let (main,components,errors)=inline::expand_selective(&f,&set,true);
         assert!(errors.is_empty(),"{errors:?}");
         let mut tmp=f.clone();
         tmp.components[0]=tmp.components[1].clone();
@@ -132,9 +132,15 @@ fn sharing(file:&File){
         let mut d=Doc::new();
         let x=d.put(&f);
         let y=d.list(&["Child".to_owned()]);
-        let fields=[d.put(&body.root),d.put(&errors),0];
+        let fields=[d.put(&body.root),d.put(&errors),d.put(&body.instances)];
         let z=d.row(0,0,&fields);
         check(62,d,x,y,z,components[1].view.clone());
+        let mut d=Doc::new();
+        let x=d.put(&f);
+        let y=d.list(&["Child".to_owned()]);
+        let fields=[d.put(&body.root),d.put(&errors),d.put(&body.instances)];
+        let z=d.row(0,0,&fields);
+        check(91,d,x,y,z,main.body_instances);
     }
 }
 

@@ -392,3 +392,19 @@ with (src/'lib.rs').open('a') as f:f.write('\nmod sc_bridge;\n')
 text=(orig/'notfound.rs').read_text()
 tests=text[text.index('#[cfg(test)]'):] if '#[cfg(test)]' in text else ''
 (src/'notfound.rs').write_text((scope/'notfound.rs').read_text()+'\n'+tests)
+
+# The compiled prop table and the body instance map are K results.
+p=src/'inline.rs'
+s=p.read_text()
+i=s.index('    let prop_tys: BTreeMap')
+j=s.index('    let (body_instances, body_errors)',i)
+s=s[:i]+'''    let mut d=crate::inline_loan::Doc::new();
+    let x=d.put(&called);
+    let y=d.list(&compiled.iter().cloned().collect::<Vec<_>>());
+    let types=d.run(45,x,y,0);
+    let prop_tys=d.fields(types).iter().map(|&pair|{
+        let props=d.get::<Vec<Param>>(d.at(pair,1));
+        (d.get(d.at(pair,0)),props.into_iter().map(|p|(p.name,p.ty)).collect())
+    }).collect();
+'''+s[j:]
+p.write_text(s)
