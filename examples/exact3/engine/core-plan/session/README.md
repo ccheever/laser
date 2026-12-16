@@ -1886,3 +1886,12 @@ lowering and evaluation, journal merge, validation, carry and publication.
 The bridge lends individual typed results and returns the selected failure.
 Op 234 compares the two pinned mount loops with K across 8,192 combinations
 of provider replies and slot configurations.
+
+## Installing programs
+
+cp_session_program_step counts unsettled derives, selects each body
+by declaration index and visits route guards in order. After the late
+initializers, K installs write declarations, requests every action
+body and conditionally runs the timer provider. Each request consumes
+the preceding result. Op 235 observes the lowering calls and surviving
+state when a provider fails at any of the twelve source positions.

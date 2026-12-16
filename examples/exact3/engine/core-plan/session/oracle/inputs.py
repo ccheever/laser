@@ -393,6 +393,14 @@ impl Session {
     for late, first in enumerate((mount_pin.index(marker),mount_pin.rindex(marker))):
         end=mount_pin.index("\n    }",first)+6
         (work/f"original_init_step_{late}.rs").write_text("{\n"+mount_pin[first:end]+"\n}")
+    for i,(start,end) in enumerate((
+        ("    for (i, row) in p.derives.iter().enumerate().filter", "    for (i, row) in p.slots.iter().enumerate()"),
+        ("    for row in &p.actions {","    let mut links = links;"),
+    )):
+        first=mount_pin.index(start)
+        code=mount_pin[first:mount_pin.index(end,first)].replace("crate::TIMERS","exact_core_plan::TIMERS")
+        (work/f"original_program_{i}.rs").write_text("{"+code+"}")
+    shutil.copy(Path(__file__).with_name("program_step.rs"),work)
     shutil.copy(Path(__file__).with_name("init_step.rs"),work)
     first = mount_pin.index("        let value = if CARRY {")
     last = mount_pin.index("\n        state\n            .graph", first)

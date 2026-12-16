@@ -231,21 +231,11 @@ def install(root):
             "    step_callbacks: Vec<port::StepCallback>,\n")
     replace(state, "        self.state.executable.get(&id).cloned()", "\n",
             "        self.state.executable_body(id)")
-    replace(mount, "    for (i, row) in p.derives.iter().enumerate().filter", "    for g in &p.route_guards",
-            """    let unsettled = p.derives.iter().enumerate().filter(|(_, row)| row.unsettled);
-    session.port.bodies(0, unsettled.clone().count())?;
-    for (i, row) in unsettled {
-        session.port.body(0, i, &lower(p.code(row.body))?, &mut state.step_callbacks, 0)?;
-    }
-""")
-    replace(mount, "    for row in &p.actions {", "    if const { SELECT & crate::TIMERS",
-            """    session.port.declarations(p)?;
-    session.port.bodies(1, p.actions.len())?;
-    let first = state.step_callbacks.len();
-    for (i, row) in p.actions.iter().enumerate() {
-        session.port.body(1, i, &lower(p.code(row.body))?, &mut state.step_callbacks, first)?;
-    }
-""")
+    replace(mount, "    for (i, row) in p.derives.iter().enumerate().filter",
+            "    for (i, row) in p.slots.iter().enumerate()",
+            Path(__file__).with_name("program_bridge.rs").read_text())
+    replace(mount, "    for row in &p.actions {", "    let mut links = links;",
+            Path(__file__).with_name("program_actions.rs").read_text())
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)
@@ -922,7 +912,7 @@ def install_initializers(path):
     source = path.read_text()
     marker = "    for (i, row) in p.slots.iter().enumerate() {"
     assert source.count(marker) == 2
-    for late, end in [(True, "    session.port.declarations(p)?;"), (False, "    if DATA {")]:
+    for late, end in [(True, "    let mut action_cursor="), (False, "    if DATA {")]:
         start = source.rindex(marker) if late else source.index(marker)
         stop = source.index("\n" + end, start) + 1
         bridge = template.replace("SECOND", str(late).lower())

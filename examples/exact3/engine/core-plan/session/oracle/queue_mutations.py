@@ -47,3 +47,14 @@ QUEUE_EDITS.update({
     "init_step_carry": ("if carry: return 10\n\t\treturn 11", "if carry: return 11\n\t\treturn 11"),
     "init_step_source": ("if phase==3 or phase==11:\n\t\tif reply!=0: return 14", "if phase==3 or phase==11:\n\t\tif reply==2: return 14"),
 })
+
+QUEUE_EDITS.update({
+    "program_step_count": ("cursor[2]+=as_u64(unsettled[i])", "cursor[2]+=1"),
+    "program_step_filter": ("unsettled[as_u32(cursor[1])]!=0", "unsettled[as_u32(cursor[1])]==0"),
+    "program_step_ordinal": ("if phase==2: cursor[1]+=1", "if phase==2: cursor[1]+=2"),
+    "program_step_guard": ("if guards!=0: next=3", "if guards==0: next=3"),
+    "program_step_admit": ("else if phase==4: next=5", "else if phase==4: next=6"),
+    "program_step_action": ("if cursor[1]<actions: next=6", "if cursor[1]<=actions: next=6"),
+    "program_step_timer": ("else if (selection&CP_LINKS_TIMERS)!=0: next=7", "else if (selection&CP_LINKS_TIMERS)==0: next=7"),
+    "program_step_stop": ("else if failed: next=8", "else if failed: next=0"),
+})

@@ -62,6 +62,7 @@ viewport.lsrk
 resize.lsrk
 mount.lsrk
 init_step.lsrk
+program_step.lsrk
 window.lsrk
 host_changes.lsrk
 url.lsrk

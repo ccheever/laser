@@ -2716,3 +2716,14 @@ The first integrated run of the wider action path found a one-cell
 allocation regression. The adapter now holds the common parent frames,
 walk cursor and short write list on the stack. Larger live loans and
 write lists still grow on demand.
+
+### Program installation
+
+A failed derive or guard leaves a prefix of the sparse executable
+and guard tables. A late failure can leave completed actions.
+The probe extracts the original loops and records all attempted
+lowering calls, the sparse slot mask, completed counts and timer result.
+The K cursor controls the two passes. The adapter lends typed steps,
+route metadata and the timer callback. The first K test used |= on
+a slice element and failed with “invalid assignment target”. Explicit
+read, bitwise OR and assignment compiled.
