@@ -15,3 +15,21 @@ The first inlined lookup loop failed Lean cutpoint checking in
 xtc_marker_trial. A helper taking slices and checking lengths passes.
 The original 324 vectors and private suite passed on the three builds
 and Wasm. Baseline method and ownership are in README.md.
+
+## Paths and leases
+
+The common path owner now appends canonical components and pushes
+readlink candidates. Two descriptor slots suffice even when the next
+directory opens before a previous one closes. The test rejects a
+duplicate token, reuses the slot after close, tries to release the old
+generation and observes transfer only after closing the parent.
+The host still retains the OS fd table. A shared module import needs an
+explicit staging step in the isolated build.
+
+[Baseline](baseline.json) was taken after marker binding, before the
+descriptor changes. Each process ran 70,000 marker round trips yielding
+4,318,000 bytes. The medians were 63.16 ms for Rust and 75.83 ms for K.
+The second Rust process took 78.89 ms at the median. The corresponding
+median peak resident sizes were 6,520,832, 6,815,744 and 6,504,448 bytes.
+Process peaks include the runtime. The noise control exceeds the gap.
+These data do not establish a speed ranking.

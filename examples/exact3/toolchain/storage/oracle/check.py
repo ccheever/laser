@@ -37,7 +37,7 @@ def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     if refuse and result.returncode and re.search(r'Error: storage assertion [1-9][0-9]*', log):
         entry['expected']='storage assertion'
     elif result.returncode or refuse:
-        raise RuntimeError(entry['command']+'\n'+log[:1400]+log[-950:])
+        raise RuntimeError(entry['command']+'\n'+(log if len(log)<2350 else log[:1400]+log[-950:]))
     return log
 
 def benchmark(exe):
@@ -237,6 +237,10 @@ if(failed)throw Error('storage assertion '+failed)
     run(1,[laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm'],False,directory,record)
     run(2,['node','run.js'],refuse,directory,record)
 
+def integration():
+    from adapter.run import integrated
+    integrated(work,report['rungs']['3'])
+
 def check():
     if mode not in ('mutate','replay'):
         run(1,[laser,'verify','xtc.lsrk','--lean'])
@@ -245,6 +249,9 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('storage Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        if mode=='integration':
+            report['rustc']=run(2,['rustc','--version']).strip()
+            return integration()
         run(2,[root/'shared/places/check.sh','--mutate'])
         report['places_sha256']=sha((root/'shared/places/evidence.json').read_bytes())
         data=harvest()
@@ -277,7 +284,7 @@ def check():
     compare_seeds(oracle, work, source, raw, body,
                   None, wasm, report['rungs'])
     print('storage refused',counts['refused'],'mutations',flush=True)
-    report['rungs']['3']['status']='see the combined overlay'
+    integration()
 try:
     check()
     report['passed']=True
@@ -285,8 +292,8 @@ except BaseException as exc:
     report.update(passed=False,error=str(exc)[-1500:])
     raise
 finally:
-    if mode=='full':
+    if mode in ('full','integration'):
         data=json.dumps(report,indent=2)
         for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
             data=data.replace(val,key)
-        (src/'evidence.json').write_text(data+'\n')
+        ((src/'evidence.json') if mode=='full' else (work/'integration.json')).write_text(data+'\n')

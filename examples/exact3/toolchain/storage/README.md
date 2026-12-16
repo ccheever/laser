@@ -262,3 +262,10 @@ processes for seven pairs after warmup. Record elapsed nanoseconds,
 successful bytes and process peak resident memory. Include buffer
 allocation and Rust ABI conversion in K. Repeat the Rust process as
 a noise control. Treat results as a baseline only.
+
+Words 28 and 29 of the confined job hold opaque tokens and words 30 and
+31 hold packed generation and role pairs. Word 3 gives the generation of
+the requested token or transferred descriptor. The two slots permit
+parent replacement while the old descriptor is still live. Completion
+tickets disambiguate delayed replies. Never reuse a token before close.
+The cache lock takes the same path to transfer.

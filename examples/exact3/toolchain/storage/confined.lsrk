@@ -4,6 +4,7 @@ fn xtc_storage_req(edit j: Slice[u64], op: u32, handle: u64) -> u32:
 	j[0]=as_u64(op)
 	j[1]+=1
 	j[2]=handle
+	j[3]=xtc_storage_generation(j:,token: handle)
 	return op
 
 fn xtc_storage_end(edit j: Slice[u64]) -> u32:
@@ -17,8 +18,12 @@ fn xtc_storage_end(edit j: Slice[u64]) -> u32:
 		j[22]=0
 		j[24]=0
 		return xtc_storage_req(edit j:, op: 3, handle: dir)
+	let transfer=j[27]
+	let generation=xtc_storage_generation(j:,token: transfer)
+	if transfer!=0 and not xtc_storage_live(edit j:,token: transfer,generation:,release: true): return 255
 	j[0]=0
 	j[2]=0
+	j[3]=generation
 	if j[15]==99:
 		j[10]=2
 	else if j[15]!=0:
@@ -160,6 +165,9 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 	if reply.len!=8 or reply[0]!=job[1]: return 255
 	let result=reply[1]
 	let err=reply[2]
+	let token=job[2]
+	let generation=job[3]
+	if not xtc_storage_live(edit j: job,token:,generation:,release: op==3): return 255
 	if op==3:
 		if job[24]==1: return xtc_storage_component(path:, edit j: job)
 		return xtc_storage_end(edit j: job)
@@ -167,7 +175,7 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		if op==8 and err==4: return xtc_storage_read(edit j: job, capacity: bytes.len)
 		return xtc_storage_error(edit j: job, op:, err:)
 	if op==2:
-		if result==0: return 255
+		if not xtc_storage_acquire(edit j: job,token: result,role: op): return 255
 		if job[18]==5:
 			job[27]=result
 			return xtc_storage_end(edit j: job)
@@ -186,7 +194,7 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		let parent=job[22]
 		return xtc_storage_req(edit j: job, op: 5, handle: parent)
 	if op==5:
-		if result==0: return 255
+		if not xtc_storage_acquire(edit j: job,token: result,role: op): return 255
 		job[23]=result
 		return xtc_storage_req(edit j: job, op: 6, handle: result)
 	if op==6:

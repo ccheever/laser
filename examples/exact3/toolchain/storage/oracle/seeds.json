@@ -1,4 +1,8 @@
 [
+ ["generation!=as_u64(gen)", "generation==as_u64(gen)"],
+ ["or j[28]==token or j[29]==token", "or j[29]==token"],
+ ["j[30+i]=as_u64(lease.generation)", "j[30+i]=0"],
+ ["edit bytes: dst,part: absolute.tail(part.start).take(part.length)", "edit bytes: dst,part: absolute.tail(part.start).take(0)"],
  ["if cmp==0: return slot+1", "if cmp==0: return slot"],
  ["meta[5]>1 or meta[6]", "meta[5]>0 or meta[6]"],
  ["origin.len<4", "origin.len<=4"],

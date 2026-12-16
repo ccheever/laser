@@ -27,7 +27,7 @@ fn xtc_storage_trial(input, tape: Slice[u8], tag, count, published: u64) -> bool
 		action=1
 		cursor+=52
 	if j[15]!=tag or j[11]!=count or j[12]!=published: return false
-	if j[22]!=0 or j[23]!=0 or j[27]!=0: return false
+	if j[28]!=0 or j[29]!=0 or j[22]!=0 or j[23]!=0 or j[27]!=0: return false
 	if tag==0 and j[10]!=0: return false
 	if tag!=0 and j[10]!=1: return false
 	return cursor==tape.len
@@ -80,6 +80,7 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_storage_reuse(): return false
 	for i in 0..<11:
 		if not xtc_tree_case(stop: i): return false
 	for i in 0..<10:
@@ -879,3 +880,37 @@ fn xtc_storage_index(meta: Slice[u64],buf: Slice[u8],rows: Slice[u64],order: Sli
 		if slot!=order[i]+1: return false
 	if xtc_complete_find(row: view,buf: buf,stamps: rows,order: order,name: b"missing")!=0: return false
 	return true
+
+fn xtc_storage_reuse() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	let input=b"\x04\x00\x00\x00\x00\x00\x00\x00\x00a/b/c"
+	if xtc_storage_row(input:,action: 0,edit j: j.as_mut_slice(),r: r.as_slice())!=2: return false
+	r[0]=1
+	r[1]=7
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=2: return false
+	if j[3]!=1: return false
+	r[0]=2
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=255: return false
+	if j[1]!=2 or j[28]!=7 or j[29]!=0: return false
+	r[1]=8
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=3: return false
+	if j[28]!=7 or j[29]!=8 or j[2]!=7: return false
+	r[0]=3
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=4: return false
+	if j[28]!=0 or j[29]!=8: return false
+	r[0]=4
+	r[3]=0x8000
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=5: return false
+	r[0]=5
+	r[1]=7
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=6: return false
+	if j[2]!=7 or j[3]!=2: return false
+	if xtc_storage_live(edit j: j.as_mut_slice(),token: 7,generation: 1,release: true): return false
+	r[0]=6
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=3: return false
+	if j[28]!=7 or j[29]!=8 or j[12]!=0: return false
+	r[0]=7
+	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=0: return false
+	return j[12]==1 and j[27]==7 and j[3]==2 and j[28]==0 and j[29]==0

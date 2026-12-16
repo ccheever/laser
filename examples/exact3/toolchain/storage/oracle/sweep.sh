@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 out="$CARGO_TARGET_DIR/xtc/storage/sweep"
 mkdir -p "$out"
-if [ "$#" -eq 0 ]; then set -- $(cat storage/order); fi
+if [ "$#" -eq 0 ]; then set -- $(grep -v "^vendor/" storage/order); fi
 for name do
     rc=0
     kmutate "storage/$name.lsrk" --root . --run './storage/check.sh mutate' \
