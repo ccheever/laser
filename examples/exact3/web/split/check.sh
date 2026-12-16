@@ -6,7 +6,7 @@ mkdir -p "$CARGO_TARGET_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd -P)"
 export TMPDIR="$CARGO_TARGET_DIR/websplit"
 case "${1:-check}" in
-    replay|k) ;;
+    replay|fast|k) ;;
     *) : "${RUST_TREE:?set RUST_TREE to the pinned Rust checkout}" ;;
 esac
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0

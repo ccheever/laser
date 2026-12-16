@@ -88,20 +88,7 @@ def harvest():
 
 def replay(src):
     import replay as fixtures
-    tests='\n'.join(p.read_text() for p in sorted(Path('oracle').glob('*.lsrk')))
-    tests+=''.join(fixtures.cases())
-    for i,row in enumerate(Path('oracle/runtime.tsv').read_text().splitlines()):
-        present,library,expected=row.split('\t')
-        n=len(expected.encode())
-        tests+=f"""
-pub fn test_web_split_runtime_{i}() -> bool:
-	facets no_gc, fuel
-	var buf: FixedArray[u8,{n}]=fixed_new()
-	let lib={literal(library)}
-	if web_split_runtime(library: lib, present: {present}, edit dst: buf.as_mut_slice().take_mut({n-1}))!=-1: return false
-	if web_split_runtime(library: lib, present: {present}, edit dst: buf.as_mut_slice())!={n}: return false
-	return buf.as_slice().eq_at(0,{literal(expected)})
-"""
+    tests=fixtures.tests(Path(env['SPLIT_SOURCE']) if mode=='fast' else None)
     path=work/'replay.lsrk'
     path.write_text(src.read_text()+'\n'+tests)
     stage['replay_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
@@ -115,7 +102,7 @@ pub fn test_web_split_runtime_{i}() -> bool:
 def main():
     global stage
     src=stage_k()
-    if mode=='replay': return replay(src)
+    if mode in ('replay','fast'): return replay(src)
     if mode!='k': harvest()
     if mode=='harvest':
         import report
