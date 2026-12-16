@@ -42,7 +42,10 @@ crate check. Build products and raw logs go to the cli-paths subdirectory
 of CARGO_TARGET_DIR. The harness regenerates the committed transcripts,
 verifies the K modules with Lean, replays in all three K builds, and
 compares native adapters with the pinned Rust modules. The CLI itself
-requires Unix. The group has no separate browser target.
+requires Unix. The portable K replay suites also run as wasm32
+exports under Node. Each suite uses the same generated input as the
+native test and the driver checks every export and the total count.
+Filesystem effects and the Rust comparison still run on the host.
 
 K validates segments, normalizes paths, selects canonicalization requests,
 scrubs root names, and folds the lexical paths used by watchers. The read

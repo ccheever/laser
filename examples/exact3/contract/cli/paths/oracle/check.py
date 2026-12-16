@@ -267,7 +267,9 @@ def main():
     evidence['missing_key']=['shared/missing_key.lsrk','session/cx_keys.lsrk']
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing','overlay_lookup'):
+    modules = ('root','workspace_policy','read','walk','exports','glob','manifest',
+               'resolve','package','missing','overlay_lookup')
+    for module in modules:
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -279,9 +281,14 @@ def main():
     check_manifest('manifest')
     check_missing()
     run(2,'replay_overlay_lookup',[laser,'test','overlay_lookup_test.lsrk'])
-    wasm_replay('overlay_wasm',('overlay_lookup',))
     check_resolution()
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing','overlay_lookup'):
+    for module in modules:
+        wasm_replay(module+'_wasm',(module,))
+    checks = evidence['rungs']['2']
+    native = sum(r['passed'] for r in checks if r['name'].startswith('replay_'))
+    wasm = sum(r['passed'] for r in checks if r.get('target')=='wasm32')
+    assert native == wasm > 0, (native, wasm)
+    for module in modules:
         audit(module)
     if not sys.argv[1:]:
         integrate()
