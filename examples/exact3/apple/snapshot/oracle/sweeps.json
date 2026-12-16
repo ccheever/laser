@@ -19,6 +19,12 @@
     "result": "754a4d81a727f3e006872ef13b46ffff220a379768ab0a6c5c49d332e151ece0",
     "trials": 12
   },
+  "catalogue": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "ab5c2c8240949d07ae7d1b1b46df54274afe72a18e5daff424d2e624ec977b4f",
+    "result": "41b34e0eec860e0d061295e6e57d360f30f4c89b47043ffd4920204cb2d7add4",
+    "trials": 40
+  },
   "document": {
     "archived_grid_sha256": "5fd5b9f9af41feb10b5a7c29ea375e04be5fc78fdb47e50e25d32e844190af84",
     "archived_mutant_sha256": "fb664428a184443c3a11bbb77f716ab0442b8730aa882b234108450bf47ce050",

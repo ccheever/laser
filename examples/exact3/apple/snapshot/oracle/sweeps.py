@@ -5,13 +5,15 @@ from pathlib import Path
 
 manifest=Path('oracle/sweeps.json')
 table=Path('oracle/mutations.tsv')
-extras={'branches','response','pixel'}
+extras={'branches','response','pixel','catalogue'}
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 def inputs(name):
     files=[Path(name+'.lsrk'),Path('../oracle/wasm.js'),Path('../types.lsrk'),
            *Path('vendor').glob('*/*.lsrk')]
+    # Only the catalogue joins the scene tier provider.
+    if name!='catalogue': files.remove(Path('vendor/scene/tier.lsrk'))
     files.extend(Path('../shared/'+n+'.lsrk') for n in ['hooks','reorder','revisions'])
     if name=='render':
         files.extend(Path('oracle')/n for n in ['renderquick.py','render.py','program.py','vectors.txt','document.py'])
@@ -19,6 +21,7 @@ def inputs(name):
             'hit','offsets','held','handoff','visibility','paint','document'])
     elif name in extras:
         files.extend([Path('oracle/quick.py'),Path('oracle/extra.py')])
+        if name=='catalogue': files.extend([Path('admission.lsrk'),Path('oracle/catalogue.lsrk')])
         if name=='branches': files.append(Path('branch.lsrk'))
     else:
         files.extend(Path('oracle')/n for n in ['mutant.py','program.py','replay.py','private.lsrk','vectors.txt','document.py'])

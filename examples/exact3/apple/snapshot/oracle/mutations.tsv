@@ -23,6 +23,46 @@ branches.lsrk	61	1	false	true	refused	3	if not apple_branch_add(edit index:, row
 branches.lsrk	74	1	false	true	refused	2	if row.node!=parent: return false
 branches.lsrk	76	1	rank>=span.len	false	refused	2	if rank>=span.len: return false
 branches.lsrk	85	1	rows.len<8	false	refused	2	if rows.len<8: return false
+catalogue.lsrk	9	1	lo>=hi	false	refused	2	if lo>=hi: break
+catalogue.lsrk	12	1	key==as_u64(node)	true	refused	2	if key==as_u64(node): return true
+catalogue.lsrk	13	1	key<as_u64(node)	true	refused	2	if key<as_u64(node):
+catalogue.lsrk	22	1	cols.len%4!=0	true	refused	2	if cols.len%4!=0: return -1
+catalogue.lsrk	28	1	<	<=	refused	1	if end<at or end>keys.len: return -1
+catalogue.lsrk	29	1	cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:)	true	refused	2	if cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:):
+catalogue.lsrk	29	1	and	or	refused	1	if cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:):
+catalogue.lsrk	30	1	used>=dst.len	false	refused	2	if used>=dst.len: return -1
+catalogue.lsrk	41	1	or	and	refused	2	if rank!=1 or isolated!=0: return 2
+catalogue.lsrk	41	1	!=	==	refused	1	if rank!=1 or isolated!=0: return 2
+catalogue.lsrk	43	1	name.len==9 and name.eq_at(0,b"BoxShadow")	false	refused	1	if name.len==9 and name.eq_at(0,b"BoxShadow"): return 1
+catalogue.lsrk	44	1	name.len==5 and name.eq_at(0,b"Paint")	false	refused	1	if name.len==5 and name.eq_at(0,b"Paint"): return 2
+catalogue.lsrk	45	1	name.len==8 and name.eq_at(0,b"ClipRect")	false	refused	2	if name.len==8 and name.eq_at(0,b"ClipRect"): return 2
+catalogue.lsrk	46	1	==	!=	refused	1	if name.len==6 and name.eq_at(0,b"Dialog"): return 2
+catalogue.lsrk	46	1	name.len==6 and name.eq_at(0,b"Dialog")	true	refused	1	if name.len==6 and name.eq_at(0,b"Dialog"): return 2
+catalogue.lsrk	47	1	==	!=	refused	2	if name.len==6 and name.eq_at(0,b"Effect"): return 2
+catalogue.lsrk	47	1	and	or	refused	1	if name.len==6 and name.eq_at(0,b"Effect"): return 2
+catalogue.lsrk	49	1	==	!=	refused	2	if name.len==7 and name.eq_at(0,b"Gesture"): return 2
+catalogue.lsrk	49	1	name.len==7 and name.eq_at(0,b"Gesture")	false	refused	1	if name.len==7 and name.eq_at(0,b"Gesture"): return 2
+catalogue.lsrk	50	1	==	!=	refused	2	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+catalogue.lsrk	50	1	name.len==7 and name.eq_at(0,b"Reorder")	true	refused	2	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+catalogue.lsrk	50	1	and	or	refused	2	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+catalogue.lsrk	53	1	and	or	refused	2	if name.len==6 and name.eq_at(0,b"TabBar"): return 2
+catalogue.lsrk	54	1	name.len==15 and name.eq_at(0,b"TabBarAccessory")	false	refused	2	if name.len==15 and name.eq_at(0,b"TabBarAccessory"): return 2
+catalogue.lsrk	54	1	name.len==15 and name.eq_at(0,b"TabBarAccessory")	true	refused	1	if name.len==15 and name.eq_at(0,b"TabBarAccessory"): return 2
+catalogue.lsrk	56	1	name.len==11 and name.eq_at(0,b"ColourScope")	false	refused	2	if name.len==11 and name.eq_at(0,b"ColourScope"): return 2
+catalogue.lsrk	57	1	and	or	refused	2	if name.len==9 and name.eq_at(0,b"DragOffer"): return 2
+catalogue.lsrk	57	1	name.len==9 and name.eq_at(0,b"DragOffer")	true	refused	1	if name.len==9 and name.eq_at(0,b"DragOffer"): return 2
+catalogue.lsrk	58	1	==	!=	refused	1	if name.len==10 and name.eq_at(0,b"DropTarget"): return 2
+catalogue.lsrk	59	1	==	!=	refused	1	if name.len==13 and name.eq_at(0,b"PressFeedback"): return 2
+catalogue.lsrk	60	1	and	or	refused	2	if name.len==12 and name.eq_at(0,b"KeyframeAnim"): return 2
+catalogue.lsrk	60	1	name.len==12 and name.eq_at(0,b"KeyframeAnim")	true	refused	2	if name.len==12 and name.eq_at(0,b"KeyframeAnim"): return 2
+catalogue.lsrk	61	1	name.len==14 and name.eq_at(0,b"LinearGradient")	false	refused	2	if name.len==14 and name.eq_at(0,b"LinearGradient"): return 2
+catalogue.lsrk	61	1	name.len==14 and name.eq_at(0,b"LinearGradient")	true	refused	2	if name.len==14 and name.eq_at(0,b"LinearGradient"): return 2
+catalogue.lsrk	62	1	name.len==13 and name.eq_at(0,b"TextSelection")	true	refused	2	if name.len==13 and name.eq_at(0,b"TextSelection"): return 2
+catalogue.lsrk	62	1	==	!=	refused	2	if name.len==13 and name.eq_at(0,b"TextSelection"): return 2
+catalogue.lsrk	70	1	false	true	refused	2	var tier=scene_tier(host: 0, kind: core, flags:, paint: false, clip: false, rank: 1, isolated: 0)
+catalogue.lsrk	70	1	false	true	refused	2	var tier=scene_tier(host: 0, kind: core, flags:, paint: false, clip: false, rank: 1, isolated: 0)
+catalogue.lsrk	80	1	raise>tier	false	refused	2	if raise>tier: tier=raise
+catalogue.lsrk	83	1	at!=keys.len or start!=names.len	true	refused	1	if at!=keys.len or start!=names.len: return 4294967295
 document.lsrk	33	1	not	(removed)	refused	6	if not data.push(tmp[j]): return false
 document.lsrk	52	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"revision\":"): return false
 document.lsrk	79	1	not apple_snapshot_number(edit data:, n: as_u64(info[j]))	true	refused	4	if not apple_snapshot_number(edit data:, n: as_u64(info[j])): return false

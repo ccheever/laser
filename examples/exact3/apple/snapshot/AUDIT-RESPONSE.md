@@ -8,7 +8,7 @@ remain partial. The test file is replayed. Each row claims rung 2.
 I reproduced the provider assertion before changing the copy. I copied
 scene/pixel_grid.lsrk verbatim, including scene_grid_search, scene_grid_sort
 and scene_grid_compact. The assertion stays enabled. The check compares
-all nine scene files and six files from the newest base snapshot against
+the vendored scene files and six files from the newest base snapshot against
 their providers before building. Both profiles record the provider hashes.
 The K archive build needs no Exact3 source. The default gate compares
 pixel answers with Rust and the K regression checks sparse IDs, zero,
@@ -55,8 +55,12 @@ output after K runs must cancel that observed dependence.
 ## Scope and remaining risks
 
 At review time Rust Visit and scene.row selected the side tables and K
-only masked their IDs. Rust supplies scene.role and computed UIKit
-scene.tier and serializes Sides. Rust retains revision validation,
+only masked their IDs. The follow-up replaces selection with a K search
+of every table's ordered raw keys. K now computes the UIKit tier from
+kind, flags, table names and rows. The two additional calls have the
+same inventory and runtime checks as the original 15 default calls.
+The generated-table differential covers both profiles. Rust still
+supplies scene.role, spells the tier ordinal and serializes Sides. Rust retains revision validation,
 Producer, fixture decoding, foreign pointer lifetimes and callback
 dispatch. The coverage notes identify these boundaries.
 
@@ -66,3 +70,21 @@ revision that failed K staging would still reach an expect across the C
 boundary. No such discrepancy was observed. The gate records rung 3 only
 if the compared full suites actually pass. Matching Swift contract failures
 remain visible and prevent that claim.
+
+## Final check on compiler 3214567e
+
+The clean clone built both archives with an absent Rust source path,
+then passed check.sh all. The 285 clean cases passed on all four arms.
+All 26 live negatives were refused. The 253 traces matched, as did all
+1,062,501 parser outcomes and one million inputs each for extents, pixel
+rectangles and observation frames. Restoring the stock parent function
+in a separate copy also failed the final 17-entry default inventory.
+
+The generated-table comparisons matched 126 membership queries and
+5,796 tiers in the default profile, then 427 membership queries and
+19,642 tiers in native. Both native builds passed all eight original
+snapshot cases within eleven session cases plus one image ABI test.
+The final five fresh mutation samples refused 195 of 200 faults. With
+13 earlier samples the ledger contains 341 refusals and eight justified
+equivalences in 349 trials. Both Cargo builds reported the same two
+Swift contract failures. Rung 3 stays open.

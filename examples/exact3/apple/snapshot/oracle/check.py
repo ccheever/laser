@@ -32,7 +32,7 @@ def run(args,cwd=work,negative=False):
     return p.stdout
 
 def observed_source():
-    return 'from "probe.lsrk" import AppleProbe\n'+program.source()+'\n'+Path('render.lsrk').read_text()
+    return 'from "probe.lsrk" import AppleProbe\n'+program.source()+'\n'+Path('render.lsrk').read_text()+'\n'+extra.catalogue(join=False)
 
 def build():
     record['rustc']=run(['rustc','--version']).strip()
@@ -70,7 +70,7 @@ def restore():
     for path in ['src/snapshot.rs','src/observation.rs']:
         if (src/'apple'/path).read_bytes()!=(tree/'apple'/path).read_bytes():
             shutil.copyfile(src/'apple'/path,tree/'apple'/path)
-    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs','shot_offsets.rs','shot_document.inc','shot_native.rs']:
+    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs','shot_offsets.rs','shot_document.inc','shot_native.rs','shot_catalogue.rs']:
         (tree/'apple/examples'/name).unlink(missing_ok=True)
 
 def traces(label):
@@ -92,6 +92,16 @@ def integration(label):
     assert original.read_bytes()==(tree/'apple/src/snapshot_tests.rs').read_bytes()
     record[label]=count
     traces(label)
+
+def catalogue():
+    path=tree/'apple/examples/shot_catalogue.rs'
+    path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/catalogue.rs').read_text())
+    run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_catalogue'],tree)
+    binary=Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples/shot_catalogue'
+    tables,queries=map(int,run([binary],tree).split())
+    assert tables>0 and queries>=tables*14
+    record['catalogue']=dict(tables=tables,tiers=queries,membership=tables*7)
+    print('Catalogue',record['catalogue'],flush=True)
 
 def generated():
     count=4096 if mode==['adapter'] else 1000000
@@ -117,7 +127,7 @@ def exercise():
     path=here/'oracle/vectors.txt'
     owner=extra.branches()
     imports,core=owner.split('// The arena',1)
-    text=imports.splitlines()[1]+'\n'+observed_source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)+'\n'+render.tests()+'\n'+regressions.all_tests()
+    text=imports.splitlines()[1]+'\n'+observed_source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)+'\n'+render.tests()+'\n'+regressions.all_tests()+'\n'+Path('oracle/catalogue.lsrk').read_text()
     (work/'exercise.lsrk').write_text(text)
     native=json.loads(run([laser,'test','exercise.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
@@ -156,6 +166,7 @@ def native():
             if phase=='stock':
                 expected=transcript
             else:
+                catalogue()
                 assert transcript==expected,(transcript,expected)
                 bypass.check(binary,work,expected,record,selected)
             print(phase,len(passed),flush=True)
@@ -200,6 +211,7 @@ def main():
                 adapted=full.suites(tree,work,run,record,'adapted')
                 assert adapted==stock and record['stock_full']==record['adapted_full']
                 record['rung3']=all(record[p+'_full']['exit']==0 for p in ('stock','adapted'))
+            catalogue()
             generated()
             bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record,selected)
         finally: restore()

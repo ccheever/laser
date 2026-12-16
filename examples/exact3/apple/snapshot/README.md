@@ -1,8 +1,8 @@
 # Apple snapshot group
 
 This group owns the three snapshot paths in GROUPS.tsv. This group consumes
-the same frozen types.lsrk as the other groups. Table numbers, IDs, ranks,
-lengths and byte offsets use u32. Position and parent answers use signed
+the same frozen types.lsrk as the other groups. Table numbers, IDs, lengths
+and byte offsets use u32. Paint ranks use i64 and raw table keys use u64. Position and parent answers use signed
 64-bit values with -1 for absence. A zero or maximum node ID is valid.
 
 The names below omit the Rust prefix `exact_snapshot_` and the K prefix
@@ -21,10 +21,10 @@ The table gives the interface plan. The ledger records the tested subset.
 | entries, error | entries, message | Ordered entries and last failure bytes belong to consumer |
 | seed_base, exact_revision_wrong_base, whole | base, base, whole | Caller releases each independent revision loan |
 | exact_revision_fixture | fixture | Decoder owns staging and transfers a valid revision |
-| node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
+| node_table_mask, title, admits_canvas | tables, mask, title, admits_canvas | K finds membership from raw keys, title borrows scene bytes |
 | scroll_extent | extent | Reader lends path scratch and receives f32 words |
 | visit_reorders | next, visit_reorders, visit, finish | One pending request per synchronous row and full string loan |
-| observe | AppleProbe, render, view, offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
+| observe | AppleProbe, uikit, render, view, offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
 
 ## What runs in K
 
@@ -33,8 +33,11 @@ presentation, formats refusals, retains modal roles and handles grid
 changes. AppleBranches owns a sorted AppleBranch arena for the current
 revision. K writes child spans, grid coordinates and a counted forest
 into the same loans that back the C reader and the grid update. K selects
-parents, children, preorder, place and scroll extents. It folds table IDs
-into masks and excludes RowTemplate. The
+parents, children, preorder, place and scroll extents. It searches raw key ranges in each
+table, checks BY_NODE, folds table IDs into masks and excludes RowTemplate.
+The same keys and table spellings let K compute UIKit tiers. K starts
+from the scene provider's core kind and focus rules, then applies row
+raises, including the conditional PaintOrder and Layer-only BoxShadow. The
 shared AppleHeld record controls cache lookup, the required capacity
 and publication of lazy lists. K validates the physical revision loan
 against the staged header and orders the root IDs before install. Entries sort by
@@ -62,9 +65,9 @@ fixture deserialization, whole revision production, drawing update,
 side records and string storage, title bytes, the catalogue and the
 independent C name accessor, raw effect fields, target eligibility,
 the canvas link symbol and final pointers. It backs the retained arrays
-and performs the foreign callback. Rust Visit uses scene.row to decide
-which tables contain a node. The observation adapter supplies the resolved
-scene.role and the computed UIKit scene.tier. Rust serializes generated
+and performs the foreign callback. Rust Visit supplies all ordered keys and
+table metadata on each install. The observation adapter supplies the
+resolved scene.role and spells the UIKit tier ordinal K returns. Rust serializes generated
 Sides with serde_json. The native entry still depends on the K stage
 succeeding for every Rust-accepted scene. A single ABI loan has a u32
 length and the observation writer caps capacity at that boundary.
@@ -85,6 +88,9 @@ The default gate runs 26 live seeded faults including M1 through M9 and
 checks the recorded sweep hashes separately. It does not repeat kmutate.
 Run `./check.sh faults` for those live faults alone.
 
+Each Rust profile also compares table membership and UIKit tier
+selection for every generated side table, including a non-node key
+space, absent keys and both focus states.
 The default gate compares the stock and adapted tests of exact-apple-session
 and exact-apple-origin by name, keeps both stock contract failures
 visible, compares the stock and adapted traces, runs one million generated
@@ -122,12 +128,12 @@ None of these lines count toward Rust coverage.
 
 | Files under oracle | Lines | Purpose |
 |---|---:|---|
-| adapter.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 256 | ABI, staging, projection and typed side loans |
-| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs, points.rs | 628 | Harvest, comparison, negative controls and timing |
+| adapter.rs, adapter/catalogue.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 287 | ABI, staging, projection and typed side loans |
+| vectors.rs, catalogue.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs, points.rs | 674 | Harvest, comparison, negative controls and timing |
 | overlay.py | 83 | Install the adapter in scratch only |
-| Other Python scripts | 1211 | Stage sources, derive cases, run suites and seed faults |
+| Other Python scripts | 1233 | Stage sources, derive cases, run suites and seed faults |
 | private.lsrk | 280 | Check private state, invalid loans and resource limits |
-| audit/*.lsrk | 167 | Audit regression cases |
+| audit/*.lsrk, catalogue.lsrk | 280 | Audit and raw catalogue cases |
 
 [Default evidence](evidence.json) includes both pin identities, the Lean
 counts, compared Cargo outcomes, native and Wasm counts and focused

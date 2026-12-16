@@ -122,3 +122,10 @@ pub fn test_apple_pixels() -> bool:
 	if not {call}: return false
 	return dst[0]==0xfff8000000000000 and dst[1]==0x7ff8000000000000 and dst[2]==dst[0] and dst[3]==dst[1]
 '''
+
+def catalogue(join=True):
+    provider=Path('vendor/scene/tier.lsrk').read_text().split('// Changes are pairs')[0]
+    body=provider.replace('@export_abi\n','')+Path('catalogue.lsrk').read_text()
+    if not join: return body
+    ordinal=Path('admission.lsrk').read_text().split('pub fn apple_snapshot_ordinal',1)[1].split('fn apple_snapshot_profile',1)[0]
+    return 'pub fn apple_snapshot_ordinal'+ordinal+body+'\n'+Path('oracle/catalogue.lsrk').read_text()

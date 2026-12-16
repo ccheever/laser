@@ -320,3 +320,44 @@ digests, and checks the current checkout independently. The paint sample
 keeps the exact fast-driver digest from before the forest and parser
 specializations changed. Its paint test and generated K stayed the same.
 Only the four changed families were resampled during the audit pass.
+
+## Borrowed catalogue and UIKit tier
+
+The clean audit gate at d57d52d195 ran 283 tests per backend, 253 traces,
+26 live faults and both Rust profiles. Its main library had 1,137 Lean
+approvals and 1,144 residual sites. The owner had 31 and 41. Its 160 new
+sweep trials rejected 155 faults. The 13 archived files retain their own
+149 results. The clean archive build ran with an absent Exact3 source
+path. The measurements from that pass are committed in a2d953d6ba.
+
+The follow-up removes two provider decisions from the observer and mask
+queries. No requested ID is available during the Visit that lends the
+keys. The flat catalogue uses 16 bytes of metadata per enabled table,
+eight bytes per raw key and one copy of each table spelling, before
+allocator capacity. It is rebuilt after each successful apply. This
+increases retained memory and update work. K binary-searches each
+relevant ordered range without truncating the visit IDs to u32. The
+tier lookup distinguishes a missing PaintOrder row from rank zero. It
+uses the unmodified scene tier provider for the core kind and focus
+rules and the schema's raises for UIKit, including BoxShadow's lower
+floor. The Rust adapter still maps a computed tier ordinal to a spelling.
+
+The side-table comparison constructs one generated table at a time
+through the Rust Visit trait. It compares masks against Rust membership
+and calls Sides.tier for every kind in each profile at seven keys with
+and without focus. These isolated row maps test queries, not validation
+of a full revision. The private K cases additionally exercise empty
+ranges, truncated and decreasing end offsets, insufficient output,
+a lookup above the largest key, the image ordinal shift, table-name
+prefixes, negative paint ranks and isolation. The first catalogue
+sample missed an empty range and the search stopping rule above the
+last key. Adding both cases rejected all 40 changes on the next pass.
+
+The second clean-clone run compared 18 default and 61 native tables.
+The two profiles agreed with Rust on 553 membership queries and 25,438
+UIKit tiers in all. The inventory controlled 17 default calls and ten
+native calls. All 285 clean tests passed per backend. The main library
+had 1,171 approvals and 1,171 residual sites. The owner retained its 31
+approvals and 41 residual sites. Median cached place times across ten
+pairs were 5.617 ms for Rust, 5.590 ms for K and 5.956 ms for the Rust
+control. The catalogue is built outside the timed loop.

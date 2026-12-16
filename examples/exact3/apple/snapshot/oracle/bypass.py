@@ -9,7 +9,7 @@ native.update(('scene_sparse_update','apple_snapshot_pixels'))
 # An adapter port cannot silently disappear from the measurements.
 default={'apple_snapshot_'+s for s in (
     'apply','entries','extent','has_modal','install','list','mask','message',
-    'ordinal','parent','place','presentation','render')}
+    'ordinal','parent','place','presentation','render','tables','uikit')}
 owner_calls={'branches_stage','branches_span'}
 
 def inventory(installed):
