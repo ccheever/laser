@@ -920,5 +920,40 @@
     "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)"
   },
   "command": "./check.sh joined",
-  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded."
+  "scope": "All-group production builds and joined replay. Separate suites and core gate excluded.",
+  "additional_replay": {
+    "scope": "Clean integration build with one repair commit and separate peer stage on the same generated K.",
+    "integration_revision": "31a620780c4b0c06eb3d764921f419b799b909e1",
+    "repair_commit": "ff7bff8d7f279d8a6530473b1e14b72310f8306b",
+    "peer_revision": "f8c526fef8f3f7efaf2cffd45d79f4e36071e114",
+    "build_seconds": 132,
+    "artifacts_sha256": {
+      "combined.lsrk": "9feaa8967315ccc72a9335eff1b77e6b5246f53590bb0a05aba469b00d706434",
+      "libcombined.a": "18ddb7d94177fdca84e815c47cdf66cf1e3ef6c98a5e5ea65da5a30e548aafee",
+      "combined.wasm": "02572581bdc89946c54641266c1aa6614d3a0c504c1e876a50657da1dd69da41"
+    },
+    "peer_source_sha256": "d148021103372343231f23907441c4a499a7d963e05ffe3f9983eccef8b2de02",
+    "vectors_sha256": "025b1a129f891fac36a098b0014599dbe93deb4902628551715af3b823f9bee8",
+    "commands": [
+      "./check.sh build",
+      "oracle.peers.check on decompressed oracle/vectors.xz",
+      "laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json"
+    ],
+    "calls": {
+      "host": 1024,
+      "forward": 480,
+      "batches": 24,
+      "tree_journal_tests": 6,
+      "private_session_tests": 41,
+      "projection_pairs": 205,
+      "projection_batches": 13,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "passed": 84,
+    "failed": 0
+  }
 }

@@ -2099,3 +2099,21 @@ fixed 1,024-word pool that failed case 308. Replaying all 308 eligible
 scene vectors on the complete joined Wasm passed, including the
 receipt at index 308. These checks cover the prior pin and pool issues.
 The independent full suites were not rerun by the lead.
+
+## Integration check at 31a620780c
+
+A fresh checkout of this revision failed in one second with 25
+unresolved names. Applying ff7bff8d7f alone to that checkout produced
+a clean passing build in 132 seconds. The archive, Wasm, generated entry
+and build report matched the complete lead branch. Merge the lead branch
+for the rest of the checks, including the portable jobs path.
+
+### tree
+
+At this revision the session definitions of la_tree_bind_removed and
+la_tree_take_removed are both in tree/provider.lsrk. The live join uses
+that pair once. In addition to the journal transfer case, the root
+now replays your two rollback budgets, discard and slot reuse, the
+saved row and the maximum-index page through the combined entry.
+All six passed on the three arms. The separate group build still needs
+the style import and split constructor described above.

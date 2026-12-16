@@ -2587,3 +2587,30 @@ previously failing receipt at index 308. The scratch transaction recipe
 in LEAD-NOTES.md passed the two separate answer tests and 187 combined
 tests on native O3, ASan/UBSan and Pilot. No producer files or producer
 evidence changed during these trials.
+
+### Isolating the join repair at 31a620780c
+
+The latest integration checkout still lacked ff7bff8d7f. Its build
+reported the same 25 missing names in one second. Applying that single
+commit in a clean local clone was sufficient. The empty-cache build
+with no Rust tree and disabled cargo, rustc and node commands took 132
+seconds. Both targets approved 9,458 of 16,258 sites and kept 6,800
+checks. The build report, generated source, native archive and Wasm
+matched the full lead merge byte for byte.
+
+The original removed-node failure called for a test of the actual
+undo paths. The lead now selects the tree group's existing generation
+and discard fixture, rollback with one-unit and full budgets, saved
+child row and maximum-index page in addition to the node journal.
+The rollback fixture uses the same editable heap loan as the session.
+It refuses early recovery, restores the child prefix, rejects a foreign
+tree, then compares the recovered state with the original. The discard
+case rejects a second take and checks generation on reuse.
+
+The peer stage ran separately on the clean build's generated K and
+the decompressed oracle/vectors.xz input. It passed 84 tests on each
+of native O3, ASan/UBSan and Pilot. These include the six tree cases,
+41 private session tests, 24 host and forwarding batches and 13
+projection batches. The earlier joined run in evidence.json exercised
+one tree case. The additional replay records the expanded stage
+separately. No production K, group ledger or mutation inputs changed.
