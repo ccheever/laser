@@ -128,8 +128,27 @@ impl PoseMap {
         let same = k::rc_sync_filter(equal, force, false).unwrap() == 0;
         let mut header = [0; 3];
         let mut link = self.0.borrow_mut().headers(0, slot, &mut header).unwrap();
-        let fire = |s: &mut Slot, c: &mut RenderCounters, scope: Scope, item: u32| {
-            let y_only = k::rc_registration_has(s.registered.header, 4).unwrap();
+        let scan = has(RenderFault::PoseScan);
+        let eager = has(RenderFault::EvaluatePoseBeforeLook);
+        let request = |s: &Slot| {
+            let row = s.registered.header;
+            let flags = self
+                .1
+                .borrow_mut()
+                .observer(
+                    0,
+                    row.renderer,
+                    row.owner,
+                    cfg!(debug_assertions),
+                    scan,
+                    eager,
+                )
+                .unwrap();
+            assert_ne!(flags & 32, 0, "stale pose observer");
+            flags
+        };
+        let fire = |s: &mut Slot, c: &mut RenderCounters, scope: Scope, item: u32, flags: u32| {
+            let y_only = flags & 1 != 0;
             let old = if k::rc_sync_filter(equal, force, y_only).unwrap() == 2 {
                 self.get(slot).translation.y.to_bits()
             } else {
@@ -146,23 +165,24 @@ impl PoseMap {
             {
                 return;
             }
-            if cfg!(debug_assertions) {
+            if flags & 4 != 0 {
                 c.producer_pose_probes += 1;
-                c.producer_pose_visits += k::rc_sync_visits(
-                    cfg!(debug_assertions),
-                    has(RenderFault::PoseScan),
-                    s.store.drawn(scope).count() as u64,
-                )
-                .unwrap();
+                let scan = flags & 8 != 0;
+                let drawn = if scan {
+                    s.store.drawn(scope).count() as u64
+                } else {
+                    0
+                };
+                c.producer_pose_visits +=
+                    k::rc_sync_visits(cfg!(debug_assertions), scan, drawn).unwrap();
             }
-            let rule = s
-                .registered
-                .pose_order
-                .filter(|_| has(RenderFault::EvaluatePoseBeforeLook));
+            let rule = s.registered.pose_order.filter(|_| flags & 16 != 0);
             s.store.moved(scope, item, pose, rule);
         };
         if k::rc_subscription_used(slot, header[2], false).unwrap() {
-            fire(&mut slots[header[0] as usize], counters, None, header[1]);
+            let s = &mut slots[header[0] as usize];
+            let flags = request(s);
+            fire(s, counters, None, header[1], flags);
         }
         while link != 0 {
             let mut row = [0; 5];
@@ -170,7 +190,8 @@ impl PoseMap {
             let [p, sc, kind, item, next] = row;
             let slot = &mut slots[p as usize];
             let scope = sc.checked_sub(1).map(|id| ViewId(id as u32));
-            let wants = k::rc_registration_has(slot.registered.header, 2).unwrap();
+            let flags = request(slot);
+            let wants = flags & 2 != 0;
             let emit = k::rc_notify_extra(kind == 0, kind == 1, same, wants).unwrap();
             match k::rc_sync_notice(kind as u32, SPATIAL, emit).unwrap() {
                 0 => (),
@@ -180,9 +201,9 @@ impl PoseMap {
                     .as_mut()
                     .unwrap()
                     .moved_bound(item as u32, pose),
-                2 => fire(slot, counters, scope, item as u32),
+                2 => fire(slot, counters, scope, item as u32, flags),
                 3 => {
-                    if cfg!(debug_assertions) {
+                    if flags & 4 != 0 {
                         counters.producer_pose_probes += 1;
                     }
                     assert!(self.0.borrow_mut().queue(0, link).unwrap());

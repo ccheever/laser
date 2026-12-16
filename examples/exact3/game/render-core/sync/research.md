@@ -8,7 +8,7 @@ borrow check caught an attempt to read producer and record IDs in
 the argument list after the edit loan started. Copying the two IDs
 before the call resolves it, without duplicating any owner.
 
-## Marked page timing
+## Earlier marked page timing
 
 Each digest covers 16,384 pages of 512 rows with four bit patterns.
 Across 21 rotating triples after three warmups, K took 33.38%
@@ -91,7 +91,7 @@ linear shift cost. A synthetic read of a stale claim and equal-look
 entities with different generations killed two initial survivors.
 
 The Rust adapter reconstructs a typed snapshot for a borrowed look
-iterator. Editing drops the snapshot. The restart and panic guards move
+iterator. The snapshot lasts for that loan only. The restart and panic guards move
 the whole K owner to preserve the old keys, without retaining pointers
 into its arenas. World rotation consumes the last tick and lifetime.
 The page watermark changes before the producer reads and the new
@@ -106,7 +106,7 @@ dependency. The K ordered prefixes, linked user free list, binary
 search, payload claims and queue compaction replace uses of Rust Vec
 and OrderedSet. No GPU or component handle is manufactured in K.
 
-## Verification on compiler 3214567e
+## Initial verification on compiler 3214567e
 
 The portable group verified 22 functions with 32 of 46 sites approved
 and 14 residual on each target. The arena operations verified 42 with
@@ -260,3 +260,56 @@ The full rerun passed the 500 render-core and 236 game-2d tests.
 All 85 bypasses and 15 substituted answers were detected, including
 all three ordering methods. The generated replay compared one million
 look keys and one million break indices.
+
+## Pose observer requests
+
+RcRegistry.observer validates renderer and slot with
+rc_registration_find, reads selectors 4 and 2 from the published row
+and issues flags for Y filtering, pose reads, probe charging, scanning
+drawn records and eager evaluation. An unknown renderer or slot returns
+zero. Debug work requires the debug bit even if a caller sets either
+fault input. The adapter requests the drawn count only on a scan,
+retains the loan until Store.moved returns, and applies counter deltas.
+This scope still needs the dynamic order rule and spatial observer.
+
+Directed checks enumerate all 32 registration flag sets and all eight
+debug, scan and eager combinations. The generated Rust comparison
+uses a fresh renderer identity after every 32 registrations, verifies
+the aggregate listener result and reads a prior or current observer.
+The 2,048-iteration sample passed. The 40-edit sweep rejected every
+mutation. The final replay verifies the same assembly and suffix
+digests and checks the full million iterations.
+
+The joined test rlib can substitute an answer after a successful K call.
+Registry, motion, ordering and route calls use this path, as do the
+suite-observed methods on the native session. A failed return and a
+successful call with incorrect data exercise different adapter paths.
+The K archive and Rust test files stay unchanged. The original direct
+probe still checks the diagnostic capacity method. Some substitutions
+trip a binding consumer's validation or stale-slot assertion before
+a pixel or counter changes. Those tests establish dependence on the
+reply. They do not exhaust all plausible wrong answers.
+
+The integration merge at 6af607bf61 did not change render-core or the
+vendored Owner source. At that merge the header in COMPILER.md named
+dc92ac9b, while the lane pin and `laser --version` both identified
+3214567e. All results here use the sourced lane compiler.
+
+## Final verification after the shared imports
+
+The joined build approved 2,311 of 3,087 sites on each target. The
+portable and original native helper counts remain as recorded above.
+The separate state test units approved 187 of 237 sites per target.
+They passed 11 tests on each native configuration and Wasm. The
+state generators checked one million registration edits and three
+million reads, one million route edits and two million queries, one
+million each of pose comparisons, placement requests and mover events,
+and one million each of restart keys and break indices. The combined
+17 sweeps refused 669 of 677 edits. The same eight documented
+equivalents remain. Unchanged inputs used their recorded sweep hashes.
+
+The unmodified Cargo tests passed 500 in render-core and 236 in
+game-2d. The trace captured all 39 assigned cases. The joined suite
+detected 86 individual bypasses and 62 substituted answers. The group
+audit validated all twelve source and test paths. The separate
+manifest still fails at game/render-core/src/faults.rs.

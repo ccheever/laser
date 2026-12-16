@@ -13,6 +13,25 @@ root = group.parent
 sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
 import join
 import overlay
+import bypass
+
+# The joined rlib is generated in scratch. Corrupt a successful reply
+# without changing the K archive, production bindings or the Rust tests.
+bypass.replacements.update({
+    'rc_slot_bind':'out_ret=0;',
+    'rc_slot_commit':'out_ret=false;',
+    'rc_slots_new':'out_ret.renderer=out_ret.renderer.wrapping_add(1);',
+    'rc_registration_new':'out_ret.renderer=out_ret.renderer.wrapping_add(1);',
+    'rc_hook_pending':'out_ret=false;',
+    'rc_notify_order':'out_ret=!out_ret;',
+    'rc_notify_extra':'out_ret=!out_ret;',
+    'rc_sync_notice':'out_ret=0;',
+    'rc_sync_visits':'out_ret=0;',
+    'rc_sync_filter':'out_ret=0;',
+    'rc_sync_route':'out_ret=0;',
+    'rc_subscription':'out_ret=4;',
+    'rc_subscription_used':'out_ret=!out_ret;',
+})
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 rust = Path(os.environ['RUST_TREE']).resolve()
@@ -121,12 +140,21 @@ for entry in sorted(entries):
 assert set(probes)==entries, entries-set(probes)
 replaced={}
 preferred={
+    'rc_owner_span':'told_pose::unchanged_teleport_reaches_only_the_subscribed_owner',
+    'rc_owner_subscriptions':'told_pose::unchanged_teleport_reaches_only_the_subscribed_owner',
+    'rc_registration_has':'displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild',
+    'rc_registration_set':'displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild',
+    'rc_deadline_resume':'producer_time::ticks_and_deadlines_reach_the_producer_and_report',
+    'rc_deadline_first':'producer_time::ticks_and_deadlines_reach_the_producer_and_report',
+    'rc_hook_install':'producer_time::ticks_and_deadlines_reach_the_producer_and_report',
     'rc_order_finish':'render_lens::a_break_adds_only_its_pose_when_another_pose_changed',
     'rc_deadline_admit':'producer_time::ticks_and_deadlines_reach_the_producer_and_report',
     'rc_uniform_publish':'displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild',
     'rc_motion_probe':'pose_filter::seeded_probe_of_every_mover_is_refused',
 }
-for entry in sorted(extras | {'rc_slot_find','rc_deadline_admit','rc_uniform_publish'}):
+replacement_targets = observed | (entries & set(bypass.replacements))
+assert {'rc_slot_find','rc_deadline_admit','rc_uniform_publish','rc_registry_observer'} <= replacement_targets
+for entry in sorted(replacement_targets):
     candidates=sorted((case for case,hit in calls.items() if entry in hit),
                       key=lambda s: ('seeded' in s,len(calls[s]),s))
     candidates.sort(key=lambda case: case!=preferred.get(entry))

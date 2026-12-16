@@ -92,3 +92,21 @@ provide a scoped resolver for RcLookRow.value tied to the borrowed
 LookChange page, including the lifetime of the matching camera and
 WorldPose slice. The current index is only valid during one pass over
 the input. A persistent slot number alone cannot keep this loan alive.
+
+### Pose observers
+
+The K registry reads the published selectors 4 and 2 and returns one
+observer request per slot. The live request still needs the matching
+Store and scope under one generation. Please expose a cursor over
+RcOwnerChange with typed owner and latest-pose loans, a receiver for
+moved and moved_bound, and a call path for the optional eager order
+rule. The reply must propagate refusal and release that loan before
+the next change. RcPayloadLease alone cannot provide those operations.
+
+The group integration check also loads the state owners in
+state/sources.order. The stage function in oracle/state.py selects
+RcSlotRoute from shared/slots.lsrk, the registry declarations and
+functions from shared/registered.lsrk and RcLookRow from types.lsrk.
+Those exact inputs are hashed for their respective sweeps. The four
+state owners need entries alongside the other native unit in the
+aggregate audit. They have no surviving mutations.

@@ -35,7 +35,18 @@ fn main() {
             1 + u32::from(any),
             "row {i}"
         );
-        reads += 2;
+        let (debug, scan, eager) = (seed & 128 != 0, seed & 256 != 0, seed & 512 != 0);
+        let (f, _) = rows[p];
+        let mut request = 32 + ((f >> 4) & 1) + ((f >> 1) & 2);
+        if debug {
+            request += 4 + 8 * u32::from(scan) + 16 * u32::from(eager);
+        }
+        assert_eq!(
+            s.observer(0, id, p as u32, debug, scan, eager).unwrap(),
+            request,
+            "row {i}"
+        );
+        reads += 3;
     }
     println!("{{\"edits\":{edits},\"reads\":{reads}}}");
 }
