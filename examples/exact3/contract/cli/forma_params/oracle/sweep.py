@@ -3,11 +3,22 @@ from pathlib import Path
 import check as c
 
 base=['words','index','levels','answers','queries']
-all_modules=c.modules
+all_modules=c.modules+['flow_rows','node_ids']
 def sweep(name,update):
     with tempfile.TemporaryDirectory(dir=c.work) as d:
         root=Path(d)
-        if name=='reads':
+        if name in ('instances','node_ids'):
+            import nodes
+            shutil.copy('node_ids.lsrk',root)
+            subset=base+['uses','spans','instances']
+            tests=nodes.tests(c.oracle,c.literal)
+        elif name in ('plan_reads','flow_rows'):
+            import plan
+            shutil.copy('flow_rows.lsrk',root)
+            subset=['width']+base+['reads','sites','plan_reads']
+            (root/'width.lsrk').write_text(Path('vendor/core-eval/wire.lsrk').read_text().splitlines()[0]+'\n')
+            tests=plan.tests(c.oracle,c.literal,name)
+        elif name=='reads':
             import bytecode
             subset=['width','reads']
             (root/'width.lsrk').write_text(Path('vendor/core-eval/wire.lsrk').read_text().splitlines()[0]+'\n'+next(l for l in Path('index.lsrk').read_text().splitlines() if l.startswith('const CLI_FP_NONE'))+'\n')
@@ -46,7 +57,7 @@ def sweep(name,update):
         for f in subset:
             if f!='width': shutil.copy(f+'.lsrk',root)
         for f in ('fault.py','wasm.js'): shutil.copy(c.oracle/f,root)
-        if name in ('components','sites','spans'):
+        if name in ('components','sites','spans','flow_rows','plan_reads'):
             runner=root/'fault.py'
             runner.write_text(runner.read_text().replace('args,text=True','args,text=True,timeout=8 if args[0]=="node" else 90'))
         (root/'vectors').write_text(tests)
@@ -84,7 +95,7 @@ def verify():
                 assert r['result'] in ('refused','SURVIVED')
                 if r['result']=='SURVIVED':
                     leftovers.add((r['file'],r['line'],r['became']))
-        assert record['seeded']==40 and record['refused']>0
+        assert record['seeded']=={'flow_rows':34,'node_ids':23}.get(name,40) and record['refused']>0
     with open('mutation-survivors.tsv') as f:
         ledger={(r['file'],r['line'],r['change']) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
     assert leftovers==ledger, (leftovers-ledger,ledger-leftovers)

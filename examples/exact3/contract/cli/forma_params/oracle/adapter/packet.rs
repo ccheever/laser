@@ -22,8 +22,11 @@ impl Packet {
         id
     }
     pub fn string(&mut self, s: &str) -> u32 {
+        self.bytes(s.as_bytes())
+    }
+    pub fn bytes(&mut self, s: &[u8]) -> u32 {
         let id = self.tuple(&[s.len().try_into().unwrap()]);
-        self.0.extend_from_slice(s.as_bytes());
+        self.0.extend_from_slice(s);
         id
     }
     pub fn list(&mut self, ids: &[u32]) -> u32 {

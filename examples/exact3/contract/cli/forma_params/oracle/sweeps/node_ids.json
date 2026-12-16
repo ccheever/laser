@@ -1,0 +1,42 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "files": {
+    "answers.lsrk": "06b1760d893debb1fba4fc40f37712912bcb75b64800349e8508b195e736e0c0",
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "fault.py": "cb7c28617a855a0f59e520c9c981447ddf85403cc9fa834d3256962bfe295784",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "index.lsrk": "1ee85cd4d1c56d85379a033ab2ce055c4d96bc8d3769ad992efeae875938b3db",
+    "instances.lsrk": "26ed9006e1ed87dbc51240a5111a252d7821f0e5f1bc89ac8a0650689687d60c",
+    "levels.lsrk": "17daf834f10332169af93b12d87f95328656c04a351bb41e83ea1f1e16324436",
+    "node_ids.lsrk": "f0d0c39e3d4eae6c1da7dd53610d7afa80bf026ba3fce913f39c85765327eae1",
+    "order": "bf75be1c360204de4e7f8dc91fb111e81ad4a9dfb07a6182f50666965b0069ae",
+    "queries.lsrk": "17b878c0bf4e7fa77dee5f4be08a70b4b61aac49ed5e97190887875cf014c6e5",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "spans.lsrk": "97ef83cb0163ea5caac6e069d744b0c0dbb15945bbfbcd940b608543eb0bbc1b",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "uses.lsrk": "7dfea8f648da2f5dfd744c410e3be88a0e5ece388cd4dbb4eb5d0277222c2b9f",
+    "vectors": "964f6f054950b700ea9c5e054540290caaea70bf6e76b2b004dac7abafed35f9",
+    "wasm.js": "d6ac69ec1c0c3fd30b85564a946aa1a80ef272fe3037288b9121a7eb204977ca",
+    "words.lsrk": "9472f826ec002e95a9f10a2abe66f3af52cad9fc5c4c0c5e7bf642206122b12b"
+  },
+  "command": [
+    "kmutate",
+    "node_ids.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py fast",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--out",
+    "$LOG"
+  ],
+  "sha256": "cca40164482470c2e05cafa8112f2c8390c6b0d34323b95bcfd279c47b1ae61d",
+  "seeded": 23,
+  "refused": 23
+}

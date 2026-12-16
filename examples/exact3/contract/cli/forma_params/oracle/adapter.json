@@ -1,0 +1,292 @@
+{
+  "forma_levels": {
+    "entries": {
+      "read": {
+        "sha": "0b4f96bbfd9632f25275ab18bf4a7410769df192519bd4721dd2d1ca702fa1cd",
+        "bindings": [],
+        "stock": "read"
+      },
+      "parsed": {
+        "sha": "dcd4447aaee7a756802986eacbd3754a85c1dd375268b7ff8920cbed5a64789e",
+        "bindings": [
+          "cli_designs_parsed",
+          "cli_designs_read"
+        ],
+        "stock": "parsed"
+      },
+      "set": {
+        "sha": "056edda5f15ecf129f9b5a3842a51ca30ae6425759bade346f00774bcd8cd69d",
+        "bindings": [
+          "cli_fp_setting"
+        ],
+        "stock": "set"
+      },
+      "role": {
+        "sha": "5ec1a445273a6919f9f875a297b2a91c86d791c00506e5814bf9027618e91ef9",
+        "bindings": [
+          "cli_fp_role"
+        ],
+        "stock": "role"
+      },
+      "reference": {
+        "sha": "2055c2daf94b40e900e6dd51f9156dff08c7459e2a667c38e72155db61ab6490",
+        "bindings": [
+          "cli_fp_reference"
+        ],
+        "stock": "reference"
+      },
+      "answer": {
+        "sha": "43f8b9df14c0bba46e95765198717670961b61fc467138fb927ae53bf6e7d641",
+        "bindings": [
+          "cli_fp_answer"
+        ],
+        "stock": null
+      },
+      "walk": {
+        "sha": "f124d1b5c42e2d58b7eb9de63c130760e5c7ca40bd35afcb3155a784bf319dc4",
+        "bindings": [],
+        "stock": "walk"
+      },
+      "levels": {
+        "sha": "002af73bc7657e3421ce9e120715cb308f7202513dc6538807f3ac375a2041d3",
+        "bindings": [],
+        "stock": "levels"
+      },
+      "reaches": {
+        "sha": "3fb4faf7045cba45585351a6c19efb9a25f4cda3d3971701cbaa08b2fd821187",
+        "bindings": [],
+        "stock": "reaches"
+      },
+      "annotate": {
+        "sha": "f00b42fa0b95f041206fcb5b55218b48a2b9c9ba6eb8bc43d6352615a9b96fce",
+        "bindings": [],
+        "stock": "annotate"
+      },
+      "bare": {
+        "sha": "7c16cfab42479d19fdf8d7e4e8b227beb9680645957d06deb03869e15a50da19",
+        "bindings": [
+          "cli_bare"
+        ],
+        "stock": "bare"
+      }
+    },
+    "sha": "8d51b8854c83123bb6dd25b4b1ecf4680083b65065baf98e04247e44c4ca4962"
+  },
+  "forma_params": {
+    "entries": {
+      "edit_design_token_in": {
+        "sha": "6e99d93dc84a0ced1955a38cd248602dd2f4aad13c6a4af928402641f1ffff42",
+        "bindings": [
+          "cli_edit_design_token",
+          "cli_edit_design_token_in",
+          "cli_fp_restore"
+        ],
+        "stock": "edit_design_token_in"
+      },
+      "fmt": {
+        "sha": "3fe363e3131d38aadf15019b72dad88bb6139b68d1f8c387507d8c77d60cfaf5",
+        "bindings": [
+          "cli_shown_index_fmt_debug"
+        ],
+        "stock": "fmt"
+      },
+      "shown": {
+        "sha": "cd076cef151602f6e25ceb7a921b23f5055d18dcbc7c068c70c3b43a6fb2841e",
+        "bindings": [
+          "cli_app_params_shown"
+        ],
+        "stock": "shown"
+      },
+      "params_of_in": {
+        "sha": "372eda0a03363cf3a00b71a88d8764db6835195d0a74104326ea6cd4886f4dcb",
+        "bindings": [
+          "cli_params_of",
+          "cli_fp_member"
+        ],
+        "stock": "params_of_in"
+      },
+      "relocate": {
+        "sha": "868a0722fb35ce540ffac57e40260c680cc8f07a16c2d8d19137eb9f0423b386",
+        "bindings": [],
+        "stock": "relocate"
+      },
+      "located": {
+        "sha": "40365768a5ed6ff968ed946341f5fad82e0c874345e393ab203a66ae3ed2a315",
+        "bindings": [],
+        "stock": "located"
+      },
+      "fold_with": {
+        "sha": "af5e130844b4d103e0746ae5ab6b816292b590ce6c77659edf01e8653547086d",
+        "bindings": [
+          "cli_fold_with"
+        ],
+        "stock": "fold_with"
+      },
+      "packaged": {
+        "sha": "1ba49e6b3155001259fd49d6bbd8239eb43a635949390192c824d6e06db41f34",
+        "bindings": [
+          "cli_fp_packaged"
+        ],
+        "stock": "packaged"
+      },
+      "new": {
+        "sha": "091a604108eb2b8e83fcc139049642bc7efee339de1a7a83ea2b0d8cb48ced15",
+        "bindings": [],
+        "stock": "new"
+      },
+      "pinned": {
+        "sha": "bcef5aa98bd16a1bbc4c0de18d4b3559e6aa846d7b9730ec01c8de406bd77775",
+        "bindings": [
+          "cli_fp_pinned"
+        ],
+        "stock": null
+      },
+      "group_members": {
+        "sha": "0568f5be4c360ee2ada6dc29967e86ca18a706932020c08eeed431e1d524c2ee",
+        "bindings": [
+          "cli_components"
+        ],
+        "stock": null
+      },
+      "hide": {
+        "sha": "7bf3593ba5135b8a2acfa52dd371197d18e8efbd70a3f5484382eca6b6968ac2",
+        "bindings": [
+          "cli_hide"
+        ],
+        "stock": "hide"
+      },
+      "components": {
+        "sha": "ffc883d26874ea7d912394033c484bc901cada93616510b81fbf9769b9ecfd35",
+        "bindings": [],
+        "stock": "components"
+      },
+      "new_": {
+        "sha": "b7d4096ca12e89d5a7e1a2f3f88f8cf2c03ffdc58940a0d5607dde93e300833e",
+        "bindings": [
+          "cli_fp_index"
+        ],
+        "stock": "new"
+      },
+      "buffer": {
+        "sha": "a43507109d832fbad0440a3ed6282380a11fd6ddc6df02c36bd002d3a04a41e6",
+        "bindings": [],
+        "stock": null
+      },
+      "failed_load": {
+        "sha": "38b7c068eb88c869562ef1c0f6242eb8df96b40055c873f2176ceb31f4c2ba85",
+        "bindings": [
+          "cli_params_of"
+        ],
+        "stock": null
+      },
+      "fp_relocate": {
+        "sha": "e2febd44940958b03ed27c37694533f62c9ba8d2287bfd11d12e908cd038afb0",
+        "bindings": [
+          "cli_fp_unband",
+          "cli_relocate"
+        ],
+        "stock": null
+      },
+      "fp_located": {
+        "sha": "2a2a1217caf92683c579b2c922a70e5cce00a5d5b479d4f077a42b9edaf327fa",
+        "bindings": [
+          "cli_located"
+        ],
+        "stock": null
+      }
+    },
+    "sha": "5c3a394484c6dfc53fca8adef2ef0f76c824e9fba8677a49adc46c58775f5be5"
+  },
+  "forma_uses": {
+    "entries": {
+      "names": {
+        "sha": "1bfec9d7dad9516b822ac2e49e3f3f3ea845428b194d9b8728d0cbda1e04de62",
+        "bindings": [
+          "cli_names"
+        ],
+        "stock": "names"
+      },
+      "sites": {
+        "sha": "a0513621bb87c9ef57e459fc4a17b466b73d89f1da1342fa3b941343027822e3",
+        "bindings": [
+          "cli_fp_plan_sites"
+        ],
+        "stock": "sites"
+      },
+      "aliases": {
+        "sha": "74de87239cba1e131628ad619fbb1247256c839ca2e6c2df6f390bca61ef0316",
+        "bindings": [
+          "cli_aliases"
+        ],
+        "stock": "aliases"
+      },
+      "motion_sites": {
+        "sha": "448317dc9380ba55a02cbf6ae5f810928cfcb4f798a7b2c11e258a25b2b31c92",
+        "bindings": [
+          "cli_motion_sites"
+        ],
+        "stock": "motion_sites"
+      },
+      "shown": {
+        "sha": "9261169ddecd3438da92babec68f305161ce6695151c905b738def094ac6da00",
+        "bindings": [],
+        "stock": "shown"
+      },
+      "relative": {
+        "sha": "eaf9327d3e1e3b60c6ecc74951de978203330bdcf50c2c08e95e2e51e3736799",
+        "bindings": [
+          "cli_relative_files"
+        ],
+        "stock": "relative"
+      },
+      "by_span": {
+        "sha": "97cd61675288cba0c9b764287475db23698b60e94b7c1b8172e4b5b998b60253",
+        "bindings": [],
+        "stock": "by_span"
+      },
+      "nodes_at": {
+        "sha": "f5df039efdefa1c21cf982e39ca184cdae03d3a306875252701517a1eeecd429",
+        "bindings": [
+          "cli_fp_nodes"
+        ],
+        "stock": "nodes_at"
+      },
+      "icon_sites": {
+        "sha": "c12ee820c82d75d76515db675967670d57820aa86b42cbfcaff6e0cd3b209414",
+        "bindings": [
+          "cli_icon_sites"
+        ],
+        "stock": "icon_sites"
+      },
+      "motion_instances": {
+        "sha": "c4103c3885375ca7bf701797d11fbe54371e0cf5318111d84e60ddfad90b0938",
+        "bindings": [
+          "cli_motion_instances"
+        ],
+        "stock": "motion_instances"
+      },
+      "display_path": {
+        "sha": "87f33acd218e50332345172367c740fc2a98abffcc9e002b4322b025d734acc9",
+        "bindings": [
+          "cli_shown"
+        ],
+        "stock": null
+      },
+      "fp_place": {
+        "sha": "96fc22a72824a01d1b0c4b44776dc1b57af6e68b08db348742e3aa5926d90ca6",
+        "bindings": [],
+        "stock": null
+      }
+    },
+    "sha": "ce63962eca2b2dcc4df15aa7050fea8a7e2ae5edc2f30cd6d44001c19da0faf7"
+  },
+  "fp": {
+    "sha": "5af704dfdfa40ff550015de3dec46b61b54951c02fa79f5a99088cf3de751d28"
+  },
+  "fp_packet": {
+    "sha": "bcb85f3cc95ea6a20cf760368bfa632d7bb93f04b4a9664c3bcab1612f813786"
+  },
+  "lib": {
+    "sha": "d4952ab491d5ed7b941fea98e66225808966bd01a81a2975092e16708200c1dd"
+  }
+}

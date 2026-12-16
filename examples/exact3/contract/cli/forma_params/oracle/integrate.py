@@ -87,7 +87,7 @@ def run():
     (here/'oracle/integration.json').write_text(output+'\n')
     calls=result.get('calls',{})
     assert len(calls)==len(expected) and all(v for k,v in calls.items() if k.startswith('forma_levels::'))
-    assert set().union(*calls.values()) >= {'cli_fp_answer','cli_components','cli_params_of','cli_fold_with','cli_sites','cli_fp_reads'}
+    assert set().union(*calls.values()) >= {'cli_fp_answer','cli_components','cli_params_of','cli_fold_with','cli_fp_plan_sites'}
     for key in ('contract','exact-agent-mcp'):
         assert sum(stock[key].values())+len(stock['aborted'])==sum(adapted[key].values())+len(adapted['aborted'])
     return not (b-a or stock['missing'] or adapted['missing'] or not adapted['exact-agent-mcp']['passed'] or adapted['exact-agent-mcp']['failed'])

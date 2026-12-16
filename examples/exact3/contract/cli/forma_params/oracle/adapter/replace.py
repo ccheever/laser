@@ -66,6 +66,7 @@ def uses(s):
 def spans(s):
     from pathlib import Path
     def read(name):return Path(__file__).with_name(name+'.rs').read_text()
+    s=splice(s,'fn by_span(', "/// A node's site",read('nodes')+'\n')
     s=splice(s,'    let slashed =','    let canonical = dir',"""    if path.is_relative() {
         return display_path(0,[Some(&path.to_string_lossy()),None,None]).unwrap()
     }

@@ -5,8 +5,8 @@
       "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
       "exit": 101,
       "contract": {
-        "passed": 2273,
-        "failed": 118,
+        "passed": 2272,
+        "failed": 119,
         "ignored": 2
       },
       "exact-agent-mcp": {
@@ -93,6 +93,7 @@
         "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
         "rem::the_apps_percentage_follows_the_hosts_size",
         "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+        "resource_clock_advice_grows_with_derives",
         "schema_reports_nested_typos_and_platform_shapes",
         "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
         "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
@@ -141,7 +142,8 @@
       "recovered": 516,
       "output": [
         "error: test failed, to rerun pass `-p contract --test compile_cost`",
-        "thread '<unknown>' (5607973) has overflowed its stack",
+        "error: test failed, to rerun pass `-p contract --test growth`",
+        "thread '<unknown>' (5966651) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: test failed, to rerun pass `-p contract --test it`",
         "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -149,9 +151,9 @@
         "error: test failed, to rerun pass `-p contract --test ported`",
         "error: test failed, to rerun pass `-p contract --test preflight`",
         "error: test failed, to rerun pass `-p contract --test vnext`",
-        "thread '<unknown>' (5612404) has overflowed its stack",
+        "thread '<unknown>' (5970324) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
-        "error: 7 targets failed:"
+        "error: 8 targets failed:"
       ]
     },
     {
@@ -295,7 +297,7 @@
       "recovered": 516,
       "output": [
         "error: test failed, to rerun pass `-p contract --test compile_cost`",
-        "thread '<unknown>' (5654832) has overflowed its stack",
+        "thread '<unknown>' (6012105) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: test failed, to rerun pass `-p contract --test it`",
         "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -303,13 +305,15 @@
         "error: test failed, to rerun pass `-p contract --test ported`",
         "error: test failed, to rerun pass `-p contract --test preflight`",
         "error: test failed, to rerun pass `-p contract --test vnext`",
-        "thread '<unknown>' (5660292) has overflowed its stack",
+        "thread '<unknown>' (6020870) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: 7 targets failed:"
       ]
     }
   ],
-  "only_stock": [],
+  "only_stock": [
+    "resource_clock_advice_grows_with_derives"
+  ],
   "only_adapted": [],
   "rung3": false,
   "calls": {
@@ -620,13 +624,10 @@
       "cli_fp_answer",
       "cli_fp_index",
       "cli_fp_member",
-      "cli_fp_origin",
-      "cli_fp_reads",
-      "cli_fp_via",
+      "cli_fp_plan_sites",
       "cli_params_of",
       "cli_relative_files",
-      "cli_shown",
-      "cli_sites"
+      "cli_shown"
     ],
     "forma_package_params::the_apps_design_whole_keys_what_its_params_keep": [
       "cli_app_params_shown",

@@ -1,0 +1,22 @@
+// A read of a slot or derive is an edge in the joined ordinal space.
+// The absent source stands for a direct token read.
+pub record CliFpEdge:
+	target: u32
+	source: u32
+
+pub fn cli_fp_close(edges: Arena[CliFpEdge], edit held: Arena[u32], size: u32) -> bool:
+	facets fuel
+	requires held.len==0
+	for i in 0..<size:
+		if not held.push(0): return false
+	// At most one new pass per previously empty cell.
+	for pass in 0..<size:
+		var changed=false
+		for i in 0..<edges.len:
+			let e=edges.at(i)
+			if e.target>=size or held.at(e.target)!=0: continue
+			if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+			held[e.target]=1
+			changed=true
+		if not changed: break
+	return true

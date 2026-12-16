@@ -177,3 +177,30 @@ the measured work directly to those K calls. It does not rule out an
 effect of changing the linked binary. The cost regression remains open.
 Both dependent runs passed all 19 cases. Both Cargo exits were 101 and
 the comparison exits 1. The integration result earns no rung 3 credit.
+
+## Decoder and source map migration
+
+The earlier measurement above predates the compiler refresh. The current
+adapter no longer materializes a Reads tree. It sends code bytes, strings,
+synthetic names, style parts and binding origins to cli_fp_plan_sites.
+CliFpEdge rows retain discoveries through store and derive dependencies.
+K selects the surviving bindings, via names and state, and serializes
+their site records. CliFpNode rows handle duplicate origin matches in
+declaration order without narrowing JSON coordinates to 32 bits. Rust
+still resolves Expr, StyleId and Value and projects the source fields.
+
+The generated run compares the decoder with the private Rust function
+extracted unchanged, including operand order, store groups and tails.
+Every byte can be a tag. The f64 operands include both zeros, infinities,
+a NaN and a subnormal as bytes. None of the exported K parameters are
+floats. The first long run caught an error in the test transport at
+case 23599. The root path was presented as a relative path. The harness
+now passes the outside mode and empty basename for that input and checks
+the same stock result. See evidence.json for the full run.
+
+The source checks construct a stock-body replacement and a discard
+variant per replaced Rust body and require rejection by the reviewed
+adapter inventory before compilation. The binding probes separately
+compile and run successful calls, skips and discarded results with the
+same scalar answer. The integration trace records completed calls.
+These controls do not establish ownership of the provider implementations.

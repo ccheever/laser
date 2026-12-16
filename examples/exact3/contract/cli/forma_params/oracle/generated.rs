@@ -1,0 +1,351 @@
+// Generated cases exercise the shipping Rust implementation. The private
+// decoder is included verbatim by the same extractor as the fixture oracle.
+use contract::{forma_levels as level_api, forma_params, forma_uses};
+use exact_plan::{Opcode, Operand, Plan};
+mod loans;
+use serde_json::Value;
+include!("reference_span.rs");
+mod k {
+    include!("abi/forma.rs");
+}
+include!("reference_reads.rs");
+
+fn next(s: &mut u64) -> u32 {
+    *s ^= *s << 13;
+    *s ^= *s >> 7;
+    *s ^= *s << 17;
+    *s as u32
+}
+
+fn compare_code(p: &Plan, bytes: &[u8], serial: usize) -> bool {
+    let r = reads(p, bytes);
+    let mut buf = [0u32; 4096];
+    let used = k::cli_fp_reads(p.read_code(bytes).0, p.strings.len() as u32, &mut buf).unwrap();
+    assert!(used >= 0, "{serial} code {bytes:?}, refusal {used}");
+    let mut cursor = 0;
+    for (slot, rd) in std::iter::once((None, &r)).chain(r.stores.iter().map(|(s, r)| (Some(*s), r)))
+    {
+        if let Some(slot) = slot {
+            assert_eq!(
+                buf[cursor..cursor + 2],
+                [34, slot as u32],
+                "store {serial} {bytes:?}"
+            );
+            cursor += 2;
+        }
+        let first = cursor;
+        while cursor < used as usize && buf[cursor] != 34 {
+            cursor += 2
+        }
+        let values = |tag| {
+            buf[first..cursor]
+                .chunks_exact(2)
+                .filter(move |v| v[0] == tag)
+                .map(|v| v[1] as usize)
+        };
+        assert!(
+            values(2)
+                .map(|i| p.strings.get(i).unwrap())
+                .eq(rd.strings.iter().copied())
+                && values(6).eq(rd.slots.iter().copied())
+                && values(7).eq(rd.derives.iter().copied())
+                && (cursor - first) / 2 == rd.strings.len() + rd.slots.len() + rd.derives.len(),
+            "read {serial} {bytes:?} K {:?} Rust {:?} {:?} {:?}",
+            &buf[..used as usize],
+            rd.strings,
+            rd.slots,
+            rd.derives
+        );
+    }
+    assert_eq!(cursor, used as usize, "length {serial} {bytes:?}");
+    r.strings
+        .iter()
+        .any(|s| forma_uses::names(s, p.strings.get(0).unwrap()))
+}
+
+fn instruction(buf: &mut Vec<u8>, tag: u8, seed: &mut u64, n: u32) {
+    buf.push(tag);
+    let Some(op) = Opcode::from_wire(tag) else {
+        return;
+    };
+    for kind in op.operands() {
+        let x = next(seed);
+        match kind {
+            Operand::U8 | Operand::Enum(_) => buf.push(x as u8),
+            Operand::U16 => {
+                buf.extend_from_slice(&(if x & 1 == 0 { x % 5 } else { x } as u16).to_le_bytes())
+            }
+            Operand::F64 => {
+                let bits = [
+                    0,
+                    1 << 63,
+                    0x7ff0000000000000,
+                    0xfff0000000000000,
+                    0x7ff8000000000001,
+                    1,
+                    *seed,
+                ][x as usize % 7];
+                buf.extend_from_slice(&bits.to_le_bytes())
+            }
+            Operand::Str if x & 3 != 0 => buf.extend_from_slice(&(x % n).to_le_bytes()),
+            _ => buf.extend_from_slice(&x.to_le_bytes()),
+        }
+    }
+}
+
+fn main() {
+    let total = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
+    let p = contract::compile("component App\n  view\n    text \"x\" color=\"#112233\"\n").unwrap();
+    let mut seed = 0x76d2bb970b196bf3;
+    let mut buf = Vec::new();
+    let mut dst = vec![0; 1024];
+    let mut text = String::new();
+    let mut count = 0;
+    let mut invalid = 0;
+    let mut truncated = 0;
+    let mut tags = [false; 256];
+    let mut names = 0;
+    let mut bare = 0;
+    let base = forma_params::AppParams::default();
+    let mut graph = loans::Packet::new(8);
+    let empty = graph.list(&[]);
+    for j in 0..8 {
+        graph.put(j, empty)
+    }
+    let query = graph.string(p.strings.get(0).unwrap());
+    graph.put(1, query);
+    let names_vec: Vec<_> = p
+        .strings
+        .iter()
+        .map(|s| {
+            let x = graph.string(s);
+            graph.tuple(&[x, 0])
+        })
+        .collect();
+    let strings = graph.list(&names_vec);
+    graph.put(3, strings);
+    let color = graph.string("color");
+    let start = graph.0.len();
+    let root = std::env::current_dir().unwrap().join("generated-fixture");
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("app.contract");
+    std::fs::write(&path,"component App\n  view\n    text \"x\"\n").unwrap();
+    std::fs::write(root.join("app.forma"),"forma t\n\ntheme\n  ink = #111111\n\ncomponent Map\n  params\n    paint: color = ink\n    painting: color = ink\n").unwrap();
+    let app = forma_params::params_of(&path);
+    assert_eq!(app.tokens.len(), 2);
+    let pairs = loans::pairs(&app);
+    let mut slots = [0; 20];
+    let mut lengths = [0; 2];
+    let n_lengths = k::cli_fp_index(&pairs, &mut slots, &mut lengths).unwrap() as usize;
+    let vocab = contract_lower::forma_vocab();
+    let mut design = level_api::Designs::parsed("d.forma", None, &app, &vocab);
+    design.roles = vec!["AccentColor".into(), "-exact-secondary-label".into()];
+    let mut design_data = loans::Packet::pack(&design);
+    let design_bytes = design_data.0.len();
+    let mut positive = 0;
+    for i in 0..total {
+        buf.clear();
+        let steps = next(&mut seed) % 13;
+        for _ in 0..steps {
+            let x = next(&mut seed);
+            let op = if x & 3 == 0 {
+                (x % 61) as u8
+            } else {
+                [2, 2, 6, 7, 28, 34, 15, 37, 38, 39, 36, 20, 21, 26, 41, 27][(x >> 28) as usize]
+            };
+            instruction(&mut buf, op, &mut seed, p.strings.len() as u32);
+        }
+        let tag = if i % 4 == 0 {
+            (i >> 2) as u8
+        } else {
+            (next(&mut seed) % 61) as u8
+        };
+        tags[tag as usize] = true;
+        instruction(&mut buf, tag, &mut seed, p.strings.len() as u32);
+        if i % 7 == 0 {
+            buf.truncate(next(&mut seed) as usize % buf.len());
+            truncated += 1
+        }
+        let hit = compare_code(&p, &buf, i);
+        graph.0.truncate(start);
+        let c = graph.bytes(p.read_code(&buf).0);
+        let binding = graph.tuple(&[c, color, 3, 0, empty, 5]);
+        let list = graph.list(&[binding]);
+        graph.put(7, list);
+        let n = k::cli_fp_plan_sites(&graph.0, &mut dst).unwrap();
+        let expect = if hit {
+            r#"[{"site":3,"row":"color","place":5}]"#
+        } else {
+            "[]"
+        };
+        assert_eq!(&dst[..n as usize], expect.as_bytes(), "plan {i} {buf:?}");
+        positive += usize::from(hit);
+        text.clear();
+        let name = [
+            "", "a", "param.a", "A2", "é", "x.y", "_", "a-b", "🎈", "0", "a a", "aa",
+        ][i % 12];
+        let pieces = [
+            "a.", "A2", "é", "#", "😀", "☃", "_", "--", " ", "#a", "a", "\n", "\r\n", "\u{0000}",
+            "\t", "(", "()", "[", "#ffffff", ")", "\"", "\\", "param.", "x.y", "-exact-", " ",
+            "🎈", "a-b", "0", "1", "aa", "a a",
+        ];
+        let steps = next(&mut seed) % 11;
+        for j in 0..steps {
+            if j == steps / 2 && i % 2 == 0 {
+                text.push_str(name)
+            }
+            text.push_str(pieces[(next(&mut seed) & 31) as usize])
+        }
+        if i % 1024 < 256 {
+            text.push(char::from(i as u8))
+        }
+        if i % 128 == 1 {
+            text.push_str(&format!(", line {}", next(&mut seed)))
+        }
+        let mut raw = text.as_bytes().to_owned();
+        if i % 16 == 0 {
+            raw.push([0xff, 0x80, 0xc0, 0xed][(i >> 4) % 4]);
+            invalid += 1
+        }
+        let valid = std::str::from_utf8(&raw).ok();
+        let x = k::cli_names(&raw, name.as_bytes()).unwrap();
+        let y = k::cli_bare(&raw).unwrap();
+        assert_eq!(
+            x,
+            valid.is_some_and(|s| forma_uses::names(s, name)),
+            "names {i} {raw:?} {name:?}"
+        );
+        assert_eq!(y, valid.is_some_and(level_api::bare), "bare {i} {raw:?}");
+        names += usize::from(x);
+        bare += usize::from(y);
+        let mut path = loans::Packet::new(3);
+        // The host lends a basename for outside paths. The only
+        // generated absolute path is the filesystem root (no basename).
+        let (mode, key) = if std::path::Path::new(&text).is_absolute() {
+            assert_eq!(text, "/");
+            (2, path.string(""))
+        } else {
+            (0, path.string(&text))
+        };
+        path.put(0, key);
+        path.put(1, u32::MAX);
+        path.put(2, u32::MAX);
+        let got = k::cli_shown(&path.0, mode, &mut dst).unwrap();
+        let expected = forma_uses::shown(text.as_ref(), ".".as_ref());
+        assert_eq!(
+            &dst[..got as usize],
+            expected.as_bytes(),
+            "shown {i} {text:?}"
+        );
+        let unband = contract_lower::package_unband(&text);
+        let n = k::cli_fp_unband(text.as_bytes(), &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], unband.as_bytes(), "unband {i} {text:?}");
+        let d = exact_forma::Diagnostic {
+            id: "test",
+            message: text.clone(),
+            line: next(&mut seed),
+            col: next(&mut seed),
+        };
+        let expected = forma_params::located(&d, &base, "file".as_ref());
+        let n = k::cli_located(
+            b"file",
+            d.line,
+            d.col,
+            d.id.as_bytes(),
+            unband.as_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..n as usize], expected.as_bytes(), "located {i} {d:?}");
+        let data = [
+            ("a", vec![text.clone()]),
+            ("b", vec![name.into()]),
+            ("c", vec!["a".into()]),
+        ];
+        let loan: Vec<_> = data.iter().map(|(k, v)| (*k, v.as_slice())).collect();
+        let packet = loans::aliases(name, &loan);
+        let mut ids = [0; 3];
+        let n = k::cli_aliases(&packet.0, &mut ids).unwrap();
+        let expected = forma_uses::aliases(name, loan.iter().copied());
+        assert!(
+            ids[..n as usize]
+                .iter()
+                .map(|j| data[*j as usize].0)
+                .eq(expected.iter().map(String::as_str)),
+            "aliases {i} {text:?} {name:?}"
+        );
+        let msg = format!("{text}{}:{}", app.tokens[i % 2].token, name);
+        let expected = app.shown(&msg);
+        let n = k::cli_app_params_shown(
+            msg.as_bytes(),
+            &pairs,
+            &slots,
+            &lengths[..n_lengths],
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(
+            &dst[..n as usize],
+            expected.as_bytes(),
+            "spelling {i} {msg:?}"
+        );
+        let key = match i % 11 {
+            0 => "AccentColor",
+            1 => "SECONDARY-label",
+            2 => "-exact-secondary-label",
+            3 => " space.md ",
+            4 => app.tokens[0].token.as_str(),
+            5 => "accentcolor",
+            _ => &text,
+        };
+        design_data.0.truncate(design_bytes);
+        let key_id = design_data.string(key);
+        let role = k::cli_fp_role(&design_data.0, key.as_bytes()).unwrap();
+        assert_eq!(
+            design.roles.get(role as usize).map(String::as_str),
+            design.role(key),
+            "role {i} {key:?}"
+        );
+        assert_eq!(
+            k::cli_fp_reference(&design_data.0, key_id).unwrap(),
+            design.reference(key),
+            "reference {i} {key:?}"
+        );
+        let mut ir = serde_json::json!({"tokens":[{"name":text}]});
+        forma_params::hide(&mut ir);
+        assert_eq!(
+            k::cli_hide(text.as_bytes()).unwrap(),
+            ir["tokens"].as_array().unwrap().is_empty(),
+            "hide {i} {text:?}"
+        );
+        let mut words = loans::Packet::new(1);
+        let file = words.string(&text);
+        let row = words.tuple(&[file, d.line, 0, d.col, 0]);
+        let ids = words.list(&[row, row]);
+        words.put(0, ids);
+        let mut got = [0; 2];
+        let x = if i % 2 == 0 { d.line } else { d.line ^ 1 };
+        let n = k::cli_fp_nodes(&words.0, text.as_bytes(), x, d.col, &mut got).unwrap();
+        let map = serde_json::json!({"nodes":[{"file":text,"line":d.line,"col":d.col},{"file":text,"line":d.line,"col":d.col}]});
+        let stock = by_span(&map);
+        let expected = stock
+            .get(&(text.clone(), x.into(), d.col.into()))
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            got[..n as usize].iter().map(|&j| j as usize).eq(expected),
+            "nodes {i} {text:?}"
+        );
+        count += 1;
+    }
+    assert!(positive > 0 && positive < count);
+    println!(
+        "{} {} {} {} {} {}",
+        count,
+        tags.iter().filter(|x| **x).count(),
+        invalid,
+        truncated,
+        names,
+        bare
+    );
+}

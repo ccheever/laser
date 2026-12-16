@@ -1,0 +1,186 @@
+from "flow_rows.lsrk" import CliFpEdge, cli_fp_close
+
+// Roots in order are aliases, token, synthetic expressions, strings,
+// slots, actions, derives and style bindings. String rows also carry
+// the style vocabulary's role equivalence to this query.
+record CliFpVia:
+	kind: u32
+	name: u32
+	expr: u32
+
+fn cli_fp_token_via(b: Slice[u8], row: u32) -> CliFpVia:
+	facets fuel
+	let name=b.read_u32_le(row)
+	let t=b.read_u32_le(4)
+	let a=cli_fp_via(text: b.tail(name+4).take(b.read_u32_le(name)),token: b.tail(t+4).take(b.read_u32_le(t)),b:,same_role: b.read_u32_le(row+4)!=0)
+	if a== -2: return CliFpVia(kind: 0,name: 0,expr: 0)
+	if a== -1: return CliFpVia(kind: 1,name: 0,expr: 0)
+	return CliFpVia(kind: 2,name: cli_fp_at(b:,list: b.read_u32_le(0),i: as_u32(a)),expr: 0)
+
+fn cli_fp_named_read(b: Slice[u8], value: u32, aliases: Arena[CliFpVia]) -> CliFpVia:
+	facets fuel
+	let row=cli_fp_at(b:,list: b.read_u32_le(12),i: value)
+	let text=b.read_u32_le(row)
+	for i in 0..<aliases.len:
+		let v=aliases.at(i)
+		let key=v.expr
+		if cli_names(text: b.tail(text+4).take(b.read_u32_le(text)),name: b.tail(key+4).take(b.read_u32_le(key))): return v
+	return cli_fp_token_via(b:,row:)
+
+fn cli_fp_program(b: Slice[u8], code: u32, edit ops: Arena[CliFpOp]) -> bool:
+	facets fuel
+	ops.clear()
+	let strings=b.read_u32_le(b.read_u32_le(12))
+	let status=cli_fp_decode(code: b.tail(code+4).take(b.read_u32_le(code)),strings:,edit ops:)
+	if status<0: return false
+	if status==0: ops.clear()
+	let stop=ops.len
+	cli_fp_propagate(edit ops:,store: CLI_FP_NONE,stop:)
+	return true
+
+fn cli_fp_source(row: CliFpOp, split, size: u32) -> u32:
+	if row.op==6 and row.value<split: return row.value
+	if row.op==7 and row.value<size-split: return split+row.value
+	return CLI_FP_NONE
+
+// Compare marks are global, store marks are local. A stored value
+// includes the straight run and carriers reaching it through locals.
+fn cli_fp_edges(b: Slice[u8], aliases: Arena[CliFpVia], edit ops: Arena[CliFpOp], edit edges: Arena[CliFpEdge], target, store, split, size: u32) -> bool:
+	facets fuel
+	var start: u32=0
+	var stop=ops.len
+	if store!=CLI_FP_NONE:
+		let row=ops.at(store)
+		start=row.right
+		stop=store
+		cli_fp_mark(edit ops:,id: row.left,store:)
+		cli_fp_propagate(edit ops:,store:,stop:)
+	for i in 0..<stop:
+		let row=ops.at(i)
+		if i<start and row.store!=store: continue
+		if not cli_fp_loaded(row): continue
+		if row.op==2:
+			if cli_fp_named_read(b:,value: row.value,aliases:).kind!=0: return edges.push(CliFpEdge(target:,source: CLI_FP_NONE))
+		else:
+			let source=cli_fp_source(row:,split:,size:)
+			if source!=CLI_FP_NONE and not edges.push(CliFpEdge(target:,source:)): return false
+	return true
+
+fn cli_fp_flow(b: Slice[u8], aliases: Arena[CliFpVia], edit ops: Arena[CliFpOp], edit edges: Arena[CliFpEdge], edit held: Arena[u32]) -> bool:
+	facets fuel
+	let split=b.read_u32_le(b.read_u32_le(16))
+	let size=split+b.read_u32_le(b.read_u32_le(24))
+	for kind in 0..<3:
+		let list=b.read_u32_le(16+kind*4)
+		let n=b.read_u32_le(list)
+		for i in 0..<n:
+			let row=cli_fp_at(b:,list:,i:)
+			if not cli_fp_program(b:,code: b.read_u32_le(row+4),edit ops:): return false
+			if kind==1:
+				let count=ops.len
+				for j in 0..<count:
+					let op=ops.at(j)
+					if op.op!=34 or op.value>=split: continue
+					if not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target: op.value,store: j,split:,size:): return false
+			else:
+				var target=i
+				if kind==2: target+=split
+				if not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target:,store: CLI_FP_NONE,split:,size:): return false
+	return cli_fp_close(edges:,edit held:,size:)
+
+fn cli_fp_first_read(b: Slice[u8], aliases: Arena[CliFpVia], ops: Arena[CliFpOp], held: Arena[u32]) -> CliFpVia:
+	facets fuel
+	let slots=b.read_u32_le(16)
+	let split=b.read_u32_le(slots)
+	var found=CliFpVia(kind: 0,name: 0,expr: 0)
+	for i in 0..<ops.len:
+		let row=ops.at(i)
+		if not cli_fp_loaded(row): continue
+		if row.op==2:
+			let hit=cli_fp_named_read(b:,value: row.value,aliases:)
+			if hit.kind!=0: return hit
+		else:
+			let src=cli_fp_source(row:,split:,size: held.len)
+			if src==CLI_FP_NONE or held.at(src)==0: continue
+			if found.kind==3: continue
+			if row.op==6: found=CliFpVia(kind: 3,name: b.read_u32_le(cli_fp_at(b:,list: slots,i: row.value)),expr: 0)
+			else if found.kind==0: found=CliFpVia(kind: 4,name: b.read_u32_le(cli_fp_at(b:,list: b.read_u32_le(24),i: row.value)),expr: 0)
+	return found
+
+fn cli_fp_write_via(b: Slice[u8], hit: CliFpVia, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if hit.kind==1 and hit.expr==0: return
+	cli_fp_put(edit dst:,edit n:,s: b",\"via\":")
+	if hit.expr!=0:
+		cli_fp_put(edit dst:,edit n:,s: b"{\"synthetic\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: hit.expr,trim: false)
+		cli_fp_put(edit dst:,edit n:,s: b",\"through\":")
+	if hit.kind==1: cli_fp_put(edit dst:,edit n:,s: b"null")
+	else:
+		if hit.kind==2: cli_fp_put(edit dst:,edit n:,s: b"{\"token\":")
+		else if hit.kind==3: cli_fp_put(edit dst:,edit n:,s: b"{\"slot\":")
+		else: cli_fp_put(edit dst:,edit n:,s: b"{\"derive\":")
+		cli_fp_str(edit dst:,edit n:,b:,id: hit.name,trim: false)
+		cli_fp_byte(edit dst:,edit n:,c: 125)
+	if hit.expr!=0: cli_fp_byte(edit dst:,edit n:,c: 125)
+
+// A part without a location still contributes its state. The returned
+// position is a loan ordinal. Only the caller can borrow its JSON values.
+fn cli_fp_write_site(b: Slice[u8], row: u32, hit: CliFpVia, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	let look=b.read_u32_le(row+12)
+	let name=b.read_u32_le(row+4)
+	let parts=b.read_u32_le(row+16)
+	var place=b.read_u32_le(row+20)
+	var state=look
+	let size=b.read_u32_le(parts)
+	for j in 0..<size:
+		let p=cli_fp_at(b:,list: parts,i: j)
+		if not cli_fp_same(b:,x: name,y: b.read_u32_le(p)): continue
+		let k=b.read_u32_le(p+4)
+		if (look==0 and k!=3) or (look!=0 and k!=look): continue
+		state=k
+		let at=b.read_u32_le(p+8)
+		if at!=CLI_FP_NONE: place=at
+		break
+	if n>1: cli_fp_byte(edit dst:,edit n:,c: 44)
+	cli_fp_put(edit dst:,edit n:,s: b"{\"site\":")
+	cli_fp_number(edit dst:,edit n:,number: b.read_u32_le(row+8))
+	cli_fp_put(edit dst:,edit n:,s: b",\"row\":")
+	cli_fp_str(edit dst:,edit n:,b:,id: name,trim: false)
+	cli_fp_put(edit dst:,edit n:,s: b",\"place\":")
+	cli_fp_number(edit dst:,edit n:,number: place)
+	if state==1: cli_fp_put(edit dst:,edit n:,s: b",\"state\":\"hover\"")
+	else if state==2: cli_fp_put(edit dst:,edit n:,s: b",\"state\":\"focus-visible\"")
+	else if state==3: cli_fp_put(edit dst:,edit n:,s: b",\"state\":\"active\"")
+	cli_fp_write_via(b:,hit:,edit dst:,edit n:)
+	cli_fp_byte(edit dst:,edit n:,c: 125)
+
+@export_abi
+pub fn cli_fp_plan_sites(b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if b.len<32: return -2
+	var aliases: Arena[CliFpVia]=arena_new(0)
+	let syn=b.read_u32_le(8)
+	let count=b.read_u32_le(syn)
+	for i in 0..<count:
+		let row=cli_fp_at(b:,list: syn,i:)
+		var hit=cli_fp_token_via(b:,row:)
+		if hit.kind==0: continue
+		hit.expr=b.read_u32_le(row)
+		if not aliases.push(hit): return -3
+	var edges: Arena[CliFpEdge]=arena_new(0)
+	var held: Arena[u32]=arena_new(0)
+	var ops: Arena[CliFpOp]=arena_new(0)
+	if not cli_fp_flow(b:,aliases:,edit ops:,edit edges:,edit held:): return -3
+	let list=b.read_u32_le(28)
+	let size=b.read_u32_le(list)
+	var n: u64=0
+	cli_fp_byte(edit dst:,edit n:,c: 91)
+	for i in 0..<size:
+		let row=cli_fp_at(b:,list:,i:)
+		if not cli_fp_program(b:,code: b.read_u32_le(row),edit ops:): return -3
+		let hit=cli_fp_first_read(b:,aliases:,ops:,held:)
+		if hit.kind!=0: cli_fp_write_site(b:,row:,hit:,edit dst:,edit n:)
+	cli_fp_byte(edit dst:,edit n:,c: 93)
+	return cli_fp_finish(n:,capacity: dst.len)

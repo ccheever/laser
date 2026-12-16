@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+flow_rows.lsrk	9	1	==	!=	refused	1	requires held.len==0
+flow_rows.lsrk	9	3	0	1	refused	1	requires held.len==0
+flow_rows.lsrk	10	1	<	<=	refused	0	for i in 0..<size:
+flow_rows.lsrk	11	1	not held.push(0)	false	refused	1	if not held.push(0): return false
+flow_rows.lsrk	11	1	false	true	refused	1	if not held.push(0): return false
+flow_rows.lsrk	11	1	not	(removed)	refused	1	if not held.push(0): return false
+flow_rows.lsrk	11	1	not held.push(0)	true	refused	1	if not held.push(0): return false
+flow_rows.lsrk	11	3	0	1	refused	1	if not held.push(0): return false
+flow_rows.lsrk	13	1	<	<=	refused	0	for pass in 0..<size:
+flow_rows.lsrk	14	1	false	true	SURVIVED	4	var changed=false
+flow_rows.lsrk	15	1	<	<=	refused	0	for i in 0..<edges.len:
+flow_rows.lsrk	17	1	or	and	refused	1	if e.target>=size or held.at(e.target)!=0: continue
+flow_rows.lsrk	17	1	e.target>=size or held.at(e.target)!=0	false	refused	0	if e.target>=size or held.at(e.target)!=0: continue
+flow_rows.lsrk	17	1	e.target>=size or held.at(e.target)!=0	true	refused	1	if e.target>=size or held.at(e.target)!=0: continue
+flow_rows.lsrk	17	1	!=	==	refused	1	if e.target>=size or held.at(e.target)!=0: continue
+flow_rows.lsrk	17	1	>=	>	refused	1	if e.target>=size or held.at(e.target)!=0: continue
+flow_rows.lsrk	17	3	0	1	refused	1	if e.target>=size or held.at(e.target)!=0: continue
+flow_rows.lsrk	18	1	e.source!=4294967295 and (e.source>=size or held.at(e.source)==0)	false	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	1	or	and	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	1	e.source!=4294967295 and (e.source>=size or held.at(e.source)==0)	true	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	1	==	!=	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	1	>=	>	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	1	and	or	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	1	!=	==	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	3	4294967295	4294967296	refused	0	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	3	4294967295	4294967294	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	18	3	0	1	refused	1	if e.source!=4294967295 and (e.source>=size or held.at(e.source)==0): continue
+flow_rows.lsrk	19	3	1	2	refused	1	held[e.target]=1
+flow_rows.lsrk	19	3	1	0	refused	1	held[e.target]=1
+flow_rows.lsrk	20	1	true	false	refused	1	changed=true
+flow_rows.lsrk	21	1	not changed	true	refused	1	if not changed: break
+flow_rows.lsrk	21	1	not changed	false	SURVIVED	4	if not changed: break
+flow_rows.lsrk	21	1	not	(removed)	refused	1	if not changed: break
+flow_rows.lsrk	22	1	true	false	refused	1	return true

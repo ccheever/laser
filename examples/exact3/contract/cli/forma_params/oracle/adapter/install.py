@@ -2,8 +2,7 @@ from pathlib import Path
 import os,shutil,subprocess,re
 here=Path(__file__).resolve().parent
 
-def install(work,tree,rust):
-    src=tree/'contract/cli/src'
+def render(src,rust):
     stock=rust/'contract/cli/src'
     shutil.copy(here/'packet.rs',src/'fp_packet.rs')
     orig=(stock/'forma_levels.rs').read_text()
@@ -13,20 +12,27 @@ def install(work,tree,rust):
     uses=uses[:start]+'    cli_k::cli_names(text.as_bytes(),name.as_bytes()).unwrap()'+uses[uses.index('\n}',start):]
     import runpy
     replace=runpy.run_path(str(here/'replace.py'))
-    uses=replace['splice'](uses,'/// One op of a walk:',"/// Every site whose style",(here/'reads.rs').read_text()+'\n').replace('BindingKind, Opcode, Operand, Plan','BindingKind, Plan')
-    for a,z,f in [('    let via_token =','    let via_synthetic','sites'),('    let mut holds:',"    // The kinds of",'flow'),('            let found = named','            let Some(via)','origin')]:
-        uses=replace['splice'](uses,a,z,(here/(f+'.rs')).read_text())
+    uses=replace['splice'](uses,'#[derive(Default)]',"/// Every site whose style",'').replace('BindingKind, Opcode, Operand, Plan','BindingKind, Plan')
+    uses=replace['splice'](uses,'    let via_token =','    // The kinds of',(here/'sites.rs').read_text())
+    uses=replace['splice'](uses,'            let rd = reads','\n}',(here/'origin.rs').read_text())
+    uses=uses.replace('        for b in range.iter()', (here/'parts.rs').read_text()+'        for b in range.iter()',1)
+    uses=uses.replace('    let mut out = Vec::new();\n    // Each node', '    // Each node')
     (src/'forma_uses.rs').write_text(replace['spans'](replace['uses'](uses)))
     params=replace['params']((stock/'forma_params.rs').read_text())
     (src/'forma_params.rs').write_text(params+'\n'+(here/'params.rs').read_text())
     shutil.copy(here/'loans.rs',src/'fp.rs')
     (src/'lib.rs').write_text((stock/'lib.rs').read_text()+'\nmod fp;\n')
+def install(work,tree,rust):
+    src=tree/'contract/cli/src'
+    render(src,rust)
+    check=__import__('runpy').run_path(str(here.parent/'controls.py'))
+    check['verify_sources'](src,rust)
     (work/'link.rs').write_text('#[link(name="forma",kind="static")]\nunsafe extern "C" {}\ninclude!("abi/forma.rs");\n')
-    # Record successful K calls during individual integration replays only.
+    # Trace only after the generated call reports success.
     abi=(work/'abi/forma.rs').read_text()
     def traced(m):
         return m[0]+'    static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| if let Some(path)=std::env::var_os("FP_TRACE") { use std::io::Write; let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(); f.write_all(b"'+m[1]+'\\n").unwrap(); });\n'
-    abi=re.sub(r'(?m)^pub fn (cli_\w+)\([^\n]+\{\n',traced,abi)
+    abi=re.sub(r'(?ms)^pub fn (cli_\w+)\([^\n]+\{\n.*?^    LaserError::from_status\(st\)\?;\n',traced,abi)
     (work/'trace.rs').write_text(abi)
     link=work/'link.rs'
     link.write_text(link.read_text().replace('abi/forma.rs','trace.rs'))
