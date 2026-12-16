@@ -131,3 +131,28 @@ mover_empty@family	if kept.len>dst.len:	if kept.len>=dst.len:
 mover_drop@family	id:)!=removed.len	id:)==removed.len
 mover_value@family	dst[j]=kept.at(j)	dst[j]=movers[j]
 slot_root_limit@slots	limit: 0xffffffff	limit: 0xfffffffe
+owner_initial@path	action: 0	action: 1
+owner_done@path	if r.action!=0:	if false:
+owner_rigid@path	if rigid:	if false:
+owner_noparent@path	if not parent:	if parent:
+owner_present@path	if present:	if true:
+owner_error@path	r.status=checked.status	r.status=1
+owner_shape@path	if checked.status!=0:	if false:
+owner_compose@path	a: checked.pose, b: step.local	a: step.local, b: checked.pose
+owner_skip@path	r.local=gm_compose(a: checked.pose, b: step.local)	r.local=step.local
+expand_child@expand	return collider and not rigid	return false
+expand_first@expand	if r.refused==0xffffffff:	if true:
+expand_prior@expand	ids[n]=row.previous	ids[n]=row.id
+expand_current@expand	ids[n]=row.current	ids[n]=row.id
+expand_refused@expand	if row.failed==0 and row.current!=0xffffffff:	if row.current!=0xffffffff:
+expand_length@expand	if need>as_u64(ids.len):	if need>=as_u64(ids.len):
+expand_return@expand	if depth==0: return rigid	if depth==0: return not rigid
+expand_branch@expand	return not rigid	return true
+expand_saved@expand	ids[r.count]=saved[i]	ids[r.count]=0xffffffff
+expand_live@expand	walk[r.depth]=live[j]	walk[r.depth]=0xffffffff
+expand_descendant@expand	ids[r.count]=walk[r.depth]	ids[r.count]=0xffffffff
+expand_front@expand	r.cursor=r.cursor+1	r.cursor=r.cursor+2
+expand_short@expand	saved.len>ids.len-r.count	false
+expand_stack@expand	if descend and live.len>walk.len:	if descend and live.len>=walk.len:
+expand_finish@expand	r.cursor!=r.roots	r.cursor==r.roots
+expand_unique@expand	return p3_tree_unique(edit s: ids, n: r.count)	return r.count

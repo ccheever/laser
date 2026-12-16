@@ -32,6 +32,8 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
 pub(super) fn run(){
     incident_cases();
     family_cases();
+    owner_cases();
+    expansion_cases();
     let all=area(0.,0.,0.,256.);
     let a=area(0.,0.,0.,1.);
     let b=area(3.,0.,0.,1.);
@@ -339,6 +341,125 @@ fn family_cases(){
                 words.extend_from_slice(&state.movers);
             }
             emit("family",words);
+        });
+    }
+}
+
+fn owner_cases(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        for depth in [0,1,2,3,8,31] {
+            for mode in 0..9 {
+                let mut chain=vec![];
+                let mut words=vec![15,depth+1];
+                for i in 0..=depth {
+                    let rigid=(i==depth && mode!=1) || (i==1 && mode==2);
+                    let present=mode!=3 || i%2==1;
+                    let mut local=Pose{translation:V::new(i as f32+0.25,-0.,-3.),
+                        rotation:Quat::from_axis_angle(if i%2==0{V::Z}else{V::Y},0.125*(i+1) as f32),
+                        ..Pose::IDENTITY};
+                    if i==depth/2 {
+                        match mode{
+                            4=>local.translation.x=f32::INFINITY,
+                            5=>local.rotation.y=f32::NAN,
+                            6=>local.scale.x=2.,
+                            7=>local.rotation.w=0.,
+                            _=>{}
+                        }
+                    }
+                    if mode==8 && i==depth {local.scale.z=0.;}
+                    let c=Collider::new(Shape::Box{half:V::ONE});
+                    let e=if present {w.spawn((Transform(local),c))} else {w.spawn((c,))};
+                    if rigid {set(w,e,RigidBody3D::default());}
+                    chain.push(e);
+                    words.extend([e.index,rigid as u32,present as u32]);
+                    pose(&mut words,local);
+                }
+                for link in chain.windows(2){w.set_parent(link[0],Some(link[1])).unwrap();}
+                match Derived::owner(w,chain[0]){
+                    Ok(Some((root,local)))=>{words.extend([1,0,root.index]);pose(&mut words,local);}
+                    Ok(None)=>words.extend([2,0]),
+                    Err(StepError::Invalid("nonfinite scalar"))=>words.extend([3,1]),
+                    Err(StepError::Invalid("quaternion"))=>words.extend([3,2]),
+                    Err(StepError::Invalid("rigid pose"))=>words.extend([3,3]),
+                    Err(e)=>panic!("{e:?}"),
+                }
+                emit("owner",words);
+            }
+        }
+    });
+}
+
+fn expansion_cases(){
+    use exact_game_collide::{Collider,Shape};
+    fn disposition(r:Result<(),StepError>)->u32{
+        match r {
+            Ok(())=>0,
+            Err(StepError::Invalid("nonfinite scalar"))=>1,
+            Err(StepError::Invalid("quaternion"))=>2,
+            Err(StepError::Invalid("rigid pose"))=>3,
+            Err(e)=>panic!("{e:?}"),
+        }
+    }
+    for n in [1usize,2,4,8,16] {
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            w.resource_mut::<Limits>().max_entity_slots=1<<20;
+            let make=|| Collider::new(Shape::Box{half:V::splat(0.25)});
+            let mut entities=Vec::new();
+            for _ in 0..2{
+                let e=w.spawn((Transform(Pose::IDENTITY),make()));
+                set(w,e,RigidBody3D::default());
+                entities.push(e);
+            }
+            for i in 0..n {
+                let child=w.spawn((Transform(Pose::IDENTITY),make()));
+                w.set_parent(child,Some(entities[i%2])).unwrap();
+                entities.push(child);
+            }
+            let key=w.capability::<Physics3D>().key;
+            let mut state=Derived::default();
+            state.refresh(w,&key,&mut vec![],false).unwrap();
+            let branch=w.spawn((Transform(Pose::IDENTITY),));
+            w.set_parent(branch,Some(entities[1])).unwrap();
+            entities.push(branch);
+            w.set_parent(entities[2],Some(branch)).unwrap();
+            let sub=w.spawn((Transform(Pose::IDENTITY),));
+            set(w,sub,RigidBody3D::default());
+            w.set_parent(sub,Some(entities[1])).unwrap();
+            entities.push(sub);
+            let other=w.spawn((Transform(Pose::IDENTITY),make()));
+            w.set_parent(other,Some(sub)).unwrap();
+            entities.push(other);
+            for invalid in [Pose{scale:V::splat(0.),..Pose::IDENTITY},Pose{translation:V::splat(f32::INFINITY),..Pose::IDENTITY}]{
+                let bad=w.spawn((Transform(invalid),make()));
+                w.set_parent(bad,Some(entities[0])).unwrap();
+                entities.push(bad);
+            }
+            let ids:Vec<_>=entities.iter().map(|e|e.index).collect();
+            let last=ids.len()-1;
+            for initial in [vec![],vec![ids[0]],vec![ids[1]],vec![ids[2]],vec![ids[2],ids[2]],vec![branch.index],vec![other.index],
+                vec![ids[last-1],ids[last]],vec![ids[last],ids[last-1],ids[2]],ids[..n+2].to_vec(),ids.clone()]{
+                let mut data=vec![16,entities.len() as u32,initial.len() as u32];
+                data.extend_from_slice(&initial);
+                for &e in &entities{
+                    let saved=state.children(e.index);
+                    let live:Vec<_>=w.children(e).map(|c|c.index).collect();
+                    let prior=state.get(e.index).map_or(u32::MAX,|p|p.body.id.index);
+                    let owner=Derived::owner(w,e);
+                    let current=owner.as_ref().ok().and_then(|o|o.as_ref()).map_or(u32::MAX,|p|p.0.index);
+                    data.extend([e.index,w.has::<RigidBody3D>(e) as u32,w.has::<Collider>(e) as u32,prior,current,
+                        disposition(owner.map(|_|())),saved.len() as u32,live.len() as u32]);
+                    data.extend_from_slice(saved);
+                    data.extend(live);
+                }
+                let mut named=initial;
+                let status=disposition(state.expand(w,&key,&mut named));
+                data.extend([status,named.len() as u32]);
+                data.extend(named);
+                emit("expand",data);
+            }
         });
     }
 }

@@ -1077,3 +1077,45 @@ interfaces. The Rust coverage totals did not change.
 Terrain, Search and Drift passed their separate verification runs
 against the family closure. The new inventory validates 9,368
 three-arm cases across all 14 groups.
+
+## Compound expansion
+
+The projection matched 605 vectors on Wasm, all three arms and
+the native adapter. This adds 54 owner chains and 55 expansion
+traces. Both targets approved 3,311 sites with 1,328 residuals.
+All 158 targeted edits were refused. All 21 adapter bypasses
+changed results, including 115 changes for owner resolution and
+45 for expansion. The unmodified suites passed all 11 tree,
+10 refresh and 10 topology cases. Hulls passed four with one
+ignored. Rust still supplies the World, marks, backing storage
+and the transaction. Coverage remains partial.
+
+A separate automatic query mutation changed `i=i-1` to `i=i-0`
+in heap construction. I stopped that nonprogressing Wasm replay
+after more than 220 seconds. This is a timeout even though the
+sweep driver treats process termination as refusal. The first
+retry observer also used the wrong width for KinematicTarget.active
+and Rust reported E0308, “expected u32, found u8”. With u32,
+637 vectors were recorded. The first two retry replays failed
+the Lean cutpoint check in p3_tb_retry at 3735/5364 and 3736/5366
+certified sites. Neither build counted as passed.
+
+The historical overlap-only joined build completed after the
+family projection. Its production matches b69ef48663. Its direct
+clients predate the additional span equality case. The pinned record in shared/overlaps-joined.json
+covers all 14 groups, 4,394 approved and 1,788 residual sites
+per target, 113 tests in 37 shared modules and 104 contact-limit
+calls. Of 19 contact edits, 15 were rejected and four equivalent
+edits were documented. Five of 40 records were imported in the
+separate module experiment.
+
+A second automatic query change stalled heap extraction at
+`end=end-0`. I stopped the Wasm process after more than 180 seconds
+and count it as a timeout. Both heap phases now have counted-loop
+candidates in the retry projection. Extracting each scan in the
+retry replay into a helper with its own slice allowed verification
+to proceed. All 637 vectors passed Wasm and the three test arms.
+
+The isolated Terrain, Search and Drift checks passed on the
+expansion projection. Its inventory validates 9,477 three-arm
+cases across all 14 groups.

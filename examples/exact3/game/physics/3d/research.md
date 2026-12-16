@@ -597,3 +597,17 @@ I still need the engine's marks since a revision, typed Physics3D
 component reads and the World hierarchy during refresh. Physics
 core did not change in this merge. The existing projection closure
 still matches all 14 reports on the update 7 compiler.
+
+## Rereading a compound
+
+K keeps separate cursors for the sorted initial roots and the
+live descendants in depth-first order. The pending stack contains
+physical indices. A single immutable World loan spans expansion,
+so resolving an index uses the same revision throughout. Pruning
+a nested rigid body prevents accidentally loading its children as
+part of the outer compound. Roots and edited children overlap.
+Deduplicating the names before walking any family is necessary
+for the linear capacity law. Each source row is resolved once and
+K remembers the position of the first failed pose. Five family
+sizes have traces in which the input order reverses two different
+pose failures.

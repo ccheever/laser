@@ -1,0 +1,30 @@
+// The World lends one link at a time. Stop before validating the
+// transform on a rigid root or on an unparented nonrigid entity.
+record P3OwnerWalk:
+	local: GMPose
+	action: u32
+	status: u32
+
+@export_abi
+fn p3_owner_begin() -> P3OwnerWalk:
+	return P3OwnerWalk(local: gm_pose_identity(), action: 0, status: 0)
+
+@export_abi
+fn p3_owner_next(step: P3OwnerWalk, rigid, parent, present: bool, pose: GMPose) -> P3OwnerWalk:
+	var r=step
+	if r.action!=0: return r
+	if rigid:
+		r.action=1
+		return r
+	if not parent:
+		r.action=2
+		return r
+	var p=gm_pose_identity()
+	if present: p=pose
+	let checked=p3_rigid_pose(p)
+	if checked.status!=0:
+		r.status=checked.status
+		r.action=3
+		return r
+	r.local=gm_compose(a: checked.pose, b: step.local)
+	return r
