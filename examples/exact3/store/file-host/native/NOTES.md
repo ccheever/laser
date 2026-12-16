@@ -10,8 +10,17 @@ still have a first loan. Each generated hash case also runs both full
 public functions against their originals, including text split within
 a UTF-8 scalar, empty names and control characters.
 
-K recognizes selector and incarnation leaves, rejects the reserved
-stage suffix, chooses republication and marker cleanup and determines
+Rust lends the last 256 bytes of the final Unix path component and a
+presence bit. K refuses an absent name before any parent lock and
+distinguishes that failure from the reserved .stage suffix. The suffix
+takes six bytes. No earlier byte affects the decision. The adapter
+returns the original borrowed name on success and keeps the error
+text. A million generated cases compare the complete replacement
+with the original Rust method, including invalid UTF-8, a trailing
+separator, dot components and names spanning more than one window.
+
+K recognizes selector and incarnation leaves, chooses republication
+and marker cleanup and determines
 the pass in which directories must be judged before removal. Rust
 retains directory handles, leases, path resolution, the callback and
 batch contents, web initialization and I/O.
@@ -37,9 +46,9 @@ scope of each claim. The other groups retain their Rust implementations
 during this check.
 
 * Lean approved 3 sites and retained 9 checks.
-* All three arms replayed 525 fixed and seeded vectors and 282 distinct observations. The generated comparison ran 3,000,000 inputs.
-* The check rejected 29 targeted changes and 6 skipped calls.
-* The independent kmutate sweep rejected 40 of 40 changes.
+* All three arms replayed 526 fixed and seeded vectors and 283 distinct observations. The generated comparison ran 3,000,000 inputs.
+* The check rejected 31 targeted changes and 6 skipped calls.
+* The new independent kmutate sweep rejected 40 of 40 changes.
 * File-host passed 1007 tests and SQLite passed 56.
   Together they skipped 124 by default.
 
