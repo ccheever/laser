@@ -238,6 +238,15 @@ equivalent. In particular the collector must unlink a shadowed definition
 while keeping a different live ID between two versions. The public
 probe separately checks the compaction call and lifetime of commands.
 
+Update 7 retains the previous results for the twelve unchanged files
+on 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. Their 192 edits included
+six equivalent changes. For gradient.lsrk and store.lsrk on
+3214567e49a7c269f30b969994aa3e2fde1541a2, seed 7 selected 40 and
+16 edits respectively. The [two survivors](oracle/update7-faults.tsv)
+both failed after adding checks for a negative-radius root and a sample
+before the first stop. Both failed again in isolation on all three arms.
+All 56 fresh edits were rejected. No sweep timed out.
+
 ## Timing and memory
 
 The named workload is solid source-over conversion. Each batch sweeps
@@ -246,15 +255,15 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-2,197,775 ns for Rust, 1,807,661 ns for K and 2,151,127 ns for control.
-Paired K/Rust ratios range from 0.601 to 2.262 with median 0.814.
-Control/Rust ranges from 0.684 to 1.240. Every checksum agreed.
+2,076,747 ns for Rust, 1,842,707 ns for K and 4,044,559 ns for control.
+Paired K/Rust ratios range from 0.347 to 2.166 with median 0.897.
+Control/Rust ranges from 0.726 to 2.226. Every checksum agreed.
 The wide variation even between Rust sweeps on this shared machine
 precludes drawing a speed conclusion from the medians.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,220, 2,176 and 2,180 KiB of
+bench executable three more times measured 2,304, 2,308 and 2,336 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.

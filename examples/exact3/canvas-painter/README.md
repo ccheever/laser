@@ -93,6 +93,11 @@ and requires the fixed negative tests to compile and fail as expected.
 [the third review](oracle/third-audit-faults.tsv)
 map each initial survivor to a test or to [the equivalence notes](mutation-survivors.tsv).
 
+[The update 7 rerun](oracle/update7-faults.tsv) covers the two files
+edited after the third review. Use --seed 7 with --max 40 on gradient.lsrk
+and --max 16 on store.lsrk. The other twelve implementation files retain
+the third review results measured on 335a4d45 with seed 6.
+
 ## Interface and ownership
 
 | Public Rust item | K counterpart | Owner |
@@ -148,7 +153,7 @@ sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
 There are 2,192 lines of local engine K. Scaffolding consists of 746 lines
-under oracle/adapter and 4,497 lines in check.sh, oracle/math/main.rs and the
+under oracle/adapter and 4,507 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code
