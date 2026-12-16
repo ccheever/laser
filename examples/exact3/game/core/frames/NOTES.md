@@ -92,6 +92,15 @@ terms on the same captured revision, including resources, epochs and
 the dependency observer for scope execution. A detached value batch
 cannot by itself record queries made by a supplied callback.
 
+For src/present/targets.rs the word scan includes duplicate members and
+the last u32 index. A removal is observable without a present row,
+and an unchanged fallback can keep the row present. The remaining
+input is the revision-specific marked page iterator with a seek to
+the saved member page, plus positioned row probes without prewalking
+all World pages. The supplied functions accept windows after selection.
+Please provide the directory and lower-bound reader cursors, including
+the charges for positioning and the separate entity life marks.
+
 ### Shared Look follow-up
 
 
