@@ -2460,3 +2460,26 @@ the caller's slice after unwinding. Neither a successful default build
 nor a comparison of panics alone caught the earlier row differences.
 The [sizing ledger](sizing/coverage.csv) keeps the remaining ordering,
 diagnostic, API and capacity limits separate from this result.
+
+## Costs after the sizing change
+
+[observed] The [ten integrated comparisons](oracle/baselines/grid-seams/README.md)
+used the session libraries from the independent joined run at df61003789.
+The 150 pairs retain the earlier iteration counts, arm order and
+checksums. Rust had lower median time and peak RSS in every workload.
+The 16-child solve took 3.62 times as long. Its median process peak
+grew from 3,883,008 bytes to 4,276,224. Fixed and flexible sparse
+transactions cost about ten times the Rust durations. These comparisons
+include the host adapter. They do not isolate the cost of overflow checks.
+
+[observed] Fractional sizing ran twice on the same binaries. Median
+changes were +50.83% and +3.22%, with second Rust runs at +30.31% and
+−12.70%. Ranks 3 and 9 of the second set were −23.04% and +52.72%.
+Peak RSS was equal at 3,784,704 bytes in the first set and slightly
+lower for the overlay in the second. Both ran alongside group checks.
+
+[inferred] Host variation is large enough to prevent a section parity
+claim. All ten integrated rank 4 values exceed +100%. Keep shipping
+Rust. The previous allocation study and boundary call counts still
+point to reducing temporary storage and calls per transaction. A
+scratch optimization must preserve state after each yield and panic.
