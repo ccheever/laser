@@ -1,18 +1,41 @@
-# Windows evidence limits
+# Vulkan windows findings
 
-K chooses a supported pre-transform, rotation vertex, rotated extent, single advertised format, alpha, image count, usage and suboptimal-turn retention. Rust real configuration expressions run on synthetic capabilities with a supplied conversion capability and no physical device. Compare refusal classes in source order.
+The differential check compiles selected bodies from the pinned source
+inside a scratch Cargo test. The Rust crate on this host is gated out.
+Recording endpoints stand in for device and window calls. The oracle
+retains the test judge, translates platform values into stable tokens,
+and compares entire borrowed slices including the unused tail. This
+observes selected parameters and refusal classes. It cannot compare
+all diagnostic strings, native structure fields, pointer lifetimes,
+real fence ordering or pixels.
 
-WSI integration requires a surface loader, native window owner and submitted images. The stock Android surface-tests build also fails at host_window.rs with E0599 for Attachment::Window. Display, fence and pixel cases cannot be qualified on Darwin.
+The inherited two exports provide a stable small test for the combined
+driver. The extended unit includes them once. The 26 vector-producing
+cases and two adapter controls passed against both standalone and joined
+archives. Bypassing each of the 12 exports failed a differential check.
+The two adapter controls also fail if rotation is bypassed. The shader
+control catches bypass of the shader export.
 
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+## Dependencies and authoring
 
-The comparison includes advertised and missing rotations, mirrors,
-unbounded counts, incompatible format fallback and missing transfer usage.
-The Rust closure only supplies format capabilities. It does not supply
-a selected alpha, count or result to K. Non-square dimensions distinguish
-the two axis orders. The single advertised entry is an explicit limit
-of the isolated slice.
+The directory and layout graph examples informed the use of indexed
+storage. No example source was needed. The group uses the frozen
+shared records, surface installation and view lease release modules.
+The root owns the device and base snapshots. This slice uses Vulkan
+numeric tags, checked spans and borrowed handles. It has no direct
+manifest lookup, allocation through gpu-allocator or platform math.
+Ash, raw-window-handle and Xlib bindings still need a native dispatcher.
+No Rust source supplies a production algorithm or generates K data
+during a build.
+
+Local helpers implement operations Rust normally gets from Vec, Rc,
+Drop and temporary borrows. They include the bidirectional cache and
+pool storage in draw.lsrk, the index stack in sets.lsrk, the two-call
+enumeration loop in window.lsrk and the polling deadline in xlib.lsrk.
+The caller reserves capacity. A mutation copy with imports after
+declarations failed to build, so imports precede the joined bodies.
+The common single-file Lean parser also needed a separate aggregate
+reader for a unit with imports.
 
 ## Rotation
 
@@ -43,8 +66,11 @@ bypasses physical enumeration and compares result classes, not refusal text.
 A recording ash endpoint inspects the actual pointer chain within the
 synchronous call. This let the oracle keep acquire, answered, present and
 queue_present from the pin. Script and driver failures differ, including
-the queued errors which invoke the driver. Host time, destruction, waits
-and timing operations have protocol tests only. One mutant passed a wait
+the queued errors which invoke the driver. Driver-side destruction and host time remain protocol checks.
+A later pass ran the original binary, fence, wait, timed wait and reset
+methods with a recording device. It added 48 requests and answers
+including maximum timeout and failures before dispatch. The timing
+query uses an instrumented result buffer. One mutant passed a wait
 timeout to other operations and survived until the unused payload was
 checked. Fresh and stale completion tests include the last u64 ticket.
 
@@ -119,3 +145,15 @@ color attachment and fence support check optional fields, offsets and
 unused output. Two header mutations needed an invalid flag in otherwise
 short buffers to make refusal precedence observable. No consumer source
 is counted in this group's ledger.
+
+## Qualification limits
+
+The 1,082 captures replay in 122 K tests on native optimized, native
+sanitized, Pilot and Wasm. The new files refused 400 seeded changes.
+The inherited 40 refusals retain their historical compiler pin per
+the lead's freeze rule. Sampling 40 changes per file leaves other
+expressions unchecked. Compiler approval counts include residual checks
+and the Wasm replay count includes the tests. No independent review,
+full test-file replay or end-to-end graphics benchmark is claimed.
+The second timing run had higher process peaks and elapsed times under
+load. Use the raw baseline only for this small transform workload.
