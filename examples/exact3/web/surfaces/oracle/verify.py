@@ -70,6 +70,6 @@ join.assemble(['chunks','sanitize','surfaces'],Path(sys.argv[1]),{})
 
 def adapter_source():
     text=(P('oracle/adapter/module.rs').read_text()+P('oracle/adapter/brotli.rs').read_text()+'\nmod stream { use crate::sdui::stream::{StreamingHeadConfig,StreamingHeadOutput}; use crate::chunk_api::CspError;\n'+
-          P('oracle/adapter/stream.rs').read_text()+'\n}\nmod publish { use crate::exact_kernel_style;\n'+P('oracle/adapter/publish.rs').read_text()+'\n}')
+          P('oracle/adapter/stream.rs').read_text()+'\n}\npub mod webview {\n'+P('oracle/adapter/webview.rs').read_text()+'\n}\nmod publish { use crate::exact_kernel_style;\n'+P('oracle/adapter/publish.rs').read_text()+'\n}')
     text=text.replace('mod stream {','pub mod stream {').replace('mod publish {','pub mod publish {')
     return text

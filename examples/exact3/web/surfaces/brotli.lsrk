@@ -14,3 +14,8 @@ pub fn web_surfaces_brotli_size(source: Slice[u8], edit dst, edit options: Slice
 pub fn web_exact_stream_brotli_bytes(edit dst, edit options: Slice[u8]) -> i64:
 	facets fuel
 	return web_surfaces_brotli_size(source: WEB_SURFACES_JS7, edit dst:, edit options:)
+
+@export_abi
+pub fn web_webview_bridge_brotli_bytes(edit dst, edit options: Slice[u8]) -> i64:
+	facets fuel
+	return web_surfaces_brotli_size(source: WEB_SURFACES_JS6, edit dst:, edit options:)

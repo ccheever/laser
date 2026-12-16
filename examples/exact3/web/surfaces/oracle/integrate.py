@@ -23,6 +23,8 @@ def install(d,tree):
     stream=stream.replace('use crate::sdui::{brotli_size, emit_module_js};','#[cfg(test)]\nuse crate::sdui::emit_module_js;')
     stream=re.sub('^use (?:base64|sha2).*\n','',stream,flags=re.M)
     bridge=(ref/'sdui/webview.rs').read_text()
+    bridge=bridge.replace('use crate::sdui::brotli_size;', '')
+    bridge=bridge[:bridge.index('pub fn webview_bridge_brotli_bytes')]+(adapter/'webview.rs').read_text()+bridge[bridge.index('#[cfg(test)]'):]
     paths=re.findall(r'include_str!\("sdui/(.*?\.mjs)"\)',mod)+['webview-bridge.mjs','exact-stream.mjs']
     assert len(paths)==8
     sp.run(['rustc','--edition=2021','-O',adapter/'assets.rs',*link(d),'-o',d/'assets'],check=True)

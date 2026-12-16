@@ -7,6 +7,7 @@ import publish
 # predicates compiled against already-resolved plan fixtures.
 ANSWERS = {
     'exact_stream_brotli_bytes': 'crate::sdui::stream::exact_stream_brotli_bytes()',
+    'webview_bridge_brotli_bytes': 'crate::sdui::webview::webview_bridge_brotli_bytes()',
     'brotli_size': 'crate::sdui::brotli_size(source)',
     'emit_module_js': 'crate::sdui::emit_module_js(source)',
     'sha256_b64': 'crate::sdui::stream::sha256_b64(bytes)',
@@ -25,6 +26,7 @@ def fault_bindings(source):
     # Keep data well formed so a panic cannot count as a detection.
     edits = {
         'web_exact_stream_brotli_bytes': 'out_ret = 0;',
+        'web_webview_bridge_brotli_bytes': 'out_ret = 0;',
         'web_surfaces_brotli_size': 'out_ret = 0;',
         'web_surfaces_attach': 'heap[table[2] as usize] ^= 1;',
         'web_plan_uses_sdui': 'out_ret ^= 1;',

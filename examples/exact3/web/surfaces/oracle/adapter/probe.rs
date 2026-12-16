@@ -32,6 +32,7 @@ fn main() {
     adapted::publish::attach(&docs, &mut files).unwrap();
     let checks = [
         ("exact_stream_brotli_bytes", adapted::stream::exact_stream_brotli_bytes() == sdui::stream::exact_stream_brotli_bytes()),
+        ("webview_bridge_brotli_bytes", adapted::webview::webview_bridge_brotli_bytes() == sdui::webview::webview_bridge_brotli_bytes()),
         ("brotli_size", adapted::brotli_size(src) == sdui::brotli_size(src)),
         ("emit_module_js", adapted::emit_module_js(src) == sdui::emit_module_js(src)),
         ("sha256_b64", adapted::stream::sha256_b64(body.as_bytes()) == sdui::stream::sha256_b64(body.as_bytes())),
