@@ -34,5 +34,20 @@ for dep in re.findall(r'^from "([^"]+)" import ',production,re.M):
 target=folder/'mutant.wasm'
 program=folder/'mutant.lsrk'
 program.write_text(src)
-subprocess.run([os.environ['LASER'],'build',program,'--dev','--lean','--target=wasm32','-o',target],check=True)
+# A build that fails for want of disk space says nothing about the
+# mutant: wait and retry, then exit 99, which sweep.py treats as a harness
+# failure and never as a refusal.
+import time
+for attempt in range(6):
+    built=subprocess.run([os.environ['LASER'],'build',program,'--dev','--lean','--target=wasm32','-o',target],
+                         capture_output=True,text=True)
+    if built.returncode==0 or 'No space left' not in built.stdout+built.stderr:
+        break
+    time.sleep(60)
+else:
+    sys.exit(99)
+sys.stdout.write(built.stdout[-2000:])
+sys.stderr.write(built.stderr[-2000:])
+if built.returncode:
+    sys.exit(1)
 subprocess.run(['node','oracle/wasm.mjs',target,str(src.count('pub fn test_web_routespec_'))],check=True)

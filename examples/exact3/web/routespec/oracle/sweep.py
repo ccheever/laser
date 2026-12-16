@@ -90,6 +90,8 @@ def recheck(names):
                 Path(d, name).write_text(text)
                 code, secs = km.run('python3 -B oracle/mutant.py '+name, d, timeout)
                 shutil.rmtree(d, ignore_errors=True)
+                if code == 99:
+                    raise RuntimeError('mutant build ran out of disk space; nothing recorded')
                 return key, 'SURVIVED' if code == 0 else 'timeout' if code == 'timeout' else 'refused'
             with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
                 results = list(ex.map(one, todo))
