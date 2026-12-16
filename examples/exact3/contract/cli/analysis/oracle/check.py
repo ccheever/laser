@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
                           rust, wasm_replay, work)
 
-modules = ['termination','collection','build_advice','lowered']
+modules = ['termination','collection','build_advice','lowered','placement']
 
 
 def boundaries():
@@ -120,19 +120,22 @@ def main():
     assert 'git='+evidence['compiler_pin'] in evidence['compiler']
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
-    for path in [repo.parent/'shared.lsrk',repo.parent/'shared/compile_call.lsrk',repo.parent/'shared/diagnostics.lsrk',*repo.glob('*.lsrk')]:
+    for path in [repo.parent/'shared/shared.lsrk',repo.parent/'shared/compile_call.lsrk',repo.parent/'shared/diagnostics.lsrk',*repo.glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
     summary_tests(boundaries()+compile_oracle())
+    import orders
+    orders.replay()
     for m in modules:
-        run(1,'build_'+m,[laser,'build',m+'.lsrk','--release','--lean','--emit-abi','abi',
+        report=run(1,'build_'+m,[laser,'build',m+'.lsrk','--release','--lean','--emit-abi','abi',
                            '--static-lib','lib'+m+'.a'])
+        if counts:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',report):
+            evidence['rungs']['1'][-1].update(approved=int(counts[1]),residual=int(counts[2])-int(counts[1]))
         root=m+'_test.lsrk'
         run(2,'test_'+m,[laser,'test',root])
         assert evidence['rungs']['2'][-1]['passed']==(work/root).read_text().count('pub fn test_cli_')>0
     wasm_replay('analysis_replay',modules)
     for m in modules:
         # The shared runner can reuse older pins. Require this pin and dependency closure.
-        import samples
         cached=work/(m+'-audit.json')
         if cached.exists():
             previous=json.loads(cached.read_text())
@@ -143,11 +146,17 @@ def main():
                 previous.pop('replay',None)
                 cached.write_text(json.dumps(previous))
         audit(m)
+    if sys.argv[1:]!=['--differential']:
+        from integration import integrate, controls
+        integrate(modules)
+        controls()
+        from consumer import consumers
+        consumers()
 
 
 def bench():
     import subprocess
-    shutil.copyfile(repo.parent/'shared.lsrk',work/'shared.lsrk')
+    shutil.copyfile(repo.parent/'shared/shared.lsrk',work/'shared.lsrk')
     for p in [repo/'termination.lsrk',oracle/'bench.rs']:
         shutil.copyfile(p,work/p.name)
     run(1,'build_bench',[laser,'build','termination.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libtermination.a'])

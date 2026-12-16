@@ -23,7 +23,15 @@ for m in modules:
         args=','.join(a.split(':')[0] for a in params.split(','))
         link.append(f'pub fn {name}({params}) -> {result} {{')
         link.append(f'let value=super::raw_{m}::{name}({args});')
-        link.append(f'super::observe("{name}"); value }}')
+        link.append(f'super::observe("{name}");')
+        # Corrupt only the selected return after a real K call. A caller
+        # discarding the K result would still pass the selected Rust test.
+        bad={'cli_analysis_types':'2','cli_compile_loaded':'1','cli_analysis_envelope':'1',
+             'cli_termination_extent':'false','cli_termination_summary':'false','cli_analysis_ordinary':'false',
+             'cli_termination_warning':'0','cli_compile_file_warned':'0',
+             'cli_check_termination':'0','cli_termination_gather':'0',
+             'cli_analysis_views':'-1','cli_collection_error':'-1'}.get(name,'u32::MAX')
+        link.append(f'if std::env::var("CLI_ANALYSIS_CORRUPT").as_deref()==Ok("{name}") {{return Ok({bad});}} value }}')
     link.append('}')
 link.append((here/'observe.rs').read_text())
 (work/'link.rs').write_text('\n'.join(link)+'\n')
@@ -44,8 +52,11 @@ def replace(s, before, after):
 
 def lower(s):
     s=replace(s,'use super::*;', 'use super::*;\nuse cli_k::lowered as k;')
-    s=replace(s,'if source_dir.starts_with(&root) || written_inside {',
-        'if k::cli_compile_publication_in(0,1,source_dir.starts_with(&root),app.is_some(),written_inside,false).unwrap()==0 {')
+    s=insert(s,'let boundary = if source_dir.starts_with', '    let source = sources::read_entry_source', '''
+    let boundary=match k::cli_compile_publication_in(0,1,source_dir.starts_with(&root),
+                                                     app.is_some(),written_inside,false).unwrap() {
+        0=>&root,1=>&source_dir,_=>unreachable!()
+    };''')
     s=replace(s,'sources.allow_event_streams = checking;', '''
         let mut policy=[0;4];
         let mode=if checking {2} else if matches!(tier,ComponentTier::Inline) {1} else {0};

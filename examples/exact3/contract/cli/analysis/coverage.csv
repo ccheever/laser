@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/build_advice.rs,236,src,partial,1,analysis/build_advice.lsrk,Advice requests and stable warning publication. Host materializes findings.
 contract/cli/src/collection.rs,126,src,partial,2,analysis/collection.lsrk,Publication selection and result store and exact refusal. Rust provides compilation and owns external payloads.
 contract/cli/src/lowered.rs,897,src,partial,1,analysis/lowered.lsrk,Pass choices and view order. Rust still materializes diagnostics and plan updates.
-contract/cli/src/termination.rs,301,src,partial,2,analysis/termination.lsrk,Bounds aggregation only. Check and warning placement remain Rust.
+contract/cli/src/termination.rs,301,src,partial,2,analysis/termination.lsrk analysis/placement.lsrk,Bounds aggregation and retry ordering. Check and entry walk remain Rust.
 contract/cli/tests/collection_checks.rs,230,test,untouched,0,,analysis
 contract/cli/tests/collection_port.rs,177,test,untouched,0,,analysis
 contract/cli/tests/it/collection_bounds.rs,363,test,untouched,0,,analysis

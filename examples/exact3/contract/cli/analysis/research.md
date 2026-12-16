@@ -92,3 +92,32 @@ The joined build tests enumerate 32 flag combinations for each phase.
 The digest vector checks format selection. It does not compare the
 contents of a newly encoded envelope. No independent performance claim
 for these operations. No proposed language change.
+
+## Warning placement and integration
+
+[observed] The second termination module chooses main and auxiliary
+capture modes, compares encoded plans, classifies fallback warnings and
+gathers the replacement suffix. The adapter keeps the existing assertion
+that retry captures no arm program, and the original equality assertion
+on the two plans. A failed retry cannot alter the original vector.
+The K gather borrows both tag columns and publishes an index count. The
+Rust adapter moves the selected records by index after that succeeds.
+The old and new stores and a combined order vector coexist on success.
+
+[inferred] Parallel vectors make the two-store lifetime explicit at the
+cost of packing, temporary allocation and more bounds checks. A direct
+joined producer could lend these columns without rebuilding them. Try
+that before introducing a new type or syntax. The integration runner
+logs each returned K call, including during timed tests. It cannot
+measure production latency. The original suite also contains a hard
+instruction budget, which remains in force. Independent seats remain
+open under the same lane restriction.
+
+[observed] The first placement audit left two mutations at the combined
+u32 extent. Neither was equivalent. Moving the actual check to
+cli_termination_extent lets the same K arithmetic run on lengths
+0, 2^31, and 2^32 minus one without allocating those arrays. There is
+one additional residual check. The public gather still uses that guard.
+The new ordering harness projects the original Rust loops into small
+providers with numeric tags. Its seed 191 yields twelve cases each for
+the placed and linked view order, retry gather and stable warning sort.

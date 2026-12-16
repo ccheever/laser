@@ -51,12 +51,51 @@ bounds and lower products to contract-lower. The driver takes the plan,
 optional map and ordered findings on publication. A refused attempt cannot
 publish a plan. Preserve independent diagnostics and completed charges.
 
-## Summary slice
+## What runs
 
-`cli_termination_summary` borrows four columns. Bit 0 marks unknown steps,
-bit 1 unknown instances, bit 2 a region and bit 3 Each. The reducer writes
-all eight CliTermination cells in schema order only after validation.
-The incoming coverage and warning IDs remain owned by the report store.
-Rust still computes Check, resolves paths and warning locations, and
-builds the report object. The first harness has 258 Rust lines including
-benchmark and edge scaffolding. The adapter is pending.
+* Stage `shared/shared.lsrk`, `shared/diagnostics.lsrk` and
+  `shared/compile_call.lsrk` from the parent unchanged. Build
+  `termination`, `collection`, `build_advice`, `lowered` and
+  `placement` separately, then join their tests. These modules depend
+  only on K. The original Rust tree supplies the oracle and suite.
+* `./check.sh --differential` runs the oracle, Lean builds, all three
+  native arms, the joined Wasm replay and the mutation audit.
+  `./check.sh` adds the complete stock and adapter suites, recovery,
+  generated comparisons and negative controls. Run `./check.sh bench`
+  for the prepared termination workload. Check logs are under
+  `$CARGO_TARGET_DIR/cli-analysis`. Each run rebuilds evidence for
+  the selected gates. A successful comparison can include stock test
+  failures. See the names and Cargo exit codes in evidence.json.
+* The installed adapter changes only the four modules in a scratch
+  tree. It links the emitted Rust bindings as a private library to
+  preserve Contract's unsafe-code restriction. It keeps in-module
+  assertions and compares integration test and dependent sources
+  byte for byte. Tests retain their Rust inputs. The trace identifies
+  calls by test name. Child cases get a separate process and log.
+  A trace establishes reach, not equality of hidden producer state.
+
+## Boundaries
+
+| K file | Owns | Still supplied by Rust |
+|---|---|---|
+| termination | Validates site columns and aggregates list and render work. Publishes eight CliTermination cells | Check, coverage, source and warning objects, manifest walk and entry strings |
+| placement | Chooses capture and retry, checks encoded plan equality, classifies IDs and merges a private suffix | Map lookup, encoded bytes, applied moves and refusal messages |
+| collection | Chooses publication parameters, requests the directory only on a collection, builds the private row store, writes the missing-collection diagnostic | Context, compile and filesystem completions, payload leases, Rust enum and diagnostic materialization |
+| build_advice | Selects independent passes and ranks the warning IDs through the lead's sorter | Surface declarations and standalone lookup bodies, clock and terminal producers, load and warning rank |
+| lowered | Chooses path and manifest policy, typing mode, assertion and lowering calls, view order, route and envelope branches | Actual graph, check, AST rewrites, retention state, error handling, plan assembly, encoding, map and admission providers |
+
+The public table describes the intended interface. Some operations
+produce only the first request. A scalar resume call is synchronous
+within its parent attempt. The parent holds the request and all live
+IDs. The current join does not implement a persistent graph owner.
+The termination flags mark unknown steps, unknown instances, region
+and Each in bits zero through three. For collection, the bridge expands
+the two four-word headers to u64 slots, then five payload cells. The
+returned status determines which slots may be read.
+
+## Scaffolding
+
+The Rust oracle, comparison and benchmark files contain 507 lines.
+The adapter has 411 Rust lines and 161 Python lines, including its
+observer and installer. Generated bindings and test roots are scratch
+artifacts. No harness or bridge lines count toward production coverage.
