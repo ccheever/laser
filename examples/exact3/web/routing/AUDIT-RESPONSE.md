@@ -99,3 +99,7 @@ policies and refusal paths. The document cases check sorted sources,
 origin order, conditional request helpers, headers, guards and both
 development and release calls. They also check that a short buffer
 leaves unpublished metadata alone.
+
+The earlier reduced counted-loop [example](repro/counted.lsrk) also
+now builds on 3214567e (105 Lean approvals, 59 residual checks). This
+retires the earlier compiler blocker for the reduced case.
