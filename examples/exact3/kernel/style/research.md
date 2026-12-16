@@ -1769,3 +1769,17 @@ one million inputs to each operation on the bounded merge. There
 were 777,761 nonempty copy results, 109,756 equal option pairs,
 701,326 changed rows and 249,526 explicit LineHeight spellings.
 The public iterator, equality, setter outcome and spelling agreed.
+
+## Position-try measurement on 463ab86fdb
+
+[observed] The clean benchmark on compiler 3214567e used nine
+rotating, reversed pairs of 140,000 parses, canonical writes and
+drops after 7,000 warmups. All seven answers and the checksum
+4,200,000 matched in Rust, the K adapter and the repeated Rust
+control. See [raw samples](baseline.json). Median elapsed times
+were 19.313 ms in stock Rust, 14.706 ms in the adapter and 19.917
+ms in the control. Median peak RSS was 2,244,608, 2,260,992 and
+2,293,760 bytes respectively. The median paired time change was
+−23.70%. The first Rust sample took 33.905 ms on a shared host.
+This measurement covers only position-try and says nothing about
+the cost of copying a relative table or traversing a tree.
