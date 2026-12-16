@@ -23,12 +23,13 @@ and requires a failed comparison for both edits.
 ## F3 · The server was missing from the inventory
 
 The 1,425-line binary now has a [dedicated row](server/coverage.csv).
-I added the missing row here before the independent server package
-landed. Its own inventory now owns the single row under R6. The parent
-table counts only the three assigned files. The unmodified binary
-remains the dependent for the board test. For additional evidence a
-separate build in this directory replaces
-nine server helpers with calls into server.lsrk. The adapter passes
+The initial F3 fix added the missing row to the parent table.
+Once the server package landed, I removed that duplicate under R6.
+The parent table counts only the three assigned files.
+
+The unmodified binary remains the dependent for the board test.
+A separate build in this directory replaces nine server helpers
+with calls into server.lsrk. The adapter passes
 borrowed bytes, translates result types and records calls. The original
 request loop, authentication, routing, JSON processing, scheduler, CLI
 and filesystem operations remain in Rust.
@@ -37,8 +38,8 @@ The check compares all nine helpers against the pinned private Rust
 functions on 91 fixed and 1,000,000 generated inputs. It compares
 complete failure responses, tests every header-token byte and rejects
 nine separate adapter bypasses. Run `./check.sh replay-server` for the
-committed K cases. These checks exercise the helpers in this directory. They do not
-establish results for the independent server lane's implementation.
+committed K cases. These results apply only to this directory's
+helpers. The server lane checks its own implementation separately.
 
 ## F4 · Debug formatting at the boundary
 
@@ -56,7 +57,7 @@ rows for the five unaffected files retain their original pin. The two
 new samples each contain 40 edits. The [individual results](oracle/kmutate.tsv)
 are separate from the hand-written faults checked on every full run.
 
-To reproduce an inputs digest, use the recorded revision and start
+To reproduce a digest of the inputs, use the recorded revision and start
 SHA-256 with the compiler pin and a NUL byte. In sorted path order,
 append each relative path, a NUL and the 32 raw bytes of that file's
 SHA-256. Include every .lsrk under Studio except the separate api

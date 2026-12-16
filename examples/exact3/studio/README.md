@@ -154,8 +154,8 @@ Its test modules are loaded directly from the reference copy.
 On a loaded host the browser can miss the session's 15-second deadline.
 The optional launcher keeps the carrier's original arguments and uses
 software rendering with fewer background processes. To reproduce the
-browser environment used in the integration retry, set STUDIO_HEADLESS
-to the absolute path of the Chromium headless shell and run these
+browser environment used in the passing archive run, export STUDIO_HEADLESS
+with the absolute path of the Chromium headless shell and run these
 commands from Studio with a private target directory.
 
 ```sh
@@ -170,7 +170,8 @@ clang oracle/launch-headless.c -o "$CHROME"
 The seven implementation files contain 766 physical lines. The handwritten
 Rust carrier is 953 lines including build.rs and the 97-line server adapter.
 Other harness code comprises 1,083 Rust lines, 623 Python lines,
-44 JavaScript lines, four shell lines, 28 C lines and 373 K lines of helpers and private tests. These counts exclude
+44 JavaScript lines, four shell lines, 28 C lines and 373 K lines of
+helpers and private tests. These counts exclude
 generated bindings, vector data and unchanged vendor files. The two
 host interfaces use many different Rust variants. Their conversions make
 the carrier larger than the original source. The replacement keeps the
