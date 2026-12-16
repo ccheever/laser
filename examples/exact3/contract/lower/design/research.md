@@ -563,3 +563,39 @@ The four File fields and checked jobs are not complete parsers.
 This evidence says nothing about a logical field exceeding the
 u32 ABI. The adapter uses exact or conservative buffer sizes. It
 does not implement chunked multi-gigabyte documents.
+
+[observed] The first integrated run exposed one more ineffective
+control. Replacing the inline count with zero preserved the correct
+answer for external design files. The stock document skip remains.
+The private inline fixture rejects the replacement at answer 133.
+In the final run the 205 passing lower tests reached 27 calls and
+ignored three tests. The 25 dependent tests reached three exports.
+The live harvest reached all 45 exports. Both the early return and
+the post-call replacement changed 23 answers and failed 22 Rust
+tests. In each variant number_tokens changed answer 182. None of
+these observations gives the other five files integrated coverage.
+
+[observed] Both harvests matched the 855 answers. All 899 native
+release, sanitizer, Pilot and Node Wasm tests passed. The two
+isolated loan tests also passed on each target. The first-order
+return suite passed 45 checks plus two schema tests. The distinct
+live mutation run observed exactly 69 failed witnesses and two
+passing schema tests. The million generated comparisons repeated
+the 1,784 reference panics and corresponding K refusals. The
+malformed byte trial count was one million. Lean certified 799
+of 1,435 root sites and 1,146 of 2,110 linked sites, leaving 636
+and 964 runtime checks. The 555-source assembly built with 31,826
+of 50,147 certified. The aggregate result covers compilation only.
+
+[observed] The [audit baseline](oracle/bench-audit.csv) repeats
+the package diagnostics workload with 13 alternating pairs of
+50,000 rewrites. Median elapsed times were 3,387,375 ns for the
+optimized shipping Rust body, 4,040,167 ns for K and 2,971,125 ns
+for the Rust control. Median paired K/Rust was 1.129, with inclusive
+quartiles 0.963 and 1.349 and a range of 0.640 to 1.426. Nine pairs
+favored Rust. The control ratio had median 0.996 and ranged from
+0.599 to 1.135. Process peak RSS was 2,637,824 bytes for K and
+2,654,208 for Rust. Both arms check both implementations before
+measuring. Noise and one memory sample per arm preclude a parity
+or memory advantage claim. Retain Rust and profile the integrated
+job once the remaining generations and sinks can be lent together.

@@ -5,6 +5,29 @@
   },
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "base": {
+    "snapshot": "007",
+    "files": {
+      "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+      "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+      "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+      "narrow.lsrk": "ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "sizes.lsrk": "108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92",
+      "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
+    }
+  },
   "imports": {
     "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
     "expansion.lsrk": "595ae470d552a8a1920c8e82124f687b34e59c2159ab54b6eb344fc6967613dd",
@@ -36,46 +59,72 @@
     "compiler": "laser --version",
     "parity": "laser test parity.lsrk --json",
     "wasm": "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_<each design and schema test>",
-    "node": "node oracle/wasm.js 896",
+    "node": "node oracle/wasm.js 899",
+    "compile_debug_yes_overflow_yes": "rustc --edition=2021 -O -C debug-assertions=yes -Coverflow-checks=yes --cfg design_checked modes.rs -Lnative=. -lstatic=design -o modes",
+    "debug_yes_overflow_yes": "./modes",
+    "compile_debug_yes_overflow_no": "rustc --edition=2021 -O -C debug-assertions=yes -Coverflow-checks=no modes.rs -Lnative=. -lstatic=design -o modes",
+    "debug_yes_overflow_no": "./modes",
+    "compile_debug_no_overflow_yes": "rustc --edition=2021 -O -C debug-assertions=no -Coverflow-checks=yes --cfg design_checked modes.rs -Lnative=. -lstatic=design -o modes",
+    "debug_no_overflow_yes": "./modes",
+    "compile_debug_no_overflow_no": "rustc --edition=2021 -O -C debug-assertions=no -Coverflow-checks=no modes.rs -Lnative=. -lstatic=design -o modes",
+    "debug_no_overflow_no": "./modes",
     "generated": "cargo test --offline --locked --release -p contract-lower --lib theme::scan::design_generated -- --exact --nocapture",
-    "mutate_file_input.lsrk": "kmutate file_input.lsrk --root . --seed 1121 --max 4 --out $WORK/file_input.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk file_input.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_forest.lsrk": "kmutate forest.lsrk --root . --seed 1121 --max 4 --out $WORK/forest.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_visits.lsrk": "kmutate visits.lsrk --root . --seed 1121 --max 4 --out $WORK/visits.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_conditions.lsrk": "kmutate conditions.lsrk --root . --seed 1121 --max 4 --out $WORK/conditions.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_mentions.lsrk": "kmutate mentions.lsrk --root . --seed 1121 --max 4 --out $WORK/mentions.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_messages.lsrk": "kmutate messages.lsrk --root . --seed 1121 --max 4 --out $WORK/messages.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_origins.lsrk": "kmutate origins.lsrk --root . --seed 1121 --max 4 --out $WORK/origins.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_read.lsrk": "kmutate read.lsrk --root . --seed 1121 --max 4 --out $WORK/read.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_index.lsrk": "kmutate index.lsrk --root . --seed 1121 --max 4 --out $WORK/index.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_literals.lsrk": "kmutate literals.lsrk --root . --seed 1121 --max 4 --out $WORK/literals.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_roles.lsrk": "kmutate roles.lsrk --root . --seed 1121 --max 4 --out $WORK/roles.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_scheme.lsrk": "kmutate scheme.lsrk --root . --seed 1121 --max 4 --out $WORK/scheme.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_bind.lsrk": "kmutate bind.lsrk --root . --seed 1121 --max 4 --out $WORK/bind.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk file_input.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_theme.lsrk": "kmutate theme.lsrk --root . --seed 1121 --max 4 --out $WORK/theme.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_scan.lsrk": "kmutate scan.lsrk --root . --seed 1121 --max 4 --out $WORK/scan.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039)",
-    "mutate_retained.lsrk": "kmutate retained.lsrk --root . --seed 1121 --max 4 --out $WORK/retained.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk file_input.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
-    "mutate_packages.lsrk": "kmutate packages.lsrk --root . --seed 1121 --max 4 --out $WORK/packages.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk (recorded at 3214567e49a7c269f30b969994aa3e2fde1541a2)",
+    "mutate_packages.lsrk": "recorded kmutate packages.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_retained.lsrk": "recorded kmutate retained.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_scan.lsrk": "recorded kmutate scan.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_theme.lsrk": "recorded kmutate theme.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_bind.lsrk": "recorded kmutate bind.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_scheme.lsrk": "recorded kmutate scheme.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_roles.lsrk": "recorded kmutate roles.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_literals.lsrk": "recorded kmutate literals.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_index.lsrk": "recorded kmutate index.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_read.lsrk": "recorded kmutate read.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_origins.lsrk": "recorded kmutate origins.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_messages.lsrk": "recorded kmutate messages.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_mentions.lsrk": "recorded kmutate mentions.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_conditions.lsrk": "recorded kmutate conditions.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_visits.lsrk": "recorded kmutate visits.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_forest.lsrk": "recorded kmutate forest.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_file_input.lsrk": "recorded kmutate file_input.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "contract-lower": "cargo test --offline --locked --no-fail-fast -p contract-lower",
     "exact-core-eval": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
     "adapter_public": "cargo run --offline --locked -p contract-lower --example design_harvest",
     "adapter_private": "cargo test --offline --locked -p contract-lower --lib design_ -- --nocapture --test-threads=1"
   },
-  "source_sha256": "796399f8bef2c3ad11aa8dff03c6cfe842e47d6f04e53eb478bcfbc583f7bbb5",
+  "source_sha256": "a270c9fdfdba3629f39ae8d65aafe6070c0c8203fb8c1b95b2801f6785e40634",
   "vectors_sha256": "9bad68e604bf9559494238f73c93a92f0b22f7b2e3ccef787f4e3f2e72b5efb5",
   "rung1": {
     "approved": 799,
-    "total": 1432,
-    "residual": 633,
+    "total": 1435,
+    "residual": 636,
     "linked": {
       "approved": 1146,
-      "total": 2107,
-      "residual": 961
+      "total": 2110,
+      "residual": 964
     }
   },
   "rung2": {
     "vectors": 855,
-    "tests": 896,
-    "wasm": 896,
+    "tests": 899,
+    "wasm": 899,
+    "overflow": {
+      "debug_yes_overflow_yes": {
+        "compared": 56,
+        "panics": 40
+      },
+      "debug_yes_overflow_no": {
+        "compared": 56,
+        "panics": 0
+      },
+      "debug_no_overflow_yes": {
+        "compared": 56,
+        "panics": 40
+      },
+      "debug_no_overflow_no": {
+        "compared": 56,
+        "panics": 0
+      }
+    },
     "generated": {
       "seed": 1121,
       "comparisons": 1000000,
@@ -83,23 +132,184 @@
       "read_oracle_panics": 1784
     },
     "mutations": {
-      "file_input.lsrk": 4,
-      "forest.lsrk": 4,
-      "visits.lsrk": 4,
-      "conditions.lsrk": 4,
-      "mentions.lsrk": 4,
-      "messages.lsrk": 4,
-      "origins.lsrk": 4,
-      "read.lsrk": 4,
-      "index.lsrk": 4,
-      "literals.lsrk": 4,
-      "roles.lsrk": 4,
-      "scheme.lsrk": 4,
-      "bind.lsrk": 4,
-      "theme.lsrk": 4,
-      "scan.lsrk": 4,
+      "packages.lsrk": 4,
       "retained.lsrk": 4,
-      "packages.lsrk": 4
+      "scan.lsrk": 4,
+      "theme.lsrk": 4,
+      "bind.lsrk": 4,
+      "scheme.lsrk": 3,
+      "roles.lsrk": 4,
+      "literals.lsrk": 4,
+      "index.lsrk": 4,
+      "read.lsrk": 4,
+      "origins.lsrk": 4,
+      "messages.lsrk": 4,
+      "mentions.lsrk": 4,
+      "conditions.lsrk": 4,
+      "visits.lsrk": 4,
+      "forest.lsrk": 3,
+      "file_input.lsrk": 4
+    },
+    "challenge": {
+      "command": "laser test challenge.lsrk --json",
+      "refused": 69,
+      "witnesses": {
+        "test_cl_mutation_0": "bind.lsrk#1",
+        "test_cl_mutation_1": "bind.lsrk#2",
+        "test_cl_mutation_2": "bind.lsrk#3",
+        "test_cl_mutation_3": "bind.lsrk#4",
+        "test_cl_mutation_4": "conditions.lsrk#1",
+        "test_cl_mutation_5": "conditions.lsrk#2",
+        "test_cl_mutation_6": "conditions.lsrk#3",
+        "test_cl_mutation_7": "conditions.lsrk#4",
+        "test_cl_mutation_8": "file_input.lsrk#1",
+        "test_cl_mutation_9": "file_input.lsrk#2",
+        "test_cl_mutation_10": "file_input.lsrk#3",
+        "test_cl_mutation_11": "file_input.lsrk#4",
+        "test_cl_mutation_12": "forest.lsrk#1",
+        "test_cl_mutation_13": "forest.lsrk#3",
+        "test_cl_mutation_14": "forest.lsrk#4",
+        "test_cl_mutation_15": "index.lsrk#1",
+        "test_cl_mutation_16": "index.lsrk#2",
+        "test_cl_mutation_17": "index.lsrk#3",
+        "test_cl_mutation_18": "index.lsrk#4",
+        "test_cl_mutation_19": "literals.lsrk#1",
+        "test_cl_mutation_20": "literals.lsrk#2",
+        "test_cl_mutation_21": "literals.lsrk#3",
+        "test_cl_mutation_22": "literals.lsrk#4",
+        "test_cl_mutation_23": "mentions.lsrk#1",
+        "test_cl_mutation_24": "mentions.lsrk#2",
+        "test_cl_mutation_25": "mentions.lsrk#3",
+        "test_cl_mutation_26": "mentions.lsrk#4",
+        "test_cl_mutation_27": "messages.lsrk#1",
+        "test_cl_mutation_28": "messages.lsrk#2",
+        "test_cl_mutation_29": "messages.lsrk#3",
+        "test_cl_mutation_30": "messages.lsrk#4",
+        "test_cl_mutation_31": "origins.lsrk#1",
+        "test_cl_mutation_32": "origins.lsrk#2",
+        "test_cl_mutation_33": "origins.lsrk#3",
+        "test_cl_mutation_34": "origins.lsrk#4",
+        "test_cl_mutation_35": "packages.lsrk#1",
+        "test_cl_mutation_36": "packages.lsrk#2",
+        "test_cl_mutation_37": "packages.lsrk#3",
+        "test_cl_mutation_38": "packages.lsrk#4",
+        "test_cl_mutation_39": "read.lsrk#1",
+        "test_cl_mutation_40": "read.lsrk#2",
+        "test_cl_mutation_41": "read.lsrk#3",
+        "test_cl_mutation_42": "read.lsrk#4",
+        "test_cl_mutation_43": "retained.lsrk#1",
+        "test_cl_mutation_44": "retained.lsrk#2",
+        "test_cl_mutation_45": "retained.lsrk#3",
+        "test_cl_mutation_46": "retained.lsrk#4",
+        "test_cl_mutation_47": "roles.lsrk#1",
+        "test_cl_mutation_48": "roles.lsrk#2",
+        "test_cl_mutation_49": "roles.lsrk#3",
+        "test_cl_mutation_50": "roles.lsrk#4",
+        "test_cl_mutation_51": "scan.lsrk#1",
+        "test_cl_mutation_52": "scan.lsrk#2",
+        "test_cl_mutation_53": "scan.lsrk#3",
+        "test_cl_mutation_54": "scan.lsrk#4",
+        "test_cl_mutation_55": "scheme.lsrk#1",
+        "test_cl_mutation_56": "scheme.lsrk#2",
+        "test_cl_mutation_57": "scheme.lsrk#4",
+        "test_cl_mutation_58": "theme.lsrk#1",
+        "test_cl_mutation_59": "theme.lsrk#2",
+        "test_cl_mutation_60": "theme.lsrk#3",
+        "test_cl_mutation_61": "theme.lsrk#4",
+        "test_cl_mutation_62": "visits.lsrk#1",
+        "test_cl_mutation_63": "visits.lsrk#2",
+        "test_cl_mutation_64": "visits.lsrk#3",
+        "test_cl_mutation_65": "visits.lsrk#4",
+        "test_cl_mutation_66": "m1",
+        "test_cl_mutation_67": "m2",
+        "test_cl_mutation_68": "m9"
+      },
+      "suite_sha256": "5bc953b0723f02ed35249168b6ba2a5c19267c0aa2a45b0d8bcdf8b9efbcb5a7"
+    },
+    "sampling": {
+      "forest.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 1
+      },
+      "packages.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "file_input.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "bind.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "index.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "messages.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "retained.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "scheme.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 1
+      },
+      "theme.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "read.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "scan.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "mentions.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "visits.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "roles.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "conditions.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "literals.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "origins.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      }
+    },
+    "faults": 45,
+    "loans": {
+      "pins": {
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+      },
+      "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+      "tests": [
+        "test_cl_design_checked_handoff",
+        "test_cl_design_font_generation"
+      ],
+      "wasm": 2,
+      "source_sha256": "92337713ddf41ec12c344568dc2ffc395ea06ce52078f6d0a37b207323f0a01f"
     }
   },
   "rung3": {
@@ -150,6 +360,7 @@
     "adapted": {
       "vectors": "matched",
       "calls": [
+        "cl_declare_theme",
         "cl_package_band_line",
         "cl_package_unband",
         "cl_theme_admitted",
@@ -176,6 +387,7 @@
         "cl_theme_packages_namespace",
         "cl_theme_packages_references",
         "cl_theme_packages_span",
+        "cl_theme_plan",
         "cl_theme_profile_error",
         "cl_theme_profile_mentions",
         "cl_theme_profiles",
@@ -195,53 +407,234 @@
         "cl_theme_view_walk"
       ]
     },
-    "bypass_rejected": [
-      "cl_declare_theme",
-      "cl_package_band_line",
-      "cl_package_unband",
-      "cl_theme_admitted",
-      "cl_theme_bind",
-      "cl_theme_check_pins",
-      "cl_theme_class_rows",
-      "cl_theme_commit_scan",
-      "cl_theme_design",
-      "cl_theme_document",
-      "cl_theme_entry_index",
-      "cl_theme_fold",
-      "cl_theme_kernel_kind",
-      "cl_theme_keys",
-      "cl_theme_leaves",
-      "cl_theme_lint_measures",
-      "cl_theme_literal_owners",
-      "cl_theme_measure_written",
-      "cl_theme_number_tokens",
-      "cl_theme_package_diagnostic",
-      "cl_theme_package_rows",
-      "cl_theme_packages_band",
-      "cl_theme_packages_base",
-      "cl_theme_packages_merge",
-      "cl_theme_packages_namespace",
-      "cl_theme_packages_references",
-      "cl_theme_packages_span",
-      "cl_theme_plan",
-      "cl_theme_profile_error",
-      "cl_theme_profile_mentions",
-      "cl_theme_profiles",
-      "cl_theme_retained_inputs",
-      "cl_theme_retained_scan",
-      "cl_theme_role_named",
-      "cl_theme_scan_dotted_name",
-      "cl_theme_scan_expressions",
-      "cl_theme_scan_literals",
-      "cl_theme_scan_read",
-      "cl_theme_scan_words",
-      "cl_theme_scheme_job",
-      "cl_theme_set_mode_args",
-      "cl_theme_stand_in_profiles",
-      "cl_theme_synthetic",
-      "cl_theme_token_span",
-      "cl_theme_view_walk"
-    ]
+    "controls": {
+      "cl_declare_theme": {
+        "suite": "lower",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_package_band_line": {
+        "suite": "public",
+        "skip": "answer 1",
+        "replace": "answer 1"
+      },
+      "cl_package_unband": {
+        "suite": "public",
+        "skip": "answer 32",
+        "replace": "answer 32"
+      },
+      "cl_theme_admitted": {
+        "suite": "private",
+        "skip": "answer 1",
+        "replace": "answer 1"
+      },
+      "cl_theme_bind": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_check_pins": {
+        "suite": "private",
+        "skip": "answer 373",
+        "replace": "answer 373"
+      },
+      "cl_theme_class_rows": {
+        "suite": "private",
+        "skip": "answer 752",
+        "replace": "answer 752"
+      },
+      "cl_theme_commit_scan": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_design": {
+        "suite": "lower",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_document": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "answer 133",
+        "lower_skip": "failed test"
+      },
+      "cl_theme_entry_index": {
+        "suite": "private",
+        "skip": "answer 71",
+        "replace": "failed test"
+      },
+      "cl_theme_fold": {
+        "suite": "private",
+        "skip": "answer 136",
+        "replace": "answer 136"
+      },
+      "cl_theme_kernel_kind": {
+        "suite": "private",
+        "skip": "answer 167",
+        "replace": "answer 167"
+      },
+      "cl_theme_keys": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_leaves": {
+        "suite": "private",
+        "skip": "answer 157",
+        "replace": "answer 157"
+      },
+      "cl_theme_lint_measures": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_literal_owners": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_measure_written": {
+        "suite": "private",
+        "skip": "answer 183",
+        "replace": "answer 183"
+      },
+      "cl_theme_number_tokens": {
+        "suite": "private",
+        "skip": "answer 182",
+        "replace": "answer 182"
+      },
+      "cl_theme_package_diagnostic": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_package_rows": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_packages_band": {
+        "suite": "public",
+        "skip": "answer 31",
+        "replace": "answer 31"
+      },
+      "cl_theme_packages_base": {
+        "suite": "private",
+        "skip": "answer 437",
+        "replace": "answer 437"
+      },
+      "cl_theme_packages_merge": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_packages_namespace": {
+        "suite": "private",
+        "skip": "answer 283",
+        "replace": "answer 283"
+      },
+      "cl_theme_packages_references": {
+        "suite": "private",
+        "skip": "answer 435",
+        "replace": "answer 435"
+      },
+      "cl_theme_packages_span": {
+        "suite": "private",
+        "skip": "answer 305",
+        "replace": "answer 305"
+      },
+      "cl_theme_plan": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_profile_error": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_profile_mentions": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_profiles": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_retained_inputs": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_retained_scan": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_role_named": {
+        "suite": "private",
+        "skip": "answer 1",
+        "replace": "answer 1"
+      },
+      "cl_theme_scan_dotted_name": {
+        "suite": "private",
+        "skip": "answer 355",
+        "replace": "answer 355"
+      },
+      "cl_theme_scan_expressions": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_scan_literals": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_scan_read": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_scan_words": {
+        "suite": "private",
+        "skip": "answer 326",
+        "replace": "answer 326"
+      },
+      "cl_theme_scheme_job": {
+        "suite": "private",
+        "skip": "answer 620",
+        "replace": "answer 620"
+      },
+      "cl_theme_set_mode_args": {
+        "suite": "private",
+        "skip": "answer 206",
+        "replace": "answer 206"
+      },
+      "cl_theme_stand_in_profiles": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_synthetic": {
+        "suite": "private",
+        "skip": "answer 136",
+        "replace": "answer 136"
+      },
+      "cl_theme_token_span": {
+        "suite": "private",
+        "skip": "answer 230",
+        "replace": "answer 230"
+      },
+      "cl_theme_view_walk": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      }
+    }
   },
   "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
 }

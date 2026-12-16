@@ -8,7 +8,7 @@
   "command": "laser test faults.lsrk --json",
   "refused": 45,
   "compared": {
-    "cl_package_band_line": 30,
+    "cl_package_band_line": 31,
     "cl_theme_packages_band": 29,
     "cl_package_unband": 42,
     "cl_theme_packages_namespace": 8,
@@ -54,6 +54,6 @@
     "cl_theme_class_rows": 5,
     "cl_theme_document": 5
   },
-  "source_sha256": "796399f8bef2c3ad11aa8dff03c6cfe842e47d6f04e53eb478bcfbc583f7bbb5",
-  "suite_sha256": "00fca18c408b719699fadbbbd845f7f05e6b1ac0f7154cfb9d1ecaaf94bb2fca"
+  "source_sha256": "a270c9fdfdba3629f39ae8d65aafe6070c0c8203fb8c1b95b2801f6785e40634",
+  "suite_sha256": "c90307c5a51de24883bbfc0fb926c6f53f31f1dd800a249ed5643f90cc85ebe0"
 }
