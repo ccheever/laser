@@ -65,6 +65,9 @@ def run(rung, *cmd, cwd=WORK, seed=None, wrapper=None, **details):
 
 
 def main():
+    if sys.argv[1:] == ["turns"]:
+        from turn_checks import check
+        return check(run, LASER, WORK, evidence)
     data = harvest(run, RUST, WORK)
     if data != Path("oracle/vectors.tsv").read_text():
         raise ValueError("pinned session vectors changed")
@@ -233,6 +236,8 @@ if __name__ == "__main__":
         shutil.rmtree(WORK)
     finally:
         path = Path("evidence.json")
+        if sys.argv[1:] == ["turns"]:
+            path = Path("turns-evidence.json")
         if sys.argv[1:] == ["replay"]:
             path = Path("replay-evidence.json")
             evidence["scope"] = "session replay only, excludes mutations and integration"

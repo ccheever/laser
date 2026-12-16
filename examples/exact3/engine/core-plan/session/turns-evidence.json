@@ -1,0 +1,602 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build resize.lsrk --release --lean --target=wasm32 -o resize.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 79,
+        "lean_residual": 46
+      },
+      {
+        "command": "$LASER build host.lsrk --release --lean --target=wasm32 -o host.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 32,
+        "lean_residual": 46
+      },
+      {
+        "command": "$LASER build bound_map.lsrk --release --lean --target=wasm32 -o bound_map.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 103,
+        "lean_residual": 66
+      },
+      {
+        "command": "$LASER build time_turn.lsrk --release --lean --target=wasm32 -o time_turn.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 56,
+        "lean_residual": 45
+      },
+      {
+        "command": "$LASER build route_gate.lsrk --release --lean --target=wasm32 -o route_gate.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 35,
+        "lean_residual": 30
+      }
+    ],
+    "2": [
+      {
+        "command": "$LASER test resize.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 182,
+        "observations": 1216,
+        "passed": 11,
+        "tests": 11,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js resize.wasm --suite resize.lsrk 11",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 11,
+        "tests": 11
+      },
+      {
+        "command": "$LASER test mut_resize_router.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_router",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_crease.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_crease",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_width.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 10,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_width",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_whole.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_whole",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_position.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_position",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_environment.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 9,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_environment",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_points.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_points",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_plain.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_plain",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_settle.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_settle",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_restore.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 2,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_restore",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_save.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 2,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_save",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_resize_sample.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 11,
+        "test_report_version": 2,
+        "seed": "resize_sample",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test host.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 183,
+        "observations": 1280,
+        "passed": 6,
+        "tests": 6,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js host.wasm --suite host.lsrk 6",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 6,
+        "tests": 6
+      },
+      {
+        "command": "$LASER test mut_host_surface.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_surface",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_clock.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_clock",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_stage.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_stage",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_read.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_read",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_window.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_window",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_refresh.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_refresh",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_restore_surface.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_restore_surface",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_restore_facts.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_restore_facts",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_restore_window.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_restore_window",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_host_restore_clock.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 6,
+        "test_report_version": 2,
+        "seed": "host_restore_clock",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test bound_map.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 184,
+        "observations": 80,
+        "passed": 5,
+        "tests": 5,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js bound_map.wasm --suite bound_map.lsrk 5",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 5,
+        "tests": 5
+      },
+      {
+        "command": "$LASER test mut_bound_map_before.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_before",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_bound_map_group.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_group",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_bound_map_value.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_value",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_bound_map_input.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_input",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_bound_map_reserve.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_reserve",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_bound_map_ack.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_ack",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_bound_map_clear.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "bound_map_clear",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test time_turn.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 185,
+        "observations": 144,
+        "passed": 4,
+        "tests": 4,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js time_turn.wasm --suite time_turn.lsrk 4",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 4,
+        "tests": 4
+      },
+      {
+        "command": "$LASER test mut_time_turn_skip.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_skip",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_request.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_request",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_now.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_now",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_report.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_report",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_clear.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 2,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_clear",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_refuse.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 2,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_refuse",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_busy.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_busy",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_time_turn_unknown.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 3,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "time_turn_unknown",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test route_gate.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 186,
+        "observations": 1792,
+        "passed": 9,
+        "tests": 9,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js route_gate.wasm --suite route_gate.lsrk 9",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 9,
+        "tests": 9
+      },
+      {
+        "command": "$LASER test mut_route_gate_absent.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_absent",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_links.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_links",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_deny.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_deny",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_reset.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_reset",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_decode.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_decode",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_new.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_new",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_overlap.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 8,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_overlap",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_stale.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 8,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_stale",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_route_gate_early.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 8,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "route_gate_early",
+        "mutation_refused": true
+      }
+    ],
+    "3": []
+  },
+  "scope": "Committed session turn vectors and seeded mutations only",
+  "vectors_sha256": "375448ed88325e83c6612e8a622ad440ee795b323d41b1121e47e2bdfe7f5cb4",
+  "implementation_sha256": "b89d5076ddbc1bcd89f7b00add41d5d3c4eeb0dfcc07bb5d2da435ea97686950"
+}

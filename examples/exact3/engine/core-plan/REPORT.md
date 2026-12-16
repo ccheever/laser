@@ -2143,3 +2143,13 @@ the original following line to that replacement restored unique
 matching for 808/808 seeds. Native and wasm32 passed 650/650,
 with 9,296/12,924 LEAN approvals on wasm32. The overlay metadata
 build passed with 15 warnings. These two source rows remain partial.
+
+## Reproducible turn checks and joined owners
+
+The new session/check.sh turns command ran the five independent
+entries for ops 182–186 from 23deb5aecb. It passed 35/35 native
+and 35/35 wasm32 checks across 4,512 observations and detected
+46/46 seeded changes. Results are in session/turns-evidence.json.
+The separate 20-group build through 14c7864ee2 passed 126/126
+commands with 86 shared tests, 11,217/19,367 LEAN approvals and
+a whole-archive link across eight owners. See joined-evidence.json.

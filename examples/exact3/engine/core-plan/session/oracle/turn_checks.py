@@ -1,0 +1,80 @@
+"""Small, reproducible mutation units for independent settlement and layout loans."""
+from pathlib import Path
+import hashlib
+import re
+import shutil
+
+from mutations import EDITS
+from source import implementation, tests
+
+
+# Each entry point is independent of the session owner and of other
+# traces. Use the same binary fixtures, decoder and comparison as the
+# full replay, but retain only the operation under test.
+CASES = {
+    182: ("resize", ("resize_limits", "resize_masks")),
+    183: ("host", ("host_invalid",)),
+    184: ("bound_map", ("bound_bad_rows",)),
+    185: ("time_turn", ("time_turn_reply",)),
+    186: ("route_gate", ("route_gate_reply",)),
+}
+
+
+def unit(source, rows, op, private):
+    suite, traces = tests("\n".join(rows))
+    raw = Path("oracle/replay.lsrk").read_text()
+    branch, = re.findall(rf"^\tif op=={op}: return (.+)$", raw, re.M)
+    branch = branch.replace("args:,", "args: args.as_slice().take(n),")
+    branch = branch.replace("edit msg:)", "edit msg: msg.as_mut_slice())")
+    replay = raw[raw.index("fn cp_session_replay("):]
+    replay = replay[:replay.index("\n\n")]
+    start = replay.index("\t\tvar answer:")
+    end = replay.index("\t\tif answer!=status:")
+    replay = (replay[:start] + f"\t\tif op!={op}: return 98\n\t\tlet answer={branch}\n"
+              + replay[end:])
+    replay = replay.replace("\tvar admitted: FixedArray[u32,6]=fixed_new()\n", "")
+    pattern = r"^(?:pub )?(?:fn|const|record|sum) (\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*"
+    decls = {m[1]: m[0] for m in re.finditer(pattern, source + suite, re.M)}
+    decls["cp_session_replay"] = replay
+    entries = {name for name in decls if name.startswith("test_cp_session_")
+               and "cp_session_replay(" in decls[name]}
+    assert traces and len(entries) == traces
+    entries.update("test_cp_" + name for name in private)
+    selected, pending = set(), list(entries)
+    while pending:
+        name = pending.pop()
+        if name in selected:
+            continue
+        selected.add(name)
+        code = re.sub("//.*", "", decls[name])
+        pending.extend(token for token in re.findall(r"\b\w+\b", code) if token in decls)
+    result = "\n".join(code if name in entries else code.removeprefix("pub ")
+                       for name, code in decls.items() if name in selected)
+    return result + "\n", len(entries)
+
+
+def check(run, laser, work, evidence):
+    data = Path("oracle/vectors.tsv").read_bytes()
+    source = implementation()
+    evidence.update(scope="Committed session turn vectors and seeded mutations only",
+                    vectors_sha256=hashlib.sha256(data).hexdigest(),
+                    implementation_sha256=hashlib.sha256(source.encode()).hexdigest())
+    shutil.copyfile("../oracle/wasm.js", work / "wasm.js")
+    for op, (stem, private) in CASES.items():
+        rows = [line for line in data.decode().splitlines() if line.split("\t", 2)[1] == str(op)]
+        code, count = unit(source, rows, op, private)
+        path = work / (stem + ".lsrk")
+        path.write_text(code)
+        run(2, laser, "test", path.name, operation=op, observations=len(rows))
+        if evidence["rungs"]["2"][-1]["passed"] != count:
+            raise ValueError(f"{stem} missing tests")
+        run(1, laser, "build", path.name, "--release", "--lean", "--target=wasm32", "-o", stem+".wasm")
+        run(2, "node", "wasm.js", stem+".wasm", "--suite", path.name, str(count), target="wasm32")
+        for seed, (before, after) in EDITS.items():
+            if not seed.startswith(stem + "_"):
+                continue
+            if source.count(before)!=1 or code.count(before)!=1:
+                raise ValueError(seed)
+            mutated = work / f"mut_{seed}.lsrk"
+            mutated.write_text(code.replace(before, after))
+            run(2, laser, "test", mutated.name, seed=seed)

@@ -1422,3 +1422,14 @@ reset. Request 4 uses the mounted owner's visit check, op 44,
 across every retained tab. Guard redirects reuse the admission
 check with reset detection off. The link callback, router values
 and decode results are still typed loans.
+
+## Focused turn checks
+
+Run `./check.sh turns` from this directory. The command writes
+`turns-evidence.json` with the compiler and Exact3 pins, the hashes
+of the joined implementation and committed vector file, native and
+wasm32 controls and one native run per selected mutation. It extracts
+each independent entry point with its dependencies and the same binary
+traces, decoder and comparison used in the full replay. The full
+`./check.sh replay` also harvests Rust inputs and tests owner state.
+The default command continues to test every seed in the full join.
