@@ -93,8 +93,8 @@ preimage, replacement, lease resource names and continuation. The
 host performs lease operations and supplies permissions and byte loans.
 The Contract lexer, Plan instruction reader, mapped node lookup,
 slot domains, test-ID disambiguation, compiler input repair, proof
-requests, public candidate coordinates and overlay ordering now run
-in K. The adapter still relies on the parser, attribute removal and
+requests, public candidate coordinates, overlay ordering, mapped
+site exclusions and compiled literal admission now run in K. The adapter still relies on the parser, attribute removal and
 structural equality, style vocabulary, static test-ID evaluation, full
 compilation and live selection. Whole input replay for edit_tests.rs
 remains outstanding. The borrowed ABI limits a single image or
