@@ -31,7 +31,7 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 34 group implementations in sources.txt total 2,956 lines.
+The 34 group implementations in sources.txt total 3,000 lines.
 The six shared num files in vendor.txt add 860 lines. The lead
 supplies the foundation, Forma and contract modules, design,
 occurrences, expansion, classes, syntax_index, facts and source_map.
@@ -43,8 +43,8 @@ unchanged. The full check compares the flat projection and exercises
 the actual imports in 25 sibling tests.
 
 The four Rust drivers have 2,799 lines and the adapter Rust files
-2,326. The adapter Python scripts have 460 lines and the other Python
-scripts 830. The K tests have 1,930 lines plus the extra mutation
+2,328. The adapter Python scripts have 460 lines and the other Python
+scripts 831. The K tests have 1,936 lines plus the extra mutation
 guards in oracle/edge_tests.lsrk and five reproducers.
 There are 780 fixed vector records. Generated checks, joined sources
 and ABI files go to CARGO_TARGET_DIR.
