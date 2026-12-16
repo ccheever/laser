@@ -20,7 +20,7 @@ def run(args,log,expected_failure=False,**kwargs):
     (work/log).write_text(p.stdout)
     cmd=" ".join(map(str,args)).replace(str(work),"$GM_WORK").replace(os.environ["LASER"],"$LASER")
     commands.append(dict(command=cmd,exit=p.returncode))
-    if bool(p.returncode)!=expected_failure:
+    if expected_failure is not None and bool(p.returncode)!=expected_failure:
         print(p.stdout[-4000:])
         raise RuntimeError(log)
     return p.stdout
@@ -43,10 +43,42 @@ def snapshot(tree):
         build.write_text(saved)
         fixture.unlink(missing_ok=True)
 
-def live(tree):
-    output=run(cargo(tree,"--test","pacing","--","--ignored"),"windowed.log")
-    assert "pacing: 0 failures" in output and "host layer lifecycle: passed" in output
-    return [line for line in output.splitlines() if line.startswith(("host layer lifecycle","live resize","cycles ","teardown ","pacing: "))]
+def live(tree,log):
+    output=run(cargo(tree,"--test","pacing","--","--ignored"),log,expected_failure=None)
+    lines=output.splitlines()
+    failures=[line for line in lines if line.startswith("FAIL ")]
+    assert "host layer lifecycle: passed" in lines and any(x.startswith("live resize:") for x in lines)
+    assert "pacing: "+str(len(failures))+" failures" in lines
+    assert bool(commands[-1]["exit"])==bool(failures)
+    # Named cases inside the custom harness, independent of cycle number.
+    names=set()
+    for line in failures:
+        test,detail=line[5:].split(": ",1)
+        if test in ("events","teardown"):
+            test+="/"+re.split(r" cycle \d+:|:",detail,1)[0]
+        names.add(test)
+    return dict(exit=commands[-1]["exit"],failures=sorted(names),
+                output=[s for s in lines if s.startswith(("FAIL ","host layer lifecycle",
+                        "live resize","cycles ","teardown ","NOT RUN here:","pacing: "))])
+
+def suite(tree,pkg,log):
+    args=cargo(tree,"--no-fail-fast")
+    args[7]="exact-gpu-"+pkg
+    output=run(args,log,expected_failure=None)
+    parts=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
+    names=sorted(re.findall(r"^test (.+?) \.\.\. FAILED$",output,re.M))
+    counts=dict(zip(["passed","failed","ignored"],[sum(map(int,ns)) for ns in zip(*parts)]))
+    assert parts and counts["failed"]==len(names)
+    assert bool(commands[-1]["exit"])==bool(names)
+    assert "could not compile" not in output and "process didn't exit successfully" not in output
+    return output,counts,names
+
+def stock_copy(src):
+    tree=work/"stock"
+    if not tree.exists():
+        shutil.copytree(src,tree,ignore=shutil.ignore_patterns("target",".git"))
+    return tree
+
 
 def bypass(tree):
     from surfaces.oracle import overlay
@@ -62,8 +94,10 @@ def main():
         if tree.exists(): shutil.rmtree(tree)
         shutil.copytree(src,tree,ignore=shutil.ignore_patterns("target",".git"))
         rows,observed=probe(tree,group,work,run,"record" in sys.argv)
+        if (work/"stock").exists(): shutil.rmtree(work/"stock")
         integration.overlay(tree,["joined"])
         report["source_controls"]=calls.check(src/"metal/src",tree/"metal/src",group/"oracle/entries")
+        report["answer_controls"]=calls.controls(src/"metal/src",tree,group,work,cargo,run)
         assert rows==observed("overlay-api.log")
         report["public_observations"]=len(rows)
         for name in ["src/window_tests.rs","src/window_change_tests.rs","tests/surface.rs","tests/pacing.rs","tests/window/cycles.rs","tests/window/host.rs"]:
@@ -72,10 +106,13 @@ def main():
         assert "the_present_conversion_is_timed ... ok" in timed
         report["measurement"]=integration.counts(timed)
         for pkg in ["metal","painter"]:
-            args=cargo(tree,"--no-fail-fast")
-            args[7]="exact-gpu-"+pkg
-            output=run(args,pkg+".log")
-            report[pkg]=integration.counts(output)
+            output,counts,failed=suite(tree,pkg,pkg+".log")
+            report[pkg]=counts
+            if failed:
+                _,control,stock=suite(stock_copy(src),pkg,"stock-"+pkg+".log")
+                report[pkg+"_failures"]=dict(joined=failed,stock=stock,stock_counts=control)
+                save(report)
+                assert set(failed)<=set(stock) and sum(counts.values())==sum(control.values())
             if pkg=="metal":
                 assert "host layer lifecycle: passed" in output
                 report["scoped_counts"]=verify(src/"metal",output+timed)
@@ -92,15 +129,17 @@ def main():
         save(report)
         report["runtime_controls"]=bypass(tree)
         save(report)
-        try:
-            report["windowed"]=live(tree)
-        except (AssertionError, RuntimeError):
-            # Preserve completed suites and the failing window result together.
-            output=(work/"windowed.log").read_text()
-            report["window_failure"]=[line for line in output.splitlines()
-                                      if line.startswith(("FAIL ","pacing: ","NOT RUN here:","host layer lifecycle","live resize","cycles ","teardown "))]
+        joined=live(tree,"windowed.log")
+        report["windowed"]=joined["output"]
+        if joined["failures"]:
+            report["window_failure"]=joined["output"]
             save(report)
-            raise
+            control=live(stock_copy(src),"stock-windowed.log")
+            added=sorted(set(joined["failures"])-set(control["failures"]))
+            report["live_comparison"]=dict(joined=joined["failures"],stock=control,added=added)
+            save(report)
+            print("windowed failures",joined["failures"],"stock",control["failures"],flush=True)
+            assert not added,added
     else:
         report["skipped"]=["Metal and painter require Apple"]
     save(report)

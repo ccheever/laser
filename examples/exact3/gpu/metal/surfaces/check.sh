@@ -25,12 +25,11 @@ if [[ ${1:-} == bench ]]; then
 fi
 case ${1:-check} in
     check|portable)
-        python3 ../oracle/group.py check
-        python3 oracle/view.py check
+        python3 oracle/fixed.py check
         python3 oracle/api_replay.py
         python3 oracle/slots.py check
         python3 oracle/actions.py check
-        python3 oracle/slot_controls.py
+        python3 oracle/fixed.py bounds
         python3 oracle/sweeps.py
         # The lead stages the group inside a temporary Metal copy, then
         # performs the joint integration itself. Avoid nesting that run.

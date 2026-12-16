@@ -2,10 +2,13 @@
 from pathlib import Path
 import csv, hashlib, json, os, sys
 from slots import providers
+from actions import sources
 
 common=["gm_surfaces.lsrk","../shared.lsrk","../shared/gm_callbacks.lsrk",
         "../native/native_host.lsrk","../native/native_present.lsrk"]
-inputs={"surfaces":common+["oracle/replay.lsrk","oracle/vectors","../oracle/group.py"],
+inputs={"surface_actions":sources+["oracle/actions.py","oracle/actions.rs","oracle/host_probe.rs",
+            "oracle/slots.py","../oracle/test_report.py","check.sh"],
+        "surfaces":common+["oracle/replay.lsrk","oracle/vectors","../oracle/group.py"],
         "view":common+["gm_view.lsrk","oracle/view.lsrk","oracle/view.py","oracle/selectors"],
         "surface_slots":providers+["oracle/slots.lsrk","oracle/slots.py","../oracle/test_report.py"]}
 
@@ -37,10 +40,10 @@ def inspect(controls):
             report[k]={"skipped":"different inputs or compiler, run a new sweep"}
             continue
         rows=list(csv.DictReader(Path(tsv).read_text().splitlines(),delimiter="\t"))
-        assert rows
+        assert len(rows)==40
         assert all(r["file"]==f"surfaces/gm_{k}.lsrk" and r["result"] in {"refused","SURVIVED"} for r in rows)
         refused=sum(r["result"]=="refused" for r in rows)
-        report[k]=dict(sha256=digest,refused=refused,seed=1)
+        report[k]=dict(sha256=digest,refused=refused,seed=1,compiler=os.environ["K_PIN"])
         if k=="surface_slots":
             report[k]["initial_survivors"]=len(rows)-refused
             report[k]["refused_on_replay"]=len(controls["refused"])
