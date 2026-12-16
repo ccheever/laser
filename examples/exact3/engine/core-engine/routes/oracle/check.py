@@ -91,8 +91,9 @@ def lifecycle(stage):
         methods+=body[body.rindex('\n',0,pos):body.index('\n    }',pos)+6]+'\n'
     (work/'lifecycle.rs').write_text(P('oracle/lifecycle.rs').read_text().replace('// STATE',state).replace('// METHODS',methods))
     run('rustc','--edition=2021','-O','lifecycle.rs','-L','abi','-lstatic=routes')
-    refused,stale,consumed=map(int,run('./lifecycle').split())
-    stage['lifecycle']=dict(seed=1209,count=1000000,refused=refused,stale=stale,consumed=consumed)
+    runs,refused,stale,consumed=map(int,run('./lifecycle').split())
+    assert runs>=1000000
+    stage['lifecycle']=dict(seed=1209,count=runs,refused=refused,stale=stale,consumed=consumed)
 
 def live(stage):
     text=(rust/pkg/'src/covered.rs').read_text()
@@ -106,8 +107,9 @@ def live(stage):
     (work/'live.rs').write_text(src.replace('// SELECTOR',selector))
     run('rustc','--edition=2021','-O','--cfg','test','live.rs','-L','abi','-lstatic=routes')
     counts=list(map(int,run('./live').split()))
-    stage['selectors']=dict(seed=1209,count=1000000,covered_nodes=counts.pop(0))
-    stage['live_cache']=dict(seed=1209,count=1000000,**dict(zip(['clear','forget','unavailable','refresh','hit'],counts)))
+    assert counts[0]>=1000000
+    stage['selectors']=dict(seed=1209,count=counts.pop(0),covered_nodes=counts.pop(0))
+    stage['live_cache']=dict(seed=1209,count=sum(counts[2:]),**dict(zip(['clear','forget','unavailable','refresh','hit'],counts)))
     assert sum(counts[2:])==1000000 and len(counts)==5
 
 def compare(stage):
@@ -117,7 +119,9 @@ def compare(stage):
     import harvest
     (work/'keys.rs').write_text(P('oracle/keys.rs').read_text())
     run('rustc','--edition=2021','-O','keys.rs','-L','abi','-lstatic=routes')
-    stage['navigation_keys']=dict(count=1000000,seed=1209,accepted=int(run('./keys')))
+    runs,accepted=map(int,run('./keys').split())
+    assert runs>=1000000
+    stage['navigation_keys']=dict(count=runs,seed=1209,accepted=accepted)
     assert oracle()==P('oracle/coverage.jsonl').read_text()
     harvest.harvest(rust,tree,stage)
     captured=harvest.captured(tree)
@@ -230,8 +234,13 @@ def main():
     import csv,integration
     for row in csv.DictReader(P('coverage.csv').open()):
         assert (rust/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines'])
-    refuse(stage)
-    compare(stage)
+    # The independent K fault trials use separate source names and no
+    # Cargo processes. Overlap them with the stock comparisons.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        faults=pool.submit(refuse,stage)
+        compare(stage)
+        faults.result()
     import campaign
     stage['campaign']=campaign.compare()
     (work/'packet_probe.rs').write_text(P('oracle/packet_probe.rs').read_text())
@@ -239,7 +248,9 @@ def main():
     run('./packet_probe')
     (work/'reader.rs').write_text(P('oracle/reader.rs').read_text())
     run('rustc','--edition=2021','-O','reader.rs','-L','abi','-lstatic=routes')
-    stage['reader']=dict(keys=1000000,positions=int(run('./reader')))
+    keys,positions=map(int,run('./reader').split())
+    assert keys>=1000000
+    stage['reader']=dict(keys=keys,positions=positions)
     assert stage['reader']['positions']==2295
     (work/'book.rs').write_text(P('oracle/book.rs').read_text())
     run('rustc','--edition=2021','-O','book.rs','-L','abi','-lstatic=routes')
