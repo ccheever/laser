@@ -745,3 +745,20 @@ earlier to 19.23 ms later. This run overlapped other builds and
 cannot establish a stable speed ranking. Both [memory probes](oracle/memory.csv)
 produced checksum 350,000 and peak RSS of 25,372 KiB. The process
 high-water mark can include the launcher.
+
+### Current evidence
+
+The [normal check](evidence.json) passed on the updated compiler in
+git archive e9541bd2d9. The 1,499 live Rust rows, 72 alternate owner
+rows, 132 replay tests, two guards, 196 named mutation failures and
+72 independent smoke probes are described in [the current results](AUDIT-RESPONSE.md#clean-archive-results-on-3214567e).
+The additional output probes caused 60 failing tests and 20 trace
+differences across 80 entries. The discarded quote control retained
+all 9,663 supplemental trace bytes after the quote byte changed.
+
+For the default per-file sweep I retained prior results at 91ed8193
+for the 14 unchanged modules. The new drive encoder, owner grouping,
+parser and diagnostic families each refused 40 changes on 3214567e.
+The [pin table](oracle/review-pins.tsv) records source digests and
+counts per module. The 72 smoke results are included in the 713 total.
+The four equivalent survivors have the same explanations as before.

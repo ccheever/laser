@@ -11,6 +11,10 @@ directory.lsrk	8	1	<	<=	refused	if a.len<b.len: return 0
 directory.lsrk	65	1	not	(removed)	refused	if info.len<4 or not pt_slot(s:,name:,edit info:): return false
 directory.lsrk	70	1	true	false	refused	return true
 directory.lsrk	78	1	n==dst.len	false	refused	if n==dst.len: return 0xffffffff
+drive.lsrk	18	1	tag==8	false	refused	if tag==8:
+drive.lsrk	27	1	==	!=	refused	if tag==3:
+drive.lsrk	27	1	tag==3	true	refused	if tag==3:
+drive.lsrk	28	1	<	<=	refused	for i in 3..<9:
 encode.lsrk	64	1	tag==2	false	refused	"if tag==2: return pt_template(pattern: b""invalid stop condition: #"",msg:,a:,b:,edit dst:)"
 encode.lsrk	67	1	tag==5	true	refused	"if tag==5: return pt_template(pattern: b""out-of-range coordinate: #"",msg:,a:,b:,edit dst:)"
 encode.lsrk	73	1	tag==11	false	refused	"if tag==11: return pt_template(pattern: b""target owner is not visible: #"",msg:,a:,b:,edit dst:)"

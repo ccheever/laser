@@ -92,6 +92,37 @@ required testing buffer preservation after invalid lengths. The other
 14 modules retain the 91ed8193 results, recorded individually in
 [review-pins.tsv](oracle/review-pins.tsv).
 
+## Clean archive results on 3214567e
+
+The [full check](evidence.json), [standalone builds](oracle/standalone.json)
+and benchmark passed from git archive e9541bd2d9 on Linux x86-64.
+All 60,631 archived files retained their names, contents and modes.
+The main check started with fresh build and compiler cache directories.
+Both standalone targets used only committed K with both Rust source
+variables unset. The benchmark reused Cargo output.
+
+- Native64 and wasm32 each had 1,285 Lean approvals and 896 residuals.
+  Platform and shared libm rounding agreed on all 23 inputs.
+- The live Rust run matched 1,499 vectors. Seventy-two alternate owner
+  rows brought replay to 1,571 vectors in 45 families. All 132 tests
+  and two guards passed on optimized native, ASan/UBSan, Pilot and Wasm.
+- All 196 selected changes failed named tests. None was invalidated.
+  The 72 independent smoke mutations were refused. They form a subset
+  of the per-file review.
+- 10,010,000 generated comparisons matched across ten entries. This
+  includes 500,873 parser errors. Separate checks covered 256 sign
+  combinations, four long strings, two capacity panics and 30 codec
+  window cases.
+- All 19 original playtest cases reached K and passed. All 16 Drift
+  cases passed and four reached K. The original cases matched across
+  1,048 calls and 3,046,644 bytes. Another 36 calls and 11,045 bytes
+  matched in the supplemental and provider cases.
+- The 105 binding sites required 80 entries. All 80 early returns
+  caused failures. Changing a successful result failed a calling test
+  at 60 entries and changed the stock comparison trace at 20. Both
+  quote controls were detected. All 138 local functions are statically
+  reachable from both the runtime inventory and the replay suite.
+
 ## Previous audits of 71b5d2ab5
 
 The two reviews covered the same implementation at 71b5d2ab5. The
