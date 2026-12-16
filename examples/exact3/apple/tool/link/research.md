@@ -302,3 +302,81 @@ owner when provider calls can append or replace command buffers. No
 syntax change is needed for the numeric rows. No provider or lifetime
 guarantee is assumed across the ABI. Retain Rust pending integrated
 measurements and an independent comparison.
+
+## Update 7 follow-up on paths
+
+[observed] Replaying unmodified paths.rs functions with deterministic
+file and catalogue responses exposed six wrong error positions in the
+first 4,096 SDK cases. The ignored-string reader stops *before* the
+bad control byte. The borrowed-string reader consumes it. Moving the
+offset back only in the ignored-field path removed those differences.
+
+Case 164343 then exposed an extra token after a sequence value.
+A one-field struct visitor stops after its borrowed string. It checks
+the end of the sequence without parsing a second value. K now preserves
+the first extra byte position and distinguishes trailing commas.
+A byte substitution in an ignored array also exposed serde's separate
+"expected value" diagnostic. The generator includes all byte values at
+all offsets of four short documents, nested arrays, escaped and raw
+keys, truncation, invalid UTF-8, control bytes and multi-line inputs.
+The surrounding input and fixtures include 65,535-byte boundaries.
+This is not a proof for all serde errors or the u32 length boundary.
+There are no float parameters. Numeric JSON tokens include -0.0,
+overflow of either sign, a subnormal and the invalid spellings NaN
+and Infinity. Public observations are diagnostic and path bytes.
+
+[observed] The five native path comparisons each completed 1,000,000
+cases. The oracle includes the source from paths.rs up to the build
+entry and the original catalogue target. Root and reads are controlled
+inputs. The path flags are compared per argument, including embedded
+NULs and lossy display of non-UTF-8 native paths. Testing file bodies
+in short UTF-8 chunks forces boundaries even on small strings. The
+Rust ABI loop releases one read before requesting the next, and K
+chooses all JSON punctuation. The checked SDK visitor still borrows
+one contiguous slice. Files beyond the ABI size and the live seed
+product lifecycle are unverified. No new language proposal.
+
+[observed] On the earlier SDK edit two mutants had no observable input
+at their changed boundary. The subsequent delimiter fix changed the
+tested slice. Its sweep rejected 11 of 12 for sdk.lsrk and 12 of 12
+for paths.lsrk. Publishing a zero-length path or diagnostic is impossible
+after emitting the mandatory literal. mutation-survivors.tsv records the
+old and current reasons keyed by digest. Only the current one applies.
+The check rejects an unexplained survivor or changed digest.
+
+### Updated measurements
+
+[observed] The same optimized Rust controls and K calls ran in
+alternating batches. The source_paths arm now converts the 14 offsets
+returned by K into owned strings. The fixture fits in the first output
+buffer. See baseline.json for all 21 measured pairs per workload. The
+intervals are paired median bootstrap intervals with 5,000 resamples.
+
+| Workload | K / Rust | 95% interval | Rust repeat / Rust |
+| --- | ---: | ---: | ---: |
+| Entitlement decision | 1.282 | 1.278–1.291 | 1.001 |
+| Source paths | 1.244 | 1.231–1.256 | 1.003 |
+| Clean symbol scan | 18.221 | 17.760–19.661 | 0.999 |
+| Late keyboard refusal | 18.845 | 17.757–19.227 | 1.000 |
+
+Combined peak RSS was 3,211,264 bytes. The benchmark does not isolate
+the per-language peak or the cost of the surrounding provider calls.
+The fixed work excludes OS calls. The shipping Rust build was compared
+for correctness only. No integrated performance win is established.
+Retain Rust and profile full builds separately before adoption.
+
+## Provider follow-up
+
+[observed] The merge at 6af607bf61 supplied Swift, capture and core.
+The combined library now contains 669 source files in 31 groups.
+The supplemental test runner uses the lead's build and ABI with
+the original swift_link_tests.rs unchanged. Each composite emission
+compares the full Swift bytes on the original video and switch inputs.
+A captured-input probe compares the presence bit and the clock and
+shown authorities. The core probe runs each own variant with and without
+observation plus the ordinary link. It checks mark paths, both framework
+toggles and plist publication. The scene catalogue probe covers all
+32 combinations. All 11 tests passed. These providers changed the
+remaining Swift test blocker to direct core-link admission. They do not
+supply one shared mutable command owner. The package, archive, Swift and
+publication boundaries remain in the main compatibility driver.

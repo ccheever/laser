@@ -38,6 +38,29 @@ All 71 sampled faults were refused. The selected Rust runs passed
 substitutions returned matching answers and failed their individual
 K-return controls. The graph joined 515 files in 15 groups.
 
+## Path comparisons
+
+K now emits argument boundaries, formats SDK environment errors and
+escapes successive UTF-8 fixture parts. It owns separators across
+chunk and file boundaries. The host still performs fs::read,
+fs::read_to_string, catalogue::read and app_product_at. The SDK
+reader cannot accept a document above the single u32 slice limit.
+The host also retains OS display and native path conversion.
+
+The final path run replayed 376 cases per native O3, ASan/UBSan,
+Pilot and Wasm arm. The split was 178 crate vectors, 167 projected
+comparisons and 31 private checks. Lean approved 1,592 of 2,434 sites
+with 842 residual checks. After the next merge, the 669-source join approved
+22,791 of 34,350. Inventory passed for 274 files and 117,666 lines.
+There were ten million native comparisons across ten generators,
+including a million apiece for catalogue, source paths, link paths,
+SDK reads and fixture JSON. The effective mutation sample contains
+86 refusals and one equivalent SDK change out of 87. Earlier
+equivalent cases are retained separately by digest. Three reversed
+guard projections were rejected. All 15 Rust-answer bypasses failed
+their K-return checks. Eight runtime marker changes affected exactly
+53 of the 178 crate vectors.
+
 ## Integration limits
 
 The linked library passed 423, failed one and ignored 43. The lead
@@ -55,3 +78,23 @@ Keep shipping Rust. The stock failures, unsupported provider state,
 SDK size boundary, unexercised cases and unresolved performance prevent
 adoption. The paired microbenchmarks and observed limits are recorded
 in research.md. No independent review was requested under this brief.
+
+## Joined providers after 6af607bf61
+
+The 31-group check passed all 11 selected tests. It links the nine
+original Swift link tests and two additional comparisons through one
+combined ABI. Swift emission and captured switch authority match Rust.
+The two probes check scene catalogue selection and core mark, framework
+and plist behavior. The test calling exact_core_link::admit_ios and
+dynamic(...).admit_on directly still exercises Rust admission. The
+product driver still uses Rust-owned provider storage and lease unwinding.
+Use ./check.sh providers after the full check. See providers.json.
+
+## Repository gate
+
+Several attempts exceeded the unchanged 60-second gate, including
+“LLP references and metadata: spawnSync python3 ETIMEDOUT”.
+The individual checks passed. The final npm run check passed in
+40.06 seconds, including 22 checker tests, 337 LLP documents and
+2,553 references. No timeout or test filter was changed to obtain
+this result.
