@@ -130,3 +130,16 @@ runs exposed missing cases at token ends and a non-advancing cursor
 when a fault forced every delimiter to start an identifier. A progress
 guard and direct tests cover those paths. The randomized sweeps are
 samples, separate from the required deterministic negatives.
+
+## Release baseline after snapshot integration
+
+[observed] The [nine pairs](baseline.json) use 7,000 warm-up calls
+and 140,000 measured calls per process. Each batch produces the same
+seven answer words and checksum 108296929400000. Stock Rust took a
+median 49.02 ms, the second Rust process 41.33 ms and the integrated
+adapter 148.66 ms. The median of paired percentage changes was
++232.21%. Maximum process RSS was 3 MiB for each. The timing includes
+allocation of Rust-facing buffers, snapshot packing and copying,
+synchronization and crossing the ABI. It does not isolate those costs.
+The Rust control ranged from 39.40 to 97.82 ms. The shared host and a
+small process footprint limit the precision of both comparisons.
