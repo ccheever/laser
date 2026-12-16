@@ -389,16 +389,16 @@ every possible mutation will be rejected.
 
 | Source | Lines |
 |---|---:|
-| K implementation | 6,732 |
-| Vendored K, including unused modules | 38,120 |
-| Rust oracle and timing | 3,632 |
-| K replay helpers | 895 |
-| K private regression tests | 406 |
-| Python runner | 522 |
+| K implementation | 6,785 |
+| Vendored K, including unused modules | 38,338 |
+| Rust oracle and timing | 4,012 |
+| K replay helpers | 919 |
+| K private regression tests | 467 |
+| Python runner | 587 |
 | JavaScript runner | 11 |
-| Shell entry | 20 |
-| Rust adapter | 3,389 |
-| Python adapter | 329 |
+| Shell entry | 21 |
+| Rust adapter | 3,399 |
+| Python adapter | 382 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.

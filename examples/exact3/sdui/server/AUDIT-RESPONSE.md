@@ -55,6 +55,41 @@ The Cargo overlay removes the original bodies and runs the unchanged
 tests separately. Its call observations and the stock Rust control
 are recorded separately from the differential adapter controls.
 
+As an independent check I put the production-only Rust return into
+a scratch copy of the adapter itself, after the native call. With
+the normal positive comparison it exited 41, reporting
+`discarded native result for validate_first_party_url`.
+
+### Additional mutations and checks
+
+The first extra caption-size mutation changed an identically spelled
+spacing guard. One new witness still passed. The revised edits name
+the full site and cover both sides of all five spacing cutoffs.
+The refreshed kmutate sample also found that a series hint could
+appear complete after an output error if the guard at hints.lsrk:39
+was removed. The exact-fit and one-byte-short cases in hintguard_0
+now refuse that change.
+
+Nine refreshed samples were refused. The remaining 22 carry their
+original compiler pin and the hashes of the archived source, selected
+test program, vectors and vendor files. The combined hash includes
+the compiler pin. Laser v2 reports must list exactly the expected
+tests and finish the entry without invalidation. Deliberate failures
+require exit 1 and the expected failed count. The HTTP tests run the
+original action update with overflow checking both on and off,
+independent of debug assertions, including the state after a panic.
+
+### Clean verification
+
+A Git archive of 382dc9a940 with the published base snapshots passed
+`./check.sh` on compiler 3214567e49a7. Each of native O3, ASan/UBSan
+and Pilot passed 1,038 tests. Wasm passed 1,030. The 235 main and 98
+transport mutations were refused. All 40 Cargo tests passed in both
+arms. Exactly 28 named tests reached K. The generated stage completed
+22 million comparisons and rejected all nine Rust substitutions.
+The merge of aa4e82d684 left the crate's inputs unchanged. The 33
+snapshot files and 22 unique Rust coverage rows were rechecked.
+
 ## Prior reviews
 
 This response records the audit checkpoint at e71a64cb1. The later
