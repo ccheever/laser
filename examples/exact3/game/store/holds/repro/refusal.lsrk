@@ -1,0 +1,3 @@
+fn through() -> unit:
+	panic(b"refused")
+	return

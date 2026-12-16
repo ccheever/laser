@@ -1,0 +1,57 @@
+// Each positional answer is an index into the caller's immutable loan.
+// A duplicate id, tag or fingerprint selects the first declaration.
+@export_abi
+pub fn gr_first_key(keys: Slice[u64], key: u64) -> u32:
+	for i in 0..<keys.len:
+		if keys[i]==key: return i
+	return keys.len
+
+@export_abi
+pub fn gr_match_key(rows: Slice[GrVariantKey], tag: u32, fingerprint: u64) -> GrMatch:
+	var q=GrMatch(position: rows.len, by_print: rows.len)
+	for i in 0..<rows.len:
+		if q.position==rows.len and rows[i].tag==tag: q.position=i
+		if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
+	return q
+
+// The same sum charges a recorder's tagged frames, raw history
+// payloads and the resulting list of archive records.
+@export_abi
+pub fn gr_total(sizes: Slice[u64], tagged: bool) -> u64:
+	var total: u64=0
+	var extra: u64=0
+	if tagged: extra=7
+	let maximum: u64=18446744073709551615
+	for i in 0..<sizes.len:
+		if maximum-total<extra: return maximum
+		if maximum-total-extra<sizes[i]: return maximum
+		total=total+extra+sizes[i]
+	return total
+
+// The last confirmed tick is inclusive. It is strictly before the
+// simulation tick, so the one-past upper bound is representable.
+@export_abi
+pub fn gr_confirmed_rows(tree: GDTree, nodes: Slice[u64], first, through: u64, edit pairs: Slice[u64]) -> GDTree:
+	requires pairs.len>=tree.len*2
+	if through==0xffffffffffffffff:
+		var bad=tree
+		bad.code=8
+		return bad
+	return gd_walk(tree:, nodes:, edit dst: pairs, ranged: true, low: first, high: through+1)
+
+// Pair results follow sorted name order. Equal neighbors refer to
+// one declaration. Conflicts reject the whole list before publication.
+@export_abi
+pub fn gr_unique_names(pairs: Slice[u32], edit rows: Slice[u32]) -> u32:
+	if rows.len==0:
+		if pairs.len==0: return 0
+		return GD_NONE
+	if pairs.len!=rows.len-1: return GD_NONE
+	rows[0]=0
+	var count: u32=1
+	for i in 0..<pairs.len:
+		if pairs[i]>1: return GD_NONE
+		if pairs[i]==0:
+			rows[count]=i+1
+			count+=1
+	return count

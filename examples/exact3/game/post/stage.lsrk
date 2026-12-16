@@ -1,0 +1,65 @@
+from "number.lsrk" import base_digits
+const GP_PARAMETERS: Slice[u8]=b"    let id = in.payload;\n    let stepped = post_payloads[id].stepped;\n    let values = array<vec4f, 8>(post_value(id, stepped.x, 0u), post_value(id, stepped.x, 1u),\n        post_value(id, stepped.x, 2u), post_value(id, stepped.x, 3u), post_value(id, stepped.x, 4u),\n        post_value(id, stepped.x, 5u), post_value(id, stepped.x, 6u), post_value(id, stepped.x, 7u));\n"
+const GP_COPY: Slice[u8]=b"    let raw = post_payloads[in.payload];\n    let stepped = raw.stepped;\n    var values: array<vec4f, 8>;\n    for (var i = 0u; i < 8u; i++) {\n        let step = (stepped.x & (1u << i)) != 0u;\n        values[i] = select(mix(raw.before[i], raw.now[i], exact_globals.phase), raw.before[i], step && exact_globals.phase < 1.0);\n    }\n"
+const GP_DEPTH: Slice[u8]=b"    let limit = vec2i(exact_globals.viewport) - vec2i(1);\n    let centre = textureLoad(post_depth, clamp(pixel, vec2i(0), limit), 0);\n    let left = textureLoad(post_depth, clamp(pixel - vec2i(i32(max(values[0].x, 1.0)), 0), vec2i(0), limit), 0);\n    let right = textureLoad(post_depth, clamp(pixel + vec2i(i32(max(values[0].x, 1.0)), 0), vec2i(0), limit), 0);\n    let up = textureLoad(post_depth, clamp(pixel - vec2i(0, i32(max(values[0].x, 1.0))), vec2i(0), limit), 0);\n    let down = textureLoad(post_depth, clamp(pixel + vec2i(0, i32(max(values[0].x, 1.0))), vec2i(0), limit), 0);\n    let edge = max(max(abs(centre - left), abs(centre - right)), max(abs(centre - up), abs(centre - down)));\n"
+const GP_START: Slice[u8]=b"(in: PostVertex) -> @location(0) vec4f {\n    let at = in.position;\n"
+const GP_LINEAR: Slice[u8]=b"    let sampled = textureLoad(post_colour, pixel, 0);\n    let linear = select(sampled, vec4f(post_srgb_to_linear(sampled.rgb), sampled.a), stepped.y != 0u);\n    let effected = "
+const GP_END: Slice[u8]=b"(linear, vec4f(centre, left, right, edge), exact_globals.viewport, at.xy / exact_globals.viewport, values);\n    return select(effected, vec4f(post_linear_to_srgb(effected.rgb), effected.a), stepped.z != 0u);\n}\n"
+const GP_SHORT: Slice[u8]=b"let centre = 0.0; let left = 0.0; let right = 0.0; let edge = 0.0;"
+const GP_HEADER: Slice[u8]=b"struct PostPayload { before: array<vec4f, 8>, now: array<vec4f, 8>, stepped: vec4u }\n@group(1) @binding(0) var<storage, read> post_payloads: array<PostPayload>;\n@group(2) @binding(0) var post_colour: texture_2d<f32>;\n@group(2) @binding(1) var post_depth: texture_depth_2d;\nstruct PostVertex {\n    @builtin(position) position: vec4f,\n    @location(0) @interpolate(flat) payload: u32,\n}\n@vertex fn post_vertex(@builtin(vertex_index) i: u32, @builtin(instance_index) instance: u32) -> PostVertex {\n    let p = array(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));\n    var out: PostVertex;\n    out.position = vec4f(p[i], 1.0, 1.0);\n    out.payload = exact_record(instance).payload;\n    return out;\n}\n// A parameter slot at the frame's phase, read from the payload in place.\nfn post_value(id: u32, stepped: u32, slot: u32) -> vec4f {\n    let before = post_payloads[id].before[slot];\n    let step = (stepped & (1u << slot)) != 0u;\n    return select(mix(before, post_payloads[id].now[slot], exact_globals.phase), before, step && exact_globals.phase < 1.0);\n}\nfn post_srgb_to_linear(x: vec3f) -> vec3f {\n    return select(x / 12.92, pow((x + vec3f(0.055)) / 1.055, vec3f(2.4)), x > vec3f(0.04045));\n}\nfn post_linear_to_srgb(x: vec3f) -> vec3f {\n    return select(x * 12.92, 1.055 * pow(max(x, vec3f(0.0)), vec3f(1.0 / 2.4)) - vec3f(0.055), x > vec3f(0.0031308));\n}\n"
+const GP_MULTI: Slice[u8]=b"@group(2) @binding(2) var post_extra_0: texture_2d<f32>;\n"
+
+// The sizing and writing paths follow the same cursor. Discard a short
+// prefix and retry with the returned capacity before publishing any byte.
+fn gp_append(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	let end=pos+src.len
+	if end<=dst.len:
+		for i in 0..<src.len: dst[pos+i]=src[i]
+	return end
+
+fn gp_decimal(edit dst: Slice[u8], pos, number: u32) -> u32:
+	var digits: FixedArray[u8,10]=fixed_new()
+	let n=base_digits(bits: as_u64(number),is_signed: false,edit dst: digits.as_mut_slice())
+	return gp_append(edit dst:,pos:,src: digits.as_slice().take(as_u32(n)))
+
+@export_abi
+pub fn gp_prefix(multi: bool, edit dst: Slice[u8]) -> u32:
+	let n=gp_append(edit dst:,pos: 0,src: GP_HEADER)
+	if multi: return gp_append(edit dst:,pos: n,src: GP_MULTI)
+	return n
+
+@export_abi
+pub fn gp_numbered(kind, number: u32, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if kind==2:
+		p=gp_append(edit dst:,pos: p,src: b"post_fragment_")
+	else:
+		p=gp_append(edit dst:,pos: p,src: b"post_")
+	p=gp_decimal(edit dst:,pos: p,number:)
+	if kind==1: p=gp_append(edit dst:,pos: p,src: b"_effect")
+	return p
+
+@export_abi
+pub fn gp_stage(number: u32, function: Slice[u8], copied, depth: bool, edit dst: Slice[u8]) -> u32:
+	var p=gp_append(edit dst:,pos: 0,src: b"\n@fragment fn post_fragment_")
+	p=gp_decimal(edit dst:,pos: p,number:)
+	p=gp_append(edit dst:,pos: p,src: GP_START)
+	if copied:
+		p=gp_append(edit dst:,pos: p,src: GP_COPY)
+	else:
+		p=gp_append(edit dst:,pos: p,src: GP_PARAMETERS)
+	p=gp_append(edit dst:,pos: p,src: b"    let pixel = vec2i(at.xy);\n")
+	if depth:
+		p=gp_append(edit dst:,pos: p,src: GP_DEPTH)
+	else:
+		p=gp_append(edit dst:,pos: p,src: GP_SHORT)
+	p=gp_append(edit dst:,pos: p,src: GP_LINEAR)
+	p=gp_append(edit dst:,pos: p,src: function)
+	return gp_append(edit dst:,pos: p,src: GP_END)
+
+pub fn test_gp_stage_name() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=gp_numbered(kind: 1,number: 4294967295,edit dst: dst.as_mut_slice())
+	if n!=22 or not dst.as_slice().eq_at(0,b"post_4294967295_effect"): return false
+	let p=gp_stage(number: 42,function: b"post_1_effect",copied: false,depth: true,edit dst: dst.as_mut_slice())
+	return p==1588 and dst.as_slice().eq_at(0,b"\n@fragment fn post_fragment_42")

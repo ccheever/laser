@@ -18,16 +18,17 @@
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "71fd2599add6a2e1bd490882a76e18a1989162b6ac082707ce193f3349223f8d",
+  "source_sha256": "3ed40e9e23deedada62cc3004f58cd3ffc58ae47dbb01a4335c07da1e8f19fbc",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "base_snapshot": "007",
   "base_files": 17,
+  "schema_sha256": "3393da470d36ebe872a14c305374b7acc26028eaa5f92e9250c6ca15ac843024",
   "vectors_sha256": "51aae58a00af389a79cbcb6d5d97dd9a164fc969736cb65a4c2d5d9086d27dbe",
-  "visitors_sha256": "7db15cd0aa735234c85a666326c0189b7853922a5432a99ac05a0758dcdcda20",
+  "visitors_sha256": "d7935df9f6548ca66a2428199cee48fd39fe53b43f17827133baf5de6c658d0b",
   "harvest": {
     "lower": {
-      "passed": 217,
+      "passed": 218,
       "ignored": 3
     },
     "origin": {
@@ -35,7 +36,7 @@
       "ignored": 2
     }
   },
-  "added_fixtures": 12,
+  "added_fixtures": 13,
   "coverage": {
     "3": {
       "files": 9,
@@ -46,18 +47,18 @@
       "lines": 481
     }
   },
-  "ledger_sha256": "f435b79fd6c9f11ecc833f31e6e575192a0ff18de4783c70d9321f333d9223bc",
-  "captured_calls": 7089,
+  "ledger_sha256": "d8f010391e5e02f2a5cc8519d05d87f9f79980bceb5d88929241878bd2e022cb",
+  "captured_calls": 7156,
   "rung1": {
-    "approved": 2762,
-    "residual": 1864
+    "approved": 2808,
+    "residual": 1918
   },
   "rung2": {
     "path_vectors": 172,
-    "visitor_vectors": 3884,
-    "passed": 381,
-    "wasm": 379,
-    "native": 3884,
+    "visitor_vectors": 3944,
+    "passed": 390,
+    "wasm": 387,
+    "native": 3944,
     "path_fault_refused": true,
     "visitor_faults_refused": [
       1,
@@ -91,11 +92,24 @@
       29,
       30,
       31,
-      32
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44
     ],
     "bypasses_refused": [
       "op1",
       "op2",
+      "span_keys",
       "op3",
       "op4",
       "op5",
@@ -117,6 +131,7 @@
       "op21",
       "count_plan",
       "style_find",
+      "style_lookup",
       "style_insert",
       "style_store",
       "style_value"
@@ -180,8 +195,9 @@
       "cl_warnings_count_walk": 186,
       "cl_warnings_same_light_dark": 21,
       "cl_warnings_sound_fits": 8,
-      "cl_warnings_style_find": 554,
+      "cl_warnings_span_keys": 2034,
       "cl_warnings_style_insert": 377,
+      "cl_warnings_style_lookup": 554,
       "cl_warnings_style_store": 377,
       "cl_warnings_style_value": 383,
       "op1": 186,
@@ -201,14 +217,22 @@
     },
     "additional_calls": {
       "cl_warnings_applied": 1,
-      "cl_warnings_dark_accent_fill": 1,
+      "cl_warnings_dark_accent_fill": 22,
       "cl_warnings_names_may_match": 1,
       "cl_warnings_same_light_dark": 1,
-      "cl_warnings_split_light_dark": 1,
+      "cl_warnings_span_keys": 10,
+      "cl_warnings_split_light_dark": 5,
+      "op1": 12,
       "op17": 1,
-      "op19": 1
+      "op18": 1,
+      "op19": 1,
+      "op2": 8,
+      "op3": 1,
+      "op4": 4,
+      "op5": 2,
+      "op6": 2
     },
-    "entries_exercised": 30
+    "entries_exercised": 31
   },
   "commands": [
     "laser --version",
@@ -220,7 +244,7 @@
     "laser test suite.lsrk --pilot-fuel 200000000",
     "laser build content.lsrk --release --lean --static-lib libcontent.a --emit-abi abi",
     "laser build suite.lsrk --release --lean --target=wasm32 <all exported test_cl_wc_* functions>",
-    "node ./oracle/wasm.js 379",
+    "node ./oracle/wasm.js 387",
     "laser test mutant.lsrk --pilot-fuel 200000000",
     "laser test faults.lsrk --pilot-fuel 200000000",
     "rustc --edition=2021 -Awarnings -O native.rs -L. -lstatic=content",
@@ -230,6 +254,8 @@
     "env WC_SKIP=op1 ./native",
     "./native",
     "env WC_SKIP=op2 ./native",
+    "./native",
+    "env WC_SKIP=span_keys ./native",
     "./native",
     "env WC_SKIP=op3 ./native",
     "./native",
@@ -273,6 +299,8 @@
     "./native",
     "env WC_SKIP=style_find ./native",
     "./native",
+    "env WC_SKIP=style_lookup ./native",
+    "./native",
     "env WC_SKIP=style_insert ./native",
     "./native",
     "env WC_SKIP=style_store ./native",
@@ -291,7 +319,7 @@
     "./probe",
     "rustc --edition=2021 -Cpanic=abort -O -Awarnings stress.rs <cargo artifact paths>",
     "./stress",
-    "cargo test --offline --locked -p contract-lower -p exact-engine-origin --no-fail-fast -- --skip wc_reach::wc_live_entries",
-    "cargo test --offline --locked -p contract-lower --lib wc_reach::wc_live_entries"
+    "cargo test --offline --locked -p contract-lower -p exact-engine-origin --no-fail-fast -- --skip wc_reach::",
+    "cargo test --offline --locked -p contract-lower --lib wc_reach::"
   ]
 }

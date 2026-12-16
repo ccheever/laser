@@ -11,6 +11,7 @@ def section(s,start,end,body):
 def install(files,tree):
     shared=adapter.parents[2]/'shared/adapter/file_map.rs'
     link=tree/'web/src/tx_file_map.rs'
+    if link.is_symlink() and link.resolve()!=shared.resolve():link.unlink()
     if not link.exists():link.symlink_to(shared)
     assert link.resolve()==shared.resolve()
     files['tx_patch']+='\n'+(adapter/'files.rs').read_text()

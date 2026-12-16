@@ -1,0 +1,132 @@
+// Mount site 1 twice and site 0 once, in reverse order. The first
+// handler has one argument. Arm 0 guards an empty child list.
+fn web_projection_example(tag, ordinal: u64, fault: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var sites: FixedArray[u32,3]=fixed_new()
+	sites[0]=1
+	sites[2]=1
+	var steps: FixedArray[u64,3]=fixed_new()
+	steps[0]=tag
+	steps[2]=ordinal
+	var nodes: FixedArray[u32,16]=fixed_new()
+	nodes[1]=WEB_PROJECTION_NONE
+	nodes[2]=WEB_PROJECTION_NONE
+	nodes[5]=1
+	nodes[7]=1
+	nodes[9]=WEB_PROJECTION_NONE
+	nodes[10]=WEB_PROJECTION_NONE
+	nodes[12]=1
+	nodes[13]=1
+	var bindings: FixedArray[u32,10]=fixed_new()
+	bindings[3]=2
+	bindings[7]=6
+	bindings[8]=2
+	var handlers: FixedArray[u32,4]=fixed_new()
+	handlers[3]=1
+	var actions: FixedArray[u32,5]=fixed_new()
+	actions[3]=2
+	actions[4]=2
+	var args: FixedArray[u64,1]=fixed_new()
+	args[0]=(as_u64(4)<<32)|as_u64(2)
+	var regions: FixedArray[u32,20]=fixed_new()
+	regions[1]=WEB_PROJECTION_NONE
+	regions[2]=WEB_PROJECTION_NONE
+	regions[9]=1
+	regions[4]=8
+	regions[5]=2
+	regions[6]=10
+	regions[7]=2
+	regions[14]=12
+	regions[15]=2
+	var arms: FixedArray[u32,1]=fixed_new()
+	if fault==1: sites[0]=2
+	if fault==2: nodes[4]=2
+	if fault==3: nodes[7]=2
+	if fault==4: handlers[1]=1
+	if fault==5: handlers[2]=1
+	if fault==6: regions[9]=2
+	if fault==7: steps[1]=4294967296
+	if fault==8: arms[0]=1
+	if fault==9: bindings[2]=14
+	if fault==10: sites[1]=1
+	let data=b"\x01\x00\x01\x01\x01\x00\x01\x01\x01\x00\x01\x01\x01\x00"
+	var ends: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u64,128]=fixed_new()
+	var stack: FixedArray[u64,128]=fixed_new()
+	var decoded: FixedArray[u64,128]=fixed_new()
+	var ranges: FixedArray[u64,128]=fixed_new()
+	let empty=steps.as_slice().take(0)
+	return web_projection_painted(sites: sites.as_slice(), steps: steps.as_slice(), nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice(), data:, derives: empty, args: args.as_slice(), slots: empty, pages: empty, resources: arms.as_slice().take(0), edit roots: roots.as_mut_slice(), edit stack: stack.as_mut_slice(), edit decoded: decoded.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0), edit dst:)
+
+pub fn test_web_projection_painted() -> bool:
+	facets fuel
+	var dst: FixedArray[u32,17]=fixed_new()
+	dst[0]=99
+	if web_projection_example(tag: 0, ordinal: 9, fault: 0, edit dst: dst.as_mut_slice().take_mut(1))!=17: return false
+	if web_projection_example(tag: 0, ordinal: 9, fault: 0, edit dst: dst.as_mut_slice().take_mut(16))!=17: return false
+	if dst[0]!=99: return false
+	if web_projection_example(tag: 0, ordinal: 9, fault: 0, edit dst: dst.as_mut_slice())!=17: return false
+	if dst[0]!=7 or dst[1]!=1 or dst[16]!=0: return false
+	for i in 0..<7:
+		if dst[i*2+2]!=i*2 or dst[i*2+3]!=2: return false
+	if web_projection_example(tag: 1, ordinal: 0, fault: 0, edit dst: dst.as_mut_slice())!=17: return false
+	if web_projection_example(tag: 3, ordinal: 0, fault: 0, edit dst: dst.as_mut_slice())!=17: return false
+	if web_projection_example(tag: 3, ordinal: 1, fault: 0, edit dst: dst.as_mut_slice())!=13: return false
+	if web_projection_example(tag: 1, ordinal: 4294967296, fault: 0, edit dst: dst.as_mut_slice())!=13: return false
+	if web_projection_example(tag: 2, ordinal: 0, fault: 0, edit dst: dst.as_mut_slice())!=13: return false
+	if dst[0]!=5 or dst[10]!=8 or dst[12]!=0: return false
+	return web_projection_example(tag: 0, ordinal: 0, fault: 10, edit dst: dst.as_mut_slice())==8
+
+pub fn test_web_projection_painted_invalid() -> bool:
+	facets fuel
+	var dst: FixedArray[u32,17]=fixed_new()
+	dst[0]=99
+	for i in 1..<10:
+		if web_projection_example(tag: 0, ordinal: 0, fault: i, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_projection_example(tag: 4, ordinal: 0, fault: 0, edit dst: dst.as_mut_slice())!= -3: return false
+	return dst[0]==99
+
+pub fn test_web_projection_waves() -> bool:
+	facets fuel
+	// LoadResource(0) follows a gate loading slot 0. The initializer
+	// loads slot 1. Its initializer repeats slot 0, closing the cycle.
+	let data=b"\x08\x00\x00\x00\x00\x06\x00\x00\x00\x00\x06\x01\x00\x00\x00"
+	var ends: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u64,128]=fixed_new()
+	var stack: FixedArray[u64,128]=fixed_new()
+	var decoded: FixedArray[u64,128]=fixed_new()
+	var ranges: FixedArray[u64,128]=fixed_new()
+	var slots: FixedArray[u64,2]=fixed_new()
+	slots[0]=(as_u64(10)<<32)|as_u64(5)
+	slots[1]=(as_u64(5)<<32)|as_u64(5)
+	var args: FixedArray[u64,1]=fixed_new()
+	args[0]=(as_u64(5)<<32)|as_u64(5)
+	var resources: FixedArray[u32,7]=fixed_new()
+	resources[4]=1
+	var codes: Arena[WebSpan]=arena_new(0)
+	for i in 0..<80:
+		if not codes.push(WebSpan(start: 0, count: 5)): return false
+	let empty=slots.as_slice().take(0)
+	if web_projection_follow(data:, derives: empty, slots: slots.as_slice(), pages: empty, resources: resources.as_slice(), args: args.as_slice(), edit roots: roots.as_mut_slice(), edit stack: stack.as_mut_slice(), edit decoded: decoded.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit codes:)!=0: return false
+	if codes.len!=83: return false
+	if codes.at(80).start!=5 or codes.at(81).start!=10 or codes.at(82).start!=5: return false
+	resources[4]=2
+	return web_projection_follow(data:, derives: empty, slots: slots.as_slice(), pages: empty, resources: resources.as_slice(), args: args.as_slice(), edit roots: roots.as_mut_slice(), edit stack: stack.as_mut_slice(), edit decoded: decoded.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit codes:)== -3
+
+fn web_projection_vector(a, b, bounds, data, answer: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,256]=fixed_new()
+	var wide: FixedArray[u64,96]=fixed_new()
+	for i in 0..<a.len/4: words[i]=a.read_u32_le(i*4)
+	for i in 0..<b.len/8: wide[i]=b.read_u64_le(i*8)
+	var roots: FixedArray[u64,256]=fixed_new()
+	var stack: FixedArray[u64,256]=fixed_new()
+	var decoded: FixedArray[u64,256]=fixed_new()
+	var ranges: FixedArray[u64,256]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,128]=fixed_new()
+	let n=web_projection_painted(sites: words.as_slice().tail(as_u32(bounds[0])).take(as_u32(bounds[1])), steps: wide.as_slice().tail(as_u32(bounds[2])).take(as_u32(bounds[3])), nodes: words.as_slice().tail(as_u32(bounds[4])).take(as_u32(bounds[5])), regions: words.as_slice().tail(as_u32(bounds[6])).take(as_u32(bounds[7])), arms: words.as_slice().tail(as_u32(bounds[8])).take(as_u32(bounds[9])), bindings: words.as_slice().tail(as_u32(bounds[10])).take(as_u32(bounds[11])), handlers: words.as_slice().tail(as_u32(bounds[12])).take(as_u32(bounds[13])), actions: words.as_slice().tail(as_u32(bounds[14])).take(as_u32(bounds[15])), data:, derives: wide.as_slice().tail(as_u32(bounds[16])).take(as_u32(bounds[17])), args: wide.as_slice().tail(as_u32(bounds[18])).take(as_u32(bounds[19])), slots: wide.as_slice().tail(as_u32(bounds[20])).take(as_u32(bounds[21])), pages: wide.as_slice().tail(as_u32(bounds[22])).take(as_u32(bounds[23])), resources: words.as_slice().tail(as_u32(bounds[24])).take(as_u32(bounds[25])), edit roots: roots.as_mut_slice(), edit stack: stack.as_mut_slice(), edit decoded: decoded.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(answer.len/4): return false
+	for i in 0..<answer.len/4:
+		if dst[i]!=answer.read_u32_le(i*4): return false
+	return true

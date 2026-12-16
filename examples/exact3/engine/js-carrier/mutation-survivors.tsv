@@ -1,0 +1,9 @@
+file	line	was	became	reason
+deadline.lsrk	8	>=	>	At equality the fallthrough subtracts equal subsecond values and returns zero.
+deadline.lsrk	13	>	>=	At equality the remaining credit is already the sleep cap.
+messages.lsrk	6	false	true	The subsecond millisecond value never sets the u64 sign bit so signed decimal emits the same digits.
+messages.lsrk	10	>	>=	At equality the second condition already refuses because zero bytes remain.
+frame.lsrk	8	4	5	An unused fifth local slot cannot affect a four-field message. wire_kind returns zero at index four and beyond for both supported schemas.
+frame.lsrk	31	d.value!=as_u64(id)	false	The freshly encoded message is decoded within the same call. Both functions use byte two as its id and no intervening operation can edit it.
+frame.lsrk	31	3	4	This status is unreachable after successful decoding of the unmodified frame written immediately above.
+frame.lsrk	31	3	2	This status is unreachable after successful decoding of the unmodified frame written immediately above.

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+bridge.lsrk	9	1	w.full	true	refused	10	if w.full: return ~0
+bridge.lsrk	14	1	w.full	true	refused	14	if w.full: return ~0
+bridge.lsrk	14	1	w.full	false	refused	15	if w.full: return ~0
+bridge.lsrk	15	1	true	false	refused	10	let n=base_toml_diagnostic(s:, events:, full: true, edit dst: dst.tail_mut(w.pos))
+bridge.lsrk	16	1	n==0 or n>dst.len-w.pos	false	refused	16	if n==0 or n>dst.len-w.pos: return ~0
+bridge.lsrk	16	1	==	!=	refused	16	if n==0 or n>dst.len-w.pos: return ~0
+bridge.lsrk	16	1	>	>=	refused	12	if n==0 or n>dst.len-w.pos: return ~0
+bridge.lsrk	16	1	n==0 or n>dst.len-w.pos	true	refused	14	if n==0 or n>dst.len-w.pos: return ~0
+bridge.lsrk	16	1	or	and	refused	14	if n==0 or n>dst.len-w.pos: return ~0
+bridge.lsrk	25	1	false	true	refused	17	let size=base_toml_render(events: e, text: b"", node: n, document: false, edit dst: dst.tail_mut(at))

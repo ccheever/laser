@@ -1,0 +1,74 @@
+fn rf_seal(edit dst: Slice[u8], p: u32) -> u64:
+	let hash=gd_checksum(src: dst, n: p)
+	let done=gd_put(edit dst:, p:, n: 8, x: hash)
+	return as_u64(p)+8
+
+fn rf_write(edit d: Slice[u8], p, g, size: u32) -> u32:
+	let a=wf_four(edit d:, p:, a: gd_Command_WriteBuffer, b: 99, c: g, e: 0)
+	let b=wf_pair(edit d:, p: a, a: 0, b: 0)
+	return wf_word(edit d:, p: b, x: size)
+
+fn rf_repeated(g, kind, k: u32, edit dst: Slice[u8]) -> u64:
+	// Version 5 retains BeginRenderPass and SetPipeline (90 bytes),
+	// skips the old binding and keeps both 32-byte vertex bindings.
+	var draw: FixedArray[u8,256]=fixed_new()
+	let end=wf_draw(edit d: draw.as_mut_slice(), start: 0, g:, h: 0, surface: 0, blue: 0)
+	var size: u32=0
+	var count: u32=5
+	var need=as_u64(190)+as_u64(k)*36
+	if kind==17:
+		size=4096
+		need+=4124
+		count+=1
+	if need>4294967295: return 0xffffffffffffffff
+	if need>as_u64(dst.len): return need
+	var p=wf_four(edit d: dst, p: 0, a: 0x55504745, b: 5, c: count+k*2, e: 0)
+	if kind==17: p=rf_write(edit d: dst, p:, g:, size:)
+	p=gd_append(edit dst:, pos: p, text: draw.as_slice().take(90))
+	p=gd_append(edit dst:, pos: p, text: draw.as_slice().tail(106).take(64))
+	for i in 0..<k:
+		p=wf_four(edit d: dst, p:, a: gd_Command_SetBindGroup, b: 0, c: 0, e: g)
+		p=wf_four(edit d: dst, p:, a: gd_Command_Draw, b: 0, c: 6, e: 0)
+		p=wf_word(edit d: dst, p:, x: 1)
+	p=wf_word(edit d: dst, p:, x: gd_Command_EndRenderPass)
+	p=wf_pair(edit d: dst, p:, a: size, b: 0)
+	for i in 0..<size:
+		dst[p+i]=0
+	return rf_seal(edit dst:, p: p+size)
+
+pub fn rf_case(g, kind, k: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if kind<10: return wf_case(g:, kind:, k:, edit dst:)
+	if kind>17: return 0
+	if kind>=16: return rf_repeated(g:, kind:, k:, edit dst:)
+	if kind>=12 and kind<15: return rf_indexed(g:, kind:, edit dst:)
+	var header: FixedArray[u8,1024]=fixed_new()
+	var p: u32=0
+	var size: u32=4
+	if true:
+		let d=header.as_mut_slice()
+		var count: u32=3
+		if kind==15:
+			count=16
+			size=wf_shader.len+3268
+		p=wf_four(edit d:, p:, a: 0x55504745, b: 5, c: count, e: 0)
+		if kind==15: p=wf_resources(edit d:, start: p, g:, h: 0, width: 256, height: 256)
+		p=wf_four(edit d:, p:, a: gd_Command_CreateBuffer, b: 99, c: g, e: 1048576)
+		p=wf_pair(edit d:, p:, a: 0, b: 2)
+		if kind!=15:
+			p=rf_write(edit d:, p:, g:, size:)
+			p=wf_four(edit d:, p:, a: gd_Command_CreateShaderModule, b: 0, c: g, e: 0)
+			p=wf_pair(edit d:, p:, a: 4, b: 0)
+		p=wf_pair(edit d:, p:, a: size, b: 0)
+	let need=p+size+8
+	if need>dst.len: return as_u64(need)
+	for i in 0..<p:
+		dst[i]=header[i]
+	if kind==15: p=wf_payload(edit d: dst, start: p)
+	if kind==10: p=gd_append(edit dst:, pos: p, text: b"oops")
+	if kind==11: p=gd_append(edit dst:, pos: p, text: b"//ok")
+	return rf_seal(edit dst:, p:)
+
+pub fn rf_unknown(kind: u32, edit dst: Slice[u8]) -> u32:
+	if kind<10: return gd_append(edit dst:, pos: 0, text: b"unknown acceptance case")
+	return gd_append(edit dst:, pos: 0, text: b"unknown fixture; fix: use a declared case")

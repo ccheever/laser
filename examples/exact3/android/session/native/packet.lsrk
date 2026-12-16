@@ -1,0 +1,45 @@
+from "span.lsrk" import AndroidSpan
+
+// Immutable command payload after send. Each worker read is a scoped copy.
+// A full arena requests a new segment without consuming the next field.
+owner AndroidPacket:
+	data:Arena[u8]=arena_new(0)
+	fields:Arena[AndroidSpan]=arena_new(0)
+	index:u32=0
+
+	fn append(src:Slice[u8],continued:bool) -> bool:
+		facets no_gc, fuel
+		if src.len>4294967295-data.len: return false
+		let start=data.len
+		for i in 0..<src.len:
+			if not data.push(src[i]):
+				while data.len>start:
+					data.pop()
+				return false
+		if fields.push(AndroidSpan(start:,length:src.len,continued:)): return true
+		while data.len>start:
+			data.pop()
+		return false
+
+	fn pending() -> bool:
+		return index<fields.len
+
+	fn more() -> bool:
+		if index>=fields.len: return false
+		return fields.at(index).continued
+
+	fn length() -> u32:
+		if index>=fields.len: return 0
+		return fields.at(index).length
+
+	fn receive(edit dst:Slice[u8]) -> bool:
+		if index>=fields.len: return false
+		let field=fields.at(index)
+		if field.length!=dst.len: return false
+		for i in 0..<dst.len:
+			dst[i]=data.at(field.start+i)
+		index+=1
+		return true
+
+	fn stored() -> u32:
+		return data.len

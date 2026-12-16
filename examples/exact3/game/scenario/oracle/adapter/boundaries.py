@@ -33,7 +33,9 @@ def boundaries(src,body):
     code=body(code,'pub fn save_with(', '        frozen(3,0,Identity::default(),bytes,||unreachable!(),Some(source))')
     code=body(code,'pub fn capsule(', '        frozen(2,tick,identity,vec![],||capsule.encode(),None)')
     code+=(here/'freeze.rs').read_text()
-    code=body(code,'pub(crate) fn make(',(here/'view.rs').read_text())
+    code=body(code,'pub(crate) fn make(', '        self.make_with(&self.anchors)')
+    code+='\nimpl ViewStart {\n    pub(crate) fn make_with(&self,anchors:&[Anchor])->View {\n'
+    code+=(here/'view.rs').read_text().replace('self.anchors','anchors')+'    }\n}\n'
     code=body(code,'fn from(value: PersonSettings)',"""
         let flags=scenario_k::sc_settings(value.reduced_motion,value.increased_contrast,value.dark).unwrap();
         Self{reduced_motion:flags&1!=0,increased_contrast:flags&2!=0,dark:flags&4!=0,

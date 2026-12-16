@@ -1,0 +1,50 @@
+fn ct_test_spec(id,pos: u32, expected: Slice[u8]) -> bool:
+	var dst:FixedArray[u8,256]=fixed_new()
+	for i in 0..<dst.len: dst[i]=177
+	let n=expected.len
+	if n==0 or n>=dst.len: return false
+	if ct_plan_spec(id:,position: pos,edit dst: dst.as_mut_slice().take_mut(n-1))!=4294967295: return false
+	for i in 0..<n:
+		if dst[i]!=177: return false
+	if ct_plan_spec(id:,position: pos,edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return dst[n]==177
+
+@export_abi
+pub fn test_ct_plan_absent() -> bool:
+	var dst:FixedArray[u8,256]=fixed_new()
+	dst[0]=61
+	if ct_plan_call(b"missing")!=4294967295: return false
+	if ct_plan_arity(63)!=0xffffffffffffffff: return false
+	if ct_plan_spec(id: 63, position: 4294967295, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ct_plan_spec(id: 0, position: 0, edit dst: dst.as_mut_slice())!=4294967294: return false
+	return dst[0]==61
+
+fn ct_test_fields(p:Slice[u32],pool,expected:Slice[u8],first:Slice[u8],count:u32) -> bool:
+	var h: FixedArray[u32,4096]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	if ct_route_input_fields(h: h.as_slice(),edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ct_routes_check_table(p:,a: pool,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ct_route_input_id(h: h.as_slice(),name: b"list",kind: 0)!=0: return false
+	if ct_route_input_id(h: h.as_slice(),name: b"note",kind: 0)!=1: return false
+	if ct_route_input_id(h: h.as_slice(),name: b"note",kind: 2)!=4294967295: return false
+	if ct_route_input_id(h: h.as_slice(),name: first,kind: 2)!=4294967295: return false
+	if ct_route_input_id(h: h.as_slice(),name: first,kind: 1)!=0: return false
+	if ct_route_input_id(h: h.as_slice(),name: first,kind: 0)!=4294967295: return false
+	if ct_route_input_id(h: h.as_slice(),name: b"list",kind: 1)!=4294967295: return false
+	for i in 0..<count:
+		if ct_route_input_param(h: h.as_slice(),route: 1,position: i)!=i: return false
+	if ct_route_input_param(h: h.as_slice(),route: 1,position: count)!=4294967295: return false
+	if ct_route_input_param(h: h.as_slice(),route: 3,position: 0)!=4294967295: return false
+	let n=expected.len
+	if n>=dst.len: return false
+	for i in 0..<dst.len: dst[i]=155
+	for j in 0..<n:
+		if ct_route_input_fields(h: h.as_slice(),edit dst: dst.as_mut_slice().take_mut(j))!=4294967295: return false
+		for i in 0..<n:
+			if dst[i]!=155: return false
+	if ct_route_input_fields(h: h.as_slice(),edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return dst[n]==155

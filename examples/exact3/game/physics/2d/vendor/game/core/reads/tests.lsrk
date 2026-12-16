@@ -50,9 +50,9 @@ pub fn test_gc_read_capacity() -> bool:
 	if gc_read_has_slot(bank: gc_read_clear(), spill: buf.as_slice(), slot: 64): return false
 	if gc_read_has_slot(bank: GcReadState(first: 1, words: 4, count: 0), spill: buf.as_slice(), slot: 0): return false
 	if gc_read_contains(first: 1, spill: buf.as_slice(), slot: 1): return false
-	if gc_read_contract(capacity: 4, bound: 0)!=4 or gc_read_contract(capacity: 5, bound: 0)!=0: return false
-	if gc_read_contract(capacity: 12, bound: 3)!=12 or gc_read_contract(capacity: 13, bound: 3)!=3: return false
-	return gc_read_contract(capacity: 4294967295, bound: 4294967295)==4294967295
+	if gc_read_contract(capacity: 4, bound: 0, last: 18446744073709551615)!=4 or gc_read_contract(capacity: 5, bound: 0, last: 18446744073709551615)!=0: return false
+	if gc_read_contract(capacity: 12, bound: 3, last: 18446744073709551615)!=12 or gc_read_contract(capacity: 13, bound: 3, last: 18446744073709551615)!=3: return false
+	return gc_read_contract(capacity: 4294967295, bound: 4294967295, last: 18446744073709551615)==4294967295
 
 pub fn test_gc_read_schema() -> bool:
 	facets no_gc, fuel
@@ -148,7 +148,7 @@ pub fn test_gc_read_widths() -> bool:
 	for op in 0..<18:
 		if op==16: continue
 		if not gc_read_fits(op:, x: last, y: last, z: last): return false
-		let narrow=op<=4 or op==7 or (op>=11 and op<=15) or op==17
+		let narrow=op<=4 or op==7 or (op>=11 and op<=15)
 		if gc_read_fits(op:, x: past, y: 0, z: 0)==narrow: return false
 		let triple=op<=2 or op==17 or op==15
 		if gc_read_fits(op:, x: 0, y: past, z: 0)==triple: return false
@@ -195,7 +195,9 @@ fn gc_read_test_debug_name(tag: u32, expected: Slice[u8]) -> bool:
 	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=0: return false
 	if dst[0]!=0: return false
 	if gc_read_dependency_name(tag:, edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
-	return dst.as_slice().eq_at(0, expected)
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
 
 pub fn test_gc_read_initial_and_full_mask() -> bool:
 	let r=gc_read_begin(recording: true, wake: false, faults: 0)
@@ -206,3 +208,63 @@ pub fn test_gc_read_initial_and_full_mask() -> bool:
 	if not gc_read_has_slot(bank: mask, spill: spill.as_slice(), slot: 127): return false
 	if gc_read_has_slot(bank: mask, spill: spill.as_slice().take(0), slot: 127): return false
 	return not gc_read_has_slot(bank: mask, spill: spill.as_slice(), slot: 128)
+
+pub fn test_gc_read_wide_row() -> bool:
+	let all: u64=18446744073709551615
+	let other=gc_read_observe(recording: true, active: true, owned: true, owner: 1, generation: 0, faults: 0, op: 17, x: 4294967296, y: 2, z: 0, step: 0)
+	if other.target!=2 or other.tag!=0 or other.a!=4294967296 or other.b!=2: return false
+	let inactive=gc_read_observe(recording: true, active: false, owned: true, owner: 1, generation: 0, faults: 0, op: 17, x: all, y: 1, z: 0, step: 0)
+	if inactive.target!=3 or inactive.a!=all or inactive.b!=1: return false
+	let missed=gc_read_observe(recording: true, active: true, owned: true, owner: 1, generation: 0, faults: 1024, op: 17, x: all, y: 1, z: 0, step: 0)
+	return missed.target==0
+
+pub fn test_gc_read_wide_mask() -> bool:
+	let past: u64=4294967296
+	let all: u64=18446744073709551615
+	var spill: FixedArray[u64, 1]=fixed_new()
+	spill[0]=all
+	if gc_read_contains(first: all, spill: spill.as_slice(), slot: past): return false
+	// At 2^38 a truncated word index would wrap to the inline word.
+	if gc_read_contains(first: all, spill: spill.as_slice(), slot: 274877906944): return false
+	if gc_read_contains(first: all, spill: spill.as_slice(), slot: 274877907008): return false
+	if gc_read_contains(first: all, spill: spill.as_slice(), slot: all): return false
+	if gc_read_words(used: 0, slot: past)!=67108864: return false
+	if gc_read_words(used: past, slot: 1)!=past: return false
+	let low=gc_read_window(63)
+	let edge=gc_read_window(64)
+	let high=gc_read_window(all)
+	if low.offset!=0 or low.local!=63 or edge.offset!=0 or edge.local!=64: return false
+	if high.offset!=288230376151711742 or high.local!=127: return false
+	let owned=gc_read_observe(recording: true, active: true, owned: true, owner: 1, generation: 0, faults: 0, op: 17, x: past, y: 1, z: 0, step: 0)
+	if owned.target!=1 or owned.a!=past: return false
+	var bank=gc_read_clear()
+	var entries: FixedArray[u64, 3]=fixed_new()
+	if gc_read_apply(edit bank:, edit spill: spill.as_mut_slice(), edit entries: entries.as_mut_slice(), effect: owned, earliest: false): return false
+	return bank.first==0 and bank.words==0 and spill[0]==all
+
+pub fn test_gc_read_wide_contract() -> bool:
+	let all: u64=18446744073709551615
+	if gc_read_contract(capacity: 4, bound: 4294967296, last: all)!=4: return false
+	if gc_read_contract(capacity: 4294967297, bound: 0, last: all)!=0: return false
+	if gc_read_contract(capacity: 7, bound: 4611686018427387903, last: all)!=7: return false
+	if gc_read_contract(capacity: 7, bound: 4611686018427387904, last: all)!=all: return false
+	if gc_read_contract(capacity: 7, bound: 1073741823, last: 4294967295)!=7: return false
+	return gc_read_contract(capacity: 7, bound: 1073741824, last: 4294967295)==all
+
+pub fn test_gc_read_format() -> bool:
+	let layouts=b"\x02\x01\x01\x02\x01\x00\x01\x00\x00\x00\x03\x00"
+	for i in 0..<layouts.len:
+		if gc_read_debug_layout(i)!=as_u32(layouts[i]): return false
+	var dst: FixedArray[u8, 26]=fixed_new()
+	if gc_read_absence(status: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_read_absence(status: 1, edit dst: dst.as_mut_slice().take_mut(5))!=0: return false
+	if gc_read_absence(status: 1, edit dst: dst.as_mut_slice().take_mut(6))!=6: return false
+	if not dst.as_slice().eq_at(0, b"has no"): return false
+	if gc_read_absence(status: 2, edit dst: dst.as_mut_slice().take_mut(25))!=0: return false
+	if gc_read_absence(status: 2, edit dst: dst.as_mut_slice())!=26: return false
+	return dst.as_slice().eq_at(0, b"is not alive, so it has no")
+
+pub fn test_gc_read_subtree_end() -> bool:
+	let last=gc_read_changed_subtrees(pose: 7, membership: 8, links: 9, step: 3)
+	let past=gc_read_changed_subtrees(pose: 7, membership: 8, links: 9, step: 4)
+	return last.tag==5 and past.tag==11 and past.a==0 and past.b==0

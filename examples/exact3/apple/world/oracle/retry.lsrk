@@ -1,0 +1,21 @@
+from "types.lsrk" import AwLoan
+from "retry.lsrk" import aw_loan, aw_stash
+
+pub fn test_aw_retry_loans() -> bool:
+	facets fuel
+	let small=aw_loan(size: 65537, copied: 1)
+	if small.at!=1 or small.n!=65536: return false
+	let full=aw_loan(size: 16777216, copied: 0)
+	if full.n!=16777216 or full.at!=0: return false
+	let large=aw_loan(size: 16777217, copied: 0)
+	if large.n!=16777216 or large.at!=0: return false
+	let end=aw_loan(size: 4294967297, copied: 4294967296)
+	if end.n!=1 or end.at!=4294967296: return false
+	if aw_loan(size: 3, copied: 3).n!=0 or aw_loan(size: 3, copied: 4).at!=3: return false
+	let wide=aw_loan(size: 18446744073709551615, copied: 0)
+	if wide.n!=16777216: return false
+	var data: FixedArray[u8,3]=fixed_new()
+	if aw_stash(src: b"abcd", edit dst: data.as_mut_slice())!=0 or data[0]!=0: return false
+	if aw_stash(src: b"abc", edit dst: data.as_mut_slice())!=3 or not data.as_slice().eq_at(0,b"abc"): return false
+	if aw_stash(src: b"xy", edit dst: data.as_mut_slice())!=2 or not data.as_slice().eq_at(0,b"xyc"): return false
+	return aw_stash(src: b"", edit dst: data.as_mut_slice())==0 and data[0]==120

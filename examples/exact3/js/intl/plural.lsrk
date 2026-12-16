@@ -32,6 +32,8 @@ fn intl_rule(rule: Slice[u8], operands: Slice[u64]) -> u32:
 		var end=rule.len
 		if i+1<n: end=base+as_u32(rule.read_u16_le(2+i*2))
 		if end>rule.len or end<start or end-start<5 or (end-start-5)%8!=0: return 2
+		// AndOrPolarityOperandULE: the low six bits name operand 0..7.
+		if (rule[start]&63)>7: return 2
 		if (rule[start]&128)==0:
 			if matched: any=true
 			matched=true

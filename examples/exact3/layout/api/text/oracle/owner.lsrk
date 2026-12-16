@@ -9,6 +9,9 @@ owner LaTextStorage:
 	store: Arena[u32]=arena_new(0)
 	bytes: Arena[u8]=arena_new(0)
 	digest: u64=0
+	identity: u64=0
+	installed: u64=0
+	kind: u64=0
 
 	fn offer(data: Slice[u32], count: u32, hash: u64, supplied: bool, edit s: Slice[u32]) -> bool:
 		facets fuel
@@ -33,15 +36,25 @@ owner LaTextStorage:
 		if goal==0: return 5
 		while tree.len<goal:
 			if not tree.push(0): return 5
-		return la_text_poll(edit tree:, edit store:, edit s:, arena:)
+		let status=la_text_poll(edit tree:, edit store:, edit s:, arena:)
+		if status==1: identity=arena
+		return status
 
 	fn records(id: u32) -> u32:
 		let leaf=la_line_find(tree:, id:)
 		if leaf==0: return 0
+		let hold=LaLineHold(arena: identity, id:, block: tree[leaf+4])
+		if not la_line_hold_current(hold:, arena: identity, tree:, store:): return 0
 		// Six words per node, five words before the first node.
 		return 1+leaf/6
 
 	fn line_op(op, id: u32, edit s: Slice[u32]) -> u32:
+		if op==2:
+			let leaf=la_line_find(tree:, id:)
+			if leaf==0: return 0
+			let hold=LaLineHold(arena: identity, id:, block: tree[leaf+4])
+			var dst=la_line_no_hold()
+			return la_text_bit(la_line_hold_share(hold:, arena: identity, tree:, edit store:, edit dst:))
 		return la_text_line_op(op:, id:, edit tree:, edit store:, edit s:)
 
 	fn load(text: Slice[u8], limit: u32) -> u32:
@@ -87,14 +100,30 @@ owner LaTextStorage:
 			if pending!=0:
 				let freed=la_line_free_block(edit store:, p: pending)
 			return 1
-		var lease: u32=0
-		if refs>1: lease=la_interned_lines_read(tree:, edit store:, id:)
-		let p=la_interned_lines_release(edit tree:, edit store:, id:)
+		let leaf=la_line_find(tree:, id:)
+		if leaf==0: return LA_LINE_NONE
+		var hold=LaLineHold(arena: identity, id:, block: tree[leaf+4])
+		var view=la_line_no_view()
+		if refs>1:
+			if not la_line_view_begin(edit view:, hold:, arena: identity, tree:, edit store:): return LA_LINE_NONE
+		// No queue space is needed for packed words. The graph takes
+		// its own typed cursor after this operation returns.
+		let p=la_line_hold_release(edit hold:, arena: identity, edit tree:, edit store:, reserved: true)
+		let reading=view.block!=0
+		if reading:
+			if not la_line_view_end(edit view:, arena: identity, edit store:): return LA_LINE_NONE
 		if p==LA_LINE_NONE: return LA_LINE_NONE
-		if lease!=0:
-			let ended=la_interned_lines_end_read(edit store:, p: lease)
 		if p!=0:
 			let freed=la_line_free_block(edit store:, p:)
 		if la_line_find(tree:, id:)!=0: return 0
-		if lease!=0: return 2
+		if reading: return 2
 		return 1
+
+	fn cache(op: u32, actual, wanted: u64) -> bool:
+		var state: FixedArray[u64, 2]=fixed_new()
+		state[0]=installed
+		state[1]=kind
+		let ok=la_text_cache(op:, edit state: state.as_mut_slice(), actual:, wanted:)
+		installed=state[0]
+		kind=state[1]
+		return ok

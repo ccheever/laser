@@ -1,7 +1,7 @@
 from "whitespace.lsrk" import te_flow_control
 from "shared.lsrk" import TeItem
 from "text.lsrk" import base_scalar
-
+from "flow.lsrk" import te_slot, te_slot_scalar, te_slot_place, te_slot_outside
 fn te_flow_kind(cp: u32) -> u32:
 	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
 	if cp==9: return 6
@@ -85,7 +85,7 @@ pub fn te_item_kind_glyphless_interval(kind, cp: u32) -> bool:
 
 @export_abi
 pub fn te_cell_ch(word: u32) -> u32:
-	return word&0x1fffff
+	return te_slot_scalar(te_slot(index: 0, byte: 0, packed: word))
 
 @export_abi
 pub fn te_cell_is_text(word: u32) -> bool:
@@ -122,11 +122,11 @@ pub fn te_cell_is_atomic(word: u32) -> bool:
 
 @export_abi
 pub fn te_cell_is_place(word: u32) -> bool:
-	return (word>>24)>=8
+	return te_slot_place(te_slot(index: 0, byte: 0, packed: word))
 
 @export_abi
 pub fn te_cell_is_outside_line_breaking(word: u32) -> bool:
-	return te_cell_is_empty_inline(word) or te_cell_is_place(word)
+	return te_slot_outside(te_slot(index: 0, byte: 0, packed: word))
 
 @export_abi
 pub fn te_cell_is_glyphless_interval(word: u32) -> bool:

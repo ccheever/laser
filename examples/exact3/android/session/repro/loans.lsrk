@@ -1,0 +1,3 @@
+pub record AndroidTarget:
+	x:f32
+	label:Slice[u8]

@@ -28,8 +28,7 @@ pub(crate) fn play(sim: &mut Sim, records: &[Record], to: Tick) -> Result<u64, E
 fn encoded(r: &Record) -> Vec<u8> {
     let mut w = Writer::new();
     for f in &r.frames {
-        w.u16(f.tag());
-        w.bytes(&f.bytes());
+        w.raw(&crate::codec::block(Some(f.tag()),&f.bytes()));
     }
     let mut dst = vec![0; 38 + w.as_bytes().len()];
     let n = k::gr_archive_write(

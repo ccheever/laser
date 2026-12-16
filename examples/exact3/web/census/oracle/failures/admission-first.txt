@@ -1,0 +1,29 @@
+kmutate: admission.lsrk: 471 possible faults, trying 471; unchanged copy passed in 2 s
+kmutate: admission.lsrk: 471 seeded, 444 refused, 0 timed out, 27 SURVIVED
+  SURVIVED admission.lsrk:8  `9` -> `8`   let count=edges.len/9
+  SURVIVED admission.lsrk:12  `1` -> `0`   if not seen.push(0): return -1
+  SURVIVED admission.lsrk:12  `1` -> `2`   if not seen.push(0): return -1
+  SURVIVED admission.lsrk:13  `1` -> `2`   if not todo.push(arm): return -1
+  SURVIVED admission.lsrk:13  `1` -> `0`   if not todo.push(arm): return -1
+  SURVIVED admission.lsrk:14  `1` -> `2`   if not todo.push(parent): return -1
+  SURVIVED admission.lsrk:14  `1` -> `0`   if not todo.push(parent): return -1
+  SURVIVED admission.lsrk:21  `1` -> `2`   seen[id-1]=1
+  SURVIVED admission.lsrk:25  `1` -> `0`   if not todo.push(edges.read_u32_le(at+4)): return -1
+  SURVIVED admission.lsrk:25  `1` -> `2`   if not todo.push(edges.read_u32_le(at+4)): return -1
+  SURVIVED admission.lsrk:26  `not todo.push(edges.read_u32_le(at))` -> `false`   if not todo.push(edges.read_u32_le(at)): return -1
+  SURVIVED admission.lsrk:26  `1` -> `0`   if not todo.push(edges.read_u32_le(at)): return -1
+  SURVIVED admission.lsrk:26  `1` -> `2`   if not todo.push(edges.read_u32_le(at)): return -1
+  SURVIVED admission.lsrk:53  `2` -> `3`   if not standalone and scheme: requests=requests|2
+  SURVIVED admission.lsrk:54  `4` -> `5`   if live and unsupported_resource: requests=requests|4
+  SURVIVED admission.lsrk:55  `8` -> `9`   if clock: requests=requests|8
+  SURVIVED admission.lsrk:56  `16` -> `17`   if sequences: requests=requests|16
+  SURVIVED admission.lsrk:57  `32` -> `33`   if module_events and not modules: requests=requests|32
+  SURVIVED admission.lsrk:58  `64` -> `65`   if surface: requests=requests|64
+  SURVIVED admission.lsrk:59  `128` -> `129`   if faces and (fragment or embed): requests=requests|128
+  SURVIVED admission.lsrk:60  `256` -> `257`   if keyframes and fragment: requests=requests|256
+  SURVIVED admission.lsrk:62  `1024` -> `1025`   if routes and not snapshot: requests=requests|1024
+  SURVIVED admission.lsrk:137  `1` -> `2`   end=end-1
+  SURVIVED admission.lsrk:170  `relative<0` -> `false`   if relative<0: return -1
+  SURVIVED admission.lsrk:172  `display<0` -> `false`   if display<0: return -1
+  SURVIVED admission.lsrk:172  `1` -> `0`   if display<0: return -1
+  SURVIVED admission.lsrk:172  `1` -> `2`   if display<0: return -1

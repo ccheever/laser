@@ -1,0 +1,97 @@
+pub fn test_rows_0() -> bool:
+	let d=gpw_drive(1)
+	if d.turns!=4 or d.pending!=2 or d.submissions!=1: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(1)==1 and gpw_setup()==1
+pub fn test_rows_1() -> bool:
+	let d=gpw_drive(64)
+	if d.turns!=4 or d.pending!=2 or d.submissions!=1: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(64)==1 and gpw_setup()==1
+pub fn test_rows_2() -> bool:
+	let d=gpw_drive(495)
+	if d.turns!=4 or d.pending!=2 or d.submissions!=1: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(495)==1 and gpw_setup()==1
+pub fn test_rows_3() -> bool:
+	let d=gpw_drive(496)
+	if d.turns!=4 or d.pending!=2 or d.submissions!=1: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(496)==1 and gpw_setup()==1
+pub fn test_rows_4() -> bool:
+	let d=gpw_drive(497)
+	if d.turns!=5 or d.pending!=2 or d.submissions!=2: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(497)==2 and gpw_setup()==1
+pub fn test_rows_5() -> bool:
+	let d=gpw_drive(504)
+	if d.turns!=5 or d.pending!=2 or d.submissions!=2: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(504)==2 and gpw_setup()==1
+pub fn test_rows_6() -> bool:
+	let d=gpw_drive(505)
+	if d.turns!=5 or d.pending!=2 or d.submissions!=2: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(505)==2 and gpw_setup()==1
+pub fn test_rows_7() -> bool:
+	let d=gpw_drive(512)
+	if d.turns!=5 or d.pending!=2 or d.submissions!=2: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(512)==2 and gpw_setup()==1
+pub fn test_rows_8() -> bool:
+	let d=gpw_drive(1024)
+	if d.turns!=6 or d.pending!=2 or d.submissions!=3: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(1024)==3 and gpw_setup()==1
+pub fn test_rows_9() -> bool:
+	let d=gpw_drive(2048)
+	if d.turns!=8 or d.pending!=2 or d.submissions!=5: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(2048)==5 and gpw_setup()==1
+pub fn test_rows_10() -> bool:
+	let d=gpw_drive(603)
+	if d.turns!=5 or d.pending!=2 or d.submissions!=2: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(603)==2 and gpw_setup()==1
+pub fn test_rows_11() -> bool:
+	let d=gpw_drive(18)
+	if d.turns!=4 or d.pending!=2 or d.submissions!=1: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(18)==1 and gpw_setup()==1
+pub fn test_rows_12() -> bool:
+	let d=gpw_drive(713)
+	if d.turns!=5 or d.pending!=2 or d.submissions!=2: return false
+	if d.trim_turns!=2 or d.trim_submissions!=1: return false
+	return painter_steps(713)==2 and gpw_setup()==1
+pub fn test_empty() -> bool:
+	return painter_steps(0)==0 and painter_steps(4294967295)==0
+pub fn test_law_4_0() -> bool:
+	let d=GpwDriven(turns: 4, submissions: 4, pending: 0, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
+pub fn test_law_4_1() -> bool:
+	let d=GpwDriven(turns: 4, submissions: 4, pending: 1, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
+pub fn test_law_5_0() -> bool:
+	let d=GpwDriven(turns: 5, submissions: 4, pending: 0, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
+pub fn test_law_5_1() -> bool:
+	let d=GpwDriven(turns: 5, submissions: 4, pending: 1, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==true
+pub fn test_law_6_0() -> bool:
+	let d=GpwDriven(turns: 6, submissions: 4, pending: 0, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
+pub fn test_law_6_1() -> bool:
+	let d=GpwDriven(turns: 6, submissions: 4, pending: 1, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==true
+pub fn test_law_7_0() -> bool:
+	let d=GpwDriven(turns: 7, submissions: 4, pending: 0, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
+pub fn test_law_7_1() -> bool:
+	let d=GpwDriven(turns: 7, submissions: 4, pending: 1, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==true
+pub fn test_law_8_0() -> bool:
+	let d=GpwDriven(turns: 8, submissions: 4, pending: 0, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
+pub fn test_law_8_1() -> bool:
+	let d=GpwDriven(turns: 8, submissions: 4, pending: 1, trim_turns: 2, trim_submissions: 1)
+	return gpw_law(d)==false
