@@ -3,7 +3,7 @@
 Reports is done. Archive, validation and native contain integrated K and
 have remaining Rust owners. Their [archive](archive/BLOCKERS.md),
 [validation](validation/BLOCKERS.md) and [native](native/BLOCKERS.md)
-notes give file-level reproducers. Pacing is the current lead group. The coordinator can staff every
+notes give file-level reproducers. The [pacing notes](pacing/BLOCKERS.md) cover the current lead group. The coordinator can staff every
 other unfinished group against the frozen interfaces. The list below
 describes remaining dependencies for completion. It does not prevent
 work on a group. Device now supplies typed command writers, descriptor
@@ -12,7 +12,7 @@ payloads are still outstanding.
 
 ## Reproduce the dependency boundary
 
-Run in this directory. The output identifies each open group and all
+Run in this directory. The output identifies each unfinished group and all
 its unfinished direct prerequisites. Each prerequisite is itself a
 published group, so the list also shows the transitive chains.
 
@@ -22,7 +22,7 @@ import csv
 with open("GROUPS.tsv") as source:
     groups = {r["group"]: r for r in csv.DictReader(source, delimiter="\t")}
 for name, group in groups.items():
-    if group["state"] == "open":
+    if group["state"] != "done":
         waiting = [p for p in group["needs"].split(",")
                    if p != "-" and groups[p]["state"] != "done"]
         print(name, *waiting)

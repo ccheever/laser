@@ -57,9 +57,9 @@ resources::Pipeline	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs
 MetalDevice.retired	storage	gpu/metal/src/lib.rs,gpu/metal/src/memory.rs	1307	published
 ffi::Job	payload	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
 ffi::LinkConfig	payload	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
-ffi::LinkDelegate	callback	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
+ffi::LinkDelegate	callback	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	adopted
 ffi::LinkThread	object	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs	1271	published
-pacing::Shared.detached release	callback	gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	1271	published
+pacing::Shared.detached release	callback	gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	1271	adopted
 resources::ComputeState	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/compute.rs	1264	published
 transfer::Bucket	storage	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	published
 transfer::Chunk	payload	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	published

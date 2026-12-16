@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/metal/src/pacing.rs,699,src,partial,3,gm_pacing.lsrk gm_detach.lsrk ../shared/gm_visitors.lsrk,K selects the link and owns callback generation and delivery and idle transitions plus pending priority and detach and join decisions. Rust owns mutex and wake effects and device lookup and retained objects.
 gpu/metal/src/ffi/link.rs,572,src,partial,3,gm_pacing.lsrk,K assigns the native frame rate range. Rust owns the delegate and run loop and synchronous job channel.
-gpu/metal/src/pacing_tests.rs,489,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/src/pacing_fault_tests.rs,256,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/src/oldest_tests.rs,144,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/pacing.rs,535,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/pacing_tests.rs,489,test,untouched,0,,The weak-import availability case only probes the host class. No whole-file replay claim.
+gpu/metal/src/pacing_fault_tests.rs,256,test,replayed,3,gm_detach.lsrk ../shared/gm_visitors.lsrk ../native/native_host.lsrk,All eight cases exercise K. A failed join has no detach report. The presented-handler child supplies the exception diagnostic.
+gpu/metal/src/oldest_tests.rs,144,test,replayed,3,gm_detach.lsrk ../queue/gm_queue.lsrk,All three cases exercise link selection and frame scanning. The library header and bake remain host operations.
+gpu/metal/tests/pacing.rs,535,test,untouched,0,,Real-window pacing executable is opt-in.

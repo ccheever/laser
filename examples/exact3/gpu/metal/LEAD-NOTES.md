@@ -380,6 +380,15 @@ resource directory's two-word key.
 
 ## pacing
 
+For surfaces and executor, import gm_pacing_source, gm_pacing_status,
+gm_pacing_take, gm_pacing_claim and gm_pacing_join from pacing/gm_detach.lsrk.
+The caller holds the slot lock for each claim or delivery. Read the
+detach report once before asking whether the thread has finished.
+A failed join wins over a reported outcome. A missing report is a
+different failure from invalidation. Keep the displaced retain alive
+until the slot is unlocked. See [pacing](pacing/README.md).
+
+
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
 | pacing.rs | MetalDevice.layers | gm_layers.lsrk | Find the ordered slot with gm_layers_find. Only the directory owner calls gm_layers_edit. |

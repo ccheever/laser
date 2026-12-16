@@ -895,3 +895,59 @@ state. Of the 62 unique files, four are complete, nine are replayed,
 19 are partial and 30 remain untouched. The 32 rung 3 rows span 14,406
 physical lines, including the Rust remainder of each partial file.
 The 30 rung 0 rows span 10,713 lines. No row is at rung 1, 2 or 4.
+
+## Staffed group handoff and device imports
+
+The coordinator resumed staffing. No gpu-metal group checkout or
+group request had appeared at aa4e82d684. Every directory under
+Metal in that merge was earlier lead work. I reopened the three
+partial lead rows for staffing and took pacing in its own commit.
+Surfaces and executor both list it as a direct dependency.
+
+The device provider now exports handle, shader key and command
+modules. The updated reader and binding sources and all three new
+providers are vendored unchanged. The new consumer sends a shader
+key through a device command and looks up the resulting Metal key.
+The first test failed on all three arms with a false result because
+I expected u32 MAX for a missing layout. The published lookup returns
+the row count on a well-formed miss. The corrected expectation is one.
+The consumer passed on all arms and wasm32. The combined run at
+6811eb6b63 passed 142 shared tests on each target, the 247 Metal and
+60 painter tests and all 84 integrated skip controls. The device
+command writer does not yet supply a reader for a live transaction.
+
+## Pacing slot and thread handoff
+
+The pacing overlay now imports the existing GmPacingSlot operations
+for begin, deliver and detached release. The binding uses one-based
+tokens for the pending and orphan references held by the locked slot.
+Rust still locks, stores native retains and performs the requested
+releases. The first link probe failed with `[LSR0202] unused import
+gm_link_begin`. It now calls the imported operation and checks both
+the captured generation and updated count.
+
+The K source choice preserves Metal precedence over CA and the
+no-link fallback. The visible pacing status and layer availability
+come from one decision. A fault precedes a ready pending update,
+including when the deadline has just expired. The joining caller
+asks K before reading the report, inspecting the thread or joining.
+A cached outcome causes no second join. A successful detach returns
+the orphan for release under the lock before the report is visible.
+
+The paired mock holds time fixed during delivery. It performs 250,000
+complete begin, deliver and take cycles, checking 31,250,125,000 as
+the sum of returned serials. The [seven pairs](pacing/oracle/baseline.csv)
+measured a median 9,687,916 ns with K against 6,675,792 ns with Rust,
+about 45 percent more elapsed time. Peak process RSS was 2,015,232 and
+1,966,080 bytes respectively. Both paths include lock acquisition
+and the Rust pending container. Neither pays for a real drawable.
+The only new K implementation, gm_detach.lsrk, uses scalar decisions
+and allocates no persistent buffer.
+
+The isolated check replays 241 original observations in 25 tests on
+three builds. The actual Rust overlay also regenerates all 241 results.
+All eleven stock-result substitutions failed their own assertions.
+All 65 [broad mutations](pacing/oracle/detach-mutations.tsv) were
+refused with no timeouts. The controls cover the adapter calls in
+the extracted methods. They do not test the operating system's
+treatment of an absent display class or an unresponsive window.

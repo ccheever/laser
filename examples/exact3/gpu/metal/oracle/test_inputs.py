@@ -66,7 +66,7 @@ def exercise(work,tree,cargo,run,inspect=False):
             assert len(names)==text.count("#[test]")==len(set(names)) and names,file
             assert set(info["require"])<=set(names)
             nested=set(info.get("trace_children",[]))
-            assert nested<=set(names)
+            assert nested<=set(names) and set(info.get("forbid",{}))<=set(names)
             hits[file]={}
             for name in names:
                 full=info["prefix"]+name
@@ -88,6 +88,7 @@ def exercise(work,tree,cargo,run,inspect=False):
                     print(file,full,calls,flush=True)
                 else:
                     assert need and all(set(names.split("|")) & set(calls) for names in need),(full,need,calls)
+                    assert set(info.get("forbid",{}).get(name,[])).isdisjoint(calls),(full,calls)
                 hits[file][name]=calls
     finally:
         for path,text in saved.items():
