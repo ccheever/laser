@@ -24,7 +24,7 @@ fn views_save_reads(d: &Dependencies, words: &mut crate::looks::ViewsRecords<4>)
     }
 }
 
-fn views_load_reads<'a>(rows: &mut impl Iterator<Item=&'a [u64;4]>) -> Dependencies {
+fn views_load_reads<'a>(rows: &mut impl Iterator<Item = &'a [u64; 4]>) -> Dependencies {
     let head = rows.next().unwrap();
     let mut d = Dependencies {
         first: head[0],
@@ -55,9 +55,13 @@ fn views_load_reads<'a>(rows: &mut impl Iterator<Item=&'a [u64;4]>) -> Dependenc
     d
 }
 
-fn views_group(g: &Group, words: &mut crate::looks::ViewsRecords<4>, turns:&mut crate::looks::ViewsRecords<2>) -> Group {
-    turns.push([g.component,u64::from(g.initialized)]);
-    let start=words.push([0;4]);
+fn views_group(
+    g: &Group,
+    words: &mut crate::looks::ViewsRecords<4>,
+    turns: &mut crate::looks::ViewsRecords<2>,
+) -> Group {
+    turns.push([g.component, u64::from(g.initialized)]);
+    let start = words.push([0; 4]);
     let mut projected = Group {
         at: g.at,
         component: 0,
@@ -91,15 +95,15 @@ fn views_group(g: &Group, words: &mut crate::looks::ViewsRecords<4>, turns:&mut 
 }
 
 impl Scopes {
-    pub(crate) fn views_detach(&self) -> (Self, (crate::looks::ViewsRecords<4>,crate::looks::ViewsRecords<2>)) {
-        let mut words=crate::looks::ViewsRecords::default();
-        let mut turns=crate::looks::ViewsRecords::default();
-        words.push([
-            self.epoch,
-            self.since.0,
-            self.reset.0,
-            self.tick.0,
-        ]);
+    pub(crate) fn views_detach(
+        &self,
+    ) -> (
+        Self,
+        (crate::looks::ViewsRecords<4>, crate::looks::ViewsRecords<2>),
+    ) {
+        let mut words = crate::looks::ViewsRecords::default();
+        let mut turns = crate::looks::ViewsRecords::default();
+        words.push([self.epoch, self.since.0, self.reset.0, self.tick.0]);
         words.push([
             self.stale as u64,
             self.unfinished as u64,
@@ -111,18 +115,23 @@ impl Scopes {
         let projection = Self {
             // PROJECTION
         };
-        (projection, (words,turns))
+        (projection, (words, turns))
     }
 
-    pub(crate) fn views_restore(&mut self, words: &crate::looks::ViewsRecords<4>, turns:&crate::looks::ViewsRecords<2>, header: [u64; 2]) {
+    pub(crate) fn views_restore(
+        &mut self,
+        words: &crate::looks::ViewsRecords<4>,
+        turns: &crate::looks::ViewsRecords<2>,
+        header: [u64; 2],
+    ) {
         self.settings = match header[0] {
             32 => None,
             _ => panic!("invalid proof settings"),
         };
         #[cfg(debug_assertions)]
         self.faults.set(header[1]);
-        let mut rows=words.iter();
-        let mut turns=turns.iter();
+        let mut rows = words.iter();
+        let mut turns = turns.iter();
         let clocks = rows.next().unwrap();
         self.epoch = clocks[0];
         self.since = Revision(clocks[1]);
@@ -136,7 +145,7 @@ impl Scopes {
         self.outside_staging = views_load_reads(&mut rows);
         for g in &mut self.groups {
             let meta = rows.next().unwrap();
-            let turn=turns.next().unwrap();
+            let turn = turns.next().unwrap();
             g.component = turn[0];
             g.initialized = turn[1] != 0;
             for _ in 0..meta[2] {
