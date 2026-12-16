@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+walk_stub.lsrk	13	1	==	!=	refused	1	return c==32 or c==9 or c==10 or c==12 or c==13
+walk_stub.lsrk	13	1	or	and	refused	1	return c==32 or c==9 or c==10 or c==12 or c==13
+walk_stub.lsrk	32	1	c!=words[left+j]	false	refused	2	if c!=words[left+j]: return false
+walk_stub.lsrk	32	1	c!=words[left+j]	true	refused	1	if c!=words[left+j]: return false
+walk_stub.lsrk	37	1	scene_equal_word(value:, start:, stop:, words: b"presentation", left: 0, right: 12)	false	refused	2	if scene_equal_word(value:, start:, stop:, words: b"presentation", left: 0, right: 12): return 0
+walk_stub.lsrk	38	1	and	or	refused	2	if images and scene_equal_word(value:, start:, stop:, words: b"img", left: 0, right: 3): return 6
+walk_stub.lsrk	42	1	j<all.len	false	refused	1	while j<all.len:
+walk_stub.lsrk	42	1	<	<=	SURVIVED	3	while j<all.len:
+walk_stub.lsrk	46	1	scene_equal_word(value:, start:, stop:, words: all, left:, right: j)	true	refused	1	if scene_equal_word(value:, start:, stop:, words: all, left:, right: j):
+walk_stub.lsrk	47	1	images or role<6	true	refused	1	if images or role<6: return role
+walk_stub.lsrk	59	1	not scene_utf8(value)	false	refused	2	if not scene_utf8(value): return 4294967293
+walk_stub.lsrk	59	1	not scene_utf8(value)	true	refused	1	if not scene_utf8(value): return 4294967293
+walk_stub.lsrk	67	1	and	or	refused	2	while i<value.len and not scene_ascii_space(value[i]):
+walk_stub.lsrk	76	1	scene_input_count(tracked: true, first: 3, second: 2, input: 18446744073709551615)!=0	false	SURVIVED	3	if scene_input_count(tracked: true, first: 3, second: 2, input: 18446744073709551615)!=0: return false
+walk_stub.lsrk	77	1	false	true	refused	1	if scene_input_count(tracked: false, first: 3, second: 2, input: 18446744073709551615)!=18446744073709551615: return false
+walk_stub.lsrk	79	1	false	true	SURVIVED	2	if scene_input_count(tracked: false, first: 3, second: 2, input: 5)!=5: return false
+walk_stub.lsrk	79	1	scene_input_count(tracked: false, first: 3, second: 2, input: 5)!=5	true	refused	2	if scene_input_count(tracked: false, first: 3, second: 2, input: 5)!=5: return false
+walk_stub.lsrk	79	1	false	true	refused	1	if scene_input_count(tracked: false, first: 3, second: 2, input: 5)!=5: return false
+walk_stub.lsrk	80	1	false	true	refused	2	var facts=SceneFacts(tracked: false, first: 3, second: 2, input: 0)
+walk_stub.lsrk	82	1	!=	==	refused	1	if facts.input!=0: return false
+walk_stub.lsrk	85	1	false	true	SURVIVED	3	if facts.input!=1 or facts.first!=3 or facts.second!=2: return false
+walk_stub.lsrk	85	1	!=	==	refused	2	if facts.input!=1 or facts.first!=3 or facts.second!=2: return false
+walk_stub.lsrk	85	1	or	and	SURVIVED	3	if facts.input!=1 or facts.first!=3 or facts.second!=2: return false
+walk_stub.lsrk	85	1	facts.input!=1 or facts.first!=3 or facts.second!=2	true	refused	1	if facts.input!=1 or facts.first!=3 or facts.second!=2: return false
+walk_stub.lsrk	86	1	false	true	SURVIVED	3	if scene_authored(value: b"Presentation", images: false)!=0: return false
+walk_stub.lsrk	86	1	scene_authored(value: b"Presentation", images: false)!=0	true	refused	2	if scene_authored(value: b"Presentation", images: false)!=0: return false
+walk_stub.lsrk	87	1	false	true	refused	2	if scene_authored(value: b"nonsense tab link", images: false)!=scene_authored(value: b"tab", images: false): return false
+walk_stub.lsrk	89	1	false	true	SURVIVED	3	if scene_authored(value: b" ", images: false)!=4294967294: return false
+walk_stub.lsrk	90	1	false	true	SURVIVED	3	if scene_authored(value: b"nonsense", images: false)!=4294967295: return false
+walk_stub.lsrk	91	1	scene_authored(value: b"listitem", images: false)!=40	false	SURVIVED	3	if scene_authored(value: b"listitem", images: false)!=40: return false
+walk_stub.lsrk	91	1	!=	==	refused	2	if scene_authored(value: b"listitem", images: false)!=40: return false
+walk_stub.lsrk	92	1	false	true	SURVIVED	3	if scene_authored(value: b"IMG", images: true)!=6: return false
+walk_stub.lsrk	92	1	scene_authored(value: b"IMG", images: true)!=6	false	SURVIVED	3	if scene_authored(value: b"IMG", images: true)!=6: return false
+walk_stub.lsrk	100	1	not scene_utf8(value)	false	refused	1	if not scene_utf8(value): return -2
+walk_stub.lsrk	100	1	not	(removed)	refused	2	if not scene_utf8(value): return -2
+walk_stub.lsrk	104	1	>	>=	refused	2	if n>as_u64(dst.len): return -1
+walk_stub.lsrk	104	1	n>as_u64(dst.len)	true	refused	1	if n>as_u64(dst.len): return -1
+walk_stub.lsrk	109	1	<	<=	refused	0	for i in 0..<suffix.len:
+walk_stub.lsrk	124	1	==	!=	refused	2	return scene_role_error(value: b"\xff", edit dst: dst.as_mut_slice())==-2 and dst[0]==42
+walk_stub.lsrk	124	1	==	!=	refused	2	return scene_role_error(value: b"\xff", edit dst: dst.as_mut_slice())==-2 and dst[0]==42

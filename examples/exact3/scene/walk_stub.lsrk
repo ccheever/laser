@@ -1,5 +1,9 @@
 fn scene_count_input(edit facts: SceneFacts) -> bool:
-	if facts.tracked: facts.input+=1
+	if facts.tracked:
+		if facts.input==18446744073709551615:
+			facts.input=0
+		else:
+			facts.input+=1
 	return true
 
 // Full image catalogue order in scene/tables/scene.json. Core omits image.
@@ -69,6 +73,8 @@ fn scene_authored(value: Slice[u8], images: bool) -> u32:
 @export_abi
 fn test_scene_roles_and_input() -> bool:
 	facets no_gc, fuel
+	if scene_input_count(tracked: true, first: 3, second: 2, input: 18446744073709551615)!=0: return false
+	if scene_input_count(tracked: false, first: 3, second: 2, input: 18446744073709551615)!=18446744073709551615: return false
 	if scene_input_count(tracked: true, first: 3, second: 2, input: 5)!=6: return false
 	if scene_input_count(tracked: false, first: 3, second: 2, input: 5)!=5: return false
 	var facts=SceneFacts(tracked: false, first: 3, second: 2, input: 0)
