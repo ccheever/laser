@@ -1029,3 +1029,32 @@ cold layout still need the pending queue. The [per-change
 record](shared/checks.tsv) counts each newly complete file once.
 Adoption here means that the experimental consumer uses the shared
 interface. It does not authorize a production switch.
+
+### Pending storage
+
+[observed] The inherited code kept typed payload slots in Rust and
+used K to order slot numbers. The new [queue](shared/pending.lsrk)
+keeps the live range in a public K record. Each append, lookup,
+compaction and removal operates on the words of the entry itself.
+The first grant holds two slots. On reaching the tail, K compacts
+if at least half of the occupied prefix has drained or if growth
+would exceed the u32 word limit. Otherwise it requests more storage.
+There is room for at most 252,645,135 full entries. An unsuccessful
+append leaves the record and span intact. The adapter resizes a
+zero-initialized allocation to the exact length requested by K.
+
+[observed] The layout API owns both the optional fields and the
+17-word format. Its record cannot cross modules in a numeric row
+slice because it includes booleans. The binding builder adds an ABI
+export to the owner's projection in scratch. Rust supplies the
+input record and decodes the returned words into the pinned enums.
+The [vendored sources](vendor/SNAPSHOT) include the API's portable
+tree implementation for aggregate builds. Its scan now uses two
+classifier functions in admission. Isolated groups take those two
+definitions unchanged. The aggregate build links the complete file.
+
+[observed] The first queue sample let two changes through. The
+sibling tests now also cover the largest doubling boundary and
+an append with space at the tail. Repeating the changed sample
+on 335a4d45 refused all 40 changes. The production file and these
+test cases have not changed since that sample.
