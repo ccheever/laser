@@ -35,8 +35,8 @@ the providers once and use the group's order after shared.lsrk.
   digest maps, selects files and checks history pairs. It uses file and
   token keys to resolve the spelling left by earlier operations. A set
   or conditional unset may respell a library parameter. A whole unset
-  preserves its spelling. The vendored lowerer resolves declarations,
-  selects fold inputs and substitutes names from its retained index.
+  preserves its spelling. The lead’s lowerer modules resolve declarations and select fold inputs.
+  The spelling index supplies substitutions from the vendored lowerer.
   Rust supplies the loaded token and component metadata.
 * cli_at_row_add freezes a selected coordinate and cli_at_row_find
   checks the payload index. cli_at_row_order admits the whole batch
@@ -45,15 +45,21 @@ the providers once and use the group's order after shared.lsrk.
   attribute list uses the eight Contract syntax ordinals. The adapter
   carries the encoded line until add. Remove looks up a borrowed
   declaration by name with cli_param_line_find.
-* K selects written attributes, combines expression tags,
+* K selects written attributes, expands physical style IDs with
+  cl_cli_row_styles, combines expression tags,
   orders row edits, validates digests and finds replacement ranges. It
   rewrites state blocks and parameter sections over parsed declarations.
-  Rust still supplies Contract parsing, formatting, lowering, traversal
+  Rust still supplies Contract parsing, formatting, the layout predicate, traversal
   order, expression tags, JSON decoding, numeric display, some diagnostic text and the outer transaction.
 * cli_edit_plan builds an arena of typed rows over borrowed path bytes.
   It chooses Contract files, schedules placed rows before named edits and
   restores, then reports the first absent operation target. Rust supplies
-  payloads, applies each command, and submits changed files for approval.
+  payloads, applies each command and submits changed files for approval.
+  For path tables above 64 KiB, the adapter interns paths using bounded
+  raw byte comparisons in K. Only the key and the checked suffix enter
+  the table. The original path remains available for every output.
+  A long diff path occupies two marker slots in the K-generated header
+  until the host expands them. The body can contain embedded NULs.
 * A CliHistoryRead range holds each version’s literal and spread
   membership. K compares rest IDs and uses cli_state_edits for the
   first literal per key. cli_state_order adds changes to the common
@@ -105,7 +111,7 @@ are unchanged. All normal comparisons use committed answers.
 | ./check.sh | Run the standalone replay, group checks and sampled mutations, then the combined provider checks and integration suites. Both phases report failures. See evidence.json and oracle/trace.json. |
 | ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
 | ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
-| ./check.sh audit | Twelve seed-6 kmutate samples per changed production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| ./check.sh audit | Up to 40 seed-6 kmutate samples per changed production file, two jobs, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
 | ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
 | ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
@@ -123,11 +129,14 @@ the check also compares the latest snapshot byte for byte.
 The shared module list lives in oracle/shared.txt. The scratch library calls the compiler-generated FFI through an isolated
 local fe-abi crate. The original library keeps its unsafe-code prohibition.
 The comparison checks every binding with a skipped call and also replaces
-the return value of each shared adapter call after it executes. See
+the result of every binding after the call. See
 oracle/runtime.py. The sampled mutation ledger records the compiler pin
-for each file. The incremental sweep reuses unchanged sources at the
-same seed and sample size. Pass changed test targets explicitly with
-./check.sh audit FILE.lsrk when their K source has stayed the same.
+for each file. The cache key covers the joined sources, shared and
+vendored files, scripts, vectors and generated replay programs.
+A focused Wasm replay runs first. Accepted changes receive the complete
+join with additional guards. The directed cache stores hashes of both
+the original and mutated joins. A directed refusal requires a failing
+vector after a successful baseline and two successful builds.
 
 ## Source counts
 

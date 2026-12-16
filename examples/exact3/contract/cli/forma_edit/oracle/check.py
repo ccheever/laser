@@ -58,9 +58,6 @@ def main():
         previous,_=audit.cached()
         files=[n for n in Path('sources.txt').read_text().splitlines() if previous.get(n)!=audit.fingerprint(n)]
         ev['mutation_files']=files
-        if '--record' not in sys.argv:
-            with (work/'audit-all.log').open('w') as log:
-                checker=subprocess.Popen([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
     if '--reuse' not in sys.argv and 'bench' not in sys.argv:
         stage()
         stock_answers=runtime.probe(False)
@@ -209,7 +206,10 @@ def main():
             ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
             if '--record' in sys.argv: audit.audit()
             else:
-                status=checker.wait()
+                # Avoid mixing seeded workloads with the stock comparison.
+                # This also keeps the mutation runner within two workers.
+                with (work/'audit-all.log').open('w') as log:
+                    status=subprocess.call([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
                 if status:ev['failed_steps'].append('audit exit '+str(status))
             ev['sampled_mutations']=audit.report()
             m=ev['sampled_mutations']

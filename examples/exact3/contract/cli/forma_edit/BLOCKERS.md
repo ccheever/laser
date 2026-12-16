@@ -45,13 +45,22 @@ values would help keep the two traversals together.
 
 ## Unavailable providers
 
-The five small consumers in examples/exact3/contract/cli/forma_edit/repro
-test the public names against the merged production sets. Run python3 -B
-repro/providers.py from forma_edit. The syntax group's join selected 152
-files. Session publishes a request for compilation. The driver that
-would answer it and the complete params_of loader are still absent.
-All five imports produced LSR0203. See repro/providers.json. These are
-missing dependencies. The compiler behaved correctly.
+Run python3 -B repro/providers.py from forma_edit. The published
+syntax join stops at inline/outlets.lsrk:175 with an unresolved
+cs_norm_row7 call. The source scan finds no cs_parse entry. The
+zero-argument cs_format returns an initial request number. It needs
+a host to supply parsing and formatting completions. The driver's
+cli_compile_path_all now imports successfully and returns a
+CliCompileCall. The producer stages still need a loaded app and a
+complete build. cli_source_graph and cli_params_of report LSR0203.
+See repro/providers.json for the results and the entry signatures.
+
+The lead's lower_snapshot.py --check expects more files than the CLI
+snapshot contains. During lookup of a staged module Python reports
+"ValueError: not enough values to unpack (expected 1, got 0)".
+The new lower/shared/cli_result.lsrk and cli_sites.lsrk do not exist
+in the CLI snapshot. The group imports the published rows and params
+modules directly. All eight tests of those two modules passed.
 
 These ranges identify functions that still require a provider. A line is counted below when it belongs to a function that cannot be
 replaced end to end without the stated provider. The ranges include
@@ -65,7 +74,7 @@ these functions already execute in K.
 | forma_history.rs | 87–109, 163–190, 220–319, 408–426, 432–578, 580–597, 601–712 | 447/712 (62.8%) | A complete Contract syntax tree for each version, including expression spans and retained code outside styles. See parse.lsrk. |
 | forma_ops.rs | 131–136, 145–226, 232–315 | 172/372 (46.2%) | Loaded app declarations and folded values with package ownership, ranges and diagnostic origins. See params.lsrk. |
 | forma_param_lines.rs | 103–110, 113–129, 132–175, 178–219 | 111/219 (50.7%) | Contract parser returning component and parameter spans or its exact syntax failure. See parse.lsrk. The two actual parse calls are 133 and 179. |
-| forma_rows.rs | 30–48, 78–84, 99–155, 159–192, 198–252, 255–304 | 222/304 (73.0%) | Written and implicit Contract attributes with expression spans and their lowered style IDs. See parse.lsrk. The top-level parser calls are 199 and 261. |
+| forma_rows.rs | 30–48, 78–84, 99–155, 159–192, 198–252, 255–304 | 222/304 (73.0%) | Written and implicit Contract attributes with expression spans and a checked layout predicate. K expands physical style IDs. See parse.lsrk. The top-level parser calls are 199 and 261. |
 
 The design grammar and the component grammar use different providers.
 K now holds the edit layouts, filtered source graph, overlay selection,
@@ -79,7 +88,7 @@ its private source IDs. K cannot borrow the full source table across
 that call. NOTES.md describes the exact missing loans for each row.
 
 The host pins immutable fields, cache buffers, typed payloads, loaded
-files and design metadata. It still discovers packages, interprets
+files and design metadata. It still discovers packages, decodes
 manifest JSON, performs I/O, formats some diagnostics and publishes the
 transaction. The K retained-snapshot operation requests metadata and
 validates prior completions. No complete shared-store root is published.

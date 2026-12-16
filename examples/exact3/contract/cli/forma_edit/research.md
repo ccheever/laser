@@ -78,8 +78,8 @@ is what the other builds replay.
 
 ## Mutation findings
 
-The 27 directed mutations must fail a named Laser test. The 12 seed-6
-samples per implementation file use a fresh join inside each kmutate copy,
+The earlier audit used 27 directed mutations and 12 seed-6
+samples per implementation file. The checks used a fresh join inside each kmutate copy,
 then run the WebAssembly replay under Node. The first pass over the 17
 pre-planner files found 40 survivors in 204 samples. New guards exercise
 partial writes, invalid tags and columns, hash collisions, empty paths,
@@ -345,3 +345,43 @@ The notes app instruction count rose from 34,301,479 in stock to
 Both increases matter even though stock already exceeds its budget.
 The retry detected all seven non-equivalent survivors. The final
 ledger has 296 refused changes and four equivalent ones at seed 6.
+
+## Independent audit of revision 31a620780c
+
+The missing-restore case needs a snapshot without a preceding missing
+operation. A missing operation ends scheduling, so the old test could
+never observe whether restores entered the missing-path scan. Both new
+cases inspect every published step. A second missing operation makes the
+dropped exit visible in the wire result even though the host stops
+reading at the first refusal.
+
+The add and remove comparisons borrow declarations independently of
+syntax acceptance. The harness extracts the pinned Rust implementation
+from split through remove, replacing just its two parser calls with a
+supplied file. This lets the same add and remove bodies check colon
+headers, nonbreaking space, comments, empty sections and adjacent
+components. With seed 473a923e each operation ran a million times.
+501,937 adds and 522,608 removals succeeded. The remaining cases matched
+the complete Rust error strings. This comparison covers the editor after
+projection. It makes no claim about which documents the parser accepts.
+
+The style bridge projects expressions in the lowerer's preorder. The
+K table now expands each actual and candidate style. Lookup borrows
+one admitted site and its attribute ordinal in the same generation.
+The retained resolver points at the immutable declaration bytes for a
+single loan. The fold request passes the package sentinel and asks for
+the source choice. Rust still evaluates the selected values and ranges.
+
+The 64 KiB path threshold exercises a UTF-8 split inside a multibyte
+scalar, an unequal tail and an exact restore. K compares raw fragments
+and the final suffix. Rust retains the original path for the public
+result. The probe compares the digest of the complete long diff and
+a separate diff containing NULs. No 4 GiB fixture was allocated.
+Packet, syntax and history projections still use u32 lengths. Their
+whole-table limits and Rust allocation failures remain unverified.
+
+Nine alternating pairs of 80,000 literal conversions on compiler
+3214567e gave medians of 10.835 ms for Rust and 6.555 ms for K.
+Peak result backing was 32 and 80 bytes respectively. The fresh
+paired process reported 2,473,984 bytes maximum RSS. This machine
+was shared during measurement. These timings cover literals only.

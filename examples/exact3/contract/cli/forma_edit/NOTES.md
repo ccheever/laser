@@ -174,3 +174,18 @@ declarations used for lookup expose no serialized default or kind, so
 the lookup uses absent IDs for those fields. The remaining requirement
 is a syntax entry accepting source bytes and yielding component and
 parameter names, spans and parse errors for this same revision.
+
+### Lowerer snapshot and current producer requests
+
+The group imports the CLI snapshot's cli_params and cli_rows modules
+with types, params_ops, rows_ops and table. The K-only replay runs the
+two provider test files separately. cl_cli_row_controls is exercised by
+the provider control-role test. It belongs to the whole control check
+and is not a new check on a local row edit.
+
+The lead's lower_snapshot.py --check currently aborts while unpacking
+a missing provider. Please publish the modules required by the new
+lowerer join or pin the snapshot checker to the corresponding inventory.
+The CLI snapshot lacks lower/shared/cli_result.lsrk and cli_sites.lsrk.
+The producer's inline/outlets.lsrk also requests an unresolved
+cs_norm_row7 in the Contract syntax join. See repro/providers.json.
