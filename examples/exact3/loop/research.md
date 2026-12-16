@@ -863,3 +863,34 @@ since 91ed8193.
 Three recipe faults had to be fixed before this pass (BLOCKERS.md,
 "The combined check on 9ce4b0bb98"). All three were in the lead's
 recipes, and none was a compiler fault.
+
+## Joined build mode and the six-group run at 4024997e9
+
+`bash check.sh build` builds every landed group's K as one graph, for
+native and wasm32 with Lean, plus the process services archives. It
+runs no test and no Rust. At 7b32edf6d it joined schedule, process,
+inventory, policy, storage and units: 6,579 approvals and 6,224
+residual sites on each target. It took 38 s from a clean archive with
+cold caches, and 22 to 37 s warm.
+
+The full check on 4024997e9 exited 1 after 90 m 33 s. Everything the
+lead owns passed:
+
+* schedule: 13/13 stock and 77 replay tests in three arms;
+* the shared check, plus the inventory, storage and units group checks;
+* the joined native and wasm32 builds (6,579/6,224), `laser test
+  combined.lsrk` in three arms, and the scheduler (978), unit (4,897)
+  and process (286) replays;
+* the native adapter, with 28 cases.
+
+Two group checks failed in their own files. Process's lib test does
+not compile (E0503 in oracle/holder_cases.rs, 2 errors). Policy's
+sweep stamp records the hash of one Laser executable. The fleet binary
+has the same git and source identity but different bytes:
+`AssertionError: ('core', ['LASER'])`. LEAD-NOTES.md gives each lane
+the exact change. The committed evidence.json is still the passing
+853f7d5c4 run.
+
+The first attempt at 06:49 failed the stock hourly case on disk: the
+root volume had fallen to 9.4 GiB. The fixtures moved to the shared
+volume (BLOCKERS.md).

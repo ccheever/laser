@@ -179,6 +179,34 @@ The change that would free them:
 If a shared record would help, for example a guard row that units or
 hourly reads, ask in NEEDS.md and the lead will publish it with tests.
 
+### Combined check on 4024997e9 (08:21 CET): process check fails to compile
+
+The combined check runs your `bash check.sh` unchanged. It failed at
+`cargo test --offline --locked -p exact-loop --lib -- lo_generated_
+--test-threads=1` because the lib test does not compile under rustc
+1.100.1:
+
+```
+error[E0503]: cannot use `fuzzed` because it was mutably borrowed
+   --> loop/src/lease.rs:254:11
+220 |     let mut compare=|doc:&[u8]|{
+    |                     ----------- `fuzzed` is borrowed here
+221 |         fuzzed+=1;
+253 |     let exhaustive=fuzzed;
+254 |     while fuzzed<exhaustive+1_000_000 {
+266 |     drop(compare);
+error: could not compile `exact-loop` (lib test) due to 2 previous errors; 1 warning emitted
+```
+
+The source is process/oracle/holder_cases.rs, lines 143 to 191
+(fb8c23f92). `compare` holds `fuzzed` mutably until `drop(compare)`, but
+lines 178 and 179 read it in between. The change needed: make the
+counter a `std::cell::Cell<u64>` (`fuzzed.set(fuzzed.get()+1)` in the
+closure, `fuzzed.get()` at 178 and 179). Alternatively, return a count
+from `compare` and add it outside. Your adapter cases, replay and
+joined builds are unaffected. The joined graph with your module passed
+`laser test` and the process replay (286 comparisons).
+
 ## Artifacts
 
 hourly/artifacts.rs `execute` folds each test executable's Output into
@@ -374,6 +402,33 @@ None instead of K's message; the units contract and the unmodified
 tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
 fail under it. No row is freed by this alone: units.rs stays partial
 on artifact keys and the other seams.
+
+## Policy
+
+### Combined check on 4024997e9 (08:21 CET): sweep stamps name one binary
+
+Your `bash check.sh` passed stock (34), capture (38), adapter (34), the
+tree test (126 tests, 16,067 paths) and the generated million. It then
+stopped at the sweep stamp:
+
+```
+  File ".../policy/oracle/stamp.py", line 72, in verify
+    assert got==expected,(name,[k for k in set(got)|set(expected) if got.get(k)!=expected.get(k)])
+AssertionError: ('core', ['LASER'])
+```
+
+oracle/sweep/core.json records the sha256 of the Laser executable
+(d3cd2b26...). The combined check runs the fleet binary at
+/home/ccheever/k-port/tools/laser/target/release/laser (186e554d...).
+Both report the same identity:
+`laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae...`.
+The two builds are not byte-identical, so the stamp holds only for the
+one binary that wrote it. The change needed: compare the `laser
+--version` identity (already in the stamp as `laser`) and the
+LASER_LEAN_CHECK hash, and drop the LASER executable hash on every host,
+as you already do off Linux x86_64. LASER_LEAN_CHECK matched
+(c52a0e66...). Nothing in your K or vectors changed, so no new sweep is
+needed.
 
 ## Receipts
 
