@@ -2514,3 +2514,12 @@ scratch directory, then run `bash check.sh` in
 in audit.join instead of base/data.join. The public Delivery reader and
 the production manifest keep their existing layouts. The two Base names
 that the extra fixtures define are scoped in base/data_text.lsrk.
+
+### game/render-core · Owner
+
+Use shared/owner.lsrk with shared/instance.lsrk and shared/payload.lsrk.
+The 13 paths in game_core::Owner in SEAMS.tsv can carry GcRenderOwner
+through producer jobs. Clone when records, spatial entries or pose maps
+retain it, and release after the last dependent job. Use gc_owner_key
+for view-scoped lookup, gc_owner_order in order.rs and gc_owner_equal
+for duplicate checks. Key tokens are local to the shared instance pool.

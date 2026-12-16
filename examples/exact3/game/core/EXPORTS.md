@@ -378,3 +378,25 @@ state with the callback registration.
 
 An empty box does not dispatch. An overflowing end suppresses the
 whole deadline. Zero is a valid returned tick when status is 1.
+
+## Owner for game/render-core
+
+Vendor [owner.lsrk](shared/owner.lsrk), [instance.lsrk](shared/instance.lsrk)
+and [payload.lsrk](shared/payload.lsrk) together. See
+[owner_test.lsrk](shared/owner_test.lsrk) for the transitive record imports.
+Keep one dedicated immutable instance pool and arena pair across jobs.
+Serialize changes to its claims. Retain the pair until all jobs release
+their owners.
+
+| Name | Contract |
+|---|---|
+| `GcRenderOwner` | `tag: u32, key: GcInstanceKey`. Tags 0 empty, 1 entity, 2 instance. |
+| `GcOwnerKey` | `view: bool, id: u32, tag: u32, scope: u64, token: u64`. View false normalizes id to zero. Tag zero means expired. |
+| `gc_owner_empty`, `gc_owner_entity(index, generation)` | An empty destination or an owned entity value. All u32 pairs are valid. Store checks entity membership separately. |
+| `gc_owner_instance` | Intern the namespace, entity index and canonical key bytes into an empty destination. Failure preserves the destination. |
+| `gc_owner_clone`, `gc_owner_release` | Take a claim into an empty destination, or drop one and empty the source. Never release a borrowed copy. |
+| `gc_owner_live`, `gc_owner_key` | Check ownership and obtain the scoped lookup key. Keep a claim while using the key. For entity, scope packs index above generation. For instance, scope packs namespace above index and token identifies the interned bytes. |
+| `gc_owner_equal`, `gc_owner_order` | Compare live values within this pool. Order codes 1, 2 and 3 mean less, equal and greater. Stale or empty operands return false and 0. |
+
+Use the key for lookup. Sort by optional view, then gc_owner_order, then
+part. Tokens survive compaction but their numeric order has no meaning.

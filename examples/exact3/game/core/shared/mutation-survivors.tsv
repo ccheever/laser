@@ -26,3 +26,8 @@ argwire.lsrk	38	0	1	The size argument is read only for op 0. Unit calls gd_bound
 argwire.lsrk	41	0	1	The finish check uses op 6 and ignores the size argument. Positions are independently checked against Rust for trailing bytes.
 instance.lsrk	25	claim.generation!=0	false	Both gc_payload_share and gc_payload_put reject an occupied destination before editing any state. This early return only saves a scan.
 until.lsrk	43	>	>=	On equality the assignment writes the same tick to latest. No other state changes.
+owner.lsrk	43	owner.tag==2	true	Entity keys have no payload generation, so token lookup also returns zero.
+owner.lsrk	50	source.tag==2	true	Sharing an entity's empty claim into a matching empty claim succeeds without editing the pool.
+owner.lsrk	60	owner.tag==2	true	Dropping an entity's generation-zero claim succeeds without editing the pool.
+owner.lsrk	62	false	true	The liveness guard and exclusive access establish a valid current claim for the adjacent drop.
+owner.lsrk	81	left.tag!=2	false	After the entity branch, equal tags outside 2 are empty owners whose generation-zero token fails the next test.

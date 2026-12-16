@@ -1,5 +1,6 @@
 seam	kind	rows waiting	lines waiting	state
 looks::Buffer<L> / Erased	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/dense/twins.rs,game/core/tests/poison.rs,game/core/tests/present_cost.rs,game/core/tests/present_fixes.rs	7026	published
+game_core::Owner	payload	game/render-core/src/order.rs,game/render-core/src/poses.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/records/seams.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/pose_map.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs,game/render-core/src/rows.rs,game/render-core/src/spatial.rs,game/render-core/src/spatial/store.rs	6010	published
 game/data::Shape / About / Wire	object	game/core/src/authoring.rs,game/core/src/hier.rs,game/core/src/publish.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/declarations.rs	5588	open
 looks::LookValue::boxed / empty / clear	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/poison.rs	5320	published
 looks::LookValue::same	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs,game/core/src/view.rs,game/core/tests/poison.rs	5162	published
@@ -14,6 +15,8 @@ game/data::Data::encode / decode	callback	game/core/src/hier.rs,game/core/src/lo
 sim::Calls.present / view	callback	game/core/src/present.rs,game/core/src/sim.rs,game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	4157	published
 sim::Calls.setup / tick	callback	game/core/src/content.rs,game/core/src/sim.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/edges.rs,game/core/tests/poison.rs,game/core/tests/scratch.rs	4067	published
 input::Pending / InputEvent	storage	game/core/src/input.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/edges.rs	4057	published
+game_core::Sim	object	game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/report.rs	3967	open
+game_core::Camera	payload	game/render-core/src/buffers.rs,game/render-core/src/frame.rs,game/render-core/src/frame/report.rs,game/render-core/src/pixel.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs	3966	open
 sim::DecodeArgs / EncodeArgs	callback	game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/tests/data.rs,game/core/tests/edges.rs	3842	published
 looks::LookValue::as_any	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/publish.rs,game/core/src/view.rs	3734	published
 looks::Owner::Instance key	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/view.rs,game/core/tests/present_fixes.rs	3723	published
@@ -23,6 +26,7 @@ registry::Capability / Make	object	game/core/src/checkpoints.rs,game/core/src/re
 registry::Look::until	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs	3315	published
 registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/src/world.rs	3262	open
 present::Scopes proof snapshot	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	3212	open
+game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/rows.rs	3137	open
 registry::Capability::save / load	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/tests/edges.rs	3023	open
 registry::ColumnEntry.kind	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/tests/data.rs,game/core/tests/dense.rs	2971	open
 save::Parsed typed provider	object	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/tests/data.rs,game/core/tests/dense.rs,game/core/tests/edges.rs	2970	open

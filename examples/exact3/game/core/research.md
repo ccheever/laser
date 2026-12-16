@@ -2378,3 +2378,15 @@ change. The first 12 focused native text checks passed on all three arms.
 The joined build in core.BiBJg31u passed on both targets with
 7,384/13,262 checks approved and 5,878 residual checks per target.
 The production Wasm module occupies 572,078 bytes.
+
+### Render owner across jobs
+
+The comparison probe clones the original Rust owners, drops the initial
+vector and compares all 256 pairs. The K client independently constructs
+entities, repeated keys and reversed prefix order, retains the job claims
+and releases the sources. The resulting order and equality matched on
+native and Wasm. Empty claims, saturation, stale slots and world versus
+view zero have direct tests. Both bypass controls were refused.
+The joined build in core.kxX8taLz passed on both targets with
+7,400/13,280 checks approved and 5,880 residual checks per target.
+The production Wasm module occupies 572,078 bytes.
