@@ -330,3 +330,44 @@ with two test threads and no MODULES_TRACE. Their original outputs are
 in oracle/matrix-binaries.json. The linked suite's two BadColor failures
 remain unexplained. Neither the repeated standalone successes nor the
 matching failures elsewhere establish integrated parity.
+
+## Shared publication files on 3214567e
+
+The lead now supplies WebFile and the flat-list converters. All five
+publication operations call K. Rust packs and unpacks the host maps.
+The K owner loads, edits and stores its sorted index and owns its byte
+pool for the duration of a call. The wire format preserves empty values
+and arbitrary binary contents. UTF-8 validation applies to paths.
+A failed operation discards the scratch output. A failed *read* still
+publishes earlier reads, as the Rust caller can observe them on error.
+The K bundle writer emits that prefix separately from completed assets.
+The world builder merges it before returning the error.
+
+The new generated comparison runs all five operations on one stream
+of a million cases, seeded with 1241. It uses the actual adapter, the
+reference crate's canonical artifact digest, sha2 0.10 and the reference
+preview script. Rust performs the expected map edits in the probe.
+The comparison exercises map replacement and order, cached bridge
+bytes, empty files, truncated records, failed reads, absent late files
+and changing preview state. The probe supplies the rows the file API
+would receive. It does not exercise path resolution, schema production,
+plan lowering or a real filesystem. No operation differed. Both
+omission and replacement of each exported result failed the smaller
+control replay. The unmodified linked tests provide separate evidence.
+
+The first sample of 16 edits to publication.lsrk missed two checks on
+inconsistent read replies and one equivalent comparison. The additional
+cases distinguish a missing file with late loading disabled, an unknown
+status, bytes for a missing file and a surplus end offset. The older
+sample results remain attributed to 335a4d45. Their source, reference
+and fixed vector hashes are checked before reuse. The new private cases
+exercise only the added publication operations.
+
+The owner-only slice rule led to a separate validation pass at the map
+boundary. Splitting the bundle loops cleared a Lean cutpoint failure.
+Both functions use the owner's arenas directly. The existing language
+and map interface were sufficient. I propose no syntax change. A useful
+follow-up is to batch a walk's insertions in one K call while preserving
+the read prefix on failure. The present adapter reconstructs the whole
+map for each file. Retaining it across host requests would require a
+defined owner for handles and a release protocol.

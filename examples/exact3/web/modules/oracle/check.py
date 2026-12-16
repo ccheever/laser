@@ -146,10 +146,10 @@ def main():
             assert previous[field]==stats[field],field
         stats['rung2']['private']=P('oracle/private.lsrk').read_text().count('pub fn test_')
         stats['rung2']['vectors']=result['passed']-stats['rung2']['private']
-        stats['sample_sha256']=hashlib.sha256(P('oracle/initial-mutations.tsv').read_bytes()).hexdigest()
+        stats['sample_sha256']=hashlib.sha256(P('oracle/publication-initial.tsv').read_bytes()).hexdigest()
         results=recheck(tmp)
         stats['rung2']['recheck']=results
-        P('oracle/recheck.json').write_text(json.dumps(stats,indent=2)+'\n')
+        P('oracle/publication-recheck.json').write_text(json.dumps(stats,indent=2)+'\n')
         sys.exit(int(any(row['failed'] for row in results)))
     from concurrent.futures import ThreadPoolExecutor
     from integration import integrate

@@ -2,6 +2,24 @@
 
 ## Friction
 
+On 3214567e, web_world_bundle_files originally collected inputs and
+wrote addressed assets in one function with two loops. Three local
+maps would have required separate storage for each. Two output maps
+plus the existing digest computation suffice. Lean reported “993
+residual site(s)” and a failed cutpoint at function 97. Moving the
+read loop to web_modules_read_files left the same diagnostic at
+function 98 with 980 residual sites. Moving the write loop as well
+to web_modules_write_files verified. I wanted the two loops in the
+owner with a diagnostic identifying the unproved back edge. The
+split functions keep ownership and all checks. This is resolved.
+
+The publication index is now the lead's WebFile. I tried validating
+paths with bytes.as_slice() in a helper borrowing the byte arena.
+Only its owner can lend that slice. The owner now passes a read-only
+slice to web_modules_paths_valid. I wanted to borrow the initialized
+range in a helper without copying or extending the borrow beyond
+the call. The current implementation needs no compiler change.
+
 On 91ed8193 the original numeric host loop in preview.lsrk (0dd962f20)
 passed laser test but the native release build reported
 
@@ -89,7 +107,7 @@ upstream capabilities, platform work or behavioral fixes.
 | src/modules/local.rs | A closed JavaScript provider from schema, esbuild and Oxc. Process setup and schema API at 7–52, 87–157, resource and handler calls at 158–179 and 220–239 depend on other owners. | 159/239, 66.5% | local.lsrk varies the import record for one export set. |
 | src/preview.rs | Complete URL host validation and the associated source refusal at 17–39 and 132–188. RTL, contextual marks and general NFC still need an IDNA owner. | 80/210, 38.1% | preview.lsrk compares an Arabic host with the pinned Rust origin. |
 | src/world.rs | Publication from the selected route and expression facts. The Rust plan still supplies the projection and receives the census at 57–105, 139–155, 179–183, 221–266 and 365–390. | 143/530, 27.0% | world.lsrk shows one site under two region selections. |
-| src/world_bundle.rs | Resolving plan literals and confined file handles into a delivery. Site and option projection at 22–87 and descriptor-backed publication at 94–103 and 117–160 need the owning plan and filesystem. | 120/223, 53.8% | world_bundle.lsrk exercises the literal tag and distinct error locations. |
+| src/world_bundle.rs | Resolving plan literals and confined file handles into a delivery. Site and option projection at 22–87 and directory reads at 94–103 and 117–137 need the owning plan and filesystem. | 97/223, 43.5% | world_bundle.lsrk exercises the literal tag and distinct error locations. |
 | tests/pinned_modules.rs | Contract target validation rejects the unsupported local-auth declaration before any loader. Lines 35–57. | 23/71, 32.4% | pinned_modules.lsrk demonstrates why the loader alone cannot perform that check. |
 | tests/products.rs | End-to-end product rendering and the original engine. Lines 13–42, 43–65 and 133–176 include direct engine steps and the document budget. | 97/358, 27.1% | products.lsrk consumes the observed stock Brotli count and the unmodified ceiling through oracle/repro.py. |
 | tests/support/app_imports.rs | The application TypeScript owner rejects forbidden globals, missing exports and escapes before module publication, lines 69–96. | 28/96, 29.2% | app_imports.lsrk shows that a downstream byte writer cannot substitute for the resolver. |
