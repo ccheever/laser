@@ -68,3 +68,27 @@ were refused. Stock and integrated builds each passed 153 style
 and 30 dependent SVG tests. Both production targets reported
 3,261 approved and 1,295 residual sites. This run used the
 55-test color replay. The root check has the empty-name probe.
+
+## Color group baseline
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+[observed] The inherited implementation passed the 56 focused tests
+under all three arms and matched the 1,201 stock vectors and five
+million generated inputs on the lane compiler. In [the initial
+measurement](initial-baseline.json), nine pairs of 100,000 calls gave
+a median increase of 46.35% in elapsed time. The repeated Rust control
+ranged from -80.73% to +19.99%. These measurements include Rust Arc
+conversion and the public parse and lookup boundary. They cannot
+establish algorithmic parity. Keep shipping Rust.
+
+[inferred] The parallel port experiment in LLP 0042 and the fixed-width
+rules in LLP 0041.004 favor indexed slots and borrowed buffers here.
+The loan ends before an availability callback or mutex release. Exact
+CSS bytes must decide a hit. A hash by itself cannot prove equality.
+The group brief excludes independent review. Astra 6.3, Fable and
+Neon seats are open. This is the author's assessment only.

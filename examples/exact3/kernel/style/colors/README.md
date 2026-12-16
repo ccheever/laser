@@ -67,3 +67,10 @@ stock against the release adapter, check every output before timing,
 alternate execution order, include a repeated stock control and record
 paired medians, spread and process peak RSS. No replacement decision
 follows from this shared-machine baseline.
+
+Run `./check.sh` for this overlay, `./check.sh build` for K alone,
+`./check.sh bench` for the color workload and `./check.sh crate` for
+the lead's combined check. All outputs other than evidence and the
+benchmark record use CARGO_TARGET_DIR and LASER_CACHE_DIR. Supply
+RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_PIN, EXACT3_PIN and the
+pinned RUSTUP_TOOLCHAIN from the port environment.
