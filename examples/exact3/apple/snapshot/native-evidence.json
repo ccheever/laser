@@ -5,62 +5,62 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.315,
+      "seconds": 0.221,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.026,
+      "seconds": 0.024,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.781,
+      "seconds": 1.049,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.177,
+      "seconds": 0.274,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 15.558,
+      "seconds": 18.683,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 17.697,
+      "seconds": 17.46,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 12.273,
+      "seconds": 11.715,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.204,
+      "seconds": 0.26,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 17.826,
+      "seconds": 17.756,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 14.954,
+      "seconds": 26.926,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 9.825,
+      "seconds": 13.58,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.254,
+      "seconds": 0.287,
       "exit": 0
     }
   ],
@@ -69,11 +69,11 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 1023
+    "lean_approved": 1041
   },
   "lean": {
-    "approved": 1023,
-    "residual": 1039
+    "approved": 1041,
+    "residual": 1052
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
   "stock": [
@@ -125,23 +125,41 @@
     "1"
   ],
   "adapter_calls": {
+    "apple_snapshot_base": 1,
+    "apple_snapshot_finish": 1,
+    "apple_snapshot_measure": 1,
+    "apple_snapshot_next": 2,
     "apple_snapshot_title": 1,
     "apple_snapshot_visit": 1,
     "apple_snapshot_visit_reorders": 1,
-    "apple_snapshot_finish": 1,
-    "apple_snapshot_base": 1,
-    "apple_snapshot_measure": 1,
-    "scene_sparse_update": 1,
-    "scene_sparse_frame": 1
+    "scene_sparse_frame": 1,
+    "scene_sparse_update": 1
   },
   "bypass": {
+    "apple_snapshot_base": "vectors",
+    "apple_snapshot_finish": "exit",
+    "apple_snapshot_measure": "vectors",
+    "apple_snapshot_next": "exit",
     "apple_snapshot_title": "exit",
     "apple_snapshot_visit": "exit",
     "apple_snapshot_visit_reorders": "exit",
-    "apple_snapshot_finish": "exit",
+    "scene_sparse_frame": "exit",
+    "scene_sparse_update": "vectors"
+  },
+  "replace": {
     "apple_snapshot_base": "vectors",
+    "apple_snapshot_finish": "exit",
     "apple_snapshot_measure": "vectors",
-    "scene_sparse_update": "vectors",
-    "scene_sparse_frame": "exit"
+    "apple_snapshot_next": "exit",
+    "apple_snapshot_title": "exit",
+    "apple_snapshot_visit": "exit",
+    "apple_snapshot_visit_reorders": "exit",
+    "scene_sparse_frame": "exit",
+    "scene_sparse_update": "vectors"
+  },
+  "controls": {
+    "adapter_calls": 9,
+    "bypass": 9,
+    "replace": 9
   }
 }

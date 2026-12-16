@@ -33,13 +33,6 @@ impl Forest {
         }).collect();
         Ok(Self{rows,geom,children})
     }
-    fn order(&self, hidden:&[u32]) -> Vec<u32> {
-        let mut out=vec![0;self.children.len()];
-        let count=k::apple_snapshot_walk(&self.rows,hidden,&mut out).unwrap();
-        assert!(count as usize<=out.len());
-        out.truncate(count as usize);
-        out
-    }
 }
 struct Pixels {
     keys:Vec<u32>,

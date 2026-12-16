@@ -68,7 +68,12 @@ def tests(path):
             for i,w in enumerate(words): check(f'dst[{i}]=={w}')
             payload='b"'+''.join('\\x%02x'%b for b in text)+'"'
             line('var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)')
-            check(f'apple_snapshot_visit_reorders(edit pending:, session: 1, generation: 1, ticket: {index}, words: dst.as_slice(), text: {payload})')
+            line('var emitted=AppleReorderRow(node: 0, role: 0, parent_list: 0, row_node: 0, flags: 0, index: 0, id_len: 0, row_y: 0, row_height: 0)')
+            line(f'var loan: FixedArray[u8,{max(len(text),1)}]=fixed_new()')
+            check(f'apple_snapshot_visit_reorders(edit pending:, session: 1, generation: 1, ticket: {index}, words: dst.as_slice(), text: {payload}, edit emitted:, edit payload: loan.as_mut_slice())')
+            check(f'loan.as_slice().eq_at(0,{payload})')
+            for i,field in enumerate('node role parent_list row_node flags index id_len row_y row_height'.split()):
+                check(f'emitted.{field}=={words[i]}')
             check(f'pending.handle=={words[0]} and pending.start==0 and pending.len=={len(text)} and pending.flags=={words[6]}')
             line(f'let reply=AppleCompletion(operation: 310, session: 1, generation: 1, ticket: {index}, status: 0, handle: 0, count: 0)')
             check('apple_snapshot_finish(edit pending:, reply:)')

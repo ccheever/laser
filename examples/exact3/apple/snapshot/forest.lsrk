@@ -98,7 +98,7 @@ pub fn apple_snapshot_walk(rows, hidden: Slice[u32], edit dst: Slice[u32]) -> u3
 		if seen>=n: return 4294967295
 		seen+=1
 		let slot=p/8-1
-		if slot>=hidden.len or hidden[slot]==0:
+		if slot>=hidden.len or (hidden[slot]&1)==0:
 			dst[count]=rows[p]
 			count+=1
 		let child=apple_snapshot_child(rows:, parent: p, rank: 0)

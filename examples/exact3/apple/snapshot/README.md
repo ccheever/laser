@@ -17,13 +17,13 @@ The table gives the interface plan. The ledger records the tested subset.
 | header, node, parent, children | AppleRevision, index, parent, children | Held scene lends rows until next apply |
 | font, text, row, side_text | side, side_text | Scene catalogue owns typed row and UTF-8 storage |
 | name, role, inert, accepts_target | name, role, scene_inert, scene_resolve_entries | Consumer owns the name until next request, other results are values |
-| all, place, order, has_modal | walk, place, walk, modal | Consumer owns two lazy lists and modal membership |
+| all, place, order, has_modal | list, place, list, has_modal | Consumer owns two lazy lists and modal membership |
 | entries, error | entries, error | Ordered entries and last failure bytes belong to consumer |
 | seed_base, exact_revision_wrong_base, whole | base, base, whole | Caller releases each independent revision loan |
 | exact_revision_fixture | fixture | Decoder owns staging and transfers a valid revision |
 | node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
 | scroll_extent | extent | Reader lends path scratch and receives f32 words |
-| visit_reorders | visit_reorders, visit | One pending request per synchronous row and full string loan |
+| visit_reorders | next, visit_reorders, visit, finish | One pending request per synchronous row and full string loan |
 | observe | offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
 
 ## What runs in K
@@ -31,11 +31,14 @@ The table gives the interface plan. The ledger records the tested subset.
 The K stage builds candidate structural rows and geometry, validates
 presentation, retains modal roles and handles grid changes. K selects
 parents, children, preorder, place, scroll extents and table masks. The
-shared AppleHeld record controls lazy list readiness. Entries sort by
+shared AppleHeld record controls cache lookup, the required capacity
+and publication of lazy lists. K validates the physical revision loan
+against the staged header and orders the root IDs before install. Entries sort by
 stack order and visit ID. K computes coverage, sheet boundaries, measured
 visits and deepest title selection. A tie requests structural order.
-The visitor validates the whole UTF-8 loan, computes mounted geometry
-and issues a single operation 310. The caller returns a matching
+The visitor validates the whole UTF-8 loan, computes mounted geometry,
+copies the emitted row and payload, and issues operation 310. Its ticket
+selects the next row after completion. The caller returns a matching
 completion before advancing. Failure also consumes the matching ticket.
 
 Observation parses offsets with base 007, produces ordered frame and clip

@@ -122,45 +122,93 @@ pub fn test_apple_held_publication() -> bool:
 	facets fuel
 	var h=AppleHeld(scene: 1, grid: 2, roots: 3, order: 4, all_nodes: 5, ready: 3, modals: 1, entries: 6, name: 7, error: 8)
 	var loan=AppleRevision(session: 1, generation: 2, revision: 3, handle: 0)
-	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, roots: 1, entries: 2, modal: false): return false
+	var rows: FixedArray[u32,24]=fixed_new()
+	rows[0]=3
+	rows[2]=1
+	rows[4]=2
+	rows[5]=2
+	rows[7]=1
+	rows[8]=99
+	rows[16]=0
+	rows[19]=99
+	rows[21]=1
+	var geom: FixedArray[u32,10]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	var vis: FixedArray[u32,2]=fixed_new()
+	vis[0]=4
+	vis[1]=17
+	let none=vis.as_slice().take(0)
+	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
 	loan.handle=1
-	if apple_snapshot_install(edit held: h, loan:, scene: 0, grid: 4, roots: 1, entries: 2, modal: false): return false
+	if apple_snapshot_install(edit held: h, loan:, scene: 0, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
+	loan.generation=3
+	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
+	loan.generation=2
+	rows[0]=4
+	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
+	rows[0]=3
+	rows[2]=2
+	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
+	rows[2]=1
+	rows[7]=2
+	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
+	rows[7]=1
 	if h.scene!=1 or h.ready!=3 or h.modals!=1: return false
-	if not apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, roots: 1, entries: 2, modal: false): return false
+	if not apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 2, edit roots: roots.as_mut_slice()): return false
 	if h.scene!=3 or h.grid!=4 or h.roots!=1 or h.entries!=2 or h.modals!=0 or h.ready!=0: return false
 	if h.error!=8 or h.name!=7 or h.order!=0 or h.all_nodes!=0: return false
 	if apple_snapshot_cached(held: h, live: true) or apple_snapshot_cached(held: h, live: false): return false
-	apple_snapshot_cache(edit held: h, live: false, count: 2)
+	if roots[0]!=99 or apple_snapshot_has_modal(held: h): return false
+	if apple_snapshot_list(edit held: h, live: false, rows: rows.as_slice(), visible: vis.as_slice(), edit dst: roots.as_mut_slice())!=-1 or h.ready!=0: return false
+	if apple_snapshot_list(edit held: h, live: false, rows: rows.as_slice(), visible: vis.as_slice(), edit dst: dst.as_mut_slice())!=3 or dst[0]!=99 or dst[1]!=0: return false
+	dst[0]=123
+	if apple_snapshot_list(edit held: h, live: false, rows: rows.as_slice(), visible: vis.as_slice(), edit dst: dst.as_mut_slice())!=3 or dst[0]!=123: return false
 	if apple_snapshot_cached(held: h, live: true) or not apple_snapshot_cached(held: h, live: false): return false
-	apple_snapshot_cache(edit held: h, live: true, count: 1)
+	if apple_snapshot_list(edit held: h, live: true, rows: rows.as_slice(), visible: none, edit dst: dst.as_mut_slice())!=0: return false
+	if apple_snapshot_list(edit held: h, live: true, rows: rows.as_slice(), visible: vis.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0]!=99: return false
+	dst[0]=123
+	if apple_snapshot_list(edit held: h, live: true, rows: rows.as_slice(), visible: vis.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0]!=123: return false
+	geom[4]=1
 	if not apple_snapshot_cached(held: h, live: true) or h.order!=1 or h.all_nodes!=2 or h.ready!=3: return false
-	if not apple_snapshot_install(edit held: h, loan:, scene: 4, grid: 4, roots: 0, entries: 0, modal: true): return false
-	return h.modals==1 and h.ready==0
+	if not apple_snapshot_install(edit held: h, loan:, scene: 4, grid: 4, rows: rows.as_slice(), geom: geom.as_slice(), entries: 0, edit roots: roots.as_mut_slice()): return false
+	return apple_snapshot_has_modal(held: h) and h.ready==0
 
 @export_abi
 pub fn test_apple_visitor_loan() -> bool:
 	facets fuel
 	var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)
 	var row: FixedArray[u32,9]=fixed_new()
+	var emitted=AppleReorderRow(node: 0, role: 0, parent_list: 0, row_node: 0, flags: 0, index: 0, id_len: 0, row_y: 0, row_height: 0)
+	var payload: FixedArray[u8,7]=fixed_new()
 	row[0]=4294967295
 	row[6]=1
-	if apple_snapshot_begin(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"ab", budget: 1): return false
+	if apple_snapshot_next(pending:, count: 0)!=-1 or apple_snapshot_next(pending:, count: 2)!=1: return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 1, words: row.as_slice(), text: b"eight888", edit emitted:, edit payload: payload.as_mut_slice()): return false
+	if apple_snapshot_begin(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"ab", budget: 1, edit emitted:, edit payload: payload.as_mut_slice()): return false
 	if pending.operation!=0: return false
-	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice().take(8), text: b""): return false
-	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"\xff"): return false
-	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"\xc3\xa9group"): return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice().take(8), text: b"", edit emitted:, edit payload: payload.as_mut_slice()): return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"\xff", edit emitted:, edit payload: payload.as_mut_slice()): return false
+	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"\xc3\xa9group", edit emitted:, edit payload: payload.as_mut_slice()): return false
+	if apple_snapshot_next(pending:, count: 1)!=0 or emitted.node!=4294967295: return false
+	if not payload.as_slice().eq_at(0,b"\xc3\xa9group"): return false
 	if pending.operation!=310 or pending.len!=7 or pending.flags!=7 or pending.handle!=4294967295: return false
-	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 1, words: row.as_slice(), text: b"a"): return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 1, words: row.as_slice(), text: b"a", edit emitted:, edit payload: payload.as_mut_slice()): return false
 	var reply=AppleCompletion(operation: 310, session: 2, generation: 4, ticket: 0, status: 0, handle: 0, count: 0)
 	if apple_snapshot_finish(edit pending:, reply:) or pending.operation!=310: return false
 	reply.generation=5
 	reply.status=-1
 	if apple_snapshot_finish(edit pending:, reply:) or pending.operation!=0: return false
-	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"xgroup"): return false
+	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"xgroup", edit emitted:, edit payload: payload.as_mut_slice()): return false
 	if pending.flags!=1 or pending.len!=6: return false
 	reply.status=0
 	if not apple_snapshot_finish(edit pending:, reply:): return false
-	return not apple_snapshot_finish(edit pending:, reply:)
+	if apple_snapshot_finish(edit pending:, reply:): return false
+	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 1, words: row.as_slice(), text: b"two", edit emitted:, edit payload: payload.as_mut_slice()): return false
+	reply.ticket=1
+	if not apple_snapshot_finish(edit pending:, reply:): return false
+	if apple_snapshot_next(pending:, count: 1)!=-1 or apple_snapshot_next(pending:, count: 2)!=2: return false
+	return apple_snapshot_next(pending:, count: 0)==0
 
 @export_abi
 pub fn test_apple_entry_visibility() -> bool:

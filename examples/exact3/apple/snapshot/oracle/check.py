@@ -120,7 +120,7 @@ def native():
         for phase in ['stock','adapted']:
             if phase=='adapted':
                 overlay.install(here,tree,work)
-                bypass.instrument(work,bypass.native)
+                selected=bypass.instrument(work,tree,True)
             out=run(['cargo','test','--offline','--locked','-p','exact-apple-session',
                      '--features','gestures','--lib','snapshot'],tree)
             passed=sorted(re.findall(r'^test (\S+) \.\.\. ok$',out,re.M))
@@ -138,7 +138,7 @@ def native():
                 expected=transcript
             else:
                 assert transcript==expected,(transcript,expected)
-                bypass.check(binary,work,expected,record,bypass.native)
+                bypass.check(binary,work,expected,record,selected)
             print(phase,len(passed),flush=True)
             assert sum(name.startswith('snapshot_tests::') for name in passed)==8
             assert 'snapshot::only_tied_active_titles_need_reading_order' in passed
@@ -173,14 +173,14 @@ def main():
             # Restrict invalidation to this package in the lane's scratch target.
             run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
             overlay.install(here,tree,work)
-            bypass.instrument(work)
+            selected=bypass.instrument(work,tree)
             integration('adapted')
             if mode in ([],['refresh']):
                 adapted=full.suites(tree,work,run,record,'adapted')
                 assert adapted==stock and record['stock_full']==record['adapted_full']
                 record['rung3']=False
             generated()
-            bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record)
+            bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record,selected)
         finally: restore()
     if mode==['adapter']: return
     exercise()

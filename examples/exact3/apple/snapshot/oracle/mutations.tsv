@@ -24,17 +24,17 @@ document.lsrk	182	1	not apple_snapshot_real(edit data:, bits: as_u32(points[3*i]
 document.lsrk	193	1	not	(removed)	refused	6	if not apple_snapshot_bytes(edit data:, value: sides): return -1
 document.lsrk	194	1	not data.push(125)	true	refused	4	if not data.push(125): return -1
 forest.lsrk	11	1	<	<=	refused	7	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
-forest.lsrk	12	1	>	>=	refused	9	if held.len<8 or held[5]>prior.len/5: return 25
-forest.lsrk	17	1	n>geom.len/5	false	refused	8	if n>geom.len/5: return 25
+forest.lsrk	12	1	>	>=	refused	7	if held.len<8 or held[5]>prior.len/5: return 25
+forest.lsrk	17	1	n>geom.len/5	false	refused	6	if n>geom.len/5: return 25
 forest.lsrk	30	1	old==0	true	refused	8	if old==0: return 17
-forest.lsrk	38	1	==	!=	refused	9	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
-forest.lsrk	54	1	p==0 or rows[p+5]==0	false	refused	10	if p==0 or rows[p+5]==0: return -1
-forest.lsrk	73	1	p==0	true	refused	10	if p==0: return 0
-forest.lsrk	75	1	<	<=	SURVIVED	9	while count<rows[5]:
-forest.lsrk	78	1	count<dst.len	true	refused	9	if count<dst.len: dst[count]=rows[next]
-forest.lsrk	84	1	==	!=	refused	7	if rows[p+5]==0: return 0
-forest.lsrk	98	1	seen>=n	true	refused	7	if seen>=n: return 4294967295
-forest.lsrk	134	1	==	!=	refused	9	if mode==1: return actual
+forest.lsrk	38	1	==	!=	refused	7	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
+forest.lsrk	54	1	p==0 or rows[p+5]==0	false	refused	7	if p==0 or rows[p+5]==0: return -1
+forest.lsrk	73	1	p==0	true	refused	6	if p==0: return 0
+forest.lsrk	75	1	<	<=	SURVIVED	4	while count<rows[5]:
+forest.lsrk	78	1	count<dst.len	true	refused	7	if count<dst.len: dst[count]=rows[next]
+forest.lsrk	84	1	==	!=	refused	5	if rows[p+5]==0: return 0
+forest.lsrk	98	1	seen>=n	true	refused	8	if seen>=n: return 4294967295
+forest.lsrk	134	1	==	!=	refused	7	if mode==1: return actual
 geometry.lsrk	24	1	!=	==	refused	7	if at!=p and (rows[at+2]&8)!=0: break
 geometry.lsrk	24	1	and	or	refused	8	if at!=p and (rows[at+2]&8)!=0: break
 geometry.lsrk	37	1	scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2])	false	refused	7	if scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2]):
@@ -47,30 +47,30 @@ geometry.lsrk	52	1	role!=1	true	refused	9	if role!=1: return as_u64(first_y)
 geometry.lsrk	52	1	!=	==	refused	7	if role!=1: return as_u64(first_y)
 geometry.lsrk	54	1	p==0	false	refused	9	if p==0: return 0
 geometry.lsrk	54	1	==	!=	refused	7	if p==0: return 0
-handoff.lsrk	5	1	words.len!=9 or not scene_utf8(text)	false	refused	6	if words.len!=9 or not scene_utf8(text): return false
-handoff.lsrk	5	1	false	true	refused	6	if words.len!=9 or not scene_utf8(text): return false
-handoff.lsrk	5	1	not	(removed)	refused	8	if words.len!=9 or not scene_utf8(text): return false
-handoff.lsrk	5	1	!=	==	refused	6	if words.len!=9 or not scene_utf8(text): return false
-handoff.lsrk	9	1	false	true	refused	7	if not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:): return false
-handoff.lsrk	9	1	not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:)	true	refused	1	if not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:): return false
-handoff.lsrk	9	1	not	(removed)	refused	8	if not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:): return false
-handoff.lsrk	19	1	not apple_shared_hook_finish(edit pending:, reply:)	false	refused	1	if not apple_shared_hook_finish(edit pending:, reply:): return false
-handoff.lsrk	19	1	not apple_shared_hook_finish(edit pending:, reply:)	true	refused	1	if not apple_shared_hook_finish(edit pending:, reply:): return false
-handoff.lsrk	19	1	not	(removed)	refused	7	if not apple_shared_hook_finish(edit pending:, reply:): return false
-handoff.lsrk	19	1	false	true	refused	8	if not apple_shared_hook_finish(edit pending:, reply:): return false
-handoff.lsrk	20	1	==	!=	refused	6	return reply.status==0
-held.lsrk	7	1	false	true	refused	5	if not apple_shared_revision_lend(edit rows: loans, item: loan): return false
-held.lsrk	10	1	not	(removed)	refused	5	if not apple_shared_revision_drop(edit rows: loans, item: loan): return false
-held.lsrk	20	1	live	false	refused	4	if live: return (held.ready&1)!=0
-held.lsrk	25	1	live	false	refused	2	if live:
-held.lsrk	25	1	live	true	refused	2	if live:
-held.lsrk	39	1	false	true	refused	3	var tied=false
-held.lsrk	49	1	==	!=	refused	2	if depth==0 and (mark&16)!=0: break
-held.lsrk	52	1	<	<=	refused	2	if at!=0 or depth<deepest: continue
-held.lsrk	52	1	!=	==	refused	2	if at!=0 or depth<deepest: continue
-held.lsrk	53	1	depth>deepest	false	refused	4	if depth>deepest:
-held.lsrk	58	1	true	false	refused	2	tied=true
-held.lsrk	61	1	tied and order.len==0	false	refused	3	if tied and order.len==0: return -2
+handoff.lsrk	5	1	not	(removed)	refused	5	if words.len!=9 or text.len>payload.len or not scene_utf8(text): return false
+handoff.lsrk	5	1	>	>=	refused	5	if words.len!=9 or text.len>payload.len or not scene_utf8(text): return false
+handoff.lsrk	5	1	false	true	refused	5	if words.len!=9 or text.len>payload.len or not scene_utf8(text): return false
+handoff.lsrk	5	1	words.len!=9 or text.len>payload.len or not scene_utf8(text)	false	refused	4	if words.len!=9 or text.len>payload.len or not scene_utf8(text): return false
+handoff.lsrk	9	1	not	(removed)	refused	6	if not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:): return false
+handoff.lsrk	9	1	not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:)	false	refused	1	if not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:): return false
+handoff.lsrk	22	1	not apple_shared_hook_finish(edit pending:, reply:)	false	refused	0	if not apple_shared_hook_finish(edit pending:, reply:): return false
+handoff.lsrk	22	1	not apple_shared_hook_finish(edit pending:, reply:)	true	refused	0	if not apple_shared_hook_finish(edit pending:, reply:): return false
+handoff.lsrk	34	1	or	and	refused	4	if pending.operation!=0 or pending.ticket>as_u64(count): return 0
+handoff.lsrk	35	1	pending.ticket==as_u64(count)	true	refused	4	if pending.ticket==as_u64(count): return -1
+handoff.lsrk	35	1	==	!=	refused	5	if pending.ticket==as_u64(count): return -1
+handoff.lsrk	35	1	pending.ticket==as_u64(count)	false	refused	4	if pending.ticket==as_u64(count): return -1
+held.lsrk	10	1	>	>=	refused	4	if rows.len<8 or rows[5]>(rows.len-8)/8 or rows[5]>geom.len/5 or rows[7]>roots.len: return false
+held.lsrk	12	1	not apple_shared_revision_lend(edit rows: loans, item: loan)	false	refused	0	if not apple_shared_revision_lend(edit rows: loans, item: loan): return false
+held.lsrk	16	1	false	true	refused	5	if not valid or apple_shared_revision_find(rows: loans, handle: loan.handle)!=loans.len: return false
+held.lsrk	16	1	not valid or apple_shared_revision_find(rows: loans, handle: loan.handle)!=loans.len	true	refused	0	if not valid or apple_shared_revision_find(rows: loans, handle: loan.handle)!=loans.len: return false
+held.lsrk	51	1	live	true	refused	3	if live: return as_i64(held.order)+1
+held.lsrk	57	1	visible.len<n	true	refused	4	if visible.len<n: return 0
+held.lsrk	61	1	count>n	true	refused	6	if count>n: return 0
+held.lsrk	72	1	false	true	refused	4	var tied=false
+held.lsrk	78	1	!=	==	refused	4	while at!=0:
+held.lsrk	86	1	>	>=	refused	4	if depth>deepest:
+held.lsrk	92	1	>	>=	SURVIVED	4	if apple_snapshot_place(order:, id:)>apple_snapshot_place(order:, id: as_u32(winner)):
+held.lsrk	94	1	==	!=	refused	5	if tied and order.len==0: return -2
 hit.lsrk	6	1	and	or	refused	13	return x>=left and x<left+width and y>=top and y<top+height
 hit.lsrk	6	1	>=	>	refused	11	return x>=left and x<left+width and y>=top and y<top+height
 hit.lsrk	16	1	at!=0	false	refused	11	while at!=0:

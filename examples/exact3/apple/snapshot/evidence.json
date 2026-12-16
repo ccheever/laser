@@ -5,92 +5,92 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.055,
+      "seconds": 0.308,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.007,
+      "seconds": 0.041,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.297,
+      "seconds": 0.805,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 9.337,
+      "seconds": 15.463,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 9.521,
+      "seconds": 12.148,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.149,
+      "seconds": 1.98,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin --features gestures",
-      "seconds": 74.472,
+      "seconds": 79.238,
       "exit": 101
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 1.722,
+      "seconds": 1.717,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 13.724,
+      "seconds": 18.605,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 8.786,
+      "seconds": 14.738,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.19,
+      "seconds": 0.242,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin --features gestures",
-      "seconds": 48.973,
+      "seconds": 71.038,
       "exit": 101
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_offsets",
-      "seconds": 5.869,
+      "seconds": 10.278,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_offsets",
-      "seconds": 2.761,
+      "seconds": 5.108,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --pilot-fuel 200000000 --json",
-      "seconds": 17.718,
+      "seconds": 28.368,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 6.524,
+      "seconds": 9.201,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.141,
+      "seconds": 0.274,
       "exit": 0
     },
     {
       "command": "$LASER test faults.lsrk --json",
-      "seconds": 18.707,
+      "seconds": 35.644,
       "exit": 1
     }
   ],
@@ -99,11 +99,11 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 1023
+    "lean_approved": 1041
   },
   "lean": {
-    "approved": 1023,
-    "residual": 1039
+    "approved": 1041,
+    "residual": 1052
   },
   "stock": 7,
   "vectors": 253,
@@ -146,49 +146,71 @@
   },
   "adapter_calls": {
     "apple_snapshot_apply": 43,
-    "apple_snapshot_install": 42,
-    "apple_snapshot_entries": 42,
-    "apple_snapshot_cached": 174,
-    "apple_snapshot_cache": 35,
-    "apple_snapshot_inert": 64,
     "apple_snapshot_children": 139,
-    "apple_snapshot_extent": 138,
-    "apple_snapshot_index": 138,
-    "apple_snapshot_mask": 138,
-    "apple_snapshot_modal": 78,
-    "apple_snapshot_observe": 64,
-    "apple_snapshot_paint": 19,
-    "apple_snapshot_hit": 1696,
-    "apple_snapshot_offsets": 19,
     "apple_snapshot_document": 19,
+    "apple_snapshot_entries": 42,
+    "apple_snapshot_extent": 138,
+    "apple_snapshot_has_modal": 36,
+    "apple_snapshot_hit": 1696,
+    "apple_snapshot_index": 138,
+    "apple_snapshot_inert": 64,
+    "apple_snapshot_install": 42,
+    "apple_snapshot_list": 206,
+    "apple_snapshot_mask": 138,
+    "apple_snapshot_observe": 64,
+    "apple_snapshot_offsets": 19,
     "apple_snapshot_ordinal": 3,
+    "apple_snapshot_paint": 19,
     "apple_snapshot_parent": 138,
     "apple_snapshot_place": 138,
-    "apple_snapshot_presentation": 45,
-    "apple_snapshot_walk": 35
+    "apple_snapshot_presentation": 45
   },
   "bypass": {
     "apple_snapshot_apply": "exit",
-    "apple_snapshot_install": "exit",
-    "apple_snapshot_entries": "exit",
-    "apple_snapshot_cached": "call trace",
-    "apple_snapshot_cache": "call trace",
-    "apple_snapshot_inert": "vectors",
     "apple_snapshot_children": "vectors",
-    "apple_snapshot_extent": "vectors",
-    "apple_snapshot_index": "vectors",
-    "apple_snapshot_mask": "vectors",
-    "apple_snapshot_modal": "vectors",
-    "apple_snapshot_observe": "vectors",
-    "apple_snapshot_paint": "exit",
-    "apple_snapshot_hit": "vectors",
-    "apple_snapshot_offsets": "vectors",
     "apple_snapshot_document": "exit",
+    "apple_snapshot_entries": "exit",
+    "apple_snapshot_extent": "vectors",
+    "apple_snapshot_has_modal": "vectors",
+    "apple_snapshot_hit": "vectors",
+    "apple_snapshot_index": "vectors",
+    "apple_snapshot_inert": "vectors",
+    "apple_snapshot_install": "exit",
+    "apple_snapshot_list": "exit",
+    "apple_snapshot_mask": "vectors",
+    "apple_snapshot_observe": "vectors",
+    "apple_snapshot_offsets": "vectors",
     "apple_snapshot_ordinal": "vectors",
+    "apple_snapshot_paint": "exit",
     "apple_snapshot_parent": "vectors",
     "apple_snapshot_place": "vectors",
-    "apple_snapshot_presentation": "vectors",
-    "apple_snapshot_walk": "vectors"
+    "apple_snapshot_presentation": "vectors"
+  },
+  "replace": {
+    "apple_snapshot_apply": "exit",
+    "apple_snapshot_children": "vectors",
+    "apple_snapshot_document": "exit",
+    "apple_snapshot_entries": "exit",
+    "apple_snapshot_extent": "vectors",
+    "apple_snapshot_has_modal": "vectors",
+    "apple_snapshot_hit": "vectors",
+    "apple_snapshot_index": "vectors",
+    "apple_snapshot_inert": "vectors",
+    "apple_snapshot_install": "exit",
+    "apple_snapshot_list": "exit",
+    "apple_snapshot_mask": "vectors",
+    "apple_snapshot_observe": "vectors",
+    "apple_snapshot_offsets": "exit",
+    "apple_snapshot_ordinal": "vectors",
+    "apple_snapshot_paint": "exit",
+    "apple_snapshot_parent": "vectors",
+    "apple_snapshot_place": "vectors",
+    "apple_snapshot_presentation": "exit"
+  },
+  "controls": {
+    "adapter_calls": 19,
+    "bypass": 19,
+    "replace": 19
   },
   "native": {
     "ok": true,
@@ -202,7 +224,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 17703.038,
+    "elapsed_ms": 28312.76,
     "test_report_version": 2,
     "entry_errors": 0
   },

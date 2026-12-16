@@ -135,3 +135,33 @@ any of its eight selected calls caused an exit or changed a returned
 value. In the default profile, suppressing the two cache operations
 changed only the call trace. Those two controls show execution, while
 the private ready-bit probes check the state transitions directly.
+
+## Shared snapshot interfaces
+
+The integration branch already supplied the frozen records and three
+modules imported by oracle/program.py. The additional work uses the
+loan's actual session, generation and revision. The K install compares
+those values with the candidate rows, drops the loan, checks that its
+handle disappeared, derives root IDs, and publishes the new AppleHeld
+only on success. A short root slab and stale identity leave it unchanged.
+The list function chooses when to populate each order, applies the
+visibility bit, and returns the cached length on a subsequent request.
+Its first call can request space without touching previously lent rows.
+The native holder supplies physical buffers and mirrors the ready bits
+for unchanged private test assertions.
+
+The callback now keeps one AppleRequest for the traversal. The shared
+hook completion preserves the ticket. K selects the next ordinal,
+rejects a second outstanding request, and copies the collected row and
+full UTF-8 bytes to the emission loan. The host translates the row and
+invokes the supplied function pointer synchronously. An exhausted byte
+budget, stale completion and short output are exercised separately.
+
+The control generator enumerates K bindings in the installed adapter,
+then tests each with a skipped call and with a substituted result after
+the real call. Both require different output or a process exit. Trace
+differences alone no longer count. The seed-1 resample of held, forest
+and handoff rejected 34 of 36. In addition to the bounded child search,
+a title comparison was equivalent. The first pass requests an order on
+a tie and ignores the provisional ID. Two different active IDs in the
+complete second pass always have distinct positions.

@@ -22,7 +22,7 @@ def source(document=True):
     imports+='from "text.lsrk" import base_validate\nfrom "pull.lsrk" import base_pull\nfrom "json.lsrk" import base_unquote\n'
     imports+='from "hooks.lsrk" import apple_shared_hook_reorder_visit, apple_shared_hook_begin, apple_shared_hook_finish\n'
     imports+='from "reorder.lsrk" import AppleVisited, apple_shared_reorder_collect, apple_shared_reorder_find, apple_shared_reorder_id, apple_shared_reorder_clear\n'
-    imports+='from "revisions.lsrk" import apple_shared_held_install, apple_shared_revision_lend, apple_shared_revision_drop\n'
+    imports+='from "revisions.lsrk" import apple_shared_revision_find, apple_shared_revision_live, apple_shared_held_install, apple_shared_revision_lend, apple_shared_revision_drop\n'
     if document:
         imports=imports.replace('import base_unquote','import base_unquote, base_quote')
         imports+='from "number.lsrk" import base_digits, base_display\n'

@@ -1,11 +1,20 @@
 ## For the lead
 
-Keep the frozen declarations. The snapshot producer uses operation 310 for
-a synchronous row. The gesture consumer owns any retained copy. Integration
-requires a typed scene owner for generated sides and whole revisions.
+The snapshot consumer imports the published RevisionLoan and Held operations
+from revisions.lsrk, ExactReorderRow and ExactReorderRowEmit operations from
+reorder.lsrk, and ExactReorderVisit from hooks.lsrk. Keep operation 310,
+the frozen declarations and the joint visitor suppression check. The
+producer sends the full UTF-8 payload and K advances its ticket only after
+a matching completion. The lead's patch anchor remains in the staged Rust
+snapshot module.
 
-This group now consumes revisions, hooks and reorder directly through
-the shared imports. No layout changes are requested. Please keep the
-image visitor patch anchor and the separate gesture consumer check.
-The native snapshot probe exercises measured work and the independent
-image test alongside the unmodified session cases.
+AppleRevision identifies a physical loan but cannot enumerate or retain
+the typed revision arrays. Please add a separate scene-provider interface
+that can lend each typed array by table and generation, apply or reject
+the candidate with its diagnostic, and build and release an independent
+whole revision or fixture. AppleHeld has scene and grid handles and
+counts. It lacks a storage owner with an ABI-stable address and an
+invalidation epoch for typed rows, UTF-8 text, entries, name and error.
+Please provide accessors that keep those spans live until the next apply
+or release, with the name span also expiring on the next name request.
+The native callback must still cross the C ABI in the host.
