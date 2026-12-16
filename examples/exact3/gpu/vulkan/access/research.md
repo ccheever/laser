@@ -174,3 +174,28 @@ idle 0 VmHWM:	    2176 kB
 rust 4664883232730283245 VmHWM:	    2244 kB
 k 4664883232730283245 VmHWM:	    2244 kB
 ~~~
+
+## Shared owner follow-up
+
+The group library assembles owner/order.txt with join.txt in scratch and
+imports the published modules by name. The lead's aggregate currently
+links the kernels from join.txt. Publication and dispatch use the original
+GvHazardEntry and GvObjectEntry tables. The adapter supplies a serialized
+snapshot to K and the queue's commit callback supplies the acceptance
+event. K chooses the merged state, visibility spans, table growth and
+whether to defer a barrier behind a pending clear. The expensive full
+snapshot transport remains. Each Context scopes its own generation.
+The negative controls also flip a returned status after K runs, for each
+entry. These calls operate on typed word loans. They parse no text or
+byte grammar, so the R11 parser campaign does not apply.
+
+The first publication build accidentally staged the owner twice in the
+lease consumer (LSR0102 duplicate function gv_access_decode). Hoisting
+imports from the original kernel list once fixed that. C replay needed
+laser_rt.h beside the generated unit.h. A stale scratch binding also
+reported E0425 for gv_access_dispatch until the new library and bindings
+were built together. The rerun passed the surface-feature library. The
+first publication sweep missed the stale generation on a discarded
+snapshot. A rejected overlay now preserves its original base even across
+a generation mismatch. A growth test exercises allocation beyond eight
+rows, exact room, event relocation and the final u32 size clamp.

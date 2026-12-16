@@ -1,7 +1,6 @@
 use ash::vk::Handle;
 use ffi::laser;
 
-#[derive(Clone)]
 pub(super) struct Hazards(Vec<u64>);
 impl Default for Hazards {
     fn default() -> Self {
@@ -10,7 +9,18 @@ impl Default for Hazards {
 }
 impl Hazards {
     pub fn commit(&mut self, later: Self) {
-        *self = later
+        *self = self.publish(Some(&later))
+    }
+    fn publish(&self, later: Option<&Self>) -> Self {
+        // A queue owns one generation for the lifetime of these loans.
+        let mut q = vec![0; 21];
+        let pending = later.map_or(0, |h| h.0[16]);
+        q[..5].copy_from_slice(&[1, 1, self.0[16], pending, later.is_some() as u64]);
+        for state in std::iter::once(self).chain(later) {
+            q.extend_from_slice(&state.0[21..21 + 21 * state.0[16] as usize]);
+        }
+        assert_eq!(laser::gv_access_publish(&mut q).unwrap(), 0);
+        Self(q)
     }
     fn call(&mut self, words: [u64; 15]) {
         let q = &mut self.0;
@@ -19,12 +29,13 @@ impl Hazards {
             match laser::gv_access_table(q).unwrap() {
                 0 => return,
                 3 => {
-                    let old = 21 + 21 * q[15] as usize;
-                    let len = q[17] as usize * 12;
-                    q[15] = q[15].max(4) * 2;
-                    let new = 21 + 21 * q[15] as usize;
-                    q.resize(new + 24 * q[15] as usize, 0);
-                    q.copy_within(old..old + len, new);
+                    q[0] = 2;
+                    assert_eq!(laser::gv_access_dispatch(q).unwrap(), 3);
+                    let (size, from, to, n) =
+                        (q[0] as usize, q[1] as usize, q[2] as usize, q[3] as usize);
+                    q.resize(size, 0);
+                    q.copy_within(from..from + n, to);
+                    q[..15].copy_from_slice(&words);
                 }
                 _ => panic!("invalid hazard command"),
             }
@@ -67,7 +78,7 @@ pub(super) struct Accesses<'a> {
 impl<'a> Accesses<'a> {
     pub fn new(old: &'a Hazards) -> Self {
         Self {
-            changes: old.clone(),
+            changes: old.publish(None),
             _old: old,
         }
     }
@@ -230,14 +241,12 @@ impl<'a> Accesses<'a> {
         let base = 21 + 21 * q[15] as usize;
         loop {
             let begin = q[18];
-            let status = laser::gv_access_flush(q).unwrap();
-            if status == 0 {
-                break;
-            }
-            assert!(status <= 2);
-            if clear.is_some() && status == 1 {
-                q[18] = begin;
-                return;
+            q[0] = clear.is_some() as u64;
+            let status = laser::gv_access_dispatch(q).unwrap();
+            match status {
+                0 | 5 => return,
+                1 | 2 => {}
+                _ => panic!("invalid hazard event cursor"),
             }
             let (mut bs, mut ims) = (vec![], vec![]);
             let mut zero = None;
@@ -281,7 +290,6 @@ impl<'a> Accesses<'a> {
                 enc.zero_image(clear.unwrap().raw.allocated(), range)
             }
         }
-        q[17..21].fill(0);
     }
 }
 pub(super) fn buffer_barrier(

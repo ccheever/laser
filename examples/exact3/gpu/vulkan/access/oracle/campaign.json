@@ -103,5 +103,17 @@
       "refused": 40,
       "survivors": []
     }
+  },
+  "verified_sources": {
+    "hazards.lsrk": "709c3f4d0ce4454a367d409fb3aeb24739fd02cc85973beb4faa34b6eb4c41d1",
+    "access.lsrk": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb",
+    "timestamps.lsrk": "929853a4b3f418a12919eb8599625eff53a2c9c176117afe502b367e27dd15f9",
+    "legacy.lsrk": "f66eb4f70622e0f6e81efe4e75ca33dd2bf8a3f9a73829d1e7767561fd38a920",
+    "transfer.lsrk": "269dca87139dd25d7eb9b80a512b3baf4c239914e443f8feca330fd865e9fb2d",
+    "effects.lsrk": "44ea7a404bdc2d5cdf67142bd3a7259b7e73f74c6143ca602f3e4158b86116fe",
+    "../shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+    "oracle/expanded-vectors": "73ebfe4c304bae47032e676669677fe22ffeedb78fdcacbea18db402b827b59a",
+    "oracle/expanded_guards.lsrk": "a61ca4d4778a3dcdc555a232b479aeb424035880bf850bc858936e74dfe16584",
+    "oracle/mutation.py": "0a20c91403596c8819fb9388e78e67dc31573b3d56277a3ef66b5db10ce246fc"
   }
 }

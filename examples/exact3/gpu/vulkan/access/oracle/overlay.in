@@ -102,6 +102,55 @@ fn snapshots(){
         flushed[18]=after[17];flushed[19]=counts.buffers;flushed[20]=counts.images;
         let status=if events.last().is_some_and(|e|e[0]==2){2}else{counts.calls as u32};
         let result=compare!(gv_access_flush,q,flushed,status).1;
+        let mut drain=q;
+        drain[0]=0;
+        let mut expected=flushed;
+        expected[0]=0;
+        if status==0{expected[17..21].fill(0);}
+        compare!(gv_access_dispatch,drain,expected,status);
         if accept{state=result;old.commit(changes);keys=next;}
+    }
+}
+
+// Compare K publication with the pinned map merge, including a rejected
+// recording and a duplicate key with a different visibility span.
+#[test]
+fn publications(){
+    let mut live=Hazards::default();
+    let mut ids=Vec::new();
+    fn encode(rows:&Hazards,ids:&[u32],dst:&mut [u64]){
+        for (row,key) in dst.chunks_exact_mut(21).zip(ids){
+            let mut s=[0u64;23];
+            let item=&rows.buffers[key];
+            item.words(&mut s);
+            row[1]=*key as u64;
+            row[4..20].copy_from_slice(&s[..16]);
+            row[20]=item.undefined as u64;
+        }
+    }
+    for (incoming,accept) in [(vec![6,7],true),(vec![7,9],false),(vec![6,9],true),(vec![],false)]{
+        let mut delta=Hazards::default();
+        for &id in &incoming{
+            let mut state=live.buffers.get(&id).copied().unwrap_or_default();
+            if live.buffers.contains_key(&id){
+                state.reference_enter(Layout::UNDEFINED,HOST_READ,false);
+            }else{
+                state.reference_enter(Layout::UNDEFINED,TRANSFER_WRITE,true);
+            }
+            delta.buffers.insert(id,state);
+        }
+        let mut before=[0u64;126];
+        before[..5].copy_from_slice(&[42,42,ids.len() as u64,incoming.len() as u64,accept as u64]);
+        encode(&live,&ids,&mut before[21..]);
+        encode(&delta,&incoming,&mut before[21+21*ids.len()..]);
+        if accept{
+            live.commit(delta);
+            for k in incoming{if !ids.contains(&k){ids.push(k)}}
+        }
+        let mut after=[0u64;126];
+        after[15]=5;
+        after[16]=ids.len() as u64;
+        encode(&live,&ids,&mut after[21..]);
+        compare!(gv_access_publish,before,after,0);
     }
 }

@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path("../oracle").resolve()))
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
 if mode in ("bench","integrated","sweep"): sys.argv[1]="test"
 import group as g
+import owners
 from mutation import prepare
 from group import S,run,laser,rust
 
@@ -20,7 +21,7 @@ def bench():
 
 def build():
     source="\n".join(Path(f).read_text() for f in files)
-    shutil.copyfile("../shared.lsrk",S/"shared.lsrk")
+    source=owners.join(S,source)
     (S/"unit.lsrk").write_text(source)
     out=run([laser,"build",S/"unit.lsrk","--release","--lean","--emit-abi",S/"abi","--static-lib",S/"libunit.a"],"lean")
     yes,total=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
@@ -30,6 +31,8 @@ def build():
         entries.append(m[1])
         return m[0]+'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("'+m[1]+'"){return Ok(Default::default())}\n'
     binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",inject,binding)
+    binding=re.sub(r'(?ms)^pub fn (gv_\w+)\(.*?^    Ok\(out_ret\)', lambda m:m[0][:-len("Ok(out_ret)")]+f'Ok(if std::env::var("GV_REPLACE").as_deref()==Ok("{m[1]}"){{out_ret^1}}else{{out_ret}})',binding)
+    assert binding.count("GV_REPLACE")==len(entries)
     assert entries and len(entries)==source.count("@export_abi")
     (S/"bridge.rs").write_text(binding)
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge",S/"bridge.rs","-L",f"native={S}","-lstatic=unit","-o",S/"libbridge.rlib"],"bridge")
@@ -42,23 +45,6 @@ def wasm():
     passed=int(run(["node","../oracle/wasm.cjs",S/"portable.wasm"],"node"))
     assert passed==src.count("pub fn test_")
     return dict(passed=passed,lean=re.search(r"(\d+)/(\d+)",stats.split("LEAN ")[-1]).group())
-
-def mutation(file):
-    import csv
-    name=Path(file).stem
-    folder=S/("seed_"+name)
-    folder.mkdir(exist_ok=True)
-    for f in files: shutil.copyfile(f,folder/f)
-    command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat '+
-             ' '.join(files)+' "$S/guards" > mutated.lsrk && "$LASER" build mutated.lsrk --release --lean --static-lib libmut.a && cc "$S/sweep.o" libmut.a -lm -o compare && ./compare')
-    table=S/(name+".tsv")
-    table.unlink(missing_ok=True)
-    run(["kmutate",folder/file,"--root",folder,"--jobs","2","--timeout","120","--run",command,"--out",table],"mutate-"+name,(0,1))
-    with table.open() as f: rows=list(csv.DictReader(f,delimiter="\t"))
-    bad=[r for r in rows if r["result"]!="refused"]
-    print(file,len(rows),bad,flush=True)
-    assert rows
-    return dict(total=len(rows),refused=len(rows)-len(bad),survivors=bad)
 
 def expanded(data,entries):
     # The lead's targeted.py requires the original four-entry projection
@@ -73,9 +59,16 @@ def expanded(data,entries):
         shutil.copyfile(f,folder/f.name)
     for old,new in (("expanded.py","stage.py"),("expanded-vectors","vectors"),("expanded_guards.lsrk","guards.lsrk")):
         shutil.copyfile(Path("oracle")/old,folder/new)
+    (folder/"guards.lsrk").write_text(owners.guards())
     try:
         os.chdir(root)
         data["expanded"]=g.native(entries)
+        # Exercise a second fault after K has edited the caller's loan.
+        binary=next(a["executable"] for a in map(json.loads,(S/"cargo.log").read_text().splitlines()) if a.get("executable") and a["target"]["name"]=="gv_access")
+        for entry in entries:
+            log=run([binary,"--test-threads=1"],"replace-"+entry,(101,),{"GV_REPLACE":entry})
+            assert "differential "+entry in log and " ... FAILED" in log
+        data["expanded"]["replacements_refused"]=entries
         if mode=="record": shutil.copyfile(folder/"vectors",local/"oracle/expanded-vectors")
         data["replay"]=g.replay(entries)
     finally:
@@ -92,7 +85,7 @@ def leases():
         shutil.copyfile(src,folder/name)
         deps[name]=g.hashlib.sha256(src.read_bytes()).hexdigest()
     program=folder/"test.lsrk"
-    program.write_text(imports+"\n"+(S/"unit.lsrk").read_text()+"\n"+body)
+    program.write_text(owners.join(folder,"\n".join(Path(f).read_text() for f in files),tests))
     log=json.loads(run([laser,"test",program,"--json"],"lease-tests"))
     assert log["ok"] and log["passed"]==body.count("pub fn test_") and len(log["arms"])==3
     target=folder/"test.wasm"
@@ -102,26 +95,14 @@ def leases():
     return dict(passed=count,arms=log["arms"],wasm=count,lean=re.search(r"LEAN (\d+/\d+)",stats)[1],dependencies=deps)
 
 def campaign():
-    # Keep a prior sweep only while every program, case and guard is
-    # unchanged. The source pin remains the one that ran that sweep.
-    import hashlib
-    paths=[*files,"../shared.lsrk","oracle/expanded-vectors","oracle/expanded_guards.lsrk","oracle/mutation.py"]
-    sha=hashlib.sha256()
-    for f in paths:
-        sha.update(hashlib.sha256(Path(f).read_bytes()).digest())
-    digest=sha.hexdigest()
-    prior=Path("oracle/campaign.json")
-    saved=json.loads(prior.read_text()) if prior.exists() else {}
-    if mode!="sweep" and saved.get("inputs")==digest:
-        assert set(saved["files"])==set(files)
-        print("access unchanged mutation campaign",digest,flush=True)
-        return saved
-    start=len(g.commands)
-    prepare(S,run)
-    result={f:mutation(f) for f in files}
-    saved=dict(inputs=digest,compiler=pin,commands=g.commands[start:],files=result)
-    prior.write_text(json.dumps(saved,indent=2)+"\n")
-    return saved
+    # Keep the original sweep bound to the exact original vector bytes.
+    # A changed source, test or case triggers just its own sweep.
+    saved=json.loads(Path("oracle/campaign.json").read_text())
+    root=(S/"unit.lsrk").read_text()
+    result=owners.trials(S,run,g.commands,root,mode=="sweep")
+    base=owners.original(files,S,run,g.commands,root,saved,mode=="sweep")
+    return dict(inputs=saved["inputs"],compiler=saved["compiler"],commands=saved["commands"],
+                files={**base,**result})
 
 def verify_mutations(saved):
     with open("mutation-survivors.tsv") as f:
@@ -130,7 +111,7 @@ def verify_mutations(saved):
     def key(r): return tuple(r[k] for k in keys)
     found=[]
     for row in saved["files"].values():
-        assert row["total"]==40 and row["refused"]+len(row["survivors"])==40
+        assert row["total"]>0 and row["refused"]+len(row["survivors"])==row["total"]
         found.extend(row["survivors"])
     assert all(r["reason"] for r in expected) and all(r["result"]=="SURVIVED" for r in found)
     assert sorted(map(key,expected))==sorted(map(key,found)),found
