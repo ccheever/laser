@@ -81,6 +81,18 @@ The eighth header word cannot form an update pair by itself.
 
 ## Integration status
 
+The [seven-adapter comparison](oracle/history/commands-cargo.json)
+ran against the 4,769-case library plus the separately compiled
+transport owner. It installed 12 command replacements. Both runs
+used a single test thread and one Cargo job. Exact-session passed
+427 cases, failed 16 and ignored 73 on each side. The verifier
+passed 114, failed six and ignored 16 on each side. The multisets
+of failing test names matched for each package. The separate browser
+handles case passed once on each side. Restoring two test threads for
+the children of the notebook and close tests yielded 12 passes per
+side in isolated repeats. These remain separate from the unfiltered
+counts. Later engine, input, host and handle paths need a fresh join.
+
 The preceding eight-group build included six Rust adapters for the
 combined Cargo run. The six-adapter run and the stock control
 had identical top-level failure lists in exact-session and its
@@ -102,7 +114,7 @@ comparison completed. No file reached rung 3.
   close_tests. Both start subprocesses and read stdout by line prefix.
   Running the same linked binaries with RUST_TEST_THREADS=2 in their
   children passed all six close tests and all six active notebook
-  tests. My first isolated notebook run used too long a socket path
+  tests. Repeating those checks on stock Rust also passed all 12. My first isolated notebook run used too long a socket path
   and failed all six with `path must be shorter than SUN_LEN`. The
   retry used the resolved scratch root. See [the outputs](oracle/history/cli-children.json).
 * The first seven-adapter CLI build failed with four E0433 errors for
@@ -503,5 +515,5 @@ recommended.
 During an earlier comparison, two Cargo builds and mutation workers
 may briefly have exceeded the four-heavy-process limit. The archive integration later started two mutation workers during
 a two-job Cargo build and a command regression run. I paused its
-mutation scheduler after noticing the overlap. It resumes after
-archive integration.
+mutation scheduler after noticing the overlap. It resumed after
+archive integration finished.
