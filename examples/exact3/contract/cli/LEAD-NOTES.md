@@ -16,6 +16,34 @@ a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
 
+## Integration at 643e171b76
+
+Merge 96f768aed2 contains the integration tip as its second parent.
+The six reported command files were already restored at 1087b7901e.
+All 42 formerly conflicted paths and all 37 open group trees match
+643e171b76. A trial merge from that tip to 94b11519f9 produced exactly
+the lead tree. The independent lanes remain the sole writers of their
+groups, including evidence. Run their checks in scratch.
+
+Session's 391-line src/session.rs advanced from rung 1 to rung 2
+in its owner's ledger. Totals across 372 files remain 44 complete
+sources, 130 partial files, 175 replayed tests and 23 untouched tests.
+
+| Rung | Files | Assigned Rust lines |
+|---|---:|---:|
+| 0 | 45 | 19,045 |
+| 1 | 34 | 15,416 |
+| 2 | 290 | 132,031 |
+| 3 | 3 | 2,030 |
+| 4 | 0 | 0 |
+
+The new render driver builds paged quote, diagnostic cap and diff
+functions alongside its original libraries. The combined Cargo check
+now selects the staged render adapter. It checks the source directory
+of each contributing group, compares both render modules byte for
+byte and requires the wide library and bindings before installing.
+Running the old driver alone would miss the paged functions.
+
 ## Integration at 2eb275736a
 
 The earlier lead snapshot dd0ada13d6 and this integration independently
