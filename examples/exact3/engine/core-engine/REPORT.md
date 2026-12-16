@@ -1,20 +1,92 @@
 # Core engine lead report
 
-## Current snapshot at 03cc742837 on 3214567e
+## Current snapshot at aa4e82d684 on 3214567e
 
 The partial port assigns 116 files to twenty fixed groups. Sixteen
-production groups supply the combined build. The lead also owns the
-geometry replay. The authoritative aggregate is the output of
-`python3 -B oracle/inventory.py`. Counts use the original census.
+production groups supply the combined build. Geometry, traces, scroll
+and contracts have completed their assigned differential replays.
+All 16 open groups have directories and are ready for their own writers.
+The five untouched test files belong to engine. Paint and engine use
+the handoff index in EXPORTS.md. Remaining session, scene and event
+dependencies are tracked in NEEDS.md and BLOCKERS.md. The authoritative
+aggregate is the output of `python3 -B oracle/inventory.py`.
+Counts use the original census.
 
 | Highest rung | Files | Census lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 36 | 16,775 | Untouched |
+| 0 | 5 | 2,473 | Untouched |
 | 1 | 0 | 0 | No rows held here |
-| 2 | 80 | 44,625 | 23 complete, 25 partial and 32 replayed |
+| 2 | 111 | 58,927 | 23 complete, 25 partial and 63 replayed |
 | 3 | 0 | 0 | Stock fixture fails to compile |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Each path counted once |
+
+### Contracts
+
+[The 13 files](contracts/coverage.csv) cover 85 unique cases and two
+test helpers. The stock and adapted contract builds report E0063 in both
+configurations. The pinned generator in scratch added one field to the
+external fixture. The portable differential then passed 80 tests. The
+expanded native selection passed 69 and failed 16. All three builds
+failed at contract.rs line 62 on the same absent revisions. Those
+16 tests passed in portable mode. The helper probes passed five
+portable and seven native cases in observed and adapted runs.
+
+[The 333 K tests](contracts/evidence.json) passed on all three arms
+and Wasm. They cover 919 posts, 2,310 polls, 720 masks, 710 opens
+and four key effect decisions. All five seeded changes were detected.
+Rust retains the assertions and the underlying session, projection and
+event operations. The regenerated fixture is diagnostic only.
+
+### Scroll
+
+[The five files](scroll/coverage.csv) cover 53 distinct cases.
+The original, observed and adapted targets each passed 30 portable
+and 51 standard native tests. With exact_host_appkit they passed
+52 and failed one. The iOS sheet case at audit_p2p3_regressions.rs
+line 925 requires unsupported navigationDetent and navigationGrabber
+properties in that configuration. It passes in standard native mode.
+
+[All 215 K tests](scroll/evidence.json) passed on all three arms
+and Wasm. The 122 dispatch and 65 motion tests include 363 motion
+samples and 57 quiet interval requests. Fourteen tests compare scene
+packing. Fourteen cover refresh sites and edge declarations. All
+seven seeded changes were detected. Allocation counts stay in Rust.
+
+### Other group diagnostics
+
+The native mirror still fails three tests at mirror.rs line 176. The
+data and drawing groups report two native clipboard failures. The
+drawing group's Apple product reports 24 failures and 16 passes.
+The data group reports its blocker as a rung3 string. The aggregate
+rejects this shape and now keeps the full diagnostic. Eight checks
+covered current and malformed reports, nonzero exits and missing files.
+
+The actual data header batch builds as a separate module against the
+frozen CeSpan on both targets. Lean approved 54 sites with 50 residual.
+Its three sibling tests passed on all three arms and Wasm. See
+[the import recipe](LEAD-NOTES.md) for the initial test module's missing
+imports. The data group retains ownership of its ledger.
+
+### Generated traces
+
+All 28 cases passed in the stock, observed and adapted runs,
+including four normally ignored probes. The 68 K tests reproduced
+46,688 posts and 43,394 revision polls on all three arms and Wasm.
+The session mutation failed 68 tests and the raw clock mutation
+failed 67. These test-only files retain the census kinds. Their
+oracles and the providers underlying K dispatch remain Rust.
+[Trace evidence](traces/evidence.json) records the exact roster.
+
+### Geometry
+
+[The six files](geometry/coverage.csv) account for all 72 assigned
+tests. The original and adapted targets passed 79 portable and 83
+native cases including 11 sibling cases. All 430 portable and 445
+native observations matched. The 66 K tests passed on all three
+arms and Wasm, including eight grouped class cases. Six negative
+controls failed as expected. The local providers refused 93 of 95
+seeded changes, with two equivalents documented.
 
 ### Web request
 
@@ -30,8 +102,8 @@ The current steering table listed zero lines. The consumer's actual
 SEAMS.tsv and four group ledgers identify snapshot.rs (173), head.rs
 (517), native_route.rs (902) and plan.rs (703). The audit keeps
 those 2,295 lines separate from the 25 partial engine rows with
-20,059 physical group lines. Of 122 interfaces, three are adopted,
-65 published and 54 open.
+20,565 physical group lines. Of 123 interfaces, five are adopted,
+64 published and 54 open.
 
 The four-file vendor recipe passed all four cases on optimized native,
 ASan/UBSan, Pilot and Wasm. The constrained Wasm mount rejected growth
@@ -39,7 +111,72 @@ without appending a row. The additional checks for bad phases, bounds
 and cursors caught the seven surviving faults in the original sweep.
 The final web sweep rejected 40 of 40 mutations.
 
-### Current checks
+[The products replay](oracle/web/README.md) passed 16 cases on all
+three arms and Wasm. Four URLs produced 12 deliveries, eight published
+snapshots with 108 views, four malformed replies and four missing
+replies. Inverting the failed-resource branch failed 12 cases.
+The Rust fixture provides the batches, verdicts and projection rows.
+
+### Current joined checks
+
+After the dependency refresh, [the shared check](shared/evidence.json)
+passed on the 255-input graph with source digest
+`4bc404407539039e1377a00b3fc751cedf83b9c03f04da990cf0ec121ac9638e`.
+Native64 and Wasm each had 14,662 Lean approvals and 9,287 residual
+checks. All 70 declaration cases, nine scene and schema cases, and 70
+tests in 24 shared modules passed. The seam and mutation audit passed.
+Of 954 recorded faults, 936 were rejected and 18 have equivalence
+notes. Only the two fresh sweeps have verified input hashes.
+
+[The updated providers](shared/providers-evidence.json) matched all
+36 pinned row-pair observations, 1,000,369 saved images and a million
+value cases. The repository check passed all 22 policy checks and
+verified 2,371 references in 337 LLP documents.
+
+[The joined Rust check](shared/integration-evidence.json) used
+the archive from this same build. All 551 trace rows matched through
+16 adapters, including a drawing resource session. The dependent
+passed 41 worker tests. The library passed 89 original cases and
+four adapter probes. Four originals remained ignored. The stock and
+adapted contract targets both exited 101 at
+core-link/tests/fixtures/body.expr line 1 with E0063, missing
+Links.clipboard. This blocks rung 3. Regenerating that external file
+in scratch added only `clipboard: None,`. The diagnostic then passed
+330 engine tests with six ignored. The two fixture hashes match both
+independent contract configurations.
+
+### First 255-input integration before the provider refresh
+
+The snapshot owner, route entries, clocks and publication now use
+the landed group installers. See [the integration notes](LEAD-NOTES.md).
+All 70 frozen records are importable with their 335 fields. The new
+K stores in shared/loans.lsrk and shared/covered_slots.lsrk bring
+the production build to 255 inputs. The native64 archive and Wasm
+module built with 14,646 approvals and 9,242 residual checks per
+target. The source digest was
+`8faa8d348b74a619ade9cb8b79a7d6e81e0632a1a729593649f4ab70c60b5999`.
+
+The direct native probes passed the 640 conditional operations and
+the publication and scroll comparison. The new mutation sweeps
+refused 39 of 40 loan changes and all 40 header changes. The single
+equivalent byte comparison is in mutation-survivors.tsv. Both
+reports include compiler, script, dependency, test and result hashes.
+The other 22 shared sweeps are historical.
+
+The first full run on the 253-input snapshot passed the shared
+stage, then stopped during state. The journal replay had passed
+48 tests when a negative control reported “create test directory:
+No space left on device (os error 28)”. The next group copy failed
+with errno 28 and the root report was empty. The concurrent 255-input
+shared check also stopped during a sibling build in Clang after
+the production graph succeeded. These interrupted runs establish
+no aggregate pass. The retry passed the shared stage and the state journal
+checks. State passed 41 worker tests and 89 library tests with
+four ignored. Its stock gate failed on E0063. The regenerated
+contract diagnostic passed 78 tests. Windows passed its 144 K
+replays. The full standalone group command has not passed.
+
+### Previous checks at 03cc742837
 
 [The shared check](shared/evidence.json) passed all 70 layouts, 335
 fields and the 70 arena and fixed-array edit probes. All 22 shared
@@ -52,10 +189,26 @@ The export, ledger and mutation audit passed.
 The joined 236-input graph built on both targets with 14,110 approved
 and 8,810 residual sites on each. Its source digest is
 `0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8`.
+[The fresh integration run](shared/integration-evidence.json) checked
+the assembly against that source digest and used the same native archive.
 The original public trace matched 551 rows through the sixteen adapters.
-All 41 worker tests passed. The pinned engine contract build again
+All 41 worker tests passed. The library passed 89 original tests
+and two adapter probes with four ignored. The stock executable's
+test list accounts for all 93 originals. The pinned engine contract build again
 reported E0063 at engine/core-link/tests/fixtures/body.expr:1:1 for
-the missing Links.clipboard field.
+the missing Links.clipboard field. In the separate diagnostic the
+regenerated external fixture differed only by the missing field.
+The joined engine then passed 328 tests with six ignored, including
+the two passing adapter probes. The three mirror cases that fail under
+native selection passed in this default build. The integrated gate
+remains failed. The evidence records coverage both at launch and
+after verifying the new contract ledger.
+
+`npm run check` passed, including 22 policy checks and 2,305 document
+references. Comparing the branch against origin with `git diff --check`
+reports a trailing blank line in geometry's copies of
+contract/lower/values/edits.lsrk and plan/generated/typed.lsrk. Both
+copies match their upstream files byte for byte and remain unchanged.
 
 The full group command on the earlier graph was interrupted during
 fields. State and windows had both encountered the pinned E0063. The
@@ -77,7 +230,7 @@ passed. The full command started earlier on the 189-input snapshot.
 It did not complete the individual group checks. The top-level
 evidence.json describes a previous revision.
 
-[The integration result](shared/integration-evidence.json) uses the
+The previous integration result used the
 195-input archive with all fourteen landed group adapters and the
 facts update request protocol. The public
 trace matched 551 rows. All 41 worker tests passed. The original engine

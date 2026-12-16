@@ -1,7 +1,7 @@
 // Equivalent primitive comparisons for the fields of the schema-generated
 // Node derive. Keep outputs as words so NaN payloads and zero signs survive.
 fn projection_candidate(i:usize, mut seed:u32,data:&[u8]) {
-    let specials=[0,0x80000000,0x7f800000,0xff800000,0x7fc00001,1,0x80000001,0x7f7fffff];
+    let specials=[0,0x80000000,0x7f800000,0xff800000,0x7fc00001,0x7f800001,0xff800001,1,0x80000001,0x7f7fffff];
     let mut pairs=[0u32;21];
     pairs[0]=i as u32;
     for col in 0..10 {

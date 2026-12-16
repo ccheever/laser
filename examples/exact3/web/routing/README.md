@@ -92,7 +92,7 @@ expensive. Do not share the same scratch target across concurrent runs.
 | `./check.sh sweep` | Run kmutate on all 17 implementation files with the default 40 seeds per file and write per-file reports in scratch |
 | `./check.sh generated` | Build the native paired generator and audit early returns for every binding |
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
-| `./check.sh mutations` | Seed two changes per file with kmutate and run Wasm comparisons |
+| `./check.sh mutations` | Require at least two refused edits per file with kmutate and Wasm comparisons |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
 | `./check.sh siblings` | Join the history, routespec, mutation and expression writers and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
@@ -109,7 +109,8 @@ stays in [the sweep](mutation-sweep.tsv). Run
 `python3 -B oracle/ledger.py "$work/sweep"` after rechecking all
 affected files. It verifies the source hashes and requires an
 [explanation](mutation-survivors.tsv) for every remaining edit.
-The separate short sweep in the full check uses seed 1212.
+The separate short sweep in the full check uses seed 1212. See the
+[audit response](AUDIT-RESPONSE.md) for the extra resolver edits.
 
 Only the disposable copy links K. The test sources stay unchanged. The
 source-contract test still inspects Rust. Node redirects one hardcoded
@@ -119,7 +120,7 @@ The tabs benchmark includes call, allocation and UTF-8 costs. The name benchmark
 until paired primary and integrated results establish parity.
 
 The implementation has 2,299 top-level K lines. The verification
-scaffolding includes 773 Rust adapter lines and 3,133 lines of oracle,
+scaffolding includes 784 Rust adapter lines and 3,179 lines of oracle,
 private tests and drivers directly under oracle. Those totals exclude
 input vectors and diagnostics.
 

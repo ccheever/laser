@@ -1,4 +1,5 @@
 """Rebuild the unmodified store subset in scratch and replay private calls."""
+import mutations
 import bypass
 import capture
 import core
@@ -20,7 +21,7 @@ import sys
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 work = target / ("fh_bench" if sys.argv[1:] == ["bench"] else "fh")
-work.mkdir(exist_ok=True)
+work.mkdir(parents=True,exist_ok=True)
 if platform.system() == "Darwin":
     for key, tool in [("FH_CLANG","clang"), ("FH_LINKER","ld")]:
         os.environ[key] = subprocess.check_output(["xcrun", "-f", tool], text=True).strip()
@@ -112,7 +113,10 @@ def harvest(inputs):
 def replay(raw, code, name, reject=False):
     src = work/(name+".lsrk")
     src.write_text(raw+"\n"+code)
-    result = json.loads(run("rung2", laser, "test", src, "--json", reject=reject))
+    result = json.loads(run("rung2", laser, "test", src, "--json", "--native-timeout-ms", "3600000", reject=reject))
+    assert result["test_report_version"]==2 and not result["entry_errors"],name
+    entry,=result["entries"]
+    assert Path(entry["path"])==src and entry["status"]=="complete",(name,entry["status"])
     if reject:
         assert result["failed"] > 0, result
         return result["failed"]
@@ -183,12 +187,9 @@ def check():
                              fixture_sha256=hashlib.sha256(Path("oracle/vectors.txt").read_bytes()).hexdigest(),
                              rejected={})
     replay(raw, tests(ordered), "replay")
-    for path,rows in [("oracle",boundary),("core/oracle",extra.splitlines())]:
-        targeted = tests(rows)
-        for name,a,b in csv.reader(Path(path,"mutations.tsv").read_text().splitlines(), delimiter="\t"):
-            assert raw.count(a) == 1 and name not in evidence["rung2"]["rejected"], name
-            n = replay(raw.replace(a,b), targeted, name, True)
-            evidence["rung2"]["rejected"][name] = n
+    mutations.sweep(Path("core"),raw,[
+        (Path("oracle/mutations.tsv"),tests(boundary),""),
+        (Path("core/oracle/mutations.tsv"),tests(extra.splitlines()),"")],evidence,replay)
     print("Three arms passed", len(ordered), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]), flush=True)
     info = evidence["rung3"]
     info.update(scope="core pacing, selected native names and numbered fault operations", whole_crate=False)

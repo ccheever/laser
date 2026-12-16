@@ -1,0 +1,6 @@
+record Hash:
+	context: u64
+	hash_one: fn(u64,Slice[u8],u32,u32) -> u64
+
+fn bucket(h: Hash, text: Slice[u8], offer, size: u32) -> u64:
+	return h.hash_one(h.context,text,offer,size)%128

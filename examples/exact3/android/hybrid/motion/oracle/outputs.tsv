@@ -1,0 +1,92 @@
+file	line	class	was	became	result	seconds	source
+motion/outputs.lsrk	4	2	+	-	refused	5	return f64_to_bits(u32_to_f64(as_u32(node>>32))*4294967296.0+u32_to_f64(as_u32(node)))
+motion/outputs.lsrk	4	2	>>	<<	refused	6	return f64_to_bits(u32_to_f64(as_u32(node>>32))*4294967296.0+u32_to_f64(as_u32(node)))
+motion/outputs.lsrk	4	3	32	33	refused	5	return f64_to_bits(u32_to_f64(as_u32(node>>32))*4294967296.0+u32_to_f64(as_u32(node)))
+motion/outputs.lsrk	4	3	32	31	refused	6	return f64_to_bits(u32_to_f64(as_u32(node>>32))*4294967296.0+u32_to_f64(as_u32(node)))
+motion/outputs.lsrk	8	1	>	>=	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	1	!=	==	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	1	or	and	refused	7	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	1	==	!=	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	1	nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2	true	refused	7	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	1	nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2	false	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	1	or	and	refused	5	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	2	-	+	refused	5	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	3	1	0	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	3	1	2	refused	5	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	3	0	1	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	3	2	3	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	3	0	1	refused	5	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	8	3	2	1	refused	6	if nodes.len!=deltas.len or dst.len==0 or nodes.len>(dst.len-1)/2: return 0
+motion/outputs.lsrk	9	1	<	<=	refused	0	for i in 0..<nodes.len:
+motion/outputs.lsrk	10	3	2	3	refused	5	dst[i*2]=ah_gesture_number(node:nodes[i])
+motion/outputs.lsrk	10	3	2	1	refused	5	dst[i*2]=ah_gesture_number(node:nodes[i])
+motion/outputs.lsrk	11	2	+	-	refused	5	dst[i*2+1]=deltas[i]
+motion/outputs.lsrk	11	3	2	3	refused	5	dst[i*2+1]=deltas[i]
+motion/outputs.lsrk	11	3	1	0	refused	5	dst[i*2+1]=deltas[i]
+motion/outputs.lsrk	11	3	1	2	refused	4	dst[i*2+1]=deltas[i]
+motion/outputs.lsrk	11	3	2	1	refused	5	dst[i*2+1]=deltas[i]
+motion/outputs.lsrk	12	3	2	1	refused	7	let at=nodes.len*2
+motion/outputs.lsrk	12	3	2	3	refused	6	let at=nodes.len*2
+motion/outputs.lsrk	13	3	0	1	refused	5	dst[at]=0
+motion/outputs.lsrk	14	1	running or settling	true	refused	5	if running or settling: dst[at]=0x3ff0000000000000
+motion/outputs.lsrk	14	1	or	and	refused	8	if running or settling: dst[at]=0x3ff0000000000000
+motion/outputs.lsrk	14	1	running or settling	false	refused	6	if running or settling: dst[at]=0x3ff0000000000000
+motion/outputs.lsrk	14	3	0x3ff0000000000000	0x3ff0000000000001	refused	6	if running or settling: dst[at]=0x3ff0000000000000
+motion/outputs.lsrk	14	3	0x3ff0000000000000	0x3fefffffffffffff	refused	6	if running or settling: dst[at]=0x3ff0000000000000
+motion/outputs.lsrk	15	2	+	-	refused	4	return at+1
+motion/outputs.lsrk	15	3	1	0	refused	5	return at+1
+motion/outputs.lsrk	15	3	1	2	refused	6	return at+1
+motion/outputs.lsrk	19	1	dst.len<3	true	refused	5	if dst.len<3: return false
+motion/outputs.lsrk	19	1	false	true	refused	6	if dst.len<3: return false
+motion/outputs.lsrk	19	1	<	<=	refused	4	if dst.len<3: return false
+motion/outputs.lsrk	19	1	dst.len<3	false	refused	6	if dst.len<3: return false
+motion/outputs.lsrk	19	3	3	4	refused	7	if dst.len<3: return false
+motion/outputs.lsrk	19	3	3	2	refused	5	if dst.len<3: return false
+motion/outputs.lsrk	20	3	0	1	refused	5	dst[0]=ah_gesture_number(node:)
+motion/outputs.lsrk	21	3	1	2	refused	6	dst[1]=f64_to_bits(u32_to_f64(axis))
+motion/outputs.lsrk	21	3	1	0	refused	5	dst[1]=f64_to_bits(u32_to_f64(axis))
+motion/outputs.lsrk	22	3	2	1	refused	5	dst[2]=speed
+motion/outputs.lsrk	22	3	2	3	refused	8	dst[2]=speed
+motion/outputs.lsrk	23	1	true	false	refused	6	return true
+motion/outputs.lsrk	27	1	present	false	refused	4	if present: return seconds
+motion/outputs.lsrk	27	1	present	true	refused	8	if present: return seconds
+motion/outputs.lsrk	28	3	0xbff0000000000000	0xbff0000000000001	refused	6	return 0xbff0000000000000
+motion/outputs.lsrk	28	3	0xbff0000000000000	0xbfefffffffffffff	refused	5	return 0xbff0000000000000
+motion/outputs.lsrk	34	1	code>3	true	refused	5	if code>3: return 0
+motion/outputs.lsrk	34	1	>	>=	refused	6	if code>3: return 0
+motion/outputs.lsrk	34	1	code>3	false	refused	7	if code>3: return 0
+motion/outputs.lsrk	34	3	3	2	refused	4	if code>3: return 0
+motion/outputs.lsrk	34	3	3	4	refused	6	if code>3: return 0
+motion/outputs.lsrk	34	3	0	1	refused	5	if code>3: return 0
+motion/outputs.lsrk	39	1	kind>2	false	refused	6	if kind>2: return 0
+motion/outputs.lsrk	39	1	kind>2	true	refused	7	if kind>2: return 0
+motion/outputs.lsrk	39	1	>	>=	refused	7	if kind>2: return 0
+motion/outputs.lsrk	39	3	2	1	refused	5	if kind>2: return 0
+motion/outputs.lsrk	39	3	2	3	refused	5	if kind>2: return 0
+motion/outputs.lsrk	39	3	0	1	refused	5	if kind>2: return 0
+motion/outputs.lsrk	40	2	+	-	refused	4	return kind+1
+motion/outputs.lsrk	40	3	1	2	refused	5	return kind+1
+motion/outputs.lsrk	40	3	1	0	refused	5	return kind+1
+motion/outputs.lsrk	46	1	accepted	false	refused	7	if accepted: return state
+motion/outputs.lsrk	46	1	accepted	true	refused	5	if accepted: return state
+motion/outputs.lsrk	53	1	dst.len<4	true	refused	6	if dst.len<4: return false
+motion/outputs.lsrk	53	1	dst.len<4	false	refused	4	if dst.len<4: return false
+motion/outputs.lsrk	53	1	false	true	refused	6	if dst.len<4: return false
+motion/outputs.lsrk	53	1	<	<=	refused	5	if dst.len<4: return false
+motion/outputs.lsrk	53	3	4	3	refused	4	if dst.len<4: return false
+motion/outputs.lsrk	53	3	4	5	refused	6	if dst.len<4: return false
+motion/outputs.lsrk	54	3	0	1	refused	4	dst[0]=origin
+motion/outputs.lsrk	55	3	1	0	refused	6	dst[1]=list
+motion/outputs.lsrk	55	3	1	2	refused	5	dst[1]=list
+motion/outputs.lsrk	56	3	0	1	refused	6	dst[2]=0
+motion/outputs.lsrk	56	3	2	1	refused	5	dst[2]=0
+motion/outputs.lsrk	56	3	2	3	refused	6	dst[2]=0
+motion/outputs.lsrk	57	1	present	false	refused	8	if present: dst[2]=hidden
+motion/outputs.lsrk	57	1	present	true	refused	7	if present: dst[2]=hidden
+motion/outputs.lsrk	57	3	2	3	refused	6	if present: dst[2]=hidden
+motion/outputs.lsrk	57	3	2	1	refused	4	if present: dst[2]=hidden
+motion/outputs.lsrk	58	3	3	2	refused	5	dst[3]=target
+motion/outputs.lsrk	58	3	3	4	refused	4	dst[3]=target
+motion/outputs.lsrk	59	1	true	false	refused	6	return true
+motion/outputs.lsrk	63	1	present	true	refused	4	if present: return current
+motion/outputs.lsrk	63	1	present	false	refused	8	if present: return current

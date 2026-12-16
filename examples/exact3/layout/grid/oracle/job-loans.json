@@ -1,0 +1,100 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "base": {
+    "snapshot": "007",
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
+  "commands": [
+    "$LASER test $WORK/loans.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $WORK/loans.lsrk --target=wasm32 --lean --release --wasm-ld-arg=-zstack-size=1048576 -o $WORK/loans.wasm",
+    "node oracle/table.js $WORK/loans.wasm",
+    "$LASER test $WORK/loans_changed.lsrk --json --native-timeout-ms 3600000"
+  ],
+  "loans": {
+    "sources": {
+      "vendor/layout/api/lists/child_list.lsrk": "c08b4a8d9bc171d3b2a124e1013cddb373884730f5bc76f7a350e10861915e36",
+      "vendor/layout/api/shared.lsrk": "c45a35329dbd1eb03f19290f58b4bfbb1ccc4e2e9662f0a9b61bc74238fc364e",
+      "vendor/layout/unit/types.lsrk": "7d718cd2b83f8ec769f54c129464bec88d5297622aaff6eea4ac58c9510ff07d",
+      "vendor/layout/unit/lib.lsrk": "03e4bcac0213aa22239d2a3a140f92d58530b548d5763620492a58714b9244a3",
+      "vendor/layout/api/core/types.lsrk": "5248773ce3b76d5ae9896d97df32e5dcfaee8987cd5d57cf050391afe4334874",
+      "vendor/layout/api/lists/store.lsrk": "8dd5e6b50e51844b693ef541058a28330713f1f68222841aea87df79a9464ff1",
+      "vendor/layout/api/lists/space.lsrk": "dc9cb421da7d7c96705e2c6f6954d633837ddbddac29a2d00c291ce8e9e4def1",
+      "vendor/layout/api/lists/lanes.lsrk": "2dac29dfe6ea297a01328c45f9d54167a3095771427b33ecaad7fe7d420ac615",
+      "vendor/layout/api/graph/lifetime.lsrk": "23575273f8989204ecd8e6ad0f2785f8824ea93b5f07ed09683246869f81f41d",
+      "vendor/layout/api/graph/payload.lsrk": "70ac9563a14dd950eeb7d81254dafd278930ce88bf0ba9c8717938e9605da21d",
+      "vendor/layout/api/graph/drain.lsrk": "d2a1c2cdee640425c4861048687f4a264c218bc15ad17141d06051e0934cd249",
+      "vendor/layout/api/graph/values.lsrk": "269be93e8d669d01f11671fb40424c3559b6dda1afd4ae6351e2f187ca9229ac",
+      "vendor/layout/api/projection.lsrk": "ad1ad4d52b7bdf0f750a593397194609fb2267a5f9bbb74c2e787dd0765728e9",
+      "vendor/layout/api/core/pages.lsrk": "8e5081feb8d4a088b26269603f02a5e25b2cf8c61b1e21e015b452ce408568b4",
+      "vendor/layout/api/tree/children.lsrk": "0f941ae6e84534f657080a251f9329d8915bb2b880a8c18f7669cdafff416383",
+      "vendor/layout/api/tree/scan.lsrk": "cd5f9de1251d6098b98d0deb43c87112de133d8f59aede48294f3f0d0ade8008",
+      "vendor/layout/api/tree/storage.lsrk": "77e9a17e7c4df35d5b1ec9b69d20e6853e6e2f5543a83019106801a240bf8a82",
+      "vendor/layout/api/tree/tree.lsrk": "04e1bc4065d6b744cc3a46a7b6d8001a35b059879c485c8e31a7187f9d417cc8",
+      "vendor/layout/api/tree/job_tree.lsrk": "eaafa4662de448cfba4d9f49324adddf6dbecad139ab55ebc8678825efbcb705",
+      "vendor/layout/api/tree/admission.lsrk": "b11a3c11f124286304c23cb88814c5f184b8a445fed5e9027e077914d7223bad",
+      "vendor/layout/api/tree/fields.lsrk": "ec399f57a460c26f85904004d2dabf7d359b7d573bb3afb982c40adc0ce08a6f",
+      "vendor/layout/api/shared/grid_children.lsrk": "153a594fb9e31950f584a370ea741933e4db62c5b73c2940b780f2b8c5c003cf",
+      "vendor/layout/api/shared/grid_checkpoint.lsrk": "b1f68a0f57e6ea87d43a01e912162d6cf4263e502deb4e4a047dcb692128ad6e",
+      "vendor/layout/api/shared/grid_questions.lsrk": "adeea38be33ac2c0e0da483dcebaf27c9474a78ef43188275eb2715b214f6873",
+      "vendor/layout/api/shared/grid_fragments.lsrk": "cbcdcf824a39b5f68de24b559a2d91e5f1160c0adf638e43fdeb6159a1aaf784",
+      "vendor/layout/api/shared/grid_flow.lsrk": "51bae55de61eb2d243ff52bef24b4d70accc629c721512366a33937bdfffbb2b",
+      "vendor/layout/api/shared/grid_tree.lsrk": "7d15648e8d7af5c49dd18b09f4f2705285bbbb8b579ea867fec9edc20431a84b",
+      "vendor/layout/api/shared/grid_children_tests.lsrk": "31fa790d7e2c15f4ece0f7bd92d9f50604fdd5b8c5ecbdefcb06ecd4dbbca492",
+      "vendor/layout/api/shared/grid_checkpoint_tests.lsrk": "fa05e6c4956a83e74a6abdc4f9fc303ccf5b7670f4f99b9310c6882bf78b3447",
+      "vendor/layout/api/shared/grid_questions_tests.lsrk": "488fd43f43c160fe7f928e8ebf481fe270735400e963f0c0dc7249936583e86b",
+      "vendor/layout/api/shared/grid_fragments_tests.lsrk": "d5a734af47b2a7ad0ca4a4daa991259123784c5b58fe497191749a78713a7e23",
+      "vendor/layout/api/shared/grid_flow_tests.lsrk": "286b4cbad56e0a6e33233e202bd09035da50035fc29be159ebbfc8978b4297ae",
+      "vendor/layout/api/shared/grid_tree_tests.lsrk": "6c04d0926c3b874740a245409f56e4df853dceeaf1a46eb084b2e9493cd409dc",
+      "vendor/layout/api/core/budget.lsrk": "4128efb0abd3af57fa3d2d52a70f7e3981fba06f38188b71d03c73b4624bc72e",
+      "vendor/layout/api/shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+      "vendor/layout/api/shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
+      "shared.lsrk": "2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c",
+      "frame/step.lsrk": "7f49bcf77e08f6f2616cf57ffd01e247ee0ce240d6b779609d4c6a85c87ad136",
+      "frame/control.lsrk": "32db6503fe608f198251749a603cb1b55b9dc26ae3897017543b09e28f0c8f84",
+      "oracle/provider_turns.lsrk": "f2290a8292327f88d1193c201ddb44ff91be0de8107ed0cead62a6d4df02bacc",
+      "shared/walk.lsrk": "4cae450219969a279338fc70502ee2a019a17d979f2b75ebcc414aef858aeb06"
+    },
+    "sha256": "bcba020fd5ecebd6a142209437a7ffbf57d48b5a2a221fd12d2f3537e45bab1f",
+    "tests": [
+      "test_la_grid_provider_turn",
+      "test_la_grid_child_reuse",
+      "test_la_grid_child_guards",
+      "test_la_grid_child_cross_job",
+      "test_la_grid_child_end",
+      "test_la_grid_checkpoint_replaced",
+      "test_la_grid_checkpoint_boundaries",
+      "test_la_grid_question_yield",
+      "test_la_grid_question_overflow",
+      "test_la_grid_fragment_prefixes",
+      "test_la_grid_fragment_retry",
+      "test_la_grid_fragment_limits",
+      "test_la_grid_flow_options",
+      "test_la_grid_tree_borrow",
+      "test_la_grid_tree_short_loans",
+      "test_la_grid_tree_selector"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 16,
+    "refused": [
+      "test_la_grid_checkpoint_replaced",
+      "test_la_grid_child_reuse",
+      "test_la_grid_flow_options",
+      "test_la_grid_fragment_retry",
+      "test_la_grid_provider_turn",
+      "test_la_grid_question_yield",
+      "test_la_grid_tree_borrow",
+      "test_la_grid_tree_selector"
+    ],
+    "controls_sha256": "5b1063a4e93596d848ec07e5a7e47f6a0f62dc6784cfeaff0f982076868e7366"
+  }
+}

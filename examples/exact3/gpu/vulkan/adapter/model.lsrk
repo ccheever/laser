@@ -1,0 +1,75 @@
+// Each calling thread retains its own row, initially zero. Model numbers
+// here are one-based so the empty selection has the all-zero encoding.
+fn gv_model_named(q: Slice[u64], name: Slice[u8]) -> bool:
+	facets fuel
+	if q[11]!=as_u64(name.len): return false
+	for i in 0..<name.len:
+		if ((q[12+i/8]>>(as_u64(i%8)*8))&255)!=as_u64(name[i]): return false
+	return true
+
+fn gv_model_selected(q: Slice[u64]) -> u64:
+	facets fuel
+	if q[1]!=0: return q[1]
+	if gv_model_named(q:, name: b"adreno620"): return 1
+	if gv_model_named(q:, name: b"minimum11"): return 2
+	if gv_model_named(q:, name: b"render_pass1"): return 3
+	if gv_model_named(q:, name: b"narrow_formats"): return 4
+	return 0
+
+@export_abi
+pub fn gv_model_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	facets fuel
+	if q.len<14: return 0
+	let op=q[0]
+	let value=q[10]
+	if op==1:
+		if value>4: return 0
+		q[1]=value
+	else if op==2:
+		if value>1023: return 0
+		q[2]=value
+	else if op==3 or op==4:
+		if value>1: return 0
+		q[as_u32(op)]=value
+	else if op==5:
+		q[5]=1
+		q[6]=as_u64(as_u32(code))
+		q[9]+=1
+	else if op==6:
+		q[8]=gv_model_selected(q:)
+		q[10]=q[5]
+		q[11]=q[6]
+		q[5]=0
+		q[6]=0
+		q[0]=90
+		return 90
+	else if op==7:
+		if value==0: q[7]+=1
+	else if op==9:
+		// Request the structure lazily. Supply the exact prefix and LF to
+		// the host so it only evaluates the requested closure and writes.
+		q[8]=gv_model_selected(q:)
+		q[10]=0
+		q[11]=0
+		q[12]=0
+		if (q[2]&512)!=0:
+			q[10]=1
+			q[11]=0x203a6465646e6168
+			q[12]=10
+		q[0]=90
+		return 90
+	else if op==10:
+		// Delay the environment request until a sampled image exists,
+		// even if previous groups bound a linear sampler.
+		q[10]=0
+		if q[1]==0:
+			for i in 14..<q.len:
+				if q[i]!=4294967296:
+					q[10]=1
+					break
+		q[0]=90
+		return 90
+	else if op!=8: return 0
+	q[8]=gv_model_selected(q:)
+	q[0]=90
+	return 90

@@ -202,5 +202,50 @@
       "drafts.lsrk": "bc33f1e0286d9932e1963586ee9e1fb9d7eed6e8394848b4c1293b7cfa439f00",
       "sheet.lsrk": "67770de221a9528a7600ee0c3b8afddd179853f62730d4bc5187421d3049c551"
     }
+  },
+  "direct2": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-direct2/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-direct2/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "00611b10c5659df222eded8e6f6b3d3d9099ed8fb88017963add3931d680d9a6",
+    "native64": {
+      "approved": 10093,
+      "residual": 10514,
+      "functions": 1399
+    },
+    "wasm32": {
+      "approved": 10093,
+      "residual": 10514,
+      "functions": 1399
+    },
+    "wasm_bytes": 901164,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "tools": {
+      "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "generation.lsrk": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+      "axis.lsrk": "bcd44c41cf07b2a96328b807517448537385b9b949353fd62030ab8b332873b5",
+      "probe.lsrk": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
+      "literal.lsrk": "9f0bf6e9d8a138c00b332a1d76addc9ebff4d9bcfdb4062ddaebd1949724f749",
+      "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+      "transfer.lsrk": "d22ed1d43e61d1b9e7af1cb6d64375980a07c30f81c8299a85a683e4b59f2fef",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+      "drafts.lsrk": "bc33f1e0286d9932e1963586ee9e1fb9d7eed6e8394848b4c1293b7cfa439f00",
+      "sheet.lsrk": "67770de221a9528a7600ee0c3b8afddd179853f62730d4bc5187421d3049c551"
+    },
+    "helpers": {
+      "shared/probe/checker.lsrk": "f1cbe8d42fb9f3f1f464528f79ce7559fd68102de88f14503947aee7893b5c98",
+      "shared/probe/operands.lsrk": "4bd703f9d49337479058411f6873b19fdfc773e7d1c09680b35b496a2b43cb00",
+      "shared/probe/packet.lsrk": "2a683777d4b9a5eef6d192558c998d830f882427d018205971173ea9f92e9e2a"
+    }
   }
 }

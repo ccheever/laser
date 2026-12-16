@@ -1,5 +1,6 @@
 from "tree.lsrk" import LaTreeSlot, la_slot_key
-from "styles.lsrk" import LaStyleHold, la_style_empty, la_style_capture, la_style_retire, la_style_exchange
+from "styles.lsrk" import LaStyleHold, la_style_retire
+from "fields.lsrk" import LaFieldSave, la_fields_blank, la_fields_capture, la_fields_restore
 from "leaves.lsrk" import LaLeafSave, LaLeafValue, la_source_blank, la_source_empty, la_source_save, la_source_action, la_source_finish
 
 pub fn test_la_node_journal_depth() -> bool:
@@ -17,12 +18,16 @@ pub fn test_la_node_journal_depth() -> bool:
 	m[24]=3
 	m[25]=1
 	m[29]=4
+	m[27]=0x100000005
 	h[0]=217
 	h[2]=213
 	h[3]=1
 	let none=la_source_empty()
 	let posted=LaLeafValue(state: 2, source: 1)
 	let mark: u64=0x100000004
+	var short: Arena[LaNodeJournalRow]=arena_new(1)
+	if la_node_journal_push(edit owner:, edit rows: short, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
+	if short.len!=0 or owner.count!=0 or owner.serial!=0 or ticket.serial!=0 or h[3]!=1: return false
 	if la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: posted, edit refs: refs.as_mut_slice(), edit ticket:): return false
 	if h[3]!=1 or owner.count!=0 or owner.serial!=0 or ticket.serial!=0: return false
 	if not la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
@@ -47,13 +52,21 @@ pub fn test_la_node_journal_depth() -> bool:
 	if la_node_journal_take(edit owner:, edit rows:, ticket: first, key:, depth: 4, retire: true, edit saved:): return false
 	if la_node_journal_action(owner:, rows:, ticket:, key:, depth: 4, retire: false)!=0: return false
 	if la_node_journal_action(owner:, rows:, ticket:, key:, depth: 5, retire: false)!=4: return false
+	var occupied=saved.fields
+	occupied.live=1
+	saved.fields=occupied
+	if la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: 5, retire: true, edit saved:): return false
+	if owner.count!=2 or refs[1]!=2 or h[3]!=3: return false
+	saved=la_txn_blank_node()
 	if not la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: 5, retire: true, edit saved:): return false
 	if la_node_journal_take(edit owner:, edit rows:, ticket: first, key:, depth: 4, retire: false, edit saved:): return false
 	var leaf=saved.leaf
-	var style=saved.style
+	var fields: FixedArray[LaFieldSave, 1]=fixed_new()
+	var views: FixedArray[u32, 3]=fixed_new()
+	fields[0]=saved.fields
 	var current=posted
 	if not la_source_finish(edit saved: leaf, tree: 19, node: 0x300000000, depth: 5, retire: true, edit current:, edit refs: refs.as_mut_slice()): return false
-	if not la_txn_finish_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit style:, commit: true): return false
+	if not la_txn_finish_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 19, index: 0, generation: 3, commit: true, edit journal: fields.as_mut_slice(), edit views: views.as_mut_slice()): return false
 	if refs[1]!=1 or h[3]!=2 or owner.count!=1: return false
 	for i in 0..<8:
 		var old=first
@@ -72,16 +85,17 @@ pub fn test_la_node_journal_depth() -> bool:
 	saved=la_txn_blank_node()
 	if not la_node_journal_take(edit owner:, edit rows:, ticket: first, key:, depth: 4, retire: false, edit saved:): return false
 	leaf=saved.leaf
-	style=saved.style
+	fields[0]=saved.fields
 	if not la_source_finish(edit saved: leaf, tree: 19, node: 0x300000000, depth: 4, retire: false, edit current:, edit refs: refs.as_mut_slice()): return false
-	if not la_txn_finish_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit style:, commit: false): return false
-	if current.state!=0 or h[3]!=1 or refs[1]!=0 or owner.count!=0: return false
+	m[27]=9
+	if not la_txn_finish_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 19, index: 0, generation: 3, commit: false, edit journal: fields.as_mut_slice(), edit views: views.as_mut_slice()): return false
+	if m[27]!=0x100000005 or fields[0].live!=0 or current.state!=0 or h[3]!=1 or refs[1]!=0 or owner.count!=0: return false
 	if not la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
 	if ticket.serial!=3 or la_node_journal_action(owner:, rows:, ticket: first, key:, depth: 4, retire: true)!=0: return false
 	saved=la_txn_blank_node()
 	if not la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: 4, retire: true, edit saved:): return false
 	leaf=saved.leaf
-	style=saved.style
+	fields[0]=saved.fields
 	if not la_source_finish(edit saved: leaf, tree: 19, node: 0x300000000, depth: 4, retire: true, edit current:, edit refs: refs.as_mut_slice()): return false
-	if not la_txn_finish_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit style:, commit: true): return false
+	if not la_txn_finish_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 19, index: 0, generation: 3, commit: true, edit journal: fields.as_mut_slice(), edit views: views.as_mut_slice()): return false
 	return rows.len==2 and owner.count==0 and h[3]==1 and refs[1]==0 and current.state==0

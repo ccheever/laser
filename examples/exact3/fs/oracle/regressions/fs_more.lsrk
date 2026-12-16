@@ -1,0 +1,84 @@
+pub fn test_efs_private_signed_zero() -> bool:
+	facets no_gc, fuel
+	if efs_access_mode(b"-0")!=0 or efs_access_mode(b" -000 ")!=0: return false
+	if efs_access_mode(b"-1")!=4294967295: return false
+	if efs_access_mode(b"-")!=efs_MAX: return false
+	return efs_access_mode(b"+0")==0
+
+pub fn test_efs_private_wait_timeout() -> bool:
+	facets no_gc, fuel
+	let ms=efs_timeout(b"40")
+	if ms!=40: return false
+	if efs_wait(completion: 1,elapsed: 39,timeout: ms)!=20: return false
+	return efs_wait(completion: 1,elapsed: 40,timeout: ms)!=20
+
+pub fn test_efs_private_decimal_loans() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,21]=fixed_new()
+	if efs_decimal_part(s: b" +0000",until: 6,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
+	if efs_decimal_part(s: b"18446744073709551615",until: 20,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
+	if state[0]!=21 or efs_timeout(dst.as_slice())!=600000: return false
+	if efs_decimal_part(s: b"0",until: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_decimal_part(s: b"\xe2\x80\x82",until: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	return efs_decimal_part(s: b"0",until: 1,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_digest_part() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	dst[0]=97
+	dst[1]=122
+	dst[2]=195
+	if efs_digest_part(edit bytes: dst.as_mut_slice())!=3: return false
+	return gr_eq(a: dst.as_slice(),b: b"AZ\xc3")
+
+pub fn test_efs_private_more_bounds() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u32,26]=fixed_new()
+	var wide: FixedArray[u64,25]=fixed_new()
+	var buf: FixedArray[u8,63]=fixed_new()
+	if efs_digest(size: 33,flags: 0,s: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: buf.as_mut_slice()): return false
+	if efs_digest(size: 32,flags: 3,s: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: buf.as_mut_slice()): return false
+	var slots: FixedArray[u64,9]=fixed_new()
+	slots[5]=1
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=0 or slots[5]!=1: return false
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if efs_handle(id: 10,edit dst: tiny.as_mut_slice())!=gr_NONE: return false
+	return efs_acquire(event: 1,code: 0,elapsed: 0,timeout: 0)==0
+
+pub fn test_efs_private_growth_cap() -> bool:
+	facets no_gc
+	if efs_grow(words: 0,need: 1)!=2 or efs_grow(words: 10,need: 25)!=25: return false
+	if efs_grow(words: 2147483647,need: 2147483648)!=4294967294: return false
+	if efs_grow(words: 2147483648,need: 2147483649)!=gr_NONE: return false
+	if efs_grow(words: 4294967294,need: 4294967295)!=gr_NONE: return false
+	if efs_grow(words: 4294967295,need: 4294967296)!=0: return false
+	return efs_grow(words: 2147483648,need: 4294967296)==0
+
+pub fn test_efs_private_lock_guards() -> bool:
+	facets no_gc, fuel
+	if efs_wait(completion: 0,elapsed: 0,timeout: 10)!=0: return false
+	var words: FixedArray[u64,2]=fixed_new()
+	words[0]=efs_MAX
+	if efs_locks(edit slots: words.as_mut_slice(),command: 0,handle: b"")!=1: return false
+	var slots: FixedArray[u64,9]=fixed_new()
+	slots[1]=2
+	if efs_lock_count(slots.as_slice())!=gr_NONE: return false
+	var msg: FixedArray[u8,48]=fixed_new()
+	if efs_unlock_error(reason: 1,id: b"\xff",edit dst: msg.as_mut_slice())!=gr_NONE: return false
+	var state: FixedArray[u32,2]=fixed_new()
+	if efs_decimal_part(s: b"1 2",until: 3,edit state: state.as_mut_slice(),edit dst: msg.as_mut_slice())!=gr_NONE: return false
+	return efs_decimal_part(s: b"1 ",until: 2,edit state: state.as_mut_slice(),edit dst: msg.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_interrupted_hash() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var small: FixedArray[u32,26]=fixed_new()
+	var wide: FixedArray[u64,25]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	state[0]=1
+	state[1]=32
+	state[2]=262144
+	state[3]=1
+	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 13,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: buf.as_mut_slice())!=1: return false
+	return state[3]==1

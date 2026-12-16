@@ -1,6 +1,6 @@
 {
   "host": "Linux x86_64",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -86,6 +86,18 @@
     },
     {
       "rung": 2,
+      "command": "rustc @link.args -O -L. -lstatic=wb -o wasm_inputs",
+      "exit": 0,
+      "source": "wasm_inputs.rs",
+      "dependencies": "exact_web_bake exact_plan serde_json wasmi"
+    },
+    {
+      "rung": 2,
+      "command": "./wasm_inputs 1000000 8602549806002536449",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "rustc @link.args -o reference",
       "exit": 0,
       "source": "probe.rs",
@@ -133,6 +145,11 @@
     {
       "rung": 3,
       "command": "SKIP=capacity ./skip",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "SKIP=engine ./skip",
       "exit": 0
     },
     {
@@ -239,17 +256,17 @@
     },
     {
       "rung": 2,
-      "command": "$LASER test work_test.lsrk --json",
+      "command": "$LASER test work_test.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -259,27 +276,27 @@
     },
     {
       "rung": 2,
-      "command": "$LASER test refusal_test.lsrk --json",
+      "command": "$LASER test refusal_test.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -289,27 +306,42 @@
     },
     {
       "rung": 2,
-      "command": "$LASER test vm_test.lsrk --json",
+      "command": "./vectors $RUST_TREE/toolchain/web-bake/tests/refusals.rs nan",
       "exit": 0
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test vm_test.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk --pilot-fuel 4000000000 --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --pilot-fuel 4000000000 --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --pilot-fuel 4000000000 --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --pilot-fuel 4000000000 --native-timeout-ms 3600000",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk --pilot-fuel 4000000000 --native-timeout-ms 3600000",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk --pilot-fuel 4000000000 --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -482,52 +514,52 @@
     },
     {
       "rung": 3,
-      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown --manifest-path $WORK/tmpzo09zql6/Cargo.toml",
+      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown --manifest-path $WORK/tmpyagp9yp_/Cargo.toml",
       "exit": 0
     },
     {
       "rung": 3,
-      "command": "node $SRC/oracle/guest_probe.js $WORK/reference-cache/wasm32-unknown-unknown/release/exact_bake_5b21f3f226f81a01bd302b3600527a1a.wasm $WORK/probe-cache/wasm32-unknown-unknown/release/exact_bake_112fbfca25fce9512b2dd23a022919ec.wasm",
+      "command": "node $SRC/oracle/guest_probe.js $WORK/reference-cache/wasm32-unknown-unknown/release/exact_bake_5b21f3f226f81a01bd302b3600527a1a.wasm $WORK/probe-cache/wasm32-unknown-unknown/release/exact_bake_9ca2f10b4be9ba7092aa66545384a21e.wasm",
       "exit": 0
     },
     {
       "rung": 2,
-      "command": "$LASER test cli_test.lsrk --json",
+      "command": "$LASER test cli_test.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
       "rung": 2,
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -553,20 +585,20 @@
   ],
   "lean": {
     "wb_native": {
-      "approved": 1860,
-      "residual": 1056
+      "approved": 3430,
+      "residual": 1597
     },
     "wb_wasm32": {
-      "approved": 1860,
-      "residual": 1056
+      "approved": 3430,
+      "residual": 1597
     },
     "guest_native": {
-      "approved": 106,
-      "residual": 55
+      "approved": 107,
+      "residual": 54
     },
     "guest_wasm32": {
-      "approved": 106,
-      "residual": 55
+      "approved": 107,
+      "residual": 54
     }
   },
   "tests": {
@@ -574,7 +606,7 @@
     "wasm": 2,
     "work": 16,
     "refusal": 20,
-    "vm": 68,
+    "vm": 129,
     "guest_traps": 9,
     "cli": 59,
     "unit": 3,
@@ -615,23 +647,33 @@
     ],
     [
       "vm",
-      "high>WB_TABLE-elements",
-      "high>=WB_TABLE-elements"
+      "if index[WB_H_EXPORTS+WB_X_MEMORY]!=(3<<28)",
+      "if false"
     ],
     [
       "vm",
-      "if tag==8:",
-      "if tag==15:"
+      "required_fuel=\")",
+      "required_fuel: \")"
     ],
     [
       "vm",
-      "return 18",
-      "return 0"
+      "trap=WT_DIV_ZERO",
+      "trap=WT_OVERFLOW"
     ],
     [
       "vm",
-      "if code==106:",
-      "if code==107:"
+      "if eng[f]==0:",
+      "if false:"
+    ],
+    [
+      "vm",
+      "if frames.len>=WB_DEPTH",
+      "if frames.len>WB_DEPTH"
+    ],
+    [
+      "vm",
+      "return wb_trap_text(code: kind",
+      "return wb_trap_text(code: WT_FUEL"
     ],
     [
       "cli",
@@ -670,9 +712,10 @@
     ]
   ],
   "audit": {
-    "declarations": 608,
+    "declarations": 1015,
     "largest_fixed_array_bytes": 640,
     "dynamic_comparisons": [
+      "return x.len==y.len and x.eq_at(0,y)",
       "if expected.len!=got.len or not expected.eq_at(0,got): return 18",
       "return t.stop-t.start==word.len and s.eq_at(t.start,word)",
       "if i-start==name.len and names.eq_at(start,name): return start",
@@ -721,12 +764,25 @@
     "wire": {
       "ok": 1000000,
       "err": 0
+    },
+    "wasm": {
+      "cases": 1000000,
+      "fuel_points": 943204,
+      "invalid": 261856,
+      "nan_bits_compared": true,
+      "nan_probes": 125079,
+      "replies": 136570,
+      "run_refusals": 670299,
+      "seed": 8602549806002536449,
+      "store_ids_normalized": 27895,
+      "valid": 738144
     }
   },
   "bypasses_refused": [
     "words",
     "storage",
     "capacity",
+    "engine",
     "work",
     "built",
     "count",
@@ -755,8 +811,12 @@
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     },
     "modules": {
+      "count": 69,
+      "sha256": "e9fe25508d112040937b1c24aeba0c74af7e78a3a7548de7000a6687d74dc11a"
+    },
+    "nan": {
       "count": 48,
-      "sha256": "5a4d0255dfd66b3e597477adc9513d7374cb47fa2d564bd88910709f412699cd"
+      "sha256": "ce09a72fd76ef821c5d217ef5f566ef8120b9d4e4ee2c8bc3cec7cc4df1af5b3"
     },
     "publication": {
       "count": 12,

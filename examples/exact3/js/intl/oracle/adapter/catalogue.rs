@@ -120,20 +120,93 @@ fn locale_error(tag: &str) -> String {
     };
     format!("invalid BCP 47 locale `{tag}`: {reason}")
 }
-fn marker_error(context: &str, id: u32, missing: bool) -> String {
+fn marker_id(id: u32) -> String {
     let [a, b, c, d] = id.to_be_bytes();
-    let marker = format!("DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }}");
-    if missing {
-        format!("{context}: ICU4X data error: Missing data for marker (marker: {marker})")
-    } else {
-        format!("{context}: ICU4X data error: Deserialize (marker: {marker}): postcard")
+    format!("DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }}")
+}
+
+fn marker_error(context: &str, id: u32, missing: bool) -> String {
+    let class = if missing { 2 } else { 1 };
+    format!("{context}: {}", data_error(id, class))
+}
+
+// K's failure classes (see intl_need in date.lsrk) as ICU's DataError text.
+fn data_error(id: u32, class: u64) -> String {
+    let marker = marker_id(id);
+    match class {
+        2 => format!("ICU4X data error: Missing data for marker (marker: {marker})"),
+        3 => format!("ICU4X data error: Missing data for identifier (marker: {marker})"),
+        6 => format!(
+            "ICU4X data error: The data for two markers is not consistent: {} (were they generated in different datagen invocations?) (marker: {marker})",
+            marker_id(2837357674)
+        ),
+        7 => format!("legacy TimezoneMetazonePeriodsV1 data is not supported (marker: {marker})"),
+        8 => format!("CurrencyPatternsNoCurrencyV1 data is not supported (marker: {marker})"),
+        _ => format!("ICU4X data error: Deserialize (marker: {marker}): postcard"),
     }
 }
 
-// ICU names the request kind: the marker is present, the entry is not.
-fn identifier_error(context: &str, id: u32) -> String {
-    let [a, b, c, d] = id.to_be_bytes();
-    format!("{context}: ICU4X data error: Missing data for identifier (marker: DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }})")
+// The Debug form of icu_datetime's ErrorField for K's kind<<5 | length.
+fn error_field(field: u64) -> String {
+    let kind = field >> 5;
+    let length = field & 31;
+    let symbol = match kind {
+        0 => "Era".to_string(),
+        16..=19 => format!("Year({})", ["Calendar", "Cyclic", "RelatedIso", "Extended"][(kind - 16) as usize]),
+        32 | 33 => format!("Month({})", ["Format", "StandAlone"][(kind - 32) as usize]),
+        64..=67 => format!(
+            "Day({})",
+            ["DayOfMonth", "DayOfYear", "DayOfWeekInMonth", "ModifiedJulianDay"][(kind - 64) as usize]
+        ),
+        80..=82 => format!("Weekday({})", ["Format", "Local", "StandAlone"][(kind - 80) as usize]),
+        96..=98 => format!("DayPeriod({})", ["AmPm", "NoonMidnight", "Flexible"][(kind - 96) as usize]),
+        112..=114 => format!("Hour({})", ["H11", "H12", "H23"][(kind - 112) as usize]),
+        128 => "Minute".to_string(),
+        144 | 145 => format!("Second({})", ["Second", "MillisInDay"][(kind - 144) as usize]),
+        160..=165 => format!(
+            "TimeZone({})",
+            ["SpecificNonLocation", "LocalizedOffset", "GenericNonLocation", "Location", "Iso", "IsoWithZ"]
+                [(kind - 160) as usize]
+        ),
+        177..=185 => format!("DecimalSecond(Subsecond{})", kind - 176),
+        _ => format!("Unknown({kind})"),
+    };
+    let length = match length {
+        1..=6 => ["One", "Two", "Three", "Four", "Five", "Six"][(length - 1) as usize].to_string(),
+        17..=21 => format!(
+            "NumericOverride({})",
+            ["Hanidec", "Hanidays", "Hebr", "Romanlow", "Jpnyear"][(length - 17) as usize]
+        ),
+        _ => format!("Unknown({length})"),
+    };
+    format!("ErrorField(Field {{ symbol: {symbol}, length: {length} }})")
+}
+
+// A packed K failure: hash, class, field with its names flag, and an
+// earlier field for a conflict. The context names the formatter.
+fn load_error(context: &str, e: u64) -> String {
+    let id = (e & 0xffff_ffff) as u32;
+    let class = (e >> 32) & 15;
+    let names = (e >> 49) & 1 == 1;
+    let field = (e >> 36) & 8191;
+    let previous = (e >> 50) & 8191;
+    match class {
+        // K found the numbering system that icu_decimal passes to
+        // DataMarkerAttributes::from_str_or_panic; Rust panics there.
+        9 => panic!("Invalid marker attribute syntax"),
+        4 => format!(
+            "{context}: A field {} conflicts with a previously loaded field {}.",
+            error_field(field),
+            error_field(previous)
+        ),
+        5 => format!("{context}: The field {} symbol is not supported in that length.", error_field(field)),
+        _ if names => format!(
+            "{context}: Problem loading data for field {}: {}",
+            error_field(field),
+            data_error(id, class)
+        ),
+        _ => format!("{context}: {}", data_error(id, class)),
+    }
 }
 
 fn status(
@@ -145,8 +218,8 @@ fn status(
     opts: u32,
 ) -> Result<usize, String> {
     if n <= -4294967296 {
-        let id = u32::try_from((-4294967296 - n) & 0xffffffff).unwrap();
-        let missing = n <= -8589934592;
+        let e = n.unsigned_abs();
+        let id = (e & 0xffff_ffff) as u32;
         let mut canonical = vec![0; tag.len()];
         let tag = if category == 0 {
             let len = intl_locale(tag.as_bytes(), false, &mut canonical).unwrap() >> 32;
@@ -169,10 +242,9 @@ fn status(
                 };
                 let mut code = code.to_vec();
                 base_ascii(&mut code, true).unwrap();
-                return Err(marker_error(
+                return Err(load_error(
                     &format!("{which}({tag}, {})", String::from_utf8_lossy(&code)),
-                    id,
-                    missing,
+                    e,
                 ));
             }
             _ if notation == 0 => "DecimalFormatter",
@@ -180,7 +252,7 @@ fn status(
             _ if notation == 1 => "CompactDecimalFormatter short",
             _ => "CompactDecimalFormatter long",
         };
-        return Err(marker_error(&format!("{name}({tag})"), id, missing));
+        return Err(load_error(&format!("{name}({tag})"), e));
     }
     match n {
         -2 => return Err(locale_error(tag)),
@@ -217,8 +289,8 @@ impl IntlCatalogue {
                     rc == 4,
                 ))
             }
-            7 => return Err(identifier_error("load IanaParser from icu.postcard", 3297959133)),
-            8 => return Err(identifier_error("load CaseMapper from icu.postcard", 4057191413)),
+            7 => return Err(format!("load IanaParser from icu.postcard: {}", data_error(3297959133, 3))),
+            8 => return Err(format!("load CaseMapper from icu.postcard: {}", data_error(4057191413, 3))),
             6 => return Err("load IanaParser from icu.postcard: ICU4X data error (marker: DataMarkerId { hash: [116, 100, 109, 104, 196, 146, 220, 221] }): Missing checksum".into()),
             2 | 5 => {
                 return Err(marker_error(

@@ -1,0 +1,20 @@
+const LABI_VERSION: u32=12
+const LABI_MAX: u32=16777216
+// Fields are scalar values or borrowed spans (length high, offset low).
+const LABI_ABSENT: u64=18446744073709551615
+record LabiWriter:
+	pos: u32
+	index: u32
+	error: u32
+
+record LabiReader:
+	grants: bool
+	pos: u32
+	count: u32
+	error: u32
+	x: u64
+	y: u64
+
+record LabiSlot:
+	canvas: u64
+	generation: u32

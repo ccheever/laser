@@ -156,7 +156,12 @@ def join():
     if not focus: info['joined']['shared']=[str(p.relative_to(root)) for p in seams.modules()]
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code)
     assert len(names)==len(set(names)), 'duplicate joined declaration'
+    if not focus:
+        expected=[row['group'] for row in groups.rows()]
+        if info['joined']['groups'] != expected:
+            sys.exit(f"missing groups in joined build: {set(expected)-set(info['joined']['groups'])}")
     (work/'g3.lsrk').write_text(code)
+    if mode=='build': return code,None
     if focus:
         tests=driver.cases(info,literal)
         (work/'suite.lsrk').write_text(code+'\n'+tests)
@@ -243,8 +248,8 @@ if mode in ('shared-replay','shared-check'):
     print(seams.verify(work,run,laser,replay=mode=='shared-replay'))
     shutil.rmtree(work)
     sys.exit()
-if mode not in ('build','replay','check','harvest','integrate','bench'):
-    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
+if mode not in ('build','replay','check','harvest','integrate','bench','development'):
+    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench|development]')
 if mode=='check' and not focus:
     receipts=groups.checks(run,info)
 if mode in ('harvest','check'):
@@ -257,12 +262,22 @@ if mode=='replay':
     shutil.rmtree(work)
     sys.exit()
 verify()
+if mode=='build':
+    for name in ('libg3.a','g3.wasm'):
+        if not (work/name).stat().st_size: sys.exit(f'empty build output: {name}')
+    print(json.dumps(dict(groups=info['joined']['groups'], lean=info['rungs'][1],
+                          commands=info['commands'])))
+    sys.exit()
 from modules import modules
 if not focus:
     info['module_graph']=modules(work,run,laser,code)
     info['seams']=seams.audit()
     info['shared']=seams.verify(work,run,laser)
-if mode=='build': sys.exit()
+if mode=='development':
+    sys.path.insert(0,str(root))
+    from development import compare
+    compare(run,work,tree,info)
+    sys.exit()
 if mode=='bench':
     from bench import measure
     if focus=='sun':

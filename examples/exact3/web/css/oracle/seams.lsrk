@@ -1,0 +1,100 @@
+pub fn test_web_css_plan_parent() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 16]=fixed_new()
+	let none=web_view_none()
+	nodes[1]=none
+	nodes[2]=none
+	nodes[10]=none
+	if web_css_view_share(nodes: nodes.as_slice(), regions: nodes.as_slice().take(0), arms: nodes.as_slice().take(0), site: 1, enabled: true, split: true)!=1: return false
+	if web_css_view_share(nodes: nodes.as_slice(), regions: nodes.as_slice().take(0), arms: nodes.as_slice().take(0), site: 2, enabled: true, split: true)!= -3: return false
+	return true
+
+fn web_css_test_parent(parent, arm: u32, enabled, split: bool, expected: i64) -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 16]=fixed_new()
+	nodes[1]=parent
+	nodes[2]=arm
+	nodes[10]=web_view_none()
+	return web_css_view_share(nodes: nodes.as_slice(), regions: nodes.as_slice().take(0), arms: nodes.as_slice().take(0), site: 1, enabled:, split:)==expected
+
+pub fn test_web_css_plan_regions() -> bool:
+	facets fuel
+	let none=web_view_none()
+	return web_css_test_parent(parent: none, arm: 0, enabled: true, split: true, expected: 0) and web_css_test_parent(parent: none, arm: 0, enabled: true, split: false, expected: 1) and web_css_test_parent(parent: none, arm: none, enabled: false, split: false, expected: 0) and web_css_test_parent(parent: 1, arm: none, enabled: true, split: true, expected: -3)
+
+pub fn test_web_css_plan_requests() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32, 8]=fixed_new()
+	var b: FixedArray[u32, 20]=fixed_new()
+	var q: FixedArray[u32, 1]=fixed_new()
+	nodes[4]=1
+	nodes[5]=3
+	b[0]=1
+	b[5]=1
+	b[6]=211
+	b[15]=1
+	b[16]=75
+	if web_css_requests(nodes: nodes.as_slice(), bindings: b.as_slice(), site: 0, tag: b"a", edit requests: q.as_mut_slice())!=1 or q[0]!=0x80000003: return false
+	if web_css_requests(nodes: nodes.as_slice(), bindings: b.as_slice(), site: 0, tag: b"hr", edit requests: q.as_mut_slice())!=1 or q[0]!=3: return false
+	if web_css_requests(nodes: nodes.as_slice(), bindings: b.as_slice(), site: 0, tag: b"a", edit requests: q.as_mut_slice().take_mut(0))!= -1: return false
+	if web_css_requests(nodes: nodes.as_slice(), bindings: b.as_slice(), site: 0, tag: b"\xff", edit requests: q.as_mut_slice())!= -2: return false
+	nodes[4]=0xffffffff
+	return web_css_requests(nodes: nodes.as_slice(), bindings: b.as_slice(), site: 0, tag: b"a", edit requests: q.as_mut_slice())== -3
+
+fn web_css_test_view(tag: Slice[u8], id, written: u32, reply: u8, pool: Slice[u8], share: bool, expected: i64, exclude: u8) -> bool:
+	facets fuel
+	var b: FixedArray[u32, 5]=fixed_new()
+	var q: FixedArray[u32, 1]=fixed_new()
+	var responses: FixedArray[u8, 1]=fixed_new()
+	var words: FixedArray[u32, 1]=fixed_new()
+	var dynamic: FixedArray[u8, 256]=fixed_new()
+	b[0]=1
+	b[1]=id
+	b[3]=pool.len
+	b[4]=written
+	responses[0]=reply
+	let n=web_css_view_site(bindings: b.as_slice(), derives: b.as_slice().take(0), pool:, tag:, requests: q.as_slice(), responses: responses.as_slice(), changing: 0, window: 0, tuples: 1, share:, edit rows: words.as_mut_slice(), edit dynamic: dynamic.as_mut_slice())
+	return n==expected and dynamic[id]==exclude
+
+pub fn test_web_css_plan_styles() -> bool:
+	facets fuel
+	if not web_css_test_view(tag: b"a", id: 75, written: 1, reply: 0, pool: b"(", share: true, expected: 0, exclude: 1): return false
+	if not web_css_test_view(tag: b"a", id: 75, written: 1, reply: 2, pool: b"(", share: true, expected: 1, exclude: 0): return false
+	if not web_css_test_view(tag: b"hr", id: 31, written: 0, reply: 1, pool: b"\xff", share: true, expected: 1, exclude: 1): return false
+	if not web_css_test_view(tag: b"hr", id: 31, written: 1, reply: 0, pool: b"\xff", share: true, expected: 2, exclude: 1): return false
+	if not web_css_test_view(tag: b"div", id: 31, written: 0, reply: 1, pool: b"(", share: true, expected: 0, exclude: 1): return false
+	return web_css_test_view(tag: b"div", id: 31, written: 0, reply: 0, pool: b"(", share: false, expected: 0, exclude: 0)
+
+fn web_css_test_map(flat, names: Slice[u8], g: Slice[u32], room: u32, edit mapped: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var s: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u32, 1]=fixed_new()
+	s[1]=1
+	return web_css_publish(s: s.as_slice(), data: b"", flat:, names:, geometry: g, edit updated: mapped, edit flags: flags.as_mut_slice(), edit dst: dst.take_mut(room))
+
+pub fn test_web_css_publish_ranges() -> bool:
+	facets fuel
+	var g: FixedArray[u32, 18]=fixed_new()
+	var mapped: FixedArray[u32, 18]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let flat=b"\x01\x00\x00\x00a\x05\x00\x00\x00\x1dS\x1dxy\x01\x00\x00\x00b\x02\x00\x00\x00\xff\x1d"
+	let want=b"\x01\x00\x00\x00a\x02\x00\x00\x00xy\x01\x00\x00\x00b\x02\x00\x00\x00\xff\x1d"
+	g[4]=1
+	g[5]=6
+	g[6]=2
+	g[7]=1
+	g[8]=4
+	g[9]=5
+	g[11]=1
+	g[12]=2
+	g[13]=4
+	g[14]=1
+	g[16]=3
+	g[17]=5
+	if web_css_test_map(flat:, names: b"aa", g: g.as_slice(), room: want.len, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	if not dst.as_slice().eq_at(0,want) or mapped[7]!=1 or mapped[8]!=1 or mapped[9]!=2 or mapped[11]!=1 or mapped[16]!=3 or mapped[17]!=5: return false
+	if web_css_test_map(flat:, names: b"aa", g: g.as_slice(), room: want.len-1, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if web_css_test_map(flat: flat.take(flat.len-1), names: b"aa", g: g.as_slice(), room: 32, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_css_test_map(flat:, names: b"a", g: g.as_slice().take(12), room: 32, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	g[5]=0xffffffff
+	return web_css_test_map(flat:, names: b"aa", g: g.as_slice(), room: 32, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())== -3

@@ -394,3 +394,46 @@ integrated K path requested 29,888,000 bytes per 2,000 calls through
 Rust alone, versus 8,302,000 for the reference. No memory advantage
 is established. The new pagehide and send samples are in REPORT.md.
 The older ratios in this study describe the earlier pin.
+
+## Audit response on 3214567e
+
+[observed] The audit's three surviving message faults (M7 dropped record
+array check, M8 space-only literal trim, M9 request-ID check before
+projection) are refused by the K replay itself on this compiler: M7 by
+four send vectors, M8 by eight, M9 by four (two when the check moves
+only before projection). They also stay as directed edits in
+oracle/controls.py.
+
+[observed] The two Unicode origins the audit reproduced (Arabic and
+Devanagari) came from a hand-limited UTS 46 subset: a mapping table that
+admitted only two scripts' marks and RTL letters, an ad hoc direction
+rule and composition limited to Latin plus combining marks. The grants
+lane had already published a complete port of the same Rust (url 2.5.9
+with idna 1.1.0 and idna_adapter 1.2.2): mapping, NFC, ContextJ, the
+RFC 5893 bidi rule and Punycode, compared with Rust over every scalar.
+preview.lsrk now calls its `gr_origin_of` and keeps only url_origin's
+policy. idna.lsrk (193 lines and 246 KB of tables) and its generator are
+deleted. All 13 probes match, and a new composed-host stream of one
+million URLs had 0 differences, 122,125 of them accepted.
+
+[observed] The grants join could not be vendored as nine files: the
+lead's join.py keys vendored modules by basename, and grants' types.lsrk
+and text.lsrk would collide with web's types.lsrk and base's text.lsrk.
+The committed file is the nine files joined in the grants order behind
+one base import, and stage.py verifies it against examples/exact3/grants.
+A module system that let two crates both name a file types.lsrk would
+remove this step.
+
+[inferred] `gr_origin_of` needs caller buffers but cannot report that
+they were too small: a full buffer and an invalid URL both return 0. The
+preview code therefore sizes both buffers at 40 bytes per input byte
+plus 64, the bound for UTS 46 expansion followed by Punycode, capped at
+the slice limit. A status that separated capacity from refusal would let
+it start small and grow.
+
+[observed] The sampled mutation runs (12 to 40 faults per file) are
+replaced by exhaustive kmutate sweeps of every fault in every
+implementation file. oracle/sweep.py keys each row to the file, the
+compiler pin, the vendored and shared inputs and the set of replay test
+bodies it ran under. A row stays valid while the current suite holds that
+set, so tests added for a survivor do not force a full rerun.

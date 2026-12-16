@@ -1,0 +1,40 @@
+room	room_floor	if full<4096: full=4096	if full<4096: full=2048
+room	room_own	if as_u64(size)>=full/8	if as_u64(size)>=full/2
+room	room_keep	size<=available	size>available
+puts	put_bytes	return 6+as_u64(key)+as_u64(value)	return 5+as_u64(key)+as_u64(value)
+puts	put_key	counts[key]+=1	counts[key]+=2
+puts	max_key	return length-1	return length
+split	seek	cmp<0 or (cmp==0 and after)	cmp>0 or (cmp==0 and after)
+split	match_key	return sa_compare(a: key, b: found)==0	return sa_compare(a: key, b: found)!=0
+split	split_leaf	handles[4*dst+i]=handles[4*src+i]	handles[4*dst+i]=handles[4*src]
+split	insert_at	handles[4*index+i]=row[i]	handles[4*index+i]=row[0]
+split	front	if ends[1]==leaves[2*ends[0]+1]	if ends[1]>leaves[2*ends[0]+1]
+split	back	ends[3]=leaves[2*ends[2]+1]	ends[3]=1
+order	apply_key	let at=sa_copy(edit dst:, pos: 0, src: key)	let at=sa_copy(edit dst:, pos: 0, src: key.take(0))
+order	handle_offset	row[1]=pos	row[1]=0
+order	gather_prefix	prefix=prefix<<8	prefix=prefix<<7
+order	run_order	if cmp>=0:	if cmp>0:
+order	newer	if cmp==0 and not stale: continue	if cmp==0 and stale: continue
+order	tie_key	return sa_compare(a:, b:)	return sa_compare(a: b, b: a)
+order	put_histogram	counts[key]+=1	counts[key]+=0
+order	ordered_charge	bytes+=sw_rows_charge(key: row[2], value: row[3])	bytes+=sw_rows_charge(key: row[2], value: 0)
+loans	count	return before+%amount	return before+%amount+1
+loans	bound	if (tag==1)==upper: return 3	if (tag==2)==upper: return 3
+loans	size	if value==SW_NONE: return as_u64(key)	if value==SW_NONE: return as_u64(key)+1
+loans	view	span[2]=item.value.start	span[2]=item.key.start
+loans	stage	slot[i]=row[i]	slot[i]=row[0]
+loans	leaf_count	return n/256+1	return n/256
+loans	probe_count	cursor[5]+=1	cursor[5]+=2
+loans	split_seed	if lose and moved!=0:	if false:
+loans	run_moves	s[11]=s[11]+%s[15]	s[11]+=1
+loans	put_tombstone	if row[3]!=SW_NONE:	if row[3]==SW_NONE:
+loans	own_exact	if as_u64(size)>=full/8	if as_u64(size)>full/8
+loans	malformed_handle	if value>pos: return false	if value>=pos: return false
+loans	whole_handle	if src.len%6!=0: return false	if false: return false
+loans	one_run	if s[2]==0: return 0	if false: return 0
+loans	width	length>as_u64(SW_NONE/stride)	length>=as_u64(SW_NONE/stride)
+loans	put_sentinel	if put and length==4294967295:	if false:
+loans	replay_history	if present and sw_rows_handle	if sw_rows_handle
+loans	prefix_width	key<8 or row[2]>=8	key<8 or row[2]>8
+loans	work_carry	s[14]+=65536	s[14]+=1
+loans	histogram_tail	if src.len%6!=0: return SW_NONE	if false: return SW_NONE

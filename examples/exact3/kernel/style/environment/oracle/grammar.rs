@@ -14,6 +14,7 @@ fn encode(term: Result<Option<Dimension>, env::EnvRefusal>, name: &str) -> u32 {
     }
 }
 fn environment(rng: &mut Rng, i: u32, num: &str) {
+    browser(i);
     if i == 500_000 {
         env::link()
     }
@@ -90,6 +91,16 @@ fn environment(rng: &mut Rng, i: u32, num: &str) {
         k::ks_style_env_parse(value.as_bytes(), env::linked()).unwrap(),
         "env {i} {value:?}"
     );
+    let term = k::ks_env_term(expected, false).unwrap();
+    let projected = match term.tag {
+        0 => 0x05000000 | term.edge << 8,
+        1 => 0x07000000 | term.variable << 16 | term.y << 8 | term.x,
+        2 => 0x06000000 | term.region << 16 | term.edge << 8,
+        3 => 0x09000000 | term.variable << 16,
+        u32::MAX => term.region,
+        _ => panic!("term {i} {value:?}"),
+    };
+    assert_eq!(expected, projected, "term {i} {value:?}");
     assert_eq!(
         env::reads_local_region(&value),
         k::ks_style_env_reads_local_region(value.as_bytes()).unwrap(),
@@ -172,4 +183,79 @@ fn extra(rng: &mut Rng, i: u32, name: &str, cell: &str) {
         other => panic!("{other:?}"),
     };
     assert_eq!(expected, got, "of {i} {id:?} {cell:?}");
+    let mut raw = k::KsStyleValue {
+        tag: 1,
+        ..Default::default()
+    };
+    let mut err = k::KsError::default();
+    let mut out = [0; 192];
+    let rc = k::ks_cells_convert(id as u32, &mut raw, cell.as_bytes(), &mut out, &mut err).unwrap();
+    let projected = match rc >> 32 {
+        0 => 0,
+        1 => {
+            assert_eq!(raw.tag, 0);
+            (1u64 << 32) | ((f64::from_bits(raw.bits) as f32).to_bits() as u64)
+        }
+        2 => {
+            let n = rc as u32 as usize;
+            assert_eq!(&out[..n], &buf[..n], "typed {i} {id:?} {cell:?}");
+            rc
+        }
+        3 => {
+            assert_eq!(
+                (err.domain, err.tag, err.row),
+                (3, 0, id as u32),
+                "typed error {i} {id:?} {cell:?}"
+            );
+            (err.detail as u64) << 32
+        }
+        _ => panic!("typed {i} {id:?} {cell:?}"),
+    };
+    assert_eq!(expected, projected, "typed {i} {id:?} {cell:?}");
+}
+
+fn browser(i: u32) {
+    let mut r = Rng(0x5ba771813139278f ^ i as u64);
+    let prefix = r.pick(&[
+        "-exact-",
+        "\\2d exact-",
+        "-\\65 xact-",
+        "-\\000065xact-",
+        "-\\45 xact-",
+    ]);
+    let region = r.pick(&[
+        "layout-margins",
+        "safe-area-corners",
+        "readable-content",
+        "layout-margins-corners",
+        "readable-content-corners",
+    ]);
+    let side = r.pick(&[
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "\\6c eft",
+        "Left",
+        "ri\\67 ht",
+        "top0",
+        "t\\6f p",
+        "x",
+    ]);
+    let before = r.pick(&[
+        "env(", "[", "{(", "url(", "URL( ", "@", "#", "1.5e+4", "1.", "/*", "'", "\"", "var(-",
+        " ", "\n\r", "ß", "-->", "<!--", " + ",
+    ]);
+    let after = r.pick(&[
+        "", "(", ")", " )", "'", "\"", "*/", " ]", "\\", "-", "\0", "\n", ",2px)",
+    ]);
+    let text = format!(
+        "{before}{prefix}{region}-inset-{side}{after} env(-exact-layout-margins-inset-top)"
+    );
+    let want = exact_kernel_style::style::probe_browser(&text);
+    let mut dst = [0; 512];
+    let mut stack = [0; 256];
+    let n = k::ks_style_env_browser_css(text.as_bytes(), &mut stack, &mut dst).unwrap();
+    assert_eq!(want.len() as u64, n, "browser {i} {text:?} {want:?}");
+    assert_eq!(want.as_bytes(), &dst[..n as usize], "browser {i} {text:?}");
 }

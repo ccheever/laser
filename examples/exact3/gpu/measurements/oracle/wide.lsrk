@@ -1,11 +1,19 @@
 pub fn test_wide_0() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(0))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=1 or not d.as_slice().eq_at(0,b"0"): return false
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(0))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=1 or not d.as_slice().eq_at(0,b"0"): return false
 	if gm_wide_met(a: 0, b: 0, c: 0, e: 0, checked: true)!=1: return false
 	if gm_wide_met(a: 0, b: 0, c: 0, e: 0, checked: false)!=1: return false
 	let n=gm_wide_said(a: 0, b: 0, c: 0, e: 0, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==91 and d.as_slice().eq_at(0,b"p: f met: NaN of the reference's cycles, 0 against 0 a block of 100 frames, held to core 42")
 pub fn test_wide_1() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 1, hi: 0, edit d: d.as_mut_slice().take_mut(2))!=GM_SHORT: return false
+	if gm_wide_half(lo: 1, hi: 0, edit d: d.as_mut_slice().take_mut(3))!=3 or not d.as_slice().eq_at(0,b"0.5"): return false
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(0))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=1 or not d.as_slice().eq_at(0,b"0"): return false
 	if gm_wide_met(a: 1, b: 0, c: 0, e: 0, checked: true)!=0: return false
 	if gm_wide_met(a: 1, b: 0, c: 0, e: 0, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 1, b: 0, c: 0, e: 0))!=9218868437227405312: return false
@@ -13,6 +21,10 @@ pub fn test_wide_1() -> bool:
 	return n==96 and d.as_slice().eq_at(0,b"p: f missed: inf of the reference's cycles, 0.5 against 0 a block of 100 frames, held to core 42")
 pub fn test_wide_2() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(0))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=1 or not d.as_slice().eq_at(0,b"0"): return false
+	if gm_wide_half(lo: 1, hi: 0, edit d: d.as_mut_slice().take_mut(2))!=GM_SHORT: return false
+	if gm_wide_half(lo: 1, hi: 0, edit d: d.as_mut_slice().take_mut(3))!=3 or not d.as_slice().eq_at(0,b"0.5"): return false
 	if gm_wide_met(a: 0, b: 0, c: 1, e: 0, checked: true)!=1: return false
 	if gm_wide_met(a: 0, b: 0, c: 1, e: 0, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 0, b: 0, c: 1, e: 0))!=0: return false
@@ -20,6 +32,10 @@ pub fn test_wide_2() -> bool:
 	return n==97 and d.as_slice().eq_at(0,b"p: f met: 0.00000 of the reference's cycles, 0 against 0.5 a block of 100 frames, held to core 42")
 pub fn test_wide_3() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 85, hi: 0, edit d: d.as_mut_slice().take_mut(3))!=GM_SHORT: return false
+	if gm_wide_half(lo: 85, hi: 0, edit d: d.as_mut_slice().take_mut(4))!=4 or not d.as_slice().eq_at(0,b"42.5"): return false
+	if gm_wide_half(lo: 100, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=GM_SHORT: return false
+	if gm_wide_half(lo: 100, hi: 0, edit d: d.as_mut_slice().take_mut(2))!=2 or not d.as_slice().eq_at(0,b"50"): return false
 	if gm_wide_met(a: 85, b: 0, c: 100, e: 0, checked: true)!=1: return false
 	if gm_wide_met(a: 85, b: 0, c: 100, e: 0, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 85, b: 0, c: 100, e: 0))!=4605831338911806259: return false
@@ -27,6 +43,10 @@ pub fn test_wide_3() -> bool:
 	return n==99 and d.as_slice().eq_at(0,b"p: f met: 0.85000 of the reference's cycles, 42.5 against 50 a block of 100 frames, held to core 42")
 pub fn test_wide_4() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 86, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=GM_SHORT: return false
+	if gm_wide_half(lo: 86, hi: 0, edit d: d.as_mut_slice().take_mut(2))!=2 or not d.as_slice().eq_at(0,b"43"): return false
+	if gm_wide_half(lo: 100, hi: 0, edit d: d.as_mut_slice().take_mut(1))!=GM_SHORT: return false
+	if gm_wide_half(lo: 100, hi: 0, edit d: d.as_mut_slice().take_mut(2))!=2 or not d.as_slice().eq_at(0,b"50"): return false
 	if gm_wide_met(a: 86, b: 0, c: 100, e: 0, checked: true)!=0: return false
 	if gm_wide_met(a: 86, b: 0, c: 100, e: 0, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 86, b: 0, c: 100, e: 0))!=4605921410904353669: return false
@@ -34,6 +54,10 @@ pub fn test_wide_4() -> bool:
 	return n==100 and d.as_slice().eq_at(0,b"p: f missed: 0.86000 of the reference's cycles, 43 against 50 a block of 100 frames, held to core 42")
 pub fn test_wide_5() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 18446744073709551615, hi: 18446744073709551615, edit d: d.as_mut_slice().take_mut(40))!=GM_SHORT: return false
+	if gm_wide_half(lo: 18446744073709551615, hi: 18446744073709551615, edit d: d.as_mut_slice().take_mut(41))!=41 or not d.as_slice().eq_at(0,b"170141183460469231731687303715884105727.5"): return false
+	if gm_wide_half(lo: 18446744073709551615, hi: 18446744073709551615, edit d: d.as_mut_slice().take_mut(40))!=GM_SHORT: return false
+	if gm_wide_half(lo: 18446744073709551615, hi: 18446744073709551615, edit d: d.as_mut_slice().take_mut(41))!=41 or not d.as_slice().eq_at(0,b"170141183460469231731687303715884105727.5"): return false
 	if gm_wide_met(a: 18446744073709551615, b: 18446744073709551615, c: 18446744073709551615, e: 18446744073709551615, checked: true)!=2: return false
 	if gm_wide_met(a: 18446744073709551615, b: 18446744073709551615, c: 18446744073709551615, e: 18446744073709551615, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 18446744073709551615, b: 18446744073709551615, c: 18446744073709551615, e: 18446744073709551615))!=4607182418800017408: return false
@@ -41,6 +65,10 @@ pub fn test_wide_5() -> bool:
 	return n==175 and d.as_slice().eq_at(0,b"p: f met: 1.00000 of the reference's cycles, 170141183460469231731687303715884105727.5 against 170141183460469231731687303715884105727.5 a block of 100 frames, held to core 42")
 pub fn test_wide_6() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 2951479051793528258, hi: 184467440737095516, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 2951479051793528258, hi: 184467440737095516, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"1701411834604692317316873037158841057"): return false
+	if gm_wide_half(lo: 217020518514230019, hi: 217020518514230019, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 217020518514230019, hi: 217020518514230019, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"2001660981887873314490438867245695361.5"): return false
 	if gm_wide_met(a: 2951479051793528258, b: 184467440737095516, c: 217020518514230019, e: 217020518514230019, checked: true)!=1: return false
 	if gm_wide_met(a: 2951479051793528258, b: 184467440737095516, c: 217020518514230019, e: 217020518514230019, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 2951479051793528258, b: 184467440737095516, c: 217020518514230019, e: 217020518514230019))!=4605831338911806259: return false
@@ -48,6 +76,10 @@ pub fn test_wide_6() -> bool:
 	return n==169 and d.as_slice().eq_at(0,b"p: f met: 0.85000 of the reference's cycles, 1701411834604692317316873037158841057 against 2001660981887873314490438867245695361.5 a block of 100 frames, held to core 42")
 pub fn test_wide_7() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 0, hi: 9223372036854775808, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 9223372036854775808, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"85070591730234615865843651857942052864"): return false
+	if gm_wide_half(lo: 1, hi: 0, edit d: d.as_mut_slice().take_mut(2))!=GM_SHORT: return false
+	if gm_wide_half(lo: 1, hi: 0, edit d: d.as_mut_slice().take_mut(3))!=3 or not d.as_slice().eq_at(0,b"0.5"): return false
 	if gm_wide_met(a: 0, b: 9223372036854775808, c: 1, e: 0, checked: true)!=2: return false
 	if gm_wide_met(a: 0, b: 9223372036854775808, c: 1, e: 0, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 0, b: 9223372036854775808, c: 1, e: 0))!=5179139571476070400: return false
@@ -55,230 +87,373 @@ pub fn test_wide_7() -> bool:
 	return n==172 and d.as_slice().eq_at(0,b"p: f met: 170141183460469231731687303715884105728.00000 of the reference's cycles, 85070591730234615865843651857942052864 against 0.5 a block of 100 frames, held to core 42")
 pub fn test_wide_8() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 18446744073709551615, hi: 1, edit d: d.as_mut_slice().take_mut(21))!=GM_SHORT: return false
+	if gm_wide_half(lo: 18446744073709551615, hi: 1, edit d: d.as_mut_slice().take_mut(22))!=22 or not d.as_slice().eq_at(0,b"18446744073709551615.5"): return false
+	if gm_wide_half(lo: 0, hi: 2, edit d: d.as_mut_slice().take_mut(19))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 2, edit d: d.as_mut_slice().take_mut(20))!=20 or not d.as_slice().eq_at(0,b"18446744073709551616"): return false
+	if gm_wide_met(a: 18446744073709551615, b: 1, c: 0, e: 2, checked: true)!=0: return false
+	if gm_wide_met(a: 18446744073709551615, b: 1, c: 0, e: 2, checked: false)!=0: return false
+	if f64_to_bits(gm_wide_ratio(a: 18446744073709551615, b: 1, c: 0, e: 2))!=4607182418800017408: return false
+	let n=gm_wide_said(a: 18446744073709551615, b: 1, c: 0, e: 2, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
+	return n==138 and d.as_slice().eq_at(0,b"p: f missed: 1.00000 of the reference's cycles, 18446744073709551615.5 against 18446744073709551616 a block of 100 frames, held to core 42")
+pub fn test_wide_9() -> bool:
+	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 1, hi: 36028797018963972, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 1, hi: 36028797018963972, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"332306998946229005119439912489189376.5"): return false
+	if gm_wide_half(lo: 0, hi: 512, edit d: d.as_mut_slice().take_mut(21))!=GM_SHORT: return false
+	if gm_wide_half(lo: 0, hi: 512, edit d: d.as_mut_slice().take_mut(22))!=22 or not d.as_slice().eq_at(0,b"4722366482869645213696"): return false
 	if gm_wide_met(a: 1, b: 36028797018963972, c: 0, e: 512, checked: true)!=0: return false
 	if gm_wide_met(a: 1, b: 36028797018963972, c: 0, e: 512, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 1, b: 36028797018963972, c: 0, e: 512))!=4814348001659060225: return false
 	let n=gm_wide_said(a: 1, b: 36028797018963972, c: 0, e: 512, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==169 and d.as_slice().eq_at(0,b"p: f missed: 70368744177664.01562 of the reference's cycles, 332306998946229005119439912489189376.5 against 4722366482869645213696 a block of 100 frames, held to core 42")
-pub fn test_wide_9() -> bool:
+pub fn test_wide_10() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 15956595436847723006, hi: 5, edit d: d.as_mut_slice().take_mut(19))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15956595436847723006, hi: 5, edit d: d.as_mut_slice().take_mut(20))!=20 or not d.as_slice().eq_at(0,b"54095157902697740543"): return false
+	if gm_wide_half(lo: 15772727396911808512, hi: 12897290683435, edit d: d.as_mut_slice().take_mut(32))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15772727396911808512, hi: 12897290683435, edit d: d.as_mut_slice().take_mut(33))!=33 or not d.as_slice().eq_at(0,b"118956510240789885852302480244736"): return false
 	if gm_wide_met(a: 15956595436847723006, b: 5, c: 15772727396911808512, e: 12897290683435, checked: true)!=1: return false
 	if gm_wide_met(a: 15956595436847723006, b: 5, c: 15772727396911808512, e: 12897290683435, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 15956595436847723006, b: 5, c: 15772727396911808512, e: 12897290683435))!=4422534834077827072: return false
 	let n=gm_wide_said(a: 15956595436847723006, b: 5, c: 15772727396911808512, e: 12897290683435, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==146 and d.as_slice().eq_at(0,b"p: f met: 0.00000 of the reference's cycles, 54095157902697740543 against 118956510240789885852302480244736 a block of 100 frames, held to core 42")
-pub fn test_wide_10() -> bool:
+pub fn test_wide_11() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 11769466547432588755, hi: 216113315520761944, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 11769466547432588755, hi: 216113315520761944, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"1993293511166168931481149489174545129.5"): return false
+	if gm_wide_half(lo: 2309122878162064565, hi: 3576053021208407911, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 2309122878162064565, hi: 3576053021208407911, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"32983267438123668066207396243599649370.5"): return false
 	if gm_wide_met(a: 11769466547432588755, b: 216113315520761944, c: 2309122878162064565, e: 3576053021208407911, checked: true)!=2: return false
 	if gm_wide_met(a: 11769466547432588755, b: 216113315520761944, c: 2309122878162064565, e: 3576053021208407911, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 11769466547432588755, b: 216113315520761944, c: 2309122878162064565, e: 3576053021208407911))!=4588870202839492327: return false
 	let n=gm_wide_said(a: 11769466547432588755, b: 216113315520761944, c: 2309122878162064565, e: 3576053021208407911, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==172 and d.as_slice().eq_at(0,b"p: f met: 0.06043 of the reference's cycles, 1993293511166168931481149489174545129.5 against 32983267438123668066207396243599649370.5 a block of 100 frames, held to core 42")
-pub fn test_wide_11() -> bool:
+pub fn test_wide_12() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 2233542892744816983, hi: 266161295790636616, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 2233542892744816983, hi: 266161295790636616, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"2454904652888390512436610034648194219.5"): return false
+	if gm_wide_half(lo: 5652771829055525793, hi: 2160760517164456625, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 5652771829055525793, hi: 2160760517164456625, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"19929498132354513067940070695043090896.5"): return false
 	if gm_wide_met(a: 2233542892744816983, b: 266161295790636616, c: 5652771829055525793, e: 2160760517164456625, checked: true)!=2: return false
 	if gm_wide_met(a: 2233542892744816983, b: 266161295790636616, c: 5652771829055525793, e: 2160760517164456625, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 2233542892744816983, b: 266161295790636616, c: 5652771829055525793, e: 2160760517164456625))!=4593540435588622227: return false
 	let n=gm_wide_said(a: 2233542892744816983, b: 266161295790636616, c: 5652771829055525793, e: 2160760517164456625, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==172 and d.as_slice().eq_at(0,b"p: f met: 0.12318 of the reference's cycles, 2454904652888390512436610034648194219.5 against 19929498132354513067940070695043090896.5 a block of 100 frames, held to core 42")
-pub fn test_wide_12() -> bool:
+pub fn test_wide_13() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 10338817702839000741, hi: 22261417722978100, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 10338817702839000741, hi: 22261417722978100, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"205325337726859528671204577013305170.5"): return false
+	if gm_wide_half(lo: 8808279187110316143, hi: 449912594476030142, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 8808279187110316143, hi: 449912594476030142, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"4149711242918998889892673706815562807.5"): return false
 	if gm_wide_met(a: 10338817702839000741, b: 22261417722978100, c: 8808279187110316143, e: 449912594476030142, checked: true)!=2: return false
 	if gm_wide_met(a: 10338817702839000741, b: 22261417722978100, c: 8808279187110316143, e: 449912594476030142, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 10338817702839000741, b: 22261417722978100, c: 8808279187110316143, e: 449912594476030142))!=4587291558075326458: return false
 	let n=gm_wide_said(a: 10338817702839000741, b: 22261417722978100, c: 8808279187110316143, e: 449912594476030142, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==173 and d.as_slice().eq_at(0,b"p: f missed: 0.04948 of the reference's cycles, 205325337726859528671204577013305170.5 against 4149711242918998889892673706815562807.5 a block of 100 frames, held to core 42")
-pub fn test_wide_13() -> bool:
+pub fn test_wide_14() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 18191217067173893822, hi: 279882221763056052, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 18191217067173893822, hi: 279882221763056052, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2581457857822158369265321826984536927"): return false
+	if gm_wide_half(lo: 15613273230359317422, hi: 334227315126900017, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15613273230359317422, hi: 334227315126900017, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"3082702872294498839315627811746047447"): return false
 	if gm_wide_met(a: 18191217067173893822, b: 279882221763056052, c: 15613273230359317422, e: 334227315126900017, checked: true)!=2: return false
 	if gm_wide_met(a: 18191217067173893822, b: 279882221763056052, c: 15613273230359317422, e: 334227315126900017, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 18191217067173893822, b: 279882221763056052, c: 15613273230359317422, e: 334227315126900017))!=4605717855425657081: return false
 	let n=gm_wide_said(a: 18191217067173893822, b: 279882221763056052, c: 15613273230359317422, e: 334227315126900017, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==167 and d.as_slice().eq_at(0,b"p: f met: 0.83740 of the reference's cycles, 2581457857822158369265321826984536927 against 3082702872294498839315627811746047447 a block of 100 frames, held to core 42")
-pub fn test_wide_14() -> bool:
+pub fn test_wide_15() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 17964415010096773233, hi: 369009515313583296, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 17964415010096773233, hi: 369009515313583296, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"3403512044876638358877174696262089784.5"): return false
+	if gm_wide_half(lo: 500148298413794798, hi: 191827338153462613, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 500148298413794798, hi: 191827338153462613, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"1769294906628932309532379450231763703"): return false
 	if gm_wide_met(a: 17964415010096773233, b: 369009515313583296, c: 500148298413794798, e: 191827338153462613, checked: true)!=2: return false
 	if gm_wide_met(a: 17964415010096773233, b: 369009515313583296, c: 500148298413794798, e: 191827338153462613, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 17964415010096773233, b: 369009515313583296, c: 500148298413794798, e: 191827338153462613))!=4611342188698907646: return false
 	let n=gm_wide_said(a: 17964415010096773233, b: 369009515313583296, c: 500148298413794798, e: 191827338153462613, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==169 and d.as_slice().eq_at(0,b"p: f met: 1.92365 of the reference's cycles, 3403512044876638358877174696262089784.5 against 1769294906628932309532379450231763703 a block of 100 frames, held to core 42")
-pub fn test_wide_15() -> bool:
+pub fn test_wide_16() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 15622343270467084132, hi: 263944916237798419, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15622343270467084132, hi: 263944916237798419, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2434462159697686000865439182975389618"): return false
+	if gm_wide_half(lo: 14933594722586919289, hi: 259000622344101398, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 14933594722586919289, hi: 259000622344101398, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"2388859097656569077565185815802839228.5"): return false
 	if gm_wide_met(a: 15622343270467084132, b: 263944916237798419, c: 14933594722586919289, e: 259000622344101398, checked: true)!=2: return false
 	if gm_wide_met(a: 15622343270467084132, b: 263944916237798419, c: 14933594722586919289, e: 259000622344101398, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 15622343270467084132, b: 263944916237798419, c: 14933594722586919289, e: 259000622344101398))!=4607268392030258070: return false
 	let n=gm_wide_said(a: 15622343270467084132, b: 263944916237798419, c: 14933594722586919289, e: 259000622344101398, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==172 and d.as_slice().eq_at(0,b"p: f missed: 1.01909 of the reference's cycles, 2434462159697686000865439182975389618 against 2388859097656569077565185815802839228.5 a block of 100 frames, held to core 42")
-pub fn test_wide_16() -> bool:
+pub fn test_wide_17() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 10183780048795699208, hi: 61167880932953715, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 10183780048795699208, hi: 61167880932953715, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"564174122550667715753317069963576324"): return false
+	if gm_wide_half(lo: 6561762411175459373, hi: 8135401023471406, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 6561762411175459373, hi: 8135401023471406, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"75035830308485893010125619616275734.5"): return false
 	if gm_wide_met(a: 10183780048795699208, b: 61167880932953715, c: 6561762411175459373, e: 8135401023471406, checked: true)!=0: return false
 	if gm_wide_met(a: 10183780048795699208, b: 61167880932953715, c: 6561762411175459373, e: 8135401023471406, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 10183780048795699208, b: 61167880932953715, c: 6561762411175459373, e: 8135401023471406))!=4620151355445867994: return false
 	let n=gm_wide_said(a: 10183780048795699208, b: 61167880932953715, c: 6561762411175459373, e: 8135401023471406, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==169 and d.as_slice().eq_at(0,b"p: f missed: 7.51873 of the reference's cycles, 564174122550667715753317069963576324 against 75035830308485893010125619616275734.5 a block of 100 frames, held to core 42")
-pub fn test_wide_17() -> bool:
+pub fn test_wide_18() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 3270044550407893548, hi: 14113312577573080, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 3270044550407893548, hi: 14113312577573080, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"130172332575378346615464747339995414"): return false
+	if gm_wide_half(lo: 9756020739987208013, hi: 45511375116591845, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 9756020739987208013, hi: 45511375116591845, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"419768344609181490115132678509689766.5"): return false
 	if gm_wide_met(a: 3270044550407893548, b: 14113312577573080, c: 9756020739987208013, e: 45511375116591845, checked: true)!=1: return false
 	if gm_wide_met(a: 3270044550407893548, b: 14113312577573080, c: 9756020739987208013, e: 45511375116591845, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 3270044550407893548, b: 14113312577573080, c: 9756020739987208013, e: 45511375116591845))!=4599257977974764497: return false
 	let n=gm_wide_said(a: 3270044550407893548, b: 14113312577573080, c: 9756020739987208013, e: 45511375116591845, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==167 and d.as_slice().eq_at(0,b"p: f met: 0.31011 of the reference's cycles, 130172332575378346615464747339995414 against 419768344609181490115132678509689766.5 a block of 100 frames, held to core 42")
-pub fn test_wide_18() -> bool:
+pub fn test_wide_19() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 6537487357311115040, hi: 9633186325839098, edit d: d.as_mut_slice().take_mut(34))!=GM_SHORT: return false
+	if gm_wide_half(lo: 6537487357311115040, hi: 9633186325839098, edit d: d.as_mut_slice().take_mut(35))!=35 or not d.as_slice().eq_at(0,b"88850461383556138622690872926498704"): return false
+	if gm_wide_half(lo: 5025525012106488306, hi: 34327532348390032, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 5025525012106488306, hi: 34327532348390032, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"316615601956368377482448885155190009"): return false
 	if gm_wide_met(a: 6537487357311115040, b: 9633186325839098, c: 5025525012106488306, e: 34327532348390032, checked: true)!=1: return false
 	if gm_wide_met(a: 6537487357311115040, b: 9633186325839098, c: 5025525012106488306, e: 34327532348390032, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 6537487357311115040, b: 9633186325839098, c: 5025525012106488306, e: 34327532348390032))!=4598726922338963778: return false
 	let n=gm_wide_said(a: 6537487357311115040, b: 9633186325839098, c: 5025525012106488306, e: 34327532348390032, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==164 and d.as_slice().eq_at(0,b"p: f met: 0.28063 of the reference's cycles, 88850461383556138622690872926498704 against 316615601956368377482448885155190009 a block of 100 frames, held to core 42")
-pub fn test_wide_19() -> bool:
+pub fn test_wide_20() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 6437153442754718428, hi: 5924764692055447, edit d: d.as_mut_slice().take_mut(34))!=GM_SHORT: return false
+	if gm_wide_half(lo: 6437153442754718428, hi: 5924764692055447, edit d: d.as_mut_slice().take_mut(35))!=35 or not d.as_slice().eq_at(0,b"54646308985648709966718379267585390"): return false
+	if gm_wide_half(lo: 2870403584667227533, hi: 3147569647183552, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 2870403584667227533, hi: 3147569647183552, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"29031205867885627499561259918723782.5"): return false
 	if gm_wide_met(a: 6437153442754718428, b: 5924764692055447, c: 2870403584667227533, e: 3147569647183552, checked: true)!=0: return false
 	if gm_wide_met(a: 6437153442754718428, b: 5924764692055447, c: 2870403584667227533, e: 3147569647183552, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 6437153442754718428, b: 5924764692055447, c: 2870403584667227533, e: 3147569647183552))!=4611156079742011770: return false
 	let n=gm_wide_said(a: 6437153442754718428, b: 5924764692055447, c: 2870403584667227533, e: 3147569647183552, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==168 and d.as_slice().eq_at(0,b"p: f missed: 1.88233 of the reference's cycles, 54646308985648709966718379267585390 against 29031205867885627499561259918723782.5 a block of 100 frames, held to core 42")
-pub fn test_wide_20() -> bool:
+pub fn test_wide_21() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 8005597224753907877, hi: 3764701153163631983, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 8005597224753907877, hi: 3764701153163631983, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"34723239343204371638274201284860421202.5"): return false
+	if gm_wide_half(lo: 12327427679871547888, hi: 5795920319243792, edit d: d.as_mut_slice().take_mut(34))!=GM_SHORT: return false
+	if gm_wide_half(lo: 12327427679871547888, hi: 5795920319243792, edit d: d.as_mut_slice().take_mut(35))!=35 or not d.as_slice().eq_at(0,b"53457929400351602437099582191557880"): return false
 	if gm_wide_met(a: 8005597224753907877, b: 3764701153163631983, c: 12327427679871547888, e: 5795920319243792, checked: true)!=2: return false
 	if gm_wide_met(a: 8005597224753907877, b: 3764701153163631983, c: 12327427679871547888, e: 5795920319243792, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 8005597224753907877, b: 3764701153163631983, c: 12327427679871547888, e: 5795920319243792))!=4648924659020416136: return false
 	let n=gm_wide_said(a: 8005597224753907877, b: 3764701153163631983, c: 12327427679871547888, e: 5795920319243792, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==173 and d.as_slice().eq_at(0,b"p: f missed: 649.54329 of the reference's cycles, 34723239343204371638274201284860421202.5 against 53457929400351602437099582191557880 a block of 100 frames, held to core 42")
-pub fn test_wide_21() -> bool:
+pub fn test_wide_22() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 1851078357555433473, hi: 3187285865924626152, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 1851078357555433473, hi: 3187285865924626152, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"29397523329231656986409326636951447552.5"): return false
+	if gm_wide_half(lo: 6656412609489592550, hi: 1092614018045565, edit d: d.as_mut_slice().take_mut(34))!=GM_SHORT: return false
+	if gm_wide_half(lo: 6656412609489592550, hi: 1092614018045565, edit d: d.as_mut_slice().take_mut(35))!=35 or not d.as_slice().eq_at(0,b"10077585581117006953133669148487795"): return false
 	if gm_wide_met(a: 1851078357555433473, b: 3187285865924626152, c: 6656412609489592550, e: 1092614018045565, checked: true)!=2: return false
 	if gm_wide_met(a: 1851078357555433473, b: 3187285865924626152, c: 6656412609489592550, e: 1092614018045565, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 1851078357555433473, b: 3187285865924626152, c: 6656412609489592550, e: 1092614018045565))!=4658633229111892756: return false
 	let n=gm_wide_said(a: 1851078357555433473, b: 3187285865924626152, c: 6656412609489592550, e: 1092614018045565, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==174 and d.as_slice().eq_at(0,b"p: f missed: 2917.11969 of the reference's cycles, 29397523329231656986409326636951447552.5 against 10077585581117006953133669148487795 a block of 100 frames, held to core 42")
-pub fn test_wide_22() -> bool:
+pub fn test_wide_23() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 10033322683912963990, hi: 1189625850176545745, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 10033322683912963990, hi: 1189625850176545745, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"10972361800837941089826791993787818955"): return false
+	if gm_wide_half(lo: 161204365052560187, hi: 2962959922698818524, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 161204365052560187, hi: 2962959922698818524, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"27328481697341670886577497191023747485.5"): return false
 	if gm_wide_met(a: 10033322683912963990, b: 1189625850176545745, c: 161204365052560187, e: 2962959922698818524, checked: true)!=2: return false
 	if gm_wide_met(a: 10033322683912963990, b: 1189625850176545745, c: 161204365052560187, e: 2962959922698818524, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 10033322683912963990, b: 1189625850176545745, c: 161204365052560187, e: 2962959922698818524))!=4600904385362381349: return false
 	let n=gm_wide_said(a: 10033322683912963990, b: 1189625850176545745, c: 161204365052560187, e: 2962959922698818524, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==171 and d.as_slice().eq_at(0,b"p: f met: 0.40150 of the reference's cycles, 10972361800837941089826791993787818955 against 27328481697341670886577497191023747485.5 a block of 100 frames, held to core 42")
-pub fn test_wide_23() -> bool:
+pub fn test_wide_24() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 7560829466573213536, hi: 1198692612914114349, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 7560829466573213536, hi: 1198692612914114349, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"11055987926736428206800652624557475760"): return false
+	if gm_wide_half(lo: 4069847259840554205, hi: 826809961092921875, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 4069847259840554205, hi: 826809961092921875, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"7625975874937440773998261988704277102.5"): return false
 	if gm_wide_met(a: 7560829466573213536, b: 1198692612914114349, c: 4069847259840554205, e: 826809961092921875, checked: true)!=2: return false
 	if gm_wide_met(a: 7560829466573213536, b: 1198692612914114349, c: 4069847259840554205, e: 826809961092921875, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 7560829466573213536, b: 1198692612914114349, c: 4069847259840554205, e: 826809961092921875))!=4609208048208199210: return false
 	let n=gm_wide_said(a: 7560829466573213536, b: 1198692612914114349, c: 4069847259840554205, e: 826809961092921875, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==170 and d.as_slice().eq_at(0,b"p: f met: 1.44978 of the reference's cycles, 11055987926736428206800652624557475760 against 7625975874937440773998261988704277102.5 a block of 100 frames, held to core 42")
-pub fn test_wide_24() -> bool:
+pub fn test_wide_25() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 7353327995216407024, hi: 999434134923937267, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 7353327995216407024, hi: 999434134923937267, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"9218152852735586099365119105549440248"): return false
+	if gm_wide_half(lo: 8741347165560924004, hi: 1454551836771406078, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 8741347165560924004, hi: 1454551836771406078, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"13415872737433139070150471132399023026"): return false
 	if gm_wide_met(a: 7353327995216407024, b: 999434134923937267, c: 8741347165560924004, e: 1454551836771406078, checked: true)!=2: return false
 	if gm_wide_met(a: 7353327995216407024, b: 999434134923937267, c: 8741347165560924004, e: 1454551836771406078, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 7353327995216407024, b: 999434134923937267, c: 8741347165560924004, e: 1454551836771406078))!=4604364137786396719: return false
 	let n=gm_wide_said(a: 7353327995216407024, b: 999434134923937267, c: 8741347165560924004, e: 1454551836771406078, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==168 and d.as_slice().eq_at(0,b"p: f met: 0.68711 of the reference's cycles, 9218152852735586099365119105549440248 against 13415872737433139070150471132399023026 a block of 100 frames, held to core 42")
-pub fn test_wide_25() -> bool:
+pub fn test_wide_26() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 15584505628139774865, hi: 227980772319907406, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15584505628139774865, hi: 227980772319907406, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"2102751480355989271270164317518721480.5"): return false
+	if gm_wide_half(lo: 14347496003477335981, hi: 1905716168904827754, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 14347496003477335981, hi: 1905716168904827754, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"17577129222458801136908323764264843222.5"): return false
 	if gm_wide_met(a: 15584505628139774865, b: 227980772319907406, c: 14347496003477335981, e: 1905716168904827754, checked: true)!=2: return false
 	if gm_wide_met(a: 15584505628139774865, b: 227980772319907406, c: 14347496003477335981, e: 1905716168904827754, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 15584505628139774865, b: 227980772319907406, c: 14347496003477335981, e: 1905716168904827754))!=4593284668635202560: return false
 	let n=gm_wide_said(a: 15584505628139774865, b: 227980772319907406, c: 14347496003477335981, e: 1905716168904827754, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==172 and d.as_slice().eq_at(0,b"p: f met: 0.11963 of the reference's cycles, 2102751480355989271270164317518721480.5 against 17577129222458801136908323764264843222.5 a block of 100 frames, held to core 42")
-pub fn test_wide_26() -> bool:
+pub fn test_wide_27() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 15452116563598355344, hi: 70807978703218484, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15452116563598355344, hi: 70807978703218484, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"653088330757473863458862077660812744"): return false
+	if gm_wide_half(lo: 12492003398767073806, hi: 232400145790085769, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 12492003398767073806, hi: 232400145790085769, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2143513006041250236479195744969813255"): return false
 	if gm_wide_met(a: 15452116563598355344, b: 70807978703218484, c: 12492003398767073806, e: 232400145790085769, checked: true)!=2: return false
 	if gm_wide_met(a: 15452116563598355344, b: 70807978703218484, c: 12492003398767073806, e: 232400145790085769, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 15452116563598355344, b: 70807978703218484, c: 12492003398767073806, e: 232400145790085769))!=4599160270287182526: return false
 	let n=gm_wide_said(a: 15452116563598355344, b: 70807978703218484, c: 12492003398767073806, e: 232400145790085769, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==169 and d.as_slice().eq_at(0,b"p: f missed: 0.30468 of the reference's cycles, 653088330757473863458862077660812744 against 2143513006041250236479195744969813255 a block of 100 frames, held to core 42")
-pub fn test_wide_27() -> bool:
+pub fn test_wide_28() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 9946359800624359682, hi: 93296354327690395, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 9946359800624359682, hi: 93296354327690395, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"860506985646514641335879974472144001"): return false
+	if gm_wide_half(lo: 9603944666674516436, hi: 280591314109354787, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 9603944666674516436, hi: 280591314109354787, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2587998080340557860456114203753851114"): return false
 	if gm_wide_met(a: 9946359800624359682, b: 93296354327690395, c: 9603944666674516436, e: 280591314109354787, checked: true)!=2: return false
 	if gm_wide_met(a: 9946359800624359682, b: 93296354327690395, c: 9603944666674516436, e: 280591314109354787, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 9946359800624359682, b: 93296354327690395, c: 9603944666674516436, e: 280591314109354787))!=4599661390883110634: return false
 	let n=gm_wide_said(a: 9946359800624359682, b: 93296354327690395, c: 9603944666674516436, e: 280591314109354787, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==169 and d.as_slice().eq_at(0,b"p: f missed: 0.33250 of the reference's cycles, 860506985646514641335879974472144001 against 2587998080340557860456114203753851114 a block of 100 frames, held to core 42")
-pub fn test_wide_28() -> bool:
+pub fn test_wide_29() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 4967532590324964259, hi: 24631578916976872, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 4967532590324964259, hi: 24631578916976872, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"227186216206426127118392357843594705.5"): return false
+	if gm_wide_half(lo: 17788401499640058620, hi: 272259039927505667, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 17788401499640058620, hi: 272259039927505667, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2511146415648283685972866679754533246"): return false
 	if gm_wide_met(a: 4967532590324964259, b: 24631578916976872, c: 17788401499640058620, e: 272259039927505667, checked: true)!=2: return false
 	if gm_wide_met(a: 4967532590324964259, b: 24631578916976872, c: 17788401499640058620, e: 272259039927505667, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 4967532590324964259, b: 24631578916976872, c: 17788401499640058620, e: 272259039927505667))!=4591183551541556713: return false
 	let n=gm_wide_said(a: 4967532590324964259, b: 24631578916976872, c: 17788401499640058620, e: 272259039927505667, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==168 and d.as_slice().eq_at(0,b"p: f met: 0.09047 of the reference's cycles, 227186216206426127118392357843594705.5 against 2511146415648283685972866679754533246 a block of 100 frames, held to core 42")
-pub fn test_wide_29() -> bool:
+pub fn test_wide_30() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 10244934312309240839, hi: 9756677619696253, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 10244934312309240839, hi: 9756677619696253, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"89989467530113239852419645527267843.5"): return false
+	if gm_wide_half(lo: 4152385278462209085, hi: 5607996420509955, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 4152385278462209085, hi: 5607996420509955, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"51724637367713197554413523788273182.5"): return false
 	if gm_wide_met(a: 10244934312309240839, b: 9756677619696253, c: 4152385278462209085, e: 5607996420509955, checked: true)!=0: return false
 	if gm_wide_met(a: 10244934312309240839, b: 9756677619696253, c: 4152385278462209085, e: 5607996420509955, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 10244934312309240839, b: 9756677619696253, c: 4152385278462209085, e: 5607996420509955))!=4610514089810790877: return false
 	let n=gm_wide_said(a: 10244934312309240839, b: 9756677619696253, c: 4152385278462209085, e: 5607996420509955, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==170 and d.as_slice().eq_at(0,b"p: f missed: 1.73978 of the reference's cycles, 89989467530113239852419645527267843.5 against 51724637367713197554413523788273182.5 a block of 100 frames, held to core 42")
-pub fn test_wide_30() -> bool:
+pub fn test_wide_31() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 11733757619823344291, hi: 11161626674729223, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 11733757619823344291, hi: 11161626674729223, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"102947835357509877616572862682709329.5"): return false
+	if gm_wide_half(lo: 15264136367387149768, hi: 38347764575443152, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15264136367387149768, hi: 38347764575443152, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"353695699461032529546533852902441700"): return false
 	if gm_wide_met(a: 11733757619823344291, b: 11161626674729223, c: 15264136367387149768, e: 38347764575443152, checked: true)!=1: return false
 	if gm_wide_met(a: 11733757619823344291, b: 11161626674729223, c: 15264136367387149768, e: 38347764575443152, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 11733757619823344291, b: 11161626674729223, c: 15264136367387149768, e: 38347764575443152))!=4598914950087440656: return false
 	let n=gm_wide_said(a: 11733757619823344291, b: 11161626674729223, c: 15264136367387149768, e: 38347764575443152, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==167 and d.as_slice().eq_at(0,b"p: f met: 0.29106 of the reference's cycles, 102947835357509877616572862682709329.5 against 353695699461032529546533852902441700 a block of 100 frames, held to core 42")
-pub fn test_wide_31() -> bool:
+pub fn test_wide_32() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 4047259734506852312, hi: 2429072601785482078, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 4047259734506852312, hi: 2429072601785482078, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"22404240310798291566909848361145395180"): return false
+	if gm_wide_half(lo: 361923872258641065, hi: 4146663017595209, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 361923872258641065, hi: 4146663017595209, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"38246215722747494070506123119224404.5"): return false
 	if gm_wide_met(a: 4047259734506852312, b: 2429072601785482078, c: 361923872258641065, e: 4146663017595209, checked: true)!=2: return false
 	if gm_wide_met(a: 4047259734506852312, b: 2429072601785482078, c: 361923872258641065, e: 4146663017595209, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 4047259734506852312, b: 2429072601785482078, c: 361923872258641065, e: 4146663017595209))!=4648363876759197585: return false
 	let n=gm_wide_said(a: 4047259734506852312, b: 2429072601785482078, c: 361923872258641065, e: 4146663017595209, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==173 and d.as_slice().eq_at(0,b"p: f missed: 585.78973 of the reference's cycles, 22404240310798291566909848361145395180 against 38246215722747494070506123119224404.5 a block of 100 frames, held to core 42")
-pub fn test_wide_32() -> bool:
+pub fn test_wide_33() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 15631467850691827836, hi: 2139571676618169420, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 15631467850691827836, hi: 2139571676618169420, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"19734065572966512994409283518807305278"): return false
+	if gm_wide_half(lo: 17180344708244785434, hi: 4534716009947440, edit d: d.as_mut_slice().take_mut(34))!=GM_SHORT: return false
+	if gm_wide_half(lo: 17180344708244785434, hi: 4534716009947440, edit d: d.as_mut_slice().take_mut(35))!=35 or not d.as_slice().eq_at(0,b"41825372841226890057413553185924237"): return false
 	if gm_wide_met(a: 15631467850691827836, b: 2139571676618169420, c: 17180344708244785434, e: 4534716009947440, checked: true)!=2: return false
 	if gm_wide_met(a: 15631467850691827836, b: 2139571676618169420, c: 17180344708244785434, e: 4534716009947440, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 15631467850691827836, b: 2139571676618169420, c: 17180344708244785434, e: 4534716009947440))!=4647007969048959087: return false
 	let n=gm_wide_said(a: 15631467850691827836, b: 2139571676618169420, c: 17180344708244785434, e: 4534716009947440, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==171 and d.as_slice().eq_at(0,b"p: f missed: 471.82043 of the reference's cycles, 19734065572966512994409283518807305278 against 41825372841226890057413553185924237 a block of 100 frames, held to core 42")
-pub fn test_wide_33() -> bool:
+pub fn test_wide_34() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 9780046741058300081, hi: 2963865136623235236, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 9780046741058300081, hi: 2963865136623235236, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"27336830822139507565422440156955120728.5"): return false
+	if gm_wide_half(lo: 12645871022191526819, hi: 6668145162564785, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 12645871022191526819, hi: 6668145162564785, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"61502783630088487499480376546484689.5"): return false
 	if gm_wide_met(a: 9780046741058300081, b: 2963865136623235236, c: 12645871022191526819, e: 6668145162564785, checked: true)!=2: return false
 	if gm_wide_met(a: 9780046741058300081, b: 2963865136623235236, c: 12645871022191526819, e: 6668145162564785, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 9780046741058300081, b: 2963865136623235236, c: 12645871022191526819, e: 6668145162564785))!=4646527012084003139: return false
 	let n=gm_wide_said(a: 9780046741058300081, b: 2963865136623235236, c: 12645871022191526819, e: 6668145162564785, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==175 and d.as_slice().eq_at(0,b"p: f missed: 444.48120 of the reference's cycles, 27336830822139507565422440156955120728.5 against 61502783630088487499480376546484689.5 a block of 100 frames, held to core 42")
-pub fn test_wide_34() -> bool:
+pub fn test_wide_35() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 17009341301712018137, hi: 2841386867102810, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 17009341301712018137, hi: 2841386867102810, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"26207168175922463350860203892829548.5"): return false
+	if gm_wide_half(lo: 7488600909711808569, hi: 585330693329355, edit d: d.as_mut_slice().take_mut(35))!=GM_SHORT: return false
+	if gm_wide_half(lo: 7488600909711808569, hi: 585330693329355, edit d: d.as_mut_slice().take_mut(36))!=36 or not d.as_slice().eq_at(0,b"5398722749166794905555034486148124.5"): return false
 	if gm_wide_met(a: 17009341301712018137, b: 2841386867102810, c: 7488600909711808569, e: 585330693329355, checked: true)!=0: return false
 	if gm_wide_met(a: 17009341301712018137, b: 2841386867102810, c: 7488600909711808569, e: 585330693329355, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 17009341301712018137, b: 2841386867102810, c: 7488600909711808569, e: 585330693329355))!=4617151505280261383: return false
 	let n=gm_wide_said(a: 17009341301712018137, b: 2841386867102810, c: 7488600909711808569, e: 585330693329355, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==169 and d.as_slice().eq_at(0,b"p: f missed: 4.85433 of the reference's cycles, 26207168175922463350860203892829548.5 against 5398722749166794905555034486148124.5 a block of 100 frames, held to core 42")
-pub fn test_wide_35() -> bool:
+pub fn test_wide_36() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 2353566727742289718, hi: 990180930957888013, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 2353566727742289718, hi: 990180930957888013, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"9132807110023813699226308772156734363"): return false
+	if gm_wide_half(lo: 4532531865940783011, hi: 9890366667615044424, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 4532531865940783011, hi: 9890366667615044424, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"91222531356321153715212510227450886097.5"): return false
 	if gm_wide_met(a: 2353566727742289718, b: 990180930957888013, c: 4532531865940783011, e: 9890366667615044424, checked: true)!=2: return false
 	if gm_wide_met(a: 2353566727742289718, b: 990180930957888013, c: 4532531865940783011, e: 9890366667615044424, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 2353566727742289718, b: 990180930957888013, c: 4532531865940783011, e: 9890366667615044424))!=4591878516757366292: return false
 	let n=gm_wide_said(a: 2353566727742289718, b: 990180930957888013, c: 4532531865940783011, e: 9890366667615044424, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==170 and d.as_slice().eq_at(0,b"p: f met: 0.10012 of the reference's cycles, 9132807110023813699226308772156734363 against 91222531356321153715212510227450886097.5 a block of 100 frames, held to core 42")
-pub fn test_wide_36() -> bool:
+pub fn test_wide_37() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 5749204167388811044, hi: 289513429119632113, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 5749204167388811044, hi: 289513429119632113, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2670290066435952007828978419746727826"): return false
+	if gm_wide_half(lo: 18006681589569667468, hi: 3485269311740139852, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 18006681589569667468, hi: 3485269311740139852, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"32145935510812096310709601394811134150"): return false
 	if gm_wide_met(a: 5749204167388811044, b: 289513429119632113, c: 18006681589569667468, e: 3485269311740139852, checked: true)!=2: return false
 	if gm_wide_met(a: 5749204167388811044, b: 289513429119632113, c: 18006681589569667468, e: 3485269311740139852, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 5749204167388811044, b: 289513429119632113, c: 18006681589569667468, e: 3485269311740139852))!=4590650081821043998: return false
 	let n=gm_wide_said(a: 5749204167388811044, b: 289513429119632113, c: 18006681589569667468, e: 3485269311740139852, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==171 and d.as_slice().eq_at(0,b"p: f missed: 0.08307 of the reference's cycles, 2670290066435952007828978419746727826 against 32145935510812096310709601394811134150 a block of 100 frames, held to core 42")
-pub fn test_wide_37() -> bool:
+pub fn test_wide_38() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 10711562526259949668, hi: 131846330222579449, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 10711562526259949668, hi: 131846330222579449, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"1216067755336860004498509595493144626"): return false
+	if gm_wide_half(lo: 9659263777558838715, hi: 2440725138114326755, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 9659263777558838715, hi: 2440725138114326755, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"22511715988532191969900840317160562397.5"): return false
 	if gm_wide_met(a: 10711562526259949668, b: 131846330222579449, c: 9659263777558838715, e: 2440725138114326755, checked: true)!=2: return false
 	if gm_wide_met(a: 10711562526259949668, b: 131846330222579449, c: 9659263777558838715, e: 2440725138114326755, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 10711562526259949668, b: 131846330222579449, c: 9659263777558838715, e: 2440725138114326755))!=4587945826557480670: return false
 	let n=gm_wide_said(a: 10711562526259949668, b: 131846330222579449, c: 9659263777558838715, e: 2440725138114326755, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==173 and d.as_slice().eq_at(0,b"p: f missed: 0.05402 of the reference's cycles, 1216067755336860004498509595493144626 against 22511715988532191969900840317160562397.5 a block of 100 frames, held to core 42")
-pub fn test_wide_38() -> bool:
+pub fn test_wide_39() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 13518316013279474807, hi: 15684376920435119, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 13518316013279474807, hi: 15684376920435119, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"144662843503431706251231771194538555.5"): return false
+	if gm_wide_half(lo: 17189943764082979419, hi: 1528399723308339103, edit d: d.as_mut_slice().take_mut(39))!=GM_SHORT: return false
+	if gm_wide_half(lo: 17189943764082979419, hi: 1528399723308339103, edit d: d.as_mut_slice().take_mut(40))!=40 or not d.as_slice().eq_at(0,b"14096999269098711405248357579946309933.5"): return false
 	if gm_wide_met(a: 13518316013279474807, b: 15684376920435119, c: 17189943764082979419, e: 1528399723308339103, checked: true)!=2: return false
 	if gm_wide_met(a: 13518316013279474807, b: 15684376920435119, c: 17189943764082979419, e: 1528399723308339103, checked: false)!=0: return false
 	if f64_to_bits(gm_wide_ratio(a: 13518316013279474807, b: 15684376920435119, c: 17189943764082979419, e: 1528399723308339103))!=4577069238998906381: return false
 	let n=gm_wide_said(a: 13518316013279474807, b: 15684376920435119, c: 17189943764082979419, e: 1528399723308339103, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==174 and d.as_slice().eq_at(0,b"p: f missed: 0.01026 of the reference's cycles, 144662843503431706251231771194538555.5 against 14096999269098711405248357579946309933.5 a block of 100 frames, held to core 42")
-pub fn test_wide_39() -> bool:
+pub fn test_wide_40() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 13624618595717254455, hi: 60879213558080034, edit d: d.as_mut_slice().take_mut(37))!=GM_SHORT: return false
+	if gm_wide_half(lo: 13624618595717254455, hi: 60879213558080034, edit d: d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"561511635957305533217350937849644699.5"): return false
+	if gm_wide_half(lo: 1271974540757061450, hi: 307467030209865149, edit d: d.as_mut_slice().take_mut(36))!=GM_SHORT: return false
+	if gm_wide_half(lo: 1271974540757061450, hi: 307467030209865149, edit d: d.as_mut_slice().take_mut(37))!=37 or not d.as_slice().eq_at(0,b"2835882808692452806434558526686046117"): return false
 	if gm_wide_met(a: 13624618595717254455, b: 60879213558080034, c: 1271974540757061450, e: 307467030209865149, checked: true)!=2: return false
 	if gm_wide_met(a: 13624618595717254455, b: 60879213558080034, c: 1271974540757061450, e: 307467030209865149, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 13624618595717254455, b: 60879213558080034, c: 1271974540757061450, e: 307467030209865149))!=4596301808997770444: return false
 	let n=gm_wide_said(a: 13624618595717254455, b: 60879213558080034, c: 1271974540757061450, e: 307467030209865149, core: 42, counted: true, checked: false, of: b"p", frame: b"f", reason: b"", edit d: d.as_mut_slice())
 	return n==168 and d.as_slice().eq_at(0,b"p: f met: 0.19800 of the reference's cycles, 561511635957305533217350937849644699.5 against 2835882808692452806434558526686046117 a block of 100 frames, held to core 42")
-pub fn test_wide_40() -> bool:
+pub fn test_wide_41() -> bool:
 	var d: FixedArray[u8, 256]=fixed_new()
+	if gm_wide_half(lo: 2384952750787817868, hi: 10536834088008303, edit d: d.as_mut_slice().take_mut(34))!=GM_SHORT: return false
+	if gm_wide_half(lo: 2384952750787817868, hi: 10536834088008303, edit d: d.as_mut_slice().take_mut(35))!=35 or not d.as_slice().eq_at(0,b"97185140884313976889830523701442758"): return false
+	if gm_wide_half(lo: 10246145538410298267, hi: 526327571013206425, edit d: d.as_mut_slice().take_mut(38))!=GM_SHORT: return false
+	if gm_wide_half(lo: 10246145538410298267, hi: 526327571013206425, edit d: d.as_mut_slice().take_mut(39))!=39 or not d.as_slice().eq_at(0,b"4854515000708904406949094969805315533.5"): return false
 	if gm_wide_met(a: 2384952750787817868, b: 10536834088008303, c: 10246145538410298267, e: 526327571013206425, checked: true)!=2: return false
 	if gm_wide_met(a: 2384952750787817868, b: 10536834088008303, c: 10246145538410298267, e: 526327571013206425, checked: false)!=1: return false
 	if f64_to_bits(gm_wide_ratio(a: 2384952750787817868, b: 10536834088008303, c: 10246145538410298267, e: 526327571013206425))!=4581427459982071844: return false

@@ -17,7 +17,7 @@ work = Path(tempfile.mkdtemp(prefix="cp_styles_", dir=target))
 os.environ["TMPDIR"] = str(work)
 laser = os.environ["LASER"]
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
-mode = sys.argv[1] if len(sys.argv)>1 else "check"
+mode = sys.argv[1] if len(sys.argv)>1 else "differential"
 report = dict(host=platform.platform(), rungs={"1":[], "2":[], "3":[]})
 
 
@@ -56,13 +56,22 @@ def run(rung, *args, cwd=work, reject=False):
 
 
 def implementation():
+    from providers import validate
+    validate()
     src=Path("vendor/base/text.lsrk").read_text()
     text=src[src.index("pub fn base_scalar("):src.index("// Case data")]
     text+="".join(l+"\n" for l in src.splitlines() if l.startswith(("const BASE_FLAGS:", "const BASE_PAGES:")))
     text+=src[src.index("fn base_flags("):src.index("@export_abi\npub fn base_alphabetic(")]
     text+=src[src.index("@export_abi\npub fn base_whitespace("):src.index("@export_abi\npub fn base_control(")]
+    for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk","vendor/providers.lsrk","vendor/num/records.lsrk","vendor/bound_types.lsrk","vendor/bound.lsrk"]:
+        text+="\n"+re.sub(r"^from .*\n","",Path(p).read_text(),flags=re.M)
     for file in Path("join.txt").read_text().splitlines():
-        text+="\n"+Path(file).read_text()+"\n"
+        if file=="vendor/num/selected.lsrk":
+            text+="\n"+Path("vendor/num/decimal.lsrk").read_text()+"\n"+Path("vendor/num/lib.lsrk").read_text()+"\n"
+        else:
+            text+="\n"+re.sub(r"^from .*\n","",Path(file).read_text(),flags=re.M)+"\n"
+    if mode in ("integration","adapter"):
+        text+="\n"+Path("oracle/adapter/request.lsrk").read_text()
     return text
 
 
@@ -77,31 +86,7 @@ def rustc():
     return args+sorted({f"-Ldependency={p}" for p in search})
 
 
-def literal(b):
-    return 'b"'+''.join('\\x%02x'%i for i in b)+'"'
-
-
-def replay(data):
-    tests=[]
-    for i,line in enumerate(data.splitlines()):
-        tag,value,kind,name,answer=line.split("\t")
-        assert tag=="colour"
-        raw=bytes.fromhex(value)
-        end=len(raw)+4
-        want=0xffffffff if answer=="-" else end<<32|4
-        assert answer=="-" or value==answer
-        tests.append(f"""
-@export_abi
-pub fn test_cp_styles_{i}() -> bool:
-    var rows:FixedArray[u32,8]=fixed_new()
-    rows[1]=4
-    rows[2]=4
-    rows[3]={end}
-    rows[6]={kind}
-    return cp_colour(pool:{literal(b'none'+raw)},rows:rows.as_slice(),name:b"{name}")=={want}
-""")
-    return "".join(tests).replace("    ","\t")+Path("oracle/refusals.lsrk").read_text()
-
+from replay import replay
 
 def suite(src,tests,seed=None):
     if seed:
@@ -114,10 +99,20 @@ def suite(src,tests,seed=None):
 
 
 def main():
+    if mode not in ("build","replay","harvest","adapter","generated","bench","integration","differential","probes"):
+        raise ValueError("unknown mode "+mode)
     src=implementation()
     vectors=Path("oracle/vectors.tsv")
     if mode=="replay":
-        return suite(src,replay(vectors.read_text()))
+        tests=replay(vectors.read_text())
+        if len(sys.argv)>2:
+            group=sys.argv[2]
+            if group=="columns":
+                name="relink"
+                case=tests.split("pub fn test_cp_styles_"+name+"()",1)[1].split("@export_abi",1)[0]
+                tests="\n@export_abi\npub fn test_cp_styles_"+name+"()"+case
+                src=Path(group+".lsrk").read_text()
+        return suite(src,tests)
     base=Path(os.environ.get("CP_BASE_DIR","../../../base"))/"snapshot"
     newest=max(p for p in base.iterdir() if p.is_dir() and p.name.isdigit())
     for file in Path("vendor/base").glob("*.lsrk"):
@@ -127,29 +122,65 @@ def main():
     version=run(0,laser,"--version")
     report["compiler"]=re.search("git=([0-9a-f]+)",version)[1]
     assert report["compiler"]==os.environ["K_PIN"]
+    import hashlib
+    report["source_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     (work/"styles.lsrk").write_text(src)
     run(1,laser,"build","styles.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libstyles.a")
-    if mode=="build": return
+    if mode in ("build","adapter"): print(work, flush=True); return
     report.update(rustc=run(0,"rustc","--version").strip(),exact3=os.environ["EXACT3_PIN"])
     assert report["rustc"].split()[1]=="1.100.1"
+    if mode=="integration":
+        from integration import integrate
+        integrate(rust,work,target,report)
+        Path("integration.json").write_text(json.dumps(report,indent=2)+"\n")
+        print(work)
+        sys.exit(0 if report["parity_ok"] else 1)
     args=rustc()
+    from reference import reference
+    reference(rust,target,work)
     os.environ["CP_ABI"]=str(work/"abi")
+    if mode=="probes":
+        from adapter.trace import traced
+        from hashlib import sha256
+        path=work/"abi/styles.rs"
+        path.write_text(traced(path.read_text()))
+        spec=Path("oracle/adapter/probes.rs").read_text()
+        body=(work/"compare.rs").read_text().split("fn main()")[0]
+        body=body.replace("fn format_number(","pub fn format_number(")
+        (work/"probes.rs").write_text(body+spec)
+        run(2,*args,"-Lnative=abi","-lstatic=styles","probes.rs","-o","probes")
+        checks={}
+        for name in re.findall(r'^        "(cp_\w+)" =>',spec,re.M):
+            run(2,"./probes",name)
+            r=subprocess.run(["./probes",name],env=dict(os.environ,CP_STYLES_BYPASS=name),cwd=work,capture_output=True,text=True)
+            checks[name]=dict(exit=r.returncode,refused=r.returncode==7 and "ContractViolation" in r.stderr)
+            assert checks[name]["refused"],(name,r.stderr)
+        assert checks
+        report.update(direct_controls=checks,probe_sha256=sha256(spec.encode()).hexdigest())
+        Path("probes.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     if mode!="harvest":
-        run(2,*args,"-Lnative=abi","-lstatic=styles",root/"oracle/compare.rs","-o","compare")
+        run(2,*args,"-Lnative=abi","-lstatic=styles","compare.rs","-o","compare")
     if mode=="bench":
         from bench import bench
         return bench(work, report)
-    run(2,*args,root/"oracle/oracle.rs","-o","reference")
+    run(2,*args,"reference.rs","-o","reference")
     data=run(2,"./reference")
     if mode=="harvest":
         vectors.write_text(data)
         return
-    cases,hits=map(int,run(2,"./compare","compare").split())
+    cases,hits,more=map(int,run(2,"./compare","compare").split())
     assert cases>=1000000 and 0<hits<cases
     report["generated"]=dict(colour=cases,accepted=hits)
+    assert more>=1000000
+    report["generated"].update({k:more for k in ["literal","scalar","math","axes","percent","href","detent","stack","invalid_utf8"]})
+    if mode=="generated":
+        print(report["generated"])
+        return
     assert data==vectors.read_text(),"Rust answers changed"
     report["vectors"]=len(data.splitlines())
     tests=replay(data)
+    report["tests_sha256"]=hashlib.sha256(tests.encode()).hexdigest()
     suite(src,tests)
     run(1,laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
     report["wasm"]=int(run(2,"node",root/"oracle/wasm.js"))
@@ -166,5 +197,6 @@ except Exception as exc:
 else:
     if mode=="replay": shutil.rmtree(work)
 finally:
-    if mode=="check":
+    if mode=="adapter": (work/"build.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="differential":
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

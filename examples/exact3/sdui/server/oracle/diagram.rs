@@ -50,6 +50,36 @@ fn diagrams() {
     below_cap.nodes.truncate(9);
     below_cap.edges.truncate(8);
     specs.push(below_cap);
+    // In the cycle fallback only a strictly forward edge raises a rank.
+    for edges in [
+        vec![(0, 1), (1, 0)],
+        vec![(0, 1), (1, 0), (0, 0)],
+        vec![(0, 0)],
+        vec![(1, 0)],
+        vec![(0, 1)],
+        vec![(0, 1), (0, 1)],
+        vec![(1, 1), (1, 0), (0, 1)],
+        vec![(0, 0); 128],
+        vec![(0, 0); 129],
+    ] {
+        specs.push(DiagramSpec {
+            kind: DiagramKind::Flowchart,
+            nodes: (0..2)
+                .map(|i| DiagramNode {
+                    id: format!("n{i}"),
+                    label: format!("n{i}"),
+                })
+                .collect(),
+            edges: edges
+                .into_iter()
+                .map(|(u, v)| DiagramEdge {
+                    from: format!("n{u}"),
+                    to: format!("n{v}"),
+                    label: None,
+                })
+                .collect(),
+        });
+    }
     for (i, spec) in specs.iter().enumerate() {
         let mut raw = vec![];
         for n in &spec.nodes {

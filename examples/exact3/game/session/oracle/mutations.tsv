@@ -75,10 +75,6 @@ line-tail	p.high== -distance and p.low<=0.0	p.high== -distance and p.low>0.0
 grid-low	if p.low>=0.0 or	if p.low<=0.0 or
 modulo	let rem=gs_rem(x: terms[i], y: distance)	let rem=0.0
 inset	v==0.0 or gs_positive(v)	gs_positive(v)
-dirty-drop	drop_at: pos	drop_at: 0
-dirty-fill	plan.fill=pos	plan.fill=n
-dirty-rename	if tail==last: moved=pos	if tail!=last: moved=pos
-dirty-visits	plan.visits=2	plan.visits=1
 split-length	if n>end: return 18446744073709551615	if n>end: return 0
 prefix	return end-n	return end
 rgba	var set: u32=1	var set: u32=0

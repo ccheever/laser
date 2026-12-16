@@ -9,15 +9,19 @@
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $CARGO_TARGET_DIR/grid-place-dq_c5ptv/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
-    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-dq_c5ptv/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
     "$WORK/cell-owner",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER build $WORK/arena_replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o $WORK/arena_replay.wasm",
     "node ../oracle/table.js $WORK/arena_replay.wasm",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -84,17 +88,17 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner_cycles": 243,
+  "owner_cycles": 258,
   "supplemental": {
-    "phase_sequences": 69,
-    "steps": 5492
+    "phase_sequences": 84,
+    "steps": 9798
   },
   "wasm": 227,
   "targets": {
-    "arena_tests": 472
+    "arena_tests": 488
   },
   "rung2": {
-    "tests": 472,
+    "tests": 488,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -169,12 +173,12 @@
       [
         "high-low>as_i64(maximum)",
         "high-low>=as_i64(maximum)",
-        8
+        9
       ],
       [
         "if end>high: high=end",
         "if end<high: high=end",
-        13
+        14
       ],
       [
         "if first<low: low=first",
@@ -244,12 +248,12 @@
       [
         "if b.last>as_i64(s.maximum): return 2",
         "if b.last>=as_i64(s.maximum): return 2",
-        2
+        3
       ],
       [
         "if s.head1==0 and s.head2==0:",
         "if s.head1==0 or s.head2==0:",
-        5
+        8
       ],
       [
         "if at<minor: major+=1",
@@ -259,7 +263,7 @@
       [
         "s.lock_row+=1",
         "s.lock_row+=2",
-        22
+        28
       ],
       [
         "v.minor+=minor",
@@ -274,16 +278,36 @@
       [
         "if s.cursors==0:",
         "if s.cursors<=1:",
-        1
+        3
       ],
       [
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false",
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
         2
+      ],
+      [
+        "for n in 0..<GD_CELLS_PER_CHARGE:",
+        "for n in 0..<GD_CELLS_PER_CHARGE-1:",
+        4
+      ],
+      [
+        "for n in 0..<GD_CELLS_PER_CHARGE:",
+        "for n in 0..<GD_CELLS_PER_CHARGE+1:",
+        4
+      ],
+      [
+        "\tif high.tag==3: return 2",
+        "\tif high.tag==4: return 2",
+        1
+      ],
+      [
+        "else if not s.column and i.last>s.auto_span:",
+        "else if s.column and i.last>s.auto_span:",
+        2
       ]
     ]
   },
-  "vectors_sha256": "6de35c1af826a9131ab20f0aaec0aeeb7128232bd1915518cdf63bd8d1281392",
+  "vectors_sha256": "d6b6111cab7d12cbfa908332853cd740f99f9b7e7f23142c0d98b86c06ffc978",
   "wasm_linker": {
     "source": "rustc --print target-libdir",
     "version": "LLD 23.1.5"
@@ -301,11 +325,11 @@
       "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc $CARGO_TARGET_DIR/grid-place-dq_c5ptv/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+      "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
       "$WORK/boundaries",
       "$LASER test $WORK/stock.lsrk --json",
       "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-      "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+      "node oracle/stock/wasm.js $WORK/stock.wasm 594",
       "$LASER test $WORK/audit.lsrk --json",
       "$LASER test $WORK/audit.lsrk --json",
       "$LASER test $WORK/audit.lsrk --json",
@@ -339,7 +363,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 21193.433,
+      "elapsed_ms": 20782.615,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -778,7 +802,7 @@
         }
       ]
     },
-    "wasm": 578,
+    "wasm": 594,
     "audit_controls": {
       "A7": {
         "domain": "K presence flag only",
@@ -800,10 +824,10 @@
   },
   "adapter": {
     "cases": 59,
+    "entries": 26,
+    "refused": 26,
     "zero_delta_refused": true,
     "skipped_calls_refused": [
-      "gd_repeat_host_count",
-      "gd_repeat_oversize",
       "gd_absolute_edges",
       "gd_in_flow_pair",
       "gd_extent_after",
@@ -816,16 +840,18 @@
       "gd_repeat_plan_count",
       "gd_repeat_plan_fit_range",
       "gd_repeat_plan_track",
+      "gd_repeat_host_count",
+      "gd_repeat_oversize",
       "create",
       "destroy",
-      "clear_step",
-      "init",
       "advance",
+      "clear_step",
+      "coverage",
+      "init",
       "item",
       "positioned",
-      "coverage",
-      "set",
-      "scan"
+      "scan",
+      "set"
     ],
     "retirement_skips_refused": [
       "retire",
@@ -836,8 +862,8 @@
       "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-dq_c5ptv/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-      "rustc $CARGO_TARGET_DIR/grid-place-dq_c5ptv/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-f0bw8yps/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+      "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
@@ -884,7 +910,7 @@
     ],
     "rung3": null,
     "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
-    "owner_cycles": 243,
+    "owner_cycles": 258,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "prefixes": [
       "dense=false, prefixes=225, mismatches=0, max=90",

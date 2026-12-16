@@ -1,0 +1,4 @@
+file	line	was	became	reason
+storage/cache.lsrk	7	>	>=	The private xtc_cache_row has only two callers. Both supply identity slot 1 or 2, and xtc_stamp_make also requires a positive slot.
+storage/marker.lsrk	20	<	<=	base_quote returns -2 or -1 on failure and at least two bytes on success, including both quotes. Zero is unreachable.
+storage/ntcache.lsrk	23	>=	>	With root equal to path.len, both loops skip all bytes and n is zero. The common empty-leaf guard refuses before writing span.

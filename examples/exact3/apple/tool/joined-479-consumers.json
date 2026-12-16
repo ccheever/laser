@@ -1,0 +1,253 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "checks": {
+    "controls": {
+      "command": "python3 -B oracle/check.py build",
+      "exit": 0
+    },
+    "diagnostics": {
+      "command": "diagnostics/check.sh build",
+      "exit": 0
+    },
+    "symbols": {
+      "command": "symbols/check.sh build",
+      "exit": 0
+    },
+    "ordering": {
+      "command": "ordering/check.sh build",
+      "exit": 0
+    },
+    "selection": {
+      "command": "selection/check.sh build",
+      "exit": 0
+    },
+    "seeds": {
+      "command": "seeds/check.sh build",
+      "exit": 0
+    },
+    "catalogue_inputs": {
+      "command": "catalogue_inputs/check.sh build",
+      "exit": 0
+    },
+    "world": {
+      "command": "world/check.sh build",
+      "exit": 0
+    },
+    "packages": {
+      "command": "packages/check.sh verify",
+      "exit": 0
+    },
+    "haptics": {
+      "command": "cd haptics && python3 -B oracle/check.py build",
+      "exit": 0
+    },
+    "devices": {
+      "command": "devices/check.sh build",
+      "exit": 0
+    },
+    "canvas": {
+      "command": "canvas/check.sh build",
+      "exit": 0
+    },
+    "catalogue": {
+      "command": "catalogue/check.sh build",
+      "exit": 0
+    }
+  },
+  "failures": [],
+  "graph": "87a54165dedac131a72d2d5ce8594b26501e7439a887ef9c7a87beec5c38ac6f",
+  "targets": "joined-aa4e82d684.json",
+  "source_count": 479,
+  "linked": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 selection:: build::swift_hooks::",
+      "exit": 0,
+      "suites": 1,
+      "passed": 125,
+      "failed": 0,
+      "ignored": 6,
+      "measured": 0,
+      "filtered": 337
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+      "exit": 0,
+      "suites": 1,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 build::account_origin::tests::",
+      "exit": 0,
+      "suites": 1,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 455
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --exact tests::plain_label_styles_agree_in_per_app_and_stamped_hosts",
+      "exit": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 the_origin_registry_selects_ a_timer_without_an_elapsed_read_selects_the_clocked_opener origin_registry_selects_only_the_envelope_and_order_the_product_uses the_apple_origin_selection_is_the_one_the_native_hosts_emit a_selection_that_disagrees_with_the_plan_is_refused_by_name_before_linking",
+      "exit": 0,
+      "suites": 1,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 462
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 build::catalogue::tests::catalogue_store_ build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private",
+      "exit": 0,
+      "suites": 1,
+      "passed": 10,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 457
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored --exact build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries",
+      "exit": 0,
+      "suites": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467
+    }
+  ],
+  "selection_probe": {
+    "command": "cargo build --offline --locked -p exact-apple-tool --example at_field_probe --message-format=json",
+    "observed_calls": {
+      "selection_code_pairs": 5287,
+      "selection_wire_origin": 183,
+      "selection_origin_facts": 102,
+      "selection_origin_kind": 16,
+      "selection_origin_recipe": 96,
+      "selection_origin_arguments": 96,
+      "selection_origin_check": 86,
+      "selection_origin_suffix": 16,
+      "selection_canvas_entry": 110,
+      "selection_drawer_roster": 130,
+      "selection_drawer_error": 127,
+      "selection_canvas_selection": 317,
+      "selection_canvas_fetch": 101,
+      "selection_canvas": 272,
+      "selection_field_insets": 392,
+      "selection_content_insets": 392,
+      "selection_textarea": 392,
+      "selection_growing_textarea": 392,
+      "selection_field_policy": 392,
+      "selection_secure_field_text": 392,
+      "selection_field_handles": 1568,
+      "selection_field_submit": 392,
+      "selection_field_completion": 392,
+      "selection_required_inputs": 392,
+      "selection_literal_string": 1721,
+      "selection_reports": 392,
+      "selection_native_property": 1568,
+      "selection_heading": 392,
+      "selection_test_identifiers": 392,
+      "selection_autofocus": 392,
+      "selection_drag_links": 392,
+      "selection_drag_assets": 392,
+      "selection_spring_links": 392,
+      "selection_hrefs": 392,
+      "selection_viewport": 392,
+      "selection_navigation_chrome": 392,
+      "selection_local_drops": 392,
+      "selection_keyboard_geometry": 392,
+      "selection_native": 3374,
+      "selection_image_control_hit": 111,
+      "selection_control_kind": 76,
+      "selection_image_roots": 16,
+      "selection_select_control": 420,
+      "selection_slider": 420,
+      "selection_switch_control": 420,
+      "selection_date_picker": 420,
+      "selection_scan_required_links": 144,
+      "selection_required_rows": 201,
+      "selection_link_keys": 201,
+      "selection_opener": 8,
+      "selection_opener_text": 8,
+      "selection_emit_registry": 436,
+      "selection_accessibility": 295,
+      "selection_landmarks": 115,
+      "selection_status_announcements": 115,
+      "selection_separator_keys": 115,
+      "selection_authored_native_hints": 378,
+      "selection_emits_paint": 378,
+      "selection_appearance": 378,
+      "selection_colour_scopes": 378,
+      "selection_scroll_indicators": 378,
+      "selection_snap": 378,
+      "selection_visual_effects": 378,
+      "selection_appearance_effects": 378,
+      "selection_requires_label_breaks": 378,
+      "selection_text_styles": 378,
+      "selection_typography": 378,
+      "selection_registry": 90,
+      "selection_link_border_grid": 2,
+      "selection_inline_paragraphs": 149,
+      "selection_accessibility_hidden": 149,
+      "selection_alerts": 149,
+      "selection_header_search": 149,
+      "selection_prompt_fields": 149,
+      "selection_viewport_preferences": 192,
+      "selection_fold_env": 192,
+      "selection_style_visit": 597,
+      "selection_sdui": 192,
+      "selection_clock": 187,
+      "selection_wire_registry": 274,
+      "selection_wire_links": 242,
+      "selection_wire_sources": 231,
+      "selection_wire_diagnostic": 546,
+      "selection_press_haptics": 853,
+      "selection_kind_refusals": 146,
+      "selection_pinned_headers": 149,
+      "selection_vector_sites": 591,
+      "selection_tier2_text_promotions": 57,
+      "selection_needs_tier2_text": 57,
+      "selection_uses_box_transforms": 214,
+      "selection_gesture_carried_style": 257,
+      "selection_native_hints": 335,
+      "selection_wire_origin_registry": 161,
+      "selection_svg_roots": 1069,
+      "selection_classify_account": 63,
+      "selection_clock_entries": 16,
+      "selection_typed_links": 63,
+      "selection_pan_conflict": 2228,
+      "selection_foreground_blur": 670,
+      "selection_style_scope": 2370,
+      "selection_invalid_handles": 1060,
+      "selection_style_catalogue": 2064,
+      "selection_theme_words": 2064,
+      "selection_presentation_flags": 2064,
+      "selection_stamp_answers": 1376,
+      "selection_style_requests": 1376,
+      "selection_style_rows": 688,
+      "selection_style_label": 12789,
+      "selection_app_drawers_requested": 66,
+      "selection_check_canvas_colour": 60,
+      "selection_drawing_worker": 120
+    },
+    "bypasses_refused": 111
+  }
+}

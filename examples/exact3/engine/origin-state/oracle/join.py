@@ -9,7 +9,7 @@ def join(names):
     return '\n'.join(Path(n+'.lsrk').read_text() for n in names.split())
 
 def text():
-    return join('vendor/base/006/text').split('// Case data')[0]
+    return join('vendor/base/007/text').split('// Case data')[0]
 
 def evaluation():
     # Keep whole functions from the value comparator, excluding unrelated

@@ -1,0 +1,27 @@
+from "schema.lsrk" import AshRelease
+
+// The oldest owner drops first. The receipts publish newest first in a
+// single exchange. Both columns refer to the same four physical pins.
+@export_abi
+pub fn ash_releases(h: Slice[u64], edit rows: Slice[AshRelease]) -> u32:
+	facets fuel
+	if h.len<7: return 5
+	if h[2]>4 or h[2]>as_u64(rows.len): return 5
+	let n=as_u32(h[2])
+	for i in 0..<n:
+		if h[3+i]==0 or h[3+i]>4: return 5
+	for i in 0..<n:
+		rows[i]=AshRelease(owner: as_u32(h[3+i]), receipt: as_u32(h[2+n-i]))
+	return n
+
+@export_abi
+pub fn ash_observe_end(edit s: Slice[u64], i: u32, present: bool, at: u64, completed: bool) -> bool:
+	if s.len<34 or i==0 or i>4: return false
+	s[21+i]=0
+	s[25+i]=0
+	s[29+i]=0
+	if present:
+		s[21+i]=1
+		s[25+i]=at
+	if completed: s[29+i]=1
+	return true

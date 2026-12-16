@@ -68,12 +68,13 @@ pub fn la_text_offer(edit store: Slice[u32], data: Slice[u32], n: u32, hash: u64
 pub fn la_text_poll(edit tree: Slice[u32], edit store: Slice[u32], edit s: Slice[u32], arena: u64) -> u32:
 	var job=la_text_lookup(s)
 	var budget=LaBudget(remaining: s[19], spent: s[20])
-	let r=la_interned_lines_poll(edit tree:, edit store:, edit job:, arena:, edit budget:)
+	var hold=la_line_no_hold()
+	let status=la_line_hold_poll(edit dst: hold, arena:, edit tree:, edit store:, edit job:, edit budget:)
 	s[19]=budget.remaining
 	s[20]=budget.spent
-	s[21]=r.id
+	s[21]=hold.id
 	let saved=la_text_save_lookup(edit s:, q: job)
-	return r.status
+	return status
 
 @export_abi
 pub fn la_text_line_op(op, id: u32, edit tree: Slice[u32], edit store: Slice[u32], edit s: Slice[u32]) -> u32:
@@ -119,15 +120,10 @@ pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
 		return la_line_glyph_partial_eq(a: la_text_line_glyph(v), b: la_text_line_glyph(v.tail(12)))
 	if op==6:
 		if dst.len<19: return false
-		// One length prefix, a contiguous word slice, two full usize
-		// endpoints and the two signed position writes.
-		dst[13]=0
-		dst[14]=1
-		dst[15]=2
-		dst[16]=2
-		dst[17]=3
-		dst[18]=3
-		return la_line_glyph_stream(g: la_text_line_glyph(v), first: v[10], last: v[11], edit dst:)
+		var state: FixedArray[u64, 21]=fixed_new()
+		if not la_glyph_hash_with(g: la_text_line_glyph(v), first: v[10], last: v[11], edit state: state.as_mut_slice(), write: la_text_record_write): return false
+		for i in 0..<19: dst[i]=as_u32(state[i])
+		return true
 	if op==3:
 		var job=la_line_intern_of(1)
 		job.bound=v[0]!=0
@@ -142,23 +138,59 @@ pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
 pub fn la_text_records(id: u32, tree, store: Slice[u32]) -> bool:
 	return la_interned_lines_records(tree:, store:, id:).present
 
-// State lives with the slot. The host interns opaque TypeIds and only
-// borrows the table after the presence query. Commit after init returns,
-// so an unwinding constructor leaves the slot empty.
+// A named writer captures the exact typed calls for the foreign Hasher.
+// The state has thirteen payload words, six tags, then two cursors.
+fn la_text_record_write(edit state: Slice[u64], tag: u32, value: u64, bytes: Slice[u8]) -> bool:
+	facets fuel
+	var at=as_u32(state[19])
+	let i=as_u32(state[20])
+	state[13+i]=as_u64(tag)
+	if tag==1:
+		for j in 0..<bytes.len:
+			state[at+j/4]=state[at+j/4]|(as_u64(bytes[j])<<((j%4)*8))
+		at+=bytes.len/4
+	else:
+		state[at]=as_u64(as_u32(value))
+		at+=1
+		if tag==2:
+			state[at]=value>>32
+			at+=1
+	state[19]=as_u64(at)
+	state[20]=as_u64(i+1)
+	return true
+
+// The one installed foreign projection occupies handle 1. Its constructor
+// has returned before publication. A projection may change at each visit.
+fn la_text_visit(action: u32, handle: u32, request: Slice[u8], edit table: Slice[u64], edit events: Slice[u32]) -> u64:
+	if action==0: return 1
+	return as_u64(handle)
+
+fn la_text_detach(handle: u32, arena: u32, edit table: Slice[u64], edit retire: Slice[u32]) -> u32:
+	return handle
+
 @export_abi
 pub fn la_text_cache(op: u32, edit state: Slice[u64], actual, wanted: u64) -> bool:
-	var slot=LaInlineCacheSlot(present: state[0]!=0, table: LaInlineCacheTable(kind: state[1], handle: 1))
-	if op==0: return slot.present
-	if op==1:
-		let added=la_inline_cache_slot_with_or_init(edit slot:, table: LaInlineCacheTable(kind: actual, handle: 1))
-		state[0]=as_u64(la_text_bit(slot.present))
-		state[1]=slot.table.kind
-		return added.present
-	if op==2:
-		// as_any_mut can project a different object on each access.
-		slot.table.kind=actual
-		state[1]=slot.table.kind
-		return la_inline_cache_slot_with_if_present(slot:, kind: wanted).present
-	let closed=la_inline_cache_table_close(edit slot:)
-	state[0]=as_u64(la_text_bit(slot.present))
-	return closed.present
+	facets fuel
+	requires state.len>=2
+	// One slot per isolated session, never shared across owners.
+	let owner=LaInlineOwner(session: 0, generation: 0, arena: 0, slot: 0)
+	var service=la_inline_new(owner)
+	service.slot.present=state[0]!=0
+	service.slot.table=LaInlineCacheTable(kind: state[1], handle: 1)
+	if op==0: return service.slot.present
+	var events: FixedArray[u32, 1]=fixed_new()
+	var result: u32=0
+	var ok=false
+	if op==3:
+		let closed=la_inline_close(edit service:, owner:, kind: state[1], edit table: state, edit retire: events.as_mut_slice(), edit count: result, close: la_text_detach)
+		ok=closed and result==1
+	else:
+		var kind=actual
+		if op==2:
+			service.slot.table.kind=actual
+			kind=wanted
+		let status=la_inline_with(edit service:, owner:, kind:, initialize: op==1, request: b"", edit table: state, edit events: events.as_mut_slice(), edit result:, visit: la_text_visit)
+		ok=status==1 and result==1
+	state[0]=as_u64(la_text_bit(service.slot.present))
+	state[1]=service.slot.table.kind
+	return ok

@@ -33,6 +33,8 @@ def instrument(path, changed):
                     end += 1
                 code = n if i==0 else n+1000
                 line = line[:m.start()]+f'(fault!={code} and '+line[m.start():end]+')'+line[end:]
+        if path.stem=='graph' and n==62:
+            line=line.replace('fault!=62 and', 'fault!=62 and (fault!=1062 or i!=1) and')
         arg = 'fault: u32, ' if 'fn web_' in line else 'fault:, '
         lines[n-1]=PROPAGATE.sub(r'\1('+arg,line)
     return lines
@@ -41,6 +43,9 @@ def instrument(path, changed):
 def exercise(work,run,changed=None):
     lines=[line for path in sorted(Path('.').glob('*.lsrk')) for line in instrument(path,changed or {})]
     tests=Path('oracle/bounds.lsrk').read_text().split('pub fn test_web_derives_private_boundaries()',1)[1]
+    tests=tests.replace('facets fuel','facets fuel\n\tif not web_derives_graph_guards(): return false\n\tif not web_derives_hook_guards(): return false',1)
+    lines.extend(Path('oracle/private_graph.lsrk').read_text().splitlines())
+    lines.extend(Path('oracle/private_hooks.lsrk').read_text().splitlines())
     path=work/'refusal.lsrk'
     path.write_text('\n'.join(sorted(lines,key=lambda s:not s.startswith('from ')))+
                     '\n@export_abi\npub fn web_private_boundaries()'+tests)

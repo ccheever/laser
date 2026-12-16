@@ -45,6 +45,24 @@
         "residual": 48
       },
       {
+        "name": "store_native",
+        "command": "$LASER build publish_store.lsrk --release --lean --symbol-prefix cli_pub_store_ --emit-abi store_abi --static-lib libstore.a",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 117,
+        "total": 166,
+        "residual": 49
+      },
+      {
+        "name": "store_wasm",
+        "command": "$LASER build store_replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_publish_artifacts --wasm-export laser_test_cli_publish_invalid_artifacts --wasm-export laser_test_cli_publish_slot_transfer --wasm-export laser_test_cli_publish_slot_limits --wasm-export laser_test_cli_publish_store_transaction --wasm-export laser_test_cli_publish_store_stale -o store.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 248,
+        "total": 305,
+        "residual": 57
+      },
+      {
         "name": "wasm_build",
         "command": "$LASER build wasm_cases.lsrk --release --lean --target=wasm32 $EXPORTED_TESTS -o publisher.wasm",
         "cwd": "$WORK",
@@ -123,6 +141,21 @@
         "cwd": "$WORK",
         "exit": 0,
         "passed": 10
+      },
+      {
+        "name": "store_replay",
+        "command": "$LASER test store_replay.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 6,
+        "tests": 6
+      },
+      {
+        "name": "store_node",
+        "command": "node $GROUP/oracle/wasm.js store.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 6
       },
       {
         "name": "sweep_build",
@@ -248,22 +281,13 @@
         "passed": 301
       },
       {
-        "name": "audit_publish_seams",
-        "command": "kmutate publish_seams.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/seams.py' --jobs 2 --out $WORK/publish_seams.tsv",
-        "exit": 1,
+        "name": "audit_publish_store",
+        "command": "kmutate publish_store.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/store.py' --jobs 2 --out $WORK/publish_store.tsv",
+        "exit": 0,
         "cwd": "$GROUP",
         "seeded": 40,
-        "refused": 39,
-        "survivors": [
-          {
-            "line": "136",
-            "was": "!=",
-            "became": "==",
-            "result": "SURVIVED",
-            "source": "if not cli_map_create(edit maps:,sites: fields[0],sources: fields[1],snapshot: fields[2],graph: fields[3],streams: fields[4],collection: fields[5],widgets: fields[6],activities: fields[7],watch: fields[8],notfound: fields[9]!=0): return 99",
-            "equivalent": "Only wrote_notfound in the call-local map changes. cli_map_find reads sites and graph_base, then cli_declarations_begin reads only snapshot_input. Neither the map nor that flag escapes. This holds for all declaration stages, including omission and producer errors."
-          }
-        ]
+        "refused": 40,
+        "survivors": []
       },
       {
         "name": "reference_observations",
@@ -297,7 +321,7 @@
       },
       {
         "name": "wide_build",
-        "command": "cargo rustc --locked --offline -p contract --example publish_wide -- --extern cli_k=$WORK/libcli_k.rlib -L native=$WORK -l static=publisher -l static=seams",
+        "command": "cargo rustc --locked --offline -p contract --example publish_wide -- --extern cli_k=$WORK/libcli_k.rlib -L native=$WORK -l static=publisher -l static=seams -l static=store",
         "cwd": "$WORK/tree",
         "exit": 0
       },
@@ -368,7 +392,13 @@
           "omit_cli_surface_declarations",
           "id_cli_surface_declarations",
           "omit_cli_reach_resolve",
-          "id_cli_reach_resolve"
+          "id_cli_reach_resolve",
+          "omit_cli_store_artifact",
+          "id_cli_store_artifact",
+          "omit_cli_store_step",
+          "id_cli_store_step",
+          "omit_cli_store_slot",
+          "id_cli_store_slot"
         ]
       },
       {
@@ -405,7 +435,7 @@
             "exit": -6,
             "attempted": 2,
             "aborted": "stack_depth::deep_whens_fit_a_small_stack",
-            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (209083453) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (213510977) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
           },
           {
             "command": "it --test-threads=1 --exact <remaining names>",
@@ -561,7 +591,7 @@
       },
       {
         "name": "bindings",
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O traced.rs -L native=. -l static=publisher -l static=seams -o $WORK/libcli_k.rlib",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O traced.rs -L native=. -l static=publisher -l static=seams -l static=store -o $WORK/libcli_k.rlib",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -637,7 +667,7 @@
             "exit": -6,
             "attempted": 2,
             "aborted": "stack_depth::deep_whens_fit_a_small_stack",
-            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (209184289) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (213661988) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
           },
           {
             "command": "it --test-threads=1 --exact <remaining names>",
@@ -793,7 +823,7 @@
       },
       {
         "name": "joined_bindings",
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O joined.rs -L native=. -L native=face_module -l static=publisher -l static=seams -l static=faces -o $WORK/libcli_k.rlib",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O joined.rs -L native=. -L native=face_module -l static=publisher -l static=seams -l static=store -l static=faces -o $WORK/libcli_k.rlib",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -937,6 +967,28 @@
       "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "source_commit": "9c76b6f606",
       "sha256": "6d6bfa3196965eaa23def11304d8028e0962087a0e96165352eeb0b0887f359f"
+    },
+    {
+      "name": "audit_publish_seams",
+      "command": "kmutate publish_seams.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/seams.py' --jobs 2 --out $WORK/publish_seams.tsv",
+      "exit": 1,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 39,
+      "survivors": [
+        {
+          "line": "136",
+          "was": "!=",
+          "became": "==",
+          "result": "SURVIVED",
+          "source": "if not cli_map_create(edit maps:,sites: fields[0],sources: fields[1],snapshot: fields[2],graph: fields[3],streams: fields[4],collection: fields[5],widgets: fields[6],activities: fields[7],watch: fields[8],notfound: fields[9]!=0): return 99",
+          "equivalent": "Only wrote_notfound in the call-local map changes. cli_map_find reads sites and graph_base, then cli_declarations_begin reads only snapshot_input. Neither the map nor that flag escapes. This holds for all declaration stages, including omission and producer errors."
+        }
+      ],
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_commit": "c2a4af5552",
+      "sha256": "e2eadcfbc953a7f76d38fb58ea67339d99c1930854a0f250365436d119df26ce",
+      "test_sha256": "47208d2edae05254371d5886bac279b2fcf90f419a13e14f38b30a87b4cd331a"
     }
   ],
   "integration_delta": {

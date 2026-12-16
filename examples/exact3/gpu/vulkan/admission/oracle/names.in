@@ -1,0 +1,58 @@
+
+// Run once through the compiled original method, outside vector capture.
+#[test]
+#[ignore = "check.py runs this generated corpus separately"]
+fn generated_names(){
+    let count:usize=std::env::var("GV_NAMES").unwrap().parse().unwrap();
+    let mut d=fixture_queue();
+    let key=ShaderKey([31;32]);
+    let mut a=fixtures::f16_artifact();
+    a.reflection.key=key;
+    a.reflection.entries.truncate(1);
+    let e=&mut a.reflection.entries[0];
+    e.stage=Stages::Compute;
+    e.name="cs".into();
+    e.bindings.clear();
+    d.shaders.insert(key,Rc::new(Shader{artifact:a,local_sizes:vec![Some([8,2,1])]}));
+    let layout=Handle::new(3,1);
+    let shader=Handle::new(4,1);
+    let control=Frame{bytes:vec![],commands:vec![
+        Command::CreatePipelineLayout(layout,vec![]),
+        Command::CreateBuffer(Handle::new(1,1),BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
+    let mut seed=0x5ca11e5u32;
+    let mut next=||{seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;seed};
+    let mut frame=Frame{bytes:vec![],commands:vec![]};
+    let mut negative=0;
+    let mut seen=0;
+    let result=validate_native(&control,&d.table,|cmd,v|{
+        if !matches!(cmd,Command::CreateBuffer(..)){return Ok(());}
+        for i in 0..count {
+            let b=&mut frame.bytes;
+            b.clear();
+            let start=next()%9;
+            b.resize(start as usize,255);
+            match i%10 {
+                0|1=>b.extend(b"cs"),
+                2=>b.extend([99,0,115]),
+                3=>b.extend([b'c',(i/10) as u8]),
+                4=>(),
+                _=>{
+                    let n=if i%8192==9 {65535}else{next()%48};
+                    b.extend((0..n).map(|_|next() as u8));
+                }
+            }
+            let entry=ByteRange{offset:start,length:b.len() as u32-start};
+            let desc=ComputePipelineDesc{layout,shader,entry};
+            let mut p=Preflight::new(&d,&frame);
+            p.modules.insert(shader.index,key);
+            let result=p.compute_pipeline(&desc,&v);
+            let words=pipeline_words(&d.cx,&d.formats,&frame,p.shader(shader.index),None,Some(&desc),&v).unwrap();
+            negative+=usize::from(result.is_err());
+            selected(words,result);
+            seen+=1;
+        }
+        Ok(())
+    });
+    assert!(result.is_ok());
+    println!("names {seen} {negative}");
+}

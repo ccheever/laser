@@ -1,0 +1,46 @@
+// The linked predicate walks seven words per node and three per binding.
+// Missing-target checks need the complementary non-owner sites.
+fn ce_refresh_case(node_data, binding_data, pool, events, expected: Slice[u8], used: bool, missing, emission: u32) -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,2048]=fixed_new()
+	var bindings: FixedArray[u32,2048]=fixed_new()
+	var sites: FixedArray[u32,256]=fixed_new()
+	let n=node_data.len/4
+	let b=binding_data.len/4
+	if n>2048 or b>2048: return false
+	for i in 0..<n: nodes[i]=node_data.read_u32_le(i*4)
+	for i in 0..<b: bindings[i]=binding_data.read_u32_le(i*4)
+	let count=cl_refresh(nodes:nodes.as_slice().take(n),rows:bindings.as_slice().take(b),pool:,events:,edit sites:sites.as_mut_slice())
+	if count==CP_DISPLAY_NONE or count*12!=expected.len or (count!=0)!=used: return false
+	for i in 0..<count*3:
+		if sites[i]!=expected.read_u32_le(i*4): return false
+	return ce_refresh_errors(nodes:nodes.as_slice().take(n),bindings:bindings.as_slice().take(b),pool:,events:,missing:) and ce_refresh_emits(count:,emission:)
+
+fn ce_refresh_errors(nodes,bindings: Slice[u32],pool,events: Slice[u8],missing: u32) -> bool:
+	facets fuel
+	let n=nodes.len
+	var errors: u32=0
+	for i in 0..<n/7:
+		let at=i*7
+		if cp_native_tables_is_refresh_owner(as_u8(nodes[at])): continue
+		for j in 0..<nodes[at+6]:
+			if events[nodes[at+5]+j]==36: errors=errors|1
+		for j in 0..<nodes[at+4]:
+			let p=(nodes[at+3]+j)*3
+			let key=bindings[p]
+			let start=bindings[p+1]
+			let code=pool.tail(start).take(bindings[p+2]-start)
+			if cp_native_tables_binding_is_refreshing(kind:key>>16,id:key&65535,code:): errors=errors|2
+	return errors==missing
+
+fn ce_refresh_emits(count,emission: u32) -> bool:
+	if emission!=16:
+		for target in 0..<4:
+			let presenter=target==3
+			let supported=count==0 or presenter
+			if supported!=((emission&(1<<target))!=0): return false
+	return true
+
+fn ce_edge_case(style: bool, value: Slice[u8]) -> bool:
+	if style: return sc_scroll_edge(value)==SC_NONE
+	return sc_bits(family:b"SafeAreaEdges",s:value)==SC_NONE

@@ -1,0 +1,60 @@
+// Keep the full key and both subshape ordinals. Entity comparison
+// words have the index in the upper half, as in terrain/discover.
+pub record P3FeatureKey:
+	low: u64
+	high: u64
+	parts: u64
+
+pub fn p3_feature_key(low, high: u64, i, j: u32) -> P3FeatureKey:
+	return P3FeatureKey(low:, high:, parts: (as_u64(i)<<32)+as_u64(j))
+
+fn p3_key_equal(a, b: P3FeatureKey) -> bool:
+	return a.low==b.low and a.high==b.high and a.parts==b.parts
+
+pub fn p3_key_find(rows: Arena[P3FeatureKey], start: u32, key: P3FeatureKey) -> u32:
+	facets fuel
+	requires start<=rows.len
+	for i in start..<rows.len:
+		if p3_key_equal(a: rows.at(i), b: key): return i
+	return rows.len
+
+// Append every uncertified observation. Only the first occurrence
+// over all substeps contributes to the distinct count.
+pub fn p3_key_record(edit rows: Arena[P3FeatureKey], key: P3FeatureKey) -> u32:
+	facets fuel
+	let seen=p3_key_find(rows:, start: 0, key:)!=rows.len
+	if not rows.push(key): return 2
+	if seen: return 0
+	return 1
+
+pub fn p3_key_lower(rows: Arena[P3FeatureKey], key: P3FeatureKey) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		let old=rows.at(i)
+		if old.low<key.low or (old.low==key.low and (old.high<key.high or (old.high==key.high and old.parts<key.parts))): lo=i+1
+		else: hi=i
+	return lo
+
+// Use separate sorted sets for cold parts and extras. Keep the
+// orientation of the field even when its ordinal is zero.
+pub fn p3_key_insert(edit rows: Arena[P3FeatureKey], key: P3FeatureKey, scheduled: bool) -> u32:
+	facets fuel
+	if scheduled: return 0
+	let i=p3_key_lower(rows:, key:)
+	let n=rows.len
+	if i<n and p3_key_equal(a: rows.at(i), b: key): return 0
+	if not rows.push(key): return 2
+	for j in 0..<(n-i):
+		let at=n-j
+		let old=rows.at(at-1)
+		rows[at]=old
+	rows[i]=key
+	return 1
+
+pub fn p3_key_clear(edit rows: Arena[P3FeatureKey]) -> u32:
+	let n=rows.len
+	rows.clear()
+	return n

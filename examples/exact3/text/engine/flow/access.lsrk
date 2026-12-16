@@ -1,0 +1,86 @@
+from "shared.lsrk" import TeItemKind, TeSpan
+from "items.lsrk" import te_cell_ch, te_cell_is_place, te_cell_is_outside_line_breaking
+
+// Raw and copied cells are also produced outside the whitespace pass,
+// for example by the visible text projection before line breaking.
+fn te_flow_scalar_len(cp: u32) -> u32:
+	if cp<128: return 1
+	if cp<2048: return 2
+	if cp<65536: return 3
+	return 4
+
+@export_abi
+pub fn te_flow_source_pair(byte, word, start, end: u32, present: bool) -> u64:
+	if present: return (as_u64(end)<<32)|as_u64(start)
+	let limit=byte+te_flow_scalar_len(te_cell_ch(word))
+	return (as_u64(limit)<<32)|as_u64(byte)
+
+@export_abi
+pub fn te_flow_item_kind(word: u32) -> TeItemKind:
+	let tag=word>>24
+	if tag==0: return TeItemKind(tag: 0, payload: 0)
+	if tag<4: return TeItemKind(tag: tag+4, payload: 0)
+	if tag<=5: return TeItemKind(tag: 3, payload: tag-4)
+	if tag==6: return TeItemKind(tag: 8, payload: te_cell_ch(word))
+	return TeItemKind(tag: 4, payload: as_u32(te_cell_is_place(word)))
+
+// Low word is the compact cell. High word requests source and style
+// tables, paint and place flags, and tab or soft-hyphen shaping.
+@export_abi
+pub fn te_flow_raw_plan(byte, cp, kind, flag, start, end, style: u32) -> u64:
+	if kind==1 or kind==2 or kind>8 or flag>1: return 0xffffffffffffffff
+	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
+	let width=te_flow_scalar_len(cp)
+	if byte>0xffffffff-width: return 0xffffffffffffffff
+	var tag: u32=0
+	if kind==3: tag=4+flag
+	else if kind==4: tag=7+flag
+	else if kind==8: tag=6
+	else if kind>=5: tag=kind-4
+	let word=cp|(tag<<24)
+	var bits: u32=0
+	if start!=byte or end!=byte+width: bits=1
+	if style!=0: bits=bits|2
+	if te_cell_is_outside_line_breaking(word): bits=bits|4
+	if te_cell_is_place(word): bits=bits|8
+	if kind==6 or kind==7: bits=bits|16
+	return (as_u64(bits)<<32)|as_u64(word)
+
+// The public Flow exposes mutable vectors of Rust layout values. Search
+// their current keys, including equal keys on coincident inline edges.
+fn te_flow_bound(keys: Slice[u32], byte: u64, upper: bool) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=as_u64(keys[mid])
+		if key<byte or (upper and key==byte): lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn te_flow_edge_range(keys: Slice[u32], byte: u64) -> TeSpan:
+	facets no_gc, fuel
+	let start=te_flow_bound(keys:, byte:, upper: false)
+	let stop=te_flow_bound(keys:, byte:, upper: true)
+	return TeSpan(start:, count: stop-start)
+
+@export_abi
+pub fn te_flow_atomic_slot(keys: Slice[u32], index: u32) -> i64:
+	facets no_gc, fuel
+	let pos=te_flow_bound(keys:, byte: as_u64(index), upper: false)
+	if pos==keys.len or keys[pos]!=index: return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn te_flow_same_run(keys: Slice[u32], left, right, style_left, style_right: u32) -> bool:
+	facets no_gc, fuel
+	if style_left!=style_right: return false
+	let pos=te_flow_bound(keys:, byte: as_u64(left), upper: true)
+	return pos==keys.len or keys[pos]>right
+
+@export_abi
+pub fn te_flow_decoration(kind: u32, paint_only: bool) -> i32:
+	if kind!=1: return -1
+	return as_i32(as_u32(not paint_only))

@@ -1,0 +1,147 @@
+file	line	class	was	became	result	seconds	source
+calls.lsrk	6	3	0	1	refused	3	var r=GdrLayout(code: 8, at:, tag: 0, size: 0, inline_value: 0)
+calls.lsrk	7	1	at>=rows.len	true	refused	2	if at>=rows.len: return r
+calls.lsrk	7	1	at>=rows.len	false	refused	2	if at>=rows.len: return r
+calls.lsrk	7	1	>=	>	refused	4	if at>=rows.len: return r
+calls.lsrk	9	1	defaulted	true	refused	4	if defaulted: flags=2
+calls.lsrk	9	1	defaulted	false	refused	3	if defaulted: flags=2
+calls.lsrk	10	1	owned	false	refused	1	if owned: flags+=4
+calls.lsrk	10	1	owned	true	refused	3	if owned: flags+=4
+calls.lsrk	11	1	at>0	true	refused	2	if at>0:
+calls.lsrk	11	1	>	>=	refused	2	if at>0:
+calls.lsrk	11	1	at>0	false	refused	2	if at>0:
+calls.lsrk	12	2	-	+	refused	3	let prev=rows[at-1].tag
+calls.lsrk	12	3	1	0	refused	3	let prev=rows[at-1].tag
+calls.lsrk	14	1	and	or	refused	3	if prev==4294967295 and checked:
+calls.lsrk	14	1	prev==4294967295 and checked	true	refused	3	if prev==4294967295 and checked:
+calls.lsrk	14	1	==	!=	refused	4	if prev==4294967295 and checked:
+calls.lsrk	14	1	prev==4294967295 and checked	false	refused	3	if prev==4294967295 and checked:
+calls.lsrk	18	2	+%	-%	refused	3	r.tag=prev+%1
+calls.lsrk	19	1	explicit	true	refused	4	if explicit:
+calls.lsrk	19	1	explicit	false	refused	2	if explicit:
+calls.lsrk	21	3	1	0	refused	3	flags+=1
+calls.lsrk	22	1	<	<=	refused	1	for j in 0..<at:
+calls.lsrk	23	1	==	!=	refused	3	if rows[j].tag==r.tag:
+calls.lsrk	23	1	rows[j].tag==r.tag	true	refused	3	if rows[j].tag==r.tag:
+calls.lsrk	23	1	rows[j].tag==r.tag	false	refused	3	if rows[j].tag==r.tag:
+calls.lsrk	24	3	5	4	refused	3	r.code=5
+calls.lsrk	26	1	<	<=	refused	1	for j in 0..<retired.len:
+calls.lsrk	27	1	retired[j]==r.tag	false	refused	3	if retired[j]==r.tag:
+calls.lsrk	27	1	==	!=	refused	3	if retired[j]==r.tag:
+calls.lsrk	27	1	retired[j]==r.tag	true	refused	2	if retired[j]==r.tag:
+calls.lsrk	28	3	6	7	refused	3	r.code=6
+calls.lsrk	32	2	+	-	refused	4	r.size=at+1
+calls.lsrk	36	1	>=	>	refused	3	requires calls.len>=flags.len
+calls.lsrk	37	1	<	<=	refused	1	for i in 0..<flags.len:
+calls.lsrk	39	1	planned	false	refused	2	if planned:
+calls.lsrk	39	1	planned	true	refused	2	if planned:
+calls.lsrk	41	1	(flags[i]&2)!=0	false	refused	3	if (flags[i]&2)!=0: action=3
+calls.lsrk	41	1	(flags[i]&2)!=0	true	refused	4	if (flags[i]&2)!=0: action=3
+calls.lsrk	41	1	!=	==	refused	3	if (flags[i]&2)!=0: action=3
+calls.lsrk	41	2	&	|	refused	3	if (flags[i]&2)!=0: action=3
+dispatch.lsrk	7	1	calls.len<flags.len	true	refused	3	if calls.len<flags.len: return 4294967295
+dispatch.lsrk	7	1	calls.len<flags.len	false	refused	3	if calls.len<flags.len: return 4294967295
+dispatch.lsrk	7	1	<	<=	refused	2	if calls.len<flags.len: return 4294967295
+dispatch.lsrk	7	3	4294967295	4294967296	refused	1	if calls.len<flags.len: return 4294967295
+dispatch.lsrk	7	3	4294967295	4294967294	refused	3	if calls.len<flags.len: return 4294967295
+bindings.lsrk	5	1	!=	==	refused	5	if paths.len!=output.len: return 1
+bindings.lsrk	5	1	paths.len!=output.len	false	refused	4	if paths.len!=output.len: return 1
+bindings.lsrk	14	1	>	>=	refused	3	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	14	1	p.start>text.len or p.size>text.len-p.start or section>7	true	refused	4	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	14	1	or	and	refused	3	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	14	1	>	>=	refused	4	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	14	1	or	and	refused	4	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	14	1	p.start>text.len or p.size>text.len-p.start or section>7	false	refused	3	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	14	1	>	>=	refused	4	if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+bindings.lsrk	15	1	>	>=	refused	4	if i>0 and paths[i-1].section>section: return 1
+bindings.lsrk	15	1	i>0 and paths[i-1].section>section	false	refused	5	if i>0 and paths[i-1].section>section: return 1
+bindings.lsrk	15	1	and	or	refused	4	if i>0 and paths[i-1].section>section: return 1
+bindings.lsrk	17	1	not	(removed)	refused	4	if not gd_utf8(name): return 1
+bindings.lsrk	19	1	gdr_engine(section)	true	refused	1	if gdr_engine(section): c.engine=1
+bindings.lsrk	19	1	gdr_engine(section)	false	refused	5	if gdr_engine(section): c.engine=1
+bindings.lsrk	21	1	<	<=	refused	3	if section<4:
+bindings.lsrk	21	1	section<4	true	refused	4	if section<4:
+bindings.lsrk	21	1	section<4	false	refused	5	if section<4:
+bindings.lsrk	24	1	section==6	false	refused	4	else if section==6:
+bindings.lsrk	24	1	==	!=	refused	3	else if section==6:
+bindings.lsrk	27	1	section==7	false	refused	3	else if section==7:
+bindings.lsrk	27	1	section==7	true	refused	2	else if section==7:
+bindings.lsrk	27	1	==	!=	refused	3	else if section==7:
+bindings.lsrk	31	1	==	!=	refused	4	if section==5:
+bindings.lsrk	31	1	section==5	true	refused	3	if section==5:
+bindings.lsrk	35	1	<	<=	refused	2	for j in 0..<i:
+bindings.lsrk	37	1	or	and	refused	5	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	37	1	<	<=	refused	1	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	37	1	or	and	refused	4	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	37	1	prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name)	true	refused	5	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	37	1	not	(removed)	refused	4	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	37	1	prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name)	false	refused	3	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	37	1	!=	==	refused	4	if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+bindings.lsrk	40	1	==	!=	refused	4	if section==5:
+bindings.lsrk	40	1	section==5	false	refused	4	if section==5:
+bindings.lsrk	40	1	section==5	true	refused	3	if section==5:
+bindings.lsrk	41	1	first.track!=4294967295	false	refused	4	if first.track!=4294967295:
+bindings.lsrk	41	1	first.track!=4294967295	true	refused	3	if first.track!=4294967295:
+bindings.lsrk	48	1	c.code==0	true	refused	4	if c.code==0:
+bindings.lsrk	48	1	c.code==0	false	refused	3	if c.code==0:
+kinds.lsrk	5	1	gdr_path(a: name, b: b"Picture")	true	refused	5	if gdr_path(a: name, b: b"Picture"): return 1
+kinds.lsrk	5	1	gdr_path(a: name, b: b"Picture")	false	refused	4	if gdr_path(a: name, b: b"Picture"): return 1
+kinds.lsrk	5	3	1	2	refused	4	if gdr_path(a: name, b: b"Picture"): return 1
+kinds.lsrk	5	3	1	0	refused	3	if gdr_path(a: name, b: b"Picture"): return 1
+kinds.lsrk	6	1	gdr_path(a: name, b: b"Sound")	false	refused	4	if gdr_path(a: name, b: b"Sound"): return 2
+kinds.lsrk	6	1	gdr_path(a: name, b: b"Sound")	true	refused	4	if gdr_path(a: name, b: b"Sound"): return 2
+kinds.lsrk	6	3	2	3	refused	4	if gdr_path(a: name, b: b"Sound"): return 2
+kinds.lsrk	6	3	2	1	refused	2	if gdr_path(a: name, b: b"Sound"): return 2
+kinds.lsrk	7	1	gdr_path(a: name, b: b"Rectangle")	false	refused	5	if gdr_path(a: name, b: b"Rectangle"): return 3
+kinds.lsrk	7	1	gdr_path(a: name, b: b"Rectangle")	true	refused	4	if gdr_path(a: name, b: b"Rectangle"): return 3
+kinds.lsrk	7	3	3	4	refused	5	if gdr_path(a: name, b: b"Rectangle"): return 3
+kinds.lsrk	7	3	3	2	refused	4	if gdr_path(a: name, b: b"Rectangle"): return 3
+kinds.lsrk	8	1	gdr_path(a: name, b: b"Texture")	true	refused	7	if gdr_path(a: name, b: b"Texture"): return 4
+kinds.lsrk	8	1	gdr_path(a: name, b: b"Texture")	false	refused	5	if gdr_path(a: name, b: b"Texture"): return 4
+kinds.lsrk	8	3	4	5	refused	3	if gdr_path(a: name, b: b"Texture"): return 4
+kinds.lsrk	8	3	4	3	refused	3	if gdr_path(a: name, b: b"Texture"): return 4
+kinds.lsrk	9	1	gdr_path(a: name, b: b"Model")	true	refused	7	if gdr_path(a: name, b: b"Model"): return 5
+kinds.lsrk	9	1	gdr_path(a: name, b: b"Model")	false	refused	5	if gdr_path(a: name, b: b"Model"): return 5
+kinds.lsrk	9	3	5	4	refused	5	if gdr_path(a: name, b: b"Model"): return 5
+kinds.lsrk	9	3	5	6	refused	4	if gdr_path(a: name, b: b"Model"): return 5
+kinds.lsrk	10	3	0	1	refused	4	return 0
+development.lsrk	3	1	or	and	refused	4	return debug or enabled
+development.lsrk	7	1	and	or	refused	4	return is_enum and not generic
+development.lsrk	7	1	not	(removed)	refused	5	return is_enum and not generic
+development.lsrk	12	1	or	and	refused	3	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	not gd_utf8(prefix) or not gd_utf8(name)	false	refused	4	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	not	(removed)	refused	4	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	not	(removed)	refused	3	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	14	1	<=	<	refused	3	if n<=as_u64(dst.len):
+development.lsrk	27	1	not present	true	refused	4	if not present:
+development.lsrk	27	1	not present	false	refused	3	if not present:
+development.lsrk	28	1	delivery	false	refused	4	if delivery: return 2
+development.lsrk	28	1	delivery	true	refused	3	if delivery: return 2
+development.lsrk	31	1	!=	==	refused	4	if parsed.code!=0: return parsed.code
+development.lsrk	31	1	parsed.code!=0	false	refused	2	if parsed.code!=0: return parsed.code
+development.lsrk	33	1	not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual)	true	refused	3	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	33	1	not	(removed)	refused	2	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	33	1	or	and	refused	3	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	33	1	not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual)	false	refused	5	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	33	1	not	(removed)	refused	4	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	34	1	value!=expected	true	refused	4	if value!=expected: return 5
+development.lsrk	40	1	digest.len>0 and digest[0]==43	false	refused	6	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	40	1	>	>=	refused	4	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	40	1	==	!=	refused	3	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	40	1	digest.len>0 and digest[0]==43	true	refused	4	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	41	1	start==digest.len	true	refused	4	if start==digest.len: return GdrDigest(code: 3, value: 0)
+development.lsrk	41	1	start==digest.len	false	refused	3	if start==digest.len: return GdrDigest(code: 3, value: 0)
+development.lsrk	41	1	==	!=	refused	4	if start==digest.len: return GdrDigest(code: 3, value: 0)
+development.lsrk	45	1	<	<=	refused	3	if b<48 or b>57: return GdrDigest(code: 3, value: 0)
+development.lsrk	45	1	b<48 or b>57	false	refused	4	if b<48 or b>57: return GdrDigest(code: 3, value: 0)
+development.lsrk	45	1	or	and	refused	4	if b<48 or b>57: return GdrDigest(code: 3, value: 0)
+development.lsrk	45	1	b<48 or b>57	true	refused	2	if b<48 or b>57: return GdrDigest(code: 3, value: 0)
+development.lsrk	47	1	value>(18446744073709551615-digit)/10	false	refused	3	if value>(18446744073709551615-digit)/10: return GdrDigest(code: 3, value: 0)
+development.lsrk	47	1	>	>=	refused	3	if value>(18446744073709551615-digit)/10: return GdrDigest(code: 3, value: 0)
+development.lsrk	55	1	true	false	refused	3	let n=base_case(s: name, upper: true, edit dst:)
+development.lsrk	56	1	n<0	true	refused	4	if n<0: return n
+development.lsrk	56	1	<	<=	SURVIVED	3	if n<0: return n
+development.lsrk	57	1	<	<=	refused	0	for i in 0..<as_u32(n):
+development.lsrk	58	1	==	!=	refused	3	if dst[i]==45: dst[i]=95
+development.lsrk	58	1	dst[i]==45	false	refused	3	if dst[i]==45: dst[i]=95
+development.lsrk	58	1	dst[i]==45	true	refused	4	if dst[i]==45: dst[i]=95

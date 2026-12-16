@@ -1,0 +1,145 @@
+# Feedback experiments
+
+## Redaction and reproduction URLs
+
+K alternates two caller loans across the six transformations. It
+counts high-entropy words in the final bytes. The adapter grows both
+loans on demand. K validates UTF-8 before scanning and supplies the
+two counts only after all passes succeed. The oracle compiles the
+original file and adapter into the same optimized executable. It
+reads all 19 shared cases, additional boundaries and 20,000 generated
+combinations. No network, user records or current project data enter
+the comparison.
+
+The first scratch probe returned BoundsTrap because eq_at requires a
+complete prefix window. A guarded helper fixes short tails. A second
+probe exposed a difference on ://a@b@c://d@e. Rust resumes at the
+end of the first authority, after the second colon. Retaining that
+cursor fixed the mismatch. A flag mutation initially passed because
+the key-value pass also saw the equals sign. A space-separated
+example caught it. The first automatic run caught 37 of 40. A short
+final segment and a mixed-case hexadecimal run brought this to 39.
+See ../mutation-survivors.tsv for the absolute offset equivalence.
+
+[Observed](oracle/redact-cost.json) on 15 alternating triples of
+fresh processes with 100 repetitions of 146 paired public calls.
+The measurement includes Rust allocation, K calls and result copies.
+The median combined time was 2,458 ns for Rust and 831 ns for K.
+Paired change was -65.9% with a 95% bootstrap interval of -66.9%
+to -63.9% over 10,000 draws. The Rust control changed -0.5%
+[-5.7%, +2.6%]. Peak RSS was 3,325,952 bytes for both Rust runs
+and 3,047,424 bytes for the adapter. Checksums matched. These
+results cover the isolated public calls. Integrated feedback cost
+remains open. Preserve Rust. No new language feature was needed.
+
+## Structural summary
+
+K asks for the contract, consumes per-component counts, and reads
+the host array with the vendored JSON cursor. It ignores nested keys
+and discards a partial mask if the JSON is malformed. The complete
+cs_parse function is absent from the Contract syntax checkout. Its
+parser.rs remains partial at rung 1. The host supplies Rust's parse
+result as four lengths per component. This dependency still needs
+its K provider. No identifiers enter the count rows.
+
+All 33 project-directory comparisons used the original parser,
+filesystem and app metadata. The automatic sweep initially refused
+38 of 40. A failed read with stale bytes caught the unconditional
+host scan. A zero-length string contributes zero bits under either
+guard. The surface harness imports the pinned source in scratch.
+Running rustfmt before assembling those modules first reported a
+missing surface.rs. Formatting the driver alone worked.
+
+[Measured](oracle/surface-cost.json) on a two-component contract and
+an app with duplicate and unrecognized hosts. Fifteen triples of
+fresh processes each made 1,000 public calls including file reads and
+parsing. The median times were 56.63 µs Rust and 63.22 µs K. The paired
+change was +8.7% [+1.3%, +28.2%] across 10,000 bootstrap draws.
+The Rust control was -10.2% [-17.1%, +20.4%]. Peak RSS in bytes
+was 3,850,240 Rust, 3,801,088 K and 3,866,624 control. This path
+regressed. Measure path allocation and the individual text calls
+during integrated tuning. No language change is proposed.
+
+## Workspace identity and consent
+
+K chooses the configuration root and the ephemeral, sandbox and
+disabled predicates. It selects the Git path and the canonicalization
+fallback, controls salt creation through the permissions call and
+computes the workspace digest. Consent prefers a direct entry unless
+globally disabled. A wildcard cannot authorize automatic sending.
+Rust still decodes and writes the configuration and lends the two
+map entries. This row is partial.
+
+The oracle compares file contents in a private scratch directory.
+The identifier tests use generated values, check their shape and
+compare the original and replacement after publishing the same
+synthetic salt. The captured vectors cover 14 digest lengths,
+17 environment inputs, 16 consent combinations and five salt sizes.
+The first JSON lines reader split U+0085 inside a string. Splitting
+on LF only fixed the replay. The environment vectors record the
+macOS run without either container marker. The file probes run
+independently on the test host.
+
+[Measured](oracle/identity-cost.json) on 15 triples of 7,500 public
+SHA-256 hex calls over 15 lengths, including padding boundaries.
+Median times were 488 ns Rust and 731 ns K. The paired median
+regression was +52.7% [+39.7%, +60.9%] with 10,000 bootstrap draws.
+The Rust control was -1.3% [-6.3%, +7.5%]. Peak bytes were
+2,867,200 Rust, 2,883,584 K and 2,883,584 control. Keep the unchanged
+base digest and profile alongside the shipping sha2 provider during
+tuning. No language change is proposed.
+
+## Session activity and retention
+
+K consumes environment, pointer, load and save completions. A
+pointer with a zero last-activity time is reusable without saving.
+An explicit session bypasses the gap. K computes UTC, record and
+note identifiers, the next counter and which rows survive. The two
+linear passes remove successes first and then failures. They avoid
+moving the remainder of the log for each eviction. The locked
+filesystem operations and serde still live in the Rust adapter.
+
+The private fixtures compare all bytes of the rewritten log and
+counter, including an incoming success that is itself dropped. The
+release oracle wraps the next counter after u64::MAX. Debug Rust
+would panic on that overflow. The initial mutation sweep missed
+the invalid sequence mode. Unsupported modes in the Wasm guard
+test refused the remaining change.
+
+Both measurements use 15 alternating fresh-process triples with
+10,000 paired bootstrap draws. RSS is the highest byte count.
+[UTC formatting](oracle/ledger-cost.json) measured 20,000 public
+calls per process including the returned String. Rust took 163 ns
+and K 75 ns. The paired change was -53.8% [-55.1%, -46.0%] and
+the control +1.6% [-5.2%, +16.4%]. Peak RSS was 2,818,048 Rust,
+2,801,664 K and 2,850,816 control.
+
+[Appends](oracle/append-cost.json) started with 500 successes and
+measured 12 locked read, append and atomic replace operations per
+process. The ending counter was 512 and checksums agreed. Medians
+were 44.38 ms Rust and 46.79 ms K. Paired change was -7.9%
+[-26.9%, +18.1%] and the Rust control -9.4% [-25.5%, +44.4%].
+Peak RSS was 4,538,368 Rust, 4,587,520 K and 4,538,368 control.
+The integrated comparison is unresolved. No language change is needed.
+
+## Audit
+
+K tracks open failures in verb and optional-target order. A success
+consumes its streak, including a single failure with no blocking
+receipt. Remaining entries use the last failure as the end time.
+K sorts and deduplicates the codes, clamps elapsed milliseconds,
+computes explanations and acknowledgments, formats descriptions and
+publishes counts. The host loans a private tape of typed rows, then
+copies the projections into the provider's types. Rust still counts
+the changed files. No filenames enter the tape.
+
+Twenty small fixtures replay all output fields including the text
+ranges. A larger 160-command fixture runs through the file adapter.
+The [timings](oracle/audit-cost.json) use that directory, including
+the local Git queries. Fifteen triples with six audits per process
+gave 67.84 ms Rust and 97.38 ms K. The paired median was +19.1%
+[-7.7%, +54.0%] and the Rust control +10.0% [-16.9%, +40.8%]
+over 10,000 bootstrap draws. Peak RSS was 8,241,152 bytes for both
+Rust runs and 8,273,920 bytes for K. The interval cannot rule out
+a regression. Measure the grouped scan separately from git status
+before tuning. All 40 automatic faults were refused.

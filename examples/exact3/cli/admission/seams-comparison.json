@@ -1,0 +1,116 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O seams.rs -L . -lstatic=manual",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/seams",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O site_map_cases.rs -L . -lstatic=manual -o site_map_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/site_map_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O $WORK/map_control.rs -L . -lstatic=manual -o control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/control_map",
+      "exit": 0
+    }
+  ],
+  "collector_events": 17,
+  "lean": {
+    "approved": 5470,
+    "residual": 3343,
+    "modules": 18
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "generated_seams": {
+    "ranges": 1000000,
+    "valid": 475740,
+    "pairs": 1000000,
+    "styles": 500390,
+    "hints": 398494,
+    "invalid_utf8": 499968
+  },
+  "projected_site_events": 1000000,
+  "site_map_controls": {
+    "baseline": {
+      "maps": 32,
+      "changed": 0,
+      "starts": 32
+    },
+    "skip_add": {
+      "maps": 32,
+      "changed": 32,
+      "starts": 32
+    },
+    "replace_add": {
+      "maps": 32,
+      "changed": 32,
+      "starts": 32
+    },
+    "skip_ids": {
+      "maps": 32,
+      "changed": 32,
+      "starts": 32
+    },
+    "replace_ids": {
+      "maps": 32,
+      "changed": 32,
+      "starts": 32
+    },
+    "skip_new": {
+      "maps": 32,
+      "changed": 0,
+      "starts": 0
+    },
+    "replace_new": {
+      "maps": 32,
+      "changed": 32,
+      "starts": 32
+    }
+  }
+}

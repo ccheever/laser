@@ -23,7 +23,9 @@ fn main() {
     let mut invalid=0;
     let mut steps=0;
     let mut text=Vec::new();
-    for i in 0..1_000_000 {
+    let mut paged=0;
+    for i in 0usize.. {
+        if paged>=1_000_000 {break}
         let rule=rules[(i/8192)%6];
         let ts=TextStyle{white_space:rule,..Default::default()};
         if i%8192==0{t.set_text_style(node,ts.clone());}
@@ -62,15 +64,35 @@ fn main() {
         assert_eq!(&dst[..bytes.len()],t.text(node).as_bytes(),"{}",check());
         let rendered=rendered_text(&t,node);
         assert_eq!(la_rendered_text(bytes,rule as u32).unwrap(),rendered,"{}",check());
+        let mut ticket=[0;8];
+        let version=i as u64+1;
+        assert!(la_tree_page_open(&mut ticket,1,2,version,bytes.len() as u64).unwrap(),"{}",check());
+        dst[..bytes.len()].fill(0xff);
+        for (page,chunk) in bytes.chunks(16384).enumerate() {
+            let at=page*16384;
+            assert!(la_tree_page_write(&mut ticket,at as u64,chunk,&mut dst[at..at+chunk.len()]).unwrap(),"{}",check());
+        }
+        assert_eq!(&dst[..bytes.len()],t.text(node).as_bytes(),"{}",check());
+        assert_eq!(la_tree_page_hold(&mut ticket,1,2,version,true).unwrap(),1,"{}",check());
+        let mut pos=[0;9];
         let mut checkpoint=[0;9];
         let mut scan=TextScan::default();
         loop {
             let expected=scan.step(&t,node);
             let got=la_text_scan_step(&mut checkpoint,bytes,1,node.index,node.generation,1,1,rule as u32,true).unwrap();
             assert_eq!(got,expected.map_or(2,u32::from),"{}",check());
+            if !bytes.is_empty(){
+                let at=pos[0] as usize;
+                let end=(at+16384).min(bytes.len());
+                let page=la_tree_page_scan(&ticket,&dst[at..end],node.index,node.generation,rule as u32,&mut pos).unwrap();
+                assert_eq!(page,expected.map_or(2,u32::from),"{}",check());
+            }
             steps+=1;
             if expected.is_some(){break}
         }
+        assert_eq!(la_tree_page_hold(&mut ticket,1,2,version,false).unwrap(),1,"{}",check());
+        assert_eq!(la_tree_page_hold(&mut ticket,1,2,version,false).unwrap(),2,"{}",check());
+        paged+=usize::from(!bytes.is_empty());
         data[3]=rule as u32;
         data[4]=la_tree_classify(bytes).unwrap();
         let mut state=[0;2];
@@ -79,6 +101,7 @@ fn main() {
                 1=>(), 2=>break, _=>panic!("{}",check())
             }
         }
+        assert_eq!(&ticket[5..7],&state,"{}",check());
         assert_eq!((state[1]<<32)|state[0],la_tree_classify_stored(bytes).unwrap(),"{}",check());
         assert_eq!(la_tree_classify_stored(bytes).unwrap() as u32,data[4],"{}",check());
         let refusal=style.layout_refusal(s,&ts);
@@ -95,5 +118,5 @@ fn main() {
             invalid+=1;
         }
     }
-    println!("{count} {steps} {invalid} {retries}");
+    println!("{count} {steps} {invalid} {retries} {paged}");
 }

@@ -1,0 +1,32 @@
+// Display borrows one UTF-8 window. Canonical five-byte receipts follow
+// Game Data. Fragment::new also accepts arbitrary static strings, which
+// can be displayed but cannot be installed as structured receipts.
+@export_abi
+pub fn gc_history_fragment(edit dst: Slice[u8], code, text: Slice[u8], delivery: bool) -> u32:
+	if code.len!=5:
+		if delivery:
+			if not gd_utf8(code): return GD_NONE
+			return gd_copy(edit dst:, at: 0, src: code)
+		if not gd_utf8(text): return GD_NONE
+		return gd_copy(edit dst:, at: 0, src: text)
+	var notes: GdsNotes=gds_notes()
+	var f: GdsFragment=gds_fragment_empty()
+	if delivery:
+		if gds_fragment_new(edit notes:, edit bytes: dst, edit f:, code:, text: b"", site: 0)!=0: return GD_NONE
+		return f.receipt_len
+	if gds_fragment_new(edit notes:, edit bytes: dst, edit f:, code:, text:, site: 0)!=0: return GD_NONE
+	return f.text_len
+
+// The wide wire API preserves usize on native64. A schema id is a u64
+// on both targets and is never an offset.
+fn gc_history_decode_note(edit f: GdsFragment, edit dst: Slice[u8], r: GDReader, a, b: u64, text: Slice[u8]) -> u32:
+	var at: u32=0
+	var why: u32=0
+	if r.code<=2 or r.code==6:
+		if a>4294967295 or (r.code==6 and b>4294967295):
+			return gd_wire_describe(r:, offset: a, length: b, what: text, edit dst:)
+		at=as_u32(a)
+		if r.code==6: why=as_u32(b)
+	var notes=gds_notes()
+	if gds_fragment_decode(edit notes:, edit bytes: dst, edit f:, error: r.code, at:, why:, tag: r.tag, ty: r.ty, what: text, site: 0)!=0: return GD_NONE
+	return f.text_len

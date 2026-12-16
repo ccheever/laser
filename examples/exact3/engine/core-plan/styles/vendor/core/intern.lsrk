@@ -1,0 +1,53 @@
+// Layout text IDs follow insertion order. Each bucket holds the
+// one-based ID of a span in the immutable prefix of the text pool.
+// Caller reserves space for a tentative suffix and one new ID. On a
+// hit it discards the suffix. Rehash never changes any published ID.
+fn core_vm_hash(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var hash: u32=2166136261
+	for i in 0..<text.len:
+		hash=(hash^as_u32(text[i]))*%16777619
+	return hash
+
+fn core_vm_bucket(pool: Slice[u8], spans: Slice[u64], used: u32, table: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if table.len==0: return CORE_NO_PARENT
+	var pos=core_vm_hash(text)%table.len
+	for i in 0..<table.len:
+		let id=table[pos]
+		if id==0: return pos
+		if id>used: return CORE_NO_PARENT
+		let cmp=core_admission_compare(pool:, span: spans[id-1], key: text)
+		if cmp==2: return CORE_NO_PARENT
+		if cmp==0: return pos
+		pos+=1
+		if pos==table.len: pos=0
+	return CORE_NO_PARENT
+
+@export_abi
+pub fn core_vm_reindex(pool: Slice[u8], spans: Slice[u64], edit table: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if spans.len>table.len/2: return false
+	for i in 0..<table.len:
+		table[i]=0
+	for i in 0..<spans.len:
+		let at=as_u32(spans[i])
+		let n=as_u32(spans[i]>>32)
+		if at>pool.len or n>pool.len-at: return false
+		let pos=core_vm_bucket(pool:, spans:, used: i, table:, text: pool.tail(at).take(n))
+		if pos==CORE_NO_PARENT or table[pos]!=0: return false
+		table[pos]=i+1
+	return true
+
+@export_abi
+pub fn core_vm_intern(pool: Slice[u8], at, used: u32, edit spans: Slice[u64], edit table: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if at>pool.len or used>=spans.len: return CORE_NO_PARENT
+	let text=pool.tail(at)
+	let pos=core_vm_bucket(pool:, spans:, used:, table:, text:)
+	if pos==CORE_NO_PARENT: return CORE_NO_PARENT
+	if table[pos]!=0: return table[pos]-1
+	if used>=table.len/2: return CORE_NO_PARENT
+	spans[used]=as_u64(at)|(as_u64(text.len)<<32)
+	table[pos]=used+1
+	return used

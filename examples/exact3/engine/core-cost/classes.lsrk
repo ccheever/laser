@@ -1,3 +1,4 @@
+from "requests.lsrk" import CCProbe
 // Each item is (raw node, start, count) in the child stream. The prefix
 // of history contains previous frames' raw ids in first-seen order.
 // Rehydrate once when moving into a larger slot array. On a steady
@@ -60,6 +61,11 @@ pub fn cc_walk(fresh: bool, roots, items, children: Slice[u32], used: u32, edit 
 			if put!=0x200000000: return 0xffffffffffffffff
 			history[seen]=id
 			seen+=1
+	// Traversal consumed entries to detect repeated nodes. Restore the
+	// same index for normalisation only after validation succeeds.
+	for j in 0..<size:
+		let restored=base_map64(edit slots: index, key: as_u64(items[j*3]), op: 1, value: j)
+		if restored==0xffffffffffffffff: return 0xffffffffffffffff
 	return (as_u64(seen)<<32)|as_u64(n)
 
 fn cc_field(s: Slice[u8]) -> u32:
@@ -158,3 +164,62 @@ pub fn cc_origins(roots, items, children: Slice[u32], xy: Slice[f32], edit index
 			stack[top]=(as_u64(i+1)<<32)|as_u64(children[at+j])
 			top+=1
 	return top==0
+
+// Points are column-major as in the two nested iterators of controls.
+// The two borrowed snapshots fill their answers in these same rows.
+@export_abi
+pub fn cc_probes(x,y,width,height: f32, edit rows: Slice[CCProbe]) -> u32:
+	facets fuel
+	requires rows.len>=49
+	for i in 0..<49:
+		let px=cc_point(x:,w: width,i: i/7)
+		let py=cc_point(x: y,w: height,i: i%7)
+		rows[i].x=px
+		rows[i].y=py
+	return 49
+
+@export_abi
+pub fn cc_first_hit(rows: Slice[CCProbe]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows[i].here!=rows[i].there: return i
+	return EC_SHORT
+
+@export_abi
+pub fn cc_structure(roots: bool, node, generation, kind, flags: u32, ids: Slice[u32], edit map: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if roots:
+		p=ec_put(edit dst:,pos: p,s: b"roots ")
+	else:
+		p=ec_uint(edit dst:,pos: p,x: as_u64(node))
+		p=ec_put(edit dst:,pos: p,s: b" generation ")
+		p=ec_uint(edit dst:,pos: p,x: as_u64(generation))
+		p=ec_put(edit dst:,pos: p,s: b" kind ")
+		p=ec_uint(edit dst:,pos: p,x: as_u64(kind))
+		p=ec_put(edit dst:,pos: p,s: b" flags ")
+		p=ec_uint(edit dst:,pos: p,x: as_u64(flags))
+		p=ec_put(edit dst:,pos: p,s: b" children ")
+	p=ec_put(edit dst:,pos: p,s: b"[")
+	for i in 0..<ids.len:
+		if i!=0: p=ec_put(edit dst:,pos: p,s: b", ")
+		let found=base_map64(edit slots: map,key: as_u64(ids[i]),op: 0,value: 0)
+		var ordinal: u32=0
+		if (found>>32)==1: ordinal=as_u32(found)
+		p=ec_uint(edit dst:,pos: p,x: as_u64(ordinal))
+	p=ec_put(edit dst:,pos: p,s: b"]")
+	if roots:
+		p=ec_put(edit dst:,pos: p,s: b" items ")
+		p=ec_uint(edit dst:,pos: p,x: as_u64(node))
+	return p
+
+@export_abi
+pub fn cc_side(table: Slice[u8], key: u64, row, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=ec_put(edit dst:,pos: 0,s: table)
+	p=ec_put(edit dst:,pos: p,s: b" ")
+	p=ec_uint(edit dst:,pos: p,x: key)
+	p=ec_put(edit dst:,pos: p,s: b" ")
+	p=ec_put(edit dst:,pos: p,s: row)
+	p=ec_put(edit dst:,pos: p,s: b" ")
+	return ec_put(edit dst:,pos: p,s: text)

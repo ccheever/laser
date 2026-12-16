@@ -1,0 +1,342 @@
+// Export first constructs a compact document. The base canonical writer
+// sorts decoded keys and coalesces repeated keys, including nested wire types.
+fn ms_decl_ty(s: Slice[u8], ty: u32, optional: bool, edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var len: u32=0
+	let wrap=optional and ms_variant(s:, p: ty)!=6
+	if wrap:
+		if not ms_put(edit dst: work, edit n: len, v: b"option<"): return -1
+	let code=ms_type_name(s:, root: ty, lang: 0, enums: ms_at(s:, p: 0, i: 7), optional: false, edit dst: work, edit n: len)
+	if code<0: return code
+	if wrap:
+		if not ms_put(edit dst: work, edit n: len, v: b">"): return -1
+	let size=base_quote(s: work.take(len), edit dst: dst.tail_mut(n))
+	if size<0: return -1
+	n+=as_u32(size)
+	return 0
+
+fn ms_decl_fields(s: Slice[u8], list: u32, edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"{"): return -1
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	while p<end:
+		if p!=list+5:
+			if not ms_put(edit dst:, edit n:, v: b","): return -1
+		let ty=ms_next(s:, p: p+5)
+		let opt=ms_next(s:, p: ty)
+		if not ms_jfmt(s:, fmt: b"@0:{\x22optional\x22:@1,\x22wire\x22:@2,\x22type\x22:", a: p+5, b: opt, c: ty, d: 0, edit dst:, edit n:): return -1
+		let code=ms_decl_ty(s:, ty:, optional: s[opt+5]==1, edit work:, edit dst:, edit n:)
+		if code!=0: return code
+		if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+	return 0
+
+fn ms_decl_ops(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	let list=ms_at(s:, p: 0, i: 10)
+	var p=ms_ordered(s:, list:, prev: MS_NONE)
+	if not ms_put(edit dst:, edit n:, v: b",\x22operations\x22:["): return -1
+	let start=n
+	while p!=MS_NONE:
+		if n!=start:
+			if not ms_put(edit dst:, edit n:, v: b","): return -1
+		let args=ms_at(s:, p:, i: 4)
+		let result=ms_next(s:, p: args)
+		if not ms_jfmt(s:, fmt: b"{\x22name\x22:@0,\x22slice\x22:@1,\x22result\x22:@2,\x22grants\x22:@3,\x22answers\x22:", a: p+5, b: ms_next(s:, p: p+5), c: result, d: ms_at(s:, p:, i: 13), edit dst:, edit n:): return -1
+		if ms_variant(s:, p: result)==0:
+			if not ms_put(edit dst:, edit n:, v: b"null"): return -1
+		else:
+			let status=ms_decl_ty(s:, ty: result, optional: false, edit work:, edit dst:, edit n:)
+			if status!=0: return status
+		if not ms_put(edit dst:, edit n:, v: b",\x22options\x22:"): return -1
+		let code=ms_decl_fields(s:, list: args, edit work:, edit dst:, edit n:)
+		if code!=0: return code
+		if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+		p=ms_ordered(s:, list:, prev: p)
+	if not ms_put(edit dst:, edit n:, v: b"]"): return -1
+	return 0
+
+fn ms_decl_table(s: Slice[u8], literals: bool, col: u32, label: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: label): return -1
+	let list=ms_at(s:, p: 0, i: col)
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	while p<end:
+		if p!=list+5:
+			if not ms_put(edit dst:, edit n:, v: b","): return -1
+		if not ms_quoted(s:, p: p+5, edit dst:, edit n:): return -1
+		if not ms_put(edit dst:, edit n:, v: b":"): return -1
+		let second=ms_next(s:, p: p+5)
+		if col==6:
+			let code=ms_decl_fields(s:, list: second, edit work:, edit dst:, edit n:)
+			if code!=0: return code
+		else if col==7 or (col==11 and ms_next(s:, p: 0)==s.len):
+			if not ms_json(s:, root: second, edit dst:, edit n:): return -1
+		else:
+			if not ms_json(s:, root: p, edit dst:, edit n:): return -1
+			if col==13 and ms_next(s:, p: 0)<s.len:
+				let defaults=ms_next(s:, p: ms_next(s:, p: 0))
+				let values=ms_find(s:, list: defaults, key: p+5, field: 0)
+				if values!=MS_NONE:
+					n-=1
+					if not ms_put(edit dst:, edit n:, v: b",\x22defaults\x22:"): return -1
+					if not ms_decl_map(s:, literals:, list: ms_next(s:, p: values+5), edit dst:, edit n:): return -1
+					if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+		p=ms_next(s:, p:)
+	if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+	return 0
+
+fn ms_decl_key(s: Slice[u8], list, kind, prev: u32) -> u32:
+	facets no_gc, fuel
+	let end=ms_next(s:, p: list)
+	var p=list+5
+	var best=MS_NONE
+	while p<end:
+		let row=p
+		p=ms_next(s:, p:)
+		if ms_variant(s:, p: row)!=kind: continue
+		let key=ms_at(s:, p: row, i: 1)
+		if kind==1:
+			let len=s.read_u32_le(key)-1
+			if len<16 or not s.eq_at(key+5+len-16,b"UsageDescription"): continue
+		if prev!=MS_NONE and ms_cmp(s:, a: key, b: prev)<=0: continue
+		if best==MS_NONE or ms_cmp(s:, a: key, b: best)<0: best=key
+	return best
+
+fn ms_decl_keys(s: Slice[u8], list, kind: u32, label: Slice[u8], start: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var p=ms_decl_key(s:, list:, kind:, prev: MS_NONE)
+	if p==MS_NONE: return true
+	if n!=start:
+		if not ms_put(edit dst:, edit n:, v: b","): return false
+	if not ms_put(edit dst:, edit n:, v: label): return false
+	let begin=n
+	while p!=MS_NONE:
+		if n!=begin:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		if not ms_quoted(s:, p:, edit dst:, edit n:): return false
+		p=ms_decl_key(s:, list:, kind:, prev: p)
+	return ms_put(edit dst:, edit n:, v: b"]")
+
+fn ms_requirements(s: Slice[u8], config, list, target, start: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if s.read_u32_le(config)>1:
+		if n!=start:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		if not ms_jfmt(s:, fmt: b"\x22requiredConfigKeys\x22:@0", a: config, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if target==MS_NONE or ms_apple(target):
+		if not ms_decl_keys(s:, list:, kind: 1, label: b"\x22usageDescriptions\x22:[", start:, edit dst:, edit n:): return false
+	if target==MS_NONE or target==3:
+		if not ms_decl_keys(s:, list:, kind: 5, label: b"\x22androidPermissions\x22:[", start:, edit dst:, edit n:): return false
+	return true
+
+fn ms_packaging(s: Slice[u8], list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_decl_keys(s:, list:, kind: 13, label: b"\x22androidManifestFragments\x22:[", start: 0, edit dst:, edit n:): return false
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	let start=n
+	while p<end:
+		if ms_variant(s:, p:)==12:
+			if n==start:
+				if not ms_put(edit dst:, edit n:, v: b",\x22adapterSources\x22:{"): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b","): return false
+			let target=ms_at(s:, p:, i: 1)
+			if not ms_jfmt(s:, fmt: b"@0:@1", a: target, b: ms_next(s:, p: target), c: 0, d: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	if n!=start: return ms_put(edit dst:, edit n:, v: b"}")
+	return true
+
+fn ms_decl_refusals(s: Slice[u8], slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let providers=ms_at(s:, p: 0, i: 9)
+	let end=ms_next(s:, p: providers)
+	var p=providers+5
+	let start=n
+	while p<end:
+		let list=ms_at(s:, p:, i: 2)
+		let stop=ms_next(s:, p: list)
+		var t=list+5
+		while t<stop:
+			if ms_flag(s:, row: t, col: 1) and ms_refused(s:, support: t, slice:):
+				if n==start:
+					if not ms_put(edit dst:, edit n:, v: b",\x22targetRefusals\x22:{"): return false
+				else:
+					if not ms_put(edit dst:, edit n:, v: b","): return false
+				if not ms_jfmt(s:, fmt: b"@0:@1", a: t+5, b: ms_at(s:, p: t, i: 3), c: 0, d: 0, edit dst:, edit n:): return false
+			t=ms_next(s:, p: t)
+		p=ms_next(s:, p:)
+	if n!=start: return ms_put(edit dst:, edit n:, v: b"}")
+	return true
+
+fn ms_decl_slices(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b",\x22slices\x22:{"): return false
+	let slices=ms_at(s:, p: 0, i: 8)
+	let end=ms_next(s:, p: slices)
+	var p=slices+5
+	while p<end:
+		if p!=slices+5:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		let grants=ms_at(s:, p:, i: 4)
+		let list=ms_next(s:, p: grants)
+		if not ms_jfmt(s:, fmt: b"@0:{\x22linkUnit\x22:@1,\x22grants\x22:@2", a: p+5, b: ms_next(s:, p: p+5), c: grants, d: 0, edit dst:, edit n:): return false
+		if not ms_decl_refusals(s:, slice: p+5, edit dst:, edit n:): return false
+		if not ms_requirements(s:, config: ms_next(s:, p: list), list:, target: MS_NONE, start: 0, edit dst:, edit n:): return false
+		if not ms_packaging(s:, list:, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b"}"): return false
+		p=ms_next(s:, p:)
+	return ms_put(edit dst:, edit n:, v: b"}")
+
+fn ms_trimmed(s: Slice[u8], p: u32) -> u64:
+	facets no_gc, fuel
+	let end=ms_next(s:, p:)
+	var i=p+5
+	var a=end
+	var b=end
+	while i<end:
+		let next=as_u32(base_scalar(s:, at: i)>>32)
+		if not ms_blank(s.tail(i).take(next-i)):
+			if a==end: a=i
+			b=next
+		i=next
+	return (as_u64(a)<<32)|as_u64(b-a)
+
+fn ms_trim_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	let x=ms_trimmed(s:, p: a)
+	let y=ms_trimmed(s:, p: b)
+	return base_compare(a: s.tail(as_u32(x>>32)).take(as_u32(x)), b: s.tail(as_u32(y>>32)).take(as_u32(y)))
+
+fn ms_reasons(s: Slice[u8], providers, target, prev: u32) -> u32:
+	facets no_gc, fuel
+	let end=ms_next(s:, p: providers)
+	var p=providers+5
+	var best=MS_NONE
+	while p<end:
+		let targets=ms_at(s:, p:, i: 2)
+		let ts=ms_find(s:, list: targets, key: target, field: 0)
+		if ms_flag(s:, row: ts, col: 1): return MS_NONE
+		let row=ms_at(s:, p: ts, i: 3)
+		if prev==MS_NONE or ms_trim_cmp(s:, a: row, b: prev)>0:
+			if best==MS_NONE or ms_trim_cmp(s:, a: row, b: best)<0: best=row
+		p=ms_next(s:, p:)
+	return best
+
+fn ms_decl_targets(s: Slice[u8], requirements: bool, edit work: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let providers=ms_at(s:, p: 0, i: 9)
+	let list=ms_at(s:, p: providers+5, i: 2)
+	var ts=list+5
+	let end=ms_next(s:, p: list)
+	if not requirements:
+		if not ms_put(edit dst:, edit n:, v: b",\x22targetRefusals\x22:{"): return false
+	let start=n
+	while ts<end:
+		let target=ts+5
+		ts=ms_next(s:, p: ts)
+		var why=ms_reasons(s:, providers:, target:, prev: MS_NONE)
+		if requirements!=(why==MS_NONE): continue
+		var count: u32=0
+		if requirements:
+			let provider=ms_default(s:, providers:, target:)
+			let contrib=ms_at(s:, p: provider, i: 3)
+			if not ms_requirements(s:, config: ms_next(s:, p: contrib), list: contrib, target: ms_ord(s:, p: target), start: 0, edit dst: work, edit n: count): return false
+			if count==0: continue
+		if n!=start:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		else if requirements:
+			if not ms_put(edit dst:, edit n:, v: b",\x22targetRequirements\x22:{"): return false
+		if not ms_scalar(s:, p: target, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b":"): return false
+		if requirements:
+			if not ms_put(edit dst:, edit n:, v: b"{"): return false
+			if not ms_put(edit dst:, edit n:, v: work.take(count)): return false
+			if not ms_put(edit dst:, edit n:, v: b"}"): return false
+		else:
+			while why!=MS_NONE:
+				if count!=0:
+					if not ms_put(edit dst: work, edit n: count, v: b"; "): return false
+				let bounds=ms_trimmed(s:, p: why)
+				if not ms_put(edit dst: work, edit n: count, v: s.tail(as_u32(bounds>>32)).take(as_u32(bounds))): return false
+				why=ms_reasons(s:, providers:, target:, prev: why)
+			let size=base_quote(s: work.take(count), edit dst: dst.tail_mut(n))
+			if size<0: return false
+			n+=as_u32(size)
+	if requirements and n==start: return true
+	return ms_put(edit dst:, edit n:, v: b"}")
+
+fn ms_string_map(s: Slice[u8], list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	return ms_decl_map(s:, literals: false, list:, edit dst:, edit n:)
+
+fn ms_decl_map(s: Slice[u8], literals: bool, list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"{"): return false
+	var p=list+5
+	while p<ms_next(s:, p: list):
+		if p!=list+5:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		let value=ms_next(s:, p: p+5)
+		if literals:
+			// The Contract reader already validated and normalized the
+			// primitive literal. Preserve its quotes and numeric bits.
+			if not ms_quoted(s:, p: p+5, edit dst:, edit n:): return false
+			if not ms_put(edit dst:, edit n:, v: b":"): return false
+			if not ms_write(edit dst:, edit n:, s:, p: value): return false
+		else if not ms_jfmt(s:, fmt: b"@0:@1", a: p+5, b: value, c: 0, d: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	return ms_put(edit dst:, edit n:, v: b"}")
+
+@export_abi
+pub fn ms_export_declaration_json(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let lease=schema_lease(s:, shape: 27)
+	if lease.end==0: return -2
+	return ms_declaration_body(s:, literals: false, edit work:, edit tape:, edit dst:)
+
+@export_abi
+pub fn ms_declaration(s: Slice[u8], edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=7 or s.len<10: return -2
+	// A one-element tuple distinguishes the workspace's literal text
+	// from the legacy tuple whose default values are typed JSON rows.
+	let literals=s[9]==7
+	var start: u32=0
+	if literals: start=5
+	let lease=schema_lease(s: s.tail(start), shape: 42)
+	if lease.end==0: return -2
+	return ms_declaration_body(s: s.tail(start+lease.schema), literals:, edit work:, edit tape:, edit dst:)
+
+fn ms_declaration_body(s: Slice[u8], literals: bool, edit work: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_validate(s:, schema: 0, edit dst: work, edit n:): return -1
+	if n!=0: return ms_display_errors(s:, errors: work.take(n), edit dst:)
+	if not ms_jfmt(s:, fmt: b"{\x22kind\x22:\x22module-schema\x22,\x22schemaVersion\x22:1,\x22name\x22:@0,\x22version\x22:@1", a: 5, b: ms_at(s:, p: 0, i: 2), c: 0, d: 0, edit dst:, edit n:): return -1
+	let shapes=ms_decl_table(s:, literals:, col: 6, label: b",\x22shapes\x22:{", edit work:, edit dst:, edit n:)
+	if shapes==-1: return -1
+	if shapes<0: return ms_error(edit dst:, prefix: b"", why: b"unit is not a value type")
+	if not ms_decl_slices(s:, edit dst:, edit n:): return -1
+	let ops=ms_decl_ops(s:, edit work:, edit dst:, edit n:)
+	if ops==-1: return -1
+	if ops<0: return ms_error(edit dst:, prefix: b"", why: b"unit is not a value type")
+	if ms_decl_table(s:, literals:, col: 7, label: b",\x22enums\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 11, label: b",\x22publishedValues\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 12, label: b",\x22streams\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if ms_decl_table(s:, literals:, col: 13, label: b",\x22views\x22:{", edit work:, edit dst:, edit n:)!=0: return -1
+	if not ms_decl_targets(s:, requirements: false, edit work:, edit dst:, edit n:): return -1
+	if not ms_decl_targets(s:, requirements: true, edit work:, edit dst:, edit n:): return -1
+	let local_doc=ms_next(s:, p: 0)<s.len
+	if local_doc:
+		if not ms_put(edit dst:, edit n:, v: b",\x22shapeOrigins\x22:"): return -1
+		if not ms_decl_map(s:, literals: false, list: ms_next(s:, p: 0), edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: b"}"): return -1
+	let length=base_json(s: dst.take(n), edit tape:, edit dst: work)
+	if length<0: return length
+	return ms_pretty(s: work.take(as_u32(length)), newline: not local_doc, edit dst:)
