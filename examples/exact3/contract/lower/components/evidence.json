@@ -22,6 +22,7 @@
         "cl_components_derives",
         "cl_components_document",
         "cl_components_family",
+        "cl_components_file_names",
         "cl_components_fold",
         "cl_components_forest",
         "cl_components_frame_visits",
@@ -45,6 +46,7 @@
         "cl_components_reads",
         "cl_components_results",
         "cl_components_select",
+        "cl_components_shapes",
         "cl_components_style_reads",
         "cl_components_svg",
         "cl_components_targets",
@@ -55,6 +57,7 @@
         "cl_components_visits",
         "cl_sharing",
         "cl_sharing_dispatch",
+        "cl_sharing_equality",
         "cl_sharing_key",
         "cl_sharing_new",
         "cl_sharing_nodes",
@@ -65,8 +68,7 @@
         "cl_sharing_registry",
         "cl_sharing_route",
         "cl_sharing_scope",
-        "cl_sharing_subject",
-        "cl_sharing_thunks"
+        "cl_sharing_subject"
       ]
     },
     "exact-core-eval": {
@@ -76,10 +78,10 @@
       "reached": [
         "cl_components_catalog",
         "cl_components_svg",
+        "cl_sharing_equality",
         "cl_sharing_nodes",
         "cl_sharing_owner",
-        "cl_sharing_registry",
-        "cl_sharing_thunks"
+        "cl_sharing_registry"
       ]
     },
     "width": {
@@ -89,11 +91,11 @@
         "cl_components_catalog",
         "cl_components_svg",
         "cl_sharing_dispatch",
+        "cl_sharing_equality",
         "cl_sharing_nodes",
         "cl_sharing_owner",
         "cl_sharing_registry",
-        "cl_sharing_route",
-        "cl_sharing_thunks"
+        "cl_sharing_route"
       ]
     },
     "bypasses_rejected": [
@@ -114,6 +116,7 @@
       "cl_components_document",
       "cl_components_failure",
       "cl_components_family",
+      "cl_components_file_names",
       "cl_components_fold",
       "cl_components_fonts",
       "cl_components_forest",
@@ -144,6 +147,7 @@
       "cl_components_reads",
       "cl_components_results",
       "cl_components_select",
+      "cl_components_shapes",
       "cl_components_slot",
       "cl_components_split_action",
       "cl_components_style_reads",
@@ -161,6 +165,7 @@
       "cl_sharing_alias",
       "cl_sharing_body",
       "cl_sharing_dispatch",
+      "cl_sharing_equality",
       "cl_sharing_key",
       "cl_sharing_new",
       "cl_sharing_nodes",
@@ -187,6 +192,16 @@
         "cl_components_measures",
         "cl_components_named"
       ]
+    },
+    "shape_comparison": {
+      "command": "cargo test --offline --locked -p contract-lower --lib component_shape_differential",
+      "passed": 1,
+      "reached": [
+        "cl_components_catalog",
+        "cl_components_project",
+        "cl_components_shapes",
+        "cl_components_type_table"
+      ]
     }
   },
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -197,7 +212,7 @@
   "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "ab9c9e45bc3591397013f4f4955696c294d31df3b0439fb6f4a4eaf0f1805b0a",
+  "joined_sha256": "c62e5ed14353abcb6e43b8617cfb38c5ecb0764566096415e7736da79872b47e",
   "modules": {
     "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
     "classes.lsrk": "7fc74bdbc5794655725ef9582351536f13fa903f223fcb4230c8c04374b1203d",
@@ -212,23 +227,23 @@
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_components_*"
     ],
     "native": {
-      "approved": 4046,
-      "residual": 2645
+      "approved": 4129,
+      "residual": 2704
     },
     "wasm": {
-      "approved": 7043,
-      "residual": 2876
+      "approved": 7395,
+      "residual": 2966
     }
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib components_oracle",
       "laser test suite.lsrk",
-      "node oracle/wasm.js 155",
+      "node oracle/wasm.js 158",
       "laser test mutant.lsrk"
     ],
-    "passed": 155,
-    "wasm": 155,
+    "passed": 158,
+    "wasm": 158,
     "cases": {
       "derive": 54,
       "context": 66,
@@ -246,8 +261,11 @@
       "instances": 18,
       "base": 14
     },
-    "mutations_refused": 78,
+    "mutations_refused": 81,
     "refused": [
+      "sharing_equality",
+      "shapes",
+      "file_names",
       "sharing_reach",
       "sharing_publish",
       "sharing_dispatch",
@@ -573,6 +591,30 @@
         "tried": 40,
         "refused": 38,
         "equivalent": 2
+      },
+      "file_names.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "54ab8ff30355969dd9e27f67d7fa175a5a36ee9e6e1558f7544d59292d25673d",
+        "table_sha256": "3b428714ee83361ca9a64af721c787000fef0a88738b727b47d72281f15baa51",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "shape_runs.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "e1640d5baea8024e177e3bcc39c35029cf5842cbe4a481721b5e339f6e5db46b",
+        "table_sha256": "89a5ccdb4e7888942dee72ed6be5085d24ae1ea0dda2c170c35761b8a9a319a4",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "equality_calls.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source_sha256": "7ef1b6082028cecbed1d665356854c1d489024cd81085687938cc702b886f16b",
+        "table_sha256": "88b64c773cb0cced0d40926b1243c0415c045e5c6b3ccf59b4da83cdb012e4cc",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
       }
     }
   }
