@@ -142,11 +142,12 @@ No install or toolchain download is part of this check.
   may refer to a missing tree for a build. `./check.sh isolated` also
   regenerates the private and portable Rust oracles and runs mutations.
 - `./check.sh bench` prints paired samples for one hundred 256 by 128
-  images per batch. The [latest samples](oracle/bench_update6.csv)
+  images per batch. The [latest samples](oracle/bench_update7.csv)
   follow output equality checks. The [update 5 samples](oracle/bench_update5.csv)
   and [update 4 samples](oracle/bench.csv) remain available.
 - `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
-  the count per file. The committed reports describe the samples used.
+  the count per file. The [pin ledger](oracle/mutation-pins.tsv) attributes each sample.
+  Overlapping rollouts are marked explicitly.
 
 The driver compiles a second, faulty set of bindings with an immediate
 default return in every K wrapper. The same audit requires a trace
@@ -164,8 +165,8 @@ vendored K and ported code. Physical counts are listed below.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust oracle and benchmark | 1,569 |
-| Python runner and oracle | 1,299 |
-| Private K tests | 851 |
+| Python runner and oracle | 1,300 |
+| Private K tests | 860 |
 | Rust adapter | 1,226 |
 | Python adapter including inline Rust | 499 |
 | Shell runners | 28 |
