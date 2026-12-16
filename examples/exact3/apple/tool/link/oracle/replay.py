@@ -9,7 +9,7 @@ def lit(x):
 def writer(call,want,extra="",check=""):
     n=len(want.encode())
     return f"""facets fuel
-	var dst: FixedArray[u8,{n}]=fixed_new()
+	var dst: FixedArray[u8,{max(n,1)}]=fixed_new()
 	{extra}let n={call}, edit dst: dst.as_mut_slice())
 	return n=={n}{check} and dst.as_slice().eq_at(0,{lit(want)})"""
 
@@ -29,6 +29,14 @@ def case(kind,v,want):
             " and st[0]>=1 and st[0]<=2" if success else " and st[0]>2")
     if kind=="fixtures":
         return writer(f'at_link_fixtures(a: {a[0]}, c: {a[1]}, d: {a[2]}, e: {a[3]}, search: {a[4]}, edit scratch: tmp.as_mut_slice()',want,'var tmp: FixedArray[u8,512]=fixed_new()\n\t')
+    if kind=="hook": return writer(f"at_link_hook(index: {a[0]}",want)
+    if kind=="prefix": return writer(f"at_link_prefix(image: {a[0]}",want)
+    if kind=="blur": return writer(f"at_link_blur(universal: {a[0]}, used: {a[1]}, tier: {a[2]}",want)
+    if kind=="text": return writer(f"at_link_text(styles: {a[0]}, typography: {a[1]}, reloadable: {a[2]}, trim: false",want)
+    if kind=="deployment": return writer(f"at_link_deployment(simulator: {a[0]}, kind: {int(v[1])}, version: {a[2]}",want)
+    if kind=="video":
+        ext=lit(v[3]) if len(v)>3 else 'b""'
+        return writer(f"at_link_video_fixture(canvas: {a[0]}, resident: {a[1]}, controls: {a[2]}, external: {ext}",want)
     raise ValueError(kind)
 
 def test_cases(kinds=None):

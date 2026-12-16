@@ -13,3 +13,6 @@ vendor/base/json.lsrk
 entitle.lsrk
 paths.lsrk
 sdk.lsrk
+minimum.lsrk
+hooks.lsrk
+hosts.lsrk

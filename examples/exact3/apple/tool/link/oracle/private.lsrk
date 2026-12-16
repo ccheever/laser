@@ -38,3 +38,23 @@ pub fn test_link_requests() -> bool:
 	if at_link_fixture_path(step: 4, edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"data/search.json"): return false
 	if at_link_fixture_path(step: 5, edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"SDKSettings.json"): return false
 	return at_link_fixture_path(step: 6, edit dst: dst.as_mut_slice())==0
+
+// The effect and motion providers lend a source list between stages 2 and 3.
+fn at_link_video_fixture(canvas, resident, controls: bool, external: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	var flags: FixedArray[u32,1]=fixed_new()
+	var row: FixedArray[u8,512]=fixed_new()
+	for step in 0..<5:
+		var facts: u32=0
+		if step==0:
+			facts=1
+			if controls: facts=3
+		if step==1 and resident: facts=30
+		if step==3 and external.len!=0:
+			if not at_link_source(edit b:, path: external): return -1
+		let n=at_link_hosts(stage: step, canvas:, resident:, dynamic: false, facts:, edit flags: flags.as_mut_slice(), edit dst: row.as_mut_slice())
+		if n<0: return -1
+		if n>0 and not at_link_source(edit b:, path: row.as_slice().take(as_u32(n))): return -1
+		if (flags[0]&0x80000000)!=0: break
+	return at_ordering_publish(s: b.as_slice(), edit dst:)

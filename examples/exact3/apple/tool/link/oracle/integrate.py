@@ -37,6 +37,12 @@ def suite(name,pkg,args,filters):
 def install():
     src=tool/"src/build/swift_link.rs"
     text=src.read_text()
+    shutil.copyfile("oracle/adapter/constants.rs",work/"constants.rs")
+    subprocess.run(["rustc","--edition=2021","-O","constants.rs","-L",".","-lstatic=link","-o","constants"],cwd=work,check=True)
+    (work/"literals.rs").write_bytes(subprocess.check_output(["./constants"],cwd=work))
+    text=text[:text.index("impl CapturedInputs")]
+    text=text[:text.index("impl swift_hooks::SwiftHooks")] + Path("oracle/adapter/hooks.rs").read_text()+"\n"+text[text.index("#[derive(Default)]"):]
+    text=text[:text.rindex("pub(super) fn select_opt_in_hosts")] + text[text.index("pub(super) struct SwiftLinkInputs"):]
     original="if simulator && native_views && !has_account_origin {"
     assert text.count(original)==1
     text=text.replace(original,"if k::at_link_entitle(simulator, native_views, has_account_origin).unwrap() {")

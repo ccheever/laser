@@ -61,3 +61,19 @@ private arena and copies its prefix into 512 bytes of borrowed storage.
 [inferred] A joined consumer can read spans without decoding owned
 strings at every append. Test that separately in the integrated pass.
 No language change indicated.
+
+## Host selection
+
+[observed] 148 native and Wasm tests passed. The real provider
+response between the material and refresh stages is an explicit loan.
+The linked overlay passed the Rust vector producer. Its first two
+builds failed with E0425 for OptInHosts and E0308 for literal_value.
+Slice the original declaration before replacing the function, and
+borrow the iterated binding. The minimum version projection copies
+only ast_version, ast_part and ast_minimum from the unmodified stamp
+vendor. The whole file also needs unrelated plan and font functions.
+Keep it byte-identical and verify the projection. K uses the ordering
+writer's existing debug escaping. Plan, package and motion calls stay
+with their respective owners. This workload adds two unbounded private
+append buffers on the blur and deployment paths. No timing conclusion
+from the isolated predicate extends to those calls.
