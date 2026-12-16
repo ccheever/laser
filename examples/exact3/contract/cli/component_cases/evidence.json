@@ -8,14 +8,14 @@
       {
         "command": "$LASER build component.lsrk --release --lean --static-lib libcomponent.a --emit-abi abi",
         "exit": 0,
-        "approved": 1,
-        "residual": 1
+        "approved": 184,
+        "residual": 167
       },
       {
-        "command": "$LASER build component.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_component_growth -o component.wasm",
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_component_suite -o component.wasm",
         "exit": 0,
-        "approved": 1,
-        "residual": 1
+        "approved": 1343,
+        "residual": 167
       }
     ],
     "2": [
@@ -32,9 +32,49 @@
         "exit": 0
       },
       {
+        "command": "rustc @capture.args",
+        "exit": 0
+      },
+      {
+        "command": "./capture --list",
+        "exit": 0
+      },
+      {
+        "command": "./stock_it --test-threads=1 child_state_lifetime:: compose:: child_derive_costs:: unused_components::",
+        "exit": 101,
+        "passed": 44,
+        "failed": [
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form"
+        ],
+        "output": "failures:\n\n---- child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere stdout ----\n\nthread 'child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere' (5093655) panicked at contract/cli/tests/it/child_state_lifetime.rs:144:5:\nassertion `left == right` failed\n  left: \"0\"\n right: \"2\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state stdout ----\n\nthread 'child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state' (5093665) panicked at contract/cli/tests/it/child_state_lifetime.rs:272:38:\ncalled `Result::unwrap_err()` on an `Ok` value: ()\n\n---- child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder stdout ----\n\nthread 'child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder' (5093666) panicked at contract/cli/tests/it/child_state_lifetime.rs:310:6:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n\n---- child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row stdout ----\n\nthread 'child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row' (5093668) panicked at contract/cli/tests/it/child_state_lifetime.rs:397:5:\nassertion `left == right` failed\n  left: [\"11\", \"11\"]\n right: [\"11\", \"10\"]\n\n---- compose::a_view_when_and_a_state_as_name_the_contract_form stdout ----\n\nthread 'compose::a_view_when_and_a_state_as_name_the_contract_form' (5093685) panicked at contract/cli/tests/it/compose.rs:399:5:\nassertion `left == right` failed\n  left: (\"syntax-view-keyword\", \"a view chooses with `if`: write `if <condition>:`, and `elif` for `else when`\")\n right: (\"syntax-view-keyword\", \"a view chooses with `if`: write `if <condition>`, and `else if` for `else when`\")\n\n\nfailures:\n    child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere\n    child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state\n    child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder\n    child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row\n    compose::a_view_when_and_a_state_as_name_the_contract_form\n\ntest result: FAILED. 44 passed; 5 failed; 0 ignored; 0 measured; 1879 filtered out; finished in 1.21s\n\n"
+      },
+      {
+        "command": "./stock_compiled_components --test-threads=1",
+        "exit": 0,
+        "passed": 32,
+        "failed": []
+      },
+      {
+        "command": "./capture --test-threads=1 --exact child_derive_costs::build_names_component_code_with_a_site_for_every_region_of_each_app child_derive_costs::component_code_costs_count_compiled_uses_and_keep_regions_with_their_component child_requests_expand_inline_and_a_child_task_keeps_its_refusal child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere child_state_lifetime::a_child_waiting_for_a_derive_leaves_sibling_row_state_in_scope child_state_lifetime::a_fills_child_is_owned_by_the_arm_around_children_not_the_use_site child_state_lifetime::a_match_arm_keeps_its_childs_state_while_its_binding_changes child_state_lifetime::a_non_finite_prop_refuses_no_action_of_the_child child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row child_state_lifetime::hiding_a_when_arm_drops_its_childs_state_and_showing_it_starts_again component_def_matches_inline_expansion compose::a_declaration_continued_on_an_indented_line_is_told_to_join_it compose::a_forwarded_slot_fill_checks_its_injected_provider_type compose::a_maximum_of_none_and_a_pixel_text_compile compose::a_misspelled_or_mistyped_prop_is_refused_where_it_is_written compose::a_mistaken_section_word_names_the_section compose::a_mutation_clause_out_of_order_names_the_order compose::a_provide_section_fills_an_inject_and_the_nearest_component_wins compose::a_provided_value_may_be_state_and_follows_it compose::a_runner_source_called_as_a_function_says_to_declare_it compose::a_shape_named_like_a_built_in_says_so compose::a_slot_takes_the_nodes_under_a_use_in_the_use_sites_scope compose::a_state_may_declare_its_type_and_a_derive_is_told_its_type_is_inferred compose::a_stray_else_and_a_body_on_the_next_line_say_where_they_go compose::a_ternary_broken_before_its_colon_is_told_to_wrap_it compose::a_view_when_and_a_state_as_name_the_contract_form compose::an_expression_continued_on_an_indented_line_is_told_to_wrap_it compose::an_html_label_names_the_text_and_the_field_name compose::an_unsupported_logical_box_property_names_the_available_longhands compose::clearing_position_on_a_clipping_box_is_refused compose::enum_assignments_preserve_declared_membership compose::enum_comparisons_check_literals_in_either_position compose::enum_match_assignments_check_each_arms_scope compose::enum_parameters_generate_literal_unions_and_refuse_unknown_members compose::failed_and_failure_name_mutations compose::flex_none_beside_another_error_is_not_refused compose::guards_and_expectations_judge_enum_literals_as_written compose::includes_judges_a_literal_against_every_items_enum compose::invalid_position_literals_name_the_value_and_the_fix compose::nested_enum_parameters_keep_membership_and_enum_keys_and_overrides_work compose::nested_mixed_carrier_id_ternary_preserves_exact_coercion compose::numeric_prop_templates_use_runtime_spelling_and_keep_live_inputs compose::the_nested_provide_form_and_a_twice_provided_name_are_refused compose::valid_first_slot_use_does_not_suppress_failing_forwarded_fill compose::view_binders_do_not_capture_provided_values compose::view_binders_preserve_class_names growth_400_uses_stays_under_64_bytes_per_use hello_plan_bytes_are_unchanged_and_components_link_is_optional reviewed::a_class_name_is_not_a_read_of_the_same_named_prop reviewed::an_unread_derive_does_not_link_the_argument_it_reads reviewed::caller_supplied_list_marker_is_admitted_inline reviewed::checks::a_deep_alias_chain_stays_inline_and_renders_on_both_paths reviewed::checks::a_queued_choice_compiles_under_its_own_declaration reviewed::checks::a_use_inside_its_own_definition_is_refused_before_indexing reviewed::checks::declarations_the_entry_never_reaches_select_no_component_runtime reviewed::checks::lifted_actions_keep_each_callers_captured_types reviewed::checks::props_used_by_static_edit_targets_compile_once reviewed::checks::render_bounds_count_every_use_and_its_enclosing_rows reviewed::generated_styles::generated_prop_fed_styles_have_inline_plan_and_scene_semantics reviewed::prop_fed_literal_attributes_match_inline reviewed::prop_fed_literal_style_lowering_matches_inline reviewed::prop_test_ids_have_the_inline_driver_order_and_collisions reviewed::shared_admission_checks_a_scheme_chosen_shorthand_colour reviewed::shared_admission_checks_constant_style_derives reviewed::shared_admission_checks_style_values_behind_derive_aliases reviewed::shared_admission_checks_the_substituted_color_scheme_condition reviewed::shared_admission_checks_the_weights_available_in_bundled_faces reviewed::shared_admission_preserves_atom_lists reviewed::shared_body_readers_follow_the_arguments_of_each_use reviewed::unread_arguments_select_no_formatting_or_binding_work reviewed::widget_paragraph_check_omits_callers_for_repeated_uses seeded_frame_offset_mutation_fails_oracle_parity seeded_inline_duplication_fails_growth_check seeded_one_sided_refusal_fails_oracle_parity turn_refusal_while_mounting_compiled_component_rolls_back_cleanly unused_components::a_bad_literal_in_a_component_nothing_uses_is_refused unused_components::a_used_component_is_refused_once unused_components::what_needs_a_caller_is_left_to_the_caller w10_linear_growth_and_top_in_tree_apps",
+        "exit": 101,
+        "passed": 76,
+        "failed": [
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form"
+        ],
+        "output": "failures:\n\n---- child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere stdout ----\n\nthread 'child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere' (5097221) panicked at child_state_lifetime.rs:149:5:\nassertion `left == right` failed\n  left: \"0\"\n right: \"2\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state stdout ----\n\nthread 'child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state' (5097251) panicked at child_state_lifetime.rs:277:38:\ncalled `Result::unwrap_err()` on an `Ok` value: ()\n\n---- child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder stdout ----\n\nthread 'child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder' (5097252) panicked at child_state_lifetime.rs:315:6:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n\n---- child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row stdout ----\n\nthread 'child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row' (5097259) panicked at child_state_lifetime.rs:402:5:\nassertion `left == right` failed\n  left: [\"11\", \"11\"]\n right: [\"11\", \"10\"]\n\n---- compose::a_view_when_and_a_state_as_name_the_contract_form stdout ----\n\nthread 'compose::a_view_when_and_a_state_as_name_the_contract_form' (5098669) panicked at compose.rs:399:5:\nassertion `left == right` failed\n  left: (\"syntax-view-keyword\", \"a view chooses with `if`: write `if <condition>:`, and `elif` for `else when`\")\n right: (\"syntax-view-keyword\", \"a view chooses with `if`: write `if <condition>`, and `else if` for `else when`\")\n\n\nfailures:\n    child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere\n    child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state\n    child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder\n    child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row\n    compose::a_view_when_and_a_state_as_name_the_contract_form\n\ntest result: FAILED. 76 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.85s\n\n"
+      },
+      {
         "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
         "exit": 0,
-        "passed": 42,
+        "passed": 74,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -45,16 +85,43 @@
       {
         "command": "$LASER test growth_fault.lsrk --json --pilot-fuel 200000000",
         "exit": 1,
-        "passed": 40,
-        "failed": 2,
+        "passed": 73,
+        "failed": 1,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ]
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js",
+        "exit": 0
       }
     ],
     "3": []
   },
-  "growth_vectors": 42
+  "snapshot": "007",
+  "rust_cases": 81,
+  "observations": {
+    "costs": 4,
+    "compile": 186,
+    "texts": 27,
+    "press": 15,
+    "front": 16,
+    "pair": 427,
+    "compare": 403,
+    "all": 1,
+    "alias": 2,
+    "warned": 3,
+    "style": 292,
+    "widget": 2
+  },
+  "vector_counts": {
+    "growth": 42,
+    "compile": 186,
+    "parity": 403,
+    "style": 292,
+    "request": 77
+  },
+  "wasm_passed": 74
 }

@@ -1,0 +1,9 @@
+// Counter fixtures have nonnegative integer initializers. A negative
+// value means no instance. A rejected press never publishes its edit.
+@export_abi
+pub fn cli_component_turn(current: i64, visible: bool, initial: u32, pressed, accepted: bool) -> i64:
+	if not accepted: return current
+	if not visible: return -1
+	if current<0: return as_i64(initial)
+	if pressed: return current+1
+	return current

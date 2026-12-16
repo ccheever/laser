@@ -1,0 +1,4 @@
+file	line	was	became	reason
+growth.lsrk	4	<=	<	Equal sizes reach subtraction with delta zero and pass either way.
+alias.lsrk	11	false	true	Every index widens from u32 so bit 63 is clear. Signed base_digits writes the same digits.
+alias.lsrk	12	<	<=	base_digits always emits at least one byte or returns -1. Zero is unreachable.

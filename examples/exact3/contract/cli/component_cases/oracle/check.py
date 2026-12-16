@@ -1,4 +1,4 @@
-import json, os, platform, re, resource, shutil, subprocess, sys, tempfile
+import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -7,8 +7,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True,exist_ok=True)
 work = target / 'component'
-if mode == 'fast':
-    work = Path(tempfile.mkdtemp(dir=target))
+assert mode in ('check','capture','replay','bench','differential')
 work.mkdir(exist_ok=True)
 env['TMPDIR'] = str(work)
 laser = env['LASER']
@@ -17,7 +16,7 @@ info = dict(host=platform.platform(),compiler_pin=env['K_PIN'],exact3_pin=env['E
             rustc=subprocess.check_output(['rustc','--version'], text=True).strip(),
             rungs={'1':[], '2':[], '3':[]})
 
-def run(*argv,cwd=work,rung=2,fail=False):
+def run(*argv,cwd=work,rung=2,fail=False,suite=False):
     args=list(map(str,argv))
     command=' '.join(args).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$GROUP')
     if rust!=root: command=command.replace(str(rust),'$RUST_TREE')
@@ -40,6 +39,14 @@ def run(*argv,cwd=work,rung=2,fail=False):
             print(str(report['failures'])[:900])
             raise RuntimeError(command)
         print(args[2],report['passed'],'passed')
+    if suite:
+        tests=re.findall(r'^test (\S+) \.\.\. (ok|FAILED)$',data,re.M)
+        row['passed']=sum(status=='ok' for _,status in tests)
+        row['failed']=[name for name,status in tests if status=='FAILED']
+        assert tests and result.returncode==(101 if row['failed'] else 0)
+        if row['failed']: row['output']=data[data.index('failures:'):].replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE')
+        print(args[0],row['passed'],'passed,',len(row['failed']),'failed')
+        return data
     if result.returncode:
         print(data[-1000:])
         result.check_returncode()
@@ -53,6 +60,11 @@ def cargo():
     data=run('cargo','test','--offline','--locked','-p','contract','--test','compiled_components',
              '--test','it','--no-run','--message-format=json',cwd=rust)
     artifacts=[json.loads(s) for s in data.splitlines() if s.startswith('{')]
+    env['EXACT_ROOT']=str(rust)
+    for a in artifacts:
+        if a.get('executable') and a['target']['name'] in ('it','compiled_components'):
+            name=a['target']['name']
+            shutil.copy(a['executable'],work/('stock_'+name))
     libs={a['target']['name']:Path(f) for a in artifacts for f in a.get('filenames',[]) if f.endswith('.rlib')}
     paths={Path(f).parent for a in artifacts for f in a.get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))}
     def compile_test(name,deps,extra=()):
@@ -73,24 +85,20 @@ def test(source,name='cases',fail=False):
     (work/(name+'.lsrk')).write_text(source)
     run(laser,'test',name+'.lsrk','--json','--pilot-fuel','200000000',fail=fail)
 
-source=Path('growth.lsrk').read_text()
-if mode not in ('fast','bench'):
+from replay import stage, replay, verify_base
+source=stage(root,work)
+info['snapshot']=verify_base(root)
+if mode not in ('bench','replay'):
     compile_test=cargo()
     orig=(rust/'contract/cli/tests/compiled_components.rs').read_text()
     (work/'fixture.rs').write_text(orig[orig.index('fn fixture_source'):orig.index('struct StubData')])
     shutil.copy('oracle/growth.rs',work)
     compile_test('growth',['contract'])
     vector('growth.tsv',run('./growth'))
+    from harvest import harvest
+    info["rust_cases"]=harvest(root,rust,work,compile_test,run,mode)
 
-rows=Path('oracle/growth.tsv').read_text().splitlines()
-cases=''
-for i,row in enumerate(rows):
-    label,a,b,value=row.split('\t')
-    cases+=f'pub fn test_cli_component_cases_{label}_{i}() -> bool:\n\treturn cli_component_growth(before: {a}, after: {b})=={value}\n'
-if mode=='fast':
-    try: test(source+cases)
-    finally: shutil.rmtree(work)
-    sys.exit()
+cases=replay(root,info)
 (work/'component.lsrk').write_text(source)
 build=[laser,'build','component.lsrk','--release','--lean']
 run(*build,'--static-lib','libcomponent.a','--emit-abi','abi',rung=1)
@@ -106,6 +114,27 @@ if mode=='bench':
     sys.exit()
 test(source+cases)
 test(source.replace('<=350','<350')+cases,'growth_fault',True)
-run(*build,'--target=wasm32','--wasm-export','laser_cli_component_growth','-o','component.wasm',rung=1)
-info['growth_vectors']=len(rows)
-Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+names=re.findall(r'^pub fn (test_\w+)\(',cases,re.M)
+driver='\n@export_abi\npub fn cli_component_suite() -> u32:\n'
+for i,name in enumerate(names,1): driver+=f'\tif not {name}(): return {i}\n'
+(work/'suite.lsrk').write_text(source+cases+driver+'\treturn 0\n')
+run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_cli_component_suite','-o','component.wasm',rung=1)
+run('node',root/'oracle/wasm.js')
+info['wasm_passed']=len(names)
+def save():
+    Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
+
+if mode!='replay': save()
+if mode=='check':
+    from sweep import sweep
+    info['mutations']=sweep(root,work)
+    save()
+    from integrate import compare
+    stock,adapted=compare()
+    info['rungs']['3']=[stock,adapted]
+    save()
+    assert stock['assigned']==adapted['assigned']
+    for group in ['contract','exact-agent-mcp']:
+        assert not set(adapted[group]['failed'])-set(stock[group]['failed']),group
+    assert not set(adapted['aborted'])-set(stock['aborted'])
+
