@@ -124,3 +124,43 @@ on macOS. These include process costs, and the K side crosses the ABI and
 validates UTF-8 while the Rust caller already holds strings. K was slower
 in this sample. The workload says little about allocation and repeated
 packet packing for a complete graph. Retain the Rust path in production.
+
+## Evidence and limits
+
+The Rust observations include 1,009 spelling pairs, 25 serialized design
+states, 39 diagnostic records, 8 hide decisions, 80 ordered alias closures,
+3 spelling rewrites, 236 bytecode bodies and 13 path and motion answers.
+The harness runs 81 exported tests. The extra private state cases cover
+capacity, invalid strings, comparison suppression, cyclic dependency
+propagation, path precedence, rollback and the first refusal at each fold
+phase. These state cases are authored expectations. The Rust vectors
+and the integrated suite provide separate comparisons.
+
+The native library build reports 858 approved sites out of 1,557. The
+Wasm replay build reports 1,684 out of 2,513. The remaining 699 and 829
+sites respectively are residual. A successful build does not prove every
+bound statically. The full Pilot replay used the ordinary three-arm gate
+with explicit fuel and no exhaustion.
+
+Twelve independently staged mutation runs rejected 473 of 480 sampled
+faults. See mutation-survivors.tsv for the seven equivalent changes.
+This is sampling, so other faults can remain. Earlier sweeps found
+short buffer, missing source and empty-name gaps, a queue which had
+never run out of capacity, and a motion family at the end of the string.
+The final runs include those cases. An early injected always-moving
+loop had to be stopped. The replacement has a monotone pass bound and
+the final records contain no timeout. The per-file hashes cover the
+assembled tests after packing, so a transport change that leaves the
+effective test bytes identical does not require another sweep.
+
+The first paired run, before adopting the K path and motion instance
+queries, reported 2,274 passes and 117 named failures on stock and
+2,273 passes and 118 named failures on the adapter. Both aborted on the
+small-stack case. The added failure was compile_cost. Its message was
+"apps/notes/app.contract: 34761928 instructions exceed 33762858; reduce compile work".
+Running that exact test alone three times on the same binary yielded
+34,374,837, 34,311,069 and 33,727,184 instructions for the minimum of
+five notes compiles. Two failed and one passed. None of those isolated
+runs recorded a call into the K library. This is a variable gate and
+the comparison still reports any added failure. The last paired run is
+recorded independently in oracle/integration.json.

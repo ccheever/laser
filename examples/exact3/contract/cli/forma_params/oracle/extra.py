@@ -17,6 +17,8 @@ def tests(oracle,literal):
             cases.append(f'cli_hide({string(x)})=={y}')
         elif kind=='alias':
             b,y=xs
+            assert y.startswith("=")
+            y=y[1:]
             expected=bytes(int(i) for i in y.split(',') if i)
             cases.append(f'cli_fp_alias_case(b: {string(b)},expected: {literal(expected)})')
         else: raise ValueError(kind)

@@ -16,6 +16,8 @@ pub fn test_cli_fp_paths() -> bool:
     styles=[]
     for line in (oracle/'spans.tsv').read_text().splitlines():
         kind,*xs=line.split('\t')
+        assert xs[-1].startswith("=")
+        xs[-1]=xs[-1][1:]
         if kind=='style':
             styles.append((int(xs[0]),[int(i) for i in xs[1].split(',') if i]))
             continue

@@ -3,6 +3,8 @@ def tests(oracle,literal):
     chunks=[]
     for line in (oracle/'code.tsv').read_text().splitlines():
         n,code,expected=line.split('\t')
+        assert expected.startswith("=")
+        expected=expected[1:]
         code,expected=bytes.fromhex(code),bytes.fromhex(expected)
         chunks.append(struct.pack('<III',int(n),len(code),len(expected)//4)+code+expected)
     s=(oracle/'reads.lsrk').read_text()

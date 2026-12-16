@@ -129,6 +129,6 @@ pub fn capture(app: &AppParams) {
             .iter()
             .map(|s| rows.iter().position(|(k, _)| k == s).unwrap().to_string())
             .collect();
-        writeln!(f, "alias\t{}\t{}", hex(&b.0), answer.join(",")).unwrap();
+        writeln!(f, "alias\t{}\t={}", hex(&b.0), answer.join(",")).unwrap();
     }
 }

@@ -31,7 +31,7 @@ fn emit(plan: &Plan, code: &[u8], f: &mut std::fs::File) {
         .flat_map(|w| w.to_le_bytes())
         .map(|b| format!("{b:02x}"))
         .collect();
-    writeln!(f, "{}\t{}\t{}", plan.strings.len(), raw, expected).unwrap()
+    writeln!(f, "{}\t{}\t={}", plan.strings.len(), raw, expected).unwrap()
 }
 
 pub fn capture() {

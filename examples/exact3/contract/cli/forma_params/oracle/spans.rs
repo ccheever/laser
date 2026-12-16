@@ -22,7 +22,7 @@ pub fn capture(dir: &Path) {
         (2, r"unknown\file", "", d.join(r"unknown\file")),
     ] {
         let y = forma_uses::shown(&path, &d.join("app"));
-        writeln!(f, "path\t{kind}\t{input}\t{prefix}\t{y}").unwrap();
+        writeln!(f, "path\t{kind}\t{input}\t{prefix}\t={y}").unwrap();
     }
     let mut nodes = vec![];
     for (file, line, col, attr) in [
@@ -46,6 +46,6 @@ pub fn capture(dir: &Path) {
             .filter_map(|h| h["site"].as_u64())
             .map(|i| i.to_string())
             .collect::<Vec<_>>();
-        writeln!(f, "style\t{col}\t{}", ids.join(",")).unwrap();
+        writeln!(f, "style\t{col}\t={}", ids.join(",")).unwrap();
     }
 }
