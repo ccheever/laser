@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/boundary.lsrk	7	1	src.len<=limit	false	refused	0	if src.len<=limit: return src.len
+jni/boundary.lsrk	7	1	src.len<=limit	true	refused	0	if src.len<=limit: return src.len
+jni/boundary.lsrk	7	1	<=	<	refused	0	if src.len<=limit: return src.len
+jni/boundary.lsrk	8	1	wide	true	refused	0	if wide:
+jni/boundary.lsrk	8	1	wide	false	refused	0	if wide:
+jni/boundary.lsrk	9	2	&	|	refused	0	let stop=limit&0xfffffffe
+jni/boundary.lsrk	9	3	0xfffffffe	0xfffffffd	refused	0	let stop=limit&0xfffffffe
+jni/boundary.lsrk	9	3	0xfffffffe	0xffffffff	refused	0	let stop=limit&0xfffffffe
+jni/boundary.lsrk	10	1	==	!=	refused	0	if stop==0: return 0
+jni/boundary.lsrk	10	1	stop==0	false	refused	0	if stop==0: return 0
+jni/boundary.lsrk	10	1	stop==0	true	refused	0	if stop==0: return 0
+jni/boundary.lsrk	10	3	0	1	refused	0	if stop==0: return 0
+jni/boundary.lsrk	10	3	0	1	refused	0	if stop==0: return 0
+jni/boundary.lsrk	11	2	-	+	refused	0	let high=src[stop-1]
+jni/boundary.lsrk	11	3	1	2	refused	0	let high=src[stop-1]
+jni/boundary.lsrk	11	3	1	0	refused	0	let high=src[stop-1]
+jni/boundary.lsrk	12	1	high>=216 and high<=219	false	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	1	high>=216 and high<=219	true	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	1	<=	<	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	1	and	or	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	1	>=	>	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	2	-	+	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	3	216	215	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	3	2	1	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	3	219	218	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	3	216	217	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	3	219	220	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	12	3	2	3	refused	0	if high>=216 and high<=219: return stop-2
+jni/boundary.lsrk	15	1	>	>=	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	1	and	or	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	1	==	!=	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	1	stop>0 and (src[stop]&192)==128	false	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	2	&	|	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	3	0	1	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	3	192	193	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	3	128	127	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	3	192	191	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	15	3	128	129	refused	0	while stop>0 and (src[stop]&192)==128:
+jni/boundary.lsrk	16	3	1	2	refused	0	stop-=1
+jni/boundary.lsrk	16	3	1	0	refused	4	stop-=1

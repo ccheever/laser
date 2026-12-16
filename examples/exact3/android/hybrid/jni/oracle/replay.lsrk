@@ -25,6 +25,22 @@ fn ah_vm_intents(x,want: Slice[u8]) -> bool:
 
 fn ah_jni_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag>=23 and tag<=25: return ah_jni_lease_case(tag:,f:x[0],want:,edit dst:store)
+	if tag==27 or tag==28: return ah_jni_byte_case(write:tag==28,x:,want:,edit dst:store)
+	if tag==31:
+		let mask=as_u64(x[0])
+		let boot=ah_jni_boot(required:(mask&8)!=0,kept:mask&1,ibc:mask&2,nav:mask&4)
+		return boot==as_u32(want[0])
+	if tag==32: return ah_jni_route(op:as_u32(x[0]),bits:scene_wide(b:x,i:1))==want.read_u32_le(0)
+	if tag==33: return ah_jni_region(kind:as_u32(x[0]),index:as_u32(x[1]))==as_u32(want[0])
+	if tag==29: return ah_jni_units_case(x:,want:,edit dst:store)
+	if tag==30: return ah_jni_items_case(x:,want:,edit dst:store)
+	if tag==26:
+		let allowed=ah_handle_dispatch(handle:scene_wide(b:x,i:8),tag:x.read_u32_le(0),a:scene_wide(b:x,i:16),b:scene_wide(b:x,i:24),c:scene_wide(b:x,i:32))
+		return allowed==(want[0]!=0)
+	if tag==21: return ah_jni_clip_case(i:x[0],want:)
+	if tag==22: return ah_jni_palette_case(i:x[0],want:)
+	if tag==20: return ah_jni_lookup_case(x:,want:)
 	if tag>10: return ah_jni_select(op:tag-10,a:scene_wide(b:x,i:0),b:scene_wide(b:x,i:8))==scene_wide(b:want,i:0)
 	if tag==5: return ah_vm_intents(x:,want:)
 	var n: i64=0
@@ -101,4 +117,430 @@ pub fn test_ah_jni_slots() -> bool:
 	if ah_jni_window_intent(open:true,flag:false,target:false,edit dst:fields.as_mut_slice())!=4: return false
 	if fields[6]!=1 or fields[7]!=0: return false
 	if ah_jni_window_intent(open:false,flag:false,target:true,edit dst:fields.as_mut_slice())!=5: return false
-	return fields[6]==0 and fields[7]==0 and ah_jni_select(op:8,a:1,b:1)==0
+	return fields[6]==0 and fields[7]==0 and ah_jni_select(op:9,a:1,b:1)==0
+
+fn ah_jni_lookup_case(x,want: Slice[u8]) -> bool:
+	facets fuel
+	let shaper=x[0]!=0
+	let fail_at=as_u32(x[1])
+	var op=ah_jni_lookup(shaper:,step:2,yes:fail_at!=1 and (not shaper or fail_at!=2))
+	var pos:u32=0
+	var stage:u32=0
+	while op>1:
+		var code=op
+		var yes=false
+		if op==3 or op==7 or op==11:
+			stage=op
+			yes=op!=fail_at
+		else if op==4 or op==9 or op==12:
+			code=20
+			yes=stage+1==fail_at
+		else if op==5 or op==10 or op==13: code=21
+		else if op==15: code=41
+		else: code=33
+		if pos>=want.len or as_u32(want[pos])!=code: return false
+		pos+=1
+		op=ah_jni_lookup(shaper:,step:op,yes:)
+	if pos+1!=want.len: return false
+	if shaper:
+		if op==1 and fail_at!=11: return want[pos]==11
+		return want[pos]==0
+	if op==1: return want[pos]==36
+	return want[pos]==29
+
+fn ah_jni_clip_case(i: u8,want: Slice[u8]) -> bool:
+	facets fuel
+	var h:u64=1
+	var arr:u64=1
+	var length:i32=1
+	if i==0: h=0
+	if i==1: arr=0
+	if i==2: length=0
+	if i==3: length=2
+	var active:u8=0
+	var stamp:u8=255
+	var op=ah_jni_clipboard(step:0,handle:h,stamp:arr,value:0)
+	var pos:u32=0
+	while op>1:
+		var v:i32=0
+		if op==2:
+			if want[pos]!=6: return false
+			pos+=1
+			v=length
+		else if op==3:
+			if i!=4: active=1
+		else if op==4:
+			if want[pos]!=4: return false
+			pos+=1
+			stamp=active
+			if active==1 and i!=5: v=1
+		else if op==5:
+			if want[pos]!=5: return false
+			pos+=1
+			if i!=6: v=1
+		else if op==6: active=0
+		else: return false
+		op=ah_jni_clipboard(step:op,handle:h,stamp:arr,value:v)
+	if want.len!=pos+4 or as_u32(want[pos])!=op or want[pos+1]!=stamp or want[pos+2]!=active: return false
+	var success:i32=0
+	if i==8: success=255
+	let finish=ah_jni_clipboard(step:7,handle:h,stamp:0,value:success)
+	if h==0 and finish!=0: return false
+	if h!=0:
+		if i==8 and finish!=8: return false
+		if i!=8 and finish!=9: return false
+		if i!=7: active=0
+	return active==want[pos+3]
+
+fn ah_jni_palette_case(i: u8,want: Slice[u8]) -> bool:
+	facets fuel
+	var st:FixedArray[u32,5]=fixed_new()
+	var h:u64=1
+	if i==0: h=0
+	let start=ah_jni_palette(step:0,handle:h,result:0)
+	if start==0: return want.len==2 and want[0]==0 and want[1]==0
+	if start!=2: return false
+	var op=ah_transfer_start(edit st:st.as_mut_slice(),tag:3,present:i!=1,n:24)
+	var pos:u32=0
+	while op>=6:
+		var code:u8=20
+		var result:i32=0
+		if op==6:
+			code=6
+			result=24
+			if i==2: result=-1
+			if i==3: result=23
+			if i==4: result=25
+		else if op==11: code=11
+		else if (op==7 and i==5) or (op==12 and i==6): result=1
+		if want[pos]!=code: return false
+		pos+=1
+		op=ah_transfer_complete(edit st:st.as_mut_slice(),op:,result:)
+	var message:u8=0
+	var ok:i32=0
+	if op==2: ok=1
+	if op==4 or op==5:
+		if want[pos]!=20: return false
+		pos+=1
+		message=49
+		if op==4: message=39
+	var next=ah_jni_palette(step:start,handle:h,result:ok)
+	if next==3:
+		var changed:i32=0
+		if i==7: changed=1
+		next=ah_jni_palette(step:next,handle:h,result:changed)
+	return want.len==pos+2 and as_u32(want[pos])==next and want[pos+1]==message
+
+@export_abi
+pub fn test_ah_jni_provider_refusal() -> bool:
+	if ah_jni_palette(step:3,handle:1,result:-1)!=4: return false
+	return ah_jni_palette(step:4,handle:1,result:0)==0
+
+fn ah_jni_guard_trace(f:u8,mode:u32,edit dst:Slice[u8],edit n:u32) -> unit:
+	facets fuel
+	var op=ah_vm_query(vm:f!=5)
+	while op==1 or op==2:
+		dst[n]=as_u8(op)
+		n+=1
+		var status:i32=0
+		var present=true
+		if op==1:
+			if f>=2: status=-2
+			if f==1: present=false
+		else:
+			if f==4: status=-1
+			if f==3: present=false
+		op=ah_vm_complete(op:,status:,present:)
+	var live:u32=0
+	if op==3 or op==4: live=1
+	if mode==0:
+		dst[n]=as_u8(3*live)
+		n+=1
+	else if mode==1 and live==1:
+		var drop_op=ah_jm_begin(mode:2,inline_runs:false,has_runs:false)
+		while drop_op==12 or drop_op==13:
+			dst[n]=16
+			n+=1
+			drop_op=ah_jm_complete(op:drop_op,inline_runs:false,ok:true)
+	else:
+		let action=ah_waker_use(release:mode==3,live:)
+		if action==11:
+			dst[n]=18
+			dst[n+1]=20
+			n+=2
+		else if action==12:
+			dst[n]=16
+			n+=1
+	if ah_vm_release(op:):
+		dst[n]=5
+		n+=1
+
+fn ah_jni_lease_case(tag:u32,f:u8,want:Slice[u8],edit dst:Slice[u8]) -> bool:
+	facets fuel
+	var n:u32=0
+	var status:i32=0
+	if f==11: status=-1
+	let valid=ah_jm_admit(status:,vm:f!=10,measurer:f!=12)
+	if tag==23: ah_jni_guard_trace(f:,mode:0,edit dst:,edit n:)
+	else if tag==24:
+		var op=ah_jm_begin(mode:1,inline_runs:true,has_runs:false)
+		while op!=0 and op!=11:
+			var ok=true
+			if op==1:
+				dst[n]=10
+				ok=valid
+			else if op==2: dst[n]=3
+			else if op==3:
+				dst[n]=13
+				ok=f!=13
+			else if op==5 or op==6:
+				if f==3:
+					op=ah_jm_complete(op:,inline_runs:true,ok:)
+					continue
+				dst[n]=33
+			else if op==7:
+				dst[n]=17
+				ok=f!=17
+			else if op==8 or op==9: dst[n]=15
+			else if op==10: dst[n]=47
+			else: return false
+			n+=1
+			op=ah_jm_complete(op:,inline_runs:true,ok:)
+		dst[n]=0
+		if op==11: dst[n]=1
+		n+=1
+		if op==11: ah_jni_guard_trace(f:,mode:1,edit dst:,edit n:)
+	else:
+		var state=ah_waker_begin(present:f!=12)
+		var stage:u8=0
+		while state!=0 and (state&255)!=10:
+			let op=state&255
+			var yes=true
+			if op==1:
+				dst[n]=10
+				yes=valid
+			else if op==2 or op==7 or op==9:
+				stage=3
+				if op==7: stage=13
+				if op==9: stage=15
+				dst[n]=stage
+				yes=stage!=f
+			else if op==3 or op==4:
+				dst[n]=20
+				yes=f==stage+1
+			else if op==5: dst[n]=21
+			else if op==6 or op==8:
+				yes=f!=13
+				if f==3:
+					state=ah_waker_next(state:,yes:)
+					continue
+				dst[n]=33
+			else: return false
+			n+=1
+			state=ah_waker_next(state:,yes:)
+		if state!=0:
+			ah_jni_guard_trace(f:,mode:2,edit dst:,edit n:)
+			ah_jni_guard_trace(f:,mode:3,edit dst:,edit n:)
+	return n==want.len and dst.eq_at(0,want)
+
+fn ah_jni_byte_case(write:bool,x,want:Slice[u8],edit dst:Slice[u8]) -> bool:
+	facets fuel
+	var slot:FixedArray[u64,7]=fixed_new()
+	var loan:FixedArray[u32,5]=fixed_new()
+	var h:u64=7
+	if write or x[1]==6: h=0
+	var size:u64=0
+	if write: size=as_u64(x[0])
+	var status=ah_jni_bytes_begin(edit slot:slot.as_mut_slice(),edit loan:loan.as_mut_slice(),owner:1,handle:h,write:,size:)
+	let bytes=b"\x00\x7f\xff"
+	var pos:u32=0
+	while status==4 or status==1:
+		if status==1:
+			if loan[2]!=as_u32(x[0]): return false
+			status=ah_jni_bytes_reserve(edit slot:slot.as_mut_slice(),loan:loan.as_slice(),space:loan[2])
+			if status!=4: return false
+			continue
+		let op=loan[1]
+		var result:i32=0
+		if op==14:
+			dst[pos]=as_u8(loan[2])
+			pos+=1
+		dst[pos]=as_u8(op)
+		pos+=1
+		if op==6:
+			result=as_i32(x[0])
+			if x[0]==255: result=-1
+		else if op==9 or op==14:
+			if op!=as_u32(x[1]): result=1
+		else if op==10:
+			dst[pos]=2
+			pos+=1
+		else if op==15:
+			dst[pos]=0
+			dst[pos+1]=as_u8(loan[2])
+			pos+=2
+			for i in 0..<loan[2]:
+				dst[pos]=bytes[i]
+				pos+=1
+		else: return false
+		let ticket=slot[2]
+		status=ah_jni_bytes_reply(edit slot:slot.as_mut_slice(),edit loan:loan.as_mut_slice(),owner:1,generation:1,ticket:,op:,result:,cancel:false)
+	if status!=2 and status!=0: return false
+	dst[pos]=0
+	if status==0: dst[pos]=1
+	pos+=1
+	if not write and status==0:
+		for i in 0..<as_u32(slot[6]):
+			dst[pos]=bytes[i]
+			pos+=1
+	return pos==want.len and dst.eq_at(0,want)
+
+@export_abi
+pub fn test_ah_jni_byte_retry() -> bool:
+	facets fuel
+	var a:FixedArray[u64,7]=fixed_new()
+	var b:FixedArray[u32,5]=fixed_new()
+	let slot=a.as_mut_slice()
+	let loan=b.as_mut_slice()
+	if ah_jni_bytes_begin(edit slot:,edit loan:,owner:33,handle:44,write:false,size:0)!=4: return false
+	if ah_jni_bytes_begin(edit slot:,edit loan:,owner:34,handle:55,write:true,size:5)!=3: return false
+	for i in 0..<4:
+		var id:u64=33
+		var gen:u32=1
+		var t:u64=1
+		var op:u32=6
+		if i==0: id=34
+		if i==1: gen=0
+		if i==2: t=2
+		if i==3: op=7
+		if ah_jni_bytes_reply(edit slot:,edit loan:,owner:id,generation:gen,ticket:t,op:,result:5,cancel:true)!=3: return false
+		if slot[4]!=0 or slot[2]!=1 or loan[1]!=6: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:33,generation:1,ticket:1,op:6,result:5,cancel:false)!=1: return false
+	let q=ah_jni_request(slot:,loan:)
+	if q.handle!=44 or q.count!=5 or q.start!=0 or q.flags!=2: return false
+	if ah_jni_progress(slot:,loan:).needed_bytes!=5: return false
+	if ah_jni_bytes_reserve(edit slot:,loan:,space:4)!=1: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:33,generation:1,ticket:2,op:9,result:1,cancel:false)!=1: return false
+	if ah_jni_bytes_reserve(edit slot:,loan:,space:6)!=4: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:33,generation:1,ticket:2,op:9,result:1,cancel:true)!=4: return false
+	let p=ah_jni_progress(slot:,loan:)
+	if loan[1]!=10 or p.done!=5 or p.remaining!=1: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:33,generation:1,ticket:3,op:10,result:0,cancel:false)!=5: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:33,generation:1,ticket:4,op:0,result:0,cancel:false)!=3: return false
+	if ah_jni_bytes_begin(edit slot:,edit loan:,owner:33,handle:0,write:true,size:2147483648)!=2: return false
+	if slot[1]!=2 or loan[1]!=3 or slot[4]!=0 or slot[6]!=0: return false
+	if ah_jni_bytes_begin(edit slot:,edit loan:,owner:33,handle:0,write:true,size:2147483647)!=4: return false
+	if slot[5]!=2147483647: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:33,generation:3,ticket:1,op:14,result:1,cancel:true)!=5: return false
+	slot[1]=0xffffffff
+	return ah_jni_bytes_begin(edit slot:,edit loan:,owner:33,handle:0,write:true,size:0)==2
+
+fn ah_jni_units_case(x,want:Slice[u8],edit dst:Slice[u8]) -> bool:
+	facets fuel
+	var st:FixedArray[u32,5]=fixed_new()
+	let fail_at=x[2]
+	var op=ah_transfer_start(edit st:st.as_mut_slice(),tag:as_u32(x[0]),present:fail_at!=1,n:0)
+	var pos:u32=0
+	while op>=6:
+		var result:i32=0
+		if op==6:
+			dst[pos]=6
+			result=as_i32(x[1])
+			if result==255: result=-1
+		else if op==8: dst[pos]=8
+		else:
+			dst[pos]=20
+			if (op==7 and fail_at==7) or (op==12 and fail_at==9): result=1
+		op=ah_transfer_complete(edit st:st.as_mut_slice(),op:,result:)
+		pos+=1
+	if op==2:
+		let raw=b"A\x00\x00\x004\xd8\x1e\xdd"
+		let n=ah_fields_decode_utf16_strict(units:raw.take(st[2]*2),edit dst:dst.tail_mut(pos+1))
+		if n<0: op=0
+		else:
+			dst[pos]=1
+			return pos+1+as_u32(n)==want.len and dst.eq_at(0,want)
+	dst[pos]=as_u8(op)
+	return want.len==pos+1 and dst.eq_at(0,want)
+
+fn ah_jni_items_case(x,want:Slice[u8],edit dst:Slice[u8]) -> bool:
+	facets fuel
+	var st:FixedArray[u32,5]=fixed_new()
+	let f=x[1]
+	var op=ah_transfer_start(edit st:st.as_mut_slice(),tag:6,present:true,n:as_u64(x[0]))
+	var pos:u32=0
+	while op>=6:
+		var value:i32=0
+		if op==16:
+			dst[pos]=3
+			if f!=3: value=1
+		else if op==17:
+			dst[pos]=17
+			pos+=1
+			dst[pos]=33
+			if f!=17: value=1
+		else if op==18:
+			dst[pos]=97+as_u8(st[4])
+			pos+=1
+			dst[pos]=18
+			var inner:FixedArray[u32,5]=fixed_new()
+			if ah_transfer_start(edit st:inner.as_mut_slice(),tag:4,present:true,n:1)!=13: return false
+			if f!=18: value=1
+			if ah_transfer_complete(edit st:inner.as_mut_slice(),op:13,result:value)!=2: value=0
+		else if op==19 or op==21:
+			dst[pos]=20
+			if op==as_u32(f): value=1
+		else if op==20:
+			dst[pos]=as_u8(st[4])
+			dst[pos+1]=20
+			dst[pos+2]=48
+			pos+=2
+		else if op==22 or op==23:
+			if op==22 and f!=18:
+				dst[pos]=48
+				pos+=1
+			dst[pos]=47
+		else: return false
+		pos+=1
+		op=ah_transfer_complete(edit st:st.as_mut_slice(),op:,result:value)
+	dst[pos]=0
+	if op==2: dst[pos]=1
+	return want.len==pos+1 and dst.eq_at(0,want)
+
+@export_abi
+pub fn test_ah_jni_capacity() -> bool:
+	var a:FixedArray[u64,7]=fixed_new()
+	var b:FixedArray[u32,5]=fixed_new()
+	var c:FixedArray[u64,6]=fixed_new()
+	var d:FixedArray[u32,4]=fixed_new()
+	let slot=a.as_mut_slice()
+	let loan=b.as_mut_slice()
+	let short=c.as_mut_slice()
+	let tiny=d.as_mut_slice()
+	if ah_jni_bytes_begin(edit slot:short,edit loan:,owner:1,handle:1,write:false,size:0)!=2: return false
+	if ah_jni_bytes_begin(edit slot:,edit loan:tiny,owner:1,handle:1,write:false,size:0)!=2: return false
+	if ah_jni_bytes_reserve(edit slot:short,loan:,space:1)!=2: return false
+	if ah_jni_bytes_reserve(edit slot:,loan:tiny,space:1)!=2: return false
+	if ah_jni_bytes_reply(edit slot:short,edit loan:,owner:1,generation:1,ticket:1,op:6,result:0,cancel:false)!=2: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:tiny,owner:1,generation:1,ticket:1,op:6,result:0,cancel:false)!=2: return false
+	if ah_jni_bytes_reserve(edit slot:,loan:,space:1)!=3: return false
+	if ah_jni_bytes_begin(edit slot:,edit loan:,owner:42,handle:0,write:true,size:9)!=4: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:42,generation:1,ticket:1,op:14,result:1,cancel:false)!=4: return false
+	if slot[6]!=0: return false
+	if ah_jni_bytes_reply(edit slot:,edit loan:,owner:42,generation:1,ticket:2,op:15,result:0,cancel:true)!=5: return false
+	let progress=ah_jni_progress(slot:,loan:)
+	if progress.done!=9 or progress.remaining!=0 or progress.needed_bytes!=0: return false
+	slot[1]=0xfffffffe
+	if ah_jni_bytes_begin(edit slot:,edit loan:,owner:42,handle:4,write:false,size:0)!=4: return false
+	if slot[1]!=0xffffffff or slot[5]!=0 or slot[6]!=0: return false
+	return ah_jni_bytes_reply(edit slot:,edit loan:,owner:42,generation:0xffffffff,ticket:1,op:6,result:8,cancel:true)==5
+
+@export_abi
+pub fn test_ah_jni_unknown() -> bool:
+	if ah_jni_route(op:4,bits:0x80000000)!=0: return false
+	if ah_jni_region(kind:6,index:0)!=0: return false
+	if ah_jni_region(kind:0,index:0)!=0: return false
+	if ah_jni_palette(step:4,handle:1,result:1)!=0: return false
+	if ah_jni_palette(step:4,handle:1,result:-1)!=0: return false
+	if ah_jni_clipboard(step:6,handle:1,stamp:1,value:1)!=0: return false
+	return ah_jni_lookup(shaper:true,step:99,yes:true)==0
