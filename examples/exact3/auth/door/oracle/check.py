@@ -44,7 +44,7 @@ def run(*args, cwd=work, reject=False, sample=False):
 
 def mutations():
     from audit import audit
-    evidence['mutations']=audit(work,run)
+    evidence['mutations'],evidence['mutation_sources']=audit(work,run)
     save()
 
 if mode==['mutate']:
@@ -85,8 +85,10 @@ def overlay():
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
 
 from replay import replay
-from join import join
+from join import join, prepare, body, direct_tests
+prepare(work)
 source=join()
+evidence['types_sha256']=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest()
 (work/'door.lsrk').write_text(source)
 abi=work/'abi'
 if abi.exists(): shutil.rmtree(abi)
@@ -205,8 +207,8 @@ def generated():
     evidence['packet_and_window_cases']=int(run(work.parent/'debug/examples/door_generate','wide-packets'))
     assert evidence['packet_and_window_cases']>0
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
-    assert len(counts)==10 and min(counts)>=1000000
-    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused'],counts))
+    assert len(counts)==11 and min(counts)>=1000000
+    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter'],counts))
     save()
 if mode==['generate']:
     generated()
@@ -220,21 +222,35 @@ if mode==['record']:
     (work/'candidate.tsv').write_text(vectors)
     sys.exit()
 assert vectors==gold.read_text()
-suite=source+Path('oracle/private.lsrk').read_text()+replay(vectors)
+suite=source+direct_tests()+replay(vectors)
 (work/'replay.lsrk').write_text(suite)
-t=json.loads(run(laser,'test','replay.lsrk','--json'))
+def report(path, fault=False):
+    result=json.loads(run(laser,'test',path,'--json',reject=fault))
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    entry,=result['entries']
+    assert entry['path']==path and entry['status']=='complete' and not entry['error'], entry
+    assert not result['fuel_exhausted'] and not entry['imported_tests']
+    statuses={row['name']:row['status'] for row in entry['tests']}
+    assert len(statuses)==len(entry['tests'])==result['passed']+result['failed']
+    assert set(statuses.values())<={'passed','failed'}
+    assert sum(v=='failed' for v in statuses.values())==result['failed']
+    assert set(statuses)==set(re.findall(r'(?m)^pub fn (test_\w+)\(',suite))
+    assert result['ok']==(not fault)
+    return result
+
+t=report('replay.lsrk')
 assert t['ok'] and len(t['arms'])==3 and t['passed']>0
 assert t['passed']==suite.count('pub fn test_')
 faults=Path('oracle/faults.tsv').read_text().splitlines()
 for i,line in enumerate(faults):
     path,old,new=line.split('\t')
-    unit=Path(path).read_text()
+    unit=body(Path(path))
     assert unit.count(old)==1 and suite.count(unit)==1,(path,old)
     mutant=f'fault_{i}.lsrk'
     (work/mutant).write_text(suite.replace(unit,unit.replace(old,new,1),1))
-    m=json.loads(run(laser,'test',mutant,'--json',reject=True))
+    m=report(mutant,True)
     assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
-evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
+evidence['rung2']=dict(report_version=t['test_report_version'],entry=t['entries'][0]['status'],tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
 save()
 run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
 evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))

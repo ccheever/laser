@@ -221,7 +221,7 @@ impl Refreshing {
 impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B, D> {
     pub fn take_refresh(&mut self) -> Vec<RefreshWork> {
         self.pump();
-        if !ad_bindings::ad_drain(self.contended, self.refresh.steps.len().try_into().unwrap())
+        if !ad_bindings::ad_drain(self.stamp.busy, self.refresh.steps.len().try_into().unwrap())
             .unwrap()
         {
             return Vec::new();
@@ -258,7 +258,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         let mut last = 0;
         loop {
             last =
-                ad_bindings::ad_landing(last, held, self.refresh.landed.is_some(), self.contended)
+                ad_bindings::ad_landing(last, held, self.refresh.landed.is_some(), self.stamp.busy)
                     .unwrap();
             match last {
                 0 => return Verdict::StaleGeneration,
@@ -416,7 +416,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     pub(crate) fn advance_refresh(&mut self) {
         if !ad_bindings::ad_drain(
-            self.contended,
+            self.stamp.busy,
             self.refresh.parked.len().try_into().unwrap(),
         )
         .unwrap()
@@ -438,7 +438,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         let ready = |available, issued, current| {
             ad_bindings::ad_advance_refresh(
                 !self.refresh.parked.is_empty(),
-                self.contended,
+                self.stamp.busy,
                 alive,
                 waiting,
                 available,

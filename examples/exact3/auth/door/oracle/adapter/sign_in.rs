@@ -165,7 +165,7 @@ pub(crate) struct Attempt {
 impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B, D> {
     pub fn take_sign_in(&mut self) -> Vec<SignInWork> {
         self.pump();
-        if !ad_bindings::ad_drain(self.contended, self.steps.len().try_into().unwrap()).unwrap() {
+        if !ad_bindings::ad_drain(self.stamp.busy, self.steps.len().try_into().unwrap()).unwrap() {
             return Vec::new();
         }
         std::mem::take(&mut self.steps)
@@ -213,7 +213,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         };
         let attempt = self.attempt.as_ref().expect("an awaited attempt");
         let callback = attempt.callback.clone().expect("an exchanged callback");
-        let next = ad_bindings::ad_answer(reply.answer.is_some(), self.contended).unwrap();
+        let next = ad_bindings::ad_answer(reply.answer.is_some(), self.stamp.busy).unwrap();
         if next == 1 {
             let (endpoint, form) = attempt.request.clone().expect("an exchange step's request");
             let ticket = attempt.ticket.clone();
@@ -239,7 +239,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     pub(crate) fn begin_sign_in(&mut self, call: Capability) {
         let (active, wrapped) = crate::shared::start_attempt(&mut self.login_state);
-        let (logins, revision) = (self.backend.logins(), self.stamp[1]);
+        let (logins, revision) = (self.backend.logins(), self.stamp.verified);
         let sequence = self.login_state[0];
         let acquired = !active && logins.reserve(self.id, sequence, revision);
         let action = ad_bindings::ad_begin(active, acquired, self.kept.is_some()).unwrap();

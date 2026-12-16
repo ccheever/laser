@@ -84,13 +84,11 @@ pub(crate) fn scrubbed(kind: FailureKind) -> String {
 impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B, D> {
     pub fn take_work(&mut self) -> Vec<DoorWork> {
         self.pump();
-        if !ad_bindings::ad_drain(self.contended, self.work.len().try_into().unwrap()).unwrap() {
+        if !ad_bindings::ad_drain(self.stamp.busy, self.work.len().try_into().unwrap()).unwrap() {
             return Vec::new();
         }
         let generation = self.generation();
-        let mut work = std::mem::take(&mut self.work);
-        work.retain(|work| ad_bindings::ad_take(work.capability.generation, generation).unwrap());
-        work
+        crate::door::select_current(std::mem::take(&mut self.work), generation, |item| item.capability.generation)
     }
 
     pub(crate) fn collect_work(&mut self) {
@@ -133,7 +131,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         self.follow();
         let resend = work.capability.resend.as_ref();
         match ad_bindings::ad_dispatch(
-            self.contended,
+            self.stamp.busy,
             self.is_live(&work.capability),
             resend.is_some(),
             resend.is_some_and(Resend::cancelled),
@@ -148,7 +146,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         }
         let oauth = self.config.auth.access_secret.as_str();
         let (grants, controller, backend) = (&self.config.grants, &self.controller, self.backend);
-        let (opened, committed) = (self.stamp[2], &self.committed);
+        let (opened, committed) = (self.stamp.opened, &self.committed);
         let Some(engine) = crate::door::current(&mut self.stage) else {
             return Err(Verdict::StaleGeneration);
         };
@@ -247,7 +245,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
     }
 
     fn delay(&mut self, work: &DoorWork) -> Verdict {
-        self.contended = true;
+        assert_eq!(ad_bindings::ad_observe(&mut self.stamp, 1, 0, false, true).unwrap(), 2);
         crate::shared::enqueue(&mut self.work, work.clone());
         Verdict::Delayed
     }

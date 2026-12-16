@@ -4,6 +4,9 @@ use exact_auth_oauth::{AccountSnapshot, AccountState, AuthError, AuthOutcome};
 use exact_plan::{builder::PlanBuilder, TypeKind};
 extern crate self as ad_bindings;
 include!(concat!(env!("AD_ABI"), "/door.rs"));
+mod drain {
+    include!(concat!(env!("AD_SOURCE"), "/filter.inc"));
+}
 mod headers {
     include!(concat!(env!("AD_SOURCE"), "/headers.rs"));
 }
@@ -215,7 +218,7 @@ fn main() {
             "\t",
         ][r as usize % 16]
     };
-    let mut counts = [0u32; 10];
+    let mut counts = [0u32; 11];
     for i in 0..1_000_000 {
         let mut value = String::new();
         for _ in 0..draw() % 9 {
@@ -471,6 +474,13 @@ fn main() {
             "retry {i} {refused} {changed} {wanted:?} {oauth:?} {retries}"
         );
         counts[9] += 1;
+        // Keep exactly the original stable retain order across several loans.
+        let current = (i / 5 % 4) as u64;
+        let slots: Vec<_> = (0..i % 132).map(|j| (j, ((j ^ i) % 4) as u64)).collect();
+        let mut kept = slots.clone();
+        kept.retain(|item| item.1 == current);
+        assert_eq!(drain::select_current(slots, current, |item| item.1), kept, "retain {i}");
+        counts[10] += 1;
     }
     println!("{counts:?}");
 }
