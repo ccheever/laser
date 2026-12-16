@@ -477,3 +477,15 @@ order files owned by the two writers.
 ## Assembling Swift host and cache arguments
 
 `at_swift_arguments` owns final argv assembly for host builds. The caller owns the two immutable loans and a distinct destination. A negative size requests growth before writing. A cached command receives no further flags. Retain the result through the Swift process completion.
+
+## Compiler manifest directories
+
+`at_audit_manifest_put` stores a decoded package ID and directory slot in a dedicated map. A later matching ID replaces its directory. Abort the private job on allocation or capacity failure. `at_audit_manifest_find` compares full ID bytes and returns u32::MAX on a miss without changing storage.
+
+## Dependency record and explicit path sets
+
+`at_audit_insert` uses Unix component ordering and retains the first spelling. Return 1 reads a new record or adds a path, 0 skips a duplicate, and 2 aborts the job on storage or key failure. Iterate the explicit path arena in order. Each value identifies the original path loan.
+
+## Pending recipe execution queue
+
+`AtRecipeQueue` and the private `AtRecipeExecution` arena hold dispatch order and the failure latch. `at_recipe_queue_finish` accepts a matching worker and completion once, including previously issued work after a failure. Pass the latch to the scheduler, join by worker, and collect each worker's results in its own dispatch order.

@@ -1447,3 +1447,17 @@ commands and refused all 111 selection bypasses. The commands and
 counts are in joined-432-consumers.json. The checks used one Cargo job
 for linked runs. This result covers the historical snapshot only.
 Full group suites, live qualification and dependent checks remain separate.
+
+## Publish manifest directories, dependency sets and a cancellable recipe queue
+
+Joined 451 sources on native and wasm32. Both recorded 14,605 approvals and 8,298 residual sites. Five Wasm calls passed. See joined-audit-and-queue.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `catalogue_audit::check_compiler_inputs(manifests)` | 1 | 26 | 26 | 0 |
+| `catalogue_audit::check_compiler_inputs(records)` | 1 | 15 | 15 | 0 |
+| `catalogue_recipe_runner::run(queue)` | 2 | 59 | 59 | 0 |
+
+The compiler audit uses a replacement map for IDs and two separate ordered sets for dependency records and explicit paths. The queue denies new dispatches after a failure and accepts outstanding completions in the same generation. The three new suites ran fresh. Earlier native logs were revalidated against unchanged inputs and Wasm ran for every suite. This publishes the last four outstanding shared interfaces. Publication does not credit the consuming Rust files.
+
+No new coverage rung. Consumer adoption and full integration still need verification.

@@ -139,6 +139,10 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+For `apple/tool/src/build/catalogue_audit.rs`, import `shared/audit_sets.lsrk`. Use separate `AtInputName` arenas for dependency records and explicit inputs. Share the append-only component key bytes. Call `at_audit_insert` before reading each record and before traversing explicit paths.
+
+For `apple/tool/src/build/catalogue_audit.rs` (228 lines), import `shared/audit_manifests.lsrk`. Use `at_audit_manifest_put` for each compiler artifact and `at_audit_manifest_find` for each build script. Keep original package parent paths live until traversal completes.
+
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/host_streams.lsrk` together with `shared/cargo_messages.lsrk`, `shared/host_inputs.lsrk`, `AtHostInputs` and `AtSpan`. Pass the original three streams in examples, session, development order to `at_catalogue_host_artifacts`. Read paths only on success. Use `at_host_error` on the returned error code. The original host-input case already passes through this entry point. Exercise the rest of `device_inputs_tests.rs` before crediting its 1,154 lines.
 
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/device_wrapper.lsrk`. Use `at_wrapper_bytes` to produce the checkout-specific wrapper. Pass the full bytes to `at_wrapper_digest` and reuse only a regular snapshot accepted by `at_wrapper_valid`. Store the resulting path and digest with `at_wrapper_new` and `at_wrapper_add`. Use the published archive command and TOML configuration emitter for Cargo.
@@ -387,6 +391,8 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+For `apple/tool/src/build/catalogue_recipe_runner.rs` (106 lines), import `shared/recipe_queue.lsrk`. Use `at_recipe_queue_idle` before `at_catalogue_next` and `at_recipe_queue_offer` on its nonzero result with `at_catalogue_share`. Keep those steps under the queue lock. Execute outside the lock, then call `at_recipe_queue_finish` inside it. Abort the private batch on a failed offer.
 
 For `apple/tool/src/build/catalogue.rs` (1,439 lines), import `shared/host_streams.lsrk` together with `shared/cargo_messages.lsrk`, `shared/host_inputs.lsrk`, `AtHostInputs` and `AtSpan`. Pass the original three streams in examples, session, development order to `at_catalogue_host_artifacts`. Read paths only on success. Use `at_host_error` on the returned error code. The original host-input case already passes through this entry point. Exercise the rest of `device_inputs_tests.rs` before crediting its 1,154 lines.
 

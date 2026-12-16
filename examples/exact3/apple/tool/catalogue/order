@@ -109,3 +109,6 @@ dependency_path.lsrk
 ../shared/swift_paths.lsrk
 ../shared/sdk_framework.lsrk
 ../shared/swift_arguments.lsrk
+../shared/audit_manifests.lsrk
+../shared/audit_sets.lsrk
+../shared/recipe_queue.lsrk
