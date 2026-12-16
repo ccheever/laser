@@ -1,0 +1,15 @@
+// A selected fixture resource cannot be folded before HomeAnswers
+// supplies an actual constant index for the compiled plan.
+pub fn test_web_publication_fold_boundary() -> bool:
+	var selected: FixedArray[u32,1]=fixed_new()
+	var answers: FixedArray[u32,1]=fixed_new()
+	var positions: FixedArray[u32,1]=fixed_new()
+	var reads: FixedArray[u32,3]=fixed_new()
+	var code: FixedArray[u8,5]=fixed_new()
+	selected[0]=1
+	answers[0]=PLAN_NONE
+	reads[1]=8
+	code[0]=8
+	if web_rust_bake_entry_fold(selected: selected.as_slice(), answers: answers.as_slice(), reads: reads.as_slice(), settled: 0, idle: 0, failure: PLAN_NONE, edit positions: positions.as_mut_slice(), edit code: code.as_mut_slice())!=2: return false
+	answers[0]=9
+	return web_rust_bake_entry_fold(selected: selected.as_slice(), answers: answers.as_slice(), reads: reads.as_slice(), settled: 0, idle: 0, failure: PLAN_NONE, edit positions: positions.as_mut_slice(), edit code: code.as_mut_slice())==0 and code[0]==7 and code[1]==9
