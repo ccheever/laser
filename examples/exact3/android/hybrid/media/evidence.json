@@ -60,7 +60,9 @@
       }
     },
     "reproduce": "./check.sh audit",
-    "fresh": false
+    "fresh": false,
+    "inputs_sha256": "18cc8847593b92bd183c0dc4edefa41f2b0e0df3ff9ce12387188e74aeec301d",
+    "results_sha256": "00f68e8e98bd6e65f9a5239d3a106b9da792b95f7b77107b8bb2b3ce641d669e"
   },
   "faults": [
     [
@@ -238,7 +240,7 @@
       "7": 57,
       "8": 9
     },
-    "tests": 18,
+    "tests": 20,
     "arms": 3
   },
   "wasm": 397,
@@ -268,5 +270,467 @@
     "AH_SKIP=ah_symbols_encode_symbol symbols plant_life_symbols",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
-  ]
+  ],
+  "paired": {
+    "groups": [
+      "media",
+      "delta",
+      "session"
+    ],
+    "providers": [
+      "vendor/scene/bytes.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/order.lsrk",
+      "shared/nodes_api.lsrk",
+      "media/vendor/base/libm/cube.lsrk",
+      "media/vendor/base/libm/fused.lsrk",
+      "media/vendor/base/libm/integral.lsrk",
+      "media/vendor/base/libm/power.lsrk",
+      "media/vendor/base/libm/roots.lsrk",
+      "media/vendor/base/libm/trig.lsrk",
+      "media/vendor/base/libm/remainder.lsrk",
+      "media/vendor/schema/types.lsrk",
+      "media/vendor/schema/common.lsrk",
+      "media/vendor/schema/rom.lsrk",
+      "media/vendor/schema/build/rows.lsrk",
+      "media/vendor/schema/numbers.lsrk",
+      "media/vendor/schema/symbols.lsrk",
+      "media/vendor/num/records.lsrk",
+      "media/vendor/num/utf8.lsrk",
+      "media/vendor/num/decimal.lsrk",
+      "media/vendor/num/writer.lsrk",
+      "media/vendor/num/lib.lsrk",
+      "media/vendor/num/digits.lsrk",
+      "media/vendor/num/num_text.lsrk",
+      "media/vendor/color/platform_x86_64.lsrk",
+      "media/vendor/color/types.lsrk",
+      "media/vendor/color/common.lsrk",
+      "media/vendor/color/named.lsrk",
+      "media/vendor/color/syntax.lsrk",
+      "media/vendor/svg/types.lsrk",
+      "media/vendor/svg/svg_text.lsrk",
+      "media/vendor/svg/affine.lsrk",
+      "media/vendor/svg/view_box.lsrk",
+      "media/vendor/svg/trig.lsrk",
+      "media/vendor/svg/transform.lsrk",
+      "media/vendor/svg/segments.lsrk",
+      "media/vendor/svg/arc.lsrk",
+      "media/vendor/svg/path.lsrk",
+      "media/symbols.lsrk",
+      "media/tails.lsrk",
+      "media/transforms.lsrk",
+      "media/vectors.lsrk",
+      "media/publish.lsrk",
+      "shared/frame_api.lsrk",
+      "delta/frame.lsrk",
+      "delta/motion.lsrk",
+      "delta/revision.lsrk",
+      "delta/rgba.lsrk",
+      "delta/rows.lsrk",
+      "delta/tree.lsrk",
+      "session/vendor/scene/read.lsrk",
+      "session/vendor/engine/core-link/predicates.lsrk",
+      "session/boot.lsrk",
+      "session/input.lsrk"
+    ],
+    "approved": 1810,
+    "residual": 1156,
+    "dependents": [],
+    "commands": [
+      "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+      "cargo metadata --offline --locked --format-version=1 --no-deps"
+    ],
+    "full": {
+      "stock": {
+        "passed": 178,
+        "failed": 0,
+        "ignored": 12
+      },
+      "k": {
+        "passed": 178,
+        "failed": 0,
+        "ignored": 12
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-android",
+        "--features",
+        "ibex-carrier,inline-text,app-modules",
+        "--no-fail-fast"
+      ],
+      "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
+      "calls": {
+        "audio_and_video_controls_are_refused_by_core_plan_admission": {},
+        "authored_inert_stays_painted_while_covered_route_sets_flag_covered": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 10,
+          "ah_media_reserve": 18,
+          "ah_video_encode_video_tail": 3,
+          "ah_vectors_encode_vector_tail": 3,
+          "ah_transforms_encode_transform_tail": 3
+        },
+        "non_video_plan_has_plan_uses_video_false_and_source_contracts_hold": {},
+        "video_nested_below_depth_64_mounts_and_emits_exvd": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 69,
+          "ah_media_reserve": 7,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1,
+          "ah_video_decode_video_tail": 1
+        },
+        "video_tests::video_defaults_to_paused_when_neither_paused_nor_autoplay_is_authored": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 2,
+          "ah_media_reserve": 7,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1,
+          "ah_video_decode_video_tail": 1
+        },
+        "video_tests::video_node_admits_in_conditional_arm_projects_dynamic_props_and_retires_cleanly": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 10,
+          "ah_media_reserve": 35,
+          "ah_video_encode_video_tail": 5,
+          "ah_vectors_encode_vector_tail": 5,
+          "ah_transforms_encode_transform_tail": 5,
+          "ah_video_decode_video_tail": 5
+        },
+        "video_tests::video_with_autoplay_true_starts_playing_and_other_schemes_are_not_bundled": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 2,
+          "ah_media_reserve": 7,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1,
+          "ah_video_decode_video_tail": 1
+        },
+        "non_vector_plan_has_plan_uses_vectors_false_and_stub_contracts_hold": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 1,
+          "ah_media_reserve": 6,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "vector_tests::inline_svg_emits_exvc_tail_updates_dynamic_color_and_retires_cleanly": {
+          "ah_media_reserve": 22,
+          "ah_vectors_decode_vector_tail": 4,
+          "ah_session_admit": 3,
+          "ah_delta_paint": 7,
+          "ah_video_encode_video_tail": 3,
+          "ah_vectors_encode_vector_tail": 3,
+          "ah_transforms_encode_transform_tail": 3
+        },
+        "plant_life_symbols_and_forma_icons_encode_to_tinted_android_vectors": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 59,
+          "ah_media_reserve": 14,
+          "ah_symbols_encode_symbol": 8,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "seeded_apple_mode_collapses_forma_icon_while_portable_mode_preserves_it": {
+          "ah_media_reserve": 2,
+          "ah_symbols_encode_symbol": 2
+        },
+        "combined_extf_exdg_frame_decodes_sequentially_to_exact_end": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 12,
+          "ah_media_reserve": 12,
+          "ah_video_encode_video_tail": 2,
+          "ah_vectors_encode_vector_tail": 2,
+          "ah_transforms_encode_transform_tail": 2,
+          "ah_transforms_press_or_external_href": 4
+        },
+        "plain_plan_emits_zero_transform_or_href_bytes_and_kotlin_contracts_hold": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 1,
+          "ah_media_reserve": 6,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "transform_href_tests::sibling_auth_fence_while_in_flight_refuses_stale_external_href_even_after_sync": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 9,
+          "ah_media_reserve": 12,
+          "ah_video_encode_video_tail": 2,
+          "ah_vectors_encode_vector_tail": 2,
+          "ah_transforms_encode_transform_tail": 2,
+          "ah_transforms_press_or_external_href": 3
+        },
+        "transform_href_tests::the_canvas_receives_the_signed_planar_angle_only_when_visible": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 3,
+          "ah_media_reserve": 7,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1,
+          "ah_transforms_decode_transform_tail": 1
+        },
+        "transform_href_tests::translate_emits_extf_and_external_href_resolves_live_owner_state_without_exhr_mirror": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 11,
+          "ah_media_reserve": 22,
+          "ah_video_encode_video_tail": 3,
+          "ah_vectors_encode_vector_tail": 3,
+          "ah_transforms_encode_transform_tail": 3,
+          "ah_transforms_press_or_external_href": 20,
+          "ah_transforms_decode_transform_tail": 4
+        },
+        "transparent_unloaded_image_does_not_paint_opaque_placeholder_in_canvas": {},
+        "transparent_vs_authored_image_background_wire_projection": {
+          "ah_session_admit": 3,
+          "ah_delta_paint": 3,
+          "ah_media_reserve": 6,
+          "ah_video_encode_video_tail": 1,
+          "ah_vectors_encode_vector_tail": 1,
+          "ah_transforms_encode_transform_tail": 1
+        }
+      }
+    },
+    "omitted": {
+      "stock": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "k": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-android",
+        "--features",
+        "ibex-carrier,inline-text,app-modules",
+        "--no-fail-fast",
+        "--test",
+        "video",
+        "--test",
+        "vectors",
+        "--test",
+        "symbols",
+        "--test",
+        "transforms_href",
+        "--test",
+        "image_placeholder"
+      ],
+      "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_transforms --cfg exact_dynamic_colours --cfg exact_dialogs",
+      "calls": {
+        "audio_and_video_controls_are_refused_by_core_plan_admission": {},
+        "authored_inert_stays_painted_while_covered_route_sets_flag_covered": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 10,
+          "ah_media_reserve": 6,
+          "ah_transforms_encode_transform_tail": 3
+        },
+        "non_video_plan_has_plan_uses_video_false_and_source_contracts_hold": {},
+        "unlinked_video_plan_fails_closed_without_exact_video_cfg": {
+          "ah_session_admit": 1
+        },
+        "non_vector_plan_has_plan_uses_vectors_false_and_stub_contracts_hold": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 1,
+          "ah_media_reserve": 2,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "unlinked_vector_plan_fails_closed_without_exact_vectors_cfg": {
+          "ah_session_admit": 2
+        },
+        "plant_life_symbols_and_forma_icons_encode_to_tinted_android_vectors": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 59,
+          "ah_media_reserve": 10,
+          "ah_symbols_encode_symbol": 8,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "seeded_apple_mode_collapses_forma_icon_while_portable_mode_preserves_it": {
+          "ah_media_reserve": 2,
+          "ah_symbols_encode_symbol": 2
+        },
+        "plain_plan_emits_zero_transform_or_href_bytes_and_kotlin_contracts_hold": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 1,
+          "ah_media_reserve": 2,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "transforms_only_build_still_encodes_pointer_none_without_hrefs_cfg": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 3,
+          "ah_media_reserve": 2,
+          "ah_transforms_encode_transform_tail": 1
+        },
+        "transparent_unloaded_image_does_not_paint_opaque_placeholder_in_canvas": {},
+        "transparent_vs_authored_image_background_wire_projection": {
+          "ah_session_admit": 6,
+          "ah_delta_paint": 3,
+          "ah_media_reserve": 2,
+          "ah_transforms_encode_transform_tail": 1
+        }
+      }
+    }
+  },
+  "contracts": {
+    "sha256": "acc64117a45805b44a4ba6da144ad25d5dfa1053c69331c6abb50885c312d291",
+    "bytes": 432903,
+    "counts": {
+      "plan": 9,
+      "contains": 78,
+      "find": 6,
+      "lines": 8
+    },
+    "wasm": {
+      "approved": 792,
+      "residual": 908,
+      "passed": 5,
+      "refused": [
+        [
+          "audio_",
+          "ah_query_plan",
+          "result|16",
+          "result|0"
+        ],
+        [
+          "audio_",
+          "ah_query_plan",
+          "code[1]!=0",
+          "code[1]==0"
+        ],
+        [
+          "plain_",
+          "ah_query_plan",
+          "and not gesture",
+          "and gesture"
+        ],
+        [
+          "plain_",
+          "ah_query_plan",
+          "href[0]!=47",
+          "href[0]==47"
+        ],
+        [
+          "non_video_",
+          "ah_query_lines",
+          "count: i64=0",
+          "count: i64=1"
+        ],
+        [
+          "transparent_",
+          "base_find",
+          "if same: return as_i64(i)",
+          "if same: return -1"
+        ]
+      ]
+    },
+    "cases": {
+      "audio_and_video_controls_are_refused_by_core_plan_admission": 2,
+      "non_vector_plan_has_plan_uses_vectors_false_and_stub_contracts_hold": 9,
+      "non_video_plan_has_plan_uses_video_false_and_source_contracts_hold": 43,
+      "plain_plan_emits_zero_transform_or_href_bytes_and_kotlin_contracts_hold": 42,
+      "transparent_unloaded_image_does_not_paint_opaque_placeholder_in_canvas": 5
+    },
+    "arms": 3,
+    "commands": [
+      "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --test ah_queries",
+      "$LASER test queries.lsrk --pilot-fuel 500000000",
+      "$LASER build edited.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=1048576 -o queries.wasm",
+      "node $ROOT/media/oracle/contracts/check.js 5 6"
+    ]
+  },
+  "assigned": {
+    "video": {
+      "video_node_admits_in_conditional_arm_projects_dynamic_props_and_retires_cleanly": [
+        "full"
+      ],
+      "video_defaults_to_paused_when_neither_paused_nor_autoplay_is_authored": [
+        "full"
+      ],
+      "video_with_autoplay_true_starts_playing_and_other_schemes_are_not_bundled": [
+        "full"
+      ],
+      "audio_and_video_controls_are_refused_by_core_plan_admission": [
+        "queries"
+      ],
+      "non_video_plan_has_plan_uses_video_false_and_source_contracts_hold": [
+        "queries"
+      ],
+      "authored_inert_stays_painted_while_covered_route_sets_flag_covered": [
+        "full",
+        "omitted"
+      ],
+      "video_nested_below_depth_64_mounts_and_emits_exvd": [
+        "full"
+      ],
+      "unlinked_video_plan_fails_closed_without_exact_video_cfg": [
+        "omitted"
+      ]
+    },
+    "vectors": {
+      "inline_svg_emits_exvc_tail_updates_dynamic_color_and_retires_cleanly": [
+        "full"
+      ],
+      "non_vector_plan_has_plan_uses_vectors_false_and_stub_contracts_hold": [
+        "full",
+        "omitted",
+        "queries"
+      ],
+      "unlinked_vector_plan_fails_closed_without_exact_vectors_cfg": [
+        "omitted"
+      ]
+    },
+    "symbols": {
+      "plant_life_symbols_and_forma_icons_encode_to_tinted_android_vectors": [
+        "full",
+        "omitted"
+      ],
+      "seeded_apple_mode_collapses_forma_icon_while_portable_mode_preserves_it": [
+        "full",
+        "omitted"
+      ]
+    },
+    "transforms_href": {
+      "the_canvas_receives_the_signed_planar_angle_only_when_visible": [
+        "full"
+      ],
+      "translate_emits_extf_and_external_href_resolves_live_owner_state_without_exhr_mirror": [
+        "full"
+      ],
+      "sibling_auth_fence_while_in_flight_refuses_stale_external_href_even_after_sync": [
+        "full"
+      ],
+      "plain_plan_emits_zero_transform_or_href_bytes_and_kotlin_contracts_hold": [
+        "full",
+        "omitted",
+        "queries"
+      ],
+      "combined_extf_exdg_frame_decodes_sequentially_to_exact_end": [
+        "full"
+      ],
+      "transforms_only_build_still_encodes_pointer_none_without_hrefs_cfg": [
+        "omitted"
+      ]
+    },
+    "image_placeholder": {
+      "transparent_unloaded_image_does_not_paint_opaque_placeholder_in_canvas": [
+        "queries"
+      ],
+      "transparent_vs_authored_image_background_wire_projection": [
+        "full",
+        "omitted"
+      ]
+    }
+  }
 }
