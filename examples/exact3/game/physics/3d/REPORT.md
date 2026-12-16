@@ -1119,3 +1119,16 @@ to proceed. All 637 vectors passed Wasm and the three test arms.
 The isolated Terrain, Search and Drift checks passed on the
 expansion projection. Its inventory validates 9,477 three-arm
 cases across all 14 groups.
+
+## Ledger mutation review
+
+The previous ledger sweep rejected 140 of 150 edits, timed out
+twice and accepted eight. Three equivalent changes refer to that
+revision in shared/mutation-survivors.tsv. The new client inserts
+descending subshape keys and checks prior insertion in ascending
+order. The implementation bounds the binary searches by 32 probes
+for u32 indices, and the scan by the remaining rows. Five tests
+passed on all arms and on Wasm. Both targets approved 33 sites
+with five residuals. All seven separate rechecks failed as intended,
+including both zero increments. The results are in
+shared/ledger.sweep.json.
