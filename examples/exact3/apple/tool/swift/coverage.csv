@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/row_raster.rs,445,src,untouched,0,,Interface only
+apple/tool/src/build/sdui.rs,134,src,untouched,0,,Interface only
+apple/tool/src/build/swift_hooks.rs,1499,src,untouched,0,,Interface only
+apple/tool/src/build/swift_hooks_tests.rs,1500,test,untouched,0,,Interface only
+apple/tool/tests/row_raster_host_sim.rs,1098,test,untouched,0,,Interface only
+apple/tool/tests/row_raster_link.rs,102,test,untouched,0,,Interface only
+apple/tool/tests/row_raster_runtime.rs,423,test,untouched,0,,Interface only
