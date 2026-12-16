@@ -608,3 +608,35 @@ lookups, each with checksum 101753344. Median elapsed time was
 ratio was 0.096. Both median peaks were 2,032 KiB. Shared host load
 varied substantially between runs. These numbers apply only to the
 lookup and give no timing for the shared owner.
+
+The parent joined check on 03cc742837 passed 50/50 including the
+shared PlanRef tests and their Wasm contract. Lean reported 9,661
+approvals and 7,149 residuals on that library. The parent join
+does not yet include CpLinksPlans. An additional macOS link with
+`-Wl,-all_load` forced all objects in its seven archives plus
+libplans.a into an empty executable. It linked and ran. That check
+establishes that the symbols can coexist. Common runtime use still
+requires the shared table wiring described in NOTES.md.
+
+The full check ran from a scratch export of 25160698f5. The explicit
+AsRef repair in c47a6846de was applied there before the adapter was
+installed. The adapted build reused a separate dependency cache after
+cleaning exact-core-plan, exact-core-engine and exact-core-cost in it.
+All 1,260 rows matched the Rust harvest. All 197 tests across the two
+suites passed on all three native test arms and Wasm. The 54 seeded
+faults in the original suite still failed. The five std client cases
+passed on both sides, including 16,384 generated operations compared
+with Arc. The adapted client observed 23 guard names. Removing the
+strong-count call failed with `adapter strong_count skipped K`.
+Replacing the returned count failed with `shared count mismatch`.
+Restoring the original Rust binding while keeping K scope selection
+triggered 142 failing tests with 142 skipped-call diagnostics.
+
+The package tests observed 42 guard names for core-plan and 36 for
+core-cost. Both cost runs passed 35 active tests with 17 ignored.
+Both plan runs passed 457/458 with the sole failure in
+app_and_declared_fixture_plans at tests/census.rs:344. The two census
+outputs matched byte for byte. Each had 83 apps, 103 plans and 16
+fixtures against 81, 101 and 16 in the pinned ledger. The check
+exited 1 and the evidence preserves that failure. All four rows
+remain at rung 2.
