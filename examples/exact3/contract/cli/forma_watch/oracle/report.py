@@ -47,8 +47,13 @@ def record():
         log=(work/(side+'-focus.log')).read_text()
         assert set(traces)=={case for case in re.findall(r'^test (forma_\S+) \.\.\. ok$',log,re.M)
                              if not case.startswith('forma_serve::')}
-    for group in ('forma_walk_cache','forma_scrub_fold','forma_resolve_batch'):
+    required={'forma_walk_cache':{'cli_walk','cli_fw_file','cli_fw_fresh'},
+              'forma_scrub_fold':{'cli_scrub_fold','cli_fw_conflicts','cli_fw_frame','cli_write_checks'},
+              'forma_resolve_batch':{'cli_walk','cli_app_params'}}
+    for group,ops in required.items():
         assert totals[group]>0 and hits[group]==totals[group],group
+        for case,seen in traces.items():
+            if case.split('::')[0]==group: assert ops<=set(seen),case
     observed={entry for trace in traces.values() for entry in trace}
     assert {'cli_checker_step','cli_walk','cli_retention_key','cli_scrub_fold','cli_fw_frame','cli_fw_entry','cli_write_checks'}<=observed
     Path('oracle/trace.json').write_text(json.dumps(traces,indent=1)+'\n')
