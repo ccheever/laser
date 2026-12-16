@@ -4,8 +4,16 @@ from schema import imported_owner
 from sources import body as portable, inline
 
 
+def tree_template(narrow):
+    source = portable(narrow)
+    first = source.index('// The original tree stays valid')
+    end = source.index('fn cp_index_place', first)
+    return source[:first] + '// FRAGMENT\n' + source[end:]
+
+
 def body(narrow=False):
-    return portable(narrow) + inline('index/host/geometry.lsrk')
+    source = tree_template(narrow).replace('// FRAGMENT', inline('index/host/sum_tree.lsrk'))
+    return source + inline('index/host/geometry.lsrk')
 
 
 def owner():

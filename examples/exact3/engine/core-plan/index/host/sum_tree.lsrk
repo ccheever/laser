@@ -1,0 +1,24 @@
+from "index_types.lsrk" import CpIndexReserve
+from "index_views.lsrk" import cp_index_reserve
+from "types.lsrk" import CpIndexState, CpIndexNode
+
+// Keep the retained tree untouched until every node of the plan exists.
+// A short arena loses only the speculative suffix, never the work prefix.
+fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u32) -> bool:
+	facets no_gc, fuel
+	let plan=cp_index_reserve(first: nodes.len, limit: 0xffffffff, length: as_u64(n), entries: s.entries, narrow: CP_INDEX_NARROW)
+	if plan.base==0: return false
+	let first=plan.first
+	let blank=cp_index_vacant()
+	for i in first..<plan.end:
+		if not nodes.push(blank):
+			while nodes.len>first: nodes.pop()
+			s.entries=plan.entries
+			return false
+	s.start=first
+	s.tree_visits=0
+	s.base=plan.base
+	s.head=(plan.base-n)/2
+	s.length=n
+	s.zeros=0
+	return true

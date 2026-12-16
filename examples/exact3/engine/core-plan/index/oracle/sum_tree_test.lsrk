@@ -1,0 +1,19 @@
+pub fn test_cp_index_planned_nodes() -> bool:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(200)
+	if not cp_index_allocate(edit s:, edit nodes:, n: 0): return false
+	if s.base!=1 or nodes.len!=2: return false
+	s.entries=19
+	if cp_index_allocate(edit s:, edit nodes:, n: 1073741825): return false
+	if cp_index_allocate(edit s:, edit nodes:, n: 3): return false
+	if nodes.len!=2 or s.entries!=19 or s.start!=0 or s.length!=0: return false
+	if not cp_index_allocate(edit s:, edit nodes:, n: 1): return false
+	if nodes.len!=4 or s.start!=2 or s.entries!=19 or s.length!=1: return false
+	let limit=cp_index_reserve(first: 0x7fffffff, limit: 0xffffffff, length: 1073741824, entries: 0x100000000, narrow: false)
+	if limit.end!=0xffffffff or limit.base!=1073741824 or limit.entries!=0x100000000: return false
+	let past=cp_index_reserve(first: 0x80000000, limit: 0xffffffff, length: 1073741824, entries: 19, narrow: false)
+	if past.base!=0 or past.end!=past.first or past.entries!=19: return false
+	let last=cp_index_reserve(first: 0, limit: 0xffffffff, length: 67108864, entries: 1, narrow: true)
+	let bad=cp_index_reserve(first: 0, limit: 0xffffffff, length: 67108865, entries: 2, narrow: true)
+	return last.base==67108864 and bad.base==0

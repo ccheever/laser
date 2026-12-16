@@ -34,3 +34,13 @@ Release a handle only after no retained generation references it.
 The existing CpSpan has no field for the identity.
 
 The parent ledger now passes at integration 9103dc16d5.
+
+Use host/sum_tree.lsrk for the grouped cp_index_allocate slot, following
+oracle/published.py. The helper now consumes first, end, base and
+entries directly. Native parity above 2^30 leaves requires a storage
+protocol with a segment id and an offset for the root, level spans,
+links, saved paths and previews. CpIndexReserve currently returns u32
+first, base and end and refuses a wider tree. Please publish a wide
+or segmented reservation and matching node and journal references
+before attempting that range. No new fields are needed for the tested
+portable domain.

@@ -243,3 +243,16 @@ offsets, truncated debug words and individual row projections.
 The adapter still cannot recover the caller's Rc from the published
 byte span. The lead request specifies the missing handle lifetime.
 The row stays partial under R12.
+
+## Published reservation
+
+[observed] The first group version read only the base of the shared
+reservation. The new allocator uses first and end to bound insertion
+and releases only the suffix on a failed push. The saved entries field
+survives failure. This is checked with a real short arena, a retry and
+32-bit and native arithmetic limits without a large allocation.
+A mutation that erased the push made the initial length-driven loop
+run forever. That run was stopped and not counted. Iterating over the
+planned range removed the reliance on implicit progress. Four of four
+sampled edits then failed. The wider native reference range still
+blocks this row. The original lead allocator remains in its own join.
