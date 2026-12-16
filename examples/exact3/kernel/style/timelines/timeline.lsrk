@@ -1,15 +1,22 @@
-// The host publishes this single, immutable grammar word. Repeated
-// publications commute, including when two threads link concurrently.
+from "api.lsrk" import KsGrammar, ks_grammar_new, ks_timeline_link, ks_timeline_is_linked, ks_timeline_grammar
+
 const KS_TIME_CLOCK: Slice[u8]=b"-exact-clock("
 const KS_TIME_KIND: Slice[u8]=b"exact LLP 1055.002"
 
+// Publish a complete immutable session. The host only synchronizes
+// publication and transports this record to subsequent calls.
 @export_abi
-fn ks_timeline_link() -> u32:
-	return 1
+fn ks_time_publish() -> KsGrammar:
+	var state=ks_grammar_new()
+	if not ks_timeline_link(edit state:): return ks_grammar_new()
+	return state
 
 @export_abi
-fn ks_timeline_is_linked(state: u32) -> bool:
-	return state==1
+fn ks_time_read(state: KsGrammar,mode: u32,s: Slice[u8],edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	// A getter on stored CSS is independent of public grammar linking.
+	if mode==6: return ks_timeline_parse(mode:,s:,linked: false,edit v:,edit dst:)
+	return ks_timeline_grammar(state:,kind: mode,css: s,edit values: v,edit dst:)
 
 // mode 0 drag, 1 animation, 2 scope, 3 scroll name, 4 range,
 // 5 view inset, 6 stored anonymous value. v is scratch until success.

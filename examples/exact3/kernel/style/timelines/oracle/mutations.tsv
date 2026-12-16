@@ -23,7 +23,7 @@ callback	(present&(1<<i))!=0	(present&(1<<i))==0
 max	if a!=a or b>a: return b	if a!=a or b<a: return b
 endAtStart	let d=start+size-first	let d=start+size+first
 offsets	x=lo	x=hi
-linkWord	return state==1	return state==0
+linkWord	if not ks_timeline_link(edit state:): return ks_grammar_new()	if ks_timeline_link(edit state:): return ks_grammar_new()
 staticName	first: 35,count: 13	first: 35,count: 12
 edgeTag	name: key-1,offset: i	name: key,offset: i
 invalidCss	mode<=3 and not num_utf8(text)	mode<=3 and num_utf8(text)

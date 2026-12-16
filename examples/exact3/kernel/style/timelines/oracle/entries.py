@@ -22,13 +22,13 @@ def cases():
     rows = {}
     for ty in ["AnimationRange", "AnimationTimeline", "TimelineScope", "TimelineName",
                "DragTimeline", "ViewTimelineInset"]:
-        rows[ty+"::parse"] = ("timeline_parse", ty+'::parse("!")')
+        rows[ty+"::parse"] = ("time_read", ty+'::parse("!")')
         rows[ty+"::css"] = ("timeline_css", ty+"::default().css()")
     return dict(rows, **{
-        "link": ("timeline_link", "is_linked()"),
+        "link": ("time_publish", "is_linked()"),
         "is_linked": ("timeline_is_linked", "is_linked()"),
         "reads_x": ("timeline_reads_x", "reads_x(exact_kernel_style::TimelineAxis::X)"),
-        "AnimationTimeline::anonymous": ("timeline_parse", 'AnimationTimeline(Some("view()".into())).anonymous()'),
+        "AnimationTimeline::anonymous": ("time_read", 'AnimationTimeline(Some("view()".into())).anonymous()'),
         "AnimationTimeline::name": ("animation_timeline_name", 'AnimationTimeline(Some("--a".into())).name()'),
         "AnimationTimeline::clock": ("animation_timeline_clock", 'AnimationTimeline(Some("-exact-clock(a)".into())).clock()'),
         "TimelineScope::scopes": ("timeline_scope_scopes", 'TimelineScope::All.scopes("--a")'),

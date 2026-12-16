@@ -9,15 +9,15 @@
     ]
   },
   "rung1": {
-    "sha256": "a99bd57b2616b2362ecfbbc7153a38f102eea8757e4ad3275a81e298d57074dc",
+    "sha256": "cacdbf28b4228efddae022793bbbf6f8f0f0c283f77ff379147183466d4f5e3c",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/timelines.lsrk --lean --target=native64 --json"
     ],
     "native64": {
-      "approved": 477,
-      "residual": 275,
-      "functions": 96,
-      "verified": 42
+      "approved": 484,
+      "residual": 278,
+      "functions": 100,
+      "verified": 46
     }
   },
   "rung2": {

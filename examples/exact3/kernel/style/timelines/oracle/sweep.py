@@ -11,7 +11,7 @@ group = Path("timelines")
 oracle = group / "oracle"
 modules = (group / "SOURCES.txt").read_text().splitlines()
 deps = ["oracle/focus.py", "oracle/wasm.mjs", "types.lsrk", "words.lsrk", "ratio.lsrk",
-        "shapes/shape.lsrk", "shapes/corner.lsrk", "vendor/base/snapshot/007/text.lsrk",
+        "shapes/shape.lsrk", "shapes/corner.lsrk", "shared/linked/animation.lsrk", "shared/linked/arc_ranges.lsrk", "vendor/base/snapshot/007/text.lsrk",
         "vendor/base/snapshot/007/libm/integral.lsrk"]
 deps += ["vendor/num/"+name+".lsrk" for name in "records decimal writer lib digits text utf8".split()]
 files = [Path(s) for s in deps] + [group / s for s in modules + ["SOURCES.txt"]]
@@ -24,10 +24,22 @@ def sweep():
     hashes["compiler"] = os.environ["K_PIN"]
     cache = oracle / "sweep.json"
     results = {}
+    retained = {}
     if cache.exists():
         record = json.loads(cache.read_text())
-        if record["inputs"] == hashes:
-            results = record["results"]
+        for name, result in record["results"].items():
+            previous = record.get("retained_inputs", {}).get(name, record["inputs"])
+            # A shared join can change while this module and its committed
+            # input vectors do not. Preserve the original receipt in that case.
+            if all(previous.get(k) == hashes[k] for k in
+                   ("compiler", str(group/name), str(oracle/"vectors.txt"))):
+                results[name] = result
+                if previous != hashes:
+                    retained[name] = previous
+    def save():
+        data = dict(inputs=hashes, retained_inputs=retained, results=results)
+        cache.write_text(json.dumps(data, indent=2)+"\n")
+    save()
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
         root = Path(tmp) / "style"
         for f in files:
@@ -43,7 +55,7 @@ def sweep():
             print(module, result.stdout, result.stderr, flush=True)
             assert result.returncode in (0, 1) and out.exists(), result
             results[module] = dict(command=cmd, lines=out.read_text().splitlines())
-            cache.write_text(json.dumps(dict(inputs=hashes, results=results), indent=2)+"\n")
+            save()
     return results
 
 

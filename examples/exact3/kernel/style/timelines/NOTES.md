@@ -10,7 +10,7 @@ the landed shapes group and decimal conversion from num.
 
 ## Interface
 
-Use ks_timeline_parse with the link bit for the six text declarations.
+Use ks_time_read with the published KsGrammar for the six text declarations.
 Mode 6 also works before linking. A return of -1
 rejects the input. A result of -2 minus the required byte count
 requests a larger output and a retry. A nonnegative result gives
@@ -59,18 +59,21 @@ without a target-dependent build.
 
 ## For the lead
 
-The root seam ledger currently includes completed files in its waiting
-lists. The group run stopped at `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`
-in oracle/shared.py waiting(). Recompute SEAMS.tsv after integrating the
-group ledgers, including the three timeline paths. Their pinned line
-counts are 480, 287 and 213. The portable APIs are exercised at
-rung 3. The rows stay partial on the full Rust domain. Keep those
-three paths in the waiting ledger under a single segmented text
-dependency, with 980 lines total. The existing timeline::Grammar
-wait has those paths and an obsolete count of 983. The record,
-resolver, spelling and signed-zero waits can drop the three paths.
-Recompute totals from the remaining files and mark empty rows
-adopted. No change to the frozen single-slice declarations is needed.
+The storage/coverage.csv at 2eb275736a has only a header. The
+twelve assigned storage rows are present in the root coverage.csv.
+The root check reports `AssertionError: storage` in oracle/groups.py.
+Please restore those twelve rows in storage/coverage.csv. The group
+check projects them from the aggregate only in its disposable copy.
+It still runs the lead's manifest, ownership and declaration checks.
+
+The timeline paths have 480, 287 and 213 lines at the pin. The
+published grammar takes one Slice[u8] for CSS and one for output.
+For the remaining text limit, we need an interface taking successive
+windows, an absolute u64 offset, a final-window flag and an opaque
+parser state. A name, decimal token or UTF-8 character may cross a
+window. Retained text needs u64 extents and a way to resume output
+after a partial write. The current shared records work unchanged
+for a declaration within one window.
 
 The added records.lsrk reads the five words of a successful call.
 ks_drag_timeline, ks_animation_timeline, ks_timeline_scope and
@@ -82,12 +85,7 @@ ks_view_timeline_inset and ks_animation_range expose local slots 0 and
 Absent references are 0xffffffff. Range name ordinals in records start
 at zero. The packed parser reserves zero for absence.
 
-Use the word returned by ks_timeline_link for release publication and
-ks_timeline_is_linked on an acquired word. The grammar has no mutable
-children. Mode 6 reads a stored anonymous value even before link.
-
-The coverage scope is one portable declaration and its canonical
-text, each at most u32::MAX bytes. The generated binding rejects
-larger slices. This group has no segmented text owner. If a caller
-requires larger fields, coordinate a shared representation before
-routing that caller through these functions.
+ks_time_publish returns a linked KsGrammar from the shared animation
+module. The adapter publishes the intact record once with OnceLock.
+ks_time_read selects the public grammar for kinds 0 through 5. Mode 6
+reads a stored anonymous value even before link.

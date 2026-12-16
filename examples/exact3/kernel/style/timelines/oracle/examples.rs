@@ -39,6 +39,9 @@ fn main() {
     link();
     link();
     assert!(is_linked());
+    // The default and a stored literal can print identically.
+    assert_eq!(AnimationTimeline::parse("auto"), Some(AnimationTimeline(None)));
+    assert_eq!(TimelineName::parse("none"), Some(TimelineName(None)));
     for s in include_str!("timelines_cases.inc").lines().chain([
         " --a,--b ",
         " -exact-clock( Pending ) ",

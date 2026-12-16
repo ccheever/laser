@@ -62,7 +62,7 @@ def check():
     controls = work / "lower-controls"
     controls.mkdir(exist_ok=True)
     src = (abi / "style.rs").read_text()
-    marker = '==Ok("ks_timeline_parse")\n    }) {return Ok(Default::default());}'
+    marker = '==Ok("ks_time_read")\n    }) {return Ok(Default::default());}'
     assert src.count(marker) == 1
     refusal = marker.replace("Default::default()", "-1")
     (controls / "style.rs").write_text(src.replace(marker, refusal))
@@ -89,11 +89,11 @@ def check():
         print(key, stage[key], flush=True)
     assert stage["lower-stock"] == stage["lower-overlay"]
     stage["bindings"] = sorted(set(trace.read_text().splitlines()))
-    required = {"ks_timeline_link", "ks_timeline_is_linked", "ks_timeline_parse"}
+    required = {"ks_time_publish", "ks_time_read"}
     assert required.issubset(stage["bindings"])
     name = "transition_and_range_accept_disabled_and_step_timing"
     stage["refused"] = {}
-    for fault in ("ks_timeline_link", "ks_timeline_parse"):
+    for fault in ("ks_time_publish", "ks_time_read"):
         trace.write_text("")
         log = c.run("cargo", "test", "--release", "--offline", "--locked", "--manifest-path",
                     work/key/"Cargo.toml", "--target-dir", c.target/key, "-p", "contract-lower",

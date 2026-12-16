@@ -6,7 +6,7 @@ here = Path('timelines/oracle')
 sys.path.insert(0, str(Path('oracle').resolve()))
 import check as c
 from audit import identify, output
-import snapshot, run as group, overlay
+import snapshot, run as group, overlay, join
 
 work = c.work = c.target / ('timelines-bench' if c.bench else 'timelines-run')
 abi = work / 'abi'
@@ -42,8 +42,7 @@ def library():
     c.stage=report['rung1']
     shutil.rmtree(abi,ignore_errors=True)
     abi.mkdir()
-    body=c.production(c.prepare(work,{},False))
-    c.declared(body)
+    body=join.production(c,work)
     assert all((here.parent/file).read_text().split('\n',1)[-1] in body for file in (here.parent/'SOURCES.txt').read_text().splitlines())
     path=work/'style.lsrk'
     path.write_text(body)
@@ -106,6 +105,7 @@ def skipped():
 def validate(ex,env):
     c.stage=report['rung2']
     c.stage['vectors']=report['setup']['vectors']
+    join.imports(c,work)
     fixture=group.tests()
     body=group.code()
     path=work/'replay.lsrk'

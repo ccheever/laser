@@ -97,7 +97,14 @@ fn scalars() -> usize {
         let expected = AnimationTimeline::parse(&input).is_some();
         let mut words = [0; 5];
         let mut dst = [0; 16];
-        let n = k::ks_timeline_parse(1, input.as_bytes(), true, &mut words, &mut dst).unwrap();
+        let n = k::ks_time_read(
+            k::ks_time_publish().unwrap(),
+            1,
+            input.as_bytes(),
+            &mut words,
+            &mut dst,
+        )
+        .unwrap();
         assert_eq!(n, if expected { 4 } else { -1 }, "{input:?}");
         if expected {
             assert_eq!(&dst[..4], b"auto");
@@ -125,6 +132,7 @@ fn main() {
         }
     }
     link();
+    let session = k::ks_time_publish().unwrap();
     let mut rng = Gen(0x871965);
     let mut counts = [0usize; 10];
     let mut n = 0u64;
@@ -249,13 +257,13 @@ fn main() {
                 counts[9] += found as usize;
             }
             let expected = parse(mode, &s);
-            let used = k::ks_timeline_parse(mode, s.as_bytes(), true, &mut v, &mut dst).unwrap();
+            let used = k::ks_time_read(session, mode, s.as_bytes(), &mut v, &mut dst).unwrap();
             let actual = if used == -1 {
                 None
             } else if used < -1 {
                 let mut big = vec![0; usize::try_from(u32::try_from(-2 - used).unwrap()).unwrap()];
                 assert_eq!(
-                    k::ks_timeline_parse(mode, s.as_bytes(), true, &mut v, &mut big).unwrap(),
+                    k::ks_time_read(session, mode, s.as_bytes(), &mut v, &mut big).unwrap(),
                     i64::try_from(big.len()).unwrap()
                 );
                 Some((v, String::from_utf8(big).unwrap()))
@@ -271,7 +279,7 @@ fn main() {
             counts[m] += actual.is_some() as usize;
             if i < 256 && std::str::from_utf8(&[i as u8]).is_err() {
                 assert_eq!(
-                    k::ks_timeline_parse(mode, &[i as u8], true, &mut v, &mut dst).unwrap(),
+                    k::ks_time_read(session, mode, &[i as u8], &mut v, &mut dst).unwrap(),
                     -1
                 );
             }

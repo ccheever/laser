@@ -65,10 +65,12 @@ fn ks_replay_time_row(mode,status: u32,words,s,t: Slice[u8]) -> bool:
 		if part.count!=s.len or not KS_TIME_NAMES.eq_at(part.first,s): return false
 		if not ks_range_name_offsets(key: status,signs: 3,inputs: v.as_slice(),edit dst: result.as_mut_slice()): return false
 		return result[0]==words.read_u64_le(40) and result[1]==words.read_u64_le(48)
-	let len=ks_timeline_parse(mode:,s:,linked: status!=2 and status!=3 and ks_timeline_is_linked(ks_timeline_link()),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())
+	var session=ks_grammar_new()
+	if status!=2 and status!=3: session=ks_time_publish()
+	let len=ks_time_read(state: session,mode:,s:,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if status!=1 and status!=3: return len== -1
 	if len!=as_i64(t.len) or not dst.as_slice().eq_at(0,t): return false
-	if ks_timeline_parse(mode:,s:,linked: true,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(t.len-1))!= -2-len: return false
+	if ks_time_read(state: ks_time_publish(),mode:,s:,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(t.len-1))!= -2-len: return false
 	for i in 0..<5:
 		if words.read_u64_le(8*i)!=v[i]: return false
 	if mode==2:
@@ -141,9 +143,12 @@ fn test_ks_timeline_zero_order() -> bool:
 
 @export_abi
 fn test_ks_timeline_link() -> bool:
-	if ks_timeline_is_linked(0) or ks_timeline_is_linked(2): return false
-	let state=ks_timeline_link()
-	return ks_timeline_is_linked(state) and ks_timeline_link()==state
+	var state=ks_grammar_new()
+	if ks_timeline_is_linked(state): return false
+	state.flags=0x8000000000000002
+	if ks_timeline_is_linked(state) or not ks_timeline_link(edit state:): return false
+	if ks_timeline_link(edit state:) or state.flags!=0x8000000000000003: return false
+	return ks_timeline_is_linked(ks_time_publish()) and ks_timeline_is_linked(state)
 
 @export_abi
 fn test_ks_timeline_records() -> bool:
