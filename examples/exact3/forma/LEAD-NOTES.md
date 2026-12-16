@@ -201,7 +201,17 @@ probe inherits another probe's replacements. The appended record's
 `params` and `tokens` are table handles for lower's `cl_design_probe`
 when the same loan also holds the merged design. The complete record
 is usable directly as well. Pass the resulting design index and the
-same probe key to both `forma_folds_begin` and `forma_probe_fold`.
+same probe key to `forma_check_probe` in [probe.lsrk](shared/probe.lsrk).
+The checker builds the parameter index, evaluates references, runs
+the dial and icon checks and seals the reply in the existing result
+arena. Give it lower's declarations and the vocabulary. It reads the
+selected values directly from the materialized rows. A diagnostic
+header has no corresponding `FormaFolding`. Read it using
+`forma_folds_error`. The sample [K caller](shared/test_probe.lsrk)
+checks two presentations of Card.gap and a refused third value.
+`./shared/check.sh lower` additionally exercises lower's own calls.
+Run `python3 oracle/vendor.py "$destination"` to stage the generated
+checker sibling with the parser and shared sources.
 See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
 for byte offsets and lifetime rules.
 

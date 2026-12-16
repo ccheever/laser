@@ -21,7 +21,7 @@ for path, file in [('shared/design.lsrk','cl_design.lsrk'), ('params/tokens.lsrk
         data=data[data.index('pub fn cl_motion_tokens_and_var_tokens'):].split('\n\n',1)[0]+'\n'
     sources[path]=hashlib.sha256(data.encode()).hexdigest()
     c.write(dst/file,data)
-src,_=handoff.program()
+src,_=handoff.program(direct=True)
 src='''from "types.lsrk" import ClNoted
 from "cl_design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_probe, cl_design_motion
 '''+src

@@ -993,3 +993,38 @@ functions per target. Each target approved 9,527 checks and retained
 9,797. The Wasm library was 835,963 bytes. The preview result in
 [joins.json](shared/oracle/joins.json) includes a digest of the exact
 join. It is separate from the full stock and integrated run.
+
+### Running the checker from materialized inputs
+
+The lower caller used to supply precomputed checker replies to the
+Folding writer. [The direct test](shared/test_probe.lsrk) lends the
+parsed rows, the selected override ID, declarations and vocabulary.
+The K entry point [forma_check_probe](shared/probe.lsrk) lays out the
+parameters, schedules dependency reads, folds the values and icons,
+and publishes diagnostics through the same book. The result is
+committed only after all of its rows fit. A mismatched probe and a
+short destination both leave the first result readable. The test
+compares all 24 value rows and both icons of two admitted probes.
+The third returns the unknown token error at line 11, column 20.
+
+The [stock example](shared/oracle/checked.rs) supplies 19 additional
+designs. The K test compares the complete table through the exact
+last byte, including scalar bits. These cover all nine token kinds,
+multiple axes, forward references, cycles, inherited and unused
+dials, invalid motion, icon references and an empty design. The
+[run](shared/oracle/probe.json) matched 61 more values, two icons
+and 16 errors on optimized and sanitized native, Pilot and Wasm.
+The [separate lower test](shared/oracle/lower.json) runs the actual
+consumer operations on these shared types. These are interface
+checks. The consumer owns its coverage and range policy.
+
+The Wasm arena ABI uses the default stack. A fixed scratch array in
+each nested call overflowed it. Caller-owned byte loans and growable
+dependency frames leave room for nested color and quantity calls.
+The registry needs 32 header words, seven per hash cell, ten per dial
+and twelve per token. The example with four tokens needs more than
+256 words. A larger registry and graph fixed the short-loan result.
+The direct API publishes token and icon rows and ordered diagnostics.
+It does not expose the checker's internal dial traces or warnings.
+Fixed internal scratch still bounds complex operands. A short or
+unsupported evaluation is a failed call, never an admitted table.
