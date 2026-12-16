@@ -1,13 +1,19 @@
-# Objects evidence limits
+# Objects experiment
 
-K chooses completed cache victims in key order, lazy memory indices, per-stage and whole-pipeline hit flags and mip dimensions. The host owns the supplied sorted map and native handles. The Rust oracle removes the returned victim and checks the entire resulting map against evict.
+## Resource keys
 
-A real VkDevice, the adapter completion path and worker-owned Prepared handles are prerequisites for resource transactions and repairs. With the macOS library gate closed, these cases cannot observe object retention or destruction order on the driver.
+Measure 500,000 streaming updates of 32 u64 words, starting with the
+same seeded words and carrying forward the previous digest. Compare the
+median elapsed nanoseconds of seven alternating pairs after a warmup.
+Require the same digest. Include the generated K boundary and process peak
+RSS. Both paths reuse 264 bytes of word storage without heap growth.
+This is a baseline only. It cannot establish integrated map performance.
 
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+The stock Linux library ran 104 tests with 11 ignored. The differential
+fixture also extracts the unmodified private FxHasher, Feedback, mip_size,
+evict and heap selection bodies into a disposable workspace. It compares
+the entire word loan, including input fields, and checks bypasses.
 
-The LRU cases cover both sides of the 32-entry bound, ties, unfinished
-serials and repeated evictions. A 32-bit compatibility mask exercises
-the final legal Vulkan memory type and excludes plain local memory.
-The native Rust fixture is run in the disposable copy only.
+[Raw pairs](oracle/keys.csv) gave 22.99 ms Rust and 22.87 ms K, 12 MiB
+process high water on both. The paired differences change sign. RSS includes
+launch overhead. There is no speed or allocation advantage established.

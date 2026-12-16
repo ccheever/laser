@@ -1,13 +1,13 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "Darwin arm64",
+  "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 19,
-    "total": 20,
+    "approved": 22,
+    "total": 23,
     "residual": 1,
-    "sha256": "fb058ccbe7c6aff1a068c024162dc3ee4af2bfa11a5b03cb04b65063068c3250"
+    "sha256": "017ae9af682525dc0aee8bc396b93c4aa0d50a8c0f10d9cac918beebf801b402"
   },
   "native": {
     "cases": [
@@ -15,6 +15,7 @@
       "objects::heap_choice",
       "objects::mip_dimensions",
       "objects::pipeline_feedback",
+      "objects::resource_keys",
       "objects::tests::transient_memory_selection_requires_lazily_allocated_without_device_local_fallback"
     ],
     "rust_controls": [],
@@ -22,13 +23,14 @@
       "gv_objects_evict",
       "gv_objects_lazy",
       "gv_objects_feedback",
-      "gv_objects_mip"
+      "gv_objects_mip",
+      "gv_objects_hash"
     ],
-    "sha256": "a4c3d088cb2d8b7016e2334d950f1bb8ab644463e79ae7bc5058cd2a67b98536"
+    "sha256": "cef584057ca4aac662724732ac6e725851f0898ef6ea70ef9f42cb70e58beaf3"
   },
   "replay": {
-    "vectors": 256,
-    "tests": 29,
+    "vectors": 288,
+    "tests": 62,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -36,11 +38,41 @@
     ]
   },
   "mutations": {
-    "total": 40,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "objects.lsrk": "017ae9af682525dc0aee8bc396b93c4aa0d50a8c0f10d9cac918beebf801b402",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": "0e43224023eb70866591b7a6ccb6144c09375cf132e60bf9b50b41db70476adf",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "objects.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix objects.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix objects.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "5c7d3eea5c5bf5f8f7d05a6e9a18f633f5e5a1caf48cb390412a0f4c5973cac1",
+    "seeded": 40,
     "refused": 40,
+    "fast_refused": 40,
+    "full_runs": 0,
     "equivalent": [],
-    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-    "inputs_sha256": "5d87576461760e141d6bfc50b83a56e52aef9e69253b5776a97392613973d96e"
+    "timed_out": 0,
+    "total": 40
   },
   "commands": [
     {
@@ -60,23 +92,27 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a03421d401612980/out/gv_objects-a03421d401612980 --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cec35ec909d51acc/out/gv_objects-cec35ec909d51acc --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_objects_evict $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a03421d401612980/out/gv_objects-a03421d401612980 --test-threads=1",
+      "command": "GV_BYPASS=gv_objects_evict $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cec35ec909d51acc/out/gv_objects-cec35ec909d51acc --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_objects_lazy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a03421d401612980/out/gv_objects-a03421d401612980 --test-threads=1",
+      "command": "GV_BYPASS=gv_objects_lazy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cec35ec909d51acc/out/gv_objects-cec35ec909d51acc --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_objects_feedback $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a03421d401612980/out/gv_objects-a03421d401612980 --test-threads=1",
+      "command": "GV_BYPASS=gv_objects_feedback $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cec35ec909d51acc/out/gv_objects-cec35ec909d51acc --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_objects_mip $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a03421d401612980/out/gv_objects-a03421d401612980 --test-threads=1",
+      "command": "GV_BYPASS=gv_objects_mip $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cec35ec909d51acc/out/gv_objects-cec35ec909d51acc --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_objects_hash $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cec35ec909d51acc/out/gv_objects-cec35ec909d51acc --test-threads=1",
       "exit": 101
     },
     {
