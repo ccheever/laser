@@ -1,0 +1,93 @@
+{
+  "suites": [
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --test-threads=1 origin",
+      "exit": 0,
+      "calls": {
+        "at_origin_select_in": 49,
+        "at_origin_account_message": 24,
+        "at_origin_record": 18,
+        "at_selected": 5,
+        "at_origin_unsupported": 16,
+        "at_origin_startup": 32,
+        "at_selection_wire_origin_registry": 63,
+        "at_origin_compile": 85,
+        "at_admit_ios_collection": 24,
+        "at_origin_range": 25,
+        "at_origin_message": 42,
+        "at_origin_assets": 84,
+        "at_origin_select": 44,
+        "at_selection_wire_origin": 100,
+        "at_origin_publish": 17,
+        "at_origin_view_prefix": 4,
+        "at_origin_transport": 3,
+        "at_origin_auth_link": 4,
+        "at_origin_entitle": 11,
+        "at_origin_entitlement": 30,
+        "at_origin_lacking": 100,
+        "at_origin_directory": 14,
+        "at_ledger_live_symbols": 38,
+        "at_origin_product_archive": 1,
+        "at_origin_command": 3
+      },
+      "passed": 48,
+      "ignored": 6,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --test account_origin --test account_simulator -- --test-threads=1",
+      "exit": 0,
+      "calls": {
+        "at_ledger_live_symbols": 4,
+        "at_selected": 20,
+        "at_origin_select_in": 5,
+        "at_origin_unsupported": 2,
+        "at_origin_record": 3,
+        "at_origin_account_message": 2
+      },
+      "passed": 4,
+      "ignored": 2,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-cli --test table -- --test-threads=1 apple_collection_preflight_selects_the_standalone_product",
+      "exit": 0,
+      "calls": {
+        "at_origin_select_in": 5,
+        "at_admit_ios_collection": 3,
+        "at_origin_range": 4,
+        "at_origin_select": 4,
+        "at_selection_wire_origin": 8,
+        "at_origin_publish": 2,
+        "at_origin_message": 4,
+        "at_origin_assets": 8,
+        "at_origin_unsupported": 2,
+        "at_origin_account_message": 2,
+        "at_origin_record": 3
+      },
+      "passed": 1,
+      "ignored": 0,
+      "failed": 0
+    }
+  ],
+  "unobserved": [
+    "at_build_target_origin_archive",
+    "at_origin_appkit",
+    "at_origin_build",
+    "at_origin_link",
+    "at_origin_product_error",
+    "at_origin_start_arg",
+    "at_origin_suffix"
+  ],
+  "order": {
+    "groups": [
+      "symbols",
+      "selection",
+      "admission",
+      "origin"
+    ],
+    "paths": 226,
+    "sha256": "e61fbab1185d3b2d87ecbf796ab66ac26f3d56f1dd2233907b2db7b242f07c99"
+  },
+  "lean": "built 2 modules (-O3, 1/2 CAS hits, 16719.30 ms, elided=2991, emitted=4661, cache=33645 KiB, LEAN 7594/12399)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=da40142b81f7.., elided=2991, emitted=4661)\n"
+}

@@ -18,7 +18,8 @@ def overlay(root,work,tree):
             if entry.name in ('.git','target') or dest.exists() or dest.is_symlink(): continue
             dest.symlink_to(entry)
     put(tool/'src/lib.rs',(reference.parent/'lib.rs').read_text())
-    put(tool/'src/build.rs',(reference.parent/'build.rs').read_text()+'\nmod origin_k;\n')
+    if work.name=='providers': providers(root,tool,reference)
+    put(tool/'src/build.rs',(reference.parent/'build.rs').read_text()+'\npub(crate) mod origin_k;\n')
     put(build/'origin_k.rs',(adapter/'bridge.rs').read_text())
     src=(reference/'origin.rs').read_text()
     put(build/'origin.rs',src[:src.index('pub(super) fn compile_for_build_in')]+(adapter/'origin.rs').read_text())
@@ -48,7 +49,9 @@ def integrated(root,work,tree,env):
         trace=work/(title+'.trace')
         trace.unlink(missing_ok=True)
         cmd=['cargo','test','--offline','--locked','--config','profile.test.package.exact-apple-tool.codegen-units=253','-p',pkg,*suite,'--','--test-threads=1',*filters]
-        settings=dict(env,ORIGIN_LINK='1',ORIGIN_TRACE=str(trace),RUSTC_WRAPPER=str(root/'oracle/driver.py'))
+        if work.name=='providers':
+            cmd[5]=cmd[5].replace('253','251')
+        settings=dict(env,ORIGIN_WORK=str(work),ORIGIN_LINK='1',ORIGIN_TRACE=str(trace),RUSTC_WRAPPER=str(root/'oracle/driver.py'))
         out=work/(title+'.log')
         print(' '.join(cmd),flush=True)
         with out.open('w') as f:
@@ -63,6 +66,23 @@ def integrated(root,work,tree,env):
         results.append(result)
         print(result,flush=True)
         if not counts and code: break
-    data=dict(suites=results,unobserved=sorted(set(entries)-set().union(*(r['calls'] for r in results))))
-    (root/'integration.json').write_text(json.dumps(data,indent=2)+'\n')
+    data=dict(suites=results,unobserved=sorted({e for e in entries if e.startswith(('at_origin_', 'at_selected','at_build_target_origin_archive','at_admit_ios_collection'))}-set().union(*(r['calls'] for r in results))))
+    (root/('joined.json' if work.name=='providers' else 'integration.json')).write_text(json.dumps(data,indent=2)+'\n')
     return data
+
+def providers(root,tool,reference):
+    def extract(body,head,indent=''):
+        a=body.index(head)
+        b=body.index('\n'+indent+'}',a)+len(indent)+2
+        return body[a:b]
+    # The selection lane already maintains the wire adapters. Supply
+    # the same archive from this group's private build.
+    sel=(reference.parent/'selection.rs').read_text()
+    for name,unit,indent in [('fn for_envelope(','origin_impl','    '),('fn swift_origin_registry(','queries','')]:
+        body=(root/'../selection/oracle/adapter'/(unit+'.rs')).read_text()
+        call=extract(body,name,indent).replace('crate::at_bridge::','crate::build::origin_k::')
+        sel=sel.replace(extract(sel,name,indent),call)
+    put(tool/'src/selection.rs',sel)
+    ledger=(reference.parent/'ledger.rs').read_text()
+    live=extract(ledger,'pub fn live_symbols(')
+    put(tool/'src/ledger.rs',ledger.replace(live,(root/'oracle/adapter/live.rs').read_text()))

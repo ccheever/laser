@@ -14,6 +14,8 @@ pub fn test_origin_loan() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
 	if at_origin_record(data: b"", cuts: cuts.as_slice(), scopes: 1, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
 	if at_origin_record(data: b"", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())!=-7: return false
+	cuts[6]=1
+	if at_origin_record(data: b"\xff", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
 	cuts[6]=2
 	cuts[5]=1
 	if at_origin_record(data: b"\xc3\xa9", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
@@ -55,3 +57,69 @@ pub fn test_origin_archive_effects() -> bool:
 	for i in 1..<3:
 		if at_origin_entitle(stage: i, id: b"", parent: true, failed: true)!=6: return false
 	return at_origin_entitle(stage: 2, id: b"", parent: true, failed: false)==3
+
+pub fn test_origin_account_order() -> bool:
+	if at_selected(stage: 0, compiled: 0)!=1: return false
+	if at_selected(stage: 1, compiled: 0)!=0: return false
+	if at_selected(stage: 1, compiled: 2)!=6: return false
+	for i in 1..<5:
+		if at_selected(stage: i, compiled: 1)!=i+1: return false
+	if at_selected(stage: 5, compiled: 1)!=0: return false
+	if at_origin_select_in(partition: false, manifest: 1, mask: 1)!=0: return false
+	if at_origin_select_in(partition: true, manifest: 0, mask: 0)!=1: return false
+	if at_origin_select_in(partition: true, manifest: 1, mask: 1)!=2: return false
+	if at_origin_select_in(partition: true, manifest: 2, mask: 1)!=3: return false
+	if at_origin_select_in(partition: true, manifest: 3, mask: 1)!=4: return false
+	if at_origin_select_in(partition: true, manifest: 0, mask: 1)!=5: return false
+	if at_origin_unsupported(facts: 0, carrier: true)!=1024: return false
+	if at_origin_unsupported(facts: 0, carrier: false)!=0: return false
+	if at_origin_unsupported(facts: 8191, carrier: false)!=1023: return false
+	for i in 0..<13:
+		var bit: u32=0
+		if i==2: bit=1
+		if i==3: bit=2
+		if i>=4 and i<=6: bit=3
+		if i>=7: bit=i-3
+		if at_origin_unsupported(facts: 1<<i, carrier: false)!=(1<<bit): return false
+	return true
+
+pub fn test_origin_build_order() -> bool:
+	if at_origin_build(probe: true, reference: false, development: false, name: b"a-z09")!=1: return false
+	if at_origin_build(probe: false, reference: false, development: false, name: b"")!=0: return false
+	if at_origin_build(probe: false, reference: true, development: false, name: b"")!=2: return false
+	if at_origin_build(probe: false, reference: false, development: true, name: b"")!=2: return false
+	if at_origin_build(probe: true, reference: false, development: false, name: b"")!=3: return false
+	if at_origin_build(probe: true, reference: false, development: false, name: b"Z")!=3: return false
+	if at_origin_product_archive(account: true, catalogue: b"", piece: b"")!=1: return false
+	if at_origin_product_archive(account: false, catalogue: b"rust", piece: b"shown")!=0: return false
+	if at_origin_product_archive(account: false, catalogue: b"rust", piece: b"inputs")!=0: return false
+	if at_origin_product_archive(account: false, catalogue: b"rust", piece: b"")==0: return false
+	if at_origin_product_archive(account: false, catalogue: b"rustx", piece: b"shown")==0: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if at_origin_suffix(catalogue: b"rust", flags: false, images: false, literal: false, appkit: false, debug: false, edit dst: dst.as_mut_slice())!=0: return false
+	if at_origin_suffix(catalogue: b"rust", flags: true, images: true, literal: true, appkit: true, debug: true, edit dst: dst.as_mut_slice())!=21: return false
+	if not dst.as_slice().eq_at(0,b"-rust-img-lit-mac-dbg"): return false
+	if at_origin_appkit(swift: b"import UIKit\nextension SessionView { func presentEntries() throws {} }\nSwift", edit dst: dst.as_mut_slice())!=19: return false
+	return dst.as_slice().eq_at(0,b"import AppKit\nSwift")
+
+pub fn test_origin_entitlement_order() -> bool:
+	if at_origin_entitle(stage: 0, id: b"AZ.az-09", parent: true, failed: false)!=1: return false
+	if at_origin_entitle(stage: 0, id: b"a/", parent: true, failed: false)!=4: return false
+	if at_origin_entitle(stage: 0, id: b"\x60", parent: true, failed: false)!=4: return false
+	if at_origin_entitle(stage: 0, id: b":", parent: true, failed: false)!=4: return false
+	if at_origin_entitle(stage: 1, id: b"", parent: true, failed: false)!=2: return false
+	if at_origin_entitle(stage: 2, id: b"", parent: true, failed: true)!=6: return false
+	var data: FixedArray[u8, 32]=fixed_new()
+	if at_origin_entitlement(part: 1, id: b"<", xml: b"", der: b"", edit dst: data.as_mut_slice())!=-9223372036854775806: return false
+	if at_origin_entitlement(part: 7, id: b"", xml: b"", der: b"", edit dst: data.as_mut_slice())!=21: return false
+	if not data.as_slice().eq_at(0,b"Keychain.entitlements"): return false
+	if at_origin_entitlement(part: 8, id: b"", xml: b"", der: b"", edit dst: data.as_mut_slice())!=25: return false
+	return data.as_slice().eq_at(0,b"Keychain.entitlements.der")
+
+pub fn test_origin_terminal() -> bool:
+	if at_origin_entitle(stage: 3, id: b"", parent: true, failed: false)!=0: return false
+	var dst: FixedArray[u8, 120]=fixed_new()
+	if at_origin_appkit(swift: b"extension SessionView { func presentEntries() throws {} }\n", edit dst: dst.as_mut_slice())!=0: return false
+	let fix=b"Use an Apple toolchain that carries this collection on the selected product"
+	if at_origin_assets(key: 12, edit dst: dst.as_mut_slice())!=as_i64(fix.len): return false
+	return dst.as_slice().eq_at(0,fix)

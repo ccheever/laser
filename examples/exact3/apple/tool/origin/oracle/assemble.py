@@ -1,6 +1,6 @@
 from pathlib import Path
 import re,sys,shutil
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
+sys.path.append(str(Path(__file__).resolve().parents[2]/'oracle'))
 from projections import declarations
 
 def join(root, work):

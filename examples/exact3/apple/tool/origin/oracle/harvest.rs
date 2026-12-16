@@ -132,12 +132,6 @@ fn harvest_origin_vectors() {
         };
         rows.push(json!(["record",[data,cuts,auth.scopes.len()],result]));
     }
-    for (i,m) in [Err("malformed!".to_owned()), contract::Manifest::read(dir.path())].into_iter().enumerate(){
-        let Ok(manifest)=m else {continue};
-        let why=account_origin::select(Ok(manifest),&[],&compiled.plan).unwrap_err();
-        rows.push(json!(["account_message",[4,0,compiled.plan.declaration().name,""],why]));
-        let _=i;
-    }
     let why=account_origin::select(Err("bad".into()),&[],&compiled.plan).unwrap_err();
     rows.push(json!(["account_message",[2,0,compiled.plan.declaration().name,"bad"],why]));
     let why=account_origin::select_in(contract::Manifest::read(&app),&[],&compiled.plan,true).unwrap_err();

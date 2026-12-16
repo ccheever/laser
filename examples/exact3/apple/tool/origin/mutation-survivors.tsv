@@ -1,0 +1,2 @@
+file	line	change	reason
+dispatch.lsrk	28	> to >=	When last equals col the second call is identical to the first and assigns the same byte offset. Both inputs are immutable.

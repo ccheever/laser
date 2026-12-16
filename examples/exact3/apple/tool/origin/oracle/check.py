@@ -36,23 +36,25 @@ def install():
             if entry.name in ('.git','target') or dest.exists() or dest.is_symlink(): continue
             if dest==tool/'src/build.rs' or dest==tool/'src/lib.rs': continue
             dest.symlink_to(entry)
-    for filename in ('lib.rs','build.rs','build/origin_product.rs'):
+    extra={'build/origin_product.rs':'harvest.rs','build/account_origin_tests.rs':'account_cases.rs','build/origin_tests.rs':'origin_cases.rs'}
+    for filename in ('lib.rs','build.rs',*extra):
         target=tool/'src'/filename
         body=(tree/'apple/tool/src'/filename).read_text()
         if target.is_symlink(): target.unlink()
-        if filename=='build/origin_product.rs': body+='\n#[cfg(test)]\n'+(root/'oracle/harvest.rs').read_text()
+        if filename in extra: body+='\n#[cfg(test)]\n'+(root/'oracle'/extra[filename]).read_text()
         if not target.exists() or target.read_text()!=body: target.write_text(body)
 
 def harvest():
     install()
     output = work/'vectors.json'
-    output.unlink(missing_ok=True)
+    files=[output,output.with_suffix('.account'),output.with_suffix('.admit')]
+    for path in files: path.unlink(missing_ok=True)
     trials=dict(env,ORIGIN_VECTORS=str(output),RUSTC_WRAPPER=str(root/'oracle/driver.py'))
     messages=run(['cargo','rustc','--offline','--locked','-p','exact-apple-tool','--lib','--profile','test',
          '--message-format=json','--','--cfg','origin_harvest'],tree,trials)
     binary=next(p['executable'] for p in (json.loads(line) for line in messages.splitlines() if line.startswith('{')) if p.get('executable') and p.get('target',{}).get('name')=='exact_apple_tool')
     run([binary,'harvest_origin_vectors'],tree,trials)
-    rows=json.loads(output.read_text())
+    rows=[r for path in files for r in json.loads(path.read_text())]
     if 'refresh' in sys.argv:
         Path('oracle/vectors.json').write_text(json.dumps(rows,indent=2)+'\n')
     assert rows==json.loads(Path('oracle/vectors.json').read_text())
@@ -60,7 +62,24 @@ def harvest():
 
 from replay import replay
 
+def joined():
+    from integration import integrated
+    run(['python3','-B','oracle/join.py'],root)
+    base=work/'providers'
+    cmd=[laser,'build','provider.lsrk','--release','--lean','--static-lib','liborigin.a','--emit-abi','abi']
+    report=run(cmd,base,native)
+    shutil.copyfile(base/'abi/provider.rs',base/'abi/group.rs')
+    result=integrated(root,base,tree,env)
+    result['order']=json.loads((base/'order.json').read_text())
+    result['lean']=report[-700:]
+    Path('joined.json').write_text(json.dumps(result,indent=2)+'\n')
+    if any("error" in s for s in result["suites"]): raise RuntimeError('linked provider failure')
+    return result
+
 def main():
+    if "joined" in sys.argv:
+        print(joined(),flush=True)
+        return
     if "linked" in sys.argv:
         from integration import integrated
         result=integrated(root,work,tree,env)
@@ -74,7 +93,8 @@ def main():
     (work/'group.lsrk').write_text(src)
     version=run([laser,'--version']).strip()
     ev=dict(host=platform.platform(),compiler_pin=re.search(r'git=(\w+)',version)[1],runs=runs)
-    ev['rung1']=run([laser,'build','group.lsrk','--release','--lean','--static-lib','liborigin.a','--emit-abi','abi'],settings=native)[-500:]
+    from verification import proof, audit_mutations, wasm, traces
+    ev['rung1']=proof(run([laser,'build','group.lsrk','--release','--lean','--static-lib','liborigin.a','--emit-abi','abi'],settings=native))
     if 'build' in sys.argv: return
     ev.update(rust_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip())
     if 'bench' in sys.argv:
@@ -88,17 +108,27 @@ def main():
         Path('benchmark.csv').write_text(raw)
         return
     rows=json.loads(Path("oracle/vectors.json").read_text()) if "quick" in sys.argv else harvest()
-    tests=src+replay(rows,src)+Path('oracle/state.lsrk').read_text()
+    from collections import Counter
+    from sweep import sweep
+    from stress import stress
+    state=Path('oracle/state.lsrk').read_text()
+    cases=replay(rows,src)+state
+    tests=src+cases
     (work/'cases.lsrk').write_text(tests)
-    report=run([laser,'test','cases.lsrk'],settings=native)
+    report=run([laser,'test','cases.lsrk','--native-timeout-ms','3600000'],settings=native)
     ev['three_arm_passed']=int(re.search(r'(\d+)/\d+ passed',report)[1])
     if "quick" in sys.argv: return
-    faults=[('transport','enabled and not account','enabled and account'),('account','if base_control(c)','if c==255'),('dispatch','if line==0','if line==1'),('product','if kind==1: n=ks_append','if kind==0: n=ks_append'),('startup','if clock: n=ks_append','if not clock: n=ks_append'),('link','if not account: return 0','if account: return 0'),('assets','exact_session_resize','exact_session_resizx')]
-    for _,a,b in faults:
-        assert a in tests
-        tests=tests.replace(a,b,1)
-    (work/'fault.lsrk').write_text(tests)
-    run([laser,'test','fault.lsrk'],settings=native,refuse=True)
-    ev['rung2']=dict(rows=len(rows),combined_seed=[op for op,_,_ in faults])
+    assert ev['three_arm_passed']==len(rows)+state.count('pub fn test_origin_')
+    ev['rung2']=dict(rows=len(rows),operations=Counter(r[0] for r in rows))
+    ev['wasm']=wasm(run,laser,root,work,src,cases,ev['three_arm_passed'])
+    ev['generated']=stress(run,root,tree,work)
+    ev['mutations']=audit_mutations(sweep(root,work,src,cases,ev['compiler_pin'],env,'sweep' in sys.argv))
+    graph=joined()
+    ev['rung3']=traces(graph)
+    ev['rung3']['suites']=graph['suites']
+    ev['rung3']['join']=graph['order']
+    ev['rung3']['lean']=proof(graph['lean'])
+    from broad import broad
+    ev['rung3']['broad']=broad(root,env,work,tree)
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 if __name__=='__main__': main()
