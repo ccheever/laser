@@ -1,10 +1,10 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "91f8e1a43236ac070b30a668f64cb8ffeaa1a2a95f7360b8a531388ccfdc9a2a",
+  "source": "633bfc4ae8b862de688bbbaa7e947c918a95aa37a9437e84073e9294cf61bb68",
   "rung1": {
-    "approved": 13,
-    "residual": 13,
+    "approved": 343,
+    "residual": 142,
     "commands": [
       "laser --version",
       "laser build elements.lsrk --lean --release --static-lib libelements.a --emit-abi abi"
@@ -20,14 +20,14 @@
       "./bind",
       "cargo test --offline --locked -p contract-lower --test elements -- --nocapture",
       "laser test suite.lsrk --json",
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_elements_inline --wasm-export laser_test_cl_elements_binding_failure --wasm-export laser_test_cl_elements_bindings",
-      "node $GROUP/oracle/wasm.js test_cl_elements_inline test_cl_elements_binding_failure test_cl_elements_bindings",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_elements_attrs --wasm-export laser_test_cl_elements_gestures --wasm-export laser_test_cl_elements_messages --wasm-export laser_test_cl_elements_inline --wasm-export laser_test_cl_elements_binding_failure --wasm-export laser_test_cl_elements_bindings --wasm-export laser_test_cl_elements_frames --wasm-export laser_test_cl_elements_button --wasm-export laser_test_cl_elements_invalid_frame --wasm-export laser_test_cl_elements_control --wasm-export laser_test_cl_elements_branches --wasm-export laser_test_cl_elements_regions --wasm-export laser_test_cl_elements_invalid_tree --wasm-export laser_test_cl_elements_preparation --wasm-export laser_test_cl_elements_policy --wasm-export laser_test_cl_elements_origin",
+      "node $GROUP/oracle/wasm.js test_cl_elements_attrs test_cl_elements_gestures test_cl_elements_messages test_cl_elements_inline test_cl_elements_binding_failure test_cl_elements_bindings test_cl_elements_frames test_cl_elements_button test_cl_elements_invalid_frame test_cl_elements_control test_cl_elements_branches test_cl_elements_regions test_cl_elements_invalid_tree test_cl_elements_preparation test_cl_elements_policy test_cl_elements_origin",
       "laser test fault.lsrk --json",
       "laser test fault.lsrk --json"
     ],
     "vectors": 136,
-    "tests": 3,
-    "wasm": 3,
+    "tests": 16,
+    "wasm": 16,
     "rejected": 2
   }
 }

@@ -1,0 +1,86 @@
+fn cl_elements_frame_case(mode: u32) -> bool:
+  facets fuel
+  var state=cl_checked_open(generation: 7,checked: 1,syntax: 2,shapes: 3,lowerer: 4,builder: 5,sites: 6,options: 7)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var stack: Arena[ClElementsFrame]=arena_new(0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var views: Arena[ClViewRow]=arena_new(0)
+  var empty: FixedArray[u32,1]=fixed_new()
+  if cl_locals_push(edit frames:,edit names:,generation: 7,parent: CL_NONE,scope: 3,base: 0,mode: 0,motion: false,pairs: empty.as_slice().take(0))!=0: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 0,scope: 0,kind: 13,width: 2)!=0: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 1,scope: 0,kind: 0,width: 0)!=1: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 2,scope: 0,kind: 13,width: 1)!=2: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 3,scope: 0,kind: 2,width: 0)!=3: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 4,scope: 0,kind: 3,width: 0)!=4: return false
+  for i in 5..<7:
+    if cl_view_add(edit rows: views,generation: 7,source: i,scope: 0,kind: 13,width: 0)!=i: return false
+  var walk=cl_elements_begin(generation: 7,credit: 3,base: 0)
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=0: return false
+  let a=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if a.status!=3 or a.value!=1 or a.remaining!=2 or a.charged!=1: return false
+  let b=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if b.status!=3 or b.value!=1 or b.remaining!=2 or b.charged!=1: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 0,id: 1,ordinal: 1,root: 2,assembler: 9,parent: 11,arm: 12,ancestor: 1,depth: 2,svg: 1)!=5: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,ordinal: 1,root: 2,assembler: 9,parent: 11,arm: 12,ancestor: 1,depth: 2,svg: 1)!=0: return false
+  let c=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if c.status!=3 or c.value!=3 or c.completed!=1 or c.remaining!=1 or c.charged!=2: return false
+  if stack.len!=2 or stack.at(1).parent!=11 or stack.at(1).svg!=1 or stack.at(1).arm!=12: return false
+  if mode!=0:
+    let stale=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 6,serial: 2,cancel: true,diagnostic: 0)
+    if stale.status!=5 or stack.len!=2: return false
+    let r=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 7,serial: 2,cancel: mode==4,diagnostic: 8)
+    return r.status==mode and r.value==8 and r.charged==2 and r.completed==1 and r.remaining==1 and stack.len==0 and state.job.work==CL_NONE
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 2,id: 3,ordinal: 1,root: CL_NONE,assembler: 9,parent: 11,arm: 12,ancestor: 1,depth: 2,svg: 1)!=0: return false
+  let d=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if d.status!=3 or d.value!=4 or d.completed!=2 or d.remaining!=0 or d.charged!=3: return false
+  if stack.len!=1 or stack.at(0).ordinal!=1 or stack.at(0).depth!=3 or stack.at(0).svg!=0 or state.job.work!=0: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 3,id: 4,ordinal: 2,root: 5,assembler: 9,parent: CL_NONE,arm: 5,ancestor: 1,depth: 2,svg: 0)!=0: return false
+  let done=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  return done.status==0 and done.completed==3 and done.charged==3 and done.remaining==0 and stack.len==0 and state.job.work==CL_NONE
+
+pub fn test_cl_elements_frames() -> bool:
+  facets fuel
+  return cl_elements_frame_case(0) and cl_elements_frame_case(1) and cl_elements_frame_case(4)
+
+pub fn test_cl_elements_button() -> bool:
+  facets fuel
+  var parts: Arena[ClControlPart]=arena_new(0)
+  if not parts.push(ClControlPart(node: 3,mark: 7,part: 1,component: 2,control: 1)): return false
+  var p: FixedArray[u32,2]=fixed_new()
+  p[0]=3
+  p[1]=7
+  var d: FixedArray[u32,3]=fixed_new()
+  if cl_elements_button(parts:,edit pending: p.as_mut_slice(),node: 3,native: false,edit diagnostics: d.as_mut_slice())!=0: return false
+  if d[0]!=7 or d[1]!=0 or d[2]!=1: return false
+  if cl_elements_button(parts:,edit pending: p.as_mut_slice().take_mut(0),node: 3,native: false,edit diagnostics: d.as_mut_slice())!=0: return false
+  return d[0]==CL_NONE and d[1]==0 and d[2]==1
+
+pub fn test_cl_elements_invalid_frame() -> bool:
+  facets fuel
+  var state=cl_checked_open(generation: 7,checked: 1,syntax: 2,shapes: 3,lowerer: 4,builder: 5,sites: 6,options: 7)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var stack: Arena[ClElementsFrame]=arena_new(0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var views: Arena[ClViewRow]=arena_new(0)
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=5: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 0,scope: 0,kind: 13,width: 1)!=0: return false
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=5: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 1,scope: 0,kind: 2,width: 0)!=1: return false
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=5: return false
+  if not frames.push(ClValueScope(generation: 7,scope: 2,parent: CL_NONE,first: 0,count: 0,locals: 0,motion: false,isolated: false)): return false
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 1,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=5: return false
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: CL_NONE,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=5: return false
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 6,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=5: return false
+  if cl_elements_close(edit stack:,edit state:,regions:,generation: 7): return false
+  if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=0: return false
+  var walk=cl_elements_begin(generation: 7,credit: 0,base: 0)
+  let r=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if r.status!=2 or r.value!=1 or r.charged!=0: return false
+  walk.remaining=1
+  let next=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if next.status!=3 or next.value!=1 or next.charged!=1: return false
+  let refusal=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 7,serial: 1,cancel: true,diagnostic: 0)
+  if refusal.status!=4: return false
+  let after=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  return after.status==4 and after.charged==1

@@ -1,0 +1,177 @@
+// Canonical names in the checked attribute list. Distinguish dynamic
+// values from literal spellings before collapsing a row to a predicate.
+@export_abi
+pub fn cl_elements_attr(name,value: Slice[u8], kind: u32) -> u32:
+  facets fuel
+  if not cl_text(name) or not cl_text(value): return 4294967295
+  if cl_same(a: name,b: b"min-width"): return 1
+  if cl_same(a: name,b: b"max-width"): return 2
+  if cl_same(a: name,b: b"min-height") or cl_same(a: name,b: b"max-height"): return 3
+  if cl_same(a: name,b: b"width"): return 4
+  if cl_same(a: name,b: b"height"): return 5
+  if cl_same(a: name,b: b"vertical-align"): return 6
+  if cl_same(a: name,b: b"color-scheme"): return 7
+  if cl_same(a: name,b: b"keyboardgeometrychange"): return 8
+  if cl_same(a: name,b: b"navigationKey"): return 9
+  if cl_same(a: name,b: b"navigationBack"): return 10
+  if cl_same(a: name,b: b"navigate"): return 11
+  if cl_same(a: name,b: b"historyswipe"): return 12
+  if cl_same(a: name,b: b"navigationHistory"): return 13
+  if name.len!=0 and name[0]==58:
+    if name.len>=8 and name.eq_at(0,b":active "): return 14
+    if name.len>=7 and name.eq_at(0,b":hover "): return 14
+    if name.len>=15 and name.eq_at(0,b":focus-visible "): return 14
+  if cl_same(a: name,b: b"-exact-press-opacity-to"): return 15
+  if cl_same(a: name,b: b"document"): return 16
+  if name.len>=15 and name.eq_at(0,b"-exact-hit-slop"): return 17
+  if cl_same(a: name,b: b"columns") or cl_same(a: name,b: b"column-count") or cl_same(a: name,b: b"column-width"): return 18
+  if cl_same(a: name,b: b"text"): return 19
+  if cl_same(a: name,b: b"format") and kind==1:
+    if cl_same(a: value,b: b"timer") or cl_same(a: value,b: b"relative") or cl_same(a: value,b: b"countdown"): return 20
+  if cl_same(a: name,b: b"value") or cl_same(a: name,b: b"start"): return 21
+  if cl_same(a: name,b: b"class"):
+    if kind==2: return 22
+    return 23
+  if cl_same(a: name,b: b"position"):
+    if kind==1 and cl_same(a: value,b: b"static"): return 24
+    return 25
+  if cl_same(a: name,b: b"swipeTrailing"): return 26
+  if cl_same(a: name,b: b"gesture"): return 27
+  if cl_same(a: name,b: b"virtualized") and kind==3: return 28
+  if cl_same(a: name,b: b"transform"): return 29
+  if cl_same(a: name,b: b"font") or cl_same(a: name,b: b"font-size"): return 30
+  if cl_same(a: name,b: b"display") or cl_same(a: name,b: b"flex") or cl_same(a: name,b: b"popover"): return 31
+  if cl_same(a: name,b: b"flex-direction") or cl_same(a: name,b: b"flex-basis") or cl_same(a: name,b: b"flex-grow"): return 31
+  return 0
+
+@export_abi
+pub fn cl_elements_find(attrs: Slice[u32],code: u32) -> u32:
+  facets fuel
+  for i in 0..<attrs.len:
+    if attrs[i]==code: return i
+  return 4294967295
+
+fn cl_elements_has(attrs: Slice[u32],code: u32) -> bool:
+  facets fuel
+  return cl_elements_find(attrs:,code:)!=4294967295
+
+fn cl_elements_problem(at,reason: u32) -> u64:
+  return (as_u64(at)<<32)|as_u64(reason)
+
+// A percentage is checked only in width/height and marked by bit 8.
+// The phases are separated by fallible services in the original visit.
+@export_abi
+pub fn cl_elements_check(phase: u32,tag,parent: Slice[u8],attrs: Slice[u32],kind: u32,first: bool) -> u64:
+  facets fuel
+  let none: u32=4294967295
+  if phase==0:
+    let image=cl_same(a: tag,b: b"image") and cl_tags_paragraph(parent)
+    if image:
+      for i in 0..<attrs.len:
+        let a=attrs[i]
+        if (a>=1 and a<=3) or a==260 or a==261: return cl_elements_problem(at: i,reason: 1)
+    else if not cl_same(a: tag,b: b"th") and not cl_same(a: tag,b: b"td"):
+      let v=cl_elements_find(attrs:,code: 6)
+      if v!=none: return cl_elements_problem(at: v,reason: 2)
+    if cl_elements_inline(tag:,parent:):
+      let c=cl_elements_find(attrs:,code: 7)
+      if c!=none: return cl_elements_problem(at: c,reason: 3)
+  else if phase==1:
+    if cl_elements_has(attrs:,code: 8) and not (first and cl_same(a: tag,b: b"main")): return 4
+  else if phase==2:
+    if not first or not cl_elements_has(attrs:,code: 9) or not cl_elements_has(attrs:,code: 10):
+      for code in 11..<14:
+        if code==11 and cl_same(a: tag,b: b"iframe"): continue
+        let hit=cl_elements_find(attrs:,code:)
+        if hit!=none: return cl_elements_problem(at: hit,reason: 5)
+  else if phase==3:
+    if kind==1:
+      let p=cl_tags_tag(parent)
+      if p!=none:
+        let table=CL_TAGS_DATA
+        if table[cl_tags_payload(p)]==1:
+          let state=cl_elements_find(attrs:,code: 14)
+          if state!=none: return cl_elements_problem(at: state,reason: 6)
+    let press=cl_elements_find(attrs:,code: 15)
+    if press!=none: return cl_elements_problem(at: press,reason: 7)
+  else if phase==4:
+    if kind==2 or kind==5 or kind==8 or kind==11 or kind==12:
+      let hit=cl_elements_find(attrs:,code: 17)
+      if hit!=none: return cl_elements_problem(at: hit,reason: 14)
+  else:
+    return 0xffffffffffffffff
+  return 0
+
+// 1 scroll document, 2 ask the control service, 3 compile first prop.
+// Refuse the second argument only after compiling the first one.
+@export_abi
+pub fn cl_elements_positional(tag,word: Slice[u8], count,stage: u32,allowed,document: bool) -> u32:
+  if count==0: return 0
+  let scroll=cl_same(a: tag,b: b"scroll")
+  if count==1 and stage==0:
+    if scroll and cl_same(a: word,b: b"document"):
+      if document: return 8
+      return 1
+    return 2
+  if stage==2:
+    if count>1: return 11
+    return 0
+  if allowed: return 3
+  if scroll: return 9
+  return 10
+
+// Select implied rows in insertion order. Each set bit requests a
+// constant or a fixed row from the corresponding code provider.
+@export_abi
+pub fn cl_elements_defaults(tag: Slice[u8],attrs: Slice[u32],cells: bool,acting: u32,separated,native,styled: bool) -> u32:
+  facets fuel
+  var bits: u32=0
+  if cells: bits=1
+  if acting==0: bits=bits|2
+  if acting==1: bits=bits|4
+  if separated and not native: bits=bits|8
+  if styled: bits=bits|16
+  if cl_same(a: tag,b: b"time") and cl_elements_has(attrs:,code: 20): bits=bits|32
+  if cl_same(a: tag,b: b"progress"):
+    if cl_elements_has(attrs:,code: 21): return bits|64
+    return bits|128
+  return bits
+
+@export_abi
+pub fn cl_elements_min_width(tag: Slice[u8],row: bool,attrs: Slice[u32]) -> bool:
+  facets fuel
+  return cl_same(a: tag,b: b"list") and row and cl_elements_has(attrs:,code: 28) and not cl_elements_has(attrs:,code: 1)
+
+// A folded value keeps its own base and parts. The outer active state
+// is an independent wrapper. Low bits follow the sites Origin order.
+@export_abi
+pub fn cl_elements_origin(index,sheet,classes,base,pressed: u32,early,by_class,written,member,has_class,slash: bool) -> u32:
+  let fold=early or index>=base
+  let active=early or index>=pressed
+  var located=not early and by_class
+  if not fold: located=index>=sheet and index<classes
+  if written: located=member
+  var origin: u32=0
+  if has_class and located:
+    origin=1
+  else if not written and not fold and index<sheet:
+    origin=2
+  if written and not fold and (origin!=1 or not slash): origin=origin|4
+  if index>=base and index<pressed: origin=8
+  if active: origin=origin|16
+  return origin
+
+@export_abi
+pub fn cl_elements_routes(first,declared,entry,key,back,scroll: bool) -> u32:
+  if not declared or (not first and not entry): return 0
+  var flags: u32=0
+  if not key: flags=1
+  if first and not back: flags=flags|2
+  if not first and not scroll: flags=flags|4
+  return flags
+
+@export_abi
+pub fn cl_elements_text_role(attr: u32) -> u32:
+  if attr==30: return 1
+  if attr==1 or attr==2 or attr==4 or attr==24 or attr==25 or attr==31: return 2
+  return 0

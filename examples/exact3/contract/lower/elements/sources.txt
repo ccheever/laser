@@ -1,2 +1,8 @@
 inline.lsrk
 bindings.lsrk
+context.lsrk
+policy.lsrk
+gestures.lsrk
+messages.lsrk
+walk.lsrk
+preparation.lsrk

@@ -1,0 +1,118 @@
+// Service order inside a visit. Each phase ends before a dependency
+// replaces the active attribute or child list. A failing reply stops
+// this schedule immediately, except for the explicit recovery cases.
+@export_abi
+pub fn cl_elements_checks(phase: u32,edit jobs: Slice[u8]) -> u32:
+  facets fuel
+  if phase==0: return cl_put(edit dst: jobs,pos: 0,part: b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a")
+  if phase==1: return cl_put(edit dst: jobs,pos: 0,part: b"\x0b\x0c\x0d")
+  if phase==2: return cl_put(edit dst: jobs,pos: 0,part: b"\x0e\x0f\x10\x11\x12\x13")
+  if phase==3: return cl_put(edit dst: jobs,pos: 0,part: b"\x14\x15")
+  if phase==4: return cl_put(edit dst: jobs,pos: 0,part: b"\x16\x17")
+  return CL_NONE
+
+// Tag lookup precedes native fallback. The output is the tag table
+// ordinal, or CL_NONE to ask for a module tag.
+@export_abi
+pub fn cl_elements_tag(tag: Slice[u8]) -> u32:
+  facets fuel
+  return cl_tags_tag(tag)
+
+@export_abi
+pub fn cl_elements_cover(tag: Slice[u8],primary,viewport: bool) -> u32:
+  if not viewport: return 0
+  if cl_same(a: tag,b: b"list"): return 1
+  if primary and cl_same(a: tag,b: b"scroll"): return 2
+  return 0
+
+@export_abi
+pub fn cl_elements_omitted(name: Slice[u8],written,overridden: bool,shadow: u32) -> bool:
+  facets fuel
+  if not written or overridden: return false
+  return shadow==CL_NONE or cl_grouped_shadow_keeps(name:,card: shadow==1)
+
+// Form sheet + class + own. Keep the written class name itself only
+// when no class expansion occurred. Row handles refer to the unfiltered
+// concatenation. A class length can survive later animation rewrites.
+@export_abi
+pub fn cl_elements_expand(sheet,classes: u32,expanded: bool,attrs: Slice[u32],edit order: Slice[u32]) -> u32:
+  facets fuel
+  if sheet>order.len or classes>order.len-sheet: return CL_NONE
+  let base=sheet+classes
+  if attrs.len>order.len-base: return CL_NONE
+  for i in 0..<base: order[i]=i
+  var n=base
+  for i in 0..<attrs.len:
+    if expanded and (attrs[i]==22 or attrs[i]==23): continue
+    order[n]=base+i
+    n+=1
+  return n
+
+// A refused transform disappears even when it came from the sheet.
+// A native module's leftover transform belongs to that module.
+@export_abi
+pub fn cl_elements_recover(attrs: Slice[u32],leftover: Slice[u8],classes: u32,edit order: Slice[u32]) -> u64:
+  facets fuel
+  if leftover.len!=attrs.len or order.len<attrs.len: return 0xffffffffffffffff
+  var n: u32=0
+  var kept=classes
+  for i in 0..<attrs.len:
+    if attrs[i]==29 and leftover[i]==0:
+      if i<classes: kept-=1
+      continue
+    order[n]=i
+    n+=1
+  return (as_u64(kept)<<32)|as_u64(n)
+
+// Status 1 accumulates the flex error, 2 skips reserved rows, 3
+// accumulates the toggle error, 0 invokes the attribute service.
+@export_abi
+pub fn cl_elements_dispatch(code: u32,flex,leftover,refused,paint,data,toggle: bool) -> u32:
+  if flex: return 1
+  if leftover or refused or code==27 or paint or data: return 2
+  if toggle: return 3
+  return 0
+
+// Explicit appearance wins over a synthesized bare-button row.
+@export_abi
+pub fn cl_elements_after(kind,button: u32,split,appearance: bool) -> u32:
+  var ops: u32=0
+  if split: ops=1
+  if button==0 and not appearance: ops=ops|2
+  if kind==5: return ops|4
+  return ops|8
+
+@export_abi
+pub fn cl_elements_style(known,own_equal: bool,previous,current: u32) -> u32:
+  if not known or not own_equal: return 0
+  if previous!=current: return 2
+  return 1
+
+@export_abi
+pub fn cl_elements_look(name: Slice[u8]) -> u32:
+  if cl_same(a: name,b: b"hover"): return 1
+  return 2
+
+// Site insertion is ordered after all looks. 1 node, 2 looks, 3
+// choices, 4 binding sites, 5 node site, 6 pending choice list.
+@export_abi
+pub fn cl_elements_publish(looks,sites,authored: bool,edit jobs: Slice[u8]) -> u32:
+  facets fuel
+  var n: u32=1
+  if looks: n+=1
+  if sites:
+    n+=3
+    if authored: n+=1
+  if n>jobs.len: return CL_NONE
+  jobs[0]=1
+  if looks: jobs[1]=2
+  if sites:
+    if authored: jobs[n-4]=3
+    jobs[n-3]=4
+    jobs[n-2]=5
+    jobs[n-1]=6
+  return n
+
+@export_abi
+pub fn cl_elements_site_key(node,row: u32) -> u64:
+  return (as_u64(node)<<32)|as_u64(row)
