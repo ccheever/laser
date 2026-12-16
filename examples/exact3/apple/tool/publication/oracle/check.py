@@ -106,6 +106,7 @@ def main():
         integrate.suites('linked')
         data['peer_lean']=peers.build(run,laser)
         peers.run_tests()
+        peers.restore_images()
         data['sdk']=integrate.sdk_cases()
         data['vectors']={p.stem:p.read_text().count('pub fn test_') for p in sorted(P('oracle').glob('*.lsrk'))}
         data['vectors']['typed_preferences']=extra.preferences().count('pub fn test_')

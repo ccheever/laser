@@ -88,3 +88,16 @@ def run_tests():
         rows.append(cargo(label,['test','-p','exact-apple-tool',*args],env))
     (work/'peers.json').write_text(json.dumps(rows,indent=2))
     return rows
+
+def restore_images():
+    """The image probe links host archives. SDK products build their own images."""
+    from integrate import rust
+    site=tree/'apple/images'
+    assert tree!=rust and (work/'owned').is_file() and not site.is_symlink()
+    assert 'PUBLICATION_WORK' in (site/'build.rs').read_text()
+    shutil.rmtree(site)
+    shutil.copytree(rust/'apple/images',site,symlinks=True)
+    (site/'build.rs').touch()
+    shutil.rmtree(tree/'adapter_out')
+    for var in ('AIM_ABI','AIM_STORE'):
+        os.environ.pop(var,None)
