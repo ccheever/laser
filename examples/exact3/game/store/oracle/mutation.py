@@ -114,7 +114,7 @@ def check(file):
                 root = Path(directory)/root.name
             exercise(root)
             return
-        if extra.exists() and Path(file).name in extra.read_text().splitlines():
+        if extra.exists() and (src == "base/page/lifecycle" or Path(file).name in extra.read_text().splitlines()):
             from local import program
             source, replay, _ = program(group)
             code = source+'\n'+replay

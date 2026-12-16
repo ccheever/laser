@@ -22,7 +22,8 @@
     "equalstats",
     "charges",
     "schema",
-    "registry"
+    "registry",
+    "lifecycle"
   ],
   "owners": [
     "page",

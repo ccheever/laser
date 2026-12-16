@@ -1,2 +1,3 @@
 registration.lsrk
 page/layout.lsrk
+page/lifecycle.lsrk

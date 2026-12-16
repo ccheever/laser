@@ -19,3 +19,30 @@ fn gs_replay_registry(data: Slice[u8]) -> bool:
 		if item.offset!=layout[1] or item.size!=layout[2] or item.alignment!=layout[0]: return false
 		if gs_register(id:, stride:, rows:, class: 1-saved, owned:, drops:, codec: saved, layout: layout.as_slice().take(1)).rows!=0: return false
 	return count>0
+
+fn gs_replay_lifecycle(data: Slice[u8]) -> bool:
+	var item=gs_kind_empty()
+	item.rows=64
+	let clone=gs_clone_step(item:, word: 0, source: 3, copied: 1)
+	if clone.state!=2 or clone.row!=0 or clone.mask!=1: return false
+	let drop=gs_destroy_step(item:, word: 0, live: 3)
+	if drop.state!=2 or drop.row!=0 or drop.mask!=3: return false
+	item.owned=1
+	item.drops=1
+	let count=data.len/32
+	for i in 0..<count:
+		let at=i*32
+		item.rows=data.read_u32_le(at)
+		let word=data.read_u32_le(at+4)
+		let op=data.read_u32_le(at+8)
+		let source=data.read_u64_le(at+12)
+		let done=data.read_u64_le(at+20)
+		let row=data.read_u32_le(at+28)
+		let bit=as_u64(1)<<(row&63)
+		if op==1:
+			let step=gs_clone_step(item:, word:, source:, copied: done)
+			if step.state!=1 or step.row!=row or step.mask!=(done|bit): return false
+		else:
+			let step=gs_destroy_step(item:, word:, live: source&~done)
+			if step.state!=1 or step.row!=row or step.mask!=(source&~(done|bit)): return false
+	return count>0
