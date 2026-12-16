@@ -29,6 +29,10 @@ def generate(work):
     ]:
         assert token in body
         body=body.replace(token,original)
+    check=block(local,'        for view in plan.views.iter().filter(|v| plan.str(v.package) == id)', '        super::calls::adapter(')
+    tag=block((tree/'modules/schema/src/local.rs').read_text(),'pub fn view_tag(', 'pub fn slug(')
+    requested=Path('oracle/requested.rs').read_text().replace('VIEW_TAG',tag).replace('CHECK_VIEWS',check)
+    body+='\nmod requested {\n'+requested+'\n}\n'
     fs=Path('oracle/filesystem.rs').read_text().replace('DISCOVERY_BODY',block(main,'pub fn discover_swift_sources','/// Discover and validate'))
     reuse=(source/'reuse.rs').read_text()
     rust=block(reuse,'fn cache_flags(','#[cfg(').replace('pub(in crate::build) ','')

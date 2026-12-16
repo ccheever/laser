@@ -1,0 +1,14 @@
+pub fn test_at_requested_bounds() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=99
+	let row=b"\x01\x00\x00\x00a\x05\x00\x00\x00\x01\x00\x00\x00b\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	for i in 0..<row.len:
+		let answer=at_packages_requested(mode: 0, s: row.take(i), edit dst: dst.as_mut_slice())
+		if i==14:
+			if answer!=0: return false
+		else:
+			if answer!=AT_PACKAGES_INVALID: return false
+	if at_packages_requested(mode: 1, s: row, edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_requested(mode: 0, s: b"\x00\x00\x00\x00\x01\x00\x00\x00x", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	return at_packages_requested(mode: 0, s: row, edit dst: dst.as_mut_slice())==-19 and dst[0]==99

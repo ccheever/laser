@@ -213,7 +213,7 @@ def install():
     f=src/'local.rs'
     txt=f.read_text()
     a=txt.index('        let grants = access')
-    b=txt.index('        for view in plan.views',a)
+    b=txt.index('        super::calls::adapter(',a)
     c=txt.index('        for name in schema',b)
     d=txt.index('        result.graph.select',c)
     projected=txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:]

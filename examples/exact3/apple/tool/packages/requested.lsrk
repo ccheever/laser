@@ -1,0 +1,45 @@
+// The plan lends an id, a frame of declaration names, then package/tag
+// pairs. Preserve the first missing tag in plan order. Compare components
+// in place so an unsuccessful search does not build a string per name.
+fn at_packages_declared(slug, names, tag: Slice[u8]) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var n: u32=0
+	if not ms_dec(edit dst: digits.as_mut_slice(), edit n:, value: as_u64(slug.len)): return false
+	let header=9+n
+	if as_u64(tag.len)<as_u64(header)+as_u64(slug.len): return false
+	if not tag.eq_at(0,b"local-s") or not tag.eq_at(7,digits.as_slice().take(n)): return false
+	if tag[7+n]!=45 or not tag.eq_at(8+n,slug) or tag[8+n+slug.len]!=45: return false
+	let name=tag.tail(header+slug.len)
+	var p: u32=0
+	while p<names.len:
+		let end=ms_end(s: names, p:)
+		if end-p-4==name.len and names.eq_at(p+4,name): return true
+		p=end
+	return false
+
+@export_abi
+pub fn at_packages_requested(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode!=0: return AT_PACKAGES_INVALID
+	let q=ms_text(s:, p: 0)
+	if q==0: return AT_PACKAGES_INVALID
+	let id=s.tail(4).take(q-4)
+	let start=ms_end(s:, p: q)
+	if start==0: return AT_PACKAGES_INVALID
+	let names=s.tail(q+4).take(start-q-4)
+	if at_packages_fields(s: names, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+	let count=at_packages_fields(s:, start:)
+	if count%2!=0: return AT_PACKAGES_INVALID
+	var offset: u32=0
+	if id.len>=6 and id.eq_at(0,b"local/"): offset=6
+	var p=start
+	while p<s.len:
+		let t=ms_end(s:, p:)
+		let end=ms_end(s:, p: t)
+		if ms_cmp(s:, a: 0, b: p)==0:
+			let tag=s.tail(t+4).take(end-t-4)
+			if not at_packages_declared(slug: id.tail(offset), names:, tag:):
+				return at_packages_parts(a: id, b: b" has no view for ", c: tag, edit dst:)
+		p=end
+	return 0

@@ -22,7 +22,7 @@ def compare():
     shutil.copyfile(work/'abi/packages.rs',directory/'packages.rs')
     shutil.copyfile('oracle/adapter/build.rs',directory/'build.rs')
     cmd=['cargo','run','--release','--jobs','1','--offline','--locked','--quiet']
-    env=dict(os.environ,AT_WORK=str(work),CARGO_BUILD_JOBS=os.environ['CARGO_BUILD_JOBS'])
+    env=dict(os.environ,AT_WORK=str(work))
     n=int(subprocess.check_output(cmd,env=env,cwd=directory,text=True))
     assert n>=1000000
     out=dict(command=' '.join(cmd),compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],

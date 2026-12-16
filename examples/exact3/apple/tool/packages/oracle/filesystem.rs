@@ -56,7 +56,7 @@ impl PathBuf{
         reply(false,0,&[link as u8]);link
     }
     fn is_dir(&self)->bool{
-        let dir=(self.0.ends_with("modules/apple")&&case()!=10)||["nested","Frameworks","Framework","FrameworksX","frameworks","sub","apple","launch"].iter().any(|s|self.0.ends_with(s));
+        let dir=if self.0.ends_with("modules/apple"){case()!=10}else{["nested","Frameworks","Framework","FrameworksX","frameworks","sub","apple","launch"].iter().any(|s|self.0.ends_with(s))};
         let kind=if dir{1}else if self.is_file(){2}else{0};
         reply(false,0,&[kind]);dir
     }

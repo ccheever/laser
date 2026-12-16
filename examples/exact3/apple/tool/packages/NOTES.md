@@ -109,3 +109,13 @@ Simulator::fresh_named launcher selects the default set. Please
 provide the set-aware simulator owner and its AtSimulator loan when
 available. The plan comparisons use all nine inputs without launching
 the service. See repro/simulator.lsrk and repro/proof.json.
+
+### Shared decimal declarations on aa4e82d684
+
+The unmodified 13-group join reports 17 duplicate declarations
+including NumDecimal and num_decimal_fast. The two definitions are in
+vendor/engine/core_plan/native/vendor/native0.lsrk and
+canvas/vendor/num/decimal.lsrk under apple/tool. A digest of each whole
+file cannot remove that overlap. Please share the decimal projection
+or omit it from one of the bundles. The packages graph does not
+contain either file. See joined-audit.json and joined-audit-subset.json.

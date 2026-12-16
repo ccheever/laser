@@ -51,6 +51,8 @@ faults = [
     ("sdk_lock","if s[0]!=0: return 1","if s[0]!=0: return 2","swiftpm"),
     ("audit_m7",' and at_packages_word(s: help, needle: b"-pch-output-dir")',"","driver"),
     ("audit_m8","end-name==10","end-name>=10","walk"),
+    ("requested"," has no view for "," missing ","requested"),
+    ("audit_m10_views","level<maxdepth","level<=maxdepth","views"),
     ("audit_m10","level<maxdepth","level<=maxdepth","adapter"),
     ("json_controls",'if c==9: return at_packages_append','if c==8: return at_packages_append',"route_source"),
     ("live_top","if at_packages_framework_dir(s:, path:, top:): return 6","if not at_packages_framework_dir(s:, path:, top:): return 6","private"),

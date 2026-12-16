@@ -3,3 +3,5 @@ sdk.lsrk	191	> to >=	The stage starts at 512 and only doubles. It cannot equal 2
 images.lsrk	55	true to false	The only caller forwards this result to two discarded bindings. Both passes use the updated cursor and bytes alone.
 cache.lsrk	11	true to false	The no-cache branch appends nothing. The two callers discard the returned boolean and use the byte cursor.
 compiler_job.lsrk	29	false to true	At phase zero the plan never reads cached. Only the phase-one branch tests this value and obtains it from the command.
+schema.lsrk	22	stage.len!=cap to false	Starting at zero each successful push adds one byte and every failed push returns immediately. cap only grows and the loop exits at exactly cap.
+schema.lsrk	24	false to true	Both branches immediately assign ok from the chosen emitter before any read of the initializer.
