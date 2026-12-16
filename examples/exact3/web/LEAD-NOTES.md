@@ -789,9 +789,12 @@ order so `base/007/json.lsrk` precedes active's `vendor/markdown/json.lsrk`.
 
 events reports that web_active_live_binding, web_active_project,
 web_active_intersects, web_active_prepare_view and WebActiveStore.project
-fail cutpoint checks on 3214567e with active alone. See "Joined build"
-below for whether the whole unit verifies. If active alone fails, active
-should fix it under its own check. The lead does not edit active's K.
+fail cutpoint checks on 3214567e with active alone. In the whole unit
+they certify: the joined build below verifies with Lean on both targets.
+The failure is in the partial assembly (active and its peers without the
+rest), so it blocks only partial checks. active should reproduce it with
+`python3 -B repro/active_control.py` from events and fix it in its own
+check. The lead does not edit active's K.
 
 ### shapes: PlanBytes declared twice (owner's change, NEEDS.md)
 
@@ -879,3 +882,37 @@ the arm, or NONE.
 ### No request: controls, records, sources, modules, transaction
 
 Nothing to decide beyond the conflicts above.
+
+### Joined build (scratch copy with history's rename), 2026-12-16 08:09 CET
+
+The tree at bbad358c7f, with only the history rename above applied in a
+copy under `$CARGO_TARGET_DIR` and an empty Laser cache, ran
+`python3 -B oracle/build.py`. All 42 landed groups, none held, joined.
+native64 and wasm32 each verified and built with Lean: 49,475 approved
+sites and 21,542 residual run-time checks. native64 took 777 s, wasm32
+737 s, side by side: 13 min 0 s wall clock at a load average of 100 to
+200. On the branch itself `./check.sh build` stops at history's conflict
+until history renames.
+
+### Plan view version 2 (published): shared/plan_view_more.lsrk
+
+The accepted columns are published. Layouts are at the top of the file,
+functions in EXPORTS.md. The host fills them with
+shared/adapter/plan_view.rs `more(plan)`. Vendor plan_view.lsrk with it,
+because it imports `web_view_baked_arm`. Per group:
+
+| Group | Use |
+| --- | --- |
+| draw (drawing.rs) | `surface`, `surfaces`, `surface_args`; argument expressions are code spans in the plan's pool. |
+| routing, split, pages, regions | `routes` (name and pattern strings, parent, tab, notfound, render, activate, paint) and `web_view_route_named`. |
+| split, viewport, css, mutation | `derives`: owner arm and unsettled bit. |
+| viewport, mutation, regions | `timers`: action, gate and key spans; `mutations`: slot, then, refreshes, mode. |
+| mutation, regions | `uses`, `use_frames`, `use_actions` and `web_view_next_use` (Plan::uses_at). |
+| viewport, resources | `web_view_next_region` lists every region child (Plan::children), not only the first. |
+| mutation, resources | `route_arm` per region, built with `baked(n, ...)` from web's Plan::route_arm. |
+
+Evidence (shared/evidence.json): Lean 135 approved, 15 residual on each
+target; 9 tests on three native arms and on Wasm; 18 seeded faults
+refused. The plan owner's typed tables (`plan/shared/tables.lsrk`,
+`plan_<t>_read`) hold the same rows. A group may read them instead once
+the plan owner's reader imports its shared records (PlanBytes above).

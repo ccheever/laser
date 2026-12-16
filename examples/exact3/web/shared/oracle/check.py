@@ -8,6 +8,7 @@ import platform
 import shlex
 import shutil
 import subprocess
+import sys
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -17,7 +18,7 @@ evidence = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], host=platform
 commands = evidence['commands'] = []
 # Each shared file with the test file beside it.
 FILES = {'plan_view.lsrk': 'tests.lsrk', 'file_map.lsrk': 'file_map_tests.lsrk',
-         'style_parts.lsrk': 'style_parts_tests.lsrk'}
+         'style_parts.lsrk': 'style_parts_tests.lsrk', 'plan_view_more.lsrk': 'plan_view_more_tests.lsrk'}
 # (label, good, bad): the good text occurs exactly once in its file.
 FAULTS = {'plan_view.lsrk': [
     ('containing parent', 'p=regions[r*WEB_VIEW_REGION+1]', 'p=regions[r*WEB_VIEW_REGION+2]'),
@@ -52,6 +53,25 @@ FAULTS = {'plan_view.lsrk': [
     ('valid order', '!=-1: return false', '==1: return false'),
     ('span end', 'return off<=size and len<=size-off', 'return off<=size'),
     ('stored size', 'n+=8+', 'n+=4+'),
+], 'plan_view_more.lsrk': [
+    ('surface mode', 'if surfaces[at]>1: return false', 'if surfaces[at]>2: return false'),
+    ('surface count', 'surface.len!=nodes.len/WEB_MORE_NODE', 'surface.len>nodes.len/WEB_MORE_NODE'),
+    ('surface reference', 'web_more_ref(id: surface[n], size: ns)', 'web_more_ref(id: surface[n], size: ns+1)'),
+    ('route parent', 'web_more_ref(id: routes[at+2], size: nr)', 'web_more_ref(id: routes[at+2], size: nr+1)'),
+    ('route render', 'routes[at+5]>3', 'routes[at+5]>4'),
+    ('route paint', 'routes[at+7]>1', 'routes[at+7]>2'),
+    ('route arm ordinal', 'size: regions[g*WEB_MORE_REGION+9])', 'size: regions[g*WEB_MORE_REGION+9]+1)'),
+    ('derive owner', 'web_more_ref(id: derives[d*WEB_MORE_DERIVE], size: arms.len)', 'web_more_ref(id: derives[d*WEB_MORE_DERIVE], size: arms.len+1)'),
+    ('timer action', 'if timers[at]>=actions: return false', 'if timers[at]>actions: return false'),
+    ('timer key span', 'web_more_span(first: timers[at+5], count: timers[at+6], size: code)', 'web_more_span(first: timers[at+5], count: timers[at+6], size: code+1)'),
+    ('use definition', 'if uses[at]>=defs: return false', 'if uses[at]>defs: return false'),
+    ('frame use', 'if use_frames[at]>=nu: return false', 'if use_frames[at]>nu: return false'),
+    ('use action target', 'if use_actions[at]>=actions: return false', 'if use_actions[at]>actions: return false'),
+    ('mutation mode', 'if mutations[at+4]>2: return false', 'if mutations[at+4]>3: return false'),
+    ('mutation then', 'web_more_ref(id: mutations[at+1], size: actions)', 'web_more_ref(id: mutations[at+1], size: actions+1)'),
+    ('region component', 'and component[r]==0: return r', ': return r'),
+    ('use baked', 'not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_MORE_NONE\n\tlet nu', 'false: return WEB_MORE_NONE\n\tlet nu'),
+    ('route name length', 'len==name.len:', 'len>=name.len:'),
 ], 'style_parts.lsrk': [
     ('live bound', 'if style>65535: return false', 'if style>65536: return false'),
     ('static kind', 'id: WEB_STYLE_STATIC, text:)', 'id: WEB_STYLE_LINK, text:)'),
@@ -111,7 +131,16 @@ def test(folder, tests):
 
 
 def main():
+    # `python3 oracle/check.py FILE...` checks only those files and keeps
+    # the other files' rows of evidence.json.
+    only = [a for a in sys.argv[1:] if a.endswith('.lsrk')]
+    if only:
+        before = json.loads(Path('evidence.json').read_text())
+        evidence['files'] = before.get('files', {})
+        commands.extend(before.get('commands', []))
     for name, tests in FILES.items():
+        if only and name not in only:
+            continue
         row = evidence['files'][name] = {'tests': tests}
         for target in ('native64', 'wasm32'):
             data = json.loads(run(laser, 'verify', name, '--lean', '--target='+target, '--json'))

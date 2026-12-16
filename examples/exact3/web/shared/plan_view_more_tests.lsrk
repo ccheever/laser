@@ -1,0 +1,283 @@
+from "plan_view.lsrk" import web_view_none
+from "plan_view_more.lsrk" import web_view_surfaces_valid, web_view_routes_valid, web_view_derives_valid, web_view_timers_valid, web_view_uses_valid, web_view_mutations_valid, web_view_next_region, web_view_next_use, web_view_route_named
+
+// Write up to eight words of a row at `at`; unused trailing words are
+// passed and ignored when n is smaller.
+fn more_row(edit t: Slice[u32], at, n, a, b, c, d, e, f, g, h: u32) -> bool:
+	facets no_gc
+	if n>8 or at>t.len or n>t.len-at: return false
+	if n>0: t[at]=a
+	if n>1: t[at+1]=b
+	if n>2: t[at+2]=c
+	if n>3: t[at+3]=d
+	if n>4: t[at+4]=e
+	if n>5: t[at+5]=f
+	if n>6: t[at+6]=g
+	if n>7: t[at+7]=h
+	return true
+
+// Two nodes, one with a surface of two named arguments.
+pub fn test_web_view_surfaces() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var surface: FixedArray[u32,2]=fixed_new()
+	var surfaces: FixedArray[u32,4]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	surface[0]=none
+	surface[1]=0
+	if not more_row(edit t: surfaces.as_mut_slice(), at: 0, n: 4, a: 0, b: 3, c: 0, d: 2, e: 0, f: 0, g: 0, h: 0): return false
+	if not web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	// The node count must match, and a node names a surface row.
+	if web_view_surfaces_valid(nodes: nodes.as_slice().take(8), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	if web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice().take(1), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	if web_view_surfaces_valid(nodes: nodes.as_slice().take(15), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surface[1]=1
+	if web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surface[1]=0
+	// Positional is the last mode; arguments end at the table's end.
+	surfaces[0]=1
+	if not web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surfaces[0]=2
+	if web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surfaces[0]=0
+	surfaces[3]=3
+	if web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surfaces[2]=2
+	surfaces[3]=0
+	if not web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surfaces[2]=3
+	if web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice()): return false
+	surfaces[2]=0
+	return not web_view_surfaces_valid(nodes: nodes.as_slice(), surface: surface.as_slice(), surfaces: surfaces.as_slice(), surface_args: args.as_slice().take(5))
+
+// Two routes, the second a child of the first, and two regions of two
+// and one arms.
+pub fn test_web_view_routes() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var routes: FixedArray[u32,16]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arm: FixedArray[u32,2]=fixed_new()
+	if not more_row(edit t: routes.as_mut_slice(), at: 0, n: 8, a: 0, b: 1, c: none, d: 0, e: 0, f: 3, g: 3, h: 1): return false
+	if not more_row(edit t: routes.as_mut_slice(), at: 8, n: 8, a: 2, b: 3, c: 0, d: 1, e: 1, f: 0, g: 0, h: 0): return false
+	regions[9]=2
+	regions[19]=1
+	arm[0]=1
+	arm[1]=none
+	if not web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	// A route arm is an ordinal within its own region.
+	arm[0]=2
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	arm[0]=0
+	arm[1]=1
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	arm[1]=0
+	if not web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice().take(1)): return false
+	if web_view_routes_valid(routes: routes.as_slice().take(15), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	// Each field at its first value out of range.
+	routes[10]=2
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[10]=1
+	if not web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[10]=0
+	routes[11]=2
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[11]=1
+	routes[12]=2
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[12]=1
+	routes[13]=4
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[13]=0
+	routes[14]=4
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[14]=0
+	routes[15]=2
+	if web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice()): return false
+	routes[15]=1
+	return web_view_routes_valid(routes: routes.as_slice(), regions: regions.as_slice(), route_arm: arm.as_slice())
+
+pub fn test_web_view_derives() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var derives: FixedArray[u32,4]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	derives[0]=none
+	derives[1]=1
+	derives[2]=1
+	derives[3]=0
+	if not web_view_derives_valid(derives: derives.as_slice(), arms: arms.as_slice(), count: 2): return false
+	if web_view_derives_valid(derives: derives.as_slice(), arms: arms.as_slice(), count: 1): return false
+	if web_view_derives_valid(derives: derives.as_slice().take(3), arms: arms.as_slice(), count: 1): return false
+	if web_view_derives_valid(derives: derives.as_slice(), arms: arms.as_slice().take(1), count: 2): return false
+	derives[1]=2
+	return not web_view_derives_valid(derives: derives.as_slice(), arms: arms.as_slice(), count: 2)
+
+// A timer gated by code [2,5) and keyed by [5,9) in a pool of 9 bytes.
+pub fn test_web_view_timers() -> bool:
+	facets fuel
+	var timers: FixedArray[u32,7]=fixed_new()
+	if not more_row(edit t: timers.as_mut_slice(), at: 0, n: 7, a: 1, b: 1, c: 2, d: 3, e: 1, f: 5, g: 4, h: 0): return false
+	if not web_view_timers_valid(timers: timers.as_slice(), actions: 2, code: 9): return false
+	if web_view_timers_valid(timers: timers.as_slice(), actions: 1, code: 9): return false
+	if web_view_timers_valid(timers: timers.as_slice(), actions: 2, code: 8): return false
+	if web_view_timers_valid(timers: timers.as_slice().take(6), actions: 2, code: 9): return false
+	timers[6]=0
+	timers[3]=7
+	if not web_view_timers_valid(timers: timers.as_slice(), actions: 2, code: 9): return false
+	if web_view_timers_valid(timers: timers.as_slice(), actions: 2, code: 8): return false
+	timers[3]=0
+	timers[1]=2
+	if web_view_timers_valid(timers: timers.as_slice(), actions: 2, code: 9): return false
+	timers[1]=0
+	timers[4]=2
+	return not web_view_timers_valid(timers: timers.as_slice(), actions: 2, code: 9)
+
+// Use 0 sits on node 0; use 1 in arm 1 with arguments [1,3). Frame 0 is
+// use 1's, with use actions [0,2) and slot arm 0.
+pub fn test_web_view_uses() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var uses: FixedArray[u32,12]=fixed_new()
+	var frames: FixedArray[u32,4]=fixed_new()
+	var acts: FixedArray[u32,6]=fixed_new()
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	if not more_row(edit t: uses.as_mut_slice(), at: 0, n: 6, a: 0, b: 0, c: none, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	if not more_row(edit t: uses.as_mut_slice(), at: 6, n: 6, a: 1, b: none, c: 1, d: 1, e: 1, f: 2, g: 0, h: 0): return false
+	if not more_row(edit t: frames.as_mut_slice(), at: 0, n: 4, a: 1, b: 0, c: 2, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	if not more_row(edit t: acts.as_mut_slice(), at: 0, n: 6, a: 2, b: 0, c: 1, d: 0, e: 3, f: 0, g: 0, h: 0): return false
+	if not web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	// Every count bounds its references.
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 1, actions: 3, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 2, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 2): return false
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice().take(1), defs: 2, actions: 3, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice().take(3), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice().take(6), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice().take(7), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice().take(3), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	if web_view_uses_valid(uses: uses.as_slice().take(11), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	// The parent node, the slot arm and the curried range.
+	uses[1]=1
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	uses[1]=0
+	frames[3]=2
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	frames[3]=none
+	acts[4]=4
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	acts[4]=3
+	acts[5]=1
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	acts[5]=0
+	frames[0]=2
+	if web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3): return false
+	frames[0]=1
+	return web_view_uses_valid(uses: uses.as_slice(), use_frames: frames.as_slice(), use_actions: acts.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), defs: 2, actions: 3, args: 3)
+
+pub fn test_web_view_mutations() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var m: FixedArray[u32,10]=fixed_new()
+	if not more_row(edit t: m.as_mut_slice(), at: 0, n: 5, a: 0, b: none, c: 0, d: 2, e: 2, f: 0, g: 0, h: 0): return false
+	if not more_row(edit t: m.as_mut_slice(), at: 5, n: 5, a: 1, b: 0, c: 2, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	if not web_view_mutations_valid(mutations: m.as_slice(), slots: 2, actions: 1, refreshes: 2): return false
+	if web_view_mutations_valid(mutations: m.as_slice(), slots: 1, actions: 1, refreshes: 2): return false
+	if web_view_mutations_valid(mutations: m.as_slice(), slots: 2, actions: 0, refreshes: 2): return false
+	if web_view_mutations_valid(mutations: m.as_slice(), slots: 2, actions: 1, refreshes: 1): return false
+	if web_view_mutations_valid(mutations: m.as_slice().take(9), slots: 2, actions: 1, refreshes: 2): return false
+	m[4]=3
+	return not web_view_mutations_valid(mutations: m.as_slice(), slots: 2, actions: 1, refreshes: 2)
+
+// Regions 0, 2 and 3 hang off node 0; region 1 is in arm 0 of region 0,
+// and region 3 is a component region. Region 0 bakes arm 1 in.
+pub fn test_web_view_next_region() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var regions: FixedArray[u32,40]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var baked: FixedArray[u32,4]=fixed_new()
+	var component: FixedArray[u8,4]=fixed_new()
+	if not more_row(edit t: regions.as_mut_slice(), at: 0, n: 3, a: 0, b: 0, c: none, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	regions[8]=0
+	regions[9]=2
+	if not more_row(edit t: regions.as_mut_slice(), at: 10, n: 3, a: 0, b: none, c: 0, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	regions[18]=2
+	regions[19]=1
+	if not more_row(edit t: regions.as_mut_slice(), at: 20, n: 3, a: 0, b: 0, c: none, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	if not more_row(edit t: regions.as_mut_slice(), at: 30, n: 3, a: 0, b: 0, c: none, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	arms[0]=0
+	arms[1]=0
+	arms[2]=1
+	baked[0]=none
+	baked[1]=none
+	baked[2]=none
+	baked[3]=none
+	component[3]=1
+	let r=regions.as_slice()
+	let a=arms.as_slice()
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none, after: none)!=0: return false
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none, after: 0)!=2: return false
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none, after: 2)!=none: return false
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none, after: 4)!=none: return false
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: none, arm: 0, after: none)!=1: return false
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice().take(3), parent: 0, arm: none, after: none)!=none: return false
+	// A component region counts when its flag is clear.
+	component[3]=0
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none, after: 2)!=3: return false
+	if web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none, after: 3)!=none: return false
+	// Baking arm 1 of region 0 hides what arm 0 holds.
+	baked[0]=1
+	return web_view_next_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: none, arm: 0, after: none)==none
+
+// Uses 0 and 2 sit on node 1; use 1 in arm 0, which baking can hide.
+pub fn test_web_view_next_use() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var uses: FixedArray[u32,18]=fixed_new()
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var baked: FixedArray[u32,1]=fixed_new()
+	if not more_row(edit t: uses.as_mut_slice(), at: 0, n: 3, a: 0, b: 1, c: none, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	if not more_row(edit t: uses.as_mut_slice(), at: 6, n: 3, a: 0, b: none, c: 0, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	if not more_row(edit t: uses.as_mut_slice(), at: 12, n: 3, a: 0, b: 1, c: none, d: 0, e: 0, f: 0, g: 0, h: 0): return false
+	regions[8]=0
+	regions[9]=2
+	baked[0]=none
+	let u=uses.as_slice()
+	if web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: 1, arm: none, after: none)!=0: return false
+	if web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: 1, arm: none, after: 0)!=2: return false
+	if web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: 1, arm: none, after: 2)!=none: return false
+	if web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: 1, arm: none, after: 3)!=none: return false
+	if web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: none, arm: 0, after: none)!=1: return false
+	baked[0]=1
+	if web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: none, arm: 0, after: none)!=none: return false
+	return web_view_next_use(uses: u, regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), parent: 1, arm: none, after: none)==0
+
+// Strings "home", "ho", "about"; routes named 1, 0 and 2.
+pub fn test_web_view_route_named() -> bool:
+	facets fuel
+	let none=web_view_none()
+	var routes: FixedArray[u32,24]=fixed_new()
+	var strs: FixedArray[u32,6]=fixed_new()
+	routes[0]=1
+	routes[8]=0
+	routes[16]=2
+	// An id past the string table: no route is named by it.
+	var far: FixedArray[u32,8]=fixed_new()
+	far[0]=3
+	if web_view_route_named(routes: far.as_slice(), strs: strs.as_slice(), text: b"homeabout", name: b"home")!=none: return false
+	if not more_row(edit t: strs.as_mut_slice(), at: 0, n: 6, a: 0, b: 4, c: 0, d: 2, e: 4, f: 5, g: 0, h: 0): return false
+	let text=b"homeabout"
+	let r=routes.as_slice()
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"home")!=1: return false
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"ho")!=0: return false
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"about")!=2: return false
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"hom")!=none: return false
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text:, name: b"")!=none: return false
+	// A string id or span outside its table matches nothing.
+	if web_view_route_named(routes: r, strs: strs.as_slice(), text: b"homeabou", name: b"about")!=none: return false
+	return web_view_route_named(routes: r.take(16), strs: strs.as_slice(), text:, name: b"about")==none and web_view_route_named(routes: r.take(23), strs: strs.as_slice(), text:, name: b"ho")==0
