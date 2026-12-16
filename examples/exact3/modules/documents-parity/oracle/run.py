@@ -262,7 +262,9 @@ changes = {
 
 sample_changes = {
     'doc_hash_end': 'out_ret = false;',
-    'doc_key': 'out_ret = u32::MAX;',
+    # A generated map can begin with an ignored extension. Force a
+    # different request for that key too (the first field expects u64).
+    'doc_key': 'out_ret = if out_ret == u32::MAX { 0 } else { u32::MAX };',
     'doc_protection_tag': 'out_ret = (out_ret + 1) % 4;',
     'doc_saf': 'out_ret = if out_ret == 2 { 1 } else { 2 };',
     'doc_open': 'out_ret = 2;',
