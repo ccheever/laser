@@ -17,13 +17,14 @@ pub(super) fn scalar_action(
             _ => (2,0),
         }
     }
-    let mut tags = [0u8;768];
-    let mut initial = [0u64; 256];
-    let mut args = [0u64; 512];
     let n = plan.slots.len();
-    if n == 0 || n > initial.len() || params.len() + action.writes.len as usize > args.len() {
+    let writes_len = action.writes.len as usize;
+    if !native::ffi::cp_session_projection(n as u64, params.len() as u64, writes_len as u64).unwrap() {
         return false;
     }
+    let mut tags = vec![0u8;n+params.len()];
+    let mut initial = vec![0u64;n];
+    let mut args = vec![0u64;params.len()+writes_len];
     for (i, bits) in initial[..n].iter_mut().enumerate() {
         let slot = &state.graph.slots[i];
         (tags[i], *bits) = if slot.cell.is_none() { (2,0) } else { project(&slot.value) };
@@ -46,17 +47,13 @@ pub(super) fn scalar_action(
         plan.actions.len() as u64,
         action.params.len.into(),
         params.len() as u64,
+        0,
     ];
     let mut stores = [0u64; 768];
-    let tags = &tags[..n+params.len()];
-    let mixed = tags.iter().any(|&tag| tag != 0);
-    let status = if mixed {
-        native::ffi::cp_session_scalars(plan.code(action.body), tags, &initial[..n],
-                                       &args[..used], &mut msg, &mut stores)
-    } else {
-        native::ffi::cp_session_intents(plan.code(action.body), &initial[..n],
-                                       &args[..used], &mut msg, &mut stores)
-    }.unwrap();
+    let status = native::ffi::cp_session_projected(
+        plan.code(action.body), &tags, &initial, &args, &mut msg, &mut stores,
+    ).unwrap();
+    let mixed = msg[4]!=0;
     if status != 0 {
         return false;
     }
@@ -348,9 +345,9 @@ pub(super) fn value_action(
     use super::{SlotsId,Value};
     let row=&plan.actions[id.0 as usize];
     let code=plan.code(row.body);
-    let mut keys=[0u64;768];
     let mut used=row.writes.len as usize;
-    if used>256 {return false;}
+    if used>u32::MAX as usize-512 {return false;}
+    let mut keys=vec![0u64;used+512];
     state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
     let mut input=Vec::new();
     let mut stores=[0;768];

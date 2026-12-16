@@ -25,3 +25,12 @@ QUEUE_EDITS.update({
     "header_step_end": ("start=as_u32(ends[i-1])", "start=as_u32(ends[i])"),
     "header_step_hash": ("bits: as_u64(stop-start), width: 8", "bits: as_u64(stop), width: 8"),
 })
+
+QUEUE_EDITS.update({
+    "wide_step_count": ("slots<=0xffffffff-params", "slots<0xffffffff-params"),
+    "wide_step_argument": ("writes>0xffffffff-params", "writes>=0xffffffff-params"),
+    "wide_step_tags": ("if tags[i]!=0: msg[4]=1", "if tags[i]!=1: msg[4]=1"),
+    "wide_step_bad": ("if tags[i]>2: return 8", "if tags[i]>3: return 8"),
+    "wide_step_type": ("if msg[4]==0: return cp_session_intents", "if msg[4]!=0: return cp_session_intents"),
+    "wide_step_shape": ("if as_u64(tags.len)!=as_u64(initial.len)+params", "if as_u64(tags.len)>as_u64(initial.len)+params"),
+})

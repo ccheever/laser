@@ -115,3 +115,34 @@ pub fn oversized_command() {
     assert_eq!(session.commands()[0].1[0].as_str(),Some(wide.as_str()));
     assert_eq!(session.commands()[1].1[0].as_str(),Some(text.as_str()));
 }
+
+// Exercise both dispatch paths across the old fixed root loan.
+pub fn wide_actions() {
+    let tracing=std::env::var_os("CP_TRACE_NUMBERS").is_some();
+    for count in [255u32,256,257,513] {
+        for mixed in [false,true] {
+            let mut source=String::from("component App:\n");
+            let target=count-1;
+            for i in 0..target {source.push_str(&format!("  state n{i} = 0\n"));}
+            let (start,ty,expr)=if mixed {("false","bool","input".to_owned())}else{("1","number",format!("n{target} + input"))};
+            source.push_str(&format!("  state n{target} = {start}\n  action bump(input: {ty}):\n    n{target} = {expr}\n  view:\n    text \"ok\"\n"));
+            let p=contract::compile(&source).unwrap();
+            assert_eq!(p.slots.len(),count as usize);
+            let links=exact_core_link::dynamic(super::StyleColumn::Web);
+            let mut s=exact_core_plan::boot_selected(&p,1,Default::default(),"/",0.,links).unwrap();
+            if let Some(rev)=s.take_revision() {s.acknowledge(rev.epoch).unwrap();}
+            let id=super::SlotsId(target);
+            let read=|v:&Value| if mixed {u64::from(v.as_bool().unwrap())}else{v.as_number().unwrap().to_bits()};
+            let before=read(s.slot(id).unwrap());
+            let input=if mixed {Value::Bool(true)}else{Value::Number(42.5)};
+            if tracing {eprintln!("K wide begin {count} {}",u8::from(mixed));}
+            s.action(super::ActionsId(0),core::slice::from_ref(&input)).unwrap();
+            if tracing {eprintln!("K wide end");}
+            let after=read(s.slot(id).unwrap());
+            let pc=s.last_write_pc(id).unwrap();
+            let code=p.code(p.actions[0].body);
+            super::record_bytes(&format!("wide_step_{count}_{}",u8::from(mixed)),233,code,&[],
+                &[count.into(),mixed.into(),before,read(&input)],0,&[1,u64::from(target)|(u64::from(mixed)<<32),after,pc,mixed.into()]);
+        }
+    }
+}

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,121 production K lines. The index handoff preserves 1,770
+with 6,145 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2865,3 +2865,24 @@ Focused replay passed 16/16 and rejected 6/6 seeds. Native three-arm
 passed 1,377/1,377 in 93,534 ms. Wasm32 replay passed 1,377/1,377
 after a 63,910 ms build with LEAN 11,720/16,206. The adapter compiled
 with 15 warnings. Integration pending. No rung change.
+
+### Integrated checks through the live command queue
+
+All 86,745 observations matched stock. The run covered 39 additional
+pooled direct reads, 81 queued commands, zero exceptional command
+loans and a 70,010-byte argument list. It rejected 40/40 faults.
+Both core-plan runs passed 457 with the sole failure
+app_and_declared_fixture_plans at census.rs:344. Both census files
+have the original SHA256 beginning 7158f7fd. Final output was
+“RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+Both cost runs passed 25 with 6 ignored. Adapted first revision
+memory was 154,588 and 81,682,764 bytes, 8,153 per added row.
+The repository check passed across 74,509 files.
+
+### Wide action projections
+
+Op 233 added 8 mounted actions for 88,394 default and 90 AppKit
+rows. Focused replay passed 9/9 and caught 6/6 faults. Native
+three-arm passed 1,386/1,386 in 88,977 ms. Wasm32 replay passed
+1,386/1,386 after a 59,032 ms build with LEAN 11,766/16,262.
+Adapter metadata passed with 15 warnings. Integration pending.

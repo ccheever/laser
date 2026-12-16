@@ -125,8 +125,21 @@ def adapted_session(work, dest, env, records):
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
     # Division by zero and overflow still send their intents to settlement.
     # The live timer increments its key in one additional numeric action.
-    if len(calls) != 18 or item["numeric_stores"] != 31:
-        raise RuntimeError(f"expected eighteen numeric actions and thirty-one stores in K, got {calls}")
+    wide = re.findall(r"^K wide begin (\d+) (\d+)\n(.*?)^K wide end$",
+                      (work / "adapted-session.log").read_text(), re.M | re.S)
+    projections = [line.split("\t") for line in expected.splitlines() if line.startswith("wide_step_")]
+    if len(wide)!=8 or len(wide)!=len(projections):
+        raise RuntimeError("missing wide action probes")
+    for (count, kind, trace), row in zip(wide,projections):
+        slots, mixed, *_ = row[4].split(",")
+        result = list(map(int,row[6].split(",")))
+        store = ("K action 0 stores 1" if kind=="0" else f"K scalar 0 stores {result[1:4]}")
+        if (count,kind)!=(slots,mixed) or trace.splitlines().count(store)!=1:
+            raise RuntimeError(f"unmatched projected action {slots} {mixed} {store}")
+    numeric = sum(kind=="0" for _,kind,_ in wide)
+    if numeric!=4 or len(calls)-numeric!=18 or item["numeric_stores"]-numeric!=31:
+        raise RuntimeError(f"expected eighteen original numeric actions plus four wide actions, got {calls}")
+    item["wide_projections"]=len(wide)
     batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
     # The refused turn and empty batch do not submit any lines.

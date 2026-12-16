@@ -1866,3 +1866,14 @@ slot or zero for end. Invalid bounds return u64::MAX. Reuse a match
 as the next scan start. For an omitted slot, repeat the previous
 byte end in the op 58 input. The prefix emitter uses the same slot
 order. Work still includes omitted slots and the seeded rescan.
+
+## Scalar projections
+
+cp_session_projection admits a nonempty root snapshot if both the
+tag vector and the combined argument and write vector fit ABI slices.
+cp_session_projected selects the numeric or tagged interpreter after
+applying pending writes. The fifth message word reports which one
+ran. The old 256-slot and 512-word argument bounds are gone. The
+256-instruction budget and linked evaluator fallback still apply.
+Op 233 uses mounted numeric and Boolean actions on plans with 255,
+256, 257 and 513 root slots.

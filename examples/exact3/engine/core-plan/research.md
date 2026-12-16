@@ -2697,3 +2697,12 @@ serializing. Op 232 extracts the original slot loop and observes
 indexing on the borrowed table separately from output bytes and work.
 It covers empty tables and each possible router position through
 fourteen slots for every flag combination.
+
+### Action width
+
+The adapter previously conflated plan width with the evaluator's
+instruction workspace. A short action on the last slot of a large
+plan fell back before K could check any instruction. Dynamic loans
+now match the plan. K selects the numeric or mixed implementation
+on the final tags and the original program counter is checked on
+both sides of the old width limit.
