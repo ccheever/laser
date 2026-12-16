@@ -465,3 +465,43 @@ The archived bench ran 21 pairs of 3,000 assemblies with checksum
 flat Rust (111.92 to 127.85% above). Separate peak RSS measurements
 were 2,228,224 bytes for shipping Rust, 2,097,152 for K and 2,113,536
 for flat Rust. This measures assembly on the shared host only.
+
+The archived build verified 44 functions per target, with 358/599 Lean
+sites approved and 241 residuals. Both joined builds approved 1,943
+of 2,546 with 603 residuals. The checks passed 399 oracle vectors
+in 25 replay tests and two extra tests on three native configurations
+and Wasm. The sibling import recheck passed once on the three native
+configurations. All 41 directed K faults were refused. The seven
+million-case categories agreed, including 46,621 arithmetic NaNs,
+380,634 accepted and 619,366 refused decodes. Three direct track inputs
+also matched. The regenerated unit and unmutated test hashes match the
+last slot sweep.
+
+The original render-core and 2D tests reported 736 passes in 38
+programs and ten ignored cases. Those include all eight keys tests,
+seven refusal tests and seven track text tests among the passes.
+The overlay's test build warned about unused test helpers above and
+give in poses.rs and an unused exact-gpu-manifest dependency after
+moving hashing to K. The source trees in the overlay and the original
+had byte-identical tests for render-core, 2D and post. The joined
+renderer and original renderer gave the same client output, including
+the first producer and 125 generated lines. All 27 skipped-call and
+27 altered-answer controls failed their positive witnesses. Of these,
+26 bindings were observed through original tests and shader_origin
+through the public client. The standalone client also exercises the
+four snippet calls when a GPU is absent.
+
+The first repository gate stopped after 60.01s with
+“LLP references and metadata: spawnSync python3 ETIMEDOUT” and
+“Gate exceeded its 60-second budget.” All four components passed
+separately, including 22 caps regressions and 2,371 references in
+337 documents with zero errors and zero unchecked.
+A second npm run check reached the same reference timeout at 60.02s.
+The separate baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga
+test passed in 152.23s, including the warning check, object and binary
+scans, link map and golden selection output. The archived check exited
+zero. A comparison of contents, modes, paths and modification times
+across the entire extracted tree found zero changes in 68,769 files.
+The evidence and benchmark samples were copied from the staged outputs
+after their respective commands exited. This run was on macOS arm64.
+Linux x86-64 remains untested on this machine.
