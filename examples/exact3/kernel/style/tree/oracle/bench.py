@@ -28,6 +28,7 @@ def measure(bins):
     return dict(samples=samples, outputs=expected,
                 paired_change_pct=median(100*(s["integrated"]["ns"]/s["stock"]["ns"]-1) for s in samples))
 
+
 def benchmark(work, cargo, env, report):
     for name, folder in (("fallback", Path("oracle")), ("chain", Path("tree/oracle"))):
         bins = {}
@@ -40,4 +41,3 @@ def benchmark(work, cargo, env, report):
             bins[variant] = work.parent/variant/"release/examples"/name
         print(name, flush=True)
         report[name] = measure(bins)
-
