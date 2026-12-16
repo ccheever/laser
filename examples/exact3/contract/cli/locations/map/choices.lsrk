@@ -1,0 +1,232 @@
+// Each document is a triple of byte windows (home, text, digest).
+// A range gives file, line, col, last line, exclusive column. The
+// sentinel requests the remainder of the declaration's line.
+fn cli_loc_range_json(data: Slice[u8],docs,r: Slice[u32],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	if r.len<5 or r[0]>=docs.len/6: return -10
+	let d=6*r[0]
+	let file=docs[d]
+	let size=docs[d+1]
+	let first=docs[d+2]
+	let n=docs[d+3]
+	if file>data.len or size>data.len-file or first>data.len or n>data.len-first: return -2
+	let name=data.tail(file).take(size)
+	if not cli_public_path(name): return -10
+	let text=data.tail(first).take(n)
+	var right=r[4]
+	if right==CLI_LOC_NONE:
+		let end=cli_loc_declaration_end(text:,line: r[1])
+		if end==-4: return -11
+		if end<0: return end
+		right=as_u32(end)
+	var offsets: FixedArray[u32,2]=fixed_new()
+	let rc=cli_source_range(text:,line: r[1],col: r[2],last: r[3],right:,edit dst: offsets.as_mut_slice())
+	if rc<0: return rc
+	let a=cli_loc_number(p:,key: b"{\"col\":",value: r[2],edit dst:)
+	let b=cli_loc_number(p: a,key: b",\"end\":",value: offsets[1],edit dst:)
+	let c=cli_loc_number(p: b,key: b",\"end_col\":",value: right,edit dst:)
+	let e=cli_loc_number(p: c,key: b",\"end_line\":",value: r[3],edit dst:)
+	let f=cli_loc_raw(p: e,bytes: b",\"file\":",edit dst:)
+	let g=cli_loc_string(p: f,bytes: name,edit dst:)
+	let h=cli_loc_number(p: g,key: b",\"line\":",value: r[1],edit dst:)
+	let i=cli_loc_number(p: h,key: b",\"start\":",value: offsets[0],edit dst:)
+	return cli_loc_raw(p: i,bytes: b"}",edit dst:)
+
+fn cli_loc_json_pair(a,b: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let x=cli_loc_number(p:,key: b"[",value: a,edit dst:)
+	let y=cli_loc_number(p: x,key: b",",value: b,edit dst:)
+	return cli_loc_raw(p: y,bytes: b"]",edit dst:)
+
+fn cli_loc_ranges(data: Slice[u8],docs,items: Slice[u32],n: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if n>items.len/5: return -2
+	var pos=cli_loc_raw(p:,bytes: b"[",edit dst:)
+	for i in 0..<n:
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_range_json(data:,docs:,r: items.tail(i*5),p: pos,edit dst:)
+		if pos<0: return pos
+	return cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+
+// A choice has candidate ranges followed by either guards and inputs,
+// or a sequence of paired sides carrying a winner and token links.
+fn cli_loc_choice(data: Slice[u8],docs,r: Slice[u32],token: bool,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if r.len<5: return -2
+	let a=cli_loc_raw(p:,bytes: b"{\"candidates\":",edit dst:)
+	var pos=cli_loc_ranges(data:,docs:,items: r.tail(5),n: r[0],p: a,edit dst:)
+	if pos<0: return pos
+	var at=5+5*r[0]
+	if token:
+		pos=cli_loc_raw(p: pos,bytes: b",\"tuples\":[",edit dst:)
+		if r[1]>(r.len-at)/4: return -2
+		let sides=r[1]*2
+		for i in 0..<sides:
+			if at>r.len or r.len-at<2: return -2
+			if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+			if i%2==0: pos=cli_loc_raw(p: pos,bytes: b"[",edit dst:)
+			pos=cli_loc_raw(p: pos,bytes: b"{\"links\":",edit dst:)
+			pos=cli_loc_ranges(data:,docs:,items: r.tail(at+2),n: r[at+1],p: pos,edit dst:)
+			if pos<0: return pos
+			pos=cli_loc_number(p: pos,key: b",\"winner\":",value: r[at],edit dst:)
+			pos=cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+			if i%2==1: pos=cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+			at+=2+5*r[at+1]
+		if at!=r.len: return -2
+		return cli_loc_raw(p: pos,bytes: b"]}",edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b",\"guards\":[",edit dst:)
+	let guards=r[1]
+	if guards>(r.len-at)/2: return -2
+	for i in 0..<guards:
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_json_pair(a: r[at],b: r[at+1],p: pos,edit dst:)
+		at+=2
+	pos=cli_loc_raw(p: pos,bytes: b"],\"inputs\":[",edit dst:)
+	let inputs=r[2]
+	if inputs!=(r.len-at)/9 or (r.len-at)%9!=0: return -2
+	for i in 0..<inputs:
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"{\"code\":",edit dst:)
+		pos=cli_loc_json_pair(a: r[at+2],b: r[at+3],p: pos,edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b",\"name\":",edit dst:)
+		if r[at]==CLI_LOC_NONE: pos=cli_loc_raw(p: pos,bytes: b"null",edit dst:)
+		else: pos=cli_loc_field(data:,first: r[at],size: r[at+1],p: pos,edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b",\"range\":",edit dst:)
+		pos=cli_loc_range_json(data:,docs:,r: r.tail(at+4),p: pos,edit dst:)
+		if pos<0: return pos
+		pos=cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+		at+=9
+	pos=cli_loc_raw(p: pos,bytes: b"],\"winner\":",edit dst:)
+	pos=cli_loc_json_pair(a: r[3],b: r[4],p: pos,edit dst:)
+	return cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+
+// Raw arm rows are source, name, winner, mask, then five pairs of endpoints.
+fn cli_loc_arm_json(data: Slice[u8],docs,r: Slice[u32],offset: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if r.len!=36 or r[0]>=docs.len/6: return -2
+	let d=6*r[0]
+	let file=docs[d]
+	let size=docs[d+1]
+	let start=docs[d+2]
+	let n=docs[d+3]
+	if file>data.len or size>data.len-file or start>data.len or n>data.len-start: return -2
+	let name=data.tail(file).take(size)
+	if not cli_public_path(name): return -12
+	var bounds: FixedArray[u32,6]=fixed_new()
+	let rc=cli_loc_attribute_arm(text: data.tail(start).take(n),source: r[0],mask: r[5],endpoints: r.tail(6),edit dst: bounds.as_mut_slice())
+	if rc==-5: return -13
+	if rc<0: return -14
+	if rc==0: return 0
+	var pos=cli_loc_raw(p:,bytes: b"{\"arms\":[{\"attribute\":",edit dst:)
+	pos=cli_loc_field(data:,first: r[1],size: r[2],p: pos,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b",\"conditions\":[{\"leaves\":[0,1],\"literal\":false,\"range\":",edit dst:)
+	pos=cli_loc_json_pair(a: bounds[4],b: bounds[5],p: pos,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b"}],\"declaration\":0,\"file\":",edit dst:)
+	pos=cli_loc_string(p: pos,bytes: name,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b",\"leaves\":[{\"guard\":0,\"literal\":true,\"range\":",edit dst:)
+	pos=cli_loc_json_pair(a: bounds[0],b: bounds[1],p: pos,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b"},{\"guard\":1,\"literal\":true,\"range\":",edit dst:)
+	pos=cli_loc_json_pair(a: bounds[2],b: bounds[3],p: pos,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b"}],\"winner\":",edit dst:)
+	pos=cli_loc_json_pair(a: offset,b: r[4],p: pos,edit dst:)
+	return cli_loc_raw(p: pos,bytes: b"}]}",edit dst:)
+
+// Values occupy successive windows in a disjoint workspace. Overwriting
+// a key replaces its row, never its place in the lexical index.
+fn cli_loc_object(values: Slice[u8],rows: Arena[CliLocMember],p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=cli_loc_raw(p:,bytes: b"{",edit dst:)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b"\"",edit dst:)
+		if pos<0: return pos
+		let size=base_digits(bits: row.key,is_signed: false,edit dst: dst.tail_mut(as_u32(pos)))
+		if size<0: return size
+		pos=cli_loc_raw(p: pos+size,bytes: b"\":",edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: values.tail(row.first).take(row.last-row.first),edit dst:)
+		if pos<0: return pos
+	return cli_loc_raw(p: pos,bytes: b"}",edit dst:)
+
+@export_abi
+pub fn cli_loc_selections(data: Slice[u8],docs,raw: Slice[u32],index: Slice[u64],program,code: Slice[u8],base: u32,edit work: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if docs.len%6!=0 or index.len%4!=0: return -2
+	var rows: Arena[CliLocMember]=arena_new(0)
+	var arms: Arena[CliLocMember]=arena_new(0)
+	var omitted: Arena[CliLocMember]=arena_new(0)
+	var tokens: Arena[CliLocMember]=arena_new(0)
+	var sources: Arena[u8]=arena_new(0)
+	let nd=docs.len/6
+	for i in 0..<nd:
+		if not sources.push(0): return -3
+	var pos: i64=0
+	var offset=base
+	var suffix: Arena[u8]=arena_new(0)
+	let count=index.len/4
+	for i in 0..<count:
+		let j=4*i
+		let tag=index[j]
+		if index[j+2]>index[j+3] or index[j+3]>as_u64(raw.len): return -2
+		let r=raw.take(as_u32(index[j+3])).tail(as_u32(index[j+2]))
+		let first=as_u32(pos)
+		if tag==3:
+			pos=cli_loc_arm_json(data:,docs:,r:,offset:,p: pos,edit dst: work)
+			if pos<0: return pos
+			if pos==0:
+				pos=as_i64(first)
+				continue
+			if r[3]>code.len or r[4]>code.len-r[3] or r[4]>0xffffffff-offset: return -2
+			let n=r[4]
+			for k in 0..<n:
+				if not suffix.push(code[r[3]+k]): return -3
+			offset+=n
+			sources[r[0]]=1
+		else if tag==2:
+			pos=cli_loc_omission(data:,docs:,r:,p: pos,edit dst: work)
+		else if tag<2: pos=cli_loc_choice(data:,docs:,r:,token: tag==1,p: pos,edit dst: work)
+		else: return -2
+		if pos<0: return pos
+		let item=CliLocMember(key: index[j+1],first:,last: as_u32(pos),offset: 0)
+		if tag==0:
+			if not cli_loc_member(row: item,edit rows: rows): return -3
+		else if tag==1:
+			if not cli_loc_member(row: item,edit rows: tokens): return -3
+		else if tag==2:
+			if not cli_loc_member(row: item,edit rows: omitted): return -3
+		else:
+			if not cli_loc_member(row: item,edit rows: arms): return -3
+	let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0
+	if not legacy and arms.len==0: return 0
+	pos=cli_loc_raw(p: 0,bytes: b"{",edit dst:)
+	if arms.len!=0:
+		pos=cli_loc_raw(p: pos,bytes: b"\"arm_program\":{\"code\":\"",edit dst:)
+		if pos<0: return pos
+		let bytes=suffix.as_slice()
+		let n=cli_loc_hex(raw: bytes,edit dst: dst.tail_mut(as_u32(pos)))
+		if n<0: return n
+		pos=cli_loc_raw(p: pos+n,bytes: b"\",\"strings\":[]},\"attribute_rows\":",edit dst:)
+		pos=cli_loc_object(values: work,rows: arms,p: pos,edit dst:)
+		pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b"\"inputs\":[",edit dst:)
+	var comma=false
+	for i in 0..<nd:
+		if not legacy and sources.at(i)==0: continue
+		if comma: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+		comma=true
+		pos=cli_loc_field(data:,first: docs[i*6+4],size: docs[i*6+5],p: pos,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b"],\"omitted\":",edit dst:)
+	pos=cli_loc_object(values: work,rows: omitted,p: pos,edit dst:)
+	if program.len!=0:
+		pos=cli_loc_raw(p: pos,bytes: b",\"program\":[",edit dst:)
+		for i in 0..<program.len:
+			if i!=0: pos=cli_loc_raw(p: pos,bytes: b",",edit dst:)
+			pos=cli_loc_number(p: pos,key: b"",value: as_u32(program[i]),edit dst:)
+			if pos<0: return pos
+		pos=cli_loc_raw(p: pos,bytes: b"]",edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b",\"rows\":",edit dst:)
+	pos=cli_loc_object(values: work,rows:,p: pos,edit dst:)
+	pos=cli_loc_raw(p: pos,bytes: b",\"tokens\":",edit dst:)
+	pos=cli_loc_object(values: work,rows: tokens,p: pos,edit dst:)
+	return cli_loc_raw(p: pos,bytes: b"}",edit dst:)

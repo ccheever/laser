@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_ibx_meter_events() -> bool:
+	var m=IbxMeter(captures: 3,resets: 4,fallbacks: 5,reused: 1,pumps: 9,fuel: 10,charged: 11)
+	let first=ibx_meter(prior: m,event: 0,a: 7,b: 8)
+	if first.pumps!=9 or first.charged!=11 or first.fuel!=10 or first.reused!=1 or first.captures!=3 or first.resets!=4 or first.fallbacks!=5: return false
+	m=ibx_meter(prior: m,event: 3,a: 1,b: 2)
+	if m.fallbacks!=6 or m.reused!=0 or m.pumps!=9: return false
+	m=ibx_meter(prior: m,event: 4,a: 33,b: 2)
+	if m.pumps!=0 or m.fuel!=10 or m.charged!=11: return false
+	m=ibx_meter(prior: m,event: 5,a: 44,b: 2)
+	if m.pumps!=44 or m.fuel!=10 or m.charged!=11: return false
+	m=ibx_meter(prior: m,event: 6,a: 321,b: 123)
+	m=ibx_meter(prior: m,event: 7,a: 33,b: 2)
+	if m.fuel!=321 or m.charged!=123 or m.pumps!=44: return false
+	return m.reused==0 and m.captures==3 and m.resets==4 and m.fallbacks==6

@@ -1,0 +1,22 @@
+pub record TeReleasePage:
+	id: u32
+	count: u32
+	last: u32
+
+pub record TeReleaseHead:
+	next: u32
+
+pub fn te_retire_page(edit rows: Arena[TeReleasePage], id, count: u32, last: bool) -> bool:
+	if id==0xffffffff or count>256: return false
+	if not last and count!=256: return false
+	return rows.push(TeReleasePage(id:, count:, last: as_u32(last)))
+
+pub fn te_retire_front(rows: Arena[TeReleasePage], head: TeReleaseHead) -> u32:
+	if head.next>=rows.len: return 0xffffffff
+	return rows.at(head.next).id
+
+pub fn te_retire_commit(rows: Arena[TeReleasePage], edit head: TeReleaseHead, slot, id: u32) -> bool:
+	if head.next!=slot or slot>=rows.len: return false
+	if rows.at(slot).id!=id: return false
+	head.next+=1
+	return true

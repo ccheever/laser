@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+diagnostics.lsrk	4	1	kind==0	true	refused	4	if kind==0: return style_write(edit dst:, p:, s: b"a string")
+diagnostics.lsrk	6	1	kind==1	true	refused	4	if kind==1: return style_write(edit dst:, p:, s: b"u32")
+diagnostics.lsrk	16	1	<	<=	refused	4	while i<t[a+1]-1:
+diagnostics.lsrk	21	1	end>as_u64(dst.len)	false	SURVIVED	4	if end>as_u64(dst.len): return STYLE_BAD
+diagnostics.lsrk	31	1	x==110	true	refused	4	if x==110: p=style_write(edit dst:, p:, s: b"null")
+diagnostics.lsrk	32	1	x==91	true	refused	4	else if x==91: p=style_write(edit dst:, p:, s: b"sequence")
+diagnostics.lsrk	43	1	==	!=	refused	4	let real=base_read_number(s: b.take(t[a+1]), start: t[a], edit state: number.as_mut_slice())==11
+diagnostics.lsrk	44	1	real	true	refused	4	if real:
+diagnostics.lsrk	48	1	false	true	refused	4	let n=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(p))
+diagnostics.lsrk	49	1	<	<=	SURVIVED	4	if n<0: return STYLE_BAD
+diagnostics.lsrk	52	1	==	!=	refused	4	if kind==1 or kind==5: p=style_write(edit dst:, p: pos, s: b"invalid value: ")
+diagnostics.lsrk	61	1	p>=dst.len	false	refused	4	if p>=dst.len: return STYLE_BAD
+diagnostics.lsrk	63	1	digits<0	true	refused	4	if digits<0: return STYLE_BAD
+diagnostics.lsrk	65	1	n>7	true	refused	4	if n>7: return style_write(edit dst:, p:, s: b"fewer elements in array")
+diagnostics.lsrk	70	1	i==0	false	refused	4	if i==0: return style_write(edit dst:, p: 0, s: b"file")
+diagnostics.lsrk	71	1	==	!=	refused	4	if i==1: return style_write(edit dst:, p: 0, s: b"start")
+diagnostics.lsrk	73	1	i==3	false	refused	4	if i==3: return style_write(edit dst:, p: 0, s: b"line")
+diagnostics.lsrk	74	1	==	!=	refused	4	if i==4: return style_write(edit dst:, p: 0, s: b"col")
+diagnostics.lsrk	75	1	i==5	false	refused	4	if i==5: return style_write(edit dst:, p: 0, s: b"end_line")
+diagnostics.lsrk	79	1	i==0	false	refused	4	if i==0: return style_write(edit dst:, p: 0, s: b"token")
+diagnostics.lsrk	80	1	i==1	false	refused	4	if i==1: return style_write(edit dst:, p: 0, s: b"applying")
+diagnostics.lsrk	82	1	i==3	false	refused	4	if i==3: return style_write(edit dst:, p: 0, s: b"dial")
+diagnostics.lsrk	84	1	i==5	true	refused	4	if i==5: return style_write(edit dst:, p: 0, s: b"kind")
+diagnostics.lsrk	84	1	==	!=	refused	4	if i==5: return style_write(edit dst:, p: 0, s: b"kind")
+diagnostics.lsrk	99	1	p>=dst.len	false	refused	4	if p>=dst.len: return STYLE_BAD
+diagnostics.lsrk	99	1	p>=dst.len	true	refused	4	if p>=dst.len: return STYLE_BAD
+diagnostics.lsrk	99	1	>=	>	SURVIVED	4	if p>=dst.len: return STYLE_BAD
+diagnostics.lsrk	106	1	tag!=91 and tag!=123	false	refused	4	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	106	1	and	or	refused	4	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	106	1	tag!=91 and tag!=123	true	refused	4	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	111	1	==	!=	refused	4	if tag==123: i=as_u32(ES_COORDINATES[rank])
+diagnostics.lsrk	114	1	==	!=	refused	4	if v==0:
+diagnostics.lsrk	114	1	v==0	false	refused	4	if v==0:
+diagnostics.lsrk	115	1	tag==91	true	refused	4	if tag==91: return es_bad_width(n: i, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	116	1	<	<=	SURVIVED	4	if i<missing: missing=i
+diagnostics.lsrk	116	1	i<missing	true	SURVIVED	4	if i<missing: missing=i
+diagnostics.lsrk	118	1	==	!=	refused	4	if i==0:
+diagnostics.lsrk	120	1	>	>=	SURVIVED	4	else if es_uint(b:, t:, a: v)>4294967295: return es_bad_type(b:, t:, a: v, kind: 1, pos:, edit dst:)
+diagnostics.lsrk	123	1	size>7	false	refused	4	if size>7: return es_bad_width(n: size, kind: 2, pos:, edit dst:)
+diagnostics.lsrk	131	1	tag!=91 and tag!=123	true	refused	4	if tag!=91 and tag!=123: return es_bad_type(b:, t:, a:, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	139	1	v==0	false	refused	4	if v==0:
+diagnostics.lsrk	139	1	==	!=	refused	4	if v==0:
+diagnostics.lsrk	140	1	tag==91	true	refused	4	if tag==91: return es_bad_width(n: i, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	140	1	tag==91	false	refused	4	if tag==91: return es_bad_width(n: i, kind: 3, pos:, edit dst:)
+diagnostics.lsrk	143	1	and	or	refused	4	if unknown!=0 and es_before(b:, t:, left: unknown, right: v-4): return es_unknown(b:, t:, a: unknown, pos:, edit dst:)
+diagnostics.lsrk	144	1	==	!=	refused	4	if i==1 or i==2 or i==4:
+diagnostics.lsrk	144	1	==	!=	refused	4	if i==1 or i==2 or i==4:
+diagnostics.lsrk	146	1	end!=pos	true	refused	4	if end!=pos: return end
+diagnostics.lsrk	146	1	!=	==	refused	4	if end!=pos: return end
+diagnostics.lsrk	148	1	==	!=	refused	4	if tag==91:
+diagnostics.lsrk	151	1	unknown!=0	true	refused	4	if unknown!=0: return es_unknown(b:, t:, a: unknown, pos:, edit dst:)
+diagnostics.lsrk	151	1	unknown!=0	false	refused	4	if unknown!=0: return es_unknown(b:, t:, a: unknown, pos:, edit dst:)
+diagnostics.lsrk	151	1	!=	==	refused	4	if unknown!=0: return es_unknown(b:, t:, a: unknown, pos:, edit dst:)
+diagnostics.lsrk	152	1	missing<7	true	refused	4	if missing<7:
+diagnostics.lsrk	160	1	==	!=	refused	4	if n==STYLE_BAD: return es_bad_type(b:, t:, a:, kind: 4, pos: 0, edit dst:)
+diagnostics.lsrk	164	1	!=	==	refused	4	if end!=0: return end
+diagnostics.lsrk	164	1	end!=0	false	refused	4	if end!=0: return end
+diagnostics.lsrk	171	1	a==0	true	refused	4	if a==0: return STYLE_BAD
+diagnostics.lsrk	172	1	!=	==	refused	4	if b[t[a]]!=91: return es_bad_type(b:, t:, a:, kind: 4, pos: 0, edit dst:)
+diagnostics.lsrk	175	1	<	<=	refused	0	for step in a..<end:

@@ -1,0 +1,11 @@
+// 0 wait, 1 acquire, 2 refuse. A nonzero fraction after 15s expires.
+@export_abi
+pub fn gn_editor_step(check,visible: bool,sec: u64,ns,width,height: u32) -> u32:
+	if check and (sec>15 or (sec==15 and ns>0)): return 2
+	if visible and width!=0 and height!=0: return 1
+	return 0
+
+// The edit request on the second stage first resizes the view.
+@export_abi
+pub fn gn_editor_resize(stage: u8) -> bool:
+	return stage==2

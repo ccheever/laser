@@ -1,0 +1,109 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
+from "equality.lsrk" import GcLookRule, gc_look_rule
+from "declaration.lsrk" import GcDeclaration, GcResolved, GcLookSlot, GcDeclProbe, gc_decl_new, gc_decl_probe, gc_decl_prepare, gc_decl_publish, gc_decl_clear
+from "declarations.lsrk" import gc_frames_index_init, gc_frames_index_size, GcFramesDeclaration, GcFramesIndex, gc_frames_declarations
+
+fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
+	facets fuel
+	var state=GcFramesIndex(used: 0, steps: 0, indexed: false)
+	var rows: Arena[GcFramesDeclaration]=arena_new(0)
+	var input: Arena[GcFramesDeclaration]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	var pool=gc_buffer_new(252)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var table: Arena[GcLookSlot]=arena_new(0)
+	var pending: Arena[GcDeclaration]=arena_new(0)
+	var trash: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var pos: u32=0
+	for turn in 0..<5:
+		let n=as_u32(trace[pos])
+		let indexed=trace[pos+1]==1
+		pos+=2
+		input.clear()
+		for j in 0..<n:
+			let key=(j+turn)%n
+			if not input.push(GcFramesDeclaration(key:, value: key)): return false
+		for j in 0..<n:
+			let key=n-1-j
+			if not input.push(GcFramesDeclaration(key:, value: key+10)): return false
+		if not gc_frames_declarations(edit state:, edit rows:, edit slots:, input:, keep_first: seed): return false
+		if state.used!=n or state.indexed!=indexed or (slots.len>0)!=indexed: return false
+		for i in 0..<n:
+			let row=rows.at(i)
+			if row.key!=as_u32(trace[pos]) or row.value!=as_u32(trace[pos+1]): return false
+			pos+=2
+			let owner=as_u64(row.key)
+			if pending.len<=row.key:
+				let end=row.key+1
+				for k in pending.len..<end:
+					if not pending.push(gc_decl_new(owner: as_u64(k), look: 42)): return false
+			var item=pending.at(row.key)
+			let epoch=as_u64(turn)+1
+			if gc_decl_prepare(edit pool:, edit rows: buffers, edit slots: table, edit rule:, edit life:, edit decl: item, epoch:, value: as_u64(row.value))!=1: return false
+			pending[row.key]=item
+			var other=gc_decl_new(owner:, look: 42)
+			if gc_decl_prepare(edit pool:, edit rows: buffers, edit slots: table, edit rule:, edit life:, edit decl: other, epoch:, value: 99)!=3: return false
+			if other.prepared or other.value.token!=0: return false
+		for i in 0..<n:
+			var item=pending.at(i)
+			if not gc_decl_publish(edit slots: table, edit decl: item, serial: as_u64(turn)+1): return false
+			pending[i]=item
+		for i in 0..<n:
+			var item=pending.at(i)
+			if gc_decl_clear(edit pool:, edit rows: buffers, edit slots: table, edit life:, edit decl: item, edit trace: trash)!=1: return false
+			let check=gc_decl_probe(edit slots: table, decl: item)
+			if not check.retained or check.reads!=1: return false
+			let held=table.at(check.slot)
+			var want=as_u64(i)
+			if not seed: want+=10
+			if held.owner!=as_u64(i) or gc_buffer_find(edit rows: buffers, token: held.current.token).value!=want: return false
+			pending[i]=item
+	return pos==trace.len
+
+fn gc_frames_decl_work(n: u32, holds: bool) -> bool:
+	facets fuel
+	var state=GcFramesIndex(used: 0, steps: 0, indexed: false)
+	var rows: Arena[GcFramesDeclaration]=arena_new(0)
+	var input: Arena[GcFramesDeclaration]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not rows.push(GcFramesDeclaration(key: i, value: i)): return false
+		if not input.push(GcFramesDeclaration(key: i, value: i+1)): return false
+	if not gc_frames_declarations(edit state:, edit rows:, edit slots:, input:, keep_first: false): return false
+	if not state.indexed or state.used!=n or rows.len!=n: return false
+	for i in 0..<n:
+		let row=rows.at(i)
+		if row.key!=i or row.value!=i+1: return false
+	return (state.steps<=as_u64(n)*32)==holds
+
+pub fn test_gc_frames_decl_wrap() -> bool:
+	facets fuel
+	var state=GcFramesIndex(used: 0, steps: 0, indexed: false)
+	var rows: Arena[GcFramesDeclaration]=arena_new(0)
+	var input: Arena[GcFramesDeclaration]=arena_new(0)
+	var slots: Arena[u32]=arena_new(0)
+	var small: Arena[u32]=arena_new(1)
+	var short_rows: Arena[GcFramesDeclaration]=arena_new(1)
+	for i in 0..<84:
+		if not input.push(GcFramesDeclaration(key: i, value: i)): return false
+	if not input.push(GcFramesDeclaration(key: 203, value: 1)): return false
+	if not input.push(GcFramesDeclaration(key: 203, value: 2)): return false
+	if gc_frames_declarations(edit state:, edit rows: short_rows, edit slots:, input:, keep_first: false): return false
+	if state.used!=0: return false
+	if gc_frames_declarations(edit state:, edit rows:, edit slots: small, input:, keep_first: false): return false
+	if state.used!=84 or state.indexed or state.steps!=3486: return false
+	if not gc_frames_declarations(edit state:, edit rows:, edit slots:, input:, keep_first: false): return false
+	if state.used!=85 or rows.len!=85 or slots.len!=172 or slots.at(171)!=8: return false
+	if rows.at(84).key!=203 or rows.at(84).value!=2: return false
+	input.clear()
+	if not gc_frames_declarations(edit state:, edit rows:, edit slots:, input:, keep_first: false): return false
+	return state.used==0 and state.steps==0 and not state.indexed and slots.len==0
+
+pub fn test_gc_frames_decl_size() -> bool:
+	facets fuel
+	var slots: Arena[u32]=arena_new(0)
+	if gc_frames_index_init(edit slots:, count: 2147483648): return false
+	return gc_frames_index_size(count: 2147483647)==4294967294 and gc_frames_index_size(count: 2147483648)==0 and gc_frames_index_size(count: 4294967295)==0

@@ -63,9 +63,30 @@ fn harvest_packages(){
             emit("registry",separate.into(),&data,v.as_bytes());
         }
     }
+    for mode in 0..6 {
+        for bindings in ["","  case \"local/first\": return (FirstModule.self, tag)\n"]{
+            emit("attach",mode,bindings.as_bytes(),Packages::oracle_attach(mode,bindings).as_bytes());
+        }
+    }
+    let tmp=tempfile::tempdir().unwrap();
+    for suffix in ["","/"]{
+        let path=format!("{}{suffix}",tmp.path().display());
+        for key in ["ExactModules","Clock",""]{
+            let mut flags=vec![];
+            let dir=super::reuse::sdk_directory(std::path::Path::new(&path),key,&mut flags).unwrap();
+            let mut s=Vec::new();
+            field(&mut s,&format!("/work{suffix}"));
+            s.extend_from_slice(key.as_bytes());
+            emit("sdk_directory",0,&s,dir.to_str().unwrap().replace(tmp.path().to_str().unwrap(),"/work").as_bytes());
+        }
+    }
     schemas();
     decisions();
+    compile_vectors();
+    graphs();
+    manifests();
     filesystem_vectors();
+    for (s,v) in super::reuse::host_vectors(){emit("host",0,&s,&v);}
 }
 
 mod fixture {
@@ -80,6 +101,12 @@ fn schemas() {
         let module=format!("Local{stem}");
         let schema=local::load(root,id,Target::Macos).unwrap();
         if !schema.operations.is_empty() && !schema.views[0].events.is_empty() { nested(schema.clone()); }
+        for target in [Target::Ios,Target::Macos]{
+            let names=vec!["media.camera".into(),"auth.redirect".into()];
+            let s=super::schema::surface(&schema,id,&module,stem,&names);
+            let output=super::local::oracle_surface(&schema,id,module.clone(),stem.into(),target,names);
+            emit("resolve",target as u8,&s,&output);
+        }
         let bytes=super::schema::schema_bytes(&schema,&module,stem);
         let mut v=String::new();
         super::views::emit(&schema,&module,stem,&mut v);
@@ -93,3 +120,24 @@ fn schemas() {
 
 include!("extra.rs");
 include!("directory_vectors.rs");
+include!("compiler_vectors.rs");
+
+fn graphs(){
+    for (s,mode,v) in super::sdk::graph_vectors(){
+        emit("graph",mode,&s,&v);
+    }
+}
+fn manifests(){
+    for (s,v) in super::sdk::manifest_cases(){
+        emit("manifest",0,&s,v.as_bytes());
+    }
+}
+
+fn operations(entries: &[super::calls::Operation], commands: &str) -> Vec<u8> {
+    let mut data=vec![];
+    field(&mut data, commands);
+    for e in entries {
+        for v in [&e.key,&e.module,&e.name,&e.grants] { field(&mut data,v); }
+    }
+    data
+}

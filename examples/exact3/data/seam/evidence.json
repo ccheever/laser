@@ -1,8 +1,8 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "compiler_source": "K_PIN or LASER_PIN",
-  "binary_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "binary_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "aggregate_vectors": 2097,
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -206,7 +206,16 @@
     "$LASER test $TMPDIR/mutant145.lsrk --json",
     "$LASER test $TMPDIR/mutant146.lsrk --json",
     "$LASER test $TMPDIR/mutant147.lsrk --json",
-    "cargo test --target-dir $TMPDIR/overlay-target --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p caltrain-data -p exact-plan-analysis"
+    "cargo test --target-dir $TMPDIR/overlay-target --offline --locked --manifest-path $TMPDIR/integrated/Cargo.toml -p caltrain-data -p exact-plan-analysis",
+    "cargo build --offline --locked --release --message-format=json --target-dir $TMPDIR/stock-target --manifest-path $TMPDIR/stock/Cargo.toml -p exact-data-seam",
+    "rustc --edition=2021 -O -Clto=thin -Ccodegen-units=1 -Cpanic=abort -L dependency=$TMPDIR/stock-target/release -L dependency=$TMPDIR/stock-target/release/build/arcstr/c4eb76d8dd133997/out -L dependency=$TMPDIR/stock-target/release/build/block-buffer/9cb8425c98a7d57f/out -L dependency=$TMPDIR/stock-target/release/build/cfg-if/ff44e8dc73765f2c/out -L dependency=$TMPDIR/stock-target/release/build/cpufeatures/9b84b68f00c3118d/out -L dependency=$TMPDIR/stock-target/release/build/crypto-common/7d59e564be41c619/out -L dependency=$TMPDIR/stock-target/release/build/digest/85db8a2b12769271/out -L dependency=$TMPDIR/stock-target/release/build/displaydoc/cbc87a819c9c2ecf/out -L dependency=$TMPDIR/stock-target/release/build/exact-canvas/1161e5523eb5a05b/out -L dependency=$TMPDIR/stock-target/release/build/exact-color/7e6fd6db4a4b281e/out -L dependency=$TMPDIR/stock-target/release/build/exact-grants/a982707210956e7e/out -L dependency=$TMPDIR/stock-target/release/build/exact-js-value/04ca6e2369277c8b/out -L dependency=$TMPDIR/stock-target/release/build/exact-motion/1d5f3c0f4456d9b4/out -L dependency=$TMPDIR/stock-target/release/build/exact-num/352f0a224b7a148d/out -L dependency=$TMPDIR/stock-target/release/build/exact-plan/084e03d8f5d8a40f/out -L dependency=$TMPDIR/stock-target/release/build/form_urlencoded/4650667fab225772/out -L dependency=$TMPDIR/stock-target/release/build/generic-array/5b7cb7054e3a7d39/out -L dependency=$TMPDIR/stock-target/release/build/icu_collections/f14359b470eae6b2/out -L dependency=$TMPDIR/stock-target/release/build/icu_locale_core/69d48b0187c25597/out -L dependency=$TMPDIR/stock-target/release/build/icu_normalizer/af944ba671dcc138/out -L dependency=$TMPDIR/stock-target/release/build/icu_normalizer_data/48ec2679f24dff97/out -L dependency=$TMPDIR/stock-target/release/build/icu_properties/3c116e1bb11bbf96/out -L dependency=$TMPDIR/stock-target/release/build/icu_properties_data/a6a1aa06edeaf50f/out -L dependency=$TMPDIR/stock-target/release/build/icu_provider/a1b48eada140a7e7/out -L dependency=$TMPDIR/stock-target/release/build/idna/0bc586c5e381c1c9/out -L dependency=$TMPDIR/stock-target/release/build/idna_adapter/2818f39cd44a94a3/out -L dependency=$TMPDIR/stock-target/release/build/itoa/1a1fc5e262f35976/out -L dependency=$TMPDIR/stock-target/release/build/itoa/c67f757efd93451d/out -L dependency=$TMPDIR/stock-target/release/build/libc/a3bbe2171fdfea9e/out -L dependency=$TMPDIR/stock-target/release/build/libm/be8e5b2c39cc39a9/out -L dependency=$TMPDIR/stock-target/release/build/litemap/547fb2adf5df4b0f/out -L dependency=$TMPDIR/stock-target/release/build/memchr/42219181e0b25cde/out -L dependency=$TMPDIR/stock-target/release/build/memchr/9c158d48b3fcd6c3/out -L dependency=$TMPDIR/stock-target/release/build/percent-encoding/7485ad619986b594/out -L dependency=$TMPDIR/stock-target/release/build/potential_utf/b5cd4bff359f74aa/out -L dependency=$TMPDIR/stock-target/release/build/proc-macro2/893baa26f28bffbb/out -L dependency=$TMPDIR/stock-target/release/build/quote/cde9d318c92bda2d/out -L dependency=$TMPDIR/stock-target/release/build/serde/e26f8f5d48326b48/out -L dependency=$TMPDIR/stock-target/release/build/serde_core/6264852e2b2e9d8e/out -L dependency=$TMPDIR/stock-target/release/build/serde_core/cd911af1dbaa7f95/out -L dependency=$TMPDIR/stock-target/release/build/serde_derive/fc362a8333e25200/out -L dependency=$TMPDIR/stock-target/release/build/serde_json/a4c885f6e1a7da04/out -L dependency=$TMPDIR/stock-target/release/build/serde_json/e92bdcf0d0d02397/out -L dependency=$TMPDIR/stock-target/release/build/sha2/41794eba6989724c/out -L dependency=$TMPDIR/stock-target/release/build/smallvec/e407f73440164f4a/out -L dependency=$TMPDIR/stock-target/release/build/stable_deref_trait/27f52824eac61148/out -L dependency=$TMPDIR/stock-target/release/build/syn/150a5f817449adb8/out -L dependency=$TMPDIR/stock-target/release/build/synstructure/20dee7252848a51b/out -L dependency=$TMPDIR/stock-target/release/build/tinystr/602bd1b4cfce14b8/out -L dependency=$TMPDIR/stock-target/release/build/triomphe/2de55fd08ba65a69/out -L dependency=$TMPDIR/stock-target/release/build/typenum/cb78278dc6f24c3d/out -L dependency=$TMPDIR/stock-target/release/build/unicode-ident/51140b2e485de1bd/out -L dependency=$TMPDIR/stock-target/release/build/url/a39911a184c70ab1/out -L dependency=$TMPDIR/stock-target/release/build/utf8_iter/1888d17bc50a8629/out -L dependency=$TMPDIR/stock-target/release/build/utf_types/1a79d6cf3250a7ae/out -L dependency=$TMPDIR/stock-target/release/build/version_check/a8461fa90df65349/out -L dependency=$TMPDIR/stock-target/release/build/writeable/05e7c0c2b046626e/out -L dependency=$TMPDIR/stock-target/release/build/yoke-derive/aadf6749c069a200/out -L dependency=$TMPDIR/stock-target/release/build/yoke/f70ca935d7571d57/out -L dependency=$TMPDIR/stock-target/release/build/zerofrom-derive/dcd724cc9dfaf6fe/out -L dependency=$TMPDIR/stock-target/release/build/zerofrom/593c541caec2636e/out -L dependency=$TMPDIR/stock-target/release/build/zerotrie/7fb576c6b3fed07c/out -L dependency=$TMPDIR/stock-target/release/build/zerovec-derive/85fd1acd66008a1a/out -L dependency=$TMPDIR/stock-target/release/build/zerovec/8da261b9a49a6398/out -L dependency=$TMPDIR/stock-target/release/build/zmij/6ede8ec0c094e549/out -L dependency=$TMPDIR/stock-target/release/build/zmij/f29ea5ebf4066c2a/out --extern exact_data_seam=$TMPDIR/stock-target/release/libexact_data_seam.rlib oracle/shared.rs -o $TMPDIR/shared-reference",
+    "$TMPDIR/shared-reference",
+    "$LASER test $TMPDIR/shared/client.lsrk --json",
+    "$LASER test $TMPDIR/shared/limited/client.lsrk --json",
+    "$LASER verify $TMPDIR/shared/client.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/shared/client.lsrk --lean --target=wasm32 --json",
+    "$LASER build $TMPDIR/shared/client.lsrk --release --lean --target=wasm32 -o $TMPDIR/shared/client.wasm",
+    "node oracle/wasm.js $TMPDIR/shared/client.wasm"
   ],
   "k_sha256": "8b8f538d0fac265d08fbbd1bbd9ba8a512881adcfe61c447ae456f4a5d92bb7d",
   "hosted_sha256": "27db54b1b7c487e5b8d1ae7b92463e3f8dd82d6c835472778400c183a04d9a4c",
@@ -434,22 +443,22 @@
     },
     "scale_ns": {
       "vectors": [
-        "keys 500 90250 93250",
-        "keys 2000 263166 326792",
-        "keys 5000 647666 774959",
-        "lines 2500 1493083",
-        "lines 5000 3059167",
-        "lines 10000 8296500",
-        "lines 20000 48539291"
+        "keys 500 83208 99584",
+        "keys 2000 261917 308541",
+        "keys 5000 751500 948042",
+        "lines 2500 1335333",
+        "lines 5000 2719292",
+        "lines 10000 4723625",
+        "lines 20000 9972209"
       ],
       "overlay-vectors": [
-        "keys 500 109792 216709",
-        "keys 2000 218833 739708",
-        "keys 5000 588375 1897458",
-        "lines 2500 1188834",
-        "lines 5000 2129583",
-        "lines 10000 26146250",
-        "lines 20000 17760458"
+        "keys 500 143167 569625",
+        "keys 2000 188166 561000",
+        "keys 5000 488333 1364417",
+        "lines 2500 4733958",
+        "lines 5000 2359208",
+        "lines 10000 3617042",
+        "lines 20000 8167458"
       ]
     },
     "entry_rows": 24,
@@ -1504,7 +1513,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 79637.262,
+      "elapsed_ms": 53595.427,
       "pointer_width": 64
     },
     "native_vectors": 79,
@@ -2321,5 +2330,51 @@
         12
       ]
     ]
+  },
+  "shared": {
+    "module": "shared/data.lsrk",
+    "sha256": "38d18eee0666315ecda439fb3adb46f07bdc27fcaf52a0c16bee3146d1cb234b",
+    "vectors": 15,
+    "tests": {
+      "ok": true,
+      "passed": 18,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 2106.491
+    },
+    "wasm": 18,
+    "lean": {
+      "native64": {
+        "approved": 34,
+        "residual": 17,
+        "functions": 21
+      },
+      "wasm32": {
+        "approved": 34,
+        "residual": 17,
+        "functions": 21
+      }
+    },
+    "capacity_8": {
+      "ok": true,
+      "passed": 1,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 1605.224
+    }
   }
 }

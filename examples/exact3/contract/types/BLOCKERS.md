@@ -398,19 +398,19 @@ the proposed experiment in data/research.md. Neither blocks the port.
 ## Group integration
 
 The lead is working through the following groups in dependency
-order under the updated lane instructions. Group sizes are totals,
-including finished files. See each coverage table for progress.
+order under the updated lane instructions. Counts include only the remaining
+files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| holes | 2 | 2,466 | Hole collection and suggestions |
-| driver | 3 | 2,343 | Check publication, scope and integration tests |
+| driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
-The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. Syntax now supplies the argument renderer and
+The driver needs syntax expansion and hygiene, stable route table
+access and the remaining Plan signature operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
-No lead source needs a local copy of a shared type.
+See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
+[SEAMS.tsv](SEAMS.tsv) for overlapping file counts.
 
 ## Adoption
 
@@ -530,3 +530,41 @@ single immutable slice would avoid repeating the format call.
 `var out: FixedArray[u8,8]=fixed_new()` produced LSR0002. The
 test now uses `buffer`. A diagnostic that names `out` as reserved
 would distinguish this from a missing binding name.
+
+### Visit order with dynamic counts
+
+Adding `for kind in 1..<last` and a nested `for j in 0..<p[kind]`
+to the phase switch made both native and Wasm report
+`ct_holes_plan (function 55) ... Lean cutpoint check failed`.
+In `holes/plan.lsrk` the same visit schedule proves after factoring
+out `ct_ho_walk` and assigning `let count=p[kind]` before that
+inner loop. I want to write the direct bound and see which loop and
+value need a witness when the compiler cannot prove it.
+
+### Projected mutable tails on the frame reader
+
+A scratch consumer tried to return metadata and the typed rows in
+a single word loan. `ct_type_decode(data: text, start: at+4, length:
+count, edit rows: rows.tail(4))` produced `LSR0105`, expected
+`MutSlice[u32]`, found `Slice[u32]`, followed by an aliasing
+diagnostic. I want a mutable suffix whose borrow ends on return.
+For now the host can lend metadata and output separately. No
+compiler change is required for the surface reader.
+
+A public `accept: fn(u32) -> bool` argument to `ct_style_attr`
+in the catalog gave LSR0105. The language currently requires a
+private function and a concrete wrapper for a known K predicate.
+That works for lower's three style kinds. A file with a custom host
+callback would need a known replacement. I would like an imported
+generic operation specialized at the caller's known function, with
+the same effect and lifetime checks as a direct call.
+
+### Same name in a flat build
+
+The original `shared.lsrk` descriptor has two fields named `params`
+and `result`. A directory lookup in `signatures.lsrk` returns seven
+fields. Both modules publish `CtSignature`. The standalone import
+works, but flattening put them in the same namespace. The assembler
+now qualifies the reader's row only when flattening. I would like
+module-qualified imports in a joined build, checked against each
+defining record so the two layouts cannot be confused.

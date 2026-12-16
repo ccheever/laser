@@ -1300,3 +1300,274 @@ budget check, taking 12.718733 ms. Running the two stock binaries with
 those tests selected individually passed growth but took 12.243499 ms
 on the breaking write. The original failures remain in params_cli_b6a
 in [evidence](evidence.json).
+
+## Checked shared services on 335a4d45
+
+The 143 frozen projections remain unchanged. The additional exported
+records and lifetimes are in [EXPORTS.md](EXPORTS.md). A direct import
+test borrows each arena across sibling calls. Flattening the functions
+verbatim made their loans public Wasm host entries and the compiler
+refused cl_occ_add. The join now keeps the shared helpers internal
+while the sibling checks compile their unmodified public definitions.
+
+The first cross-file occurrence replay passed four three-arm and four
+Wasm cases (14 of 28 Wasm sites approved). Keyframe scheduling uses
+the store in the joined lowering path. The 290-file library approved
+15,877 of 25,475 sites for both targets and the joined Wasm check
+requested a name, accepted the returned function body and folded the
+call to the expected bytes. The new typed-body replay imports the
+expressions group's actual assembler and uses named operations for
+whole bodies and single instructions. Four three-arm and four Wasm
+tests passed with 2,041 of 3,017 Wasm sites approved. A test with a
+short scratch buffer observed no published body or bytes.
+
+The initial kmutate sweeps of the shared files exposed under-tested
+preconditions and arena error returns. New probes call those entries
+with reserved handles and check Wasm status 4. In isolated copies
+[service_faults.py](oracle/service_faults.py) also substitutes the
+reported arena length or a failed push at a precise point. The tests
+inspect the production return value and the remaining stored rows
+and bytes. They do not allocate four billion entries or claim to
+exhaust native memory. These tests run inside the combined check.
+
+| Source | Tried | Refused by parity tests | Additional refusals from fault probes | Equivalent |
+|---|---:|---:|---:|---:|
+| shared/occurrences.lsrk | 134 | 120 | 12 | 2 |
+| shared/typed.lsrk | 40 | 33 | 4 | 3 |
+
+The probes replayed each surviving change to a precondition or
+capacity branch individually. The other typed survivor removes a
+second copy of an index bound already enforced by the caller.
+[The equivalence ledger](mutation-survivors.tsv) records those cases.
+
+### Function lookup on 335a4d45
+
+`Lowerer.fns` zips declarations with rewritten bodies and collects
+into a map. Direct file lookup stops at the first matching declaration.
+[The K index](shared/functions.lsrk) keeps both answers, including the
+case where a declaration has no partner. Each value carries the
+declaration whose parameters belong to that body. The job owns the
+rows and lends the original name pool to base's byte map.
+
+`./check.sh shared` passed 11 sibling and 143 schema cases on each
+target, 15 contract refusals, three capacity tests and the three joined
+Wasm calls. Both 292-file builds approved 16,038 out of 25,528 sites.
+Of 40 mutations 37 failed directly and the contract probes rejected
+two more. The redundant invalid-argument check is in the equivalence
+ledger. Four partial rows with 4,561 group lines need the index.
+
+### Ordered bindings on 335a4d45
+
+Plan exposes its real binding table in the private source join.
+[The lowerer cursor](shared/bindings.lsrk) uses the unchanged records,
+code range, descriptor validation and append operations. It keeps an
+accepted prefix across later refusals. The first sibling check used
+the flattening helper and lost the public functions. Staging the raw
+service with its private dependencies preserves them.
+
+The 296-file `./check.sh shared` run approved 16,982 of 26,517 sites
+on both targets, with 14 sibling tests and 143 frozen tests on each,
+18 guard refusals, four capacity checks and three joined Wasm calls.
+The three Wasm cases caught 39 of 40 mutations and an invalid-kind
+probe caught the weakened precondition. Attachment to the active
+builder remains an exact-plan request. Five rows (2,850 group lines)
+can use these staged cells.
+
+### Theme entries on 335a4d45
+
+[The shared store](shared/theme.lsrk) uses the frozen entry record
+and the vendored Forma kind. It keeps the base and ordered per-mode
+values in K, resolves names and aliases in declaration order, and
+maintains the maximum mode count for window margins. Three waiting
+rows have 2,724 group lines. The 297-file join approved 16,989 of
+26,529 sites on both targets and passed the three Wasm calls.
+All 16 sibling and 143 frozen tests passed per target, along with
+21 contract probes and five capacity tests. Of 40 mutations 36
+failed the Wasm tests and three more failed the contract probes.
+The last writes the existing maximum when the counts are equal.
+
+### Merged design inputs on 335a4d45
+
+[The token cache](shared/design.lsrk) uses the frozen source and
+tokens records, the Forma owner's designs and foldings and the params
+group's fold-selection function. The snapshot before the merge of
+549c1a092f passed the 298-file build on both targets with 16,990 of
+26,531 sites approved. Eighteen sibling and 143 schema cases passed
+on each target, with 24 guard and six capacity checks and the three
+joined Wasm calls. The Wasm replay caught 39 of 40 mutations using
+the exact fold selector from params/tokens.lsrk. The full params
+module passed both target checks and its guard probe caught the last
+mutation. Three rows with 2,562 group lines still need owner calls.
+
+### Style sources on 335a4d45
+
+[The style store](shared/classes.lsrk) retains raw and partitioned
+attribute lists behind the existing style index. Rebinding a duplicate
+keeps the original source available by span. The pre-549c1a092f
+299-file snapshot passed both targets with 17,011 of 26,556 sites
+approved, 20 sibling and 143 schema cases per target, 27 guard
+refusals, seven capacity checks and three joined Wasm calls.
+An invalid part initially slipped through for an empty omitted list.
+A nonempty omitted list exposed it. The rerun caught 38 of 40
+mutations and the guard probes rejected both remaining changes.
+The revised inventory lists six waiting rows with 4,945 group lines.
+
+### Coordinator merge 549c1a092f
+
+The new group manifests conflicted at the moved ColorTriple record,
+the color number conversion, motion math and a private design helper.
+The reviewed replacements in oracle/vendor-aliases.tsv use the owners'
+current K sources. All 17 original hashes and 16 replacement hashes
+were individually changed in memory and rejected. The joined source
+was identical before and after adding those digest guards.
+
+The 443-file join on 335a4d45 approved 26,034 of 40,686 sites. All
+20 shared and 143 frozen tests passed per target. The interrupted run
+had completed verification and native compilation. I repeated the
+portable build and Node probe on the identical source and got the same
+site counts and three successful calls. The earlier combined group
+driver stopped during params. No all-group pass is claimed.
+
+## Original sources after expansion
+
+A private index preserves the first location for each distinct owner
+and structural expression at one span. A separate index per purpose
+keeps one file's original style membership independent of its class
+ownership and of per-instance thunk reuse. Three native parity and
+three Wasm tests passed, including repeated and differing owners.
+The 40 sampled edits produced 37 ordinary refusals, two more on
+contract probes and a timeout on accepting a self-link. The timeout
+is separate from refusals. The 444-source assembly verified, then
+archive creation failed on a missing cache object during concurrent
+builds. Subsequent aggregate checks use an isolated scratch cache.
+
+## CLI sibling modules
+
+The CLI asks for three operations with overlapping coverage. Generate
+siblings with oracle/cli.py. The source selector starts at the imports
+and includes the complete declarations they call, including generated
+schema data. It uses the group's existing dependency recipe. The
+aggregate checks the corresponding original source bodies once.
+The sibling build also exposes the chrome, accessibility and swipe
+operations used to fulfill plan requests. Separate helper modules keep
+schema constants off the assertion and resolver compilation paths.
+
+Plan publication requires a successful checked-file and builder
+completion in the same generation. The app scheduler owns pass order
+and fallback, and the temporary evaluator calls the K bytecode writer.
+The entry and elements groups still own the body of general view
+lowering. Likewise a source-linked row is no evidence for the
+design-wide verdict, and a resolved token is no evidence for a
+whole-file rewrite. No Rust row changed status for these exports.
+
+## Joining the CLI requests
+
+The first consumer importing all three services rejected duplicate
+BaseCursor layouts. After importing the canonical base fields, the
+compiler still reported duplicate native exports for base_compare,
+base_reserve and five other shared helpers. Stripping @export_abi
+alone left those functions public. The generator now retains public
+visibility on the explicitly requested operations and keeps their
+internal callees private. Bodies and layouts come from the same
+source files as the crate join. The combined consumer passed all
+20 tests on native, sanitized native, Pilot and Wasm. The portable
+compiler approved 1,707 of 2,818 sites with 1,111 residual checks.
+The five app tests cover early stops, root shape, state ownership,
+sorted distinct action writes and duplicate displayed warnings.
+All eleven changes missed by those five cases were refused by
+additional malformed-input, contract and capacity tests.
+
+## Differential check of the vendored CLI interfaces
+
+The direct checks establish that all four modules can be imported
+together. The same consumer now checks selected rows of the existing
+Rust vectors via the public CLI calls. These cases reuse the committed
+answers, including bytecode, bounds and diagnostic text. There are 520
+valued attributes, 44 name lookups, 9 parameter line batches, 14 ranges,
+4 assertion batches, 58 expression trees, 2 route selections, 7 warning
+orders and 4 refusal merges at the entry limit of 20. The other refusal
+limits are covered by the foundation check. On compiler 335a4d45,
+46 batches covering the 662 comparisons and 20 direct tests passed
+on both targets. Wasm approved 2,396 of 3,537 sites. No additional
+Rust rows are counted.
+
+## 448-file verification on 335a4d45
+
+The native and portable release builds agree on 26,123 Lean approvals
+and 14,688 residual checks. The joined portable probe passed three
+calls. The 143-record probe exercised all 647 fields on both targets.
+The generator changes affected sibling imports and helper visibility.
+I compared the final aggregate source and path inventory byte for
+byte with the verified build and reran all 12 sibling suites on the
+generated modules. They passed 43 cases on each target, 39 contract
+refusals and 12 capacity tests. The combined CLI check also passed
+all 66 tests per target. Twenty of these are the individual CLI
+tests. The 46 differential batches are additional.
+
+The Rust adapter evidence in join_549c1a covers the 443-file build.
+It passed 534 stock cases and 25 supplemental probes, including the
+normally ignored operand and origin runs in the stock count. The new
+entry services are exercised separately in join_cli_app. These runs
+do not establish a passing whole-crate check. The earlier parent
+run was interrupted in params, and the 117 failures of the prior
+broad params CLI run remain recorded separately.
+
+## Joining e8e8008207 and Update 7
+
+The compiler changed during tags. The 335a4d45 run reached 228 native
+and 228 Wasm cases, 22 bypass probes and 76 fixed refusals, then the
+identity guard rejected the result. No credit for the mixed run. The
+first 3214567e full attempt stopped on a previously unlisted controls
+color file. Six additional controls and diagnostics paths matched
+already reviewed hashes. The joined design module now qualifies the
+private publish helper as well as reuse. The native build accepted
+524 files, with 30,536 approvals out of 47,734 sites. Standalone group
+snapshots were left intact. The full rerun began with that join.
+
+The earlier 451-file source snapshot passed both targets on 3214567e
+with 26,194 approvals and 14,690 residual checks, three joined Wasm
+calls, 143 record probes on all 647 fields, 50 service cases, 46
+contract checks, 15 capacity cases and the combined 66 CLI tests
+covering 662 Rust answers. That snapshot preceded the added immediate
+diagnostic rollback assertion. See join_3214567e_first in evidence.json.
+The shared runner now reacquires its Wasm return view after each call
+because growth detaches the old byte view. The old runner produced
+undefined after the traversal suite grew memory.
+
+Each positive lead test invocation already names a single file.
+With Update 7 the lead driver checks exit status, report version 2,
+ok, all three arms, the exact complete entry, every test name and
+its passed status. The explicit negative foundation replays still
+require an actual named test failure. A synthetic missing path, an
+invalidated entry, an empty suite and a shortened test list were all
+rejected. No native timeout has been observed in a positive lead suite.
+
+The shared_mutations_by_file section pins each edited service separately.
+For the first seven services 253 of 280 faults were refused by direct
+Wasm cases and 26 by isolated contract, short buffer or rollback cases.
+Removing the early return after refused checked emission writes the
+already absent pending ID back unchanged. The equivalent variant is in
+mutation-survivors.tsv. The first messages rollback loop mutant timed
+out on an empty arena. Checking the immediately preceding rejected ID
+now catches that fault without a timeout. No unchanged file was selected
+for a new kmutate sweep.
+
+## Checked providers and the Update 7 join
+
+The 526-file snapshot after e8e8008207 is in join_e8e8008207.
+Verification, native release and Wasm release agreed on 30,556 Lean
+approvals and 17,208 residual sites. All 143 record layouts with 647
+fields passed both targets. The 19 services ran 61 parity and 61 Wasm
+tests plus 65 contract refusals and 19 capacity cases. Three joined
+Wasm calls and 66 CLI tests covering 662 Rust answers passed. The
+foundation_3214567e run passed 111 parity and 111 Wasm tests with
+three ABI probes, 19 bypass refusals and 58 fixed negative tests.
+
+Later changes use contract-types lexical, inferred, checked,
+checked_shapes and ternaries and contract-syntax document unchanged.
+The consumer now associates authored nodes with a distinct ID per
+use. A replacement keeps the old site. Failed outer inference can
+keep typed child answers until the visitor exits. A duplicate answer
+or wrong scope rolls back the import. These modules own storage and
+lookups. Actual inference, checking and expansion still require their
+producers. No additional Rust path has been promoted from these tests.

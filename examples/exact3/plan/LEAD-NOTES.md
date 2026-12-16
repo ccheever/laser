@@ -642,4 +642,166 @@ AccountFrameWork, the account-work counters, is ported. A caller slice
 of six words stands in for Rust's field in the plan, so
 PlanCollectionPlan is unchanged. from_plan_account takes it as a last
 argument; an empty slice records nothing. account.rs is complete at
-rung 2 once account/check.sh passes on 335a4d45.
+rung 2: account/check.sh passed on 335a4d45 (29ea5064b). Its first run
+failed: with fresh write sites every wrap counts one encode, so an edit
+storing the constant 1 survived. Each frame now also runs after a
+previous wrap of the same declaration (18 cases).
+
+## Gate at 968a4df23 (cycle zCmvjkhz, compiler 335a4d45)
+
+### records (lead)
+
+Cycle D5TPbkTZ at 5b75c368a failed in oracle/records.py: `PlanText:
+field lent: expected bool, found u32`. Update 6 accepts bool, float
+and record fields in a public record, and the probe built every field
+from the literal 1. It now builds each field from its type and imports
+a record's nested records with it. All 131 records qualify; the
+imported build checks clean.
+
+### semantics (lead)
+
+Twelve groups passed. semantics failed building sem.lsrk:
+
+    LSR0109 named argument `values:` does not match parameter
+      `structure` of `plan_adapter_image` (possible swapped arguments!)
+    LSR0105 argument `present` of `plan_adapter_image`: expected
+      `Slice[u8]`, found `bool`
+    LSR0105 type mismatch: expected `u32`, found `u64` (twice)
+
+The fault is the lead's. Codec's adapter gained a `present` slice and
+a u64 result (91cd33472, 0e3ec524e) after semantics last merged, and
+semantics/oracle/adapter copies codec_k.rs's image text. No semantics
+lane runs, so the lead claimed the group (8b98979ad) and moved the
+adapter to codec's interface: plan_semantics_image forwards `present`
+and returns u64. publish.py takes codec's columns and its generated
+presence flags (codec/oracle/adapter/carriers.py). Codec now keeps a
+present all-ones ID itself, so semantics' reserve-and-restore of
+Some(MAX) header words is gone. A first rerun copied an empty image
+body: codec_k.rs now has a `static FIRST` line in validate before
+image, so the copy ends at the first one after image's start. On
+335a4d45 semantics/check.sh then passed. Its integrated overlay ran
+exact-plan's 164 tests (3 ignored) and exact-plan-analysis's 28.
+
+## Seams under update 6 (SEAMS.tsv)
+
+### All groups
+
+SEAMS.tsv lists four Rust-held types that keep this crate's five
+partial rows partial. The largest, Plan's table rows, is published as
+K under shared/:
+- shared/records.lsrk declares PlanBytes, PlanTable and PlanRowsIter
+  once, with types.lsrk's names and layouts.
+- shared/rows.lsrk holds the 13 row functions (create, lend, find,
+  iterate, copy, append, replace, compare).
+
+publish.py generates both files from types.lsrk and
+schema/{wire,rows}.lsrk. The joined build and the shared module
+therefore run the same text, and the combined check fails if either
+file is stale. A separate importing module runs five tests on the
+three native arms and on wasm32. Each of the 24 early-return skips of
+a public function fails them. EXPORTS.md lists the stable signatures.
+
+No waiting row is raised. Rust's interface lends a mutable Vec:
+`Rows::to_mut() -> &mut Vec<R>` for every Plan table, and WriteSites'
+DerefMut. Callers in this crate and in others edit through that loan
+(BLOCKERS.md, "The Rust interface lends Vecs"). K can own a table only
+until it is lent; after that its rows are the caller's Vec. rows.rs,
+lib.rs, builder.rs and write_sites.rs therefore stay partial until the
+interface edits through calls. That change reaches other crates and
+is the coordinator's to decide. The other two seams have their own
+limits:
+- Builder indices: K's session holds the maps, but Rust's derived
+  Debug prints the HashMaps in hashbrown's bucket order. K would have
+  to reproduce that order.
+- Schema: build.rs hands Schema and Field objects to the companion
+  generators; this is the next seam to publish.
+
+### schema
+
+For new K, import PlanBytes, PlanTable and PlanRowsIter from
+shared/records.lsrk and the plan_rows_* functions from
+shared/rows.lsrk. Do not join schema/wire.lsrk and schema/rows.lsrk
+again. Those two files stay the source. After editing them, run
+`python3 shared/publish.py`. They replace Rows::{default, lent, get,
+iter, to_mut's copy, clone, PartialEq} and the Vec edits push and
+index-assign. No row is freed (above).
+
+### semantics
+
+semantics/oracle/adapter/edits.lsrk and oracle/guard_edits.lsrk call
+plan_rows_*. They can import those from shared/rows.lsrk in place of
+the join. lib.rs stays partial while Plan's tables are public Rust
+fields lent as Vecs.
+
+### builder (lead) and codec
+
+generated/typed.lsrk and codec/oracle/structure.lsrk call the same
+functions; the shared module serves them unchanged. builder.rs also
+waits on the Builder indices seam.
+
+## Other crates' needs (STEER, SEAMS.tsv rows 5 to 10)
+
+### All groups
+
+Two more generated modules join records, rows and tables under
+shared/. publish.py builds each from a hand-written API file and the
+production declarations it reaches (codec/oracle/source.py), so they
+run the joined build's text:
+- plan.lsrk (contract/cli's `Plan`) opens, reads, edits, admits and
+  saves one plan held in caller-owned K storage.
+- builder.lsrk (contract/lower's Asm and Code, BindingsRow, and admit
+  and encode) makes each PlanBuilder and Asm method public under its
+  production name. It adds plan_builder_save (finish, then encode).
+- values.lsrk (contract/cli's Value) publishes the value store.
+
+Group records that a public signature names (PlanCodecView,
+PlanCodePatch, PlanValuesSlot, PlanValuesBudget) are declared once, in
+records.lsrk, so consumers of two modules see one declaration.
+
+Rust oracles in shared/oracle print each module's tests: 3 for
+plan_test, 3 for builder_test (which also runs the builder scenario
+and finish tests) and 15 for values_test. All pass on the three native arms and on
+wasm32. Every public function is skipped by each constant answer
+(R9). EXPORTS.md maps each need to the files to vendor. No row of
+this crate changes state; the needs are other crates' rows.
+
+### builder (lead)
+
+builder.lsrk is generated from builder/*.lsrk, code/asm.lsrk and
+values/. After changing any public builder or Asm function's
+signature, run `python3 shared/publish.py`. The name and layout are
+then published, so change them only as a new function.
+builder/oracle/scenario.lsrk and finish.lsrk also run as an importing
+module against builder.lsrk. Keep them free of private helpers that
+builder.lsrk does not publish.
+
+### values
+
+shared/values.lsrk publishes contract/cli's `Value` (4870 lines): 53
+functions under their production names. They construct values, read
+them, hold and release them (aliases), compare, format, encode and
+decode. values_api.lsrk.in documents the store contract.
+oracle/value_fixture.rs prints 15 tests against Rust's Value; they pass
+on the three native arms and on wasm32. Lean approves 488 of 678 sites
+on both targets. Changing a published values function's signature now
+needs a new name. The plan-typed functions (conforms, typed, mismatch,
+field_index) and Page are not published: they take type-table
+projections no consumer has asked for.
+
+### collection
+
+contract/lower's `CollectionPlan` (781 lines) stays open. The K exists:
+plan_collection_plan_encode, plan_collection_plan_from_plan and
+plan_collection_plan_from_plan_account take an opened plan's storage
+(as plan.lsrk holds it), a PlanDeclaration with its write sites and
+served parts, and return PlanCollectionError with the encoded table
+appended to dst. To publish them as plan.lsrk entry points, add:
+- caller scratch for `body`, `scratch` and `map` (Arena[u32] and
+  Arena[u64] have no mutable slice; BLOCKERS.md);
+- a Rust oracle that builds tests/collection.rs's Notes plan and
+  declaration (ordinary, served, and an account partition), so K's
+  encode must equal `CollectionPlan::encode` and its refusals must
+  match `assert_refused`.
+
+The collection group's own oracles drive K through the Rust adapter's
+ABI, so they do not serve as importing tests.

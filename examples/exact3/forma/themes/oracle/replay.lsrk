@@ -3,12 +3,15 @@ fn forma_themes_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var buf: FixedArray[u8,2048]=fixed_new()
 	var err: FixedArray[u8,2048]=fixed_new()
 	var table: FixedArray[u32,512]=fixed_new()
+	if op==42: return forma_test_origins(s:,x:,edit dst:)
 	if op==41:
 		if dst.len==0: return FORMA_SHORT
 		dst[0]=0
 		if forma_theme_leading(s:): dst[0]=1
 		return 1
-	if op==40: return forma_theme_compose(s:,edit dst:)
+	if op==40:
+		if not forma_test_type_size(s:): return FORMA_SHORT-2
+		return forma_theme_compose(s:,edit dst:)
 	if op>=37: return forma_test_requests(s:,x:,op:,edit dst:)
 	if op>=34: return forma_test_order(s:,op:,edit dst:)
 	if op==29: return forma_test_selection(s:,edit dst:)

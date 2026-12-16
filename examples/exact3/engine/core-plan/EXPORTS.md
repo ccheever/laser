@@ -1,0 +1,269 @@
+# Shared K interfaces for exact-core-plan
+
+Copy these modules unchanged as siblings. Import a record directly
+from its defining file and functions from the implementation file.
+The layouts below are fixed. The original catalogue in `types.lsrk`
+retains its own pin.
+
+## Root settings
+
+`shared/settings_types.lsrk` exports `CpRootSettings`. Its fields in
+order are `store`, `phase`, `size`, `next`, `slot` (all u32) and
+`waiting` (bool). One cursor serves one ordered request batch. A store
+id is private to the session. Zero means no host store.
+
+Import the following functions from `shared/settings.lsrk`.
+
+- `cp_settings_start(store, phase, size, committed)` constructs a
+  cursor. Phase 0 is idle, 1 selects loads, 2 selects saves. An absent
+  store or an uncommitted save disables the batch.
+- `cp_settings_next(edit cursor, rows)` borrows the same ordered
+  `Slice[u64]` throughout the batch. Supply at least `size` rows.
+  The low word is the slot id. High-word bits 0 and 1 denote
+  persistence and component ownership. K requests only persistent
+  roots. It returns 0 at end, 1 for load, 2 for save and 3 for a
+  pending request or invalid active phase. Read the id from `slot`.
+- `cp_settings_answer(edit cursor, store, slot, present, conforms)`
+  returns 0 for an initializer fallback, 1 for an accepted load, 2
+  for a completed save and 3 for an unmatched response. A mismatch
+  preserves the outstanding request. Finish a call before continuing
+  the batch. Discard the cursor after completion.
+
+The caller supplies the host store and loans its value to the schema
+checker. K retains no host pointers. Native and wasm32 tests are in
+`shared/settings_tests.lsrk` and run in `./check.sh joined`.
+
+## Admission and boot
+
+Use the original `CpAdmitted` from the crate's `types.lsrk`. Put
+that file beside `shared/admission_types.lsrk` and
+`shared/admission.lsrk` at build time. The former exports
+`CpBootCursor` with `entry: CpAdmitted` and `step: u32`, in that
+order. Import the following calls from the latter.
+
+- `cp_admitted_new(links)` starts with a nonzero links handle. Each
+  cursor refers to a separate table of typed provider loans.
+- `cp_admitted_answer(edit boot, reply, handle)` accepts the
+  outstanding request number and result. Step 1 transfers the plan.
+  Step 2 obtains the admission and counts. Step 3 requires support
+  for that same admission. Step 4 makes the pairing public. A zero
+  handle returns 5 and drops the private association. Return 8
+  rejects an out-of-order or mismatched completion without an edit.
+- `cp_admitted_member(boot, member)` returns a handle for plan (1),
+  links (2), counts (3) or store (4). Zero means absent or unpublished.
+- `cp_admitted_set_root_settings(edit boot, store)` changes only
+  the store and returns false before publication.
+- `cp_admitted_boot(boot, entry, offered)` selects loans for a
+  repeated boot. The entry values 0 through 3 select boot, facts,
+  options and kept. Low bits 0 through 3 select facts, explicit split
+  geometry, rooted launch and kept answers. An invalid entry or
+  unpublished admission returns `0xffffffff`.
+
+The cursor owns the association. Providers own the referenced plan,
+links, counts and host store. A session can retain its own loans when
+the caller drops the admission.
+
+## Image reads
+
+Import `CpImageSlot` and `CpImageReads` from `shared/image_types.lsrk`.
+A slot has an `id` (u64) and five bools in order, `local`, `owned`,
+`readable`, `staged` and `pending`. Reads hold a u32 `size`. The caller
+lends a strictly increasing prefix of that length in a u64 key slice.
+Keep IDs wide enough for the synthetic clock and alias wait keys.
+
+Import these functions from `shared/image.lsrk`.
+
+- `cp_image_reads(size)` describes the prefix. Start with zero for an
+  empty set. All key operations require size at most the slice length.
+- `cp_image_find(reads, keys, id)` returns the first index at or above
+  the id, or size. Check equality before indexing an associated value.
+- `cp_image_insert(edit reads, edit keys, id)` inserts once in order.
+  A duplicate succeeds even when full. A new key without room returns
+  false and preserves the entire set.
+- `cp_image_source(slot)` chooses an owner (1), committed value (2),
+  direct write (3), staged value (4), malformed cell (8) or missing
+  component owner (19). A staged value takes priority over a direct
+  write. Both need a real source cell.
+- `cp_image_read(edit reads, edit keys, slot)` makes that choice and
+  subscribes only for 2, 3 or 4. A capacity refusal returns 0.
+
+The graph and context loan the payloads. The caller must finish any
+external mutable loan before invoking the next K edit. See
+`shared/image_tests.lsrk` for direct native and wasm32 calls.
+
+## Evaluator dispatch
+
+Import `CpRunLink` (provider u32) and `CpRunCall` (provider and request,
+both u32) from `shared/run_types.lsrk`. Import the four functions from
+`shared/run.lsrk`. A handle is local to the evaluator loan table of
+the calling session. An action hook has a separate loan.
+
+- `cp_run_link(provider)` binds a loan. Zero means absent.
+- `cp_run_resolve(link, site)` returns a loan in the high word with
+  tag 3 in the low word. Use site 0 for an optional caller, 1 for an
+  expression, 2 for stateful boot, 3 for page settlement and 4 for
+  timers. Absence returns respectively 0, 8 (Malformed at pc 0),
+  9 (missing boot evaluator), 10 (InvalidPlan) and 11 (MissingRouter).
+- `cp_run_start(link, action, marked)` opens a call. Only actions
+  may be marked. Serve request 1 with the scalar interpreter, 2 with
+  the value interpreter, 3 with the selected linked evaluator and
+  4 with the matching action hook. A missing expression returns 8.
+- `cp_run_answer(edit call, request, reply)` accepts 0 for success,
+  1 for a trap and 2 for unsupported. Only interpreters 1 and 2 can
+  decline a call. A stale, terminal or inadmissible reply returns
+  false without changing the cursor. A new request may follow.
+  Terminal 5 succeeds, 6 propagates the trap, 7 appends the hook's
+  extra writes and journal and 8 reports a missing evaluator.
+
+The payload and trap stay with the selected provider until the
+terminal result. The host must preserve the same scope through all
+attempts. An unsupported attempt may publish nothing.
+
+## Committed and pending timer slots
+
+Import `CpTimerWords` and `CpTimerEdit` from `shared/timer_types.lsrk`.
+These are the seven u64 words used by clocks, in order, and a u32
+slot index paired with those words. The fields are armed, tag,
+payload, deadline, base, beat and rearmed. Deadlines and bases
+carry f64 bits. Tags 0 through 3 identify absent, text, number and
+Boolean keys. The clock functions validate and normalize these
+inputs. The slot table retains the text bytes with their version.
+
+Import the following calls from `shared/timer_table.lsrk`. Give the
+table one empty Arena[u64] and keep it private to the owner. Pass
+only validated clock output and UTF-8 key loans. Never modify the
+arena outside this interface.
+
+- `cp_timer_open(edit rows, count)` creates a positive number of
+  slots. `cp_timer_reset(edit rows, count)` also accepts an existing
+  table and replaces it after acquiring any needed space.
+- `cp_timer_slot(words)` unpacks exactly seven words. Initialize
+  each slot with `cp_timer_adjust(edit rows, update)`. Later use
+  adjust for edits that leave the key unchanged, outside a batch.
+- `cp_timer_read(rows, index, edit dst)` reads the committed version
+  into at least eight words. Word 7 gives the byte length. Text starts
+  at word 8, little endian. Return 6 requests a larger buffer. Return
+  8 rejects an absent index. Return 0 means the whole row fits.
+- `cp_timer_begin(edit rows)` discards earlier pending work and starts
+  a batch. `cp_timer_stage(edit rows, update, key)` accepts edits in
+  strictly increasing slot order. Supply bytes only for a text key.
+- `cp_timer_seal(edit rows)` finishes the candidate before commit
+  and reports the number of edits, or 0xffffffff on refusal. On a
+  false return or a refusal discard the candidate. A read during
+  this sequence still returns the prior committed row.
+- `cp_timer_publish(edit rows, changes)` requires a complete candidate
+  and a matching count. It allocates nothing. On abort call
+  `cp_timer_discard(edit rows)`. Release both versions by dropping
+  the owner. For wasm32 make the arena local to one invocation.
+
+For capacity checks, `cp_timer_width(count)` gives the header
+and slot width in u64 words, or zero on overflow. Opening a table
+requires a positive count. `cp_timer_fits(initial, width)` checks
+a proposed extension against the u32 arena index limit. The
+allocator can still refuse a request that fits.
+
+## Computed style callbacks
+
+Import `CpStyleCall` from `shared/bound_types.lsrk` and the functions
+below from `shared/bound.lsrk`. The call holds three u32 fields in
+order, binding, kind and request. The binding is the plan-local id
+of a provider loan. The parser and tracked declaration remain the
+style provider's responsibility.
+
+- `cp_style_start(binding, kind, enabled, literal, linked)` takes
+  kind 0 for a property, 1 for an ordinary style and 2 for paint.
+  A zero request leaves the property path in place. Request 8 needs
+  a missing style unit. Requests 1 and 2 select the ordinary or
+  paint binder, respectively.
+- `cp_style_answer(edit call, request, prepared)` accepts one answer
+  to an outstanding binder request. A mismatch returns false without
+  editing the call. A missing binder or failed preparation returns
+  request 9. On request 3 keep the call with the typed provider loan.
+- `cp_style_publish(call, binding, enabled, present)` selects 4 or
+  5 for ordinary and paint publication. Pass the original field,
+  turn, value, journal and view to that provider. A stale binding or
+  disabled product returns 10 (InvalidPlan) and a missing value
+  returns 11 (TypeMismatch). A publication preserves the registration.
+- `cp_style_replay(literal, display, grid, field, evaluator, state)`
+  selects literal translation (1), a dynamic update (2), or no
+  work (0) on design replacement.
+
+## Mounted region handles
+
+Import the frozen CpMountedRegion and CpRegionChange from
+`types.lsrk`. Operations are in `shared/mounted.lsrk`. Scope
+all handles to one mounted region and keep the provider loans
+alive for every use. Zero denotes absence.
+
+- Start with `cp_mounted_empty()`. Call `cp_mounted_register` once,
+  lending nonzero links, live instances, position and reader set.
+  Supply an optional row handle, a forest flag and the index flag.
+  A second registration leaves the existing handles intact.
+- `cp_mounted_member(region, member, windows)` returns the public
+  program (0), window payload (1), kept rows (2), live instances (3),
+  readers (4), links (5), position (6) or index flag (7). Program
+  1 selects the outer provider. Program 2 selects the forest's
+  nested renderer when windows are enabled.
+- `cp_mounted_install(edit region, change)` installs a whole change
+  (tag 0) by replacing candidate rows, readers and live instances
+  together. Tag 1 checks that a patch has a row provider. The
+  patch keeps all loans in place. Resolve a window change in its
+  provider before submitting its outer change.
+- `cp_mounted_instances(region, window)` selects a nonzero nested
+  instances loan only in a forest. Otherwise it returns the live
+  outer instances. Drop the region with its session.
+
+## Committed live-time images
+
+Use CpLiveImage from `shared/live_types.lsrk`, the original
+CpTimeContext from `types.lsrk` and operations from
+`shared/live.lsrk`. Each image has exclusive access to one
+word arena and two byte arenas. Keep one image per version.
+
+- Start with `cp_live_blank()`, an empty context and empty arenas.
+  Use the clocks provider to validate the rows, obtain compact
+  lengths with cp_clocks_layout at zero writes and find the
+  earliest deadline with cp_live_times_due.
+- `cp_live_keep` freezes the compact clock words, presentation
+  bytes and context key. The four metadata words hold epoch bits,
+  offset bits, the locale byte count and the key length. A nonempty
+  key contains a slash at the locale boundary. The initial empty
+  clock has no key. The final arguments carry the provider's due
+  result. A failed allocation rolls the new arenas back to empty.
+  A second keep on the same image is refused.
+- `cp_live_sizes` returns the three lengths. `cp_live_lend`
+  requires exact-size buffers and returns the data and all four
+  context words. `cp_live_deadline` leaves its destination intact
+  when there is no due time.
+- Stage a separate image for each turn. The session publishes its
+  handle only when the outer turn accepts. A rejected turn drops
+  that candidate and continues lending the previous image.
+
+## PlanRef lifetime
+
+Use CpPlanAllocation from `shared/plan_ref_types.lsrk` and the
+functions in `shared/plan_ref.lsrk`. All holders must use one
+serialized arena. Allocation ids are one-based. A holder can use
+an id only while it has a counted reference. The exact-plan
+provider owns the payloads and issues distinct nonzero ids.
+
+- `cp_plan_allocate` registers a new payload with one strong
+  reference. `cp_plan_payload` resolves a live allocation or
+  returns zero. Dereference only through a strong reference.
+- `cp_plan_take` accepts the result of cp_links_into_plan.
+  For 0 transfer the owned payload, for 1 move a holder, for
+  2 share the supplied holder and for 3 pass a new provider
+  copy. Supply either a payload or a holder. Zero on refusal
+  leaves the input with its previous owner.
+- `cp_plan_retain` takes the source and destination weakness
+  flags. It cannot restore strong ownership after last drop.
+  `cp_plan_release` writes the payload to destroy once on last
+  strong release. Other accepted drops write zero. A weak-only
+  allocation keeps its id until the final weak release.
+- Hold the same exclusive table loan from `cp_plan_edit_request`
+  through `cp_plan_edit_answer`. Request 1 grants a unique edit.
+  For 2 provide a distinct clone from exact-plan. For 3 move
+  the payload away from weak observers without a copy. Pass
+  zero for the clone on 1 and 3. Replace the caller's holder
+  only when the answer returns a nonzero id. On refusal release
+  any temporary clone at the provider. The old holder remains.

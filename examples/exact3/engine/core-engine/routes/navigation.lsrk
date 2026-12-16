@@ -1,0 +1,101 @@
+// The session performs the requested commit once. Request 1 samples
+// the clock, 2 computes a candidate, 3 writes it and 4 publishes it.
+// 0 and 15 are terminal Accepted and CommitRefused.
+@export_abi
+pub fn ce_routes_turn(phase: u32, ok, force: bool) -> u32:
+	if phase==0 and ok: return 1
+	if phase==1 and ok: return 2
+	if phase==2:
+		if force or ok: return 3
+		return 0
+	if phase==3 and ok: return 4
+	return 15
+
+// The route dependency owns redirect resolution and identity queries.
+// The engine chooses the operation and when to notify sibling windows.
+@export_abi
+pub fn ce_replace(identity_count: u32) -> u32:
+	if identity_count!=0: return 2
+	return 1
+
+@export_abi
+pub fn ce_reset(local, accepted, guarded, attached: bool) -> bool:
+	return not local and accepted and guarded and ce_broadcast_auth_fence_if_attached(attached)
+
+@export_abi
+pub fn ce_dismiss_modal(inspector: bool, detail, root: u64) -> u64:
+	if inspector: return detail
+	return root
+
+@export_abi
+pub fn ce_dismiss(presentation: u32) -> u32:
+	if presentation>3: return 4294967295
+	return presentation
+
+@export_abi
+pub fn ce_set_back_to_first_tab(enabled: bool, edit policy: Slice[u32]) -> bool:
+	if policy.len==0: return false
+	policy[0]=0
+	if enabled: policy[0]=1
+	return true
+
+@export_abi
+pub fn ce_routes_tab_return(routes, enabled, rooted: bool) -> bool:
+	return routes and enabled and not rooted
+
+@export_abi
+pub fn ce_routes_back(inspector, has_top: bool, visit, top: u64, tab: bool) -> u32:
+	if inspector and has_top and visit==top: return 2
+	if tab: return 1
+	return 0
+
+@export_abi
+pub fn ce_back_top_visit(routes, session, pop, tab: bool) -> u32:
+	if not routes or not session: return 0
+	if pop: return 1
+	if tab: return 2
+	return 0
+
+@export_abi
+pub fn ce_back_popped_visits(routes, session, pop, inspector: bool) -> u32:
+	if not routes or not session: return 0
+	if pop and inspector: return 2
+	return 1
+
+// A linked fence checks the visit at dispatch. Without it, synchronize
+// authentication before sampling all older input and clock state.
+@export_abi
+pub fn ce_post_back_fenced(routes, active, synced, show, queued, deadline, expected, present: bool, want, top: u64) -> u32:
+	if not routes: return 0
+	if active: return 3
+	if not synced: return 1
+	if show or queued or deadline: return 0
+	if expected and (not present or want!=top): return 0
+	return 2
+
+@export_abi
+pub fn ce_fence_last_queued_for_dialog(sequence: u64, count: u32, edit dst: Slice[u64]) -> bool:
+	if count==0 or dst.len==0: return false
+	dst[0]=sequence+%as_u64(count-1)
+	return true
+
+@export_abi
+pub fn ce_last_dispatch_verdict(saved: u32, reset: bool) -> u32:
+	if reset: return 2
+	return saved
+
+// Remove stale sequence numbers before taking at most one matching
+// fence. Empty pops leave the sequence alone.
+@export_abi
+pub fn ce_routes_pop(sequence: u64, pending: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len<2: return false
+	dst[0]=sequence
+	dst[1]=0
+	if pending.len==0: return false
+	dst[0]=sequence+%1
+	for i in 0..<pending.len:
+		if pending[i]>sequence: return false
+		dst[1]=as_u64(i)+1
+		if pending[i]==sequence: return true
+	return false

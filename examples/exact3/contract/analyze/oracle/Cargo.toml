@@ -9,6 +9,7 @@ path="main.rs"
 
 [dependencies]
 contract-analyze={path="../contract/analyze"}
+contract-lower={path="../contract/lower"}
 contract-types={path="../contract/types"}
 contract-syntax={path="../contract/syntax"}
 

@@ -296,15 +296,8 @@ mod image {
     use exact_core_eval::Trap;
     use std::{cell::Cell,collections::{BTreeMap,BTreeSet}};
     type Value = u32;
-    struct Slot { cell: Option<()> }
-    struct Graph { slots: Vec<Slot>, value: Option<Value> }
-    impl Graph {
-        fn read(&self, id:usize, _: &BTreeMap<usize,Value>, reads:&mut BTreeSet<usize>) -> Option<&Value> {
-            reads.insert(id);
-            self.value.as_ref()
-        }
-        fn clock_source(&self) -> usize { 8 }
-    }
+    use exact_core::demand::{CellId, bindings::{Bindings, Source}};
+    type Graph = Bindings<Value, (), ()>;
     enum Alias { Slot, Projection(()) }
     struct Derived { slot:SlotsId, alias:Option<Alias> }
     struct Data(Cell<bool>);
@@ -331,9 +324,12 @@ mod image {
         fn new(bits:u64, changes:&'a BTreeMap<usize,Value>) -> Self {
             Self {
                 state:State {
-                    graph:Graph {
-                        slots:vec![Slot {cell:(bits&1==0).then_some(())}],
-                        value:(bits&4!=0).then_some(2),
+                    graph: {
+                        let mut graph = Graph::new(8);
+                        if bits&5!=0 {
+                            graph.slots.push(Source {cell:(bits&1==0).then_some(CellId(0)),value:2});
+                        }
+                        graph
                     },
                     derives:Vec::new(), data:Some(Data(Cell::new(false))),
                     pending_direct_slots:if bits&16!=0 {vec![(SlotsId(0),3)]} else {vec![]},
@@ -348,12 +344,40 @@ mod image {
         let changes=if bits&8!=0 {BTreeMap::from([(0,2)])} else {BTreeMap::new()};
         let mut img = Image::<true>::new(bits, &changes);
         let value = img.slot(SlotsId(0), 9);
-        assert_eq!(img.reads.contains(&0), bits&1==0);
+        assert_eq!(img.reads.contains(&0), bits&5==4);
         match value {
             Ok(v) => v.into(),
             Err(Trap::BadScope {pc:9,depth:0}) => 19,
             Err(Trap::Malformed {pc:9}) => 8,
             Err(e) => panic!("read {e:?}"),
+        }
+    }
+    pub fn subscriptions() {
+        for id in 0..8 {
+            for bits in 0..32u64 {
+                let mut changes = BTreeMap::from([(8, 4), (15, 4)]);
+                if bits&8!=0 { changes.insert(id, 4); }
+                let mut image = Image::<true>::new(bits, &changes);
+                for i in 0..id {
+                    image.state.graph.slots.insert(0, Source {cell:Some(CellId(i)), value:2});
+                }
+                if let Some((key,_)) = image.state.pending_direct_slots.first_mut() {
+                    *key = SlotsId(id as u32);
+                }
+                image.reads.extend([1, 3, 5, 0x100000001, usize::MAX]);
+                let mut keys = image.reads.iter().map(|&i| i as u64).collect::<Vec<_>>();
+                let size = keys.len() as u64;
+                keys.extend(changes.keys().map(|&i| i as u64));
+                let source = match image.slot(SlotsId(id as u32), 9) {
+                    Ok(v) => v.into(),
+                    Err(Trap::BadScope {pc:9,depth:0}) => 19,
+                    Err(Trap::Malformed {pc:9}) => 8,
+                    Err(e) => panic!("read {e:?}"),
+                };
+                let mut out = vec![source, image.reads.len() as u64];
+                out.extend(image.reads.iter().map(|&i| i as u64));
+                super::record("image_reads", 127, "", &keys, &[id as u64, bits&!8, size], 0, &out);
+            }
         }
     }
     fn lookup<const DATA:bool>(id:u32, deriving:u32, kind:u64) -> u64 {
@@ -539,6 +563,22 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     ]:
         assert settings.count(old) == 1
         settings = settings.replace(old, new)
+    # Take the observed boot image before the first action. Query a
+    # separate instance of the same store for the proposed values, so
+    # the fixture's side-effect counters still reflect the real session.
+    action = "    s.action(ActionsId(0), &[]).unwrap();"
+    assert settings.count(action) == 1
+    settings = settings.replace(action, """
+    let candidates = Store::default();
+    let outcomes: Vec<_> = store.reads.lock().unwrap().iter().map(|name| {
+        let slot = id(name);
+        let value = candidates.load(&plan, slot);
+        let checked = value.as_ref().is_some_and(|v| v.conforms(&plan, plan.slot(slot).ty));
+        let accepted = s.slot(slot) != clean.slot(slot);
+        if accepted { assert_eq!(s.slot(slot), value.as_ref()); }
+        (u64::from(value.is_some())+u64::from(checked), u64::from(accepted))
+    }).collect();
+""" + action)
     # Record the store's actual requests after all original assertions.
     settings = settings.rstrip().removesuffix("}") + """
     let mask = |slot: SlotsId| {
@@ -547,15 +587,56 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     };
     let loads: Vec<_> = (0..plan.slots.len()).map(|i| mask(SlotsId(i as u32))).collect();
     let saves = [mask(id("size")), mask(id("other"))];
-    let mut read = vec![3];
+    let mut read = vec![outcomes.len() as u64];
     read.extend(store.reads.lock().unwrap().iter().map(|name| u64::from(id(name).0)));
     record("settings_restore", 86, "", &loads, &[1], 0, &read);
     let writes = store.writes.lock().unwrap();
     record("settings_save", 86, "", &saves, &[1], 0, &[1, u64::from(id(&writes[0].0).0)]);
+    let flow = "settings_flow";
+    record(flow, 0, "", &[], &[0,1,1,u32::MAX as u64], 0, &[0,1]);
+    record(flow, 123, "", &[], &[1], 0, &[]);
+    record(flow, 124, "", &loads, &[1,0], 0, &[1,read[1],0]);
+    for (i,&slot) in read[1..].iter().enumerate() {
+        let (status, accepted) = outcomes[i];
+        let next = read.get(i+2);
+        record(flow,125,"",&loads,&[1,slot,status],0,
+            &[u64::from(next.is_some()),next.copied().unwrap_or(slot),accepted]);
+    }
+    let saved = u64::from(id(&writes[0].0).0);
+    record(flow,124,"",&saves,&[2,0],0,&[0]);
+    record(flow,124,"",&saves,&[2,1],0,&[2,saved,0]);
+    record(flow,125,"",&saves,&[1,saved,0],0,&[0,saved,2]);
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    shutil.copy(pin / "engine/core-plan/src/state/boot.rs", work / "stock_boot.rs")
+    state = (pin / "engine/core-plan/src/state.rs").read_text()
+    first = state.index("fn eval(\n    run: Option<crate::RunLink>")
+    (work / "stock_eval.rs").write_text(state[first:state.index("\n}", first)+2] + "\n")
+    shutil.copy(Path(__file__).with_name("run_reference.rs"), work)
+    timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
+    key = timers[timers.index("pub(super) enum TimerKey"):timers.index("/// Virtual 60 Hz")]
+    table = timers[timers.index("pub(super) struct TimerSlot"):timers.index("pub(super) fn init")]
+    apply = timers[timers.index("pub(super) fn apply("):]
+    (work / "stock_timers.rs").write_text("#[derive(Clone, Debug)]\n" + key + table + apply[:apply.index("\n}")+2])
+    shutil.copy(Path(__file__).with_name("timer_reference.rs"), work)
+    clock = (pin / "engine/core-plan/src/live_time.rs").read_text()
+    begin = clock.index("#[derive(Clone, Default)]\nstruct LiveNode {")
+    end = clock.index("    /// Observe staged property writes", begin)
+    (work / "stock_clock.rs").write_text(clock[begin:end] + "}\n")
+    shutil.copy(Path(__file__).with_name("clock_reference.rs"), work)
+    mounted = state[state.index("impl MountedRegion {"):state.index("    /// Render every occurrence:")]
+    mounted += state[state.index("    fn install_region("):state.index("struct PreparedEffects {")]
+    (work / "stock_mounted.rs").write_text(mounted.replace("crate::WINDOWS", "WINDOWS"))
+    shutil.copy(Path(__file__).with_name("mounted_reference.rs"), work)
+    if __package__:
+        from . import style_inputs
+    else:
+        import style_inputs
+    style_inputs.fixtures(pin, work)
+    maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
+    (work / "max_clock.rs").write_text(maximum + "\n")
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
@@ -588,15 +669,19 @@ def project(run, rust, work, appkit):
     flags = dependencies(run, rust, appkit)
     run(2, "rustc", "--edition=2024", *flags,
         work / "harvest.rs", "-o", work / "harvest", cwd=rust)
+    if not appkit:
+        run(2, "./harvest", "--boot-check")
+        run(2, "./harvest", "--style-check")
     return run(2, "./harvest")
 
 
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
-    code = (rust / "engine/core-plan/src/code.rs").read_text()
-    scan = code[code.index("use exact_plan::{bytes::Reader"):code.index("/// Distinct action bodies")]
-    scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
-    (work / "scan.rs").write_text(scan)
+    if __package__:
+        from . import style_inputs
+    else:
+        import style_inputs
+    style_inputs.scan(rust, work)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
     for name in ("action_generate.rs", "command_generate.rs", "call_generate.rs"):
         shutil.copy(Path(__file__).with_name(name), work)

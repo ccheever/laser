@@ -1,0 +1,39 @@
+// Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order.
+pub record GvPassCacheRow:
+	kind: u32
+	identity: u64
+	handle: u64
+	serial: u64
+	views: u32
+	pending: u32
+
+pub fn gv_pass_cache_find(rows: Arena[GvPassCacheRow], kind: u32, identity: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.kind==kind and row.identity==identity: return i
+	return rows.len
+
+pub fn gv_pass_cache_store(edit rows: Arena[GvPassCacheRow], item: GvPassCacheRow) -> bool:
+	facets fuel
+	requires item.pending<2
+	let i=gv_pass_cache_find(rows:, kind: item.kind, identity: item.identity)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_pass_cache_older(row, prev: GvPassCacheRow) -> bool:
+	return row.serial<prev.serial or (row.serial==prev.serial and row.identity<prev.identity)
+
+pub fn gv_pass_cache_victim(rows: Arena[GvPassCacheRow], kind: u32, completed: u64) -> u32:
+	facets fuel
+	var pick=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.kind!=kind or row.pending!=0 or row.serial>completed: continue
+		if pick==rows.len:
+			pick=i
+			continue
+		let prev=rows.at(pick)
+		if gv_pass_cache_older(row:, prev:): pick=i
+	return pick

@@ -1,6 +1,6 @@
 // Rust ABI and ownership conversions for the generated K entry points.
 pub mod host;
-use host::{ffi::FsIo, Session};
+use host::{Session, ffi::FsIo};
 use std::fs::File;
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd};
@@ -174,7 +174,11 @@ impl Directory {
     pub fn names_bounded(&self, limit: usize) -> io::Result<(Vec<String>, bool)> {
         let mut s = Session::default();
         let q = self
-            .call(6, "", limit.try_into().unwrap_or(u32::MAX))
+            .call(
+                6,
+                "",
+                host::ffi::fs_directory_bound(limit as u64).expect("K name limit"),
+            )
             .run(&mut s)?;
         Ok((
             (0..q.b)

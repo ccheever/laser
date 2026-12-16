@@ -1,0 +1,41 @@
+from "shared.lsrk" import LcSpan
+from "keys.lsrk" import lc_key_get, lc_key_see
+
+pub record LcCluster:
+	seed: u64
+	count: u64
+	candidate: u32
+	nodes: u32
+	properties: u32
+	text: u32
+	html: u32
+
+pub fn lc_cluster_new(seed: u64, candidate: u32, score: Slice[u32]) -> LcCluster:
+	requires score.len==4
+	return LcCluster(seed:, count: 1, candidate:, nodes: score[0], properties: score[1], text: score[2], html: score[3])
+
+pub fn lc_cluster_less(a, b: LcCluster) -> bool:
+	if a.nodes!=b.nodes: return a.nodes<b.nodes
+	if a.properties!=b.properties: return a.properties<b.properties
+	if a.text!=b.text: return a.text<b.text
+	return a.html<b.html
+
+// One initially empty index per arena. The tape is fixed while keys live.
+pub fn lc_cluster_bind(edit rows: Arena[LcCluster], edit slots: Slice[u64], data: Slice[u8], shape: LcSpan, value: LcCluster) -> bool:
+	facets fuel
+	if value.count!=1: return false
+	let entry=lc_key_get(edit slots:, data:, key: shape)
+	let id=as_u32(entry)
+	if entry==0:
+		if rows.len>=slots.len/2: return false
+		let index=rows.len
+		if not rows.push(value): return false
+		return lc_key_see(edit slots:, data:, key: shape, id: index)==2
+	if (entry>>32)!=1 or id>=rows.len: return false
+	let old=rows.at(id)
+	if old.count==18446744073709551615: return false
+	var next=old
+	if lc_cluster_less(a: value, b: old): next=value
+	next.count=old.count+1
+	rows[id]=next
+	return true

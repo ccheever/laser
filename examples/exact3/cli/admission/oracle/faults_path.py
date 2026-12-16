@@ -2,6 +2,8 @@ from batch import refuse
 
 def mutations(run,body,tests):
     seeds=[
+        ('kebab spelling','if c==95: c=45','if c==95: c=95','alias'),
+        ('hyphen prefix','return start!=0','return start==0','alias'),
         ('absolute prefix','(cwd[0]==47)!=root','(cwd[0]==47)==root','path_60'),
         ('root alone','if root: end=1','if root: end=0','path_3'),
         ('current directory','if cwd.len==0:','if cwd.len==1:','path_15'),

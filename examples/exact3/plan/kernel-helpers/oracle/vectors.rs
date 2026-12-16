@@ -211,6 +211,27 @@ fn regions() {
     let tail = (plan.bindings.get(index).unwrap().expr.offset + 5) as usize;
     plan.code.to_mut()[tail] = 0;
     panel(&plan);
+    // A load naming no derive row: one past the last, and far past it.
+    // Rust's derives.get refuses both and reads the alias as it is.
+    plan.code.to_mut()[tail] = exact_plan::Opcode::Return as u8;
+    for missing in [plan.derives.len() as u32, 0xffff_fff0] {
+        let at = tail - 4;
+        plan.code.to_mut()[at..at + 4].copy_from_slice(&missing.to_le_bytes());
+        panel(&plan);
+    }
+    // One past the last derive, where the packed handler events that
+    // follow spell a settled-looking row whose body is the "tabpanel"
+    // literal. Rust stops at derives.get(1); so must K.
+    let past = (plan.derives.len() as u32).to_le_bytes();
+    plan.code.to_mut()[tail - 4..tail].copy_from_slice(&past);
+    plan.handlers = [role.expr.offset, role.expr.len, 1]
+        .map(|v| exact_plan::HandlersRow {
+            event: exact_plan::EventKind::from_wire(v as u8).unwrap(),
+            action: exact_plan::ActionsId(0),
+            args: exact_plan::ArgsRange { start: 0, len: 0 },
+        })
+        .to_vec();
+    panel(&plan);
 }
 
 fn scan(p: &Plan) {
@@ -407,6 +428,20 @@ fn scans() {
             scan(b.plan());
         }
     }
+    // Each side of both timeline style ranges, by wire number.
+    for id in [
+        S::DragTimeline as u16 - 1,
+        S::TimelineScope as u16 + 1,
+        S::ScrollTimelineName as u16 - 1,
+        S::ViewTimelineInset as u16 + 1,
+    ] {
+        let mut b = new();
+        let mut row = binding(&mut b, P::Tip, "x");
+        row.kind = BindingKind::Style;
+        row.id = id;
+        b.node(0, None, None, 0, &[row], &[], None);
+        scan(b.plan());
+    }
     for n in [
         N::SvgMask,
         N::SvgFilter,
@@ -596,6 +631,33 @@ fn extra() {
         mask(uses_units(&x)),
         b"",
     );
+    // Each two-byte-operand load before a call: its operand's bytes spell
+    // Call FormatDate, so a wrong width reads a call that is not there or
+    // skips the one that is. A string literal naming a command is no
+    // command.
+    use exact_plan::{Opcode, asm::Arg};
+    let fake = 33 | (Stdlib::FormatDate as u16) << 8;
+    for op in [
+        Opcode::LoadParam,
+        Opcode::LoadItem,
+        Opcode::LoadBound,
+        Opcode::Field,
+        Opcode::LoadLocal,
+        Opcode::LoadIndex,
+    ] {
+        let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+        let mut a = Asm::new();
+        a.op(op, &[Arg::U16(fake)]).call(Stdlib::Measure);
+        let c = b.code(a);
+        let x = More(b.plan().clone(), c);
+        emit("units", &pack::plan(x.plan(), &[c]), mask(uses_units(&x)), b"");
+    }
+    let mut b = PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST, 1);
+    let mut a = Asm::new();
+    a.str(b.str("share")).call(Stdlib::Measure);
+    let c = b.code(a);
+    let x = More(b.plan().clone(), c);
+    emit("units", &pack::plan(x.plan(), &[c]), mask(uses_units(&x)), b"");
     for s in ["", "IO", "unknown", " text_transform"] {
         emit(
             "unknown",
@@ -638,6 +700,16 @@ fn decoration_cases() {
         "var(--exact-accent, -exact-label)",
         "var(--exact-accent, var(--exact-label))",
         "var(--exact-accent, AccentColor)",
+        // System roles by exact name: var() admits only the web ones,
+        // the -exact- prefix none.
+        "var(--exact-canvas)",
+        "var(--exact-Highlight, red)",
+        "var(--exact-linktext)",
+        "var(--exact-AccentColor)",
+        "-exact-canvas",
+        "-exact-linktext",
+        "-exact-AccentColor",
+        "-exact-label",
         "red",
         "rgb(1,2,3)",
         "light-dark(rgb(2, 3, 5),#fff)",
@@ -683,6 +755,17 @@ fn decoration_cases() {
         r#"{"a":[[256,1]]}"#,
         r#"{"a":[[-1,1]]}"#,
         r#"{"a":[[1.5,1]]}"#,
+        r#"{"a":[{"x":1,"y":2}]}"#,
+        r#"{"a":[{"x":1}]}"#,
+        r#"{"a":[3]}"#,
+        // Literal values at the edge of f64, in serde_json's rounding;
+        // 1e308 parses and the setter refuses it, 1e38 fits an f32.
+        r#"{"a":[[1,1.797693134862315807e308]]}"#,
+        r#"{"a":[[1,1.797693134862315808e308]]}"#,
+        r#"{"a":[[1,-1797.693134862315808e305]]}"#,
+        r#"{"a":[[1,0.0001e312]]}"#,
+        r#"{"a":[[1,1e38]]}"#,
+        r#"{"a":[[1,1e-99999999999]]}"#,
     ] {
         let (status, names) = match StyleTable::decode(s) {
             Ok(t) => {
@@ -695,12 +778,33 @@ fn decoration_cases() {
                     "decoration styles: expected rows" => 2,
                     "decoration styles: unknown row" => 4,
                     "decoration styles: expected literal" => 6,
+                    // The kernel's typed setter refused the row (it
+                    // is the host's, so the replay answers it with 2).
+                    e if e.starts_with("decoration styles: ") => 8,
                     _ => 1,
                 },
                 String::new(),
             ),
         };
         emit("styles", s.as_bytes(), status, names.as_bytes());
+    }
+    // The f64 each numeric row literal hands the kernel setter, as
+    // serde_json reads it: K must store the same bits at every request.
+    for s in [
+        r#"{"a":[[1,-2],[1,-0],[1,0],[1,1.5],[1,0.1],[1,1e38],[1,1e308]],"b":[[2,"x"],[2,4294967296.5]]}"#,
+        r#"{"a":[[1,18446744073709551615],[1,9223372036854775808],[1,9223372036854775807],[1,-9223372036854775808]]}"#,
+        r#"{"z":[[1,9007199254740993],[1,-9007199254740993],[1,123456789012345678901234567890]],"y":[]}"#,
+        r#"{"a":[[1,2.2250738585072011e-308],[1,1e-99999999999],[1,0.0001e312]]}"#,
+        r#"{"a":[[1,1.00000000000000011102230246251565404236316680908203125],[1,9007199254740992.9999999999999]]}"#,
+    ] {
+        let table: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_str(s).unwrap();
+        let mut bits = Vec::new();
+        for row in table.values().flat_map(|rows| rows.as_array().unwrap()) {
+            if let Some(n) = row[1].as_f64() {
+                bits.extend(n.to_bits().to_le_bytes());
+            }
+        }
+        emit("style_bits", s.as_bytes(), 0, &bits);
     }
     let refused = r#"{"a":[[1,"abc"],[1,null]]}"#;
     let message=StyleTable::decode(refused).unwrap_err();
@@ -710,7 +814,11 @@ fn decoration_cases() {
         // serde_json's own decimal rounding, and integers past u64 and i64.
         "1.00000000000000011102230246251565404236316680908203125","9007199254740992.9999999999999",
         "2.2250738585072011e-308","18446744073709551615","18446744073709551616","-9223372036854775808",
-        "-9223372036854775809","123456789012345678901234567890"] {
+        "-9223372036854775809","123456789012345678901234567890",
+        // Object keys: an escape error at each position, and input ending
+        // right after a key.
+        r#"{"a""#, r#"{"a" "#, "{\"a\"\n", r#"{"\x":1}"#, r#"{"a\x":1}"#, r#"{"\ud800":1}"#, r#"{"\ud800\u0041":1}"#,
+        "{\"a\u{1}\":1}", r#"{"\u12":1}"#, r#"{"\u12"#, r#"{"a\"#, r#"{"a"#] {
         let message=StyleTable::decode(s).unwrap_err();
         emit("map_error",s.as_bytes(),0,message.as_bytes());
     }
@@ -794,6 +902,11 @@ fn decoration_cases() {
         r#"{"value":"a","spans":[{}]}"#,
         r#"{"value":"","spans":[{"name":"a","start":0}]}"#,
         r#"{"value":"a\"\n","spans":[{"name":"\u03b1","start":5e9,"end":0.5}]}"#,
+        // An offset that is no number, though its text reads as one.
+        r#"{"value":"a","spans":[{"name":"a","start":"0","end":1}]}"#,
+        r#"{"value":"a","spans":[{"name":"a","start":0,"end":"1"}]}"#,
+        r#"{"value":"a","spans":[{"name":"a","start":[0],"end":1}]}"#,
+        r#"{"value":"a","spans":[{"name":"a","start":0,"end":true}]}"#,
     ] {
         let mut w = pack::Wire::default();
         let err = match decode(s) {

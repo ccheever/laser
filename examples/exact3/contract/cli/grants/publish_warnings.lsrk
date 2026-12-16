@@ -1,0 +1,66 @@
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+from "warnings.lsrk" import cli_grant_warning
+
+// Each candidate is a kind, a one-based span or child line, and a
+// module offset or file ID. The child span follows the syntax spans.
+// The K schedule, syntax and literal readers supply the input tables.
+fn cli_grant_render(data, base, text: Slice[u8], statements, modules, lines, table, lits: Slice[u32], ts, valid: bool, resources, kind, place, source: u32, edit keys: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==1:
+		if place==0 or place>resources: return -2
+		return cli_grant_warning(kind:, call: b"exactMIDI()", data:, base:, text:, lines:, table:, lits:, ts:, valid:, edit keys:, edit dst:)
+	if kind==2:
+		if place<=resources or place-resources>statements.len/5: return -2
+		let at=(place-resources-1)*5
+		let call=data.tail(statements[at+1]).take(statements[at+2])
+		return cli_grant_warning(kind:, call:, data:, base:, text:, lines:, table:, lits:, ts:, valid:, edit keys:, edit dst:)
+	if kind==6:
+		if source>modules.len or modules.len-source<8 or source%8!=0: return -2
+		let m=modules.tail(source)
+		let call=data.tail(m[4]).take(m[5])
+		let parts=lines.take(m[7]).tail(m[6])
+		return cli_grant_warning(kind:, call:, data:, base:, text:, lines: parts, table:, lits:, ts:, valid:, edit keys:, edit dst:)
+	if kind<3 or kind>5: return -2
+	return cli_grant_warning(kind:, call: b"", data:, base:, text:, lines:, table:, lits:, ts:, valid:, edit keys:, edit dst:)
+
+// Pass 0 = warning, IDs 0 = grant-device-missing and 1 = grant-missing.
+// Related 0 denotes the empty list. Message IDs index the parallel
+// start/length pairs in output words six and seven. Publish only on success.
+@export_abi
+pub fn cli_grant_publish(data, base, text: Slice[u8], statements, modules, lines, table, lits, schedule: Slice[u32], resources, files: u32, ts: bool, edit keys: Slice[u32], edit dst: Slice[u8], edit output: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if schedule.len==0 or schedule.len%3!=1: return -2
+	let n=schedule.len/3
+	let valid=schedule[0]!=4294967295
+	let child=resources+statements.len/5
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,n)
+	var pos: u32=0
+	for i in 0..<n:
+		let kind=schedule[i*3+1]
+		let place=schedule[i*3+2]
+		let source=schedule[i*3+3]
+		var file: u32=4294967295
+		var span=child
+		var id: u32=1
+		if kind>=3 and kind<=5:
+			if source>=files: return -2
+			file=source
+		else:
+			if place==0 or place>child: return -2
+			span=place-1
+			if kind<3: id=0
+		let size=cli_grant_render(data:, base:, text:, statements:, modules:, lines:, table:, lits:, ts:, valid:, resources:, kind:, place:, source:, edit keys:, edit dst: dst.tail_mut(pos))
+		if size<0: return size
+		if size==0: continue
+		if rows.len>=output.len/8: return -1
+		let row=cli_diagnostic(phase: 0, id:, message: rows.len, span:, file:, related: 0)
+		let at=rows.len*8
+		if not cli_diagnostic_push(edit rows:, batch:, row:): return -3
+		output[at+6]=pos
+		output[at+7]=as_u32(size)
+		pos+=as_u32(size)
+	for index in 0..<rows.len:
+		if not cli_diagnostic_write(rows:, batch:, index:, edit dst: output.tail_mut(index*8)): return -3
+	return as_i64(rows.len)

@@ -176,5 +176,81 @@
     "retained": true,
     "sha256": "846d9e4684cf27c8fa5f89222c3f43d71f3f1f9551d00f26755e9eeb2886af25",
     "survivors": []
+  },
+  "payloads.lsrk": {
+    "name": "audit_payloads.lsrk",
+    "command": "kmutate payloads.lsrk --root . --max 40 --seed 1 --out $WORK/payloads.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/payloads",
+    "exit": 1,
+    "output": "kmutate: payloads.lsrk: 182 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: payloads.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED payloads.lsrk:18  `>=` -> `>`   if row.start>=used or row.size==0 or row.size>used-row.start: return 0\n",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "3bece34d5b4e53786571a97967da8dc33d30ece0565ad795c9eb4aeca22d5eff",
+    "seeded": 40,
+    "refused_count": 39,
+    "survived": 1,
+    "survivors": [
+      [
+        "payloads.lsrk",
+        "18",
+        ">=",
+        ">"
+      ]
+    ],
+    "retained": true
+  },
+  "links.lsrk": {
+    "name": "audit_links.lsrk",
+    "command": "kmutate links.lsrk --root . --max 40 --seed 1 --out $WORK/links.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/links",
+    "exit": 0,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "e4f7180889a83fe6e945e4a3008a07ff880983d4c98855d66d6cfe1dc20b13d5",
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "survivors": [],
+    "retained": true
+  },
+  "leases.lsrk": {
+    "name": "audit_leases.lsrk",
+    "command": "kmutate leases.lsrk --root . --max 40 --seed 1 --out $WORK/leases.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/leases",
+    "exit": 1,
+    "output": "kmutate: leases.lsrk: 92 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: leases.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED leases.lsrk:29  `<` -> `<=`   if state.len<16 or state[0]!=8 or state[10]!=0: return 0xffffffff\n",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "0f72e3b8db92ecd484ae4b1e8c84fc3f107aa86ed9c1ee75198e8bf96786bbc3",
+    "seeded": 40,
+    "refused_count": 39,
+    "survived": 1,
+    "survivors": [
+      [
+        "leases.lsrk",
+        "29",
+        "<",
+        "<="
+      ]
+    ],
+    "retained": true
+  },
+  "seams.lsrk": {
+    "name": "audit_seams.lsrk",
+    "command": "kmutate seams.lsrk --root . --max 40 --seed 1 --out $WORK/seams.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/seams",
+    "exit": 1,
+    "output": "kmutate: seams.lsrk: 719 possible faults, trying 40; unchanged copy passed in 11 s\nkmutate: seams.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED seams.lsrk:77  `false` -> `true`   var row=CliScenarioCell(name: 0,owner: 0,code: 0,value: 0,staged: 0,allowed: false)\n",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c2fd7401858866a21135621f6408985a02f03985cee58e3cb86afd5e02571c56",
+    "seeded": 40,
+    "refused_count": 39,
+    "survived": 1,
+    "survivors": [
+      [
+        "seams.lsrk",
+        "77",
+        "false",
+        "true"
+      ]
+    ],
+    "retained": true
   }
 }

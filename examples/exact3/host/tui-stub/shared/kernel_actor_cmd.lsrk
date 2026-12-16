@@ -1,0 +1,31 @@
+pub record TuiKernelActorCmdRow:
+	owner: u64
+	token: u64
+	kind: u32
+	source: u32
+	params: u32
+	out_len: u64
+	deadline: u64
+	reply: u32
+
+pub fn tui_kernel_actor_cmd_create(edit rows: Arena[TuiKernelActorCmdRow],item: TuiKernelActorCmdRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_kernel_actor_cmd_find(rows: Arena[TuiKernelActorCmdRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_kernel_actor_cmd_edit(edit rows: Arena[TuiKernelActorCmdRow],slot: u32,item: TuiKernelActorCmdRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

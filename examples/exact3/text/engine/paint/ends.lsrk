@@ -1,8 +1,8 @@
+from "flow.lsrk" import TeFlowSlot, te_slot_scalar, te_slot_place, te_slot_outside
 // State is phase, stepped, fit, first, space, places, end, last,
 // start and hyphen cell. Phases 0..2 read content, places, hyphens.
 // The host lends at most one cell. Return 1 for a charged read.
-@export_abi
-pub fn te_end_step(edit q: Slice[u32], placed, paint, paragraph: bool, cp: u32, place, outside: bool, trimmed: u32) -> i32:
+fn te_end_step(edit q: Slice[u32], placed, paint, paragraph: bool, cp: u32, place, outside: bool, trimmed: u32) -> i32:
 	if q.len<10 or q[0]>2: return -1
 	if q[0]==0:
 		let read=placed and q[2]>q[3]
@@ -37,8 +37,90 @@ pub fn te_end_step(edit q: Slice[u32], placed, paint, paragraph: bool, cp: u32, 
 	if read: return 1
 	return 0
 
-@export_abi
-pub fn te_skip_space(first, fit, base: u32, preserve, left, right: bool) -> u32:
+fn te_skip_space(first, fit, base: u32, preserve, left, right: bool) -> u32:
 	if base==1 and not (preserve and fit>first and left and right): return first
 	if fit==0: return 0
 	return fit-1
+
+// Each request identifies one row of the borrowed flow. Only this state
+// survives a poll. The original trim and the optional hyphen both belong
+// to the walk, including on the last charged read.
+pub record TeEndCursor:
+	phase: u32
+	stepped: u32
+	fit: u32
+	first: u32
+	space: u32
+	places: u32
+	end: u32
+	last: u32
+	start: u32
+	hyphen: u32
+	original: u32
+	placed: u32
+	paint: u32
+	paragraph: u32
+
+@export_abi
+pub fn te_end_open(start, first, fit, end: u32, placed, positions, soft, paragraph: bool) -> TeEndCursor:
+	requires start<=first and first<=fit and fit<=end
+	var space: u32=0
+	if fit<end: space=1
+	var has: u32=0
+	if placed: has=1
+	var paint: u32=0
+	if positions and soft: paint=1
+	var terminal: u32=0
+	if paragraph: terminal=1
+	return TeEndCursor(phase: 0, stepped: 0, fit:, first:, space:, places: fit, end:, last: 0, start:, hyphen: 0, original: fit, placed: has, paint:, paragraph: terminal)
+
+// Requests are one-based. Zero means no row is needed.
+@export_abi
+pub fn te_end_read(s: TeEndCursor) -> u32:
+	if s.phase==2:
+		if s.paragraph==0 and s.last>s.start: return s.last
+		return 0
+	if s.placed==0: return 0
+	if s.phase==0 and s.fit>s.first: return s.fit
+	if s.phase==1 and s.places>s.first: return s.places
+	return 0
+
+@export_abi
+pub fn te_end_trim(s: TeEndCursor, row: TeFlowSlot) -> u32:
+	if s.phase==0 and s.stepped==1 and (s.fit==s.first or not te_slot_place(row)): return s.fit
+	return 0
+
+@export_abi
+pub fn te_end_tick(edit s: TeEndCursor, row: TeFlowSlot, trimmed: u32) -> i32:
+	let ask=te_end_read(s)
+	if ask!=0 and row.index!=ask-1: return -1
+	if trimmed>te_end_trim(s:, row:): return -1
+	var q: FixedArray[u32,10]=fixed_new()
+	q[0]=s.phase
+	q[1]=s.stepped
+	q[2]=s.fit
+	q[3]=s.first
+	q[4]=s.space
+	q[5]=s.places
+	q[6]=s.end
+	q[7]=s.last
+	q[8]=s.start
+	q[9]=s.hyphen
+	let cost=te_end_step(edit q: q.as_mut_slice(), placed: s.placed!=0, paint: s.paint!=0, paragraph: s.paragraph!=0, cp: te_slot_scalar(row), place: te_slot_place(row), outside: te_slot_outside(row), trimmed:)
+	if cost<0: return -1
+	let phase=s.phase
+	s.phase=q[0]
+	s.stepped=q[1]
+	s.fit=q[2]
+	s.space=q[4]
+	s.places=q[5]
+	s.last=q[7]
+	s.hyphen=q[9]
+	if s.phase==3 and s.space==0 and s.hyphen==0: s.fit=s.original
+	if cost==0: return 0
+	return as_i32(phase)+1
+
+@export_abi
+pub fn te_end_finish(s: TeEndCursor, base: u32, preserve: bool, left, right: u32) -> u32:
+	requires s.phase==3
+	return te_skip_space(first: s.first, fit: s.fit, base:, preserve:, left: left==32, right: right==32)

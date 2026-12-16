@@ -135,3 +135,104 @@ of crate exact_svg_parse") on immediate retry. Use separate targets
 when checking in parallel, or run mixed only after the full command has
 returned. The isolated retry uses an independent Cargo build directory
 and the static archive from the final 29-test run.
+
+The stock retry succeeded. The unmodified crate produced four pages
+from the root-head fixture. The escaped title of each matched K, including
+the default and not-found cases. This cross-check covers final page
+titles only. The code paths for choosing the title and emitting the rest
+of the document are still Rust.
+
+The full isolated replay on compiler 335a4d45 passed 29 tests on
+native-o3, native-asan-ubsan and Pilot. The writers compared one million
+generated inputs each, including refusal checks on malformed UTF-8.
+There were 316 Wasm calls, 92 writer rows, 810 decoded route rows,
+768 control rows and 11 named seeded failures. Each Lean build approved
+221 sites with 106 residual checks. There is no file-wide equality
+claim for project_plan, emit_checked, painted_viewport_reads or boot.
+
+## Unmodified publication tests
+
+The mixed run passed all 9 root, 2 root-full and 1 root-multi cases.
+For scope_publications, both the stock and mixed binaries passed 12,
+failed 2 and ignored 6. Comparing the individual test outcomes and
+assertion messages found no difference. Both failures use the SCALAR
+source. The Contract parser rejects the first `and` on line 21 before
+projection. The fixture and its assertions are unchanged.
+
+The stock-only transcript is in oracle/scope-stock.txt. With the default
+build artifacts still present, reproduce it from this directory using
+the stock search paths and the unmodified test file.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/webprojection" CARGO_MANIFEST_DIR="$RUST_TREE/web"
+set -- "$CARGO_TARGET_DIR"/debug/build/tempfile/*/out/libtempfile-*.rlib
+rustc --test --edition=2021 "$RUST_TREE/web/tests/scope_publications.rs" \
+  "@$TMPDIR/stock.args" --extern "exact_static_web=$CARGO_TARGET_DIR/debug/libexact_static_web.rlib" \
+  --extern "tempfile=$1" -o "$TMPDIR/scope_stock"
+RUST_TEST_THREADS=1 "$TMPDIR/scope_stock"
+```
+
+The real dependent exact-web-routes-check passed 86 tests, failed 5
+and ignored 21 in the mixed build. I ran the same five failures with
+the stock publisher and the unmodified routes/check.rs test driver.
+The stock binary used rustc --edition=2021 --test in a clean scratch
+copy, the stock library search paths and direct dependencies, and the
+Cargo test build's syn and proc_macro2 with span locations. Only those
+five names were selected with --exact on the stock run. The failure
+blocks agreed after removing thread IDs and the test source directory
+prefix. See oracle/routes-stock.txt for exact output.
+
+Two cases hit the same recorded region names and byte ceilings in
+awaited.rs. The split test reports a changed release delta. The keyboard
+seed cannot find its expected button fragment. The tabs test reports a
+routes source line ceiling violation. No records or test inputs changed.
+The tests through this adapter exercise two writers. Settlement, route
+movement, helper selection, admission and publication are still Rust.
+
+## Mixed writer tracing and browser bytes
+
+The native mixed experiment replaced escape and record_region_link,
+with no fallback in either writer. The harness logs a test thread's
+first successful call to each binding. Twenty-eight web test names and
+46 dependent test names reached escape. Nine web tests also reached
+record_region_link. No dependent case recorded the latter call.
+The web batches yielded 30 passes, 3 failures and 6 ignored cases.
+These numbers include tests that never reached a writer. The hatch
+test passed. The browser subset selected six tests with no server or
+browser driver. It passed five. counter_closure_ratchet measured 1,262
+raw bytes and 495 Brotli bytes against 494 allowed. The same cargo
+test command in a clean stock copy gave the identical six outcomes.
+See oracle/browser-stock.txt. All eight failures across both suites
+reproduced without K.
+
+The mixed trace predates integration 549c1a092f. The two writers use
+projection and base text only. After that merge I compared generated
+projection.c, text.c and projection.rs against the traced build.
+Removing only the compiler's path-bearing command comment on line 3
+left all three byte-identical. The mixed binaries were not rerun for
+the nodes and sanitize changes. The evidence combines the separately
+executed stages, including the mixed failure. The all mode provides
+one serial command for repeating them.
+
+## Dependency refresh at 549c1a092f
+
+The nodes owner now stages the kernel schema and the image writers.
+The projection harness calls that owner's stage_modules and sources
+in its directory. The change from text snapshot 006 to 007 leaves
+the bytes unchanged. The lead assembler generated 76,692 lines from
+563 sources across 38 groups after applying its hold list. This is an
+assembly count only. The four-group subset of sanitize, images, nodes
+and projection retains a redundant import of web_assets_url_for.
+The vendor selected by basename contains cl_images_hint and needs its
+own private helpers. laser check emitted 31 diagnostics including
+LSR0102 and LSR0203. A scratch filename with a hyphen was also rejected
+as an invalid native K module name. Calling the file resolved.lsrk and
+removing the redundant import gave zero diagnostics on 10 modules.
+See NOTES.md for the proposed change. No sibling source changed.
+
+The post-merge gate on 335a4d45 with snapshot 007 passed the same 29
+tests on all three arms and the 11 named mutation witnesses. Both
+Lean counts, the native and Wasm comparisons and the four linked title
+checks were unchanged. Repeating check.sh stage produced byte-identical
+replay, projection, webnodes, images, sanitize and text modules. The
+recorded mixed failures keep the combined result false.

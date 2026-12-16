@@ -1,6 +1,7 @@
 use super::{ComponentTypes, Sink, Ty};
 use contract_syntax::Span;
 use ct_ffi::surface_arguments::ffi as k;
+use std::sync::OnceLock;
 #[path = "ct_ty.rs"]
 mod wire;
 
@@ -8,14 +9,15 @@ mod wire;
 pub(super) struct SurfaceArguments {
     words: Vec<u32>,
     bytes: Vec<u8>,
-    payloads: Vec<Vec<Ty>>,
+    // Public references are materialized from K rows only on demand.
+    published: Vec<OnceLock<Box<[Ty]>>>,
 }
 impl Default for SurfaceArguments {
     fn default() -> Self {
         Self {
             words: vec![0, 0],
             bytes: Vec::new(),
-            payloads: Vec::new(),
+            published: Vec::new(),
         }
     }
 }
@@ -37,7 +39,7 @@ impl Sink {
             );
             return;
         };
-        let id = u32::try_from(s.payloads.len()).unwrap();
+        let id = s.words[0];
         let encoded = wire::args(&args);
         s.words.resize(2 + (id as usize + 1) * 8, 0);
         s.bytes.resize(s.words[1] as usize + encoded.len(), 0);
@@ -47,20 +49,34 @@ impl Sink {
         );
         s.bytes.truncate(s.words[1] as usize);
         if s.words[0] > id {
-            s.payloads.push(args);
+            s.published.push(OnceLock::new());
         }
     }
 }
 impl ComponentTypes {
     /// The published argument types when all visits agreed.
     pub fn surface_arguments(&self, instance: u32, span: Span) -> Option<&[Ty]> {
-        let id =
-            k::ct_component_types_surface_arguments(&self.surfaces.words, &key(instance, span))
-                .unwrap();
+        self.surfaces.get(&key(instance, span))
+    }
+}
+impl SurfaceArguments {
+    fn get(&self, site: &[u32]) -> Option<&[Ty]> {
+        let id = k::ct_component_types_surface_arguments(&self.words, site).unwrap();
         if id == u32::MAX {
             return None;
         }
-        Some(&self.surfaces.payloads[id as usize])
+        Some(self.published[id as usize].get_or_init(|| {
+            let mut rows = vec![0; 16];
+            loop {
+                let n = k::ct_surface_types(&self.words, site, &self.bytes, &mut rows).unwrap();
+                if n == u32::MAX - 1 {
+                    rows.resize(rows.len() * 2, 0);
+                    continue;
+                }
+                assert_ne!(n, u32::MAX);
+                return wire::materialize(&self.bytes, &rows[..n as usize]);
+            }
+        }))
     }
 }
 
@@ -70,7 +86,7 @@ impl std::fmt::Debug for SurfaceArguments {
         let mut map = f.debug_map();
         for row in self.words[2..].chunks_exact(8).take(self.words[0] as usize) {
             let key = (row[0], Span::at(row[1], row[2], row[3], row[4]));
-            let value = self.payloads.get(row[5] as usize);
+            let value = self.get(&row[..5]);
             map.entry(&key, &value);
         }
         map.finish()

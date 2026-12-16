@@ -1,0 +1,29 @@
+pub record TeRestartKey:
+	bidi: u32
+	breaker: u32
+	lookahead: u32
+	script: u32
+	next: u32
+	previous: u32
+	boxes: u32
+
+pub record TeSavedLine:
+	epoch: u64
+	core: u32
+	start: u32
+	end: u32
+	valid: u32
+	key: TeRestartKey
+
+pub fn te_cache_line(edit rows: Arena[TeSavedLine], epoch: u64, core, start, end: u32, valid: bool, key: TeRestartKey) -> bool:
+	if core==0xffffffff or start>end: return false
+	return rows.push(TeSavedLine(epoch:, core:, start:, end:, valid: as_u32(valid), key:))
+
+pub fn te_cache_match(rows: Arena[TeSavedLine], index, epoch: u64, key: TeRestartKey) -> bool:
+	if index>=as_u64(rows.len): return false
+	let row=rows.at(as_u32(index))
+	if row.epoch!=epoch or row.valid!=1: return false
+	let old=row.key
+	if old.bidi!=key.bidi or old.breaker!=key.breaker or old.lookahead!=key.lookahead: return false
+	if old.next!=key.next or old.previous!=key.previous: return false
+	return old.boxes==key.boxes and old.script==key.script

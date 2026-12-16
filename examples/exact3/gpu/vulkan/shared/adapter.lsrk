@@ -1,0 +1,47 @@
+// Replace the adapter Choice list. Rank successful probes in enumeration order and retain the first equal candidate.
+pub record GvAdapterCandidate:
+	physical: u64
+	family: u32
+	fences: u32
+	properties: u32
+	extensions: u32
+	profile: u32
+	driver: u32
+	max_buffer: u64
+	rank: u32
+	granted: u32
+
+pub fn gv_adapter_find(rows: Arena[GvAdapterCandidate], physical: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.physical==physical: return i
+	return rows.len
+
+pub fn gv_adapter_store(edit rows: Arena[GvAdapterCandidate], item: GvAdapterCandidate) -> bool:
+	facets fuel
+	requires item.granted<2
+	let i=gv_adapter_find(rows:, physical: item.physical)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+fn gv_granted(flag: u32) -> bool:
+	return flag!=0
+
+fn gv_best_probe(rows: Arena[GvAdapterCandidate], accept: fn(u32) -> bool) -> u32:
+	facets fuel
+	var pick=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if not accept(row.granted): continue
+		if pick==rows.len:
+			pick=i
+			continue
+		let before=rows.at(pick)
+		if row.rank<before.rank: pick=i
+	return pick
+
+pub fn gv_adapter_best(rows: Arena[GvAdapterCandidate]) -> u32:
+	facets fuel
+	return gv_best_probe(rows, gv_granted)

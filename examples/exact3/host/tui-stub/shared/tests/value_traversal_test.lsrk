@@ -1,0 +1,26 @@
+from "value_traversal.lsrk" import TuiValueTraversalRow, tui_value_traversal_create, tui_value_traversal_find, tui_value_traversal_edit
+
+pub fn test_tui_value_traversal_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiValueTraversalRow]=arena_new(0)
+	var full: Arena[TuiValueTraversalRow]=arena_new(1)
+	var item=TuiValueTraversalRow(owner: 1, token: 1, node: 1, schema: 1, depth: 1, tag: 1, child: 1, count: 1, parent: 1, root: 1, prefix: 1)
+	if tui_value_traversal_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_value_traversal_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_value_traversal_create(edit rows:,item:)!=0: return false
+	if tui_value_traversal_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_value_traversal_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_value_traversal_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.node=2
+	item.owner=2
+	if tui_value_traversal_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_value_traversal_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).node!=1: return false
+	if tui_value_traversal_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_value_traversal_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).node!=2: return false
+	if tui_value_traversal_create(edit rows:,item:)!=2: return false
+	return tui_value_traversal_find(rows:,owner: 1,token: 1)==2 and tui_value_traversal_find(rows:,owner: 1,token: 2)==1

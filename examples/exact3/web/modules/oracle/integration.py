@@ -176,8 +176,14 @@ def integrate(work,full):
             status=subprocess.run(cmd,env=env,stdout=output,stderr=subprocess.STDOUT).returncode
         text=log.read_text()
         summary=totals(text)
-        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
-        tests=sorted(set(line.split('\t')[0] for line in trace.read_text().splitlines()))
+        calls=Counter()
+        tests=set()
+        with trace.open() as entries:
+            for row in entries:
+                thread,entry=row.rstrip('\n').split('\t')
+                tests.add(thread)
+                calls[entry]+=1
+        tests=sorted(tests)
         result=dict(target_dir='$TMPDIR/linked-target' if base==tree else '$CARGO_TARGET_DIR',command=' '.join(cmd).replace(str(work),'$TMPDIR').replace(str(root),'$RUST_TREE'),
                     exit=status,counts=dict(summary),calls=dict(calls),test_threads=tests)
         if key=='linked':

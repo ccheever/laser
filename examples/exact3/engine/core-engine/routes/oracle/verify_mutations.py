@@ -1,0 +1,80 @@
+from collections import Counter
+import re,csv,hashlib,os,subprocess,sys
+from pathlib import Path as P
+
+def verify(src):
+    # Rebuild deterministic changes in one test graph. Each private
+    # clone has the same inputs as its unchanged control.
+    changes=[
+        ('selection.lsrk','if names[i]!=active: continue','if names[i]==active: continue'),
+        ('flight.lsrk','state.flying=n','state.flying=0'),
+        ('reader.lsrk','return value==0','return value!=0'),
+        ('cursor.lsrk','cursor[0]=outlet','cursor[0]=0'),
+        ('mounts.lsrk','if not available: return 1','if not available: return 0'),
+        ('visits.lsrk','or start>end-2','or start>=end-2'),
+        ('actions.lsrk','if intent==2','if intent==1'),
+        ('names.lsrk','ends[count]=start+name.len','ends[count]=start'),
+        ('covered.lsrk','if node==0: continue','if node!=0: continue'),
+        ('cache.lsrk','return 3+moved.len','return 2+moved.len'),
+        ('routing.lsrk','row[0]=ordinal','row[0]=0'),
+        ('navigation.lsrk','if phase==3 and ok','if phase==3 and not ok'),
+        ('dialogs.lsrk','if not accepted: return 0','if accepted: return 0'),
+        ('guards.lsrk','if (flags&8)!=0','if (flags&8)==0'),
+        ('diagnostic.lsrk','return held','return 0'),
+    ]
+    for file,before,after in changes:
+        body=re.sub('^from .*\n','',P(file).read_text(),flags=re.M)
+        assert body.count(before)==1 and body in src
+        yield file,src.replace(body,body.replace(before,after))
+
+def digest(path):
+    return hashlib.sha256(P(path).read_bytes()).hexdigest()
+
+pins=P('oracle/sweep-pins.tsv')
+
+def load_pins():
+    with pins.open() as stream:
+        return {r['file']:r for r in csv.DictReader(stream,delimiter='\t')}
+
+def record(files,compiler):
+    rows=load_pins() if pins.exists() else {}
+    for file in files:
+        result=P('oracle',P(file).stem+'.tsv')
+        rows[file]=dict(file=file,compiler=compiler,source=digest(file),sweep=digest(result))
+    with pins.open('w') as stream:
+        writer=csv.DictWriter(stream,['file','compiler','source','sweep'],delimiter='\t',lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows[file] for file in sorted(rows))
+
+def results():
+    records=load_pins()
+    summary={}
+    with open('mutation-survivors.tsv') as stream:
+        known=Counter((r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t'))
+    for file in P('join.list').read_text().splitlines()+['packet.lsrk','spelling.lsrk']:
+        if file in ('rows.lsrk','flight_row.lsrk','reader_row.lsrk'): continue  # declarations only
+        path=P('oracle',P(file).stem+'.tsv')
+        with path.open() as stream:
+            rows=list(csv.DictReader(stream,delimiter='\t'))
+        assert rows and all(r['file']==file for r in rows)
+        lines=P(file).read_text().splitlines()
+        for row in rows:
+            assert lines[int(row['line'])-1].strip()==row['source'].strip(),row
+            if row['result']=='refused':continue
+            key=(file,row['line'])
+            assert row['result'].lower()=='survived' and known[key]>0,row
+            known[key]-=1
+        saved=records.pop(file)
+        assert saved['source']==digest(file) and saved['sweep']==digest(path),file
+        assert re.fullmatch('[a-f0-9]{40}',saved['compiler'])
+        summary[file]=dict(compiler=saved['compiler'],seeded=len(rows),
+            refused=sum(r['result']=='refused' for r in rows),sha256=saved['source'],sweep_sha256=saved['sweep'])
+    assert not records
+    assert not +known
+    return summary
+
+
+if __name__=='__main__':
+    pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    assert pin in subprocess.check_output([os.environ['LASER'],'--version'],text=True)
+    record(sys.argv[1:],pin)

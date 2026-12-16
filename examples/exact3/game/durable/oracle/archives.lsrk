@@ -1,0 +1,35 @@
+// Use the consumer's publication cursor, slot names and real root and
+// delta bytes. Failure after the delta must not acknowledge the root.
+pub fn test_gdur_archives() -> bool:
+	var s=gdur_stopping_on_call(s: gdur_store(), step: GDUR_RENAME, index: 1)
+	var session=gdur_session(9)
+	var data: FixedArray[u8, 8192]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var key: FixedArray[u8, 51]=fixed_new()
+	let target=gc_archives_target(gc_autosave_tracker_new())
+	let first=gc_archives_publish(puts: 2, target:, request: 5, success: true)
+	if first!=2: return false
+	let n=gc_archives_name(prefix: b"save", slot: first, attempt: 1, edit dst: key.as_mut_slice())
+	let blob=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: key.as_slice().take(n), value: GC_AR_TEST_DELTA)
+	let next=gc_archives_publish(puts: 2, target:, request: first, success: blob.status==0)
+	if next!=0: return false
+	let m=gc_archives_name(prefix: b"save", slot: next, attempt: 1, edit dst: key.as_mut_slice())
+	let root=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: key.as_slice().take(m), value: GC_AR_TEST_ROOT)
+	if root.status!=GDUR_FAULT or gc_archives_publish(puts: 2, target:, request: next, success: root.status==0)!=4: return false
+	let absent=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: key.as_slice().take(m), edit dst: dst.as_mut_slice())
+	if absent.status!=0 or absent.found!=0: return false
+	let retry=gdur_write(edit session:, edit s:, edit data: data.as_mut_slice(), op: GDUR_STORE_PUT, name: key.as_slice().take(m), value: GC_AR_TEST_ROOT)
+	if gc_archives_publish(puts: 2, target:, request: next, success: retry.status==0)!=3: return false
+	var cursor=gc_archives_start()
+	for i in 0..<2:
+		let size=gc_archives_name(prefix: b"save", slot: cursor.slot, attempt: 1, edit dst: key.as_mut_slice())
+		let read=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: key.as_slice().take(size), edit dst: dst.as_mut_slice())
+		if read.status!=0 or read.found!=1-i: return false
+		let bytes=dst.as_slice().take(as_u32(read.size))
+		if read.found==1 and gdur_compare(a: bytes, b: GC_AR_TEST_ROOT)!=0: return false
+		cursor=gc_archives_loaded(state: cursor, root: bytes, verified: read.found==1)
+	if cursor.request!=2 or cursor.slot!=target or cursor.seen!=1: return false
+	let len=gc_archives_name(prefix: b"save", slot: 2, attempt: cursor.seen, edit dst: key.as_mut_slice())
+	let delta=gdur_read(edit session:, s:, data: data.as_slice(), op: GDUR_STORE_GET, name: key.as_slice().take(len), edit dst: dst.as_mut_slice())
+	if delta.status!=0 or delta.found!=1 or session.serial!=7: return false
+	return gc_archives_header(blob: dst.as_slice().take(as_u32(delta.size)), attempt: cursor.seen)

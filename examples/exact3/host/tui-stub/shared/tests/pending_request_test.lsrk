@@ -1,0 +1,26 @@
+from "pending_request.lsrk" import TuiPendingRequestRow, tui_pending_request_create, tui_pending_request_find, tui_pending_request_edit
+
+pub fn test_tui_pending_request_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiPendingRequestRow]=arena_new(0)
+	var full: Arena[TuiPendingRequestRow]=arena_new(1)
+	var item=TuiPendingRequestRow(owner: 1, token: 1, server_id: 1, remote: 1, ws_key: 1, reply: 1, upgrade: 1, status: 1, headers: 1)
+	if tui_pending_request_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_pending_request_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_pending_request_create(edit rows:,item:)!=0: return false
+	if tui_pending_request_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_pending_request_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_pending_request_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.server_id=2
+	item.owner=2
+	if tui_pending_request_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_pending_request_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).server_id!=1: return false
+	if tui_pending_request_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_pending_request_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).server_id!=2: return false
+	if tui_pending_request_create(edit rows:,item:)!=2: return false
+	return tui_pending_request_find(rows:,owner: 1,token: 1)==2 and tui_pending_request_find(rows:,owner: 1,token: 2)==1

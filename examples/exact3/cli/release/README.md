@@ -97,8 +97,10 @@ last word indicates that the requested pair has been packed.
 Requests 1 and 2 read recovery and candidate in order. The host
 retains both completions, including any error. Requests 3 and 4
 make private delivery and module schema loans respectively. The
-adapter decodes the original untagged Receipt enum, then transfers
-only the pair K requested. K validates the evolution extents and
+adapter supplies independent typed projections of the first JSON
+value and the syntax and trailing errors. xcli_push_receipt chooses
+the tagged completion and xcli_push_pair constructs only the pair
+K requested. See [the shared interface](../EXPORTS.md). K validates the evolution extents and
 calls the unchanged del_evolution or ms_release_check. The module
 rows are private typed values, never arbitrary file bytes. Output 0
 is a diagnostic, 5 a successful local check and 6 a refusal carrying
@@ -112,3 +114,80 @@ once. The delivery source uses two spaces per level. The temporary
 join expands those levels with tabs. All copies under vendor remain
 byte-identical to their providers. The CLI supplies one private
 Unicode predicate for the pinned formatter as described in the study.
+
+## Offline symbols
+
+xcli_symbolicate accepts the fault path as typed, the resolved archive
+path and a file completion. Phase 0 starts the command, 1 reports a
+fault read failure, 2 reports a decoded fault and 3 reports an archive
+failure. Output 1 requests the fault and 2 requests the archive.
+The Rust host reads and deserializes each requested type. A failed
+read passes only its message. K chooses the diagnostic and path.
+
+xcli_symbols borrows the same decoded records until it returns a
+refusal (0) or JSON and display text (3). Its five control words
+are kind, module, rollback reason, exits and outstanding table.
+Only matching digests can request a site table. Requests 11 to 14
+select plan, bytecode, Rust or game sites through the Delivery
+adapter. Rollback needs no table. Each location is a framed filename,
+line, column, presence word and framed symbol. K validates both
+columns, checks site order through Delivery, renders frames and
+publishes once. A short loan returns −1 for a pure retry. Malformed
+typed extents return −2. Only Rust strings supply unframed text.
+
+## Migration checklist
+
+xcli_migrate uses eight private words for phase, checklist prefix
+length, next file index, file count, truncation, file byte limit,
+depth limit and final output length. Start at zero. Return 1 opens
+a Contract workspace, 2 requests authored manifest diagnostics,
+3 lists files, 4 reads the selected file and 5 migrates it through
+the same compile session. Return 0 publishes the packet once.
+The host supplies the resolved path, retains the policy, ordered
+filenames and session and drops them after completion. Its adapter
+never writes a migrated source. The typed provider is still Rust.
+
+Completion 0 supplies the requested value. Completion 1 supplies an
+I/O error and 2 supplies location diagnostics from migration. The
+manifest packet repeats two framed strings, pointer and remedy.
+A migration problem has line and column words and a framed message.
+A successful migration lends both byte strings to K for comparison.
+All unframed text is borrowed from Rust strings. Only committed
+checklist bytes survive a retry. Grow both output loans on −1 and
+repeat the same completion. Invalid states or packets return −2.
+
+## Host selection
+
+host_pack_client.lsrk replays the provider completions against the
+shared selector. The join imports whole definitions from unchanged
+apple/stamp sources under vendor/stamp. The fixture runs both original
+functions on deterministic environment, file and installation services.
+It compares the returned fields and the effect trace, normalizing the
+elapsed milliseconds. No tools are installed. See host-comparison.json.
+
+## Build admission and web
+
+build.lsrk uses shared/build_options.lsrk and the vendored
+toolchain API. See oracle/builds.py for the deterministic platform
+completions, shipping web and Windows checks and SDK and publication
+tests. The test driver strips only the test attribute and calls
+the original functions directly in its standalone binary. The
+Cargo comparison retains the original Rust tests.
+
+## Progress writer
+
+step.lsrk borrows the StepEvent fields and uses the stamp phase
+selector and the base JSON and number writers. The original and
+adapted functions are compared on a recording writer with successful
+and failing operations. Run python3 -B release/oracle/step_sample.py
+from the CLI root for a focused three-arm replay. This includes the
+same K functions and the provider declarations they call.
+
+## Signing callback
+
+The Apple stamp owner supplies the signer interface and ast_step.
+sign.lsrk selects the signer, the executable, arguments and two OS
+path slots and maps completion to a stamp result. The comparison
+replaces only the actual process launch with a recorder. It never
+executes codesign. Run the focused sweep with
+python3 -B release/oracle/sign_sample.py from the CLI root.

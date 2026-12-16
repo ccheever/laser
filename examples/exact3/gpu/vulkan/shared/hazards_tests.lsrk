@@ -1,0 +1,40 @@
+from "hazards.lsrk" import GvHazardEntry, gv_hazards_find, gv_hazards_store, gv_hazards_changed
+
+@export_abi
+pub fn test_gv_hazards_table() -> bool:
+	facets fuel
+	var rows: Arena[GvHazardEntry]=arena_new(0)
+	var item=GvHazardEntry(space: 15, resource: 16, mip: 17, layer: 18, layout: 19, write_stages: 4294967405, write_access: 4294967406, available: 22, reads: 4294967408, visible: 24, undefined: 1)
+	if not gv_hazards_store(edit rows:, item:): return false
+	let alt0=GvHazardEntry(space: 1, resource: 16, mip: 17, layer: 18, layout: 19, write_stages: 4294967405, write_access: 4294967406, available: 22, reads: 4294967408, visible: 24, undefined: 1)
+	if not gv_hazards_store(edit rows:, item: alt0): return false
+	if gv_hazards_find(rows:, space: alt0.space, resource: alt0.resource, mip: alt0.mip, layer: alt0.layer)!=1: return false
+	let alt1=GvHazardEntry(space: 15, resource: 1, mip: 17, layer: 18, layout: 19, write_stages: 4294967405, write_access: 4294967406, available: 22, reads: 4294967408, visible: 24, undefined: 1)
+	if not gv_hazards_store(edit rows:, item: alt1): return false
+	if gv_hazards_find(rows:, space: alt1.space, resource: alt1.resource, mip: alt1.mip, layer: alt1.layer)!=2: return false
+	let alt2=GvHazardEntry(space: 15, resource: 16, mip: 1, layer: 18, layout: 19, write_stages: 4294967405, write_access: 4294967406, available: 22, reads: 4294967408, visible: 24, undefined: 1)
+	if not gv_hazards_store(edit rows:, item: alt2): return false
+	if gv_hazards_find(rows:, space: alt2.space, resource: alt2.resource, mip: alt2.mip, layer: alt2.layer)!=3: return false
+	let alt3=GvHazardEntry(space: 15, resource: 16, mip: 17, layer: 1, layout: 19, write_stages: 4294967405, write_access: 4294967406, available: 22, reads: 4294967408, visible: 24, undefined: 1)
+	if not gv_hazards_store(edit rows:, item: alt3): return false
+	if gv_hazards_find(rows:, space: alt3.space, resource: alt3.resource, mip: alt3.mip, layer: alt3.layer)!=4: return false
+	item.undefined=0
+	if not gv_hazards_store(edit rows:, item:) or rows.len!=5: return false
+	if gv_hazards_find(rows:, space: item.space, resource: item.resource, mip: item.mip, layer: item.layer)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.undefined!=0 or other.undefined!=1: return false
+	var prior=item
+	prior.layout=-7
+	let changed=gv_hazards_changed(changes: rows, base: prior)
+	if changed.layout!=19 or changed.undefined!=0: return false
+	prior.layer=77
+	let untouched=gv_hazards_changed(changes: rows, base: prior)
+	return untouched.layout==-7 and untouched.layer==77
+
+@export_abi
+pub fn reject_2_hazards(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvHazardEntry]=arena_new(0)
+	let item=GvHazardEntry(space: 15, resource: 16, mip: 17, layer: 18, layout: 19, write_stages: 4294967405, write_access: 4294967406, available: 22, reads: 4294967408, visible: 24, undefined: n)
+	return gv_hazards_store(edit rows:, item:)

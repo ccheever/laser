@@ -1,0 +1,78 @@
+// Order by the bytes in [at,past), then the two unsigned words. Stable
+// ties preserve the encounter order of faults at one source position.
+pub record StKey:
+	at: u32
+	past: u32
+	major: u64
+	minor: u64
+
+fn st_prior(data: Slice[u8], rows: Slice[StKey], a, b: u32) -> bool:
+	let x=rows[a]
+	let y=rows[b]
+	let s=data.tail(x.at).take(x.past-x.at)
+	let t=data.tail(y.at).take(y.past-y.at)
+	let cmp=base_compare(a: s, b: t)
+	if cmp!=0: return cmp<0
+	if x.major!=y.major: return x.major<y.major
+	if x.minor!=y.minor: return x.minor<y.minor
+	return a<b
+
+fn st_sift(data: Slice[u8], rows: Slice[StKey], edit order: Slice[u32], start, n: u32) -> bool:
+	facets no_gc, fuel
+	requires start<n and n<=order.len
+	var i=start
+	let v=order[i]
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and st_prior(data:, rows:, a: order[j], b: order[j+1]): j+=1
+		if not st_prior(data:, rows:, a: v, b: order[j]): break
+		order[i]=order[j]
+		i=j
+	order[i]=v
+	return true
+
+@export_abi
+pub fn st_order(data: Slice[u8], rows: Slice[StKey], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	if order.len<n: return false
+	for i in 0..<n:
+		let r=rows[i]
+		if r.at>r.past or r.past>data.len: return false
+		order[i]=i
+	let half=n/2
+	for j in 0..<half:
+		let _=st_sift(data:, rows:, edit order:, start: half-1-j, n:)
+	for j in 1..<n:
+		let end=n-j
+		order.swap(0,end)
+		let _=st_sift(data:, rows:, edit order:, start: 0, n: end)
+	return true
+
+// Find the equal range in the stable index. Only the two touched
+// search paths are visited. Return the start and exclusive end.
+pub fn st_bound(data: Slice[u8], rows: Slice[StKey], order: Slice[u32], key: Slice[u8], upper: bool) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=order.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let i=order[mid]
+		if i>=rows.len: return 0x100000000
+		let r=rows[i]
+		if r.at>r.past or r.past>data.len: return 0x100000000
+		let cmp=base_compare(a: data.tail(r.at).take(r.past-r.at), b: key)
+		if cmp<0 or (cmp==0 and upper): lo=mid+1
+		else: hi=mid
+	return as_u64(lo)
+
+@export_abi
+pub fn st_range(data: Slice[u8], rows: Slice[StKey], order: Slice[u32], key: Slice[u8], edit pair: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if order.len!=rows.len or pair.len<2: return false
+	let lo=st_bound(data:, rows:, order:, key:, upper: false)
+	let hi=st_bound(data:, rows:, order:, key:, upper: true)
+	if hi>as_u64(order.len) or lo>hi: return false
+	pair[0]=as_u32(lo)
+	pair[1]=as_u32(hi)
+	return true

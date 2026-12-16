@@ -6,7 +6,7 @@ import argparse, re, subprocess
 families={
     'platform':'platform', 'provider':'provider', 'component':'reads',
     'reach':'reach', 'slot':'slot', 'snapshot':'snapshot',
-    'library':'word style control', 'parts':'word style slot', 'deny':'deny', 'written':'written',
+    'library':'word style control', 'parts':'word style slot', 'deny':'deny', 'written':'written','parameter':'parameter','ir':'ir','policy':'policy','location':'location','declarations':'declarations','literal':'literal','rounds':'rounds',
 }
 parser=argparse.ArgumentParser()
 parser.add_argument('--max',type=int,default=40)
@@ -20,11 +20,11 @@ for name in args.files or families:
     target=name+'.lsrk'
     deps={
         'platform':['parts'], 'slot':['parts'], 'snapshot':['reach'], 'component':['reach','snapshot'],
-        'parts':['library','slot'], 'library':['parts'], 'written':['parts','library'],
+        'parts':['library','slot'], 'library':['parts'], 'written':['parts','library'],'parameter':['parts'],'policy':['parts','deny'],'location':['reach','snapshot','parts','library'],'declarations':['parts'],'literal':['deny'],'rounds':['parts','platform','provider'],
     }.get(name,[])
     prefix='const CL_NONE: u32=4294967295\n'
-    if name=='deny':
-        prefix=stage(root,'')
+    if name in ('deny','parameter','ir','policy','location','literal'):
+        prefix=stage(root,'',roles=name=='literal')
     for f in deps: prefix+=(src/(f+'.lsrk')).read_text()+'\n'
     (root/'prefix.lsrk').write_text(prefix)
     (root/target).write_bytes((src/target).read_bytes())
@@ -33,10 +33,11 @@ for name in args.files or families:
     tests=replay(raw)
     body=''
     for chunk in re.split(r'(?=^(?:pub )?fn (?:test_cl_|cl_anatomy_))',tests,flags=re.M):
+        if chunk.startswith('pub fn test_cl_anatomy_private_ir') and name!='ir': continue
         if chunk.startswith('pub fn test_cl_anatomy_invalid') and name!='reach': continue
         if chunk.startswith('pub fn test_cl_anatomy_snapshot_private') and name!='snapshot': continue
         hit=re.match(r'fn cl_anatomy_test_(\w+)\(',chunk)
-        if hit and hit.group(1) not in subset: continue
+        if hit and {'denied':'deny','ir_match':'ir','declarations_match':'declarations','declarations_lines':'declarations'}.get(hit[1],hit[1]) not in subset: continue
         body+=chunk
     checks=(here/'misuse.lsrk').read_text().splitlines()
     body+='\n'+'\n'.join(line for line in checks if '  if cl_' not in line and '  return cl_' not in line or

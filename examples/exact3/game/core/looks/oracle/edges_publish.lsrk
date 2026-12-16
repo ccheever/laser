@@ -158,3 +158,73 @@ pub fn test_gc_looks_projection_storage() -> bool:
 	p.logged=0
 	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"A", change: gone)!=3: return false
 	return p.logged==0 and p.live==1
+
+pub fn test_gc_looks_diagnostic() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let want=b"cannot decode publication `n` as A: X; fix: make the Data decoder match the encoder"
+	let n=gc_looks_diagnostic(edit dst: dst.as_mut_slice(), name: b"n", published: b"A", detail: b"X", decode: true)
+	if n!=want.len or not dst.as_slice().eq_at(0,want): return false
+	let shape=b"publication `n` holds A, requested B; fix: use the publisher's Publication declaration"
+	let m=gc_looks_diagnostic(edit dst: dst.as_mut_slice(), name: b"n", published: b"A", detail: b"B", decode: false)
+	return m==shape.len and dst.as_slice().eq_at(0,shape)
+
+pub fn test_gc_looks_pending() -> bool:
+	var rows: FixedArray[GcLooksPending, 2]=fixed_new()
+	var b=GcLooksBatch(queued: 0, names: 0, cursor: 0)
+	var item=GcLooksPending(action: 0, slot: 0)
+	if gc_looks_enqueue(edit batch: b, edit item:, slot: 4294967296, withdrawn: false)!=1: return false
+	rows[0]=item
+	if gc_looks_enqueue(edit batch: b, edit item:, slot: 9, withdrawn: true)!=2: return false
+	rows[1]=item
+	if b.names!=1 or b.queued!=2 or b.cursor!=0: return false
+	let one=gc_looks_dequeue(edit batch: b, rows: rows.as_slice(), base: 0)
+	if one.action!=1 or one.slot!=4294967296: return false
+	if gc_looks_enqueue(edit batch: b, edit item:, slot: 1, withdrawn: true)!=0: return false
+	let two=gc_looks_dequeue(edit batch: b, rows: rows.as_slice(), base: 0)
+	if two.action!=2 or two.slot!=0 or b.cursor!=2: return false
+	let done=gc_looks_dequeue(edit batch: b, rows: rows.as_slice(), base: 0)
+	if done.action!=3 or done.slot!=0 or b.queued!=0 or b.names!=0 or b.cursor!=0: return false
+	b.names=1
+	if gc_looks_enqueue(edit batch: b, edit item:, slot: 1, withdrawn: false)!=0: return false
+	b.queued=18446744073709551615
+	if gc_looks_enqueue(edit batch: b, edit item:, slot: 1, withdrawn: false)!=0: return false
+	return true
+
+pub fn test_gc_looks_pending_window() -> bool:
+	var rows: FixedArray[GcLooksPending, 1]=fixed_new()
+	var b=GcLooksBatch(queued: 4294967297, names: 1, cursor: 4294967296)
+	for i in 0..<6:
+		var base: u64=4294967296
+		if i==0: base=4294967295
+		if i==1: base=4294967297
+		if i==2: b.queued=0
+		if i==3: b.queued=4294967297
+		rows[0]=GcLooksPending(action: 1, slot: 0)
+		if i==3: rows[0]=GcLooksPending(action: 2, slot: 1)
+		if i==4: rows[0]=GcLooksPending(action: 3, slot: 0)
+		let item=gc_looks_dequeue(edit batch: b, rows: rows.as_slice(), base:)
+		if i==5: return item.action==1 and b.cursor==4294967297
+		if item.action!=0 or b.cursor!=4294967296: return false
+	return false
+
+pub fn test_gc_looks_projection_missing() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var data: FixedArray[u64, 16]=fixed_new()
+	var log: FixedArray[u64, 9]=fixed_new()
+	let missed=gc_publish_publication_change_withdrawn(GcSpan(first: 1, count: 1))
+	var p=GcLooksProjection(live: 1, logged: 1, serial: 0)
+	// Invalid state wins over a full log.
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"AB", change: missed)!=3: return false
+	p.serial=1
+	p.live=3
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"AB", change: missed)!=3: return false
+	p.live=1
+	p.logged=0
+	if gc_publish_names_insert(edit s: words.as_mut_slice(), edit bytes: text.as_mut_slice(), name: b"A", value: 0)!=1: return false
+	data[0]=gc_looks_pair(a: 0, b: 1)
+	data[3]=11
+	// A withdrawal of absent B is logged. It must not move the unused
+	// trailing descriptor over the live publication at slot zero.
+	if gc_looks_project(edit p:, edit names: words.as_mut_slice(), edit text: text.as_mut_slice(), edit data: data.as_mut_slice(), edit log: log.as_mut_slice(), blob: b"AB", change: missed)!=0: return false
+	return p.live==1 and p.logged==1 and data[3]==11 and log[8]==1

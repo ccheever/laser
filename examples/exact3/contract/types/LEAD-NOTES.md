@@ -372,3 +372,204 @@ b6a8643bd. Rechecked COMPILER.md and found the same compiler and
 base snapshot. Started the full root check from 631bb77b0.
 No group lane arrived. Components, facts and events are done, so
 the lead takes holes. Driver stays open until holes is done.
+
+## 13:51 Pacific
+
+Merged the local origin at b32c27e98. It was current at b6a8643bd.
+Read COMPILER.md again. Pin 335a4d45 and base 006 are unchanged.
+The lead still owns holes and the driver directory has not arrived.
+The twelve-group joined Wasm replay passed 49,604 observations.
+
+## 13:54 Pacific
+
+Holes reached rung 3 at 8fbe11457. The merge was current at
+b6a8643bd. Read COMPILER.md again. Pin 335a4d45 and base 006
+remain current. Started the full root run from that commit.
+No driver directory arrived. All dependencies are done. The lead
+takes the final group, driver, including both unchanged test files.
+
+## 14:02 Pacific, shared storage review
+
+At fcaa915f5 the local merge was current at b6a8643bd. Read Update
+6 at 335a4d45. The twelve group directories and the lead have 67
+distinct Rust paths. The crate has one BLOCKERS.md and there are no
+group NOTES.md files. The only preexisting partial row was lib.rs.
+scope_tests.rs and tests/pages.rs are awaiting replay. Neither test
+declares a shared owner.
+
+[observed] The previous lead checks proved ordered operations over
+loans. Three Rust fields still hold live state between operations.
+Frame.names contains the values that callers read and retype.
+SurfaceArguments.payloads retains the original arguments separately
+from the K index. Sink.errors and Sink.holes carry state across
+passes. I am reopening those three ownership claims while retaining
+their recorded integration results. The previous checks did not
+establish sole K ownership of those stores. Other groups only borrow
+those stores. Replacing the stores belongs here.
+
+[SEAMS.tsv](SEAMS.tsv) counts pinned Rust lines once per waiting
+file within a seam. Counts overlap across seams. A type handle in
+a borrowed argument alone does not add another waiting file.
+Shapes includes the declaration sets, route metadata, shadow map,
+depths and observation handles. Its separate map rows have ordered
+field, variant and signature payloads. The driver also needs the
+component slot store, source signatures, expression memo, checker
+state and success publication. Syntax owns the input and expansion.
+
+## Update 6 type payloads
+
+### lead
+
+Stage [type_rows.lsrk](shared/type_rows.lsrk) beside
+[the surface module](lead/surface_arguments.lsrk). Replace
+`SurfaceArguments.payloads` with `ct_surface_types`, which selects
+the only accepted encoding and calls `ct_type_decode`. A borrowed
+Rust result may be materialized from those rows after lookup. Never
+save an input vector. This addresses `surface_arguments.rs` (30).
+For `frame.rs` (50), replace the payload index into `Frame.names`
+with the K byte range and decode it for readers. Send retyping
+through the same store and invalidate the returned view on edit.
+The frame also needs the original reference kind and slot preserved
+through the first-name index.
+
+### driver
+
+Import `CtTypeRow`, `ct_type_create`, `ct_type_find`, `ct_type_edit`
+and `ct_type_decode` from [type_rows.lsrk](shared/type_rows.lsrk).
+Use offsets into the K projection for the payloads of scope bindings,
+source signatures, component slots and the inference memo. The API
+returns a forest, including enum members in declaration order, so
+no Rust-side type traversal is needed for lookups. This removes one
+dependency of `lib.rs` (1,497). It does not complete that file.
+See [NEEDS.md](NEEDS.md) for the remaining foreign inputs.
+
+### contract/lower
+
+Vendor `shared/inferred.lsrk`. Use `ct_ty_intern` and `ct_ty_find`
+in place of retaining inferred `Ty` values for atoms, collection,
+decorations, expr, origin, shorthands, states and type_tokens. Use
+`ct_ty_coercion` at the ID conversion boundary. The eight rows have
+5,790 lines together. They also need the checked lexical scope.
+[EXPORTS.md](EXPORTS.md) fixes the meaning of all statuses.
+
+### contract/lower scope
+
+Vendor `shared/lexical.lsrk` beside `inferred.lsrk`. Create the
+component frame, then use `ct_scope_child` and `ct_scope_edit` for
+locals, regions and calls. Replace Rust `Scope::lookup` and its
+rebasing loop with `ct_scope_resolve`. This covers the same eight
+rows listed under contract/lower above. The two totals overlap.
+
+### contract/cli
+
+Vendor `shared/checked.lsrk`. Borrow the sealed file with
+`ct_checked_find` and use `ct_checked_lookup` and
+`ct_checked_expression` for occurrence, purity, external tag and
+typed expansion. Report `ct_checked_refusal` in slot order. The
+waiting rows are assert_scenarios, lean, route_pages and vnext
+(4,342 lines). The checker must supply the facts on that lease
+before the consumer can remove its Rust path.
+
+### contract/lower checked file
+
+Vendor `shared/checked.lsrk` and `shared/checked_shapes.lsrk` together.
+Use `ct_checked_find` to recover the authored file and expansion
+without retaining a Rust Checked. Resolve expressions by occurrence
+and scope, then read their kind and index. Use `ct_shape_find`,
+`ct_shape_field` and `ct_shape_lookup` for the checked shape map.
+The waiting rows are expr, origin and var_tokens (3,146 lines).
+
+### contract/lower ternaries
+
+Vendor `shared/ternaries.lsrk` for `expr.rs` (1,352 lines). In
+`compile_ternary` replace the address-keyed `ternary_types` with
+a slot from the outer walk. Pass the syntax occurrence and active
+scope when recording. Read `ct_ternary_at`, then `ct_ty_find` and
+`ct_ty_coercion` for the arm boundary. Keep failures in the memo
+until the outer call ends. A failed visit must never trigger a new
+outer inference.
+
+### driver shared reads
+
+The lexical, checked and ternary modules expose the storage and
+publication operations needed by `lib.rs`. The existing driver
+still needs to populate them from inference. The checked-file lease
+must be closed before releasing the syntax and type generations.
+Publication alone changes no coverage status.
+
+### lead surface read
+
+The K payload store now supplies `surface_arguments.rs` (30 lines).
+The native and Wasm diagnostic replay, joined lookup, one million
+generated comparisons and both suppression and substitution checks
+passed. The type payload still affects `frame.rs` and `lib.rs`.
+The three published joined results are in
+[shared-results.json](oracle/shared-results.json).
+
+### lead frame edit
+
+Use `ct_frame_retype` to change the selected entry after copying a
+branch. `ct_frame_binding` reads metadata and the current type from
+the same K frame. The stock and component group adapters both route
+their one direct assignment through that edit in the disposable
+application. Test the original and the changed branch. An unchanged
+copy still has the old type. The waiting row is `frame.rs` (50).
+
+### Driver replay
+
+The standalone check passed on 335a4d45. Both live K exports were
+detected when suppressed independently. All tests in scope_tests
+and tests/pages passed unmodified. The driver stays open because
+its coverage refers only to the two installed operations.
+
+### Downstream verification
+
+All five shared publications now have joined results. Read
+[EXPORTS.md](EXPORTS.md) for the files and
+[shared-results.json](oracle/shared-results.json) for the tested
+revisions. The shared consumer test uses only these K modules and
+one generation. Its 13 waiting consumer paths still belong to
+contract/lower and contract/cli.
+
+### lead sink
+
+Use `ct_refusal_edit`, `ct_refusal_cut` and `ct_refusal_retain`
+from shared/refusals.lsrk for the mutable error prefix. Use
+`ct_hole_find` and `ct_hole_edit` from shared/hole_store.lsrk
+for the typed hole directory. Both serve `sink.rs` (59). The
+private Rust API borrows projections and translates final results.
+
+### driver diagnostics
+
+Keep both loans and their backing pools alive until `lib.rs`
+publishes ordered refusals and holes. A typed-hole fallback uses
+the first live entry. Direct route refusals retain duplicates.
+The driver still owes its inference walk, source signatures and
+published types for `lib.rs` (1,497).
+
+### Driver catalog
+
+Stage shared/catalog.lsrk beside the original shared.lsrk. Install
+`ct_types_create`, `ct_types_edit_shapes` and `ct_types_edit` at
+file setup and component publication. Use `ct_types_find`,
+`ct_types_shapes` and `ct_types_component` for the reader. The
+shape map handle refers to the ordered shape rows already available
+to lower. Use `ct_style_attr` for the resolved style target. These
+all affect the same `lib.rs` row (1,497). Rust still constructs
+the checker objects in the current driver.
+
+### Driver source and declaration maps
+
+Use `ct_signature_find` and `ct_signature_edit` from
+shared/signatures.lsrk for `ComponentTypes.sources` and `Shapes.fns`.
+Use `ct_variant_fields` to read `Shapes.tagged_enums` in declaration
+order. `lib.rs` (1,497 lines) is common to all three requests.
+The store receives unified type IDs. The driver still needs to
+supply the unification results and the runner-owned classification.
+
+### Lead sink verification
+
+The [joined sink result](oracle/sink-joined.json) includes the new
+ordered error and hole directories. All 49 individual skips and
+two wrong type projections affected the end answer. This closes
+`sink.rs` (59 lines) while the separate driver remains open.

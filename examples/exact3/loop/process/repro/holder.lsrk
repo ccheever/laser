@@ -1,8 +1,30 @@
+// A malformed value below the typed JSON nesting limit, in an ignored
+// field. Rust's ignored-value visitor has its own unbounded stack.
 @export_abi
 pub fn lo_process_repro_holder(edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let src=b"{\x22x\x22:[\x22\\ud800\x22,truX]}"
-	var stack: FixedArray[u8,32]=fixed_new()
+	var doc: FixedArray[u8,137]=fixed_new()
+	let b=doc.as_mut_slice()
+	let start=lo_process_put(edit dst: b, at: 0, src: b"{\x22x\x22:")
+	b.fill(start,133,as_u8(91))
+	let end=lo_process_put(edit dst: b, at: 133, src: b"truX")
+	var stack: FixedArray[u8,137]=fixed_new()
 	var r: FixedArray[u64,4]=fixed_new()
-	if lo_process_read_holder(src:, edit result: r.as_mut_slice(), edit stack: stack.as_mut_slice()): return 0
-	return lo_process_holder_error(src:, code: r[2], cursor: r[3], value: r[0], edit dst:)
+	if lo_process_read_holder(src: b, edit result: r.as_mut_slice(), edit stack: stack.as_mut_slice()): return 0
+	return lo_process_holder_error(src: b, code: r[2], cursor: r[3], value: r[0], edit dst:)
+
+// 192 bytes of prefix and 17 bytes of holder path. A raw file reply
+// that cannot share this slice is refused before the allocation.
+@export_abi
+pub fn lo_process_repro_holder_limit(count: u64) -> u64:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	state[4]=54
+	state[9]=209
+	state[10]=47
+	reply[5]=count
+	let op=lo_process_contended(edit s: state.as_mut_slice(), edit b: buf.as_mut_slice(), r: reply.as_slice())
+	if op==1: return state[6]
+	return state[15]

@@ -17,6 +17,10 @@ def replace(text, start, body):
     return text[:b]+'\n    '+body+text[end:]
 
 def install(lower):
+    test_modules={}
+    for name in ('vocab.rs','dataset.rs','editor_grammar.rs'):
+        raw=(lower/name).read_text()
+        test_modules[name]=raw[raw.index('#[cfg(test)]'):]
     code=(here/'part_colors.rs').read_text()
     table=constant('part_colors.lsrk','CL_PART_COLORS_COLORS').split('\0')[:-1]
     rows=['('+', '.join(map(json.dumps,table[i:i+3]))+')' for i in range(0,len(table),3)]
@@ -24,11 +28,14 @@ def install(lower):
     code+='const PAIR_ERROR: &str = '+json.dumps(constant('part_colors.lsrk','CL_PART_COLORS_PAIR_ERROR'))+';\n'
     (lower/'part_colors.rs').write_text(code)
     d=lower/'dataset.rs'
-    text=d.read_text()
-    paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\\0')[:-1]
+    text=d.read_text().replace('use crate::{err, LowerError, Lowerer};','use crate::{LowerError, Lowerer};')
+    text=text[:text.index('/// Words the web targets')] + text[text.index("/// The word of a "):]
+    text=text.replace('use exact_kernel_style::PropId;', '')
+    paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\0')[:-1]
+    assert len(paints)==13*3, "incomplete K paint table"
     rows=['('+', '.join(map(json.dumps,paints[i:i+3]))+')' for i in range(0,len(paints),3)]
     start=text.index('= &[',text.index('pub const PAINT_PARTS:'))
-    text=text[:start]+'= &[ '+',\\n'.join(rows)+text[text.index('];',start):]
+    text=text[:start]+'= &[ '+',\n'.join(rows)+text[text.index('];',start):]
     for name in ('word','is_word','reserved'):
         arg='name' if name=='word' else 'word'
         body=f'crate::cl_ffi::cl_dataset_{name}({arg}.as_bytes()).unwrap()'
@@ -54,6 +61,10 @@ def install(lower):
     buf.truncate(n as usize);
     {result}''')
     text=replace(text,'pub fn check_source(', (here/'stages.inc').read_text())
+    text=text[:text.index('fn alternation(')]+text[text.index('/// Generates the canonical TextMate'):]
+    for helper in ('use crate::vocab;', 'use contract_syntax::HOST_COMMANDS;', 'fn regex_escape('):
+        text=text.replace(helper,'#[cfg(test)]\n'+helper)
+    text=text.replace(', KNOWN_UNITS, OPERATORS','').replace('use serde_json::{json, Value};','use serde_json::Value;')
     g.write_text(text)
     v=lower/'vocab.rs'
     text=replace(v.read_text(),'pub fn compile_attr(', 'COMPILE_ATTRS.get(crate::cl_ffi::cl_vocab_compile_attr(name.as_bytes()).unwrap() as usize)')
@@ -71,6 +82,9 @@ def install(lower):
         if name=='attrs_ref':
             collection="static ATTRS: std::sync::OnceLock<Vec<(&'static str, AttrTarget)>> = std::sync::OnceLock::new();\n    ATTRS.get_or_init(|| {\n        "+collection+"\n    })"
         text=replace(text,'fn '+name+'(',collection)
+    text=text.replace('PropId, StyleCodec, StyleId','PropId, StyleId')
+    text=text[:text.index('fn sorted(')]+text[text.index('/// Tags handled by'):]
+    text=text[:text.index('macro_rules! button_default')]+text[text.index('pub const BUTTON_DEFAULT_NOTE:'):]
     import runpy
     extras=runpy.run_path(str(here/'vocabulary.py'))
     v.write_text(extras['bypass'](extras['constants'](text,constant),replace))
@@ -82,3 +96,5 @@ def install(lower):
     a=text.index('fn attr_words(')
     b=text.index('\n}',a)+2
     d.write_text(text[:a]+(here/'words.rs').read_text()+text[b:])
+    for name in ('vocab.rs','dataset.rs','editor_grammar.rs'):
+        assert str(test_modules[name]) in (lower/name).read_text(),name

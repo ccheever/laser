@@ -66,7 +66,9 @@
       "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
     ],
     "different_location": [],
-    "only_adapter": [],
+    "only_adapter": [
+      "every_mechanism_and_pair_publishes"
+    ],
     "only_control": [
       "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
       "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",

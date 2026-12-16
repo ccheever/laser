@@ -1,0 +1,44 @@
+from "shared.lsrk" import LcNode
+from "html.lsrk" import LcHtmlReader, lc_html_reader, lc_html_open, lc_html_text, lc_html_close, lc_html_finish
+
+pub fn test_lc_representative_reader() -> bool:
+	facets fuel
+	let src=b"<div data-box=\"0\">A<span data-box=\"1\"></span></div>"
+	var r=lc_html_reader(bytes: src.len)
+	var rows: Arena[LcNode]=arena_new(88)
+	var s: FixedArray[u32,2]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	if lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 1, tag: 0, width: 0, height: 0, end: 18): return false
+	if not lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 0, tag: 0, width: 0, height: 0, end: 18): return false
+	if not lc_html_text(edit r:, edit nodes: rows, stack: s.as_slice(), end: 19, first: 0, n: 1, limit: 1): return false
+	if not lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 1, tag: 1, width: 0, height: 0, end: 38): return false
+	if lc_html_close(edit r:, edit nodes: rows, stack: s.as_slice(), tag: 0, end: 45): return false
+	if not lc_html_close(edit r:, edit nodes: rows, stack: s.as_slice(), tag: 1, end: 45): return false
+	if lc_html_text(edit r:, edit nodes: rows, stack: s.as_slice(), end: 46, first: 0, n: 1, limit: 1): return false
+	if lc_html_finish(r:, source: src, rendered: src): return false
+	if not lc_html_close(edit r:, edit nodes: rows, stack: s.as_slice(), tag: 0, end: src.len): return false
+	if lc_html_finish(r:, source: src, rendered: b"<div data-box=\"0\">B<span data-box=\"1\"></span></div>"): return false
+	let root=rows.at(0)
+	return p[0]==4294967295 and p[1]==0 and root.text_count==1 and lc_html_finish(r:, source: src, rendered: src)
+
+pub fn test_lc_image_leaf() -> bool:
+	var r=lc_html_reader(bytes: 60)
+	var rows: Arena[LcNode]=arena_new(88)
+	var s: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	if lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 0, tag: 3, width: 0, height: 2, end: 54): return false
+	if not lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 0, tag: 3, width: 65535, height: 1, end: 54): return false
+	if lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 1, tag: 1, width: 0, height: 0, end: 60): return false
+	let img=rows.at(0)
+	return r.depth==0 and r.next==1 and img.has_size==1 and img.width==65535 and img.height==1
+
+pub fn test_lc_reader_stale_stack() -> bool:
+	var r=lc_html_reader(bytes: 27)
+	var rows: Arena[LcNode]=arena_new(44)
+	var s: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	if not lc_html_open(edit r:, edit nodes: rows, edit stack: s.as_mut_slice(), edit parents: p.as_mut_slice(), id: 0, tag: 1, width: 0, height: 0, end: 19): return false
+	s[0]=1
+	if lc_html_close(edit r:, edit nodes: rows, stack: s.as_slice(), tag: 1, end: 26): return false
+	if lc_html_text(edit r:, edit nodes: rows, stack: s.as_slice(), end: 20, first: 0, n: 1, limit: 1): return false
+	return r.depth==1 and r.offset==19 and r.next==1

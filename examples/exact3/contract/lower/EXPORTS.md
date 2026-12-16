@@ -1,0 +1,652 @@
+# Stable K services from contract-lower
+
+Vendor [shared/occurrences.lsrk](shared/occurrences.lsrk) unchanged.
+Copy it next to the consumer. Import each record and function you name.
+All handles are local to the same lowering generation. The reserved
+absent handle is `4294967295`. The two record layouts below are fixed.
+
+| Record | Fields in order |
+|---|---|
+| `ClOccurrence` | `generation: u64`, then `node, parent, scope, ref_kind, ref_id, type_id, inference, inferred_type, previous: u32` |
+| `ClInference` | `generation: u64`, `head: u32` |
+
+The job creates `var rows: Arena[ClOccurrence]=arena_new(0)`. Keep it
+private to that generation and invocation. The arena index names a
+specific visit. Two visits to one syntax node may have different IDs.
+The caller supplies syntax and type handles from the owning crates.
+The service retains no Rust references and computes no foreign types.
+
+| Function | Contract |
+|---|---|
+| `cl_occ_add(edit rows:, generation:, node:, parent:, scope:)` | Append one visit. A present parent must precede it. Returns its ID or the absent handle on stale generation, bad parent or capacity failure. |
+| `cl_occ_find(rows:, generation:, scope:, id:)` | Check all three keys before using `rows.at(id)`. A miss returns the absent handle. |
+| `cl_occ_resolve(edit rows:, generation:, scope:, id:, kind:, target:, type_id:)` | Install the reference kind, ID and optional type once. A duplicate or miss returns false. |
+| `cl_occ_begin(generation:)` | Create the empty inference chain for an outer visit. |
+| `cl_occ_infer(edit rows:, edit memo:, scope:, id:, type_id:)` | Fill an entry once. State 0 means unrecorded, 1 means recorded failure (absent type), 2 means inferred (including type ID zero). |
+| `cl_occ_clear(edit rows:, edit memo:)` | Clear the chain on either outer exit. Keep resolved references. False signals a broken chain. Discard the private generation on that failure. |
+
+Node, scope, reference kind and reference target must be present. The
+arena and chain have a single writer. Pass the same memo to nested
+visits. Do not retain an arena loan across a host request. The
+[sibling tests](shared/occurrences_test.lsrk) show the direct imports.
+
+## Checked expression bodies
+
+Vendor [shared/typed.lsrk](shared/typed.lsrk) with `occurrences.lsrk`,
+`types.lsrk` and the expressions group's production join. The helper
+`stage_expressions` in [oracle/shared.py](oracle/shared.py) stages this
+join as `expressions.lsrk`. It uses the group's manifests and the
+original Plan assembler. See [the consumer](shared/typed_test.lsrk).
+
+`ClTypedBody` holds `generation: u64`, then `scope, occurrence, type_id,
+start, length, fragment, code_id: u32` in that order. The job owns the
+body arena and the parallel byte arena. Use one pair per generation.
+Only expose verified results to the builder.
+
+* `cl_typed_emit` takes the visit arena, generation, scope, occurrence,
+  checked type ID, first free local, fragment flag, five-word postorder
+  rows and child edges. The visit's node is the row index in this
+  projection. Pass mutable scratch, body arena and byte arena. A name
+  must match the resolved reference and type. Scope and type must be
+  present and locals must fit u16. False selects an entire body with
+  Return. True emits one instruction after any operands have been
+  emitted by the caller. A successful result indexes the body arena.
+  Failure returns the absent handle and publishes no range.
+* `cl_typed_find` checks generation, scope, occurrence and body ID.
+  Use the returned handle only on a hit. The range identifies exactly
+  the new bytes even when another occurrence already emitted code.
+* `cl_typed_commit` takes the same keys, mutable bodies and the
+  admitted builder code ID. It refuses a fragment, a missing body,
+  a stale key or a second commit. The ID must be present.
+
+This service accepts resolved operations supported by `cl_expr_code`
+or `cl_expr_fragment`. It depends on the checked producer for type,
+string and reference IDs and on the live builder for admission.
+
+## Function names
+
+Vendor [shared/functions.lsrk](shared/functions.lsrk) alongside the
+unchanged [base byte map](vendor/base/table.lsrk) as `table.lsrk`.
+Use a generation-local arena of `ClFunctionEntry`, an append-only name
+pool and a zeroed slice of u64 pairs for the index. The stable entry
+layout is `generation: u64`, then `start, length, first_decl, first_body,
+last_decl, shared_body: u32`. The two u32 fields of `ClFunctionRef`
+are `declaration` and `body`. They are handles into the owner's tables.
+
+* Call `cl_fn_add` once per declaration in source order. The declaration
+  and raw body must be present. Supply the rewritten body at the same
+  ordinal or the absent handle past the paired prefix. Returns a stable
+  index for the exact bytes. Duplicates retain the first raw pair and
+  replace only the last paired declaration and rewritten body.
+* `cl_fn_find` looks up an exact byte range and returns an entry ID or
+  the absent handle. An entry alone does not establish a paired body.
+  Use `cl_fn_select` with that ID and source 0 for the file, 1 for the
+  lowerer. A missing pair, unknown source, stale generation or invalid
+  ID yields two absent handles.
+* `cl_fn_index` rebuilds from an existing arena. Use it with a fresh
+  buffer of at least two words per distinct name. Keep the old buffer
+  until success. A full table refuses a new name without appending a
+  row. Rebuild with more space and retry that declaration.
+
+[The consumer tests](shared/functions_test.lsrk) cover collisions,
+unpaired tails, duplicate byte ranges and failed rebuilds.
+
+## Ordered binding batches
+
+Use [shared/bindings.lsrk](shared/bindings.lsrk) with Plan's private
+records and operations. [stage_bindings](oracle/shared.py) places
+`vendor/plan/types.lsrk`, `schema/wire.lsrk`, `schema/rows.lsrk`
+and `generated/typed.lsrk` from that same vendor directory before the
+service in one module, `bindings.lsrk`. Import `ClBindingBatch`,
+`cl_bind_begin`, `cl_bind_push`, `cl_bind_extend` and `cl_bind_read`
+from this module. The cursor holds `generation: u64`, then
+`first, count: u32`. The job owns the mutable `Arena[u64]` of Plan
+cells. Always use the current cursor with its original arena.
+
+* `cl_bind_begin` starts an empty list in the given generation.
+* `cl_bind_push` appends one admitted code range. Supply the generation,
+  kind (0 property or 1 style), u16 ID, offset, length, written bit and
+  cell limit. Use false for implied rows. Plan may relocate the table
+  if another batch appended to the arena. Only use the updated cursor.
+* `cl_bind_extend` consumes complete five-word rows (kind, ID, offset,
+  length, written as 0 or 1). A malformed slice length fails before any
+  append. A failing row retains its predecessors. The difference in
+  counts gives the accepted prefix.
+* `cl_bind_read` reads a batch-relative index into at least five words
+  of output. Use the same generation. It returns false for a stale
+  generation, missing row or invalid backing range.
+
+`first` is a cell offset. `count` is in rows. The live Plan builder owns
+attachment to a node. See [the tests](shared/bindings_test.lsrk) for
+interleaved tables, failure and high offsets.
+
+## Theme entries and tuple values
+
+Stage [shared/theme.lsrk](shared/theme.lsrk) with the frozen lower
+`types.lsrk` and `vendor/forma/types.lsrk` named `forma_types.lsrk`.
+Use the owning modules for `ClThemeEntry` and `FormaKind`.
+`ClThemeStore` has `generation: u64`, then `entries, words, modes: u32`.
+Keep it with one job's private `Arena[ClThemeEntry]` and `Arena[u32]`.
+Use a common intern pool for names, roles and values.
+
+* `cl_theme_begin` starts with one mode and no entries. `cl_theme_add`
+  takes a present name, optional role, default value, Forma kind (0
+  through 8), inherited bit, span and ordered tuple values. Each text
+  ID except the role must be present. The returned row index preserves
+  declaration order. Failed writes leave the two arenas unchanged.
+* `cl_theme_find` returns the first name or role match. Use the absent
+  handle for an empty query. `cl_theme_count` returns the number of
+  tuple values on an entry, zero for a constant.
+* `cl_theme_value` takes the row and a zero-based mode. A mode past
+  that row's tuple count returns the default. Use 4294967295 as the
+  mode to select the default explicitly. An absent row, stale store
+  or generation mismatch yields the absent handle.
+
+Keep these arenas immutable after publication. `store.modes` gives the
+largest tuple count with a minimum of one. See [the consumer tests](shared/theme_test.lsrk).
+
+## Design inputs and token cache
+
+Stage [shared/design.lsrk](shared/design.lsrk) with lower's frozen
+`types.lsrk`, Forma's `types.lsrk` as `forma_types.lsrk`, and the
+params group's production library as `params.lsrk`. See
+[the staging code](oracle/shared.py). Import `ClNoted`, `ClTokens`,
+`FormaDesign` and `FormaFolding` from their owners when naming them.
+`ClDesignState` holds `generation: u64`, `source: ClNoted`, then
+`parsed, merged, fold, flags, phase: u32`. Lend only the same job's
+designs, folds and cache to the service.
+
+* `cl_design_note` takes IDs for design text, nonempty package list
+  and inline theme, with 4294967295 for each absence. In phase 0 use
+  `cl_design_prepare` with the parsed design and motion merge handles
+  and parameter presence. A missing parsed ID for present app text
+  records a parse failure. Skip the motion merge in that case.
+* Phase 1 requests a motion fold. An absent merged ID here means a
+  default design with parameters. Call `cl_design_motion` with the
+  admitted fold ID or an absent ID for refusal. In phase 2 ask
+  `cl_design_reuse` for the variable fold. On a miss use a separate
+  variable merge with the original inputs and inline theme rules.
+* Use `cl_design_publish` once with a present name table handle, even
+  for an empty table. Phase 3 exposes the cached `ClTokens` row via
+  `cl_design_cached`. Repeated completions fail.
+* `cl_design_probe` appends an independent Forma design for an override
+  probe. Supply present handles for the new params and token tables.
+  Other tables are shared read-only with the merged design.
+
+[The examples](shared/design_test.lsrk) cover absent, failed and
+successful inputs and a probe that preserves the original design.
+
+## Style declarations
+
+Import [shared/classes.lsrk](shared/classes.lsrk) directly. Each
+`ClClassSource` holds `generation: u64`, then `declaration, span, raw,
+kept, omitted, end: u32`. Keep the job's source, attribute ID and
+handle arenas private. Use a single canonical span table per job.
+
+* `cl_classes_add` takes present declaration and span handles, then
+  the raw, kept and omitted lists of present attribute handles.
+  Preserve ordering and repeats. It returns a zero-based source ID or
+  the absent handle, with no partial row on refusal.
+* `cl_classes_bind` maps a one-based name handle from the existing
+  style index to a source ID. Insert handles consecutively. Rebinding
+  replaces both lists. Parameterized styles need only a raw source
+  row. Discard the unpublished index if binding a new handle fails.
+* `cl_classes_find` returns the current source for a handle.
+  `cl_classes_span` returns the first source with that span, including
+  replaced and parameterized declarations.
+* `cl_classes_attr` takes a source, part (0 raw, 1 kept, 2 omitted)
+  and relative ordinal. The absent handle ends the list. A stale
+  generation, bad source or invalid part also yields absence.
+
+[The tests](shared/classes_test.lsrk) show replacement with an empty
+omitted list and retention of the original source.
+
+## Component expansion and original literal owners
+
+Vendor [shared/expansion.lsrk](shared/expansion.lsrk) and
+[vendor/base/table.lsrk](vendor/base/table.lsrk) as siblings. Import
+`ClExpansionOwner` and the operations below. Use a fresh arena and
+zeroed u64 slots for each purpose and generation. Allow at least two
+slots per distinct key. The absent handle is 4294967295.
+
+* `cl_expansion_add` indexes a context and a subject. It preserves
+  the first original occurrence per owner and expression. For thunks
+  supply the instance, canonical span, component, structural expression
+  ID and original syntax ID. The result is a stable link ID. On failure
+  the arena and index retain their prior contents.
+* `cl_expansion_find` returns the head of the corresponding list.
+  Follow `next` in encounter order to visit distinct pairs.
+* For class ownership use file, class name, owning component, absent
+  expression and declaration ID. `cl_expansion_sole` returns the
+  component only when there is a unique owner.
+* For original literals use file and span as the key. Supply all style
+  sites in component and member bodies. `cl_expansion_carried` takes
+  spans mentioning a variable in value position and in let initializers.
+  Any foreign initializer precludes carrying the row.
+
+[Tests](shared/expansion_test.lsrk) exercise these three uses.
+
+## contract/cli
+
+From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
+with a new destination directory. Vendor the resulting sibling files
+unchanged. All three services share the same frozen [types.lsrk](types.lsrk)
+and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
+one consumer of all four CLI modules and run 20 direct tests plus
+662 comparisons to Rust in 46 groups on native and Wasm. With
+this flag omit `suite.*` and build outputs when vendoring.
+The generator selects entire K declarations from the producing
+groups and their dependencies. Never concatenate the generated helpers
+into the aggregate lower build, which includes those bodies already.
+
+| Requested operation | Files beside types.lsrk and fields.lsrk | K entry points |
+|---|---|---|
+| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
+| rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
+| params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
+
+Import each named record directly from its defining file, including
+nested records. All these layouts and entry points are fixed. Reserve
+4294967295 for absence. A generation identifies a single check with
+its immutable inputs. Release the private results on any failure.
+
+### Checked apps and temporary plans
+
+Use one [job](shared/cli_plan_test.lsrk) per app or wrapper. Supply the
+checked handle and flags for mapped sites (1), instances (2), unexpanded
+definitions (4), inline tier (8), chrome (16), accessibility (32),
+asset root (64), retention stop (128) and origin (256). Scenario wrappers
+use web defaults. Dispatch the job's phase and submit one matching reply.
+A stale or out-of-order reply leaves the job unchanged.
+
+| Phase | Request and reply value |
+|---|---|
+| 1, 2 | Refuse typed holes, then missing provenance when required. Phase 2 always refuses. |
+| 3, 9 | Check inline initially or after selective expansion declined. Supply the new checked handle. |
+| 4, 10 | Carry original variables. A nonzero reply to 4 requests carry on the replacement view. |
+| 5, 11 | Apply `cl_lower_chrome`. |
+| 6, 12 | Apply `cl_lower_a11y_merge`, with `cl_lower_a11y_merge_with_templates` for selected components. |
+| 7 | Check bundled assets. Retain refusals while continuing the other checks. |
+| 8 | Prepare components. Absence requests fallback when unexpanded definitions remain. |
+| 13 | Lower to the private builder. On success supply the validated plan handle. |
+| 14 | Call `cl_cli_plan_finish` with asset errors followed by builder and unnamed-control refusals. The split counts asset rows. |
+| 15, 16 | Published or refused. Only a published plan can be retrieved by `cl_cli_plan_find`. |
+
+`cl_cli_plan_warnings` orders the ranked prefix, keeps up to twenty
+and appends the remaining notices in encounter order. Its output and
+the refusal output hold ordinals into nine-word diagnostic rows. Use
+ID start/end, message start/end, source, line, column, end column and
+occurrence. For displayed messages call `cl_cli_app_warnings` with the raw and
+displayed rows in matching order and one shared byte store. Supply
+one order word and nine scratch words per retained notice. The
+result lists source ordinals after stable deduplication. Append
+termination warnings after that call.
+
+`cl_cli_routes` selects the first pages field per route, skipping external
+calls. Lend four words per field (route, name offset, byte length, external).
+`cl_cli_eval_begin` takes counts and a twelve-word preset. For assertions
+and selected route expressions use `cl_cli_eval_step` with one RHS flag per
+item, a zeroed five-word cursor, three words per result and one per error.
+The high word requests left (1), right (2), bake (3), finish (4), discard
+(5), absent (6) or invalid (7). Submit code or error handles with reply
+1 or 2 after initial reply 0. `cl_cli_eval_code` emits actual Plan bytecode
+from the [expression projection](expressions/README.md).
+`cl_cli_eval_reply` handles declaration, bake and final validation.
+
+Use [the transform tree](transforms/tree.lsrk) and four-word attributes.
+`cl_cli_delete` returns the traversal step above a recipe length, or all
+ones on failure. The generated `lower_ops.lsrk` includes the
+[swipe operations](transforms/swipe_rows.lsrk) to walk lists, instantiate
+literal rows, order and remove attributes, and compute warnings.
+`cl_cli_row_identity` marks matching ID expressions in the fourth
+attribute word on a private copy. Expressions use triples and one
+offset per attribute plus the final end. Typed wrappers are transparent.
+
+These operations require the checked-generation producer, declaration
+and view lowering, the Plan builder and its admission result. A job
+alone cannot turn an arbitrary Contract source file into a plan.
+
+### Row sources
+
+Start fresh arenas for [rows and places](shared/cli_rows_test.lsrk)
+and a zeroed u64 table with at least two words per distinct name and
+value pair. Intern names, typed structural values and font environments
+within one generation. Kind 0 is a plain literal, 1 a choice arm and
+2 a whole row such as a computed value, font family or shorthand.
+Supply a type handle exactly when supplying a computed handle.
+`cl_cli_row_add` returns the occurrence ID. Each occurrence keeps its
+own attribute, written bit and source spans. Find the representative
+with `cl_cli_row_find` and iterate from `row.places` through `next`.
+`cl_cli_row_error` maps its refusal span back to a source occurrence.
+
+`cl_cli_row_styles` accepts the bare name and [preorder value triples](tags/valued.lsrk).
+It emits one byte per physical StyleId. `cl_cli_row_controls` uses the
+[control traversal](design_rows/control_roles.lsrk) and [host diagnostics](design_rows/diagnostics.lsrk).
+Supply attribute, leaf, class, element, target and role slices with
+5, 3, 4, 7, 6 and 3 words per row respectively. Output triples hold
+warning kind, source span ID and cumulative message byte end.
+
+### Parameter batches
+
+Pack declarations and identities as in [params/NOTES.md](params/NOTES.md).
+Keep the same bytes and slot buffer together for the entire generation.
+Reserve five u32 words per bucket, with 1 + 8 per parameter + 2 per
+component identity buckets. A failed admission invalidates the batch.
+`cl_cli_params_resolve` writes declaration ordinal, diagnostic byte
+length and membership into three words. Status 0 means found, 1 unknown,
+2 capacity, 3 ambiguous and 5 invalid. Membership includes tokens and
+ambiguous short names. `cl_cli_params_lines` emits four words per source
+entry with the first line for each token distinguished from duplicates
+(status 4). Allow two additional scratch words per declaration.
+`cl_cli_params_fold` retains the declaration, chooses the default owner,
+and returns binary64 bound bits or the range diagnostic length. Status
+3 here means an absent attribute. See [the tests](shared/cli_params_test.lsrk).
+
+### Checked-app builder requests
+
+When the plan job asks for phase 13, create a private
+[ClCliApp](shared/cli_app.lsrk) with `cl_cli_app_begin`. The stop
+mode is 0 for ordinary compilation, 1 for retention, 2 before the
+view, 3 on the first refusal. A phase of 0 rejects a mismatched job
+or stop mode. Dispatch each requested operation once on the same
+builder. For `cl_cli_app_reply`, `ok` means the operation completed
+and `errors` indicates collected diagnostics. Only phase 37 takes a
+plan handle. A failed operation, early stop or successful completion
+answers the outer job's phase 13 directly. Discard the private builder
+on failure. A successful response leaves the plan pending until the
+outer job checks all refusals.
+
+| Phase numbers | Operations in order |
+|---|---|
+| 1–4 | Fonts, sounds, color profiles, theme |
+| 5–11 | Decorations, atoms, styles, anatomy, keyframes, shapes, origin |
+| 12–18 | State slots, routes, derives, resources, module sources, mutations, actions |
+| 19–23 | Root initializers, derive bodies, resource arguments, placeholders, route guards |
+| 24–28 | Action bodies, mutation modes and continuations, module events, tools, timers and sequences |
+| 29–32 | Root check, host transforms, selected component definitions when present, view nodes |
+| 33–36 | Child initializers, component bodies, text baking, retained icons |
+| 37–41 | Finish and admit the plan, mark effects, set surface, selection program, check regions when sites are captured |
+
+`cl_cli_app_root` consumes the preorder transform tree. A zero high
+word gives the element ordinal. Other high words identify an empty
+view (1), a wrong node count (2), a root region (3) or malformed
+input (5). The low word selects the offending site or absence.
+
+`cl_cli_app_init` schedules each state before and after the view.
+Owner codes 0, 1, 2 mean root, instance and arm. The high word
+requests skip (0), root (1), early instance (2), late instance (3),
+arm (4) or refusal (5). The low word is the ordinal or owning arm.
+`cl_cli_app_writes` merges checked effects and local writes in slot
+order. Supply one bit per slot in u32 words and one output word per
+unique slot. See [the app cases](shared/cli_app_test.lsrk).
+
+## Component and view traversal
+
+Stage [views.lsrk](shared/views.lsrk) as a sibling. Import ClViewRow,
+cl_view_add, cl_view_find and cl_view_next. Each file and expansion
+mode has a private arena in component order. The syntax producer supplies
+one item per append, including the root list for every component.
+Use the transforms tags for Element, Use, Children, When, Each, Match,
+MatchArms, Empty, Hole, Let, WithStyle, Section and Slot (0 through 12).
+A list has tag 13. Supply its length in width. For MatchArms supply the
+number of arms. All other arities are derived. Each nonleaf has one list
+except When and Match (two in source order) and MatchArms (one per arm).
+Keep empty lists. The root source is the component ID. Other source and
+scope IDs borrow the live syntax and checked generations.
+
+Append with cl_view_add in preorder. K computes the parent, ordinal and
+exclusive limit as children arrive. Refusal returns the absent ID with
+no partial edit. A zero limit means the item is unfinished. Publish only
+after the last root has sealed. Find the first matching sealed root with
+cl_view_find, then start cl_view_next with the absent cursor. Feed back
+each returned ID until absent. With lists false the walk yields only
+nodes. With lists true it includes list events and their scopes. Use
+descend false to skip the previously returned subtree. Bound a subwalk
+by passing that node or list as root. The [tests](shared/views_test.lsrk)
+walk both ways and exercise all variants.
+
+## Local bindings and value scopes
+
+Stage [locals.lsrk](shared/locals.lsrk) beside occurrences.lsrk and
+types.lsrk. Keep the ClValueScope and ClLocalName arenas together.
+Use cl_locals_push with an absent parent at a root and a checked
+scope ID per frame. Supply the live local count before binding and
+pairs of interned name and type IDs. Mode 0 extends the lexical
+environment. Mode 1 sees only the inline function's parameters.
+Mode 2 reserves both callback slots even for a shorter parameter
+list and disables motion for the body. An invalid pair, short
+allocation or count above 65535 leaves both lengths unchanged.
+
+A successful append returns the frame ID. Use cl_locals_cursor to
+project the frozen ClLocalScope for expression emission. Resume the
+parent frame on exit. cl_locals_find returns a name row or the
+absent ID. cl_locals_resolve publishes a hit to an unresolved
+ClOccurrence in the same scope using reference kind 10. Ask the
+checked provider for nonlocal names and region depth. Start a new
+local root at a foreign scope boundary that can shadow these locals.
+[Tests](shared/locals_test.lsrk) cover slots, visibility and refusal.
+
+## Diagnostic messages and span origins
+
+Stage [messages.lsrk](shared/messages.lsrk) with types.lsrk and the
+vendored base/text.lsrk. Import ClDiagnostic from types and ClMessage,
+cl_messages_add, cl_messages_find and cl_messages_write from messages.
+Use one row arena and one UTF-8 byte arena per invocation. Pass a live
+origin handle and five span words in source, line, column, end column
+and expression order. The returned row index identifies this occurrence.
+A failed append rolls back both text ranges. cl_messages_find returns
+the original syntax span handle or the absent ID. cl_messages_write
+checks both capacities before publishing the byte prefix and nine words
+per row in ClDiagnostic order. Keep the split between ordinary and fatal
+rows and pass the batch to cl_merge_refusals for stable selection.
+[Tests](shared/messages_test.lsrk) include invalid UTF-8, repeated
+coordinates and both short buffers.
+
+## Measures and font stacks
+
+Stage [font_store.lsrk](shared/font_store.lsrk) with types.lsrk.
+Import ClDeclaredFont from types. Use fresh ClMeasure and u32 arenas
+on every design bind, including an empty one for no design. Give
+cl_measures_add an interned name, the Forma tag, inheritance and
+the CSS IDs in tuple order. At bind include the default first.
+Inherited, color, duration and easing entries are excluded. Rows
+store first-seen values at first through first + count exclusive.
+cl_measures_find takes the interned trimmed name.
+
+Keep a separate ClFontStack arena and packed u32 face arena per
+generation. cl_font_store_add takes the original name handle, key,
+Plan stack ID, cache and declared flags and pairs of upper weight
+and italic bit. Intern the ASCII-folded member or the exact raw
+list for key. Seed generic members before declarations, then admit
+installed members and cache lists. Use cl_font_store_find in that
+namespace. The absent font.faces marks nondeclarations. Only pass
+declared rows to cl_font_store_face for type token checks. Styles
+0, 1 and 2 mean normal, italic and unknown. Each append rolls back
+on failure. See the [consumer](shared/font_store_test.lsrk).
+
+## Named classes and inherited attributes
+
+Stage [filters.lsrk](shared/filters.lsrk) beside classes.lsrk. Run
+stage_inherit from [oracle/shared.py](oracle/shared.py) to select the
+production inheritance operation and its dependencies as inherit_ops.
+Import ClClassSource and cl_classes_bind from classes. Use cl_filter_declare
+with raw attribute IDs, the design_rows projection (literal start,
+length, style start and count), dial triples, style bytes, five work
+words and disjoint kept and omitted scratch. Set capture to save
+omissions. On success bind the returned source to its one-based
+class name handle. Failures leave the shared arenas unchanged.
+
+Use cl_filter_class on a resolved handle for the named class arm.
+Pass a table of interned names indexed by attribute ID and the
+element's explicit name IDs. Return the ordered attribute IDs whose
+names are absent on the element. Use raw before binding and kept
+afterward. A missing class, invalid ID or short destination returns
+the absent count. Discard scratch on failure. Ternary choices still
+need the styles arm merge. See [the tests](shared/filters_test.lsrk).
+
+## Checked jobs and regions
+
+Stage [checked_job.lsrk](shared/checked_job.lsrk) with types, locals,
+occurrences and typed. Use stage_expressions from oracle/shared.py
+for the expression assembler. Import ClJob and ClTyping from types.
+A ClCheckedJob owns the active region stack and the outstanding body
+ID of one invocation. Keep one set of private ClCheckedRegion, lexical
+frame, visit, body and byte arenas per checked job. The syntax, checked
+file, shapes, lowerer, private Plan builder and optional sites handles
+come from their owners. Use a fresh generation for a fallback.
+
+* Open with cl_checked_open. Push a lexical snapshot with cl_locals_push
+  and enter its owner and assembler with cl_checked_enter. A region ID
+  stays unique through return. cl_checked_active rejects stale access.
+* Resolve visits under the active ClTyping. cl_checked_emit compiles
+  with that region's scope and local count. Give the resulting complete
+  body to this builder. cl_checked_admit requires the matching builder,
+  generation, region, visit, body and a valid code ID. No nested entry
+  or region exit is allowed until admission or abandonment.
+* cl_checked_leave restores the previous region. Use cl_checked_finish
+  after the private builder has produced a validated result. An absent
+  result aborts outstanding work and drops capture and site access.
+  Release the arena set together. The diagnostics survive either outcome.
+
+The [tests](shared/checked_job_test.lsrk) lower and admit a resolved
+local load and reject stale, duplicate and cross-builder completions.
+
+## Retained design scans
+
+Stage [scans.lsrk](shared/scans.lsrk) with types and scan_ops from
+stage_scan in oracle/shared.py. Import ClDesignScan, ClTyping and
+ClLowerCapture from types. Use one ClScanOwner and one private
+ClRetainedScan arena per validated expansion. cl_scan_open starts
+empty. Intern structural equality for declared fonts and file
+observations, ordered views and carried attributes separately.
+
+cl_scan_request calls the design group's reuse decision. A lite
+pass returns zero and preserves the offer. Full passes return
+bits for typing, reuse or grouping, and optional row publication.
+Keep the returned state.ticket and obtain a fresh binding against
+the requested design even on reuse. For a fresh scan provide the
+read, grouped row and leftover IDs to cl_scan_bind. A reuse keeps
+the original read, typing, rows and leftovers. Both retain the scan.
+A stopped pass leaves capture.rows and capture.left alone.
+
+Call cl_scan_find before using an ID. A changed input invalidates
+the old snapshot on request. Call cl_scan_drop on abandonment or
+final release. Only the matching generation and ticket may consume
+the offer. Release backing tables when their row ceases to be live.
+A capacity refusal leaves the pending request intact for retry.
+[Tests](shared/scans_test.lsrk) exercise all three invalidations,
+lite and stopped scans, stale completions and double release.
+
+## Style checks
+
+Import ClTyping from types.lsrk and ClStyleCheck, cl_style_check_open,
+cl_style_check_value and cl_style_check_reply from shared/style_check.lsrk.
+For sibling builds use oracle/shared.py stage_style_check to select
+style_ops.lsrk from values plus its dependencies. The joined build
+uses those same declarations directly.
+
+* Open one check per attribute with the job generation, context,
+  typing, font loan, attribute ID, original span, row bytes and
+  ty.is_string(). Keep name, rows and loans fixed through replies.
+  Phase 0 requests the value at index 0 (original) or index minus one
+  in style_results (known strings only). Pass its span and preorder
+  kinds to cl_style_check_value.
+* Zero accepts. A high word of 1 through 7 refuses with the values
+  diagnostic in dst. All ones means invalid input. All ones minus one
+  means short dst. Both leave the cursor available to retry.
+* Phase 1 waits for the high-word request. For 10 resolve design pins.
+  For 11 check the measure alternatives, then the original value using
+  the returned syntax and task masks, including token error rewriting.
+  The provider owns these decisions and their diagnostics. Reply with
+  success or failure for this generation and index. Supply the immutable
+  style_results reply tags, in order, for a string gap row.
+* Phase 2 accepts and phase 3 stops at the first rejection. Preserve the
+  span on that check. A false reply return rejects an out-of-order call.
+
+## Checked scope walk
+
+Stage [lexical.lsrk](vendor/contract/types/shared/lexical.lsrk) from
+contract-types unchanged beside occurrences.lsrk and scope_walk.lsrk.
+The checked generation is a non-reserved u32, widened to u64 in
+lowering. Never truncate a larger job ID. Use a single spelling and
+type owner for the lifetime of the walk.
+
+1. Use ct_scope_create with 3 + 4 words per frame (including the root)
+   and 4 words per binding. Keep frame zero empty. The checked provider
+   populates a component child via ct_scope_child and ct_scope_edit.
+   Call cl_walk_open with that ID and start an empty ClWalkFrame arena.
+2. Feed cl_walk_step the operations from cl_warnings_count_plan.
+   Supply pairs of spelling and type IDs at entry. Ops 0 and 1 require
+   an empty stack, 2 pops, 3 finishes the action exit and 4 pushes an
+   empty region. Each takes an empty input. For node let (58), expression
+   let (59) and statement let (60), enter after visiting the initializer.
+   For each (61) pass the item and optional numeric index. For a some arm
+   (62 or 63) pass the unwrapped type. Pass arrow parameters (65),
+   file function parameters (66) and action parameters (67) in order.
+   Filter wildcard names before passing match arm locals (68).
+   The inference provider supplies the Unknown ID where Rust falls back.
+3. At a hole (54), call the type provider in walk.scope with walk.action.
+   For a name, cl_walk_resolve records the actual CtResolution in a
+   fresh occurrence. The lookup excludes frame changes in siblings.
+   A false step refuses the projection. Restart with larger loans if
+   needed. Treat op 2 on an action and the following op 3 as one exit.
+   Use ct_scope_resolve directly for a lookup without publication.
+
+## Checked facts
+
+Use [facts.lsrk](shared/facts.lsrk) with occurrences.lsrk and the
+unchanged siblings checked, checked_shapes, inferred and ternaries in
+[vendor/contract/types/shared](vendor/contract/types/shared). See the
+[producer contract](../types/EXPORTS.md). Use one non-reserved u32
+generation for the syntax document, checked header and lower visits.
+Reserve each occurrence once before sending it to the checker.
+
+* cl_facts_match requires a sealed successful check for the original
+  file, expansion and type table. Retain the checked buffers until the
+  last visit is done. A rejection remains available via ct_checked_refusal.
+* cl_facts_resolve publishes a present reference and type against the
+  exact visit and scope. cl_facts_coercion looks at the expression's
+  actual type, including for non-name expressions. Its codes are 0
+  unchanged, 1 ToString, 2 failed inference, 3 invalid and 4 absent.
+  Unknown has a real type ID. Use ct_ty_find for structural access.
+* cl_facts_field uses declaration order. The high word is the VM field
+  index and the low word the checked type. The three top u64 sentinels,
+  descending, mean absent, invalid and operand overflow.
+* For one outer inference call ct_ternary_create, ct_ternary_visit,
+  ct_ternary_edit then ct_infer_recording_ternaries in contract-types.
+  cl_facts_ternaries transfers a closed result to an empty ClInference
+  chain. Each visit has its own ID even for repeated syntax. Failure
+  entries have inference 1, successful entries 2. Clear the chain with
+  cl_occ_clear at either outer exit. A failed transfer rolls back its
+  own writes. A second transfer cannot displace an active chain.
+
+The checker still supplies the inferred answers, component scopes,
+purity and external references. A table of projections does not check
+a source file by itself.
+
+## Syntax document index
+
+Vendor [document.lsrk](vendor/contract/syntax/shared/document.lsrk)
+from contract-syntax unchanged. Its [lease and field order](../syntax/EXPORTS.md)
+also govern [syntax_index.lsrk](shared/syntax_index.lsrk). Stage those
+siblings with occurrences.lsrk. Keep the initialized buffers and the
+two document arenas live and unchanged while borrowing a revision.
+
+1. Open a CsAstLease with cs_ast_open and attach the parsed root using
+   cs_file_publish or cs_file_finish. Use a generation between 1 and
+   4294967294 for both the checked and syntax owners.
+2. Run cl_syntax_index once in an empty ClSyntaxUse arena with the
+   actual root. On success, rows are attributes and expressions in
+   preorder, one per use. parent names the nearest retained ancestor,
+   end skips the whole subtree. Use cl_syntax_find before reading a row.
+   Duplicate attributes remain in order. written, name and value refer
+   to the resolved body. span and node still refer to the authored use.
+3. For each lowering visit call cl_syntax_visit with its expression
+   index, lexical scope and enclosing visit or 0xffffffff. Feed the
+   resulting ID to the checked provider. To read literal bits or the
+   operator use cs_expr_read with the **original node**. Use
+   cs_expr_children for immediate children and cs_ast_text for bytes.
+4. Stage edits by ID and commit via cs_ast_commit. Reindex into a fresh
+   arena after committing. Use a new checked generation before checking
+   an edited document again. Retire the borrowed index and outstanding
+   visitors before releasing a document.

@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": {
@@ -9,12 +9,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 2422,
-        "residual": 1107
+        "approved": 3096,
+        "residual": 1516
       },
       "wasm32": {
-        "approved": 2422,
-        "residual": 1107
+        "approved": 3096,
+        "residual": 1516
       }
     },
     "2": {
@@ -22,27 +22,35 @@
         "cargo run --offline --locked -p exact-engine-carrier --example k_carrier_vectors",
         "laser test replay.lsrk --target=native64 --json",
         "node oracle/wasm.js replay.wasm",
-        "laser test mutant_<index>.lsrk --target=native64 --json"
+        "laser test mutant_<index>.lsrk --target=native64 --json",
+        "laser build mutant_<index>.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576",
+        "node oracle/wasm.js mutant_<index>.wasm --mutant <tests>"
       ],
-      "tests": 101,
+      "tests": 184,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 101,
-      "mutations": 115
+      "wasm": 184,
+      "mutations": 146,
+      "wasm_refused": 146
     },
     "3": {
       "suites": {
         "suite": {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier -p caltrain",
-          "passed": 29,
+          "passed": 31,
           "ignored": 2
         },
         "cold": {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --test built -- --ignored --test-threads=1",
           "passed": 2,
+          "ignored": 0
+        },
+        "draw_adapter": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-carrier --config build.rustflags=['--cfg','exact_canvas_draw'] --lib drawing::",
+          "passed": 3,
           "ignored": 0
         },
         "drawing": {
@@ -52,11 +60,13 @@
         },
         "linked_vectors": {
           "command": "cargo run --offline --locked -p exact-engine-carrier --example k_carrier_vectors",
-          "matched": 56
+          "matched": 120
         }
       },
       "completed_native_calls": {
         "suite": [
+          "base_extent",
+          "base_hex",
           "ec_answer",
           "ec_answer_line",
           "ec_args",
@@ -77,11 +87,14 @@
           "ec_runner",
           "ec_serve",
           "ec_source",
+          "ec_stderr",
           "ec_stream",
           "ec_unpack",
           "ec_walk"
         ],
         "cold": [
+          "base_extent",
+          "base_hex",
           "ec_answer",
           "ec_answer_line",
           "ec_args",
@@ -109,11 +122,22 @@
           "ec_unpack",
           "ec_walk"
         ],
+        "draw_adapter": [
+          "base_extent",
+          "ec_index",
+          "ec_recorder",
+          "ec_room",
+          "ec_roster",
+          "ec_worker",
+          "labi_message"
+        ],
         "drawing": [
+          "base_extent",
           "ec_args",
           "ec_draw",
           "ec_draw_message",
           "ec_frame",
+          "ec_index",
           "ec_post",
           "ec_queue",
           "ec_recorder",
@@ -123,6 +147,7 @@
           "labi_encode"
         ],
         "linked_vectors": [
+          "base_extent",
           "ec_answer",
           "ec_answer_line",
           "ec_args",
@@ -136,29 +161,82 @@
         ]
       },
       "skipped_entries_refused": [
+        "base_extent",
+        "base_hex",
         "ec_answer",
         "ec_answer_line",
         "ec_args",
+        "ec_artifact",
+        "ec_ask_line",
+        "ec_cache",
         "ec_cargo",
+        "ec_command",
+        "ec_config",
+        "ec_draw",
+        "ec_draw_message",
+        "ec_env",
         "ec_failure",
+        "ec_file",
+        "ec_frame",
+        "ec_frame_path",
+        "ec_hash",
+        "ec_hear",
+        "ec_index",
+        "ec_io_error",
         "ec_listing",
+        "ec_main",
         "ec_module",
+        "ec_path",
+        "ec_post",
+        "ec_process",
+        "ec_queue",
+        "ec_recorder",
+        "ec_room",
+        "ec_roster",
+        "ec_runner",
         "ec_serve",
         "ec_source",
-        "ec_unpack"
+        "ec_stderr",
+        "ec_stream",
+        "ec_surface",
+        "ec_unpack",
+        "ec_walk",
+        "ec_worker",
+        "labi_decode",
+        "labi_encode",
+        "labi_message"
       ],
       "scope": "Only paths exercised through K. See coverage.csv."
     }
   },
+  "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vendored_base": {
+    "base/codec.lsrk": "006",
+    "base/digest.lsrk": "006",
+    "base/fields.lsrk": "006",
+    "base/json.lsrk": "006",
+    "base/narrow.lsrk": "006",
+    "base/number.lsrk": "006",
+    "base/pull.lsrk": "006",
+    "base/radix.lsrk": "006",
+    "base/table.lsrk": "006",
+    "base/text.lsrk": "006",
+    "toml/position.lsrk": "006",
+    "toml/reader.lsrk": "006"
+  },
   "generated": {
     "command": "cargo rustc --offline --locked --release -p exact-engine-carrier --example k_carrier_generated, then run the linked example",
     "compared": {
       "answer": 1000000,
       "call": 1000000,
       "listing": 1000000,
-      "manifest_name": 1000000
+      "manifest_name": 1000000,
+      "patch_documents": 1020402,
+      "patch_documents_written": 1000000,
+      "patches": 1000000,
+      "paths": 1000000
     }
   }
 }

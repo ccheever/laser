@@ -1,0 +1,189 @@
+// Body is the spatial tier's working state. The public row has numeric
+// leaves so a sibling can borrow it. An id includes both index and generation.
+// The optional target, momentum, endpoint and wake indicators use 0 or 1.
+pub record P3BodyRow:
+	id: u64
+	pose_t_x: f32
+	pose_t_y: f32
+	pose_t_z: f32
+	pose_q_x: f32
+	pose_q_y: f32
+	pose_q_z: f32
+	pose_q_w: f32
+	pose_s_x: f32
+	pose_s_y: f32
+	pose_s_z: f32
+	active: u32
+	target_t_x: f32
+	target_t_y: f32
+	target_t_z: f32
+	target_q_x: f32
+	target_q_y: f32
+	target_q_z: f32
+	target_q_w: f32
+	target_s_x: f32
+	target_s_y: f32
+	target_s_z: f32
+	motion: u32
+	ccd_mode: u32
+	reserved: u32
+	gravity_scale: f32
+	linear_damping: f32
+	angular_damping: f32
+	mass_centre_x: f32
+	mass_centre_y: f32
+	mass_centre_z: f32
+	mass_inv_mass: f32
+	mass_inverse_xx: f32
+	mass_inverse_yy: f32
+	mass_inverse_zz: f32
+	mass_inverse_xy: f32
+	mass_inverse_xz: f32
+	mass_inverse_yz: f32
+	force_x: f32
+	force_y: f32
+	force_z: f32
+	torque_x: f32
+	torque_y: f32
+	torque_z: f32
+	saved_linear_x: f32
+	saved_linear_y: f32
+	saved_linear_z: f32
+	saved_angular_x: f32
+	saved_angular_y: f32
+	saved_angular_z: f32
+	flags: u32
+	quiet: u32
+	p_x: f32
+	p_y: f32
+	p_z: f32
+	rot_x: f32
+	rot_y: f32
+	rot_z: f32
+	rot_w: f32
+	axes: u32
+	state_rate_x: f32
+	state_rate_y: f32
+	state_rate_z: f32
+	state_held: u32
+	state_momentum_x: f64
+	state_momentum_y: f64
+	state_momentum_z: f64
+	inertia_xx: f32
+	inertia_yy: f32
+	inertia_zz: f32
+	inertia_xy: f32
+	inertia_xz: f32
+	inertia_yz: f32
+	v_x: f32
+	v_y: f32
+	v_z: f32
+	prescribed_linear_x: f32
+	prescribed_linear_y: f32
+	prescribed_linear_z: f32
+	endpoint_moves: u32
+	wake: u32
+	radius: f32
+
+// A borrowed column can contain any bits when absent. Resolve every
+// missing component before validation. Rigid gravity comes from physics-core.
+pub fn p3_body_create(loan: P3BodyRow, columns: u32, gravity: f32) -> P3BodyRow:
+	requires columns<=31
+	var row=loan
+	if (columns&1)==0:
+		row.motion=0
+		row.ccd_mode=0
+		row.reserved=0
+		row.gravity_scale=gravity
+		row.linear_damping=0.0
+		row.angular_damping=0.0
+	if (columns&2)==0:
+		row.saved_linear_x=0.0
+		row.saved_linear_y=0.0
+		row.saved_linear_z=0.0
+		row.saved_angular_x=0.0
+		row.saved_angular_y=0.0
+		row.saved_angular_z=0.0
+		row.flags=0
+		row.quiet=0
+	if (columns&4)==0:
+		row.force_x=0.0
+		row.force_y=0.0
+		row.force_z=0.0
+		row.torque_x=0.0
+		row.torque_y=0.0
+		row.torque_z=0.0
+	if (columns&8)==0:
+		row.mass_centre_x=0.0
+		row.mass_centre_y=0.0
+		row.mass_centre_z=0.0
+		row.mass_inv_mass=0.0
+		row.mass_inverse_xx=0.0
+		row.mass_inverse_yy=0.0
+		row.mass_inverse_zz=0.0
+		row.mass_inverse_xy=0.0
+		row.mass_inverse_xz=0.0
+		row.mass_inverse_yz=0.0
+	if (columns&16)==0:
+		row.active=0
+		row.target_t_x=0.0
+		row.target_t_y=0.0
+		row.target_t_z=0.0
+		row.target_q_x=0.0
+		row.target_q_y=0.0
+		row.target_q_z=0.0
+		row.target_q_w=1.0
+		row.target_s_x=1.0
+		row.target_s_y=1.0
+		row.target_s_z=1.0
+	return row
+
+// A search can require the currently installed motion kind. Mode zero
+// addresses any body. The slot after the last row signals a miss.
+sum P3BodyFilter:
+	Any
+	Kinematic
+	Dynamic
+
+fn p3_body_filter(mode: u32) -> P3BodyFilter:
+	if mode==1: return P3BodyFilter.Kinematic
+	if mode==2: return P3BodyFilter.Dynamic
+	return P3BodyFilter.Any
+
+fn p3_body_any(motion: u32) -> bool:
+	return true
+
+fn p3_body_kinematic(motion: u32) -> bool:
+	return motion==1
+
+fn p3_body_dynamic(motion: u32) -> bool:
+	return motion==2
+
+fn p3_body_locate(rows: Arena[P3BodyRow], id: u64, accept: fn(u32) -> bool) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.id==id and accept(row.motion): return i
+	return rows.len
+
+pub fn p3_body_find(rows: Arena[P3BodyRow], id: u64, mode: u32) -> u32:
+	facets fuel
+	requires mode<=2
+	let filter=p3_body_filter(mode)
+	match filter:
+		P3BodyFilter.Any: return p3_body_locate(rows, id, p3_body_any)
+		P3BodyFilter.Kinematic: return p3_body_locate(rows, id, p3_body_kinematic)
+		P3BodyFilter.Dynamic: return p3_body_locate(rows, id, p3_body_dynamic)
+
+pub fn p3_body_edit(edit rows: Arena[P3BodyRow], slot: u32, row: P3BodyRow) -> bool:
+	requires slot<rows.len
+	let old=rows.at(slot)
+	if old.id!=row.id: return false
+	rows[slot]=row
+	return true
+
+pub fn p3_body_store(edit rows: Arena[P3BodyRow], row: P3BodyRow) -> bool:
+	facets fuel
+	let slot=p3_body_find(rows:, id: row.id, mode: 0)
+	if slot<rows.len: return p3_body_edit(edit rows:, slot:, row:)
+	return rows.push(row)

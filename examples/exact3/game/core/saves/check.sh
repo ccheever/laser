@@ -17,8 +17,13 @@ export TMPDIR="$work"
 echo "Results in $work"
 cd "$here"
 python3 oracle/receipt.py tools > "$work/tools.json"
+cp ../shared/{arguments,payload}.lsrk "$work/"
+cat oracle/imports.lsrk staging.lsrk oracle/staging_tests.lsrk > "$work/standalone_test.lsrk"
 python3 oracle/join.py "$work/saves.lsrk"
 cd "$work"
+"$LASER" test standalone_test.lsrk --target=native64 | tee standalone.log
+"$LASER" build standalone_test.lsrk --release --lean --target=wasm32 -o standalone.wasm > standalone.build
+node "$here/../shared/wasm.mjs" standalone | tee standalone-wasm.log
 for target in native64 wasm32; do
     "$LASER" verify saves.lsrk --lean --target="$target" --json > "$target.json"
 done
@@ -77,6 +82,8 @@ export SAVES_ABI="$work/abi/saves.rs"
 rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 -Lnative="$work" -lstatic=saves \
     "${libs[@]}" "$here/oracle/generated.rs" -o generated
 cp "$here/oracle/generated.rs" generated.rs
+cp "$here/oracle/loans.rs" loans.rs
+cp "$here/oracle/adapter/declaration.rs" declaration.rs
 cp "$here/oracle/adapter/display.rs" display.rs
 ./generated | tee generated.log
 python3 "$here/oracle/replay.py" > vectors.lsrk

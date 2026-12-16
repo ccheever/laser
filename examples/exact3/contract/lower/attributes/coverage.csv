@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/attrs.rs,690,src,partial,3,attrs.lsrk shared.lsrk,K parses geometry and rewrites values and checks ordered tag and control refusals and plans drag and publishes transfer batches. Rust supplies live target resolution and typed assembly and other element bindings.
+contract/lower/src/handlers.rs,172,src,partial,3,handlers.lsrk shared.lsrk,K indexes action names and searches lifted signatures and validates arity and payload and commits code ranges. Rust supplies scoped inference and expression compilation.
+contract/lower/src/match_view.rs,831,src,partial,3,match_view.lsrk,K selects bindings and plans regions and counts unshadowed reads. Rust supplies live scopes and Plan edits and child visits.
+contract/lower/src/routes.rs,1327,src,partial,3,routes.lsrk shared.lsrk,K owns query sorting and redirects and settings and tab traversal and guard scheduling and resource indices. Rust retains the live Plan builder and typed path and predicate compilation. cl_compile_path and cl_compile_route_guards have K-only tests at rung 2.
+contract/lower/src/scroll_bounds.rs,163,src,complete,3,scroll_bounds.lsrk shared.lsrk,All predicates and diagnostics over tag streams.
+contract/lower/src/tables.rs,338,src,complete,3,tables.lsrk shared.lsrk,Semantic descriptors and content rules and implied runs over projected nodes.

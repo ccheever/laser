@@ -38,6 +38,13 @@ fn p3_bt_inertia(d: Slice[u8], i: u32, s: P3Sym) -> bool:
 fn p3_bt_state(d: Slice[u8], i: u32, r: P3BodyReply) -> u32:
 	let f=r.frame
 	if f.id!=d.read_u64_le(232) or f.flags!=p3_bt_u(d:, i: 56) or f.quiet!=p3_bt_u(d:, i: 57): return 1
+	return p3_bt_motion(d:, i:, r:)
+
+fn p3_bt_motion(d: Slice[u8], i: u32, r: P3BodyReply) -> u32:
+	let row=p3_body_snapshot(r.frame)
+	if row.state_held!=p3_bt_u(d:, i: i+42): return 20
+	if row.endpoint_moves!=p3_bt_u(d:, i: i+61) or row.wake!=p3_bt_u(d:, i: i+62): return 21
+	let f=p3_body_frame(row)
 	if not p3_bt_frame(d:, i:, p: f.pose): return 2
 	if p3_bt_u(d:, i: i+10)!=f.active: return 3
 	if f.active==1 and not p3_bt_frame(d:, i: i+11, p: f.target): return 4
@@ -148,10 +155,32 @@ fn p3_bt_source(d: Slice[u8]) -> u32:
 	if p3_author_resource(true)!=0 or p3_author_resource(false)!=17: return 263
 	return 0
 
+fn p3_bt_columns(d: Slice[u8], columns: u32) -> u32:
+	facets fuel
+	if columns>31: return 300
+	let raw=p3_bt_input(d)
+	let r=p3_body_load(f: raw, columns:, present: true, parent: false, dt: p3_bt_f(d:, i: 3))
+	if r.status!=p3_bt_u(d:, i: 60): return 301
+	if r.status!=0:
+		if d.len==244: return 0
+		return 302
+	if d.len!=612: return 303
+	let f=r.frame
+	var gravity: f32=1.0
+	if p3_component_slot((columns&1)!=0)==1: gravity=raw.gravity_scale
+	if not p3_bt_equal(d:, i: 61, x: gravity): return 304
+	if f.motion!=p3_bt_u(d:, i: 62) or f.ccd_mode!=p3_bt_u(d:, i: 63) or f.reserved!=p3_bt_u(d:, i: 64): return 305
+	if not p3_bt_vec(d:, i: 65, v: GMV3(x: f.gravity_scale, y: f.linear_damping, z: f.angular_damping)): return 306
+	if not p3_bt_vec(d:, i: 68, v: f.force) or not p3_bt_vec(d:, i: 71, v: f.torque): return 307
+	if not p3_bt_vec(d:, i: 74, v: f.saved_linear) or not p3_bt_vec(d:, i: 77, v: f.saved_angular): return 308
+	if f.id!=raw.id or f.flags!=p3_bt_u(d:, i: 80) or f.quiet!=p3_bt_u(d:, i: 81): return 309
+	return p3_bt_motion(d:, i: 82, r:)
+
 @export_abi
 pub fn p3_probe_bodies(d: Slice[u8]) -> u32:
 	facets fuel
 	let tag=p3_bt_u(d:, i: 0)
+	if tag>=32: return p3_bt_columns(d:, columns: tag-32)
 	if tag==1: return p3_bt_properties(d)
 	if tag==2: return p3_bt_prescribe(d)
 	if tag==4: return p3_bt_fields(d)

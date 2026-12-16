@@ -16,6 +16,10 @@ def replay(vectors):
         if op=="env":
             disabled,term,hint,expected=v
             expr=f'term_color_color_depth_detect(disabled: {disabled},term: b"{term[1:]}",hint: b"{hint[1:]}")=={expected}'
+        elif op=="ibex":
+            export,before,success,after=v
+            echo=str(export=="echo").lower()
+            expr=f'term_carrier(echo: {echo},before: {before},success: {success},after: {after})'
         elif op=="axis":
             a,w,b,t,x,y=v
             expr=f'term_grid_intersect_axis(a: {a},w: {w},b: {b},v: {t})=={((int(x)&0xffffffff)<<32)+int(y)}'

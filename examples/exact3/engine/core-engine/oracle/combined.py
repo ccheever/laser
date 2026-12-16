@@ -12,6 +12,11 @@ import subprocess
 import sys
 import traceback
 import records
+import clock_link
+import paint_link
+import publication_link
+import scope_link
+import shared
 import base_vendor
 import carrier
 import ce_providers
@@ -60,6 +65,17 @@ def assemble(groups, order):
         assert path.is_relative_to(base) and path.suffix == '.lsrk', path
         relative = str(path.relative_to(base))
         data = path.read_bytes()
+        # Until routes imports the shared declaration, require its
+        # complete local layout to be identical and emit it only once.
+        if relative == 'routes/rows.lsrk':
+            declaration = data.decode().split('pub record ', 1)
+            if (len(declaration) == 2 and declaration[1].startswith('CeRoutesVisit:')
+                    and all(not line.strip() or line.startswith('//')
+                            for line in declaration[0].splitlines())):
+                shared_layout = (base / 'types.lsrk').read_text().split('pub record CeRoutesVisit:', 1)[1]
+                if declaration[1].strip() != 'CeRoutesVisit:' + shared_layout.split('\n\n', 1)[0].rstrip():
+                    raise ValueError(f'{relative} differs from shared CeRoutesVisit')
+                return
         key = hashlib.sha256(data).hexdigest()
         if key in seen:
             return
@@ -75,9 +91,37 @@ def assemble(groups, order):
                 dependency = path.parent / file
                 if not dependency.exists() and file == 'types.lsrk':
                     dependency = base / file
-                add(dependency)
+                if file == 'clock_reads.lsrk' and relative == 'shared/clock_source.lsrk':
+                    # The complete graph already links the owner's original
+                    # implementation. Isolated graphs need just its readers.
+                    if 'state' not in selected:
+                        append('state/clock_arm.lsrk (readers)', clock_link.source().splitlines())
+                elif file == "drive_clock.lsrk" and relative == "shared/dispatch.lsrk":
+                    if "engine" not in selected:
+                        append("engine/clock.lsrk (cursor)", clock_link.drive().splitlines())
+                elif file == "build_cursor.lsrk" and relative == "shared/build_store.lsrk":
+                    if "paint" not in selected:
+                        append("paint/sides.lsrk (cursor)", paint_link.cursor().splitlines())
+                elif file == "paint_reads.lsrk" and relative == "shared/paint_store.lsrk":
+                    if "paint" not in selected:
+                        append("paint (vector and counters)", paint_link.source().splitlines())
+                elif file == "publication.lsrk" and relative == "shared/services.lsrk":
+                    if "state" not in selected:
+                        append("state/state.lsrk (publication)", publication_link.source().splitlines())
+                elif file == "drain.lsrk" and relative == "shared/shown.lsrk":
+                    if "publish" not in selected:
+                        append("publish/publisher.lsrk (drain)", publication_link.drain().splitlines())
+                elif file == "scope.lsrk" and relative == "shared/scope_cache.lsrk":
+                    if "snapshot" not in selected:
+                        append("snapshot/snapshot.lsrk (scope)", scope_link.source().splitlines())
+                else:
+                    add(dependency)
                 imports.extend((relative, x.strip()) for x in names.split(','))
             else:
+                # A sibling may borrow an arena inside a linked call.
+                # Flattening must not export that loan through the host ABI.
+                if relative.startswith('shared/') and line.startswith('pub fn ') and 'Arena[' in line:
+                    line = line.removeprefix('pub ')
                 body.append(line)
         append(relative, body)
         working.remove(key)
@@ -134,6 +178,8 @@ def assemble(groups, order):
            ce_providers.bytecode('\n'.join(chunks)).splitlines())
     append('vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)', ce_providers.panel_tabs().splitlines())
     add(Path('types.lsrk'))
+    for path in inputs(Path('shared')):
+        add(path)
     for path in production:
         add(path)
     if 'engine' in selected:
@@ -165,7 +211,7 @@ def stage_references(root):
     # paths. Preserve their directory layout outside the writable crates.
     snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
     exact3 = snapshots.parents[1]
-    for name in ("base", "route", "kernel/schema", "location"):
+    for name in ("base", "route", "kernel/schema", "location", "scene", "engine/core-route"):
         shutil.copytree(exact3 / name, root / name,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
     return root / "base/snapshot"
@@ -241,6 +287,7 @@ def check(c, full):
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
+        result['shared'] = shared.probe(c)
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
         table = c.scratch / 'srgb.bin'
         table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))

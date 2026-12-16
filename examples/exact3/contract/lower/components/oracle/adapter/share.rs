@@ -1,4 +1,6 @@
-        if self.sharing.stack[0] as usize>=MAX_SHARED_DEPTH || self.sharing.thunks.is_empty() {
+        let depth=self.sharing.stack[0];
+        let count=self.sharing.thunks.len() as u32;
+        if cl_ffi::ffi::cl_sharing_owner(0,depth,count,0,false,false).unwrap()==0 {
             return Ok(None);
         }
         let mut cursor=[self.sharing.instance,0,0,0,0];
@@ -28,16 +30,19 @@
             if next==0 {break None}
             let i=(next-1) as usize;
             let t=&s.thunks[i];
-            if !seeded && t.expr!=*e {continue}
-            let (owner,own_scope)=match t.owner {
-                Owner::Root|Owner::Instance=>(None,s.root_scope.clone()),
-                Owner::Arm{tag,arm}=>{
-                    let Some((id,inner))=self.arm_scopes.get(&(tag,arm)) else {continue};
+            let [kind,tag,arm]=s.owners[i*3..i*3+3] else {unreachable!()};
+            let (owner,own_scope)=match cl_ffi::ffi::cl_sharing_owner(1,depth,count,kind,seeded || t.expr==*e,false).unwrap(){
+                0=>continue,
+                2=>(None,s.root_scope.clone()),
+                3=>{
+                    let Some((id,inner))=self.arm_scopes.get(&(tag,arm as u8)) else {continue};
                     (Some(*id),inner.clone())
-                }
+                },
+                _=>unreachable!(),
             };
             if !seeded {
-                if self.b.plan().frame_cut(s.arm,owner).is_none(){continue}
+                let reachable=self.b.plan().frame_cut(s.arm,owner).is_some();
+                if cl_ffi::ffi::cl_sharing_owner(2,depth,count,kind,true,reachable).unwrap()!=4{continue}
                 let events=read_events(e,scope,&own_scope);
                 if !cl_ffi::ffi::cl_sharing_reads(&events,scope.region_depth(),own_scope.region_depth()).unwrap(){continue}
             }
@@ -53,12 +58,12 @@
         let Some((i,owner,own_scope))=found else {return Ok(None)};
         let thunk=&s.thunks[i];
         let id=i as u32;
-        let mut state=[s.arm.map_or(u32::MAX,|a|a.0),s.instance,0];
-        let status=cl_ffi::ffi::cl_sharing_body(&mut s.cache,&mut s.stack,&mut state,0,id,
-            owner.map_or(u32::MAX,|a|a.0),thunk.instance).unwrap();
+        let mut state=[s.arm.map_or(u32::MAX,|a|a.0),s.instance,0,0];
+        let status=cl_ffi::ffi::cl_sharing_receipt(&mut s.cache,&mut s.stack,&mut state,&mut s.receipts,0,id,
+            owner.map_or(u32::MAX,|a|a.0),thunk.instance,s.types.len() as u32).unwrap();
         match status {
             0=>return Ok(None),
-            1=>return Ok(Some((DerivesId(state[2]),s.types[i].clone().unwrap()))),
+            1=>return Ok(Some((DerivesId(state[2]),s.types[state[3] as usize].clone()))),
             3=>{},
             _=>panic!("unexpected sharing status {status}")
         }
@@ -76,12 +81,12 @@
                     instance:thunk.instance,component:None});
             }
             state[2]=row.0;
-            self.sharing.types[i]=Some(ty.clone());
+            self.sharing.types.push(ty.clone());
             Some((row,ty))
         });
         let s=&mut self.sharing;
-        let rc=cl_ffi::ffi::cl_sharing_body(&mut s.cache,&mut s.stack,&mut state,
-            if result.is_err(){2}else{1},id,0,0).unwrap();
+        let rc=cl_ffi::ffi::cl_sharing_receipt(&mut s.cache,&mut s.stack,&mut state,&mut s.receipts,
+            if result.is_err(){2}else{1},id,0,0,s.types.len() as u32).unwrap();
         assert_eq!(rc,u32::from(result.is_ok()));
         s.arm=(state[0]!=u32::MAX).then_some(ArmsId(state[0]));
         s.instance=state[1];

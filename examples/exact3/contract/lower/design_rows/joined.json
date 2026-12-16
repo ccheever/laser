@@ -1,0 +1,12 @@
+{
+  "pins": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+  "command": "./check.sh joined",
+  "parent_exit": 1,
+  "failure": "unreviewed vendor difference: controls/vendor/color/common.lsrk versus vendor/color/common.lsrk",
+  "checks": {}
+}

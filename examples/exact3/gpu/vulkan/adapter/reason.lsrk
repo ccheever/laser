@@ -1,0 +1,127 @@
+// Requires the existing worker formatter for vk::Result and unsigned numbers.
+// ash prints known flags in declaration order, then the remaining bits in binary.
+fn gv_turn_bit(bit: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if bit==1: return gv_workers_append(edit dst:, at:, s: b"IDENTITY")
+	if bit==2: return gv_workers_append(edit dst:, at:, s: b"ROTATE_90")
+	if bit==4: return gv_workers_append(edit dst:, at:, s: b"ROTATE_180")
+	if bit==8: return gv_workers_append(edit dst:, at:, s: b"ROTATE_270")
+	if bit==16: return gv_workers_append(edit dst:, at:, s: b"HORIZONTAL_MIRROR")
+	if bit==32: return gv_workers_append(edit dst:, at:, s: b"HORIZONTAL_MIRROR_ROTATE_90")
+	if bit==64: return gv_workers_append(edit dst:, at:, s: b"HORIZONTAL_MIRROR_ROTATE_180")
+	if bit==128: return gv_workers_append(edit dst:, at:, s: b"HORIZONTAL_MIRROR_ROTATE_270")
+	return gv_workers_append(edit dst:, at:, s: b"INHERIT")
+
+fn gv_turn_text(bits: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let start=gv_workers_append(edit dst:, at: 0, s: b"unsupported surface transform ")
+	var i=start
+	for shift in 0..<9:
+		let bit: u32=1<<shift
+		if (bits&bit)==0: continue
+		if i!=start: i=gv_workers_append(edit dst:, at: i, s: b" | ")
+		i=gv_turn_bit(bit:, edit dst:, at: i)
+	let left=bits&4294966784
+	if left!=0:
+		if i!=start: i=gv_workers_append(edit dst:, at: i, s: b" | ")
+		var printing=false
+		for n in 0..<32:
+			let digit=(left>>(31-n))&1
+			if digit!=0: printing=true
+			if printing:
+				dst[i]=as_u8(48+digit)
+				i+=1
+	return gv_workers_append(edit dst:, at: i, s: b": the present does not turn the picture; fix: hold the display's natural orientation")
+
+fn gv_native_failure(code: i32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let at=gv_workers_append(edit dst:, at: 0, s: b"Vulkan frame was not submitted (")
+	let end=gv_workers_driver(edit dst:, at:, code:)
+	return gv_workers_append(edit dst:, at: end, s: b"); fix: submit the frame again")
+
+fn gv_error_text(e: GvError, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if e.kind==3: return gv_workers_append(edit dst:, at: 0, s: detail)
+	if e.kind==1: return gv_turn_text(bits: e.transform, edit dst:)
+	if e.kind==0:
+		var i=gv_workers_append(edit dst:, at: 0, s: b"unsupported surface extent Size { width: ")
+		i=gv_workers_number(edit dst:, at: i, value: as_u64(e.width))
+		i=gv_workers_append(edit dst:, at: i, s: b", height: ")
+		i=gv_workers_number(edit dst:, at: i, value: as_u64(e.height))
+		return gv_workers_append(edit dst:, at: i, s: b" }; fix: resize to the window's pixel extent")
+	if e.native==-4: return gv_workers_append(edit dst:, at: 0, s: b"Vulkan device lost (ERROR_DEVICE_LOST); fix: recover and rebuild")
+	if e.native==-1000000000: return gv_workers_append(edit dst:, at: 0, s: b"Vulkan native surface lost (ERROR_SURFACE_LOST_KHR); fix: detach the surface and attach it again")
+	if e.native==-1000000001: return gv_workers_append(edit dst:, at: 0, s: b"Vulkan window already has a surface (ERROR_NATIVE_WINDOW_IN_USE_KHR); fix: detach any surface that holds this window, then retry the call")
+	if e.native==2: return gv_workers_append(edit dst:, at: 0, s: b"Vulkan device lost after its wait timed out (TIMEOUT); fix: recover and rebuild")
+	return gv_native_failure(code: e.native, edit dst:)
+
+fn gv_point_text(point: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if point==0: return gv_workers_append(edit dst:, at: 0, s: b"Reopen")
+	if point==1: return gv_workers_append(edit dst:, at: 0, s: b"Headless")
+	if point==2: return gv_workers_append(edit dst:, at: 0, s: b"CreateBuffer")
+	if point==3: return gv_workers_append(edit dst:, at: 0, s: b"BindBuffer")
+	if point==4: return gv_workers_append(edit dst:, at: 0, s: b"CreateImage")
+	if point==5: return gv_workers_append(edit dst:, at: 0, s: b"BindImage")
+	if point==6: return gv_workers_append(edit dst:, at: 0, s: b"ImageView")
+	if point==7: return gv_workers_append(edit dst:, at: 0, s: b"Framebuffer")
+	if point==8: return gv_workers_append(edit dst:, at: 0, s: b"Sampler")
+	if point==9: return gv_workers_append(edit dst:, at: 0, s: b"PipelineLayout")
+	if point==10: return gv_workers_append(edit dst:, at: 0, s: b"ShaderModule")
+	if point==11: return gv_workers_append(edit dst:, at: 0, s: b"DescriptorPool")
+	if point==12: return gv_workers_append(edit dst:, at: 0, s: b"DescriptorSetLayout")
+	if point==13: return gv_workers_append(edit dst:, at: 0, s: b"DescriptorSet")
+	if point==14: return gv_workers_append(edit dst:, at: 0, s: b"Pipeline")
+	if point==15: return gv_workers_append(edit dst:, at: 0, s: b"RenderPass")
+	if point==16: return gv_workers_append(edit dst:, at: 0, s: b"Binary")
+	if point==17: return gv_workers_append(edit dst:, at: 0, s: b"Fence")
+	if point==18: return gv_workers_append(edit dst:, at: 0, s: b"WaitWsi")
+	if point==19: return gv_workers_append(edit dst:, at: 0, s: b"WaitAcquire")
+	if point==20: return gv_workers_append(edit dst:, at: 0, s: b"WaitPresent")
+	if point==21: return gv_workers_append(edit dst:, at: 0, s: b"WaitFront")
+	if point==22: return gv_workers_append(edit dst:, at: 0, s: b"ResetWsi")
+	if point==23: return gv_workers_append(edit dst:, at: 0, s: b"Support")
+	if point==24: return gv_workers_append(edit dst:, at: 0, s: b"Capabilities")
+	if point==25: return gv_workers_append(edit dst:, at: 0, s: b"Formats")
+	if point==26: return gv_workers_append(edit dst:, at: 0, s: b"Modes")
+	if point==27: return gv_workers_append(edit dst:, at: 0, s: b"CreateChain")
+	if point==28: return gv_workers_append(edit dst:, at: 0, s: b"Images")
+	if point==29: return gv_workers_append(edit dst:, at: 0, s: b"Acquire")
+	if point==30: return gv_workers_append(edit dst:, at: 0, s: b"Present")
+	if point==31: return gv_workers_append(edit dst:, at: 0, s: b"AllocateCommand")
+	if point==32: return gv_workers_append(edit dst:, at: 0, s: b"ResetFence")
+	if point==33: return gv_workers_append(edit dst:, at: 0, s: b"Allocate")
+	if point==34: return gv_workers_append(edit dst:, at: 0, s: b"Begin")
+	if point==35: return gv_workers_append(edit dst:, at: 0, s: b"End")
+	if point==36: return gv_workers_append(edit dst:, at: 0, s: b"Submit")
+	if point==37: return gv_workers_append(edit dst:, at: 0, s: b"Completed")
+	if point==38: return gv_workers_append(edit dst:, at: 0, s: b"Wait")
+	if point==39: return gv_workers_append(edit dst:, at: 0, s: b"Idle")
+	return 0
+
+// Low word is the number of bytes, bit 32 marks loss, bit 33 is success.
+// The host lends 384 bytes for bounded spellings or the exact refusal size.
+@export_abi
+pub fn gv_native_render(kind: u32, native: i32, a, b: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if kind>7: return 0
+	if kind==3:
+		if dst.len<detail.len: return 0
+	else if dst.len<384: return 0
+	var n: u32=0
+	var answer: u64=8589934592
+	if kind<4:
+		let e=gv_native_error(kind:, native:, a:, b:)
+		n=gv_error_text(e:, detail:, edit dst:)
+		if gv_native_lost(e): answer=answer|4294967296
+	else if kind==4: n=gv_native_failure(code: native, edit dst:)
+	else if kind==7:
+		if a>=40: return 0
+		n=gv_point_text(point: a, edit dst:)
+	else:
+		let result=gv_submit_error(phase: kind-5, native:)
+		if result.phase==0: n=gv_workers_append(edit dst:, at: 0, s: b"Before(")
+		else: n=gv_workers_append(edit dst:, at: 0, s: b"Queue(")
+		n=gv_workers_driver(edit dst:, at: n, code: result.native)
+		n=gv_workers_append(edit dst:, at: n, s: b")")
+	return answer|as_u64(n)

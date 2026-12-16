@@ -1,0 +1,26 @@
+repro/expr_alternatives.lsrk
+check expr_alternatives.lsrk: FAILED (0.21 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 4:3 (168..215): unknown K function `web_expr_fold_value`
+    hint: Declare the function or import it from its defining module.
+exit 1
+repro/expr_analysis.lsrk
+check expr_analysis.lsrk (2 modules): FAILED (2.12 ms, 1 diags, 0/0 checks deleted)
+expr_analysis.lsrk:   [LSR0102] Error line 5:3 (278..335): unknown K function `web_expr_lower_checked`
+    hint: Declare the function or import it from its defining module.
+exit 1
+repro/expr_finite.lsrk
+check expr_finite.lsrk (2 modules): FAILED (2.09 ms, 1 diags, 0/0 checks deleted)
+expr_finite.lsrk:   [LSR0102] Error line 6:3 (316..376): unknown K function `web_expr_lower_checked_owner`
+    hint: Declare the function or import it from its defining module.
+exit 1
+repro/lowering.lsrk
+{"ok":false,"passed":1,"failed":1,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_web_lower_repro_all","pilot":"Ok(0)","native-o3":"test_web_lower_repro_all 0 0","native-asan-ubsan":"test_web_lower_repro_all 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":16691.986}
+exit 1
+repro/no_evaluation.lsrk
+check no_evaluation.lsrk: FAILED (0.21 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 4:3 (178..228): unknown K function `web_parse_script`
+    hint: Declare the function or import it from its defining module.
+exit 1
+repro/witness.lsrk
+witness.lsrk: K line 4: an operation must return a fixed-width scalar
+exit 2

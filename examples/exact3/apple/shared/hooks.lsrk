@@ -1,0 +1,48 @@
+from "types.lsrk" import AppleRequest, AppleCompletion
+
+// One outstanding operation per job. A callback body is never retained.
+// Numeric tags are independent of the host function pointer values.
+pub fn apple_shared_hook_settings() -> u32:
+	return 101
+pub fn apple_shared_hook_clipboard() -> u32:
+	return 102
+pub fn apple_shared_hook_haptic() -> u32:
+	return 103
+pub fn apple_shared_hook_settle() -> u32:
+	return 104
+pub fn apple_shared_hook_row_pairs() -> u32:
+	return 105
+pub fn apple_shared_hook_reorder_visit() -> u32:
+	return 310
+pub fn apple_shared_hook_measure() -> u32:
+	return 400
+pub fn apple_shared_hook_styled_measure() -> u32:
+	return 401
+pub fn apple_shared_hook_draw_reply() -> u32:
+	return 500
+pub fn apple_shared_hook_receive() -> u32:
+	return 600
+pub fn apple_shared_hook_cancel() -> u32:
+	return 601
+pub fn apple_shared_hook_wake() -> u32:
+	return 700
+pub fn apple_shared_hook_release() -> u32:
+	return 701
+
+pub fn apple_shared_hook_begin(edit pending: AppleRequest, request: AppleRequest, capacity: u32) -> bool:
+	if pending.operation!=0 or request.operation==0 or request.session==0: return false
+	if request.start>capacity or request.len>capacity-request.start: return false
+	pending=request
+	return true
+
+// The result handle is allowed to differ from the borrowed input handle.
+// Failure consumes the request too. Mismatched completions change nothing.
+pub fn apple_shared_hook_finish(edit pending: AppleRequest, reply: AppleCompletion) -> bool:
+	if pending.operation==0 or reply.operation!=pending.operation: return false
+	if reply.session!=pending.session or reply.generation!=pending.generation: return false
+	if reply.ticket!=pending.ticket: return false
+	pending.operation=0
+	pending.handle=0
+	pending.start=0
+	pending.len=0
+	return true

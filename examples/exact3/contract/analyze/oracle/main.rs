@@ -1,3 +1,5 @@
+mod round4;
+mod wrappers;
 mod generated;
 mod regressions;
 mod passes;
@@ -46,6 +48,7 @@ fn main() {
     match std::env::args().nth(1).as_deref(){
         Some("--write-urls")=>return generated::urls(false),
         Some("--compare-urls")=>return generated::urls(true),
+        Some("--scale")=>return round4::scale(),
         Some("--spans")=>return generated::spans(),
         Some("--write-chords")=>return generated::run(false),
         Some("--compare-chords")=>return generated::run(true),
@@ -359,6 +362,11 @@ fn main() {
         )
     }
     regressions::cases();
+    wrappers::members();
+    wrappers::scenarios();
+    round4::shown();
+    round4::sets();
+    round4::scope();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";

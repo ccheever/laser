@@ -52,6 +52,6 @@ def source():
     src=Path("shaders.lsrk").read_text().splitlines()[0]+"\n"
     src+=Path("resources.lsrk").read_text().splitlines()[0]+"\n"
     src+=Path("encode.lsrk").read_text().split("pub fn gp_span_width")[0].replace("@export_abi","").replace("pub fn","fn")
-    src+=Path("copies.lsrk").read_text()
+    src+=Path("copies.lsrk").read_text()+"\n"+Path("refusal.lsrk").read_text()
     src=src.replace("gp_fits","gp_copy_fits").replace("gp_capacity","gp_copy_capacity")
     return src

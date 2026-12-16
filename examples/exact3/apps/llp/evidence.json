@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -39,7 +39,7 @@
         ]
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern llp_terminal=$CARGO_TARGET_DIR/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o reference --extern llp_terminal=$CARGO_TARGET_DIR/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/b8c04207fa9da32d/out/libexact_markdown-b8c04207fa9da32d.rlib",
         "exit": 0,
         "counts": []
       },
@@ -49,7 +49,7 @@
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/generated.rs -L dependency=$WORK/deps -o generated -L . -lstatic=app --extern llp_terminal=$CARGO_TARGET_DIR/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/generated.rs -L dependency=$WORK/deps -o generated -L . -lstatic=app --extern llp_terminal=$CARGO_TARGET_DIR/debug/build/llp-terminal/6eebf5f3cd0a90ed/out/libllp_terminal-6eebf5f3cd0a90ed.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/b8c04207fa9da32d/out/libexact_markdown-b8c04207fa9da32d.rlib",
         "exit": 0,
         "counts": []
       },
@@ -64,7 +64,7 @@
         "command": "laser test tests.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 90/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test tests.lsrk: 439/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -76,7 +76,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 90 Wasm tests"
+          "matched 439 Wasm tests"
         ]
       },
       {
@@ -84,7 +84,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 67/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 334/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if j==q.len:|if j>q.len:"
       },
@@ -93,7 +93,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 84/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 431/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "x=x*10+digit|x=x*9+digit"
       },
@@ -102,7 +102,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 88/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 437/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"**Status:**\"|b\"**State:**\""
       },
@@ -111,7 +111,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 86/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 432/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"heading\"|b\"head\""
       },
@@ -120,7 +120,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 424/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"code\"|b\"pre\""
       },
@@ -129,7 +129,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 85/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 433/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "prev=i-1|prev=i"
       },
@@ -138,7 +138,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 437/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if key.len>0xfffffffb|if key.len>0"
       },
@@ -147,7 +147,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 77/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 426/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "as_i64(as_u32(rank))|as_i64(as_u32(rank)+1)"
       },
@@ -156,7 +156,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 82/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 431/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "as_i64(shown)|as_i64(shown+1)"
       },
@@ -165,7 +165,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 86/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 435/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "s: marks)|s: links)"
       },
@@ -174,7 +174,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 438/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "n>=120|n>=121"
       },
@@ -183,7 +183,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 438/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "Could not read|Cannot read"
       },
@@ -192,7 +192,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 433/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"table\"|b\"plain\""
       },
@@ -201,7 +201,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 438/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "for i in 0..<20:|for i in 0..<19:"
       },
@@ -210,7 +210,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 426/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if head>0:|if head>1:"
       },
@@ -219,9 +219,18 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 89/90 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 436/439 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if number.len==needle.len:|if number.len<needle.len:"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 438/439 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if i==a or count>=keys.len|if count>=keys.len"
       },
       {
         "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libllp_terminal.rlib --crate-name llp_terminal --crate-type=rlib -L . -lstatic=md --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib",
@@ -229,7 +238,7 @@
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o early_replay -L . --cfg through_k --extern llp_terminal=$WORK/early/libllp_terminal.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o early_replay -L . --cfg through_k --extern llp_terminal=$WORK/early/libllp_terminal.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/b8c04207fa9da32d/out/libexact_markdown-b8c04207fa9da32d.rlib",
         "exit": 0,
         "counts": []
       }
@@ -263,7 +272,7 @@
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o through_k -L . --extern llp_terminal=$WORK/libllp_terminal.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib",
+        "command": "rustc --edition=2021 -O ./oracle/ref.rs -L dependency=$WORK/deps -o through_k -L . --extern llp_terminal=$WORK/libllp_terminal.rlib --extern exact_terminal=$CARGO_TARGET_DIR/debug/build/exact-terminal/a47ebeedf34804b6/out/libexact_terminal-a47ebeedf34804b6.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/b8c04207fa9da32d/out/libexact_markdown-b8c04207fa9da32d.rlib",
         "exit": 0,
         "counts": []
       },
@@ -332,24 +341,24 @@
     "vendor/plan/writer.lsrk": "plan"
   },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_checkout": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "declarations": 78,
+  "declarations": 80,
   "lean": {
-    "approved": 417,
-    "residual": 193,
+    "approved": 422,
+    "residual": 192,
     "functions": 41
   },
-  "joined_declarations": 372,
+  "joined_declarations": 374,
   "with_markdown": {
-    "approved": 2268,
-    "residual": 2719
+    "approved": 2273,
+    "residual": 2718
   },
-  "generated": "matched 1000000 generated LLP numbers, occurrence counts and entries and 1112064 Unicode scalars\nreverse 2000 in 6560409 ns\nreverse 5000 in 1571349 ns\nreverse 10000 in 9343096 ns\nreverse 20000 in 19051280 ns",
-  "vectors": 85,
-  "parity_tests": 90,
-  "mutations": 16,
-  "adapter_vectors": 85,
+  "generated": "matched 1000000 generated LLP numbers, occurrence counts and entries and 1112064 Unicode scalars\nreverse 2000 in 471928 ns, Rust sort_by_key 5398 ns\nreverse 5000 in 1355425 ns, Rust sort_by_key 9404 ns\nreverse 10000 in 2950529 ns, Rust sort_by_key 13420 ns\nreverse 20000 in 6407169 ns, Rust sort_by_key 25718 ns",
+  "vectors": 429,
+  "parity_tests": 439,
+  "mutations": 17,
+  "adapter_vectors": 429,
   "adapter_calls": {
     "command": "./early_replay",
     "suites": [
@@ -521,7 +530,7 @@
       "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
       "./hits"
     ],
-    "tests": 96,
+    "tests": 445,
     "executed": [
       "llp_append",
       "llp_before",
@@ -531,6 +540,7 @@
       "llp_boolean",
       "llp_chars",
       "llp_count",
+      "llp_cut",
       "llp_dec",
       "llp_directory",
       "llp_document",
@@ -542,6 +552,7 @@
       "llp_id",
       "llp_index",
       "llp_left",
+      "llp_lines",
       "llp_link",
       "llp_locate",
       "llp_lower",

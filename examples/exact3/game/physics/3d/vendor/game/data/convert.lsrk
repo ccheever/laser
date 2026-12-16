@@ -54,7 +54,7 @@ fn gd_order(edit r: GDReader, old, now, retired: Slice[u64], p, q: u32) -> bool:
 		let tag=as_u32(old[a+3])
 		let b=gd_find_field(nodes: now, p: q, tag:)
 		if b==GD_NONE:
-			if not gd_retired(retired:, ty:, tag:): return gd_schema_error(edit r:, code: 3, ty:, tag:)
+			if not gd_retired(retired:, node: q, tag:): return gd_schema_error(edit r:, code: 3, ty:, tag:)
 		else:
 			if b<=prev: ordered=false
 			prev=b
@@ -124,20 +124,38 @@ fn gd_conv_frame(edit stack: Slice[u32], sp, p, q, lo, hi, start, base, first: u
 
 // Modes 0 Write, 1 Locate, 2 Filled. Locate and Filled take the same
 // schema twice. Sorted paths must not be prefixes of one another.
+// Rust converts a reordered record's kept fields into separate writers
+// and writes them out after the last one. A refusal inside such a record
+// therefore leaves the output and the placements as they were when the
+// outermost reordered record on the stack began.
 @export_abi
 pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes, steps: Slice[u32], edit dst: Slice[u8], edit placed, edit work: Slice[u32], mode, fault: u32) -> GDReader:
 	facets no_gc, fuel
+	var frames: FixedArray[u32, 952]=fixed_new()
+	var top: FixedArray[u32, 1]=fixed_new()
+	var r=gd_convert_walk(old:, now:, retired:, src:, defaults:, holes:, steps:, edit dst:, edit placed:, edit work:, mode:, fault:, edit frames: frames.as_mut_slice(), edit top: top.as_mut_slice())
+	if r.code==0 or r.code==8 or mode!=0: return r
+	let n=top.at(0)/14
+	for i in 0..<n:
+		if frames.at(14*i+2)==3:
+			r.written=frames.at(14*i+9)
+			placed[0]=frames.at(14*i+10)
+			return r
+	return r
+
+fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes, steps: Slice[u32], edit dst: Slice[u8], edit placed, edit work: Slice[u32], mode, fault: u32, edit frames, edit top: Slice[u32]) -> GDReader:
+	facets no_gc, fuel
 	var r=gd_reader()
 	r.fault=fault
-	if placed.len==0 or work.len<as_u32(now[4])/2:
+	if placed.len==0 or work.len<as_u32(now[4])/2 or frames.len<952 or top.len==0:
 		r.code=8
 		return r
 	placed[0]=0
-	var frames: FixedArray[u32, 952]=fixed_new()
 	let total=holes.len/3
 	var budget=as_u64(src.len)+as_u64(total)
-	var sp=gd_conv_frame(edit stack: frames.as_mut_slice(), sp: 0, p: 0, q: 0, lo: 0, hi: total, start: 0, base: 0, first: 0)
+	var sp=gd_conv_frame(edit stack: frames, sp: 0, p: 0, q: 0, lo: 0, hi: total, start: 0, base: 0, first: 0)
 	while sp>0:
+		top[0]=sp
 		let f=sp-14
 		let depth=f/14
 		let p=frames.at(f)
@@ -158,7 +176,7 @@ pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes
 						return r
 					frames[f+2]=5
 					if mode==2:
-						sp=gd_conv_frame(edit stack: frames.as_mut_slice(), sp:, p:, q:, lo: 0, hi: 0, start:, base: r.written, first: placed[0])
+						sp=gd_conv_frame(edit stack: frames, sp:, p:, q:, lo: 0, hi: 0, start:, base: r.written, first: placed[0])
 					continue
 			if kind!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
 				let bad=gd_schema_error(edit r:, code: 7, ty: 0, tag: 0)
@@ -198,6 +216,10 @@ pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes
 				frames[f+4]=as_u32(old[a+4])
 				frames[f+11]=b+8
 			if r.code!=0: return r
+			// A synthetic variant descriptor is not a standalone value.
+			if frames.at(f+2)==0:
+				let bad=gd_error(edit r:, code: 2, at: start, why: 6)
+				return r
 			if mode==0:
 				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
 			frames[f+9]=r.written
@@ -270,5 +292,5 @@ pub fn gd_convert(old, now, retired: Slice[u64], src, defaults: Slice[u8], holes
 		let left=gd_partition(holes:, steps:, lo:, hi:, depth:, step:, upper: false)
 		let right=gd_partition(holes:, steps:, lo: left, hi:, depth:, step:, upper: true)
 		frames[f+8]=frames.at(f+8)+(right-left)
-		sp=gd_conv_frame(edit stack: frames.as_mut_slice(), sp:, p: a, q: b, lo: left, hi: right, start: r.pos, base: r.written, first: placed[0])
+		sp=gd_conv_frame(edit stack: frames, sp:, p: a, q: b, lo: left, hi: right, start: r.pos, base: r.written, first: placed[0])
 	return r

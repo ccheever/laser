@@ -272,6 +272,14 @@ if [[ ${1:-} == price-fault ]]; then
     node oracle/budget.js "$probe/price.wasm" oracle/events.jsonl
     exit
 fi
+if [[ ${1:-} == report ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    python3 -B oracle/stage.py "$probe"
+    "$LASER" build "$probe/units.lsrk" --dev --lean --target=wasm32 -o "$probe/units.wasm" >/dev/null
+    node oracle/report.js "$probe/units.wasm" oracle/report.jsonl
+    exit
+fi
 if [[ ${1:-} == fault ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

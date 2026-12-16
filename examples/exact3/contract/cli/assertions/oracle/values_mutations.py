@@ -62,3 +62,17 @@ mutations += [
     ('link_tie','cmp==0 and a>b','cmp==0 and a<b'),
     ('link_upper','upper and cmp==0','upper and cmp!=0'),
 ]
+mutations += [
+    ('list_offset','let start=p+5','let start=p+4'),
+    ('lease_id','return id-1','return id'),
+]
+mutations += [
+    ('scenario_dispatch','tag: op-1,index:,value: handle','tag: op,index:,value: handle'),
+    ('scenario_id','if code==1: id=3','if code==1: id=2'),
+]
+mutations += [
+    ('pure_failure','if not cli_pure_complete(edit entries:,scope:,index:,value: id,success:)','if not cli_pure_complete(edit entries:,scope:,index:,value: id,success: true)'),
+    ('overlay_held','held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: raw)','held[3]=CLI_ABSENT'),
+    ('related_path','files[i+1]=related.at(i).file','files[i+1]=error.file'),
+]
+mutations += [('route_report','if kind==2: phase=2','if kind==2: phase=1')]

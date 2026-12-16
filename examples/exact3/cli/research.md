@@ -568,3 +568,114 @@ refusal. Retain Rust. The smallest timing increase was 110.94% for
 revision selection. Even a comparison charging Rust for owned route
 outputs regressed by 493.96%. The typed receipt is a candidate for
 the planned integrated profile.
+
+## Release admission and symbolication
+
+[observed] The [release study](release/research.md) covers toolchain
+selection, receipt compatibility and fault resolution. All three
+share the same typed read boundary. The CLI owns ordering, error
+priority and presentation. The adapters still obtain platform facts
+and decode input rows. Reusing Delivery and the schema provider keeps
+their comparisons in K. The profile and symbol resolution batches
+regressed. Keep Rust and measure repeated parsing and archive lookup
+separately in the integrated profile.
+
+## Migration
+
+[observed] The [migration comparison](release/research.md) uses
+the K inventory and OS policy with Contract's workspace, manifest
+diagnostics and migration services. K controls the walk, truncation
+and result. The typed Rust service boundary remains open. Recheck
+the Contract port before replacing it. The inventory and general
+checklist batch regressed and the walk timing is unresolved.
+
+## Shared admission context and source storage
+
+[observed] The [admission study](admission/research.md) uses the
+unmodified provider bytecode helpers and the CLI's public context and
+range rows. On 335a4d45, seven sibling tests pass under optimized native,
+sanitizers, Pilot and a release Wasm client. The consumer matched 264
+Rust cases with admission capture. Its eight skipped or replaced answers
+produced detectable changes. Both shared modules rejected 40 seeded
+mutations each. See [context evidence](admission/context-comparison.json).
+
+[ergonomics] A single context can now be returned across an import,
+edited with a stated precondition and passed directly to a lookup.
+The route and call selection remain explicit. Named predicates cover
+the three opcode families. The source index and range set have separate
+K arena lifetimes. No user of the context redeclares the provider's
+instruction or borrows the container after the call. The language
+accepted the required record and edit forms. Matching a private sum
+keeps the choice of opcode predicate exhaustive.
+
+[performance] The projection cost is part of the comparison. On the
+binding fixture the adapter used 11.605 µs and Rust 1.120 µs per
+query. On the drawing fixture it used 1.361 µs and Rust 0.401 µs.
+Three file-heavy comparisons are unresolved. Treat the timing and RSS
+intervals in the admission study as the baseline for integrated profiling.
+No shipping change follows.
+
+[proposal for experiment] In a separate performance pass borrow the
+plan once per report and expose a single indexed source loan to all keys
+in it. Attribute time separately to projection, lookup, canonicalization
+and rendering. Test duplicate paths and invalid spans before rerunning
+the five paired comparisons and the CLI process runs. This is an API
+experiment within the supported K subset. It needs no language change.
+
+## Contract session consumer
+
+The [admission study](admission/research.md) records typed store
+and request ownership, the compiler limitations, control results
+and paired time and memory. The Contract declaration is vendored
+unchanged. The CLI does not publish its own version. Both stream
+comparisons regressed. The compiler mirror and graph work are open.
+
+## Shared receipt storage
+
+See the [release study](release/research.md) for the document error
+ordering fix, four ownership controls, 29 replay packets, paired timings
+and peak RSS. Rust still supplies serde and the typed foreign decoders.
+The new CLI record holds a tag and length. K copies the successful
+payload into the caller loan and pairs only two compatible records.
+This removes the CLI enum from the adapter. It does not free another
+source file or establish performance parity.
+
+## Host pack selection
+
+See the [release study](release/research.md) for the isolated
+comparison of the two Rust functions, the K state record and
+failure paths. The installed part and manifest still come from
+the provider. All 128 answers and traces depended on K. Timing
+uncertainty leaves parity unresolved. The source remains partial.
+
+## Build options
+
+The [release study](release/research.md) records build decision and
+request ownership, the LSR0107 workaround and the original test
+replays. Both controller workloads regressed. Native packaging
+remains outside the measured work.
+
+## Progress writer
+
+The [release study](release/research.md) records the callback
+comparison, the failed exact-size test, the manually stopped zero
+increment and the time and memory regression. The named predicate
+keeps optional field selection within K. The host retains the stream.
+Only the CLI cursor is published.
+
+## Signing callback and compiler Update 7
+
+See [the release study](release/research.md) for the four controls,
+the real packet length probe and the timing interval. The cargo tests
+use the generated library. Only the focused differential uses a process
+recorder. Update 7 lifted the imported numeric scratch row restriction
+seen during the session experiments. The existing loans remain valid.
+
+The 15:40 Pacific merge brought in 3214567e. At 15:50 no new group
+or request for shared changes was present. The shared, layout and
+replay drivers each pass one file per invocation. Each now requires a
+complete version 2 entry for that path, no entry errors, matching test
+counts and a successful verdict on positive runs. The replay driver
+allows one hour per native suite. Every replay entry in the completed
+Update 7 combined logs was complete. No Lean approval count fell when
+the same session tree was rebuilt.

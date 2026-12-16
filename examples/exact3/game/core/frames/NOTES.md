@@ -1,16 +1,83 @@
 # Frames
 
-Use the ordered join. The shared vocabulary includes nested records
-and tags that exceed the current native plain field import format.
+Use the ordered join. The core join includes sum-bearing layouts.
+Use the lead provider for eligible records in standalone graphs.
 
 ## For the lead
 
-No changes to frozen types requested. The root ledger now contains
-no duplicate Frames claims. The 16 group paths total 5,661 lines
-by wc -l. On the compiler transition the merged ledger tool rejected
-Delivery's older pin. The independent path check across all group
-ledgers still passed. Include Update 3 in the transitional set while
-moving to the next pin.
+The 16 Frames paths total 5,661 lines by wc -l. The combined
+ledger with --groups --newlines accepts them. No frozen type change
+is needed for the closed games.
+
+The earlier GcProgress import probe failure was resolved in
+1c8318c03b. The current probe supplies dependencies and accepts
+37 of 49 layouts. No change to those layouts is requested.
+
+The remaining integrated paths need these shared interfaces.
+
+* World and Reads should lend a read-only generation across the game
+  call with revision-specific column pages, row mark probes, generation
+  checks and the charged visit counts. The current flattened mark
+  input already visits unrelated rows before the first member probe.
+* Looks should expose the registered producer per Look id, including
+  comparison, clone, deadline, projection and resumable release by
+  copy id. The immutable token contract below remains usable.
+* Looks and Store should expose prepare, commit and settle on a spare
+  owner and reader index that accepts the complete owner and type key.
+  The private games use their fixed owner projections until then.
+
+### Shared Look follow-up
+
+
+For present_prepare.rs, gc_box_life(1) rejects the Brittle clone.
+Life 2 and rule 4 supply Fragile clone numbers, the shared countdown,
+equality and consumed-before-failure disposal. The remaining preparation
+cases need the deadline provider and a dependency snapshot tied to the
+same prepared image, plus PreparedMap handoff and retained bytes for
+the live staging banks. The closed Look pool has no access to those
+objects. The release list keeps its own cursor across interruptions.
+
+For present.rs the shared pool can now own retained lossless words,
+including the declaration and spare claim. A general stage_at still needs
+registered conversions for opaque Look values and an owner that can keep
+these imported arenas across calls to an arbitrary game closure. The
+current K graph keeps the store across frames inside one invocation.
+
+For present_fixes.rs a mismatched physical slot or birth now falls back
+to a counted lookup. Shared declarations reject the second owner. They
+carry no registration name or call-site diagnostic, and the proof path
+still needs the live World and its charged row and page observations.
+
+For publish.rs gc_decl_prepare, gc_decl_publish and gc_decl_clear now
+cover unique closed-game batches, including rollback of the last failed
+candidate. The sorted word path transfers only new claims. Still needed
+are a shared owner-key directory for variable-length instance keys,
+PreparedMap settlement and the linked projection and deadline hooks.
+
+For scope_turns.rs the five indexed declaration rounds now use the
+shared records after coalescing local repeats. The shared store handles
+each interned Shown key and rejects a competing scope. The checkpoint,
+allocator and revision of the live dependency pages still belong to the
+host. A retained read loan and a scope checkpoint covering those pages
+are needed for the complete path.
+
+For present_machine.rs the shared rules handle Compared interruptions
+and Allocated equality. Each allocation now keeps its own shared life,
+retains the published clone and checks the serial stream and live claims
+on every retry. These tests run inside one K game invocation.
+
+For instance_edits.rs the one piece key per entity uses its owner
+ordinal as the interned instance. Reverse visits retain the original
+births. The shared store judges each once, separately from the index
+ordering work charged by the rejudgment seed.
+
+For present_cost.rs the Field arena now spans all 9 or 120
+presentations. Native instrumentation observes malloc and realloc on
+the ninth call. The sorted owner search and physical hint probes run in
+K. The wasm32 report includes the fresh vector flag and read count.
+The replay uses no host-issued tokens.
+
+## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.
 Use gc_frames_new and gc_looks_default with fresh zeroed session loans.
@@ -75,3 +142,12 @@ Status 1 requests the general path for a stale or unsorted hint. Status
 all scratch output on refusal. On a successful plan use only the first
 `changed` ten-word edit descriptors. The publish helper copies the
 Looks header and installs it after the entire batch succeeds.
+
+## Staged cleanup
+
+Pass action and index zero for a fresh scope. Keep the scope active
+until gc_frames_cleanup returns action 6. Actions 1 and 2 release the
+current value and spare respectively. Action 3 clears the local drop
+flag, 4 contracts the bank and 5 releases a dead scope. Take each
+value out of its slot before calling a destructor. On interruption
+restart at the top active scope. Action 7 reports an invalid cursor.

@@ -8,6 +8,7 @@ vendor/base/digest.lsrk
 vendor/base/codec.lsrk
 digest.lsrk
 rows.lsrk
+shared/module_schema.lsrk
 lib.lsrk
 unicode.lsrk
 debug.lsrk

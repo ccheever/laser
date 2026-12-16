@@ -85,10 +85,18 @@ def main():
     passed=not issues
     wasm_linker()
     (build/"fields.lsrk").write_text(headers())
-    for action in ("joins","imports"):
+    for action in ("joins","imports","shared","contact"):
         try:
             if action=="joins":
                 joined(groups)
+            elif action=="contact":
+                from contact_limits import limits
+                evidence["contact_limits"]=limits()
+            elif action=="shared":
+                subprocess.run(["bash","shared/check.sh"],check=True)
+                direct=json.loads(Path("shared/evidence.json").read_bytes())
+                assert direct["compiler"]==evidence["compiler"] and direct["modules"]
+                evidence["shared"]=direct["modules"]
             else:
                 probes=experiment(build/"imports")
                 Path("imports.json").write_text(json.dumps(probes,indent=2)+"\n")

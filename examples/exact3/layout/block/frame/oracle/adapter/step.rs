@@ -84,10 +84,10 @@ impl SolverFrame for MeasuredBlockFrame{
         self.arena=None;self.extras=None;self.lines=None;self.paragraph=None;self.children=ChildList::default();true
     }
     fn recycle(&mut self,_:NodeKey,k:&QuestionKind)->bool{
-        let d=frame_call(&[27,1,self.justify.is_some() as u32,self.export_all_oof as u32,self.shape_bands.is_some() as u32,
+        let d=frame_call(&[27,1,self.justify,self.export_all_oof as u32,self.shape_bands.is_some() as u32,
             self.inline.is_some() as u32,self.follows.is_some() as u32,self.font_services.is_some() as u32,self.child.is_some() as u32,omitted_code(self)]);
         let mut next=Self::new(k);
-        if d[1]!=0{next.justify=self.justify}
+        next.justify=d[1];
         next.export_all_oof=d[2]!=0;
         if d[3]!=0{next.shape_bands=self.shape_bands}
         if d[4]!=0{next.inline=self.inline}

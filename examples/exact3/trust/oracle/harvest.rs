@@ -981,3 +981,123 @@ fn bounds7() {
         eprintln!("bounds7 caller role: {:?}", r.as_ref().err());
     }
 }
+
+// Repeated pairs past the first entry, and two entries of one key that
+// differ only in the last signature byte.
+fn bounds8() {
+    let (a, b) = (kp(93), kp(94));
+    let tk: Vec<Ed25519KeyPair> = (120..122).map(kp).collect();
+    let policy = VerifierPolicy::default();
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let text = String::from_utf8(make_targets(1, 100, 400, "r", &[&tk[0]])).unwrap();
+    let payload = text.split_once("\n---\n").unwrap().0.to_string();
+    let sig = |k: &Ed25519KeyPair, first: u8, last: u8| {
+        let mut raw = [0u8; 32];
+        raw.copy_from_slice(k.public_key().as_ref());
+        let mut s = [0u8; 64];
+        s.copy_from_slice(k.sign(payload.as_bytes()).as_ref());
+        s[0] ^= first;
+        s[63] ^= last;
+        SignatureEntry { key_id: exact_trust::key_id(&raw), signature: s }
+    };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&tk[0], &tk[1]], &[], &[&a, &b]);
+    let state = initial_state(root, 100);
+    for sigs in [
+        vec![sig(&tk[1], 1, 0), sig(&tk[0], 1, 0), sig(&tk[0], 1, 0), sig(&tk[0], 1, 1)],
+        vec![sig(&tk[1], 1, 0), sig(&tk[0], 1, 0), sig(&tk[1], 1, 0), sig(&tk[0], 1, 0)],
+    ] {
+        let env = encode_envelope(&payload, &sigs);
+        let r = record_update(&state, Some(101), &[], None, env.as_bytes(), &RingEd25519Verifier, policy);
+        eprintln!("bounds8: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+}
+
+// Timestamp epoch lists a caller can hold: empty and duplicate labels, labels
+// that are prefixes of one another, a union that reaches exactly 32 and one
+// that passes it, labels long enough that the published state is larger than
+// the fixed part of the reply, no list at a positive floor through a
+// rotation, and a domain or channel one byte longer or shorter than the
+// root's.
+fn bounds9() {
+    let (a, b, t) = (kp(131), kp(132), kp(133));
+    let s: Vec<Ed25519KeyPair> = (134..137).map(kp).collect();
+    let policy = VerifierPolicy::default();
+    let auto = FreshnessPolicy::Automated { max_age_secs: 300 };
+    let id = |k: &Ed25519KeyPair| {
+        let mut raw = [0u8; 32];
+        raw.copy_from_slice(k.public_key().as_ref());
+        exact_trust::key_id(&raw)
+    };
+    let root = make_root(1, 100, 2000, auto, &[&a, &b], &[&t], &[&s[0], &s[1], &s[2]], &[&a, &b]);
+    let base = initial_state(root, 100);
+    let tg = make_targets(1, 100, 400, "e", &[&t]);
+    let ts = make_timestamp(5, 100, 200, 1, &tg, &[&s[0]]);
+    let s0 = id(&s[0]);
+    let many = |n: usize| (0..n).map(|i| format!("l{i:02}")).collect::<Vec<_>>();
+    let lists: Vec<Vec<String>> = vec![
+        vec!["".into(), "".into(), "".into(), "".into(), s0.clone(), "".into()],
+        ["b", "ab", "a", "", "aa", "a\u{e9}", "ba", "b\u{e9}", "a"].iter().map(|x| x.to_string()).chain([s0.clone()]).collect(),
+        many(29).into_iter().chain([s0.clone()]).collect(),
+        many(30).into_iter().chain([s0.clone()]).collect(),
+        ["x", "y", "z"].iter().map(|c| c.repeat(4000)).chain([s0.clone()]).collect(),
+    ];
+    for list in lists {
+        let mut st = base.clone();
+        st.timestamp_seq_floor = 3;
+        st.timestamp_floor_keys = Some(list);
+        let r = record_update(&st, Some(101), &[], Some(&ts), &tg, &RingEd25519Verifier, policy);
+        eprintln!("bounds9 list: {:?}", r.as_ref().map(|x| x.next_state.timestamp_floor_keys.as_ref().map(|k| k.len())).map_err(|e| &e.error));
+    }
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let first = make_root(1, 100, 2000, head, &[&a, &b], &[&t], &[&s[0]], &[&a, &b]);
+    let next = make_root(2, 100, 2000, head, &[&a, &b], &[&t], &[&s[0]], &[&a, &b]);
+    let mut st = initial_state(first, 100);
+    st.timestamp_seq_floor = 3;
+    st.timestamp_floor_keys = None;
+    let r = record_chain(&st, Some(101), &[&next], &RingEd25519Verifier, policy);
+    eprintln!("bounds9 rotation: {:?}", r.as_ref().map(|x| x.rotated).map_err(|e| &e.error));
+    for (domain, channel) in [("exact.toolchainz", "stable"), ("exact.toolchai", "stable"), ("exact.toolchain", "stablez"), ("exact.toolchain", "stabl")] {
+        let mut st = base.clone();
+        st.domain = domain.into();
+        st.channel = channel.into();
+        let r = record_update(&st, Some(101), &[], Some(&ts), &tg, &RingEd25519Verifier, policy);
+        eprintln!("bounds9 identity: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+}
+
+// More epoch lists: more labels than label bytes, a short label followed in
+// the request by a 200-byte one, and an unsorted list kept by a signed-head
+// update whose published state ends in an empty label.
+fn bounds10() {
+    let (a, b, t) = (kp(141), kp(142), kp(143));
+    let s: Vec<Ed25519KeyPair> = (144..147).map(kp).collect();
+    let policy = VerifierPolicy::default();
+    let id = |k: &Ed25519KeyPair| {
+        let mut raw = [0u8; 32];
+        raw.copy_from_slice(k.public_key().as_ref());
+        exact_trust::key_id(&raw)
+    };
+    let tg = make_targets(1, 100, 400, "f", &[&t]);
+    let ts = make_timestamp(5, 100, 200, 1, &tg, &[&s[0]]);
+    let auto = FreshnessPolicy::Automated { max_age_secs: 300 };
+    let root = make_root(1, 100, 2000, auto, &[&a, &b], &[&t], &[&s[0], &s[1], &s[2]], &[&a, &b]);
+    let s0 = id(&s[0]);
+    for list in [
+        std::iter::repeat(String::new()).take(64).chain([s0.clone()]).collect::<Vec<_>>(),
+        vec!["ab".into(), "a".into(), "c".repeat(200), s0.clone()],
+        vec!["a".into(), "c".repeat(200), "ab".into(), s0.clone()],
+    ] {
+        let mut st = initial_state(root.clone(), 100);
+        st.timestamp_seq_floor = 3;
+        st.timestamp_floor_keys = Some(list);
+        let r = record_update(&st, Some(101), &[], Some(&ts), &tg, &RingEd25519Verifier, policy);
+        eprintln!("bounds10 list: {:?}", r.as_ref().map(|x| x.next_state.timestamp_floor_keys.as_ref().map(|k| k.len())).map_err(|e| &e.error));
+    }
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&t], &[&s[0]], &[&a, &b]);
+    let mut st = initial_state(root, 100);
+    st.timestamp_seq_floor = 3;
+    st.timestamp_floor_keys = Some(vec!["x".repeat(4000), "y".repeat(4000), "z".repeat(4000), String::new()]);
+    let r = record_update(&st, Some(101), &[], None, &tg, &RingEd25519Verifier, policy);
+    eprintln!("bounds10 kept: {:?}", r.as_ref().map(|x| x.next_state.timestamp_floor_keys.as_ref().map(|k| k.len())).map_err(|e| &e.error));
+}

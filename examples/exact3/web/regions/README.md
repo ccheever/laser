@@ -103,7 +103,9 @@ builds, the reference copy, phase logs and comparison checkpoints.
 The default exit status measures regressions. The scoped suite, adapter
 observations and ignored loading publication must pass. For every broad
 suite, stock and adapter must run the same command and agree on exit code,
-suite count, passed, ignored, failed and the sorted failing test names.
+top-level Cargo target count, passed, ignored, failed and the sorted
+failing test names. Captured output may include nested server tests.
+Each target's final summary must match its announced test count.
 An empty or incomplete run, a missing call, an undetected seed or an
 unmatched failure fails the check. Equal failing names do not establish
 that the failures have the same cause. They leave rung3_passed false.
@@ -143,6 +145,6 @@ full evidence and includes the additional fixtures and value stream.
 
 Scaffolding excludes K production, generated bindings and data files.
 There are 487 Rust oracle and generator lines, 32 Rust benchmark lines,
-558 Rust adapter lines, 1,113 Python lines including the adapter installer,
-27 shell and JavaScript lines in oracle, 677 K test lines and 65 K
+558 Rust adapter lines, 1,212 Python lines including the adapter installer,
+27 shell and JavaScript lines in oracle, 761 K test lines and 65 K
 reproduction lines including the standalone compiler case. See [research.md](research.md) for limitations.
