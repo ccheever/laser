@@ -1,0 +1,103 @@
+import os, platform, json, re, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+from render import replay
+
+mode=sys.argv[1] if len(sys.argv)>1 else "all"
+target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(parents=True,exist_ok=True)
+tmp=tempfile.TemporaryDirectory(dir=target,prefix="cli_")
+work=Path(tmp.name)
+tree=Path(os.environ.get("RUST_TREE",".")).resolve()
+os.environ.update(TMPDIR=str(work))
+laser=os.environ["LASER"]
+report=dict(host=platform.platform(),commands={},rust_pin=os.environ.get("EXACT3_PIN"))
+phase="rung1"
+
+def run(*args,cwd=work):
+    line=shlex.join(list(map(str,args))).replace(str(work),"$BUILD").replace(laser,"$LASER").replace(str(target),"$TARGET")
+    report["commands"].setdefault(phase,[]).append(line)
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True)
+    if p.returncode:
+        print(line,p.stdout[-2500:],flush=True)
+        raise SystemExit(p.returncode)
+    return p.stdout
+
+def harvest():
+    lines=run("cargo","build","--offline","--locked","--release","-p","exact-session","--message-format=json",cwd=tree)
+    deps=work/"deps"
+    deps.mkdir()
+    libs={}
+    for line in lines.splitlines():
+        obj=json.loads(line)
+        for f in obj.get("filenames",[]):
+            if f.endswith((".rlib",".so",".dylib")):
+                libs[obj["target"]["name"]]=f
+                link=deps/Path(f).name
+                if not link.exists(): link.symlink_to(f)
+    args=["rustc","-O","-Cpanic=abort","--edition=2021","-Ldependency=deps"]
+    for lib in ("exact_session","exact_engine_api","serde_json","exact_op","exact_diag","exact_session_host"):
+        args+=["--extern",lib+"=deps/"+Path(libs[lib]).name]
+    tests=tree/"session/src/state_tests.rs"
+    case=tests.read_text().split("fn clock_command_reports_time_after_three_captured_firings")[1].split("\n}")[0]
+    start=re.search(r"by_ms: Some\(([0-9.]+)\)",case)[1]
+    end=re.search(r'target: Some\("\+(\d+)"',case)[1]
+    seq=[(1,start)]+[(2,n) for n in re.search(r"for at in \[(.*?)\]",case)[1].split(", ")]+[(1,end+".")]
+    words=re.findall(r'\["clock", "\+(\d+)"\]',(tree/"session/tests/scroll_clock.rs").read_text())
+    seq+=[(1,n+".") for n in words]+[(0,"3."),(3,"5.")]
+    rows=[f"({k},Verdict::Accepted,{n})" for k,n in seq]
+    rows.extend(["(1,Verdict::Queued,7.)","(2,Verdict::Idle,0.5)","(1,Verdict::Accepted,0.25)"])
+    (work/"walk.rs").write_text("["+ ",".join(rows)+"]")
+    shutil.copyfile("oracle/vectors.rs",work/"vectors.rs")
+    run(*args,"vectors.rs")
+    data=run("./vectors")
+    saved=Path("oracle/vectors.jsonl")
+    if mode=="capture": saved.write_text(data)
+    assert data==saved.read_text() and data
+    report["vectors"]=len(data.splitlines())
+    return args
+
+def main():
+    global phase
+    report["compiler_pin"]=re.search(r"git=(\w+)",run(laser,"--version"))[1]
+    report["rustc"]=run("rustc","--version").strip()
+    body="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
+    (work/"commands.lsrk").write_text(body)
+    if mode!="replay":
+        report[phase]={}
+        for arch in ("native64","wasm32"):
+            r=json.loads(run(laser,"verify","commands.lsrk","--lean","--target="+arch,"--json"))
+            assert r["ok"] and r["lean_certify_ok"]
+            n=r["lean_approved_sites"]
+            report[phase][arch]=dict(approved=n,residual=r["lean_total_sites"]-n)
+        run(laser,"build","commands.lsrk","--release","--lean","--emit-abi",".","--static-lib","libcommands.a")
+    phase="rung2"
+    if mode not in ("k-only","replay"): args=harvest()
+    if mode=="bench":
+        phase="bench"
+        shutil.copyfile("oracle/adapter/time.rs",work/"time.rs")
+        shutil.copyfile("oracle/bench.rs",work/"bench.rs")
+        code=Path("oracle/vectors.rs").read_text()
+        (work/"turn.rs").write_text(code[code.index("fn turn("):code.index("fn main(")])
+        run(*args,"bench.rs","-Lnative=.","-lstatic=commands")
+        rows=[list(map(float,x.split())) for x in run("./bench").splitlines()]
+        report["bench"]=dict(workload="captured clock walk",fields=["walks","turns","input_row_bytes","rust_ns","k_ns","control_ns","sum"],raw=rows,extra_heap_bytes_by_inspection=[0,0])
+        print(report["bench"])
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
+    tests=replay()
+    (work/"suite.lsrk").write_text(body+"\n"+tests)
+    d=json.loads(run(laser,"test","suite.lsrk","--json"))
+    assert d["ok"] and d["passed"]==tests.count("pub fn test_")>0
+    assert [(e["path"],e["status"]) for e in d["entries"]]==[("suite.lsrk","complete")]
+    assert set(d["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    report[phase]=dict(passed=d["passed"],arms=d["arms"])
+    if mode=="replay": return
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
+    wasm=int(run("node",Path("oracle/wasm.js").resolve(),"suite.wasm"))
+    assert wasm==d["passed"]
+    report[phase]["wasm"]=wasm
+    print(report[phase],flush=True)
+    if mode!="k-only":
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+if __name__=="__main__": main()

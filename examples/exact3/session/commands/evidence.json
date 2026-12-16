@@ -1,0 +1,43 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": {
+    "rung1": [
+      "$LASER --version",
+      "rustc --version",
+      "$LASER verify commands.lsrk --lean --target=native64 --json",
+      "$LASER verify commands.lsrk --lean --target=wasm32 --json",
+      "$LASER build commands.lsrk --release --lean --emit-abi . --static-lib libcommands.a"
+    ],
+    "rung2": [
+      "cargo build --offline --locked --release -p exact-session --message-format=json",
+      "rustc -O -Cpanic=abort --edition=2021 -Ldependency=deps --extern exact_session=deps/libexact_session.rlib --extern exact_engine_api=deps/libexact_engine_api-a63508e26fa7f52a.rlib --extern serde_json=deps/libserde_json-72e35738325ab023.rlib --extern exact_op=deps/libexact_op-c73d86c0261a82da.rlib --extern exact_diag=deps/libexact_diag-c1d18361db34aae0.rlib --extern exact_session_host=deps/libexact_session_host-f8807273b330c771.rlib vectors.rs",
+      "./vectors",
+      "$LASER test suite.lsrk --json",
+      "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node /home/ccheever/k-port/lanes/session-g-commands/laser/examples/exact3/session/commands/oracle/wasm.js suite.wasm"
+    ]
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "vectors": 16,
+  "rung2": {
+    "passed": 16,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 16
+  }
+}

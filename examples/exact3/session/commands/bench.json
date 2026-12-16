@@ -1,0 +1,143 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": {
+    "rung1": [
+      "$LASER --version",
+      "rustc --version",
+      "$LASER verify commands.lsrk --lean --target=native64 --json",
+      "$LASER verify commands.lsrk --lean --target=wasm32 --json",
+      "$LASER build commands.lsrk --release --lean --emit-abi . --static-lib libcommands.a"
+    ],
+    "rung2": [
+      "cargo build --offline --locked --release -p exact-session --message-format=json",
+      "rustc -O -Cpanic=abort --edition=2021 -Ldependency=deps --extern exact_session=deps/libexact_session.rlib --extern exact_engine_api=deps/libexact_engine_api-a63508e26fa7f52a.rlib --extern serde_json=deps/libserde_json-72e35738325ab023.rlib --extern exact_op=deps/libexact_op-c73d86c0261a82da.rlib --extern exact_diag=deps/libexact_diag-c1d18361db34aae0.rlib --extern exact_session_host=deps/libexact_session_host-f8807273b330c771.rlib vectors.rs",
+      "./vectors"
+    ],
+    "bench": [
+      "rustc -O -Cpanic=abort --edition=2021 -Ldependency=deps --extern exact_session=deps/libexact_session.rlib --extern exact_engine_api=deps/libexact_engine_api-a63508e26fa7f52a.rlib --extern serde_json=deps/libserde_json-72e35738325ab023.rlib --extern exact_op=deps/libexact_op-c73d86c0261a82da.rlib --extern exact_diag=deps/libexact_diag-c1d18361db34aae0.rlib --extern exact_session_host=deps/libexact_session_host-f8807273b330c771.rlib bench.rs -Lnative=. -lstatic=commands",
+      "./bench"
+    ]
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "vectors": 16,
+  "bench": {
+    "workload": "captured clock walk",
+    "fields": [
+      "walks",
+      "turns",
+      "input_row_bytes",
+      "rust_ns",
+      "k_ns",
+      "control_ns",
+      "sum"
+    ],
+    "raw": [
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3015237.0,
+        7807601.0,
+        3189729.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3306014.0,
+        8727592.0,
+        3043869.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3705523.0,
+        7817657.0,
+        4699766.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3095787.0,
+        8725720.0,
+        2987656.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3039644.0,
+        7832819.0,
+        3013474.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3152803.0,
+        8724118.0,
+        3037029.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3067084.0,
+        7773791.0,
+        2974967.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3133184.0,
+        8714593.0,
+        3074886.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3534236.0,
+        7792408.0,
+        3108758.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        3189929.0,
+        8742084.0,
+        3063218.0,
+        150000.0
+      ]
+    ],
+    "extra_heap_bytes_by_inspection": [
+      0,
+      0
+    ]
+  }
+}
