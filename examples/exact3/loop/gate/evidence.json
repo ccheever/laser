@@ -1,0 +1,42 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "commands": [
+    "rustc --version",
+    "laser --version",
+    "laser build gate.lsrk --release --lean --static-lib libgate.a --emit-abi abi --json",
+    "laser build gate.lsrk --release --lean --target=wasm32 -o gate.wasm --json",
+    "cargo test --offline --locked -p exact-loop --lib -- --exact gate::lo_gate_vectors",
+    "laser test replay.lsrk --json",
+    "laser test replay.lsrk --json",
+    "laser test replay.lsrk --json",
+    "laser test replay.lsrk --json"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 2,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 2,
+      "residual": 1
+    }
+  },
+  "rung2": {
+    "passed": 42,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutants": {
+      "strict": 13,
+      "default": 2,
+      "triple": 8
+    }
+  },
+  "passed": true
+}

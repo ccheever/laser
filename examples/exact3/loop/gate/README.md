@@ -25,3 +25,7 @@ repeated classification of the same mix of default and explicit unit misses,
 including saturation. Alternate which optimized implementation runs first,
 compare totals and retain paired nanoseconds and process peak RSS. This
 measures the predicate and boundary alone.
+
+The first slice implements only lo_gate_stale. The original method answers
+42 vectors including processor readings from src/tests/budgets.rs. The Rust
+oracle is 31 lines and benchmark 36 lines. No adapter yet.

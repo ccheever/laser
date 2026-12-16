@@ -1,0 +1,12 @@
+// Exact3 gate.rs. The prefix includes the colon. Equality with three
+// measurements is still current, including a saturated threshold.
+const LO_GATE_BUILD_FILES: u32=40000
+
+fn lo_gate_triple(value: u64) -> u64:
+	if value>6148914691236517205: return 18446744073709551615
+	return value*3
+
+@export_abi
+pub fn lo_gate_stale(name: Slice[u8], observed, measured: u64) -> bool:
+	if name.len>=8 and name.eq_at(0,b"default:"): return false
+	return observed>lo_gate_triple(measured)
