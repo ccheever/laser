@@ -1,0 +1,15 @@
+// Compose one template completion with the sorted-index controller.
+// The only external work between polls is the kernel parse or growth of
+// the backing loan. State 3 is the requested word count on action 6.
+@export_abi
+pub fn cl_grid_step(ids: Slice[u32], terminal, parsed: bool, css: Slice[u8], edit state: Slice[u32], edit order: Slice[u32], edit ends: Slice[u32], edit words: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<4 or order.len<ids.len or ends.len<=ids.len: return CE_BAD
+	if state[2]==1 and parsed:
+		if state[0]>=ids.len: return CE_BAD
+		let need=cl_template_append(css:,index: state[0],edit ends:,edit words:)
+		if need==CE_BAD: return 4
+		if need!=0:
+			state[3]=need
+			return 6
+	return cl_grid_configure(ids:,terminal:,accepted: parsed,edit state:,edit order:)

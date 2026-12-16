@@ -1,0 +1,303 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileVisit, CsVisitStep, cs_ast_field, cs_ast_resolve, cs_file_declaration, cs_visit_begin, cs_visit_authored_next, cs_visit_next
+
+const CS_EXP_NONE: u32=4294967295
+
+// Publication handles belong to one lease revision. Owner.kind follows
+// inline::Owner. None of the auxiliary arenas reuses a document ID.
+pub record CsOwnerView:
+  kind: u32
+  tag: u32
+  arm: u32
+
+pub record CsInstanceView:
+  component: u32
+  name: u32
+  parent: u32
+  span: u32
+
+pub record CsThunkView:
+  name: u32
+  expr: u32
+  owner: CsOwnerView
+  instance: u32
+  span: u32
+
+pub record CsOwnedView:
+  field: u32
+  node: u32
+  owner: CsOwnerView
+  instance: u32
+
+pub record CsExpandedView:
+  generation: u32
+  revision: u32
+  file: u32
+  original: u32
+  root: u32
+  mode: u32
+  callers: u32
+  instances: u32
+  thunks: u32
+  owners: u32
+  errors: u32
+  unexpanded: u32
+  sealed: u32
+
+pub record CsModuleView:
+  node: u32
+  kind: u32
+  handler: u32
+
+pub fn cs_owner(kind, tag, arm: u32) -> CsOwnerView:
+  if kind<2: return CsOwnerView(kind:, tag: 0, arm: 0)
+  if kind==2 and arm<256: return CsOwnerView(kind:, tag:, arm:)
+  return CsOwnerView(kind: CS_EXP_NONE, tag: 0, arm: 0)
+
+pub fn cs_owner_equal(a, b: CsOwnerView) -> bool:
+  if a.kind!=b.kind or a.kind>2: return false
+  return a.kind!=2 or (a.tag==b.tag and a.arm==b.arm and a.arm<256)
+
+pub fn cs_expanded_live(view: CsExpandedView, lease: CsAstLease) -> bool:
+  return view.generation!=0 and view.generation==lease.generation and view.revision==lease.revision and view.file==lease.root
+
+fn cs_expand_kind(lease: CsAstLease, edit entries: Arena[CsAstEntry], id, kind: u32) -> bool:
+  if lease.generation==0 or lease.rows>entries.len or id>=lease.rows: return false
+  let row=entries.at(id)
+  return row.kind==kind
+
+fn cs_expand_bad_instance() -> CsInstanceView:
+  return CsInstanceView(component: CS_EXP_NONE, name: CS_EXP_NONE, parent: CS_EXP_NONE, span: CS_EXP_NONE)
+
+pub fn cs_expanded_instance(view: CsExpandedView, lease: CsAstLease, edit instances: Arena[CsInstanceView], index: u32) -> CsInstanceView:
+  if not cs_expanded_live(view:, lease:) or index>=view.instances or instances.len<view.instances: return cs_expand_bad_instance()
+  return instances.at(index)
+
+pub fn cs_instance_add(edit view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], edit instances: Arena[CsInstanceView], component, parent, span: u32) -> u32:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or instances.len!=view.instances: return CS_EXP_NONE
+  if not cs_expand_kind(lease:, edit entries:, id: component, kind: 39): return CS_EXP_NONE
+  let name=as_u32(cs_ast_field(lease:, edit entries:, cells:, node: component, field: 0))
+  if name>=lease.ranges: return CS_EXP_NONE
+  var site=CS_EXP_NONE
+  if view.instances==0:
+    if component!=view.original or parent!=CS_EXP_NONE or span!=CS_EXP_NONE: return CS_EXP_NONE
+  else:
+    if parent>=view.instances: return CS_EXP_NONE
+    if not cs_expand_kind(lease:, edit entries:, id: span, kind: 2): return CS_EXP_NONE
+    if view.callers!=0: site=span
+  let index=view.instances
+  if not instances.push(CsInstanceView(component:, name:, parent:, span: site)): return CS_EXP_NONE
+  view.instances=index+1
+  return index
+
+pub fn cs_owner_add(edit view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit owners: Arena[CsOwnedView], item: CsOwnedView) -> bool:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or owners.len!=view.owners: return false
+  if item.instance>=view.instances or not cs_owner_equal(a: item.owner, b: item.owner): return false
+  if (item.instance==0)!=(item.owner.kind==0): return false
+  var kind: u32=41
+  if item.field==10: kind=49
+  else if item.field==8: kind=42
+  else if item.field==9: kind=46
+  else if item.field!=5: return false
+  if not cs_expand_kind(lease:, edit entries:, id: item.node, kind:): return false
+  if not owners.push(item): return false
+  view.owners=view.owners+1
+  return true
+
+pub fn cs_expanded_owner(view: CsExpandedView, lease: CsAstLease, edit owners: Arena[CsOwnedView], field, index: u32) -> CsOwnedView:
+  if cs_expanded_live(view:, lease:) and owners.len>=view.owners:
+    var n: u32=0
+    let count=view.owners
+    for i in 0..<count:
+      let item=owners.at(i)
+      if item.field!=field: continue
+      if n==index: return item
+      n+=1
+  return CsOwnedView(field: CS_EXP_NONE, node: CS_EXP_NONE, owner: cs_owner(kind: CS_EXP_NONE, tag: 0, arm: 0), instance: CS_EXP_NONE)
+
+pub fn cs_expanded_begin(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], mode: u32, capture_callers: bool) -> CsExpandedView:
+  let bad=CsExpandedView(generation: 0, revision: 0, file: CS_EXP_NONE, original: CS_EXP_NONE, root: CS_EXP_NONE, mode:, callers: 0, instances: 0, thunks: 0, owners: 0, errors: 0, unexpanded: 0, sealed: 0)
+  if mode>3 or lease.errors!=0 or instances.len!=0 or owners.len!=0: return bad
+  let original=cs_file_declaration(lease:, edit entries:, edit links:, field: 26, index: 0)
+  if original==CS_EXP_NONE: return bad
+  var view=bad
+  view.generation=lease.generation
+  view.revision=lease.revision
+  view.file=lease.root
+  view.original=original
+  view.root=original
+  if mode!=1 and (mode!=2 or capture_callers): view.callers=1
+  if cs_instance_add(edit view:, lease:, edit entries:, cells:, edit instances:, component: original, parent: CS_EXP_NONE, span: CS_EXP_NONE)!=0: return bad
+  let id=cs_ast_resolve(lease:, edit entries:, node: original)
+  if id==CS_EXP_NONE: return bad
+  let root=entries.at(id)
+  if root.first>links.len or root.count>links.len-root.first: return bad
+  let n=root.count
+  for i in 0..<n:
+    let edge=links.at(root.first+i)
+    if edge.field!=5 and edge.field!=10: continue
+    let item=CsOwnedView(field: edge.field, node: edge.child, owner: cs_owner(kind: 0, tag: 0, arm: 0), instance: 0)
+    if not cs_owner_add(edit view:, lease:, edit entries:, edit owners:, item:): return bad
+  return view
+
+// index == view.thunks appends. Earlier indices replace a draft row.
+pub fn cs_thunk_put(edit view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], kinds: Slice[u8], edit thunks: Arena[CsThunkView], index: u32, item: CsThunkView) -> bool:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or index>view.thunks or view.thunks!=thunks.len: return false
+  if item.name>=lease.ranges or item.name>=kinds.len or kinds[item.name]!=0: return false
+  if not cs_expand_kind(lease:, edit entries:, id: item.expr, kind: 58): return false
+  if not cs_expand_kind(lease:, edit entries:, id: item.span, kind: 2): return false
+  if item.instance>=view.instances or not cs_owner_equal(a: item.owner, b: item.owner): return false
+  if index<view.thunks:
+    thunks[index]=item
+    return true
+  if not thunks.push(item): return false
+  view.thunks=index+1
+  return true
+
+pub fn cs_expanded_thunk(view: CsExpandedView, lease: CsAstLease, edit thunks: Arena[CsThunkView], index: u32) -> CsThunkView:
+  if cs_expanded_live(view:, lease:) and index<view.thunks and view.thunks<=thunks.len: return thunks.at(index)
+  return CsThunkView(name: CS_EXP_NONE, expr: CS_EXP_NONE, owner: cs_owner(kind: CS_EXP_NONE, tag: 0, arm: 0), instance: CS_EXP_NONE, span: CS_EXP_NONE)
+
+pub fn cs_expanded_publish(edit view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit owners: Arena[CsOwnedView], root: u32) -> bool:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or owners.len!=view.owners: return false
+  if not cs_expand_kind(lease:, edit entries:, id: root, kind: 39): return false
+  let id=cs_ast_resolve(lease:, edit entries:, node: root)
+  if id==CS_EXP_NONE: return false
+  let row=entries.at(id)
+  if row.first>links.len or row.count>links.len-row.first: return false
+  // Each lifted state and action must have exactly one matching owner.
+  for field in 5..<11:
+    if field!=5 and field!=10: continue
+    var index: u32=0
+    let n=row.count
+    for i in 0..<n:
+      let edge=links.at(row.first+i)
+      if edge.field!=field: continue
+      while index<owners.len:
+        let item=owners.at(index)
+        if item.field==field: break
+        index+=1
+      if index>=owners.len: return false
+      let owner=owners.at(index)
+      if owner.node!=edge.child: return false
+      index+=1
+    let total=owners.len
+    for i in index..<total:
+      let extra=owners.at(i)
+      if extra.field==field: return false
+  view.root=root
+  view.sealed=1
+  return true
+
+pub fn cs_expanded_visit(view: CsExpandedView, lease: CsAstLease, edit frames: Arena[CsVisitStep], original: bool) -> CsFileVisit:
+  var node=CS_EXP_NONE
+  if cs_expanded_live(view:, lease:) and view.sealed==1:
+    node=view.root
+    if original: node=view.original
+  return cs_visit_begin(lease:, edit frames:, node:)
+
+pub fn cs_expanded_next(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit frames: Arena[CsVisitStep], edit visit: CsFileVisit, original: bool) -> u32:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=1:
+    visit.failed=1
+    return CS_EXP_NONE
+  if original: return cs_visit_authored_next(lease:, edit entries:, edit links:, edit frames:, edit visit:)
+  return cs_visit_next(lease:, edit entries:, edit links:, edit frames:, edit visit:)
+
+pub fn cs_expanded_module(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], index: u32) -> CsModuleView:
+  let bad=CsModuleView(node: CS_EXP_NONE, kind: CS_EXP_NONE, handler: CS_EXP_NONE)
+  if not cs_expanded_live(view:, lease:) or view.sealed!=1 or cells.len<lease.cells: return bad
+  let node=cs_file_declaration(lease:, edit entries:, edit links:, field: 22, index:)
+  if node==CS_EXP_NONE: return bad
+  let kind=as_u32(cs_ast_field(lease:, edit entries:, cells:, node:, field: 4))
+  let handler=as_u32(cs_ast_field(lease:, edit entries:, cells:, node:, field: 12))
+  return CsModuleView(node:, kind:, handler:)
+
+// A list is a range ID of string IDs. The singleton form avoids
+// manufacturing a new range on each Match or Let operand visit.
+pub record CsScopedOperand:
+  expr: u32
+  pattern: u32
+  names: u32
+  single: u32
+
+pub fn cs_pattern_names(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], pattern: u32) -> u32:
+  let id=cs_ast_resolve(lease:, edit entries:, node: pattern)
+  if id==CS_EXP_NONE or cells.len<lease.cells: return CS_EXP_NONE
+  let row=entries.at(id)
+  if row.kind!=80 or row.tag!=0: return CS_EXP_NONE
+  return as_u32(cells[row.start+2])
+
+pub fn cs_scoped_operand(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], node, index: u32) -> CsScopedOperand:
+  let bad=CsScopedOperand(expr: CS_EXP_NONE, pattern: CS_EXP_NONE, names: CS_EXP_NONE, single: CS_EXP_NONE)
+  let id=cs_ast_resolve(lease:, edit entries:, node:)
+  if id==CS_EXP_NONE or cells.len<lease.cells: return bad
+  let row=entries.at(id)
+  if row.kind!=58 or row.first>links.len or row.count>links.len-row.first: return bad
+  var n: u32=0
+  let count=row.count
+  for i in 0..<count:
+    let edge=links.at(row.first+i)
+    let target=cs_ast_resolve(lease:, edit entries:, node: edge.child)
+    if target==CS_EXP_NONE: return bad
+    let child=entries.at(target)
+    var item=bad
+    if child.kind==58:
+      item.expr=edge.child
+      if row.tag==15 and edge.field==2: item.single=as_u32(cells[row.start+1])
+      if row.tag==22 and edge.field==2: item.single=as_u32(cells[row.start])
+      if row.tag==21: item.names=as_u32(cells[row.start])
+    else if child.kind==59 or child.kind==79 or child.kind==81:
+      if child.kind==59 and child.tag!=1: continue
+      var field: u32=0
+      if child.kind==79: field=2
+      if child.kind==81:
+        field=1
+        item.pattern=as_u32(cells[child.start])
+        item.names=cs_pattern_names(lease:, edit entries:, cells:, pattern: item.pattern)
+      item.expr=as_u32(cells[child.start+field])
+    if item.expr==CS_EXP_NONE: continue
+    if n==index: return item
+    n+=1
+  return bad
+
+pub fn cs_operand_binding(lease: CsAstLease, item: CsScopedOperand, ranges, edges: Slice[u32], index: u32) -> u32:
+  if lease.generation==0 or item.expr>=lease.rows: return CS_EXP_NONE
+  if index==0 and item.single!=CS_EXP_NONE: return item.single
+  if item.names>=lease.ranges or ranges.len/2<lease.ranges or edges.len<lease.edges: return CS_EXP_NONE
+  let lo=ranges[2*item.names]
+  let hi=ranges[2*item.names+1]
+  if lo>hi or hi>lease.edges or index>=hi-lo: return CS_EXP_NONE
+  return edges[lo+index]
+
+// Expansion diagnostics preserve encounter order, unlike parse
+// diagnostics, which sort by their source position.
+pub fn cs_expanded_refuse(edit view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit errors: Arena[u32], error: u32) -> bool:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or errors.len!=view.errors: return false
+  if not cs_expand_kind(lease:, edit entries:, id: error, kind: 145): return false
+  if not errors.push(error): return false
+  view.errors=view.errors+1
+  return true
+
+pub fn cs_expanded_error(view: CsExpandedView, lease: CsAstLease, edit errors: Arena[u32], index: u32) -> u32:
+  if not cs_expanded_live(view:, lease:) or index>=view.errors or view.errors>errors.len: return CS_EXP_NONE
+  return errors.at(index)
+
+pub record CsRetainedCall:
+  node: u32
+  name: u32
+  span: u32
+  instance: u32
+
+pub fn cs_expanded_retain(edit view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], edit calls: Arena[CsRetainedCall], node, instance: u32) -> bool:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or view.mode!=2 or calls.len!=view.unexpanded: return false
+  let id=cs_ast_resolve(lease:, edit entries:, node:)
+  if id==CS_EXP_NONE or cells.len<lease.cells or instance>=view.instances: return false
+  let row=entries.at(id)
+  if row.kind!=54 or row.tag!=1: return false
+  let site=entries.at(node)
+  if not calls.push(CsRetainedCall(node:, name: as_u32(cells[row.start]), span: site.site, instance:)): return false
+  view.unexpanded=view.unexpanded+1
+  return true
+
+pub fn cs_expanded_call(view: CsExpandedView, lease: CsAstLease, edit calls: Arena[CsRetainedCall], index: u32) -> CsRetainedCall:
+  if cs_expanded_live(view:, lease:) and index<view.unexpanded and calls.len>=view.unexpanded: return calls.at(index)
+  return CsRetainedCall(node: CS_EXP_NONE, name: CS_EXP_NONE, span: CS_EXP_NONE, instance: CS_EXP_NONE)

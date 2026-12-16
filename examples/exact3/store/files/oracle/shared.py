@@ -25,6 +25,9 @@ def test(name):
     source = Path(name + '.lsrk')
     count = len(re.findall(r'^pub fn test_', source.read_text(), re.M))
     result = json.loads(run(laser, 'test', source, '--json'))
+    entry, = result['entries']
+    assert entry['path'] == str(source) and entry['status'] == 'complete'
+    assert not result['entry_errors'] and len(result['arms']) == 3
     assert result['ok'] and result['passed'] == count > 0, result
     out = dict(passed=count, arms=result['arms'], wasm32='skipped (no wasm-ld)')
     if wasm:

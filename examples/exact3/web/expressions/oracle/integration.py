@@ -10,6 +10,10 @@ def install(work,run,stage):
     tree=work/'reference'
     src=tree/'web/src'
     orig=Path(os.environ['RUST_TREE'])/'web/src'
+    # The publisher test scans every .rs file, even an unlinked module.
+    # Keep reference-only fixtures out of the adapter's production tree.
+    for file in ('read_harvest.rs','web_harvest.rs'):
+        (src/file).unlink(missing_ok=True)
     adapter=Path('oracle/adapter')
     dataset=(orig/'dataset.rs').read_text()
     shutil.copyfile('../shared/adapter/plan_view.rs',src/'shared_plan_view.rs')

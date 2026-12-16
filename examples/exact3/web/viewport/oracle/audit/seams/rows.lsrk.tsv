@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	5	1	i==4	false	refused	7	if i==4: return 1
+rows.lsrk	6	1	i==8	false	refused	9	if i==8: return 8
+rows.lsrk	6	1	i==8	true	refused	9	if i==8: return 8
+rows.lsrk	13	1	tag==field	false	refused	11	if tag==field: return rank
+rows.lsrk	20	1	field==0	true	refused	9	if field==0:
+rows.lsrk	23	1	field==1	false	refused	9	if field==1: p=web_viewport_put(edit dst:,p:,s: b"\"light\"")
+rows.lsrk	27	1	field==6	false	refused	5	if field==6: p=web_viewport_put(edit dst:,p:,s: b"390.0")
+rows.lsrk	37	1	kind==1	true	refused	11	if kind==1:
+rows.lsrk	44	1	admit and (flags&256)!=0	true	refused	4	if admit and (flags&256)!=0:
+rows.lsrk	53	1	!=	==	refused	8	if (flags&2)!=0:
+rows.lsrk	56	1	(flags&4)!=0	false	refused	6	if (flags&4)!=0:
+rows.lsrk	65	1	not admit	false	refused	4	if not admit:
+rows.lsrk	77	1	not web_viewport_span_ok(s: names,span:)	false	refused	7	if not web_viewport_span_ok(s: names,span:): return -3
+rows.lsrk	86	1	==	!=	refused	7	if tag==0 and ty!=2 and ty!=4:
+rows.lsrk	101	1	or	and	refused	7	return shared or wall or (all&63)!=0 or gated
+rows.lsrk	109	1	not	(removed)	refused	12	if not web_viewport_has(mask: local,field:): continue
+rows.lsrk	116	1	web_viewport_has(mask: whole,field:)	true	refused	12	if web_viewport_has(mask: whole,field:):
+rows.lsrk	127	1	<	<=	SURVIVED	7	if p<0: return p
+rows.lsrk	150	1	true	false	refused	7	if field==0 and fields[i*4+1]==4: optional=true
+rows.lsrk	154	1	projected	false	refused	8	if projected: p=web_viewport_put(edit dst:,p:,s: b"facts=platformFacts")
+rows.lsrk	160	1	field!=9 and read and projected	true	refused	8	if field!=9 and read and projected:
+rows.lsrk	172	1	p<0	true	refused	8	if p<0: return p
+rows.lsrk	188	1	field==9	true	refused	7	else if field==9: p=web_viewport_put(edit dst:,p:,s: b"n===false")
+rows.lsrk	189	1	==	!=	refused	8	else if field==0 and optional: p=web_viewport_put(edit dst:,p:,s: b"n===null||(Number.isFinite(n)&&n>0)")
+rows.lsrk	189	1	and	or	refused	8	else if field==0 and optional: p=web_viewport_put(edit dst:,p:,s: b"n===null||(Number.isFinite(n)&&n>0)")
+rows.lsrk	199	1	i!=0	false	refused	8	if i!=0: p=web_viewport_put(edit dst:,p:,s: b",")
+rows.lsrk	205	1	gate_len==0	false	refused	6	if gate_len==0: p=web_viewport_put(edit dst:,p:,s: b"true")
+rows.lsrk	205	1	==	!=	refused	7	if gate_len==0: p=web_viewport_put(edit dst:,p:,s: b"true")
+rows.lsrk	216	1	i>0	false	refused	9	while i>0:
+rows.lsrk	230	1	not admit and kind==0 and (flags&127)==0	true	refused	8	if not admit and kind==0 and (flags&127)==0: return 2
+rows.lsrk	230	1	not admit and kind==0 and (flags&127)==0	false	refused	8	if not admit and kind==0 and (flags&127)==0: return 2
+rows.lsrk	230	1	==	!=	refused	8	if not admit and kind==0 and (flags&127)==0: return 2
+rows.lsrk	240	1	!=	==	refused	10	if rows.len%6!=0 or rows.len/6!=platform.len: return -3
+rows.lsrk	259	1	not table.push(0)	false	refused	6	if not table.push(0): return web_viewport_unindexed(saved:,edit rows:)
+rows.lsrk	265	1	<	<=	refused	5	for i in 0..<rows.len/6:
+rows.lsrk	269	1	entry==0	false	refused	7	if entry==0: continue
+rows.lsrk	290	1	<	<=	refused	1	for i in 0..<instructions.len/2:
+rows.lsrk	293	1	!=	==	refused	8	if id<platforms.len and platforms[id]!=0: return true
+rows.lsrk	294	1	false	true	refused	14	return false
+rows.lsrk	316	1	failed	false	refused	10	if failed: return 3

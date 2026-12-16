@@ -27,11 +27,8 @@ owner AppleGestureStore:
 	fn append_commit(node: u64, byte_limit: u32, words: Slice[u64], text: Slice[u8]) -> bool:
 		facets no_gc
 		if words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false
-		if as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false
 		let r=AppleGesturePacked(start: used, size: text.len, wire: words[0], a: words[1], b: words[2], c: words[3], d: words[4], e: words[5], f: words[6])
-		for i in 0..<text.len:
-			if used+i<data.len: data[used+i]=text[i]
-			else if not data.push(text[i]): return false
+		if not apple_gesture_store_bytes(edit data:, used:, byte_limit:, text:): return false
 		if live<rows.len: rows[live]=r
 		else if not rows.push(r): return false
 		live+=1
@@ -167,3 +164,13 @@ owner AppleGestureStore:
 	fn clear_visit() -> bool:
 		facets no_gc, fuel
 		return apple_shared_reorder_clear(edit rows: visited, edit data: labels)
+
+// Only the unused suffix is writable. The owner publishes its new
+// length and descriptor after the complete copy succeeds.
+fn apple_gesture_store_bytes(edit data: Arena[u8], used,byte_limit: u32, text: Slice[u8]) -> bool:
+	facets no_gc
+	if as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false
+	for i in 0..<text.len:
+		if used+i<data.len: data[used+i]=text[i]
+		else if not data.push(text[i]): return false
+	return true

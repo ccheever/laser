@@ -1,0 +1,15 @@
+pub fn test_row_loans() -> bool:
+	var words: FixedArray[u64, 36]=fixed_new()
+	var d: FixedArray[u8, 1024]=fixed_new()
+	if gm_evidence_rows(s: b"\x00", edit words: words.as_mut_slice(), edit d: d.as_mut_slice())!=GM_SHORT: return false
+	if gm_evidence_rows(s: b"\xff\xff\xff\xff", edit words: words.as_mut_slice(), edit d: d.as_mut_slice())!=GM_SHORT: return false
+	if gm_evidence_rows(s: b"\x01\x00\x00\x00\xff", edit words: words.as_mut_slice(), edit d: d.as_mut_slice())!=GM_SHORT: return false
+	if gm_evidence_rows(s: b"\x0b\x00\x00\x00# complete\x09", edit words: words.as_mut_slice(), edit d: d.as_mut_slice())==GM_SHORT: return false
+	return d.as_slice().eq_at(0,b"a row names none of the three processes")
+
+pub fn test_explicit_row() -> bool:
+	var words: FixedArray[u64, 36]=fixed_new()
+	var d: FixedArray[u8, 1024]=fixed_new()
+	let s=b"\x0e\x00\x00\x00# complete\x091\x0aX"
+	if gm_evidence_rows(s:, edit words: words.as_mut_slice(), edit d: d.as_mut_slice())==GM_SHORT: return false
+	return d.as_slice().eq_at(0,b"a row names none of the three processes")

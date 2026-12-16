@@ -5,6 +5,7 @@ time. Only a successful return through the generated native binding
 counts. Probe-only direct calls never satisfy a required site.
 """
 from pathlib import Path
+import os
 import re
 
 base = Path("integrated/game/core/src")
@@ -16,15 +17,15 @@ for row in contract:
     expected[name] = (path, int(count))
 
 
-def locate(sources):
+def locate(sources, required=expected):
     found = {name: [] for name in expected}
     for path, text in sources.items():
         for kind in ("layer","snapshot","scene"):
-            for m in re.finditer(rf"\b{kind}\.(\w+)\(", text):
+            for m in re.finditer(rf"\b{kind}\s*\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
                     assert expected[name][0] == path
-                    found[name].append(text.count("\n", 0, m.start()) + 1)
+                    found[name].append(text.count("\n", 0, m.start(1)) + 1)
         pattern = (r"\bk::(gc_tree_(?:tick|report))\(" if path == "hier.rs"
                    else r"crate::kv::(gc_\w+)\(")
         for match in re.finditer(pattern, text):
@@ -33,7 +34,8 @@ def locate(sources):
             if name not in expected or expected[name][0] != path or line in found[name]:
                 raise ValueError(f"unregistered or ambiguous {path}:{line} {name}")
             found[name].append(line)
-    for name, (path, count) in expected.items():
+    for name in required:
+        path, count = expected[name]
         if len(found[name]) != count:
             raise ValueError(f"{path} needs {count} {name} sites, found {len(found[name])}")
     return found
@@ -41,6 +43,23 @@ def locate(sources):
 
 sources = {path: (base / path).read_text() for path, _ in expected.values()}
 sites = locate(sources)
+# Try building with the original Rust provider for each contracted entry.
+# Check that entry in isolation so an earlier missing site cannot mask it.
+# This stage runs before cargo. bypass.py also skips each entry individually
+# in the compiled adapter, without checking any site counters on skip runs.
+reference = Path(os.environ["RUST_TREE"]) / "game/core/src"
+refused = []
+for name, (path, count) in expected.items():
+    try:
+        locate({**sources, path: (reference / path).read_text()}, [name])
+    except ValueError as error:
+        if str(error) != f"{path} needs {count} {name} sites, found 0":
+            raise
+        refused.append(name)
+    else:
+        raise RuntimeError(f"accepted stock provider for {name}")
+Path("stock-refusals").write_text("\n".join(refused)+"\n")
+
 # Q1a and Q1b. An exact Rust fallback has the right value but loses
 # a contracted site. Test the same admission gate before compiling.
 seed = sources["view.rs"]
@@ -59,11 +78,32 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
 
 binding = Path("combined/combined.rs").read_text()
 owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene")}
-# High bits corrupt a result only after the actual operation has run.
+# A zero skip matches valid no-op paths in these four entries. Use a
+# refusal, a forced reset or an impossible Tree request for those.
+early = {
+    "gc_views_recover": "true",
+    "gc_views_advice": "8",
+    "gc_tree_tick": "GcTreeRequest { op: u32::MAX, ..out_ret }",
+    "gc_tree_report": "GcTreeRequest { op: u32::MAX, ..out_ret }",
+}
+# Bit 62 selects post-return corruption at the same contracted site.
+# Preserve native edits, including cursor and owner session state.
 substitutions = {
+    "gc_tree_tick": "out_ret.op = u32::MAX;",
+    "gc_tree_report": "out_ret.op = u32::MAX;",
+    "gc_views_advice": "out_ret = 8;",
+    "gc_views_extent": "out_ret = f32::NAN;",
+    "gc_views_live_forget": "out_ret = !out_ret;",
+    "gc_views_recover": "out_ret = !out_ret;",
+    "gc_views_same_save": "out_ret = !out_ret;",
+    "gc_views_scene": "out_ret = !out_ret;",
+    "gc_views_readers": "out_ret = 0;",
+    "gc_sim_presented": "out_ret = 0;",
     "layer_put": "arg_result[0] ^= 1;",
     "layer_finish": "arg_report[3] ^= 1;",
-    "snapshot_acquire": "arg_projected[0] ^= 1;",
+    "snapshot_acquire": "arg_projected[2] ^= 1;",
+    "snapshot_capture": "return Ok(2);",
+    "snapshot_resume": "arg_header[0] ^= 1;",
     "snapshot_retire": "return Ok(2);",
     "layer_instance": "if !arg_canonical.is_empty() { arg_canonical[0] ^= 1; }",
     "layer_read": "arg_words[0] ^= 1;",
@@ -73,7 +113,7 @@ substitutions = {
 }
 labels = []
 repeated = 0
-assert len(substitutions) <= 15
+assert substitutions.keys() <= sites.keys()
 for index, (name, lines) in enumerate(sites.items()):
     path = expected[name][0]
     arms = []
@@ -84,9 +124,8 @@ for index, (name, lines) in enumerate(sites.items()):
         if len(lines)>1:
             individual.append(f"{line} => 1u64 << {len(sites)+repeated},")
             repeated+=1
-    corrupt = ""
-    if name in substitutions:
-        corrupt = f"if crate::kv::bypass(1u64 << {48+list(substitutions).index(name)}) {{ {substitutions[name]} }}"
+    bad = substitutions.get(name, "out_ret = u32::MAX;")
+    corrupt = f"if bit != 0 && crate::kv::replace_result(1u64 << {index}) {{ {bad} }}"
     owner, _, method = name.partition("_")
     if owner in owners:
         code = owners[owner]
@@ -101,7 +140,7 @@ for index, (name, lines) in enumerate(sites.items()):
         let bit = if caller.file().ends_with("/{path}") {{
             match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
         }} else {{ 0u64 }};
-        if crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
+        if bit != 0 && crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
         {code[start:end]}
         {corrupt}
         if crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
@@ -118,7 +157,7 @@ for index, (name, lines) in enumerate(sites.items()):
         match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
     }} else {{ 0u64 }};
     let single = if bit==0 {{0}} else {{ match caller.line() {{ {' '.join(individual)} _ => 0u64 }} }};
-    if crate::kv::bypass((1u64 << {index}) | single) {{ return Ok(out_ret); }}
+    if bit != 0 && crate::kv::bypass((1u64 << {index}) | single) {{ return Ok({early.get(name,"out_ret")}); }}
 {match[0]}
     {corrupt}
     if st == 0 && crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
@@ -127,7 +166,7 @@ for name, code in owners.items():
     Path(name+"-tracked.rs").write_text(code)
 assert 0 < len(sites) <= len(labels) <= 63
 # Each repeated ordinary entry has a second set of skip bits.
-assert len(sites)+repeated <= 48
+assert len(sites)+repeated <= 62
 Path("tracked.rs").write_text(binding)
 Path("entry-names").write_text("\n".join(sites)+"\n")
 Path("call-sites").write_text("\n".join(labels)+"\n")

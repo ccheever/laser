@@ -31,7 +31,7 @@ impl Frame {
         let f = self.view();
         let mut w = Writer::new();
         for e in self.events() {
-            e.encode(&mut w);
+            w.raw(&crate::codec::event_bytes(e));
         }
         let mut dst = vec![0; w.as_bytes().len() + 12];
         let n = k::gr_frame_bytes(&mut dst, f.ordinal, f.count, w.as_bytes()).unwrap();

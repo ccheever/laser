@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/panel-monitor/build.rs,10,build,complete,2,build.lsrk,K orders effects and formats errors. Rust invokes Contract and filesystem services.
-apps/panel-monitor/src/flipper.rs,140,src,complete,2,flipper.lsrk lib.lsrk,K owns callbacks and protocol and diagnostics. Rust registers closures and runs threads and sockets.
-apps/panel-monitor/src/lib.rs,148,src,complete,2,lib.lsrk,K owns reads and completions and field order and history. Rust performs file I/O and Value projection.
-apps/panel-monitor/src/main.rs,35,src,complete,2,main.lsrk,K directs CLI requests and errors. Rust runs Linux host and frame I/O. Live display untested.
+apps/panel-monitor/build.rs,10,build,complete,2,build.lsrk,"K orders the build and selects errors. Rust calls contract::compile_path, Plan::encode, std::env and std::fs."
+apps/panel-monitor/src/flipper.rs,140,src,complete,2,flipper.lsrk lib.lsrk,"K owns protocol and callback decisions. Rust registers exact_linux closures and calls std::env, std::thread and UnixStream."
+apps/panel-monitor/src/lib.rs,148,src,complete,2,lib.lsrk,"K selects files, parses readings and maintains history. Rust calls std::fs::read_to_string and projects Value and Picture for exact_linux."
+apps/panel-monitor/src/main.rs,35,src,complete,2,main.lsrk,"K directs CLI requests and errors. Rust calls Plan::decode, exact_linux::Host and std::fs::write. Live Wayland untested."
 apps/panel-monitor/tests/flipper.rs,47,test,replayed,2,flipper.lsrk,Original socket test plus captured requests and refusals
 apps/panel-monitor/tests/monitor.rs,135,test,replayed,2,lib.lsrk flipper.lsrk,Six original tests plus duplicate memory keys and CPU line starts and full pixel digests

@@ -39,3 +39,4 @@ if not ok: return 5	if not ok: return 4
 while div>index:	while div>index+1:
 base_validate(fails)!=as_u64(fails.len)	base_validate(fails)>as_u64(fails.len)
 if pairs.len-p<4:	if pairs.len-p<3:
+var div: u32=1000000000	var div: u32=100000000

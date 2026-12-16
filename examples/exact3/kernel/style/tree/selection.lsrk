@@ -1,0 +1,23 @@
+// Select by row before borrowing a typed carrier. Every published
+// template has a fixed mask, including named text. A missing leading
+// changes its value to Normal but never removes that row.
+fn ks_tree_has_initial(slot,id: u32) -> bool:
+	for pos in 0..<12:
+		let row=ks_tree_initial(slot:,pos:,weight: 0,hasLeading: false,leading: 0)
+		if row.tag==0: return false
+		if row.payload==id: return true
+	return false
+
+// The second pass over ancestors admits only bare text. The ordinary
+// pass can examine at most header, tabs, segments, shorthand and control.
+@export_abi
+fn ks_tree_start_row(state: u32,named,bare: bool,id: u32) -> u32:
+	var active=state
+	if bare: active=0
+	var after: u32=0
+	for i in 0..<5:
+		let slot=ks_tree_first_start(state: active,named:,after:)
+		if slot==0: return 0
+		if ks_tree_has_initial(slot:,id:): return slot
+		after=slot
+	return 0

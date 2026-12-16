@@ -21,10 +21,10 @@ and the [status report](REPORT.md).
 |---|---|
 | clocks.lsrk stores the epoch and mark, computes elapsed time and exact timestamp rounding, and requests fallback | Wall, continuous and monotonic clock reads |
 | store.lsrk selects paths, slot search, lock and IO order, comparison, inhibition, failure and diagnostic bytes | Path conversion, file lifetime, IO buffers, atomic operations and temporary chunk loans |
-| ffi.lsrk and session.lsrk order mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
+| ffi.lsrk, wake.lsrk and session.lsrk select callback slots, order drawable resizing and mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
 | host.lsrk and session.lsrk own deadlines, park decisions, output flags, refusal ring order, capability masks, save actions and wakes | Thread parks, atomics, locks, layer, executor, reply payloads and retained saves |
-| lib.lsrk, controls.lsrk and session.lsrk own view and safe-area state, newest-record retry, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, string storage, audio and thread lifetime |
-| hosted.lsrk, envelope.lsrk, controls.lsrk, fixture.lsrk and scene.lsrk own fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, held strings and GPU command payloads |
+| lib.lsrk, controls.lsrk, retry.lsrk and session.lsrk own view and safe-area state, newest-record retry and byte windows, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, buffer loans, Fragment formatting, audio and thread lifetime |
+| hosted.lsrk, envelope.lsrk, controls.lsrk, fixture.lsrk, history.lsrk, keys.lsrk and scene.lsrk own anchor history, touch and focus state, fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, buffer loans and GPU command payloads |
 | rendered.lsrk owns callback order, anchor comparison, publication, refusal, sequence, device admission, side limits and wake policy | Rust game-hosted rendering, guest dispatch, locks and payloads |
 
 Only the operations named above are implemented. The following design
@@ -45,9 +45,9 @@ already be visible. Rust owns native references and callback lifetimes.
 | host, SURFACE, CAPABILITIES, OPTIONAL_CAPABILITIES, MAX_PENDING_REFUSALS | surface, caps, room, fifo | Host selects simulator flags and bounded FIFO. |
 | AppleWindow (Host, Standalone, Headless), AppleMetalHost, HeadlessHost, FrameHost | attach, unbind, executor, output, save_actions, fault | Frame thread owns device and layer requests. OS owns layer binding. |
 | HeadlessPacer, FrameExecutor, NullDevice, new, Device | wait, pacing, null, enqueue, poll | Pacer owns deadlines and update requests. Device owns ordered replies. |
-| hosted, AppleDeviceEvent (Pointer, Contact, Action, PadLeft, PadButton, PadAxis, Step) | input, pad | Session lends typed payloads through completion. |
+| hosted, AppleDeviceEvent (Pointer, Contact, Action, PadLeft, PadButton, PadAxis, Step) | input, pad, keys, touch, focus, cancel_touch | Session lends typed payloads through completion. |
 | HostedWorld, new, make, FIXTURE | restore, head, tail, metadata, read, write, identity, fixture_record, fixture_anchor, fixture_haptics | World owns restore choice, identity admission, queued input, fixture counts and saved envelope. Game owns simulation. |
-| HostedWorld as World, shaders, view, admit, frame, record, state, pressure, replies, save | ticks, state, draw, origin, republish, advance, write | Frame thread owns tick debt, release order, texture generation, visibility, absence, pending records and sequence. |
+| HostedWorld as World, shaders, view, admit, frame, record, state, pressure, replies, save | ticks, state, draw, origin, history, republish, advance, write | Frame thread owns tick debt, release order, texture generation, visibility, absence, pending records and sequence. |
 | rendered, RenderedWorld, from_hosted, from_hosted_with_surface, inner | rendered, project, refresh, anchor_equal | Rendered world owns game-hosted handle, custom surface and side publication. inner borrows. |
 | RenderedWorld as World, shaders, view, admit, frame, record, state, pressure, replies, save | map_device, refresh, record, game/hosted requests | Game hosted world owns simulation and GPU frame. Adapter lends typed callbacks. |
 | MAX_RECORD_BYTES, MAX_PENDING_POSTS, MAX_ANCHORS, MAX_PENDING_HAPTICS | limits | Session admission and side queues. |
@@ -60,12 +60,12 @@ already be visible. Rust owns native references and callback lifetimes.
 | resize, resize_facts, set_safe_area, safe_area | resize, observe_view, insets, safe | Session retains last good dimensions and sanitized insets. |
 | audio_output, set_visible, set_suspended, set_focus, set_pressure | pause, suspend | Session requests audio pause and mount notices. AudioPull owns samples. |
 | enable_snapshot, read_snapshot | snapshot | Metal owns capture. |
-| take_record, take_record_fit, take_anchors, take_haptics | inbox, fits, drain | Session retains short-buffer record for retry. Other slots drain once. |
+| take_record, take_record_fit, take_anchors, take_haptics | inbox, fits, loan, stash, drain | Session retains short-buffer record for retry. Other slots drain once. |
 | close, close_detached, Drop | run | Session requests unmount then joins or transfers join to reaper. |
 | project_world_anchor, AnchorTable, WorldAnchor, WorldHaptic, HAPTIC_IMPACT_LIGHT, HAPTIC_IMPACT_MEDIUM, HAPTIC_IMPACT_HEAVY, HAPTIC_NOTIFY_SUCCESS, HAPTIC_NOTIFY_WARNING, HAPTIC_NOTIFY_ERROR, HAPTIC_SELECTION | game/host anchors and types | Reexports owned by game host. |
-| ffi, ExactWorldHandle, mount_c, mount_in | mount_text, mount_next, lookup | ABI retains wake context and live session or ended refusal. |
+| ffi, ExactWorldHandle, mount_c, mount_in | mount_text, mount_next, lookup, wake | ABI retains wake context and live session or ended refusal. |
 | hid_usage_to_w3c_code | hid | Static code table. |
-| exact_world_resize, exact_world_set_safe_area, exact_world_pointer, exact_world_contact, exact_world_key, exact_world_key_usage, exact_world_post_message | pixels, phase, contact, hid, accepts | FFI validates borrowed inputs then requests session delivery. |
+| exact_world_resize, exact_world_set_safe_area, exact_world_pointer, exact_world_contact, exact_world_key, exact_world_key_usage, exact_world_post_message | pixels, resize_request, phase, contact, hid, accepts | FFI validates borrowed inputs then requests session delivery. |
 | exact_world_gamepad_ready, exact_world_gamepad_left, exact_world_gamepad_button, exact_world_gamepad_axis | pad | Session owns opt-in and admission. |
 | exact_world_take_record, exact_world_take_anchors, exact_world_take_haptics, exact_world_take_refusal | fits, drain, prefix | ABI borrows caller buffers. Session consumes selected outputs. |
 | exact_world_ended, exact_world_frame_count, exact_world_set_visible, exact_world_set_suspended, exact_world_set_focus, exact_world_set_pressure | status, control, pressure | Session owns lifecycle. |
@@ -110,7 +110,10 @@ and only repeats binaries from a completed core run. A failed
 assertion remains in the evidence and causes a nonzero exit.
 
 `./check.sh k` runs replay on three arms, Lean verification and the
-archive build without Rust sources. `./check.sh wasm` also runs the
+archive build without Rust sources. It also runs the four imported
+test modules together with the version 2 JSON report. Every entry must
+complete and every listed test must pass. For the combined ABI build
+the join includes the shared declarations once and strips imports. `./check.sh wasm` also runs the
 Wasm tests with the default stack. `replay`, `integrate`, `contacts`
 and `mutations` select narrower runs. `refresh` and `capture` harvest
 answers into the same external report directory. The full check
@@ -124,14 +127,20 @@ Apple world. NaNs compare by class and other rounding results by
 bits, including signed zero. Each original Rust test runs unfiltered
 in the default suites. The trace checks required K calls on named test
 threads. A separate executable calls every binding, then checks that
-early returns prevent observations. To check result use,
-[seven additional probes](oracle/influence.py) run through the actual
+early returns prevent observations. It also changes one field or scalar
+below each generated return, then checks that replaying the ordinary
+answer after a successful call is detectable. To check result use in
+handwritten code, [eleven additional probes](oracle/influence.py) run through the actual
 adapters with ordinary and deliberately changed K answers. Each
-source file has one such probe. Unprobed results can still be ignored
+source file has at least one such probe. Unprobed results can still be ignored
 without these controls noticing.
 
 The mutation survey runs seed 17 with up to 40 faults per implementation
-in private copies. Each mutant runs the committed tests that transitively
+in private copies. Unchanged files keep their original compiler pin.
+The survey hashes the implementation, transitively selected K tests,
+raw vectors, fault runner and matching survivor notes. A second digest
+binds those inputs to the recorded pin and all vendored file digests.
+The current full run checks the inventory before reuse. Each mutant runs the committed tests that transitively
 call the affected function, with a CPU limit for nontermination. To
 repeat just the independent reviewer's 14 faults, run
 `source oracle/sdk.sh` and `python3 -B oracle/audit_mutations.py` with
@@ -152,8 +161,15 @@ changes the test. It is excluded from the verification counts.
 
 A zeroed AwFifo or AwInbox starts empty. AwFifo returns a one-based
 slot while its caller holds the queue lock. Zero means no transfer.
-AwInbox bit 0 replaces the current string and bit 1 takes it. The
-same lock protects each state and its corresponding native payload.
+AwInbox bit 0 replaces the record and bit 1 takes it. When only bit 0
+is set, aw_loan supplies windows and aw_stash writes retry bytes. Only
+the final String conversion needs the entire UTF-8 sequence. AwKeys
+holds the live count. Each action starts with a zeroed cursor and a
+spare row. The caller lends up to two rows at the requested position
+and performs the requested transfer. Release walks the original press
+order. A repeated press moves the key to the tail. AwHistory holds a
+count over a fixed 128-row loan. AwTouch retains the last position
+until cancellation or release. The host synchronizes shared slots.
 AwStore starts with aw_transaction. The driver executes the requested
 effect and hands its result to aw_complete. Both delegate ordinary file
 transitions to aw_store_begin and aw_store_step. A u64 cursor permits
@@ -173,13 +189,13 @@ inline Rust fragments.
 
 | Component | Lines |
 |---|---:|
-| Local K implementation and shared declarations | 1,322 |
+| Local K implementation and shared declarations | 1,497 |
 | Unchanged dependency K | 31,689 |
-| Rust adapter files and include fragments | 648 |
-| Python overlay and native linker | 617 |
-| Rust probes, differential and benchmark | 406 |
-| K replay and private checks | 798 |
-| Other Python harness | 898 |
+| Rust adapter files and include fragments | 783 |
+| Python overlay and native linker | 640 |
+| Rust probes, differential and benchmark | 570 |
+| K replay and private checks | 933 |
+| Other Python harness | 1,039 |
 | Node runner | 15 |
 | Shell entry and SDK selection | 46 |
 | Rejected K interface examples | 10 |

@@ -1,0 +1,42 @@
+
+pub fn test_at_s2_capacity() -> bool:
+	facets fuel
+	var id: FixedArray[u8,1]=fixed_new()
+	id[0]=43
+	let raw=b"{\"devices\":{\"iOS\":[{\"isAvailable\":true,\"name\":\"iPhone\",\"udid\":\"xx\"}]}}"
+	if at_controls_s2_select(raw:, edit dst: id.as_mut_slice())!=0x300000002 or id[0]!=43: return false
+	var job=AtControlsS2(stage: 10, owned: false, failed: false, length: 0)
+	return not at_controls_complete(edit job:, code: 0, stdout: raw, stderr: b"", edit id: id.as_mut_slice())
+
+pub fn test_at_s2_invalid() -> bool:
+	facets fuel
+	var id: FixedArray[u8,1]=fixed_new()
+	var job=AtControlsS2(stage: 0, owned: false, failed: false, length: 0)
+	var buf: Arena[u8]=arena_new(0)
+	if not at_controls_complete(edit job:, code: 0, stdout: b"\xff", stderr: b"", edit id: id.as_mut_slice()): return false
+	if not job.failed or job.stage!=19: return false
+	if at_controls_request(job:, arm: false, sdk: b"", dir: b"", id: id.as_slice(), edit buf:): return false
+	if at_controls_complete(edit job:, code: 1, stdout: b"", stderr: b"", edit id: id.as_mut_slice()): return false
+	if at_controls_sdk(edit buf:, s: b"\xff"): return false
+	if not at_controls_compile(v: 0, arm: false, sdk: b"\t", dir: b"", edit buf:): return false
+	return at_controls_match(s: buf.as_slice(), part: b"-sdk\x00\x00-target\x00x86_64-apple-ios16.0-simulator")
+
+pub fn test_at_s2_anchors() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if at_controls_s2_file(file: 4, field: b"", events: b"", area: b"", insets: b"", growing: b"", harness: b"", edit dst: buf): return false
+	if at_controls_s2_file(file: 5, field: b"", events: b"", area: b"", insets: b"", growing: b"", harness: b"", edit dst: buf): return false
+	if not at_controls_seed(s: b"xyxy", anchor: b"xy", replacement: b"z", edit dst: buf): return false
+	return buf.len==3 and buf.as_slice().eq_at(0,b"zxy")
+
+
+pub fn test_at_s2_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,11]=fixed_new()
+	let raw=b"if input.markedTextRange != nil {"
+	if at_controls_s2_text(mode: 1, raw:, edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"if false {\n"): return false
+	if at_controls_s2_text(mode: 0, raw: b" \tx\n", edit dst: dst.as_mut_slice())!=1 or dst[0]!=120: return false
+	if at_controls_s2_text(mode: 0, raw: b"\xff", edit dst: dst.as_mut_slice())!=-1: return false
+	if at_controls_s2_text(mode: 2, raw:, edit dst: dst.as_mut_slice())!=-1: return false
+	return at_controls_s2_text(mode: 2, raw: b"let canEdit = enabled && editable && !readonly", edit dst: dst.as_mut_slice())==-2 and dst[0]==120

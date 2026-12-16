@@ -776,3 +776,30 @@ native exports even after removing export markers. I stopped that run
 and changed the harness to stage a complete private import graph per
 wire mutation. The catalog fault then failed 12 of 170 parity tests
 instead of failing compilation. I started a clean full check.
+
+### Final comparison after the revised shared modules
+
+The complete native generator checked 52,001,408 calls, with at least
+one million per entry. The 2,756 fixed vectors and 76 guards passed
+the native, sanitizer and Pilot arms. WebAssembly passed the same
+2,756 fixed vectors plus the boundary assertions. Native and Wasm
+each recorded 1,713 Lean approvals and 1,079 residual sites. Both
+builds include the three new shared helpers. The total rose from
+1,598 approvals in the previous 12-module build.
+
+The final check rejected 32 entry bypasses, 32 changed answers and
+43 named K changes by observed mismatches. The integrated command
+exited 1. Stock and adapted contract each passed 2,275, failed 116
+and ignored four. The two failure sets were identical. The scoped
+outputs match after thread ID and test order normalization. This
+includes one failure in baked_release and five in refreshes. The
+four inline tests, all five MIDI tests and all 19 exact-agent-mcp
+tests passed in both runs. The three test sources, core_runner.rs
+and the inline bake test body match the pinned files byte for byte.
+
+[The nine paired MIDI samples](oracle/revision-bench.csv) have median
+times of 7,843,496 ns in Rust and 124,785,285 ns in K over 100,000
+calls. No timed loop allocated through the Rust allocator. The K loans
+used 441 input and 256 output bytes. This sample is slower than the
+earlier baseline and the host load varied. It excludes packing and
+does not measure the new evaluator or kernel paths.

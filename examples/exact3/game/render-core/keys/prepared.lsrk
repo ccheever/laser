@@ -1,0 +1,64 @@
+from "types.lsrk" import RcPreparedKeys
+
+const RC_PIXEL_CLEAR: Slice[u8]=b"pixel-clear"
+const RC_KEYS_REFUSED: u64=0x8000000000000000
+
+// A pixel key is optional and independent of whether a slot requested it.
+fn rc_keys_pixel(table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=12
+	let count=table.read_u32_le(8)
+	for i in 0..<count:
+		let key=rc_key_offset(s: table,pos:)
+		if table.read_u32_le(pos)==RC_PIXEL_CLEAR.len and table.eq_at(pos+4,RC_PIXEL_CLEAR) and table.read_u32_le(key-4)==0 and key==pos+8+RC_PIXEL_CLEAR.len: return key
+		pos=key+40
+	return 0
+
+// Slot responses are in registration order. A zero length precedes a
+// 32-byte key. Other lengths precede UTF-8 refusals. On success retain
+// the table followed by the producer keys. On refusal publish only text.
+@export_abi
+pub fn rc_renderer_prepare_shader_keys(renderer: u64, slots: u32, table,answers: Slice[u8], edit state: RcPreparedKeys, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if table.len==0 or rc_bundle_end(table)!=table.len: return RC_KEYS_FULL
+	var found: Arena[u8]=arena_new(0)
+	var errors: Arena[u8]=arena_new(0)
+	var at: u32=0
+	for i in 0..<slots:
+		if answers.len-at<4: return RC_KEYS_FULL
+		let n=answers.read_u32_le(at)
+		at+=4
+		if n==0:
+			if answers.len-at<32: return RC_KEYS_FULL
+			if not rc_keys_copy(edit bytes: found,part: answers.tail(at).take(32)): return RC_KEYS_FULL
+			at+=32
+		else:
+			if n>answers.len-at: return RC_KEYS_FULL
+			let message=answers.tail(at).take(n)
+			if not gd_utf8(message): return RC_KEYS_FULL
+			if errors.len!=0 and not errors.push(10): return RC_KEYS_FULL
+			if not rc_keys_copy(edit bytes: errors,part: message): return RC_KEYS_FULL
+			at+=n
+	if at!=answers.len: return RC_KEYS_FULL
+	if errors.len!=0:
+		if errors.len<=dst.len:
+			let _=gd_copy(edit dst:,at: 0,src: errors.as_slice())
+		return RC_KEYS_REFUSED|as_u64(errors.len)
+	let total=as_u64(table.len)+as_u64(found.len)
+	if total>as_u64(dst.len): return total
+	let end=gd_copy(edit dst:,at: 0,src: table)
+	let _=gd_copy(edit dst:,at: end,src: found.as_slice())
+	state=RcPreparedKeys(renderer:,slots:,keys: 0,found: end,pixel: rc_keys_pixel(table))
+	return total
+
+// The renderer must still own the snapshot. Check offsets against the
+// same table before exposing a single prepared key to the GPU.
+@export_abi
+pub fn rc_renderer_commit_shader_keys(renderer: u64, slots: u32, state: RcPreparedKeys, image: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not rc_key_commit(renderer:,slots: as_u64(slots),prepared: state.renderer,count: as_u64(state.slots)): return false
+	let end=rc_bundle_end(image)
+	if end==0 or state.keys!=0 or state.found!=end: return false
+	if state.pixel!=rc_keys_pixel(image): return false
+	if as_u64(image.len-end)!=as_u64(slots)*32 or dst.len!=image.len-end: return false
+	return gd_copy(edit dst:,at: 0,src: image.tail(end))==dst.len

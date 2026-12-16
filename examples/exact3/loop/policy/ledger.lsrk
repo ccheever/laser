@@ -1,0 +1,93 @@
+// Freeze the parsed projection. The host retains only these two prefixes.
+@export_abi
+pub fn lo_policy_freeze(table: Slice[u64], text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if table.len<2 or table[0]>as_u64(table.len/3) or table[1]>as_u64(table.len/3): return ~0
+	let words=2+3*(table[0]+table[1])
+	if words>as_u64(table.len): return ~0
+	let used=table.take(as_u32(words))
+	if not lo_policy_map(table: used, text:): return ~0
+	let size=as_u32(table[0])
+	var end: u32=0
+	for i in 0..<used.len-2:
+		if i>=2*size and i<3*size: continue
+		let s=lo_policy_span(used[i+2])
+		if s.start+s.count>end: end=s.start+s.count
+	return (words<<32)|as_u64(end)
+
+// Return the borrowed path, label and prose flag, or the complete diagnostic.
+@export_abi
+pub fn lo_policy_view(table: Slice[u64], text, path: Slice[u8], edit fields: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if fields.len<3: return ~0
+	if table.len<2 or table[0]>as_u64((table.len-2)/3): return LO_POLICY_ERROR
+	let n=as_u32(table[0])
+	let i=lo_policy_row(paths: table.tail(2).take(n), text:, path:)
+	if i==LO_POLICY_NONE:
+		var w=pt_writer()
+		let missing=lo_policy_missing(path:, edit w:, edit dst:)
+		return lo_policy_result(w)
+	let row=LoOwner(path: 2+i, owner: 2+n+i, prose: as_u32(table[2+2*n+i]))
+	fields[0]=table[row.path]
+	fields[1]=table[row.owner]
+	fields[2]=as_u64(row.prose)
+	return 0
+
+// Only unit permissions use merged. Shift its projected text IDs once
+// when joining the two byte pools. Never change the published projection.
+@export_abi
+pub fn lo_policy_join(merged: Slice[u64], text: Slice[u8], offset: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if offset>text.len or dst.len!=merged.len: return false
+	if merged.len==0: return true
+	if not lo_policy_map(table: merged, text: text.tail(offset)): return false
+	let n=as_u32(merged[0])
+	dst[0]=merged[0]
+	dst[1]=merged[1]
+	for i in 0..<merged.len-2:
+		var word=merged[i+2]
+		if i<2*n or i>=3*n: word+=as_u64(offset)<<32
+		dst[i+2]=word
+	return true
+
+record LoPolicyReply:
+	status: u32
+	value: LoSpan
+
+fn lo_policy_reply(edit replies: Slice[LoPolicyReply], index, status: u32, value: u64) -> bool:
+	facets no_gc, fuel
+	requires replies.len==5
+	if index>=5 or status>1 or replies[index].status!=2: return false
+	replies[index]=LoPolicyReply(status:, value: lo_policy_span(value))
+	return true
+
+// Words 0..9 hold five replies. Word 10 holds the outstanding operation.
+// Action 0 starts. 2..4 commit exactly the callback requested. 5 retries
+// pure computation after growing storage, without replaying the callback.
+@export_abi
+pub fn lo_policy_resume(action, status: u32, value: u64, reads: Slice[u64], edit state: Slice[u64], main, merged: Slice[u64], text, file, data: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit records: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if state.len!=11 or reads.len!=4: return LO_POLICY_ERROR
+	var replies: FixedArray[LoPolicyReply,5]=fixed_new()
+	for i in 0..<5:
+		var tag: u32=2
+		var span: u64=0
+		if action!=0:
+			tag=as_u32(state[2*i])
+			span=state[2*i+1]
+		else if i<2:
+			tag=as_u32(reads[2*i])
+			span=reads[2*i+1]
+		replies[i]=LoPolicyReply(status: tag, value: lo_policy_span(span))
+	if action!=0 and action!=5:
+		if action<2 or state[10]!=as_u64(action): return LO_POLICY_ERROR
+		if not lo_policy_reply(edit replies: replies.as_mut_slice(), index: action, status:, value:): return LO_POLICY_ERROR
+	else if state[10]!=0: return LO_POLICY_ERROR
+	for i in 0..<5:
+		let r=replies[i]
+		state[2*i]=as_u64(r.status)
+		state[2*i+1]=(as_u64(r.value.start)<<32)|as_u64(r.value.count)
+	let result=lo_policy_authorize(main:, merged:, text:, file:, args: state.take(10), data:, edit t:, edit b:, edit events:, edit raw:, edit rows:, edit buf:, edit records:, edit dst:)
+	state[10]=result>>32
+	if result==~as_u64(0): state[10]=0
+	return result

@@ -1,0 +1,21 @@
+// A command owns three words. The host retains the file and the error text.
+// Actions are prepare, commit, fail and publish. Return the capture job
+// mode for prepare or publish, zero for no job, 4 for the saved IO error.
+@export_abi
+pub fn lo_storage_capture_row(action, spool: u32, start, end: u64, edit row: Slice[u64]) -> u32:
+	if row.len<3 or spool>1: return 100
+	if action==0: return spool
+	if action==3:
+		if row[0]==0: return 2
+		if row[0]==2: return 4
+		if row[0]!=1 or spool==0 or row[1]>row[2]: return 100
+		return 3
+	if spool==0 or (action!=1 and action!=2): return 100
+	if action==1 and start>end: return 100
+	row[0]=as_u64(action)
+	row[1]=0
+	row[2]=0
+	if action==1:
+		row[1]=start
+		row[2]=end
+	return 0

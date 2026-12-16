@@ -28,6 +28,7 @@ def install(dest,d):
     println!("cargo:rustc-link-lib=static=digest");'''))
     p=src/'process.rs'
     body=p.read_text()+'\n#[path="process_k.rs"] pub(crate) mod k;\n'
+    body+=Path('oracle/adapter/usage.rs').read_text()
     body=replace(body,'scrubbed','k::ffi::lo_process_scrubbed(name.as_bytes()).unwrap()')
     body=replace(body,'stopped','k::ffi::lo_process_reason(reason.as_bytes()).unwrap()!=0')
     body=replace(body,'tail','log[k::ffi::lo_process_tail(log.as_bytes(),limit as u64).unwrap() as usize..].to_owned()')

@@ -1,0 +1,23 @@
+// Counts are in source load order. Each unit contributes one u32,
+// including units without components and the entry file itself.
+@export_abi
+pub fn cli_primary_component_unit(counts: Slice[u8]) -> u32:
+	if counts.len%4!=0: return MS_NONE
+	let units=counts.len/4
+	for i in 0..<units:
+		if counts.read_u32_le(i*4)!=0: return i
+	return MS_NONE
+
+// A source-only failure can still be checked in a snapshot. Fail closed
+// for a malformed packet, which cannot establish source-only failure.
+@export_abi
+pub fn cli_has_manifest_refusal(s: Slice[u8]) -> bool:
+	if not cli_pf_valid(s): return true
+	var item=cli_pf_first(s,0)
+	while item!=MS_NONE:
+		let code=cli_pf_first(s,item)
+		let pointer=cli_pf_second(s,item)
+		if cli_pf_tag(s,code)!=1 or not ms_is(s:,p: pointer,text: b""): return true
+		if s.read_u32_le(code)>=10 and s.eq_at(code+5,b"manifest-"): return true
+		item=cli_pf_next(s:,list: 0,item:)
+	return false

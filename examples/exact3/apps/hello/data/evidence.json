@@ -1,0 +1,93 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify port.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=native64 --lean --release --emit-abi abi --static-lib libport.a",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=wasm32 --lean --release --wasm-export laser_hd_query -o port.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --locked --offline --message-format=json --release -p hello-data",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/main.rs -L dependency=deps -L native=. -lstatic=port -Cpanic=abort --extern hello_data=$CARGO_TARGET_DIR/release/libhello_data.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/8a72c3fa7981517b/out/libexact_data_seam-8a72c3fa7981517b.rlib -o compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare compare",
+        "exit": 0,
+        "results": [
+          "matched 1000000 queries"
+        ]
+      },
+      {
+        "command": "./compare compare",
+        "exit": -6,
+        "expected": "negative control"
+      },
+      {
+        "command": "laser test tests.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_hd_capacity --wasm-export laser_test_hd_0 --wasm-export laser_test_hd_1 --wasm-export laser_test_hd_2 --wasm-export laser_test_hd_3 --wasm-export laser_test_hd_4 --wasm-export laser_test_hd_5 --wasm-export laser_test_hd_6 -o tests.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node $EXACT3_K/engine/core-products/oracle/wasm.cjs test_hd_capacity test_hd_0 test_hd_1 test_hd_2 test_hd_3 test_hd_4 test_hd_5 test_hd_6",
+        "exit": 0,
+        "results": [
+          "replayed 8"
+        ]
+      },
+      {
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": {
+    "text.lsrk": "007"
+  },
+  "lean": {
+    "approved": 66,
+    "residual": 41
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 7,
+  "comparison": "matched 1000000 queries",
+  "tests": {
+    "passed": 8,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": "replayed 8",
+  "mutations": "kmutate: port.lsrk: 12 possible faults, trying 3; unchanged copy passed in 33 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "passed": true
+}

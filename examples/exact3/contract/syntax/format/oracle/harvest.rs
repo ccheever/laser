@@ -13,6 +13,11 @@ fn observe(s:&str,canonical:bool)->Result<String,SyntaxError>{
     let answer=if canonical{fmt::format_canonical(s)}else{fmt::format(s)};
     let result=match &answer{Ok(t)=>hex(t),Err(e)=>format!("!{}:{}:{}:{}:{}",e.id,e.span.line,e.span.col,e.span.end_col,hex(&e.message))};
     println!("{}\t{}\t{}",if canonical{"canonical"}else{"format"},hex(s),result);
+    if let Ok(after)=&answer{
+        if let (Ok(a),Ok(b))=(parse(s),parse(after)){
+            println!("semantic\t{}",u32::from(fmt::semantic_eq(a,b)));
+        }
+    }
     answer
 }
 fn observe_parse(s:&str)->Result<File,SyntaxError>{
@@ -35,6 +40,10 @@ fn project(src:&str,dst:&str,marks:&[(usize,usize)],line:u32,col:u32,end:u32){
 }
 fn main(){
     fixtures::collect();
+    for src in ["?", "x = (", "component A {\n view { }\n}", "component A\n  view\n    text \"unterminated", "\0"] {
+        let _=observe(src,true);
+        let _=observe(src,false);
+    }
     for s in include_str!("slate.txt").split("===\n"){rewrite(s)}
     rewrite("");rewrite("\u{feff}source x as shape y\r\n");rewrite("a `unterminated ${and");
     for (a,b) in [("",""),("x and y","x && y"),("x😃z\r\ny","xéz\ny"),("prefixABC\n","prefixXYZ\n"),("ab","a!b"),("a\rb","a\rb")]{

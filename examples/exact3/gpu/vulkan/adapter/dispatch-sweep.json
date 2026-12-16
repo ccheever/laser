@@ -1,0 +1,38 @@
+{
+  "dispatch": {
+    "command": [
+      "kmutate",
+      "dispatch.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix dispatch.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix dispatch.lsrk tests > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [],
+    "fast_refused": 40,
+    "files": {
+      "dispatch.lsrk": "251615e527627016e8f5b80b4fc9da745e12357d4559910dbab2f47c1fc3d7bf",
+      "prefix": "7be902ad593c45f8277f11537b854cd5a6ff783805b54a93c86d4f1bf1b63ffe",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "tests": "95fe8c48c8a70e64ddd1f7386253ffa00cef66b2a7a2fbc3d7294959d6799639",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "full_runs": 0,
+    "inputs_sha256": "f001c36c05881a682ad714d24f4d453ae250366fbeed01dc0b442df4cd03d078",
+    "refused": 40,
+    "seeded": 40
+  }
+}

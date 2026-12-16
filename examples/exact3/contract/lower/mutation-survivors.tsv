@@ -37,3 +37,19 @@ shared/publication.lsrk	41	>	>=	The maximum schedule is the each case with eight
 shared/publication.lsrk	56	job.index<n	true	After the last action index equals n, at most eight. The unused entry in the zero-initialized nine-word schedule holds exactly the required end marker zero.
 shared/publication.lsrk	56	<	<=	The sole additional read is jobs[n] at completion. The unused word is zero and every schedule has at most eight entries.
 shared/admission.lsrk	57	>	>=	The first comparison checks at against code.len. At equality the remaining length is zero, so either size is zero or size exceeds the remainder. Both guards reject before reading. The second comparison is strict and covered at exact capacity.
+shared/asset_windows.lsrk	38	>	>=	At equality left is exactly the u32 capacity n. Assigning as_u32(left) leaves n unchanged.
+shared/asset_windows.lsrk	71	>	>=	The enclosing condition requires valid!=as_u64(used). Equality never reaches this comparison.
+shared/asset_read.lsrk	54	or	and	Only the third or, between the two error bounds, survives individual replay. Before any page or path write error must be zero. cl_icons_read_confined independently rejects every error above 3 after unsigned conversion, including negative inputs, before editing the job.
+shared/route_lower.lsrk	38	kind>2 or n==0 or n>p[3]	false	The only writer is ct_routes_finish. Its non-text pieces have kind 1 with arg in 1..n-named or kind 2 with index+1 from the sorted named argument indices. Both ordinals are between 1 and p[3].
+shared/term_emit.lsrk	17	>	>=	The maximum u32 offset fails the next alignment test. Subtracting 41 leaves a remainder of 2 modulo 4.
+shared/term_emit.lsrk	34	false	true	This branch has not appended a finding. Advancing past it leaves fewer than the required m[55] findings, so the final count check rejects and rolls back all owners.
+shared/term_emit.lsrk	37	n>id.len	false	Only validated kinds 0 and 1 reach cl_termination_warning_id. Their lengths 23 and 21 both fit the 32-byte array.
+shared/term_emit.lsrk	40	false	true	This branch has not appended a finding. Even if traversal continues, the final count cannot reach m[55]. The callback rolls back the incomplete batch including the partial handler payload.
+shared/term_emit.lsrk	63	>	>=	A row at u32 maximum cannot fit seven words in a u32-length slice. cl_emit_one rejects it before any read and the cursor remains nonzero.
+shared/param_ranges.lsrk	93	>	>=	When row.first equals values.len the next clause already refuses every unsigned value, including zero.
+shared/cli_result.lsrk	71	>=	>	ct_checked_lookup returns a slot strictly below the expression count or one of two high sentinels. Both exceed that count after the checked storage bounds test.
+shared/cli_result.lsrk	144	true	false	The temporary surface is local to encode. plan_codec_owned_text always replaces it with plan_codec_relocate, which constructs a lent PlanText from just its offset and length.
+shared/fold_sources.lsrk	40	>=	>	Only rows admitted by cl_styles_state_source precede another write. Unmapped actions are 0 through 3. Mapped actions include a true branch of 32 or 64 plus a false branch of at least 4.
+shared/fold_sources.lsrk	53	>	>=	The maximum admitted action is 64 + 16 + 3. The only other result with a final class lookup reply is the all-ones refusal. No result equals 127.
+shared/thunk_index.lsrk	12	false	true	The private column takes exactly four words per key. The entry guard reserves at least one cleared index bucket per key. The selection index can always insert all n keys with that capacity.
+shared/thunk_index.lsrk	15	false	true	Every lookup uses one of the original four-word keys immediately after building the index over exactly those keys. No mutation or loss of the backing coordinates intervenes.

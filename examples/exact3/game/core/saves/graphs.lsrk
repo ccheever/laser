@@ -1,0 +1,54 @@
+// Fixed-width leaf fields. Declaration metadata belongs to the current
+// graph only. A retired field refers to its saved node, never a current
+// field at the same ordinal. Defaults are evaluated by the typed reader.
+pub record GcSavesWire:
+	code: u32
+	ty: u64
+	tag: u32
+	planned: u32
+	count: u32
+
+@export_abi
+pub fn gc_saves_wire(id: u64, saved, wire, names, types: Slice[u8], retired: Slice[u32], edit entries: Slice[u32]) -> GcSavesWire:
+	var graph=gds_graph()
+	var words: FixedArray[u64, 640]=fixed_new()
+	var bytes: FixedArray[u8, 512]=fixed_new()
+	var mapping: FixedArray[u32, 80]=fixed_new()
+	let outside=GcSavesWire(code: 9, ty: id, tag: 0, planned: 0, count: 0)
+	let old=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: saved)
+	if old.code!=0 or old.read!=saved.len: return outside
+	let now=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names:, types:, defaults: b"", retired:, marks: retired.take(0))
+	if now.code!=0: return outside
+	let evolution=gds_shape_evolved(graph:, words: words.as_slice(), old: old.shape, now: now.shape, ty: id, edit mapping: mapping.as_mut_slice())
+	if evolution.code!=0: return GcSavesWire(code: evolution.code, ty: evolution.ty, tag: evolution.tag, planned: 0, count: 0)
+	let plan=gds_shape_plan(graph:, words: words.as_slice(), old: old.shape, now: now.shape, mapping: mapping.as_slice(), p: 0, edit entries:)
+	return GcSavesWire(code: plan.code, ty: plan.ty, tag: 0, planned: plan.written, count: plan.read)
+
+// One detached fixed-width resource. Bound event work independently of
+// claimed array lengths. The caller publishes only a completed value.
+@export_abi
+pub fn gc_saves_typed(wire, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var graph=gds_graph()
+	var words: FixedArray[u64, 448]=fixed_new()
+	let shape=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: wire)
+	if shape.code!=0 or shape.read!=wire.len: return 9
+	var reader=gds_read_begin(graph:, words: words.as_slice(), shape: shape.shape, start: 0)
+	var writer=gds_write_begin(graph:, words: words.as_slice(), shape: shape.shape, start: 0)
+	var read_stack: FixedArray[u32, 32]=fixed_new()
+	var write_stack: FixedArray[u32, 32]=fixed_new()
+	for i in 0..<128:
+		let e=gds_read_next(graph:, words: words.as_slice(), edit c: reader, src:, edit stack: read_stack.as_mut_slice())
+		if e.kind==5: return reader.code
+		if e.kind==0:
+			if reader.pos!=src.len: return 2
+			if writer.pos!=dst.len: return 8
+			return 0
+		var ok=false
+		if e.kind==1: ok=gds_write_number(graph:, words: words.as_slice(), edit w: writer, edit stack: write_stack.as_mut_slice(), edit dst:, bits: e.bits)
+		if e.kind==3: ok=gds_write_open(graph:, words: words.as_slice(), edit w: writer, edit stack: write_stack.as_mut_slice(), edit dst:, n: e.len)
+		if e.kind==4: ok=gds_write_close(graph:, words: words.as_slice(), edit w: writer, edit stack: write_stack.as_mut_slice())
+		if not ok:
+			if writer.code==8: return 8
+			if not gds_read_fail(edit c: reader, code: 2, at: e.at, why: 100): return 9
+			return reader.code
+	return 9

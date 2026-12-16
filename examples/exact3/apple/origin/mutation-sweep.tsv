@@ -159,46 +159,46 @@ collection.lsrk	36	1	projected	true	refused	1	if projected: return 8
 collection.lsrk	50	1	measured	false	refused	1	if measured: request=1
 collection.lsrk	51	1	projected	false	refused	1	if projected: request=request|6
 collection.lsrk	51	1	projected	true	refused	1	if projected: request=request|6
-diagnostic.lsrk	5	1	<	<=	refused	1	for i in 0..<part.len:
-diagnostic.lsrk	12	1	>	>=	refused	2	if n>as_u64(dst.len): return n
-diagnostic.lsrk	12	1	n>as_u64(dst.len)	true	refused	1	if n>as_u64(dst.len): return n
-diagnostic.lsrk	22	1	code==1	true	refused	2	if code==1:
-diagnostic.lsrk	22	1	code==1	false	refused	2	if code==1:
-diagnostic.lsrk	22	1	==	!=	refused	2	if code==1:
-diagnostic.lsrk	25	1	false	true	refused	2	let n=base_display(bits:, single: false, json: false, edit dst: value.as_mut_slice())
-diagnostic.lsrk	26	1	false	true	refused	2	let m=base_display(bits: f64_to_bits(OS_MAX_CLOCK), single: false, json: false, edit dst: limit.as_mut_slice())
-diagnostic.lsrk	26	1	false	true	refused	1	let m=base_display(bits: f64_to_bits(OS_MAX_CLOCK), single: false, json: false, edit dst: limit.as_mut_slice())
-diagnostic.lsrk	28	1	code==2	true	refused	2	if code==2: return ao_join(edit dst:, a: b"the system date is before the Unix epoch: ", b: first, c: b"; correct it and reopen", d: b"", e: b"")
-diagnostic.lsrk	28	1	==	!=	refused	1	if code==2: return ao_join(edit dst:, a: b"the system date is before the Unix epoch: ", b: first, c: b"; correct it and reopen", d: b"", e: b"")
-diagnostic.lsrk	29	1	==	!=	refused	2	if code==3: return ao_join(edit dst:, a: b"the local UTC offset is unavailable; check the device time zone", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	29	1	code==3	true	refused	1	if code==3: return ao_join(edit dst:, a: b"the local UTC offset is unavailable; check the device time zone", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	30	1	==	!=	refused	1	if code==4: return ao_join(edit dst:, a: b"local wall time requires an Apple or Unix host", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	30	1	code==4	false	refused	1	if code==4: return ao_join(edit dst:, a: b"local wall time requires an Apple or Unix host", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	31	1	code==5	true	refused	1	if code==5: return ao_join(edit dst:, a: b"unknown location ", b: first, c: b": ", d: second, e: b"; open exact3:///")
-diagnostic.lsrk	31	1	code==5	false	refused	1	if code==5: return ao_join(edit dst:, a: b"unknown location ", b: first, c: b": ", d: second, e: b"; open exact3:///")
-diagnostic.lsrk	32	1	==	!=	refused	1	if code==6: return ao_join(edit dst:, a: first, b: b"; embed origin.plan and rebuild", c: b"", d: b"", e: b"")
-diagnostic.lsrk	32	1	code==6	true	refused	1	if code==6: return ao_join(edit dst:, a: first, b: b"; embed origin.plan and rebuild", c: b"", d: b"", e: b"")
-diagnostic.lsrk	33	1	code==7	false	refused	2	if code==7:
-diagnostic.lsrk	33	1	code==7	true	refused	1	if code==7:
-diagnostic.lsrk	35	1	false	true	SURVIVED	2	let n=base_digits(bits: bits&0xffffffff, is_signed: false, edit dst: pos.as_mut_slice())
-diagnostic.lsrk	36	1	(bits>>32)==0	true	refused	1	if (bits>>32)==0: return ao_join(edit dst:, a: b"incomplete utf-8 byte sequence from index ", b: pos.as_slice().take(as_u32(n)), c: b"; supply UTF-8", d: b"", e: b"")
-diagnostic.lsrk	36	1	(bits>>32)==0	false	refused	1	if (bits>>32)==0: return ao_join(edit dst:, a: b"incomplete utf-8 byte sequence from index ", b: pos.as_slice().take(as_u32(n)), c: b"; supply UTF-8", d: b"", e: b"")
-diagnostic.lsrk	38	1	false	true	SURVIVED	1	let m=base_digits(bits: bits>>32, is_signed: false, edit dst: size.as_mut_slice())
-diagnostic.lsrk	40	1	code==8	false	refused	2	if code==8: return ao_join(edit dst:, a: b"lend the host clock before opening a timed origin", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	41	1	==	!=	refused	2	if code==9: return ao_join(edit dst:, a: first, b: b"; ", c: second, d: b"", e: b"")
-diagnostic.lsrk	41	1	code==9	true	refused	1	if code==9: return ao_join(edit dst:, a: first, b: b"; ", c: second, d: b"", e: b"")
-diagnostic.lsrk	41	1	code==9	false	refused	1	if code==9: return ao_join(edit dst:, a: first, b: b"; ", c: second, d: b"", e: b"")
-diagnostic.lsrk	42	1	==	!=	refused	1	if code==10:
-diagnostic.lsrk	42	1	code==10	true	refused	2	if code==10:
-diagnostic.lsrk	42	1	code==10	false	refused	2	if code==10:
-diagnostic.lsrk	44	1	false	true	refused	1	let length=base_digits(bits:, is_signed: false, edit dst: digits.as_mut_slice())
-diagnostic.lsrk	46	1	==	!=	refused	2	if code==11: return ao_join(edit dst:, a: b"dialog acknowledgement ", b: first, c: b"; acknowledge the applied revision", d: b"", e: b"")
-diagnostic.lsrk	46	1	code==11	true	refused	1	if code==11: return ao_join(edit dst:, a: b"dialog acknowledgement ", b: first, c: b"; acknowledge the applied revision", d: b"", e: b"")
-diagnostic.lsrk	47	1	code==12	true	refused	2	if code==12: return ao_join(edit dst:, a: b"image size records and source arena must be present; report the shown source", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	47	1	code==12	false	refused	1	if code==12: return ao_join(edit dst:, a: b"image size records and source arena must be present; report the shown source", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	47	1	==	!=	refused	1	if code==12: return ao_join(edit dst:, a: b"image size records and source arena must be present; report the shown source", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	48	1	code==13	false	refused	1	if code==13: return ao_join(edit dst:, a: b"image size source is outside its UTF-8 arena; report the shown source", b: b"", c: b"", d: b"", e: b"")
-diagnostic.lsrk	48	1	code==13	true	refused	1	if code==13: return ao_join(edit dst:, a: b"image size source is outside its UTF-8 arena; report the shown source", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	12	1	n>as_u64(dst.len)	false	refused	2	if n>as_u64(dst.len): return n
+diagnostic.lsrk	29	1	code==3	false	refused	2	if code==3: return ao_join(edit dst:, a: b"the local UTC offset is unavailable; check the device time zone", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	38	1	false	true	SURVIVED	4	let m=base_digits(bits: bits>>32, is_signed: false, edit dst: size.as_mut_slice())
+diagnostic.lsrk	40	1	code==8	false	refused	3	if code==8: return ao_join(edit dst:, a: b"lend the host clock before opening a timed origin", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	42	1	code==10	true	refused	3	if code==10:
+diagnostic.lsrk	44	1	false	true	refused	3	let length=base_digits(bits:, is_signed: false, edit dst: digits.as_mut_slice())
+diagnostic.lsrk	47	1	==	!=	refused	3	if code==12: return ao_join(edit dst:, a: b"image size records and source arena must be present; report the shown source", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	48	1	==	!=	refused	2	if code==13: return ao_join(edit dst:, a: b"image size source is outside its UTF-8 arena; report the shown source", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	49	1	==	!=	refused	3	if code==14: return ao_name(tag: bits, reason: false, edit dst:)
+diagnostic.lsrk	61	1	reason	false	refused	2	if reason:
+diagnostic.lsrk	64	1	==	!=	refused	3	if tag==2: return ao_join(edit dst:, a: b"Escape", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	65	1	==	!=	refused	3	if tag==3: return ao_join(edit dst:, a: b"Utf8", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	68	1	tag==6	true	refused	3	if tag==6: return ao_join(edit dst:, a: b"Duplicate", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	68	1	tag==6	false	refused	2	if tag==6: return ao_join(edit dst:, a: b"Duplicate", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	69	1	tag==7	true	refused	3	if tag==7: return ao_join(edit dst:, a: b"Missing", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	77	1	==	!=	refused	2	if tag==3: return ao_join(edit dst:, a: b"Delayed", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	80	1	tag==6	true	refused	3	if tag==6: return ao_join(edit dst:, a: b"StaleGeneration", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	81	1	==	!=	refused	3	if tag==7: return ao_join(edit dst:, a: b"Suspended", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	81	1	tag==7	true	refused	3	if tag==7: return ao_join(edit dst:, a: b"Suspended", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	82	1	==	!=	refused	3	if tag==8: return ao_join(edit dst:, a: b"OwnerGone", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	82	1	tag==8	true	refused	2	if tag==8: return ao_join(edit dst:, a: b"OwnerGone", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	83	1	==	!=	refused	3	if tag==9: return ao_join(edit dst:, a: b"OwnerPaused", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	84	1	==	!=	refused	2	if tag==10: return ao_join(edit dst:, a: b"OwnerInactive", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	85	1	tag==11	true	refused	3	if tag==11: return ao_join(edit dst:, a: b"UnknownCapability", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	85	1	tag==11	false	refused	3	if tag==11: return ao_join(edit dst:, a: b"UnknownCapability", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	86	1	tag==12	false	refused	3	if tag==12: return ao_join(edit dst:, a: b"Consumed", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	86	1	==	!=	refused	2	if tag==12: return ao_join(edit dst:, a: b"Consumed", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	89	1	tag==15	false	refused	2	if tag==15: return ao_join(edit dst:, a: b"CommitRefused", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	89	1	==	!=	refused	4	if tag==15: return ao_join(edit dst:, a: b"CommitRefused", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	92	1	tag==18	false	refused	3	if tag==18: return ao_join(edit dst:, a: b"NotEnded", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	93	1	tag==19	false	refused	4	if tag==19: return ao_join(edit dst:, a: b"InvalidOwner", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	93	1	tag==19	true	refused	2	if tag==19: return ao_join(edit dst:, a: b"InvalidOwner", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	94	1	tag==20	true	refused	3	if tag==20: return ao_join(edit dst:, a: b"QueueFull", b: b"", c: b"", d: b"", e: b"")
+diagnostic.lsrk	101	1	<=	<	refused	2	if end<=as_u64(dst.len):
+diagnostic.lsrk	109	1	c==10	true	refused	3	if c==10: return ao_piece(edit dst:, start:, part: b"\\n")
+diagnostic.lsrk	112	1	c==92	false	refused	3	if c==92: return ao_piece(edit dst:, start:, part: b"\\\\")
+diagnostic.lsrk	130	1	<	<=	refused	1	for i in 0..<text.len:
+diagnostic.lsrk	147	1	==	!=	refused	3	if n==0: return 0
+diagnostic.lsrk	152	1	s==0	false	refused	2	if s==0: return 0
+diagnostic.lsrk	155	1	u==0	true	refused	3	if u==0: return 0
 directory.lsrk	6	1	==	!=	refused	1	if operation==1: return 4
 directory.lsrk	6	1	operation==1	true	refused	1	if operation==1: return 4
 directory.lsrk	6	1	operation==1	false	refused	1	if operation==1: return 4
@@ -239,46 +239,46 @@ directory.lsrk	23	1	request==3	false	refused	1	if request==3: return 3
 directory.lsrk	23	1	==	!=	refused	0	if request==3: return 3
 directory.lsrk	23	3	3	2	refused	0	if request==3: return 3
 directory.lsrk	24	3	4	3	refused	0	return 4
-lib.lsrk	5	1	stamps	false	refused	1	if stamps: return 0x12801
-lib.lsrk	5	1	stamps	true	refused	2	if stamps: return 0x12801
-lib.lsrk	6	1	projected	true	refused	1	if projected: return 0x10801
-lib.lsrk	6	1	projected	false	refused	1	if projected: return 0x10801
-lib.lsrk	6	3	0x10801	0x10802	refused	1	if projected: return 0x10801
-lib.lsrk	11	1	projected	true	refused	1	if projected: return 3
-lib.lsrk	11	1	projected	false	refused	1	if projected: return 3
-lib.lsrk	11	3	3	4	refused	1	if projected: return 3
-lib.lsrk	12	3	2	1	refused	1	return 2
-lib.lsrk	16	1	false	true	refused	3	return apple_links_select(flags:, action:, preferences: false)
-lib.lsrk	22	1	false	true	refused	1	if not selected: return false
-lib.lsrk	22	1	not	(removed)	refused	1	if not selected: return false
+lib.lsrk	6	1	stamps	true	refused	2	if stamps: return 0x12801
+lib.lsrk	7	1	projected	false	refused	2	if projected: return 0x10801
+lib.lsrk	16	1	false	true	refused	1	return apple_links_select(flags:, action:, preferences: false)
 lib.lsrk	22	1	not selected	false	refused	1	if not selected: return false
-lib.lsrk	22	1	not selected	true	refused	1	if not selected: return false
-lib.lsrk	24	1	==	!=	refused	1	return eo_unbits(bound)==expected and clock.wake==archive
-lib.lsrk	24	1	==	!=	refused	1	return eo_unbits(bound)==expected and clock.wake==archive
-lib.lsrk	24	1	and	or	refused	3	return eo_unbits(bound)==expected and clock.wake==archive
+lib.lsrk	22	1	not selected	true	refused	2	if not selected: return false
+lib.lsrk	22	1	false	true	refused	2	if not selected: return false
+lib.lsrk	22	1	not	(removed)	refused	2	if not selected: return false
+lib.lsrk	24	1	and	or	refused	2	return eo_unbits(bound)==expected and clock.wake==archive
 lib.lsrk	28	1	==	!=	refused	1	return status==0
-lib.lsrk	28	3	0	1	refused	1	return status==0
-lib.lsrk	34	1	false	true	refused	1	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
-lib.lsrk	34	2	|	&	refused	1	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
-lib.lsrk	34	2	<<	>>	refused	2	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
-lib.lsrk	35	1	timer	true	refused	1	if timer: word=word|8
+lib.lsrk	35	1	timer	true	refused	2	if timer: word=word|8
 lib.lsrk	35	1	timer	false	refused	2	if timer: word=word|8
-lib.lsrk	35	2	|	&	refused	3	if timer: word=word|8
-lib.lsrk	42	1	previous==0	false	refused	1	if previous==0: return 1
-lib.lsrk	42	1	previous==0	true	refused	3	if previous==0: return 1
-lib.lsrk	42	1	==	!=	refused	1	if previous==0: return 1
-lib.lsrk	43	1	previous==1	true	refused	1	if previous==1:
-lib.lsrk	43	1	previous==1	false	refused	1	if previous==1:
-lib.lsrk	43	1	==	!=	refused	1	if previous==1:
-lib.lsrk	44	1	not ok	true	refused	1	if not ok: return 4
-lib.lsrk	44	1	not	(removed)	refused	1	if not ok: return 4
-lib.lsrk	44	1	not ok	false	refused	1	if not ok: return 4
-lib.lsrk	45	3	2	1	refused	1	return 2
-lib.lsrk	46	1	==	!=	refused	1	if previous==2: return 3
-lib.lsrk	46	1	previous==2	false	refused	1	if previous==2: return 3
-lib.lsrk	46	1	previous==2	true	refused	3	if previous==2: return 3
-lib.lsrk	46	3	3	4	refused	1	if previous==2: return 3
-lib.lsrk	47	3	99	100	refused	1	return 99
+lib.lsrk	42	1	==	!=	refused	2	if previous==0: return 1
+lib.lsrk	42	1	previous==0	false	refused	2	if previous==0: return 1
+lib.lsrk	43	1	previous==1	false	refused	2	if previous==1:
+lib.lsrk	44	1	not ok	true	refused	2	if not ok: return 4
+lib.lsrk	44	1	not	(removed)	refused	2	if not ok: return 4
+lib.lsrk	46	1	==	!=	refused	2	if previous==2: return 3
+lib.lsrk	46	1	previous==2	false	refused	2	if previous==2: return 3
+lib.lsrk	46	1	previous==2	true	refused	2	if previous==2: return 3
+lib.lsrk	54	1	fields[0]!=0	true	refused	1	if fields[0]!=0: flags=1
+lib.lsrk	54	1	fields[0]!=0	false	refused	2	if fields[0]!=0: flags=1
+lib.lsrk	55	1	!=	==	refused	4	if fields[1]!=0: flags=flags|512
+lib.lsrk	55	1	fields[1]!=0	false	refused	2	if fields[1]!=0: flags=flags|512
+lib.lsrk	55	1	fields[1]!=0	true	refused	2	if fields[1]!=0: flags=flags|512
+lib.lsrk	56	1	!=	==	refused	2	if fields[2]!=0: flags=flags|4
+lib.lsrk	56	1	fields[2]!=0	false	refused	2	if fields[2]!=0: flags=flags|4
+lib.lsrk	57	1	!=	==	refused	4	if fields[3]!=0: flags=flags|8
+lib.lsrk	58	1	fields[4]!=0	true	refused	1	if fields[4]!=0: flags=flags|16
+lib.lsrk	58	1	!=	==	refused	2	if fields[4]!=0: flags=flags|16
+lib.lsrk	59	1	!=	==	refused	1	if fields[5]!=0: flags=flags|32
+lib.lsrk	60	1	fields[6]!=0	true	refused	2	if fields[6]!=0: flags=flags|64
+lib.lsrk	60	1	fields[6]!=0	false	refused	2	if fields[6]!=0: flags=flags|64
+lib.lsrk	67	1	fields.len<7	true	refused	1	if fields.len<7: return 99
+lib.lsrk	74	1	false	true	refused	2	return apple_links_install(action:, preferences: false)
+lib.lsrk	81	1	fields.len<7	true	refused	1	if fields.len<7: return 99
+lib.lsrk	81	1	<	<=	refused	2	if fields.len<7: return 99
+lib.lsrk	81	1	fields.len<7	false	refused	2	if fields.len<7: return 99
+lib.lsrk	84	1	answer==0	true	refused	2	if answer==0: mask=apple_links_scan(kinds:, ends:, text:)
+lib.lsrk	85	1	!=	==	refused	2	return apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)
+lib.lsrk	85	1	!=	==	refused	2	return apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)
 location.lsrk	13	1	<	<=	refused	0	for i in 0..<url.len:
 location.lsrk	14	1	==	!=	refused	1	if url[i]==47: return false
 location.lsrk	14	1	url[i]==47	false	refused	1	if url[i]==47: return false
@@ -311,17 +311,46 @@ location.lsrk	19	3	32	33	refused	1	if (url[j]|32)!=web[j]: return true
 location.lsrk	19	3	32	31	refused	1	if (url[j]|32)!=web[j]: return true
 location.lsrk	20	1	false	true	refused	1	return false
 location.lsrk	21	1	false	true	refused	0	return false
-owner.lsrk	2	3	0	1	refused	2	rows: Arena[AoArrival]=arena_new(0)
-owner.lsrk	3	3	0	1	refused	3	data: Arena[u8]=arena_new(0)
-owner.lsrk	4	3	0	1	refused	2	head: u32=0
-owner.lsrk	5	3	0	1	refused	1	base_bits: u64=0
-owner.lsrk	16	2	-	+	refused	2	return rows.len-head
-owner.lsrk	19	1	rows.len==head	true	refused	2	if rows.len==head: return 0
-owner.lsrk	19	1	rows.len==head	false	refused	1	if rows.len==head: return 0
-owner.lsrk	19	1	==	!=	refused	1	if rows.len==head: return 0
-owner.lsrk	19	3	0	1	refused	2	if rows.len==head: return 0
-owner.lsrk	30	1	true	false	refused	2	return true
-owner.lsrk	34	1	true	false	refused	2	return true
+owner.lsrk	4	3	0	1	refused	2	first_end: u32=0
+owner.lsrk	5	3	0	1	refused	3	mark: u32=0
+owner.lsrk	7	3	0	1	refused	3	data: Arena[u8]=arena_new(0)
+owner.lsrk	8	3	0	1	refused	2	head: u32=0
+owner.lsrk	20	2	-	+	refused	2	return rows.len-head
+owner.lsrk	23	1	==	!=	refused	3	if rows.len==head: return 0
+owner.lsrk	23	1	rows.len==head	true	refused	4	if rows.len==head: return 0
+owner.lsrk	23	1	rows.len==head	false	refused	2	if rows.len==head: return 0
+owner.lsrk	23	3	0	1	refused	2	if rows.len==head: return 0
+owner.lsrk	34	1	true	false	refused	4	return true
+owner.lsrk	38	1	true	false	refused	4	return true
+owner.lsrk	48	2	-	+	refused	2	return messages.len-mark
+owner.lsrk	58	1	==	!=	refused	4	if action==0:
+owner.lsrk	58	1	action==0	false	refused	4	if action==0:
+owner.lsrk	58	1	action==0	true	refused	3	if action==0:
+owner.lsrk	58	3	0	1	refused	2	if action==0:
+owner.lsrk	60	1	true	false	refused	2	return true
+owner.lsrk	61	1	action==1	false	refused	3	if action==1:
+owner.lsrk	61	1	==	!=	refused	2	if action==1:
+owner.lsrk	61	1	action==1	true	refused	2	if action==1:
+owner.lsrk	61	3	1	2	refused	2	if action==1:
+owner.lsrk	63	1	true	false	refused	4	return true
+owner.lsrk	64	1	action==2	false	refused	4	if action==2:
+owner.lsrk	64	1	action==2	true	refused	4	if action==2:
+owner.lsrk	64	1	==	!=	refused	2	if action==2:
+owner.lsrk	64	3	2	3	refused	2	if action==2:
+owner.lsrk	67	1	true	false	refused	3	return true
+owner.lsrk	68	1	action==3	false	refused	3	if action==3:
+owner.lsrk	68	1	action==3	true	refused	4	if action==3:
+owner.lsrk	68	1	==	!=	refused	2	if action==3:
+owner.lsrk	68	3	3	2	refused	2	if action==3:
+owner.lsrk	68	3	3	4	refused	2	if action==3:
+owner.lsrk	71	1	true	false	refused	3	return true
+owner.lsrk	72	1	action==4	true	refused	3	if action==4:
+owner.lsrk	72	1	==	!=	refused	3	if action==4:
+owner.lsrk	72	1	action==4	false	refused	3	if action==4:
+owner.lsrk	72	3	4	5	refused	2	if action==4:
+owner.lsrk	72	3	4	3	refused	3	if action==4:
+owner.lsrk	76	1	true	false	refused	4	return true
+owner.lsrk	77	1	false	true	refused	3	return false
 presentation.lsrk	10	1	sample>0.0	true	refused	1	if sample>0.0: return sample
 presentation.lsrk	20	1	tolerance>tenth	true	refused	1	if tolerance>tenth: return tolerance
 presentation.lsrk	32	1	not	(removed)	refused	1	if not timed: return 0
@@ -362,43 +391,43 @@ presentation.lsrk	118	1	>=	>	refused	1	if operation>=2 and operation<=4: family=
 presentation.lsrk	129	1	and	or	refused	3	if operation==1 and not present: return 3
 presentation.lsrk	129	1	operation==1 and not present	true	refused	1	if operation==1 and not present: return 3
 presentation.lsrk	133	1	nonempty	false	refused	1	if nonempty: return 4
-queue.lsrk	6	1	<	<=	refused	0	for i in 0..<payload.len:
-queue.lsrk	7	1	not	(removed)	refused	1	if not data.push(payload[i]):
-queue.lsrk	7	1	not data.push(payload[i])	false	refused	1	if not data.push(payload[i]):
-queue.lsrk	7	1	not data.push(payload[i])	true	refused	1	if not data.push(payload[i]):
-queue.lsrk	8	1	>	>=	refused	4	while data.len>start:
-queue.lsrk	8	1	data.len>start	false	refused	1	while data.len>start:
-queue.lsrk	10	1	false	true	refused	1	return false
-queue.lsrk	12	1	rows.push(item)	true	refused	1	if rows.push(item): return true
-queue.lsrk	12	1	rows.push(item)	false	refused	2	if rows.push(item): return true
-queue.lsrk	12	1	true	false	refused	1	if rows.push(item): return true
-queue.lsrk	13	1	data.len>start	false	refused	1	while data.len>start:
-queue.lsrk	13	1	>	>=	refused	1	while data.len>start:
-queue.lsrk	15	1	false	true	refused	1	return false
-queue.lsrk	19	1	<	<=	refused	0	for i in head..<rows.len:
-queue.lsrk	21	1	==	!=	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	==	!=	refused	4	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	true	false	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	and	or	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	and	or	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	==	!=	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	r.tag==2 and r.node==node and r.generation==generation	true	refused	2	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	21	1	r.tag==2 and r.node==node and r.generation==generation	false	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
-queue.lsrk	22	1	false	true	refused	1	return false
-queue.lsrk	26	1	rows.len!=0	false	refused	1	while rows.len!=0:
-queue.lsrk	26	1	!=	==	refused	1	while rows.len!=0:
-queue.lsrk	28	1	data.len!=0	false	refused	0	while data.len!=0:
-queue.lsrk	28	1	!=	==	refused	1	while data.len!=0:
-queue.lsrk	34	1	head==rows.len	true	refused	1	if head==rows.len: return false
-queue.lsrk	34	1	false	true	refused	1	if head==rows.len: return false
-queue.lsrk	34	1	head==rows.len	false	refused	1	if head==rows.len: return false
-queue.lsrk	34	1	==	!=	refused	1	if head==rows.len: return false
-queue.lsrk	36	1	false	true	refused	1	if dst.len<r.size: return false
-queue.lsrk	36	1	dst.len<r.size	false	refused	1	if dst.len<r.size: return false
-queue.lsrk	36	1	<	<=	refused	1	if dst.len<r.size: return false
-queue.lsrk	36	1	dst.len<r.size	true	refused	1	if dst.len<r.size: return false
-queue.lsrk	45	1	<	<=	refused	0	for i in 0..<r.size:
-queue.lsrk	48	1	head==rows.len	true	refused	1	if head==rows.len:
-queue.lsrk	48	1	head==rows.len	false	refused	1	if head==rows.len:
-queue.lsrk	48	1	==	!=	refused	1	if head==rows.len:
-queue.lsrk	50	1	true	false	refused	1	return true
+queue.lsrk	8	1	not	(removed)	refused	2	if not data.push(payload[i]):
+queue.lsrk	8	1	not data.push(payload[i])	false	refused	3	if not data.push(payload[i]):
+queue.lsrk	8	1	not data.push(payload[i])	true	refused	2	if not data.push(payload[i]):
+queue.lsrk	9	1	data.len>start	false	refused	2	while data.len>start:
+queue.lsrk	9	1	>	>=	refused	3	while data.len>start:
+queue.lsrk	11	1	false	true	refused	2	return false
+queue.lsrk	13	1	true	false	refused	2	if rows.push(item): return true
+queue.lsrk	13	1	rows.push(item)	false	refused	2	if rows.push(item): return true
+queue.lsrk	14	1	data.len>start	false	refused	1	while data.len>start:
+queue.lsrk	14	1	>	>=	refused	2	while data.len>start:
+queue.lsrk	16	1	false	true	refused	2	return false
+queue.lsrk	22	1	true	false	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	22	1	==	!=	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	22	1	r.tag==2 and r.node==node and r.generation==generation	true	refused	2	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	22	1	and	or	refused	1	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	22	1	r.tag==2 and r.node==node and r.generation==generation	false	refused	2	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	22	1	and	or	refused	3	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	22	1	==	!=	refused	2	if r.tag==2 and r.node==node and r.generation==generation: return true
+queue.lsrk	27	1	!=	==	refused	1	while rows.len!=0:
+queue.lsrk	29	1	data.len!=0	false	refused	2	while data.len!=0:
+queue.lsrk	35	1	==	!=	refused	1	if head==rows.len: return false
+queue.lsrk	35	1	head==rows.len	true	refused	2	if head==rows.len: return false
+queue.lsrk	35	1	false	true	refused	2	if head==rows.len: return false
+queue.lsrk	35	1	head==rows.len	false	refused	1	if head==rows.len: return false
+queue.lsrk	37	1	<	<=	refused	1	if dst.len<r.size: return false
+queue.lsrk	37	1	dst.len<r.size	true	refused	1	if dst.len<r.size: return false
+queue.lsrk	37	1	dst.len<r.size	false	refused	2	if dst.len<r.size: return false
+queue.lsrk	46	1	<	<=	refused	1	for i in 0..<r.size:
+queue.lsrk	49	1	head==rows.len	true	refused	2	if head==rows.len:
+queue.lsrk	51	1	true	false	refused	2	return true
+queue.lsrk	57	1	messages.len>mark	false	refused	3	while messages.len>mark:
+queue.lsrk	63	1	<	<=	refused	0	for i in 0..<text.len:
+queue.lsrk	64	1	not messages.push(text[i])	true	refused	2	if not messages.push(text[i]):
+queue.lsrk	64	1	not	(removed)	refused	2	if not messages.push(text[i]):
+queue.lsrk	72	1	dst.len<n	false	refused	1	if dst.len<n: return false
+queue.lsrk	72	1	<	<=	refused	2	if dst.len<n: return false
+queue.lsrk	72	1	false	true	refused	2	if dst.len<n: return false
+queue.lsrk	75	1	consume	false	refused	2	if consume: ao_truncate(edit messages:, mark:)
+queue.lsrk	75	1	consume	true	refused	1	if consume: ao_truncate(edit messages:, mark:)
+queue.lsrk	76	1	true	false	refused	2	return true

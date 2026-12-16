@@ -162,28 +162,28 @@ protocol_schema_from_toml	invalid binary number	invalid radix
 module_schema_from_toml	if kind!=5 and kind!=6:	if kind!=5 and kind==6:
 module_schema_from_toml	if carry>=radix: return 0	if carry>0: return 0
 module_schema_from_toml	if code==54: return ms_put	if code==53: return ms_put
-module_schema_from_toml	invalid time, expected minute	invalid time, expected month
+module_schema_from_toml	invalid time, expected minute between	invalid time, expected month between
 module_schema_from_toml	if child==0: return 53	if child==0: return 54
-module_schema_from_toml	cannot extend value of type	cannot append value of type
-module_schema_from_toml	if code==59: return ms_put	if code==62: return ms_put
+module_schema_from_toml	cannot extend value of type integer	cannot append value of type integer
+module_schema_from_toml	if code==92: return base_toml_write	if code==292: return base_toml_write
 protocol_schema_from_toml	if code!=0: direct=true	if code!=0: direct=false
 protocol_schema_from_toml	if index!=0: child=e[child+11]	if index==0: child=e[child+11]
 protocol_schema_from_toml	if count>1:	if count>2:
 protocol_schema_from_toml	invalid length 0, expected struct variant PredicateTerm	invalid length 1, expected struct variant PredicateTerm
-protocol_schema_from_toml	if err[4]!=0 and err[1]!=7: span=err[4]	if err[4]!=0 and err[1]==7: span=err[4]
+protocol_schema_from_toml	if err[4]!=0 and err[1]!=7 and code!=62:	if err[4]!=0 and err[1]==7 and code!=62:
 parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
 parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
 parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
-parse_read	a decimal number cannot have leading zeroes	a number has a leading zero
-parse_read	if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):	if s[start]==127 or (s[start]<32 and not cs_space(s[start])):
-parse_read	if mark>0 and s[mark-1]==44:	if mark>0 and s[mark-1]==45:
+test_ms_limit_parse_type	a decimal number cannot have leading zeroes	a number has a leading zero
+parse_read	if rt.kind==CS_ERROR:	if rt.kind==CS_ERROR and s[i]<128:
+parse_read	if i==s.len or s[i]!=44: break	if i==s.len or s[i]==44: break
 parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
 parse_read	if depth==128: return ms_type_depth	if depth==127: return ms_type_depth
 valid_scheme	and c!=43 and c!=46 and c!=45	and c!=44 and c!=46 and c!=45
 valid_scheme	if v.len==0 or not ms_alpha(v[0]): return false	if v.len==0 or not ms_lower(v[0]): return false
 module_schema_from_toml	if tag==2 and value>4294967295: return 13	if tag==2 and value>=4294967295: return 13
 protocol_schema_from_toml	bits=f64_to_bits(half+half)	bits=f64_to_bits(half)
-module_schema_from_toml	if err[4]!=0 and kind>=16:	if err[4]!=0 and kind>16:
+test_ms_limit_toml_decode	if err[4]!=0 and kind>=16:	if err[4]!=0 and kind>16:
 preflight_offline	if ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:	if ms_num(s:, p: size)>=MS_MAX_SIGNED_HEAD_BYTES:
 assemble_android_manifest	if close<op: return -2	if close<op: return -3
 parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<5 or (id.len>6 and id[6]>=128 and id[6]<192):
@@ -201,20 +201,20 @@ preflight_offline	or ms_flag(s:, row:, col: 3):	or false:
 parse_read	if v>4294967295: return 0	if v>8589934591: return 0
 module_schema_validate	if as_i64(ms_num(s:, p: lo))<=as_i64(ms_num(s:, p: hi)): return true	if as_i64(ms_num(s:, p: lo))<as_i64(ms_num(s:, p: hi)): return true
 check_ota_containment	if i==4: continue	if i==5: continue
-module_schema_from_toml	if code==75: return ms_put	if code==175: return ms_put
-protocol_schema_from_toml	if code==76: return ms_put	if code==176: return ms_put
-module_schema_from_toml	if code==78: return ms_put	if code==178: return ms_put
+module_schema_from_toml	if code==7: return base_toml_write	if code==207: return base_toml_write
+protocol_schema_from_toml	if code==21: return base_toml_write	if code==221: return base_toml_write
+module_schema_from_toml	if code==93: return base_toml_write	if code==293: return base_toml_write
 protocol_schema_from_toml	let special=(bits&0x7ff0000000000000)==0x7ff0000000000000	let special=false
 parse_read	line=error_line	line=1
-module_schema_from_toml	and s[at]!=10 and not (s[at]==13	and not bt_line(s[at]) and not (s[at]==13
-protocol_schema_from_toml	if at==s.len and depth>0 and not header:	if at==s.len and depth>0 and header:
-module_schema_from_toml	if at<end and s[at]!=13: return ms_t_key_error	if at<end: return ms_t_key_error
+module_schema_from_toml	carriage return must be followed by newline	carriage return must end input
+protocol_schema_from_toml	at: last, code: 115	at: s.len, code: 116
+module_schema_from_toml	at: end, code: 117	at: end, code: 113
 package_short_name	if base_find(s:, needle: b"/", start: 7)>=0:	if base_find(s:, needle: b"/", start: 8)>=0:
 kotlin_package	typealias typeof val	typealias val
 parse_read	if depth == 128: return ms_type_depth(edit dst:)	if depth == 129: return ms_type_depth(edit dst:)
-parse_read	if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):	if s[start]>=128:
-module_schema_from_toml	if code==79: return ms_put	if code==179: return ms_put
-protocol_schema_from_toml	if code==80: return ms_put	if code==180: return ms_put
+parse_read	if rt.kind==CS_ERROR:	if rt.kind==CS_ERROR and s[i]>=32:
+module_schema_from_toml	if code==25: return base_toml_write	if code==225: return base_toml_write
+protocol_schema_from_toml	if code==8: return base_toml_write	if code==208: return base_toml_write
 materialize	if tag==49:	if tag==47:
 materialize	if tag==29 and col==0:	if tag==29 and col==1:
 materialize	if tag>=50 and tag<=54:	if tag>=50 and tag<54:
@@ -223,3 +223,10 @@ materialize	single: false, edit dst: bits.as_mut_slice()	single: true, edit dst:
 materialize	(tag==30 and col==4)	(tag==30 and col==3)
 add_sources	if shape==42: return schema_lease_replace	if shape==41: return schema_lease_replace
 declaration	let literals=s[9]==7	let literals=false
+parse_read	x<=9223372036854775808	x<=9223372036854775807
+parse_read	x>922337203685477580:	x>92233720368547758:
+test_ms_limit_projection	b: best+5)<0: best=row	b: best+5)<=0: best=row
+test_ms_limit_rows	if value>4294967295: return false	if value>4294967294: return false
+test_ms_limit_materialize	bits[0]>4294967295	bits[0]>8589934591
+module_schema_from_toml	(buffered and e[node]>=16)	(buffered and e[node]>16)
+parse_read	ms_digit(s[i+1]): return ms_parse_fail(msg: b"a decimal number cannot have leading zeroes	ms_digit(s[i+1]): return ms_parse_fail(msg: b"a number has a leading zero

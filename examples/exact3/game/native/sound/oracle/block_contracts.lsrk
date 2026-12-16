@@ -1,0 +1,11 @@
+pub fn invalid_channels() -> u32:
+	var b=NsBlock(channels:0,frames:0,stride:0,taken:0,done:0,step:0)
+	return ns_block(edit b:,samples:1,suspended:false,forced:false)
+
+pub fn invalid_first_step() -> u32:
+	var b=NsBlock(channels:1,frames:0,stride:0,taken:0,done:0,step:0)
+	return ns_progress(edit b:,has:false,bytes:b"",arrived:0,next:0,held:1,backlog:false,dropped:false,published:false)
+
+pub fn invalid_last_step() -> u32:
+	var b=NsBlock(channels:1,frames:0,stride:0,taken:0,done:0,step:8)
+	return ns_progress(edit b:,has:false,bytes:b"",arrived:0,next:0,held:1,backlog:false,dropped:false,published:false)

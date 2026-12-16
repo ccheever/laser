@@ -11,8 +11,8 @@ their style snapshots and event state.
 |---|---|---|
 | fmt_css_num | web_css_number | K selects precision and renders into a borrowed buffer |
 | fold_js_style_parts | web_css_fold | K accumulates adjacent JSON strings and quotes each run |
-| can_share_class | web_css_share | Census supplies sheet and region facts |
-| can_hoist_site, can_hoist_prefix, dynamic_style_ids | web_css_site | K reduces borrowed binding facts to eligibility and exclusions |
+| can_share_class | web_css_view_share | K follows parents and checks arm membership through the shared plan view |
+| can_hoist_site, can_hoist_prefix, dynamic_style_ids | web_css_requests, web_css_view_site, web_css_site | K reduces plan rows and provider replies to eligibility and exclusions |
 | normalize_css | web_css_normalize | K owns declaration spans, group selection, order and rendering |
 | Sheet, Sheet.enabled, Default | web_css_init, web_css_enabled | One private sheet per census. K sets the initial and retry sizes with web_css_capacity and exposes counts with web_css_count |
 | Sheet.MARK, SHEET_SLOT | WEB_CSS_MARK, WEB_CSS_SLOT | Immutable protocol bytes |
@@ -24,13 +24,13 @@ their style snapshots and event state.
 | snapshot_uses, diff_uses, replay_uses | web_css_snapshot, web_css_diff, web_css_replay | Sheet counts uses, activation cache retains copied deltas |
 | resolve | web_css_resolve | K parses markers, emits substitutions and records used IDs and breakpoints |
 | rules_css, rules_pairs | web_css_rules | K orders selected rules by class rank |
-| finalize_files | web_css_sheet_emit | K selects document classes, installs rules and remaps activation ranges. Publication owns files |
+| finalize_files | web_css_publish, web_css_sheet_emit | K loads and edits the shared file map, selects document classes, installs rules and remaps activation ranges. Publication owns files |
 
 | Rust in motion.rs | K interface | Owner |
 |---|---|---|
 | Motion, Clone, Default, enabled field and method | WebMotion, web_css_motion_enabled | Plan and census hold copies of the three flags |
 | Motion.detect, is_motion_event | web_css_motion_detect, web_css_motion_event | K combines handler and property facts |
-| Motion.init | web_css_motion_init | K selects required runtime parts and asset deltas. Publication owns accepted files |
+| Motion.init | web_css_motion_request, web_css_motion_init, web_css_motion_publish | K chooses the module and updates both maps. Publication accepts the pair |
 | WASM_FIX, DYNAMIC_STYLE_HELPER_JS | web_motion_emit | K owns immutable advice and script bytes |
 | runtime | web_motion_emit | K selects script and photo rule. Plan retains the rule set |
 | dynamic_style | web_css_motion_style | K selects property and unit, census and bindings supply expression and scope |
@@ -59,8 +59,11 @@ plus one. Zero in the last word means inline. Publication keeps the
 exported files and adopts remapped offsets only after the whole write.
 
 Binding words carry the raw u16 ID in the low half. Bits 16 through 20
-mean Style, kept, pointer-owned, link color and literal. The plan reader
-supplies these facts. K reduces them to a 256-byte exclusion vector and
+mean Style, kept, pointer-owned, link color and literal. K packs these words after selecting bindings from shared plan rows.
+The viewport supplies pointer membership. Lowering supplies expression
+kinds when K requests them. The nodes and resource providers decide
+retention and link color. The vendored plan reader follows unsettled
+derives to decide literal status. K reduces them to a 256-byte exclusion vector and
 a disposition of 0 (inline), 1 (whole) or 2 (prefix). JS arguments are
 concatenated UTF-8 with exclusive end offsets. Separate counts locate
 the end of the authored prefix and the beginning of live parts.
@@ -74,7 +77,10 @@ Cargo recovery, validates Wasm with wasmparser and supplies decoded export
 facts. After validation, call web_css_motion_need once, web_css_motion_seen
 per export and web_css_motion_missing at the end. The last writer returns
 the first missing name in byte order. Only an empty name permits hashing.
-The parent owns the asset maps, diagnostic context and plan facts.
+The parent retains the committed maps, diagnostic context and plan facts.
+K loads the scratch maps, replaces the runtime and Wasm assets and stores
+the binary digest under the NUL-prefixed input key. Only success transfers
+both sorted maps to publication.
 
 ## Checking this group
 
@@ -92,8 +98,8 @@ The parent owns the asset maps, diagnostic context and plan facts.
 * `./check.sh bench` records raw samples in baseline.json.
 
 On a compiler-only refresh, CSS_PREVIOUS_SWEEP can name a previous
-scratch webcss/audit directory. The runner requires identical generated
-cases and mutation test driver. Only files with identical source and
+scratch webcss/audit directory. The runner compares the mutation driver and the exact generated
+case closure of each file. Only files with identical source and
 closed test programs can reuse earlier results. The compiler used for
 each file is recorded. An ordinary clean run executes the full audit.
 
@@ -105,8 +111,13 @@ accessors. The original Rust tree is read only. The scoped runner records
 which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
-Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 900 of Python, 91 of JavaScript and 278 of K test helpers.
+The differential also compiles the adapter methods with controlled host
+inputs. Each new K call is bypassed separately with an empty answer.
+Only a comparison failure against the Rust vectors counts as rejection.
+This test covers the six new calls. It leaves older adapter paths unaudited.
+
+Scaffolding includes 667 lines of Rust adapter, 620 of Rust fixtures and
+drivers, 1005 of Python, 91 of JavaScript and 406 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
 

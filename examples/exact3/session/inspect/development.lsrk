@@ -1,0 +1,64 @@
+from "inspect_model.lsrk" import SesInspection, SesInspectMount
+
+// A location on the ABI is a path loan, byte extent and four coordinates.
+// At most eight words per row cross the boundary. A valid XST row occupies
+// at least 37 bytes, so even a full loan fits in this output.
+fn ses_inspect_place(bytes: Slice[u8], p: u32, edit dst: Slice[u32]) -> bool:
+	requires dst.len>=8
+	if p>bytes.len or bytes.len-p<37: return false
+	let width=bytes.read_u32_le(p+9)
+	if width>bytes.len-p-37: return false
+	dst[0]=p+13
+	dst[1]=width
+	for i in 0..<6: dst[2+i]=bytes.read_u32_le(p+13+width+4*i)
+	return true
+
+@export_abi
+pub fn ses_inspect_sites(bytes, plan, path: Slice[u8], line, col: u32, edit index: Slice[u32], edit hits: Slice[u64], edit places: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let size=cli_source_map_read_development_table(bytes:, plan:, edit index:)
+	if size<0: return size
+	let sorted=index.take(as_u32(size))
+	let n=cli_development_table_nodes_at(bytes:, index: sorted, path:, line:, col:, edit dst: hits)
+	if n<0: return n
+	if as_u32(n)>places.len/8: return -1
+	for i in 0..<as_u32(n):
+		let p=cli_development_table_get(bytes:, index: sorted, kind: 0, id: hits[i])
+		if not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8*i)): return -2
+	return n
+
+// Codes -1, -2 and -4 come from Contract. The remaining codes select
+// the session's publication, component-use and ambiguity diagnostics.
+@export_abi
+pub fn ses_inspect_mount(bytes, plan, file, revision, caller: Slice[u8], site: SesInspectMount, owners: Slice[u64], edit index: Slice[u32], edit places: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if places.len<16: return -1
+	let size=cli_source_map_read_development_table(bytes:, plan:, edit index:)
+	if size<0: return size
+	let sorted=index.take(as_u32(size))
+	var label: FixedArray[u8, 73]=fixed_new()
+	let len=cli_development_table_contract_revision(bytes:, index: sorted, edit dst: label.as_mut_slice())
+	if len<0: return len
+	if not ses_inspect_revision(required: site.verify!=0, published: site.published!=0, local: len!=0, expected: revision, actual: label.as_slice().take(as_u32(len))): return -20
+	if site.instance!=0:
+		let p=cli_development_table_component_use(bytes:, index: sorted, id: site.use_id)
+		if not ses_inspect_place(bytes:, p:, edit dst: places.tail_mut(8)): return -21
+		if not ses_inspect_caller(required: site.verify!=0, named: site.named!=0, file: caller, path: bytes.tail(places[8]).take(places[9]), start: site.left, end: site.right, first: places[10], last: places[11]): return -21
+		if site.component==0: return -20
+	var found=SesInspection(id: 0, matches: 0)
+	let n=cli_development_table_node_locations(bytes:, index: sorted)
+	var entries: Arena[CliDevelopmentEntry]=arena_new(0)
+	let table=cli_development_begin(rows: entries, digest: 4, revision: sorted[0])
+	if not cli_loc_entries(bytes:, index: sorted.tail(1).take(n), table:, edit entries:): return -2
+	for i in 0..<entries.len:
+		let row=entries.at(i)
+		let at=row.location
+		var owner: u64=0
+		if row.id<as_u64(owners.len): owner=owners[as_u32(row.id)]
+		found=ses_inspect_declaration(prior: found, id: row.id, declared: site.declared!=0, ordinal: site.ordinal, file:, path: bytes.tail(at.path+4).take(bytes.read_u32_le(at.path)), start: site.start, end: site.end, first: bytes.read_u32_le(at.range), last: bytes.read_u32_le(at.range+4), component: site.component, owner:)
+		if found.matches>1: return -22
+	if found.matches==0: return -20
+	let p=cli_development_table_get(bytes:, index: sorted, kind: 0, id: found.id)
+	if not ses_inspect_place(bytes:, p:, edit dst: places): return -2
+	return as_i64(found.id)
+

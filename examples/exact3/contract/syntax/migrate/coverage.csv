@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/migrate.rs,152,src,partial,2,migrate/ids.lsrk migrate/repairs.lsrk migrate/driver.lsrk,Predicates and edit replay. Driver awaits press.
-contract/syntax/src/migrate/press.rs,621,src,untouched,0,,Interface only
-contract/syntax/tests/it/migrate.rs,708,test,untouched,0,,Awaiting replay
+contract/syntax/src/migrate.rs,152,src,complete,3,migrate/ids.lsrk migrate/repairs.lsrk migrate/driver.lsrk,K owns the service loop and ordered byte edits. Sibling parser and formatter answer requests.
+contract/syntax/src/migrate/press.rs,621,src,complete,3,migrate/press.lsrk migrate/paint.lsrk migrate/placement.lsrk migrate/scale.lsrk migrate/list.lsrk,K consumes the parser document and value-end replies. Owns conflicts and edit staging.
+contract/syntax/tests/it/migrate.rs,708,test,replayed,3,migrate/oracle/replay.lsrk,All cases captured and replayed. Unmodified suite runs through the adapter.

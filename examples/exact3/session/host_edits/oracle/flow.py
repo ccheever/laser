@@ -56,18 +56,22 @@ def route():
     for token,answers in [(False,[0,2,1,1,1]),(True,[0,1,2,3,1])]:
         for tag,want in enumerate(answers):
             calls.append((f"ses_host_reply(token:{str(token).lower()},answer:{tag})",want))
+    for inspect,answers in [(False,[0,1,2,4,4,4]),(True,[0,4,4,3,4,4])]:
+        for answer,want in enumerate(answers):
+            calls.append((f"ses_host_read(inspect:{str(inspect).lower()},answer:{answer})",want))
     return comparisons("routes",calls)
 
 
 def trace(name,mode,initial,events):
+    journal=[0,0,1,1,1,2,2,0,0][mode]
     lines=[f"var r=ses_host_offer(session:8,epoch:7,serial:3,resource:2,payload:1,mode:{mode})",
-           f"if r.op!={initial}: return false",
-           "if r.session!=8 or r.epoch!=7 or r.serial!=3 or r.resource!=2 or r.payload!=1: return false"]
+           f"if r.mode!={mode} or r.journal!={journal} or r.request.op!={initial}: return false",
+           "if r.request.session!=8 or r.request.epoch!=7 or r.request.serial!=3 or r.request.resource!=2 or r.request.payload!=1: return false"]
     for j,(status,tag,want) in enumerate(events):
         lines.append(f"let d{j}=SesCompletion(session:8,epoch:7,serial:{j+3},status:{status},resource:2,payload:1,count:{tag})")
-        lines.append(f"if ses_host_complete(edit request:r,mode:{mode},done:d{j})!={want}: return false")
-        lines.append(f"if r.op!={want} or r.serial!={j+4}: return false")
-        lines.append(f"if ses_host_complete(edit request:r,mode:{mode},done:d{j})!=0: return false")
+        lines.append(f"if ses_host_complete(edit offer:r,done:d{j})!={want}: return false")
+        lines.append(f"if r.request.op!={want} or r.request.serial!={j+4}: return false")
+        lines.append(f"if ses_host_complete(edit offer:r,done:d{j})!=0: return false")
     return emit(name,lines)
 
 
@@ -78,17 +82,31 @@ def flow():
         fields=["session:8","epoch:7","serial:3","status:0","resource:2","payload:1"]
         fields[i]=fields[i].split(":")[0]+":99"
         stale.append(f"let d{i}=SesCompletion({','.join(fields)},count:0)")
-        stale.append(f"if ses_host_complete(edit request:r,mode:2,done:d{i})!=0: return false")
-    stale.append("if r.serial!=3 or r.op!=1: return false")
+        stale.append(f"if ses_host_complete(edit offer:r,done:d{i})!=0: return false")
+    stale.append("if r.request.serial!=3 or r.request.op!=1: return false")
     src+=emit("stale",stale)
+    src+=emit("serial_end",[
+        "var r=ses_host_offer(session:8,epoch:7,serial:18446744073709551615,resource:2,payload:1,mode:2)",
+        "let d=SesCompletion(session:8,epoch:7,serial:18446744073709551615,status:0,resource:2,payload:1,count:0)",
+        "if ses_host_complete(edit offer:r,done:d)!=0 or r.request.op!=1: return false"])
+
     for i,(mode,first,events) in enumerate([
-        (0,0,[]),(2,1,[(1,0,23)]),(3,2,[(0,0,20)]),(5,2,[(1,0,21)]),(2,1,[(3,0,28)]),
+        (0,0,[]),(1,0,[]),(4,0,[]),(2,1,[(1,0,23)]),(3,2,[(0,0,20)]),(5,2,[(1,0,21)]),(2,1,[(3,0,28)]),
         (6,3,[(1,0,24)]),(7,4,[(1,0,24)]),(8,4,[(0,0,1),(2,0,25)]),(7,4,[(0,0,1),(1,0,24)]),
         (6,3,[(0,0,1),(0,0,5),(0,1,8),(0,0,9),(0,0,20)]),
         (6,3,[(0,0,1),(0,0,5),(0,1,8),(1,0,10),(0,0,26)]),
         (6,3,[(0,0,1),(0,0,5),(0,1,8),(0,0,9),(1,0,10),(1,0,27)]),
     ]):
         src+=trace(f"trace_{i}",mode,first,events)
+    for mode in [2,6,7,8]:
+        start={2:1,6:3,7:4,8:4}[mode]
+        first=[] if start==1 else [(0,0,1)]
+        src+=trace(f"stage_moved_{mode}",mode,start,first+[(2,0,25 if mode>=7 else 23)])
+    src+=emit("unknown_request",[
+        "let q=SesRequest(session:8,epoch:7,serial:3,op:11,resource:2,payload:1,capacity:0)",
+        "var r=SesHostOffer(request:q,mode:2,journal:1)",
+        "let d=SesCompletion(session:8,epoch:7,serial:3,status:0,resource:2,payload:1,count:0)",
+        "if ses_host_complete(edit offer:r,done:d)!=0 or r.request.op!=11: return false"])
     for mode in [2,7,8]:
         ready=[] if mode==2 else [(0,0,1)]
         for tag in range(6):

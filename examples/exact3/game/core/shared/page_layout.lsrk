@@ -1,0 +1,25 @@
+// The first 64 bytes are always live presence words. A Rust type supplies
+// its stride and power-of-two alignment. Use the host allocation limit,
+// independently of the width that compiled these portable transitions.
+@export_abi
+pub fn gs_page_layout(rows: u32, stride, alignment, ceiling: u64, edit result: Slice[u64]) -> bool:
+	if result.len!=3 or (rows!=64 and rows!=512): return false
+	if alignment==0 or (alignment&(alignment-1))!=0: return false
+	if (stride&(alignment-1))!=0: return false
+	var align=alignment
+	if align<8: align=8
+	var offset: u64=64
+	if align>offset: offset=align
+	if offset>ceiling: return false
+	var shift: u32=6
+	if rows==512: shift=9
+	if stride>((ceiling-offset)>>shift): return false
+	result[0]=align
+	result[1]=offset
+	result[2]=offset+(stride<<shift)
+	return true
+
+@export_abi
+pub fn gs_page_bytes(rows: u32, stride: u64) -> u64:
+	// with_row admits a kind only after the full layout has fit.
+	return as_u64(rows)*%stride

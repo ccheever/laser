@@ -1,0 +1,46 @@
+@export_abi
+pub fn test_sc_rows_verdict() -> bool:
+	var rows: FixedArray[ScVerdict,2]=fixed_new()
+	if not sc_verdict_put(edit rows: rows.as_mut_slice(),at: 0,status: 0,strings: 2): return false
+	if rows[0].position!=1 or rows[0].status!=0 or rows[0].text.caption!=0 or rows[0].text.seen!=1: return false
+	if not sc_verdict_put(edit rows: rows.as_mut_slice(),at: 1,status: 3,strings: 4): return false
+	if sc_verdict_put(edit rows: rows.as_mut_slice(),at: 1,status: 4,strings: 4): return false
+	if sc_verdict_put(edit rows: rows.as_mut_slice(),at: 2,status: 0,strings: 6): return false
+	if sc_verdict_put(edit rows: rows.as_mut_slice(),at: 1,status: 1,strings: 3): return false
+	if sc_verdict_put(edit rows: rows.as_mut_slice(),at: 1,status: 2,strings: 5): return false
+	return rows[1].position==2 and rows[1].status==3 and rows[1].text.caption==2 and rows[1].text.seen==3
+
+@export_abi
+pub fn test_sc_rows_metrics() -> bool:
+	var rows: FixedArray[ScTickSample,2]=fixed_new()
+	var values: FixedArray[u64,3]=fixed_new()
+	let max: u64=18446744073709551615
+	if not sc_sample_put(edit rows: rows.as_mut_slice(),at: 0,tick: max,written: 1,propagated: 2,copied: 3,before: max-4,after: max): return false
+	if not sc_sample_put(edit rows: rows.as_mut_slice(),at: 1,tick: 7,written: 8,propagated: 9,copied: 10,before: 1,after: 1): return false
+	if sc_sample_put(edit rows: rows.as_mut_slice(),at: 2,tick: 0,written: 0,propagated: 0,copied: 0,before: 0,after: 1): return false
+	if sc_sample_put(edit rows: rows.as_mut_slice(),at: 1,tick: 0,written: 0,propagated: 0,copied: 0,before: 2,after: 1): return false
+	if rows[0].tick!=max or rows[1].tick!=7: return false
+	let samples=rows.as_slice()
+	for i in 0..<4:
+		if not sc_sample_values(rows: samples,kind: i,edit values: values.as_mut_slice().take_mut(2)): return false
+		if values[0]!=as_u64(i+1): return false
+		if i<3 and values[1]!=as_u64(i+8): return false
+		if i==3 and values[1]!=0: return false
+	if sc_sample_values(rows: samples,kind: 4,edit values: values.as_mut_slice().take_mut(2)): return false
+	if sc_sample_values(rows: samples,kind: 1,edit values: values.as_mut_slice()): return false
+	return not sc_sample_values(rows: samples,kind: 1,edit values: values.as_mut_slice().take_mut(1))
+
+@export_abi
+pub fn test_sc_rows_views() -> bool:
+	var views: FixedArray[ScScreen,2]=fixed_new()
+	var safe: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		safe[i]=i+10
+	let src=safe.as_slice()
+	if not sc_screen_put(edit rows: views.as_mut_slice(),at: 1,id: 9,width: 0x80000000,height: 0x7fc00001,scale: 13,insets: src.take(4)): return false
+	if sc_screen_put(edit rows: views.as_mut_slice(),at: 2,id: 0,width: 0,height: 0,scale: 0,insets: src.take(4)): return false
+	if sc_screen_put(edit rows: views.as_mut_slice(),at: 1,id: 0,width: 0,height: 0,scale: 0,insets: src.take(3)): return false
+	if sc_screen_put(edit rows: views.as_mut_slice(),at: 1,id: 0,width: 0,height: 0,scale: 0,insets: src): return false
+	let v=views[1]
+	if v.id!=9 or v.width!=0x80000000 or v.height!=0x7fc00001 or v.scale!=13: return false
+	return v.safe.top==10 and v.safe.right==11 and v.safe.bottom==12 and v.safe.left==13
