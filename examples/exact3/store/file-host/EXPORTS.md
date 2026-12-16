@@ -88,3 +88,9 @@ Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_dr
 [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) exports `fill_new`, `fill_admitted`, `fill_schedule`, `fill_written`, `fill_finish`.
 
 Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize.
+
+### Directory
+
+[`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) exports `directory_new`, `directory_configure`, `directory_native`.
+
+Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider.

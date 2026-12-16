@@ -739,12 +739,13 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 29,
-        "sha256": "7d74a2ace317bd4f108e7234856f9921cd181fb5b1d2646ee223bb72b36633b1",
+        "passed": 30,
+        "sha256": "65ab6ec045615210fdef416c6747bf69ffdf65fd8542d96ca48c9b245be04fea",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
           "types.lsrk",
+          "shared/directory_owner.lsrk",
           "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
@@ -759,10 +760,14 @@
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 87,
+        "approved": 89,
         "residual": 77,
-        "counterexamples": 18,
+        "counterexamples": 22,
         "unsupported_cross_module_probes": [
+          "test_fh_directory_owner",
+          "refuse_fh_native",
+          "refuse_fh_options",
+          "refuse_fh_config",
           "test_fh_disk_owner",
           "refuse_fh_format",
           "refuse_fh_disk_drop",
@@ -784,6 +789,10 @@
         ]
       },
       "modules": {
+        "directory_owner.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
         "disk_owner.lsrk": {
           "approved": 1,
           "residual": 2
@@ -864,14 +873,15 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1545,
+        "passed": 1546,
         "node": "v24.20.0",
-        "contracts": 13,
-        "sha256": "f9a08a5f3f6b79633aff2936dd1b3676990bfab54c259aa3383c140f40c01c84",
+        "contracts": 16,
+        "sha256": "2012e6c6ea5314bf4faf9f753a6f3e1ea0098c7bc01e041c94db5dcb26196862",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/directory_owner.lsrk",
           "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
