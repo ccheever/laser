@@ -1,5 +1,6 @@
 """Audit individual production files with kmutate and the committed K replay."""
-import hashlib, loans
+import hashlib, loans, shutil
+from test_reports import complete
 import csv, json, os, re, signal, subprocess, sys, tempfile
 from pathlib import Path
 here=Path.cwd()
@@ -48,7 +49,7 @@ def focus(replay,before,after):
                          for i,m in enumerate(starts) if m[1] in names)
     # Try the small direct fixtures first. A survivor still has to pass
     # the full reachable set, including generated turn and root vectors.
-    if before!=after and len(keep)>100:
+    if len(keep)>100:
         direct=[k for k in tests if refs[k]&changed]
         small=[k for k in direct if len(closure([k],refs))<100]
         if small:
@@ -68,34 +69,41 @@ if os.environ.get("KMUTATE_ROOT"):
         except Exception:
             (out/"selection-error.txt").write_text(str(path))
             raise
-        for i,source in enumerate(stages):
-            test.write_text(loans.focused(replay,source,Path(d),original.parent/"shared"))
-            p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],
-                               stdout=subprocess.PIPE,start_new_session=True)
-            try:
-                stdout,_=p.communicate(timeout=120)
-            except subprocess.TimeoutExpired:
-                os.killpg(p.pid,signal.SIGKILL)
-                p.wait()
-                (out/"timeout.txt").write_text(str(path))
-                sys.exit(124)
-            # A broken native invocation is never a killed mutant.
-            try:
-                result=json.loads(stdout)
-                entry,=result["entries"]
-                assert Path(entry["path"]).resolve()==test.resolve()
-                assert entry["status"] in ("complete","rejected")
-                if not p.returncode:
-                    assert result["ok"] and entry["status"]=="complete" and result["passed"]>0
-            except Exception:
-                (out/"invalidated.txt").write_bytes(stdout)
-                raise
-            if i+1==len(stages):
-                sys.stdout.buffer.write(stdout)
-                sys.exit(p.returncode)
-            # Compile errors in a smaller join are not test failures.
-            if p.returncode and stdout.startswith(b'{"ok":false,"passed"') and json.loads(stdout)["failed"]:
-                sys.exit(1)
+        fast=sys.argv[1:]==["--fast"]
+        source=stages[0] if fast else stages[-1]
+        test.write_text(loans.focused(replay,source,Path(d),out))
+        # kmutate runs both commands in the same disposable copy.
+        # A passing fast stage sometimes covered the entire closure.
+        mark=here/".fast-pass"
+        key=hashlib.sha256(test.read_bytes()).hexdigest()
+        if not fast and mark.exists() and mark.read_text()==key:
+            sys.exit(0)
+        p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],
+                           stdout=subprocess.PIPE,start_new_session=True)
+        try:
+            stdout,_=p.communicate(timeout=300)
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid,signal.SIGKILL)
+            p.wait()
+            (out/"timeout.txt").write_text(str(path))
+            sys.exit(124)
+        try:
+            result=json.loads(stdout)
+            entry,=result["entries"]
+            assert Path(entry["path"]).resolve()==test.resolve()
+            if entry["status"]=="rejected":
+                # Retry a rejected subset with every reachable test.
+                assert p.returncode and result["entry_errors"]
+                if fast and len(stages)>1: sys.exit(0)
+            else:
+                complete(result,test)
+                assert bool(p.returncode)==bool(result["failed"])
+                if fast and result["ok"]: mark.write_text(key)
+        except Exception:
+            (out/"invalidated.txt").write_bytes(stdout)
+            raise
+        sys.stdout.buffer.write(stdout)
+        sys.exit(p.returncode)
 
 os.environ["TXN_ORIGINAL"]=str(here)
 os.environ["TMPDIR"]=str(out)
@@ -110,47 +118,88 @@ def accepted(row):
 (out/"selection-error.txt").unlink(missing_ok=True)
 report={}
 ok=True
-files=Path("SOURCES").read_text().split()
-history=json.loads(Path("oracle/mutation-history.json").read_text())
-def digest(f): return hashlib.sha256(Path(f).read_bytes()).hexdigest()
-prior=json.loads(Path("oracle/owner-history.json").read_text())
-# These are historical measurements. The old files retain their
-# original compiler and base provenance even after a toolchain update.
-# Invalidate reuse after any further input or vendored byte change.
+files=Path("SOURCES").read_text().split()+list(map(str,loans.paths()))
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
 def stamp(record):
     return hashlib.sha256(json.dumps(record,sort_keys=True).encode()).hexdigest()
-vendor={p:digest(Path("..")/p) for p in prior["vendor_at_sweep"]}
-pins=json.loads(Path("oracle/mutation-inputs.json").read_text())
-eligible=(not sys.argv[1:] and vendor==prior["vendor_at_sweep"] and
-          pins["compiler"]==os.environ.get("K_PIN",os.environ.get("LASER_PIN")) and
-          pins["history"]==stamp(history) and pins["current"]==stamp(prior))
-if eligible and all(digest(f)==v for f,v in history["tests"].items()):
-    report={f:history["cases"][f] for f in files if digest(f)==history["source"].get(f)}
-retained=dict(laser=history["laser"],files=sorted(report),history_sha256=stamp(history))
-saved=[]
-if eligible:
-    for file,inputs in prior["inputs"].items():
-        if all(digest(f)==v for f,v in inputs.items()):
-            report[file]=prior["cases"][file]
-            saved.append(file)
-retained["current"]=dict(laser=prior["laser"],files=saved,history_sha256=stamp(prior))
-assert all(accepted(dict(row,file=f,line=str(row["line"]))) for f,rows in report.items() for row in rows)
+
+def inputs():
+    # Hash the actual producer sources as well as the generated join.
+    # In particular, exchange is generated from shared.lsrk and the
+    # entry can change without a single byte changing inside txn/.
+    api=here.parent
+    paths=set((api/"shared").glob("*.lsrk")) | set((api/"core").glob("*.lsrk"))
+    paths.update(api/p for p in ("shared.lsrk","projection.lsrk","boundary.lsrk","journal.lsrk",
+        "tree/session.lsrk","tree/provider.lsrk","tree/pages.lsrk","tree/journal.lsrk",
+        "jobs/oracle/adapter/exports.lsrk","oracle/imports.py","oracle/run.py",
+        "vendor/layout/unit/lib.lsrk","tree/oracle/adapter/admission.lsrk"))
+    for group in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs"):
+        manifest=api/group/"SOURCES"
+        paths.add(manifest)
+        paths.update(manifest.parent/name for name in manifest.read_text().split())
+    for manifest in (api/"jobs/CONSUMERS",here/"SOURCES",here/"live/SOURCES",here/"owners/SOURCES"):
+        paths.add(manifest)
+        paths.update(manifest.parent/name for name in manifest.read_text().split())
+    paths.update(p for p in api.glob("**/vendor/base/**/*") if p.is_file() and p.name!="SNAPSHOT.md")
+    paths.update(api/"lengths/oracle"/f for f in ("values.lsrk","probe.lsrk","replay.lsrk"))
+    paths.update((here/"oracle").rglob("*.lsrk"))
+    paths.update(here/f for f in ("live/SHARED","repro/live_session.lsrk","oracle/turns.txt",
+        "oracle/roots.txt","oracle/products.txt","oracle/root_cases.py","oracle/products.py",
+        "oracle/mutate.py","oracle/loans.py","oracle/test_reports.py","oracle/style.py"))
+    return dict(compiler=os.environ.get("K_PIN") or os.environ["LASER_PIN"],
+        sources={p.relative_to(api).as_posix():digest(p) for p in sorted(paths)},
+        generated={name:digest(out/name) for name in ["audit.lsrk","exchange.lsrk"]},
+        kmutate=digest(shutil.which("kmutate")))
+
+def limit(file):
+    return 40 if file in ("products.lsrk","common.lsrk","undo.lsrk","rollback.lsrk","publication.lsrk","control.lsrk") else 6
+
+current=inputs()
+key=stamp(current)
+pin=current["compiler"]
+records={}
+def save():
+    (out/"mutation-inputs.json").write_text(json.dumps(current,indent=2)+"\n")
+    (out/"mutation-history.json").write_text(json.dumps(records,indent=2)+"\n")
+
+def valid(file,entry):
+    rows=entry["cases"]
+    return (entry["compiler"]==pin and entry["inputs"]==key and
+        entry["digest"]==stamp([key,file,rows]) and len(rows)==limit(file) and
+        all(accepted(dict(r,file=file,line=str(r["line"]))) for r in rows))
+
+if not sys.argv[1:]:
+    for folder in (Path("oracle"),out):
+        path=folder/"mutation-inputs.json"
+        if not path.exists() or json.loads(path.read_text())!=current: continue
+        for file,entry in json.loads((folder/"mutation-history.json").read_text()).items():
+            if file in files and valid(file,entry):
+                records[file]=entry
+                report[file]=entry["cases"]
+retained=dict(laser=pin,inputs_sha256=key,files=sorted(report))
 (out/"retained.json").write_text(json.dumps(retained))
-for file in sys.argv[1:] or [f for f in files+list(map(str,loans.paths())) if f not in report]:
+print("mutation inputs",key,"retained",len(report),"of",len(files),flush=True)
+for file in sys.argv[1:] or [f for f in files if f not in report]:
+    assert file in files,file
     os.environ["TXN_FILE"]=file
     path=out/(file+".tsv")
     path.parent.mkdir(exist_ok=True)
     path.unlink(missing_ok=True)
-    limit=40 if file in ("products.lsrk","common.lsrk","undo.lsrk","rollback.lsrk","publication.lsrk","control.lsrk") else 6
-    process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max",str(limit),
-        "--out",path,"--run",cmd])
+    process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max",str(limit(file)),
+        "--out",path,"--fast",cmd+" --fast","--run",cmd])
     if process.returncode not in (0,1): process.check_returncode()
     if not path.exists(): raise RuntimeError("Unchanged replay failed for "+file)
     rows=list(csv.DictReader(path.open(),delimiter="\t"))
-    report[file]=[dict(line=int(r["line"]),was=r["was"],became=r["became"],result=r["result"]) for r in rows]
-    ok=ok and len(rows)==limit and all(accepted(row) for row in rows)
+    cases=[dict(line=int(r["line"]),was=r["was"],became=r["became"],result=r["result"]) for r in rows]
+    for marker in ("invalidated.txt","timeout.txt","selection-error.txt"):
+        assert not (out/marker).exists(),(file,marker)
+    report[file]=cases
+    records[file]=dict(compiler=pin,inputs=key,digest=stamp([key,file,cases]),cases=cases)
+    ok=valid(file,records[file]) and ok
+    save()
+assert inputs()==current, "mutation inputs changed during sweep"
+save()
 (out/"mutation.json").write_text(json.dumps(report,indent=2))
-assert not (out/"invalidated.txt").exists(), "invalidated mutant trial"
-assert not (out/"timeout.txt").exists(), "nonterminating mutation"
-assert not (out/"selection-error.txt").exists(), "test selection failed"
 sys.exit(0 if ok else 1)
