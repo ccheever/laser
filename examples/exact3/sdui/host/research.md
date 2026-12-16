@@ -95,8 +95,8 @@ compares each intermediate value with its predecessor using sw_value_equal.
 A duplicate patch that reverts a slot can still make the frame dirty. The strip of code around ABI calls is
 substantial. A passing integration run cannot establish full K ownership.
 
-No substitute for CoreSession or SubArenaTable is linked. The core port
-exports identity but no replacement for the transactions used here. The
+No substitute for CoreSession or SubArenaTable is linked. The merged core port supplies
+accounting for replay. The host integration uses Rust transactions. The
 local sh_arena and sh_commit plan registration and ordered slot requests.
 They do not simulate core verdicts. The real Rust dependency supplies
 them. The quota test calls core directly after constructing WidgetHost.
@@ -108,7 +108,7 @@ formats the pointer, requests the read and checks the host size before
 narrowing. It encodes the image, increments the sequence, orders the operations, chooses
 cleanup on write/sync/rename failure and makes directory sync best effort.
 The registered JVM and native pointer surfaces remain platform code.
-Files touching the Android/JNI platform exclusively are left untouched.
+The Android macro example remains untouched. JNI helper decisions use K.
 
 At the storage boundary K receives spans into one UTF-8 buffer or numeric
 columns. The transparent public Rust interfaces still require Rust-owned
@@ -214,20 +214,22 @@ thread. For each binding a fresh process skips the call and must fail.
 The control uses Cargo's compiler-artifact executable paths. The
 supplemental example separately compares stock output with integrated
 output. It accounts for any remaining public calls. Internal K calls do
-not cross this trace. No symbol is required for the invalid-JNI-handle
-refusal test or for server tests that never invoke the host.
+not cross this trace. The invalid-handle test now calls K. Server tests which never
+invoke the host have no corresponding call requirement.
 
 ## Direct scope and quota case
 
 The seeded cross-arena test calls core directly after WidgetHost::new.
 The stock recorder captures both verdicts, the text and property bytes,
-the two local limits and the observed final charges. sh_scope_turn in
-oracle/replay.lsrk stands in only for a text create followed by a label
-write in that case. It publishes neither counter on refusal. Replace
-it with the core lane implementation when SubArenaTurn lands. Rung 3
-keeps core untouched and runs the original assertions against it. No
-coverage is claimed here for the core source.
-
+the two local limits and the observed final charges. The first version used
+a local accounting model. The second audit follow-up replaces it with
+the merged [core implementation](vendor/engine/core/isolation/arena.lsrk).
+The fixture supplies the slot owner, creates the arena, requests
+admission, charges the slot and asks core to replace the field. It
+invokes core rollback on a failed replacement and checks the resulting
+live slot and byte counts. Only the test unit links these additional
+functions. The integrated tests use the original Rust transactions.
+No coverage for core source is claimed here.
 
 ## Updated compiler and mutation sample
 
@@ -352,3 +354,67 @@ in Rust and 1,619,125 ns in K per million role lookups. Each run returned
 4,200,000. The K call includes crossing the binding, which is costly
 relative to a scalar lookup. The benchmark does not measure end-to-end
 chart or projection performance.
+
+## Second audit and the current compiler
+
+The reviewer confirmed the signed-zero result and the three complete
+files. The check stopped on a stale vector wire copy after integration.
+At the newer merge the core types had changed too. Both were copied
+from the same tree. All 20 base files matched snapshot 007. The binary
+reported compiler 3214567e, the pin selected by the environment after
+the changes described in compiler update 6. The [audit response](AUDIT-RESPONSE.md)
+gives the added inputs and the first failures for A1, A2 and A6.
+
+### Ownership changes
+
+A mount now holds one event loan alongside its widget. The old second
+map of event payloads is gone. K encodes into the loan, records the
+published length, retains it across probes and clears it on take or
+remount. Unmount releases it with the widget. The allocation can retain
+the largest event capacity until the widget drops. Unused bytes do not
+form part of the published event.
+
+The private remote stage holds numeric rows and a compact byte pool
+instead of a second BTreeMap. K validates the patch first, records which
+rows changed, merges in slot order and rewrites live string spans. A
+failed write cannot publish a partially built stage. The host lends
+initialized buffers up to the combined size of the inputs. Each patch
+currently copies the preexisting packed data into temporary input and
+allocates separate output. Peak scratch grows with the old state plus
+the batch. A zero-write batch can have a nonempty old prefix. A
+surviving mutation rejected that equality case, now covered in replay.
+
+The widget edit loop packs old and new cells and asks K whether a
+press changed them. The vendored wire comparator canonicalizes signed
+zeros and NaNs here, as Rust ScalarValue requires. PRJ1 compares
+projected numbers with IEEE equality instead. The public Rust graph
+is mutable between calls. Its wire adapter uses K snapshot operations
+and retains typed Rust mirrors of cells, calculations and points.
+
+The JNI helper layer keeps raw pointer conversion in Rust and sends
+the handle bits and the actual target alignment to K. K preserves
+aligned high-bit handles and rejects null or unaligned ones. A second
+entry checks signed indices including the u16 ceiling. The sized-copy
+operation returns a request for one copy or a final status. The shim
+calls the original FFI closure at most twice. That closure captures
+the host handle and arguments, and a remote revision provider may
+mutate external state. The direct function parameters in update 6
+cannot store these Rust closures. The JVM exports and Android macro
+remain platform code.
+
+Cross-file arena loans work for one invocation. The four owner probes
+on this compiler still do not provide a Rust owning arena type for a
+public mutable graph, a region, a portable session or a reexport.
+The changes above put the transferable state in K-managed arrays
+and keep the Rust-facing objects explicit in coverage.
+
+### Comparison costs
+
+The ledger stream still writes every generated image and invokes the
+stock FilePoisonLedger reader one million times. Resizing one scratch
+file repeatedly caused substantial delays under concurrent disk load.
+A local 4,000-write probe with a read after each write took 1.61 s
+with truncation and 0.096 s when reusing one file per length. The check
+now reuses separate files for the finite set of generated lengths.
+It rewinds and overwrites the entire file on each case. The tradeoff
+is more live file descriptors during this part of the check.
