@@ -44,7 +44,7 @@ fn main() {
             };
             println!("{:?}", p::profiled(id));
         }
-        "ks_capture_add" | "ks_capture_get" | "ks_wide_fallback" | "ks_wide_half"
+        "ks_capture_add" | "ks_capture_get" | "ks_wide_fallback" | "ks_wide_appearance"
         | "ks_visit_settle" | "ks_wide_reference" | "ks_wide_status" | "ks_wide_room"
         | "ks_wide_publish" | "ks_wide_parse" | "ks_wide_next" => {
             let Some(mut c @ ColorValue::Wide(id)) = w::parse_wide("light-dark(red,lab(50 1 2))")
@@ -52,7 +52,7 @@ fn main() {
                 return;
             };
             match name.as_str() {
-                "ks_wide_half" => println!("{:?}", w::wide(id).unwrap().half(true)),
+                "ks_wide_appearance" => println!("{:?}", w::wide(id).unwrap().half(true)),
                 "ks_wide_fallback" => println!("{:?}", w::wide(id).unwrap().fallback()),
                 "ks_visit_settle" => {
                     c.settle();

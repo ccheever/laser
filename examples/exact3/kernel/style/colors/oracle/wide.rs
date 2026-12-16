@@ -38,7 +38,7 @@ fn pack(c: Wide) -> [u64; 5] {
 }
 impl WideValue {
     pub fn half(&self, dark: bool) -> Wide {
-        if k::ks_wide_half(dark, self.dark.is_some()).unwrap() {
+        if k::ks_wide_appearance(dark, self.dark.is_some()).unwrap() {
             self.dark.unwrap()
         } else {
             self.light
@@ -69,12 +69,15 @@ fn intern(text: &str, legacy: bool) -> Option<ColorValue> {
     let mut v = [0; 11];
     let text = Color::k_css(|dst| k::ks_wide_parse(text.as_bytes(), legacy, &mut v, dst).unwrap())?;
     let callback = AVAILABLE.get();
-    let mut step = 0;
-    let mut accepted = true;
+    let mut answers = [0u8; 2];
+    let mut n = 0;
     loop {
-        step = k::ks_wide_next(callback.is_some(), accepted, step, &v).unwrap();
+        let step = k::ks_wide_next(callback.is_some(), &answers[..n], &v).unwrap();
         match step {
-            1 | 6 => accepted = callback.unwrap()(&unpack(&v[step as usize..])),
+            1 | 6 => {
+                answers[n] = callback.unwrap()(&unpack(&v[step as usize..])) as u8;
+                n += 1;
+            }
             3 => break,
             _ => return None,
         }

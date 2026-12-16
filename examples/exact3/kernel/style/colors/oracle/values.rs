@@ -1,7 +1,8 @@
 #[derive(Clone, Default)]
 pub struct Values {
     index: k::KsValues,
-    rows: Vec<k::KsCaptured>,
+    keys: Vec<u32>,
+    handles: Vec<u32>,
     // Foreign Arc roots in capture order, including the key required by Debug.
     roots: Vec<(u16, Arc<WideValue>)>,
 }
@@ -16,11 +17,18 @@ impl Values {
         for c in colors {
             let (tag, bits) = marks::packed(c);
             let Ok(t) = table() else { continue };
-            out.rows
-                .resize(out.index.count as usize + 1, Default::default());
-            let handle =
-                k::ks_capture_add(tag, bits as u32, &t.live, &mut out.index, &mut out.rows)
-                    .unwrap();
+            let n = out.index.count as usize + 1;
+            out.keys.resize(n, 0);
+            out.handles.resize(n, 0);
+            let handle = k::ks_capture_add(
+                tag,
+                bits as u32,
+                &t.live,
+                &mut out.index,
+                &mut out.keys,
+                &mut out.handles,
+            )
+            .unwrap();
             match handle {
                 0 => {}
                 u32::MAX => {
@@ -36,7 +44,7 @@ impl Values {
         out
     }
     pub fn get(&self, id: u16) -> Option<Arc<WideValue>> {
-        let h = k::ks_capture_get(id.into(), self.index, &self.rows).unwrap();
+        let h = k::ks_capture_get(id.into(), self.index, &self.keys, &self.handles).unwrap();
         Some(self.roots[h.checked_sub(1)? as usize].1.clone())
     }
 }

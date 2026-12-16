@@ -156,3 +156,11 @@ ks_visit_schema builds the bitset and ordered list together from
 StyleCodec ordinals. ks_visit_rows accepts KsPackedColor values with
 tag 7 for absent payloads. ks_visit_settle needs the locked slot words.
 If it returns tag 7 release the lock and deliver a stale read.
+
+The live lookup and snapshot index now use shared wide_values.
+ks_wide_capture supplies the live handle. The immutable capture
+substitutes its ordinal before returning that handle for retention.
+The host still needs an owning foreign Arc for each capture and a
+place to store its OnceLock predicate. ks_wide_available orders
+calls and interprets answers but cannot hold a runtime function
+address. Expose a retained platform callback token if that changes.

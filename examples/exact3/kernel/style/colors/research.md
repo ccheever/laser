@@ -317,3 +317,13 @@ pinned tick body into a native test and checks the post-call count
 and stirred flag for 0, 1,023, MAX-1 and MAX under all four settings.
 It also rejected a mutant forcing unchecked arithmetic. We have not
 established token uniqueness through a complete 64-bit holder cycle.
+
+## Shared capture and platform queries
+
+[observed] The shared lookup and capture use parallel key and handle
+slices in insertion order. They supersede our private sorted index.
+A lookup is now linear again. It still does not allocate a vector.
+Acceptance reads actual answer bytes in order. The appearance selector
+and fallback consume the shared KsWideValue channel offsets. Both K
+tests passed. The reduced grammar and float run passed and the overlay
+matched 1,651 reference rows including retained identity after a sweep.
