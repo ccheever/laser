@@ -290,3 +290,11 @@ vectors compare Rust's exact bytes at depth 127. The standalone
 harvest used the same original schema.rs, spec.rs and generated
 help row as the parser experiment. The linked release oracle checks
 the archive again.
+
+The first sampled run stopped after the schema changes invalidated
+its digest. Eight faults in the first four files were refused. A fifth
+file, ingest.lsrk, accepted a flipped test for the location sentinel
+at line 16. The original suite replayed compiled diagnostic frames
+and never observed the importer cursor. Two new Wasm calls to
+dg_compile now check both fields on malformed source, including the
+end of an unfinished array. They give 1,841 calls in total.

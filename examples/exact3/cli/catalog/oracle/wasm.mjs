@@ -33,6 +33,14 @@ function invoke(name,...args){
     calls++
     return Number(mem.readBigInt64LE(result))
 }
+// The table importer returns 2 and the offending byte in the low word.
+for (const [src,at] of [['a = ?',4],['bad = [',7]]){
+    const status=k.laser_dg_compile(16,loan(0,Buffer.from(src)),slice(1,0),
+        slice(2,1024),slice(3,1024),slice(4,1024),slice(5,1024),slice(6,1024),result)
+    assert.equal(status,0)
+    assert.equal(mem.readBigUInt64LE(result),8589934592n+BigInt(at),src)
+    calls++
+}
 const [version,envelope,verbs,diagnostics]=JSON.parse(read('meta.json'))
 const g=loan(0,read('../../oracle/grammar.bin'))
 assert.equal(mem.readUInt32LE(start(0)+mem.readUInt32LE(start(0)+4)),verbs)
