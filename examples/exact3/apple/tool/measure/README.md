@@ -25,3 +25,7 @@ The symbols group supplies component attribution. Products supplies the observed
 pair. Simulator fixtures belong to devices. No live hardware is required
 for the recorded console. The Rust fixture programs under tests/ratchet_inputs
 exercise other crates and symbol probes independently of the measurement API.
+
+Run `./check.sh` in the sourced lane environment. Supply RUST_TREE for
+an external checkout. Use `./check.sh replay` for K alone and `./check.sh bench`
+for the paired schedule baseline. The initial Rust harness is 10 lines.

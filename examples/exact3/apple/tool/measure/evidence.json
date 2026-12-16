@@ -1,0 +1,26 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "command": "laser build measure.lsrk --release --lean --static-lib libmeasure.a --emit-abi abi",
+    "approved": 2,
+    "residual": 4
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --lib -p exact-apple-tool --message-format=json",
+      "rustc -O oracle/reference.rs",
+      "laser test suite.lsrk --json",
+      "laser build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "node oracle/wasm.js"
+    ],
+    "mutations": {
+      "schedule.lsrk": 12
+    },
+    "vectors": 24,
+    "native": 24,
+    "wasm": 24
+  }
+}

@@ -1,0 +1,100 @@
+from pathlib import Path
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
+
+root = Path.cwd()
+work = Path(os.environ["TMPDIR"]).parent
+tree = Path(os.environ["RUST_TREE"]).resolve()
+laser = os.environ["LASER"]
+mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+native = os.environ.copy()
+if sys.platform == "darwin":
+    sdk = native.get("AT_SDKROOT")
+    if not sdk:
+        sdk = next((str(p) for p in Path("/Library/Developer/CommandLineTools/SDKs").glob("MacOSX26*.sdk")),None)
+    if sdk:
+        native["SDKROOT"] = sdk
+
+def run(args, cwd=None, env=None):
+    p = subprocess.run(args, cwd=cwd or work, env=env, text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    if p.returncode:
+        raise RuntimeError(str(args[:3])+"\n"+p.stdout[-3500:])
+    return p.stdout
+
+cargo = ["cargo","build","--offline","--locked","--lib","-p","exact-apple-tool","--message-format=json"]
+def rust(optimized=False):
+    with (work/"cargo.jsonl").open("w") as fp:
+        subprocess.run(cargo+(["--config","profile.dev.package.exact-apple-tool.opt-level=3"] if optimized else []),cwd=tree,stdout=fp,check=True)
+    libs = [Path(f) for line in (work/"cargo.jsonl").read_text().splitlines()
+            for f in json.loads(line).get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))]
+    flags = ["-Ldependency="+str(p) for p in sorted({f.parent for f in libs})]
+    for name in ["exact_apple_tool","serde_json"]:
+        matches=sorted(set(f for f in libs if f.name.startswith("lib"+name) and f.suffix==".rlib"))
+        if name=="serde_json":
+            (work/"probe.rs").write_text("fn main(){let _:serde_json::Value=exact_apple_tool::launch::distribution(&[0.;10]);}")
+            matches=[m for m in matches if subprocess.run(["rustc","--emit=metadata","probe.rs",*flags,"--extern",name+"="+str(m)],cwd=work,capture_output=True).returncode==0]
+        lib,=matches
+        flags.extend(["--extern",name+"="+str(lib)])
+    return flags
+
+def harvest():
+    flags = rust()
+    run(["rustc","--edition=2021","-O",str(root/"oracle/reference.rs"),*flags,"-o","reference"])
+    return run(["./reference"])
+
+def case(row):
+    op,*a = row
+    if op=="schedule":
+        return f"return at_schedule({a[0]})=={a[1]}"
+    raise ValueError(op)
+
+def joined():
+    return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+
+def main():
+    global work
+    if mode=="mutant":
+        work = Path(tempfile.mkdtemp(dir=work))
+    source=joined()
+    (work/"measure.lsrk").write_text(source)
+    args=["build","measure.lsrk","--release","--lean","--static-lib","libmeasure.a","--emit-abi","abi"]
+    if mode!="mutant":
+        log=run([laser,*args],env=native)
+        print(log[:300],flush=True)
+        approved,total=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",log).groups())
+        if mode=="build": return
+        if mode=="bench":
+            from bench import bench
+            return bench(run,work,rust(True))
+    file=Path("oracle/vectors.jsonl")
+    if mode in ("check","harvest"):
+        actual=harvest()
+        if mode=="harvest": file.write_text(actual)
+        if file.read_text()!=actual: raise RuntimeError("Rust oracle differs from recorded vectors")
+    rows=list(map(json.loads,file.read_text().splitlines()))
+    tests="".join(f"\n@export_abi\npub fn test_measure_{i}() -> bool:\n\tfacets no_gc, fuel\n\t"+case(row).replace("\n","\n\t")+"\n" for i,row in enumerate(rows))
+    (work/"suite.lsrk").write_text(source+tests)
+    cmd=["test","suite.lsrk","--json"]
+    result=json.loads(run([laser,*cmd],env=native))
+    assert result["ok"] and result["passed"]==len(rows) and len(result["entries"])==1
+    assert result["entries"][0]["status"]=="complete"
+    print("three arms",len(rows),flush=True)
+    if mode=="mutant":
+        shutil.rmtree(work)
+        return
+    wasm=["build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"]
+    run([laser,*wasm])
+    print(run(["node",str(root/"oracle/wasm.js"),str(len(rows))]))
+    if mode=="replay": return
+    version=run([laser,"--version"]).strip()
+    from mutations import sweep
+    survey=sweep(work,version)
+    data=dict(host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
+              compiler_pin=re.search("git=([a-f0-9]+)",version)[1],exact3_pin=os.environ["EXACT3_PIN"],
+              rung1=dict(command="laser "+" ".join(args),approved=approved,residual=total-approved),
+              rung2=dict(commands=[" ".join(cargo),"rustc -O oracle/reference.rs","laser "+" ".join(cmd),
+                                  "laser "+" ".join(wasm),"node oracle/wasm.js"],
+                         mutations={k:v["sample"] for k,v in survey.items()},vectors=len(rows),native=result["passed"],wasm=len(rows)))
+    Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
+
+if __name__=="__main__": main()

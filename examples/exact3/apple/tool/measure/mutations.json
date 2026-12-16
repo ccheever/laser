@@ -1,0 +1,129 @@
+{
+  "schedule.lsrk": {
+    "hash": "688503d8316142c61589fd763efd9680361f3af1c403a449c0a8d3908431242b",
+    "command": "kmutate schedule.lsrk --root . --jobs 2 --max 12 --seed 19",
+    "sample": 12,
+    "rows": [
+      {
+        "file": "schedule.lsrk",
+        "line": "4",
+        "class": "3",
+        "was": "10",
+        "became": "11",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return 10"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "index>=2*(at_measure_rounds()+1)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2*(at_measure_rounds()+1): return 4294967295"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2*(at_measure_rounds()+1): return 4294967295"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "index>=2*(at_measure_rounds()+1)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2*(at_measure_rounds()+1): return 4294967295"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "8",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if index>=2*(at_measure_rounds()+1): return 4294967295"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "8",
+        "class": "3",
+        "was": "4294967295",
+        "became": "4294967294",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2*(at_measure_rounds()+1): return 4294967295"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "8",
+        "class": "3",
+        "was": "2",
+        "became": "1",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if index>=2*(at_measure_rounds()+1): return 4294967295"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "10",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return round*2+((index^round^1)&1)"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "10",
+        "class": "2",
+        "was": "&",
+        "became": "|",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return round*2+((index^round^1)&1)"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "10",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return round*2+((index^round^1)&1)"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "10",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return round*2+((index^round^1)&1)"
+      },
+      {
+        "file": "schedule.lsrk",
+        "line": "10",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return round*2+((index^round^1)&1)"
+      }
+    ]
+  }
+}
