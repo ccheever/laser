@@ -912,3 +912,53 @@ edits preserve the answer. Together with the retained samples, the
 32 modules have 1,233 refusals and 22 documented equivalent edits.
 [The receipts](oracle/sweeps.json) identify the compiler and source
 snapshot for each sample. The recurring 150 edits run separately.
+
+## DataSource and Store for semantics/difftest on 3214567e
+
+The consumer's Oracle returns raw grant text and answers queries by
+source and canonical argument list. It shares its transcript between
+handles. The observer hydrates persisted slots by stripping Store::STATE
+from snapshot keys and keeps the latest encoded bytes across actions.
+The CLI used only a read snapshot and deliberately hides every runner
+prefix. Publishing STATE as a secret would change read counts and expose
+it to the wrong caller.
+
+I kept the existing ABI and added [a sibling module](shared/state.lsrk).
+It stores grant text, ordered names, a query cache in the existing
+answer format, a runner map and ordered write journal. Checkpoints
+record the journal position. Each write stores both old and new spans.
+Reversal is newest first. Reusing a journal slot cannot change an
+older value because the pool bytes are immutable. Secret visibility
+and reads use the existing data module. Live keys and declared signatures
+have stable indices. Lookups are linear and memory use grows with the
+bytes written in the session, including superseded values. No retained
+pointer or foreign callback crosses a K invocation.
+
+The declaration index selects a signature in the consumer plan. The
+driver names a query operation. The caller's canonical encoding must
+distinguish argument sequences. Sharing answers between resources is
+valid for a deterministic source with a fixed seed and plan. Other
+drivers can still use separate resource slots in the original data API.
+Plan generation, value decoding, the persistence byte limit and the
+consumer's actual boot and event processing stay with semantics/difftest.
+
+[The stock program](oracle/runner_state.rs) exercises the real Store
+and the default DataSource answer with a small query implementation.
+It generates 48 transaction prefixes, 24 source calls and nine key
+cases. The two private tests cover tickets, declaration order, cache
+keys, refused edits, grants and rollback across keys. The independent
+caller passed 83 groups on native, ASan/UBSan, Pilot and Node Wasm.
+Lean approved 106 sites and retained 13 per target. Three tests in a
+separate copy use a 16-byte limit and inject rejected byte and journal
+pushes. They passed on the same four paths. This exercises refusals
+without allocating 4 GiB.
+
+During setup the new Rust collector collided with oracle/state.rs.
+The first run reported E0425 for harvest, access, defaults and dispatch.
+I restored that file byte for byte and used runner_state.rs. A draft K
+checkpoint needed an explicit return type. A mutable slice narrowed
+with take lost edit access. The caller now uses the full buffer and
+separate exact and short arrays. I stopped the initial mutation run
+before it wrote a TSV to exercise allocator failures, the initial
+live bit and the journal high water mark directly. The revised sweep
+uses the Wasm stages of the same check as its fast comparison.
