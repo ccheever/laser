@@ -1,0 +1,98 @@
+// One closed game declares a u32 instance and publishes the same u32
+// under one stable name. Each edit is a presentation. MAX omits both.
+// Each output row holds current, before, read_publication, birth and
+// the two most recent presentations' changes in chronological order.
+// MAX is absent and MAX-1 denotes a withdrawal. All u32 values are data.
+const GC_LOOKS_ABSENT: u64=18446744073709551615
+const GC_LOOKS_WITHDRAWN: u64=18446744073709551614
+
+fn gc_looks_scalar_remove(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit life: GcLookLife, edit trace: Arena[u64]) -> bool:
+	requires rows.len<=pool.limit
+	if slots.len==0: return true
+	var row=slots.at(0)
+	var current=row.current
+	var before=row.before
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: before, edit trace:)!=1: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: current, edit trace:)!=1: return false
+	row.before=before
+	row.current=current
+	row.born=0
+	slots[0]=row
+	return true
+
+@export_abi
+pub fn gc_looks_scalar_history(key: Slice[u8], edits: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if edits.len>dst.len/6: return false
+	// The single canonical instance key stays live through the last log read.
+	var keys=gc_payload_pool(key.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var owner=gc_instance_empty(namespace: 4294967295, index: 4294967295)
+	if not gc_instance_intern(edit pool: keys, edit cells:, edit bytes:, edit dst: owner, key:): return false
+	let token=gc_instance_token(edit cells:, key: owner)
+	var decl=gc_decl_new(owner: token, look: 1)
+	// At peak there is a current word, its predecessor and one candidate.
+	// The projection log retains a separate claim on the same immutable word.
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var last=gc_box_empty(1)
+	var previous: u64=GC_LOOKS_ABSENT
+	var born: u64=0
+	for i in 0..<edits.len:
+		let value=edits[i]
+		let serial=as_u64(i)+1
+		let at=6*i
+		var change: u64=GC_LOOKS_ABSENT
+		var current: u64=GC_LOOKS_ABSENT
+		var prior: u64=GC_LOOKS_ABSENT
+		var projection: u64=GC_LOOKS_ABSENT
+		var pending=gc_box_empty(1)
+		if value==GC_LOOKS_ABSENT:
+			if born!=0:
+				if not gc_looks_scalar_remove(edit pool:, edit rows:, edit slots:, edit life:, edit trace:): return false
+				change=GC_LOOKS_WITHDRAWN
+				born=0
+		else:
+			if value>4294967295: return false
+			if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: serial, value:)!=1: return false
+			if not gc_decl_publish(edit slots:, edit decl:, serial:): return false
+			let row=slots.at(decl.hint.slot)
+			let visible=row.changed==serial and row.before.token!=0
+			let read=gc_look_typed(edit rows:, current: row.current, prior: row.before, visible:, wanted: 1)
+			if read.status!=1: return false
+			current=read.value
+			if read.has_before: prior=read.before
+			let published=gc_look_downcast(edit rows:, box: row.current, wanted: 1)
+			if published.status!=1: return false
+			projection=published.value
+			born=row.born
+			if decl.hint.added or decl.hint.changed:
+				if gc_box_clone(edit life:, edit rows:, source: row.current, edit dst: pending)!=1: return false
+				change=projection
+			if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+		if last.token!=0:
+			let old=gc_look_downcast(edit rows:, box: last, wanted: 1)
+			if old.status!=1: return false
+			previous=old.value
+		dst[at]=current
+		dst[at+1]=prior
+		dst[at+2]=projection
+		dst[at+3]=born
+		dst[at+4]=previous
+		dst[at+5]=change
+		if previous==GC_LOOKS_ABSENT:
+			dst[at+4]=change
+			dst[at+5]=GC_LOOKS_ABSENT
+		if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: last, edit trace:)!=1: return false
+		last=pending
+		previous=change
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: last, edit trace:)!=1: return false
+	if not gc_looks_scalar_remove(edit pool:, edit rows:, edit slots:, edit life:, edit trace:): return false
+	for i in 0..<rows.len:
+		if rows.at(i).claims!=0: return false
+	return gc_instance_drop(edit pool: keys, edit cells:, edit bytes:, edit key: owner)
