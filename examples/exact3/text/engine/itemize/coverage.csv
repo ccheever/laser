@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/engine/src/itemize.rs,811,src,partial,3,itemize/scripts.lsrk itemize/itemize.lsrk,"K computes inline advances and chooses scripts, maintains bracket links and decides fallback windows. Rust owns boxes, host calls and run publication."
-text/engine/src/itemize/fallback_tests.rs,410,test,replayed,3,itemize/scripts.lsrk,Eight unchanged fallback tests exercise the K window and script decisions in the native crate.
+text/engine/src/itemize.rs,811,src,partial,3,itemize/scripts.lsrk itemize/itemize.lsrk itemize/boxes.lsrk,"K resolves scripts, pairs edges, builds contexts, groups metrics and levels, and validates and stitches fallback. The adapter supplies output loans and host polling."
+text/engine/src/itemize/fallback_tests.rs,410,test,replayed,3,itemize/scripts.lsrk itemize/itemize.lsrk itemize/boxes.lsrk,All eight cases including edits and scheduled failures run with K requests and runs.
 text/engine/src/shaping.rs,668,src,partial,3,itemize/shaping.lsrk itemize/cache.lsrk itemize/isolated.lsrk,"K selects joining, hidden characters, cluster indexing and safety encoding and cached versus isolated shapes. K also owns request generation validation retry and projection. Rust holds ABI storage and dispatches the shaper."

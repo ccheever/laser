@@ -3,7 +3,6 @@ te_joining
 te_pack_safe
 te_script_finish
 te_script_step
-te_window
 te_inline_advance
 te_cached_run_new
 te_itemize_cache_step
@@ -20,3 +19,11 @@ te_empty_run
 te_itemize_deliver
 te_itemize_cancel_shape
 te_isolated_steps
+te_itemize_boxes_new
+te_itemize_context
+te_itemize_boxes
+te_itemize_new
+te_itemize_limit
+te_itemize_faces
+te_itemize_cancel
+te_itemize_steps

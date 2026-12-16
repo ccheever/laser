@@ -37,3 +37,17 @@ The six RTL pairs in bench.json include the Rust layout conversion. For
 50 builds of 32,768 glyphs the linked run took 38.4–44.7 ms and the stock
 run took 9.2–27.4 ms. Peak process RSS was 3,840 and 3,072 KiB respectively.
 This includes the harness and allocator. No speed or heap parity is inferred.
+
+## Box and fallback jobs
+
+The itemizer indexes sorted flow offsets, propagates split decisions
+to both edges, builds context spans and advances over runs with equal
+metrics and resolved levels. A provider window is a separate checkpoint.
+The paragraph replay supplies 64 eight-scalar flows and compares the
+requests and refusals, boxes, decoration parts, context IDs and runs.
+Long windows and edits run through the unchanged integration tests.
+The cursor borrows the producer's boundary table when possible and asks
+the grapheme producer to restart inside a split cluster. The adapter
+retains a typed table of opaque authored percentages. The K comparison
+uses those IDs and raw layout fields. There is no direct libm operation
+in this group.

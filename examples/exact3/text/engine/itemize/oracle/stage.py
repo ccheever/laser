@@ -2,8 +2,9 @@ from pathlib import Path
 import re
 folder=Path(__file__).parent
 support=["vendor/base/007/text.lsrk","shared.lsrk"]+["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
-probes={"shape":"shaping.rs","clusters":"shaping.rs","advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
-bypassed=["Ellipsis, raw glyph equality, isolated requests, retry, validation and projection","Cluster indexing, normalization, queries and glyph intervals","Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
+support+=["vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","vendor/tables/grapheme.lsrk","core/work.lsrk","core/grapheme.lsrk","shared/flow.lsrk","flow/whitespace.lsrk","flow/items.lsrk"]
+probes={"paragraph":"itemize.rs","shape":"shaping.rs","clusters":"shaping.rs","advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
+bypassed=["Edge pairing, box contexts, bidi carry, metric splitting and fallback reply publication","Ellipsis, raw glyph equality, isolated requests, retry, validation and projection","Cluster indexing, normalization, queries and glyph intervals","Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
 mutations=[]
 def observe(engine):
     # Extract the exact expression in fallback_runs for small boundary fixtures.
@@ -25,8 +26,20 @@ def stage(engine):
     assert [int(i) for _,i in tags]==list(range(179))
     values=", ".join("Script::"+name for name,i in tags)
     s=s[:s.index("/// The open brackets of a flow")]+(adapter/"scripts.rs").read_text().replace("VALUES",values)+s[s.index("fn same_metrics"):]
-    i=s.index("    let mut cell_cursor = cells.start;")
-    p.write_text(s[:i]+(adapter/"window.rs").read_text()+s[s.index("        if work.can_wait_for_shaping",i):])
+    w=engine/"work.rs"
+    w.write_text(w.read_text().replace("\n    steps: u8,", "\n    pub(crate) steps: u8,", 1))
+    items=engine/"items.rs"
+    with items.open("a") as f:
+        f.write("\nimpl Cell { pub(crate) fn itemize_word(self)->u32 { self.ch_and_tag } }\n")
+    s=s.replace("self.contexts.get(cell).copied().flatten()", """
+        let row=self.contexts.get(cell).copied().flatten().map_or(u32::MAX,|i|i as u32);
+        let id=engine_k::te_itemize_context(self.contexts.len() as u32,cell as u64,row).unwrap();
+        (id!=u32::MAX).then_some(id as usize)
+        """)
+    i=s.index("fn same_metrics")
+    tests=s[s.index("#[cfg(test)]\nmod tests"):]
+    s=s[:i]+s[s.index("pub fn itemize(",i):s.index("    let edges = edges(flow",i)]
+    p.write_text(s+(adapter/"boxes.rs").read_text()+(adapter/"runs.rs").read_text().replace("VALUES",values)+tests)
     p=engine/"shaping.rs"
     s=p.read_text()
     s=s[:s.index('    let text = "…";')]+(adapter/"requests.rs").read_text()+s[s.index("#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]"):]
@@ -54,6 +67,18 @@ pub fn hidden(c:char)->bool{engine_k::te_hidden(c as u32).unwrap()}
     p.write_text(s[:i]+(adapter/"line.rs").read_text()+s[s.index("pub(crate) enum LineSource",i):])
 
 mutations=[
+    ("box_parent","job.active=box.parent","job.active=0xffffffff"),
+    ("edge_split","split=split or first.split!=0","split=first.split!=0"),
+    ("box_boundary","box.boundaries|2","box.boundaries|1"),
+    ("context","contexts[i]=job.active","contexts[i]=0"),
+    ("metric","a.weight!=b.weight","a.weight==b.weight"),
+    ("special","or te_cell_is_tab(packed)","or false"),
+    ("bidi_carry","row.level=job.level","row.level=0"),
+    ("fallback_order","face.start!=job.consumed","face.start==job.consumed"),
+    ("fallback_splits","if not te_itemize_contains(points:, byte: origin+end)","if te_itemize_contains(points:, byte: origin+end)"),
+    ("stitch","prev.script==job.script","prev.script!=job.script"),
+    ("fallback_limit","job.limit=4096","job.limit=4097"),
+    ("checkpoint","work.scheduled!=0: return pending","work.scheduled==0: return pending"),
     ("range","job.start>job.end","job.start>=job.end"),
     ("substitute","job.attempt==0 and","job.attempt==1 and"),
     ("glyph_order","byte>job.previous","byte<job.previous"),
