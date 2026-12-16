@@ -1,0 +1,30 @@
+pub fn test_gv_objects_storage_guards() -> bool:
+	facets fuel
+	var q: FixedArray[u64,10]=fixed_new()
+	if gv_objects_storage(edit q: q.as_mut_slice().take_mut(7))!=3: return false
+	for i in 0..<4:
+		q[i]=4294967296
+		if gv_objects_storage(edit q: q.as_mut_slice())!=2: return false
+		q[i]=0
+	q[0]=4
+	if gv_objects_storage(edit q: q.as_mut_slice())!=2: return false
+	q[0]=2
+	q[4]=3
+	if gv_objects_storage(edit q: q.as_mut_slice())!=3: return false
+	q[4]=1
+	q[5]=2
+	if gv_objects_storage(edit q: q.as_mut_slice())!=3: return false
+	q[5]=1
+	if gv_objects_storage(edit q: q.as_mut_slice())!=3: return false
+	q[4]=0
+	if gv_objects_storage(edit q: q.as_mut_slice())!=0 or q[4]!=1: return false
+	q[0]=1
+	q[1]=4294967295
+	q[2]=4294967295
+	q[5]=0
+	if gv_objects_storage(edit q: q.as_mut_slice().take_mut(9))!=3: return false
+	if gv_objects_storage(edit q: q.as_mut_slice())!=0 or q[9]!=18446744073709551615: return false
+	q[0]=0
+	if gv_objects_storage(edit q: q.as_mut_slice())!=0 or q[6]!=1 or q[7]!=1: return false
+	var tiny: Arena[GvObjectEntry]=arena_new(1)
+	return not gv_objects_map_read(edit rows: tiny, keys: q.as_slice(), generation: 1, staged: 0)

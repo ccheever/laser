@@ -2,7 +2,7 @@
 @export_abi
 pub fn gv_objects_memory_trace(edit q: Slice[u64]) -> u32:
 	facets fuel
-	var state: FixedArray[u64, 58]=fixed_new()
+	var state: FixedArray[u64, 196]=fixed_new()
 	state[0]=q[0]
 	state[1]=7
 	state[2]=4294967297
@@ -13,7 +13,9 @@ pub fn gv_objects_memory_trace(edit q: Slice[u64]) -> u32:
 	state[25]=1
 	state[26]=17
 	for i in 0..<10:
-		let status=gv_objects_memory(edit q: state.as_mut_slice())
+		var status: u32=0
+		if state[0]==3: status=gv_objects_transient(edit q: state.as_mut_slice())
+		else: status=gv_objects_memory(edit q: state.as_mut_slice())
 		if status!=1:
 			if status==0 and state[3]==1:
 				state[57]=1

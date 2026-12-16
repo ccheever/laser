@@ -35,6 +35,17 @@ staging. Status 3 means no capacity and 4 means stale. Destruction and free
 are infallible at this interface. The shim retains the requirements record
 and opaque allocation token until the matching request consumes them.
 
+The installed transient adapter uses gv_objects_transient with 196 words.
+Words 0 through 57 retain the memory ABI. Supply the physical and device
+identities in 58 and 59, idle and prior native loss in 60 and 61. The
+first failure persists across cleanup with its point in 62, kind in 63,
+native bits in 64 and text start in 65. Word 66 marks a terminal loan
+with no pending idle wait. Word 67 requests an injection site before the
+native effect, or zero. Word 68 counts the refusal bytes starting at 69.
+The current synchronous adapter holds the actual Rc and borrows the
+context snapshot. The device owner remains responsible for merging
+observations and preserving a pending idle wait across other callers.
+
 ## Object creation
 
 gv_objects_create uses a separate 19-word loan. Word 0 selects Point
@@ -166,6 +177,21 @@ preflight. A view lease copies a framebuffer handle at its current rank.
 Release the lease on abort or after its serial. Poll transient release
 until zero, dispatching each handle before asking again.
 
+## Resource table overlay
+
+gv_objects_storage receives an operation, namespace, index, generation,
+live count and staged count. Words six and seven return the source and
+native slot. The live and staged key spans follow, each key made from
+the namespace in the high word and the index in the low word. Use
+operation 0 to resolve staged before live, 1 for insert or replacement,
+2 for bulk publication and 3 for removal. Reserve an extra slot for
+insert and one destination per staged key for publication. Keep the
+parallel native vector in lockstep with the positions returned by K.
+The adapter gives each GraphicsQueue a private table, so its generation
+is implicit. The typed frame owner must still perform external handle
+generation checks. This ABI moves the key map. Payload construction and
+submission remain in the Rust queue.
+
 ## Live pass cache
 
 gv_objects_live borrows seven header words, key words, the previous state
@@ -188,7 +214,7 @@ for framebuffer and Point 15 for render pass.
 
 In SEAMS.tsv add gpu/vulkan/src/ffi/resources.rs to the context row in
 sorted order and raise its lines waiting from 8738 to 9074. This missing
-path breaks the partial-path subset assertion in oracle/seams.py.
+path is one of 11 omissions in the partial-path check in oracle/seams.py.
 
 The descriptor, entry and minimum spans are available here. Please supply
 the gpu/device immutable finished-frame cursor with command index, typed
@@ -200,7 +226,6 @@ submission and queue publication. GvNativeOutcome has no ticket field.
 Keep outstanding operations separate or add the ticket to the lookup key.
 Live preflight and present_draw own the format queries, checked pass
 and descriptor pool respectively. They must lend their rows for use here.
-
 
 The live cache no longer needs a Rust key map. The borrowed ffi::Encoder
 exposes only cx to legacy.rs. Please provide the command buffer, pool

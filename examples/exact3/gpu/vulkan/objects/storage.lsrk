@@ -1,0 +1,69 @@
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store, gv_objects_publish
+
+// A device owns parallel K keys and native holdings. Payloads are stable
+// for the duration of a call. Removal transfers the last slot into the
+// vacated position on both sides. A queue generation never shares a loan.
+fn gv_objects_map_read(edit rows: Arena[GvObjectEntry], keys: Slice[u64], generation, staged: u32) -> bool:
+	facets fuel
+	for i in 0..<keys.len:
+		let key=keys[i]
+		let row=GvObjectEntry(namespace: as_u32(key>>32), id: as_u32(key), generation:, native: 0, payload: i, retained: 0, staged:)
+		if not rows.push(row): return false
+	return true
+
+// 0 get (staged first), 1 insert, 2 publish, 3 remove. Header fields
+// are operation, namespace, id, generation, live and staged counts, source
+// and slot. The two key spans follow. Publish returns one destination
+// per staged holding after the input spans, in original staging order.
+@export_abi
+pub fn gv_objects_storage(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<8: return 3
+	if q[0]>3 or q[1]>4294967295 or q[2]>4294967295 or q[3]>4294967295: return 2
+	let op=q[0]
+	let kind=as_u32(q[1])
+	let id=as_u32(q[2])
+	let generation=as_u32(q[3])
+	if q[4]>as_u64(q.len-8): return 3
+	let n=as_u32(q[4])
+	if q[5]>as_u64(q.len-8-n): return 3
+	let m=as_u32(q[5])
+	if op==2 and m>q.len-8-n-m: return 3
+	var live: Arena[GvObjectEntry]=arena_new(0)
+	var staged: Arena[GvObjectEntry]=arena_new(0)
+	if not gv_objects_map_read(edit rows: live, keys: q.tail(8).take(n), generation:, staged: 0): return 3
+	if not gv_objects_map_read(edit rows: staged, keys: q.tail(8+n).take(m), generation:, staged: 1): return 3
+	q[6]=0
+	q[7]=0
+	if op==0:
+		let at=gv_objects_find(rows: staged, namespace: kind, id:)
+		if at<m:
+			q[6]=2
+			q[7]=as_u64(at)
+			return 0
+	if op==2:
+		for i in 0..<m:
+			var row=staged.at(i)
+			if not gv_objects_publish(edit row:, generation:): return 4
+			row.payload=gv_objects_find(rows: live, namespace: row.namespace, id: row.id)
+			if not gv_objects_store(edit rows: live, item: row): return 3
+			q[8+n+m+i]=as_u64(row.payload)
+	else:
+		let at=gv_objects_find(rows: live, namespace: kind, id:)
+		if at<n:
+			q[6]=1
+			q[7]=as_u64(at)
+			if op==3:
+				live[at]=live.at(n-1)
+				live.pop()
+		else if op==1:
+			if n==q.len-8: return 3
+			let row=GvObjectEntry(namespace: kind, id:, generation:, native: 0, payload: n, retained: 0, staged: 1)
+			if not gv_objects_store(edit rows: live, item: row): return 3
+			q[7]=as_u64(n)
+		if op==0: return 0
+	q[4]=as_u64(live.len)
+	for i in 0..<live.len:
+		let row=live.at(i)
+		q[8+i]=(as_u64(row.namespace)<<32)|as_u64(row.id)
+	return 0

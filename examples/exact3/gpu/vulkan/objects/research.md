@@ -53,9 +53,12 @@ The generated comparison runs a million inputs per path. Native effects
 include injected errors, device errors, rollback order and refusal text.
 The driver calls are recorded. The inputs satisfy the Vulkan preflight
 contract, including one resolve slot per color whenever resolves are used.
-The reference cache retains native keys and values in the overlay. One K
-call now computes the entire removal sequence over borrowed serials.
-The Rust adapter removes those entries and drops their native holdings.
+The generic eviction fixture still tests a single ordered removal sequence.
+The live adapter also replaces Cache. K keeps the full key and use records
+and returns native ownership positions for insertion, adoption and release.
+The scratch overlay changes two preflight readers to borrow minimums from
+either staged preflight maps or the ordered K result. It leaves the
+reference tree and all suite assertions unchanged.
 
 The unmodified crate and the overlay each passed 166 cases, ignored 11
 and had the same single failure. The ASTC test reported ERROR_LAYER_NOT_PRESENT at
@@ -89,6 +92,23 @@ validation remain unobserved. One mutated rollback loop timed out after
 120 seconds when it continued popping an empty arena. A counted rollback
 replaced it. The two equivalent compaction mutations are in the TSV.
 
+The installed resource map passes namespace and index words to K.
+K searches staged before live, chooses replacement or insertion, publishes
+staged slots and transfers the last slot on removal. Tests compare the same
+Rust Resources::get expression, including a staged key shadowing a live
+one. The host retains typed Object payloads in the returned positions.
+Each queue owns an isolated generation. The overlay does not exercise
+cross-generation recovery.
+
+The cache comparison includes the original Passes::begin on a recording
+encoder, the installed adapter on the same inputs and separate checks for
+lookup, insert, commit, eviction, retirement and counts. A mutation changed
+the first matching framebuffer retirement into a last match. A two-user
+test now checks exact removal order. Other tests distinguish an empty
+loan at its exact capacity, an accepted encoder reuse and a commit with
+both live and new holdings. Reconstructing the K rows per ABI call costs
+copies and repeated searches. No cache throughput gain is claimed.
+
 ## Texture and sampler descriptors
 
 The original constructors capture ash image, subresource and sampler fields
@@ -107,6 +127,13 @@ a later device loss, timeout, empty batches and the test probe beyond eight.
 The fixture lends already compiled handles. This leaves real pipeline records,
 worker invocation and shader verification outside the measured path.
 
+The shared turn table now gates the second completion on the first and
+keeps the dealt fault. A failed reservation rolls back both arenas. A
+missing reply can contain stale result bits. Its guard test supplies a
+stale device loss and checks that only the panic is observed. Batch loss
+includes timeout, while the context loss bit tracks native device loss.
+The context fixture runs the original observe method and Error::lost.
+
 ## Module retention and lookup
 
 The K registry imports GvShaderEntry and retains verified modules in typed
@@ -117,6 +144,14 @@ compare lookup hits and misses. A miss is an absent search result. It
 does not exercise the preflight assertion. Two surviving mutations exposed
 gaps at the first failed copy and at an unpublished registry row. Added
 tests for both. The trim tests also check scratch state and bounded storage.
+
+GvShaderEntry now indexes a GvReflectionView directory. Each module
+carries a GvEntryView. A registration failure restores all five arenas.
+Pipeline minimums use the largest nonzero reflected size at each group
+and binding in sorted order. The prefix for earlier pipelines is immutable.
+A failed read must take priority over a full destination. This required
+a test for both conditions on the same row. The original preflight
+minimums function supplies the reference values for both pipeline types.
 
 ## Passes and bindings
 
@@ -141,6 +176,14 @@ separately. Context retention is a caller obligation. The synchronous
 overlay drives layout, transient image and render pass requests.
 Other general buffer and image operations still need a native
 allocator token and a generation-aware dispatcher.
+
+The installed transient path captures device identity, idle state and
+the initial native loss flag in the loan. K chooses the injection point
+and retains the original error kind, native bits or refusal byte span
+through cleanup. An idle context remains a device owner obligation.
+Shared pass bindings, format snapshots, view leases and encoder serials
+have direct K state tests. The corresponding queue, preflight and display
+callers still need to lend actual records for a live run.
 
 ## Graphics records
 

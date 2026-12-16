@@ -64,6 +64,11 @@ fn main(){
     check!("live.evict",live::histories,11,true);
     check!("live.retire",live::histories,11,true);
     check!("live.counts",live::histories,11,true);
+    check!("storage.get",storage::exercise,18);
+    check!("storage.staged",storage::exercise,18);
+    check!("storage.insert",storage::exercise,18);
+    check!("storage.publish",storage::exercise,18);
+    check!("storage.remove",storage::exercise,18);
     check!("lazy",heap);
     check!("evict",eviction);
     check!("mip",dimensions);
@@ -82,6 +87,7 @@ fn main(){
     for i in 0..count {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         assert_eq!(port::live::histories(seed,false),stock::live::histories(seed,false),"cache {i} {seed}");
+        assert_eq!(port::storage::exercise(seed),stock::storage::exercise(seed),"table {i} {seed}");
         assert_eq!(port::limits(seed),stock::limits(seed),"minimums {i} {seed}");
         assert_eq!(port::render_case::generated(seed),stock::render_case::generated(seed),"render {i} {seed}");
         assert_eq!(port::transient_case::generated(seed),stock::transient_case::generated(seed),"transient {i} {seed}");
@@ -105,6 +111,6 @@ fn main(){
         let v=vec![0xff;n];
         assert_eq!(port::digest(1,&v,0),stock::digest(1,&v,0));
     }
-    for tag in ["live","minimums","render","transient","lazy","mip","feedback","evict","layout"] {println!("native {tag} {native}");}
+    for tag in ["storage","live","minimums","render","transient","lazy","mip","feedback","evict","layout"] {println!("native {tag} {native}");}
     println!("hash comparisons {} {} {}",ran[0],ran[1],ran[2]);
 }

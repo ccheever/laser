@@ -1,4 +1,7 @@
 impl Raw {
+    fn handle(&self) -> vk::Device {
+        vk::Device::from_raw(121)
+    }
     unsafe fn destroy_image(&self, h: vk::Image, _: Option<()>) {
         self.event([1545, h.as_raw(), 0, 0]).unwrap()
     }
@@ -27,6 +30,8 @@ fn one(input: [u64; 5]) -> (String, Vec<[u64; 4]>) {
         trace: RefCell::new(Vec::new()),
     });
     let cx = Rc::new(Context {
+        idle_wait: Default::default(),
+        native_loss: Default::default(),
         raw: raw.clone(),
         instance: Instance { raw: raw.clone() },
         physical: vk::PhysicalDevice::null(),

@@ -16,3 +16,4 @@ refusal.lsrk
 minimums.lsrk
 ownership.lsrk
 live.lsrk
+storage.lsrk

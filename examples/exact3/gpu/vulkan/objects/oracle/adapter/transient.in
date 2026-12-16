@@ -2,7 +2,7 @@ use ash::vk::Handle;
 
 pub(crate) struct TransientImage {
     cx: Rc<Context>,
-    loan: [u64; 58],
+    loan: [u64; 196],
 }
 
 impl TransientImage {
@@ -25,8 +25,12 @@ impl Context {
     ) -> std::result::Result<TransientImage, Error> {
         #[cfg(test)]
         crate::model::image(info);
-        let mut loan = [0; 58];
+        let mut loan = [0; 196];
         loan[0] = 3;
+        loan[58] = self.physical.as_raw();
+        loan[59] = self.raw.handle().as_raw();
+        loan[60] = self.idle_wait.borrow().is_some() as u64;
+        loan[61] = self.native_loss.get() as u64;
         drive(self, &mut loan, Some(info))?;
         Ok(TransientImage {
             cx: self.clone(),
@@ -39,23 +43,21 @@ impl Context {
 // ticket namespace. The native device stays alive through both releases.
 fn drive(
     cx: &Context,
-    q: &mut [u64; 58],
+    q: &mut [u64; 196],
     info: Option<&vk::ImageCreateInfo<'_>>,
 ) -> std::result::Result<(), Error> {
     loop {
-        match gv_objects_bridge::gv_objects_memory(q).unwrap() {
+        match gv_objects_bridge::gv_objects_transient(q).unwrap() {
             0 => return Ok(()),
-            2 if q[15] == 4294967296 => {
-                let mut text = [0; 128];
-                text[0] = q[15];
-                assert_eq!(gv_objects_bridge::gv_objects_refusal(&mut text).unwrap(), 0);
-                let bytes = text[1..=text[0] as usize]
+            2 if q[63] == 3 => {
+                let start = q[65] as usize;
+                let bytes = q[start..start + q[68] as usize]
                     .iter()
                     .map(|b| *b as u8)
                     .collect();
                 return Err(Error::Refused(String::from_utf8(bytes).unwrap()));
             }
-            2 => return Err(Error::Vulkan(vk::Result::from_raw(q[15] as i32))),
+            2 => return Err(Error::Vulkan(vk::Result::from_raw(q[64] as i32))),
             1 => {}
             _ => unreachable!(),
         }
@@ -67,13 +69,19 @@ fn drive(
     }
 }
 
-fn effect(cx: &Context, q: &mut [u64; 58], info: Option<&vk::ImageCreateInfo<'_>>) -> Result<()> {
+fn effect(cx: &Context, q: &mut [u64; 196], info: Option<&vk::ImageCreateInfo<'_>>) -> Result<()> {
+    match q[67] {
+        0 => {}
+        4 => cx.inject(Point::CreateImage)?,
+        5 => cx.inject(Point::BindImage)?,
+        33 => cx.inject(Point::Allocate)?,
+        _ => unreachable!(),
+    }
     // SAFETY: Preflight checked the descriptor. Queries borrow local
     // output structures. The K owner orders bind, destroy and free.
     unsafe {
         match q[3] {
             1537 => {
-                cx.inject(Point::CreateImage)?;
                 q[20] = cx.raw.create_image(info.unwrap(), None)?.as_raw();
                 cx.count(true);
             }
@@ -99,7 +107,6 @@ fn effect(cx: &Context, q: &mut [u64; 58], info: Option<&vk::ImageCreateInfo<'_>
                 }
             }
             1541 => {
-                cx.inject(Point::Allocate)?;
                 let mut d =
                     vk::MemoryDedicatedAllocateInfo::default().image(vk::Image::from_raw(q[4]));
                 let mut a = vk::MemoryAllocateInfo::default()
@@ -112,7 +119,6 @@ fn effect(cx: &Context, q: &mut [u64; 58], info: Option<&vk::ImageCreateInfo<'_>
                 cx.count(true);
             }
             1543 => {
-                cx.inject(Point::BindImage)?;
                 cx.raw.bind_image_memory(
                     vk::Image::from_raw(q[4]),
                     vk::DeviceMemory::from_raw(q[5]),

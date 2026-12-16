@@ -33,6 +33,7 @@ def transient(src):
     }""")
     setup=setup.replace("Self{raw,cx:cx.clone()}", "cx.count(true);Self{raw,cx:cx.clone()}")
     setup=setup.replace("self.raw.as_raw(),0,0]).unwrap();","self.raw.as_raw(),0,0]).unwrap();self.cx.count(false);")
+    setup=setup.replace("struct Context { raw:", "struct Context { idle_wait:RefCell<Option<()>>, native_loss:std::cell::Cell<bool>, raw:")
     body=(src/"ffi/transient.rs").read_text()
     body=body[body.index("use super::*;"):body.index("#[cfg(test)]\nmod tests")]
     return ("pub mod transient_case { use super::gv_objects_bridge;\n"+
@@ -81,10 +82,17 @@ def extract(src):
     else:
         limits=(src/"preflight/limits.rs").read_text()
         sizes="type Minimums=BTreeMap<(u32,u32),u64>;\n"+before(limits,"pub(crate) fn minimums(","\n}")+"\n}\n"
+    if "gv_objects_storage" in res:
+        table=before(res,"#[derive(Default)]\npub(super) struct Objects", "macro_rules! resources")
+    else:
+        table=("use std::{collections::HashMap,hash::{BuildHasherDefault,Hasher}};"+
+               before(res,"#[derive(Default)]\npub(super) struct FxHasher","pub(super) type FxSet")+
+               before(res,"pub(super) type Objects =", "macro_rules! resources"))
+    storage="pub mod storage {use super::gv_objects_bridge;use exact_gpu_device::Kind;type Object=u64;"+table+(control/"storage.in").read_text()+"}"
     mem=(src/"ffi/resources.rs").read_text()
     layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
     return "".join([
-        transient(src), render(src), live(src),
+        transient(src), render(src), live(src), storage,
         "pub mod layout { use super::gv_objects_bridge;\n",
         (control/"layout.in").read_text().replace("// layout body",layout),"}\n",
         "use super::*;\nstruct View {desc:Desc,base_mip:u32}\n",
@@ -104,7 +112,34 @@ def audit(work,rust,overlay,run,entries,quick=False):
     checks=re.findall(r'check!\("([^"]+)"',program)
     assert {x.split(".")[0] for x in checks}=={x[2] for x in entries}
     changes={
-        "live": 'match (WHICH.get(),q[0]) {("live.lookup",0) if q[5]!=0=>q[5]^=1, ("live.insert",1)=>{let mut p=7;while p<7+q[4] as usize {if q[p+1]==q[2] {q[p+1]^=1;}p+=6+q[p+5] as usize;}}, ("live.commit",2) if q[4]>0=>{let mut p=7;while p<7+q[4] as usize {q[p+2]=99;p+=6+q[p+5] as usize;}}, ("live.evict",3)|("live.retire",4)=>q[5]=0, ("live.counts",5)=>q[6]^=1,_=>{}}',
+        "storage": '''match (WHICH.get(),q[0]) {
+            ("storage.get",0) if q[5]==0=>q[6]=0,
+            ("storage.staged",0) if q[5]!=0=>q[6]=0,
+            ("storage.insert",1) if q[6]==1=>q[7]=1,
+            ("storage.publish",2)=>{let pos=q.len()-q[5] as usize-1; q[pos]=1;},
+            ("storage.remove",3) if q[6]==1=>q[7]=1,
+            _=>{}
+        }''',
+        "live": """match (WHICH.get(),q[0]) {
+            ("live.lookup",0) if q[5]!=0=>q[5]^=1,
+            ("live.insert",1)=>{
+                let mut p=7;
+                while p<7+q[4] as usize {
+                    if q[p+1]==q[2] {q[p+1]^=1;}
+                    p+=6+q[p+5] as usize;
+                }
+            },
+            ("live.commit",2) if q[4]>0=>{
+                let mut p=7;
+                while p<7+q[4] as usize {
+                    q[p+2]=99;
+                    p+=6+q[p+5] as usize;
+                }
+            },
+            ("live.evict",3)|("live.retire",4)=>q[5]=0,
+            ("live.counts",5)=>q[6]^=1,
+            _=>{}
+        }""",
         "minimums":"if q[0]>0 {q[3]^=1;}",
         "hash":"q[0]^=1;",
         "trim":"q[0]=0;",
@@ -112,8 +147,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
         "mip":"q[3]^=1;",
         "create":'if WHICH.get()!="render.path" && result==0 {q[9]^=1;}',
         "render_pass":'if WHICH.get()=="render.path" {q[0]=1;}',
-        "memory":'if WHICH.get()=="transient.memory" && result==0 && q[3]==1 {q[9]^=1;}',
-        "refusal":'if WHICH.get()=="transient.refusal" {q[1]^=1;}',
+        "transient":'if WHICH.get()=="transient.memory" && result==0 && q[3]==1 {q[9]^=1;} if WHICH.get()=="transient.refusal" && result==2 && q[63]==3 {q[69]^=1;}',
         "lazy":"return Ok(32);",
     }
     bridges=set(re.findall(r"gv_objects_bridge::gv_objects_(\w+)\(",definitions))
@@ -150,7 +184,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
     assert totals==[count]*3
     generated=dict(zip(["bytes","u32","u64"],totals))
     native=re.findall(r"native (\w+) (\d+)",log)
-    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout","minimums","live"}
+    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout","minimums","live","storage"}
     for name,n in native:
         assert int(n)==count
         generated[name]=int(n)

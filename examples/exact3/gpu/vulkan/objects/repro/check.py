@@ -18,13 +18,17 @@ for path in [group.parent / "shared.lsrk", *(group.parent / "shared").glob("*.ls
 sources = {
     "resources": [],
     "legacy": [],
-    "ffi_resources": ["objects", "memory"],
+    "ffi_resources": ["objects", "refusal", "memory"],
     "lifetimes": [],
     "repair_tests": ["cache"],
 }
 for name, providers in sources.items():
     text = [*(group / (p + ".lsrk") for p in providers), group / "repro" / (name + ".lsrk")]
     lines = "\n".join(p.read_text() for p in text).splitlines()
+    if "memory" in providers:
+        owner = (group / "ownership.lsrk").read_text()
+        start = owner.index("fn gv_objects_observe(")
+        lines.extend(owner[start:owner.index("\n\n", start)].splitlines())
     lines.sort(key=lambda line: not line.startswith("from "))
     path = out / (name + ".lsrk")
     path.write_text("\n".join(lines) + "\n")

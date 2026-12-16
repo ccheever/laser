@@ -1,6 +1,10 @@
-from "shared.lsrk" import GvRequest
+from "shared.lsrk" import GvRequest, GvError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_outcome
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
 from "transient_image.lsrk" import GvTransientAllocation, gv_transient_image_take
 // provider objects.lsrk
+// provider refusal.lsrk
+// provider ownership.lsrk#gv_objects_observe
 
 // One outstanding request. Reserve eight tickets at admission so that a
 // refusal can always return both native holdings, even near u64 exhaustion.
@@ -92,3 +96,38 @@ pub fn gv_objects_memory(edit q: Slice[u64]) -> u32:
 		return gv_objects_request(edit q:, op: bind, target: q[9], first: q[10], second: q[14])
 	q[3]=1
 	return 0
+
+// A synchronous transient owns one memory loan, its context snapshot and
+// space for the complete refusal. Preserve the first failure across both
+// cleanup replies. The shared context owner consumes the observation once.
+@export_abi
+pub fn gv_objects_transient(edit q: Slice[u64]) -> u32:
+	if q.len<196: return 3
+	if q[0]!=3 or q[60]>1 or q[61]>1 or q[67]>=40: return 2
+	let point=as_u32(q[67])
+	let before=q[15]
+	let status=gv_objects_memory(edit q:)
+	if status==4 or status==3: return status
+	var device=GvContextLease(generation: as_u32(q[1]), instance: 0, physical: q[58], device: q[59], queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: as_u32(q[60]), lost: as_u32(q[61]))
+	if before==0 and q[15]!=0:
+		var site=point
+		var e=gv_native_error(kind: 2, native: as_i32(as_u32(q[15])), a: 0, b: 0)
+		if q[15]==4294967296:
+			site=33
+			q[68]=q[15]
+			if gv_objects_refusal(edit q: q.tail_mut(68))!=0: return 3
+			e=gv_native_error(kind: 3, native: 0, a: 69, b: 0)
+		let fault=gv_objects_observe(edit device:, point: site, e:, text_len: as_u32(q[68]))
+		q[61]=as_u64(device.lost)
+		q[62]=as_u64(fault.point)
+		q[63]=as_u64(fault.error.kind)
+		q[64]=as_u64(as_u32(fault.error.native))
+		q[65]=as_u64(fault.error.text)
+		q[68]=as_u64(fault.text_len)
+	q[66]=0
+	if q[3]==2 and gv_context_can_release(row: device): q[66]=1
+	q[67]=0
+	if q[3]==1537: q[67]=4
+	if q[3]==1541: q[67]=33
+	if q[3]==1543: q[67]=5
+	return status

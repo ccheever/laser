@@ -1,0 +1,32 @@
+pub fn exercise(seed: u64) -> Vec<Option<u64>> {
+    let kind = [
+        Kind::Buffer,
+        Kind::TextureView,
+        Kind::RenderPipeline,
+        Kind::ComputePipeline,
+    ][(seed % 4) as usize];
+    let id = (seed >> 32) as u32;
+    let key = (kind as u32, id);
+    let sibling = (kind as u32, id.wrapping_add(1));
+    let mut live = Objects::default();
+    let mut staged = Objects::default();
+    let mut results = vec![
+        live.insert(key, seed),
+        live.insert(sibling, 2),
+        live.insert(key, 3),
+    ];
+    results.push(staged.insert(key, 4));
+    let r = Resources {
+        live: &live,
+        staged: &staged,
+    };
+    results.push(r.get(kind, id).copied());
+    results.push(r.get(kind, sibling.1).copied());
+    results.push(live.get(&key).copied());
+    live.extend(staged);
+    results.push(live.get(&key).copied());
+    results.push(live.remove(&key));
+    results.push(live.remove(&key));
+    results.push(live.get(&sibling).copied());
+    results
+}

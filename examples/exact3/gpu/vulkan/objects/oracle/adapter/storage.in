@@ -1,0 +1,100 @@
+#[derive(Default)]
+pub(super) struct Objects {
+    loan: Vec<u64>,
+    native: Vec<Object>,
+}
+
+impl Objects {
+    fn request(&self, op: u64, key: (u32, u32), staged: &[u64]) -> Vec<u64> {
+        // Each GraphicsQueue owns one generation and its own loans.
+        let mut q = vec![
+            op,
+            key.0.into(),
+            key.1.into(),
+            0,
+            self.loan.len() as u64,
+            staged.len() as u64,
+            0,
+            0,
+        ];
+        q.extend_from_slice(&self.loan);
+        q.extend_from_slice(staged);
+        q.resize(q.len() + staged.len() + 1, 0);
+        assert_eq!(gv_objects_bridge::gv_objects_storage(&mut q).unwrap(), 0);
+        q
+    }
+    fn save(&mut self, q: &[u64]) {
+        self.loan.clear();
+        self.loan.extend_from_slice(&q[8..8 + q[4] as usize]);
+    }
+    pub(super) fn get(&self, key: &(u32, u32)) -> Option<&Object> {
+        let q = self.request(0, *key, &[]);
+        (q[6] != 0).then(|| &self.native[q[7] as usize])
+    }
+    pub(super) fn insert(&mut self, key: (u32, u32), item: Object) -> Option<Object> {
+        let q = self.request(1, key, &[]);
+        self.save(&q);
+        if q[6] != 0 {
+            return Some(std::mem::replace(&mut self.native[q[7] as usize], item));
+        }
+        self.native.push(item);
+        None
+    }
+    pub(super) fn remove(&mut self, key: &(u32, u32)) -> Option<Object> {
+        let q = self.request(3, *key, &[]);
+        self.save(&q);
+        (q[6] != 0).then(|| self.native.swap_remove(q[7] as usize))
+    }
+    pub(super) fn extend(&mut self, staged: Self) {
+        let q = self.request(2, (0, 0), &staged.loan);
+        let slots = &q[8 + self.loan.len() + staged.loan.len()..];
+        self.save(&q);
+        for (value, &slot) in staged.native.into_iter().zip(slots) {
+            if slot as usize == self.native.len() {
+                self.native.push(value)
+            } else {
+                self.native[slot as usize] = value
+            }
+        }
+    }
+    pub(super) fn into_values(self) -> std::vec::IntoIter<Object> {
+        self.native.into_iter()
+    }
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.native.len()
+    }
+    #[cfg(test)]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.native.is_empty()
+    }
+    #[cfg(test)]
+    pub(crate) fn contains_key(&self, key: &(u32, u32)) -> bool {
+        self.get(key).is_some()
+    }
+}
+
+impl std::ops::Index<&(u32, u32)> for Objects {
+    type Output = Object;
+    fn index(&self, key: &(u32, u32)) -> &Object {
+        self.get(key).expect("live resource")
+    }
+}
+
+pub(super) struct Resources<'a> {
+    pub live: &'a Objects,
+    pub staged: &'a Objects,
+}
+impl Resources<'_> {
+    pub fn get(&self, kind: Kind, index: u32) -> Option<&Object> {
+        let q = self
+            .live
+            .request(0, (kind as u32, index), &self.staged.loan);
+        match q[6] {
+            0 => None,
+            1 => Some(&self.live.native[q[7] as usize]),
+            2 => Some(&self.staged.native[q[7] as usize]),
+            _ => unreachable!(),
+        }
+    }
+}

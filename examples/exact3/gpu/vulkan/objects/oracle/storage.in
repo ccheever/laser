@@ -1,0 +1,95 @@
+use exact_gpu_device::Kind;
+type Object = u32;
+type Objects = std::collections::HashMap<(u32, u32), Object>;
+// resources get
+#[test]
+fn actions() {
+    for k in [
+        Kind::Buffer,
+        Kind::TextureView,
+        Kind::RenderPipeline,
+        Kind::ComputePipeline,
+    ] {
+        let kind = k as u32;
+        for id in [0u32, 1, 2, u32::MAX] {
+            for op in 0..4 {
+                let mut live = Objects::default();
+                let mut staged = Objects::default();
+                let key = (kind, id);
+                let mut q = [
+                    op,
+                    kind as u64,
+                    id as u64,
+                    u32::MAX as u64,
+                    3,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                ];
+                let encode = |(a, b): (u32, u32)| (a as u64) << 32 | b as u64;
+                for (i, pair) in [(kind, 0), (kind + 1, 1), (kind, u32::MAX)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    live.insert(pair, i as u32);
+                    q[8 + i] = encode(pair);
+                }
+                if op == 0 || op == 2 {
+                    q[5] = 2;
+                    for (i, pair) in [(kind, 1), (kind, 0)].into_iter().enumerate() {
+                        staged.insert(pair, i as u32 + 10);
+                        q[11 + i] = encode(pair);
+                    }
+                }
+                let mut out = q;
+                match op {
+                    0 => {
+                        if let Some(&v) = (Resources {
+                            live: &live,
+                            staged: &staged,
+                        })
+                        .get(k, id)
+                        {
+                            out[6] = if v >= 10 { 2 } else { 1 };
+                            out[7] = (v % 10).into();
+                        }
+                    }
+                    1 => match live.insert(key, 3) {
+                        Some(v) => {
+                            out[6] = 1;
+                            out[7] = v.into();
+                        }
+                        None => {
+                            out[7] = 3;
+                            out[11] = encode(key);
+                        }
+                    },
+                    2 => {
+                        for (i, pair) in [(kind, 1), (kind, 0)].into_iter().enumerate() {
+                            let n = live.len() as u32;
+                            let slot = live.insert(pair, n).unwrap_or(n);
+                            out[13 + i] = slot.into();
+                            out[8 + slot as usize] = encode(pair);
+                        }
+                    }
+                    _ => {
+                        if let Some(v) = live.remove(&key) {
+                            out[6] = 1;
+                            out[7] = v.into();
+                            out[8 + v as usize] = q[10];
+                        }
+                    }
+                }
+                out[4] = live.len() as u64;
+                compare!(gv_objects_storage, q, out, 0);
+            }
+        }
+    }
+}
