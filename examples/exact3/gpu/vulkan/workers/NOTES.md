@@ -19,3 +19,10 @@ native_result, context, prepared and compile_turn modules. Only the six
 portable units in join.txt belong in the joined K archive. No shared
 type or root runner was edited. The default tests enter the cache and
 thread calls. The two corpus test files still require a device run.
+
+The pipeline owner uses the published GvPreparedJob and GvNativeOutcome
+for provisional products, GvContextLease for the warming loss cell and
+GvCompileTurn for batch turns and the completed log. The lead's device
+context still owns idle waits and device teardown. The compiler holds
+the native device dispatch table through Arc. The shared helpers require
+no extension for this division.

@@ -11,6 +11,9 @@ def run(args,log,allowed=(0,),**kwargs):
     (S/log).write_text(p.stdout+"\n"+p.stderr)
     cmd=" ".join(map(str,args)).replace(str(S),"$W").replace(laser,"$LASER")
     cmd=cmd.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    if "GV_ENTRY" in kwargs.get("env",{}):
+        env=kwargs["env"]
+        cmd=f'GV_ENTRY={env["GV_ENTRY"]} GV_CONTROL={env["GV_CONTROL"]} GV_CHANGE={env["GV_CHANGE"]} '+cmd
     if "GV_BYPASS" in kwargs.get("env",{}):
         cmd="GV_BYPASS="+kwargs["env"]["GV_BYPASS"]+" "+cmd
     if os.environ.get("RUST_TREE"):
@@ -27,8 +30,9 @@ def run(args,log,allowed=(0,),**kwargs):
         sys.exit(p.returncode)
     if args[:2]==[laser,"test"]:
         result=json.loads(p.stdout)
-        assert result["ok"] and result["entry_errors"]==0
-        assert [(e["path"],e["status"]) for e in result["entries"]]==[(str(args[2]),"complete")]
+        sys.path.insert(0,str(Path("../oracle").resolve()))
+        import laser_report
+        laser_report.check(result,args[2])
     return p.stdout
 
 skipped=[]
@@ -46,9 +50,11 @@ def build():
     import owner
     owner.stage(S)
     run(owner.assemble(S,S),"owner-build.log")
+    import campaign
+    radix,base=campaign.radix()
     fields=Path("../vendor/manifest/bytes.lsrk").read_text().splitlines()
     space=next(line for line in fields if line.startswith("const GM_SPACE:"))
-    prefix=Path("../vendor/base/006/radix.lsrk").read_text()+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]+"\n"
+    prefix=radix+space+"\n"+Path("../vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]+"\n"
     (S/"cache.prefix").write_text(prefix)
     src=prefix+"\n".join(Path(f).read_text() for f in Path("join.txt").read_text().splitlines())
     (S/"wcore.lsrk").write_text(src)
@@ -66,18 +72,12 @@ def build():
     }
 """ % m[1])
     binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",fault,binding)
-    observed=Path("../oracle/adapter/observe.in").read_text()
-    names=[]
-    def record(m):
-        names.append(m[1])
-        return m[0]+'\n    crate::observed('+str(len(names)-1)+', "'+m[1]+'");'
-    binding=observed+re.sub(r"(?ms)^pub fn (gv_\w+)\([^\n]+\{.*?LaserError::from_status\(st\)\?;",record,binding)
-    assert names and len(names)==len(set(names))
-    binding += "\n#[path=\"ownerabi/gvcompiler.rs\"] pub mod compiler;\n"
+    import flow
+    binding=flow.instrument(S,binding)
     (S/"adapter.rs").write_text(binding)
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"adapter.rs",
          "-L",f"native={S}","-lstatic=wcore","-lstatic=gvcompiler","-o",S/"libworker_bridge.rlib"],"bridge.log")
-    return dict(approved=approved,total=total,residual=total-approved,sha256=hashlib.sha256(src.encode()).hexdigest())
+    return dict(base=base,approved=approved,total=total,residual=total-approved,sha256=hashlib.sha256(src.encode()).hexdigest())
 
 def threads():
     import threads
@@ -133,12 +133,27 @@ def replay():
     assert result["ok"] and result["passed"]==sum(body.count("pub fn test_") for body in sources) and len(result["arms"])==3
     return dict(**sizes,cache=n,batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
 
-def mutations():
+def unit(name):
+    tests=Path(f"oracle/{name}_tests.lsrk").read_text()
+    (S/(name+".tests")).write_text(tests)
+    path=S/(name+".lsrk")
+    path.write_text(Path(name+".lsrk").read_text()+"\n"+tests)
+    stats=json.loads(run([laser,"test",path,"--json"],name+".log"))
+    assert stats["passed"]==tests.count("pub fn test_")
+    return dict(tests=stats["passed"],arms=stats["arms"])
+
+
+def mutations(only=None):
     sys.path.insert(0,str(Path("../oracle").resolve()))
     from sweeps import previous
+    import campaign
     counts={}
-    for name in ("thread_join","kept","cache","messages","warm","pipelines","compiler","compiler_owner"):
-        saved=None if name.startswith("compiler") else previous("workers",name)
+    for name in ("thread_join","kept","cache","messages","warm","pipelines","compiler","handoff","compiler_owner"):
+        if only and name not in only:
+            continue
+        saved=None if name.startswith("compiler") or name=="handoff" else previous("workers",name)
+        if saved:
+            saved=campaign.historical(name,S,saved)
         if saved:
             counts[name]=saved
             continue
@@ -149,17 +164,17 @@ def mutations():
         command=('if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
                  f'cat {inputs} > mutated.lsrk && "$LASER" test mutated.lsrk --json')
         shell='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-        if name=="compiler":
+        if name in ("compiler","handoff"):
             command=shell+('cp "$S"/shared.lsrk "$S"/context.lsrk "$S"/compile_turn.lsrk '
                            '"$S"/native_result.lsrk "$S"/prepared.lsrk . && '
-                           'cat compiler.lsrk "$S/compiler.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
+                           f'cat {name}.lsrk "$S/{name}.tests" > mutated.lsrk && "$LASER" test mutated.lsrk --json')
         if name=="compiler_owner":
             command=shell+'python3 oracle/owner.py'
         table=S/(name+".tsv")
         import campaign
         args=["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","120","--run",command]
         cached=campaign.key(name,S,args)
-        if mode=="check" and cached.exists():
+        if cached.exists():
             proof=json.loads(cached.read_text())
             commands.append(proof["command"])
             table.write_text(proof["rows"])
@@ -206,6 +221,8 @@ if __name__=="__main__":
         integrated=threads()
         from cache import cache
         integrated.update(cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip))
+        import flow
+        integrated["adapter_flow"]=flow.verify(S,run,S/"cache-reference/vulkan")
         integrated["early_returns_refused"]=skipped
         assert len(set(skipped))==12
         for stem in ("cache","launch","pipeline","meter"):
@@ -216,8 +233,9 @@ if __name__=="__main__":
     import owner,portable
     stats=replay()
     stats["meter"]=owner.replay(S,run)
+    stats["handoff"]=unit("handoff")
     stats["wasm32"]={src:portable.wasm(S,run,src,n) for src,n in
-                     [("replay",stats["tests"]),("meter",stats["meter"]["tests"])]}
+                     [("replay",stats["tests"]),("meter",stats["meter"]["tests"]),("handoff",stats["handoff"]["tests"])]}
     print(lean,integrated,stats,flush=True)
     if mode in ("check","mutations"):
         if mode=="mutations":

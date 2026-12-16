@@ -30,11 +30,13 @@ fn meter_capture() {
             {
                 let i = order[p] as u64;
                 assert_eq!(s.count(0).unwrap(), p as u32);
+                assert_eq!(s.reply(0, i + 1, 123, 0).unwrap(), 0);
                 assert!(
-                    s.finish(0, i + 1, 123, 0, i + 71, nanos, 2, 4, &mut reply)
+                    s.finish(0, i + 1, i + 71, nanos, 2, 4, &mut reply)
                         .unwrap()
                 );
                 assert_eq!(reply, [123, 0]);
+                assert_eq!(s.claim(0,i+1,&mut [0;6]).unwrap(),123);
                 assert!(s.read(0, p as u32, &mut row).unwrap());
                 assert_eq!(row, [i + 71, nanos, 2, 4, beside as u64, warm as u64]);
                 if !warm {

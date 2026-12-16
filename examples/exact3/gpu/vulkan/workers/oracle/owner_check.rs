@@ -3,6 +3,7 @@ mod compiler;
 use compiler::host::Session;
 
 fn main() {
+    allocation_refusals();
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
     assert!(s.initial(0).unwrap());
@@ -51,23 +52,72 @@ fn main() {
     let mut dst = [0; 2];
     assert_eq!(s.count(0).unwrap(), 0);
     assert!(!s.read(0, 0, &mut row).unwrap());
-    assert!(!s.finish(0, 3, 44, 0, 7, 23, 11, 13, &mut dst).unwrap());
-    assert!(s.finish(0, 2, 44, 0, 7, 23, 11, 13, &mut dst).unwrap());
+    assert!(!s.finish(0, 3, 7, 23, 11, 13, &mut dst).unwrap());
+    let mut loan = [9; 6];
+    assert_eq!(s.claim(0, 2, &mut loan).unwrap(), 0);
+    assert!(!s.finish(0, 2, 7, 23, 11, 13, &mut dst).unwrap());
+    assert_eq!(s.reply(0, 3, 44, 0).unwrap(), 1<<32);
+    assert_eq!(s.reply(0, 2, 44, 0).unwrap(), 0);
+    assert_eq!(s.reply(0, 2, 45, -1).unwrap(), 1<<32);
+    assert_eq!(s.claim(0, 2, &mut loan).unwrap(), 0);
+    assert!(!s.finish(0, 2, 7, 23, 11, 13, &mut dst[..1]).unwrap());
+    assert!(s.finish(0, 2, 7, 23, 11, 13, &mut dst).unwrap());
     assert_eq!(dst, [44, 0]);
     assert_eq!(s.count(0).unwrap(), 1);
     assert!(s.read(0, 0, &mut row).unwrap());
     assert_eq!(row, [7, 23, 11, 13, 2, 0]);
     assert!(!s.read(0, 0, &mut row[..5]).unwrap());
     assert!(!s.read(0, 1, &mut row).unwrap());
-    assert!(s.finish(0, 1, 0, -1, 8, 55, 17, 19, &mut dst).unwrap());
+    assert!(!s.finish(0, 2, 7, 23, 11, 13, &mut dst).unwrap());
+    assert_eq!(s.reply(0,1,0,-1).unwrap(), -1);
+    assert!(s.finish(0, 1, 8, 55, 17, 19, &mut dst).unwrap());
     assert_eq!(dst, [0, u32::MAX as u64]);
-    assert!(!s.finish(0, 1, 0, -1, 8, 55, 17, 19, &mut dst).unwrap());
+    assert!(!s.finish(0, 1, 8, 55, 17, 19, &mut dst).unwrap());
     assert_eq!(s.count(0).unwrap(), 2);
     assert!(s.read(0, 1, &mut row).unwrap());
     assert_eq!(row, [8, 55, 17, 19, 1, 1]);
+    assert_eq!(s.claim(0,1,&mut loan).unwrap(),0);
+    assert_eq!(s.claim(0,2,&mut loan[..5]).unwrap(),0);
+    assert_eq!(s.claim(0,2,&mut loan).unwrap(),44);
+    assert_eq!(loan,[10,0,0,0,0,0]);
+    assert_eq!(s.claim(0,2,&mut loan).unwrap(),0);
     assert_eq!(s.nanos(0).unwrap(), 23);
     assert_eq!(s.millis(0).unwrap(), 23.0 / 1e6);
     assert_eq!(s.batch(0, 0).unwrap(), 3);
     assert!(!s.signal(0, 4).unwrap());
     assert_eq!(s.turn(0, 2, 0).unwrap(), 0);
+}
+
+fn allocation_refusals() {
+    for probe in [0, 1] {
+        let mut s = Session::new(1).unwrap();
+        s.create(0).unwrap();
+        for n in 0..128 {
+            assert!(s.balanced(0,n).unwrap());
+            let ticket = s.begin(0,7,0,probe).unwrap();
+            if ticket == 0 {
+                assert!(n >= 2);
+                assert!(s.balanced(0,n).unwrap());
+                assert_eq!(s.reservations(0).unwrap(), n*probe);
+                break;
+            }
+            assert!(n < 127, "constrained product arena did not refuse");
+        }
+        // A non-probed reservation must never pop an older log row.
+        let mut mixed = Session::new(1).unwrap();
+        mixed.create(0).unwrap();
+        assert_eq!(mixed.begin(0,0,0,1).unwrap(),1);
+        for n in 0..128 {
+            if mixed.begin(0,0,0,0).unwrap()==0 {
+                assert_eq!(mixed.reservations(0).unwrap(),1);
+                break;
+            }
+            assert!(n<127);
+        }
+        let mut empty = Session::new(1).unwrap();
+        empty.create(0).unwrap();
+        assert!(empty.exhaust(0).unwrap());
+        assert_eq!(empty.begin(0,7,0,probe).unwrap(),0);
+        assert!(empty.balanced(0,0).unwrap());
+    }
 }

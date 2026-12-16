@@ -11,7 +11,7 @@ exchange types come from ../shared.lsrk and the lead's shared modules.
 | Compiler, Dealt, Made and pipeline feedback | gv_pipeline_step | K decides cache use, ownership transfer, partial cleanup and sticky loss. The host calls the Vulkan entry points. |
 | PIPELINE_CACHE_LIMIT, room and refusals | gv_cache_room and gv_cache_message | K bounds the envelope and writes refusal text into a caller loan. |
 | read_saved_pipeline_cache | gv_cache_read | The caller retains the file. K directs metadata, limited reads and a one-byte probe at the limit. |
-| key, seal and open | gv_cache_seal and gv_cache_open | K writes the device key and digest and admits only matching records and driver headers. |
+| key, seal and open | gv_cache_seal, gv_cache_length and gv_cache_open | K writes the device key and digest and admits only matching records and driver headers. |
 | PipelineCacheReport and warm | GvCacheReport and gv_cache_warm | Queue holds the counters. K decides warmth from loaded bytes and whole-pipeline hits. |
 
 ## Interface detail for the native overlay
@@ -22,7 +22,7 @@ The names below include crate-private and test-only APIs.
 |---|---|
 | Kept::grow, count, warming, whole, run, leave, end, end_by, wait_for_closure, tally, refuse_join_spawn, Drop and Tally::read | gv_workers_step owns counters, FIFO offsets, cancellation and pending starts. Atomic views publish the five counters. The join fault goes through gv_join_step. |
 | ThreadJoin::new, refuse_spawn and collect | Zeroed join state and gv_join_step. A timeout retains the helper receiver. A start failure restores the handle. |
-| Launch::open, warm, registered, keep, end, abandon, kept and kit | gv_launch_step owns the registration threshold, displaced kit mask, join and abandonment decisions. Rust binds each requested object to its native owner. |
+| Launch::open, warm, registered, keep, end, abandon, kept and kit | gv_launch_step and gv_launch_register own the registration threshold, displaced kit mask, join and abandonment decisions. Rust binds each requested object to its native owner. |
 | Kit::new, job, task and Prepared::warm | gv_launch_step, gv_warming_words, gv_warming_job and gv_pipeline_step. Only the generation owns the shader handles. Tasks borrow them through collection. |
 | Compiler::new, create, warm, live, turn and Made::drop | gv_pipeline_step and GvWorkersCompiler own dispatch, ordered partial releases, loss, counters and the turn barrier. Rust holds the device entry points and Arc lifetime. |
 | Dealt (fault, panics, feedback, turn), Turn, Returned::drop, Context::compiler, deal_pipeline and spawn_fault | The test trace supplies scripted values. The K compiler starts each batch, directs injection, waits and signals. Rust supplies unwind and yield primitives. |
@@ -48,7 +48,7 @@ with a generation and a fresh ticket before issuing an external operation.
   legacy in flag bits 0 and 1. Operation 1 explicitly warms a cold device.
   Answer requests 1 through 6 with operation 2 and the exact request
   number. Each completed partial release precedes the next request. Use
-  3 for registration, 4 for retrying growth, 5 for checking the whole pool,
+  gv_launch_register for a native registration count, 4 for retrying growth, 5 for checking the whole pool,
   6 and 7 to end it, 8 to transfer it to the abandoning generation and
   9 to release a joined kit. Recovery may repeat the end or abandon a
   joined kit before release. Use 10 to observe sticky loss and 11 before
@@ -66,8 +66,11 @@ with a generation and a fresh ticket before issuing an external operation.
   loads prepared, compile_turn, native_result and context from shared.
   Begin a batch before dealing turns. A first guard signals its own batch
   on drop. Use flags to decide cache and injected results, begin to reserve
-  a unique ticket before native work, finish to publish one receipt and
-  observe to record warming loss. In test mode meet and waiting gate the
+  a unique ticket before native work, reply to save the outcome before
+  any partial release, finish to publish one receipt and observe to record
+  warming loss. Successful pipelines stay in the K product arena until
+  claim consumes the ticket on drop or transfer. Made retains only a
+  ticket and its compiler reference. In test mode meet and waiting gate the
   dispatch. Read completed probes with count and read. The driver runs
   outside the mutex. No K loan escapes a call. Generation identity is the
   compiler instance, kept alive by Arc through the last job.
@@ -91,9 +94,17 @@ the vulkan_workers staging directory under CARGO_TARGET_DIR.
 | ./check.sh | Rebuild, capture Rust answers, compare committed vectors, replay on three builds and wasm32, verify bypass and mutation results and write evidence.json. Compare Linux suite results on the stock and five-file overlay trees. |
 | ./check.sh integrated | Require success in the actual Vulkan, corpus, census and parity runs. Missing platform prerequisites fail this gate. |
 | ./check.sh test | Build and replay the K tests without harvesting Rust inputs. |
-| ./check.sh mutations | Force the four changed campaigns. Unchanged campaigns use the lead's fingerprinted results with the original compiler pin. |
+| ./check.sh mutations | Run missing or changed campaigns. The lead's unchanged campaigns retain their original compiler identities. |
 | ./check.sh bench | Print seven fresh process pairs and replace baseline.json with elapsed time and Linux peak RSS. |
 | ./check.sh record | Regenerate the committed Rust captures deliberately. |
+
+The checker discovers the K calls in oracle/adapter and compiles paired
+stock and adapter probes. For each call it checks a normal answer and a
+completed call marker, then challenges one result or transition. If the
+visible answer stays unchanged under that challenge, the check fails.
+Separate controls skip K or discard the challenged answer after the call
+and substitute the result from the live stock process. The generated
+owner's nanos accessor serves the meter oracle only.
 
 The differential command records identical host failures and keeps
 rung 3 false. It rejects mismatched test outcomes and unexpected errors.

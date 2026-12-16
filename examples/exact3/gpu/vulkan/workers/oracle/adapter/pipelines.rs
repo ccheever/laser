@@ -78,16 +78,25 @@ pub(crate) struct Dealt {
     pub turn: Turn,
 }
 pub(crate) struct Made {
-    raw: Option<vk::Pipeline>,
+    ticket: Option<u64>,
     by: Arc<Compiler>,
-    q: Job,
+}
+impl Made {
+    fn take(&mut self, q: &mut Job) -> vk::Pipeline {
+        let ticket = self.ticket.take().unwrap();
+        let raw = self.by.lock().rows.0.claim(0, ticket, q).unwrap();
+        assert_ne!(raw, 0, "missing provisional pipeline");
+        vk::Pipeline::from_raw(raw)
+    }
 }
 impl Drop for Made {
     fn drop(&mut self) {
-        if let Some(raw) = self.raw.take() {
-            assert_eq!(self.by.lock().step(&mut self.q, 3, 0, 0), 4);
+        if self.ticket.is_some() {
+            let mut q = [0; 6];
+            let raw = self.take(&mut q);
+            assert_eq!(self.by.lock().step(&mut q, 3, 0, 0), 4);
             raw.destroy(&self.by.raw);
-            assert_eq!(self.by.lock().step(&mut self.q, 5, 0, 0), 0);
+            assert_eq!(self.by.lock().step(&mut q, 5, 0, 0), 0);
         }
     }
 }
@@ -158,15 +167,17 @@ impl Compiler {
         // SAFETY: the prepared layout and shader handles remain live until collection.
         // Publish the final counters, log entry and loss in one critical
         // section. Never hold the owner lock over a driver call.
-        let (handle, op, mut s) = unsafe {
+        let (op, mut s) = unsafe {
             match self.raw.create_graphics_pipelines(cache, &[info], None) {
                 Ok(p) => {
                     let mut s = self.lock();
-                    (p[0].as_raw(), s.step(&mut q, 1, 0, 0), s)
+                    let code = s.rows.0.reply(0, ticket, p[0].as_raw(), 0).unwrap().try_into().unwrap();
+                    (s.step(&mut q, 1, code, 0), s)
                 }
                 Err((partial, e)) => {
                     let mut s = self.lock();
-                    let mut op = s.step(&mut q, 1, e.as_raw(), partial.len() as _);
+                    let code = s.rows.0.reply(0, ticket, 0, e.as_raw()).unwrap().try_into().unwrap();
+                    let mut op = s.step(&mut q, 1, code, partial.len() as _);
                     let mut handles = partial.into_iter();
                     while op == 3 {
                         drop(s);
@@ -175,7 +186,7 @@ impl Compiler {
                         op = s.step(&mut q, 2, 0, 0);
                     }
                     assert!(handles.next().is_none());
-                    (0, op, s)
+                    (op, s)
                 }
             }
         };
@@ -207,8 +218,6 @@ impl Compiler {
                 .finish(
                     0,
                     ticket,
-                    handle,
-                    q[2] as i32,
                     thread,
                     nanos,
                     begin,
@@ -221,9 +230,8 @@ impl Compiler {
         match op {
             0 => Err(vk::Result::from_raw(receipt[1] as i32)),
             10 => Ok(Made {
-                raw: Some(vk::Pipeline::from_raw(receipt[0])),
+                ticket: Some(ticket),
                 by: self.clone(),
-                q,
             }),
             _ => unreachable!(),
         }
@@ -327,8 +335,10 @@ impl Context {
         Ok(())
     }
     pub fn own_pipeline(self: &Rc<Self>, mut made: Made) -> Owned<vk::Pipeline> {
-        assert_eq!(made.by.lock().step(&mut made.q, 4, 0, 0), 5);
-        Owned::new(made.raw.take().unwrap(), self)
+        let mut q = [0; 6];
+        let raw = made.take(&mut q);
+        assert_eq!(made.by.lock().step(&mut q, 4, 0, 0), 5);
+        Owned::new(raw, self)
     }
     #[cfg(test)]
     pub(super) fn released_pipeline(&self) {

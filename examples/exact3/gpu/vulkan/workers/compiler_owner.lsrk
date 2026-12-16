@@ -3,6 +3,7 @@ owner GvWorkersCompiler:
 	lease: GvContextLease=GvContextLease(generation: 1, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
 	deals: Arena[GvWorkersDeal]=arena_new(0)
 	jobs: Arena[GvPreparedJob]=arena_new(0)
+	products: Arena[GvWorkersProduct]=arena_new(0)
 	log: Arena[GvCompileTurn]=arena_new(0)
 
 	fn batch(uncached: u32) -> u64:
@@ -30,11 +31,30 @@ owner GvWorkersCompiler:
 		return m.batch
 
 	fn begin(pass: u64, warm, probe: u32) -> u64:
-		return gv_workers_begin(edit m:, edit jobs:, edit log:, pass:, warm:, probe:)
+		let ticket=gv_workers_begin(edit m:, edit jobs:, edit log:, pass:, warm:, probe:)
+		if ticket==0: return 0
+		if gv_workers_product(edit products:, job: jobs.at(jobs.len-1), warm:): return ticket
+		jobs.pop()
+		if probe!=0: log.pop()
+		return 0
 
-	fn finish(ticket, made: u64, code: i32, thread, nanos: u64, start_cpu, end_cpu: u32, edit receipt: Slice[u64]) -> bool:
+	fn reply(ticket, made: u64, code: i32) -> i64:
 		facets fuel
-		return gv_workers_finish(edit m:, edit jobs:, edit log:, ticket:, made:, code:, thread:, nanos:, start_cpu:, end_cpu:, edit receipt:)
+		return gv_workers_reply(edit products:, ticket:, made:, code:)
+
+	fn finish(ticket, thread, nanos: u64, start_cpu, end_cpu: u32, edit receipt: Slice[u64]) -> bool:
+		facets fuel
+		let i=gv_workers_lookup(products:, ticket:)
+		if i==products.len: return false
+		let row=products.at(i)
+		if row.job.finished==0 or row.published!=0: return false
+		if not gv_workers_finish(edit m:, edit jobs:, edit log:, ticket:, made: row.job.made, code: row.answer.error.native, thread:, nanos:, start_cpu:, end_cpu:, edit receipt:): return false
+		return gv_workers_publish(edit products:, index: i)
+
+	fn claim(ticket: u64, edit q: Slice[u64]) -> u64:
+		facets fuel
+		return gv_workers_claim(edit products:, ticket:, edit q:)
+
 
 	fn observe(warm: u32, code: i32) -> bool:
 		return gv_workers_observe(edit lease:, warm:, code:)

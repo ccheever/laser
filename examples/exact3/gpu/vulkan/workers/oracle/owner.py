@@ -18,10 +18,14 @@ def assemble(s, base, test=False):
     # Owner mode permits schema-only siblings. Keep the executable shared
     # providers private to the archive so the joint ABI cannot define them twice.
     parts = [(s/(name+".lsrk")).read_text() for name in MODULES]
-    parts += [Path(name+".lsrk").read_text() for name in ("compiler","compiler_owner")]
+    parts += [Path(name+".lsrk").read_text() for name in ("compiler","handoff","compiler_owner")]
     text = re.sub(r'^from ".*" import .*$', '', "\n".join(parts), flags=re.M)
     text = re.sub(r"^pub fn ", "fn ", text, flags=re.M)
     if test:
+        # Only the native mutation harness constrains this arena. Drive
+        # both log configurations through a real exhausted reservation.
+        text=text.replace("products: Arena[GvWorkersProduct]=arena_new(0)",
+                          "products: Arena[GvWorkersProduct]=arena_new(1024)")
         text += Path("oracle/initial.in").read_text()
     path = base/"gvcompiler.lsrk"
     path.write_text(text)

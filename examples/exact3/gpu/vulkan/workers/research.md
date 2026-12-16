@@ -299,3 +299,44 @@ anonymous mapping at 2^32 minus one, exactly 2^32, one byte over and
 72 bytes over. All four refusals matched the original. The development
 sample also compared 4,096 generated file reads with the unmodified
 read_within, alongside seal and open, and 78 scripted fault cases.
+
+## Pipeline handoff after publication of the shared modules
+
+The worker ledger already listed pipelines.rs as complete at rung 2.
+Review found that Made still retained a raw pipeline and the six-word
+release state across Rust calls. K now reserves product storage before
+driver entry and retains the result until the owner claims it. The
+published GvPreparedJob preserves the ticket and handle. GvNativeOutcome
+records Point::Pipeline and the native error before any destruction of
+partial results. The mutex is released for driver work and cleanup.
+The Rust guard carries the Arc and a ticket. It takes the ticket once
+on drop or transfer, then applies the returned release operation.
+A stale or repeated reply returns an out-of-range i64 status distinct
+from all i32 driver codes. The warming loss cell uses gv_context_observe,
+which only treats device loss as sticky here. A timeout is a different
+result for this call. The same compiler session uses gv_compile_turn_return
+to decide whether the first guard must signal or a second call must wait.
+
+I added tests for a failed product allocation after the active job and
+the optional call-log row were reserved. Four initial mutations survived.
+A constrained product arena and exhausted ticket test caught three.
+The fourth removed a prior log record when an unprobed reservation failed.
+The last test keeps a record live during the failure. Both final campaigns
+refused every sampled fault. The production arena remains unrestricted.
+
+The flow tests enumerate generated calls used in the five adapter files.
+For each entry a stock process supplies the answer. A control bypasses the
+adapter. A second runs it with a changed result or state transition, then
+replaces its observation with the stock answer. The checker requires a
+completed call and a visible difference under the same change without
+replacement. The first challenge for begin changed the recorded warmth
+of a successful handle and caused an invalid release. That panic could
+not count. An unsuccessful frame call exercises the same call recording
+without a handle and makes the challenge observable without a panic.
+
+The cache mutation fingerprint now covers the exact linked prefix, the
+original compiler pin and the lead's source, test and vector signature.
+The prefix matches the historical campaign byte for byte. The radix
+file matches both 006 and the latest 007. The checker resolves the
+latest snapshot by content. The new comparison and owner campaigns
+retain their own pins and test input digests.
