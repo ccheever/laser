@@ -329,6 +329,51 @@ stays the shipping path for this lookup. The checksums are 1,992,083
 and neither arm allocates. The order effect, not the binding, is the
 largest term; a fairer harness would warm both arms before each pair.
 
+## Audit round 2, compiler 3214567e
+
+[Observed] The second audit (reviewer opus, AUDIT.md in the lane,
+answered in AUDIT-RESPONSE.md) found the port VERIFIED WITH GAPS. Two
+gaps were limits.
+
+- B2: Rust's corner cut multiplies `4*rx*rx` before `ry`, so with
+  `ry = 0` it overflows where `rx*ry` does not. K had reassociated the
+  product. The fix is one more term in the guard. The lesson is R12
+  again: evaluation order is part of the result when overflow is a
+  panic.
+- H2: K's output is a u32 slice, so a table past 4 GiB cannot be
+  written. Stock Rust writes it. K now refuses with a message saying
+  so, after every check Rust makes, and keeps no rows once a lower
+  bound shows the table will not fit.
+
+[Observed] H2's limit cannot be compared with stock Rust at size:
+the stock body would build a 6.4 GB string on a shared machine. I made
+the limit a parameter inside K instead. The build calls it at u32::MAX
+and the oracle at small limits, compared with the stock output length
+on every generated font (2,387,548 comparisons). This tests the logic
+at both sides of the bound, but not the constant itself. That constant
+is stated in the coverage row.
+
+[Observed] The audit's partial-bypass question exposed a weak check:
+one changed row per binding proves K's answer is used somewhere, not
+everywhere. A trace of the calls made by each harvest row
+(`LX_TRACE`) now lets the twelve direct bindings demand a changed row
+on every row of their kind. For the other 96 bindings the rule cannot
+be that strict: a changed paint output often leaves a session row the
+same, so the counts are recorded but not required.
+
+[Observed] Sweeping the edited files again found guards whose two
+sides were covered only by accident. The `below` test made the `last`
+test redundant, `review 60` hit both, and an inner radius check was
+shadowed by the inset check for every input I first tried. Picking each
+vector so that only one guard decides took longer than writing the
+guards.
+
+[Observed] Compiler 3214567e: Lean approves 1,103 sites with 740
+residual checks on the final source (1,100 and 734 on 335a4d45 before
+the round-2 changes). `laser test` now exits 1 when a test fails and
+reports entry errors separately. The check now fails on any entry
+error.
+
 ## Measurements at the earlier pin (2f0700f0)
 
 [Observed] On compiler 2f0700f0 the joined library had 979 approved
