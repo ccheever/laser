@@ -1,6 +1,6 @@
 // The Slate grammar suspends at field types and completed children.
 // Its duplicate-name table is separate from the type parser's store.
-fn cs_source_slate(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl, edit q: Slice[u32], variants: bool) -> u32:
+fn cs_source_slate(discard: bool, edit items: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl, edit q: Slice[u32], variants: bool) -> u32:
   if q.len<32: return cs_ex_full(edit x:)
   for i in 0..<32: q[i]=0
   var h=cs_ex_load(q:)
@@ -33,7 +33,7 @@ fn cs_source_slate(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x
       ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return CS_NONE
     else if op==5:
-      if cs_p_at_ident(p:, tokens:, text:, word: b"where"): return CS_NONE
+      if not cs_source_signature_rule(tag: 0, component: CS_NONE, declaration: h.name, target: h.key, discard: discard or h.disabled!=0, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:): return CS_NONE
     else if op==6 or op==7:
       var token=h.key
       var kind: u32=37

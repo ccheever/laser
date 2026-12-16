@@ -2987,3 +2987,11 @@ type tags and sites. The independent Rust reader updated three of
 the 33 literal expectations. All 101 new cases matched Rust,
 including 24 truncated or malformed types. All 71 tests passed on
 three engines and 2955 native results matched Wasm.
+
+All seven scalar refinement targets refer to the original typed
+declarations. Leading requires clauses are separated from the
+action body without treating a command or assignment of the same
+name as a precondition. A previous test for an unsupported return
+refinement now verifies the same input's successful Rust projection.
+All 74 tests passed on three engines and 3004 native responses
+matched Wasm on 2436 source projections and the expansion checks.

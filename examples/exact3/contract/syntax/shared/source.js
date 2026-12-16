@@ -75,7 +75,23 @@ const cases = [
   ...['', 'action(number','action(string,', 'action(number string)', 'number??', 'number['].flatMap(
     ty=>['component C:\n  in price: '+ty+'\n', 'component C:\n  event price(value: '+ty+'\n',
       'component C:\n  state price: '+ty+' = 0\n','component C:\n  fragment price(value: '+ty+'):\n    div\n']),
+  ...['0..1','-0..3.25','!isEmpty', '9..-1','!empty', 'low..1','1..high','3'].flatMap(
+    rule=>['type Size = {width: number where '+rule+', height: number}\n',
+      'fn scale(x: number where '+rule+') -> number = x\n',
+      'fn scale(x: number) -> number where '+rule+' = x\n',
+      'component App:\n  action move(x: number where '+rule+'):\n    count = x\n']),
+  'fn scale(x: number where -4..4, y: number where 1..10) -> number where 0..8 = x+y\n',
+  'type Size = {width: number where 1..100, height: number where 0..80}\n',
+  'component App:\n  action update(name: string where !isEmpty, n: number where 0..20):\n    requires n > 0\n    count = n\n',
+  '/- fn scale(x: number where 0..9) -> number where 0..20 = x\ncomponent App:\n  view:\n    div\n',
+  'component App:\n  /- action save(n: number where 0..100):\n    count = n\n  state value = 2\n',
+  ...['requires ready','requires ready\n    count = 1','requires ready\n    requires n > 0\n    count = n',
+    'requires n > 0\n    if ok:\n      count = n\n    else:\n      count = 1',
+    'requires ready\n    requires = n','requires ready\n    requires(n)',
+    'requires ready\n    /- requires other\n    x = n', 'requires ready\n    /- x = n\n    y = n',
+    'requires','requires ok extra','requires 1 +'].map(body=>'component App:\n  action save(n: number):\n    '+body+'\n'),
   ...sections,
+  'fn f() -> number where 1..5 = 3\n',
   ...['mount','when ready','when true','key=revision','when open key=track.id'].flatMap(
     gate=>['play(tracks)', 'play(tracks, bpm=120, ended=done)', 'play([track], swing=n+1, loop=true)',
       'play(load(x), bpm=tempo, ended=stop, volume=level)'].map(

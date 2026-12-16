@@ -93,7 +93,7 @@ fn cs_source_signature_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], e
   if n==CS_NONE: return cs_ex_full(edit x:)
   return cs_ex_fail(edit x:, code:, at: cs_ex_token_span(tokens:, i:), n: prefix+n)
 
-fn cs_source_function(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32]) -> u32:
+fn cs_source_function(discard: bool, edit items: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32]) -> u32:
   let head=p.pos
   var count: u32=0
   var result=CS_NONE
@@ -104,6 +104,9 @@ fn cs_source_function(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     x.top=count*2
     let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return CS_NONE
+    var target: u32=3
+    if request.status==CS_SIG_RETURN: target=4
+    if not cs_source_signature_rule(tag: target, component: CS_NONE, declaration: head+1, target: request.value, discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:): return CS_NONE
     if request.status==CS_SIG_RETURN:
       result=ty
       break

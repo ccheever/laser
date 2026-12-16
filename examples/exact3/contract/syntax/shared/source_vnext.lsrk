@@ -87,7 +87,7 @@ fn cs_source_data(discard: bool, edit items: Arena[CsSourceItem], edit p: CsPars
     else if r.status==CS_VIEW_REFINEMENT:
       if cs_p_at_ident(p:, tokens:, text:, word: b"where"):
         let label=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
-        if not cs_source_refine(tag: 6, owner: CS_NONE, name: label, discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return CS_NONE
+        if not cs_source_refine(action: CS_NONE, tag: 6, owner: CS_NONE, name: label, discard:, edit items:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return CS_NONE
     else if r.status==CS_VIEW_EXPR:
       value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
       if value==CS_NONE: return CS_NONE

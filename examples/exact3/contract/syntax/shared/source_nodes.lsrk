@@ -597,7 +597,7 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
       else if field==9:
         id=cs_source_mutation(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:)
       else if field==10:
-        id=cs_source_action(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, empty:)
+        id=cs_source_action(component: name, discard:, edit bindings:, edit q:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, empty:)
       else:
         id=cs_source_binding(component: name, discard:, edit bindings:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, typed: field==5, edit persist:)
       if id==CS_NONE: return CS_NONE

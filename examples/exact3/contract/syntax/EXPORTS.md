@@ -498,7 +498,9 @@ adapter, fixture or host parsing callback enters the module.
   Directional in and event members contribute type 48 parameters
   to Component field 1. Events use type 38 action signatures.
   VNextSyntax field 2 lists type 90 refinements in source order.
-  A target of type 89 identifies a prop, state or data declaration.
+  A target of type 89 identifies a shape field, prop, state, function
+  parameter, function result, action parameter or data declaration.
+  Action field 2 lists type 75 requires clauses preceding its body.
   The type 91 range holds two f64 cells. NonEmpty has no payload.
   Prop defaults live in VNextSyntax field 0. Keys are component and prop name pairs,
   sorted first by component and then by prop.

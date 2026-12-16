@@ -242,6 +242,15 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             optional_expr(add, Some(&clause.expr));
             add(clause.span.line);
         }
+        for action in &c.actions {
+            for clause in &action.requires {
+                add(49);
+                word(add, &action.name);
+                add(action.body.len() as u32);
+                optional_expr(add, Some(&clause.expr));
+                add(clause.span.line);
+            }
+        }
         properties(add, &c.properties);
         for seq in &c.sequences {
             add(156);
@@ -391,7 +400,26 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
                     add(6);
                     word(add, name);
                 }
-                other => panic!("{other:?}"),
+                RefinementTarget::ShapeField { shape, field } => {
+                    add(0);
+                    word(add, shape);
+                    word(add, field);
+                }
+                RefinementTarget::FnParam { func, param } => {
+                    add(3);
+                    word(add, func);
+                    word(add, param);
+                }
+                RefinementTarget::FnRet { func } => {
+                    add(4);
+                    word(add, func);
+                }
+                RefinementTarget::ActionParam { component, action, param } => {
+                    add(5);
+                    word(add, component);
+                    word(add, action);
+                    word(add, param);
+                }
             }
             match rule.kind {
                 RefinementKind::Range { min, max } => {

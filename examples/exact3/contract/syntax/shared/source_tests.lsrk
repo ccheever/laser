@@ -723,8 +723,9 @@ fn test_cs_read_signature_failures() -> bool:
   let bad=b"component A:\n  action go(a, a):\n    let v = 1\n"
   if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
   if s[0]!=2 or s[1]!=16 or not sink.as_slice().eq_at(0,b"syntax-duplicate-declaration"): return false
-  let pending=b"fn f() -> number where 1..5 = 3\n"
-  return cs_probe_small(src: pending, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())==4
+  let refined=b"fn f() -> number where 1..5 = 3\n"
+  let accepted=cs_probe_small(src: refined, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return accepted==0 and s[14]==4102014679
 
 fn cs_probe_margins(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   let map=right.at(names)
@@ -1332,6 +1333,18 @@ fn cs_probe_tools(start, node: u32, edit right: Arena[CsAstEntry], payload: Slic
     h=cs_probe_optional_expr(hash: h*%257+%75, id: as_u32(payload[clause.start]), edit right:, payload:)
     let site=right.at(as_u32(payload[clause.start+1]))
     h=h*%257+%as_u32(payload[site.start])
+  let actions=as_u32(payload[c.start+10])
+  for i in spans[2*actions]..<spans[2*actions+1]:
+    let action=right.at(items[i])
+    let conditions=as_u32(payload[action.start+2])
+    let body=as_u32(payload[action.start+3])
+    for j in spans[2*conditions]..<spans[2*conditions+1]:
+      h=cs_probe_word(hash: h*%257+%49, id: as_u32(payload[action.start]), spans:, bytes:)
+      h=h*%257+%(spans[2*body+1]-spans[2*body])
+      let clause=right.at(items[j])
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[clause.start]), edit right:, payload:)
+      let site=right.at(clause.site)
+      h=h*%257+%as_u32(payload[site.start])
   return cs_probe_property_rows(start: h, list: as_u32(payload[c.start+15]), edit right:, payload:, spans:, items:, bytes:)
 
 fn cs_probe_sequences(start, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
@@ -2033,3 +2046,12 @@ fn test_cs_read_event() -> bool:
 
 fn test_cs_read_refinements() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  in name: string where !isEmpty = \x22ok\x22\n  state age: number where -4..9 = 2 persist\n", digest: 2008746227)
+
+fn test_cs_read_action_rules() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  action update(name: string where !isEmpty, n: number where 0..20):\n    requires n > 0\n    count = n\n", digest: 599460679)
+
+fn test_cs_read_function_ranges() -> bool:
+  return cs_probe_view_fields(src: b"fn scale(x: number where -4..4, y: number where 1..10) -> number where 0..8 = x+y\n", digest: 362571941)
+
+fn test_cs_read_shape_ranges() -> bool:
+  return cs_probe_view_fields(src: b"type Size = {width: number where 1..100, height: number where 0..80}\n", digest: 3571580890)
