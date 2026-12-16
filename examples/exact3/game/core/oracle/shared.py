@@ -96,6 +96,8 @@ def internal(path):
                 assert (directory.parent/"world/staged.lsrk").is_file()
             elif dependency == "resourceedit_ops.lsrk":
                 assert (directory.parent/"world/access.lsrk").is_file()
+            elif dependency == "resbind_ops.lsrk":
+                assert (directory.parent/"world/directory.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -160,6 +162,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add("worldbatch.lsrk")
     if not world or not history or not wire:
         excluded.add("resourceedit.lsrk")
+    if not world:
+        excluded.add("resbind.lsrk")
     if not pages or not world:
         excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:

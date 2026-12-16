@@ -1,0 +1,177 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsAbout
+from "shapes.lsrk" import gds_graph, gds_shape_read, gds_shape_encode
+from "resourceinfo.lsrk" import GcResourceAbout
+from "resbind.lsrk" import GcResourceTable, GcResourceSpec, GcResourceBodyRow, gc_resbind_new, gc_resbind_add, gc_resbind_seal, gc_resbind_find, gc_resbind_shape, gc_resbind_about
+
+fn gc_resbind_hash(text: Slice[u8]) -> u64:
+	var h: u64=0
+	for i in 0..<text.len:
+		h=h*%257+%as_u64(text[i])
+	return h
+
+fn gc_resbind_record(spec: GcResourceSpec, body: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var graph=gds_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	let s=gc_resbind_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body:, id: spec.id)
+	if s.code!=0: return false
+	let shape=gds_shape_read(graph:, words: words.as_slice(), shape: s.shape)
+	if shape.declared!=1: return false
+	let about=gc_resbind_about(body:)
+	if about.root.child!=1 or about.item.kind!=0: return false
+	if about.field.kind==3 and about.field.child!=2: return false
+	let names=bytes.as_slice().tail(shape.names).take(shape.names_len)
+	let types=bytes.as_slice().tail(shape.types).take(shape.types_len)
+	let name=gc_resbind_hash(text: types.tail(4).take(types.read_u32_le(0)))
+	let short=gc_resbind_hash(text: types.tail(about.root.name).take(about.short_len))
+	let p: u32=8
+	dst[p]=shape.id
+	dst[p+1]=name
+	dst[p+2]=gc_resbind_hash(text: names.tail(8).take(names.read_u32_le(4)))
+	dst[p+3]=words[shape.nodes+11]
+	dst[p+4]=words[shape.nodes+2]
+	dst[p+5]=as_u64(shape.retired_words/2)
+	dst[p+6]=as_u64(shape.defaults_len)
+	var data: FixedArray[u8, 19]=fixed_new()
+	let n=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst: data.as_mut_slice())
+	if n>19: return false
+	dst[p+7]=as_u64(n)
+	for j in 0..<19:
+		dst[p+8+j]=as_u64(data[j])
+	dst[p+27]=as_u64(about.root.kind)
+	dst[p+28]=short
+	dst[p+29]=as_u64(about.form)
+	dst[p+30]=as_u64(about.root.count)
+	dst[p+31]=as_u64(about.field.kind)
+	dst[p+32]=as_u64(about.unit_len)
+	dst[p+33]=0
+	if about.defaulted: dst[p+33]=1
+	dst[p+34]=words[shape.nodes+1]
+	dst[p+35]=short
+	dst[p+36]=name
+	return graph.shapes==1
+
+fn gc_resbind_spec(src: Slice[u64]) -> GcResourceSpec:
+	return GcResourceSpec(list: src[0], local: as_u32(src[1]), id: src[2], body: as_u32(src[3]))
+
+@export_abi
+pub fn gc_resbind_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=20 or dst.len!=225: return false
+	var table=gc_resbind_new(schema: 71)
+	var entries: Arena[GcResourceBodyRow]=arena_new(0)
+	var empty: FixedArray[u64,1]=fixed_new()
+	for i in 0..<5:
+		let spec=gc_resbind_spec(src: src.tail(4*i))
+		var count: u32=1
+		if i==1 or i==2: count=2
+		if not gc_resbind_add(edit table:, edit entries:, spec:, count:, content: empty.as_slice().take(0), paged: empty.as_slice().take(0), limit: 5): return false
+	if not gc_resbind_seal(edit table:, edit entries:): return false
+	for j in 0..<5:
+		let slot=4-j
+		let r=entries.at(slot)
+		let wanted=gc_resbind_spec(src: src.tail(4*slot))
+		let body=gc_resbind_find(table:, edit entries:, schema: 71, list: wanted.list, local: wanted.local, slot:, id: wanted.id)
+		if body==0 or r.sealed or r.paged!=4294967295: return false
+		let at=slot*45
+		dst[at]=r.spec.list
+		dst[at+1]=as_u64(r.spec.local)
+		dst[at+2]=r.spec.id
+		dst[at+3]=as_u64(body)
+		dst[at+4]=as_u64(r.slot)
+		dst[at+5]=as_u64(r.count)
+		dst[at+6]=as_u64(r.drops)
+		dst[at+7]=as_u64(r.fallible)
+		if not gc_resbind_record(spec: r.spec, body:, edit dst: dst.tail_mut(at)): return false
+	return table.count==5
+
+fn gc_resbind_control(fault: u32) -> bool:
+	facets fuel
+	var table=gc_resbind_new(schema: 71)
+	var entries: Arena[GcResourceBodyRow]=arena_new(0)
+	var content: FixedArray[u64,1]=fixed_new()
+	var paged: FixedArray[u64,2]=fixed_new()
+	let blob=GcResourceSpec(list: 8, local: 0, id: 7398207432451092836, body: 2)
+	let seen=GcResourceSpec(list: 8, local: 1, id: 6307533328888972554, body: 3)
+	paged[1]=seen.id
+	var first=blob
+	var limit: u32=2
+	if fault==0: first.local=1
+	if fault==1: first.local=2
+	if fault==2: first.id=0
+	if fault==3: first.body=4
+	if fault==4: first.body=0
+	if fault==5: limit=1
+	if fault==6: table.schema=0
+	if fault==7: table.count=1
+	if fault==8: table.ready=true
+	let added=gc_resbind_add(edit table:, edit entries:, spec: first, count: 2, content: content.as_slice(), paged: paged.as_slice(), limit:)
+	if fault<9: return not added and entries.len==0
+	if not added or not entries.at(0).sealed: return false
+	if gc_resbind_seal(edit table:, edit entries:): return false
+	if gc_resbind_find(table:, edit entries:, schema: 71, list: 8, local: 0, slot: 0, id: blob.id)!=0: return false
+	var next=seen
+	var count: u32=2
+	if fault==9: next.list=9
+	if fault==10: count=3
+	if fault==11: next.local=0
+	if fault==12:
+		next.id=blob.id
+		next.body=blob.body
+	if fault==13: limit=1
+	if fault==10: limit=3
+	let ok=gc_resbind_add(edit table:, edit entries:, spec: next, count:, content: content.as_slice(), paged: paged.as_slice(), limit:)
+	if fault<14: return not ok and entries.len==1 and table.count==1
+	if not ok or entries.at(1).sealed or entries.at(1).paged!=1: return false
+	var third=GcResourceSpec(list: 8, local: 0, id: 3709310847498637727, body: 1)
+	if fault==14:
+		third.local=1
+		third.list=9
+	if gc_resbind_add(edit table:, edit entries:, spec: third, count: 2, content: content.as_slice(), paged: paged.as_slice(), limit: 4): return false
+	if not gc_resbind_seal(edit table:, edit entries:): return false
+	if gc_resbind_seal(edit table:, edit entries:): return false
+	var schema: u64=71
+	var list: u64=8
+	var local: u32=1
+	var slot: u32=1
+	var id=seen.id
+	if fault==15: schema=72
+	if fault==16: list=7
+	if fault==17: local=0
+	if fault==18: slot=2
+	if fault==19: id=0
+	if fault==20: table.count=1
+	let result=gc_resbind_find(table:, edit entries:, schema:, list:, local:, slot:, id:)
+	if fault==14: return result==3
+	return result==0
+
+@export_abi
+pub fn test_gc_resbind_construction() -> bool:
+	facets fuel
+	for i in 0..<14:
+		if not gc_resbind_control(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_resbind_lookup() -> bool:
+	facets fuel
+	for i in 14..<21:
+		if not gc_resbind_control(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_resbind_wrong_body() -> bool:
+	facets fuel
+	var table=gc_resbind_new(schema: 4)
+	var entries: Arena[GcResourceBodyRow]=arena_new(0)
+	var empty: FixedArray[u64,1]=fixed_new()
+	let unknown=GcResourceSpec(list: 8, local: 0, id: 9480609555695537484, body: 6)
+	if gc_resbind_add(edit table:, edit entries:, spec: unknown, count: 1, content: empty.as_slice().take(0), paged: empty.as_slice().take(0), limit: 1): return false
+	var graph=gds_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	for b in 0..<7:
+		let status=gc_resbind_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body: b, id: 9)
+		if status.code==0 or graph.shapes!=0: return false
+	return table.count==0 and entries.len==0

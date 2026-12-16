@@ -1,0 +1,105 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsAbout
+from "shapes.lsrk" import gds_shape_declare
+from "resourceinfo.lsrk" import GcResourceAbout, gc_resource_shape, gc_resource_about
+from "resbind_ops.lsrk" import GcResourceBinding, gd_fnv1a, gc_resource_binding
+
+// The schema supplies ordered compiled lists. A list's local resource
+// ordinal and the global slot are distinct. Only sealed tables may be
+// borrowed by a World. The list supplies the concrete body and id.
+pub record GcResourceTable:
+	schema: u64
+	count: u32
+	ready: bool
+
+pub record GcResourceSpec:
+	list: u64
+	local: u32
+	id: u64
+	body: u32
+
+pub record GcResourceBodyRow:
+	spec: GcResourceSpec
+	slot: u32
+	count: u32
+	sealed: bool
+	paged: u32
+	drops: bool
+	fallible: bool
+
+pub fn gc_resbind_new(schema: u64) -> GcResourceTable:
+	return GcResourceTable(schema:, count: 0, ready: false)
+
+fn gc_resbind_id(body: u32) -> u64:
+	if body==1: return gd_fnv1a(b"Table")
+	if body==2: return gd_fnv1a(b"content-lifecycle.Blob")
+	if body==3: return gd_fnv1a(b"Seen")
+	if body==4: return gd_fnv1a(b"content-test.Blob")
+	if body==5: return gd_fnv1a(b"Ledger")
+	return 0
+
+// The content directory uses slot numbers. The page registry uses
+// stable ids. Reserve room for a whole list at its first declaration.
+pub fn gc_resbind_add(edit table: GcResourceTable, edit entries: Arena[GcResourceBodyRow], spec: GcResourceSpec, count: u32, content, paged: Slice[u64], limit: u32) -> bool:
+	facets fuel
+	if table.ready or table.schema==0 or table.count!=entries.len: return false
+	if spec.local>=count or spec.id==0 or gc_resbind_id(spec.body)!=spec.id: return false
+	let slot=table.count
+	if slot>=limit or count-spec.local>limit-slot: return false
+	if slot==0:
+		if spec.local!=0: return false
+	else:
+		let last=entries.at(slot-1)
+		if last.spec.local+1==last.count:
+			if spec.local!=0: return false
+		else if last.spec.list!=spec.list or last.count!=count or spec.local!=last.spec.local+1: return false
+	for i in 0..<slot:
+		let old=entries.at(i).spec
+		if old.id==spec.id or (spec.local==0 and old.list==spec.list): return false
+	let bound=gc_resource_binding(slot: as_u64(slot), id: spec.id, content:, paged:)
+	let row=GcResourceBodyRow(spec:, slot:, count:, sealed: bound.sealed, paged: bound.callback, drops: spec.body!=3, fallible: spec.body==5)
+	if not entries.push(row): return false
+	table.count+=1
+	return true
+
+pub fn gc_resbind_seal(edit table: GcResourceTable, edit entries: Arena[GcResourceBodyRow]) -> bool:
+	if table.ready or table.schema==0 or table.count!=entries.len: return false
+	if table.count!=0:
+		let last=entries.at(table.count-1)
+		if last.spec.local+1!=last.count: return false
+	table.ready=true
+	return true
+
+// Look up by the slot selected by the registration. A wire id alone
+// cannot select an unpacker. Zero is reserved for an invalid binding.
+pub fn gc_resbind_find(table: GcResourceTable, edit entries: Arena[GcResourceBodyRow], schema, list: u64, local, slot: u32, id: u64) -> u32:
+	if not table.ready or table.schema!=schema or slot>=table.count or slot>=entries.len: return 0
+	let spec=entries.at(slot).spec
+	if spec.list!=list or spec.local!=local or spec.id!=id: return 0
+	return spec.body
+
+// The two named vector records have one field and no default or unit.
+// Their leaf kinds are u8 and u32. Do not select the positional Blob
+// for a named field, even when their value bytes happen to match.
+pub fn gc_resbind_shape(edit graph: GdsGraph, edit words: Slice[u64], edit bytes: Slice[u8], body: u32, id: u64) -> GdsStatus:
+	if body<4 or body>5 or gc_resbind_id(body)!=id:
+		return gc_resource_shape(edit graph:, edit words:, edit bytes:, body:, id:)
+	var header: FixedArray[u8,19]=fixed_new()
+	header[0]=15
+	for i in 0..<8: header[i+1]=as_u8(id>>(8*i))
+	header[9]=1
+	header[17]=12
+	header[18]=1
+	var empty: FixedArray[u32,1]=fixed_new()
+	if body==4:
+		return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire: header.as_slice(), names: b"\x00\x00\x00\x00\x05\x00\x00\x00bytes\x00\x00\x00\x00", types: b"\x11\x00\x00\x00content-test.Blob\x00\x00\x00\x00\x00\x00\x00\x00", defaults: b"", retired: empty.as_slice().take(0), marks: empty.as_slice().take(0))
+	header[18]=3
+	return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire: header.as_slice(), names: b"\x00\x00\x00\x00\x07\x00\x00\x00entries\x00\x00\x00\x00", types: b"\x06\x00\x00\x00Ledger\x00\x00\x00\x00\x00\x00\x00\x00", defaults: b"", retired: empty.as_slice().take(0), marks: empty.as_slice().take(0))
+
+pub fn gc_resbind_about(body: u32) -> GcResourceAbout:
+	if body!=4 and body!=5: return gc_resource_about(body:)
+	var info=gc_resource_about(body: 1)
+	if body==4:
+		info.root.name=17
+		info.short_len=4
+	else: info.short_len=6
+	return info

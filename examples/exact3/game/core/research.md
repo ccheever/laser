@@ -4059,3 +4059,28 @@ The first sweep exposed missing initial-state and end-index
 checks in the driver. After adding them, 39 mutations were
 refused. The remaining edit tests two invariants already ensured
 by the pool contract and each successful payload write.
+
+## Resource registration across four compiled lists
+
+The driver compiles the original resource declarations in data.rs,
+content_initialisers.rs, content.rs and edges.rs. It checks each
+ResourceEntry against the typed LIST, INDEX and ID before exporting
+the registration. The K table validates list order, slot and
+schema identity, rejects incomplete lists and permits lookup only
+after sealing. The original Blob declarations have identical element
+width but distinct field forms and distinct IDs. The new Ledger
+binding has a named u32 vector and its original throwing destructor.
+The K comparison includes the declared shape bytes, field names and
+tags, About children, units and defaults, short and full names,
+typed list position and disposal classification. None of these five
+declares a default or a field unit. A future declaration that does
+so needs its own registered metadata and operation.
+
+All three tests passed on native O3, ASan/UBSan, Pilot and
+Wasm. The two builds each have 613 of 1,402 sites approved
+by Lean and 789 residual. Both targets matched 225 observations.
+The first sweep exposed missing checks for an unknown body with
+Ledger's ID, a short registered prefix and an inconsistent shape
+ID. New tests reject these cases. The second sweep rejected
+all 40 faults without a timeout. The native controls caught
+both a skipped call and a replaced result.

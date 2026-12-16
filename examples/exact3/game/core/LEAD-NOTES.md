@@ -4359,3 +4359,16 @@ the byte comparison and rerun Tree with the updated dependency.
 I tried this in a scratch copy. Both versions of math_cases.between
 produce the same 3,805 bytes across the three interpolation paths.
 The changed min and max tie handling lies outside those paths.
+
+### Schema, Content, History, Saves and World
+
+Use gc_resbind_add and gc_resbind_seal in shared/resbind.lsrk
+for resource registration. Call gc_resbind_find with the full
+schema and list key before selecting a reader or resolving an
+About child. gc_resbind_shape and gc_resbind_about distinguish
+the two Blob declarations and Ledger from the earlier three
+bindings. The table carries the content bit, page callback
+ordinal and disposal behavior for each slot. See [the body
+numbers](EXPORTS.md#registration-by-list-and-local-resource-ordinal).
+Keep the concrete Ledger destructor on its original path. This
+publication covers the five declarations listed there.

@@ -1915,3 +1915,37 @@ A shared value must detach even when the new bits equal the old
 ones. A failed detach leaves the stamp set and the shared value
 unchanged. Close the ticket with gc_edit_end, including on failure.
 A still-shared value requires a fresh ticket before retry.
+
+## Registration by list and local resource ordinal
+
+Import shared/resbind.lsrk and the operations projected by
+oracle/base/resbind_provider.py with records, shapes and resourceinfo.
+Start an empty GcResourceBodyRow arena and a GcResourceTable with
+gc_resbind_new and a nonzero schema identity. Register in physical
+slot order. Each compiled declaration supplies a GcResourceSpec
+with the list identity, local ordinal, resource ID and body.
+Give gc_resbind_add the complete count for that list and the
+registration's content slots and paged resource IDs. Reserve
+enough space for the whole list. A refusal leaves the table
+prefix in place. gc_resbind_seal rejects an incomplete final list.
+
+The trusted registration chooses the body. gc_resbind_find checks
+the schema, list, local ordinal, slot and id before returning that
+body. Zero means no match. Retain the table with the schema and
+its captured Worlds. The returned body selects gc_resbind_shape
+and gc_resbind_about. Keep separate shape and metadata storage for
+each graph. The name offsets in About refer to its types stream.
+
+| Body | Declaration | Value |
+|---|---|---|
+| 1 | Table | rows of f32 |
+| 2 | content-lifecycle.Blob | positional byte vector |
+| 3 | Seen | positional byte |
+| 4 | content-test.Blob | named byte vector |
+| 5 | Ledger | named u32 vector with fallible destruction |
+
+Only the first three can be passed directly to resourcewire.
+The other two have their own registration and metadata. Keep
+the concrete decode, default and disposal actions tied to the
+registered body. A returned key does not change the type of a
+Rust allocation.
