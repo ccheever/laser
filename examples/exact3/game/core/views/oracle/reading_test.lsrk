@@ -47,6 +47,7 @@ pub fn test_gc_views_reading_lifetime() -> bool:
 		if counts[0]!=2 or counts[1]!=mode: return false
 		for j in 0..<30:
 			if frames[j]!=j+1: return false
+		if r.lookup(index: 2, look: 17, edit words: words.as_mut_slice())!=0: return false
 		if r.lookup(index: 1, look: 17, edit words: words.as_mut_slice().take_mut(2))!=0: return false
 		if r.lookup(index: 1, look: 12, edit words: words.as_mut_slice())!=0: return false
 		if r.lookup(index: 0, look: 12, edit words: words.as_mut_slice())!=1: return false
