@@ -51,3 +51,18 @@ cd examples/exact3/toolchain/api
 The check regenerates 418 stock input and answer pairs, compares their bytes to `oracle/vectors.jsonl`, joins the committed K, and writes [evidence.json](evidence.json). Build and integration outputs live under `CARGO_TARGET_DIR`. The independent bench command times the first vector without rewriting evidence. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for regression cases and the Rust-free K probe.
 
 The harness has 772 source lines directly in `oracle/`. The integration adapter has 340 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 14-line shell launcher. None count toward coverage.
+
+## Shared K interface
+
+The [vendor guide](EXPORTS.md) covers the stable names, layout and borrowing rules for consumers. The caller owns the buffers and retains them until all callbacks finish. K creates the rows and text, orders and replaces map entries, validates inputs and writes the public result.
+
+| Rust interface | Shared K | Retained state |
+|---|---|---|
+| ReleaseHead | tc_ReleaseHead, tc_read_head, tc_check_head, tc_signed_message, tc_finish_head, tc_write_head | sequence, time and five text handles, including both digests |
+| Refusal | tc_Refusal, tc_display, tc_debug_refusal | code, reason and optional remedy |
+| Target, ArtifactTarget, Component | tc_Target, tc_ArtifactTarget, tc_ComponentTag, tc_validate_pack, tc_accepts_host | typed tag IDs |
+| Manifest, File, Part | tc_Manifest, tc_File, tc_Part, tc_read_manifest, tc_find_file, tc_find_part | owned text and two ordered row buffers |
+| Pack, Fetch, Packed, Installed | tc_Pack, tc_Fetch, tc_Packed, tc_Installed | editable job fields and ordered file sizes |
+| CatalogReleasePin, CatalogReleaseStatus, CatalogPartPin | tc_CatalogReleasePin, tc_CatalogReleaseStatusTag, tc_CatalogPartPin | retained page and ordered part rows |
+| Android SDK and release staging | tc_AndroidSdk, tc_AndroidStage | paths, mode, byte count and artifact revision |
+| ReleaseReceipt | tc_ReleaseReceipt, tc_read_receipt, tc_write_receipt | sequence, digest and signing time |
