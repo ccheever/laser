@@ -137,7 +137,12 @@ def install(d):
         let offset=usize::try_from(regions_k::web_regions_template(template.as_bytes(),source.as_bytes()).unwrap())
             .map_err(|_|format!("Continuation template needs one {source:?} point"))?;
 ''')
-    patch("literal_regions.rs","    let path_segment =", "    let table = plan.route_table", (adapter/"literal.rs").read_text())
+    patch("literal_regions.rs","    let path_segment =", "        if !link && !markdown", (adapter/"literal.rs").read_text())
+    patch("literal_regions.rs","table.matches_pattern(href)",".is_some()", "table.lookup(plan,href)")
+    patch("literal_regions.rs",'        ("actions",','        ("nodes",',"""
+        ("actions",plan.actions.iter().enumerate().all(|(i,_)|action(i,u32::MAX))),
+        ("handlers",plan.handlers.iter().enumerate().all(|(i,h)|action(h.action.0 as usize,i.try_into().unwrap()))),
+""")
     patch("literal_regions.rs","    let region = |r:", "    // The table is closed",'''
     let region=|r:&exact_plan::RegionsRow|regions_k::web_regions_literal_arm(router.0,r.kind as u32,
         &opcodes(r.subject),&opcodes(r.key),literal(r.key)).unwrap();

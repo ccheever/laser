@@ -375,3 +375,36 @@ pub fn web_regions_settled(store: Slice[u8], cells: Slice[u32], edit levels: Sli
 		done=depth==0
 	if not done: return -3
 	return as_i64(pos)
+
+from "plan_view.lsrk" import web_view_binding, web_view_parameter
+
+// Literal admission tests raw authored handlers. A handler with any
+// bound argument is outside that subset. For unbound handlers the first
+// remaining parameter is also the first parameter of the action.
+@export_abi
+pub fn web_regions_action_view(router, id, handler: u32, actions, handlers: Slice[u32], params: Slice[u8], writes, ops: Slice[u32], types: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if actions.len%5!=0 or id>=actions.len/5: return false
+	let first=actions[id*5+1]
+	let count=actions[id*5+2]
+	if count!=0 and (first>params.len or count>params.len-first): return false
+	var event=web_view_none()
+	var parameter=count!=0
+	if handler!=web_view_none():
+		if handler>=web_view_handlers(handlers): return false
+		if handlers[handler*4+1]!=id or handlers[handler*4+3]!=0: return false
+		event=handlers[handler*4]
+		parameter=web_view_parameter(handlers:, actions:, h: handler, offset: 0)!=web_view_none()
+	let string=parameter and params[first]==2
+	return web_regions_literal_action(router:, event:, params: count, string_param: string, writes:, ops:, types:)
+
+// A successful query has bit zero set. The two high bits are href
+// and markup presence, respectively.
+@export_abi
+pub fn web_regions_link_view(nodes, bindings: Slice[u32], site, href, markup: u32) -> u32:
+	facets no_gc, fuel
+	if site>=web_view_nodes(nodes): return 0
+	var mask: u32=1
+	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: href)!=web_view_none(): mask+=2
+	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: markup)!=web_view_none(): mask+=4
+	return mask

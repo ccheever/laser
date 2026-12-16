@@ -1,5 +1,12 @@
 ## For the lead
 
+* literal_regions.rs reads shared action, handler and binding columns.
+  Plan view lacks parameter type IDs, write ranges, node surface,
+  route render/paint/activation policy and pages arguments. The bridge
+  supplies parameter kinds and writes. Please publish these columns,
+  markup link spans and repeated-site flags. The literal walk still
+  requires projection::boot and constant expression values.
+
 * region_cold.rs now serializes both the settled stack and route entry
   in K. These are positional exact_plan values. The base writer alone
   cannot express transparent options, nonfinite nulls or the plan's

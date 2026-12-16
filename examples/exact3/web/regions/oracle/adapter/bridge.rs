@@ -92,9 +92,12 @@ fn file_edit(files:&mut Files,path:&str,content:&[u8],op:u32){
 struct RegionPatterns {
     image: Vec<u32>,
     fallback: Option<u32>,
+    tracked: bool,
 }
 impl RegionPatterns {
-    fn new(plan:&Plan)->Self {
+    fn new(plan:&Plan)->Self { Self::publish(plan,true) }
+    fn literal(plan:&Plan)->Self { Self::publish(plan,false) }
+    fn publish(plan:&Plan,tracked:bool)->Self {
         let mut store=vec![];
         let mut rows=vec![];
         for route in plan.routes.iter(){
@@ -109,13 +112,13 @@ impl RegionPatterns {
                 store.extend_from_slice(s.as_bytes());
             }
         }
-        #[cfg(test)] let scan=plan.facts.scan_route_patterns;
-        #[cfg(not(test))] let scan=false;
-        let (fallback,image)=Self::run(plan,&store,&rows,&[],scan);
+        #[cfg(test)] let scan=!tracked || plan.facts.scan_route_patterns;
+        #[cfg(not(test))] let scan=!tracked;
+        let (fallback,image)=Self::run(plan,&store,&rows,&[],scan,tracked);
         assert!(image.len()>=16 && image[6]!=0);
-        Self{image,fallback}
+        Self{image,fallback,tracked}
     }
-    fn run(_plan:&Plan,store:&[u8],rows:&[u32],image:&[u32],scan:bool)->(Option<u32>,Vec<u32>){
+    fn run(_plan:&Plan,store:&[u8],rows:&[u32],image:&[u32],scan:bool,_tracked:bool)->(Option<u32>,Vec<u32>){
         let mut capacity=image.len()+2048;
         let mut request=vec![0;128+store.len()*6+rows.len()*24];
         let mut answer=[0;16];
@@ -128,7 +131,7 @@ impl RegionPatterns {
                 continue
             }
             #[cfg(test)]
-            {
+            if _tracked {
                 // The Plan counter includes the shared index's construction
                 // once. Translating a warm plan into a private ABI image is
                 // adapter work. Record that cost separately from lookups.
@@ -144,7 +147,7 @@ impl RegionPatterns {
         }
     }
     fn lookup(&self,plan:&Plan,url:&str)->Option<u32>{
-        Self::run(plan,url.as_bytes(),&[],&self.image,false).0
+        Self::run(plan,url.as_bytes(),&[],&self.image,false,self.tracked).0
     }
 }
 

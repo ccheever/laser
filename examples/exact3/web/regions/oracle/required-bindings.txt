@@ -1,5 +1,6 @@
 web_region_cold_emit
 web_region_draft
+web_regions_action_view
 web_regions_addressed
 web_regions_admit_stack
 web_regions_alias
@@ -24,8 +25,8 @@ web_regions_guards
 web_regions_handlers
 web_regions_included
 web_regions_install
+web_regions_link_view
 web_regions_literal
-web_regions_literal_action
 web_regions_literal_arm
 web_regions_literal_binding
 web_regions_literal_plan
