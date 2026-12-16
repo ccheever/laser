@@ -142,3 +142,25 @@ pub fn test_tree_control_start() -> bool:
 	let last=ks_style_control_start(column: 3,kind: 8,appearance: 0,control: 9,role: b"tab",pos: 7)
 	if last.tag!=6 or last.payload!=65 or last.bits!=500: return false
 	return ks_style_control_start(column: 3,kind: 8,appearance: 0,control: 9,role: b"tab",pos: 8).tag==0
+
+@export_abi
+pub fn test_tree_child_windows() -> bool:
+	facets fuel
+	var old: FixedArray[u64,4]=fixed_new()
+	var prev: FixedArray[u32,2]=fixed_new()
+	var ops: FixedArray[u32,16]=fixed_new()
+	if not ks_style_op_set(edit ops: ops.as_mut_slice(),at: 0,op: ks_ct_op(tag: 0,id: 8,count: 0)): return false
+	if not ks_style_op_set(edit ops: ops.as_mut_slice(),at: 1,op: ks_ct_op(tag: 3,id: 8,count: 0)): return false
+	for i in 0..<4:
+		ops[14]=2
+		ops[15]=0
+		if i==1: ops[14]=3
+		if i==2: ops[15]=1
+		if i==3:
+			ops[14]=1
+			ops[15]=1
+		let b=ks_ct_stage(batch: ks_ct_empty(),old: old.as_slice(),prev: prev.as_slice(),ops: ops.as_slice(),kids: prev.as_slice(),slots: 4,acts: 2)
+		if i==1 or i==2:
+			if b.status!=12 or b.id!=8 or b.operation!=1 or b.nodes!=0: return false
+		else if b.status!=0 or b.nodes!=1: return false
+	return true

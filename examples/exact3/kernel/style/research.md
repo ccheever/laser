@@ -1640,3 +1640,24 @@ On 1650aec883 the repository check passed in 52.68 seconds. It
 passed 22 caps tests, issue format, and the LLP check of 337 documents
 and 2,305 references in 60,873 files with zero errors or unchecked
 references. The earlier failed run remains above.
+
+## Requested callbacks and tree client
+
+The 2,989 lines requested by lower span theme.rs (1,227),
+theme/bind.rs (459) and theme/scan.rs (1,303). They use the
+published theme::resolved callback in shared/linked/resolve.lsrk.
+The 632 CLI lines in bake/layout.rs use the published
+ks_style_node_ref_computed_row in shared/linked/computed.lsrk.
+SEAMS.tsv also includes local waiting rows. Commit 71e0f2ab2c
+indexes both public calls and their vendoring commands in EXPORTS.md.
+No published signatures or layouts changed.
+
+The first rerun of the importer bundles passed 29 lower and 16 CLI
+tests with all three arms and Wasm. The control lookup added a
+seventeenth CLI test. On the next shared tree sweep 39 of 40
+mutations failed. Removing the child-range check survived. The new
+test_tree_child_windows includes an empty range at the end, a valid
+suffix, an offset beyond the buffer, and a count past the end.
+All six standalone tree import tests passed on native O3, ASan and
+UBSan, Pilot and Wasm. Rerunning the same removal now fails, with
+Pilot reporting “slice.tail(3) out of bounds (len=2)”.

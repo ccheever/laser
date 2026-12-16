@@ -207,3 +207,10 @@ Wasm. The Wasm build reported 630 of 963 sites approved. The two
 earlier joined runs stopped with a steering interruption during
 the integrated examples and the document mutations respectively.
 Neither produced a completed report.
+
+The repeated targeted run caught all 24 changes, including every
+field of an empty cache request and each of the three exact-size
+snapshot bounds. The cache sweep left one equivalent high-bit
+test. See mutation-survivors.tsv. The snapshot sweep has no
+remaining differences. The public page adapter matched the same
+35,471,575 bytes over all 4,352 sessions as the earlier versions.
