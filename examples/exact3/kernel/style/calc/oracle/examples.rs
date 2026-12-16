@@ -543,6 +543,26 @@ fn substitution_cases() {
     }
 }
 fn entry_cases() {
+    for s in [
+        "env(safe-area-inset-left)",
+        "env(titlebar-area-y)",
+        "env(-exact-safe-area-corners-inset-left)",
+        "var(--exact-safe-area-inset-bottom)",
+        "env(viewport-segment-right 1 0)",
+        "env(viewport-segment-bottom 0 0)",
+        "env(viewport-segment-left 2 0)",
+    ] {
+        let v = q::project(s);
+        emit(
+            16,
+            &q::wire(&q::parsed(s).unwrap()),
+            &[],
+            &[v.is_some() as u64, v.unwrap_or_default()],
+        );
+    }
+    for s in ["auto", "12px", "invalid", "1em"] {
+        emit(17, s.as_bytes(), &[], &[q::resolve(s)]);
+    }
     calculation("env(viewport-segment-right 0.1 1)");
     calculation("calc(none)");
     for s in [

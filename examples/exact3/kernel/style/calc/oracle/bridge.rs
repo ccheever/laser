@@ -42,32 +42,92 @@ fn tag(n: &Node) -> u64 {
     }
 }
 
-fn pair(n: &Node, env: Option<&Env>) -> [u64; 2] {
-    let mut code = tag(n);
-    let bits = match n {
-        Node::Value(v, _) => v.to_bits(),
-        Node::Env(t) if env.is_some() => match t.value(env.unwrap()) {
-            Some(v) => v.to_bits(),
-            None => {
-                code |= 1 << 32;
-                0
-            }
-        },
-        _ => 0,
-    };
-    [code, bits]
+fn rect(r: &env::Rect) -> [u32; 4] {
+    [r.x, r.y, r.width, r.height].map(f32::to_bits)
+}
+
+fn resolve(tree: &mut [u64], env: &Env) -> bool {
+    let mask = k::ks_calc_dependencies(tree).unwrap();
+    if mask & 16 == 0 {
+        return true;
+    }
+    let mut fields = vec![0; 36];
+    fields[..4].copy_from_slice(&[env.top, env.right, env.bottom, env.left].map(f32::to_bits));
+    fields[4] = env.cols.into();
+    fields[5] = env.rows.into();
+    for (i, e) in Edge::ALL.into_iter().enumerate() {
+        if mask & (256 << i) != 0 {
+            fields[8 + i] = env.local_inset(e).to_bits();
+        }
+    }
+    if let Some(regions) = env.regions {
+        fields[6] = 1;
+        for (i, v) in regions.into_iter().flatten().enumerate() {
+            fields[12 + i] = v.to_bits();
+        }
+    }
+    if let Some(r) = env.titlebar_area {
+        fields[7] = 1;
+        fields[32..].copy_from_slice(&rect(&r));
+    }
+    for r in &env.segments {
+        fields.extend(rect(r));
+    }
+    k::ks_calc_resolve(tree, &fields).unwrap() == 1
 }
 
 pub(crate) fn flattened(n: &Node, env: Option<&Env>) -> Vec<u64> {
-    fn append(n: &Node, env: Option<&Env>, v: &mut Vec<u64>) {
-        v.extend(pair(n, env));
+    fn append(n: &Node, v: &mut Vec<u64>) {
+        v.push(tag(n));
+        v.push(if let Node::Value(x, _) = n {
+            x.to_bits()
+        } else {
+            0
+        });
         for child in n.children() {
-            append(child, env, v)
+            append(child, v)
         }
     }
     let mut v = vec![];
-    append(n, env, &mut v);
+    append(n, &mut v);
+    if let Some(env) = env {
+        resolve(&mut v, env);
+    }
     v
+}
+
+pub(super) fn undefined(n: &Node, env: &Env) -> bool {
+    // Checking for missing terms must never request the strict local inset.
+    let mut tree = flattened(n, None);
+    if k::ks_calc_dependencies(&tree).unwrap() & 16 == 0 {
+        return false;
+    }
+    let mut e = env.clone();
+    e.local = Some([0.; 4]);
+    !resolve(&mut tree, &e)
+}
+
+pub(super) fn convert(row: StyleId, text: String) -> Option<Dimension> {
+    let value = match k::ks_calc_request(text.as_bytes(), row as u32, true, &mut [0; 3]).unwrap() {
+        1 => crate::StyleValue::Text(text.into()),
+        3 => crate::StyleValue::Auto,
+        _ => return None,
+    };
+    let mut props = crate::StyleProps::default();
+    props.set_dynamic(row, &value).ok()?;
+    let result = props.get(row);
+    let tag = match result {
+        crate::RowValue::Dimension(_) => 28,
+        _ => u32::MAX,
+    };
+    if !k::ks_calc_response(row as u32, tag, props.relative.iter().count() as u32).unwrap() {
+        return None;
+    }
+    if let crate::RowValue::Dimension(d) = result {
+        Some(d)
+    } else {
+        None
+    }
 }
 
 pub(super) fn value(n: &Node, env: &Env, basis: Option<f64>) -> Option<f64> {

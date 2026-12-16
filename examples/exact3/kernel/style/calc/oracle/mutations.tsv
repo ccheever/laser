@@ -103,3 +103,6 @@ urlSpace	if trailing or c==34	if false or c==34
 newest	serial>a[best*6]	serial<a[best*6]
 lineHeight	if node.unit==1 and line:	if false:
 fontContainer	if node.unit>=13 and node.unit<=18:	if false:
+projectSegment	v: term.variable,r: rect	v: 0,r: rect
+projectRegion	env.regions=12	env.regions=8
+relativeRow	stored.tag==28 and relative.count==0	stored.tag==28 or relative.count==0

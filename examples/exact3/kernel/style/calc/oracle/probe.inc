@@ -209,3 +209,24 @@ pub fn mode(s: &str, mode: u32) -> Option<Vec<u8>> {
     }?;
     Some(wire(c.node()?))
 }
+pub fn project(text: &str) -> Option<u64> {
+    let mut e=Env::new(1.,2.,3.,4.);
+    e.cols=2;
+    e.rows=1;
+    let r=env::Rect{x:16777216.,y:10.,width:1.,height:5.};
+    e.segments=vec![r,r];
+    e.titlebar_area=Some(r);
+    e.regions=Some([[5.,6.,7.,8.];5]);
+    e.local=Some([9.,10.,11.,12.]);
+    parsed(text)?.value(&e,None).map(f64::to_bits)
+}
+
+pub fn resolve(text: &str) -> u64 {
+    let c=Comparison::substitution(text,StyleId::Width);
+    match c.substituted(&Env::new(0.,0.,0.,0.)) {
+        Some(Dimension::Points(x))=>1+((x.to_bits() as u64)<<32),
+        Some(Dimension::Auto)=>3,
+        None=>0,
+        _=>4
+    }
+}

@@ -43,35 +43,65 @@ fn ks_calc_exact(bits: u64) -> bool:
 @export_abi
 fn ks_calc_dimension(tree: Slice[u64],edit dst: Slice[u32]) -> u32:
 	if dst.len<2 or tree.len<2 or (tree.len&1)!=0: return 0
-	dst[0]=0
+	let v=ks_calc_as_dimension(tree:)
+	if not ks_dimension_valid(v): return 0
+	dst[0]=v.aBits
 	dst[1]=0
-	if tree.len==2 and (tree[0]&255)==0:
-		let unit=tree[0]>>8
-		if unit==2:
-			dst[0]=ks_style_calc_narrow(tree[1])
-			return 2
-		if unit<1 or unit>12 or not ks_calc_exact(tree[1]): return 9
-		dst[0]=f32_to_bits(f64_to_f32(f64_from_bits(tree[1])))
-		if unit==1: return 3
-		dst[1]=as_u32(unit)-3
-		return 8
+	if v.tag==4: dst[1]=v.bBits
+	if v.tag==5: dst[1]=v.edge
+	if v.tag==6: dst[1]=16+v.kind*4+v.edge
+	if v.tag==7: dst[1]=8+v.kind+(v.x<<8)+(v.y<<16)
+	if v.tag==8: dst[1]=v.kind
+	return v.tag
+
+// A Compare points to the first held expression of this projection.
+// Its u64 identity stays in the comparison pool, never in the u32 index.
+fn ks_calc_as_dimension(tree: Slice[u64]) -> KsDimension:
+	var wide=ks_dimension_new()
+	wide.tag=9
+	wide.comparison=1
+	var d=ks_dimension_new()
+	let root=ks_calc_node_at(tree:,i: 0)
+	if tree.len==2 and root.tag==0:
+		if root.unit==2:
+			d.tag=2
+			d.aBits=ks_style_calc_narrow(root.numberBits)
+			return d
+		if root.unit<1 or root.unit>12 or not ks_calc_exact(root.numberBits): return wide
+		d.aBits=f32_to_bits(f64_to_f32(f64_from_bits(root.numberBits)))
+		d.tag=3
+		if root.unit!=1:
+			d.tag=8
+			d.kind=root.unit-3
+		return d
 	var at: u32=0
-	if tree.len==6 and tree[0]==514:
-		if not ks_calc_exact(tree[3]): return 9
-		dst[0]=f32_to_bits(f64_to_f32(f64_from_bits(tree[3])))
+	if tree.len==6 and root.tag==2 and root.count==2:
+		if not ks_calc_exact(tree[3]): return wide
+		d.aBits=f32_to_bits(f64_to_f32(f64_from_bits(tree[3])))
 		if tree[2]==256 and tree[4]==512 and ks_calc_exact(tree[5]):
-			dst[1]=f32_to_bits(f64_to_f32(f64_from_bits(tree[5])))
-			return 4
-		if tree[2]!=512 or f64_from_bits(tree[3])==0.0: return 9
-		at=4
-	else if tree.len!=2: return 9
-	if (tree[at]&255)!=1: return 9
-	let t=as_u32(tree[at]>>8)
-	dst[1]=t
-	if t<4: return 5
-	if t>=16 and t<=35: return 6
-	if (t&255)>=8 and (t&255)<=13: return 7
-	return 9
+			d.bBits=f32_to_bits(f64_to_f32(f64_from_bits(tree[5])))
+			d.tag=4
+			return d
+		if tree[2]!=512 or f64_from_bits(tree[3])==0.0: return wide
+		at=root.first+1
+	else if tree.len!=2: return wide
+	let node=ks_calc_node_at(tree:,i: at)
+	if node.tag!=1: return wide
+	let term=ks_calc_term_at(node.arg)
+	if term.tag==0:
+		d.tag=5
+		d.edge=term.edge
+	else if term.tag==2:
+		d.tag=6
+		d.kind=term.region
+		d.edge=term.edge
+	else if term.tag==1:
+		d.tag=7
+		d.kind=term.variable
+		d.x=term.x
+		d.y=term.y
+	else: return wide
+	return d
 
 // Bits 0 and 1 retain the shared percent/rem flags. Bits 2, 3 and 4
 // mark viewport, container and environment. The two edge nibbles

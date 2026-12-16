@@ -97,6 +97,8 @@ fn ks_ct_record(mode: u32,s,t,w: Slice[u8]) -> bool:
 	if mode==13: return ks_ct_locals(w)
 	if mode==14: return ks_ct_entry(s:,key: t,w:)
 	if mode==15: return ks_ct_snapshot(s:,w:)
+	if mode==16: return ks_ct_resolve(s:,w:)
+	if mode==17: return ks_ct_convert(s:,w:)
 	if mode==0: return ks_ct_text(s:,w:)
 	if mode==1: return ks_ct_literal(s:,t:,w:)
 	if mode==2 or mode==3 or mode==7 or mode==8: return ks_ct_wire(mode:,s:,t:,w:)
@@ -522,3 +524,60 @@ fn test_ks_calc_invalid_admission() -> bool:
 	if ks_calc_snapshot(key: 1,tree: tree.as_slice(),ctx: tree.as_slice(),edit data: work.as_mut_slice(),edit stack: dst.as_mut_slice()): return false
 	if ks_calc_snapshot(key: 0,tree: tree.as_slice(),ctx: tree.as_slice(),edit data: work.as_mut_slice(),edit stack: dst.as_mut_slice()): return false
 	return work[0]==0 and work[1]==0
+
+fn ks_ct_resolve(s,w: Slice[u8]) -> bool:
+	facets fuel
+	var tree: FixedArray[u64,2]=fixed_new()
+	if (ks_calc_read(s:,edit nodes: tree.as_mut_slice())>>32)!=1: return false
+	var fields: FixedArray[u32,44]=fixed_new()
+	fields[0]=0x3f800000
+	fields[1]=0x40000000
+	fields[2]=0x40400000
+	fields[3]=0x40800000
+	fields[8]=0x41100000
+	fields[9]=0x41200000
+	fields[10]=0x41300000
+	fields[11]=0x41400000
+	fields[12]=0x40a00000
+	fields[13]=0x40c00000
+	fields[14]=0x40e00000
+	fields[15]=0x41000000
+	fields[16]=0x40a00000
+	fields[17]=0x40c00000
+	fields[18]=0x40e00000
+	fields[19]=0x41000000
+	fields[20]=0x40a00000
+	fields[21]=0x40c00000
+	fields[22]=0x40e00000
+	fields[23]=0x41000000
+	fields[24]=0x40a00000
+	fields[25]=0x40c00000
+	fields[26]=0x40e00000
+	fields[27]=0x41000000
+	fields[28]=0x40a00000
+	fields[29]=0x40c00000
+	fields[30]=0x40e00000
+	fields[31]=0x41000000
+	for j in 0..<3:
+		fields[32+4*j]=0x4b800000
+		fields[33+4*j]=0x41200000
+		fields[34+4*j]=0x3f800000
+		fields[35+4*j]=0x40a00000
+	fields[4]=2
+	fields[5]=1
+	fields[6]=1
+	fields[7]=1
+	let status=ks_calc_resolve(edit tree: tree.as_mut_slice(),fields: fields.as_slice())
+	if w.read_u64_le(0)==0: return status==2 and (tree[0]>>32)==1
+	return status==1 and tree[1]==w.read_u64_le(8)
+
+fn ks_ct_convert(s,w: Slice[u8]) -> bool:
+	facets fuel
+	var data: FixedArray[u64,3]=fixed_new()
+	let tag=ks_calc_request(text: s,row: 0,allowAuto: true,edit data: data.as_mut_slice())
+	if tag==3: return w.read_u32_le(0)==3
+	if tag!=1: return false
+	if s.len==7 and s.eq_at(0,b"invalid"): return w.read_u64_le(0)==0
+	var count: u32=0
+	if s.len==3: count=1
+	return ks_calc_response(id: 0,rowTag: 28,relatives: count)==(w.read_u32_le(0)==1)
