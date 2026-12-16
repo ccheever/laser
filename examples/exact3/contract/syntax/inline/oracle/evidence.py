@@ -76,5 +76,11 @@ data=dict(compiler=detected,exact3=os.environ['EXACT3_PIN'],rustc=output('rustc'
     rung1=dict(commands=['laser verify graph.lsrk --lean','laser verify lib.lsrk --lean','laser build lib.lsrk --release --lean --target=native64','laser build lib.lsrk --release --lean --target=wasm32'],approved=approved,total=total,residual=residual),
     rung2=dict(commands=['python3 oracle/stock.py','laser test cases.lsrk --pilot-fuel 200000000 --json','node oracle/wasm.js','laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js'],names=len(read('names.txt').splitlines()),passed=r['passed'],queries=len(read('hashes.txt').splitlines()),wasm=sum(wasm),seeds=seeds),
     rung3=dict(command='cargo test --offline --locked -p contract-syntax -p contract-validate',syntax=sum(counts[:-3]),inline=inline,observed_inline=hits,bypass_outlet='rejected',dependent=counts[-3],binaries=counts))
+joined=re.search(r'(\d+)/(\d+) sites Lean-certified',read('graph.log'))
+data['rung1']['production_join']=dict(approved=int(joined[1]),total=int(joined[2]),sha256=hashlib.sha256(Path('graph.lsrk').read_bytes()).hexdigest())
+data['rung2']['arms']=r['arms']
+data['rung2']['seed_count']=len(seeds)
+data['rung3']['inline_without_observed_call']=sorted(set(re.findall(r'^test (inline::tests::.*?) \.\.\. ok$',read('integrated.log'),re.M))-set(hits))
+data['rung3']['observed_ops']=sorted({int(line.split()[-1]) for line in read('invocations').splitlines()})
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 print(data)

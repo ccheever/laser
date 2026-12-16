@@ -113,6 +113,7 @@ fn main(){
     share_jobs(&file);
     visit_rows();
     final_cases(&file);
+    navigation(&file);
     typed_args(&all,&file);
     action_cases(&file,&body,&all);
     let mut f=file;

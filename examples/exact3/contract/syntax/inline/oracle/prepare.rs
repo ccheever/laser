@@ -228,3 +228,74 @@ fn final_cases(file:&File){
         check(75,d,x,y,z,errors);
     }
 }
+
+fn navigation(file:&File){
+    let s=Span::point(9,4);
+    let mut f=file.clone();
+    let element=|key:bool|Node::Element{
+        tag:"column".into(),positional:vec![],attrs:if key{
+            vec![Attr{name:"navigationKey".into(),value:Expr::Str("k".into(),s),span:s,written:true}]
+        }else{vec![]},children:vec![],span:s,instance:0
+    };
+    let child=Node::Use{name:"Child".into(),args:vec![],children:vec![],span:s};
+    f.components[1].resources.clear();
+    f.components[1].props.clear();
+    let cond=Expr::Binary(BinOp::Eq,Box::new(Expr::Member(Box::new(Expr::Ident("@e".into(),s)),"name".into(),s)),
+        Box::new(Expr::Str("Home".into(),s)),s);
+    for routed in [true,false]{
+        for key in [false,true]{
+            f.components[1].view=vec![element(key)];
+            let use_node=if routed{Node::When{tag:0,cond:cond.clone(),then:vec![child.clone()],otherwise:vec![],span:s}}else{child.clone()};
+            f.components[0].view=vec![element(true),use_node];
+            let (ex,errors)=inline::expand_checked(&f,true);
+            assert!(errors.is_empty(),"{errors:?}");
+            let expected=match &ex.root.view[1]{Node::When{then,..}=>then.clone(),n=>vec![n.clone()]};
+            let mut d=Doc::new();
+            let x=d.put(&f);
+            let mut body=element(key);
+            if let Node::Element{instance,..}=&mut body{*instance=1;}
+            let y=d.list(&[body]);
+            let fields=[d.text("Home"),d.text("@e"),0,1];
+            let visit=if routed{d.row(0,0,&fields)}else{0};
+            let z=d.row(0,0,&[visit,0,routed.into()]);
+            check(76,d,x,y,z,expected);
+        }
+    }
+    // A nested conditional is at a different region depth, while a
+    // use inside a component is in a different parent instance.
+    f.components[1].view=vec![element(false)];
+    for nested_parent in [false,true]{
+        let inner=if nested_parent{
+            let mut parent=f.components[1].clone();
+            parent.name="Parent".into();
+            parent.view=vec![child.clone(),Node::Hole(s)];
+            f.components.push(parent);
+            Node::Use{name:"Parent".into(),args:vec![],children:vec![],span:s}
+        }else{
+            Node::When{tag:0,cond:Expr::Bool(true,s),then:vec![child.clone()],otherwise:vec![],span:s}
+        };
+        f.components[0].view=vec![element(true),Node::When{tag:0,cond:cond.clone(),then:vec![inner],otherwise:vec![],span:s}];
+        let (ex,errors)=inline::expand_checked(&f,true);
+        assert!(errors.is_empty(),"{errors:?}");
+        let Node::When{then,..}=&ex.root.view[1] else{unreachable!()};
+        let expected=match &then[0]{Node::When{then,..}=>then.clone(),n=>vec![n.clone()]};
+        let mut d=Doc::new();
+        let x=d.put(&f);
+        let mut body=element(false);
+        if let Node::Element{instance,..}=&mut body{*instance=1+u32::from(nested_parent);}
+        let y=d.list(&[body]);
+        let fields=[d.text("Home"),d.text("@e"),0,1];
+        let visit=d.row(0,0,&fields);
+        let z=d.row(0,0,&[visit,nested_parent.into(),if nested_parent{1}else{2}]);
+        check(76,d,x,y,z,expected);
+    }
+    f.components[0].view=vec![Node::Use{name:"Unknown".into(),args:vec![],children:vec![],span:s}];
+    let (_,prior)=inline::expand_checked(&f,true);
+    f.components[0].view.push(Node::Children{span:s});
+    let (_,errors)=inline::expand_checked(&f,true);
+    assert_eq!(errors.len(),2);
+    let mut d=Doc::new();
+    let y=d.put(&s);
+    let z=d.list(&prior);
+    check(75,d,0,y,z,errors);
+}
