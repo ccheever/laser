@@ -87,6 +87,23 @@ optional strings and holds a mutex around region access. It uses no
 serde decoder or encoder. The only vendored base file is text.lsrk, used by
 the wire UTF-8 check.
 
+## Audit response and compiler update 7
+
+An outside audit (AUDIT-RESPONSE.md) found no wrong answer. Three
+mutations of vendored code passed the vectors: a UTF-8 lead bound, a
+continuation loop bound and a wrapping multiply. Only the generated
+comparison caught the first, and nothing caught the other two. The
+fixes use direct Rust oracles. The first is std::str::from_utf8 on all
+256 lead bytes, each with 19 tails at two offsets. The second is
+DecodeBudget::check_alloc on each side of the 2^58 guard. The
+multiply is the same program under that guard. On 3214567e the check
+passed 70 groups on three arms and wasm32. Lean approved 441 sites, with
+343 residual. The count was 440 and 344 on 91ed8193. Door scenarios
+added to the Rust harvest reduced the 150-mutant door sample from 23
+survivors to 1. That survivor is a held-frame refusal that no door
+operation reaches. [observed, evidence.json; reachability inferred from
+reading]
+
 ## Baseline
 
 On this shared arm64 Mac, six alternating pairs of 200,000 begin, commit,

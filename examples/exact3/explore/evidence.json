@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "oracle": {
@@ -35,8 +35,12 @@
       "definitions": 231,
       "largest_local_arrays_bytes": 0
     },
-    "vectors_sha256": "1abbc58e708aad1f376642980ac178060b51e5706ea48cc6257def5139491c32",
-    "cases": 82
+    "vectors_sha256": "6ded19ab991a40624b6ea32a86c92b25ecf89dc1815ac730840ad437b8c907cf",
+    "cases": 207,
+    "faults": {
+      "sha256": "c6a6d95cad53b2d9c836b087dc05045be0253d99882c4910138a79bd10e207ea",
+      "cases": 57
+    }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
@@ -74,10 +78,10 @@
       "$LASER test $CARGO_TARGET_DIR/k/explore/mutant.lsrk --json"
     ],
     "audit": {
-      "definitions": 320,
-      "largest_local_arrays_bytes": 663552
+      "definitions": 504,
+      "largest_local_arrays_bytes": 524288
     },
-    "tests": 82,
+    "tests": 264,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -186,7 +190,7 @@
       "$LASER build $CARGO_TARGET_DIR/k/explore/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/explore/vectors.wasm",
       "node $EXPLORE_ORACLE/wasm.js $CARGO_TARGET_DIR/k/explore/vectors.wasm"
     ],
-    "passed": 82
+    "passed": 264
   },
   "comparison": {
     "commands": [
@@ -578,6 +582,7 @@
       "ignored": 0,
       "exit": 0,
       "seeded_faults": 48
-    }
+    },
+    "faults_regenerated_equal": true
   }
 }

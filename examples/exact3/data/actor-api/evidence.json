@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "oracle": {
@@ -13,7 +13,7 @@
       "$CARGO_TARGET_DIR/k/actor/oracle"
     ],
     "vendor": {
-      "vendor/base/text.lsrk": "base snapshot 005,006",
+      "vendor/base/text.lsrk": "base snapshot 005,006,007",
       "vendor/wire/budget.lsrk": "published engine/wire/budget.lsrk",
       "vendor/wire/records.lsrk": "published engine/wire/records.lsrk",
       "vendor/wire/schema.lsrk": "published engine/wire/schema.lsrk",
@@ -23,8 +23,8 @@
       "definitions": 114,
       "largest_local_arrays_bytes": 0
     },
-    "vectors_sha256": "f55f34f33aff2099a080fa043ff93169ba1f93b55d87d797db9302e33a1a9dd9",
-    "cases": 41
+    "vectors_sha256": "22754a2b5909244e138a2504d8d26cfd93341a7a007c960113a53cec827db471",
+    "cases": 65
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
@@ -35,8 +35,8 @@
       "$LASER build $CARGO_TARGET_DIR/k/actor/actor.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/k/actor --static-lib $CARGO_TARGET_DIR/k/actor/libactor.a"
     ],
     "source_sha256": "5acee1798a40cbb8f7986b31192390e36f29ab571b9449d1fbf6f373c120d1e4",
-    "approved": 440,
-    "residual": 344
+    "approved": 441,
+    "residual": 343
   },
   "rung2": {
     "commands": [
@@ -70,10 +70,10 @@
       "$LASER test $CARGO_TARGET_DIR/k/actor/mutant.lsrk --json"
     ],
     "audit": {
-      "definitions": 157,
+      "definitions": 184,
       "largest_local_arrays_bytes": 196784
     },
-    "tests": 46,
+    "tests": 70,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -222,7 +222,7 @@
       "$LASER build $CARGO_TARGET_DIR/k/actor/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o $CARGO_TARGET_DIR/k/actor/vectors.wasm",
       "node $CRATE/../../explore/oracle/wasm.js $CARGO_TARGET_DIR/k/actor/vectors.wasm"
     ],
-    "passed": 46
+    "passed": 70
   },
   "comparison": {
     "commands": [
@@ -276,7 +276,7 @@
         "the_collection_launcher_uses_the_rust_data_crate"
       ],
       "diagnostics": [
-        "engine/js-carrier/tests/account_ibex.rs:1250:39:\ncalled `Result::unwrap()` on an `Err` value: \"the pump waited 202.417\u00b5s for the retired runtime's call to end; the retired runtime woke the host 1 times\"",
+        "engine/js-carrier/tests/account_ibex.rs:1250:39:\ncalled `Result::unwrap()` on an `Err` value: \"the pump waited 523.041\u00b5s for the retired runtime's call to end; the retired runtime woke the host 1 times\"",
         "engine/js-carrier/tests/hostless_ibex.rs:1143:68:\ncalled `Result::unwrap()` on an `Err` value: \"$CARGO_TARGET_DIR/k/actor/workspace/engine/js-carrier/../../runner: No such file or directory (os error 2)\""
       ]
     },
