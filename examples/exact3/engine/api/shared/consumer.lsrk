@@ -1,0 +1,91 @@
+from "api.lsrk" import EaCapabilityInfo, EaReplyEpoch, EaConstruction, EaCapability, EaArrival
+from "api.lsrk" import EaViewport, EaSafeAreaInsets, EaContentOwnerId, EaOwnerSample, EaSegmentRect
+from "api.lsrk" import EaViewportFold, EaLayoutRegions, EaViewportSample, EaRange, EaWork
+from "api.lsrk" import EaCall, EaReply, EaEngineRequest, EaDispatch, ea_absent
+from "api.lsrk" import ea_issue, EaLiveViewport, ea_live_viewport, ea_apply_viewport, ea_live_size
+from "api.lsrk" import EaEngine, ea_engine, EaKey, EaAuthority, EaSlot
+from "api.lsrk" import ea_empty_range, ea_response, ea_unavailable, ea_archive, ea_has_slot
+from "api.lsrk" import ea_borrow_authority, ea_deliver_begin, ea_cancel, ea_release_slot, ea_deliver_end
+from "api.lsrk" import EaPending, EaPendingCall, ea_push_work, ea_push_call, ea_take_work
+from "api.lsrk" import ea_take_calls, ea_take_cancelled
+
+pub fn test_ea_live_resize() -> bool:
+	facets no_gc
+	var live=ea_live_viewport()
+	var next=live
+	var sample=next.sample
+	sample.width=850.0
+	next.sample=sample
+	next.owner=EaContentOwnerId(node: 9, generation: 12)
+	if ea_apply_viewport(edit live:, next:, verdict: 16)!=16 or ea_live_size(live).width!=390.0 or live.owner.node!=0: return false
+	if ea_apply_viewport(edit live:, next:, verdict: 2)!=2 or live.owner.node!=0: return false
+	if ea_apply_viewport(edit live:, next:, verdict: 0)!=0 or live.owner.generation!=12: return false
+	sample.font=0.0
+	next.sample=sample
+	if ea_apply_viewport(edit live:, next:, verdict: 0)!=16: return false
+	return ea_live_size(live).width==850.0 and live.sample.font==17.0
+
+pub fn test_ea_archive_stream() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[EaSlot]=arena_new(0)
+	var table: FixedArray[u32,53]=fixed_new()
+	table[7]=14
+	let epoch=EaReplyEpoch(stamp: 9, generation: 7)
+	var engine=ea_engine(handle: 2, session: 5, epoch:)
+	let c=EaConstruction(session: 5, generation: 7, stamp: 9)
+	let cap=ea_issue(c:, ticket: 10, owner: 11, kind: 1, recovery: 0)
+	let key=ea_archive(edit slots:, slot: 0, engine:, original: 0x100000005, capability: cap)
+	if key.generation!=1 or ea_archive(edit slots:, slot: 0, engine:, original: 5, capability: cap).generation!=0: return false
+	var auth=slots.at(0).authority
+	if ea_borrow_authority(slots:, key:, engine:, edit borrowed: auth)!=0 or auth.original!=0x100000005 or auth.capability.info.ticket!=10: return false
+	engine.handle=3
+	if ea_borrow_authority(slots:, key:, engine:, edit borrowed: auth)!=11: return false
+	engine.handle=2
+	engine.epoch=EaReplyEpoch(stamp: 8, generation: 7)
+	if ea_borrow_authority(slots:, key:, engine:, edit borrowed: auth)!=6: return false
+	engine.epoch=epoch
+	var reply=ea_response(status: 200, headers: ea_empty_range(), body: EaRange(start: 3, count: 4))
+	if ea_deliver_begin(edit slots:, key:, edit engine:, table: table.as_slice(), owner: 12, status: 0, reply:, arrival: ea_absent())!=8: return false
+	var released: u64=0
+	for i in 0..<2:
+		if ea_deliver_begin(edit slots:, key:, edit engine:, table: table.as_slice(), owner: 11, status: 0, reply:, arrival: ea_absent())!=1: return false
+		if slots.at(0).reply.body.count!=4 or slots.at(0).authority.original!=0x100000005: return false
+		if ea_release_slot(edit slots:, key:, handle: 2)!=0: return false
+		let serial=engine.dispatch.serial
+		if ea_deliver_end(edit slots:, key:, edit engine:, serial:, receiver: 13, verdict: 0, terminal: true, edit released:)!=13: return false
+		if i==1 and not ea_cancel(edit slots:, key:, handle: 2): return false
+		if ea_deliver_end(edit slots:, key:, edit engine:, serial:, receiver: 14, verdict: 4, terminal: false, edit released:)!=4: return false
+		if i==0 and released!=0: return false
+	if released!=0x100000005 or ea_release_slot(edit slots:, key:, handle: 2)!=0: return false
+	let next=ea_archive(edit slots:, slot: 0, engine:, original: 7, capability: cap)
+	if next.generation!=2 or ea_has_slot(slots:, key:, handle: 2): return false
+	var buf: FixedArray[u8,7]=fixed_new()
+	if ea_unavailable(source: b"db", why: b"bad", edit dst: buf.as_mut_slice().take_mut(6), edit reply:) or reply.status!=200: return false
+	if not ea_unavailable(source: b"db", why: b"bad", edit dst: buf.as_mut_slice(), edit reply:): return false
+	return reply.tag==2 and reply.kind==2 and not reply.ok and reply.message.count==7 and buf[2]==58 and buf[3]==32 and buf[6]==100
+
+pub fn test_ea_pending() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[EaSlot]=arena_new(0)
+	var work: Arena[EaPending]=arena_new(0)
+	var calls: Arena[EaPendingCall]=arena_new(0)
+	var local: Arena[EaPending]=arena_new(0)
+	var incoming: Arena[EaPendingCall]=arena_new(0)
+	var tickets: Arena[u64]=arena_new(0)
+	let engine=ea_engine(handle: 8, session: 6, epoch: EaReplyEpoch(stamp: 5, generation: 3))
+	let c=EaConstruction(session: 6, generation: 3, stamp: 5)
+	let arg=EaRange(start: 17, count: 4)
+	for i in 0..<2:
+		let cap=ea_issue(c:, ticket: as_u64(i)+9, owner: 14, kind: 0, recovery: 0)
+		let key=ea_archive(edit slots:, slot: i, engine:, original: as_u64(i)+100, capability: cap)
+		let item=EaWork(capability: cap, target: arg, method: arg, url: arg, headers: arg, body: arg, forced: true, cacheable: false)
+		if ea_push_work(edit pending: work, slots:, engine:, key:, work: item)!=0: return false
+		let call=EaCall(capability: cap, target: arg, source: arg, args: arg)
+		if ea_push_call(edit pending: calls, slots:, engine:, key:, call:)!=0: return false
+		if not tickets.push(cap.info.ticket): return false
+	if not ea_take_work(edit pending: work, edit taken: local) or not ea_take_calls(edit pending: calls, edit taken: incoming): return false
+	if work.len!=0 or calls.len!=0 or local.len!=2 or incoming.len!=2: return false
+	if local.at(0).work.capability.info.ticket!=9 or incoming.at(1).key.slot!=1 or incoming.at(1).call.args.start!=17: return false
+	var values: FixedArray[u64,2]=fixed_new()
+	if ea_take_cancelled(edit tickets:, edit taken: values.as_mut_slice().take_mut(1))!=2 or tickets.len!=2 or values[0]!=0: return false
+	return ea_take_cancelled(edit tickets:, edit taken: values.as_mut_slice())==2 and tickets.len==0 and values[0]==9 and values[1]==10

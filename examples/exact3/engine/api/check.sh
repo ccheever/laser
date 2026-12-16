@@ -9,6 +9,7 @@ if [[ ${1:-} == faults ]]; then
 fi
 if [[ ${1:-} == k ]]; then
     bash oracle/build.sh
+    bash oracle/shared.sh
     bash oracle/check-matrix.sh k
     python3 oracle/inputs.py
     exit
@@ -29,6 +30,7 @@ bash oracle/vectors.sh
 python3 oracle/pack.py
 python3 oracle/pack.py --small
 bash oracle/check.sh | tee "$s/check.log"
+bash oracle/shared.sh | tee "$s/shared.log"
 bash oracle/generated.sh | tee "$s/generated.log"
 bash oracle/check-matrix.sh | tee "$s/matrix.log"
 python3 oracle/mutate.py > "$s/mutations.log"
