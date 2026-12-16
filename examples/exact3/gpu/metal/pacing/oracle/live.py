@@ -1,4 +1,5 @@
 """Build the exact graph consumed by the Metal lead, in scratch."""
+from hashlib import sha256
 import os
 import json
 from pathlib import Path
@@ -48,14 +49,19 @@ def integrate(work,root,run):
         code,out=run(cargo(tree,"--test","pacing","--","--ignored"),"window.log",window=True)
         result["window"]=window_result(code,out)
         window=result["window"]
-        if window["status"]=="failed":
+        window["binary"]=identity(run,out,True)
+        if window["status"]=="failed" or os.environ.get("PACING_COMPARE_STOCK")=="1":
             # Compare only with a fresh run of the same unmodified instrument.
             raw=work/"stock"/"gpu"
             if raw.exists():
                 shutil.rmtree(raw)
             shutil.copytree(root.parent,raw,ignore=shutil.ignore_patterns(".git","target"))
-            code,out=run(cargo(raw,"--test","pacing","--","--ignored"),"window-stock.log",window=True)
+            # Cargo may reuse the first workspace's artifact for the same
+            # package in a different source tree. Isolate their fingerprints.
+            code,out=run(cargo(raw,"--target-dir",work/"stock-target","--test","pacing","--","--ignored"),
+                         "window-stock.log",window=True)
             window["stock"]=window_result(code,out)
+            window["stock"]["binary"]=identity(run,out,False)
             comparison=compare_cases(window["stock"]["output"],window["output"])
             complete=all(any(re.fullmatch(r"pacing: [1-9][0-9]* failures?",s) for s in log["output"])
                          for log in (window,window["stock"]))
@@ -67,6 +73,13 @@ def integrate(work,root,run):
         return result
     finally:
         os.chdir(own)
+
+def identity(run,out,joined):
+    binary=Path(re.search(r"Running tests/pacing.rs \((.*?)\)",out)[1])
+    symbols=run(["nm","-g",binary],"window-"+("joined" if joined else "stock")+"-nm.log")
+    has_slot=" T _laser_gm_link_slot_profile" in symbols
+    assert has_slot==joined,"unexpected pacing binary, check Cargo target isolation"
+    return dict(sha256=sha256(binary.read_bytes()).hexdigest(),gm_link_slot_profile=has_slot)
 
 def window_result(code,out):
     start=out.find("host layer lifecycle:")
@@ -86,7 +99,7 @@ def compare_cases(stock,joined):
         for line in lines:
             if not line.startswith("FAIL "): continue
             name,_,detail=line[5:].partition(": ")
-            if name=="events":
+            if name in ("events","teardown"):
                 name+=": "+detail.split(" cycle ")[0].split(": ")[0]
             names.add(name)
         return sorted(names)

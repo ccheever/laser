@@ -25,7 +25,7 @@ files = [*providers,*modules,Path("link.lsrk")]
 def run(args, log, *, expected_failure=False, window=False,inspect_status=False, probe=False, **kwargs):
     p = subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**kwargs)
     (work/log).write_text(p.stdout)
-    name = " ".join(map(str,args)).replace(str(work),"$TMPDIR").replace(laser,"$LASER")
+    name = " ".join(map(str,args)).replace(str(work),"$TMPDIR").replace(laser,"$LASER").replace(str(work.parent),"$CARGO_TARGET_DIR")
     commands.append(dict(command=name,exit=p.returncode))
     if probe:
         commands[-1]["perturb"]=kwargs["env"]["GM_FAULT"]
