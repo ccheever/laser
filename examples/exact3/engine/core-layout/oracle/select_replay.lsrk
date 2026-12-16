@@ -87,6 +87,9 @@ pub fn test_cl_label_windows() -> bool:
 	facets fuel
 	var state: FixedArray[u32, 1]=fixed_new()
 	var dst: FixedArray[u8, 3]=fixed_new()
+	if cl_label_chunk(finish: false, last: true, has_title: true, has_reservation: false, title: b"ab", reserved: b"", current: b"ab", edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if state[0]!=1 or dst[0]!=97 or dst[1]!=98 or dst[2]!=10: return false
+	state[0]=0
 	if cl_label_chunk(finish: false, last: false, has_title: true, has_reservation: true, title: b"hi", reserved: b"\xc3", current: b"\xc3", edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
 	if dst[0]!=104 or dst[1]!=105 or state[0]!=0: return false
 	if cl_label_chunk(finish: false, last: true, has_title: true, has_reservation: true, title: b"", reserved: b"\xa9", current: b"\xa9", edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false

@@ -290,3 +290,9 @@ page generation | as_u64(generation>>14) | as_u64(generation>>13)
 label carry | else: matched=matched&1 | else: matched=0
 label copy | dst[i]=title[i] | dst[i]=0
 label finish | if (state[0]&1)!=0: return 0 | if (state[0]&1)==0: return 0
+# 25
+reservation refused publication | if receipt==21474836480: return receipt | if false: return receipt
+reservation free cycle | if more==available: return 4294967295 | if false: return 4294967295
+reservation header success | dest[at+3]=as_u8(x>>24) | dest[at+3]=as_u8(x>>23)
+# 21
+wide title match | if has_reservation: | if true:

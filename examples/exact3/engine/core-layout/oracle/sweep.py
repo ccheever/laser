@@ -60,7 +60,7 @@ def sweep():
         f11 = [key(r) for r in reviewed if r["reason"].startswith("F11 ")]
         assert f11 == [("text_edit.lsrk","27","*%","*")]
         n11 = [key(r) for r in reviewed if r["reason"].startswith("N11 ")]
-        assert n11 == [("leaf/reservation.lsrk","161","<","<=")]
+        assert n11 == [("leaf/reservation.lsrk","167","<","<=")]
         expected.subtract(f11+n11)
         expected = +expected
     actual = Counter()

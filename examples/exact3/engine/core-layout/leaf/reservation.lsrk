@@ -78,6 +78,12 @@ pub fn cl_reservation_write(store: Slice[u8], slot, generation, kind, flags, op:
 		if add==0 or base_validate(text)!=as_u64(text.len): return 21474836480
 	let kept=store.len-old
 	let receipt=cl_reservation_size(kept:, add:, action:)
+	return cl_res_publish(store:, slot:, generation:, op:, text:, at:, old:, kept:, add:, receipt:, edit dest:)
+
+// An overflow receipt has a zero low word. Check it before publishing
+// even the first byte, including when the supplied destination is empty.
+fn cl_res_publish(store: Slice[u8], slot, generation, op: u32, text: Slice[u8], at, old, kept, add: u32, receipt: u64, edit dest: Slice[u8]) -> u64:
+	facets fuel
 	if receipt==21474836480: return receipt
 	let total=as_u32(receipt)
 	if dest.len<total: return receipt
