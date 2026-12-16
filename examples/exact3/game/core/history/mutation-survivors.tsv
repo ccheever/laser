@@ -55,3 +55,11 @@ versions.lsrk	39	next.held==0	false	A denied pin returns an unheld candidate. Th
 versions.lsrk	53	1	2	The detached journal admits just ordinal zero and installs only that row. Both upper bounds admit it.
 fragments.lsrk	15	0	1	The local delivery fragment only publishes its code. Its site is neither serialized nor returned.
 fragments.lsrk	17	0	1	The local development fragment only publishes its text. Its site is neither serialized nor returned.
+incoming.lsrk	41	section.status!=0	false	Invalid and short decompressions both return length zero. The decoder rejects an empty loan before touching the destination.
+mailbox.lsrk	20	not cut.ready or mb>as_u64(m.len) or cb>as_u64(c.len)	false	The sole loan is live over both reads. Both prefix sizes fit their own verified source streams and offset arrays.
+mailbox.lsrk	20	or	and	The cut uses the current generation and the message prefix fits its original stream. Neither predicate can hold.
+mailbox.lsrk	20	or	and	The same loan supplies both prefixes. Each read is at most the corresponding verified stream size.
+mailbox.lsrk	27	not gc_mail_clear(edit state: image, history:)	false	The only reader returned its ticket. Clear must succeed and the local image is never observed again.
+mailbox.lsrk	31	<	<=	At equality the same through value is assigned.
+initial.lsrk	18	false	true	Successful gc_seal_set validates the displaced handle. Nothing can retire it before the immediate release, which also accepts an absent handle.
+initial.lsrk	26	step.stage==1	true	gc_load_prepared returns immediately without changing the step for every stage except 1. Its return value is unused.

@@ -565,7 +565,7 @@ Tests exercise the last narrow and first wide values separately.
 
 ### Changed K files on compiler 3214567e
 
-The final sweep used the same 269 tests in every copy. The receipt in
+The preceding sweep used the same 269 tests in every copy. The receipt in
 oracle/seams-sweep.json fingerprints the production join with tests,
 the frozen inputs, the Pilot driver and each implementation file.
 
@@ -586,3 +586,72 @@ The tests now assert those fields. The presentation candidate also
 uses the detached scope's serial until retirement succeeds. The final
 run started after these changes and matched mutation-survivors.tsv.
 The earlier audit receipt is a separate historical run.
+
+## Typed saves, input, delivery and content on 3214567e
+
+The additional recorder uses Bell from the game fixtures and the
+Ordinary resource from content.rs. It checks same-tick press and
+release, a held action, the late request, message and cue bytes,
+emission digest and order. The action directory may move on insertion.
+The simulation retains names and resolves a row by name for each
+query. A separate check reads without consuming, crosses a tick and
+checks the zero-tick buffer window.
+
+The registered Blob's save section starts with a presence byte.
+The encoder for its contained value omits that tag. A 512-byte
+repeated value exercises the real LZ block. The recorder compares
+save_uncompressed followed by compact_save with the direct save.
+It also creates a second resource ID and puts the higher ID first.
+The reference rejects this directory at byte 424. The initial K
+implementation used the scan option, which accepts unsorted rows.
+The production lookup now requests increasing order. Invalid blocks,
+short destinations, mismatched shapes, missing IDs and trailing
+bytes leave no claim behind. A clone is separately encodable after
+retiring the original.
+
+K borrows a private outbox image for both confirmed prefixes. The
+adapter only drains and reorders values after returning that loan.
+The million generated delivery comparisons use the unmodified Rust
+Data encoders and a separate Rust stable-sort model of prefix, policy
+and cursor behavior. Direct comparisons with unmodified Sim::deliver
+use the reference scenario and Cargo tests. The generated inputs
+include nonmonotone queues, equal ticks, UTF-8 topics and replay.
+The single-call ABI cannot represent every native outbox. Rust still
+owns the live typed vectors, private count index and no-copy discard.
+
+The content recorder uses Supplied and Computed from the unmodified
+fixture. The K specialization uses the immutable argument on creation
+and load, and a retained sealed claim on open. The computed edit
+must fail before changing the queue. A registered empty continuation
+exercises old, current and unknown identities in ordinary and reported
+load. Preparation receives its completion from Saves. No custom
+migration or resolver is claimed.
+
+The checkpoint fixture owns one live Blob, a pending Blob at tick zero
+and an ordinary Seen. A blank destination implements capture or open.
+A populated destination receives only changed handles. A failed
+later slot undoes each new claim without releasing any displaced
+value. Repeated restore preserves revision marks. After a step the
+opened branch and restored branch agree on both resources. Rust also
+compares their complete saves. The K replay checks its own final pool
+is empty. It does not construct an entire registered save for this game.
+
+### Mutation review of the four new implementations
+
+The first pass exposed 13, 11, 3 and 14 survivors respectively.
+The new checks cover compact and unordered directories, capacity
+equality, post-loan bytes, retained action state, zero-tick delivery,
+corrupt Seen width, stale generations and rollback with unchanged
+handles. The second pass left eight equivalent mutations. The TSV
+records the reason at each site, including both disjunctions in the
+read bounds check. The rerun used the frozen 298-case input. See oracle/ship-sweep.json.
+
+| File | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| incoming.lsrk | 83 | 82 | 1 | 0 |
+| mailbox.lsrk | 47 | 42 | 5 | 0 |
+| initial.lsrk | 23 | 21 | 2 | 0 |
+| retained.lsrk | 79 | 79 | 0 | 0 |
+| Total | 232 | 224 | 8 | 0 |
+
+Earlier receipts cover the sixteen unchanged implementations separately.
