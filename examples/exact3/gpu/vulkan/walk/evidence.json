@@ -1,9 +1,19 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung2": {
+    "partial": {
+      "files": 4,
+      "lines": 2003
+    },
+    "replayed": {
+      "files": 2,
+      "lines": 1061
+    }
+  },
   "lean": {
     "approved": 38,
     "total": 44,
@@ -86,9 +96,9 @@
   },
   "model": {
     "lean": {
-      "approved": 170,
-      "total": 234,
-      "residual": 64
+      "approved": 181,
+      "total": 246,
+      "residual": 65
     },
     "rust_control": "walk_model::seeded_simulated_signal_is_no_native_destruction_evidence",
     "profiles": [
@@ -145,7 +155,7 @@
     "trace_sha256": "88dedcfeaf7f5b2490121d954f22fe7f71900a46684edd4e2a70d99981031481",
     "replay": {
       "vectors": 437,
-      "tests": 41,
+      "tests": 44,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -173,6 +183,11 @@
       "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
       "timing::tests::the_eleventh_picture_evicts_the_oldest"
     ],
+    "limits": [
+      "slots::walk_limit_slots",
+      "walk_limit_faults",
+      "walk_limit_recovery"
+    ],
     "calls": {
       "gv_present_acquire": 9026,
       "gv_present_extent": 4295,
@@ -187,16 +202,23 @@
       "gv_queue_faults",
       "gv_walk_gate"
     ],
+    "fallbacks_refused": [
+      "gv_present_acquire",
+      "gv_present_extent",
+      "gv_present_queued",
+      "gv_queue_faults",
+      "gv_walk_gate"
+    ],
     "physical_discovered": 0
   },
   "wasm": {
-    "tests": 41,
-    "loans": 14,
+    "tests": 44,
+    "loans": 48,
     "controls": "oracle/owner-faults.json",
     "lean": {
-      "approved": 314,
-      "total": 392,
-      "residual": 78
+      "approved": 374,
+      "total": 453,
+      "residual": 79
     },
     "refused": {
       "generation": "laser_test_gv_walk_gate_5_0",
@@ -213,9 +235,9 @@
   "row_mutations": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "seeded": 40,
-    "refused": 34,
-    "equivalent": 6,
-    "inputs_sha256": "4cd747338fc91326e57e79e28cdf06c38d56943c35e30234297bcc0708e50610"
+    "refused": 39,
+    "equivalent": 1,
+    "inputs_sha256": "ca3206d8db9d0e0b5a63ba0e32aae5af892fe349a8fc194b545ce9ff92177171"
   },
   "commands": [
     {
@@ -347,6 +369,22 @@
       "exit": 0
     },
     {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_limits --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/43ebb869ba6f89b0/out/gv_limits-43ebb869ba6f89b0 walk_limit_ --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_limits --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/43ebb869ba6f89b0/out/gv_limits-43ebb869ba6f89b0 walk_limit_ --test-threads=1",
+      "exit": 0
+    },
+    {
       "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
       "exit": 0
     },
@@ -373,6 +411,46 @@
     {
       "command": "GV_WALK_WRONG=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --exact blocking_presentation_sample --nocapture",
       "exit": 101
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/75e8395ad461a886/out/presentation-75e8395ad461a886 --test-threads=1",
+      "exit": 0
     },
     {
       "command": "$LASER build $S/fault/clean/probe.lsrk --target=wasm32 --release --lean",

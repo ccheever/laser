@@ -32,8 +32,8 @@ derived from the busy flag and dealt result. The remaining Rust state
 in the digest is a future comparison target.
 
 In total, 883,076 comparisons ran natively. The 437 distinct calls plus
-guards and the pending worker trace passed 41 tests per Laser arm and
-41 Wasm tests. The worker uses the pinned thread, deadline and receiver
+guards and the pending worker trace passed 44 tests per Laser arm and
+44 Wasm tests. The worker uses the pinned thread, deadline and receiver
 against scripted ash. Its seven operations include timeout, retention,
 late delivery and collection. The Rust simulated-signal guard also ran
 in isolation. Its rejection belongs to the Rust lifetime checker.
@@ -55,8 +55,38 @@ or local replacement for an Exact3 dependency is needed. K imports the
 lead's rows unchanged and joins present, queue and the submit operation
 in scratch. Rust retains the oracle, windows and ledger, acquisition
 resources and host effects, physical diagnostics and full closure/recovery.
-The temporary fault loan in the overlay copies serials into a Rust vector
-on each call. It cannot establish allocation behavior of a final K queue.
+The overlay loans up to 256 serials at once. K selects the publishable
+prefix of each chunk until the queue empties or a serial blocks. The
+bounded loan keeps the slice length representable for any Rust queue.
+This test cannot establish allocation behavior of the final K queue.
+
+## Refusals and fallback checks
+
+The original 12 tests still pass in five builds that restore a single
+Rust body. The runtime log rejects each missing call. Conversely, a
+call that always discards K's answer would leave the blocking sample
+passing when we corrupt the returned result. All five corruptions
+failed that sample. The driver probe now records its vector from the
+successful run before the negative control.
+
+Three further tests run first with the original modules and then with
+the overlay. A live device at the last generation gets the live error.
+A lost device there gets the exhaustion error. Neither rejection changes
+the generation or loss. Recovery from one below the limit succeeds.
+A three-slot acquisition catches the original panic text and verifies
+unchanged slots, no pending image and no driver calls. Pending reuse and
+an exact completion then succeed. A 513-entry fault queue verifies
+reply order at both chunk boundaries, through the first blocked entry
+and up to the maximum serial threshold.
+
+The 48 Wasm checks include short and long loans, invalid native points,
+oversized words, flags and status values. A malformed shape or point
+returns contract status 4. A well-shaped request with a malformed scalar
+returns operation status 3 before any writes. The point contract takes
+precedence over a malformed flag. Inputs keep the original 32-bit Vulkan
+result bits, including negative results.
+
+## Remaining physical work
 
 The macOS crate gate lists zero physical tests. Native image order,
 rendering, waits, validation, actual releases, real idle-worker teardown
@@ -77,7 +107,10 @@ ns K. The repeat gave 953,208 ns Rust and 2,088,417 ns K. Median peak RSS
 was 2,162,688 bytes for both arms in both runs. RSS includes the process
 and harness. The benchmark includes the K loan and generated binding.
 The reference classifier can inline. The first run has substantial
-variation, and neither run establishes a performance win for K.
+variation. The [archive preparation run](oracle/bench-audit.csv) used
+the isolated library and repeated the same seven-pair protocol. Median
+times were 767,209 ns Rust and 1,926,709 ns K, with 2,162,688 bytes
+median peak RSS for each. K was slower in all three runs.
 
 ## Negative controls and friction
 
@@ -99,9 +132,19 @@ and the Node reader reported ENOENT. The build now runs in scratch.
 
 The first 40-change sweep refused 33. A pending index mutation survived
 because two output sentinels both held 77. Distinct 77 and 88 sentinels
-exposed the fault. The final sweep refused 34 and the six remaining
-[changes](mutation-survivors.tsv) affect unused metadata. Four edits
-on the context constructor have identical reports because kmutate gives
-the source line and no column. Nine separate owner mutations each
-failed a named Wasm assertion. See [evidence](evidence.json) for commands,
-pins, observed counts and the fixed comparison digest.
+exposed the fault. The previous sweep refused 34 with six unused
+metadata changes. Adding width checks and refusal tests changed the
+sample. The new sweep refused 39 of 40 at the fast Wasm stage. One
+[change](mutation-survivors.tsv) to unused context metadata also passed
+the full native replay. The checker stopped at
+`assert recorded == result["equivalent"]` until that result had been
+reviewed and the ledger updated. All nine targeted owner mutations
+failed named Wasm assertions. The present sweep retains pin 2f0700f0.
+
+A contract combining a length check and a slice read failed with
+LSR0107, “contract expression cannot discard a call or checked read”.
+A helper checks the full-width point before conversion. The first
+standalone build parsed the graph format on a single-module result
+and raised AttributeError on a missing match. The runner now handles
+the two Lean report formats separately. See [evidence](evidence.json)
+and the [K-only run](k-only.json) for commands, pins and counts.

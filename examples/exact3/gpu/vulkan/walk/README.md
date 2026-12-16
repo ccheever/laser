@@ -24,8 +24,29 @@ only that operation. See coverage.csv for measured reach.
 | presentation_walk private driver, prefixes and seeds | Rust supplies initial busy slots and effects. Queue owns gv_queue_reap. Physical handle retention, driver calls, validation and releases require the native run. |
 | presentation_witnesses::walk and three tests | Rust owns directed paths and worker timing. Shared generation and context gates consume recovery and idle inputs. |
 
-Run `./check.sh` with the port environment and RUST_TREE set to the
-pinned Exact3 checkout. Use `./check.sh bench` for paired samples of
+## Running the checks
+
+Use the port environment with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+RUSTUP_TOOLCHAIN, LASER_CACHE_DIR and CARGO_TARGET_DIR exported. The
+full run uses the pinned Exact3 checkout in RUST_TREE and an offline
+Cargo cache. The K-only run uses the committed inputs and needs no
+Rust tree. Use a separate scratch target directory per concurrent run.
+
+```sh
+./check.sh
+env -u RUST_TREE ./check.sh k-only
+./check.sh bench
+```
+
+The runner writes evidence.json and k-only.json under
+`$CARGO_TARGET_DIR/vulkan_walk`. The committed copies are reviewed
+snapshots. Changed mutation inputs also produce candidate sweep records
+there. Review any survivors before copying the records into oracle/.
+The runner leaves both checkouts alone. Cargo compiles a byte-checked
+copy of the library separately from the modules included by the test
+binary, which alone has access to its comparison macro and K bindings.
+
+Use `./check.sh bench` for paired samples of
 present-result classification on the same result stream. Measure elapsed
 nanoseconds per batch in alternating order and report memory separately.
 Count the present owner's overlapping checks only once in Vulkan totals.
@@ -44,8 +65,8 @@ Count the present owner's overlapping checks only once in Vulkan totals.
   The trace in scratch records every event, answer, resulting Rust state
   and loan. [Its digest](oracle/order.sha256) fixes order and repetition.
   [Distinct loans](oracle/vectors) run through Laser's three native arms.
-  Set GV_RECORD=1 only for intentional regeneration after reviewing a
-  changed oracle. The check compares against committed answers by default.
+  The checker compares fresh captures in scratch with the committed rows
+  and digest. A change in either stops the run.
 * The model reads synthetic image orders. A real Rust worker against
   scripted ash withholds its return at the timeout and completes on the
   second call. The seven K request and reply steps match the final two
@@ -54,19 +75,22 @@ Count the present owner's overlapping checks only once in Vulkan totals.
   removes selected production bodies. K supplies slot requests, extent
   validation, enqueue classification, recovery admission and the ordered
   fault prefix. The overlay compares the stock test names and corrupts
-  each K result in turn. Rust still dispatches the requested effects,
+  each K result in turn. It also restores one original Rust body per
+  build and requires the call log to detect the missing K entry. Three
+  additional tests compare refusal order, caught panic state and fault
+  publication across buffer boundaries. Rust dispatches the effects,
   owns resources, builds replies and runs closure and reconstruction.
-* The Wasm comparison executes the same 41 walk tests, checks the ABI
-  lengths and injection site bounds, and verifies nine owner mutations.
+* The Wasm comparison executes the same 44 walk tests, checks the ABI
+  lengths, field widths, flags and injection site bounds, and verifies nine owner mutations.
   [Owner controls](oracle/owner-faults.json) and the [row adapter
   campaign](oracle/rows-sweep.json) retain fixed input hashes. The
   historical present sweep keeps its original compiler identity.
 
 ## Scaffolding
 
-Local handwritten Rust totals 426 lines of probes and benchmark plus 73
+Local handwritten Rust totals 484 lines of probes and benchmark plus 86
 lines of production adapter fragments. Other local scaffolding comprises
-480 Python lines, 27 JavaScript lines, 44 K adapter lines and 30 K test
+623 Python lines, 54 JavaScript lines, 53 K adapter lines and 83 K test
 lines. This excludes generated bindings, the shared checker and the
 original Rust files and excerpts. None counts as ported production code.
 See [research](research.md) for the limitations and [evidence](evidence.json)
