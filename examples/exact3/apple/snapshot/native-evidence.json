@@ -5,62 +5,62 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.254,
+      "seconds": 0.315,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.046,
+      "seconds": 0.026,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.915,
+      "seconds": 0.781,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.299,
+      "seconds": 0.177,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 21.443,
+      "seconds": 15.558,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 22.056,
+      "seconds": 17.697,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 17.8,
+      "seconds": 12.273,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.333,
+      "seconds": 0.204,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 21.451,
+      "seconds": 17.826,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
-      "seconds": 35.68,
+      "seconds": 14.954,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_native",
-      "seconds": 19.077,
+      "seconds": 9.825,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_native",
-      "seconds": 0.371,
+      "seconds": 0.254,
       "exit": 0
     }
   ],
@@ -69,11 +69,11 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 1013
+    "lean_approved": 1023
   },
   "lean": {
-    "approved": 1013,
-    "residual": 1021
+    "approved": 1023,
+    "residual": 1039
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
   "stock": [

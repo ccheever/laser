@@ -1,157 +1,123 @@
-# Snapshot consumer
+# Snapshot consumer findings
 
-A changed row can point to an unchanged child. The adapter lends the
-actual ordered revision columns, including node removals and generation
-keys, to the unmodified scene K consumer. The K stage constructs a
-candidate forest in separate storage. Geometry and modal flags follow
-node identity across slot changes. The published storage and order caches
-remain valid after a refusal. Node IDs include both zero and the maximum
-u32, so only a separate presence bit represents a missing parent.
+## Publication and borrowed state
 
-The stock oracle exercises six default test inputs, both presentation
-catalogues over 0 through 100, nested frame probes, negative extents,
-a refused delta, an order reversal and eighteen seeded trees. A four-turn
-trace changes one child while retaining its siblings and removing a
-modal role. The clipped observation case checks 91 sample pairs. The
-foreign visitor contributes its six rows directly from the Rust fixture. Each
-accepted candidate retains the scene's order for queries. Probe coordinates
-are compared as f32 words. The adapted trace also checks the JSON
-capacity contract, length and rolling digest of the serialized bytes
-through the original C entry point. Rust still performs serialization.
+A change may name an unchanged child. The consumer needs both the prior
+tree and the changed columns until it has checked the entire candidate.
+The local projection keeps the session, revision, base, schema, generation,
+node removals, ordered children and changed nodes. Geometry and modal flags
+follow IDs across slot changes. A separate presence bit distinguishes a
+missing parent from ID zero or the maximum u32. A failed change leaves the
+old structure, geometry and lazy lists usable.
 
-The native adapter still allocates Vec storage. It lends typed sides,
-scene error details, inert values, title selection, entries and scene hit
-tests from Rust. JSON parsing and writing remain Rust. The local K
-admission list is a temporary projection of schema 61. Replace it when
-the scene provider exposes host-kind and host-role checks. The structure
-projection deliberately omits Text and other typed sides from its packet.
-Their validity remains the typed scene consumer's responsibility.
+The shared revision loan ends at install. AppleHeld retains the scene and
+grid handles, lengths, modal presence and two cache bits. Two Rust Cell
+values mirror these bits for existing private assertions. The entry index
+from exact-scene sorts visits and computes entry effects. The local
+visibility pass applies native coverage and propagates inherited inertness
+across sheet boundaries. A projected header can still contribute a title.
+Only a deepest tie requests a full structural order. K issues operation
+310 for a single synchronous reorder loan and checks the reply. A stale
+reply leaves the pending loan alone. A matching error consumes it.
 
-The gestures-enabled Cargo suite includes the foreign visitor case,
-which exercises the gesture implementation directly. Running that Rust
-case alone gives no snapshot replay credit. The native run passed all eight cases in snapshot_tests.rs, the lazy
-title test and two session tests, both before and after the overlay.
-The root native run now supplies K gestures to both visitors. All eight
-cases reached their K counterparts. The first joint run caught the image
-consumer refusing an image-only revision. Its schema inserts an extra
-kind and role. K now maps both ordinals and distinguishes native and
-admission configurations. The measured scene path and typed storage
-remain partial.
+The K scene packet covers a subset of the typed catalogue. Rust still
+validates a full Revision, lends row and string storage, backs the
+retained arrays, produces whole revisions, decodes revision fixtures,
+formats errors and calls the foreign visitor. In the adapter the host
+checks presentation, stages K rows and calls the Rust scene consumer.
+After typed acceptance a K stage failure is a harness error. That makes
+the current adapter unsuitable as the sole production owner.
 
-A stale Cargo build-script result linked the three lead archives into the
-snapshot-only example. The generated K calls were unresolved at link time.
-Cleaning only the Apple package in the scratch target before changing
-the adapter reproduced the correct archive selection. The original
-source tree and the tests are unchanged.
+## Observation and local helpers
 
+Base snapshot 007 supplies UTF-8 validation, JSON tokenization, quoting,
+number formatting and string decoding. The local offsets parser handles
+escaped decimal keys, duplicate replacement, missing axes and nonnumeric
+values. Seed 0x59cee1 compared one million generated inputs against
+serde_json, with 729,752 accepted and 270,248 refused. This comparison
+runs through the native library. The public development API expects
+valid offsets, so invalid documents are checked for rejection only.
 
-## Mutation findings
+The local paint pass preserves root order. Within each sibling list it
+counts lower signed ranks and breaks ties by structural rank. This costs
+quadratic time and a copy of the structural rows. The hit pass walks
+candidates back to front and reconstructs each path from root to leaf to
+preserve f32 rounding. It applies each ancestor clip before that ancestor's
+scroll offset. Seven traces cover 573 frame and clip point pairs with
+disabled, inert, editable and slop cases. A separate eight-node case
+checks 200 points with two roots, tied and negative ranks, and overlapping
+siblings. Stock order was 0, 3, 7, 5, 1, 9, 2, 8.
 
-The first seed-1 sample tried twelve faults per implementation file.
-It exposed missing coverage for a 56-byte empty publication, candidate
-capacity, retained geometry, role removal, short child loans, one-axis
-extent overrides, mounted and absent reorder slots, clip samples and
-exact-fit observation output. Keep those cases in the replay. A bounded
-child search cannot reach rank n on an accepted n-node forest, since a
-parent cannot be its own child. That equivalent change is listed in
-mutation-survivors.tsv. The longer per-file check builds the mutated
-source for Wasm and runs it in Node. The ordinary check runs the clean
-source and the focused negative suite under all three laser test arms.
+The writer widens f32 to f64 before formatting through base, just as
+conversion through Rust Value does. Formatting 0.1 as an f32 would drop
+digits from 0.10000000149011612. The writer sorts fields, emits null
+for absent parents and missed hits, converts role spellings and escapes
+labels and text. A two-node vector compares the complete document bytes
+with a quoted Unicode label, newline, hidden text, node zero and fractional
+coordinates. A short output leaves the entire caller buffer untouched.
+A length query still builds the document. Peak storage includes the
+temporary byte arena, field spans and point triples as well as the output.
 
-The seed-1 reruns across the six implementation files refused 64 of
-65 mutations, with only the bounded search equivalent above. See
-[per-fault results](oracle/mutations.tsv). The row helper now takes
-the mounted projection once. Removing its redundant second role test
-reduced its candidate count from eleven to five, all five refused.
+The Rust adapter supplies typed side values, name, role, tier, native
+effect eligibility and a serialized Sides field. The local K admission
+list projects schema 61 and adjusts ordinals for the image schema. These
+helpers are local until the scene provider supplies the full typed
+consumer, presentation catalogue, target and serialization operations.
+The vendored scene and base sources are byte-checked against their providers.
 
-The first extended catalogue sample still used the older private test
-copy. It missed two native-role comparisons. The added image, desktop
-and admission boundaries caught both edits. The complete rerun left
-only the same equivalent child search.
+## Differential and integration limits
 
-## Integration evidence
+The stock trace harvests the original constructors, six foreign visitor
+rows, the host catalogues over 0 through 100, eighteen seeded geometry
+trees, a four-turn retained scene and an empty whole publication.
+The native profile also runs the original session visitor, both session
+snapshot tests, and the lazy title test. The image consumer exercises
+the producer generated from the session source. This lane uses the
+original gesture consumer. The lead owns the combined K gesture run.
 
-The default gestures build produced 246 matching stock and adapted
-observations and seven passing tests on each side. The replay compiled
-242 functions on native O3, ASan/UBSan, Pilot and Wasm. All thirteen
-focused faults were rejected. Suppressing each of twelve active K
-entry points separately changed a public vector in every case. The
-native and admission profile is an additional run, with the same eleven
-tests passed by stock and adapted implementations. These test sets overlap.
+The stock and adapted full suites both exit 101. Each passes 77 session
+tests and 29 origin tests. The two failing contracts report the Swift
+line count of 23,066 against 23,000 and process state in ModuleCarrier.swift.
+The gate compares test names, diagnostics and status, keeping the failed
+Cargo commands in the evidence. Matching these failures leaves rung 3
+open. Focused test sets overlap the full suites.
 
-## Measurement protocol
+## Mutation and authoring findings
 
-Use the cached preorder place lookup with 256 unique IDs and one absent
-query, 500 passes per sample. Alternate optimized Rust and the K release ABI,
-compare every answer and the accumulated result, and repeat Rust as a noise
-control. Record ten raw pairs and the size of both read-only arrays. Neither
-lookup allocates. This omits scene preparation and process memory and carries
-no shipping parity claim.
+The seed-1 sample ran kmutate on each of 13 implementation files, at
+most 12 faults per file. The row helper had five. The final per-file
+results reject 148 of 149 with no timeouts. A valid n-node forest has
+at most n-1 children at any node. The child search breaks on the first
+missing child before rank n, so allowing rank n is equivalent. See
+[the exception](mutation-survivors.tsv) and [raw trials](oracle/mutations.tsv).
+The per-file check runs selected vector families plus private probes on
+Wasm. The focused faults in the default check run under laser test.
 
-K now checks capacity before copying any byte. The first replay passed
-243 cases on each laser test arm and Wasm, including guarded bytes before
-and after short, exact and larger loans. See oracle/bench.csv for the
-first lookup comparison. The timing ranges overlap.
+The initial samples missed native header and effective cover tests, failed
+string collection, a malformed decimal key and the inclusive hit edge.
+A full output buffer also masked the difference between 50 and 82 required
+probe words. Short loans now check both sizes. The per-file selector
+initially omitted the empty 56-byte publication and the retained change
+after the point cases. Both sequences are back in the forest replay.
+Short public buffers could not exercise allocation failure inside the
+writer. Private arena budgets now stop at roots, children_count, kind
+and name. These failures have different semantics from a length query.
 
-## Offset and hit differential
+The K front end required repeating edit for a second mutable slice.
+A negative control initially matched both the probe and hit subtraction.
+The focused suite now changes each body separately. A stale Cargo
+build-script result previously selected a lead archive in a shared target.
+The check cleans only the session package in scratch before switching
+to the adapter. Stable borrowed native result storage and the missing
+typed catalogue remain the principal ownership gaps.
 
-Base snapshot 007 supplies the UTF-8, JSON pull and string decoders. The
-local offsets module consumes the entire document before a caller can
-publish. Duplicate decimal keys replace both components. Keys can contain
-Unicode escapes and non-numeric components read as zero. Seed 0x59cee1
-matched serde_json on 1,000,000 documents, including 270,248 rejected
-documents. The malformed input comparison checks refusal, since the public
-development entry expects valid offsets. The hit traversal uses the scene
-provider's paint order and projected side values. It walks each candidate
-from root to leaf to preserve f32 rounding, applying each ancestor clip
-before its own offset. Seven point traces compare every coordinate and hit
-including disabled, inert, editable and slop cases. The Rust scene still
-supplies coverage, names, typed records and paint order.
+## Place lookup baseline
 
-## Held state and visitor handoff
-
-The shared revision loan is local to the accepted install. Its handle is
-the borrowed revision address, and the scene handle names retained rows.
-AppleHeld ready bits now select the lazy lists. Two Cell booleans mirror
-them for the unchanged private Rust assertions. The entry_index provider
-sorts entries and computes entry effects. The local visibility module adds
-native covers, propagation and measured work. It distinguishes a covered
-header projected by its own route when selecting a title. The guest asks
-for structural order only to resolve a deepest tie. The native visitor
-issues operation 310 with the complete string, and matches a single
-completion on return. K tests also exercise stale completion and byte
-exhaustion. Caller allocations and typed row loans remain a limitation.
-
-The first new sample missed two header comparisons, effective coverage,
-a refused string collection, and malformed key digits. Added projected
-header and budget cases and a non-decimal collision. The first negative
-suite run also failed its own anchor check when offsets appeared in both
-probe and hit functions. Separate edits now address both.
-
-## Document output
-
-The observer widens f32 values to f64 before printing, as the Rust
-conversion through Value does. Direct f32 formatting would lose digits
-in 0.10000000149011612. K writes fields in sorted key order, preserves
-null parents and hit misses, converts role spellings to enum names,
-escapes text and labels and publishes the byte arena only if the whole
-destination fits. The stock byte vector uses a two-node tree, a Unicode
-label with quotes and a newline, hidden text, a parent at node zero and
-fractional coordinates. Seven further traces check 573 point pairs,
-hit IDs, output lengths and rolling digests. The snapshots still lend
-an opaque Sides field encoded by serde_json. The typed scene dependency
-blocks independent serialization of this field across catalogue variants.
-The shot adapter marshals loans and still allocates point triples and
-field spans. K allocates the complete document even for a length query,
-so peak memory includes both the staging arena and the caller's output.
-
-## Cross-crate and allocation checks
-
-The native image test compiled its own exported snapshot module from
-the adapted session source. Its scene uses the image ordinals. The
-gesture reorder ABI test passed with the stock producer and with K
-geometry and operation 310. The expanded writer sweep found four
-survivors on returns after allocation failure. The replay now lends
-short private arenas while writing the roots key, child count, kind
-and name. These failures are separate from the public short output
-case, which succeeds and reports required capacity.
+Each sample performs 500 passes over 256 unique IDs and one absent key.
+The optimized Rust and K loops share 2,052 bytes of read-only arrays and
+allocate nothing per query. Both return the same answers and checksum
+16,319,500. Ten alternating pairs gave median elapsed times of 24.301 ms
+for Rust, 20.272 ms for the K release ABI and 13.516 ms for the Rust
+repeat. The repeat ranged from 5.131 to 51.806 ms on the shared machine.
+This variation prevents a speed conclusion. The measurement excludes
+scene construction, process RSS and adapter storage. See [samples](oracle/bench.csv).

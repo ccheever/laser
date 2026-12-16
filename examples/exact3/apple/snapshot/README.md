@@ -24,7 +24,7 @@ The table gives the interface plan. The ledger records the tested subset.
 | node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
 | scroll_extent | extent | Reader lends path scratch and receives f32 words |
 | visit_reorders | visit_reorders, visit | One pending request per synchronous row and full string loan |
-| observe | observe, hit, accessible, publish | Observer owns scratch until complete JSON fits the output loan |
+| observe | offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
 
 ## What runs in K
 
@@ -39,7 +39,8 @@ and issues a single operation 310. The caller returns a matching
 completion before advancing. Failure also consumes the matching ticket.
 
 Observation parses offsets with base 007, produces ordered frame and clip
-probes, resolves hits, filters accessibility, and builds the document in
+probes, stably sorts siblings by paint rank, resolves hits, filters
+accessibility, and builds the document in
 a K byte arena before copying it. A short destination stays unchanged.
 The adapter lends the generated Sides JSON as one field.
 
@@ -48,7 +49,7 @@ The adapter lends the generated Sides JSON as one field.
 Rust still owns the typed scene, provider validation and diagnostics,
 fixture deserialization, whole revision production, drawing update,
 side records and string storage, title bytes, role and name resolution,
-paint ordering, target eligibility, the canvas link symbol and final
+native effect flags, target eligibility, the canvas link symbol and final
 pointers. It backs the retained arrays and performs the foreign callback.
 K does not replace the whole opaque consumer. The private order_ready and
 all_ready booleans mirror AppleHeld for the unchanged Rust assertions.
@@ -57,10 +58,11 @@ also returns a status on malformed input. Neither source row is complete.
 
 ## Reproduce
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+Run `./check.sh all` to run the default, native, benchmark and mutation
+checks in sequence. For the default gate alone run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE from the lane
 environment. In a lane RUST_TREE defaults to the local Rust copy.
-The script compares the stock and adapted tests of exact-apple-session
+The default gate compares the stock and adapted tests of exact-apple-session
 and exact-apple-origin by name, keeps both stock contract failures
 visible, compares the stock and adapted traces, runs one million generated
 offset cases, and checks native O3, ASan/UBSan, Pilot, Wasm and focused
@@ -81,3 +83,24 @@ shared/reorder and shared/hooks. The local row helper imports the canonical
 AppleReorderRow. oracle/program.py lists the fixed order for private scene
 helpers and group bodies. The check compares every vendored source with
 the current provider before building.
+
+
+## Scaffolding and evidence
+
+Physical line counts exclude generated bindings and copied providers.
+None of these lines count toward Rust coverage.
+
+| Files under oracle | Lines | Purpose |
+|---|---:|---|
+| adapter.rs, adapter/held.rs, adapter/document.rs, observe_inputs.rs, points.rs, projection.rs | 228 | ABI, staging, projection and typed side loans |
+| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs | 377 | Harvest, native probe, offset differential and timing |
+| overlay.py | 101 | Install the adapter in scratch only |
+| Other Python scripts | 649 | Stage sources, derive cases, run suites and seed faults |
+| private.lsrk | 232 | Check private state, invalid loans and resource limits |
+
+[Default evidence](evidence.json) includes both pin identities, the Lean
+counts, compared Cargo outcomes, native and Wasm counts and focused
+mutations. [Native evidence](native-evidence.json) gives the separate
+profile and image test. [The mutation log](oracle/mutations.tsv) lists
+the seed-1 sample per file. [The benchmark](oracle/bench.csv) records
+the paired raw samples. The timing excludes scene construction.
