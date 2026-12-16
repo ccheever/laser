@@ -78,7 +78,7 @@ def apply(dest):
         Dimension::Percent(v)=>(1,v,0.0),
         Dimension::Calc(p,x)=>(2,p,x),
         Dimension::Compare(c)=>return c.wide(env,basis),
-        _=>return None,
+        _=>(3,0.0,0.0),
     };
     let mut bits=[0];
     laser_style::ks_calc_sub_value(tag,p.to_bits(),x.to_bits(),basis.is_some(),
