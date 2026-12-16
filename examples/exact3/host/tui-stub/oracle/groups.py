@@ -118,6 +118,9 @@ def combine(sources):
 
 
 def joined(run, tmp, laser, lead, root):
+    import serve_units
+    import unit_samples
+    samples = unit_samples.verify("serve", serve_units)
     groups, expected = inventory()
     totals = {}
     if root is not None:
@@ -147,6 +150,7 @@ def joined(run, tmp, laser, lead, root):
     # owners keep their own adapters and checks, with one cross-group link.
     parts = [lead, *(p.read_text() for p in surface_units.NUM)]
     files.extend(reload_units.sources())
+    files.extend(serve_units.sources())
     seen = {p.read_bytes() for p in Path("vendor").rglob("*.lsrk")}
     seen.add(Path("types.lsrk").read_bytes())
     for path in files:
@@ -158,6 +162,7 @@ def joined(run, tmp, laser, lead, root):
         parts.append(Path(helper+".lsrk").read_text())
     reload_units.stage(tmp)
     surface_units.stage(tmp)
+    serve_units.stage(tmp)
 
     entry = tmp / "joined.lsrk"
     entry.write_text(combine(parts))
@@ -169,6 +174,7 @@ def joined(run, tmp, laser, lead, root):
               Path("shared/text_test.lsrk").read_text()]
     probes.extend(reload_units.tests(key) for key in reload_units.UNITS)
     probes.extend(surface_units.tests(key) for key in surface_units.UNITS)
+    probes.extend(serve_units.tests(key) for key in serve_units.UNITS)
     payload_test = Path("build/oracle/payload_test.lsrk").read_text()
     probes.append(payload_test[payload_test.index("\n"):])
     with open("shared/catalog.tsv") as src:
@@ -186,6 +192,6 @@ def joined(run, tmp, laser, lead, root):
     run(laser,"build",checks_wasm,"--release","--lean","--target=wasm32","-o",wasm)
     cases=int(run("node","oracle/wasm.js",wasm))
     assert cases==native["passed"] and cases>0
-    return dict(joint_wasm=cases,joint_native=cases,siblings=len(siblings),order=[name for name in groups if name not in missing], checked=checks,
+    return dict(serve_samples=samples, joint_wasm=cases,joint_native=cases,siblings=len(siblings),order=[name for name in groups if name not in missing], checked=checks,
                 absent=missing, additional_sources=list(map(str, files)), inventory=len(expected), coverage=totals,
                 approved=build["lean_approved"], residual=build["lean_total"]-build["lean_approved"])

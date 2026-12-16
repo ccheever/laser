@@ -79,11 +79,9 @@ def renew(key):
     d=tmp/("sweep-"+key)
     stage(key,d)
     dest=d/"trials.tsv"
-    dest.unlink(missing_ok=True)
-    cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; "$LASER" test '+key+'_test.lsrk'
-    p=subprocess.run(["kmutate",key+".lsrk","--root",".","--run",cmd,"--out",dest],cwd=d)
-    assert p.returncode in (0,1)
-    rows=list(csv.DictReader(dest.open(),delimiter="\t"))
+    import sweep
+    test = key + "_test.lsrk"
+    rows = sweep.run(d, key + ".lsrk", test, f'"$LASER" test {test}', dest)
     samples(key,rows,d)
     with (shared/"samples"/(key+".tsv")).open("w") as f:
         writer=csv.DictWriter(f,"file line class was became result".split(),delimiter="\t",lineterminator="\n",extrasaction="ignore")

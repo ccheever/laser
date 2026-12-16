@@ -29,10 +29,13 @@ def project(folder, units, key):
     return files
 
 
-def fingerprint(folder, units, key):
+def fingerprint(folder, units, key, *, staged=True):
     contents = project(folder, units, key)
     ledger = Path(folder, key + "-mutations.tsv")
     contents.update(runner=command(key), results=ledger.read_text())
+    if staged:
+        for path in ("oracle/sweep.py", "oracle/wasm.js"):
+            contents[path] = Path(path).read_text()
     return dict(compiler=os.environ["K_PIN"], sha256={
         k: sha256(v.encode()).hexdigest() for k, v in sorted(contents.items())})
 
@@ -51,9 +54,22 @@ def verify(folder, units):
         if inputs.get(key, {}).get("compiler") != os.environ["K_PIN"]:
             print("Historical sample excluded", folder, key)
             continue
-        assert inputs[key] == fingerprint(folder, units, key), f"stale {folder} sample for {key}"
+        staged = "oracle/sweep.py" in inputs[key]["sha256"]
+        assert inputs[key] == fingerprint(folder, units, key, staged=staged), f"stale {folder} sample for {key}"
         with Path(folder, key + "-mutations.tsv").open() as src:
             rows = list(csv.DictReader(src, delimiter="\t"))
         assert 0 < len(rows) <= 40
         result[key] = dict(sampled=len(rows), refused=sum(r["result"] == "refused" for r in rows))
     return result
+
+
+def current(folder, units, key):
+    path = Path(folder, "samples.json")
+    ledger = Path(folder, key + "-mutations.tsv")
+    if not path.exists() or not ledger.exists():
+        return False
+    saved = json.loads(path.read_text()).get(key)
+    if saved and saved == fingerprint(folder, units, key, staged="oracle/sweep.py" in saved["sha256"]):
+        print(f"{folder}/{key}.lsrk verified existing sample", flush=True)
+        return True
+    return False

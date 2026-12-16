@@ -19,7 +19,7 @@ TimerHooks	callback	host/tui-stub/src/reload.rs,host/tui-stub/src/worker.rs	2745
 GenerationRing	storage	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/reload.rs	2598	published
 SecurityPolicy	map	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs	2514	adopted
 HttpReply	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
-LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
+LatestBinarySlot	storage	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	adopted
 LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 ServeEvent	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
@@ -40,9 +40,9 @@ SettledReply	payload	host/tui-stub/src/worker.rs	1455	published
 SourceSets	map	host/tui-stub/src/worker.rs	1455	published
 StagingInvalidations	storage	host/tui-stub/src/worker.rs	1455	published
 WorkerCmd	payload	host/tui-stub/src/worker.rs	1455	published
-ActiveServer	map	host/tui-stub/src/serve_js.rs	1395	published
-ActiveSocket	map	host/tui-stub/src/serve_js.rs	1395	published
-PendingRequest	map	host/tui-stub/src/serve_js.rs	1395	published
+ActiveServer	map	host/tui-stub/src/serve_js.rs	1395	adopted
+ActiveSocket	map	host/tui-stub/src/serve_js.rs	1395	adopted
+PendingRequest	map	host/tui-stub/src/serve_js.rs	1395	adopted
 ServeHandler	callback	host/tui-stub/src/serve_js.rs	1395	published
 ServeJsContext	map	host/tui-stub/src/serve_js.rs	1395	published
 DriverState	object	host/tui-stub/src/dev_driver.rs	1308	published
@@ -54,7 +54,7 @@ CompiledTs	payload	host/tui-stub/src/supervisor.rs	1256	published
 DigestCache	map	host/tui-stub/src/supervisor.rs	1256	published
 KernelActorCmd	payload	host/tui-stub/src/kernel_override.rs	893	published
 KernelVmState	object	host/tui-stub/src/kernel_override.rs	893	published
-BudgetGuard	object	host/tui-stub/src/serve_js/net_rt.rs	871	published
+BudgetGuard	object	host/tui-stub/src/serve_js/net_rt.rs	871	adopted
 SurfaceBytes	payload	host/tui-stub/src/surface_js.rs	766	adopted
 BuildOpts	object	host/tui-stub/src/bin/exact_tui_build.rs	633	published
 ReloadSocketBuffers	storage	host/tui-stub/src/ipc.rs	563	published

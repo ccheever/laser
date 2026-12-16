@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+credit.lsrk	10	1	!=	==	refused
+credit.lsrk	10	1	or	and	refused
+credit.lsrk	10	1	or	and	refused
+credit.lsrk	10	1	>	>=	refused
+credit.lsrk	10	1	state.len!=4 or op>4 or last>3 or state[1]>1	true	refused
+credit.lsrk	10	1	>	>=	refused
+credit.lsrk	15	1	op==0	false	refused
+credit.lsrk	15	1	==	!=	refused
+credit.lsrk	16	1	==	!=	refused
+credit.lsrk	16	1	op==0 or op==2	true	refused
+credit.lsrk	16	1	or	and	refused
+credit.lsrk	16	1	op==0 or op==2	false	refused
+credit.lsrk	16	1	==	!=	refused
+credit.lsrk	17	1	==	!=	refused
+credit.lsrk	17	1	last==0	true	refused
+credit.lsrk	18	1	size>old	false	refused
+credit.lsrk	18	1	size>old	true	refused
+credit.lsrk	19	1	old>size	true	refused
+credit.lsrk	19	1	old>size	false	refused
+credit.lsrk	19	1	>	>=	refused
+credit.lsrk	22	1	or	and	refused
+credit.lsrk	22	1	==	!=	refused
+credit.lsrk	22	1	last==1 or (last==2 and not ok)	false	refused
+credit.lsrk	22	1	and	or	refused
+credit.lsrk	25	1	<=	<	refused
+credit.lsrk	25	1	size<=old	false	refused
+credit.lsrk	25	1	size<=old	true	refused
+credit.lsrk	27	1	>	>=	refused
+credit.lsrk	27	1	>	>=	refused
+credit.lsrk	27	1	extra>slot.limit or observed>slot.limit-extra	true	refused
+credit.lsrk	27	1	extra>slot.limit or observed>slot.limit-extra	false	refused
+credit.lsrk	27	1	or	and	refused
+credit.lsrk	36	1	op==2	false	refused
+credit.lsrk	36	1	op==2	true	refused
+credit.lsrk	38	1	slot.notified==0	false	refused
+credit.lsrk	40	1	op==3 and slot.notified==1	false	refused
+credit.lsrk	40	1	==	!=	refused
+credit.lsrk	40	1	==	!=	refused
+credit.lsrk	40	1	and	or	refused
+credit.lsrk	40	1	op==3 and slot.notified==1	true	refused

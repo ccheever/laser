@@ -1,0 +1,34 @@
+pub fn test_tui_stub_install() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if tui_serve_stub(last: i,ok: true)!=i+1: return false
+		if i>=2 and i<=4:
+			if tui_serve_stub(last: i,ok: false)!=i+10: return false
+		else if tui_serve_stub(last: i,ok: false)!=i+1: return false
+	for i in 7..<16:
+		if tui_serve_stub(last: i,ok: true)!=0 or tui_serve_stub(last: i,ok: false)!=0: return false
+	return tui_serve_stub(last: 0xffffffff,ok: true)==0
+
+fn tui_check_stub_text(code: u32,s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if tui_serve_stub_text(code:,edit dst: dst.as_mut_slice().take_mut(s.len-1))!=0xffffffff: return false
+	if dst[0]!=0: return false
+	if tui_serve_stub_text(code:,edit dst: dst.as_mut_slice().take_mut(s.len))!=s.len: return false
+	return dst.as_slice().eq_at(0,s)
+
+pub fn test_tui_stub_names() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if not tui_check_stub_text(code: 1,s: b"exact_tui_serve_stub"): return false
+	if not tui_check_stub_text(code: 2,s: b"serve") or not tui_check_stub_text(code: 5,s: b"serve"): return false
+	if not tui_check_stub_text(code: 3,s: b"upgradeWebSocket") or not tui_check_stub_text(code: 6,s: b"upgradeWebSocket"): return false
+	if not tui_check_stub_text(code: 4,s: b"tui"): return false
+	if not tui_check_stub_text(code: 8,s: b"tui.serve / tui.upgradeWebSocket require the +net stub profile (rebuild with --profile net)"): return false
+	if not tui_check_stub_text(code: 12,s: b"OOM allocating tui.serve stub"): return false
+	if not tui_check_stub_text(code: 13,s: b"OOM allocating tui.upgradeWebSocket stub"): return false
+	if not tui_check_stub_text(code: 14,s: b"globalThis.tui missing"): return false
+	for i in 0..<16:
+		if (i>=1 and i<=6) or i==8 or (i>=12 and i<=14): continue
+		if tui_serve_stub_text(code: i,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return true

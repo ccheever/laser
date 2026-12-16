@@ -33,36 +33,6 @@
       "exit": 0
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "cell[0]-=1",
-      "after": "cell[0]-=0"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "selected=valid",
-      "after": "selected=not valid"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "cell[2]=1",
-      "after": "cell[2]=0"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "pending or dirty",
-      "after": "pending and dirty"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "not busy or quit",
-      "after": "not busy and quit"
-    },
-    {
       "command": "rustc --edition=2024 -O --cfg linked $TMPDIR/probe.rs -L $TMPDIR -lstatic=tui -o $TMPDIR/linked",
       "exit": 0
     },
@@ -130,8 +100,8 @@
           "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
           "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
           "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
-          "oracle/owner.py": "5a9853655ee0febc1d234015ba14bec792bd3e56b691fc7d4df8b773b08d4fa1",
-          "oracle/groups.py": "6236217b1da7b39cf9930eddf357422e0bb57a0e5f3a1eb784775c87c561dc0e",
+          "oracle/owner.py": "c0188eb95935662271f0f215cb61fce1a8c638f85675521a2cd31b4f35183a43",
+          "oracle/groups.py": "0c48ac3667bc1871ed4850d15f1d7b7b2cbe8c94fd80287ec3ebdcb6b3638e6c",
           "worker/oracle/reference.py": "9d7101eb55d14b496f03a1c799533326c528b6a9f6a333f53f3038199a05a180"
         }
       },

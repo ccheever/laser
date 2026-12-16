@@ -69,6 +69,9 @@ def verify(tmp):
 
 def mutate(key):
     assert key in UNITS
+    import sweep
+    if unit_samples.current("reload", sys.modules[__name__], key):
+        return
     tmp = Path(os.environ["TMPDIR"]) / ("sample-" + key)
     tmp.mkdir(exist_ok=True)
     stage(tmp)
@@ -76,11 +79,7 @@ def mutate(key):
     shutil.copyfile(Path("reload", file), tmp / file)
     (tmp / "tests").write_text(unit_samples.test_input(sys.modules[__name__], key))
     out = tmp / "mutations.tsv"
-    out.unlink(missing_ok=True)
-    cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    cmd += unit_samples.command(key)
-    job = subprocess.run(["kmutate", file, "--root", ".", "--run", cmd, "--out", out], cwd=tmp)
-    assert job.returncode in (0,1)
+    sweep.run(tmp, file, "main.lsrk", unit_samples.command(key), out)
     record(key, out)
 
 

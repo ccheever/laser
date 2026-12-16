@@ -1,0 +1,75 @@
+pub fn test_tui_credit_retries() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 4]=fixed_new()
+	if tui_serve_credit(op: 0,last: 0,ok: false,observed: 0,amount: 5,limit: 8,edit state: s.as_mut_slice())!=1: return false
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 2,amount: 5,limit: 8,edit state: s.as_mut_slice())!=2: return false
+	if s[0]!=0 or s[1]!=0 or s[2]!=2 or s[3]!=7: return false
+	if tui_serve_credit(op: 0,last: 2,ok: false,observed: 3,amount: 5,limit: 8,edit state: s.as_mut_slice())!=2: return false
+	if s[0]!=0 or s[2]!=3 or s[3]!=8: return false
+	if tui_serve_credit(op: 0,last: 2,ok: false,observed: 4,amount: 5,limit: 8,edit state: s.as_mut_slice())!=4: return false
+	if s[0]!=0 or s[2]!=3 or s[3]!=8: return false
+	if tui_serve_credit(op: 0,last: 2,ok: true,observed: 3,amount: 5,limit: 8,edit state: s.as_mut_slice())!=5: return false
+	if s[0]!=5 or s[1]!=0: return false
+	if tui_serve_credit(op: 1,last: 0,ok: true,observed: 0,amount: 5,limit: 0,edit state: s.as_mut_slice())!=3: return false
+	if s[2]!=5: return false
+	if tui_serve_credit(op: 1,last: 3,ok: true,observed: 0,amount: 5,limit: 0,edit state: s.as_mut_slice())!=5: return false
+	if s[0]!=0: return false
+	if tui_serve_credit(op: 0,last: 0,ok: true,observed: 9,amount: 0,limit: 0,edit state: s.as_mut_slice())!=5: return false
+	return tui_serve_credit(op: 1,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())==5
+
+pub fn test_tui_credit_queue() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 4]=fixed_new()
+	if tui_serve_credit(op: 2,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=6: return false
+	if s[0]!=0 or s[1]!=1: return false
+	if tui_serve_credit(op: 3,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=6: return false
+	if tui_serve_credit(op: 3,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=5: return false
+	if tui_serve_credit(op: 2,last: 0,ok: true,observed: 0,amount: 4,limit: 12,edit state: s.as_mut_slice())!=1: return false
+	if tui_serve_credit(op: 2,last: 1,ok: true,observed: 8,amount: 4,limit: 12,edit state: s.as_mut_slice())!=2: return false
+	if tui_serve_credit(op: 2,last: 2,ok: true,observed: 8,amount: 4,limit: 12,edit state: s.as_mut_slice())!=6: return false
+	if s[0]!=4 or s[1]!=1: return false
+	if tui_serve_credit(op: 2,last: 0,ok: true,observed: 0,amount: 6,limit: 12,edit state: s.as_mut_slice())!=1: return false
+	if tui_serve_credit(op: 2,last: 1,ok: true,observed: 10,amount: 6,limit: 12,edit state: s.as_mut_slice())!=2: return false
+	if s[2]!=10 or s[3]!=12: return false
+	if tui_serve_credit(op: 2,last: 2,ok: false,observed: 11,amount: 6,limit: 12,edit state: s.as_mut_slice())!=4: return false
+	if s[0]!=4 or s[1]!=1: return false
+	if tui_serve_credit(op: 2,last: 0,ok: true,observed: 0,amount: 4,limit: 1,edit state: s.as_mut_slice())!=5: return false
+	if tui_serve_credit(op: 2,last: 0,ok: true,observed: 0,amount: 3,limit: 1,edit state: s.as_mut_slice())!=3: return false
+	if s[2]!=1: return false
+	if tui_serve_credit(op: 2,last: 3,ok: true,observed: 0,amount: 3,limit: 1,edit state: s.as_mut_slice())!=5: return false
+	if s[0]!=3 or s[1]!=1: return false
+	if tui_serve_credit(op: 4,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=3: return false
+	if s[2]!=3: return false
+	if tui_serve_credit(op: 4,last: 3,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=5: return false
+	return s[0]==0 and s[1]==0
+
+pub fn test_tui_credit_limits() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 5]=fixed_new()
+	if tui_serve_credit(op: 0,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=0xffffffff: return false
+	if tui_serve_credit(op: 0,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if tui_serve_credit(op: 5,last: 0,ok: true,observed: 0,amount: 1,limit: 0,edit state: s.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	if tui_serve_credit(op: 0,last: 4,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	s[1]=2
+	if tui_serve_credit(op: 2,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	s[1]=0
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 9,amount: 1,limit: 8,edit state: s.as_mut_slice().take_mut(4))!=4: return false
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 8,amount: 1,limit: 8,edit state: s.as_mut_slice().take_mut(4))!=4: return false
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 0xffffffffffffffff,amount: 1,limit: 0xffffffffffffffff,edit state: s.as_mut_slice().take_mut(4))!=4: return false
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 0,amount: 0,limit: 5,edit state: s.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	return tui_serve_credit(op: 1,last: 1,ok: true,observed: 4,amount: 0,limit: 5,edit state: s.as_mut_slice().take_mut(4))==0xffffffff
+
+pub fn test_tui_credit_exact() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=23
+	if tui_serve_credit(op: 0,last: 0,ok: true,observed: 0,amount: 7,limit: 7,edit state: s.as_mut_slice())!=1: return false
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 0,amount: 7,limit: 7,edit state: s.as_mut_slice())!=2: return false
+	if s[0]!=23 or s[2]!=0 or s[3]!=7: return false
+	if tui_serve_credit(op: 0,last: 2,ok: true,observed: 0,amount: 7,limit: 7,edit state: s.as_mut_slice())!=5: return false
+	if s[0]!=7: return false
+	if tui_serve_credit(op: 1,last: 0,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=3: return false
+	if s[2]!=7: return false
+	if tui_serve_credit(op: 1,last: 3,ok: true,observed: 0,amount: 0,limit: 0,edit state: s.as_mut_slice())!=5: return false
+	if tui_serve_credit(op: 0,last: 1,ok: true,observed: 0,amount: 2,limit: 1,edit state: s.as_mut_slice())!=4: return false
+	return tui_serve_credit(op: 0,last: 1,ok: true,observed: 0,amount: 0xffffffffffffffff,limit: 0xffffffffffffffff,edit state: s.as_mut_slice())==2

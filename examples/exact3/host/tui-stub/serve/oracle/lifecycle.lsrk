@@ -1,0 +1,64 @@
+pub fn test_tui_stop_order() -> bool:
+	facets fuel
+	var servers: FixedArray[u64, 4]=fixed_new()
+	servers[0]=42
+	servers[1]=0xffffffffffffffff
+	servers[2]=9
+	servers[3]=11
+	var sockets: FixedArray[u64, 9]=fixed_new()
+	sockets[0]=15
+	sockets[1]=42
+	sockets[2]=1
+	sockets[3]=16
+	sockets[4]=9
+	sockets[6]=17
+	sockets[7]=42
+	var requests: FixedArray[u64, 4]=fixed_new()
+	requests[0]=850
+	requests[1]=9
+	requests[2]=851
+	requests[3]=42
+	let a=servers.as_slice()
+	let b=sockets.as_slice()
+	let c=requests.as_slice()
+	var buf: FixedArray[u64, 21]=fixed_new()
+	// Only complete effect pairs can precede a capacity failure.
+	for cap in 0..<20:
+		for i in 0..<21: buf[i]=77
+		if tui_serve_retire(mode: 2,target: 11,servers: a,sockets: b,requests: c,edit plan: buf.as_mut_slice().take_mut(cap))!=0xffffffff: return false
+		for i in 0..<21:
+			if (buf[i]!=77)!=(i<(cap/2)*2): return false
+	buf[20]=55
+	if tui_serve_retire(mode: 2,target: 0,servers: a,sockets: b,requests: c,edit plan: buf.as_mut_slice().take_mut(20))!=20: return false
+	if buf[0]!=1 or buf[1]!=42 or buf[2]!=3 or buf[3]!=15: return false
+	if buf[4]!=2 or buf[5]!=17 or buf[6]!=4 or buf[7]!=851: return false
+	if buf[8]!=5 or buf[9]!=42 or buf[10]!=1 or buf[11]!=9: return false
+	if buf[12]!=2 or buf[13]!=16 or buf[14]!=4 or buf[15]!=850: return false
+	if buf[16]!=5 or buf[17]!=9 or buf[18]!=6 or buf[19]!=0 or buf[20]!=55: return false
+	for i in 0..<20: buf[i]=77
+	if tui_serve_retire(mode: 1,target: 11,servers: a,sockets: b,requests: c,edit plan: buf.as_mut_slice())!=8: return false
+	if buf[0]!=1 or buf[1]!=9 or buf[2]!=2 or buf[3]!=16: return false
+	if buf[4]!=4 or buf[5]!=850 or buf[6]!=5 or buf[7]!=9 or buf[8]!=77: return false
+	if tui_serve_retire(mode: 1,target: 0xffffffffffffffff,servers: a,sockets: b,requests: c,edit plan: buf.as_mut_slice())!=10: return false
+	if buf[0]!=1 or buf[1]!=42 or buf[2]!=3 or buf[3]!=15: return false
+	if tui_serve_retire(mode: 1,target: 42,servers: a,sockets: b,requests: c,edit plan: buf.as_mut_slice())!=0: return false
+	if tui_serve_retire(mode: 0,target: 9,servers: a.take(0),sockets: b,requests: c,edit plan: buf.as_mut_slice().take_mut(8))!=8: return false
+	return buf[1]==9 and buf[2]==2 and buf[3]==16 and buf[4]==4 and buf[5]==850 and buf[6]==5 and buf[7]==9
+
+pub fn test_tui_stop_empty() -> bool:
+	facets fuel
+	var zero: FixedArray[u64, 3]=fixed_new()
+	var buf: FixedArray[u64, 5]=fixed_new()
+	let z=zero.as_slice().take(0)
+	let one=zero.as_slice().take(1)
+	if tui_serve_retire(mode: 3,target: 0,servers: z,sockets: z,requests: z,edit plan: buf.as_mut_slice())!=0xffffffff: return false
+	if tui_serve_retire(mode: 1,target: 1,servers: one,sockets: z,requests: z,edit plan: buf.as_mut_slice())!=0xffffffff: return false
+	if tui_serve_retire(mode: 1,target: 1,servers: z,sockets: one,requests: z,edit plan: buf.as_mut_slice())!=0xffffffff: return false
+	if tui_serve_retire(mode: 1,target: 1,servers: z,sockets: z,requests: one,edit plan: buf.as_mut_slice())!=0xffffffff: return false
+	if tui_plan_stop(id: 5,sockets: z,requests: z,edit plan: buf.as_mut_slice(),start: 6)!=0xffffffff: return false
+	if tui_plan_stop(id: 5,sockets: z,requests: z,edit plan: buf.as_mut_slice(),start: 5)!=0xffffffff: return false
+	if tui_serve_retire(mode: 0,target: 5,servers: z,sockets: z,requests: z,edit plan: buf.as_mut_slice().take_mut(4))!=4: return false
+	if buf[0]!=1 or buf[1]!=5 or buf[2]!=5 or buf[3]!=5: return false
+	if tui_serve_retire(mode: 1,target: 0,servers: z,sockets: z,requests: z,edit plan: buf.as_mut_slice())!=0: return false
+	if tui_serve_retire(mode: 2,target: 5,servers: z,sockets: z,requests: z,edit plan: buf.as_mut_slice().take_mut(2))!=2: return false
+	return buf[0]==6 and buf[1]==0

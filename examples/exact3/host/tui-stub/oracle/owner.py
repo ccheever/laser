@@ -73,15 +73,9 @@ def mutate():
     shutil.copyfile("../types.lsrk", dest / "types.lsrk")
     (dest/"before").write_text(before)
     (dest/"after").write_text(after)
-    cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    cmd += f'cat before {impl.name} after > cases.lsrk && "$LASER" test cases.lsrk'
-    report = scratch/"sample.tsv"
-    report.unlink(missing_ok=True)
-    result = subprocess.run(["kmutate", impl.name, "--root", ".", "--run", cmd, "--out", report], cwd=dest)
-    assert result.returncode in (0, 1)
-    with report.open() as f:
-        rows = list(csv.DictReader(f, delimiter="\t"))
-    assert rows
+    import sweep
+    cmd = f'cat before {impl.name} after > cases.lsrk && "$LASER" test cases.lsrk'
+    rows = sweep.run(dest, impl.name, "cases.lsrk", cmd, scratch/"sample.tsv")
     known = Path("mutation-survivors.tsv")
     accepted = set()
     if known.exists():

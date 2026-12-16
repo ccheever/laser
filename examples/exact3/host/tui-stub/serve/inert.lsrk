@@ -1,0 +1,28 @@
+// The default profile installs both native functions. Advancing after
+// the second store releases the entire temporary root frame. Allocation
+// failures preserve the same prior root prefix as the stock installer.
+@export_abi
+pub fn tui_serve_stub(last: u32,ok: bool) -> u32:
+	if last==2 or last==3 or last==4:
+		if not ok: return last+10
+	if last<7: return last+1
+	return 0
+
+fn tui_serve_copy(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if s.len>dst.len: return 0xffffffff
+	for i in 0..<s.len: dst[i]=s[i]
+	return s.len
+
+@export_abi
+pub fn tui_serve_stub_text(code: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return tui_serve_copy(s: b"exact_tui_serve_stub",edit dst:)
+	if code==2 or code==5: return tui_serve_copy(s: b"serve",edit dst:)
+	if code==3 or code==6: return tui_serve_copy(s: b"upgradeWebSocket",edit dst:)
+	if code==4: return tui_serve_copy(s: b"tui",edit dst:)
+	if code==8: return tui_serve_copy(s: b"tui.serve / tui.upgradeWebSocket require the +net stub profile (rebuild with --profile net)",edit dst:)
+	if code==12: return tui_serve_copy(s: b"OOM allocating tui.serve stub",edit dst:)
+	if code==13: return tui_serve_copy(s: b"OOM allocating tui.upgradeWebSocket stub",edit dst:)
+	if code==14: return tui_serve_copy(s: b"globalThis.tui missing",edit dst:)
+	return 0xffffffff

@@ -1,4 +1,6 @@
 fn main() {
+    let trace = stock::queue_trace();
+    assert_eq!(trace, adapted::queue_trace());
     let a = stock::inspect();
     let b = adapted::inspect();
     assert_eq!(a, b);
@@ -84,5 +86,5 @@ fn main() {
         check_payload(i, next());
         count += 1;
     }
-    println!("{} {}", a.len(), count);
+    println!("{} {}", a.len() + trace.len(), count);
 }

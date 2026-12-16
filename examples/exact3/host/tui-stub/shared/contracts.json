@@ -5,7 +5,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "checks": {
     "artifact": {
-      "inputs": "071fed494937bb0b6162bd1345a84efaf807c9e91ca8a2f962477a4499c1faa3",
+      "inputs": "23f8ed97cec1f5e9cf0abb5323c33a49a19fbb87b9d1a70730470a49344f150b",
       "commands": [
         "laser test artifact_test.lsrk --json",
         "laser build artifact_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -24,7 +24,7 @@
       "residual": 16
     },
     "reload_diagnostic": {
-      "inputs": "020bda1f7eaead25280fbf6ae35eef699fba1c47ae1a0b60287472ceb64b30db",
+      "inputs": "170f7c46c53b77ee27066e2bf3e4c2afad282e12a76ad717866f50a15b767b79",
       "commands": [
         "laser test reload_diagnostic_test.lsrk --json",
         "laser build reload_diagnostic_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -45,7 +45,7 @@
       "residual": 3
     },
     "root_frame": {
-      "inputs": "fa574a590aef345bd27cfdee376a8d55f267dabdaf6f6d9ad3b6507b8036bbb8",
+      "inputs": "a3f9d495329e4165a33944222947e13ecde07aafc265186bc7b02467dda09daf",
       "commands": [
         "laser test root_frame_test.lsrk --json",
         "laser build root_frame_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -66,7 +66,7 @@
       "residual": 3
     },
     "kernel_metrics_registry": {
-      "inputs": "67e9f8c71c4c80710ce89adabe8d970cb032e366fb6110a75a06e49bf2efc815",
+      "inputs": "2e6242d31dab51c50616c095565dc4ab642b4c0f901be18d2d7b5773098afe66",
       "commands": [
         "laser test kernel_metrics_registry_test.lsrk --json",
         "laser build kernel_metrics_registry_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -87,7 +87,7 @@
       "residual": 3
     },
     "wake_callback": {
-      "inputs": "ce2e1c5c1528f1ea36acbe667b0298acfd457de4312675457498742183e55d7d",
+      "inputs": "3c3d2b192184e23bb78ca2194b7a520c2a8e73700be445c6c26ea5642db61ce5",
       "commands": [
         "laser test wake_callback_test.lsrk --json",
         "laser build wake_callback_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -108,7 +108,7 @@
       "residual": 3
     },
     "reload_result": {
-      "inputs": "e7d2f08fb080b890eb1c64efd78e9bc037b834778ed563f340646864b8e95022",
+      "inputs": "8b41045b48c2f1ff612baf08b6fb9457d562c957ecf7b9a9f310265f79e419a8",
       "commands": [
         "laser test reload_result_test.lsrk --json",
         "laser build reload_result_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -129,7 +129,7 @@
       "residual": 3
     },
     "reload_status": {
-      "inputs": "6dd41a07fca8e0f7c7ab85c32eb48c9d1f8820bd8a145a490d6a5c644906bdda",
+      "inputs": "05984021a862cf1533edd5d9f6983504b3db9b628e0e0718109a2acf738049ba",
       "commands": [
         "laser test reload_status_test.lsrk --json",
         "laser build reload_status_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -150,7 +150,7 @@
       "residual": 3
     },
     "worker_reload_event": {
-      "inputs": "4ad2908a6fac053bc8a2263b47e171cce0bdd8ce4a0993a85841a3f93975788e",
+      "inputs": "38b0679d7a07e2082279952c73c493fe305f4595496c5e74bc5bc50d101d4c3b",
       "commands": [
         "laser test worker_reload_event_test.lsrk --json",
         "laser build worker_reload_event_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -171,7 +171,7 @@
       "residual": 3
     },
     "property_request": {
-      "inputs": "726bfb19af79eb103b5a7d5d1d7be48ca3ab95d5bb0b6b19ee318d681204c49f",
+      "inputs": "3ec4ee1575a6390fbe3df6ef7e74e5ed68e6b409b113b248089228ea05476a4f",
       "commands": [
         "laser test property_request_test.lsrk --json",
         "laser build property_request_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -192,7 +192,7 @@
       "residual": 3
     },
     "captured_logs": {
-      "inputs": "80646e40039e3ef32762635bfdaaf6d78785914e02e740723cc3936211d36dd6",
+      "inputs": "f071954cda4f5a37338531d5556a130f52fc403fa83fea4324304a8f58b75e74",
       "commands": [
         "laser test captured_logs_test.lsrk --json",
         "laser build captured_logs_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -213,7 +213,7 @@
       "residual": 3
     },
     "reload_socket": {
-      "inputs": "b2584a04b3280df21d7699e31ac0a5a00465b93ca9a72f0baa8d04fbed93b632",
+      "inputs": "0c546e2c5e19345c9dba19dc1957957af7e403e2cb4ddf8906782e7051a601d3",
       "commands": [
         "laser test reload_socket_test.lsrk --json",
         "laser build reload_socket_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -234,7 +234,7 @@
       "residual": 3
     },
     "kernel_metrics_entry": {
-      "inputs": "bdfb307610c771f5a7a17c1bb9d6b5b095ff564e90160c0c3a0c89946c9bddc5",
+      "inputs": "6e08cd203c4b1d73bb7a462422257cf39607379e510618910025cd03e169c394",
       "commands": [
         "laser test kernel_metrics_entry_test.lsrk --json",
         "laser build kernel_metrics_entry_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -255,7 +255,7 @@
       "residual": 3
     },
     "control_msg": {
-      "inputs": "980ff9a2497d56b46bfa8b31d9904e2eec3cf90119a5ed84c0e175b7ef273ead",
+      "inputs": "debbf4b20b5c987a145eab87b304437bfb86c0c19d97ffe4d376fe8f775228b0",
       "commands": [
         "laser test control_msg_test.lsrk --json",
         "laser build control_msg_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -276,7 +276,7 @@
       "residual": 3
     },
     "hot_reload_ctx": {
-      "inputs": "437934239b092f6c5a99053822bd2a5bba789843c050b1da71cf244f4f1493a7",
+      "inputs": "c892930a5bdbb596e7b4e00360b7d4fca5e0298ca338a98675b64fd972b504a6",
       "commands": [
         "laser test hot_reload_ctx_test.lsrk --json",
         "laser build hot_reload_ctx_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -297,7 +297,7 @@
       "residual": 3
     },
     "reload_hook": {
-      "inputs": "1a081d3d7c53b5cf485d3afd59d2c2cd957830bd69a2106556ef5b51449b2da2",
+      "inputs": "3958f748c8415b2d22e2ac2389e894c538f04502b57a1cc707746f2df6b204bf",
       "commands": [
         "laser test reload_hook_test.lsrk --json",
         "laser build reload_hook_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -318,7 +318,7 @@
       "residual": 3
     },
     "timer_hooks": {
-      "inputs": "81072ca1e5fe3235a4a3c6f9f29b70e6a128c14c3ca91431a4b81cea7ae6427d",
+      "inputs": "f4afdba4567cc3727efff1e6f5dc689d1f0a40c6cad4b33f9227b4180114763c",
       "commands": [
         "laser test timer_hooks_test.lsrk --json",
         "laser build timer_hooks_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -339,7 +339,7 @@
       "residual": 3
     },
     "generation_ring": {
-      "inputs": "17879d64ee9ce0247e751c854cc49932ec849120266d872811c57e7600d17311",
+      "inputs": "cbd32d5c296c1d88334c6fd728add1fffdddaa4a208642d468228697026c1b5a",
       "commands": [
         "laser test generation_ring_test.lsrk --json",
         "laser build generation_ring_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -360,7 +360,7 @@
       "residual": 3
     },
     "http_reply": {
-      "inputs": "960e1fd97d738c073cca670297660a4cc7a33a22be7ac14a7e5e4c9baa260213",
+      "inputs": "bb6a1ffb867c009a5194402800faff48d5605a3f36c132f19f02d5a5926261d6",
       "commands": [
         "laser test http_reply_test.lsrk --json",
         "laser build http_reply_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -381,7 +381,7 @@
       "residual": 3
     },
     "latest_binary_slot": {
-      "inputs": "2669320c7a10d1d43bcfbd9c3751a7000d54324a501e58a5cebc163228b5a3b3",
+      "inputs": "81e3292acc0ff9af6974f51805f678c21f949d21ab66d88cacfe3621621545c5",
       "commands": [
         "laser test latest_binary_slot_test.lsrk --json",
         "laser build latest_binary_slot_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -402,7 +402,7 @@
       "residual": 3
     },
     "lazy_tokio_runtime": {
-      "inputs": "92998bafeb01b0e3d1666b77d658a97f0d90a286d0ef6ae757a50e5fd2de7e3c",
+      "inputs": "773d700365ad0b888c64cdb0fa005b639f373b19da21d379071dee1b5b859438",
       "commands": [
         "laser test lazy_tokio_runtime_test.lsrk --json",
         "laser build lazy_tokio_runtime_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -423,7 +423,7 @@
       "residual": 3
     },
     "listener_commands": {
-      "inputs": "1ba293d3bc1ebaf3dddbc42ddeb817e3589628627da4358cca5c584247158271",
+      "inputs": "f9d330d5bcd1f016f6f1ea50d7caf8890e0cd26cc3f4acfa103a0f80218f4dbf",
       "commands": [
         "laser test listener_commands_test.lsrk --json",
         "laser build listener_commands_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -444,7 +444,7 @@
       "residual": 3
     },
     "serve_event": {
-      "inputs": "3ade72a7ae85730950122535905a872e7d8ebfe250f380db404091cc88de9420",
+      "inputs": "21db814fd0b3ebd0408b5c3577666cf8fd63ace0194b3b3c95959ab6e73b1a2b",
       "commands": [
         "laser test serve_event_test.lsrk --json",
         "laser build serve_event_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -465,7 +465,7 @@
       "residual": 3
     },
     "upgrade_config": {
-      "inputs": "e665600f1ad664503a7fa5e989d5fcbcdac88e1a8d461eae0c68e41f15145115",
+      "inputs": "093383750f590d6646c2f58525ce9ffdd3edccf61c430c244dff07a5b4c45ac2",
       "commands": [
         "laser test upgrade_config_test.lsrk --json",
         "laser build upgrade_config_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -486,7 +486,7 @@
       "residual": 3
     },
     "ws_outbound": {
-      "inputs": "4852766db9e18e40b6517d08b2e33c9e0d6479e4bfa41a20e95adaff4eabd478",
+      "inputs": "66955041e07c9dfa0b06d5e7074821164453933913a02b182cced338ac781c33",
       "commands": [
         "laser test ws_outbound_test.lsrk --json",
         "laser build ws_outbound_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -507,7 +507,7 @@
       "residual": 3
     },
     "surface_js_context": {
-      "inputs": "c5c8e3cfcd498a7460ce823ed207013b314872923e78a483031a065b17efe81c",
+      "inputs": "ebe6d86c450e2acb60382e85648d541e7381accfe6c6e25c2752334d81a38ccc",
       "commands": [
         "laser test surface_js_context_test.lsrk --json",
         "laser build surface_js_context_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -528,7 +528,7 @@
       "residual": 3
     },
     "surface_listener": {
-      "inputs": "78d7764f417bedc53bdfcc343ef895d843dce36825266241adfea31c748498d0",
+      "inputs": "0fc38088816f19d6fd0fc212959713c66649b35a560cfb0fdd463238a4590878",
       "commands": [
         "laser test surface_listener_test.lsrk --json",
         "laser build surface_listener_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -549,7 +549,7 @@
       "residual": 3
     },
     "vm_raster_kernel_override": {
-      "inputs": "426961ade2730fcc2e94bf243bca7fa612fceccc4dcae9e8921bb46babe1c964",
+      "inputs": "175243dfdc3797129b56a53b174dca2fe9c38499d5017ae5d0dd4abcce9c1ecb",
       "commands": [
         "laser test vm_raster_kernel_override_test.lsrk --json",
         "laser build vm_raster_kernel_override_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -570,7 +570,7 @@
       "residual": 3
     },
     "dev_supervisor_opts": {
-      "inputs": "c5c929959184e646ca43192b67ae6da15832f3d0bb6a82841d1d1fe2abadfcf8",
+      "inputs": "682d309935171afae7e1ad9bc69e2073b285e535eb15cc1f657da54389e76322",
       "commands": [
         "laser test dev_supervisor_opts_test.lsrk --json",
         "laser build dev_supervisor_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -591,7 +591,7 @@
       "residual": 3
     },
     "export_names": {
-      "inputs": "9f62f6824cd049896ee5b03a7e0b750536f9e97f9a677d2d9e95ca56e108832e",
+      "inputs": "9bed09d42f2fe5a7104a6b5eeeb7e806612872e3433b08ca9d227b6aa2d4dce0",
       "commands": [
         "laser test export_names_test.lsrk --json",
         "laser build export_names_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -612,7 +612,7 @@
       "residual": 3
     },
     "worker_config": {
-      "inputs": "db41973eebad19416c2b487739e697757276885f30b3290ff15340495e83a76d",
+      "inputs": "b612db3adf2ca7e154e2ce5bd2efcd173f7aaf198b96d798f6e03f6e6631e4ee",
       "commands": [
         "laser test worker_config_test.lsrk --json",
         "laser build worker_config_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -633,7 +633,7 @@
       "residual": 3
     },
     "source_signature": {
-      "inputs": "e6bd1cfd7020e3215c6a976100edc08370c95637a98f8e3e2e01832fca3f5bda",
+      "inputs": "f12e8c59e1043936dc36513f4ec32fdcc139fccabe5bdc1397a671321c7e7c61",
       "commands": [
         "laser test source_signature_test.lsrk --json",
         "laser build source_signature_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -654,7 +654,7 @@
       "residual": 3
     },
     "aot_boot_spec": {
-      "inputs": "cd48d4ad89721720731876093cb65b08c0efe06f73c2f4abfd230c6fa6f66424",
+      "inputs": "4aa71e0bab9ab17516d658633ee4767cd597ef31911b8f7aa63fb3acd4962a6c",
       "commands": [
         "laser test aot_boot_spec_test.lsrk --json",
         "laser build aot_boot_spec_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -675,7 +675,7 @@
       "residual": 3
     },
     "coalescer_state": {
-      "inputs": "86ef5555287abcb781c94997f387c48a607b4125663ef6beb3d275aa36f772e7",
+      "inputs": "1ea28b5837a4da6c3bb97c4deeeb42ef012ddf1252fa9d20b07c17f09c78d056",
       "commands": [
         "laser test coalescer_state_test.lsrk --json",
         "laser build coalescer_state_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -696,7 +696,7 @@
       "residual": 3
     },
     "promise_context": {
-      "inputs": "48c902a2149d5e823a5d743e28950b72c4ddb0a0029d23545ac89d245beca3bd",
+      "inputs": "09eddbc6bf989646da4e457910d2429d38d1d043b56fea26adb2ad6dd90a2ade",
       "commands": [
         "laser test promise_context_test.lsrk --json",
         "laser build promise_context_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -717,7 +717,7 @@
       "residual": 3
     },
     "promise_hook": {
-      "inputs": "352ef30fa15eeab5a6aebc05e9893f6e4aff73c53518b3584f2184eed1a88770",
+      "inputs": "81b6c881bad504410aaef9bd31f6b175d14cc022f9b9d326a9a0671ec185ff9e",
       "commands": [
         "laser test promise_hook_test.lsrk --json",
         "laser build promise_hook_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -738,7 +738,7 @@
       "residual": 3
     },
     "settled_reply": {
-      "inputs": "00882d7e583dedf80db349a0ed0b6854f92909120fe1b96b97428aef590cf16a",
+      "inputs": "380f4f99fb92497b7202b8a21e8559a668a5652916d1ec1c370a79aa35334f6c",
       "commands": [
         "laser test settled_reply_test.lsrk --json",
         "laser build settled_reply_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -759,7 +759,7 @@
       "residual": 3
     },
     "source_sets": {
-      "inputs": "8f8c6d036a0751afef95157c1fd6202aafd2bb06686fe2aca62a4ec791dd4d4f",
+      "inputs": "2b48cc57ece1895b8378f062657ae9e5ef03b38e8f62be06aa30f44ff1e0a682",
       "commands": [
         "laser test source_sets_test.lsrk --json",
         "laser build source_sets_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -780,7 +780,7 @@
       "residual": 3
     },
     "staging_invalidations": {
-      "inputs": "938e4e68bab8762fb1af32f23fde65850919cadc7551d74fa7872012341c2ff3",
+      "inputs": "a5a7618f758b662f413f1d7b466465f26fcd2bdd34f2388f84e0a7b62f93dcb0",
       "commands": [
         "laser test staging_invalidations_test.lsrk --json",
         "laser build staging_invalidations_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -801,7 +801,7 @@
       "residual": 3
     },
     "worker_cmd": {
-      "inputs": "e3e4af57a274e8a041b22cc5cd9d5040c0828d296656529eed44d0a6e25f7fd7",
+      "inputs": "ead25edc65599a5001241b93958e38059d0e0deb216e3a0cbcebb06a8ad4aa0a",
       "commands": [
         "laser test worker_cmd_test.lsrk --json",
         "laser build worker_cmd_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -822,7 +822,7 @@
       "residual": 3
     },
     "active_server": {
-      "inputs": "31ab4e14085d9be6c6ae0304f755175348ca778f56b492808fcc30341b7bb8c6",
+      "inputs": "47d570b15056b2341663faf63cb35d2aa7d0ab073bbe11d323817502608f02e4",
       "commands": [
         "laser test active_server_test.lsrk --json",
         "laser build active_server_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -843,7 +843,7 @@
       "residual": 3
     },
     "active_socket": {
-      "inputs": "7687e13db949a24ed93ad122323f561547b3dc5979f5f5c0c2916ba1858c5ca3",
+      "inputs": "cfe8f2520bc70e4201d5ae9a7fd2dd0173673d2ad7c313affb58704ef0d09604",
       "commands": [
         "laser test active_socket_test.lsrk --json",
         "laser build active_socket_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -864,7 +864,7 @@
       "residual": 3
     },
     "pending_request": {
-      "inputs": "b089d4e8c920e788253a96ff6f8da2c8c5fc88d7745c2f79009fc89e0d991b30",
+      "inputs": "945e148bf38e70e81ce22e38e661469390cd9e73f549000d81710a2068bff847",
       "commands": [
         "laser test pending_request_test.lsrk --json",
         "laser build pending_request_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -885,7 +885,7 @@
       "residual": 3
     },
     "serve_handler": {
-      "inputs": "dcecb537a2422da8784b218655ded6d3208f97a98b05c492d41bf5283a7492f6",
+      "inputs": "f88535a7a987bb8c8bfed8188165b12a229ef74d7683807ac059c0164b030735",
       "commands": [
         "laser test serve_handler_test.lsrk --json",
         "laser build serve_handler_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -904,7 +904,7 @@
       "residual": 3
     },
     "serve_js_context": {
-      "inputs": "8ca888764c0dc0f60fcf17e3cd7dd2470ed8ff5347534a162fc88698aacd2017",
+      "inputs": "ffde09b85aeb388fd55d94bb7331742e1c53b0b7ccb6b215d51ba871e7f3d1ef",
       "commands": [
         "laser test serve_js_context_test.lsrk --json",
         "laser build serve_js_context_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -925,7 +925,7 @@
       "residual": 3
     },
     "driver_state": {
-      "inputs": "7c61dc1e6669d448c8fe849de6a9d77e253ef628af7b2e5a98379f0f258d3cc7",
+      "inputs": "b96666ca2f0049de76a9b230455ce2ebaa6b74777da01902c23aa285476ae5b0",
       "commands": [
         "laser test driver_state_test.lsrk --json",
         "laser build driver_state_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -946,7 +946,7 @@
       "residual": 3
     },
     "kernel_history": {
-      "inputs": "98469ba89005f39ef8559422f038191e92ba478fba0a4c8069194095936c7f86",
+      "inputs": "befddaf85c4b999af05d1336cf3b72c5f84c846d05fbd6b492e3f9c6bf0aee4c",
       "commands": [
         "laser test kernel_history_test.lsrk --json",
         "laser build kernel_history_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -967,7 +967,7 @@
       "residual": 3
     },
     "kernel_stage_outcome": {
-      "inputs": "500d507ea010831b3e4bc864cc4cf6541d0252e585f8dc623b41167fd9320d2d",
+      "inputs": "ed0f3ff1d11f2d421b90e6e4d32a136810b0382e89e46e475c95e79786ed38bd",
       "commands": [
         "laser test kernel_stage_outcome_test.lsrk --json",
         "laser build kernel_stage_outcome_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -988,7 +988,7 @@
       "residual": 3
     },
     "pending_swap": {
-      "inputs": "c201d28d2aefdb49022d7fc60af17c7bb2a0472a6c3d14cbdb87b10850f8877d",
+      "inputs": "58b97890d9c5b657d2e27cc7795b1d0a307989367e5dd22cfd528d4c0a9b08a4",
       "commands": [
         "laser test pending_swap_test.lsrk --json",
         "laser build pending_swap_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1009,7 +1009,7 @@
       "residual": 3
     },
     "undo_target": {
-      "inputs": "fc47dc518608159e98ef8a93a4f8826d32519d3eb50b5d00e561ea724a7125ec",
+      "inputs": "92455de81ccd306f9f6940e40fab679b65e01d63691af4321e96a13b21207254",
       "commands": [
         "laser test undo_target_test.lsrk --json",
         "laser build undo_target_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1030,7 +1030,7 @@
       "residual": 3
     },
     "compiled_ts": {
-      "inputs": "ba753a29eb7940ab09dd90228b7e0093e7f6a2a58f68f6e39d975ea5a4edcb50",
+      "inputs": "e5d2ee9731a89d069fb6bd76addd71b8eabaa60fb794e2a7e564fb2b319078b9",
       "commands": [
         "laser test compiled_ts_test.lsrk --json",
         "laser build compiled_ts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1051,7 +1051,7 @@
       "residual": 3
     },
     "digest_cache": {
-      "inputs": "bb357e033f43fdf8c96b726d1d100a35053eae1b4c8ddad36bcb32ac460d9f16",
+      "inputs": "7948db102758e114ff51539620508a0100b448fbbb6ed9f2bf77977dc508f10a",
       "commands": [
         "laser test digest_cache_test.lsrk --json",
         "laser build digest_cache_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1072,7 +1072,7 @@
       "residual": 3
     },
     "kernel_actor_cmd": {
-      "inputs": "8371f3aaca476df9365305910e1188f463bfdc395c91d949bc1d22939e485465",
+      "inputs": "0aca74c01753b5ec9b7aee60515285c6efbb91f9d20537bce7fb7f9c1022148c",
       "commands": [
         "laser test kernel_actor_cmd_test.lsrk --json",
         "laser build kernel_actor_cmd_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1093,7 +1093,7 @@
       "residual": 3
     },
     "kernel_vm_state": {
-      "inputs": "cb0e02462134be9ef0cf1816c6152af5d013a1394062ede89475d4565f0d1600",
+      "inputs": "f1e11e1a7d944e35636cfac5a72b7fe670cf1e712f4417fd093db675aa5e2299",
       "commands": [
         "laser test kernel_vm_state_test.lsrk --json",
         "laser build kernel_vm_state_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1114,7 +1114,7 @@
       "residual": 3
     },
     "budget_guard": {
-      "inputs": "4734922a2e66a70eae13f82932af0fc0440f0e8ee015b48610ba1d77fbb3dec3",
+      "inputs": "20919a671ef581c6a9f2ad0f556ef29e6d7ca7f68f001d275ac90676e9e806eb",
       "commands": [
         "laser test budget_guard_test.lsrk --json",
         "laser build budget_guard_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1135,7 +1135,7 @@
       "residual": 3
     },
     "surface_bytes": {
-      "inputs": "f4106e6c175e6a678e9daf625f1422ba0876db784856a25f42f4e48ede401f27",
+      "inputs": "42610b3e56e9ff528bc78c7cdb013b989afecade4053677546bd5ae43cde4b39",
       "commands": [
         "laser test surface_bytes_test.lsrk --json",
         "laser build surface_bytes_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1156,7 +1156,7 @@
       "residual": 3
     },
     "build_opts": {
-      "inputs": "55e8697f3897f9fd91674c2cd3d6354469422cb3a004726190983896349c464a",
+      "inputs": "0180f07940fb748e92ff02d330faf74d8734ce3874cfff2ccc475e233cf586ef",
       "commands": [
         "laser test build_opts_test.lsrk --json",
         "laser build build_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1177,7 +1177,7 @@
       "residual": 3
     },
     "reload_socket_buffers": {
-      "inputs": "de0f00fd13ef424553f821d127448bdc04e9cea24474f24ff015794874423788",
+      "inputs": "c50c56097702c0acb86d553404fb30f2042a3ea896fecc8a443b295f58ddf679",
       "commands": [
         "laser test reload_socket_buffers_test.lsrk --json",
         "laser build reload_socket_buffers_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1198,7 +1198,7 @@
       "residual": 3
     },
     "wire_diag": {
-      "inputs": "efd493ae848e880cc653217cba5dd7db2370a4a7c61f2744a88d537a462b0eb1",
+      "inputs": "c2fb1853021ef374ba4b13b357ff82950ea876868e7e0e9d0e5bf497fd2f8a68",
       "commands": [
         "laser test wire_diag_test.lsrk --json",
         "laser build wire_diag_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1219,7 +1219,7 @@
       "residual": 3
     },
     "wire_header": {
-      "inputs": "5b5f53e98a1fc53a40353abdc07e7c9862dd2438f25cfaf121859e3ce9968737",
+      "inputs": "0a6e2135e83f6bc2e6af4dcb9c3263f67198724c8ed13f48d8dfdb80daf4b2f5",
       "commands": [
         "laser test wire_header_test.lsrk --json",
         "laser build wire_header_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1240,7 +1240,7 @@
       "residual": 3
     },
     "dev_reload_opts": {
-      "inputs": "25e34934b3acf955df157cb7a86377e5287632fdecd1566786535a136c3edeb5",
+      "inputs": "9769dc1f97ce885a211d2d7abfe9d0f5c5715ab2ae2ed65262d763bb46d0d0e0",
       "commands": [
         "laser test dev_reload_opts_test.lsrk --json",
         "laser build dev_reload_opts_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",
@@ -1261,7 +1261,7 @@
       "residual": 3
     },
     "value_traversal": {
-      "inputs": "ea9d89290712e6918d15e4f879c1911282a510317ed970c568a9cbe496b80ba8",
+      "inputs": "e7afab8eff515f3b907f8b5d61cb4bc4aa1a7212f118974346d3b739a50664a0",
       "commands": [
         "laser test value_traversal_test.lsrk --json",
         "laser build value_traversal_test.lsrk --release --lean --target=wasm32 -o run.wasm --json",

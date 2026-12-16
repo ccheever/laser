@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/tui-stub/src/serve_js/helpers.rs,248,src,complete,2,serve.lsrk effects.lsrk policy.lsrk ../shared/text.lsrk ../surface/frames.lsrk,K controls all helper operations and policy storage. Rust converts inputs and performs requested Ibex heap and VM operations. The linked comparison and bypass controls run under the root check.
-host/tui-stub/src/serve_js/net_rt.rs,871,src,partial,2,serve.lsrk policy.lsrk,K checks hosts and origins and owns reservation and latest binary transitions. Rust retains atomic operations and Tokio and HTTP.
-host/tui-stub/src/serve_js.rs,1395,src,partial,2,serve.lsrk,K checks staging and handler admission and upgrade eligibility. Rust still dispatches the VM and transports.
+host/tui-stub/src/serve_js/net_rt.rs,871,src,partial,2,serve.lsrk policy.lsrk credit.lsrk ../shared/budget_guard.lsrk ../shared/latest_binary_slot.lsrk,K owns policy and byte accounting including retry and latest-slot publication. Rust performs atomics and locks and retains the Tokio and HTTP runtime.
+host/tui-stub/src/serve_js.rs,1395,src,partial,2,serve.lsrk inert.lsrk lifecycle.lsrk ../shared/active_server.lsrk ../shared/active_socket.lsrk ../shared/pending_request.lsrk,K drives default installation and failures and net admission and ordered retirement. Rust retains event dispatch and transport.
 host/tui-stub/tests/serve_integration.rs,463,test,untouched,0,,The two TCP tests require the net feature and network access.

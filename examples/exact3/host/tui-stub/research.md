@@ -676,3 +676,49 @@ scheduling produced wide ranges even between Rust runs. Treat the
 higher K medians as observations on this host. Process RSS includes
 initialization and cannot isolate per-call allocation. Raw samples are
 in surface/bench.csv.
+
+## Serving without a listener on update 7
+
+The lead claimed serve in a separate commit after the shared publication
+and an origin check. See serve/research.md for the queue trace, the
+default VM calls and the net profile channel comparison. The joined
+archive imports five more of the existing sibling declarations without
+editing the frozen file. A shared table still needs a host handle for
+each actual VM root, sender, queued buffer or atomic.
+
+### Focused mutation commands
+
+All kmutate entry points now use oracle/sweep.py. The fast command
+builds the file's own fixed K test project. The run command uses that
+same replay and the Wasm comparison. Both stages short-circuit. Each
+pass caps the sample at 40 and the jobs at two. No Rust build, generated
+stream or other group's test is part of these commands. The controller
+receipts retain the exact joined bytes and runner command. The new
+receipts include the staged launcher and Node runner hashes too.
+Calling the three controller launchers on current inputs only verifies
+their saved receipts. Earlier samples retain their actual command.
+
+The positive combined run at a08e0fc12f verified all 82 prior explicit
+refusals. For that replay the unchanged executable paths exclude
+oracle/owner.py's optional mutate function and oracle/groups.py's
+combined build function joined. The separate row check excludes
+shared/oracle/rows.py's optional renew function. The three files
+changed only inside those functions. To avoid repeating unchanged
+faults I compared the old and new files byte for byte with precisely
+that top-level function removed (Python AST lineno through end_lineno,
+including its own last line). Their SHA-256 digests after exclusion
+were identical on both sides.
+
+| Script | Excluded function | SHA-256 of all remaining bytes |
+| --- | --- | --- |
+| oracle/owner.py | mutate | b99840616c591d1ce3eddc2d9579275a4fb0936a22b4cba6b02b59f37ad607cd |
+| oracle/groups.py | joined | 86d32fa6b48c2d519a3dd8f7c997c0971d21c95f5142619c3aee56750d10a0ba |
+| shared/oracle/rows.py | renew | afdf2f796e3544535bea0553703f1e06dd1315f5fd396fa0aed3596e0b91ada8 |
+
+I verified the prior full digests against that commit before updating
+the two script references in the five group receipts and recomputing
+the 61 contract input digests. Source, tests, K dependencies, sample
+tables, recorded edits, commands and verdicts are unchanged. The updated
+receipts again passed the existing whole-file verifier. The original
+receipts remain in a08e0fc12f. These are reused results. The only fresh
+samples for this change are credit, inert and lifecycle.

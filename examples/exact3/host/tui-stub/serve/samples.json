@@ -1,0 +1,40 @@
+{
+  "credit": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "budget_guard.lsrk": "9f10e0fc31513db715b470d5074dbd50cebe02a2a7fc1e7645cbf19d228d88a2",
+      "credit.lsrk": "d9abb1d64efa9bdb10d65a68b0575df4b6ac0a6f32a6ba1b1e5f15359bff2e45",
+      "latest_binary_slot.lsrk": "f9f86af070667ce31df880a0ac83014a28d0ce61f96727fe584c91c767c0de1f",
+      "oracle/sweep.py": "32a3ae3ff3e98c8e81c23fef0ee6159628d5e9abd436d42d1f2dedd5a6b2a870",
+      "oracle/wasm.js": "90a0a738dc29e48c86fd5154dbc842e49d612c552eb8606b1fd4e22b63ec4f19",
+      "results": "c1f191aba9e780b71a2a403c40eb4226bced1e4b1731b94976d6cd5cc4f95962",
+      "runner": "2c429a5351453d2c26e3abf1b881b3008f7b4b976d256ef875290c718df8a413",
+      "tests": "d37927c70133dd386e0dc4e770aa3d90f1d1fcc35dfdbf7511a569d4a072781b"
+    }
+  },
+  "inert": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "inert.lsrk": "4a6785c62f86be47aa7091b33815564b8b9aaf98890c4f4e5541195ef482d2d0",
+      "oracle/sweep.py": "32a3ae3ff3e98c8e81c23fef0ee6159628d5e9abd436d42d1f2dedd5a6b2a870",
+      "oracle/wasm.js": "90a0a738dc29e48c86fd5154dbc842e49d612c552eb8606b1fd4e22b63ec4f19",
+      "results": "8fa6cadbf692808a10aac73a961a889c8741a3fea19d9b9d32fbdeb5a6fb4e12",
+      "runner": "fc08984c8d2a7240812bcee4d48272ec67fa8acdd88209c5c0de4ccb6246b296",
+      "tests": "e3704cbb454df4c270b62ac0de9f1cb46b8a7b6c1151bc76e7378e0716d1222e"
+    }
+  },
+  "lifecycle": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "active_server.lsrk": "4d3011747250305f27a0a81cd782223ab57873abedbb426d9e8ec8f50e7bd21e",
+      "active_socket.lsrk": "e11f817c49c932c669579afa46a7a0084a28103df12fb31bc6e346972ca3ead8",
+      "lifecycle.lsrk": "9c1a6aab28787e839361e8eaa58efc904773be2519010f904c07a8d275b3acf9",
+      "oracle/sweep.py": "32a3ae3ff3e98c8e81c23fef0ee6159628d5e9abd436d42d1f2dedd5a6b2a870",
+      "oracle/wasm.js": "90a0a738dc29e48c86fd5154dbc842e49d612c552eb8606b1fd4e22b63ec4f19",
+      "pending_request.lsrk": "e8e6b397ff8e2a530c5cb4c6bcdc2315eb2975252d57e0654235d2a3a238e560",
+      "results": "ea55ce56290083a692b200cd82f5034d4342b3653e5ddbf03506f796dcd3af0c",
+      "runner": "97fe7cec9aa2adb52e6cd9328126ab346f32b70d625ad5df0ea67b34f0105293",
+      "tests": "5b5dbbd3d0d523cfd81ea52c965c8374626a233bbe739ae9fb469b83173c497f"
+    }
+  }
+}

@@ -76,16 +76,16 @@ def record(key, out):
 
 def mutate(key):
     assert key in UNITS
+    import sweep
+    if unit_samples.current("surface", sys.modules[__name__], key):
+        return
     tmp=Path(os.environ["TMPDIR"])/("sample-surface-"+key)
     stage(tmp)
     file=key+".lsrk"
     shutil.copyfile(Path("surface",file),tmp/file)
     (tmp/"tests").write_text(unit_samples.test_input(sys.modules[__name__], key))
     out=tmp/"mutations.tsv"
-    out.unlink(missing_ok=True)
-    cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    cmd += unit_samples.command(key)
-    subprocess.run(["kmutate",file,"--root",".","--run",cmd,"--out",out],cwd=tmp,check=True)
+    sweep.run(tmp, file, "main.lsrk", unit_samples.command(key), out)
     record(key,out)
 
 
