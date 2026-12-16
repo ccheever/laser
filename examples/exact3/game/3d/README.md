@@ -11,7 +11,7 @@ fixes the build order and assigns each Rust path to one group.
 all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
 including all 41 source files and eight examples. The implementation
 has 9,723 K lines across 77 group files, 3 shared modules and the frozen
-schema. The 413 vendor files, generated bindings and scaffolding have
+schema. The 501 vendor files, generated bindings and scaffolding have
 separate counts.
 
 Of 93 Rust test paths, 90 are replayed and one has partial coverage.
@@ -51,10 +51,11 @@ covers eight completed source rows and 4,266 distinct Rust lines.
 All three operations are adopted. The last two entries overlap.
 [NEEDS.md](NEEDS.md) identifies external owners.
 
-The combined run used 383 provider files. A later merge brought that
-number to 413. The [provider comparison](oracle/provider-refresh.json)
-records both manifests and the identical K inputs to every production
-build and replay. The schema and vendor audit ran again on the 413 files.
+The [latest provider comparison](oracle/provider-501.json) checks all
+13 production units and their 13 replay suites before and after the
+refresh from 413 to 501 files. Every compiler input matched byte for
+byte. The [earlier comparison](oracle/provider-refresh.json) records
+the previous move from 383 to 413.
 
 ## What K owns
 

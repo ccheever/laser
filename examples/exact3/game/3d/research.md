@@ -154,7 +154,7 @@ comparison tests that dependency explicitly. In the joined run, Rust provides co
 carriers, the renderer and the external device callbacks. The other
 twelve groups supply their own K exports and adapters. The replay and the integration cover different boundaries.
 
-The manifest in vendor/sources.sha256 pins 413 unchanged copies. Providers
+The manifest in vendor/sources.sha256 pins 501 unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
 007. The build selects the original base UTF-8 functions, game data FNV,

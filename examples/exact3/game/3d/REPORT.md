@@ -36,8 +36,8 @@ The last three playback files also use the animation work record.
 
 [Imports by group](EXPORTS.md#imports-by-group) cover all assignments.
 [NEEDS.md](NEEDS.md) has no outstanding external type requests.
-The [provider comparison](oracle/provider-refresh.json) reconciles
-the 383 files present at the start of the checks with the current 413.
+The [provider comparison](oracle/provider-501.json) reconciles
+the 413 files present at the start of the checks with the current 501.
 All 26 compiled production and replay inputs matched byte for byte.
 
 The unmodified release programs passed 232 3D and five sky tests
@@ -2015,3 +2015,18 @@ A scratch build with unchecked doubling restored failed as intended.
 ```text
 error[E0080]: attempt to compute `2147483648_u32 * 2_u32`, which would overflow
 ```
+
+At 18:38 `./check.sh development` completed a fresh build and both
+unfiltered runs. The [receipt](oracle/development.json) records all
+399 matching outcomes, 293 producer callers and both exit statuses.
+The 18:39 merge brought the provider selection to 501 files. The first
+scratch comparison imported the live shared modules into a staged
+tree and failed Python's relative path check. Separate processes
+rooted in each copy resolved the paths. All 26 input files were
+identical, including all shared operations. The 88 added and nine
+updated provider files are copied from aa4e82d684.
+
+The unfiltered whitespace check reported “new blank line at EOF”
+in the unchanged provider copies game/core/shared/diagnostics.lsrk,
+shapes.lsrk and values.lsrk. All three matched the upstream files
+with `cmp`. The authored changes passed the whitespace check.

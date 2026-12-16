@@ -228,3 +228,12 @@ K inputs, current group receipts and source coverage were verified
 before restoring done. Each of the 13 groups has an implementation
 directory. There is no unassigned group left to claim. The remaining
 two test issues are tracked in [BLOCKERS.md](BLOCKERS.md).
+
+## Provider refresh at aa4e82d684
+
+All 13 published groups are done. The 18:39 merge brought no group
+lane or new 3D request. It added eight clips, 58 core, 19 render-core
+and three device files, and changed seven core and two device files
+in the vendor selection. The [before and after inputs](oracle/provider-501.json)
+match for every production and replay unit. The new filesystem walk
+for the CLI has no consumer in this crate.
