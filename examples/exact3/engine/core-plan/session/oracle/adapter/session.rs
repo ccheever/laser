@@ -224,9 +224,9 @@ impl Port {
         }
     }
 
-    pub(super) fn store_pc(&self, slot: super::SlotsId, pc: u32) {
+    pub(super) fn store_pc(&self, slot: super::SlotsId, pc: u64) {
         let mut msg = [0; 10];
-        msg[..2].copy_from_slice(&[slot.0.into(), pc.into()]);
+        msg[..2].copy_from_slice(&[slot.0.into(), pc]);
         assert_eq!(self.call(114, &mut msg), 0);
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K active 114 {} {pc} {} {}",slot.0,msg[0],msg[1]);
@@ -799,20 +799,51 @@ impl Port {
 include!("params.rs");
 include!("number_pages.rs");
 
-pub(super) fn check_parameters(
-    p: &super::Plan,
-    row: &exact_plan::ActionsRow,
-    params: &[super::Value],
-) -> Result<(), super::ActionError> {
-    use exact_core_eval::ValueError;
-    if params.is_empty() { return Ok(()); }
-    let table = ParamSchema::new(p);
-    let mut stack = [0; 192];
+pub(super) struct Invocation([u64; 6]);
+
+impl Invocation {
+    pub(super) fn reply(&mut self, phase: u32, failed: bool) -> u32 {
+        native::ffi::cp_session_invoke_reply(
+            phase, self.0[1] as u32, self.0[4], u64::from(failed), &mut self.0,
+        ).unwrap()
+    }
+
+    pub(super) fn id(&self) -> super::ActionsId {
+        super::ActionsId(self.0[1] as u32)
+    }
+}
+
+pub(super) fn invoke(
+    p: &super::Plan, action: super::ActionsId, params: &[super::Value],
+) -> Result<Invocation, super::ActionError> {
+    use super::ActionError;
+    let row = p.actions.get(action.0 as usize);
+    let range = row.map(|r| r.params).unwrap_or_default();
+    let mut call = Invocation([0; 6]);
+    let mut phase = native::ffi::cp_session_invoke(
+        action.0, p.actions.len() as u64, range.start, range.len, params.len() as u64, &mut call.0,
+    ).unwrap();
     let mut extra = Vec::new();
-    for (id, arg) in row.params.iter().zip(params) {
+    let mut stack = [0; 192];
+    let table = core::cell::OnceCell::new();
+    loop {
+        match phase {
+            2 => return Ok(call),
+            9 => return Err(ActionError::UnknownAction(action)),
+            11 => return Err(ActionError::Arity {
+                action: p.str(row.unwrap().name).into(),
+                expected: range.len as usize,
+                actual: params.len(),
+            }),
+            1 => (),
+            _ => panic!("invoke request {phase}"),
+        }
+        let table = table.get_or_init(|| ParamSchema::new(p));
+        let id = exact_plan::ParamsId(call.0[2] as u32);
+        let arg = &params[call.0[4] as usize];
         let param = p.param(id);
         let name = p.str(param.name);
-        let status = if let Some((status, _)) = number_pages(&table, 0, name.as_bytes(), param.ty.0, arg) {
+        let status = if let Some((status, _)) = number_pages(table, 0, name.as_bytes(), param.ty.0, arg) {
             status
         } else {
             loop {
@@ -829,16 +860,11 @@ pub(super) fn check_parameters(
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K param {name} {} {status}", param.ty.0);
         }
-        let error = match status {
-            0 => continue,
-            1 => ValueError::Type,
-            2 => ValueError::NonFinite,
-            3 => ValueError::StringTooLong,
-            _ => panic!("parameter status {status}"),
-        };
-        return Err(super::ActionError::argument(error, p.str(row.name), name));
+        phase = call.reply(1, status != 0);
+        if phase == 10 {
+            return Err(boundary(status, Some(p.str(row.unwrap().name)), name, None));
+        }
     }
-    Ok(())
 }
 
 impl Port {
