@@ -72,6 +72,52 @@ fn reverse_query() -> usize {
     map.len()
 }
 
+// A separate stream keeps the parser corpus stable. Bind refusals use
+// out-of-range inputs or an unknown host, so the handle stays empty.
+fn ffi_cases() -> usize {
+    use ls::ffi::*;
+    use std::ptr::null_mut;
+    let mut rng = Rng(0xaa554433);
+    let mut h = exact_local_server_session_create();
+    let mut done = 0;
+    for i in 0..1_000_000 {
+        let live = i % 5 != 0;
+        let handle = if live {h as i64} else {0};
+        let raw = rng.draw();
+        let host = match i % 8 {
+            0 => -1, 1 => 256, 2 => 255, 3 => 3, 4 | 5 => 0,
+            6 => i32::MIN, _ => 3 + (raw % 253) as i32,
+        };
+        let port = match i % 8 {
+            4 => -1, 5 => 65536, _ => i32::from(raw as u16),
+        };
+        let id = rng.draw() as i64;
+        let valid = k::ls_id_ok(id).unwrap();
+        let bind = k::ls_ffi(1, live, true, host, port, true).unwrap();
+        let lookup = k::ls_ffi(2, live, true, 0, 0, valid).unwrap();
+        let close = k::ls_ffi(3, live, true, 0, 0, valid).unwrap();
+        let missing = k::ls_status(false, false, false).unwrap();
+        let status = if lookup == -3 { missing } else { lookup };
+        // SAFETY: the reference ignores the environment and class pointers.
+        // handle is null or our live session. No operation escapes this loop.
+        unsafe {
+            assert_eq!(k::ls_jni(bind, 0).unwrap(),
+                Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeBindLoopback(
+                    null_mut(), null_mut(), handle, host, port), "{live} {host} {port}");
+            assert_eq!(k::ls_jni(status, 0).unwrap() as i32,
+                Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeListenerPort(
+                    null_mut(), null_mut(), handle, id), "{live} {id}");
+            assert_eq!(if close == -4 { missing } else { close },
+                Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeCloseListener(
+                    null_mut(), null_mut(), handle, id), "{live} {id}");
+        }
+        assert_eq!(valid, u64::try_from(id).is_ok());
+        done += 1;
+    }
+    unsafe { exact_local_server_session_destroy(&mut h) };
+    done
+}
+
 fn main() {
     assert_eq!(k::ls_table(&mut [], 1, 9).unwrap(), 0);
     let mut rng = Rng(0xcafec0ffee);
@@ -342,7 +388,7 @@ fn main() {
         );
         count += 1;
     }
-    println!("{count} {}", reverse_query());
+    println!("{count} {} {}", reverse_query(), ffi_cases());
 }
 
 include!("common.inc");

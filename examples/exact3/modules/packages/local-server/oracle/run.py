@@ -78,9 +78,9 @@ def generate():
     shutil.copyfile(root/'oracle/generate.rs',ex/'generate.rs')
     env['K_BINDINGS']=str(work/'abi/local.rs')
     run('cargo','rustc','--offline','--locked','-p',pkg,'--example','generate','--','-C','opt-level=3','-L',work,'-lstatic=local',cwd=dest)
-    count,reverse=map(int,run(target/'debug/examples/generate').split())
-    assert count>=1_000_000
-    return count,reverse
+    count,reverse,ffi=map(int,run(target/'debug/examples/generate').split())
+    assert count>=1_000_000 and ffi>=1_000_000
+    return count,reverse,ffi
 exec((root/'oracle/integration.py').read_text())
 exec((root/'oracle/swift.py').read_text())
 if sys.argv[1:]==['swift']:
@@ -201,9 +201,10 @@ try:
     assert private>0
     portable=wasm(program(answers))
     assert portable==total
-    count,reverse=generate()
+    count,reverse,ffi=generate()
     evidence['rung2']=dict(vectors=total-private,private=private,
-        arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse)
+        arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse,
+        readiness_comparisons=count,ffi_iterations=ffi)
     evidence['rung3']=integrate()
     evidence['dependent_hourly']=swift_check()
     evidence['rung2']['mutated_port_failures']=replay(answers,True)

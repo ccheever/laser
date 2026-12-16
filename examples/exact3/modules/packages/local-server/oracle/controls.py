@@ -103,6 +103,24 @@ def result_controls(base,dest):
     for module in ('ffi','wake'):
         file=base/f'src/{module}.rs'
         source=file.read_text()
+        if module=='ffi':
+            # The isolated binary has Rust callers only. Catch a bad
+            # command before an invalid drop or unwind across a C frame.
+            source=source.replace('extern "C" ', '').replace('extern "system" ', '')
+            source=source.replace('unsafe { drop(Box::from_raw(slot.replace(', 'assert!(live); unsafe { drop(Box::from_raw(slot.replace(')
+            real='session.bind_loopback_at(LoopbackHost::from_code(h as u8).unwrap(), p as u16)'
+            source=source.replace(real, """match BIND_COMPLETION.replace(0) {
+                1 => Ok((19, "[::1]:9999".parse::<std::net::SocketAddr>().unwrap())),
+                2 => Err(LocalServerError::NonLoopbackRefused("refused".into())),
+                _ => """+real+""",
+            }""")
+            # Observe the entire record before JNI projects its ID.
+            source=source.replace('    ls_jni(s as i32, r.listener_id', """
+    if crate::k::decision_count()!=0 && s == Status::Ok {
+        assert_ne!(r.port, 0);
+        assert_eq!(r.family, if host == 1 { 6 } else { 4 });
+    }
+    ls_jni(s as i32, r.listener_id""")
         if module=='wake':
             # Compile the actual fallback under another name on Unix. Observe
             # arguments at the OS boundary even when poll would return at once.
@@ -163,7 +181,7 @@ def result_controls(base,dest):
         results[key]=name
     assert not ignored,('wrong K answers ignored',ignored)
     branches={}
-    for name in ['wake::wake_branches','wake::wake_failures']:
+    for name in ['wake::wake_branches','wake::wake_failures','ffi::ffi_branches','ffi::ffi_completions']:
         log=exercise(name)
         events=re.findall(r'^K_BRANCH (.+)$',log,re.M)
         assert events and len(set(events))==len(events),name

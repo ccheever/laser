@@ -29,3 +29,7 @@ pub(crate) fn sweep(name: &str, test: impl Fn() + std::panic::RefUnwindSafe) {
         eprintln!("K_BRANCH {name} {i} {}", trace[i-1]);
     }
 }
+
+pub(crate) fn decision_count() -> usize {
+    RUN.with_borrow(|r| r.as_ref().map_or(0, |(_,events)| events.len()))
+}
