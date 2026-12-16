@@ -749,6 +749,11 @@ def adapted_session(work, dest, env, records):
             requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
         if op == "40":
             requested.append((args, values.split(",")[0]))
+        if op == "233":
+            words = values.split(",")
+            if len(words) != 5 or words[0] != "1":
+                raise RuntimeError("incomplete wide store sequence")
+            requested.append((str(int(words[1])&0xffffffff), "1"))
         if op == "82":
             words = values.split(",")
             if len(words) != 1+3*int(words[0]):
@@ -758,7 +763,7 @@ def adapted_session(work, dest, env, records):
     if len(projected)!=241 or projected!=wanted_values or value_sites!=443 or value_commands!=6:
         raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
     item.update(value_actions=len(projected), value_stores=value_sites, value_commands=value_commands)
-    if len(requested) != 116+value_sites or sites != requested:
+    if len(requested) != 116+8+value_sites or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
     views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)

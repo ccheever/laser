@@ -2903,3 +2903,10 @@ at work_tests.rs:356. For 100 rows the output was
 10,000 and one million rows used 40,764 and 40,748 bytes.
 Moved the common adapter scratch buffers back to the stack and retained
 growth for deep or wide inputs. The unchanged test awaits a rerun.
+
+The wide overlay passed 456/458 versus stock 457/458. Both cost runs
+passed 25 with 6 ignored. The adapted check stopped at “RuntimeError:
+unexpected K write-site reads 567”. The checker omitted the eight new
+op 233 last_write_pc calls. Decoding the destination of each wide store
+from the stock vectors reproduced all 567 reads in order. The updated
+check requires those eight calls as well.
