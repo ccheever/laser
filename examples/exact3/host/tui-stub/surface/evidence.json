@@ -60,5 +60,22 @@
         "pilot"
       ]
     }
-  ]
+  ],
+  "units": {
+    "sources": [
+      "surface/events.lsrk",
+      "surface/creation.lsrk",
+      "surface/captions.lsrk",
+      "surface/route.lsrk"
+    ],
+    "per_arm": 10,
+    "wasm": 10,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "approved": 133,
+    "residual": 58
+  }
 }

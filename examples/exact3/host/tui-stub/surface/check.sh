@@ -4,4 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/tui/surface"
 mkdir -p "$TMPDIR"
+if [[ "${1:-}" == mutate ]]; then
+    shift
+    exec python3 -E -B oracle/surface_units.py "$@"
+fi
 exec python3 -E -B oracle/focused_test.py surface

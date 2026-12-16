@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+creation.lsrk	7	1	last==0	true	refused
+creation.lsrk	7	1	last==0	false	refused
+creation.lsrk	7	1	==	!=	refused
+creation.lsrk	8	1	last==11	true	refused
+creation.lsrk	8	1	==	!=	refused
+creation.lsrk	8	1	last==11	false	refused
+creation.lsrk	8	3	11	12	refused
+creation.lsrk	9	1	ok	false	refused
+creation.lsrk	9	1	ok	true	refused
+creation.lsrk	11	1	==	!=	refused
+creation.lsrk	11	1	last==12 or last==14	true	refused
+creation.lsrk	11	1	or	and	refused
+creation.lsrk	11	1	==	!=	refused
+creation.lsrk	11	1	last==12 or last==14	false	refused
+creation.lsrk	12	1	not ok	false	refused
+creation.lsrk	12	1	not ok	true	refused
+creation.lsrk	12	1	not	(removed)	refused
+creation.lsrk	12	2	+	-	refused
+creation.lsrk	14	1	>=	>	refused
+creation.lsrk	14	1	last>=16	false	refused
+creation.lsrk	14	1	last>=16	true	refused
+creation.lsrk	15	1	not ok	true	refused
+creation.lsrk	15	1	not	(removed)	refused
+creation.lsrk	15	1	not ok	false	refused
+creation.lsrk	15	2	+	-	refused
+creation.lsrk	16	2	+	-	refused
+creation.lsrk	23	1	state.len!=5	false	refused
+creation.lsrk	23	1	state.len!=5	true	refused
+creation.lsrk	23	1	false	true	refused
+creation.lsrk	23	1	!=	==	refused
+creation.lsrk	24	1	listeners>0xffffffff or methods>0xffffffff or unsub>0xffffffff	true	refused
+creation.lsrk	24	1	or	and	refused
+creation.lsrk	24	1	or	and	refused
+creation.lsrk	24	1	listeners>0xffffffff or methods>0xffffffff or unsub>0xffffffff	false	refused
+creation.lsrk	24	1	>	>=	refused
+creation.lsrk	24	1	>	>=	refused
+creation.lsrk	24	1	false	true	refused
+creation.lsrk	24	1	>	>=	refused
+creation.lsrk	29	3	3	2	refused
+creation.lsrk	31	1	true	false	refused

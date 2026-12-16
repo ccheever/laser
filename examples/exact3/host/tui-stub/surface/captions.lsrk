@@ -1,0 +1,49 @@
+fn tui_caption(prefix,body,end: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let size=as_u64(prefix.len)+as_u64(body.len)+as_u64(end.len)
+	if size>as_u64(dst.len): return 0xffffffff
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<body.len: dst[prefix.len+i]=body[i]
+	for i in 0..<end.len: dst[prefix.len+body.len+i]=end[i]
+	return as_u32(size)
+
+@export_abi
+pub fn tui_surface_text(code: u32,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(detail)!=as_u64(detail.len): return 0xffffffff
+	if code==1: return tui_caption(prefix: b"out of memory allocating string",body: b"",end: b"",edit dst:)
+	if code==2: return tui_caption(prefix: b"out of memory setting property",body: b"",end: b"",edit dst:)
+	if code==3: return tui_caption(prefix: b"out of memory allocating capabilities",body: b"",end: b"",edit dst:)
+	if code==4: return tui_caption(prefix: b"out of memory allocating geometry",body: b"",end: b"",edit dst:)
+	if code==5: return tui_caption(prefix: b"out of memory allocating present ack",body: b"",end: b"",edit dst:)
+	if code==6: return tui_caption(prefix: b"missing listener array",body: b"",end: b"",edit dst:)
+	if code==7: return tui_caption(prefix: b"OOM allocating listener list",body: b"",end: b"",edit dst:)
+	if code==8: return tui_caption(prefix: b"OOM storing listener list",body: b"",end: b"",edit dst:)
+	if code==9: return tui_caption(prefix: b"OOM pushing listener",body: b"",end: b"",edit dst:)
+	if code==10: return tui_caption(prefix: b"OOM allocating surface handle",body: b"",end: b"",edit dst:)
+	if code==11: return tui_caption(prefix: b"exact-tui-stub/surface",body: b"",end: b"",edit dst:)
+	if code==12: return tui_caption(prefix: b"__tuiUnsub",body: b"",end: b"",edit dst:)
+	if code==13: return tui_caption(prefix: b"tui",body: b"",end: b"",edit dst:)
+	if code==14: return tui_caption(prefix: b"__id",body: b"",end: b"",edit dst:)
+	if code==15: return tui_caption(prefix: b"bind",body: b"",end: b"",edit dst:)
+	if code==16: return tui_caption(prefix: b"format",body: b"",end: b"",edit dst:)
+	if code==17: return tui_caption(prefix: b"mode",body: b"",end: b"",edit dst:)
+	if code==18: return tui_caption(prefix: b"fit",body: b"",end: b"",edit dst:)
+	if code==19: return tui_caption(prefix: b"mountGen",body: b"",end: b"",edit dst:)
+	if code==20: return tui_caption(prefix: b"OOM allocating surface.",body: detail,end: b"",edit dst:)
+	if code==21: return tui_caption(prefix: b"failed setting surface.",body: detail,end: b"",edit dst:)
+	if code==22: return tui_caption(prefix: b"OOM allocating tui.",body: detail,end: b"",edit dst:)
+	if code==23: return tui_caption(prefix: b"failed setting tui.",body: detail,end: b"",edit dst:)
+	if code==40: return tui_caption(prefix: b"surface listener error:\n",body: detail,end: b"\n",edit dst:)
+	if code==102: return tui_caption(prefix: b"OOM allocating surface listeners",body: b"",end: b"",edit dst:)
+	if code==103: return tui_caption(prefix: b"OOM allocating caps listener array",body: b"",end: b"",edit dst:)
+	if code==104: return tui_caption(prefix: b"failed setting listeners.caps",body: b"",end: b"",edit dst:)
+	if code==105: return tui_caption(prefix: b"OOM allocating resize listener map",body: b"",end: b"",edit dst:)
+	if code==106: return tui_caption(prefix: b"failed setting listeners.resize",body: b"",end: b"",edit dst:)
+	if code==107: return tui_caption(prefix: b"OOM allocating presented listener map",body: b"",end: b"",edit dst:)
+	if code==108: return tui_caption(prefix: b"failed setting listeners.presented",body: b"",end: b"",edit dst:)
+	if code==109: return tui_caption(prefix: b"OOM allocating surface methods",body: b"",end: b"",edit dst:)
+	if code==110: return tui_caption(prefix: b"OOM allocating __tuiUnsub",body: b"",end: b"",edit dst:)
+	if code==113: return tui_caption(prefix: b"OOM allocating tui",body: b"",end: b"",edit dst:)
+	if code==114: return tui_caption(prefix: b"OOM assigning globalThis.tui",body: b"",end: b"",edit dst:)
+	return 0xffffffff

@@ -1,0 +1,88 @@
+"""One ordered set of surface controllers for the isolated and live suites."""
+import csv
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from laser_test import report
+
+UNITS=("events","creation","captions","route")
+SIBLINGS=("surface_listener","surface_js_context","surface_bytes","value_traversal","text","root_frame")
+
+
+def sources():
+    return [Path("surface", key+".lsrk") for key in UNITS]
+
+
+def tests(key):
+    return Path("surface/oracle", key+".lsrk").read_text()
+
+
+def dependencies(key):
+    return [Path("vendor/base/text.lsrk")] if key=="captions" else []
+
+
+def stage(tmp):
+    tmp.mkdir(exist_ok=True)
+    shutil.copyfile("types.lsrk", tmp/"types.lsrk")
+    for module in SIBLINGS:
+        shutil.copyfile(f"shared/{module}.lsrk", tmp/f"{module}.lsrk")
+
+
+def verify(tmp):
+    from groups import combine
+    stage(tmp)
+    laser = os.environ["LASER"]
+    deps = list(dict.fromkeys(p for key in UNITS for p in dependencies(key)))
+    joined = tmp/"controllers.lsrk"
+    joined.write_text(combine(p.read_text() for p in deps + sources()))
+    suite = tmp/"tests.lsrk"
+    suite.write_text(joined.read_text()+"\n".join(map(tests, UNITS)))
+    build = json.loads(subprocess.check_output([laser,"build",joined,"--release","--lean",
+        "--static-lib",tmp/"libcontrollers.a","--json"]))
+    assert build["ok"] and build["verification_mode"]=="lean4"
+    r = report(subprocess.check_output([laser,"test",suite,"--json"]),suite)
+    wasm = tmp/"tests.wasm"
+    subprocess.run([laser,"build",suite,"--release","--lean","--target=wasm32","-o",wasm],check=True)
+    n = int(subprocess.check_output(["node","oracle/wasm.js",wasm]))
+    assert n == r["passed"]
+    return dict(sources=list(map(str,sources())),per_arm=n,wasm=n,arms=r["arms"],
+                approved=build["lean_approved"],residual=build["lean_total"]-build["lean_approved"])
+
+
+def record(key, out):
+    with open(out) as src:
+        rows = list(csv.DictReader(src, delimiter="\t"))
+    assert rows
+    file=key+".lsrk"
+    lines=Path("surface",file).read_text().splitlines()
+    for r in rows:
+        assert r["file"]==file and r["result"]=="refused",r
+        assert r["was"] in lines[int(r["line"])-1],r
+    with Path("surface",key+"-mutations.tsv").open("w") as stream:
+        writer=csv.DictWriter(stream, "file line class was became result".split(), delimiter="\t",
+                              lineterminator="\n",extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def mutate(key):
+    assert key in UNITS
+    tmp=Path(os.environ["TMPDIR"])/("sample-surface-"+key)
+    stage(tmp)
+    file=key+".lsrk"
+    shutil.copyfile(Path("surface",file),tmp/file)
+    (tmp/"tests").write_text(tests(key)+"\n".join(p.read_text() for p in dependencies(key)))
+    out=tmp/"mutations.tsv"
+    out.unlink(missing_ok=True)
+    cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+    cmd+=f'cat {file} tests > main.lsrk && "$LASER" test main.lsrk'
+    subprocess.run(["kmutate",file,"--root",".","--run",cmd,"--out",out],cwd=tmp,check=True)
+    record(key,out)
+
+
+if __name__=="__main__":
+    for key in sys.argv[1:] or UNITS:
+        mutate(key)

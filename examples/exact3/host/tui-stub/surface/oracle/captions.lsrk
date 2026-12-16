@@ -1,0 +1,48 @@
+fn tui_caption_case(code: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if tui_surface_text(code:,detail: b"name",edit dst: dst.as_mut_slice().take_mut(want.len-1))!=0xffffffff: return false
+	if dst[0]!=0: return false
+	if tui_surface_text(code:,detail: b"name",edit dst: dst.as_mut_slice().take_mut(want.len))!=want.len: return false
+	return dst.as_slice().eq_at(0,want)
+
+pub fn test_tui_surface_captions() -> bool:
+	facets fuel
+	if not tui_caption_case(code: 1,want: b"out of memory allocating string"): return false
+	if not tui_caption_case(code: 2,want: b"out of memory setting property"): return false
+	if not tui_caption_case(code: 3,want: b"out of memory allocating capabilities"): return false
+	if not tui_caption_case(code: 4,want: b"out of memory allocating geometry"): return false
+	if not tui_caption_case(code: 5,want: b"out of memory allocating present ack"): return false
+	if not tui_caption_case(code: 6,want: b"missing listener array"): return false
+	if not tui_caption_case(code: 7,want: b"OOM allocating listener list"): return false
+	if not tui_caption_case(code: 8,want: b"OOM storing listener list"): return false
+	if not tui_caption_case(code: 9,want: b"OOM pushing listener"): return false
+	if not tui_caption_case(code: 10,want: b"OOM allocating surface handle"): return false
+	if not tui_caption_case(code: 11,want: b"exact-tui-stub/surface"): return false
+	if not tui_caption_case(code: 12,want: b"__tuiUnsub"): return false
+	if not tui_caption_case(code: 13,want: b"tui"): return false
+	if not tui_caption_case(code: 14,want: b"__id"): return false
+	if not tui_caption_case(code: 15,want: b"bind"): return false
+	if not tui_caption_case(code: 16,want: b"format"): return false
+	if not tui_caption_case(code: 17,want: b"mode"): return false
+	if not tui_caption_case(code: 18,want: b"fit"): return false
+	if not tui_caption_case(code: 19,want: b"mountGen"): return false
+	if not tui_caption_case(code: 20,want: b"OOM allocating surface.name"): return false
+	if not tui_caption_case(code: 21,want: b"failed setting surface.name"): return false
+	if not tui_caption_case(code: 22,want: b"OOM allocating tui.name"): return false
+	if not tui_caption_case(code: 23,want: b"failed setting tui.name"): return false
+	if not tui_caption_case(code: 40,want: b"surface listener error:\nname\n"): return false
+	if not tui_caption_case(code: 102,want: b"OOM allocating surface listeners"): return false
+	if not tui_caption_case(code: 103,want: b"OOM allocating caps listener array"): return false
+	if not tui_caption_case(code: 104,want: b"failed setting listeners.caps"): return false
+	if not tui_caption_case(code: 105,want: b"OOM allocating resize listener map"): return false
+	if not tui_caption_case(code: 106,want: b"failed setting listeners.resize"): return false
+	if not tui_caption_case(code: 107,want: b"OOM allocating presented listener map"): return false
+	if not tui_caption_case(code: 108,want: b"failed setting listeners.presented"): return false
+	if not tui_caption_case(code: 109,want: b"OOM allocating surface methods"): return false
+	if not tui_caption_case(code: 110,want: b"OOM allocating __tuiUnsub"): return false
+	if not tui_caption_case(code: 113,want: b"OOM allocating tui"): return false
+	if not tui_caption_case(code: 114,want: b"OOM assigning globalThis.tui"): return false
+	var buf: FixedArray[u8, 80]=fixed_new()
+	if tui_surface_text(code: 0,detail: b"",edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	return tui_surface_text(code: 20,detail: b"\xff",edit dst: buf.as_mut_slice())==0xffffffff

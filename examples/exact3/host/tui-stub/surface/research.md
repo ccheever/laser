@@ -130,3 +130,29 @@ One kmutate sample of the original text writer reported
 on remaining capacity. The writer now compares a widened sum against
 the loan length. Replay poisons the buffer and checks all text bytes
 again after a retry with exactly the measured size.
+
+## Listener lifecycle on compiler update 7
+
+The stock VM script in oracle/live.rs delivered 111 and then 1111234.
+It reused a pre-existing global object, removed a listener twice,
+registered another listener during delivery and captured two throws.
+Releasing generation 0xffff_ffff_0000_0002 stopped delivery. The host
+keeps root handles and calls the VM. The K event cursor selects cleanup,
+the next borrowed item, the entry length and the request to report a
+throw. Capturing length once defers new registrations until the next
+delivery. The first mutation run missed a write to the unused batch
+cursor after a capabilities notification. A direct cleanup test now
+checks that the cursor stays at zero.
+
+## Setup, typed data and native commands
+
+The API installation loop requests the two map objects, the listener
+array, shared function handles and the optional global allocation. A
+typed or raw VM buffer remains borrowed until K finishes copying it.
+The host supplies the original capabilities and terminal store, performs
+heap reads and writes, and holds opaque roots. All 19 surface and wire
+exports changed the trace or the process outcome when skipped and when
+a returned value was replaced. The byte trace agreed with the 148,930
+bytes observed in stock. All 160 sampled mutations were refused after
+the cursor test. Rustfmt required a space after the open range pattern
+in the setup adapter.

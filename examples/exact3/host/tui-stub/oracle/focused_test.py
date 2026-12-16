@@ -30,4 +30,7 @@ for key in MODULES:
 if name == "reload":
     import reload_units
     data["units"] = reload_units.verify(tmp/"units")
+else:
+    import surface_units
+    data["units"] = surface_units.verify(tmp/"units")
 Path(name,"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

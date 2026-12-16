@@ -1,0 +1,34 @@
+pub fn test_tui_surface_create_or_reuse() -> bool:
+	facets fuel
+	for i in 0..<18:
+		let next=tui_surface_boot(last: i,ok: true)
+		let failed=tui_surface_boot(last: i,ok: false)
+		if i>=16:
+			if next!=0 or failed!=0: return false
+		else:
+			if i==12:
+				if next!=15: return false
+			else:
+				if next!=i+1: return false
+			if i==11:
+				if failed!=13: return false
+			else if i==0:
+				if failed!=1: return false
+			else:
+				if failed!=100+i: return false
+	return true
+
+pub fn test_tui_surface_context() -> bool:
+	var words: FixedArray[u64, 6]=fixed_new()
+	words[0]=9
+	words[1]=1
+	if tui_surface_context(listeners: 2,methods: 3,unsub: 4,edit state: words.as_mut_slice()): return false
+	if tui_surface_context(listeners: 2,methods: 3,unsub: 4,edit state: words.as_mut_slice().take_mut(4)): return false
+	if tui_surface_context(listeners: 0x100000000,methods: 3,unsub: 4,edit state: words.as_mut_slice().take_mut(5)): return false
+	if tui_surface_context(listeners: 2,methods: 0x100000000,unsub: 4,edit state: words.as_mut_slice().take_mut(5)): return false
+	if tui_surface_context(listeners: 2,methods: 3,unsub: 0x100000000,edit state: words.as_mut_slice().take_mut(5)): return false
+	if words[0]!=9 or words[1]!=1: return false
+	if not tui_surface_context(listeners: 0xffffffff,methods: 0xffffffff,unsub: 0xffffffff,edit state: words.as_mut_slice().take_mut(5)): return false
+	if words[2]!=0xffffffff or words[3]!=0xffffffff or words[4]!=0xffffffff: return false
+	if not tui_surface_context(listeners: 2,methods: 3,unsub: 4,edit state: words.as_mut_slice().take_mut(5)): return false
+	return words[0]==0 and words[1]==0 and words[2]==2 and words[3]==3 and words[4]==4

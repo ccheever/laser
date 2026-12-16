@@ -18,3 +18,11 @@ Run `./check.sh` here for the six focused K replays. The [root
 check](../check.sh) also rebuilds the Rust observations, joins both lead
 groups, links the adapter, runs Wasm and challenges each module. See
 [research.md](research.md) for what the probes observe.
+
+The additional controller suite runs with the focused check. To seed
+mutations of the new files use `./check.sh mutate` in this directory,
+optionally followed by a module name. Creation and route commands own
+registration, typed bytes and the staging decision. The event frame
+uses the shared surface listener request and the captured length.
+The host owns the VM and terminal effects. The lifecycle probe also
+checks callback exceptions, reentry and deletion during a reload.
