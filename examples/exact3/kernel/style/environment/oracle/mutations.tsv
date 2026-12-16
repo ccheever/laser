@@ -122,3 +122,10 @@ reader_minimum	at: track.minimum	at: track.maximum
 reader_maximum	at: track.maximum	at: track.minimum
 reader_parts	if part.tag>1	if part.tag>=1
 reader_typed	d=r.payload	d=0
+typed_row	error.row=id	error.row=0
+typed_error	error.domain=3	error.domain=1
+typed_number	value.tag=0	value.tag=3
+typed_enabled	ks_cells_request(enabled: e.cellSpaces==1	ks_cells_request(enabled: e.cellSpaces==0
+typed_root	ctx[4]=as_u64(e.rootFontSizeBits)	ctx[4]=0
+typed_screen	ctx[3]=as_u64(words[e.screen])	ctx[3]=as_u64(words[e.screen+1])
+typed_length	if input.text!=0:	if input.text==0:

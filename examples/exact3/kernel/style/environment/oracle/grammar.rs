@@ -183,6 +183,35 @@ fn extra(rng: &mut Rng, i: u32, name: &str, cell: &str) {
         other => panic!("{other:?}"),
     };
     assert_eq!(expected, got, "of {i} {id:?} {cell:?}");
+    let mut raw = k::KsStyleValue {
+        tag: 1,
+        ..Default::default()
+    };
+    let mut err = k::KsError::default();
+    let mut out = [0; 192];
+    let rc = k::ks_cells_convert(id as u32, &mut raw, cell.as_bytes(), &mut out, &mut err).unwrap();
+    let projected = match rc >> 32 {
+        0 => 0,
+        1 => {
+            assert_eq!(raw.tag, 0);
+            (1u64 << 32) | ((f64::from_bits(raw.bits) as f32).to_bits() as u64)
+        }
+        2 => {
+            let n = rc as u32 as usize;
+            assert_eq!(&out[..n], &buf[..n], "typed {i} {id:?} {cell:?}");
+            rc
+        }
+        3 => {
+            assert_eq!(
+                (err.domain, err.tag, err.row),
+                (3, 0, id as u32),
+                "typed error {i} {id:?} {cell:?}"
+            );
+            (err.detail as u64) << 32
+        }
+        _ => panic!("typed {i} {id:?} {cell:?}"),
+    };
+    assert_eq!(expected, projected, "typed {i} {id:?} {cell:?}");
 }
 
 fn browser(i: u32) {

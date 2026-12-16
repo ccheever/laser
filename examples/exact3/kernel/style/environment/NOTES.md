@@ -121,9 +121,29 @@ the output size in bytes. Retry a short output from the beginning.
 ks_env_readers borrows four mask words and 256 projected entries.
 The low byte is the Dimension ordinal, 254 for tracks or 255 for
 an unrelated row. Two dependency bits follow. The comparison input
-is a preorder tree and GridTracks supplies its rem dependency. The
+is a preorder tree and ks_env_grid_inputs computes the flags for a borrowed grid. The
 result is the uses_env flag or 2 on refusal. Only success publishes
 the four root-font mask words.
+
+## Typed cell calls
+
+ks_cells_convert receives a KsStyleValue and one borrowed text
+slot. The shared store, find and read operations preserve the
+typed payload. The high word is 0 for absent, 1 for a number,
+2 for text, 3 for WrongKind and 4 for malformed metadata. The
+low word gives the required text length. Short output leaves the
+records unchanged. On WrongKind the KsError has domain 3, tag 0,
+the actual row and a reason ordinal for ks_cells_reason. The caller
+projects the corresponding static bytes. The parent style validator
+links an entire substituted declaration. This converter runs before
+that step and must preserve Ok(None) on unrelated and non-cell inputs.
+
+ks_cells_basis borrows a one-entry dimension table. A comparison
+uses local reference 1 in that projection. ks_cells_evaluate
+separately receives its identity and preorder words, the same
+KsEnv and the backing with screen and viewport data. It projects the
+evaluation context inside K. Keep the tree and snapshot alive until
+the second read completes.
 
 ## Comparison dependencies
 

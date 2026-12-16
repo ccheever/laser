@@ -6,6 +6,12 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests(only=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    typed=(here/'typed.lsrk').read_text()
+    converted=[v for v in vectors if v[0]==1]
+    for i in range(0,len(converted),80):
+        word=''.join('\\x%02x'%c for c in b''.join(converted[i:i+80]))
+        typed+=f'\n@export_abi\nfn test_ks_typed_{i}() -> bool:\n\tfacets fuel\n\treturn ks_typed_replay(b"{word}")\n'
+    if only=='typed': return typed
     resolution=[v for v in vectors if 21<=v[0]<=22]
     resolved=(here/'resolve.lsrk').read_text()
     for i in range(0,len(resolution),32):
@@ -38,7 +44,7 @@ def tests(only=None):
         word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
         text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
     if only=='snapshot': return text
-    text+='\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
+    text+='\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)

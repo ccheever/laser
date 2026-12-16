@@ -238,3 +238,26 @@ independent adapter example matched 5,241 records and rejected all
 The additional masks cover an out-of-range dimension masquerading
 as a track and high bits lost in a narrow cast. The diagnostic
 and rectangle test development errors are in BLOCKERS.md.
+
+## Shared cell handoff
+
+The typed entry points now consume KsStyleValue and KsDimension
+through the published stores and lookups and return KsError on
+WrongKind. K decides whether an input is text, emits the number
+or required byte length, and selects the refusal domain, row,
+variant and message. The cell step precedes the whole declaration
+validator. Calling the latter on a non-cell value would incorrectly
+turn the optional miss into an unrelated style result. The bridge
+passes the same KsEnv and screen storage in both resolution phases.
+K constructs the comparison context and samples the retained tree.
+The focused adapter example matched all 5,241 records with 40 of
+40 individual binding skips caught. A scratch diagnostic script
+initially shadowed Python's standard bisect module.
+
+```text
+ImportError: cannot import name 'bisect' from 'bisect'
+[LSR0105] binary operands have different integer types: `u64` and `u32`
+```
+
+Renaming that scratch script and widening the expected cell word
+to u64 in the focused test resolved the two development failures.

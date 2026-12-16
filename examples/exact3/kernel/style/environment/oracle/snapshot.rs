@@ -18,7 +18,7 @@ fn reference(present: bool, at: u32) -> u32 {
         u32::MAX
     }
 }
-fn snapshot(e: &Env) -> (k::KsEnv, Vec<u32>) {
+pub(super) fn snapshot(e: &Env) -> (k::KsEnv, Vec<u32>) {
     let mut w = vec![0; HEAD];
     if let Some(r) = e.regions {
         for (i, v) in r.iter().flatten().enumerate() {

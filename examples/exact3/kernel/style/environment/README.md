@@ -36,7 +36,7 @@ to 1 or 2. Run the following in this directory.
 For separate sampling run this at the parent, with a scratch TMPDIR.
 
 ```bash
-for unit in cells comparison units env names snapshot session browser readers resolve
+for unit in cells comparison units env names snapshot session browser readers resolve typed
 do
     run='python3 -B environment/oracle/run.py'
     case "$unit" in
@@ -67,15 +67,16 @@ the bindings, so the disposable adapter loses the const qualifier
 on Rect::new and Env::new.
 
 The calc owner supplies comparison text and flattened nodes. The
-grid owner supplies track dependencies. Dimension::resolve is an
+grid owner lends component order, repeated tracks and calculation nodes.
+K computes the dependencies. Dimension::resolve is an
 external call requested by ks_cells_request. K evaluates the same
 snapshot at both requested bases. The adapter supplies no samples.
 Only the two assigned source modules are replaced. Results apply
 to the group and the crate-wide flag stays false.
 
-The local scaffolding comprises 542 Rust adapter lines, 1,231 Rust
-example, accessor, grammar and benchmark lines, 462 Python lines
-including the 70-line overlay generator, 592 K replay lines and
+The local scaffolding comprises 660 Rust adapter lines, 1,270 Rust
+example, accessor, grammar and benchmark lines, 474 Python lines
+including the 70-line overlay generator, 856 K replay lines and
 16 shell lines. These exclude generated bindings and the parent
 drivers, grammar runner, Wasm runner and calc projection reused
 from their owners. No scaffolding is counted as ported Rust.
@@ -90,10 +91,10 @@ The [field inventory](../README.md) fixes the tag order and the
 | Edge, Region, SegmentVar, TitleBarVar and ALL, name or prefix, from_index, from_name | ks_edge_*, ks_region_*, ks_segment_var_*, ks_title_bar_var_* | K ordinal and spelling tables |
 | SegmentVar::MAX_INDEX, TitleBarVar::PREFIX, ENV_NAMES, LOCAL_PREFIX, KEYBOARD_BOTTOM | ks_segment_var_max_index, ks_title_bar_var_prefix, ks_style_env_env_names, ks_style_env_local_prefix, ks_style_env_keyboard_bottom | K immutable constants |
 | Rect::new, is_finite, SegmentVar::of, TitleBarVar::of | KsRect, ks_rect_new, ks_rect_is_finite, ks_segment_var_of, ks_title_bar_var_of | K value |
-| Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_env_new, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
+| Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_environment_new, ks_env_publish, ks_env_replace, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
 | Env::{inset,root_inset,local_inset,region_inset,is_finite,segments_consistent,segment,titlebar} | ks_env_* | K selects and validates snapshot data |
-| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_style_env_* | K grammar and output, calc supplies comparison text |
+| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_env_term, ks_style_env_* | K grammar and output, calc supplies comparison text |
 | link, linked, enable_strict_local_insets | ks_style_env_* | K state transitions, host synchronization and diagnostic delivery |
-| uses_env, root_font_readers | ks_style_env_uses_env, ks_style_env_root_font_readers | K mask scan, borrowed row and expression projections |
-| COLUMN, ROW, border, space, gap, parse, of | ks_style_cells_* | K constants, rounding, numeric parser and row policy |
-| Dimension::spaced | ks_cells_request, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |
+| uses_env, root_font_readers | ks_env_scan, ks_env_grid_inputs, ks_style_env_uses_env, ks_style_env_root_font_readers | K mask scan, borrowed row and expression projections |
+| COLUMN, ROW, border, space, gap, parse, of | ks_style_cells_*, ks_cells_convert, ks_cells_gap_env | K constants, rounding, numeric parser and row policy |
+| Dimension::spaced | ks_cells_basis, ks_cells_request, ks_cells_evaluate, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |

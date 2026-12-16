@@ -2,6 +2,7 @@
 import csv
 import json
 from focus import focus
+from test_report import complete
 
 
 def mutation_pass(c,group,body,fixture):
@@ -9,6 +10,7 @@ def mutation_pass(c,group,body,fixture):
     def positive(path,src):
         path.write_text(src)
         result=json.loads(c.run(c.laser,'test',path,'--json'))
+        complete(result,[path])
         assert result['ok'] and result['passed'] and result['arms']==c.arms
         assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
         return result['passed']
@@ -18,7 +20,7 @@ def mutation_pass(c,group,body,fixture):
     with (group.here/'mutations.tsv').open() as stream:
         for name,a,b in csv.reader(stream,delimiter='\t'):
             scope={'snap':'snapshot','name':'names','session':'names','browser':'browser',
-                   'measure':'resolve','font':'resolve','reader':'readers','cmp':'pool'}.get(name.split('_')[0],'core')
+                   'measure':'resolve','font':'resolve','typed':'typed','reader':'readers','cmp':'pool'}.get(name.split('_')[0],'core')
             if scope not in controls:
                 if scope=='pool':
                     cases=fixture[fixture.index('fn test_ks_comparison_pool('):]
@@ -36,5 +38,9 @@ def mutation_pass(c,group,body,fixture):
             path.write_text(program.replace(a,b)+cases)
             jobs.append((name,path))
     print(count,'tests, running',len(jobs),'mutations',flush=True)
-    refused=c.writers.refuse(jobs,c.run,c.laser,c.arms)
+    def negative(laser,action,path,*args,**kwargs):
+        raw=c.run(laser,action,path,*args,**kwargs)
+        complete(json.loads(raw),[path],refused=True)
+        return raw
+    refused=c.writers.refuse(jobs,negative,c.laser,c.arms)
     return dict(tests=count,arms=c.arms,refused=refused)
