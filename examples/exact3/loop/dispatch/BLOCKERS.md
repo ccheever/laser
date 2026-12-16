@@ -51,9 +51,9 @@ in the original Rust harness. Paths are relative to loop/src.
 |---|---:|---|---|
 | hourly.rs | 1,444 | Replay operation 2 must supply a layout and timing tables the K worker loop can retain. | [replay](repro/replay_call.lsrk) |
 | hourly/regressions_tests.rs | 1,425 | Artifact execution and private-target ownership during the unmodified fixtures. | [artifacts](repro/artifacts_call.lsrk) |
-| hourly/tier_tests.rs | 452 | Trace coverage for pulled publishers in the tier and refresh cases. | [trace](repro/trace_call.lsrk) |
+| hourly/tier_tests.rs | 452 | All nine cases replay. End-to-end coverage still needs the trace producer. | [trace](repro/trace_call.lsrk) |
 | tests/followup.rs | 391 | Gate evaluation for the end-to-end followup cases. | [gate](repro/gate_call.lsrk) |
-| hourly/platform_tests.rs | 312 | Recorded-reading layout for host-specific command order. | [replay](repro/replay_call.lsrk) |
+| hourly/platform_tests.rs | 312 | All seven cases replay. End-to-end layout still needs the recorded readings. | [replay](repro/replay_call.lsrk) |
 | hourly/subset.rs | 238 | The shared catalog must accept or page a valid 65,536th structural row. | [catalog](repro/catalog.lsrk) |
 | hourly/deadlines.rs | 230 | Defects must expose the wrapper allowance for platform and timing rows. | [defects](repro/defects_call.lsrk) |
 | tests/subset.rs | 216 | All three cases replay. A real dependent is absent for rung 3. | No K construct can supply a dependent crate. |

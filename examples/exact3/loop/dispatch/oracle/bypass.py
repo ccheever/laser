@@ -148,6 +148,8 @@ def run(tree,work):
             assert mark not in call(name)
             result[name]=dict(test=test,status='refused',api=api[name])
             print(name,'refused',flush=True)
+    import catalog_coverage
+    catalog_coverage.verify(work)
     Path('oracle/bypass.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 

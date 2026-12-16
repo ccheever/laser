@@ -245,3 +245,20 @@ required by the published shared graph. The 65,535-unit cutoff is a
 shared implementation choice. No new compiler feature is needed for
 these changes, so there is no language sub-RFC. No design or code
 review was convened under the lane's reviewer prohibition.
+
+## Validation-only cases
+
+[observed] The unmodified platform and tier suites contain three cases
+that return from Units::load before command selection. Their absence
+from the dispatch call log was correct. The integration branch already
+contains the relevant definitions, settings and publisher resource
+validators. A second fixture uses the lead's original build, installation
+and binding helpers. Each of those three tests passed. Disabling its
+validator made that same test fail. The [call ledger](oracle/test-routes.json)
+maps all seven platform, nine tier and three subset cases to the operation
+they actually reached. The [sibling report](oracle/catalog-cases.json)
+records the exact Cargo command, builds and controls.
+
+[inferred] These cases establish input replay across the two fixtures.
+They do not replace the trace, worker, publication or layout code that
+the tests also exercise. Those operations need the combined crate graph.

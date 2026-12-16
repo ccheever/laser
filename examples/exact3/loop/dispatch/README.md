@@ -126,7 +126,7 @@ and evidence. Only the twelve K fragments in `order` implement the port.
 | K implementation | 1,429 |
 | Rust adapter and installers in oracle/adapter | 597 |
 | Rust oracle, probes and benchmark outside adapter | 608 |
-| Harness Python outside adapter | 1,380 |
+| Harness Python outside adapter | 1,459 |
 | K test templates | 322 |
 | Wasm probes in JavaScript | 389 |
 | Shell entry | 8 |
@@ -150,3 +150,10 @@ hashes in oracle/routes.json additionally reject a changed adapter
 which calls K and then discards the answer. Reassess those hashes on
 changes to the adapter. These checks cover the installed replacements.
 The broader Rust worker and serialization paths remain outside the port.
+
+The lead's units overlay covers three validation-only cases. The sibling
+build and negative controls are in oracle/catalog_cases.py. The full
+check combines those results with the broad suite by exact test name.
+[Routes](oracle/test-routes.json) records every platform, tier and subset
+case. Replayed means the inputs reached the relevant K operation. It
+does not imply that the whole case executed without Rust.
