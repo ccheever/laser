@@ -46,6 +46,42 @@
         "exit": 0
       },
       {
+        "command": "$LASER build window_lib/windows.lsrk --symbol-prefix cpw_windows_ --release --lean --emit-abi window_abi --static-lib window_abi/libwindows.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 210,
+        "lean_residual": 87
+      },
+      {
+        "command": "$LASER build window_lib/mount.lsrk --owner CpWindowsMounts --symbol-prefix cp_CpWindowsMounts_ --release --lean --emit-abi window_abi --static-lib window_abi/libmount.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build window_lib/zero.lsrk --owner CpWindowsZeroes --symbol-prefix cp_CpWindowsZeroes_ --release --lean --emit-abi window_abi --static-lib window_abi/libzero.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build rows.lsrk --release --lean --symbol-prefix cpw_rows_ --emit-abi abi --static-lib abi/libcprows.a",
+        "cwd": "$BUILD/rows_lib",
+        "exit": 0,
+        "lean_approved": 533,
+        "lean_residual": 589
+      },
+      {
+        "command": "$LASER build journal.lsrk --release --lean --owner CpDataJournal --symbol-prefix cp_data_journal_ --emit-abi journal --static-lib journal/libjournal.a",
+        "cwd": "$BUILD/data_lib",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build cpdata.lsrk --release --lean --symbol-prefix cpw_data_ --emit-abi abi --static-lib abi/libcpdata.a",
+        "cwd": "$BUILD/data_lib",
+        "exit": 0,
+        "lean_approved": 245,
+        "lean_residual": 134
+      },
+      {
         "command": "$LASER verify plans.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
@@ -63,18 +99,80 @@
         "command": "$LASER verify windows.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 443,
-        "lean_residual": 628
+        "lean_approved": 466,
+        "lean_residual": 647
       },
       {
         "command": "$LASER build windows.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o windows.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 443,
-        "lean_residual": 628
+        "lean_approved": 466,
+        "lean_residual": 647
       }
     ],
     "2": [
+      {
+        "command": "$LASER test verify_fixture.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "comparator": true,
+        "passed": 34,
+        "tests": 34,
+        "failed": 0
+      },
+      {
+        "command": "$LASER test fault_gap_sign.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "gap_sign",
+        "passed": 0,
+        "tests": 1,
+        "failed": 1,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_hash_checked.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "hash_checked",
+        "passed": 0,
+        "tests": 1,
+        "failed": 1,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_pin_miss.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "pin_miss",
+        "passed": 0,
+        "tests": 1,
+        "failed": 1,
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test fault_no_compare.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "mutation": "no_compare",
+        "passed": 19,
+        "tests": 23,
+        "failed": 4,
+        "mutation_refused": true
+      },
+      {
+        "command": "rustc --edition=2021 --test $PORT/window_cases/oracle/keyed.rs -o keyed",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "./keyed --exact keyed_windows",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test hello -- --test-threads=1 --nocapture state::list::revealed_tests:: cp_window_cases_boundaries",
         "cwd": "$BUILD/probe",
@@ -115,11 +213,14 @@
         "command": "$LASER test windows.lsrk --json --pilot-fuel 4000000000 --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "queries": 9967,
-        "distinct": 3143,
+        "queries": 12151,
+        "projected_queries": 9967,
+        "keyed_queries": 2184,
+        "keyed_nonzero_gap": 1872,
+        "distinct_projected": 3143,
         "largest": 1001000,
-        "passed": 16,
-        "tests": 16,
+        "passed": 23,
+        "tests": 23,
         "failed": 0
       },
       {
@@ -127,7 +228,7 @@
         "cwd": "$BUILD",
         "exit": 0,
         "target": "wasm32",
-        "passed": 16
+        "passed": 23
       },
       {
         "command": "$LASER test fault_eager_refusal.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
@@ -230,6 +331,19 @@
         "mutation_refused": true
       },
       {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "window",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset' panicked at engine/core-plan/src/state/list/revealed_tests.rs:20:41:"
+        ]
+      },
+      {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello -- --exact eager_lists::eager_percentage_height_needs_an_exact_block_basis --nocapture",
         "cwd": "$BUILD/adapted",
         "exit": 101,
@@ -246,19 +360,6 @@
         ]
       },
       {
-        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset --nocapture",
-        "cwd": "$BUILD/adapted",
-        "exit": 101,
-        "bypass": "window",
-        "passed": 0,
-        "failed": 1,
-        "ignored": 0,
-        "mutation_refused": true,
-        "diagnostics": [
-          "thread 'state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset' panicked at engine/core-plan/src/state/list/revealed_tests.rs:20:41:"
-        ]
-      },
-      {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs --nocapture",
         "cwd": "$BUILD/adapted",
         "exit": 101,
@@ -269,6 +370,106 @@
         "mutation_refused": true,
         "diagnostics": [
           "thread 'state::list::work_tests::streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs' panicked at engine/core-plan/src/state/list/work_tests/streaming_tests.rs:161:47:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::ordered_turns_tests::earlier_ports_are_ordered_once_and_consumed_once --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "turn",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::work_tests::ordered_turns_tests::earlier_ports_are_ordered_once_and_consumed_once' panicked at engine/core-plan/src/state/list/work_tests/ordered_turns_tests.rs:248:17:",
+          "assertion `left == right` failed",
+          "  left: false",
+          " right: true"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "invalidate",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::work_tests::streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs' panicked at engine/core-plan/src/state/list/work_tests/streaming_tests.rs:166:42:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::page_tests::appending_a_page_keys_only_its_items_and_keeps_the_mounted_window --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "append",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::work_tests::page_tests::appending_a_page_keys_only_its_items_and_keeps_the_mounted_window' panicked at engine/core-plan/src/state/list/work_tests/page_tests.rs:93:13:",
+          "assertion `left == right` failed: rows, page 1",
+          "  left: 1",
+          " right: 0"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::page_tests::appending_a_page_keys_only_its_items_and_keeps_the_mounted_window --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "delivery",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::work_tests::page_tests::appending_a_page_keys_only_its_items_and_keeps_the_mounted_window' panicked at engine/core-plan/src/state/list/work_tests/page_tests.rs:51:10:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::work_tests::row_charge_rejects_overflow_and_keeps_the_exact_limit --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "charge",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::work_tests::row_charge_rejects_overflow_and_keeps_the_exact_limit' panicked at engine/core-plan/src/state/list/work_tests.rs:1411:5:",
+          "assertion `left == right` failed",
+          "  left: Ok(0)",
+          " right: Ok(67108864)"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "lead",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset' panicked at engine/core-plan/src/state/list/revealed_tests.rs:20:41:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset --nocapture",
+        "cwd": "$BUILD/adapted",
+        "exit": 101,
+        "bypass": "feedback",
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "mutation_refused": true,
+        "diagnostics": [
+          "thread 'state::list::revealed_tests::replacing_every_list_key_clamps_the_previous_reading_offset' panicked at engine/core-plan/src/state/list/revealed_tests.rs:20:41:"
         ]
       }
     ],
@@ -286,6 +487,10 @@
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
           "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:"
         ],
+        "failed_targets": [
+          "1"
+        ],
+        "ledger_sha256": "1043e56659cef21294f7c11ae56b9cbbc762203610360462061e17bd98506615",
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "first_line": "apps\t83",
         "packages": {
@@ -309,6 +514,7 @@
         "failed": 0,
         "ignored": 6,
         "diagnostics": [],
+        "failed_targets": [],
         "packages": {
           "cost": {
             "passed": 25,
@@ -332,6 +538,10 @@
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
           "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:"
         ],
+        "failed_targets": [
+          "1"
+        ],
+        "ledger_sha256": "1043e56659cef21294f7c11ae56b9cbbc762203610360462061e17bd98506615",
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "first_line": "apps\t83",
         "packages": {
@@ -356,9 +566,16 @@
         "different": [],
         "configuration": "default",
         "exercised": {
+          "turn": 18,
           "launch": 68,
           "inspect": 79,
-          "window": 34
+          "charge": 61,
+          "window": 34,
+          "lead": 34,
+          "feedback": 34,
+          "invalidate": 21,
+          "delivery": 12,
+          "append": 9
         }
       },
       {
@@ -374,8 +591,13 @@
         "configuration": "appkit",
         "exercised": {
           "launch": 27,
+          "window": 24,
+          "lead": 24,
+          "charge": 27,
+          "feedback": 24,
           "inspect": 27,
-          "window": 24
+          "turn": 3,
+          "invalidate": 3
         }
       }
     ]
@@ -409,7 +631,24 @@
     "vendor/base/vector.lsrk": "007",
     "lists/vendor/base/006/fields.lsrk": "007",
     "lists/vendor/base/006/number.lsrk": "007",
-    "lists/vendor/base/006/text.lsrk": "007"
+    "lists/vendor/base/006/text.lsrk": "007",
+    "rows/vendor/base/007/text.lsrk": "007",
+    "data/vendor/base/007/text.lsrk": "007"
+  },
+  "gate_controls": 21,
+  "sweep": {
+    "sha256": "c6151fec6584bbf436c866ff22aafd9373405f08c080168a0eeb1d4de7a2ecf6",
+    "files": 55,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined_index": "ddc2cf02af0f8e55c515d76ed38513499817453d15f7525632e2520e55eb8424",
+    "results": {
+      "refused": 38,
+      "SURVIVED": 2
+    }
+  },
+  "keyed.z": {
+    "sha256": "43878aff9c4f91496a16c2a3e9e55cd7de846e3c3246e4f33d01f3988812c42f",
+    "bytes": 251171
   },
   "compact.z": {
     "sha256": "cf08df305f1665edee40b1cd45a0ad5b5e6872d0ac8b113c3b809aed658c0292",
@@ -451,6 +690,9 @@
   "test_files": 6,
   "rust_cases": 91,
   "integrated": false,
+  "outcome": "matched_pinned_census",
+  "adapter_entries": 10,
+  "bypasses_refused": 10,
   "failure": [
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=1 --show-output",
