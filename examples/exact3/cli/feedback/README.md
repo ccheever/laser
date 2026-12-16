@@ -140,3 +140,12 @@ mode, then requests creation, write, flush, spawn, child input, wait
 and removal. The host owns each file and process handle until K
 requests release or the call returns. The transport oracle shadows
 all of those OS operations and never launches a collector client.
+
+## Sent receipts
+
+xcli_sent_step controls reads and updates under the existing file
+lock. xcli_sent_read walks one array element at a time using the
+same pull cursor. The application owns the unpublished list until
+EOF. xcli_sent_write emits pretty JSON in declaration order. On
+rejection the adapter still asks Serde to format the exact parse
+error with line and column. It cannot use a Rust result as data.

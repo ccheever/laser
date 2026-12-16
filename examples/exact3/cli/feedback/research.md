@@ -435,3 +435,24 @@ gave 2.619 µs Rust and 2.948 µs K. The paired median change was
 [-15.61%, +28.36%]. Peak RSS was 3,309,568, 3,309,568 and 3,276,800
 bytes for Rust, K and control. Actual I/O latency is outside this
 comparison. Parity is unresolved.
+
+## Receipt ledger
+
+The pinned read and update paths matched 92 synthetic file cases.
+They include field order, escaped keys, ignored values, duplicate,
+missing and mistyped fields, empty records, missing files, callback
+failure and failed writes. The mock records callback and lock order
+and all write bytes. Eleven directed mutations failed. The first
+Wasm run passed 5,172 calls. Stale and first-call tests now catch
+both surviving automatic transport mutations. The previous run
+with those additions passed 5,121 calls through the transport tests.
+
+[Receipt data](oracle/sent-cost.json) covers 500 round trips of 32
+rows per process without filesystem effects. Median times were
+10.846 µs Rust and 42.066 µs K. The paired median was +309.42%
+[+252.77%, +371.52%] with control drift of -8.24%
+[-15.79%, +10.37%]. Peak RSS was 2,949,120, 3,031,040 and
+2,965,504 bytes for Rust, K and control. The separate copy of each
+field into Rust strings and back into a packed buffer adds work.
+Measure a single K transaction over the original array before
+adoption. Keep Rust during the experiment.

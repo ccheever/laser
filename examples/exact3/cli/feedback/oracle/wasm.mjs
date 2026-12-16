@@ -529,4 +529,11 @@ for(const [remove,op,owner,code,want] of [[1,7,0,1,0],[0,7,0,3,25],[0,7,0,10,25]
     assert.equal(m.readUInt32LE(base),want)
     calls++
 }
+for(const [op,pending,body,want] of [[0,0,0,1],[1,4,0,0],[2,2,1,0]]){
+    m.writeUInt32LE(pending,start(0))
+    m.writeUInt32LE(0,start(0)+8)
+    assert.equal(k.laser_xcli_transport(op,body,0,view(0,3),base),0)
+    assert.equal(m.readUInt32LE(base),want)
+    calls++
+}
 console.log(calls)

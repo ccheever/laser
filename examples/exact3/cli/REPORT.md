@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 21:11 Pacific
+## December 15, 21:15 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -197,6 +197,12 @@ changes. The prior full run passed all 143 directed changes.
 All 40 automatic submission changes now fail. The reference can
 leave its temporary file after a write or flush error. K preserves
 the ordering. See feedback/research.md for measured costs.
+
+Receipt files matched in 92 comparisons. Wasm passed 5,172 calls
+and all eleven new directed changes failed. The 32-row benchmark
+regressed. Both remaining transport changes failed the added tests.
+The 21:11 local merge was current. The compiler and host notes
+were unchanged. The full suite through receipts is running.
 
 ## File accounting
 

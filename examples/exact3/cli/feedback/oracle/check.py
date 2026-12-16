@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
-import submit,collector,transport,inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle,wire,store,staging,local
+import submit,collector,transport,sent,inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle,wire,store,staging,local
 from replay import lit
 
 group=Path('feedback').resolve()
@@ -85,6 +85,7 @@ def main():
     tests+=collector.replay(oracle)
     tests+=submit.replay(oracle)
     tests+=transport.replay(oracle)
+    tests+=sent.replay(oracle)
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -115,6 +116,7 @@ def main():
         report['collector']=collector.compare(run,w,oracle)
         report['submit']=submit.compare(run,w,oracle)
         report['transport']=transport.compare(run,w,oracle)
+        report['sent']=sent.compare(run,w,oracle)
         report['local']=local.compare(run,w,oracle)
         report['staging']=staging.compare(run,w,oracle)
         report['summaries']=surface.compare(run,w,oracle)
@@ -137,6 +139,7 @@ def main():
         cost.measure(w,oracle,report,"collector_cases")
         cost.measure(w,oracle,report,"submit_cases")
         cost.measure(w,oracle,report,"transport_cases")
+        cost.measure(w,oracle,report,"sent_cases")
         cost.measure(w,oracle,report,"local_cases")
         cost.measure(w,oracle,report,"staging_cases")
     if mode=='all':
@@ -157,6 +160,7 @@ def main():
             +collector.mutations(run,batch,body,collector.replay(oracle))
             +submit.mutations(run,batch,body,submit.replay(oracle))
             +transport.mutations(run,batch,body,transport.replay(oracle))
+            +sent.mutations(run,batch,body,sent.replay(oracle))
             +local.mutations(run,batch,body,local.replay(oracle)))
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
