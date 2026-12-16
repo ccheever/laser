@@ -961,12 +961,21 @@ has replied. A stale sample does not schedule another decode.
 
 ### Motion provider refresh
 
-Merge 57161bf81b includes the motion owner's new timeline and clock
-rows. Refresh motion/vendor/motion from ../../motion as a unit,
-including both siblings in join, the playback modules, the assembly
-recipe and the matching adapter. The commit and cue types used by
-shared/oracle/motiontype.py are unchanged. The motion group owns
-this refresh after handoff.
+The lead claimed motion in fb89cd75ed. The selected owner files from
+aa4e82d684 are unchanged, including clock_rows and timeline_rows.
+The first combined check encountered this error when both the parent
+and standalone motion checks imported the provider.
+
+```text
+File "motion/vendor/motion/oracle/schemas.py", line 3
+    from test_report import complete, TIMEOUT
+ModuleNotFoundError: No module named 'test_report'
+```
+
+The provider needs oracle/test_report.py beside schemas.py. The lead
+copied it from the owner in 3ca308c0b6. The isolated provider then built
+on native and wasm32 and installed its adapter into a clean scratch
+workspace. Keep that file with the assembly recipe on future refreshes.
 
 ## HTTP exchange slots
 

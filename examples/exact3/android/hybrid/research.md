@@ -1667,3 +1667,24 @@ storage work. This change leaves both dialog test files at rung 0.
 The APK journey is ignored and the source and build assertions
 have no corresponding K operation. The workspace still has no Cargo
 dependent for the required downstream test.
+
+## Motion integration after aa4e82d684
+
+The four most depended-on groups each feed two consumers. The
+lead claimed motion after fetching the coordinator's history and
+checking the directory and group notes. All motion files in the
+fetched tree were earlier lead work. The group boundaries and
+31 original record layouts stay fixed. Staffing changes alone no
+longer invalidate standalone cache keys. Group order, names, paths,
+prerequisites and all executable inputs still feed those keys.
+The joined build, adapter, lead and shared checks always run.
+
+The first refresh of the motion graph failed at the provider import
+`from test_report import complete, TIMEOUT` in oracle/schemas.py
+with `ModuleNotFoundError: No module named 'test_report'`. The first
+combined run copied its group sources before the correction, so the
+same error applies to the isolated group. The refreshed provider now
+includes the original helper. In an independent installation the 78
+files and 34 declarations built on both targets with 5,789 approvals
+and 4,114 residual checks each. The two new modules provide the
+owner's timeline and clock rows. No Android declaration changed.
