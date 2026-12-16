@@ -17,6 +17,7 @@ pub fn test_progress() -> bool:
 	facets no_gc, fuel
 	var m:FixedArray[u32,6]=fixed_new()
 	var dst:FixedArray[u8,128]=fixed_new()
+	if ss_timeout(remaining:249999999,grace:true)!=250000000: return false
 	if ss_timeout(remaining:0,grace:false)!=0 or ss_timeout(remaining:1,grace:true)!=250000000: return false
 	if ss_timeout(remaining:250000000,grace:true)!=250000000 or ss_timeout(remaining:250000001,grace:true)!=250000001: return false
 	for phase in 0..<5:

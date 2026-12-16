@@ -45,3 +45,17 @@ those errors. It serializes board snapshots and individual Said or Refused
 payloads. K selects pointer windows and builds the response envelope. The
 host still sequences listener startup and owns descriptor lifetime and the
 thread primitives. These are limits on the ownership claim.
+
+## Faults observed during development
+
+The first state sweep retained two equal-boundary edits, documented in
+mutation-survivors.tsv. A separate mutation of the deadline floor to one
+nanosecond less survived. The replay now checks 249999999 ns explicitly.
+A failed entropy check could still touch the output before reporting
+false. The short and long input cases now inspect the original zero byte.
+The earlier file-step mutation could continue past the requested component.
+A deliberately invalid later component distinguishes that extra work.
+A board mutation removed the stop for a partial UTF-8 tail. Its native
+test program stopped making progress. I terminated that specific program,
+discarded that sweep, bounded the loop by the raw input length and repeated
+the board sweep. The completed corpus includes the incomplete tail.

@@ -9,5 +9,3 @@ macro_rules! format {
     }};
     ($($args:tt)*) => { std::format!($($args)*) };
 }
-#[path="main.rs"] mod original;
-fn main(){}

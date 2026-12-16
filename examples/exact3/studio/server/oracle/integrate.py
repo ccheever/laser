@@ -19,10 +19,7 @@ def integrated(tree,work,run):
     os.environ['TMPDIR']=str(work)
     crate=root/'studio/server'
     src=crate/'src/main.rs'
-    manifest=(tree/'studio/server/Cargo.toml').read_text()
-    manifest=manifest.replace('[package]','[package]\nautobins = false')
-    manifest+='\n[[bin]]\nname="exact-studio-server"\npath="src/scope.rs"\n'
-    install(crate/'Cargo.toml',manifest.encode())
+    assert (crate/'Cargo.toml').read_bytes()==(tree/'studio/server/Cargo.toml').read_bytes()
     reference=(tree/'studio/server/src/main.rs').read_bytes()
     suffix=reference[reference.index(b'#[cfg(test)]\nmod tests'):]
     assert (root/'studio/tests/canvas.rs').read_bytes()==(tree/'studio/tests/canvas.rs').read_bytes()
@@ -39,7 +36,7 @@ def integrated(tree,work,run):
     tests=re.findall(rb'#\[test\]\s*fn (\w+)',suffix)
     def test(binary,name,expected):
         args=[binary,'--test-threads=1']
-        if name in ('reference','adapter'): args.append('original::tests::')
+        if name in ('reference','adapter'): args.append('tests::')
         out=subprocess.run(args,capture_output=True,text=True)
         log=out.stdout+out.stderr
         (work/(name+'.log')).write_text(log)
@@ -57,13 +54,18 @@ def integrated(tree,work,run):
         else:
             assert len(passed)+len(failures)==len(expected)>0
         return result
+    # This integration test only exercises the static emitter. Build it once
+    # against the unmodified manifest and source, before adding instrumentation.
+    install(src,reference)
+    (crate/'build.rs').unlink(missing_ok=True)
+    canvas_output=run(*cargo,'--no-run','--message-format=json','--test','canvas',cwd=root)
+    canvas_file=next(r['executable'] for r in map(json.loads,canvas_output.splitlines())
+                     if r.get('executable') and r['target']['name']=='canvas')
     for name,data in [('reference',reference),('adapter',adapter)]:
-        install(src,data)
         scope=Path('oracle/adapter/scope.rs').read_bytes()
         # Assemble a private test build without altering the original reference file.
-        harness=data[:-len(suffix)]+transport+b'\n'+capture+b'\n'+suffix
-        install(crate/'src/harness.rs',harness)
-        install(crate/'src/scope.rs',scope.replace(b'main.rs',b'harness.rs'))
+        harness=data[:-len(suffix)]+scope+b'\n'+transport+b'\n'+capture+b'\n'+suffix
+        install(src,harness)
         os.environ['SS_TRACE']=str(work/(name+'.tsv'))
         records=work/(name+'.jsonl')
         records.unlink(missing_ok=True)
@@ -74,7 +76,7 @@ def integrated(tree,work,run):
         else:
             install(crate/'build.rs',Path('oracle/adapter/build.rs').read_bytes())
         args=['--no-run','--message-format=json']
-        if name=='adapter':args+=['--bin','exact-studio-server']
+        args+=['--bin','exact-studio-server']
         output=run(*cargo,*args,cwd=root)
         files={}
         for line in output.splitlines():
@@ -82,13 +84,13 @@ def integrated(tree,work,run):
             if obj.get('executable') and obj['profile']['test']:
                 files[obj['target']['name']]=obj['executable']
         evidence[name]=test(files['exact-studio-server'],name,tests)
-        observed=run(files['exact-studio-server'],'--test-threads=1','original::capture::')
+        observed=run(files['exact-studio-server'],'--test-threads=1','capture::')
         assert str(len(tests))+' passed' in observed
-        direct=run(files['exact-studio-server'],'original::transport::local_board','--exact')
+        direct=run(files['exact-studio-server'],'transport::local_board','--exact')
         assert '1 passed' in direct
         if name=='reference':
             canvas=re.findall(rb'#\[test\]\s*fn (\w+)',(root/'studio/tests/canvas.rs').read_bytes())
-            evidence['canvas']=test(files['canvas'],'canvas',canvas)
+            evidence['canvas']=test(canvas_file,'canvas',canvas)
             if not shutil.which('bun') and evidence['canvas']['failed']:
                 compat=work/'node-brotli'
                 compat.mkdir(exist_ok=True)
@@ -100,10 +102,10 @@ def integrated(tree,work,run):
                 path=os.environ['PATH']
                 os.environ['PATH']=str(compat)+os.pathsep+path
                 try:
-                    evidence['canvas_node_brotli']=test(files['canvas'],'canvas_node_brotli',canvas)
+                    evidence['canvas_node_brotli']=test(canvas_file,'canvas_node_brotli',canvas)
                 finally: os.environ['PATH']=path
                 assert not evidence['canvas_node_brotli']['failed']
-    assert src.read_bytes()==adapter
+    assert src.read_bytes()==harness
     raw=(work/'reference.jsonl').read_bytes()
     assert raw and raw==(work/'adapter.jsonl').read_bytes(), 'compare normalized HTTP transcripts'
     evidence['fixture_replies']=dict(rows=len(raw.splitlines()),sha256=hashlib.sha256(raw).hexdigest())
