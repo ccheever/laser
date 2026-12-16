@@ -5,11 +5,27 @@ at_link_catalogue_archive. The former already belongs to
 catalogue_inputs/archive.lsrk. Reuse AtOptInHosts, AtBuildAction and
 AtSwiftLinkInputs unchanged.
 
+The link driver needs a Swift and core argument handoff. Please provide
+a shared append interface for bridge text, source paths, swiftc arguments
+and link arguments. Each append needs a destination tag, a byte span and
+a generation for the active job. Keep PathBuf bytes distinct from UTF-8
+strings. Publish the appended spans on success and return the first error
+with the partial state on failure. Keep the ordered source loan through
+the last host attachment. The package cache helper at_swift_arguments
+concatenates two prefixes but cannot carry these provider edits.
+
+The publication owner needs to accept the plist key permutation and
+ordered URL handles, plus the marker flags and sites symbol. Please
+provide a lease transfer for StagedOrderFile through verification and a
+release operation on failure. The link job can then retire its vectors.
+For the guard and checkout jobs we also need the real simulator stamp and
+a cloneable Exact3 revision with the hourly product destination.
+
 ## Joining the group
 
 Use order, including the three ordering files and catalogue_inputs/recipe
 exactly once. The shared graph already deduplicates these by content.
-The 511-source graph contained no duplicate top-level names.
+The joined build is recorded in joined.json.
 Swift and core were absent at this checkpoint. The Rust adapter calls
 their providers and lends their results. Packages owns host reuse,
 attachment and caching. Ordering owns staging and verification.
@@ -30,10 +46,10 @@ Use at_link_request once and read [job[1], job[2]-1). Send stage,
 job[2] and the child result to at_link_complete. Stop on 0 (misuse),
 3 (preserve child failure) or 4 (publish). On 1 keep the tape. On 2
 release it and issue the next stage. Discard private outputs on failure.
-The Rust compatibility driver still materializes strings and paths,
+The Rust compatibility driver converts K payload spans to host vectors,
 holds child objects and unwinds the order-file lease.
 
-The updated graph has 17,250 approved sites and 9,720 residual sites.
+See joined.json for approval and residual counts.
 Use the existing Canvas num_rows declaration once, together with the
 selection provider's decimal code. The local vendor copies of num
 writer, digits and text are byte-identical to Canvas. Their repeated

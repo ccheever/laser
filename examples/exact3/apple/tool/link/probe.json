@@ -3,7 +3,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "f23b2bb034e473ac79c35bd3d459eb4199822dbbd8c6fd49c49f86d9473f8cf5",
+  "source_sha256": "cd7e4145f65d1511969f614739f466a13821fcbaf9f92f00ed50a815fa095dde",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "commands": [
     {
@@ -11,7 +11,55 @@
       "status": 0
     },
     {
+      "command": "laser test replay.lsrk --json --pilot-fuel 50000000",
+      "status": 0
+    },
+    {
+      "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+      "status": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js 372",
+      "status": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O sections.rs -o sections",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O generated.rs -L . -lstatic=link -o generated",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Awarnings owned.rs -L . -lstatic=link -o owned_test",
+      "status": 0
+    },
+    {
+      "command": "./owned_test 1000000",
+      "status": 0
+    },
+    {
+      "command": "./generated",
+      "status": 0
+    },
+    {
+      "command": "laser test back_guard_flip.lsrk --json --pilot-fuel 50000000",
+      "status": 1
+    },
+    {
+      "command": "laser --version",
+      "status": 0
+    },
+    {
+      "command": "rustc --version",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
       "status": 0
     },
     {
@@ -43,7 +91,7 @@
     "fixtures": 2,
     "archive": 10,
     "hook": 2,
-    "prefix": 1,
+    "blur": 6,
     "text": 2
   },
   "markers": [
@@ -51,7 +99,7 @@
     "-oso_prefix",
     "release/libexact_apple_",
     "FoldHinge.swift",
-    "exact_clock_shown_",
+    "ForegroundBlur.swift",
     "TextBox.swift",
     "switchViewType",
     "list.example/"

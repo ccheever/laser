@@ -252,3 +252,53 @@ exits nonzero on that assertion. products.json records both outcomes.
 This comparison uses one scratch checkout and reuses build caches.
 Neither the test durations nor the four file matches establish timing
 parity. No adoption.
+
+## Update 7 follow-up on Swift link
+
+[observed] Before changing the adapter I reran the entire check at
+3214567e49a7. See steer-baseline.json. The baseline failed the stock
+gates with 366 passing replays per arm. It contained 35 refused faults,
+1,455 approved Lean sites and 768 residual checks.
+
+K now owns component walks over raw path bytes, a stable source
+partition, the post-attachment TransportHost observation and the
+Ibex exclusion. The same record declarations serve the private
+byte ranges of the argument, component and metadata jobs. Sorted
+usage keys merge with right-hand replacement. An open-addressed table
+keeps the first occurrence of each new URL in encounter order. K
+selects the style and controls predicates as named operations.
+K writes the payload span and destination for each literal argument,
+the include bytes, the missing archive diagnostic and the site name.
+The ABI returns indices into the original provider rows. Provider
+objects and strings still outlive the K calls.
+
+[observed] The new tests compared a million inputs per native workload.
+The source and symbol probes run extracted Rust decision blocks. The
+metadata and command checks use BTreeMap and path references. They
+are independent algorithm checks, not full Rust build replays. The
+three new executable K files refused 36 of 36 faults. rows.lsrk has
+only declarations. Its contents participate in both consumer hashes.
+An earlier command mutation survived because the suffix was always
+nonempty. Changing the publication step to check actual destination
+capacity and exercising an exact fit removed the insensitive branch.
+
+[observed] The full comparison now checks stock failures with the same
+suite filters, including all nonexcluded library tests. Its acceptance
+does not certify a working shipping build. The adapter check compiles
+all original Rust alternatives together and selects one per process.
+Fifteen substitutions produced the same answers and all fifteen missed
+the required K return. This does not prove every internal value is
+consumed. Installed body hashes also reject unreviewed substitutions.
+Eight output changes in a separately linked K library changed 53 of
+178 responses exactly as predicted. Generated constants were held fixed.
+
+## Language notes
+
+The callback form works for these two closed binding predicates.
+A four-input operation needs named arguments at the type and call.
+A borrowed byte slice cannot be stored in a shared record. Offsets into
+an immutable loan make the end of the loan explicit, but need a separate
+owner when provider calls can append or replace command buffers. No
+syntax change is needed for the numeric rows. No provider or lifetime
+guarantee is assumed across the ABI. Retain Rust pending integrated
+measurements and an independent comparison.

@@ -3,7 +3,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "f23b2bb034e473ac79c35bd3d459eb4199822dbbd8c6fd49c49f86d9473f8cf5",
+  "source_sha256": "cd7e4145f65d1511969f614739f466a13821fcbaf9f92f00ed50a815fa095dde",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "commands": [
     {
@@ -19,7 +19,7 @@
       "status": 0
     },
     {
-      "command": "node ./oracle/wasm.js 366",
+      "command": "node ./oracle/wasm.js 372",
       "status": 0
     },
     {
@@ -32,6 +32,14 @@
     },
     {
       "command": "rustc --edition=2021 -O generated.rs -L . -lstatic=link -o generated",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Awarnings owned.rs -L . -lstatic=link -o owned_test",
+      "status": 0
+    },
+    {
+      "command": "./owned_test 1000000",
       "status": 0
     },
     {
@@ -49,21 +57,67 @@
     {
       "command": "rustc --version",
       "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "status": 0
+    },
+    {
+      "command": "laser build link.lsrk --release --lean --static-lib liblink.a",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+      "status": 0
+    },
+    {
+      "command": "laser --version",
+      "status": 0
+    },
+    {
+      "command": "rustc --version",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+      "status": 0
     }
   ],
   "rung1": {
-    "approved": 1455,
-    "residual": 768
+    "approved": 1569,
+    "residual": 833
   },
   "rung2": {
-    "passed_per_arm": 366,
-    "wasm": 366,
+    "passed_per_arm": 372,
+    "wasm": 372,
     "native_version_comparisons": 1000000,
+    "generated": {
+      "source_rows": 1000000,
+      "plist_rows": 1000000,
+      "arguments": 1000000,
+      "verify_symbols": 1000000
+    },
     "crate_vectors": 178,
     "projected_vectors": 167,
-    "private": 21,
+    "private": 27,
     "guard_flip_rejected": 3,
     "sweep": {
+      "decisions.lsrk": {
+        "refused": 12,
+        "sampled": 12
+      },
+      "tables.lsrk": {
+        "refused": 12,
+        "sampled": 12
+      },
+      "arguments.lsrk": {
+        "refused": 12,
+        "sampled": 12
+      },
       "entitle.lsrk": {
         "refused": 3,
         "sampled": 3
@@ -106,7 +160,29 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutation_command": "kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"
+    "mutation_command": "kmutate FILE --root . --jobs 2 --max 12 --seed 1 --out $WORK/FILE.tsv --fast 'python3 -B faults.py FILE' --run 'python3 -B survey.py FILE'",
+    "legacy_command": "kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'",
+    "adapter_controls": {
+      "entries": 15,
+      "refused": 15,
+      "substitutions": {
+        "build_scroll_only_automation_seed": 1,
+        "catalogue_archive": 10,
+        "compile_and_link": 1,
+        "deployment_target": 22,
+        "entitle_simulator_native_views": 8,
+        "fold_sdk_source": 95,
+        "image_prefix": 1,
+        "link_paths": 3,
+        "list_fixtures": 2,
+        "prefix": 1,
+        "select_foreground_blur": 8,
+        "select_opt_in_hosts": 10,
+        "source_paths": 3,
+        "switch_hooks": 2,
+        "text_sources": 8
+      }
+    }
   },
   "rung3": {
     "claimed": false,
@@ -135,7 +211,7 @@
         "passed": 0,
         "failed": 1,
         "ignored": 0,
-        "output": "---- build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support stdout ----\nError: Environment(\"simulator catalogue for inputs 698caa2ff5bab1b0c20bf7ea46db0fbe5dfe14dd179688fb475efa1c5e6ce75d was not published or has a stale stamp; run exact-apple-tool prebuild simulator\")\n\n\nfailures:\n    build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 5.89s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "output": "---- build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support stdout ----\nError: Environment(\"simulator catalogue for inputs 698caa2ff5bab1b0c20bf7ea46db0fbe5dfe14dd179688fb475efa1c5e6ce75d was not published or has a stale stamp; run exact-apple-tool prebuild simulator\")\n\n\nfailures:\n    build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 6.71s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "failures": [
           "build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support"
         ]
@@ -147,7 +223,7 @@
         "passed": 0,
         "failed": 2,
         "ignored": 0,
-        "output": "---- device_products_reuse_checkout_catalogue stdout ----\nError: Internal(\"git rev-parse HEAD refused (exit status: 128):\\nHEAD\\n\\nfatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\\nUse '--' to separate paths from revisions, like this:\\n'git <command> [<revision>...] -- [<file>...]'\\n\")\n\n\nfailures:\n    device_products_ignore_checkout_path\n    device_products_reuse_checkout_catalogue\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.55s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+        "output": "---- device_products_reuse_checkout_catalogue stdout ----\nError: Internal(\"git rev-parse HEAD refused (exit status: 128):\\nHEAD\\n\\nfatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\\nUse '--' to separate paths from revisions, like this:\\n'git <command> [<revision>...] -- [<file>...]'\\n\")\n\n\nfailures:\n    device_products_ignore_checkout_path\n    device_products_reuse_checkout_catalogue\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
         "failures": [
           "device_products_ignore_checkout_path",
           "device_products_reuse_checkout_catalogue"
@@ -160,7 +236,7 @@
         "passed": 1,
         "failed": 1,
         "ignored": 0,
-        "output": "---- hello_on_the_core_meets_the_device_budget stdout ----\nC8 org.exact.skeleton.hello-core-seed.release: 4996264 B stripped\ncrate                 owned    inlined named only\ncssparser             12940          0       2144\nserde_json            14860         76       7528\nexact_motion          14804       3064       1416\nstd                   48857       6464      10896\naddr2line             10012      23540       2908\ngimli                 30480          0       3008\nobject                 2260       3952        144\nrustc_demangle        16684        676       3184\ntotal                150897      37772      31228\ncontribution of css-parser: cssparser holds 12940 B\ncontribution of json-parser: serde_json holds 14860 B\ncontribution of motion: exact_motion holds 14804 B\ncontribution of std: std holds 48857 B\ncontribution of symbolizer: addr2line holds 10012 B\ncontribution of symbolizer: gimli holds 30480 B\ncontribution of symbolizer: object holds 2260 B\ncontribution of symbolizer: rustc_demangle holds 16684 B\ncontribution of json-parser: symbols instantiated over serde_json's functions hold 76 B\ncontribution of motion: symbols instantiated over exact_motion's functions hold 3064 B\ncontribution of std: symbols instantiated over std's functions hold 6464 B\ncontribution of symbolizer: symbols instantiated over addr2line's functions hold 23540 B\ncontribution of symbolizer: symbols instantiated over object's functions hold 3952 B\ncontribution of symbolizer: symbols instantiated over rustc_demangle's functions hold 676 B\nsentinel of copied-engine: _exact_links_ in 2 live symbols\nsentinel of symbolizer: 3std9panicking12default_hook in 1 live symbols\nsentinel of json-parser: 10serde_json2de in 31 live symbols\nsentinel of css-parser: 9cssparser6parser in 26 live symbols\nnamed only, not charged, css-parser: symbols naming cssparser's types hold 2144 B\nnamed only, not charged, json-parser: symbols naming serde_json's types hold 7528 B\nnamed only, not charged, motion: symbols naming exact_motion's types hold 1416 B\nnamed only, not charged, std: symbols naming std's types hold 10896 B\nnamed only, not charged, symbolizer: symbols naming addr2line's types hold 2908 B\nnamed only, not charged, symbolizer: symbols naming gimli's types hold 3008 B\nnamed only, not charged, symbolizer: symbols naming object's types hold 144 B\nnamed only, not charged, symbolizer: symbols naming rustc_demangle's types hold 3184 B\nC8 org.exact.skeleton.hello-core.release: 1650696 B stripped\ncrate                 owned    inlined named only\ntotal                     0          0          0\n\n\n\nthread 'hello_on_the_core_meets_the_device_budget' (1069948731) panicked at apple/tool/tests/product_paths.rs:654:9:\nthe current engine's link holds no routing\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hello_on_the_core_meets_the_device_budget\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1149.20s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+        "output": "---- hello_on_the_core_meets_the_device_budget stdout ----\nC8 org.exact.skeleton.hello-core-seed.release: 4996264 B stripped\ncrate                 owned    inlined named only\ncssparser             12940          0       2144\nserde_json            14860         76       7528\nexact_motion          14804       3064       1416\nstd                   48857       6464      10896\naddr2line             10012      23540       2908\ngimli                 30480          0       3008\nobject                 2260       3952        144\nrustc_demangle        16684        676       3184\ntotal                150897      37772      31228\ncontribution of css-parser: cssparser holds 12940 B\ncontribution of json-parser: serde_json holds 14860 B\ncontribution of motion: exact_motion holds 14804 B\ncontribution of std: std holds 48857 B\ncontribution of symbolizer: addr2line holds 10012 B\ncontribution of symbolizer: gimli holds 30480 B\ncontribution of symbolizer: object holds 2260 B\ncontribution of symbolizer: rustc_demangle holds 16684 B\ncontribution of json-parser: symbols instantiated over serde_json's functions hold 76 B\ncontribution of motion: symbols instantiated over exact_motion's functions hold 3064 B\ncontribution of std: symbols instantiated over std's functions hold 6464 B\ncontribution of symbolizer: symbols instantiated over addr2line's functions hold 23540 B\ncontribution of symbolizer: symbols instantiated over object's functions hold 3952 B\ncontribution of symbolizer: symbols instantiated over rustc_demangle's functions hold 676 B\nsentinel of copied-engine: _exact_links_ in 2 live symbols\nsentinel of symbolizer: 3std9panicking12default_hook in 1 live symbols\nsentinel of json-parser: 10serde_json2de in 31 live symbols\nsentinel of css-parser: 9cssparser6parser in 26 live symbols\nnamed only, not charged, css-parser: symbols naming cssparser's types hold 2144 B\nnamed only, not charged, json-parser: symbols naming serde_json's types hold 7528 B\nnamed only, not charged, motion: symbols naming exact_motion's types hold 1416 B\nnamed only, not charged, std: symbols naming std's types hold 10896 B\nnamed only, not charged, symbolizer: symbols naming addr2line's types hold 2908 B\nnamed only, not charged, symbolizer: symbols naming gimli's types hold 3008 B\nnamed only, not charged, symbolizer: symbols naming object's types hold 144 B\nnamed only, not charged, symbolizer: symbols naming rustc_demangle's types hold 3184 B\nC8 org.exact.skeleton.hello-core.release: 1650696 B stripped\ncrate                 owned    inlined named only\ntotal                     0          0          0\n\n\n\nthread 'hello_on_the_core_meets_the_device_budget' (1074327664) panicked at apple/tool/tests/product_paths.rs:654:9:\nthe current engine's link holds no routing\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hello_on_the_core_meets_the_device_budget\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 57.49s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
         "failures": [
           "hello_on_the_core_meets_the_device_budget"
         ]
@@ -172,7 +248,7 @@
         "passed": 423,
         "failed": 1,
         "ignored": 43,
-        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1071768132) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 287.38s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1074625721) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 218.10s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "failures": [
           "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
         ]
@@ -185,125 +261,57 @@
         "failed": 0,
         "ignored": 77
       },
-      "reference": {
-        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "stock_guard": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored guard_selection::",
         "status": 101,
         "suites": 1,
         "passed": 0,
         "failed": 1,
         "ignored": 0,
-        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1071969172) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.04s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "output": "---- build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support stdout ----\nError: Environment(\"simulator catalogue for inputs 698caa2ff5bab1b0c20bf7ea46db0fbe5dfe14dd179688fb475efa1c5e6ce75d was not published or has a stale stamp; run exact-apple-tool prebuild simulator\")\n\n\nfailures:\n    build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 5.35s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "failures": [
+          "build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support"
+        ]
+      },
+      "stock_alternate_checkout": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test product_paths -- --test-threads=1 --ignored device_products_",
+        "status": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0,
+        "output": "---- device_products_reuse_checkout_catalogue stdout ----\nError: Internal(\"git rev-parse HEAD refused (exit status: 128):\\nHEAD\\n\\nfatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\\nUse '--' to separate paths from revisions, like this:\\n'git <command> [<revision>...] -- [<file>...]'\\n\")\n\n\nfailures:\n    device_products_ignore_checkout_path\n    device_products_reuse_checkout_catalogue\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.06s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+        "failures": [
+          "device_products_ignore_checkout_path",
+          "device_products_reuse_checkout_catalogue"
+        ]
+      },
+      "stock_device_core": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test product_paths -- --test-threads=1 --ignored on_the_core_",
+        "status": 101,
+        "suites": 1,
+        "passed": 1,
+        "failed": 1,
+        "ignored": 0,
+        "output": "---- hello_on_the_core_meets_the_device_budget stdout ----\nC8 org.exact.skeleton.hello-core-seed.release: 4996264 B stripped\ncrate                 owned    inlined named only\ncssparser             12940          0       2144\nserde_json            14860         76       7528\nexact_motion          14804       3064       1416\nstd                   48857       6464      10896\naddr2line             10012      23540       2908\ngimli                 30480          0       3008\nobject                 2260       3952        144\nrustc_demangle        16684        676       3184\ntotal                150897      37772      31228\ncontribution of css-parser: cssparser holds 12940 B\ncontribution of json-parser: serde_json holds 14860 B\ncontribution of motion: exact_motion holds 14804 B\ncontribution of std: std holds 48857 B\ncontribution of symbolizer: addr2line holds 10012 B\ncontribution of symbolizer: gimli holds 30480 B\ncontribution of symbolizer: object holds 2260 B\ncontribution of symbolizer: rustc_demangle holds 16684 B\ncontribution of json-parser: symbols instantiated over serde_json's functions hold 76 B\ncontribution of motion: symbols instantiated over exact_motion's functions hold 3064 B\ncontribution of std: symbols instantiated over std's functions hold 6464 B\ncontribution of symbolizer: symbols instantiated over addr2line's functions hold 23540 B\ncontribution of symbolizer: symbols instantiated over object's functions hold 3952 B\ncontribution of symbolizer: symbols instantiated over rustc_demangle's functions hold 676 B\nsentinel of copied-engine: _exact_links_ in 2 live symbols\nsentinel of symbolizer: 3std9panicking12default_hook in 1 live symbols\nsentinel of json-parser: 10serde_json2de in 31 live symbols\nsentinel of css-parser: 9cssparser6parser in 26 live symbols\nnamed only, not charged, css-parser: symbols naming cssparser's types hold 2144 B\nnamed only, not charged, json-parser: symbols naming serde_json's types hold 7528 B\nnamed only, not charged, motion: symbols naming exact_motion's types hold 1416 B\nnamed only, not charged, std: symbols naming std's types hold 10896 B\nnamed only, not charged, symbolizer: symbols naming addr2line's types hold 2908 B\nnamed only, not charged, symbolizer: symbols naming gimli's types hold 3008 B\nnamed only, not charged, symbolizer: symbols naming object's types hold 144 B\nnamed only, not charged, symbolizer: symbols naming rustc_demangle's types hold 3184 B\nC8 org.exact.skeleton.hello-core.release: 1650696 B stripped\ncrate                 owned    inlined named only\ntotal                     0          0          0\n\n\n\nthread 'hello_on_the_core_meets_the_device_budget' (1074762764) panicked at apple/tool/tests/product_paths.rs:654:9:\nthe current engine's link holds no routing\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hello_on_the_core_meets_the_device_budget\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 51.62s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+        "failures": [
+          "hello_on_the_core_meets_the_device_budget"
+        ]
+      },
+      "stock_library": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "status": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1075078002) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 212.58s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "failures": [
           "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
         ]
       }
-    }
-  },
-  "integrated_run": {
-    "command": "./check.sh",
-    "commands": [
-      {
-        "command": "laser build link.lsrk --release --lean --static-lib liblink.a --emit-abi abi",
-        "status": 0
-      },
-      {
-        "command": "laser test replay.lsrk --json --pilot-fuel 50000000",
-        "status": 0
-      },
-      {
-        "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-        "status": 0
-      },
-      {
-        "command": "node ./oracle/wasm.js 365",
-        "status": 0
-      },
-      {
-        "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
-        "status": 0
-      },
-      {
-        "command": "rustc --edition=2021 -Awarnings -O sections.rs -o sections",
-        "status": 0
-      },
-      {
-        "command": "rustc --edition=2021 -O generated.rs -L . -lstatic=link -o generated",
-        "status": 0
-      },
-      {
-        "command": "./generated",
-        "status": 0
-      },
-      {
-        "command": "laser test back_guard_flip.lsrk --json --pilot-fuel 50000000",
-        "status": 1
-      },
-      {
-        "command": "laser --version",
-        "status": 0
-      },
-      {
-        "command": "rustc --version",
-        "status": 0
-      },
-      {
-        "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
-        "status": 0
-      }
-    ],
-    "rung2": {
-      "passed_per_arm": 365,
-      "wasm": 365,
-      "native_version_comparisons": 1000000,
-      "crate_vectors": 178,
-      "projected_vectors": 167,
-      "private": 20,
-      "guard_flip_rejected": 3,
-      "sweep": {
-        "entitle.lsrk": {
-          "refused": 3,
-          "sampled": 3
-        },
-        "paths.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        },
-        "sdk.lsrk": {
-          "refused": 3,
-          "sampled": 4
-        },
-        "hooks.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        },
-        "minimum.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        },
-        "hosts.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        },
-        "verify.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        },
-        "progress.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        },
-        "link.lsrk": {
-          "refused": 4,
-          "sampled": 4
-        }
-      },
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "mutation_command": "kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"
-    }
-  },
-  "rung2_command": "./check.sh differential"
+    },
+    "bundles": true,
+    "matched": true
+  }
 }

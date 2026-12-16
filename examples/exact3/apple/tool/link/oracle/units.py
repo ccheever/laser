@@ -27,7 +27,12 @@ def units():
     prelude=text("paths.lsrk").split("fn at_link_directory")[0]
     sources=text("hooks.lsrk")
     helper=sources[sources.index("fn at_link_source"):sources.index("// An empty list")]
+    shared=join(core)+prelude
+    equal=text("link.lsrk").split("fn at_link_equal",1)[1].split("fn at_link_defines",1)[0]
     return {
+        "decisions.lsrk":("", "\n"+text("oracle/decisions.lsrk")),
+        "tables.lsrk":(shared,"\n"+text("oracle/tables.lsrk")),
+        "arguments.lsrk":(shared+"fn at_link_equal"+equal,"\n"+text("oracle/arguments.lsrk")),
         "entitle.lsrk":("", "\n"+fixed("entitle")),
         "paths.lsrk":(join(base),"\n"+text("sdk.lsrk")+"\n"+fixed("archive","link","source","fixtures")+private[:extra]),
         "sdk.lsrk":(join(base+["paths.lsrk"]),"\n"+fixed("fold")+private[:extra]),

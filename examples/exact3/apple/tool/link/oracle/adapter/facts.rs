@@ -98,7 +98,7 @@
     (ctx.own.is_some()) as u8,
     (ctx.own.packages.calls) as u8,
     (ctx.own.packages.can_reuse_host()) as u8,
-    (sources.iter().any(|p|p.ends_with("TransportHost.swift"))) as u8,
+    transport,
     (matches!(action,BuildAction::RecordSwift{..})) as u8,
     (matches!(action,BuildAction::RecordSwift{archive:Some(_),..})) as u8,
     (staged.is_some()) as u8,

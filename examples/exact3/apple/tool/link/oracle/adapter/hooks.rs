@@ -38,10 +38,7 @@ pub(super) fn text_sources(
     plan: &exact_plan::Plan,
     reloadable: bool,
 ) {
-    let trim = plan.bindings.iter().any(|b| {
-        b.kind == exact_plan::BindingKind::Style
-            && b.id == exact_schema::StyleId::TextBoxTrim as u16
-    });
+    let trim = binding(plan, true, exact_schema::StyleId::TextBoxTrim as u32);
     let mut data = [0; 512];
     let n = k::at_link_text(text_styles, typography, reloadable, trim, &mut data).unwrap();
     strings_from_k(&data[..n as usize], sources);
@@ -65,11 +62,29 @@ impl CapturedInputs {
 
 fn prefix(image: bool) -> &'static str {
     let raw = paths::bytes(|d| k::at_link_prefix(image, d));
-    let value = String::from_utf8(raw).unwrap();
-    static NAMES: [std::sync::OnceLock<String>; 2] = [const { std::sync::OnceLock::new() }; 2];
-    let name = NAMES[image as usize].get_or_init(|| value.clone());
-    assert_eq!(*name, value);
-    name
+    [CLOCK_PREFIX, IMAGE_PREFIX]
+        .into_iter()
+        .find(|s| s.as_bytes() == raw)
+        .unwrap()
+}
+
+fn binding(plan: &exact_plan::Plan, style: bool, key: u32) -> bool {
+    let mut rows = Vec::new();
+    for b in plan.bindings.iter() {
+        let kind = match b.kind {
+            exact_plan::BindingKind::Style => 1,
+            exact_plan::BindingKind::Prop => 2,
+            _ => 0,
+        };
+        let disabled = !style
+            && kind == 2
+            && matches!(
+                exact_core_plan::literal_value(plan, &b),
+                Some(exact_plan::Value::Bool(false))
+            );
+        rows.extend([kind, b.id as u32, disabled as u32]);
+    }
+    k::at_link_bindings(style, &rows, key).unwrap()
 }
 
 pub(super) fn deployment_target(
@@ -121,11 +136,7 @@ pub(super) fn select_opt_in_hosts(
         strings_from_k(raw, src);
         Ok(flags[0])
     };
-    let controls = plan.bindings.iter().any(|b| {
-        b.kind == exact_plan::BindingKind::Prop
-            && b.id == exact_schema::PropId::Controls as u16
-            && exact_core_plan::literal_value(plan, &b) != Some(exact_plan::Value::Bool(false))
-    });
+    let controls = binding(plan, false, exact_schema::PropId::Controls as u32);
     let video = stage(
         0,
         exact_core_link::plan_uses_video(plan) as u32 | (controls as u32) << 1,

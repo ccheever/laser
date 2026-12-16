@@ -14,7 +14,6 @@ pub(super) fn compile_and_link(
     let mut args: Vec<String> = vec![];
     let mut link: Vec<String> = vec![];
     let mut separate = false;
-    let mut linking = false;
     let mut catalogue = String::new();
     let mut archive = PathBuf::new();
     let mut symbols = String::new();
@@ -32,27 +31,60 @@ pub(super) fn compile_and_link(
     let mut job = [0u32; 4];
     loop {
         let stage = job[0];
+        let transport = if stage == 1 {
+            source_rows(&sources, 0).2
+        } else {
+            0
+        };
         let facts = include!(concat!(env!("LINK_LIB"), "/facts.rs"));
         let piece = String::from_utf8(paths::bytes(|d| k::at_link_piece(&facts, d))).unwrap();
         let probe = ctx.probe.map_or("", |p| p.name);
         let commands = paths::bytes(|d| {
             k::at_swift_link(stage, &facts, ctx.app.as_bytes(), probe.as_bytes(), d)
         });
+        let mut slots = vec![0u64; commands.len()];
+        let values = paths::bytes(|dst| {
+            k::at_link_arguments(
+                &commands,
+                root().to_string_lossy().as_bytes(),
+                ctx.out.to_string_lossy().as_bytes(),
+                ctx.sdk_name.as_bytes(),
+                ctx.sdk.as_bytes(),
+                ctx.triple.as_bytes(),
+                &mut slots,
+                dst,
+            )
+        });
         loop {
             assert!(k::at_link_request(&mut job, &commands).unwrap());
             let end = job[2];
             let op = std::str::from_utf8(&commands[job[1] as usize..end as usize - 1]).unwrap();
             let response = (|| -> Result<Option<Product>> {
+                let start = job[1] as usize;
+                let offsets = slots[start + 1];
+                let data = &values[(offsets >> 32) as usize..offsets as u32 as usize];
+                match slots[start] {
+                    1 => args.push(std::str::from_utf8(data).unwrap().to_owned()),
+                    2 => link.push(std::str::from_utf8(data).unwrap().to_owned()),
+                    3 => bridge.push_str(std::str::from_utf8(data).unwrap()),
+                    4 => paths::link_paths(&mut args),
+                    5 => paths::link_paths(&mut link),
+                    0 => (),
+                    _ => unreachable!(),
+                }
+                if slots[start] != 0 {
+                    return Ok(None);
+                }
                 let (tag, value) = op.split_once(':').unwrap_or((op, ""));
                 match tag {
-                    "@header" => bridge.push_str(value),
-                    "@include" => {
-                        bridge.push_str(&format!("#include \"{}\"\n", root().join(value).display()))
-                    }
                     "@calls" => bridge.push_str(native_views::calls::HEADER),
                     "@worker" => bridge.push_str(native_views::calls::WORKER),
                     "@remove_ibex" => {
-                        sources.retain(|p| !p.ends_with("apple/swift/IbexCarrier.swift"))
+                        sources = source_rows(&sources, 3)
+                            .0
+                            .into_iter()
+                            .map(|i| sources[i].clone())
+                            .collect();
                     }
                     "@source" => sources.push(root().join(value)),
                     "@canvas_header" => bridge.push_str(&canvas::header()),
@@ -69,12 +101,8 @@ pub(super) fn compile_and_link(
                         fs::write(ctx.out.join(value), &bridge).map_err(|e| e.to_string())?
                     }
                     "@source_paths" => source_paths(&mut args, ctx.out, ctx.sdk),
-                    "@separate" => {
-                        separate = true;
-                        linking = true;
-                    }
-                    "@link_paths" => paths::link_paths(if linking { &mut link } else { &mut args }),
-                    "@compile_args" => linking = false,
+                    "@separate" => separate = true,
+                    "@compile_args" => (),
                     "@clipboard" => super::clipboard::attach(
                         ctx.out,
                         ctx.sdk,
@@ -140,20 +168,18 @@ pub(super) fn compile_and_link(
                         seed_patches::stage_development_sources(development, &mut sources, ctx.out)?
                     }
                     "@host" => {
-                        let (swift, libs): (Vec<_>, Vec<_>) = std::mem::take(&mut sources)
-                            .into_iter()
-                            .partition(|p| source_kind(p, false) == 2);
+                        let (ids, n, _) = source_rows(&sources, 2);
+                        let swift: Vec<_> = ids[..n].iter().map(|&i| sources[i].clone()).collect();
                         let object = native_views::reuse::host_object(ctx.out, &args, &swift)?;
                         link.push(object.display().to_string());
-                        link.extend(libs.iter().map(|p| p.display().to_string()));
+                        link.extend(ids[n..].iter().map(|&i| sources[i].display().to_string()));
                         args = std::mem::take(&mut link);
                     }
-                    "@without_archives" | "@all_sources" => args.extend(
-                        sources
-                            .iter()
-                            .filter(|p| source_kind(p, tag == "@without_archives") != 0)
-                            .map(|p| p.display().to_string()),
-                    ),
+                    "@without_archives" | "@all_sources" => {
+                        let (ids, _, _) =
+                            source_rows(&sources, u32::from(tag == "@without_archives"));
+                        args.extend(ids.iter().map(|&i| sources[i].display().to_string()));
+                    }
                     "@check_clock" => {
                         captured_inputs::check_clock(ctx.clock, ctx.selected_inputs, &piece, &args)?
                     }
@@ -218,10 +244,10 @@ pub(super) fn compile_and_link(
                     }
                     "@require_archive" => {
                         if !archive.is_file() {
-                            return Err(Failure::environment(format!(
-                                "missing archive for {target}; run exact-apple-tool prebuild {}",
-                                ctx.platform
-                            )));
+                            let msg = paths::bytes(|d| {
+                                k::at_link_missing(target.as_bytes(), ctx.platform.as_bytes(), d)
+                            });
+                            return Err(Failure::environment(String::from_utf8(msg).unwrap()));
                         }
                         args.push(archive.display().to_string());
                     }
@@ -294,10 +320,20 @@ pub(super) fn compile_and_link(
                     "@read" => binary = fs::read(ctx.executable).map_err(|e| e.to_string())?,
                     "@verify" => verify_symbols(ctx, &symbols)?,
                     "@markers" => {
-                        let sites = ctx.selected_inputs.map_or_else(
-                            || "exact_session_development_sites".to_owned(),
-                            |s| format!("{}development_sites", s.prefix()),
-                        );
+                        let prefix = ctx.selected_inputs.map_or("", |v| v.prefix());
+                        let mut admits = [0];
+                        let sites = String::from_utf8(paths::bytes(|d| {
+                            k::at_link_markers(
+                                ctx.selected_inputs.is_some(),
+                                reference,
+                                ctx.canvas,
+                                !ctx.app_worlds.is_empty(),
+                                prefix.as_bytes(),
+                                &mut admits,
+                                d,
+                            )
+                        }))
+                        .unwrap();
                         publication::verify_executable_markers(
                             &symbols,
                             &binary,
@@ -311,8 +347,7 @@ pub(super) fn compile_and_link(
                                 notes_checks: ctx.notes_checks,
                                 observed: ctx.observed,
                                 own_observed: ctx.own.observed(),
-                                admits_canvas: !reference
-                                    && (ctx.canvas || !ctx.app_worlds.is_empty()),
+                                admits_canvas: admits[0] != 0,
                                 sites_symbol: &sites,
                             },
                         )?;
@@ -328,15 +363,29 @@ pub(super) fn compile_and_link(
                             ctx.manifest,
                         );
                         opts.minimum_os = ctx.minimum_os.to_owned();
-                        opts.usage_descriptions
-                            .extend(ctx.own.packages.purposes.clone());
+                        let descriptions: Vec<_> = opts
+                            .usage_descriptions
+                            .iter()
+                            .chain(&ctx.own.packages.purposes)
+                            .collect();
+                        let order = plist_rows(
+                            true,
+                            opts.usage_descriptions.len(),
+                            descriptions.iter().map(|pair| pair.0),
+                        );
+                        opts.usage_descriptions = order
+                            .iter()
+                            .map(|&i| {
+                                let (k, v) = descriptions[i];
+                                (k.clone(), v.clone())
+                            })
+                            .collect();
                         opts.authentication_schemes =
                             ctx.own.packages.callbacks.iter().cloned().collect();
-                        for scheme in ctx.own.packages.url_schemes() {
-                            if !opts.url_schemes.contains(&scheme) {
-                                opts.url_schemes.push(scheme);
-                            }
-                        }
+                        let extra = ctx.own.packages.url_schemes();
+                        let urls: Vec<_> = opts.url_schemes.iter().chain(&extra).collect();
+                        let order = plist_rows(false, opts.url_schemes.len(), urls.iter().copied());
+                        opts.url_schemes = order.iter().map(|&i| urls[i].clone()).collect();
                         plist = ctx
                             .own
                             .named(exact_apple_stamp::plist::render_info_plist(&opts));
@@ -351,21 +400,7 @@ pub(super) fn compile_and_link(
                             simulator,
                         )?))
                     }
-                    _ => {
-                        let arg = match tag {
-                            "@sdk_name" => ctx.sdk_name.to_string(),
-                            "@sdk" => ctx.sdk.to_string(),
-                            "@triple" => ctx.triple.to_string(),
-                            "@root" => root().join(value).display().to_string(),
-                            "@out" => ctx.out.join(value).display().to_string(),
-                            "@output" => ctx.out.display().to_string(),
-                            _ => {
-                                assert!(!op.starts_with('@'), "unknown link instruction {op}");
-                                op.to_owned()
-                            }
-                        };
-                        (if linking { &mut link } else { &mut args }).push(arg);
-                    }
+                    _ => unreachable!("unknown link instruction {op}"),
                 }
                 Ok(None)
             })();
@@ -379,12 +414,38 @@ pub(super) fn compile_and_link(
     }
 }
 
-fn source_kind(path: &Path, compile_only: bool) -> u32 {
-    k::at_link_source_kind(
-        path.extension().unwrap_or_default().as_encoded_bytes(),
-        compile_only,
+// Convert caller-owned paths and strings to borrowed row data. Only
+// indices cross back: the K job owns classification, order and merging.
+fn row_data<'a>(rows: impl Iterator<Item = &'a [u8]>) -> (Vec<u32>, Vec<u8>) {
+    let mut bytes = Vec::new();
+    let lengths = rows
+        .map(|s| {
+            bytes.extend_from_slice(s);
+            u32::try_from(s.len()).unwrap()
+        })
+        .collect();
+    (lengths, bytes)
+}
+
+fn source_rows(paths: &[PathBuf], mode: u32) -> (Vec<usize>, usize, u8) {
+    let (lengths, data) = row_data(paths.iter().map(|p| p.as_os_str().as_encoded_bytes()));
+    let mut ids = vec![0; paths.len()];
+    let mut info = [0; 3];
+    assert!(k::at_link_sources(mode, &lengths, &data, &mut ids, &mut info).unwrap());
+    ids.truncate(info[1] as usize);
+    (
+        ids.into_iter().map(|i| i as usize).collect(),
+        info[0] as usize,
+        info[2] as u8,
     )
-    .unwrap()
+}
+
+fn plist_rows<'a>(usage: bool, split: usize, keys: impl Iterator<Item = &'a String>) -> Vec<usize> {
+    let (lengths, data) = row_data(keys.map(String::as_bytes));
+    let mut ids = vec![0; lengths.len()];
+    let n = k::at_link_plist(usage, split.try_into().unwrap(), &lengths, &data, &mut ids).unwrap();
+    ids.truncate(n.try_into().unwrap());
+    ids.into_iter().map(|i| i as usize).collect()
 }
 
 fn verify_symbols(ctx: &SwiftLinkInputs<'_>, symbols: &str) -> Result<()> {

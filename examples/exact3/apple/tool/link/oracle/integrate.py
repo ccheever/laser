@@ -59,26 +59,57 @@ def restore():
         shutil.copyfile(source/path,tool/path)
     (tool/"build.rs").unlink(missing_ok=True)
 
-def integrated(collect):
+def matched(tests):
+    for name,row in tests.items():
+        failures=row.get("failures",[])
+        if not row["suites"] or len(set(failures))!=row["failed"]:
+            return False
+        if row["status"]!=(101 if failures else 0):
+            return False
+        if name.startswith("stock_"):
+            continue
+        other=tests.get("stock_"+name)
+        if not other:
+            if failures: return False
+            continue
+        if any(row[k]!=other[k] for k in ["command","suites","passed","ignored","failed","status"]):
+            return False
+        if sorted(failures)!=sorted(other.get("failures",[])):
+            return False
+    return True
+
+def integrated(collect,proof):
+    import products,time
     pkg="exact-apple-tool"
+    lib=["--lib"]
+    paths=["--test","product_paths"]
+    cases={
+        "assigned":(pkg,lib,["swift_link::tests::","guard_selection::","fold_source_matches_the_selected_sdk"]),
+        "paths":(pkg,paths,[]),
+        "guard":(pkg,lib,["--ignored","guard_selection::"]),
+        "alternate_checkout":(pkg,paths,["--ignored","device_products_"]),
+        "device_core":(pkg,paths,["--ignored","on_the_core_"]),
+        "library":(pkg,lib,["--skip",skip]),
+        "dependent":("exact-macos",["--no-fail-fast"],[]) if sys.platform=="darwin" else ("exact-session-ios",lib,[]),
+    }
     tests={}
     try:
         install()
         for path in ["src/build/guard_selection_tests.rs","src/build/swift_link_tests.rs","tests/product_paths.rs"]:
             assert (tool/path).read_bytes()==(source/path).read_bytes()
         collect(True)
-        tests["assigned"]=suite("assigned",pkg,["--lib"],["swift_link::tests::","guard_selection::","fold_source_matches_the_selected_sdk"])
-        tests["paths"]=suite("products",pkg,["--test","product_paths"],[])
-        tests["guard"]=suite("guard",pkg,["--lib"],["--ignored","guard_selection::"])
-        tests["alternate_checkout"]=suite("alternate",pkg,["--test","product_paths"],["--ignored","device_products_"])
-        tests["device_core"]=suite("core",pkg,["--test","product_paths"],["--ignored","on_the_core_"])
-        tests["library"]=suite("library",pkg,["--lib"],["--skip",skip])
-        if sys.platform=="darwin": tests["dependent"]=suite("mac","exact-macos",["--no-fail-fast"],[])
-        else: tests["dependent"]=suite("ios","exact-session-ios",["--lib"],[])
+        for name,args in cases.items():
+            start=time.time_ns()
+            tests[name]=suite(name,*args)
+            if name=="device_core":
+                overlay=products.snapshot(start,time.time_ns())
     finally:
         restore()
-    if tests["library"]["status"]:
-        failed=re.findall(r"^test ([\w:]+) \.\.\. FAILED$", (work/"library.log").read_text(),re.M)
-        if failed:
-            tests["reference"]=suite("reference",pkg,["--lib"],["--exact",*failed])
+    for name,args in cases.items():
+        if name=="device_core" or tests[name]["status"]:
+            start=time.time_ns()
+            tests["stock_"+name]=suite("stock_"+name,*args)
+            if name=="device_core":
+                reference=products.snapshot(start,time.time_ns())
+                proof["rung3"]["bundles"]=products.report(proof,tests[name],tests["stock_"+name],overlay,reference)
     return tests

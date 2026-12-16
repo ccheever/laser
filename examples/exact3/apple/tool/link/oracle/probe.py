@@ -12,7 +12,7 @@ def probe(work, body, run, collect, identity):
     # The eight disjoint case families have one recognizable output each.
     # Keep signatures, generated Rust, inputs and compile-time constants fixed.
     tokens = ["-file-prefix-map", "-oso_prefix", "release/libexact_apple_",
-              "FoldHinge.swift", "exact_clock_shown_", "TextBox.swift",
+              "FoldHinge.swift", "ForegroundBlur.swift", "TextBox.swift",
               "switchViewType", "list.example/"]
     altered = body
     for token in tokens:

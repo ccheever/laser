@@ -82,12 +82,16 @@ def identity(body):
 
 def main():
     if mode==["capture"]: return harvest()
-    assert mode[0] in ("all","products","probe","bench","build","adapter","syntax","replay","differential","sweep")
+    assert mode[0] in ("all","controls","focus","products","probe","bench","build","adapter","syntax","replay","differential","sweep")
     stamp=Path("vendor/stamp/plist.lsrk").read_text()
     projected=Path("minimum.lsrk").read_text().split("\n",1)[1].replace("at_link_stamp_","ast_")
     assert projected in stamp
-    for path in Path("vendor/base").glob("*.lsrk"):
-        assert path.read_bytes()==(Path("../../../base/snapshot/007")/path.name).read_bytes()
+    newest=max(p for p in Path("../../../base/snapshot").iterdir() if p.is_dir() and p.name.isdigit())
+    for path in sorted(Path("vendor/base").glob("*.lsrk")):
+        assert path.read_bytes()==(newest/path.name).read_bytes(), path
+        print(path, "matches snapshot",newest.name)
+    for path in Path("vendor/num").glob("*.lsrk"):
+        assert path.read_bytes()==(Path("../../../num")/path.name).read_bytes(), path
     import units
     body="\n".join(re.sub(r'^from .*$',"",Path(p).read_text(),flags=re.M) for p in units.standalone())+"\n"
     body=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),body,flags=re.M)
@@ -96,19 +100,30 @@ def main():
         return products.compare(body)
     (work/"link.lsrk").write_text(body)
     if mode==["sweep"]:
-        import units,survey
-        return survey.sweep(work,os.environ["K_PIN"],units.units())
+        import units,faults
+        results=faults.sweep(work,os.environ["K_PIN"],units.units())
+        if any(row.split("\t")[5]!="refused" for v in results.values() for row in v["rows"][1:]): sys.exit(1)
+        return
     if mode==["syntax"]: return print(run(laser,"check","link.lsrk"))
     tests="\n".join(test_cases())+Path("oracle/private.lsrk").read_text()
     tests+="\n"+"\n".join(sections.cases())+Path("oracle/job.lsrk").read_text()
     tests+=Path("oracle/minimum.lsrk").read_text()+Path("oracle/host_refusal.lsrk").read_text()
     tests+=Path("oracle/progress.lsrk").read_text()
+    focus=Path("oracle/decisions.lsrk").read_text()+Path("oracle/tables.lsrk").read_text()+Path("oracle/arguments.lsrk").read_text()
+    tests+=focus
     if mode==["replay"]:
         return print(replay(body+tests,"wide"))
     (work/"link.lsrk").write_text(body)
     build=run(laser,"build","link.lsrk","--release","--lean","--static-lib","liblink.a","--emit-abi","abi")
     print(build[:280])
     ok,total=(0,0) if "Lean CheckIr (no sites)" in build else map(int,re.search(r"(\d+)/(\d+) (?:CheckIr|sites)",build).groups())
+    if mode==["controls"]:
+        import controls
+        return print(controls.controls(work,run))
+    if mode==["focus"]:
+        import owned
+        print(replay(body+focus,"focus"))
+        return print(owned.run_owned(work,run,4096))
     if mode==["probe"]:
         import probe
         harvest()
@@ -132,6 +147,8 @@ def main():
     reduced=sections.sections(work,run,False)
     shutil.copyfile("oracle/generated.rs",work/"generated.rs")
     run("rustc","--edition=2021","-O","generated.rs","-L",".","-lstatic=link","-o","generated")
+    import owned
+    more=owned.run_owned(work,run,1_000_000)
     generated=int(run("./generated"))
     assert generated==1_000_000
     # The three authored plans exercise flags. No product is needed to
@@ -144,20 +161,23 @@ def main():
     rejected=replay(flipped+"\n".join(guard_tests),"back_guard_flip",True)
     assert rejected==len(guard_tests)
     evidence=identity(body)
-    import units,survey
-    results=survey.sweep(work,evidence["compiler_pin"],units.units())
+    import units,faults
+    results=faults.sweep(work,evidence["compiler_pin"],units.units())
     sweep={}
     for key,value in results.items():
         rows=[s.split("\t") for s in value["rows"][1:]]
         sweep[key]={"refused":sum(row[5]=="refused" for row in rows),"sampled":len(rows)}
     evidence.update(rung1=dict(approved=ok,residual=total-ok),
-        rung2=dict(passed_per_arm=count,wasm=count,native_version_comparisons=generated,crate_vectors=len(list(test_cases())),projected_vectors=reduced,
+        rung2=dict(passed_per_arm=count,wasm=count,native_version_comparisons=generated,generated=more,crate_vectors=len(list(test_cases())),projected_vectors=reduced,
                    private=count-len(list(test_cases()))-reduced,guard_flip_rejected=rejected,sweep=sweep,arms=["native-o3","native-asan-ubsan","pilot"],
-                   mutation_command="kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"),
+                   mutation_command=faults.COMMAND,legacy_command="kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"),
         rung3=dict(claimed=False,excluded="PID 1 termination case",tests={}))
     if mode==["all"]:
-        import integrate
-        evidence["rung3"]["tests"]=integrate.integrated(collect)
+        import integrate,controls,probe
+        evidence["rung2"]["adapter_controls"]=controls.controls(work,run)
+        probe.probe(work,body,run,collect,identity)
+        evidence["rung3"]["tests"]=integrate.integrated(collect,evidence)
+        evidence["rung3"]["matched"]=integrate.matched(evidence["rung3"]["tests"])
     else:
         del evidence["rung3"]
         Path("differential.json").write_text(json.dumps(evidence,indent=2)+"\n")
@@ -165,7 +185,7 @@ def main():
         if any(row["refused"]!=row["sampled"] for row in sweep.values()): sys.exit(1)
         return
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    if any(row["status"] or not row["suites"] for row in evidence["rung3"]["tests"].values()): sys.exit(1)
+    if not evidence["rung3"]["matched"] or not evidence["rung3"]["bundles"]: sys.exit(1)
     if any(row["refused"]!=row["sampled"] for row in sweep.values()): sys.exit(1)
 
 if __name__=="__main__": main()
