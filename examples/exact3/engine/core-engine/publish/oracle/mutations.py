@@ -79,3 +79,18 @@ def generate(code):
         packet+='\n@export_abi\n'+check.replace(case+'(',label+'(').replace(name+'(',mutated+'(')+'\n'
         names.append(label)
     return packet,names
+
+def allocation_probes(source):
+    """Substitute a failed event or removal push, retaining the exact failure branches."""
+    probes=[]
+    for name,call,arena in [('put','index.push(row)','index'),('pack','words.push(meta[i])','words')]:
+        start=source.index('fn ce_publish_'+name+'(')
+        fn=re.match(r'fn [^\n]+(?:\n\t[^\n]*)+',source[start:]).group(0)
+        assert call in fn
+        # The removal loop follows the ten-word header. Refuse its
+        # first append, preserving the original handler at that site.
+        prefix,tail=fn.rsplit(call,1)
+        limit='0' if name=='put' else '10'
+        body=prefix+'('+arena+'.len!='+limit+' and '+call+')'+tail
+        probes.append(body.replace('ce_publish_'+name+'(','ce_publish_oom_'+name+'(',1))
+    return '\n\n'+'\n\n'.join(probes)+'\n'

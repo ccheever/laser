@@ -395,12 +395,20 @@ owner CePublishView:
 		commands[0]=queue
 		return span.count
 
-	fn freeze(session: u64, generation: u32, revision: u64) -> bool:
-		if commands.len==0: return false
+	// Acknowledgement and host delivery are separate calls. A newer
+	// nonempty publication displaces any still undelivered prefix.
+	// Return one plus the number of payloads released, or zero on refusal.
+	fn freeze(session: u64, generation: u32, revision: u64) -> u32:
+		if commands.len==0: return 0
 		var queue=commands.at(0)
-		let ok=ce_commands_bind(edit queue:,session:,generation:,revision:)
+		let prior=queue.flight
+		if queue.resolved<=prior.count: return 0
+		if prior.count!=0:
+			let dropped=ce_commands_take(edit queue:,edit rows:,session:prior.session,generation:prior.generation,revision:prior.revision,refused:true)
+			if dropped.count!=0: return 0
+		if not ce_commands_bind(edit queue:,session:,generation:,revision:): return 0
 		commands[0]=queue
-		return ok
+		return prior.count+1
 
 	fn matches(session: u64, generation: u32, revision: u64) -> bool:
 		if commands.len==0: return false

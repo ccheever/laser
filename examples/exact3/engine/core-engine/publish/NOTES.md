@@ -9,6 +9,14 @@ native owners require separate host bindings. Select CePublishQueue
 for the scalar archive and CePublishView for the second archive with
 duplicate scalar exports suppressed. Include the view binding as
 publish_k::view. The stock control and overlays are scratch-only.
+The lead's landed.py currently applies only publisher and publish.
+Compose the other transforms in oracle/adapter/install.py and
+loans.py with the owners of state, lib, submit, covered, input,
+host_commands, terminal_companion, dialogs and routing. The joint
+projection bridge also binds CeProjectionSizes as a separate session.
+At this integration commit the full join encounters a duplicate
+CeProjection in snapshot/mount.lsrk and types.lsrk. Please coordinate
+a rename of the snapshot owner with that group.
 
 ### publisher.rs (703 lines)
 
@@ -57,7 +65,9 @@ and converts typed rows. No shared descriptor can replace that payload.
   String, ShareRequest and DialogCommand. Supply typed payload
   insertion, lookup and release for CeHostCommand and DialogCommand.
   Use distinct backing arenas for pending and resolved descriptors.
-  ce_commands_bind also needs a replacement operation for a superseded
-  unconsumed flight if that sequence is admitted by the host.
+  Before binding a newer nonempty batch, K uses ce_commands_take
+  on the previous receipt to discard its undelivered prefix. An
+  empty batch leaves the previous receipt live. The bridge releases
+  the number of payloads indicated by the returned grant.
 * The unmodified contract target still depends on the core-link fixture
   initializing Links.clipboard. No test fixture is changed here.

@@ -88,7 +88,9 @@ impl<T> Commands<T,false>{
 impl<T> Commands<T,true>{
     pub(super) fn ready(&mut self)->bool{self.k.available(0).unwrap()!=0}
     pub(super) fn bind(&mut self,h:exact_scene::Acknowledgement){
-        assert!(self.k.freeze(0,h.session,h.generation,h.revision).unwrap());
+        let grant=self.k.freeze(0,h.session,h.generation,h.revision).unwrap();
+        let retired=grant.checked_sub(1).expect("nonempty command flight");
+        self.payloads.drain(..retired as usize);
     }
     pub(super) fn matches(&mut self,h:exact_scene::Acknowledgement)->bool{
         self.k.matches(0,h.session,h.generation,h.revision).unwrap()

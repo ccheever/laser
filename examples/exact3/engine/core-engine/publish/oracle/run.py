@@ -113,7 +113,7 @@ def main():
         if 'record' in sys.argv: vectors.write_text(values)
         assert vectors.read_text()==values
         assert P('oracle/pairs.txt').read_text()==pairs.harvest(engine,work,run)
-    tests=source+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+geometry.tests()+pairs.matcher()+P('oracle/limits.lsrk').read_text()
+    tests=source+P('oracle/inspect.lsrk').read_text()+mutations.allocation_probes(source)+replays(vectors.read_text())+pairs.tests(P('oracle/pairs.txt').read_text())+deltas.tests()+geometry.tests()+pairs.matcher()+P('oracle/limits.lsrk').read_text()
     path=work/'tests.lsrk'
     path.write_text(tests)
     result=run(laser,'test',path)
