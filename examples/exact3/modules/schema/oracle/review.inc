@@ -242,3 +242,26 @@ fn contract_text(r: &mut Rng) -> String {
     }
     s
 }
+
+// Keep generation independent of both decoders. One edit in every
+// fourth source, including Unicode, controls and delimiter transpositions.
+fn review_sources(mut check: impl FnMut(&'static str, usize, u64, &[u8], Result<Vec<u8>,String>)) {
+    let mut r=Rng(303);
+    let ids=["local/scanner","local/a-b","local/x"];
+    for i in 0..1_000_000 {
+        let mut text=contract_text(&mut r);
+        if i%4==3 { text=bytemut(&mut r,&text); }
+        let id=ids[i%3];
+        check("parse_read", i, 303, &(id,&text).ms_bytes(), contract(&text,id).map(String::into_bytes));
+    }
+    for (seed,rate) in [(101,40),(202,12)] {
+        RATE.set(rate);
+        let mut r=Rng(seed);
+        for i in 0..500_000 {
+            let mut text=module_toml(&mut r);
+            if i%4==3 { text=bytemut(&mut r,&text); }
+            check("module_schema_from_toml",i,seed,text.as_bytes(),ModuleSchema::from_toml(&text).map(|m|m.ms_bytes()));
+            check("protocol_schema_from_toml",i,seed,text.as_bytes(),ProtocolSchema::from_toml(&text).map(|m|m.ms_bytes()));
+        }
+    }
+}

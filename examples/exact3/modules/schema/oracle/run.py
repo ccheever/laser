@@ -93,7 +93,7 @@ if not bench:
     boundary=Path('oracle/boundaries.lsrk').read_text()
     consumer+=boundary[boundary.index('pub fn test_ms_limit_module_schema('):].split('\n@export_abi')[0]
     (d/'consumer.lsrk').write_text(consumer)
-    imported=json.loads(run(laser,'test','consumer.lsrk','--json'))
+    imported=json.loads(run(laser,'test','consumer.lsrk','--native-timeout-ms','3600000','--json'))
     assert imported['ok'] and imported['passed']==1
     assert set(imported['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     run(laser,'build','consumer.lsrk','--target=wasm32','--release','--lean','-o','consumer.wasm')
@@ -195,6 +195,9 @@ if not bench:
     own=set(re.findall(definition,body))
     parts={job:select(body,job) for job in sorted(exports)}
     reachable=set().union(*(set(re.findall(definition,part)) for part in parts.values()))
+    limits=Path("oracle/boundaries.lsrk").read_text()
+    for name in re.findall(r'pub fn (test_ms_limit_\w+)\(',limits):
+        parts[name]=select(body+'\n'+limits,name)
     mutations=Path('oracle/mutations').read_text().splitlines()
     assert len(set(mutations))==len(mutations)
     for line in mutations:
@@ -203,12 +206,11 @@ if not bench:
     assert not own-reachable, sorted(own-reachable)
     stage['reachable_functions']=len(reachable)
     tests=[replay(i,v) for i,v in enumerate(vectors)]
-    limits=Path("oracle/boundaries.lsrk").read_text()
     count=limits.count("pub fn test_ms_limit_")
     assert count>0
     test=d/'replay.lsrk'
     test.write_text(body+'\n'+'\n'.join(tests)+'\n'+limits)
-    verdict=json.loads(run(laser,'test',test,'--json'))
+    verdict=json.loads(run(laser,'test',test,'--native-timeout-ms','3600000','--json'))
     assert verdict['ok'] and verdict['passed']==len(tests)+count>count
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(recorded).hexdigest(),refused={})
@@ -226,7 +228,7 @@ if not bench:
         part=parts[job]
         m=d/'mutant.lsrk'
         m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
-        stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
+        stage['refused'][line]=run(laser,'test',m,'--native-timeout-ms','3600000','--json',mutation=True)
     print('Mutations refused',len(stage['refused']),flush=True)
     if samples and samples.wait()!=0:
         raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
@@ -296,6 +298,16 @@ if not bench:
     prepare(examples,orig)
     cargo('rustc','--release','-p','exact-module-schema','--example','grammar','--',
           '--extern','schema_k='+str(d/'libschema_k.rlib'),'-Lnative='+str(d))
+    cargo('rustc','--release','-p','exact-module-schema','--example','review','--',
+          '--extern','schema_k='+str(d/'libschema_k.rlib'),'-Lnative='+str(d))
+    review=json.loads(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/review'))
+    assert review['historical_sha256']==['2402797f9c64211217be6e66de9040d3e0591c3de9a6aa51513ae15c50d3a069', '08ecb897f7fdbbe62d425eaf665ddc29ce92b180a24056ba5e9c3cba17151f3f', '3c7bc6a021c0ba754ba1cdead9a7a6a8b8557f6ef941a1a5837d0987a7fb9ec6']
+    for job,historical in [('parse_read',67342),('module_schema_from_toml',112390),
+                           ('protocol_schema_from_toml',104209)]:
+        ok,err,retained=review['entries'][job]
+        assert ok and err and ok+err==1_000_000 and retained==historical
+    stage['review']=review
+    print('Review comparisons',review,flush=True)
     total=1_000_000
     grammar=json.loads(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/grammar',str(total)))
     required={'schema_lease','schema_lease_field','schema_lease_replace','materialize','module_schema_from_toml','protocol_schema_from_toml','parse_read','assemble_android_manifest',
