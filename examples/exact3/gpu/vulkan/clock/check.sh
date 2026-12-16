@@ -20,4 +20,6 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     fi
 fi
 if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
+if [[ ${1:-} == sweep ]]; then shift; exec python3 oracle/campaign.py "$@"; fi
+if [[ ${EXTENDED:-} == 1 ]]; then exec python3 oracle/extended.py "$@"; fi
 exec python3 ../oracle/group.py "$@"

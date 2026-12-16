@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/pacing.rs,755,src,partial,2,clock.lsrk,"K owns target-phase arithmetic, display observation updates and rearm. Timeline selection, source transitions and executor remain Rust."
+gpu/vulkan/src/pacing.rs,755,src,partial,2,clock.lsrk sink.lsrk,"Phase and observation at rung 2. Handoff and getter cursor replay added. Executor and source in progress."
 gpu/vulkan/src/pacing/worker.rs,88,src,partial,2,clock.lsrk,"K handles the poll result and first terminal fault. Rust controls the thread, wake mechanism, join and error text."
 gpu/vulkan/src/presentation_mode.rs,112,src,untouched,0,,Mode-specific queue and worker ownership needs the integrated source and executor.
 gpu/vulkan/src/ffi/clock.rs,54,src,untouched,0,,Native monotonic clock calls use OS-specific ABIs.
