@@ -210,7 +210,25 @@ t=t[:a]+'''    scratch.found.resize_with(plan.lists as usize,Vec::new);
 '''+t[b:]
 for case,field in [('KeepSchoolProjection','keep'),('CheckAllSchoolPoses','check_all'),('ScanAllMovers','scan'),('FreshNeighbourLists','reset'),('IndexOrder','in_order')]:
     t=t.replace('is_fault!(r.limits, '+case+')','plan.'+field+'!=0')
-t=t.replace('pose.0 == entity.generation','port_ffi::st_slot(true,pose.0,entity.generation).unwrap()').replace('pose.0 == n.entity.generation','port_ffi::st_slot(true,pose.0,n.entity.generation).unwrap()')
+t=t.replace('poses: Vec<Option<SchoolPose>>','poses: Vec<port_ffi::StPoseRow>')
+t=body(t,'fn pose(&self,', 'read_pose(&self.poses,entity)')
+a=t.index('            scratch.poses.resize(')
+b=t.index('        });',a)
+t=t[:a]+'''            scratch.poses.resize(scratch.poses.len().max(at+1),Default::default());
+            let (v,q,s)=(pose.translation,pose.rotation,pose.scale);
+            let words=[v.x,v.y,v.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z].map(f32::to_bits);
+            let p=match plane{None=>0,Some(Plane::Xy)=>1,Some(Plane::Xz)=>2};
+            clear_from=port_ffi::st_project_pose(&mut scratch.poses,clear_from as u32,entity.index,
+                entity.generation,p,keep_projection,&words).unwrap() as usize;
+'''+t[b:]
+t=t.replace('scratch.poses[mover.index as usize]','read_pose(&scratch.poses,mover)')
+a=t.index('scratch.poses[e.index as usize]')
+b=t.index('.expect("a checked mover pose")',a)
+t=t[:a]+'read_pose(&scratch.poses,e)'+t[b:]
+a=t.index('            scratch\n                .poses')
+b=t.index('                .map(|pose|',a)
+t=t[:a]+'            read_pose(&scratch.poses,n.entity)\n'+t[b:]
+t+=Path('oracle/adapter/pose.rs').read_text()
 p.write_text(t)
 
 # The private projection accessor has no const callers. Public const

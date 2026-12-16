@@ -55,17 +55,17 @@
   },
   "src/school.rs": {
     "calls": [
-      "st_slot",
       "st_neighbour",
       "st_school_direction",
       "st_distance",
       "st_scan",
       "st_work",
       "st_school_plan",
+      "st_project_pose",
       "st_selection",
       "st_work",
-      "st_slot"
+      "st_lookup"
     ],
-    "sha256": "d3065b46112dddc3a8c80f933203fd50d92691c7fc1a8f38fd69e11f710407cc"
+    "sha256": "5f37d9319140664eabfa8740b40d87137915b5871ff85091e55d6b82fe789b2d"
   }
 }

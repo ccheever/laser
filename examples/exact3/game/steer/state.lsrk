@@ -1,0 +1,26 @@
+from "rows.lsrk" import StPoseRow
+
+fn st_absent() -> StPoseRow:
+	return StPoseRow(live: 0, generation: 0, tx: 0, ty: 0, tz: 0, qx: 0, qy: 0, qz: 0, qw: 0, sx: 0, sy: 0, sz: 0, ax: 0, ay: 0, az: 0)
+
+@export_abi
+pub fn st_lookup(rows: Slice[StPoseRow],slot,generation: u32) -> StPoseRow:
+	if slot>=rows.len: return st_absent()
+	let row=rows[slot]
+	if not st_slot(present: row.live!=0,stored: row.generation,required: generation): return st_absent()
+	return row
+
+// The reader yields increasing entity indices. Clear every hole before
+// publishing a fresh row, unless the projection-retention fault is active.
+@export_abi
+pub fn st_project_pose(edit rows: Slice[StPoseRow],start,slot,generation,plane: u32,keep: bool,pose: Slice[u32]) -> u32:
+	requires slot<rows.len
+	requires start<=slot
+	requires pose.len==10
+	facets no_gc, fuel
+	if not keep:
+		for i in start..<slot: rows[i]=st_absent()
+	let v=st_ahead(q: st_quat(a: pose,i: 3),p: plane)
+	rows[slot]=StPoseRow(live: 1,generation:,tx: pose[0],ty: pose[1],tz: pose[2],qx: pose[3],qy: pose[4],qz: pose[5],qw: pose[6],sx: pose[7],sy: pose[8],sz: pose[9],ax: f32_to_bits(v.x),ay: f32_to_bits(v.y),az: f32_to_bits(v.z))
+	if keep: return start
+	return slot+1

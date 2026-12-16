@@ -578,3 +578,23 @@ pub fn test_st_selection_loans() -> bool:
 	var order: FixedArray[u32,1]=fixed_new()
 	if st_scan(indices: a.as_slice(),distances: two.as_slice(),radius: 0,limit: 0,edit keys: one.as_mut_slice(),edit rank: b.as_mut_slice(),edit order: order.as_mut_slice())!=0xffffffff: return false
 	return true
+
+pub fn test_pose_holes() -> bool:
+	var rows: FixedArray[StPoseRow,3]=fixed_new()
+	var pose: FixedArray[u32,10]=fixed_new()
+	pose[0]=0x80000000
+	pose[6]=0x3f800000
+	pose[9]=0x7fc00042
+	let n=st_project_pose(edit rows: rows.as_mut_slice(),start: 0,slot: 1,generation: 4,plane: 1,keep: false,pose: pose.as_slice())
+	let row=st_lookup(rows: rows.as_slice(),slot: 1,generation: 4)
+	if n!=2 or row.live!=1 or row.tx!=0x80000000 or row.sz!=0x7fc00042 or row.ax!=0x3f800000: return false
+	let stale=st_lookup(rows: rows.as_slice(),slot: 1,generation: 5)
+	let missing=st_lookup(rows: rows.as_slice(),slot: 3,generation: 0)
+	if stale.live!=0 or missing.live!=0: return false
+	let k=st_project_pose(edit rows: rows.as_mut_slice(),start: 0,slot: 2,generation: 0,plane: 0,keep: true,pose: pose.as_slice())
+	let prior=st_lookup(rows: rows.as_slice(),slot: 1,generation: 4)
+	if k!=0 or prior.live!=1: return false
+	let m=st_project_pose(edit rows: rows.as_mut_slice(),start: 0,slot: 2,generation: 0,plane: 2,keep: false,pose: pose.as_slice())
+	let hole=st_lookup(rows: rows.as_slice(),slot: 1,generation: 0)
+	let last=st_lookup(rows: rows.as_slice(),slot: 2,generation: 0)
+	return m==3 and hole.live==0 and last.live==1 and last.az==0xbf800000
