@@ -1465,3 +1465,18 @@ byte per pass or finishes on the final incomplete suffix. It can
 never need more passes than the byte count. Compare this count-bounded
 copy with every recorded stderr length before exercising the original
 mutant. A timeout still fails the audit.
+
+The repeat rejected all 186 drawing mutations against 171 relevant
+records, including the publication traces. No trial timed out.
+The final sample rejected 49 mutations at comparison and one malformed
+glyph range at compile time. A further well-formed glyph node change
+from 7 to 8 failed the actual comparison. Both first-pass survivors
+now fail. No sampled compile error is counted as a value mismatch.
+
+The first two repository checks stopped at reference validation
+with spawnSync python3 ETIMEDOUT at 60.02 and 60.01 seconds. The
+standalone reference check passed with 337 documents and 2,305
+references. The unmodified npm gate then passed in 36.81 seconds.
+Parsing the Rust logs initially missed four expected panics and the
+case with codesign output. The ledger now checks all three status
+counts after accounting for nested Cargo suites and these lines.

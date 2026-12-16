@@ -74,11 +74,20 @@ def finish(folder, identity, invocation, native, wasm, command, generated, seeds
     for path in sorted(Path("oracle").rglob("*")):
         if path.suffix in (".rs", ".py", ".jsonl"):
             hashes[str(path)] = digest(path)
+    previous = {}
+    for record, path in [("../tier2.json", "apple/tool/src/tier2_selection_tests.rs"),
+                         ("../archives.json", "apple/tool/src/selection_tests.rs"),
+                         ("../clock-archive.json", "apple/tool/tests/clock_selection.rs")]:
+        body = json.loads(Path(record).read_text())
+        reported = body.get("reference", body)["source_sha256"]
+        if reported != integrated["tests"][path]["sha256"]:
+            raise RuntimeError(record + " is from a different test source")
+        previous[record] = dict(test=path, sha256=digest(Path(record)))
     evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], **identity,
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(),
         host=platform.platform(), invocation=invocation, source_sha256=hashes, base=providers(),
         rung1=dict(library=native, wasm_tests=wasm),
-        history="oracle/previous.json",
+        history="oracle/previous.json", prior_host_checks=previous,
         rung2=dict(commands=[command, "cmp actual.jsonl oracle/vectors.jsonl",
             native_report.command("selection_test.lsrk"),
             "node ../oracle/wasm.js selection.wasm " + str(count),

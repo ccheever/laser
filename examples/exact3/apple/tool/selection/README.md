@@ -169,6 +169,21 @@ A matched stock failure is still a failure of the underlying test.
 The receipt records both sides and leaves rung 3 unclaimed. An outcome
 difference causes the check to fail after recording the comparison.
 
+The 50 local production K files contain 3,868 physical lines. Exclude
+all scaffolding from port totals. Directly under oracle there are 3,856
+Rust and 4,516 Python lines. The adapter directory adds 1,602 Rust lines
+and 198 Python probe lines. These counts exclude generated files,
+recordings, shared parent machinery and vendor sources.
+
+To repeat the independent macOS control after a timing failure, source
+`../oracle/environment.sh`, set AT_WORK to its former value with
+`/stock-repeat` appended, TMPDIR to that new directory and
+CARGO_TARGET_DIR to its cargo subdirectory. Use its catalogue-cache and
+test-products directories for EXACT_APPLE_CATALOGUE_CACHE and
+EXACT_HOURLY_PRODUCTS. Run
+`python3 -B oracle/integration.py repeat-dependent`. This saves a new
+summary and leaves the first two outcomes in place.
+
 ## Native properties and events
 
 The property scanner accepts a slice of u32 wire IDs. An empty list

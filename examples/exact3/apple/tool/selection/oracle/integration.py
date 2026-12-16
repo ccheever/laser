@@ -9,6 +9,7 @@ import platform
 import re
 import shutil
 import sys
+import subprocess
 
 group = Path(__file__).resolve().parents[1]
 root = group.parent
@@ -74,8 +75,22 @@ def suite(mode, name, package, flags, target=("--lib",)):
         raise RuntimeError(raw[-2200:])
     if stats["exit"] and not stats["failed"]:
         raise RuntimeError(raw[-2200:])
-    cases = re.findall(r"^test ([^\s]+) \.\.\. (ok|FAILED|ignored)", raw, re.M)
-    stats["test_names_sha256"] = sha256(json.dumps(sorted(cases)).encode()).hexdigest()
+    return summarize(name, stats, raw)
+
+
+def summarize(name, stats, raw):
+    # The world tests run nested Cargo suites before their own line
+    # finishes. The dependent also emits a codesign diagnostic.
+    # Only a standalone outer result ends those cases.
+    if name in ("library", "dependent"):
+        raw = re.sub(r"^(test \S+ \.\.\. )(?!(?:ok|FAILED|ignored)\b).*?^(ok|FAILED)$",
+                     r"\1\2", raw, flags=re.M|re.S)
+    cases = re.findall(r"^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)", raw, re.M)
+    for status, field in (("ok","passed"), ("FAILED","failed"), ("ignored","ignored")):
+        if sum(s == status for _, s in cases) != stats[field]:
+            raise RuntimeError(f"incomplete case list for {name} {field}")
+    stats["test_names_sha256"] = sha256(json.dumps(sorted(n for n, _ in cases)).encode()).hexdigest()
+    stats["outcomes_sha256"] = sha256(json.dumps(sorted(cases)).encode()).hexdigest()
     if stats["exit"]:
         stats["output"] = failures(raw)
     if name == "selection":
@@ -120,6 +135,16 @@ def linked_probe():
     return traces
 
 
+def differences(original, replacement):
+    compare = ("suites", "passed", "failed", "ignored", "filtered", "exit", "failures",
+               "test_names_sha256", "outcomes_sha256")
+    if set(original) != set(replacement):
+        raise RuntimeError("mismatched suites")
+    diff = {name:[k for k in compare if original[name].get(k) != row.get(k)]
+            for name, row in replacement.items()}
+    return {k:v for k,v in diff.items() if v}
+
+
 def run():
     identity = compiler_guard.identity()
     before = Path.cwd()
@@ -139,10 +164,7 @@ def run():
         result = dict(claimed=False, tests=tests, audit=audit, adapter=traces,
                       stock=original, linked=replacement, excluded=excluded,
                       archive_sha256=digest(folder/"libselection.a"), **identity)
-        compare = ["passed", "failed", "ignored", "filtered", "exit", "failures", "test_names_sha256"]
-        differences = {key:[k for k in compare if original[key].get(k) != row.get(k)]
-                       for key, row in replacement.items()}
-        result["differences"] = {k:v for k,v in differences.items() if v}
+        result["differences"] = differences(original, replacement)
         compiler_guard.verify(identity)
         (folder/"integration.json").write_text(json.dumps(result, indent=2)+"\n")
         return result
@@ -152,7 +174,22 @@ def run():
         os.environ.update(old)
 
 
+def repeat_dependent():
+    # Independent full control after an AppKit timing failure. Require
+    # its own working directory. Never replace the first outcome.
+    if work.name != "stock-repeat":
+        raise RuntimeError("use an isolated AT_WORK ending in stock-repeat")
+    folder.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, "-B", "oracle/workspace.py"], cwd=root, check=True)
+    inventory()
+    result = suite("stock", "dependent", "exact-macos", [], ("--no-fail-fast",))
+    (folder/"summary.json").write_text(json.dumps(result, indent=2)+"\n")
+    return result["exit"]
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["repeat-dependent"]:
+        sys.exit(repeat_dependent())
     checked = run()
     if checked["differences"]:
         raise RuntimeError(checked["differences"])
