@@ -90,3 +90,63 @@ checked on compiler 3214567e at merge 0049eb8a64:
 
 No row is freed by the published form yet. `src/input.rs` waits on
 items 1 and 2, and item 3 is needed for its fault tests.
+
+### input::contacts::Anchors and Input held and edge vectors (2026-12-16, merge b48bb2131b)
+
+**`src/input/contacts.rs` (147 lines) is already complete.** It was
+raised at 49438b7d81 on the slice form of the same operations.
+`shared/anchor_ops.lsrk` is cut from this file's `contacts.lsrk` and
+`wire.lsrk`.
+
+On the current sources:
+- `shared/anchors_test.lsrk` passes 4/4 on three arms;
+- the published `gc_anchors_admit`, `gc_anchors_slot` and
+  `gc_anchors_write` agree with `gc_events_rows_admit`,
+  `gc_events_rows_find` and `gc_events_rows_write` (mode 0). The check
+  is 3,000 generated samples on three arms, comparing every admit
+  result, row, lookup of the 18 keys, and save bytes
+  (`python3 events/oracle/shared_anchors.py`; not part of `check.sh`).
+
+I did not switch the exports to the arena forms. Rust's `Sim` keeps the
+rows between ticks, and a host can neither hold nor lend an `Arena`
+(WORKAROUNDS.md 05, [repro](repro/arena_export.lsrk)). Calling them per
+query would copy every row into a fresh arena and back: an allocation
+and O(n) work for each `slot_anchor`, which audit F5 asked to keep a
+binary search.
+
+Needed, so one body serves both: slice forms such as
+`gc_anchors_admit(edit state: GcAnchorStore, edit rows: Slice[GcEventsHeldRow], sample, owned)`,
+with `rows.len` as the capacity and code 9 when it is full (the
+adapter already lends one spare row). Then the events exports call
+them and drop their own bodies. The arena functions can also delegate
+to the slice forms.
+
+**`src/input.rs` (1,212 lines) stays partial.**
+- *Anchors.* `gc_anchors_primary` matches Rust's `Pointer` admission
+  (a second Down replaces the anchor; Up or Cancel removes it), and the
+  contact gating stays in Input. That step already runs in K inside
+  `gc_input_admit`. The Rust Vec of primary rows stays host-held, for
+  the arena reason above.
+- *Actions* (`shared/actions.lsrk`). `GcActionState` keeps rows, edges
+  and a name pool (`GcPayloadPool` with cell and byte arenas) that the
+  note says to hold across ticks. The host can't hold them, for the
+  same reason.
+
+  Needed: forms over lent slices (rows, edges, cells, bytes) with
+  counts in the state record. `gc_actions_register` and `apply` would
+  return a capacity code, so the host can grow its Vecs and call again,
+  following WORKAROUNDS.md 05.
+
+  Callers that would still see Rust values:
+  - `Input`'s `Debug` prints held actions, buffered presses, consumed
+    edges, pressed, released and pointers as Rust values. The inline
+    test in `src/input.rs` compares that text.
+  - `src/sim/inputs.rs:109` assigns `input.volatile = Some(Vec::new())`.
+  - `Pending.held` is part of the `Pending` that checkpoints clone and
+    saves write.
+- *Pending / InputEvent.* The three needs above (2026-12-16) are
+  unanswered. `src/input.rs` cannot be complete until the
+  `held_moves`, `arguments` and `queued` borrowers change.
+
+Rows freed by this round's published forms: none.
+`src/input/contacts.rs` was already complete.
