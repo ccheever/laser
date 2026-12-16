@@ -2,6 +2,17 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:42 Pacific
+
+The paired request-path run matched all 167 named CLI and 33 verifier
+outcomes. The three unchanged preview server tests passed with the K
+request handler. Each arm passed 166 CLI tests and failed the fixture
+test. Each arm passed 24 verifier tests, failed the two Notes cases and
+ignored seven. The full output is summarized in evidence.json. Both
+targets have 11,063 approvals and 5,839 residual checks. The 25 root
+mutations were rejected. The Mac linker warned that the unwind section
+exceeded 16 MB. No rung 3 claim.
+
 ## December 15, 22:39 Pacific
 
 The server request path reached partial rung 2. The full dev run passed
