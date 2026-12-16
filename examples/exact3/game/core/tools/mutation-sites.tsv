@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	21	1	start>=rows.len	true	refused	1	if start>=rows.len: return GD_NONE
+sites.lsrk	37	1	tag==7	false	refused	1	if tag==7: return gd_copy(edit dst:, at: 0, src: b"Tick")
+sites.lsrk	37	1	tag==7	true	refused	1	if tag==7: return gd_copy(edit dst:, at: 0, src: b"Tick")
+sites.lsrk	38	1	tag==8	false	refused	1	if tag==8: return gd_copy(edit dst:, at: 0, src: b"Revision")
+sites.lsrk	39	1	==	!=	refused	1	if tag==9: return gd_copy(edit dst:, at: 0, src: b"Reset")
+sites.lsrk	45	1	tag==4	false	refused	1	if tag==4: at=gd_copy(edit dst:, at: 0, src: b"Life(")
+sites.lsrk	45	1	==	!=	refused	1	if tag==4: at=gd_copy(edit dst:, at: 0, src: b"Life(")
+sites.lsrk	46	1	==	!=	refused	1	if tag==6: at=gd_copy(edit dst:, at: 0, src: b"Epoch(")
+sites.lsrk	49	1	or	and	refused	1	if tag==0 or tag==3 or tag==10:
+sites.lsrk	60	1	or	and	refused	1	if kind>3 or used>sites.len or not gd_utf8(file) or not gd_utf8(name):
+sites.lsrk	60	1	or	and	refused	1	if kind>3 or used>sites.len or not gd_utf8(file) or not gd_utf8(name):
+sites.lsrk	65	1	a==0	false	refused	1	if a==0:
+sites.lsrk	69	1	seen and b==GD_MAX	true	refused	1	if seen and b==GD_MAX:
+sites.lsrk	78	1	==	!=	refused	1	if len==GD_NONE: return result
+sites.lsrk	78	1	len==GD_NONE	true	refused	1	if len==GD_NONE: return result
+sites.lsrk	85	1	n==GD_NONE	true	refused	1	if n==GD_NONE: return result

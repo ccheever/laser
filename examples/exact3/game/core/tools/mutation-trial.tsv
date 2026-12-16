@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+trial.lsrk	14	1	==	!=	refused	1	requires state.len==1
+trial.lsrk	15	1	!=	==	refused	1	requires ops.len!=0
+trial.lsrk	15	3	0	1	refused	1	requires ops.len!=0
+trial.lsrk	16	3	0	1	refused	1	var trial=state[0]
+trial.lsrk	18	1	<	<=	refused	0	for i in 0..<ops.len:
+trial.lsrk	19	1	true	false	refused	1	let op=gc_first_order_dependence(last: trial.last, cursor: trial.cursor, events: trial.events, tick: trial.tick, other: trial.other, remaining: trial.remaining, accepted: true, skip:, section:)
+trial.lsrk	26	1	op.command>=7	true	refused	1	if op.command>=7: break
+trial.lsrk	26	1	op.command>=7	false	refused	1	if op.command>=7: break
+trial.lsrk	26	1	>=	>	refused	1	if op.command>=7: break
+trial.lsrk	32	1	ops.len<2	false	refused	1	if ops.len<2: return false
+trial.lsrk	32	1	ops.len<2	true	refused	1	if ops.len<2: return false
+trial.lsrk	32	1	false	true	refused	1	if ops.len<2: return false
+trial.lsrk	32	1	<	<=	refused	1	if ops.len<2: return false
+trial.lsrk	33	1	false	true	refused	1	let start=gc_sim_permuted(seed:, opened: false)
+trial.lsrk	35	1	true	false	refused	1	ops[1]=gc_sim_permuted(seed: start.remaining, opened: true)
+trial.lsrk	36	1	true	false	refused	1	return true
