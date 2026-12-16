@@ -13,7 +13,7 @@
         self.whole();
         let (w,schema)=(&self.world,&self.world.schema);
         let mut scratch=Writer::new();
-        (self.calls.encode_args)(&*self.args,&mut scratch);
+        encode_saved(self.calls,&*self.args,&mut scratch);
         let args=scratch.into_bytes();
         let mut scratch=Writer::new();
         let allocator=w.store.allocator_root(&mut scratch,cached,at);

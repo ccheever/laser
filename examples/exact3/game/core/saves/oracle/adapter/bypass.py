@@ -12,6 +12,11 @@ import sys
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    'gc_saves_registered': ('providers', 'if game==3 && out_ret==1 { dst[0]=1; }'),
+    'gc_saves_scalar': ('providers', 'if tag==1 && out_ret.code==0 { out_ret.bits^=1; }'),
+    'gc_saves_scalar_bytes': ('providers', 'if tag==1 && bits==1 { dst[0]=0; }'),
+    'gc_saves_members': ('providers', 'if out_ret==1 { out_ret=u32::MAX; }'),
+    'gc_saves_events': ('providers', 'if saving && dst.len()>25 && dst[17]==4 { dst[25]^=1; }'),
     'gc_saves_words': ('closed', 'if dst.len()==10 { dst[0]^=1; }'),
     'gc_saves_queue': ('closed', 'if values.len()==10 { values[5]^=1; }'),
     'gc_saves_value': ('closed', 'if dst.len()==8 { dst[7]^=1; }'),
@@ -104,6 +109,7 @@ def check(out):
     log=(out/'exact-game-core.log').read_text()
     bins = {name:Path(path) for name,path in re.findall(r'Running (?:unittests |tests/)(\S+) \((.+)\)',log)}
     tests = [
+        (out/'providers_integrated',None),
         (out/'closed_integrated',None),
         (out/'messages_integrated',None),
         (out/'probe_integrated',None),
@@ -116,6 +122,22 @@ def check(out):
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
     rejected=[]
     for name,(case,_) in RESULT_FAULTS.items():
+        if case=='providers':
+            args=[str(out/'providers_integrated')]
+            original=(out/'providers_stock.tsv').read_bytes().splitlines()
+            assert len(original)==6 and subprocess.check_output(args).splitlines()==original
+            changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name)).splitlines()
+            if name=='gc_saves_members':
+                assert original[1]==b'members true' and changed[1]==b'members false'
+            else:
+                i=3 if name=='gc_saves_scalar' else 2
+                assert changed[:i]==original[:i], name
+                def frame(line):
+                    return bytes.fromhex(line.split(b'[',1)[1][:-1].decode().replace(',', ''))
+                x,y=frame(original[i]),frame(changed[i])
+                assert len(x)==len(y) and [a^b for a,b in zip(x,y) if a!=b]==[1],name
+            rejected.append(name)
+            continue
         if case=='closed':
             args=[str(out/'closed_integrated')]
             original=(out/'closed_stock.tsv').read_bytes().splitlines()
@@ -158,7 +180,7 @@ def check(out):
             command+=['--test-threads=1','--nocapture',*filters]
         positive=subprocess.run(command,env=dict(os.environ,GC_SAVES_FAULT='trace'),capture_output=True,check=True)
         if filters is None:
-            reference={'closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
+            reference={'providers_integrated':'providers_stock.tsv','closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
                        'probe_integrated':'probe_stock.tsv','saves_adoption':'routes.tsv'}[binary.name]
             assert positive.stdout==(out/reference).read_bytes()
         for name,case in re.findall(r'SAVE_ENTRY (\w+) (\S+)',positive.stderr.decode()):
