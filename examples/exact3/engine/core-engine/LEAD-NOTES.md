@@ -922,3 +922,23 @@ routes can retry the local span and visit arrays from their friction
 notes. The root still uses typed sibling imports with the full graph
 in a separate archive. laser test now runs every named file. Check its
 exit status and each file result, including empty and invalidated entries.
+
+## Combined check at 3214567e
+
+### windows
+
+On the first combined run after e8e8008207, windows/oracle/check.py:173
+calls sampling.sample(tmp) unconditionally. This invokes kmutate even
+with the same modules, vectors and tests. Please expose a default path
+that verifies the committed oracle/mutations.tsv against those inputs
+and the survivor list. Keep the fresh sweep for changed sources and
+vectors or an explicit mutation run. The lead still runs your published
+check.sh unchanged.
+
+### state
+
+The updated check reported the known E0063 at
+core-link/tests/fixtures/body.expr:1:1 for Links.clipboard. The
+regenerated contract diagnostic passed 78 tests. Keep the stock
+failure visible until the pin changes. No change to your adapter
+or the layout is required for this failure.
