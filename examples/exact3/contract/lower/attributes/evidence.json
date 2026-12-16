@@ -36,9 +36,9 @@
   },
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
-  "source_sha256": "c2975f35e026e3d5092cc6c7e7ae15446e02e4ec0ed13c09671d73b0076e64bf",
-  "tests_sha256": "bca28c3e2d4bfb87ac62eeb968f32b5d313fd84827c08edb944f5ed6d3e5618e",
-  "vectors_sha256": "98129f6cda4997ad7d2ea0567ccbad9135651cb2e845b5e340c1238dded252d9",
+  "source_sha256": "97fb0d77a4073f0ad82c9844edd7e8b7e6eafa734fc84db29976138579734679",
+  "tests_sha256": "ad96817c805ce8fea8287f978172228b14c7710e0d40d7f20b428bc3cac1ab60",
+  "vectors_sha256": "816bbd7df0492adcf8fa9a168e7f7e227315b0eab0bab48b5b2e62382b7badf6",
   "rung1": {
     "commands": [
       "laser --version",
@@ -47,19 +47,19 @@
       "rustc --crate-name cl_ffi --crate-type=rlib --edition=2024 -O observed.rs -L . -l static=attributes -o libcl_ffi.rlib",
       "rustc --version"
     ],
-    "approved": 1801,
-    "residual": 764
+    "approved": 2264,
+    "residual": 1002
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib attribute_cases:: -- --nocapture --test-threads=1",
       "laser test suite.lsrk",
       "laser test fault.lsrk",
-      "laser build portable.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_attributes_boundary --wasm-export laser_test_cl_attributes_arm_state --wasm-export laser_test_cl_attributes_guards --wasm-export laser_test_cl_attributes_transfer_state --wasm-export laser_test_cl_attributes_payloads --wasm-export laser_test_cl_attributes_action_state --wasm-export laser_test_cl_attributes_malformed --wasm-export laser_test_cl_attributes_publish --wasm-export laser_test_cl_attributes_subject --wasm-export laser_test_cl_attributes_transfer_lists --wasm-export laser_test_cl_attributes_invalid_projection --wasm-export laser_test_cl_attributes_enum_operands --wasm-export laser_test_cl_attributes_geometry_capacity --wasm-export laser_test_cl_attributes_guard_stages --wasm-export laser_test_cl_attributes_lookup_lifted --wasm-export laser_test_cl_attributes_signature_limits --wasm-export laser_test_cl_attributes_lookup_priority --wasm-export laser_test_cl_attributes_guard_resources --wasm-export laser_test_cl_attributes_route_projection --wasm-export laser_test_cl_attributes_rewrite_dynamic --wasm-export laser_test_cl_attributes_type_text --wasm-export laser_test_cl_attributes_parent_invalid --wasm-export laser_test_cl_attributes_batch_limits --wasm-export laser_test_cl_attributes_geometry_tags --wasm-export laser_test_cl_attributes_batch_shape --wasm-export laser_test_cl_attributes_target_reply --wasm-export laser_test_cl_attributes_handler_argument --wasm-export laser_test_cl_attributes_match_scope --wasm-export laser_test_cl_attributes_path_reply --wasm-export laser_test_cl_attributes_arity_0 --wasm-export laser_test_cl_attributes_arity_8 --wasm-export laser_test_cl_attributes_arity_16 --wasm-export laser_test_cl_attributes_arity_24 --wasm-export laser_test_cl_attributes_arity_32 --wasm-export laser_test_cl_attributes_arity_40 --wasm-export laser_test_cl_attributes_arity_48 --wasm-export laser_test_cl_attributes_arity_56 --wasm-export laser_test_cl_attributes_arity_64 --wasm-export laser_test_cl_attributes_arity_72 --wasm-export laser_test_cl_attributes_arity_80 --wasm-export laser_test_cl_attributes_arity_88 --wasm-export laser_test_cl_attributes_arity_96 --wasm-export laser_test_cl_attributes_arity_104 --wasm-export laser_test_cl_attributes_arity_112 --wasm-export laser_test_cl_attributes_arity_120 --wasm-export laser_test_cl_attributes_arity_128 --wasm-export laser_test_cl_attributes_arity_136 --wasm-export laser_test_cl_attributes_arity_144 --wasm-export laser_test_cl_attributes_arity_152 --wasm-export laser_test_cl_attributes_arity_160 --wasm-export laser_test_cl_attributes_arity_168 --wasm-export laser_test_cl_attributes_arity_176 --wasm-export laser_test_cl_attributes_arity_184 --wasm-export laser_test_cl_attributes_arity_192 --wasm-export laser_test_cl_attributes_arity_200 --wasm-export laser_test_cl_attributes_arity_208 --wasm-export laser_test_cl_attributes_arity_216 --wasm-export laser_test_cl_attributes_arity_224 --wasm-export laser_test_cl_attributes_arity_232 --wasm-export laser_test_cl_attributes_body_0 --wasm-export laser_test_cl_attributes_body_8 --wasm-export laser_test_cl_attributes_tag_0 --wasm-export laser_test_cl_attributes_tag_8 --wasm-export laser_test_cl_attributes_parent_0 --wasm-export laser_test_cl_attributes_content_0 --wasm-export laser_test_cl_attributes_content_8 --wasm-export laser_test_cl_attributes_content_16 --wasm-export laser_test_cl_attributes_content_24 --wasm-export laser_test_cl_attributes_content_32 --wasm-export laser_test_cl_attributes_content_40 --wasm-export laser_test_cl_attributes_content_48 --wasm-export laser_test_cl_attributes_content_56 --wasm-export laser_test_cl_attributes_content_64 --wasm-export laser_test_cl_attributes_content_72 --wasm-export laser_test_cl_attributes_content_80 --wasm-export laser_test_cl_attributes_content_88 --wasm-export laser_test_cl_attributes_content_96 --wasm-export laser_test_cl_attributes_content_104 --wasm-export laser_test_cl_attributes_content_112 --wasm-export laser_test_cl_attributes_content_120 --wasm-export laser_test_cl_attributes_content_128 --wasm-export laser_test_cl_attributes_content_136 --wasm-export laser_test_cl_attributes_content_144 --wasm-export laser_test_cl_attributes_content_152 --wasm-export laser_test_cl_attributes_content_160 --wasm-export laser_test_cl_attributes_content_168 --wasm-export laser_test_cl_attributes_content_176 --wasm-export laser_test_cl_attributes_content_184 --wasm-export laser_test_cl_attributes_content_192 --wasm-export laser_test_cl_attributes_content_200 --wasm-export laser_test_cl_attributes_content_208 --wasm-export laser_test_cl_attributes_content_216 --wasm-export laser_test_cl_attributes_content_224 --wasm-export laser_test_cl_attributes_explicit_0 --wasm-export laser_test_cl_attributes_explicit_8 --wasm-export laser_test_cl_attributes_explicit_16 --wasm-export laser_test_cl_attributes_explicit_24 --wasm-export laser_test_cl_attributes_toggle_0 --wasm-export laser_test_cl_attributes_toggle_8 --wasm-export laser_test_cl_attributes_geometry_0 --wasm-export laser_test_cl_attributes_geometry_8 --wasm-export laser_test_cl_attributes_geometry_16 --wasm-export laser_test_cl_attributes_geometry_24 --wasm-export laser_test_cl_attributes_geometry_32 --wasm-export laser_test_cl_attributes_geometry_40 --wasm-export laser_test_cl_attributes_queries_0 --wasm-export laser_test_cl_attributes_redirect_0 --wasm-export laser_test_cl_attributes_redirect_8 --wasm-export laser_test_cl_attributes_redirect_16 --wasm-export laser_test_cl_attributes_settings_0 --wasm-export laser_test_cl_attributes_settings_8 --wasm-export laser_test_cl_attributes_settings_16 --wasm-export laser_test_cl_attributes_ancestors_0 --wasm-export laser_test_cl_attributes_ancestors_8 --wasm-export laser_test_cl_attributes_ancestors_16 --wasm-export laser_test_cl_attributes_rewrite_0 --wasm-export laser_test_cl_attributes_rewrite_8 --wasm-export laser_test_cl_attributes_rewrite_16 --wasm-export laser_test_cl_attributes_rewrite_24 --wasm-export laser_test_cl_attributes_rewrite_32 --wasm-export laser_test_cl_attributes_resolution_0 --wasm-export laser_test_cl_attributes_resolution_8 --wasm-export laser_test_cl_attributes_resolution_16 --wasm-export laser_test_cl_attributes_resolution_24 --wasm-export laser_test_cl_attributes_resolution_32 --wasm-export laser_test_cl_attributes_resolution_40 --wasm-export laser_test_cl_attributes_chain_0 --wasm-export laser_test_cl_attributes_chain_8 --wasm-export laser_test_cl_attributes_pattern_0 --wasm-export laser_test_cl_attributes_pattern_8 --wasm-export laser_test_cl_attributes_pattern_16 --wasm-export laser_test_cl_attributes_pattern_24 --wasm-export laser_test_cl_attributes_binding_0 --wasm-export laser_test_cl_attributes_subject_0 --wasm-export laser_test_cl_attributes_transfer_0 --wasm-export laser_test_cl_attributes_transfer_8 --wasm-export laser_test_cl_attributes_drag_0 --wasm-export laser_test_cl_attributes_drag_8 --wasm-export laser_test_cl_attributes_lookup_0 --wasm-export laser_test_cl_attributes_lookup_8 --wasm-export laser_test_cl_attributes_lookup_16 --wasm-export laser_test_cl_attributes_lookup_24 --wasm-export laser_test_cl_attributes_aritymsg_0 --wasm-export laser_test_cl_attributes_defaults_0 --wasm-export laser_test_cl_attributes_defaults_8 --wasm-export laser_test_cl_attributes_defaults_16 --wasm-export laser_test_cl_attributes_defaults_24 --wasm-export laser_test_cl_attributes_defaults_32 --wasm-export laser_test_cl_attributes_defaults_40 --wasm-export laser_test_cl_attributes_defaults_48 --wasm-export laser_test_cl_attributes_defaults_56 --wasm-export laser_test_cl_attributes_defaults_64 --wasm-export laser_test_cl_attributes_defaults_72 --wasm-export laser_test_cl_attributes_handler_0 --wasm-export laser_test_cl_attributes_payload_0 --wasm-export laser_test_cl_attributes_action_0 --wasm-export laser_test_cl_attributes_guard_0 --wasm-export laser_test_cl_attributes_guard_8 --wasm-export laser_test_cl_attributes_guard_16 --wasm-export laser_test_cl_attributes_publish_0 --wasm-export laser_test_cl_attributes_control_0 --wasm-export laser_test_cl_attributes_control_8 --wasm-export laser_test_cl_attributes_batch_0 --wasm-export laser_test_cl_attributes_meta_0 --wasm-export laser_test_cl_attributes_meta_8 --wasm-export laser_test_cl_attributes_meta_16 --wasm-export laser_test_cl_attributes_stack_0 --wasm-export laser_test_cl_attributes_stack_8 --wasm-export laser_test_cl_attributes_stack_16 --wasm-export laser_test_cl_attributes_routearm_0 --wasm-export laser_test_cl_attributes_routearm_8 --wasm-export laser_test_cl_attributes_nav_0 --wasm-export laser_test_cl_attributes_nav_8 --wasm-export laser_test_cl_attributes_nav_16 --wasm-export laser_test_cl_attributes_nav_24 --wasm-export laser_test_cl_attributes_nav_32 --wasm-export laser_test_cl_attributes_nav_40 --wasm-export laser_test_cl_attributes_nav_48 --wasm-export laser_test_cl_attributes_nav_56 --wasm-export laser_test_cl_attributes_nav_64 --wasm-export laser_test_cl_attributes_nav_72 --wasm-export laser_test_cl_attributes_id_0 --wasm-export laser_test_cl_attributes_policy_0 --wasm-export laser_test_cl_attributes_policy_8 --wasm-export laser_test_cl_attributes_policy_16 --wasm-export laser_test_cl_attributes_policy_24 --wasm-export laser_test_cl_attributes_policy_32 --wasm-export laser_test_cl_attributes_tabs_0 --wasm-export laser_test_cl_attributes_tabs_8 --wasm-export laser_test_cl_attributes_tabs_16 --wasm-export laser_test_cl_attributes_tabs_24 --wasm-export laser_test_cl_attributes_tabs_32 --wasm-export laser_test_cl_attributes_tabs_40 --wasm-export laser_test_cl_attributes_tabs_48 --wasm-export laser_test_cl_attributes_tabs_56 --wasm-export laser_test_cl_attributes_tabs_64 --wasm-export laser_test_cl_attributes_tabs_72 --wasm-export laser_test_cl_attributes_tabs_80 --wasm-export laser_test_cl_attributes_tabs_88 --wasm-export laser_test_cl_attributes_reads_0 --wasm-export laser_test_cl_attributes_reads_8 --wasm-export laser_test_cl_attributes_scroll_0 --wasm-export laser_test_cl_attributes_scroll_8 --wasm-export laser_test_cl_attributes_scroll_16 --wasm-export laser_test_cl_attributes_scroll_24 --wasm-export laser_test_cl_attributes_scroll_32 --wasm-export laser_test_cl_attributes_scroll_40 --wasm-export laser_test_cl_attributes_scroll_48 --wasm-export laser_test_cl_attributes_scroll_56 --wasm-export laser_test_cl_attributes_scroll_64 --wasm-export laser_test_cl_attributes_scroll_72 --wasm-export laser_test_cl_attributes_scroll_80 --wasm-export laser_test_cl_attributes_div_0 --wasm-export laser_test_cl_attributes_div_8 --wasm-export laser_test_cl_attributes_div_16 --wasm-export laser_test_cl_attributes_div_24 --wasm-export laser_test_cl_attributes_div_32",
-      "node ./oracle/wasm.js 217",
+      "laser build portable.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_attributes_boundary --wasm-export laser_test_cl_attributes_arm_state --wasm-export laser_test_cl_attributes_guards --wasm-export laser_test_cl_attributes_transfer_state --wasm-export laser_test_cl_attributes_payloads --wasm-export laser_test_cl_attributes_action_state --wasm-export laser_test_cl_attributes_malformed --wasm-export laser_test_cl_attributes_publish --wasm-export laser_test_cl_attributes_subject --wasm-export laser_test_cl_attributes_transfer_lists --wasm-export laser_test_cl_attributes_invalid_projection --wasm-export laser_test_cl_attributes_enum_operands --wasm-export laser_test_cl_attributes_geometry_capacity --wasm-export laser_test_cl_attributes_guard_stages --wasm-export laser_test_cl_attributes_lookup_lifted --wasm-export laser_test_cl_attributes_signature_limits --wasm-export laser_test_cl_attributes_lookup_priority --wasm-export laser_test_cl_attributes_guard_resources --wasm-export laser_test_cl_attributes_route_projection --wasm-export laser_test_cl_attributes_rewrite_dynamic --wasm-export laser_test_cl_attributes_type_text --wasm-export laser_test_cl_attributes_parent_invalid --wasm-export laser_test_cl_attributes_batch_limits --wasm-export laser_test_cl_attributes_geometry_tags --wasm-export laser_test_cl_attributes_batch_shape --wasm-export laser_test_cl_attributes_path_projection --wasm-export laser_test_cl_attributes_tab_forest --wasm-export laser_test_cl_attributes_scope_edges --wasm-export laser_test_cl_attributes_enum_limits --wasm-export laser_test_cl_attributes_publish_edges --wasm-export laser_test_cl_attributes_message_origin --wasm-export laser_test_cl_attributes_conversion_edges --wasm-export laser_test_cl_attributes_drag_tags --wasm-export laser_test_cl_attributes_literal_limits --wasm-export laser_test_cl_attributes_arg_types --wasm-export laser_test_cl_attributes_param_types --wasm-export laser_test_cl_attributes_target_reply --wasm-export laser_test_cl_attributes_handler_argument --wasm-export laser_test_cl_attributes_match_scope --wasm-export laser_test_cl_attributes_path_reply --wasm-export laser_test_cl_attributes_arity_0 --wasm-export laser_test_cl_attributes_arity_8 --wasm-export laser_test_cl_attributes_arity_16 --wasm-export laser_test_cl_attributes_arity_24 --wasm-export laser_test_cl_attributes_arity_32 --wasm-export laser_test_cl_attributes_arity_40 --wasm-export laser_test_cl_attributes_arity_48 --wasm-export laser_test_cl_attributes_arity_56 --wasm-export laser_test_cl_attributes_arity_64 --wasm-export laser_test_cl_attributes_arity_72 --wasm-export laser_test_cl_attributes_arity_80 --wasm-export laser_test_cl_attributes_arity_88 --wasm-export laser_test_cl_attributes_arity_96 --wasm-export laser_test_cl_attributes_arity_104 --wasm-export laser_test_cl_attributes_arity_112 --wasm-export laser_test_cl_attributes_arity_120 --wasm-export laser_test_cl_attributes_arity_128 --wasm-export laser_test_cl_attributes_arity_136 --wasm-export laser_test_cl_attributes_arity_144 --wasm-export laser_test_cl_attributes_arity_152 --wasm-export laser_test_cl_attributes_arity_160 --wasm-export laser_test_cl_attributes_arity_168 --wasm-export laser_test_cl_attributes_arity_176 --wasm-export laser_test_cl_attributes_arity_184 --wasm-export laser_test_cl_attributes_arity_192 --wasm-export laser_test_cl_attributes_arity_200 --wasm-export laser_test_cl_attributes_arity_208 --wasm-export laser_test_cl_attributes_arity_216 --wasm-export laser_test_cl_attributes_arity_224 --wasm-export laser_test_cl_attributes_arity_232 --wasm-export laser_test_cl_attributes_body_0 --wasm-export laser_test_cl_attributes_body_8 --wasm-export laser_test_cl_attributes_tag_0 --wasm-export laser_test_cl_attributes_tag_8 --wasm-export laser_test_cl_attributes_parent_0 --wasm-export laser_test_cl_attributes_content_0 --wasm-export laser_test_cl_attributes_content_8 --wasm-export laser_test_cl_attributes_content_16 --wasm-export laser_test_cl_attributes_content_24 --wasm-export laser_test_cl_attributes_content_32 --wasm-export laser_test_cl_attributes_content_40 --wasm-export laser_test_cl_attributes_content_48 --wasm-export laser_test_cl_attributes_content_56 --wasm-export laser_test_cl_attributes_content_64 --wasm-export laser_test_cl_attributes_content_72 --wasm-export laser_test_cl_attributes_content_80 --wasm-export laser_test_cl_attributes_content_88 --wasm-export laser_test_cl_attributes_content_96 --wasm-export laser_test_cl_attributes_content_104 --wasm-export laser_test_cl_attributes_content_112 --wasm-export laser_test_cl_attributes_content_120 --wasm-export laser_test_cl_attributes_content_128 --wasm-export laser_test_cl_attributes_content_136 --wasm-export laser_test_cl_attributes_content_144 --wasm-export laser_test_cl_attributes_content_152 --wasm-export laser_test_cl_attributes_content_160 --wasm-export laser_test_cl_attributes_content_168 --wasm-export laser_test_cl_attributes_content_176 --wasm-export laser_test_cl_attributes_content_184 --wasm-export laser_test_cl_attributes_content_192 --wasm-export laser_test_cl_attributes_content_200 --wasm-export laser_test_cl_attributes_content_208 --wasm-export laser_test_cl_attributes_content_216 --wasm-export laser_test_cl_attributes_content_224 --wasm-export laser_test_cl_attributes_explicit_0 --wasm-export laser_test_cl_attributes_explicit_8 --wasm-export laser_test_cl_attributes_explicit_16 --wasm-export laser_test_cl_attributes_explicit_24 --wasm-export laser_test_cl_attributes_toggle_0 --wasm-export laser_test_cl_attributes_toggle_8 --wasm-export laser_test_cl_attributes_geometry_0 --wasm-export laser_test_cl_attributes_geometry_8 --wasm-export laser_test_cl_attributes_geometry_16 --wasm-export laser_test_cl_attributes_geometry_24 --wasm-export laser_test_cl_attributes_geometry_32 --wasm-export laser_test_cl_attributes_geometry_40 --wasm-export laser_test_cl_attributes_queries_0 --wasm-export laser_test_cl_attributes_redirect_0 --wasm-export laser_test_cl_attributes_redirect_8 --wasm-export laser_test_cl_attributes_redirect_16 --wasm-export laser_test_cl_attributes_settings_0 --wasm-export laser_test_cl_attributes_settings_8 --wasm-export laser_test_cl_attributes_settings_16 --wasm-export laser_test_cl_attributes_ancestors_0 --wasm-export laser_test_cl_attributes_ancestors_8 --wasm-export laser_test_cl_attributes_ancestors_16 --wasm-export laser_test_cl_attributes_rewrite_0 --wasm-export laser_test_cl_attributes_rewrite_8 --wasm-export laser_test_cl_attributes_rewrite_16 --wasm-export laser_test_cl_attributes_rewrite_24 --wasm-export laser_test_cl_attributes_rewrite_32 --wasm-export laser_test_cl_attributes_resolution_0 --wasm-export laser_test_cl_attributes_resolution_8 --wasm-export laser_test_cl_attributes_resolution_16 --wasm-export laser_test_cl_attributes_resolution_24 --wasm-export laser_test_cl_attributes_resolution_32 --wasm-export laser_test_cl_attributes_resolution_40 --wasm-export laser_test_cl_attributes_chain_0 --wasm-export laser_test_cl_attributes_chain_8 --wasm-export laser_test_cl_attributes_pattern_0 --wasm-export laser_test_cl_attributes_pattern_8 --wasm-export laser_test_cl_attributes_pattern_16 --wasm-export laser_test_cl_attributes_pattern_24 --wasm-export laser_test_cl_attributes_binding_0 --wasm-export laser_test_cl_attributes_subject_0 --wasm-export laser_test_cl_attributes_transfer_0 --wasm-export laser_test_cl_attributes_transfer_8 --wasm-export laser_test_cl_attributes_drag_0 --wasm-export laser_test_cl_attributes_drag_8 --wasm-export laser_test_cl_attributes_lookup_0 --wasm-export laser_test_cl_attributes_lookup_8 --wasm-export laser_test_cl_attributes_lookup_16 --wasm-export laser_test_cl_attributes_lookup_24 --wasm-export laser_test_cl_attributes_aritymsg_0 --wasm-export laser_test_cl_attributes_defaults_0 --wasm-export laser_test_cl_attributes_defaults_8 --wasm-export laser_test_cl_attributes_defaults_16 --wasm-export laser_test_cl_attributes_defaults_24 --wasm-export laser_test_cl_attributes_defaults_32 --wasm-export laser_test_cl_attributes_defaults_40 --wasm-export laser_test_cl_attributes_defaults_48 --wasm-export laser_test_cl_attributes_defaults_56 --wasm-export laser_test_cl_attributes_defaults_64 --wasm-export laser_test_cl_attributes_defaults_72 --wasm-export laser_test_cl_attributes_handler_0 --wasm-export laser_test_cl_attributes_payload_0 --wasm-export laser_test_cl_attributes_action_0 --wasm-export laser_test_cl_attributes_guard_0 --wasm-export laser_test_cl_attributes_guard_8 --wasm-export laser_test_cl_attributes_guard_16 --wasm-export laser_test_cl_attributes_publish_0 --wasm-export laser_test_cl_attributes_control_0 --wasm-export laser_test_cl_attributes_control_8 --wasm-export laser_test_cl_attributes_batch_0 --wasm-export laser_test_cl_attributes_path_ops_0 --wasm-export laser_test_cl_attributes_path_ops_8 --wasm-export laser_test_cl_attributes_ordinary_0 --wasm-export laser_test_cl_attributes_ordinary_8 --wasm-export laser_test_cl_attributes_conversion_0 --wasm-export laser_test_cl_attributes_argument_0 --wasm-export laser_test_cl_attributes_argument_8 --wasm-export laser_test_cl_attributes_meta_0 --wasm-export laser_test_cl_attributes_meta_8 --wasm-export laser_test_cl_attributes_meta_16 --wasm-export laser_test_cl_attributes_stack_0 --wasm-export laser_test_cl_attributes_stack_8 --wasm-export laser_test_cl_attributes_stack_16 --wasm-export laser_test_cl_attributes_routearm_0 --wasm-export laser_test_cl_attributes_routearm_8 --wasm-export laser_test_cl_attributes_nav_0 --wasm-export laser_test_cl_attributes_nav_8 --wasm-export laser_test_cl_attributes_nav_16 --wasm-export laser_test_cl_attributes_nav_24 --wasm-export laser_test_cl_attributes_nav_32 --wasm-export laser_test_cl_attributes_nav_40 --wasm-export laser_test_cl_attributes_nav_48 --wasm-export laser_test_cl_attributes_nav_56 --wasm-export laser_test_cl_attributes_nav_64 --wasm-export laser_test_cl_attributes_nav_72 --wasm-export laser_test_cl_attributes_id_0 --wasm-export laser_test_cl_attributes_policy_0 --wasm-export laser_test_cl_attributes_policy_8 --wasm-export laser_test_cl_attributes_policy_16 --wasm-export laser_test_cl_attributes_policy_24 --wasm-export laser_test_cl_attributes_policy_32 --wasm-export laser_test_cl_attributes_tabs_0 --wasm-export laser_test_cl_attributes_tabs_8 --wasm-export laser_test_cl_attributes_tabs_16 --wasm-export laser_test_cl_attributes_tabs_24 --wasm-export laser_test_cl_attributes_tabs_32 --wasm-export laser_test_cl_attributes_tabs_40 --wasm-export laser_test_cl_attributes_tabs_48 --wasm-export laser_test_cl_attributes_tabs_56 --wasm-export laser_test_cl_attributes_tabs_64 --wasm-export laser_test_cl_attributes_tabs_72 --wasm-export laser_test_cl_attributes_tabs_80 --wasm-export laser_test_cl_attributes_tabs_88 --wasm-export laser_test_cl_attributes_reads_0 --wasm-export laser_test_cl_attributes_reads_8 --wasm-export laser_test_cl_attributes_scroll_0 --wasm-export laser_test_cl_attributes_scroll_8 --wasm-export laser_test_cl_attributes_scroll_16 --wasm-export laser_test_cl_attributes_scroll_24 --wasm-export laser_test_cl_attributes_scroll_32 --wasm-export laser_test_cl_attributes_scroll_40 --wasm-export laser_test_cl_attributes_scroll_48 --wasm-export laser_test_cl_attributes_scroll_56 --wasm-export laser_test_cl_attributes_scroll_64 --wasm-export laser_test_cl_attributes_scroll_72 --wasm-export laser_test_cl_attributes_scroll_80 --wasm-export laser_test_cl_attributes_targets_0 --wasm-export laser_test_cl_attributes_targets_8 --wasm-export laser_test_cl_attributes_targets_16 --wasm-export laser_test_cl_attributes_targets_24 --wasm-export laser_test_cl_attributes_targets_32 --wasm-export laser_test_cl_attributes_targets_40 --wasm-export laser_test_cl_attributes_targets_48 --wasm-export laser_test_cl_attributes_targets_56 --wasm-export laser_test_cl_attributes_targets_64 --wasm-export laser_test_cl_attributes_div_0 --wasm-export laser_test_cl_attributes_div_8 --wasm-export laser_test_cl_attributes_div_16 --wasm-export laser_test_cl_attributes_div_24 --wasm-export laser_test_cl_attributes_div_32",
+      "node ./oracle/wasm.js 244",
       "python3 -B oracle/check.py sweep (only changed inputs)"
     ],
-    "tests": 217,
+    "tests": 244,
     "vectors": {
       "arity": 240,
       "body": 16,
@@ -91,6 +91,10 @@
       "publish": 5,
       "control": 9,
       "batch": 8,
+      "path_ops": 12,
+      "ordinary": 10,
+      "conversion": 8,
+      "argument": 11,
       "meta": 20,
       "stack": 21,
       "routearm": 12,
@@ -100,10 +104,11 @@
       "tabs": 96,
       "reads": 12,
       "scroll": 88,
+      "targets": 72,
       "div": 40
     },
-    "refused": 41,
-    "wasm": 217,
+    "refused": 49,
+    "wasm": 244,
     "kmutate": {
       "seed": 1153,
       "maximum": 8,
@@ -112,9 +117,9 @@
         "tables.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "scroll_bounds.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "attrs.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "handlers.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "routes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "match_view.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+        "handlers.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "routes.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "match_view.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "swept": [],
       "refused": {
@@ -145,12 +150,17 @@
           "cl_attributes_bindings",
           "cl_attributes_subject",
           "cl_attrs",
+          "cl_attrs_conversion",
+          "cl_attrs_message",
+          "cl_attrs_publish",
+          "cl_attrs_target",
           "cl_attrs_validate",
           "cl_check_layout_pan",
           "cl_check_owner_clearance",
           "cl_compile_positional_prop",
           "cl_declare_routes",
           "cl_emit_pattern_cond",
+          "cl_handlers_literal",
           "cl_handlers_lookup",
           "cl_handlers_signature",
           "cl_handlers_step",
@@ -159,6 +169,7 @@
           "cl_routes_from_file",
           "cl_routes_guard_chain",
           "cl_routes_is_route",
+          "cl_routes_path",
           "cl_routes_primary_scroll",
           "cl_routes_queries",
           "cl_routes_settings",
@@ -181,6 +192,9 @@
         "ignored": 0,
         "reached": [
           "cl_attrs",
+          "cl_attrs_conversion",
+          "cl_attrs_publish",
+          "cl_attrs_target",
           "cl_attrs_validate",
           "cl_check_layout_pan",
           "cl_check_owner_clearance",
@@ -218,7 +232,7 @@
         ]
       },
       "generated_geometry": 1000000,
-      "bypasses_refused": 49,
+      "bypasses_refused": 55,
       "probe_entries": [
         "cl_tables_is_div",
         "cl_tables_tag",
@@ -240,12 +254,17 @@
         "cl_attrs_validate",
         "cl_attrs_transfer_plan",
         "cl_attrs_bind_transfer",
+        "cl_attrs_target",
+        "cl_attrs_publish",
+        "cl_attrs_message",
+        "cl_attrs_conversion",
         "cl_unheard_toggle",
         "cl_handlers_param_name",
         "cl_handlers_step",
         "cl_handlers_message",
         "cl_handlers_lookup",
         "cl_handlers_signature",
+        "cl_handlers_literal",
         "cl_declare_routes",
         "cl_split_placeholder",
         "cl_matches_id",
@@ -262,6 +281,7 @@
         "cl_routes_linked_tabs",
         "cl_routes_guard_chain",
         "cl_routes_guard_row",
+        "cl_routes_path",
         "cl_with_style_defaults",
         "cl_match_view",
         "cl_emit_pattern_cond",
@@ -270,7 +290,7 @@
         "cl_attributes_bindings",
         "cl_attributes_reads"
       ],
-      "probe_vectors": 1368
+      "probe_vectors": 1481
     }
   }
 }

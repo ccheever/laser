@@ -1,6 +1,6 @@
-## For the lead
+## Child cursor and buffer layout
 
-No shared changes needed. The tree child cursor uses a u32 slice with
+The tree child cursor uses a u32 slice with
 two header words and three per frame. Use a five-word inline array for
 measured walks. Keep a nine-word u64 text checkpoint only for raw walks.
 A request returns 0 for done, 5 for own text or 6 for child lookup, and
@@ -43,8 +43,9 @@ must outlive outstanding scan checkpoints and cannot be recycled.
 A successful snapshot owns the payloads until restore or discard.
 For measured slots the transaction must also save the leaf table entry
 before editing. Retry a leaf capacity request before changing tree state.
-On rollback restore the table entry, then the fields and advance the
-returned walk until idle. Undo reparent status 1 asks for a completed
+On rollback read the old contributions, restore the fields, put back
+the leaf source and retire the displaced holds. Refresh the summaries
+and advance the returned walk until idle. Undo reparent status 1 asks for a completed
 detach walk before the second call. Status 2 refuses. Captured removal
 orphans up to 64 children per call. Restore each batch before returning
 the removed node. See the executable handoff in oracle/rollback.lsrk.
@@ -55,8 +56,7 @@ Once slots are gone, send LA_LEAF_RETIRE until the saved stack is empty.
 Return drained=true at that point. All loans can then be released.
 
 The combined build receives its text module from the text group.
-Keep it ahead of tree and include it once in the join. No new shared
-records are requested.
+Keep it ahead of tree and include it once in the join.
 
 ## Integrated test handoff
 
@@ -66,7 +66,7 @@ transaction journal services for a text edit and one-credit restore
 during an interrupted scan. See oracle/limits.py for the source list.
 The stock Rust suites still need the same session owner to service both
 the high-level job writes and the rollback path. The current Rust adapter
-lends slots for reads and order edits and provides nested Debug values.
+lends typed views and formats BoxStyle and TextStyle through Debug.
 See BLOCKERS.md for the lifetime and formatting constraints.
 
 ## For the lead — session handoff
@@ -76,10 +76,10 @@ the same active session for writes, snapshots, rollback and retirement.
 A slot number alone aliases other sessions and reused keys. Preserve the
 tree identity, slot generation and a held payload ID across suspension.
 On capture, acquire the payloads and the leaf undo entry before returning
-the log entry. On restore, supply the old contribution before returning
-the leaf hold, then restore the row and drain the ancestor walk. On
-commit or cancellation discard the saved payloads once. No new shared
-record is required. The Rust provider currently owns these lifetimes.
+the log entry. On restore, supply the old contribution before exchanging the row,
+return the leaf hold and drain the ancestor walk. On
+commit or cancellation discard the saved payloads once. The integrated
+job stores K tickets and keeps typed views until their last hold ends.
 The observation service in observation.lsrk and the txn tree journal
 both remain necessary for live job writes.
 
@@ -98,10 +98,10 @@ check the lead can still collect a fresh file in its disposable copy.
 ## For the lead — audit follow-up
 
 The existing vendor/base/002/text.lsrk path now contains the bytes of
-snapshot 006. Keep it at that path for the leaf and graph consumers.
+snapshot 007. Keep it at that path for the leaf and graph consumers.
 The root build at 57a646087 reported an old text group copy. The
 merge at 8962c013c1 brought in the group's refresh. Both text files
-now match 006.
+match both 006 and 007.
 The tree check validates its own text file, the parent table and the
 lengths math files against BASE_SNAPSHOTS or the published snapshots
 in a full checkout. The full parent join uses the text group's copy.
@@ -130,9 +130,10 @@ in SOURCES and disallows paths outside each group's directory. It does
 not stage the published modules next to combined.lsrk. The single-body
 join keeps the existing private slot operations in portable.lsrk for now.
 
-For the combined build please add tree/provider.lsrk and use tree/session.lsrk in place of
-tree/portable.lsrk, stage shared/tree.lsrk, shared/styles.lsrk and
-shared/leaves.lsrk as siblings, resolve their public declarations in
+For the combined build please add tree/provider.lsrk and tree/journal.lsrk.
+Use tree/session.lsrk in place of
+tree/portable.lsrk. Stage shared/tree.lsrk, shared/styles.lsrk,
+shared/leaves.lsrk and shared/fields.lsrk as siblings, resolve their public declarations in
 names(), and collect the import directives before the body, once per
 sibling. Keep the 24-word header and 56-word row layout. The integrated
 slot owner needs a paged form of la_slot_insert, la_slot_take and
@@ -168,6 +169,32 @@ including optional nested grid, column, calc, flex and typography values
 with Rust-compatible floating point output. The other nested fields have
 K formatters. See la_tree_state_nested and la_tree_state_string.
 
-On the current merge the parent oracle/compiler-pin still reads
-335a4d45. Please move the parent check to 3214567e. The group already
-validates that compiler directly.
+### Published field and removal saves
+
+The tree library imports LaFieldSave and LaRemovedSave from
+shared/fields.lsrk. The parent comparison in oracle/seams.py extracts
+the original child loops by name from tree/undo.lsrk. Keep those as
+independent reference code. For a module build use journal.lsrk in
+place of those two loops. Its rewind needs an editable heap loan for
+la_removed_child. In txn/restore.lsrk pass edit h: to
+la_simple_tree_restore_children. The caller already has that loan.
+The group check supplies this one argument marker at assembly.
+
+Save the complete LaFieldSave beside LaLeafSave in TxnUndo::Fields.
+The current txn/fields.lsrk log lacks the saved refusal, tree identity
+and turn. The packed tree recomputes local admission at refresh.
+The linked job keeps the original ticket, including the refusal handle.
+TxnUndo::Remove should carry the full LaRemovedSave across calls.
+The packed tree keeps identity, turn and packed key in reserved words
+53..55 of the removed row, which it clears on recovery. Commit with only
+a private heap cannot independently check an external tree identity.
+
+AncestorUndo remains open in SEAMS.tsv. Please publish one resumable
+record carrying the pending bitmap edit with its parent and child,
+the old and new refusal, dependency, hint and keyword contributions,
+and each walk's next key. The job must lend it to tree and txn without
+reconstructing Rust walks after the field or row exchange. For the
+linked job, the typed child vector, refusal bitmap, cached anonymous
+style and displaced Rc values still need a shared view provider. The
+style-change classifier also needs the full calc and grid structures.
+The parent compiler receipt now matches the group compiler.

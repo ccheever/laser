@@ -10,3 +10,10 @@ refusal.lsrk	50	n<5 or v[0]!=69	false	This is in the tag 5 branch. No scene sign
 refusal.lsrk	55	pos==GD_NONE	false	GD_NONE is sticky in the checked wire writers. All later writes return GD_NONE without writing, and returning the final cursor preserves the refusal.
 spawn.lsrk	13	false	true	Every nonseparator at the start of a segment assigns number from the digit test before using it. Separators and empty inputs never read the initial value.
 tables.lsrk	53	<=	<	A scratch row of exactly wanted.len is also refused by gs_distance before any write. Every candidate gets GS_NONE and none can win.
+layout.lsrk	10	<	<=	Ordinal ties cannot occur between different holes. Each row receives the original distinct offsets before sorting.
+layout.lsrk	13	and	or	The caller loans a checked subrange. Weakening the private heap precondition changes no call.
+layout.lsrk	26	true	false	The heap caller consumes only the edited slice. It discards the return value.
+layout.lsrk	29	<=	<	The caller sorts only nonempty runs, so base is strictly below the slice length.
+layout.lsrk	29	and	or	The caller computes the run from validated indices. The weaker precondition changes no call.
+layout.lsrk	38	true	false	Layout consumes the sorted paths and ignores the private helper return value.
+layout.lsrk	78	next>base	true	For an empty run both loops have zero iterations. Calling the sort leaves every path unchanged.

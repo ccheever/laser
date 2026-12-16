@@ -1,33 +1,49 @@
-fn carried_visits(view: &[Node], own: &[Span]) -> Vec<u32> {
-    let mut rows = Vec::new();
-    let spans = std::cell::RefCell::new(Vec::new());
-    // Collect all mentions, including those in let values that occur
-    // outside the value-position traversal. K decides membership.
-    let collect = |span| {
-        spans.borrow_mut().push(span);
-        false
-    };
-    for node in Node::walk(view) {
-        let Node::Element { attrs, .. } = node else {
-            continue;
-        };
-        for a in attrs {
-            mentions(&a.value, &collect);
-            let mid = own.len() + spans.borrow().len();
-            for e in a.value.walk() {
-                if let Expr::Let { value, .. } = e {
-                    mentions(value, &collect);
-                }
+fn carried_visits(
+    view: &[Node],
+    own: &[Span],
+    authored: Option<&contract_syntax::File>,
+) -> Vec<u32> {
+    let mut doc = live::View::new();
+    let original = authored.map(|f| {
+        doc.project(
+            f.components
+                .iter()
+                .chain(&f.members)
+                .map(|c| c.view.as_slice()),
+            tags::style,
+        )
+    });
+    let expanded = doc.project(std::iter::once(view), tags::style);
+    // Slot zero is the single types table lent by the Checked owner.
+    // Selective expansion carries no Checked claim.
+    let checked = original.map(|source| [source, expanded, 0]);
+    let mut hits = doc
+        .scan(false, checked.as_ref().map_or(&[][..], |c| &c[..]))
+        .into_iter()
+        .peekable();
+    let mut spans = vec![];
+    let mut rows = vec![];
+    for (i, r) in doc.rows.chunks_exact(3).enumerate() {
+        let mut init = vec![];
+        while hits.peek().is_some_and(|h| h.0 as usize == i) {
+            let (_, span, mode) = hits.next().unwrap();
+            if mode & 1 != 0 {
+                spans.push(span)
             }
-            let end = own.len() + spans.borrow().len();
-            rows.extend([
-                tags::style(&a.name) as u32,
-                mid.try_into().unwrap(),
-                end.try_into().unwrap(),
-            ]);
+            if mode & 2 != 0 {
+                init.push(span)
+            }
         }
+        let mid = own.len() + spans.len();
+        spans.extend(init);
+        rows.extend([
+            r[2],
+            mid.try_into().unwrap(),
+            (own.len() + spans.len()).try_into().unwrap(),
+        ]);
     }
-    carried_ids(own, &spans.into_inner(), &rows)
+    assert!(hits.next().is_none());
+    carried_ids(own, &spans, &rows)
 }
 fn noted_names(noted: &mut Noted) -> &Tokens {
     match cache_step(&mut noted.job, 1, [false; 3], false) {

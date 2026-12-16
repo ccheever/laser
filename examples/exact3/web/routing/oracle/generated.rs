@@ -55,6 +55,27 @@ fn main(){
             }}
         }
         let s=raw.as_str();
+        let parent=bit(1).then_some(f);
+        let missing=bit(2);
+        let name=if bit(4) {piece} else {"n"};
+        let row=url_expected(name,s,parent,missing);
+        check!("routing_url",s,adapter::url_json(name,s,parent,missing),row.to_string());
+        let (fields,ends)=adapter::route_json_fields([name,s,piece]);
+        let tags=bit(8) as u32 | (missing as u32)<<1 | (parent.is_some() as u32)<<2;
+        let key=json!([[[name,s,parent,bit(8),missing]],[piece],bit(16),bit(32).then_some(1)]);
+        check!("routing_record",s,adapter::key_json(&fields,&ends,&[f,tags],bit(16),bit(32)),key.to_string());
+        check!("routing_list",s,adapter::manifest_json(&[row.to_string(),key.to_string()]),json!([row,key]).to_string().into_bytes());
+        let pattern=format!("/:a/{s}/:b/:a");
+        let table=exact_route::Table{routes:vec![
+            exact_route::Route{name:"old".into(),pattern:"/:b/:p".into(),parent:None,tab:false,notfound:bit(16),allowed_values:None},
+            exact_route::Route{name:"r".into(),pattern:pattern.clone(),parent:None,tab:false,notfound:missing,allowed_values:None}]};
+        let pool=format!("old/:b/:pr{pattern}");
+        let strs=[0,3,3,6,9,1,10,pattern.len() as u32];
+        let initial=bit(32);
+        let render=(f>>6)%3;
+        let rows=[0,1,bit(16) as u32,1,2,3,missing as u32,render];
+        let want=(!missing&&(initial||render==1||render==2)).then(||(1,own_params(&table,1)));
+        check!("routing_resolve",s,adapter::resolve_rows(initial,"r",pool.as_bytes(),&strs,&rows,&[1,2]),want);
         let mut bytes=s.as_bytes();
         if i%9==0 {
             special.clear();special.extend(bytes);special.push((i/9) as u8);

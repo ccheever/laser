@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -57,5 +58,32 @@ def compare(stock, linked, stock_log, linked_log):
     return result
 
 
+def repeat():
+    work = Path(os.environ["TMPDIR"])
+    linked = work.parent / ("linked-" + work.name) / work.name
+    stock = work / "stock"
+    source = Path(os.environ["RUST_TREE"])
+    if not (linked / "plant.json").exists():
+        raise ValueError("run the linked integration check first")
+    if not stock.exists():
+        shutil.copytree(source, stock, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
+        subprocess.run(["git", "init", "-q"], cwd=stock, check=True)
+    for name in ("world.rs", "world_target.rs", "world_audit.rs"):
+        rel = Path("apple/tool/src/build") / name
+        if (source / rel).read_bytes() != (stock / rel).read_bytes():
+            raise ValueError("modified stock source " + name)
+    env = dict(os.environ, CARGO_TARGET_DIR=str(work / "stock-target"),
+               CARGO_PROFILE_DEV_DEBUG="0", CARGO_NET_OFFLINE="true")
+    for key in ("CARGO_PROFILE_RELEASE_LTO", "CARGO_PROFILE_RELEASE_PANIC", "CARGO_MANIFEST_DIR"):
+        env.pop(key, None)
+    log = work / "stock-plant.log"
+    with log.open("w") as f:
+        subprocess.run(["cargo", "test", "--offline", "--locked", "-p", "exact-apple-tool",
+                        "--test", "plant_life_world", "--", "--test-threads=1", "--ignored"],
+                       cwd=stock, env=env, stdout=f, stderr=subprocess.STDOUT, check=True)
+    return compare(stock, linked / "tree", log, linked / "plant.log")
+
+
 if __name__ == "__main__":
-    print(json.dumps(compare(*sys.argv[1:]), indent=2))
+    result = compare(*sys.argv[1:]) if len(sys.argv) > 1 else repeat()
+    print(json.dumps(result, indent=2))

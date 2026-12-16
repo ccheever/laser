@@ -1,0 +1,181 @@
+// Perf blocks are opened by the iterative driver before ordinary dispatch.
+fn cs_st_line(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], start, span: u32) -> u32:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT:
+    var message0: u32=0
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"expected `tap`, `type`, `pick`, `clock`, `fold`, `rotate`, `await`, `resize`, `reload`, `close`, `back`, `screenshot`, `answer fetch`, `fail fetch`, `fail call`, `pass fetch`, `prefer`, `request`, `expect`, or a launch line (`size`, `epoch`, `time-zone`, `locale`, `seed`, `fresh`, `before data`, `fail fetch`), found ")
+    message0=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message0)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message0)
+    return CS_NONE
+  let word=cs_p_next(edit p:, tokens:)
+  if cs_token_word(t: word, text:, word: b"tap"): return cs_st_tap(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: word, text:, word: b"type"): return cs_st_type(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: word, text:, word: b"pick"): return cs_st_pick(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: word, text:, word: b"prefer"):
+    if cs_p_at_ident(p:, tokens:, text:, word: b"midi"): return cs_p_prefer_midi(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+    let name=cs_st_path(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, numeric: false)
+    if s.code!=0: return CS_NONE
+    let idx=p.pos
+    let token=cs_p_next(edit p:, tokens:)
+    if token.kind!=CS_T_IDENT and token.kind!=CS_T_STR:
+      var message1: u32=0
+      message1=cs_bytes(edit dst: msg, pos: message1, src: b"`prefer` takes a preference, `root-font-size` or a module's permission and its value, as `prefer prefers-color-scheme dark`, `prefer root-font-size \x2224\x22` or `prefer permission.notifications granted`")
+      cs_st_error(edit s:, code: 501, idx: idx, end: message1)
+      return CS_NONE
+    let value=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+    if s.code!=0: return CS_NONE
+    var payload2: FixedArray[u64, 3]=fixed_new()
+    payload2[0]=as_u64(name)
+    payload2[1]=as_u64(value)
+    payload2[2]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 7, payload: payload2.as_slice())
+  if cs_token_word(t: word, text:, word: b"authorize"):
+    let cancel=cs_st_eat(edit p:, tokens:, text:, word: b"cancel")
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      var message3: u32=0
+      message3=cs_bytes(edit dst: msg, pos: message3, src: b"`authorize` takes nothing or `cancel`: it completes the held sign-in against the app's fixture server, or cancels it")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message3)
+      return CS_NONE
+    var payload4: FixedArray[u64, 2]=fixed_new()
+    payload4[0]=as_u64(cs_st_bool(cancel))
+    payload4[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 19, payload: payload4.as_slice())
+  if cs_token_word(t: word, text:, word: b"clock"):
+    let arg=cs_st_clock(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+    if s.code!=0: return CS_NONE
+    var payload5: FixedArray[u64, 2]=fixed_new()
+    payload5[0]=as_u64(arg)
+    payload5[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 21, payload: payload5.as_slice())
+  if cs_token_word(t: word, text:, word: b"size"): return cs_st_viewport(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:, tag: 2)
+  if cs_token_word(t: word, text:, word: b"resize"): return cs_st_viewport(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:, tag: 25)
+  if cs_token_word(t: word, text:, word: b"rotate"):
+    let valid=cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"portrait portraitUpsideDown landscapeLeft landscapeRight")
+    let direction=cs_st_ident(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    if not valid:
+      var message6: u32=0
+      message6=cs_bytes(edit dst: msg, pos: message6, src: b"rotate takes portrait, portraitUpsideDown, landscapeLeft or landscapeRight")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message6)
+      return CS_NONE
+    let orientation=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: direction)
+    if s.code!=0: return CS_NONE
+    var payload7: FixedArray[u64, 2]=fixed_new()
+    payload7[0]=as_u64(orientation)
+    payload7[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 22, payload: payload7.as_slice())
+  if cs_token_word(t: word, text:, word: b"fold"):
+    let degrees=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a fold angle from 0 through 180 degrees")
+    if s.code!=0: return CS_NONE
+    if degrees<0.0 or degrees>180.0:
+      var message8: u32=0
+      message8=cs_bytes(edit dst: msg, pos: message8, src: b"fold takes a hinge angle from 0 through 180 degrees")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message8)
+      return CS_NONE
+    var payload9: FixedArray[u64, 2]=fixed_new()
+    payload9[0]=f64_to_bits(degrees)
+    payload9[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 23, payload: payload9.as_slice())
+  if cs_token_word(t: word, text:, word: b"await"): return cs_p_await_step(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: word, text:, word: b"epoch"): return cs_st_epoch(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: word, text:, word: b"time-zone"):
+    let zone=cs_p_launch_str(edit p:, edit s:, tokens:, text:, edit msg:, word: b"time-zone", what: b"an IANA zone, as \x22America/New_York\x22,")
+    if s.code!=0: return CS_NONE
+    let zone_id=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: zone)
+    if s.code!=0: return CS_NONE
+    var payload10: FixedArray[u64, 2]=fixed_new()
+    payload10[0]=as_u64(zone_id)
+    payload10[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 4, payload: payload10.as_slice())
+  if cs_token_word(t: word, text:, word: b"locale"):
+    let locale=cs_p_launch_str(edit p:, edit s:, tokens:, text:, edit msg:, word: b"locale", what: b"a BCP 47 tag, as \x22fr-FR\x22,")
+    if s.code!=0: return CS_NONE
+    let locale_id=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: locale)
+    if s.code!=0: return CS_NONE
+    var payload11: FixedArray[u64, 2]=fixed_new()
+    payload11[0]=as_u64(locale_id)
+    payload11[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 6, payload: payload11.as_slice())
+  if cs_token_word(t: word, text:, word: b"at"):
+    let path=cs_p_launch_str(edit p:, edit s:, tokens:, text:, edit msg:, word: b"at", what: b"a location, as \x22/item/7#moves\x22,")
+    if s.code!=0: return CS_NONE
+    let location=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: path)
+    if s.code!=0: return CS_NONE
+    let t=cs_token_at(tokens:, idx: path)
+    if text[t.text.start]!=47:
+      var message12: u32=0
+      message12=cs_bytes(edit dst: msg, pos: message12, src: b"`at` takes a path that starts with `/`, as \x22/item/7#moves\x22, found ")
+      message12=cs_type_word(id: location, ranges:, text: buf, quote: true, at: message12, edit dst: msg)
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message12)
+      return CS_NONE
+    var payload13: FixedArray[u64, 2]=fixed_new()
+    payload13[0]=as_u64(location)
+    payload13[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 5, payload: payload13.as_slice())
+  if cs_token_word(t: word, text:, word: b"seed"):
+    let seed=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the seed, a whole number")
+    if s.code!=0: return CS_NONE
+    if seed<0.0 or seed>4294967295.0 or not cs_st_whole(seed):
+      var message14: u32=0
+      message14=cs_bytes(edit dst: msg, pos: message14, src: b"`seed` takes a whole number from 0 through 2^32 - 1 (4294967295), as every host's launch seed is")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message14)
+      return CS_NONE
+    var payload15: FixedArray[u64, 2]=fixed_new()
+    payload15[0]=f64_to_bits(seed)
+    payload15[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 15, payload: payload15.as_slice())
+  if cs_token_word(t: word, text:, word: b"fresh"):
+    var file=CS_NONE
+    if cs_p_peek_kind(p:, tokens:)==CS_T_STR:
+      let raw=cs_p_launch_str(edit p:, edit s:, tokens:, text:, edit msg:, word: b"fresh", what: b"a seed file's path ([{\x22table\x22, \x22row\x22}, \xe2\x80\xa6])")
+      if s.code!=0: return CS_NONE
+      file=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+      if s.code!=0: return CS_NONE
+    var payload16: FixedArray[u64, 2]=fixed_new()
+    payload16[0]=as_u64(file)
+    payload16[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 14, payload: payload16.as_slice())
+  if cs_token_word(t: word, text:, word: b"before"):
+    if not cs_st_eat(edit p:, tokens:, text:, word: b"data"):
+      var message17: u32=0
+      message17=cs_bytes(edit dst: msg, pos: message17, src: b"`before` takes `data`: `before data`, the test's first step before the app's data lands")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message17)
+      return CS_NONE
+    var payload18: FixedArray[u64, 1]=fixed_new()
+    payload18[0]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 8, payload: payload18.as_slice())
+  if cs_token_word(t: word, text:, word: b"answer"): return cs_p_answer_fetch(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: word, text:, word: b"fail") or cs_token_word(t: word, text:, word: b"pass"): return cs_st_fault(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:, failing: cs_token_word(t: word, text:, word: b"fail"))
+  if cs_token_word(t: word, text:, word: b"request"): return cs_st_request(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, start:, span:)
+  if cs_token_word(t: word, text:, word: b"reload"):
+    var payload19: FixedArray[u64, 1]=fixed_new()
+    payload19[0]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 33, payload: payload19.as_slice())
+  if cs_token_word(t: word, text:, word: b"close"):
+    var payload20: FixedArray[u64, 1]=fixed_new()
+    payload20[0]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 34, payload: payload20.as_slice())
+  if cs_token_word(t: word, text:, word: b"back"):
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      var message21: u32=0
+      message21=cs_bytes(edit dst: msg, pos: message21, src: b"`back` takes nothing: it is the platform's Back from what is on top (a dialog, a sheet, a pushed route); `tap` the app's own control to press it")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message21)
+      return CS_NONE
+    var payload22: FixedArray[u64, 1]=fixed_new()
+    payload22[0]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 35, payload: payload22.as_slice())
+  if cs_token_word(t: word, text:, word: b"screenshot"):
+    let shot=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a file name")
+    if s.code!=0: return CS_NONE
+    let filename=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: shot)
+    if s.code!=0: return CS_NONE
+    var payload23: FixedArray[u64, 2]=fixed_new()
+    payload23[0]=as_u64(filename)
+    payload23[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 26, payload: payload23.as_slice())
+  if cs_token_word(t: word, text:, word: b"expect"): return cs_st_expect_step(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, start:, span:)
+  var message24: u32=0
+  message24=cs_bytes(edit dst: msg, pos: message24, src: b"expected `tap`, `type`, `pick`, `clock`, `fold`, `rotate`, `await`, `resize`, `reload`, `close`, `back`, `screenshot`, `prefer`, `request`, `expect`, or a launch line (`size`, `epoch`, `time-zone`, `locale`, `seed`, `fresh`, `before data`), found `")
+  message24=cs_p_print_atom(t: cs_token_at(tokens:, idx: start), text:, edit dst: msg, pos: message24)
+  message24=cs_bytes(edit dst: msg, pos: message24, src: b"`")
+  cs_st_error(edit s:, code: 501, idx: start, end: message24)
+  return CS_NONE

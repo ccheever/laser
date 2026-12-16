@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "checks": {
@@ -50,11 +50,12 @@
       "pilot"
     ],
     "wasm": 101,
-    "approved": 458,
-    "residual": 339
+    "approved": 459,
+    "residual": 338
   },
   "order": [
     "vendor/plan/types.lsrk",
+    "vendor/engine/core/shared/style.lsrk",
     "vendor/engine/core/types.lsrk",
     "lead/rng.lsrk",
     "lead/state_path.lsrk",
@@ -64,6 +65,7 @@
     "generate/choice.lsrk",
     "generate/names.lsrk",
     "generate/reads.lsrk",
+    "generate/nav.lsrk",
     "driver/printer.lsrk",
     "scripts/script.lsrk",
     "properties/steps.lsrk",
@@ -87,13 +89,13 @@
     "verification/checks.lsrk",
     "commands/options.lsrk"
   ],
-  "source_sha256": "d4124bada06ef0455346f5a712801f0893563d533422412022587bd7343aa968",
+  "source_sha256": "891365f31374b646115f450be7c197f93da50e945649bf2fb584aa994152387c",
   "native": {
-    "approved": 1996,
-    "residual": 1558
+    "approved": 2155,
+    "residual": 1610
   },
   "wasm32": {
-    "approved": 1996,
-    "residual": 1558
+    "approved": 2155,
+    "residual": 1610
   }
 }

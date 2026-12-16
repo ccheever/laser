@@ -1,0 +1,130 @@
+from "kind.lsrk" import GsRegistration
+from "kind.lsrk" import gs_kind_empty
+from "versions.lsrk" import GsColumnValue
+from "versions.lsrk" import GsColumnPage
+from "versions.lsrk" import gs_column_allocate
+from "versions.lsrk" import gs_column_zero
+from "detached.lsrk" import GsDetached
+from "detached.lsrk" import GsStagedRow
+from "detached.lsrk" import gs_stage_begin
+from "detached.lsrk" import gs_stage_put
+from "detached.lsrk" import gs_stage_scalar
+from "detached.lsrk" import gs_stage_rollback
+from "detached.lsrk" import gs_stage_install
+
+@export_abi
+pub fn test_gs_detached_decode() -> bool:
+	var bytes: FixedArray[u8, 9]=fixed_new()
+	bytes[0]=1
+	bytes[3]=128
+	bytes[4]=7
+	if gs_stage_scalar(tag: 0, data: bytes.as_slice().take(0)).present!=1: return false
+	if gs_stage_scalar(tag: 0, data: bytes.as_slice().take(1)).present!=0: return false
+	if gs_stage_scalar(tag: 2, data: bytes.as_slice().take(1)).low!=1: return false
+	if gs_stage_scalar(tag: 2, data: bytes.as_slice().take(2)).present!=0: return false
+	if gs_stage_scalar(tag: 3, data: bytes.as_slice().take(4)).low!=2147483649: return false
+	if gs_stage_scalar(tag: 3, data: bytes.as_slice().take(3)).present!=0: return false
+	if gs_stage_scalar(tag: 4, data: bytes.as_slice().take(8)).low!=32212254721: return false
+	if gs_stage_scalar(tag: 4, data: bytes.as_slice()).present!=0: return false
+	let entity=gs_stage_scalar(tag: 5, data: bytes.as_slice().take(8))
+	if entity.low!=2147483649 or entity.high!=7 or entity.present!=1: return false
+	if gs_stage_scalar(tag: 5, data: bytes.as_slice().take(7)).present!=0: return false
+	if gs_stage_scalar(tag: 6, data: bytes.as_slice()).present!=0: return false
+	bytes[0]=255
+	if gs_stage_scalar(tag: 2, data: bytes.as_slice().take(1)).present!=0: return false
+	return gs_stage_scalar(tag: 1, data: bytes.as_slice().take(1)).low==255
+
+fn submit(state: GsDetached, edit journal: Arena[GsStagedRow], page: GsColumnPage, ordinal, row, consumed: u32) -> bool:
+	var registration=gs_kind_empty()
+	registration.id=33
+	registration.rows=64
+	registration.codec=1
+	var value=gs_column_zero()
+	value.present=1
+	value.generation=4
+	value.low=as_u64(row)
+	return gs_stage_put(state:, owner: 90, edit journal:, registration:, page:, id: 0, row:, ordinal:, value:, consumed:, length: 4)
+
+@export_abi
+pub fn test_gs_detached_batch() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	if gs_column_allocate(edit pages:, edit values:, column: 3, page: 0, rows: 64, kind: 33, version: 2, limit: 64)!=0: return false
+	let page=pages.at(0)
+	var state=gs_stage_begin(owner: 90, count: 2)
+	if submit(state:, edit journal:, page:, ordinal: 1, row: 1, consumed: 3): return false
+	if submit(state:, edit journal:, page:, ordinal: 2, row: 1, consumed: 4): return false
+	if submit(state:, edit journal:, page:, ordinal: 0, row: 64, consumed: 4): return false
+	if journal.len!=0 or not submit(state:, edit journal:, page:, ordinal: 1, row: 63, consumed: 4): return false
+	if submit(state:, edit journal:, page:, ordinal: 1, row: 3, consumed: 4): return false
+	if submit(state:, edit journal:, page:, ordinal: 0, row: 63, consumed: 4): return false
+	if not submit(state:, edit journal:, page:, ordinal: 0, row: 7, consumed: 4): return false
+	if journal.len!=2 or journal.at(0).row!=7 or journal.at(1).row!=63: return false
+	var stale=page
+	stale.version=3
+	pages[0]=stale
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	pages[0]=page
+	if gs_stage_install(edit state:, owner: 91, edit journal:, edit pages:, edit values:): return false
+	values[63]=journal.at(1).value
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	if values.at(7).present!=0 or state.open!=1 or journal.len!=2: return false
+	values[63]=gs_column_zero()
+	if not gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	if pages.at(0).version!=3 or values.at(63).low!=63 or values.at(7).low!=7 or values.at(7).generation!=4: return false
+	if journal.len!=0 or state.open!=0 or gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	state=gs_stage_begin(owner: 90, count: 1)
+	if not submit(state:, edit journal:, page: pages.at(0), ordinal: 0, row: 1, consumed: 4): return false
+	if gs_stage_rollback(edit state:, owner: 91, edit journal:): return false
+	if not gs_stage_rollback(edit state:, owner: 90, edit journal:): return false
+	return state.open==0 and journal.len==0 and values.at(1).present==0
+
+@export_abi
+pub fn test_gs_detached_identity() -> bool:
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var state=gs_stage_begin(owner: 90, count: 3)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	if gs_column_allocate(edit pages:, edit values:, column: 5, page: 0, rows: 64, kind: 33, version: 2, limit: 128)!=0: return false
+	if gs_column_allocate(edit pages:, edit values:, column: 4, page: 0, rows: 64, kind: 33, version: 2, limit: 128)!=1: return false
+	var p=pages.at(0)
+	p.kind=17
+	if submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	p=pages.at(0)
+	p.refs=2
+	if submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	p=pages.at(0)
+	p.rows=512
+	if submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	p=pages.at(0)
+	if not submit(state:, edit journal:, page: p, ordinal: 1, row: 5, consumed: 4): return false
+	if not submit(state:, edit journal:, page: p, ordinal: 2, row: 6, consumed: 4): return false
+	var reg=gs_kind_empty()
+	reg.id=33
+	reg.rows=64
+	reg.codec=1
+	let value=journal.at(0).value
+	if not gs_stage_put(state:, owner: 90, edit journal:, registration: reg, page: pages.at(1), id: 1, row: 5, ordinal: 1, value:, consumed: 4, length: 4): return false
+	if journal.len!=3 or journal.at(0).column!=4 or journal.at(1).row!=5 or journal.at(2).ordinal!=2: return false
+	let last=journal.at(2)
+	var bad=last
+	bad.id=2
+	journal[2]=bad
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	bad=last
+	bad.row=64
+	journal[2]=bad
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	journal[2]=last
+	p.start=65
+	pages[0]=p
+	if gs_stage_install(edit state:, owner: 90, edit journal:, edit pages:, edit values:): return false
+	return journal.len==3 and state.open==1 and values.at(69).present==0
+
+@export_abi
+pub fn test_gs_detached_limit() -> bool:
+	var journal: Arena[GsStagedRow]=arena_new(1)
+	let state=gs_stage_begin(owner: 90, count: 1)
+	let page=GsColumnPage(column: 1, page: 0, kind: 33, version: 0, start: 0, rows: 64, refs: 1)
+	return not submit(state:, edit journal:, page:, ordinal: 0, row: 1, consumed: 4) and journal.len==0

@@ -1,0 +1,125 @@
+const CL_G_SIZES: Slice[u8]=b"flex\x00flex-grow\x00flex-basis\x00width\x00min-width\x00"
+const CL_G_MOVED: Slice[u8]=b"flex\x00flex-grow\x00flex-shrink\x00flex-basis\x00min-width\x00margin-top\x00margin-bottom\x00"
+
+pub fn cl_grouped_sized(x: Slice[u8], node: u32) -> bool:
+  let attrs=cl_g_attrs(x:, node:)
+  if attrs==CL_NONE: return false
+  var a=cl_g_body(x:, p: attrs)
+  while a<cl_g_end(x:, p: attrs):
+    if cl_g_member(x:, p: a, names: CL_G_SIZES): return true
+    a=cl_g_end(x:, p: a)
+  return false
+
+fn cl_g_grow_value(x: Slice[u8], e: u32) -> bool:
+  let kind=cl_g_kind(x:, p: e)
+  if kind==16:
+    // Rust's shortest decimal spelling, including negative zero and NaN.
+    return not cl_g_prefix(x:, p: e, s: b"-") and not cl_g_is(x:, p: e, s: b"0") and not cl_g_is(x:, p: e, s: b"NaN")
+  if kind!=12: return true
+  let end=cl_g_body(x:, p: e)
+  var i=e+9
+  var first=end
+  var last=end
+  while i<end:
+    let pair=base_scalar(s: x, at: i)
+    let next=as_u32(pair>>32)
+    if not base_whitespace(as_u32(pair)):
+      if first==end: first=i
+      last=next
+    i=next
+  if first<end and x[first]==48: return false
+  return last-first!=4 or not x.eq_at(first,b"none")
+
+pub fn cl_grouped_grows(x: Slice[u8], node: u32) -> bool:
+  let attrs=cl_g_attrs(x:, node:)
+  if attrs==CL_NONE: return false
+  var j=cl_g_body(x:, p: attrs)
+  while j<cl_g_end(x:, p: attrs):
+    if cl_g_is(x:, p: j, s: b"flex") or cl_g_is(x:, p: j, s: b"flex-grow"):
+      if cl_g_grow_value(x:, e: cl_g_first(x:, p: j)): return true
+    j=cl_g_end(x:, p: j)
+  return false
+
+fn cl_g_worded(x: Slice[u8], node: u32) -> bool:
+  if not cl_g_tag(x:, p: node, s: b"button"): return false
+  let children=cl_g_at(x:, p: node, index: 2)
+  var j=cl_g_body(x:, p: children)
+  while j<cl_g_end(x:, p: children):
+    if cl_g_tag(x:, p: j, s: b"text"): return true
+    j=cl_g_end(x:, p: j)
+  return false
+
+fn cl_g_sometimes(x: Slice[u8], node: u32) -> bool:
+  if cl_g_kind(x:, p: node)!=2: return false
+  let yes=cl_g_at(x:, p: node, index: 1)
+  let no=cl_g_end(x:, p: yes)
+  return cl_g_first(x:, p: no)==CL_NONE and cl_g_tag(x:, p: cl_g_only(x:, p: yes), s: b"text")
+
+fn cl_g_count(x: Slice[u8], p, n: u32) -> bool:
+  if cl_g_kind(x:, p:)!=27: return false
+  let end=cl_g_body(x:, p:)
+  if end==p+9: return false
+  var v:u32=0
+  for i in p+9..<end:
+    if x[i]<48 or x[i]>57: return false
+    let digit=as_u32(x[i])-48
+    if v>429496729 or (v==429496729 and digit>5): return false
+    v=(v*10)+digit
+  return v==n
+
+fn cl_g_counted(x: Slice[u8], pair, n: u32) -> bool:
+  let a=cl_g_first(x:, p: pair)
+  return cl_g_count(x:, p: a, n:) and cl_g_count(x:, p: cl_g_end(x:, p: a), n: n+1)
+
+// Emit the inclusive drain range, moved indices, title sheet and row
+// sheet. The caller retains the title instance and the grow expression.
+pub fn cl_grouped_boxed(x: Slice[u8], swiped, lines: bool, edit dst: Slice[u8]) -> u32:
+  let children=cl_g_first(x:, p: 0)
+  let parts=cl_g_end(x:, p: children)
+  let counts=cl_g_end(x:, p: parts)
+  let end=cl_g_end(x:, p: children)
+  var j=cl_g_body(x:, p: children)
+  var pair=cl_g_body(x:, p: counts)
+  var title:u32=0
+  while j<end:
+    if cl_g_counted(x:, pair:, n: 0): break
+    j=cl_g_end(x:, p: j)
+    pair=cl_g_end(x:, p: pair)
+    title+=1
+  if j==end: return 0
+  let value=cl_g_end(x:, p: j)
+  if value==end: return 0
+  var after=cl_g_end(x:, p: value)
+  let button=after==end and cl_g_worded(x:, node: value)
+  pair=cl_g_end(x:, p: pair)
+  let sometimes=cl_g_sometimes(x:, node: value) and cl_g_count(x:, p: cl_g_first(x:, p: pair), n: 1)
+  if not button and not sometimes and not (cl_g_tag(x:, p: value, s: b"text") and cl_g_counted(x:, pair:, n: 1)): return 0
+  var last=title+1
+  while after<end and cl_g_tag(x:, p: after, s: b"text"):
+    pair=cl_g_end(x:, p: pair)
+    if not cl_g_counted(x:, pair:, n: last+1-title): break
+    last+=1
+    after=cl_g_end(x:, p: after)
+  if not cl_g_tag(x:, p: j, s: b"column"):
+    if not cl_g_tag(x:, p: j, s: b"text") or not (swiped or button or last>title+1): return 0
+  var pos=cl_g_put(edit dst:, pos: 0, v: title)
+  pos=cl_g_put(edit dst:, pos:, v: last)
+  let attrs=cl_g_attrs(x:, node: cl_g_at(x:, p: parts, index: title))
+  var margins=false
+  if attrs!=CL_NONE:
+    var a=cl_g_body(x:, p: attrs)
+    var index:u32=0
+    while a<cl_g_end(x:, p: attrs):
+      if cl_g_member(x:, p: a, names: CL_G_MOVED):
+        if cl_g_prefix(x:, p: a, s: b"margin"): margins=true
+        pos=cl_g_put(edit dst:, pos:, v: index)
+      a=cl_g_end(x:, p: a)
+      index+=1
+  pos=cl_g_put(edit dst:, pos:, v: CL_NONE)
+  if attrs!=CL_NONE:
+    if button: pos=cl_put(edit dst:, pos:, part: b"ua:flex-basis\x00s9rem\x00")
+    pos=cl_put(edit dst:, pos:, part: b"ua:flex-grow\x00n1\x00ua:flex-shrink\x00n1\x00ua:min-width\x00n0\x00")
+  pos=cl_put(edit dst:, pos:, part: b"\x00row\x00ua:display\x00sflex\x00ua:flex-direction\x00srow\x00ua:flex-wrap\x00s-exact-grouped-value-wrap\x00ua:align-items\x00scenter\x00ua:column-gap\x00s-exact-grouped-value-gap\x00ua:row-gap\x00s-exact-grouped-stack-gap\x00ua:flex-grow\x00e\x00ua:flex-shrink\x00n1\x00ua:min-width\x00n0\x00")
+  if lines and not margins:
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-top\x00s-exact-grouped-lines-padding-block\x00ua:margin-bottom\x00s-exact-grouped-lines-padding-block\x00")
+  return pos

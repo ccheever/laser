@@ -1,0 +1,93 @@
+// Plan rows and resource metadata are trusted projections of an admitted
+// plan. Image bytes are untrusted. A public frame needs eight bytes and
+// each entry at least a counted name, a 32-byte key and a value length.
+@export_abi
+fn ce_image_room(size: u64) -> u32:
+	if size<8 or size>CD_KEPT_IMAGE_BYTES: return CD_NONE
+	return ((as_u32(size)-8)/38)*9
+
+// The decoder has proved both bounds and UTF-8. An empty field or an
+// older image without validators yields an empty loan.
+fn ce_image_validator(s: Slice[u8], pos: u32) -> u64:
+	if pos==CD_NONE: return 0
+	let n=s.read_u16_le(pos)
+	if n==0: return 0
+	let tail=s.tail(pos+2)
+	let span=cd_valid_validator(tail.take(n))
+	let start=as_u32(span>>32)
+	return (as_u64(pos+2+start)<<32)|as_u64(as_u32(span)-start)
+
+// Decode and check resource declarations and values before handing out
+// any entry. Grow the five-word private index into nine-word loans from
+// the back, preserving the earlier index entries until they are read.
+@export_abi
+fn ce_image_decode(s, account: Slice[u8], scoped: bool, types, fields, resources: Slice[u32], names: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	let room=ce_image_room(as_u64(s.len))
+	if room==CD_NONE or rows.len<room: return CD_NONE
+	let n=cd_decode_for_account(s:,account:,scoped:,types:,fields:,resources:,names:,edit rows:)
+	// This also rejects CD_NONE. The sentinel exceeds every loan capacity.
+	if n>rows.len/9: return CD_NONE
+	var i=n
+	while i!=0:
+		i-=1
+		let at=i*5
+		let name=rows[at]
+		let key=rows[at+1]
+		let tag=ce_image_validator(s:,pos:rows[at+2])
+		let date=ce_image_validator(s:,pos:rows[at+3])
+		let value=rows[at+4]
+		let to=i*9
+		rows[to]=name+2
+		rows[to+1]=s.read_u16_le(name)
+		rows[to+2]=key
+		rows[to+3]=as_u32(tag>>32)
+		rows[to+4]=as_u32(tag)
+		rows[to+5]=as_u32(date>>32)
+		rows[to+6]=as_u32(date)
+		rows[to+7]=value+4
+		rows[to+8]=s.read_u32_le(value)
+	return n
+
+// Accumulate the resource flags in the representation shared with
+// core-data. A later ordinary header cannot cancel an earlier secret.
+@export_abi
+fn ce_image_header(flags: u32, text: Slice[u8]) -> u32:
+	if cd_fetch_uses_secret(text): return flags|8
+	return flags
+
+// Size a version 3 or 4 header before lending the account bytes. An
+// overlong account encodes as an empty result, never a public image.
+@export_abi
+fn ce_image_begin(account: u64) -> u64:
+	if account>65535: return 0
+	var size: u32=8
+	if account!=0: size=10+as_u32(account)
+	return (as_u64(size-2)<<32)|as_u64(size)
+
+// Use wide lengths until every field fits the wire format. Returning
+// the previous length skips an entry without consuming room or count.
+@export_abi
+fn ce_image_reserve(pos: u32, name, tag, modified, value: u64) -> u32:
+	if pos<8 or as_u64(pos)>CD_KEPT_IMAGE_BYTES: return CD_NONE
+	if name>65535 or tag>65535 or modified>65535: return pos
+	if value>CD_KEPT_ENTRY_BYTES: return pos
+	let end=as_u64(pos)+42+name+tag+modified+value
+	if end>CD_KEPT_IMAGE_BYTES: return pos
+	return as_u32(end)
+
+// Import the host's typed value in plan postorder. Canonical encoding,
+// including the choice of wire tag for text and options, belongs to plan.
+// Return the exact loan size. A short loan is left untouched.
+@export_abi
+fn ce_image_value(input: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let v=plan_values_import(edit slots:,edit cells:,data:input)
+	if plan_value_tag(v)==255: return CD_NONE
+	if not plan_value_to_bytes(slots:,cells:,v:,edit dst:bytes): return CD_NONE
+	let size=bytes.len
+	let copied=plan_writer_into_vec(edit dst:bytes,edit result:output)
+	return size

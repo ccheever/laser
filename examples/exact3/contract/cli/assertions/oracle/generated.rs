@@ -115,6 +115,7 @@ fn special(i:usize, bits:u64)->f64 {
     }
 }
 include!("shared_cases.rs");
+include!("provenance_cases.rs");
 fn generated(count:usize) {
     // Unit rows share one byte before the first transaction. A snapshot
     // must also fit when some or all of these slots have no initializer.
@@ -406,6 +407,7 @@ fn generated(count:usize) {
         // Replay the same VM stores through the published scenario cells.
         if i%256==0 || i<128 {
             shared_cases(i,r,span);
+            provenance_cases(i,r,span);
             let plan=[0,u32::MAX,0,1,u32::MAX,1];
             let mut state=[0;10];
             let mut answer=[0;4];

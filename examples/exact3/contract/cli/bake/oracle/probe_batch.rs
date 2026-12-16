@@ -37,7 +37,11 @@ pub fn batch_case(x: u32, y: u32, case: u32) {
             }
         }
     }
-    let input = crate::batch_loan::pack(&ops);
+    let mut batch = crate::batch_loan::Batch::default();
+    for op in &ops {
+        batch.push(op.clone());
+    }
+    let input = batch.finish();
     let mut tree = StyleTree::new();
     let answer = match tree.apply(&ops) {
         Err(msg) => [1u32.to_le_bytes().as_slice(), msg.as_bytes()].concat(),
@@ -58,9 +62,11 @@ pub fn batch_case(x: u32, y: u32, case: u32) {
                 rows.extend([v.id, v.node_type as u32, children.len() as u32]);
                 rows.extend(children);
             }
-            for (i, op) in ops.iter().enumerate() {
+            let mut handle = 0;
+            for op in &ops {
                 if let Op::SetProp { id, .. } | Op::SetStyle { id, .. } = op {
-                    rows.extend([i as u32, tree.node(*id).unwrap().id]);
+                    rows.extend([handle, tree.node(*id).unwrap().id]);
+                    handle += 1;
                 }
             }
             seam_bytes(rows)

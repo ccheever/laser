@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+thunks.lsrk	12	1	triples.len%3!=0 or (classes.len!=0 and classes.len!=n)	true	refused	15	if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+thunks.lsrk	12	1	or	and	refused	48	if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+thunks.lsrk	12	1	triples.len%3!=0 or (classes.len!=0 and classes.len!=n)	false	refused	21	if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+thunks.lsrk	12	1	!=	==	refused	36	if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+thunks.lsrk	12	1	!=	==	refused	15	if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+thunks.lsrk	12	1	and	or	refused	14	if triples.len%3!=0 or (classes.len!=0 and classes.len!=n): return 5
+thunks.lsrk	13	1	prior.len<n	true	refused	28	if prior.len<n: return 2
+thunks.lsrk	13	1	<	<=	refused	15	if prior.len<n: return 2
+thunks.lsrk	13	1	prior.len<n	false	refused	14	if prior.len<n: return 2
+thunks.lsrk	17	1	<	<=	refused	1	for j in 0..<slots.len: slots[j]=0
+thunks.lsrk	18	1	<	<=	refused	0	for i in 0..<n:
+thunks.lsrk	22	1	subject==CL_NONE or scope==CL_NONE	true	refused	10	if subject==CL_NONE or scope==CL_NONE: return 5
+thunks.lsrk	22	1	==	!=	refused	12	if subject==CL_NONE or scope==CL_NONE: return 5
+thunks.lsrk	22	1	or	and	refused	12	if subject==CL_NONE or scope==CL_NONE: return 5
+thunks.lsrk	22	1	subject==CL_NONE or scope==CL_NONE	false	refused	8	if subject==CL_NONE or scope==CL_NONE: return 5
+thunks.lsrk	22	1	==	!=	refused	5	if subject==CL_NONE or scope==CL_NONE: return 5
+thunks.lsrk	24	1	==	!=	refused	7	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return 2
+thunks.lsrk	24	1	cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE	true	refused	0	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return 2
+thunks.lsrk	24	1	cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE	false	refused	0	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return 2
+thunks.lsrk	26	1	!=	==	refused	5	if classes.len!=0:
+thunks.lsrk	26	1	classes.len!=0	true	refused	10	if classes.len!=0:
+thunks.lsrk	26	1	classes.len!=0	false	refused	21	if classes.len!=0:
+thunks.lsrk	28	1	expression==CL_NONE	false	refused	13	if expression==CL_NONE: return 5
+thunks.lsrk	28	1	==	!=	refused	15	if expression==CL_NONE: return 5
+thunks.lsrk	28	1	expression==CL_NONE	true	refused	27	if expression==CL_NONE: return 5
+thunks.lsrk	30	1	pos==CL_NONE	false	refused	21	if pos==CL_NONE: return 2
+thunks.lsrk	30	1	pos==CL_NONE	true	refused	6	if pos==CL_NONE: return 2
+thunks.lsrk	32	1	!=	==	refused	34	if classes.len!=0:
+thunks.lsrk	32	1	classes.len!=0	true	refused	15	if classes.len!=0:
+thunks.lsrk	33	1	!=	==	refused	16	if index.at(pos).original!=id:
+thunks.lsrk	33	1	index.at(pos).original!=id	false	refused	29	if index.at(pos).original!=id:
+thunks.lsrk	33	1	index.at(pos).original!=id	true	refused	9	if index.at(pos).original!=id:
+thunks.lsrk	37	1	pos==tails.len and not tails.push(0)	false	refused	12	if pos==tails.len and not tails.push(0): return 2
+thunks.lsrk	37	1	==	!=	refused	12	if pos==tails.len and not tails.push(0): return 2
+thunks.lsrk	37	1	and	or	refused	7	if pos==tails.len and not tails.push(0): return 2
+thunks.lsrk	37	1	not	(removed)	refused	13	if pos==tails.len and not tails.push(0): return 2
+thunks.lsrk	37	1	pos==tails.len and not tails.push(0)	true	refused	9	if pos==tails.len and not tails.push(0): return 2
+thunks.lsrk	38	1	bucket>=tails.len	false	SURVIVED	26	if bucket>=tails.len: return 5
+thunks.lsrk	38	1	>=	>	SURVIVED	10	if bucket>=tails.len: return 5
+thunks.lsrk	38	1	bucket>=tails.len	true	refused	8	if bucket>=tails.len: return 5

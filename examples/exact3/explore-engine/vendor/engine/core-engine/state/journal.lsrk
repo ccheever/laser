@@ -20,7 +20,37 @@ pub fn ce_initial_writes(owned: Slice[u8], edit slots: Slice[u32]) -> u32:
 @export_abi
 pub fn ce_write(name, value: Slice[u8], edit text: Slice[u8]) -> u32:
 	facets fuel
-	return ce_untyped(s: value, prefix: name, edit dst: text)
+	// Validate before publishing any prefix. The evaluator's atom and
+	// number printers are shared. Keep only the pending sibling counts
+	// on a growable stack so nested containers have no fixed depth cap.
+	if not ce_valid_value(value) or not ce_state_utf8(name): return CE_BAD
+	var w=ce_writer(4294967295)
+	if not ce_put(edit dst: text, edit w:, s: name): return w.err
+	var pending: Arena[u32]=arena_new(0)
+	var remaining: u32=1
+	var p: u32=0
+	var comma=false
+	while remaining!=0 or pending.len!=0:
+		if remaining==0:
+			if not ce_byte(edit dst: text, edit w:, b: 93): return w.err
+			remaining=pending.at(pending.len-1)
+			pending.pop()
+			comma=true
+			continue
+		if comma and not ce_byte(edit dst: text, edit w:, b: 44): return w.err
+		remaining-=1
+		while value[p]==5: p+=1
+		if value[p]==13 or value[p]==14:
+			if not pending.push(remaining): return CE_SPACE
+			if not ce_byte(edit dst: text, edit w:, b: 91): return w.err
+			remaining=value.read_u32_le(p+1)
+			p+=5
+			comma=false
+		else:
+			if not ce_atom(edit dst: text, edit w:, s: value, p:, js: false): return w.err
+			p=ce_end(s: value, at: p)
+			comma=true
+	return w.pos
 
 // Each retained row owns the cause, write list, effect lists and URL.
 // URL bytes are copied into a separate loan for that row. Arrival fields

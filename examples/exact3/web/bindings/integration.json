@@ -6,7 +6,7 @@
   ],
   "complete": false,
   "scope": "full",
-  "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
   "exact-static-web": {
     "exit": 101,
     "passed": 1038,

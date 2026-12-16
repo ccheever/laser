@@ -1,0 +1,194 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "ok": true,
+  "retained_mutation_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rlibs": 26,
+  "unicode_scalars": 1112064,
+  "paths": 90,
+  "paths_sha256": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d",
+  "words": 74,
+  "words_sha256": "2f18a60d265fa55a51e58d9f83341aed8e8650e319f906869fbfab9b9e04a0d6",
+  "wasm": 534,
+  "diagnostics": 45,
+  "diagnostics_sha256": "12953f14c2eaea58b004534972775d18537a7df8ce6e048eebba95e4af95acdf",
+  "redecode": 6,
+  "redecode_sha256": "93ff0479c107a7f68996191b37044c3744e28e2a95ba7d4c0b5b68f9fb048438",
+  "edits": 8,
+  "edits_sha256": "9b25fbd6d0a06c842a2ef0f2085f9032c7ed5db32a4abf2c4b279237c3db2dcf",
+  "validation": 264,
+  "validation_sha256": "d8dd60ed9f559804124265e125a7e77e104b0e5e7aa4069b710a61ec23f51f02",
+  "components": 178,
+  "private_component_checks": 2,
+  "component_sha256": "a848b8457c50cdcc54b86f05ba5345d311a6c03c47f89577786e859cc3fd3c46",
+  "native_chain": 20000,
+  "generated": {
+    "seed": 5883703208324301091,
+    "cases": [
+      1000000,
+      1000000,
+      1000000,
+      1000000
+    ],
+    "positive": [
+      173732,
+      303889,
+      712744,
+      315473
+    ],
+    "additional_invalid_utf8_each": 62500,
+    "order": [
+      "asset_path",
+      "css_family",
+      "guard_resources",
+      "static_pages"
+    ]
+  },
+  "panic_cases": 12,
+  "runtime_replays": {
+    "sources": "2dd3e04755e5780af0cf6d6a03c7afde68f1967afea1533b110738703a0ac81e",
+    "validate": "1f54b18f5153be280f75d49b59c14a47e6163c24a1f2f03fc178c5b802b10f7d",
+    "edits": "9a31d4bd14ebf9a24c87fe80f9505de39e00f7cdffb20bed57bbdf19befbcd8a",
+    "paths": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d"
+  },
+  "extra_output_lines": 101,
+  "extra_sha256": "8f45b1c98a23e91b54c57757e1a886dd8679f1e47e01cc447e959d7c7053663b",
+  "files": {
+    "plan/src/components.rs": 3,
+    "plan/src/lib.rs": 3
+  },
+  "mutations_rejected": 49,
+  "revision": "03cc742837",
+  "cargo_profile_release_lto": false,
+  "checks": [
+    {
+      "command": "$LASER verify narrow.lsrk --lean --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "approved": 117,
+      "residual": 57
+    },
+    {
+      "command": "$LASER verify sem.lsrk --lean --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "approved": 2888,
+      "residual": 899
+    },
+    {
+      "command": "$LASER test pathstest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 91
+    },
+    {
+      "command": "$LASER test wordstest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 76
+    },
+    {
+      "command": "$LASER test diagnosticstest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 47
+    },
+    {
+      "command": "$LASER test redecodetest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 6
+    },
+    {
+      "command": "$LASER test editstest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 19
+    },
+    {
+      "command": "$LASER test validationtest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 269
+    },
+    {
+      "command": "$LASER test componentstest.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 178
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-plan",
+      "cwd": "$RUST_TREE",
+      "exit": 0,
+      "passed": 164,
+      "ignored": 3
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-plan-analysis",
+      "cwd": "$RUST_TREE",
+      "exit": 0,
+      "passed": 28,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-plan",
+      "cwd": "$WORK/overlay",
+      "exit": 0,
+      "passed": 164,
+      "ignored": 3
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-plan-analysis",
+      "cwd": "$WORK/overlay",
+      "exit": 0,
+      "passed": 28,
+      "ignored": 0
+    }
+  ],
+  "num_ids": 8,
+  "num_bypasses": 26,
+  "kmutate_receipt": {
+    "sampled": 402,
+    "refused": 396,
+    "equivalent": 6
+  }
+}

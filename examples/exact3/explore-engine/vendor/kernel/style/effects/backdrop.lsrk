@@ -1,0 +1,83 @@
+// Success is the count of pairs in dst. Larger codes name the exact
+// public refusal. Unlike SVG filters, the first close ends a function.
+@export_abi
+fn ks_fx_backdrop(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if dst.len<4 or not num_utf8(s): return 3
+	let t=svg_trim(s:,lo: 0,hi: s.len)
+	if t.lo==t.hi: return 3
+	if ks_word(text: s,first: t.lo,end: t.hi,pattern: b"none"): return 0
+	var at=t.lo
+	var n: u32=0
+	var blur=false
+	var saturate=false
+	while at<t.hi:
+		let open=svg_find(s:,start: at,c: 40)
+		if open>=t.hi: return 3
+		let close=svg_find(s:,start: open+1,c: 41)
+		if close>=t.hi: return 3
+		let op=ks_svg_op(s.take(open).tail(at))
+		let r=svg_trim(s:,lo: open+1,hi: close)
+		let arg=s.take(r.hi).tail(r.lo)
+		var bits: u32=0
+		if op==2:
+			if blur: return 4
+			blur=true
+			if arg.len!=0:
+				bits=ks_style_parse_pixel_length(arg)
+				if bits==0xffffffff: return 5
+				if f32_from_bits(bits)<0.0: return 6
+		else if op==10:
+			if saturate: return 7
+			saturate=true
+			bits=0x3f800000
+			if arg.len!=0:
+				var end=arg.len
+				var divisor: f64=1.0
+				if arg[end-1]==37:
+					end-=1
+					divisor=100.0
+				let parsed=num_css_f64(arg.take(end))
+				if parsed.status!=0: return 8
+				let v=f64_from_bits(parsed.bits)/divisor
+				let f=f64_to_f32(v)
+				if not svg_valid(f) or v<0.0: return 9
+				bits=f32_to_bits(f)
+		else:
+			if op==0: return 3
+			return 10+op
+		if n>=2: return 3
+		dst[2*n]=op
+		dst[2*n+1]=bits
+		n+=1
+		at=ks_svg_skip(s:,at: close+1)
+	return n
+
+@export_abi
+fn ks_fx_backdrop_css(data: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if data.len==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	var p: u64=0
+	for i in 0..<data.len/2:
+		if i>0: p=num_byte(edit dst:,pos: p,c: 32)
+		let blur=data[2*i]==2
+		if blur: p=num_bytes(edit dst:,pos: p,s: b"blur(")
+		else: p=num_bytes(edit dst:,pos: p,s: b"saturate(")
+		p=num_float(edit dst:,pos: p,bits: as_u64(data[2*i+1]),mode: 1,frac: 0)
+		if blur: p=num_bytes(edit dst:,pos: p,s: b"px")
+		p=num_byte(edit dst:,pos: p,c: 41)
+	return p
+
+@export_abi
+fn ks_fx_finite(data: Slice[u32]) -> bool:
+	for i in 0..<data.len/2:
+		let v=f32_from_bits(data[2*i+1])
+		if not svg_valid(v) or v<0.0: return false
+	return true
+
+// Return the grammar source. Only a linked web module may use the
+// registered function pointer. Native callers use the direct grammar.
+@export_abi
+fn ks_fx_route(web,linked: bool) -> u32:
+	if not web: return 1
+	if linked: return 2
+	return 0

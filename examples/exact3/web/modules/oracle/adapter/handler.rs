@@ -25,7 +25,7 @@ pub(crate) fn handler(
         )
         .unwrap();
         match n {
-            -1 => schema.resize(schema.len() * 2, 0),
+            -1 => schema.resize(crate::kw::grow(schema.len()), 0),
             -5 => return Err("view event type nests deeper than 64".into()),
             -6 | -7 => return Err("missing element type".into()),
             _ => {

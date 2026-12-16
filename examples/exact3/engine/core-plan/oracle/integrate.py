@@ -93,9 +93,10 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
-    from faults import check_boot, check_runs, check_style_calls
+    from faults import check_boot, check_runs, check_style_calls, check_write_calls
     check_style_calls((work / "adapted-styles.log").read_text(), item)
     check_runs((work / "adapted-session.log").read_text(), item)
+    check_write_calls((work / "adapted-session.log").read_text(), item)
     check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
@@ -444,7 +445,7 @@ def adapted_session(work, dest, env, records):
         for resource, tag in zip(json.loads(keys), json.loads(tags), strict=True):
             prev = by_key.get(resource, 0)
             by_key[resource] = 4 if max(tag,prev) == 4 else (tag | prev)
-        if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
+        if json.loads(merged) != [word for key in sorted(by_key) for word in (key, by_key[key])]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
     # Use the real Rust Image::slot replies, including distinct staged
@@ -802,7 +803,12 @@ def integrated(work, rust, target, records):
         timer_faults(work, dest, env, records)
         style_faults(work, dest, env, records)
         region_faults(work, dest, env, records)
-        from faults import live_faults
+        from faults import hook_faults, live_faults, state_faults, write_faults
         live_faults(work, env, records)
+        write_faults(work, dest, env, records)
+        state_faults(work, dest, env, records)
+        hook_faults(work, env, records)
+        from faults import before_faults
+        before_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

@@ -28,9 +28,14 @@ if mode in ('record','check','bench'):
     report['unicode']='all scalar mappings compared'
 src=stage(work,parent)
 (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests(report)))
-r=json.loads(run(laser,'test',work/'replay.lsrk','--json'))
+r=json.loads(run(laser,'test',work/'replay.lsrk','--native-timeout-ms','3600000','--json'))
 print(str(r)[:650],flush=True)
 assert r['ok'] and r['passed']>=report['vectors'] and not r['fuel_exhausted']
+assert r['test_report_version']==2 and len(r['entries'])==1
+entry=r['entries'][0]
+assert entry['status']=='complete' and P(entry['path']).name=='replay.lsrk'
+assert len(entry['tests'])==r['passed'] and all(t['status']=='passed' for t in entry['tests'])
+entry['path']='$TMPDIR/replay.lsrk'
 report['test']=r
 if mode=='replay':sys.exit()
 for target in ['native64','wasm32']:
