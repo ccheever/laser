@@ -346,6 +346,32 @@
       "cl_vocab_codec",
       "ks_word",
       "ks_trim_start",
+      "ks_space",
+      "forma_name_rest",
+      "forma_is_ident",
+      "forma_is_name",
+      "forma_split_comment",
+      "forma_split_top",
+      "forma_words",
+      "forma_lines",
+      "forma_indent_words",
+      "forma_tight_equals",
+      "forma_unquote",
+      "forma_rewrite_request",
+      "forma_rewrite_append",
+      "forma_previous",
+      "forma_dial_kind_name",
+      "forma_parse",
+      "forma_role_spelling",
+      "forma_param_name",
+      "forma_conds_key",
+      "forma_same_conds",
+      "forma_edit_role",
+      "forma_edit_names",
+      "forma_edit_is_dial",
+      "forma_edit_declare",
+      "forma_edit_resolve",
+      "forma_edit_lookup",
       "ce_order",
       "ce_index_of",
       "ce_pieces",
@@ -429,6 +455,7 @@
       "ses_edit_expectation",
       "ses_edit_expected",
       "ses_edit_styles",
+      "ses_edit_offer",
       "ses_edit_format",
       "ses_edit_element",
       "ses_edit_property",
@@ -447,7 +474,19 @@
       "ses_edit_mapped_site",
       "ses_edit_admit",
       "ses_edit_locate",
-      "ses_edit_location_text"
+      "ses_edit_location_text",
+      "ses_edit_css",
+      "ses_edit_restore",
+      "ses_edit_compile_range",
+      "ses_edit_dispatch",
+      "ses_edit_preflight",
+      "ses_edit_mounted_site",
+      "ses_edit_argument_range",
+      "ses_edit_walk",
+      "ses_edit_rank",
+      "ses_edit_open",
+      "ses_edit_publish",
+      "ses_edit_structure"
     ],
     "selection": [
       "ses_select_history",
@@ -688,17 +727,17 @@
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
     "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "e73ba965377957f52bfb4419f84f38e1a7930eeb0865f485e81453ba4a56864b",
+  "sha256": "976f09c2ea36f644b5393bc95b1bac289cb71c303632c89af61c3e6da000e637",
   "native64": {
-    "approved": 6447,
-    "residual": 4260
+    "approved": 7067,
+    "residual": 4779
   },
   "wasm32": {
-    "approved": 6447,
-    "residual": 4260
+    "approved": 7067,
+    "residual": 4779
   },
   "artifacts": {
-    "libsession.a": 1213714,
-    "session.wasm": 1004868
+    "libsession.a": 1302352,
+    "session.wasm": 1065405
   }
 }

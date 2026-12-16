@@ -214,6 +214,10 @@ comparison completed. No file reached rung 3.
   median peak RSS of 1.5 MiB. See jobs/bench.json.
 * The structural comparison build matched 1,195 answers through
   76 entries. All 1,277 tests passed on the four builds.
+  Both original and linked sessions passed all 31 editing tests.
+  The joined suite at 4d764db0ec passed 3,393 cases on native O3,
+  ASan/UBSan, Pilot and wasm32. The 16 groups supplied 3,345 tests
+  and shared supplied 48. Suite and shared input hashes matched.
 * The linked publication build returned from K in all 31 unmodified
   edit tests. Both builds passed. The 964-vector seed record confirms
   160 rejections against its recorded inputs.
