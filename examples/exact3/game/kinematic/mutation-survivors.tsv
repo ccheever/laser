@@ -12,3 +12,4 @@ hits.lsrk	17	<	<=	The owner comparison is reached only for unequal entity keys.
 hits.lsrk	19	<	<=	The part-presence comparison is reached only for unequal flags.
 hits.lsrk	34	true	false	The sift communicates through row edits. Both callers ignore its constant return value.
 motions.lsrk	26	false	true	kin_walk_each can only fail when order is shorter than keys. The preceding guard guarantees sufficient room for exactly that many keys.
+members.lsrk	5	and	or	Weakens the precondition. Every valid call lends both buffers at key length. The mutant only changes which invalid loans qualify and is untested outside that domain.

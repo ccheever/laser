@@ -459,3 +459,25 @@ motions.lsrk	26	1	not kin_walk_each(keys:, edit order:, given:)	true	refused	1	i
 motions.lsrk	26	1	not kin_walk_each(keys:, edit order:, given:)	false	refused	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 motions.lsrk	26	1	false	true	SURVIVED	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 motions.lsrk	26	1	not	(removed)	refused	1	if not kin_walk_each(keys:, edit order:, given:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	5	1	and	or	SURVIVED	1	requires order.len>=keys.len and dst.len>=keys.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	5	1	>=	>	refused	1	requires order.len>=keys.len and dst.len>=keys.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	5	1	>=	>	refused	2	requires order.len>=keys.len and dst.len>=keys.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	7	1	<	<=	refused	0	for i in 0..<n:	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	1	count>4294967295 or dst.len<4	true	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	1	count>4294967295 or dst.len<4	false	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	1	or	and	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	1	>	>=	refused	1	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	1	<	<=	refused	1	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	3	0	1	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	3	4	5	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	3	4294967295	4294967296	refused	1	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	3	4294967295	4294967294	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	13	3	4	3	refused	2	if count>4294967295 or dst.len<4: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	14	1	<	<=	refused	1	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	14	3	4	5	refused	1	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	14	3	4	3	refused	2	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	15	2	>>	<<	refused	2	dst[i]=as_u8(count>>as_u64(i*8))	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	15	3	8	7	refused	1	dst[i]=as_u8(count>>as_u64(i*8))	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	15	3	8	9	refused	1	dst[i]=as_u8(count>>as_u64(i*8))	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	16	3	4	5	refused	2	return 4	3214567e49a7c269f30b969994aa3e2fde1541a2
+members.lsrk	16	3	4	3	refused	1	return 4	3214567e49a7c269f30b969994aa3e2fde1541a2
