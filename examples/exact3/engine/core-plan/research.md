@@ -1803,3 +1803,24 @@ probe keeps the pinned downcasts and resize code with observable
 identities for nested state. It covers five selections, five erased
 payloads and both resize outcomes. The disposable Rust bridge keeps
 typed payloads while K chooses layout and accepts or refuses loans.
+
+## Stored executable programs and value lifetimes
+
+The plan order is dense for action bodies and sparse for unsettled
+derives. A table needs append during mount, search after publication
+and release at last use. Separate spans and evaluator words avoid
+retaining transient lowering buffers. The K table retains a whole
+snapshot during a nested executable call. The original Rust clone
+can retain one body. This lifetime difference trades space for
+stable offsets and a single release path. The provider test lowers
+a load and return, overwrites scratch with a rejected duplicate,
+copies a sealed program, releases its storage and resumes a slot
+request against the copied program.
+
+Exact-plan now publishes a generational compound value store. A
+nonfinite child cannot use the persisted wire encoding. The loan
+table keeps the same heap descriptor and increments its reference
+count. The caller can hold the clone across replacement and clear.
+This lets K preserve a NaN payload and negative zero together in
+a list. Mixing store generations or taking the last reference
+through a borrowed descriptor would violate the loan contract.

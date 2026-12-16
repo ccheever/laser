@@ -394,8 +394,10 @@ def build(records, work, landed):
     shared = work / "shared"
     shutil.copytree("shared", shared)
     shutil.copyfile("types.lsrk", shared / "types.lsrk")
-    for name in ("records.lsrk", "rows.lsrk", "tables.lsrk"):
+    for name in ("records.lsrk", "rows.lsrk", "tables.lsrk", "values.lsrk"):
         shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
+    for name in ("eval_types.lsrk", "eval.lsrk"):
+        shutil.copyfile(Path("vendor/engine/core-eval/shared", name), shared / name)
     for path in sorted(shared.glob("*_tests.lsrk")):
         name = path.stem
         total = len(re.findall(r"^pub fn test_", path.read_text(), re.M))

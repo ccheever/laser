@@ -1552,3 +1552,15 @@ deferred action must be rejected before local dispatch. This case
 rejected both changed producer guards. Both remaining changes
 substitute a different nonzero private loan id. The original and
 changed ids have the same lifetime and no callback consumes them.
+
+### Step tables and exceptional values
+
+The dense and sparse step tables passed 3/3 tests on both targets.
+The first evaluator client returned false on all three native arms
+because the fixture declared one slot and loaded slot seven. With
+eight declared slots the lowered program suspended at slot seven
+and returned the reply on both targets, 1/1. The value loan suite
+passed 2/2 on both targets with the upstream compound store. Both
+tables are published. Rust still retains linked function pointers,
+the host graph and the borrowed views returned by public slot reads.
+These publications do not promote whole files.

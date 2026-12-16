@@ -1019,3 +1019,19 @@ Use the same installed layout on immutable access, mutable access
 and the resize path. Only an accepted resize changes the host size.
 The generation and lifetime of the underlying graph, store and
 layout handles still belong to their providers.
+
+## session and rows
+
+The session may keep executable derives and actions in separate
+CpStepTable instances. The published evaluator stores the full
+program counter table after the instruction pairs. Keep all three
+words per step. A retained holder pins the entire immutable table.
+The native Rust evaluator still requires function pointers in Step.
+
+CpValueLoan holds the provider's actual PlanValue. It retains
+identity across replacement, including an assignment of the same
+sole holder. The table covers exceptional pending writes without
+encoding them. The original host graphs and contexts still supply
+Rust Values. Convert the owners together so borrowed heap values
+refer to the same store. The native integration has no change to
+the outstanding external loans.

@@ -421,3 +421,59 @@ in order, `installed`, `with_font` and `font_present`.
 * Release nested provider handles before
   `cp_state_drop(edit mount, edit states, edit fonts)`. Reuse
   the two arenas only after a successful drop.
+
+## Executable and action step tables
+
+Vendor `shared/step_types.lsrk` and `shared/steps.lsrk`. To lower
+a body directly, add `shared/step_eval.lsrk` and the provider's
+`eval_types.lsrk` and `eval.lsrk` in `vendor/engine/core-eval/shared/`.
+
+`CpStepSpan` contains `id`, `first` and `count` (u32). First is
+a word offset. Count is the number of instructions. `CpStepTable`
+contains `actions`, `sealed` (bool) and `holders` (u64). Keep each
+table with its own empty `Arena[CpStepSpan]` and `Arena[u64]`.
+Serialize edits to all three.
+
+* `cp_steps_start(actions)` opens the session's initial holder.
+  Install actions in dense plan order from zero. For executable
+  derives, install only unsettled rows by increasing plan id.
+* `cp_steps_lower(table, edit rows, edit words, id, code, edit scratch)`
+  uses the provider's lowering and returns its instruction count
+  or original error. A refused installation has 0xffffffff in
+  the high word and the id below. The scratch can be reused on
+  return. For an already lowered body call `cp_steps_install`
+  with the exact three words per instruction from `ce_eval_lower`.
+  Keep the trailing program counters after the instruction pairs.
+* `cp_steps_publish(edit table)` seals a table. Use
+  `cp_steps_find(table, rows, id)` to get a one-based handle or
+  zero for absence. `cp_steps_read(table, rows, words, handle,
+  edit dst)` copies that program, refusing a short destination.
+  Give `rows.at(handle-1).count` to `ce_eval_job`.
+* `cp_steps_retain(edit table)` keeps an executable available
+  across nested calls. `cp_steps_release(edit table, edit rows,
+  edit words)` clears both arenas on last drop. Release the
+  initial holder even if mounting fails before publication.
+
+## Exceptional value loans
+
+Vendor `shared/value_loan_types.lsrk`, `shared/value_loans.lsrk`
+and the original `records.lsrk` and `values.lsrk` in
+`vendor/plan/shared/`. Use one store of `PlanValuesSlot` rows
+and `PlanValue` cells. The caller retains the original inputs.
+
+`CpValueLoan` contains `slot` (u32), `present` (bool) and
+`value` (PlanValue). One private arena follows the session's
+pending candidate indices. Use the index returned by op 116.
+
+* `cp_loan_write(edit loans, edit slots, cells, index, slot,
+  present, value)` appends the next index or replaces a slot at
+  the same index. Use present for an exceptional value. Otherwise
+  the row reserves the position with no retained payload. The
+  operation retains the replacement before releasing the old one.
+* `cp_loan_get(loans, index, slot, edit value)` borrows until the
+  next write or clear. `cp_loan_clone(loans, edit slots, index,
+  slot, edit value)` returns a new holder. Pass an unowned output
+  slot and release each successful clone with `plan_value_release`.
+  Failed reads preserve the output.
+* `cp_loans_clear(edit loans, edit slots, cells)` releases all
+  outstanding table holders. Clear with the pending prefix.
