@@ -268,3 +268,17 @@ index into static strings projected from K. The provider lends a
 registered tree or the already authored comparison text. It still
 owns the lifetime of those inputs. The CSS adapter converts unit
 tags, lends buffers and returns the successful output.
+
+[design] RowValue::is_finite now dispatches all 37 tags through K.
+The Rust bridge converts the held payload into borrowed lanes, curve
+events, track data or dimension bits. K decides every numeric
+predicate, including both offsets on a transform origin and the
+finite flag returned by each motion validator. The masked reader
+checks the pending ID and reports the first failing row. The three
+original finite tests remain Rust.
+
+[design] style.rs stays partial. The [handoff](NOTES.md) specifies
+the held property blocks, thread-scoped tables, comparison leases
+and grid tokens still needed. The public const functions also
+cannot call the generated runtime bindings. This ledger concerns
+only the rows assignment. It makes no crate-wide promotion.
