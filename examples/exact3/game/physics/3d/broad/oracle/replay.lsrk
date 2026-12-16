@@ -272,6 +272,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==24: return p3_tb_population(d)
 	if p3_tb_read(d:, i: 0)==23: return p3_tb_ancestor(d)
 	if p3_tb_read(d:, i: 0)==22: return p3_tb_dirty(d)
 	if p3_tb_read(d:, i: 0)==21: return p3_tb_marked(d)
@@ -1040,4 +1041,49 @@ fn p3_tb_dirty(d: Slice[u8]) -> u32:
 	let n=p3_dirty_unique(edit ids: ids.as_mut_slice().take_mut(state.count))
 	let end=p3_tb_retry_match(d:, start: next, ids: ids.as_slice().take(n))
 	if end==0 or end*4!=d.len: return 375
+	return 0
+
+fn p3_tb_population_private() -> bool:
+	if p3_proxy_required(id: 2, root: 8, limit: 8)!=9: return false
+	if p3_proxy_required(id: 0xffffffff, root: 1, limit: 0xffffffff)!=4294967296: return false
+	if p3_proxy_required(id: 7, root: 0, limit: 8)!=0: return false
+	if not p3_proxy_wake(prior: true, requested: false, flags: 0): return false
+	if not p3_proxy_wake(prior: false, requested: true, flags: 3): return false
+	if p3_proxy_wake(prior: false, requested: false, flags: 1): return false
+	if p3_proxy_wake(prior: false, requested: true, flags: 2): return false
+	if p3_proxy_reread(indexed: false, incident: false, rigid: false, collider: false): return false
+	if not p3_proxy_reread(indexed: true, incident: false, rigid: false, collider: false): return false
+	if not p3_proxy_reread(indexed: false, incident: true, rigid: false, collider: false): return false
+	if not p3_proxy_reread(indexed: false, incident: false, rigid: true, collider: false): return false
+	if not p3_proxy_reread(indexed: false, incident: false, rigid: false, collider: true): return false
+	if p3_proxy_retain(indexed: false, incident: false): return false
+	if not p3_proxy_retain(indexed: true, incident: false): return false
+	return p3_proxy_retain(indexed: false, incident: true)
+
+fn p3_tb_totals(d: Slice[u8], start: u32, counts: P3Population) -> bool:
+	if counts.bodies!=as_u64(p3_bt_u(d:, i: start)): return false
+	if counts.colliders!=as_u64(p3_bt_u(d:, i: start+1)): return false
+	return counts.swept==as_u64(p3_bt_u(d:, i: start+2))
+
+fn p3_tb_population(d: Slice[u8]) -> u32:
+	if not p3_tb_population_private(): return 380
+	let key=d.read_u64_le(4)
+	let root=d.read_u64_le(12)
+	let prior=d.read_u64_le(20)
+	let existed=p3_bt_u(d:, i: 7)!=0
+	let collider=p3_bt_u(d:, i: 8)!=0
+	let ccd=p3_bt_u(d:, i: 9)
+	let old=P3Population(bodies: 5, colliders: 6, swept: 4)
+	let p=p3_proxy_plan(old:, prior:, existed:, key:, root:, collider:, ccd:, motion: p3_bt_u(d:, i: 10), active: p3_bt_u(d:, i: 11), target: p3_bt_u(d:, i: 12)!=0, awake: p3_bt_u(d:, i: 13)!=0, moves: p3_bt_u(d:, i: 14)!=0, repair: p3_bt_u(d:, i: 15)!=0, rebuild: p3_bt_u(d:, i: 16)!=0, held: p3_bt_u(d:, i: 17)!=0)
+	if not p3_tb_totals(d:, start: 18, counts: p.totals): return 381
+	if p.child!=(p3_bt_u(d:, i: 21)!=0): return 382
+	let saved=existed and not p.drop
+	if (saved or (p.put and key==prior))!=(p3_bt_u(d:, i: 22)!=0): return 383
+	if (p.put or (saved and key==prior))!=(p3_bt_u(d:, i: 23)!=0): return 384
+	if p.wake!=(p3_bt_u(d:, i: 24)!=0) or p.hold!=(p3_bt_u(d:, i: 25)!=0): return 385
+	if p.rest!=(p3_bt_u(d:, i: 26)!=0) or p.mover!=(p3_bt_u(d:, i: 27)!=0): return 386
+	if p.support!=(p3_bt_u(d:, i: 28)!=0): return 387
+	let removed=p3_population_change(old: p.totals, insert: false, key:, root:, collider:, ccd:)
+	if not p3_tb_totals(d:, start: 29, counts: removed): return 388
+	if p3_bt_u(d:, i: 32)!=0: return 389
 	return 0

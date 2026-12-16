@@ -1,0 +1,62 @@
+// All three totals reflect the slots already installed. Retiring a
+// row is visible even when reading its replacement subsequently fails.
+record P3Population:
+	bodies: u64
+	colliders: u64
+	swept: u64
+
+record P3ProxyPlan:
+	totals: P3Population
+	child: bool
+	drop: bool
+	put: bool
+	wake: bool
+	hold: bool
+	rest: bool
+	mover: bool
+	support: bool
+
+@export_abi
+fn p3_population_child(key, root: u64) -> bool:
+	return key!=root
+
+fn p3_population_count(n: u64, insert: bool) -> u64:
+	if insert: return n+1
+	return n-1
+
+@export_abi
+fn p3_population_change(old: P3Population, insert: bool, key, root: u64, collider: bool, ccd: u32) -> P3Population:
+	var totals=old
+	if not p3_population_child(key:, root:): totals.bodies=p3_population_count(n: old.bodies, insert:)
+	if collider:
+		totals.colliders=p3_population_count(n: old.colliders, insert:)
+		if (ccd&0xffffff7f)==1: totals.swept=p3_population_count(n: old.swept, insert:)
+	return totals
+
+@export_abi
+fn p3_proxy_plan(old: P3Population, prior: u64, existed: bool, key, root: u64, collider: bool, ccd, motion, active: u32, target, awake, moves, repair, rebuild, held: bool) -> P3ProxyPlan:
+	let totals=p3_population_change(old:, insert: true, key:, root:, collider:, ccd:)
+	let changed=existed!=collider or (collider and prior!=key)
+	let incremental=not repair and not rebuild
+	let command=not target and motion==1 and active==1
+	return P3ProxyPlan(totals:, child: p3_population_child(key:, root:), drop: changed and existed, put: changed and collider, wake: incremental and not held, hold: command and key==root, rest: command and held and incremental, mover: awake, support: moves)
+
+@export_abi
+fn p3_proxy_required(id, root, limit: u32) -> u64:
+	var high=id
+	if root>high: high=root
+	let n=as_u64(high)+1
+	if pc_capacity(required: n, limit: as_u64(limit)): return 0
+	return n
+
+@export_abi
+fn p3_proxy_wake(prior, requested: bool, flags: u32) -> bool:
+	return prior or (requested and (flags&1)!=0)
+
+@export_abi
+fn p3_proxy_reread(indexed, incident, rigid, collider: bool) -> bool:
+	return indexed or incident or rigid or collider
+
+@export_abi
+fn p3_proxy_retain(indexed, incident: bool) -> bool:
+	return indexed or incident

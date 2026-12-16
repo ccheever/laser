@@ -216,3 +216,14 @@ intermediate ancestor traversal stack. Twelve walks record names
 both before and after deduplication. Another 144 probes compare
 ancestor decisions including stale generations, reparenting, a
 new collider, a new rigid root and an invalid pose.
+
+## Proxy retirement and installation
+
+K debits the old body, collider and swept-collider counts before
+reading a replacement. The slot requirement includes both the
+child and its rigid root. K checks this extent in 64 bits. It then
+computes the change to the retained collider keys, movement,
+activation, stationary holds and support wake list. The projection
+still owns the persistent vectors and PagedMap. A separate observer
+exercises the original retirement and installation blocks with
+varying target, repair and rebuild state.

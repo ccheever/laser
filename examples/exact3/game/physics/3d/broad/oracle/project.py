@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -242,6 +242,42 @@ def install(src,skip=False):
 """+s[b:]
     for ids in ["old","targets","&mut self.walk","&mut old"]:
         s=s.replace("sort_unique("+ids+");","Self::sort_indices("+ids+");")
+    population=(adapter/"population.rs").read_text()
+    if skip:
+        for name in ["retire_proxy","install_proxy"]:
+            at=population.index("{",population.index("fn "+name+"("))+1
+            keep_counts="self.publish_counts(kp::p3_population_change(&self.totals(),true,pack_key(p.id),pack_key(p.body.id),p.collider.is_some(),p.body.rigid.ccd_mode as u32).unwrap());" if name=="install_proxy" else ""
+            population=population[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){'+keep_counts+'return;}'+population[at:]
+    s=s.replace("    pub fn accepted(",population+"    pub fn accepted(")
+    a=s.index("                if p.id == p.body.id {",s.index("            let mut prior_collider = None;"))
+    b=s.index("            let e = marks",a)
+    s=s[:a]+"""
+                self.retire_proxy(&p,id);
+                prior_collider=p.collider.map(|_|p.id);
+            }
+"""+s[b:]
+    a=s.index('            capacity(\n                "max_entity_slots",',a)
+    b=s.index("            if i >= self.slots.len()",a)
+    s=s[:a]+"""
+            let limit=l.max_entity_slots;
+            let required=kp::p3_proxy_required(id,root.index,limit).unwrap();
+            if required!=0{return Err(StepError::Capacity{field:"max_entity_slots",required,limit:limit as u64});}
+            let mut p=Proxy::read(w,e,root,local,c,rolling)?;
+            self.install_proxy(w,&mut p,prior_collider,repair,rebuild,c.slop);
+"""+s[b:]
+    a=s.index("        old.retain(|&id| {",s.index("        self.retain_movers(old);"))
+    b=s.index("        #[cfg(test)]",a)
+    s=s[:a]+"""
+        old.retain(|&id|{
+            let e=marks.entity(id);
+            kp::p3_proxy_reread(self.get(id).is_some(),self.incident(id).next().is_some(),
+                e.is_some_and(|k|w.has::<RigidBody3D>(k)),e.is_some_and(|k|w.has::<Collider>(k))).unwrap()
+        });
+"""+s[b:]
+    s=s.replace("old.retain(|&id| self.get(id).is_some() || self.incident(id).next().is_some());",
+                "old.retain(|&id|kp::p3_proxy_retain(self.get(id).is_some(),self.incident(id).next().is_some()).unwrap());")
+    s=s.replace("p.body.wake |= wake && p.body.saved.flags & FLAG_ASLEEP != 0;",
+                "p.body.wake=kp::p3_proxy_wake(p.body.wake,wake,p.body.saved.flags as u32).unwrap();")
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

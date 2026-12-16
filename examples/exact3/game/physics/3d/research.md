@@ -675,3 +675,13 @@ separately. It preserves the stack order of children. The ancestor
 test still gets its live children and components from World. The
 adapter retains the stack of intermediate ancestor visits. Rust
 also owns the saved revision and the joint loans between refreshes.
+
+## Retiring a proxy
+
+The old proxy stops contributing to the counts before reading a
+replacement. A failed read can leave that debit in place. The
+collider key remains available while the replacement is examined.
+K compares both physical slot and generation, including replacements
+that reuse the same slot. The projected PagedMap still applies
+the resulting delete and insert. The population uses 64-bit counts
+so capacity checks can report a requirement of 4,294,967,296.

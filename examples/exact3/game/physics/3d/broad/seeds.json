@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "8757e69862a69dfe201dadae96e84f0d4706e2531ebc2b2a2c3c457969c87a6b",
+    "replay": "2334434c2acfd772870ebadaf699bdca45c0ffa258259f07393fb0a32ff1d1cb",
     "files": {
-      "broad/oracle/replay.lsrk": "74b53cee8a002aa5b75f1cbf0bb26e76e341b0b6871671dc0da19877d2fd7165",
-      "broad/oracle/mutations.tsv": "a90884fbbc399452aaf65be21322cb9f224d14eb480fde143a90f89638d6cb14",
-      "broad/oracle/vectors.txt": "0dc5effdf7cd5dd12ac197c0fae04ed45c80abdab04bcae1886b36693e41c036",
+      "broad/oracle/replay.lsrk": "aae12f8c4acf8c26eff17d07322b68ccab14c9c98e5da17e248b05add16a9ed5",
+      "broad/oracle/mutations.tsv": "5925d08c6094c809afe1335b9c7a84f1fc65ab4f1c98f32acf4444d54da1e0d5",
+      "broad/oracle/vectors.txt": "e392e8babd0b4740b136c04a3b60480278f8fbfc8b2c36f0eb680f9dbf0021b1",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "097c79422985e0baa0b265dd52de8e40949f7d6279c8ae0b7a48837a5b2bf825",
+  "production": "4219154cc4967245037313ee2090a1bfe603f905a62b5e403269c7c937d3dca0",
   "rejected": [
     "grow",
     "stale",
@@ -325,6 +325,31 @@
     "joint_read_limit",
     "joint_read_unread",
     "joint_read_marked",
-    "dirty_sorted"
+    "dirty_sorted",
+    "population_child",
+    "population_adding",
+    "population_removing",
+    "population_colliders",
+    "population_swept",
+    "population_replace",
+    "population_missing",
+    "population_repair",
+    "population_rebuild",
+    "population_target",
+    "population_active",
+    "population_drop",
+    "population_put",
+    "population_wake",
+    "population_held",
+    "population_rest",
+    "population_awake",
+    "population_support",
+    "population_max",
+    "population_size",
+    "population_capacity",
+    "population_flags",
+    "population_requested",
+    "population_reread",
+    "population_retain"
   ]
 }

@@ -312,3 +312,28 @@ joint_read_limit@dirty	if extent>as_u64(limit)	if extent>=as_u64(limit)
 joint_read_unread@dirty	if not marked:	if marked:
 joint_read_marked@dirty	if seed: return 3	if seed: return 2
 dirty_sorted@dirty	return p3_tree_unique(edit s: ids, n: count)	return count
+population_child@population	return key!=root	return key==root
+population_adding@population	if insert: return n+1	if insert: return n
+population_removing@population	return n-1	return n
+population_colliders@population	if collider:	if not collider:
+population_swept@population	(ccd&0xffffff7f)==1	ccd==1
+population_replace@population	prior!=key	prior==key
+population_missing@population	existed!=collider	existed==collider
+population_repair@population	not repair and not rebuild	not rebuild
+population_rebuild@population	not repair and not rebuild	not repair
+population_target@population	not target and motion	motion
+population_active@population	active==1	active==0
+population_drop@population	drop: changed and existed	drop: false
+population_put@population	put: changed and collider	put: false
+population_wake@population	incremental and not held	incremental and held
+population_held@population	hold: command and key==root	hold: command
+population_rest@population	rest: command and held and incremental	rest: command and held
+population_awake@population	mover: awake	mover: not awake
+population_support@population	support: moves	support: not moves
+population_max@population	if root>high:	if root<high:
+population_size@population	let n=as_u64(high)+1	let n=as_u64(high)
+population_capacity@population	if pc_capacity	if not pc_capacity
+population_flags@population	(flags&1)!=0	(flags&2)!=0
+population_requested@population	prior or (requested	prior and (requested
+population_reread@population	or incident or rigid or collider	or incident or rigid
+population_retain@population:1	return indexed or incident	return indexed

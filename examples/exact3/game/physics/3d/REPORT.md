@@ -1347,3 +1347,18 @@ four survivors. Both constants on the prefix check line were
 retested. All five follow-up edits failed the replay. The three
 control tests passed on all arms and Wasm. Both Lean checks
 approved 18 sites with four residual.
+
+With population and slot admission in K, 1,085 Broad cases passed
+on all three arms, Wasm and native. Both Lean checks approved 3,420
+sites and left 1,387 residual. All 339 targeted changes were refused.
+All 36 native bypasses changed results. Bypassing retirement changed
+107 vectors and bypassing installation changed 181. The 11 tree,
+10 refresh and 10 topology cases passed. Hulls passed four with one
+ignored. Terrain, Search and Drift verified again and inventory
+counted 9,957 tests.
+
+The first 1,213-case support audit failed with LSR0109 (expected
+constructor field root), LSR0105 (expected u64, found u32) and
+LSR1003 (P3SupportRow.indexed needs a fixed-width numeric type or
+ordinary numeric record). I put the fields in declaration order
+and passed flags in u32 cells at the slice boundary.

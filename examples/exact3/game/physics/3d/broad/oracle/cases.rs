@@ -34,6 +34,7 @@ pub(super) fn run(){
     joint_cases();
     marked_cases();
     dirty_cases();
+    population_cases();
     family_cases();
     owner_cases();
     expansion_cases();
@@ -855,4 +856,56 @@ fn dirty_cases(){
             }
         });
     }
+}
+
+fn population_cases(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        for i in 0..96u32 {
+            let child=i&1!=0;
+            let collider=i&2!=0;
+            let repair=(i/4)%3==1;
+            let rebuild=(i/4)%3==2;
+            let ccd=((i/12)%2)|((i/24)%2)<<7;
+            let motion=if i%7==0{0}else{1};
+            let root=w.spawn((Transform(Pose::IDENTITY),));
+            set(w,root,RigidBody3D{motion_kind:motion,ccd_mode:ccd as u8,..Default::default()});
+            let mut t=KinematicTarget::default();
+            t.pose=Pose::IDENTITY;
+            if motion==1 && i%5!=0{t.active=1;}
+            if i%11==0{t.pose.translation.y=1.;}
+            w.insert(root,t);
+            let e=if child{w.spawn((Transform(Pose::IDENTITY),))}else{root};
+            if collider{w.insert(e,Collider::new(Shape::Box{half:V::ONE}));}
+            let mut p=Proxy::read(w,e,root,Pose::IDENTITY,PhysicsConfig::default(),false).unwrap();
+            p.body.endpoint_moves=i%4==3;
+            let sentinel=area(17.,0.,0.,1.);
+            p.bound=sentinel;
+            let mut state=Derived::default();
+            state.bodies=5;
+            state.colliders=6;
+            state.swept_colliders=4;
+            if i<48{state.target_only.push(root.index);}
+            let mut saved=p.id;
+            if i%3==1{saved.generation^=1;}
+            let prior=(i%3!=0).then_some(saved);
+            if let Some(old)=prior{state.collider_keys.insert(old,());}
+            let mut words=vec![24,p.id.index,p.id.generation,p.body.id.index,p.body.id.generation,
+                saved.index,saved.generation,prior.is_some() as u32,collider as u32,ccd,motion as u32,t.active,
+                p.body.target.is_some() as u32,p.body.awake() as u32,p.body.endpoint_moves as u32,
+                repair as u32,rebuild as u32,state.held(&p.body) as u32];
+            state.install_proxy(w,&mut p,prior,repair,rebuild,0.001);
+            let child_list=state.children(root.index);
+            words.extend([state.bodies as u32,state.colliders as u32,state.swept_colliders as u32,
+                child_list.contains(&e.index) as u32,state.collider_keys.get(&saved).is_some() as u32,
+                state.collider_keys.get(&p.id).is_some() as u32,p.body.wake as u32,
+                state.holds.contains(&root) as u32,(p.bound.min.x!=sentinel.min.x) as u32,
+                state.movers.contains(&e.index) as u32,state.check_support().contains(&root.index) as u32]);
+            state.retire_proxy(&p,e.index);
+            words.extend([state.bodies as u32,state.colliders as u32,state.swept_colliders as u32,
+                state.children(root.index).contains(&e.index) as u32]);
+            emit("population",words);
+        }
+    });
 }

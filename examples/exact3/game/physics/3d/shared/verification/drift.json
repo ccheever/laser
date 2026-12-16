@@ -37,17 +37,17 @@
     "impact": 240,
     "plan": 240
   },
-  "sha256": "9e928493482437657b66cb20a032f7338ee435c9dba51b1f12b4f61ed687d132",
+  "sha256": "327be8e534bb05b7499bf6bd23f5883e3a3bc092ee932168958ee363db8f6571",
   "vectors_sha256": "cba07fc7a566bb3baccae38ff70024d84100b2879fe3800e97e65c3951db1b95",
   "wasm_vectors": 480,
   "three_arm_tests": 480,
   "native64": {
-    "approved": 4247,
-    "residual": 1659
+    "approved": 4255,
+    "residual": 1661
   },
   "wasm32": {
-    "approved": 4247,
-    "residual": 1659
+    "approved": 4255,
+    "residual": 1661
   },
   "mode": "verify"
 }

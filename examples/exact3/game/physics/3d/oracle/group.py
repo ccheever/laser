@@ -65,6 +65,22 @@ def sample(adapter=None,skip=False):
         let mut walk=links.to_vec();
         walk.extend_from_slice(poses);
 """+walk
+            # Exercise the original retire/install blocks separately.
+            drop=raw.index("                if p.id == p.body.id {",raw.index("            let mut prior_collider = None;"))
+            retire=raw[drop:raw.index("            }\n            let e = marks",drop)]
+            start=raw.index("            if p.body.endpoint_moves {",drop)
+            install=raw[start:raw.index("            if i >= self.slots.len()",start)]
+            body+="""
+    pub(super) fn retire_proxy(&mut self,p:&Proxy,id:u32){
+        let prior_collider;
+"""+retire+"""
+    }
+    pub(super) fn install_proxy(&mut self,w:&World,p:&mut Proxy,prior_collider:Option<EntityKey>,
+        repair:bool,rebuild:bool,slop:f32){
+        let e=p.id.to_entity();
+        let id=e.index;
+        let root=p.body.id.to_entity();
+"""+install.replace("c.slop","slop")+"    }\n"
             raw=raw[:left]+body+raw[right:]
             (src/"broadphase.rs").write_text(raw.replace("    fn unchanged_ancestor(", "    pub(super) fn unchanged_ancestor("))
     readers=harness/"inputs.tsv"
@@ -139,6 +155,8 @@ def sample(adapter=None,skip=False):
         phase=src/"broadphase.rs"
         phase.write_text(phase.read_text().replace("    fn read(", "    pub(super) fn read(",1)
                          .replace("    fn owner(", "    pub(super) fn owner(",1))
+        with phase.open("a") as f:
+            f.write("\nimpl Derived {pub(super) fn check_support(&self)->&[u32]{&self.walk}}\n")
         # Observe the test-only cold work counters and the original
         # rejected-candidate seed without enabling unrelated unit tests.
         text=phase.read_text()
