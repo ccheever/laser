@@ -1,8 +1,8 @@
     let visit=ctx.route_entry.as_ref().map_or(0,|v|{
-        let fields=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),v.depth as u64];
+        let fields=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),u64::from(u32::try_from(v.depth).unwrap())];
         d.row(0,0,&fields)
     });
-    let fields=[component,x,frame,visit,ctx.gates.len() as u64,
+    let fields=[component,x,frame,visit,u64::from(u32::try_from(ctx.gates.len()).unwrap()),
         d.list(&ctx.output.prior::<Binding>(ctx.stage,1)),
         d.list(&ctx.output.prior::<Owner>(ctx.stage,2))];
     let input=d.row(0,0,&fields);

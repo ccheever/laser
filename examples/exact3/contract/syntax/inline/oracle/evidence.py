@@ -1,4 +1,4 @@
-import hashlib,json,os,platform,re,subprocess
+import csv,hashlib,json,os,platform,re,subprocess
 from pathlib import Path
 laser=os.environ['LASER']
 def output(*args):
@@ -21,6 +21,11 @@ assert f'{approved}/{total} sites Lean-certified' in read('verify.log')
 assert f'LEAN {approved}/{total}' in read('wasm.log')
 seeds=[]
 faults=[
+  ('if depth>32:', 'if depth>=32:'),
+  ('if found!=0: return cs_in_second(a:, x: found)', 'if found!=0: return 0'),
+  ('if prior!=0: return prior', 'if prior!=0: return 0'),
+  ('for i in 0..<cs_norm_len(a:, x: hygiene):', 'for i in 0..<0:'),
+
   ('i: 4), kind: 203, key:', 'i: 4), kind: 204, key:'),
   ("i: 2, v: cs_norm_get(a:, x: fill, i: 6)", "i: 2, v: cs_norm_get(a:, x: current, i: 2)"),
   ("if op==0: cs_norm_push(edit a:, x: instances, value: x)", "if op==99: cs_norm_push(edit a:, x: instances, value: x)"),
@@ -94,5 +99,25 @@ data['rung3']['inline_without_observed_call']=sorted(set(re.findall(r'^test (inl
 assert not data['rung3']['inline_without_observed_call']
 data['rung3']['observed_inline_ops']={test:sorted({int(line.split()[-1]) for line in read('invocations').splitlines() if line.startswith(test+' ')}) for test in hits}
 data['rung3']['observed_ops']=sorted({int(line.split()[-1]) for line in read('invocations').splitlines()})
+generated=int(read('generated.count'))
+assert generated>=1_000_000
+data['rung2']['generated_per_name_function']=generated
+controls=json.loads(read('controls.json'))
+assert controls['entries']==controls['refused']==len(controls['cases'])>0
+data['rung3']['entry_controls']=controls
+group=Path(os.environ['group'])
+rows=list(csv.DictReader((group/'coverage.csv').open()))
+inventory={}
+for row in rows:
+    name=row['rust_path']
+    path=Path(os.environ['RUST_TREE'])/name
+    lines=int(output('wc','-l',str(path)).split()[0])
+    assert lines==int(row['rust_lines']) and name not in inventory,name
+    if row['kind']=='test':assert row['status']=='replayed'
+    inventory[name]=lines
+owners=[r.split(',',1)[0] for p in group.parents[2].rglob('coverage.csv') for r in p.read_text().splitlines()]
+assert all(owners.count(path)==1 for path in inventory)
+data['rust_lines']=inventory
+data['rung1']['production_join']['fields_sha256']=hashlib.sha256(Path('syntax_fields.lsrk').read_bytes()).hexdigest()
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 print(data)

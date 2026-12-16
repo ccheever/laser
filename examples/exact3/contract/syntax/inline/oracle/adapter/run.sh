@@ -4,6 +4,8 @@ python3 -B "$group/oracle/adapter/install.py"
   export CARGO_ENCODED_RUSTFLAGS=$'-L\x1f'"dependency=$here"$'\x1f--extern\x1f'"inline_ffi=$here/libinline_ffi.rlib"$'\x1f--extern\x1f'"su=$here/libinline_ffi.rlib"
   export CARGO_ENCODED_RUSTDOCFLAGS="$CARGO_ENCODED_RUSTFLAGS" RUST_TEST_THREADS=2
   CS_INLINE_CALLS="$here/invocations" cargo test --offline --locked -p contract-syntax -p contract-validate || exit 1
+  cargo test --offline --locked --no-run -p contract-syntax --lib --message-format=json >"$here/test-artifacts" || exit 1
+  python3 "$group/oracle/adapter/controls.py" check || exit 1
   test_name=inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages
   if CS_INLINE_BYPASS_OUTLET=1 cargo test --offline --locked -p contract-syntax --lib "$test_name" -- --exact >"$here/bypass.log" 2>&1; then
     echo "Bypassed outlet was accepted"

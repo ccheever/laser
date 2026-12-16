@@ -1,19 +1,19 @@
 // Tree decoding uses normalize's generated field conversions. The field
 // handles themselves come from the shared K document lease.
 pub(crate) fn publish(input:&[u64], id:u64)->Expanded {
+    assert_eq!(input.get(usize::try_from(id).unwrap()),Some(&115));
     let mut n=input.len().max(256);
     loop {
         let mut counts=[0;5];
         let mut a=input.to_vec();
-        a.resize(n*3,0);
-        let mut d=Output{rows:vec![0;n],cells:vec![0;n],ranges:vec![0;n*2],edges:vec![0;n],bytes:vec![0;n]};
+        a.resize(n.saturating_mul(3).min(super::WORD_LIMIT),0);
+        let mut d=Output{rows:vec![0;n],cells:vec![0;n],ranges:vec![0;n.saturating_mul(2).min(super::WORD_LIMIT)],edges:vec![0;n],bytes:vec![0;n]};
         let mut kinds=vec![0;n];
         let root=inline_ffi::cs_in_publish(id.try_into().unwrap(),&mut a,&mut counts,&mut d.rows,
             &mut d.cells,&mut d.ranges,&mut kinds,&mut d.edges,&mut d.bytes).unwrap();
         if root==u32::MAX {
             assert_eq!(counts,[0;5]);
-            assert_eq!(a[0],0,"invalid expanded document, last rows {:?}",d.rows.chunks_exact(4).take_while(|r|r[0]!=0).last());
-            n=n.checked_mul(2).unwrap();
+            n=super::grow_loan(n);
             continue;
         }
         let [nr,nc,ng,ne,nb]=counts.map(|x|x as usize);

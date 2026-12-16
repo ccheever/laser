@@ -2,7 +2,7 @@
     let x=d.put(node);
     let file=d.put(ctx.file);
     let parts=[file,d.put(&ctx.output.get::<Vec<String>>(ctx.current(0))),ctx.current(1),
-        d.list(&ctx.discarded_slots.iter().cloned().collect::<Vec<_>>()),ctx.site_depth as u64];
+        d.list(&ctx.discarded_slots.iter().cloned().collect::<Vec<_>>()),u64::from(u32::try_from(ctx.site_depth).unwrap())];
     let y=d.row(0,0,&parts);
     let errors=d.list(&ctx.errors);
     let pre=d.run(47,x,y,errors);

@@ -10,7 +10,7 @@ projections={20:{1,5,6,20,26}}
 def generate(internal):
     pack=(here/'pack.rs').read_text()
     if not internal:
-        pack=pack.replace('self.expression.map_or(0,|x|x.get())','0').replace('s.expression=std::num::NonZeroU32::new(a[4] as u32);','')
+        pack=pack.replace('self.expression.map_or(0,|x|x.get())','0').replace('s.expression=std::num::NonZeroU32::new(a[4].try_into().unwrap());','')
     src=['use '+('crate' if internal else 'contract_syntax')+'::{*,anatomy::*,members::{Members,MembersLine,Splice},params::*,tool::*};use inline::Thunk;',pack]
     sys.path.insert(0,str(syntax/'normalize/oracle/adapter'))
     from ids import ids
@@ -19,7 +19,7 @@ def generate(internal):
     schema={'115.0':[True]*13,'145.0':[True,True,True]}
     scalar={'bool','u32','u8','usize','f64','NonZeroU32'}
     for t in ['u32','u8','usize']:
-        src.append('impl Wire for '+t+'{fn put(&self,_:&mut Doc)->u64{*self as u64} fn get(_:&Doc,id:u64)->Self{id.try_into().unwrap()}}')
+        src.append('impl Wire for '+t+'{fn put(&self,_:&mut Doc)->u64{u64::from(u32::try_from(*self).unwrap())} fn get(_:&Doc,id:u64)->Self{id.try_into().unwrap()}}')
     for k,t in [(172,'Span'),(182,'Vec<Stmt>'),(185,'Vec<Node>'),(197,'String'),(194,'bool'),(0,'Expr'),(203,'Vec<Instance>'),(205,'Owner'),(207,'u32')]:
         left={205:'Expr',207:'Owner'}.get(k,'String')
         schema[f'{k}.0']=[True,k not in (194,207)]
@@ -50,7 +50,7 @@ def generate(internal):
                 if i not in use:put.append('0')
                 elif t in ('Option<usize>','Option<u32>'):
                     wrap=199 if t=='Option<u32>' else 180
-                    put.append(f'{f}.map_or(0,|n|d.row({wrap},0,&[n as u64]))')
+                    put.append(f'{f}.map_or(0,|n|d.row({wrap},0,&[u64::from(u32::try_from(n).unwrap())]))')
                     get.append(f'({v}!=0).then(||d.get(d.at({v},0)))')
                 else:
                     put.append(f'{f}.put(d)')

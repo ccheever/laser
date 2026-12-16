@@ -8,10 +8,10 @@ let force=false;
 let values=[ctx.caller().into(),ctx.next_tag.into(),ctx.capture_callers.into(),d.put(&compiled),d.put(&sites),force.into()];
 let config=d.row(0,0,&values);
 let visit=ctx.route_entry.as_ref().map_or(0,|v|{
-    let p=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),v.depth as u64];
+    let p=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),u64::from(u32::try_from(v.depth).unwrap())];
     d.row(0,0,&p)
 });
-let frame=[ctx.site_depth as u64,ctx.tabs.into(),d.list(&ctx.arms),d.list(&ctx.gates),d.list(&ctx.binders),visit];
+let frame=[u64::from(u32::try_from(ctx.site_depth).unwrap()),ctx.tabs.into(),d.list(&ctx.arms),d.list(&ctx.gates),d.list(&ctx.binders),visit];
 let saved=d.row(0,0,&frame);
 let state=d.run(35,x,config,saved);
 let errors=d.list(&ctx.errors);

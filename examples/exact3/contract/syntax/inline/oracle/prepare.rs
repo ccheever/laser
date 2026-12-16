@@ -107,6 +107,11 @@ fn sharing(file:&File){
         let pair=d.row(0,0,&p);
         let y=d.row(1,0,&[pair]);
         let z=d.put(&out);
+        if matches!(expr,Expr::None(_)){
+            let mut cache=Doc::new();
+            let source=cache.put(&f);
+            check(95,cache,source,0,0,out.clone());
+        }
         let shared=computed(&expr) && !reads(&expr).any(|r|clock.contains(&r));
         check(61,d,x,y,z,if shared{vec![String::from("active")]}else{vec![]});
     }
@@ -118,6 +123,12 @@ fn sharing(file:&File){
     f.components.push(icon);
     f.components[1].resources.clear();
     let set=BTreeSet::from(["Child".to_owned()]);
+    let mut cache=Doc::new();
+    let source=cache.put(&f);
+    let keys=cache.list(&["App".to_string(),"Child".to_string()]);
+    let rows=f.components[0].derives.clone();
+    let reply=cache.put(&rows);
+    check(94,cache,source,keys,reply,rows);
     for mode in 0..4{
         f.components[1].view=vec![Node::Use{name:"Icon".to_string(),args:vec![],children:vec![],span:s}];
         if mode==1{f.components[1].view.push(Node::Children{span:s});}
@@ -302,4 +313,61 @@ fn navigation(file:&File){
     let y=d.put(&s);
     let z=d.list(&prior);
     check(75,d,0,y,z,errors);
+}
+
+// Compare the terminal preflight with the error produced by a real expansion.
+// The depth guard precedes component lookup and recursion detection.
+fn depth_cases(){
+    let s=Span::point(9,17);
+    let node=|name:String|Node::Use{name,args:vec![],children:vec![],span:s};
+    for depth in [32usize,33]{
+        for terminal in ["Unknown","C0","Leaf"] {
+            let mut f=parse("component App:\n  view:\n    text \"ok\"\n").unwrap();
+            let base=f.components.pop().unwrap();
+            let path=(0..=depth).map(|i|format!("C{i}")).collect::<Vec<_>>();
+            let n=node(terminal.into());
+            for (i,name) in path.iter().enumerate(){
+                let mut c=base.clone();
+                c.name=name.clone();
+                c.view=vec![if i==depth{n.clone()}else{node(path[i+1].clone())}];
+                f.components.push(c);
+            }
+            let mut leaf=base;
+            leaf.name="Leaf".into();
+            f.components.push(leaf);
+            let (_,errors)=inline::expand_checked(&f,true);
+            assert_eq!(errors.is_empty(),depth==32 && terminal=="Leaf");
+            let mut d=Doc::new();
+            let x=d.put(&n);
+            let fields=[d.put(&f),d.list(&path),checked_count(depth),d.row(1,0,&[]),0];
+            let y=d.row(0,0,&fields);
+            let z=d.row(1,0,&[]);
+            check(50,d,x,y,z,errors);
+        }
+    }
+}
+
+fn body_predicates(file:&File){
+    let (nested,set)=retained_use(file);
+    for compiled in [set,BTreeSet::from(["Child".to_owned()]),BTreeSet::new()]{
+        let c=&nested.components[1];
+        let mut d=Doc::new();
+        let x=d.put(c);
+        let y=d.list(&compiled.iter().cloned().collect::<Vec<_>>());
+        check(41,d,x,y,0,eligible(c,&compiled));
+    }
+    let (expanded,errors)=inline::expand_checked(file,true);
+    assert!(errors.is_empty());
+    let mut changed=expanded.root.clone();
+    changed.states.clear();
+    let mut empty=file.clone();
+    empty.components.clear();
+    let (_,refused)=inline::expand_checked(&empty,true);
+    for (source,diagnostics) in [(&expanded.root,&errors),(&changed,&errors),(&expanded.root,&refused)]{
+        let mut d=Doc::new();
+        let x=d.put(source);
+        let y=d.put(&expanded.root);
+        let z=d.list(diagnostics);
+        check(42,d,x,y,z,ready(source,&expanded,diagnostics));
+    }
 }

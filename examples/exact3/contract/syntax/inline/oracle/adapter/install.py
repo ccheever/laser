@@ -13,7 +13,7 @@ code+='\nmod document {\n'+publication()+'\n}\nimpl Doc {\n    fn publish(&self,
 code=code.replace('struct Doc(', 'pub(crate) struct Doc(').replace('trait Wire:', 'pub(crate) trait Wire:')
 # Limit visibility changes to the two inherent impls, never trait methods.
 code=re.sub(r'impl Doc \{.*?\n\}',lambda m:m[0].replace('    fn ','    pub(crate) fn '),code,flags=re.S)
-(src/'inline_loan.rs').write_text(code)
+(src/'inline_loan.rs').write_text(code+'\n'+(here/'names.rs').read_text())
 runpy.run_path(str(here.parents[2]/'substitute/oracle/adapter/install.py'))
 (src/'lib.rs').write_text((src/'lib.rs').read_text()+'\nmod inline_loan;\n')
 for path in ['inline.rs','inline/owned.rs','inline/vnext.rs','inline/routes.rs','inline/use_node.rs']:
@@ -29,14 +29,8 @@ def replace(path,name,body,doc=True):
     init='let mut d=crate::inline_loan::Doc::new();\n' if doc else ''
     path.write_text(text[:lo]+'\n'+init+body+text[hi:])
 
-replace('','lifted','''let mut dst=vec![0;name.len()+11];
-let n=inline_ffi::cs_lifted(name.as_bytes(),n,&mut dst).unwrap();
-dst.truncate(n as usize);
-String::from_utf8(dst).unwrap()''',False)
-replace('','hoisted','''let mut dst=vec![0;name.len()+component.len()+1];
-let n=inline_ffi::cs_hoisted(component.as_bytes(),name.as_bytes(),&mut dst).unwrap();
-dst.truncate(n as usize);
-String::from_utf8(dst).unwrap()''',False)
+replace('','lifted','crate::inline_loan::lifted_name(name,n)',False)
+replace('','hoisted','crate::inline_loan::hoisted_name(component,name)',False)
 for path,name,op,arg in [
     ('','device_fact',1,'put(r)'),('','reads_device',2,'put(r)'),
     ('routes','has_settled_route_guards',7,'put(file)'),('','is_action',8,'put(ty)'),
@@ -67,7 +61,7 @@ replace('use_node','needs_rename','''let x=d.list(nodes);
 let f=d.put(file);
 let names=d.list(&discarded_slots.iter().cloned().collect::<Vec<_>>());
 let y=d.row(1,0,&[f,names]);
-match d.run(10,x,y,parent_depth as u64){0=>Some(false),1=>Some(true),2=>None,_=>unreachable!()}''')
+match d.run(10,x,y,u64::from(u32::try_from(parent_depth).unwrap())){0=>Some(false),1=>Some(true),2=>None,_=>unreachable!()}''')
 replace('use_node','split_slot_children','''let x=d.list(children);let p=d.run(14,x,0,0);
 (d.get(d.at(p,0)),d.get::<Vec<(String,Vec<Node>)>>(d.at(p,1)).into_iter().collect())''')
 replace('vnext','arm_gate','''#[cfg(test)]
@@ -75,7 +69,7 @@ ARM_GATE_ARMS.with(|count|count.set(count.get()+arms.len()));
 let args=[d.put(subject),d.put(&outcome.cloned()),d.put(&span)];
 let x=d.row(1,0,&args);
 let y=d.list(arms);
-let p=d.run(15,x,y,shown as u64);
+let p=d.run(15,x,y,u64::from(u32::try_from(shown).unwrap()));
 d.get(p)''')
 path=src/'inline/vnext.rs'
 s=path.read_text()
@@ -274,6 +268,7 @@ s=s[:i]+'''    let d=ctx.output;
     let nodes=d.list(&view);
     d.reply(decls,0,nodes);
     let reply=d.run(44,root_id,decls,0);
+    assert_eq!(d.at(reply,0),root_id);
     let mut actions=d.get::<Vec<Action>>(d.at(root_id,10));
     let mut curried=d.get(d.at(traversal,2));
     calls::resolve(&mut actions,&records,file,&mut curried,&mut ctx.errors);
@@ -304,6 +299,8 @@ s=p.read_text()
 p.write_text(s[:s.index('/// Sharing stays')]+s[s.index('// The least fixed point'):])
 p=src/'inline/use_node.rs'
 s=p.read_text()
+i=s.index('    // Resolve derives')
+s=s[:i]+(here/'cache.rs').read_text()+s[s.index('    // Visit-owned resources'):]
 i=s.index('    // Visit-owned resources')
 j=s.index('    // Inlining can read',i)
 s=s[:i]+(here/'visits.rs').read_text()+(here/'finish.rs').read_text()+s[j:]
@@ -314,10 +311,10 @@ s=s[:i]+'''    let body=body?;
     let x=d.put(ctx.file);
     let y=d.list(&body);
     let visit=ctx.route_entry.as_ref().map_or(0,|v|{
-        let fields=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),v.depth as u64];
+        let fields=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),u64::from(u32::try_from(v.depth).unwrap())];
         d.row(0,0,&fields)
     });
-    let z=d.row(0,0,&[visit,ctx.instance.into(),ctx.gates.len() as u64]);
+    let z=d.row(0,0,&[visit,ctx.instance.into(),u64::from(u32::try_from(ctx.gates.len()).unwrap())]);
     let p=d.run(76,x,y,z);
     Ok(d.get(p))'''+s[j:]
 p.write_text(s)
@@ -325,7 +322,7 @@ p=src/'inline.rs'
 s=p.read_text()
 i=s.index('    /// First-declared component index')
 j=s.index('    /// Per-component cached',i)
-s=s[:i]+"    output:&'a mut crate::inline_loan::Doc, stage:u64, frames:u64,\n"+s[j:]
+s=s[:i]+"    output:&'a mut crate::inline_loan::Doc, stage:u64, frames:u64, source_file:u64,\n"+s[j:]
 i=s.index('    depth: u32,',s.index("struct Ctx<'a>"))
 s=s[:i]+s[s.index('    /// Emitted view/',i):]
 i=s.index('    /// Provided bindings')
@@ -334,7 +331,7 @@ i=s.index('    /// The instantiation whose')
 s=s[:i]+s[s.index('    capture_callers: bool,',i):]
 i=s.index("/// A `slot` component's fill")
 s=s[:i]+(here/'frame.rs').read_text()+s[s.index("impl Ctx<'_>",i):]
-s=s.replace('stage, output:&mut d,','stage, frames:0, output:&mut d,')
+s=s.replace('stage, output:&mut d,','stage, frames:0, source_file:x, output:&mut d,')
 i=s.index('        depth: 0,')
 s=s[:i]+s[s.index('        site_depth: 0,',i):]
 s=s.replace('        provides: Vec::new(),\n        fill: None,','').replace('        instance: 0,\n        capture_callers,','        capture_callers,')
@@ -409,3 +406,33 @@ s=s[:i]+'''    let mut d=crate::inline_loan::Doc::new();
     }).collect();
 '''+s[j:]
 p.write_text(s)
+
+p=src/'inline.rs'
+s=p.read_text()
+s=re.sub(r'(?m)^ +(?:resolved_derives_cache|clock_readers):.*\n','',s)
+p.write_text(s)
+
+p=src/'inline/use_node.rs'
+s=p.read_text().replace("    ctx: &Ctx<'_>,","    ctx: &mut Ctx<'_>,")
+for name in ('split_slot_children','computed','needs_rename','clock_readers','expr_mentions_free'):
+    s=s.replace('fn '+name+'(', 'pub(super) fn '+name+'(')
+p.write_text(s)
+p=src/'inline.rs'
+with p.open('a') as f:
+    f.write("""
+#[cfg(test)]
+mod loan_checks {
+    use super::*;
+    use crate::{inline,Span,parse,BinOp};
+    use super::routes as reference;
+    use super::owned::{names,early_states};
+    use super::use_node::{computed,needs_rename,discarded_slots,split_slot_children,clock_readers,expr_mentions_free};
+"""+(here/'probe.rs').read_text()+"""
+    #[test]
+    #[ignore]
+    fn compare_entries(){
+        let expected=std::fs::read_to_string(concat!(env!("here"),"/entry-stock")).unwrap();
+        assert_eq!(entry_probe(),expected);
+    }
+}
+""")

@@ -4,17 +4,17 @@ impl Doc {
         if op==25 && std::env::var_os("CS_INLINE_SKIP_OWNED").is_some(){return z;}
         if op==57 && std::env::var_os("CS_INLINE_SKIP_BODY").is_some(){return 0;}
         if op==87 && std::env::var_os("CS_INLINE_SKIP_FILL").is_some(){return 0;}
-        trace(op);
-        let mut size=self.0.len().checked_mul(2).unwrap()+256;
+        let mut size=self.0.len().saturating_mul(2).saturating_add(256).min(WORD_LIMIT);
         loop {
             let mut words=self.0.clone();
             words.resize(size,0);
             let answer=inline_ffi::cs_in_apply(op,x.try_into().unwrap(),y.try_into().unwrap(),z.try_into().unwrap(),&mut words).unwrap();
             if answer==u32::MAX {
-                size=size.checked_mul(2).unwrap();
+                assert_eq!(words[0],0,"unexpected refusal for operation {op}");
+                size=grow_loan(size);
                 continue;
             }
-            assert_ne!(words[0],0);
+            assert!((2..=checked_count(size)).contains(&words[0]));
             words.truncate(words[0] as usize);
             self.0=words;
             return answer.into();
@@ -47,6 +47,6 @@ impl Doc {
         let event=self.row(0,tag,&fields);
         self.run(83,stage,event,0);
     }
-    fn size(&self,stage:u64)->u64{self.fields(self.at(self.at(stage,1),1)).len() as u64}
+    fn size(&self,stage:u64)->u64{checked_count(self.fields(self.at(self.at(stage,1),1)).len())}
     fn prior<T:Wire>(&self,stage:u64,i:usize)->Vec<T>{self.get(self.at(self.at(stage,0),i))}
 }

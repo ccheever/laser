@@ -77,9 +77,6 @@ finish.lsrk	125	1	cs_in_key(a:, attrs:, name: b"navigationKey")	false	refused	10
 actions.lsrk	33	1	<	<=	refused	0
 actions.lsrk	66	1	index<=2 and cs_is_action(a:, ty: cs_in_second(a:, x: field))	false	refused	3
 actions.lsrk	108	1	not changed	true	refused	2
-entry.lsrk	41	1	op==29	true	refused	2
-entry.lsrk	54	1	==	!=	refused	3
-entry.lsrk	61	1	op==49	false	refused	3
 expansion.lsrk	35	1	or	and	refused	2
 expansion.lsrk	35	1	<	<=	refused	2
 expansion.lsrk	36	1	root>=as_u32(a[0]) or cs_norm_kind(a:, x: root)!=115	false	refused	3
@@ -92,21 +89,24 @@ inline.lsrk	39	1	t==9	false	refused	3
 outlets.lsrk	157	1	==	!=	refused	2
 outlets.lsrk	178	1	==	!=	refused	3
 outlets.lsrk	236	1	any	false	refused	2
-prepare.lsrk	125	1	==	!=	refused	2
-prepare.lsrk	125	1	t==7 or t==0 or t==1 or t==3 or t==4	false	refused	3
-prepare.lsrk	143	1	<	<=	refused	0
 requests.lsrk	62	1	and	or	refused	3
 requests.lsrk	80	1	old==index	false	refused	3
 requests.lsrk	147	1	gate==0	false	refused	3
 root.lsrk	20	1	not	(removed)	refused	3
 root.lsrk	43	1	cs_norm_find(a:, xs: result, name: key, reverse: false)==0	false	refused	3
 root.lsrk	81	1	i>=cs_norm_len(a:, x: ids)	true	refused	3
-selective.lsrk	24	1	(t>=11 and t<=14) or t==22	false	refused	3
-selective.lsrk	36	1	>=	>	refused	3
-selective.lsrk	41	1	or	and	refused	3
-staging.lsrk	7	1	<	<=	refused	0
-staging.lsrk	29	1	before	false	refused	3
-staging.lsrk	46	1	==	!=	refused	3
 view.lsrk	101	1	t==5	false	refused	3
 view.lsrk	133	1	t==9	false	refused	3
 view.lsrk	163	1	t==2 or t==12 or (t==1 and not cs_in_compiled(a:, config: cs_in_first(a:, x: state), node: src))	true	refused	3
+entry.lsrk	55	1	op==42	false	refused	5
+entry.lsrk	63	1	op==57	true	refused	4
+entry.lsrk	70	1	op==69	true	refused	4
+prepare.lsrk	125	1	==	!=	refused	5
+prepare.lsrk	125	1	t==7 or t==0 or t==1 or t==3 or t==4	false	refused	4
+prepare.lsrk	143	1	<	<=	refused	0
+selective.lsrk	24	1	(t>=11 and t<=14) or t==22	false	refused	6
+selective.lsrk	36	1	>=	>	refused	5
+selective.lsrk	41	1	or	and	refused	6
+staging.lsrk	39	1	<	<=	refused	0
+staging.lsrk	66	1	==	!=	refused	6
+staging.lsrk	79	1	op==6	false	refused	6

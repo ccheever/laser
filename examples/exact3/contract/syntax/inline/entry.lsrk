@@ -83,5 +83,7 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==86: result=cs_in_enter(edit a:, frames: x, child: y)
   else if op==87: result=cs_in_enter_fill(edit a:, frames: x, site: y, errors: z)
   else if op==88: result=cs_in_leave(edit a:, frames: x)
+  else if op==92: result=cs_in_cached_derives(edit a:, stage: x, name: y, reply: z)
+  else if op==93: result=cs_in_cached_clock(edit a:, stage: x, file: y)
   if a[0]==0: return CS_NONE
   return result

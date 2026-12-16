@@ -10,7 +10,27 @@ fn cs_in_stage(edit a: Slice[u64], plan, bodies, excluded: u32) -> u32:
   cs_norm_push(edit a:, x: cs_in_second(a:, x: traversal), value: cs_norm_get(a:, x: plan, i: 5))
   cs_norm_set(edit a:, x: traversal, i: 6, v: bodies)
   if excluded!=0: cs_norm_set(edit a:, x: traversal, i: 7, v: excluded)
-  return cs_norm_ls2(edit a:, f0: staged, f1: traversal)
+  let cache=cs_norm_ls2(edit a:, f0: cs_norm_ls0(edit a:), f1: 0)
+  return cs_norm_ls3(edit a:, f0: staged, f1: traversal, f2: cache)
+
+// Successes live for one expansion. Zero requests a lookup and never
+// caches a failed resolution. An empty successful reply is a live list.
+fn cs_in_cached_derives(edit a: Slice[u64], stage, name, reply: u32) -> u32:
+  let items=cs_in_first(a:, x: cs_norm_get(a:, x: stage, i: 2))
+  let found=cs_norm_find(a:, xs: items, name:, reverse: false)
+  if found!=0: return cs_in_second(a:, x: found)
+  if reply!=0:
+    let pair=cs_norm_ls2(edit a:, f0: name, f1: reply)
+    cs_norm_push(edit a:, x: items, value: pair)
+  return reply
+
+fn cs_in_cached_clock(edit a: Slice[u64], stage, file: u32) -> u32:
+  let cache=cs_norm_get(a:, x: stage, i: 2)
+  let prior=cs_in_second(a:, x: cache)
+  if prior!=0: return prior
+  let readers=cs_in_clock(edit a:, file:)
+  cs_norm_set(edit a:, x: cache, i: 1, v: readers)
+  return readers
 
 // Last assignment wins, preserving BTreeMap iteration order. Numeric
 // region keys use unsigned comparison, all other keys compare UTF-8.

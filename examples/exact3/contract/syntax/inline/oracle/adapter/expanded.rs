@@ -5,7 +5,7 @@ impl Doc {
 }
 impl Wire for Expanded {
     fn put(&self,d:&mut Doc)->u64 {
-        let entries:Vec<_>=self.early.iter().map(|&x|d.row(180,0,&[x as u64])).collect();
+        let entries:Vec<_>=self.early.iter().map(|&x|d.row(180,0,&[checked_count(x)])).collect();
         let a=[d.put(&self.root),d.put(&self.thunks),d.put(&self.owners),d.put(&self.instances),
             d.put(&self.body_instances),d.ids(&self.state_instances),d.ids(&self.action_instances),
             d.put(&self.curried_args),d.put(&self.region_instances),d.put(&self.owned),d.put(&self.requests),

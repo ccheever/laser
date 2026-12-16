@@ -160,8 +160,35 @@ fn cs_in_frame_probe(edit a: Slice[u64], file, name, op: u32) -> u32:
   if root==0 or cs_in_leave(edit a:, frames:)!=root: return 0
   return items
 
+fn cs_in_cache_probe(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  let plan=cs_in_initialize(edit a:, file: x)
+  let stage=cs_in_stage(edit a:, plan:, bodies: cs_norm_ls0(edit a:), excluded: 0)
+  if a[0]==0: return CS_NONE
+  if op==95:
+    let clock=cs_in_apply(op: 93, x: stage, y: x, z: 0, edit a:)
+    if clock==CS_NONE: return CS_NONE
+    let prior=cs_in_apply(op: 93, x: stage, y: 0, z: 0, edit a:)
+    if prior!=clock: return 0
+    return prior
+  let name=cs_in_first(a:, x: y)
+  let other=cs_in_second(a:, x: y)
+  let miss=cs_in_apply(op: 92, x: stage, y: name, z: 0, edit a:)
+  if miss!=0: return 0
+  let added=cs_in_apply(op: 92, x: stage, y: name, z:, edit a:)
+  if added==CS_NONE: return CS_NONE
+  let empty=cs_norm_ls0(edit a:)
+  let second=cs_in_apply(op: 92, x: stage, y: other, z: empty, edit a:)
+  if second==CS_NONE: return CS_NONE
+  if second!=empty or added!=z: return 0
+  let same=cs_norm_copy(edit a:, x: name)
+  if a[0]==0: return CS_NONE
+  let first=cs_in_apply(op: 92, x: stage, y: same, z: empty, edit a:)
+  if first!=z: return 0
+  return cs_in_apply(op: 92, x: stage, y: name, z: 0, edit a:)
+
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==94 or op==95: return cs_in_cache_probe(op:, x:, y:, z:, edit a:)
   if op==61 or op==62 or op==91 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
   if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
   if op==89 or op==90: return cs_in_frame_probe(edit a:, file: x, name: y, op:)

@@ -5,12 +5,8 @@ for (name,value) in child_subst{
     pairs.push(d.row(0,0,&data));
 }
 let values=d.row(1,0,&pairs);
-let readers=ctx.clock_readers.get_or_init(||clock_readers(ctx.file));
-let mut clock=[Vec::new(),Vec::new()];
-for reader in readers{
-    match reader{Reader::Call(n)=>clock[0].push(n.to_string()),Reader::Derive(n)=>clock[1].push(n.to_string())}
-}
-let clk=d.list(&clock);
+let readers=ctx.output.run(93,ctx.stage,ctx.source_file,0);
+let clk=d.put(&ctx.output.get::<Vec<Vec<String>>>(readers));
 let component=d.put(c);
 let plan=d.run(59,component,values,clk);
 let names=d.at(plan,0);

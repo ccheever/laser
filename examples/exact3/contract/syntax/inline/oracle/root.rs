@@ -133,3 +133,31 @@ fn publication_limits(d:&Doc,root:u64){
         }
     }
 }
+
+// Inline only transports numeric syntax. Check the operands after the
+// typed argument pass, including values which fail Rust PartialEq.
+fn number_cases(){
+    let sp=Span::point(1,1);
+    let ty=TypeExpr::Enum(vec!["Low".into()],sp);
+    let props=BTreeMap::from([("Child".into(),vec![("arg".into(),Some(ty.clone()))])]);
+    let number=|nodes:&[Node]|{
+        let Node::Use{args,..}=&nodes[0] else{unreachable!()};
+        let Expr::Typed(e,..)=&args[0].value else{unreachable!()};
+        let Expr::Number(n,_)=**e else{unreachable!()};
+        n
+    };
+    for value in [0.0,-0.0,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(0xfff8000000000042)]{
+        let arg=Attr{name:"arg".into(),value:Expr::Number(value,sp),span:sp,written:true};
+        let mut nodes=vec![Node::Use{name:"Child".into(),args:vec![arg],children:vec![],span:sp}];
+        let mut d=Doc::new();
+        let x=d.put(&nodes);
+        let fields=[d.text("Child"),d.list(&[Param{name:"arg".into(),ty:Some(ty.clone()),span:sp}])];
+        let pair=d.row(0,0,&fields);
+        let y=d.row(1,0,&[pair]);
+        ascribe_use_args(&mut nodes,&props);
+        let result=d.run(40,x,y,0);
+        let actual=number(&d.get::<Vec<Node>>(result));
+        let expected=number(&nodes);
+        if expected.is_nan(){assert!(actual.is_nan())}else{assert_eq!(actual.to_bits(),expected.to_bits())}
+    }
+}

@@ -30,8 +30,10 @@ cs_in_row7 over cs_norm_new for the remaining seven-field work objects.
 K owns the result, its staging tables and the nested frames. Each
 CsFill captures its lexical path, provider depth, caller instance,
 outer fill, names and substitution. The current frame is restored
-when an expansion returns. Rust still schedules entry modes and
-nested peer calls, handles the resolved-derive cache and supplies
+when an expansion returns. Operations 92 and 93 keep successful
+derive replies and the clock readers in that expansion's workspace.
+Rust still schedules entry modes and nested peer calls, looks up
+prop defaults and supplies
 the generated screen parser. The test dispatcher and lease probe
 in oracle/ stay outside the production join.
 
