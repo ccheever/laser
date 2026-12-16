@@ -69,6 +69,29 @@ and an empty target beyond that limit. [large.rs](oracle/large.rs)
 checks multi-page retained strings in both directions. The largest
 retained test is 430 MB. A retained 4 GiB allocation was not tested.
 
+### O4. Clean checkout, missing Wasm linker and interrupted Cargo run
+
+I ran the checks on Linux x86-64 from a git archive of e1db00ae55
+with a new Cargo target and no lane variables required by the gate.
+The reviewer ran out of disk during the stock build on Darwin. The
+Linux run rebuilt the native and Wasm artifacts and passed the
+release-link test on both stock and overlay. Each passed all 115
+exact-layout tests including the four line-record cases, all 12
+exact-text-typeset tests and eight additional tests. Both passed
+14 window and two page cases and emitted 430,000,002 Debug bytes.
+The adapted release executable and Node on the new Wasm module
+matched all 498 vectors. macOS remains untested here.
+
+### Snapshot and evidence
+
+The vendored UTF-8 file already matched snapshot 007 byte for byte.
+The check verifies this before building. [evidence.json](evidence.json)
+now reports the extra shared line-hold test and seven new local tests,
+606 in the main replay. There are also ten owner tests, one dispatch
+test and one graph test on all three arms. It includes the newly
+computed native and Wasm Lean totals, source digests, mutation report
+hash and runtime metric counts.
+
 ### Mutation follow-up
 
 Three changed implementations received new bounded searches. Wasm

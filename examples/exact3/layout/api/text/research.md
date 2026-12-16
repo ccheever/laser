@@ -542,3 +542,45 @@ implementation files or public vectors warranted another search.
 The main gate still executes the earlier witnesses on the current
 code. It records any drift in the new searches independently of the
 behavioral tests.
+
+## Verified archive e1db00ae55
+
+I used a git archive of the API and base trees on Linux x86-64 with
+LANE_ROOT and KPORT unset and an initially empty Cargo target. The
+pins were K 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, with rustc 1.100.1
+(20ddd0171 2026-11-25). Both native64 and wasm32 passed the release
+build and Lean verification, with 1,514 approved sites of 2,719 and
+1,205 residual on each. The native owner is built separately.
+The gate checked snapshot 007 against the vendored file.
+
+Optimized native, ASan/UBSan and Pilot each passed 606 text tests,
+ten owner tests, one dispatch test and one graph test. The negative
+checks caught 50 seeded changes, 121 Wasm path changes and 16 owner
+changes. Both the new Wasm build and the adapted release executable
+matched all 498 stock vectors. The generator checked 1,112,064
+scalars, 2,048 surrogates, 1,200,000 mixed valid inputs, 1,200,000
+malformed strings, 1,200,000 ordering comparisons and 30 focused
+float cases.
+
+The traced metrics comparison matched all seven fields bit for bit
+on 1,000,000 random em inputs, including 3,870 NaNs, plus 0x7fc12345.
+The route check compared 49 wide cases and detected 320 Rust
+substitutions and 320 altered K answers in four scenarios.
+Stock and overlay each passed 115 exact-layout tests, 12
+exact-text-typeset tests and eight refusal and workload tests.
+Both release builds passed 14 windows, two multi-page cases and
+the 430,000,002-byte Debug output check. The checked-in evidence
+lists the commands and hashes. The Linux result leaves Darwin
+linking and runtime behavior unverified here.
+
+The standalone build with RUST_TREE unset and the paired benchmark
+both passed. File names and content digests under the archived API
+were unchanged after all three runs. Median elapsed time across
+seven samples of 10,000 constructions of a 352-byte UTF-8 paragraph
+was 12.445 ms Rust, 12.074 ms K and 12.026 ms Rust control.
+The checksums agree. The K slice benchmark uses 352 bytes and three
+u32 directory words. Rust reserves 352 bytes plus Rc and String
+metadata. These samples exclude the persistent owner, its stable
+Rust view and the full overlay. The control spread and the shared
+host preclude a speed claim.
