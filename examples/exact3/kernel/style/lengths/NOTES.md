@@ -80,7 +80,7 @@ with the host.
 
 ## For the lead
 
-The joined ledger check fails at shared.waiting() with
+The earlier joined ledger check failed at shared.waiting() with
 `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
 Refresh the paths and totals in SEAMS.tsv from the partial rows of
 the group ledgers. In particular cells.rs now has status complete.
@@ -90,12 +90,6 @@ The focused check reuses the lead's workspace and binding tools.
 The updated shared scale lookup preserves Cells(0) for terminal
 radii. The local workaround was removed. Use ks_len_fold for CSS
 text after substitution, including unitless and mixed refusals.
-
-At integration 2eb275736a the named module command fails before
-selection with `AssertionError: storage` in oracle/groups.py:25.
-Reconcile the storage paths in GROUPS.tsv with the root ledger.
-The focused recipe resolves the same shared declarations once from
-the listed files with the lead's flat import rule.
 
 For relative.rs the shared relative module now selects the copy plan,
 pixel form and resolved row transfer. The insets and calculation entries
@@ -147,11 +141,15 @@ For relative/wire.rs the decoder registers each validated font
 tree with its original key before acknowledging the pending row.
 KsReader and KsWriter own prefix counts. The caller still supplies
 the typed Reader and Writer, the shared font codec and the live
-style snapshot. Provide a persistent key-to-slot mapping shared by
-that snapshot and the comparison interner as requested above.
+style snapshot. Wire needs the mapping for only one prefix at a
+time. The cross-call lifetime belongs to relative.rs and the
+comparison interner as requested above.
 
-The aggregate storage ledger at 2eb275736a has a header only. Its
-twelve assigned paths are still present in the aggregate coverage.csv.
+At 6af607bf61 the command `./check.sh joined build` still reports
+`AssertionError: storage` at oracle/groups.py:25. Please reconcile
+storage/coverage.csv with GROUPS.tsv. Its twelve assigned paths
+are still present in the aggregate coverage.csv. The storage group
+ledger has only its header.
 The group check now runs the unchanged shared/vendor.py module builder
 on the production paths selected from GROUPS.tsv and the published
 manifests. It verifies every explicit import and checks both the API

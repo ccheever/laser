@@ -62,6 +62,6 @@ are excluded from ported lines.
 The Rust harvest and generator count 1,870 lines including access and
 reference code. The benchmark adds 38. The seven adapter fragments
 add 595 lines, plus 206 lines of Python overlay construction and the
-lead's 107-line relative adapter. The Python runner and the Node
-mutation driver are test infrastructure. The source manifest lists
+lead's 107-line relative adapter. The other Python helpers total 632 lines.
+The Node driver has 16 and the K test sources have 872. The source manifest lists
 only production K.

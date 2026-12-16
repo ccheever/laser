@@ -309,3 +309,35 @@ typeface projections measured 64.778 ms stock and 178.990 ms integrated
 as separate medians. The median of paired changes was +150.13%.
 Median peak RSS grew from 1,572,864 to 2,359,296 bytes. The stock
 control median was 51.731 ms, so the shared host adds visible noise.
+
+[observed] At 6af607bf61 the lead's aggregate command
+`./check.sh joined build` still stopped before K compilation.
+
+    File "oracle/groups.py", line 25, in groups
+        assert sorted(assigned)==sorted(r["rust_path"] for r in csv.DictReader(table)), name
+    AssertionError: storage
+
+The standalone lengths build succeeded with LANE_ROOT, RUST_TREE
+and EXACT3_BASE unset after loading the environment. The SHA-256
+digests matched the build with the disposable Rust tree available.
+
+| Output | SHA-256 |
+|---|---|
+| style.lsrk | a9f4616ce21b4bd1489eaca46e53c7ecde853027dba68dda20534728bf6ac752 |
+| abi/libstyle.a | 6bfb60d98f7c5d8bf65f5150dd86f4ffc82050341d265f13b4f23f834f974aa8 |
+| style.wasm | 4f85dd94971421b07677ab959dde015e9aea37c0e65ced15967adbcb9592a761 |
+
+The repository check finished in 46.43 seconds with 22 of 22 cap
+tests, valid issues, 337 LLP documents, 2,549 references, zero
+errors and zero unchecked references.
+
+[observed] An additional check used the generated public patch
+executables and the same KS_SKIP_K switch as the vector controls.
+The stock command was `lengths_patches stock FILE` and the overlay
+command was `lengths_patches integrated FILE`. Both printed
+`[304002, 335832, 360166]` without a fault. Omitting ks_len_advance,
+ks_calc_wire_tree or ks_pt_update failed the state comparison on
+patch 0. Omitting ks_len_encode hit the nonempty prefix assertion.
+Omitting ks_len_register hit the successful registration assertion.
+All five negative processes returned -6. This separate experiment
+does not increase the count of distinct skip checks in evidence.json.
