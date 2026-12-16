@@ -1,0 +1,93 @@
+from "rows.lsrk" import AtLinkField, AtLinkOperand
+
+fn at_link_join(edit b: Arena[u8], base, tail: Slice[u8]) -> bool:
+	facets fuel
+	if tail.len!=0 and tail[0]==47: return at_link_add(edit b:, s: tail)
+	if not at_link_add(edit b:, s: base): return false
+	if base.len!=0 and base[base.len-1]!=47 and not b.push(47): return false
+	return at_link_add(edit b:, s: tail)
+
+// The instruction tape is immutable. Store argument spans separately so
+// embedded zeroes and leading @ in data cannot introduce instructions.
+// K owns stream selection and prepares all literal payloads before issue.
+@export_abi
+pub fn at_link_arguments(tape, root, output, sdk_name, sdk, triple: Slice[u8], edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if slots.len<tape.len or tape.len==0: return 0
+	if not at_link_text_ok(s: root) or not at_link_text_ok(s: output): return 0
+	if not at_link_text_ok(s: sdk_name) or not at_link_text_ok(s: sdk) or not at_link_text_ok(s: triple): return 0
+	var rows: Arena[AtLinkOperand]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	// Prefix byte distinguishes an empty batch from a rejected request.
+	if not b.push(0): return 0
+	var stream: u32=1
+	var start: u32=0
+	for i in 0..<tape.len:
+		if tape[i]!=0: continue
+		if i==start: return 0
+		let op=tape.take(i).tail(start)
+		let first=b.len
+		var kind=stream
+		if op[0]!=64:
+			if not at_link_add(edit b:, s: op): return 0
+		else if at_link_equal(s: op, t: b"@sdk_name"):
+			if not at_link_add(edit b:, s: sdk_name): return 0
+		else if at_link_equal(s: op, t: b"@sdk"):
+			if not at_link_add(edit b:, s: sdk): return 0
+		else if at_link_equal(s: op, t: b"@triple"):
+			if not at_link_add(edit b:, s: triple): return 0
+		else if at_link_equal(s: op, t: b"@output"):
+			if not at_link_add(edit b:, s: output): return 0
+		else if op.len>=5 and op.eq_at(0,b"@out:"):
+			if not at_link_join(edit b:, base: output, tail: op.tail(5)): return 0
+		else if op.len>=6 and op.eq_at(0,b"@root:"):
+			if not at_link_join(edit b:, base: root, tail: op.tail(6)): return 0
+		else if op.len>=9 and op.eq_at(0,b"@include:"):
+			kind=3
+			if not at_link_add(edit b:, s: b"#include \""): return 0
+			if not at_link_join(edit b:, base: root, tail: op.tail(9)): return 0
+			if not at_link_add(edit b:, s: b"\"\n"): return 0
+		else if op.len>=8 and op.eq_at(0,b"@header:"):
+			kind=3
+			if not at_link_add(edit b:, s: op.tail(8)): return 0
+		else:
+			kind=0
+			if at_link_equal(s: op, t: b"@separate"): stream=2
+			if at_link_equal(s: op, t: b"@compile_args"): stream=1
+			if at_link_equal(s: op, t: b"@link_paths"): kind=stream+3
+		let span=AtLinkField(start: first, end: b.len)
+		if not rows.push(AtLinkOperand(token: start, kind:, span:)): return 0
+		start=i+1
+	if start!=tape.len: return 0
+	let n=at_ordering_publish(s: b.as_slice(), edit dst:)
+	if n<=0: return n
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		slots[row.token]=as_u64(row.kind)
+		slots[row.token+1]=(as_u64(row.span.start)<<32)|as_u64(row.span.end)
+	return n
+
+@export_abi
+pub fn at_link_missing(target, platform: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not at_link_text_ok(s: target) or not at_link_text_ok(s: platform): return 0
+	var b: Arena[u8]=arena_new(0)
+	if not at_link_add(edit b:, s: b"missing archive for ") or not at_link_add(edit b:, s: target): return 0
+	if not at_link_add(edit b:, s: b"; run exact-apple-tool prebuild ") or not at_link_add(edit b:, s: platform): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+@export_abi
+pub fn at_link_markers(selected, reference, canvas, worlds: bool, prefix: Slice[u8], edit admits: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if admits.len==0 or not at_link_text_ok(s: prefix): return 0
+	var b: Arena[u8]=arena_new(0)
+	if selected:
+		if not at_link_add(edit b:, s: prefix): return 0
+	else:
+		if not at_link_add(edit b:, s: b"exact_session_"): return 0
+	if not at_link_add(edit b:, s: b"development_sites"): return 0
+	let n=at_ordering_publish(s: b.as_slice(), edit dst:)
+	if b.len<=dst.len:
+		admits[0]=0
+		if not reference and (canvas or worlds): admits[0]=1
+	return n
