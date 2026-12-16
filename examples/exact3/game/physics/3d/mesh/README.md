@@ -9,11 +9,14 @@ On refusal the caller discards the unpublished store and scratch.
 |---|---|---|
 | TriMesh3D, Node | P3Mesh and eight-word bounds nodes | Sealed data in the shapes table |
 | TriMesh3D::seal | p3_mesh_seal | K validates each input and builds normals, incidence, adjacency, planar clusters, feature masks, projection limits and bounds tree |
-| topology | p3_mesh_view | Borrowed vertex and triangle spans in input order |
-| triangle_clusters | p3_mesh_clusters | K writes cluster numbers into a caller loan in triangle order |
+| TriMesh3D::topology | p3_mesh_topology | The Rust lifetime borrows the vertex and triangle spans K publishes in saved order |
+| TriMesh3D::triangle_clusters | p3_mesh_clusters | K writes cluster numbers into a caller loan in triangle order |
 | Data::{shape,encode,decode} | p3_mesh_shape, p3_mesh_encode, p3_mesh_decode | Schema and codec belong to the geometry layer. Decode must seal before publishing |
-| canonical, plane, support_plane, intersects, covers, regions, query_triangles | p3_mesh_ functions with the same suffix | Read sealed rows, write through checked caller loans |
-| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_admits, p3_mesh_contact | Local arithmetic and per-query scratch |
+| canonical, plane, support_plane | p3_mesh_canonical, p3_mesh_origin, p3_mesh_axis, p3_mesh_support_plane | Read the sealed cluster and representative |
+| intersects, covers | p3_geo_intersects, p3_geo_covers | Geometry borrows the placed frame and mesh store |
+| regions | p3_sweep_scan, p3_sweep_pick | K enumerates and selects axes and witnesses. The caller owns the rank and visit callbacks |
+| query_triangles | p3_mesh_query_triangles, p3_mesh_query_corner | K walks the tree in order. The caller consumes a triangle before resuming |
+| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_admits, p3_owned_mesh_contact, p3_owned_source_contact | K owns per-query contact arenas and charges visits on success |
 
 The table is the contract. See coverage.csv for the current boundary.
 No private redefinition of P3Mesh. The join needs GMV3 and the wide
@@ -78,3 +81,18 @@ reason 0x5033 means "invalid sealed topology". Code 8 requests a larger
 unpublished loan. Encoding returns the cursor after the two lists or
 GD_NONE on insufficient space. The generated decoder check includes
 nonzero starting cursors, trailing bytes and malformed inputs.
+
+## Integrated boundary
+
+The mesh check will join rotation, convex, mesh, geometry and terrain
+in PLAN order using the lead's shared declarations. The Rust adapter
+retains the immutable store and projects the typed slices required by
+the public API and private compatibility tests. It must remove every
+Rust calculation from mesh.rs. The geometry and terrain providers
+supply the contact and sweep consumers. All test files stay unchanged.
+The fixture writer runs only in an isolated copy after the read tests.
+
+The baseline workload is sealing and enumerating the triangle clusters
+of the committed tables. Compare optimized wall time in alternating
+pairs and record peak allocation for each implementation, including
+input ownership and transient storage. No performance gate applies.
