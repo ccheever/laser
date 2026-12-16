@@ -10,4 +10,5 @@ export CARGO_TARGET_DIR="${target:-$CARGO_TARGET_DIR}"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 export TMPDIR="$(dirname "$CARGO_TARGET_DIR")"
+if [[ "${1:-}" == joined ]]; then exec python3 oracle/join.py; fi
 exec python3 oracle/run.py "$@"

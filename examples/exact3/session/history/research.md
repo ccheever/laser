@@ -17,7 +17,7 @@ This excludes converting the Rust enum, constructing payloads and
 digesting the returned op. These numbers cannot establish replacement
 parity. Rerun with `./check.sh bench`.
 
-[observed] The first nine measured pairs in bench.json had median
+[observed] The first nine measured pairs (commit 1df56a2e4f) had median
 763375 ns in Rust and 988375 ns through K. Both medians for peak
 RSS were 2097152 bytes. The four Rust enum rows occupied 1056 bytes
 plus backing storage and the four K descriptors 128 bytes excluding
@@ -39,3 +39,65 @@ An empty between-turn loan has an explicit count because a row slice
 does not support take. A reset can preserve a checkpoint while advancing
 the resident cursor. The oracle distinguishes the earliest matching
 writer position from the position a later lookup sees.
+
+## Differential surface and limitations
+
+[observed] The control reader generated 189 JSON lines. There are 12
+between-turn rows, 26 layout measurements and a failed Find, 22
+delivered verdicts, six reply attempts, 22 commits, 20 input/handler
+pairs, 20 checkpoint ranges, 26 subjects, 12 request histories and
+22 write histories. Eight private tests check malformed text, short
+loans, absent state, refusal actions, precision and boundary precedence.
+They use only the fixed-width readers. The Rust overlay is absent
+from these K builds.
+
+The harness appends a private test module to a scratch copy for access
+to the real private methods and restores it before the stock suite.
+It uses inputs from the scroll and reader fixtures, constructs journal
+histories, and records the reference answers. The between-turn generator
+starts at 7123 and the write generator at 37. A declared slot with no
+writes differs from an unknown slot. Within a record, the earliest
+matching write wins even if a later write has an old value. Group by
+record rank, since several records can share a turn. The adapter builds
+a UTF-8 byte pool and projects the selected ranks back into Cited and
+Written. The result order and launch value come from K.
+
+The frozen set samples private decisions. The full CLI walks, worker
+threads, dialog effects and nested engine answers are not all reducible
+to these rows. Rust controls the end-to-end runs. In particular the
+record_cli walk stops at its first mismatch. The isolated case reruns
+give each test a fresh directory inherited by its workers and CLI.
+Only successful generated calls create a binding directory. Aggregate
+hits alone cannot establish which test actually called K. The probes
+disable a generated call before entering K, require a marker from that
+branch and require a formerly passing test to fail. A separate module
+in a subsequent build reaches calls with no usable libtest thread name.
+Those probes do not add to the unmodified test totals.
+
+## Mutation study
+
+The directed seeds live in oracle/seeds.tsv. Run kmutate on each K
+implementation from the group directory, with SES_TYPES pointing to
+the published types.lsrk. Use the same sourced lane environment in the
+mutant shell. The first between-turn run used replay and the others
+used sweep, with the default sample of 40 or the available sites when
+fewer. See oracle/*.tsv for the individual changes. Generated bindings
+and byte-identical providers are outside the sample.
+
+[observed] Two initial why mutations survived. Unsigned parsing rejects
+`node -0`, which a signed parser accepts. A replacement called `lis`
+must not supersede `list`. The added reference inputs reject both.
+The first write mutator run exposed a blind spot in the fixed group
+size of three. A launch followed by a write in a two-entry first
+group checks both the lower bound and decrement. Changing the
+decrement to zero removes progress in a loop over equal ranks.
+Keep that timeout separate from assertion failures.
+
+## Performance scope
+
+[observed] A second bench run after adding the write reader is in
+bench.json. The median of nine samples was 980750 ns for Rust and
+1716250 ns for K. Both peak RSS medians were 2097152 bytes. All
+checksums were 750000. Variation on the shared machine was large.
+The descriptor footprint is unchanged. Neither run includes payload
+storage, actor dispatch, the complete state read or the CLI.

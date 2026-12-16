@@ -12,4 +12,12 @@ for (const name of Object.keys(k).filter(x => x.startsWith("laser_test_ses_"))) 
     if (status !== 0 || output[0] !== 1) throw Error(name+" status "+status+" value "+output[0])
     ++n
 }
+if (k.laser_ses_history_joined_archive) {
+    const loan = k.memory.grow(3) * 65536
+    const result = new Uint8Array(k.memory.buffer, ptr, 8)
+    result.fill(0)
+    const status = k.laser_ses_history_joined_archive(loan, 16970, ptr)
+    if (status !== 0 || result[0] !== 1) throw Error("archive loan status "+status+" value "+result[0])
+    ++n
+}
 console.log(n)
