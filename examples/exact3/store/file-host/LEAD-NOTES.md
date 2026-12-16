@@ -193,6 +193,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/names.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
 | `src/native/names.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
 | `src/native/names.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/fault.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 
 ### identity
 
@@ -206,6 +207,7 @@ keep their coverage status until their adapters invoke the shared owners.
 |---|---|---|
 | `src/disk.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/disk.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+| `src/disk.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 
 ### handles
 
@@ -266,9 +268,11 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/mod.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/mod.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
 | `src/native/mod.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
+| `src/native/mod.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 
 ### store
 
 | Rust path | Import | Change at the call site |
 |---|---|---|
 | `src/lib.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/lib.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |

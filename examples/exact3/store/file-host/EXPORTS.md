@@ -76,3 +76,9 @@ Use log_blank or log_loaded at construction. Transition from the scan through lo
 [`shared/read_trace.lsrk`](shared/read_trace.lsrk) exports `AdviceCall`, `advice_record`, `trace_read`, `io_empty`, `io_take`.
 
 Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset.
+
+### Disk (Legacy or Native)
+
+[`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) exports `disk_open`, `disk_clone`, `disk_drop`, `disk_empty`.
+
+Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease.

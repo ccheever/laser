@@ -739,12 +739,13 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 27,
-        "sha256": "aa6cb56ff15c9c896f985cdc63dfbbb65f79f224ea32c31e371a47dd1a00af9f",
+        "passed": 28,
+        "sha256": "210c0b5afb4c454c4f1f76467609ef85bf8a8db035795754bd0242678960c552",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
           "types.lsrk",
+          "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
           "shared/lease_owner.lsrk",
@@ -759,8 +760,11 @@
       "fixtures": {
         "approved": 87,
         "residual": 76,
-        "counterexamples": 13,
+        "counterexamples": 16,
         "unsupported_cross_module_probes": [
+          "test_fh_disk_owner",
+          "refuse_fh_format",
+          "refuse_fh_disk_drop",
           "refuse_fh_failure_flag",
           "refuse_fh_failure_kind",
           "test_fh_lease_owner",
@@ -777,6 +781,10 @@
         ]
       },
       "modules": {
+        "disk_owner.lsrk": {
+          "approved": 1,
+          "residual": 2
+        },
         "entry_map.lsrk": {
           "approved": 9,
           "residual": 7
@@ -822,6 +830,7 @@
         "name_journal.lsrk",
         "name_ops.lsrk",
         "name_session.lsrk",
+        "read_trace.lsrk",
         "volume_owner.lsrk"
       ],
       "retirement": {
@@ -846,14 +855,15 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1543,
+        "passed": 1544,
         "node": "v24.20.0",
-        "contracts": 9,
-        "sha256": "2ee3fb6eb422a767a0e6e25ec1043e99c3bcf5719564a3c92396952892aeeb0d",
+        "contracts": 11,
+        "sha256": "ae549c78e231307c2fadf05caaeb22154e498d0ab1fd3cc12c6f29fe18ac1875",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
           "shared/failure_text.lsrk",
           "shared/lease_owner.lsrk",
