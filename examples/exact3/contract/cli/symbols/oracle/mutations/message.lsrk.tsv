@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+message.lsrk	6	1	p.len<12	true	refused	2	if p.len<12: return -2
+message.lsrk	6	1	<	<=	SURVIVED	2	if p.len<12: return -2
+message.lsrk	6	1	p.len<12	false	refused	2	if p.len<12: return -2
+message.lsrk	10	1	op>3 or not cli_sym_valid(p:, id:)	true	refused	2	if op>3 or not cli_sym_valid(p:, id:): return -2
+message.lsrk	10	1	not	(removed)	refused	2	if op>3 or not cli_sym_valid(p:, id:): return -2
+message.lsrk	10	1	>	>=	refused	2	if op>3 or not cli_sym_valid(p:, id:): return -2
+message.lsrk	10	1	op>3 or not cli_sym_valid(p:, id:)	false	refused	2	if op>3 or not cli_sym_valid(p:, id:): return -2
+message.lsrk	11	1	extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra)	true	refused	3	if extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra): return -2
+message.lsrk	11	1	extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra)	false	refused	2	if extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra): return -2
+message.lsrk	11	1	not	(removed)	refused	3	if extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra): return -2
+message.lsrk	11	1	and	or	refused	2	if extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra): return -2
+message.lsrk	14	1	op==0	true	refused	2	if op==0:
+message.lsrk	14	1	==	!=	refused	2	if op==0:
+message.lsrk	14	1	op==0	false	refused	2	if op==0:
+message.lsrk	16	1	<	<=	refused	0	for i in 0..<text.len:
+message.lsrk	17	1	!=	==	refused	3	if text[i]!=96: continue
+message.lsrk	17	1	text[i]!=96	true	refused	3	if text[i]!=96: continue
+message.lsrk	17	1	text[i]!=96	false	refused	2	if text[i]!=96: continue
+message.lsrk	18	1	start!=CLI_SYM_NONE	false	refused	2	if start!=CLI_SYM_NONE:
+message.lsrk	18	1	!=	==	refused	2	if start!=CLI_SYM_NONE:
+message.lsrk	18	1	start!=CLI_SYM_NONE	true	refused	2	if start!=CLI_SYM_NONE:
+message.lsrk	22	1	start!=CLI_SYM_NONE	false	refused	3	if start!=CLI_SYM_NONE: cli_sym_put(edit w:, edit dst:, s: text.tail(start))
+message.lsrk	22	1	start!=CLI_SYM_NONE	true	refused	2	if start!=CLI_SYM_NONE: cli_sym_put(edit w:, edit dst:, s: text.tail(start))
+message.lsrk	23	1	op==1	true	refused	2	else if op==1:
+message.lsrk	23	1	==	!=	refused	2	else if op==1:
+message.lsrk	26	1	<	<=	refused	0	for i in 0..<text.len:
+message.lsrk	27	1	>=	>	SURVIVED	3	if text.len-i>=tag.len and text.eq_at(i,tag):
+message.lsrk	27	1	and	or	refused	2	if text.len-i>=tag.len and text.eq_at(i,tag):
+message.lsrk	27	1	text.len-i>=tag.len and text.eq_at(i,tag)	true	refused	2	if text.len-i>=tag.len and text.eq_at(i,tag):
+message.lsrk	27	1	text.len-i>=tag.len and text.eq_at(i,tag)	false	refused	2	if text.len-i>=tag.len and text.eq_at(i,tag):
+message.lsrk	31	1	extra!=CLI_SYM_NONE	false	refused	2	if extra!=CLI_SYM_NONE:
+message.lsrk	31	1	extra!=CLI_SYM_NONE	true	refused	2	if extra!=CLI_SYM_NONE:
+message.lsrk	33	1	true	false	refused	2	cli_sym_text(edit w:, edit dst:, p:, id: extra, raw: true)
+message.lsrk	35	1	==	!=	refused	3	else if op==2:
+message.lsrk	35	1	op==2	false	refused	2	else if op==2:
+message.lsrk	35	1	op==2	true	refused	2	else if op==2:
+message.lsrk	40	1	==	!=	refused	2	if extra==CLI_SYM_NONE: return -2
+message.lsrk	40	1	extra==CLI_SYM_NONE	false	SURVIVED	2	if extra==CLI_SYM_NONE: return -2
+message.lsrk	40	1	extra==CLI_SYM_NONE	true	refused	2	if extra==CLI_SYM_NONE: return -2
+message.lsrk	44	1	true	false	refused	2	cli_sym_text(edit w:, edit dst:, p:, id: extra, raw: true)

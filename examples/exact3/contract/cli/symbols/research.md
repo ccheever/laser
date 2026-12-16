@@ -127,3 +127,13 @@ declaration storage, slot effects, local lifetime and syntax traversal.
 Build one persistent K index when that document lease is available.
 The web group's source_symbols schema holds resolved edges. It does
 not provide component and owner namespace keys.
+
+## Hint text
+
+[observed] K now extracts a refused spelling, strips stale suggestions
+and writes the replacement, ambiguous-call note and provider note. The
+first reduced run trapped in eq_at on a suffix shorter than the marker.
+Guard the remaining length before calling eq_at. The rerun passed 1,280
+generated message comparisons and 24 fixed cases. The public diagnostic
+wording is also exercised by the Rust suite. The isolated generator uses
+the same formatting expressions. It does not construct an expanded file.

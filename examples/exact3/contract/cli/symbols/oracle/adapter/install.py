@@ -36,6 +36,7 @@ def install(work,tree,rust,live):
         if live and name=='partial':
             txt=txt.replace('graph.index.clear();','graph.scope_first=graph.definitions.len();')
             txt=txt.replace('graph.ids.clear();','').replace('graph.ambiguous.clear();','')
+        if live and name=='hints': txt=message(txt)
         from .hooks import patch
         b.write_text(patch(name,txt,live)+"\n"+(here/(name+".rs")).read_text())
     original=(source/'lib.rs').read_text()
@@ -68,3 +69,19 @@ def namespace(text):
             self.graph.refer(span,to);
 ''')
     return text+'\n'+(here/'lookup.rs').read_text()
+
+def message(t):
+    original='let refused = error.message.split(\'`\').nth(1).unwrap_or("").to_owned();'
+    t=t.replace(original,'let refused=wording(0,&error.message,None);')
+    t=t.replace('format!("the {} `{}` is declared here", a.what, a.name)','wording(3,&a.what,Some(&a.name))')
+    t=t.replace('format!("the unknown action `{refused}` is supplied here")','wording(2,&refused,None)')
+    marker='if let Some(at) = error.message.find('
+    assert t.count(marker)==3
+    a=t.index(marker)
+    t=t[:a]+'error.message=wording(1,&error.message,candidate.as_deref());\n            '+t[t.index('return error;',a):]
+    a=t.index(marker)
+    t=t[:a]+'error.message=wording(1,&error.message,None);'+t[t.index('\n            }\n            let mut resolved',a):]
+    a=t.index(marker)
+    t=t[:a]+'error.message=wording(1,&error.message,Some(candidate));\n                    '+t[t.index('let mut related',a):]
+    assert 'did you mean' not in t and 'wording(0' in t
+    return t+'\n'+(here/'message.rs').read_text()

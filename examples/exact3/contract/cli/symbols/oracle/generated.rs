@@ -29,7 +29,7 @@ include!("reference.rs");
 
 fn compare(call: fn(&[u8], &mut [u8]) -> Result<i64, cli_k::LaserError>, p: &[u8], answer: &[u8]) {
     let mut dst = [0; 4096];
-    let n = call(p, &mut dst).unwrap();
+    let n = call(p, &mut dst).unwrap_or_else(|e|panic!("input {p:?}, binding {e:?}"));
     assert!(
         n == answer.len() as i64 && &dst[..n as usize] == answer,
         "input {p:?}, got {n}, expected {answer:?}"

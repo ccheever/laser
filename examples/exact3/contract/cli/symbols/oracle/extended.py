@@ -36,6 +36,7 @@ def vectors(work,rust,run,report,trials=1_000_000):
         src+='impl Graph {\n'+''.join(function(text,f) for f in ('fn define(','fn unique(','fn refer(','fn id('))+'}\n'
         src+=Path('oracle/adapter/lookup.rs').read_text().split('impl Graph')[0]
 
+    src+=Path('oracle/adapter/message.rs').read_text().split('fn wording(')[0].replace('super::Pack','Pack')
     for f in additions():
         src+=Path('oracle/'+Path(f).stem+'.rs').read_text()+'\n'
     src+='\nfn main(){\n'+''.join(Path(f).stem+'('+str(trials)+');\n' for f in additions())+'}\n'
@@ -100,6 +101,7 @@ def mutants(work,cases,report):
         import csv
         rows=list(csv.DictReader(tsv.open(),delimiter='\t'))
         remaining=[[r['file'],r['line'],r['was'],r['became']] for r in rows if r['result']=='SURVIVED']
+        remaining=directed(site,key,target,remaining,report)
         ledger=list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
         assert rows and all(r['file']==target and r['result'] in ('refused','SURVIVED') for r in rows)
         assert sorted(remaining)==sorted(r[:4] for r in ledger if r[0]==target and r[4]),remaining
@@ -107,3 +109,34 @@ def mutants(work,cases,report):
         counts['refused']+=len(rows)-len(remaining)
         counts['equivalent']+=len(remaining)
         report['rungs']['2'].append(dict(command=' '.join(cmd),pin=pin,results=len(rows),survivors=len(remaining),hashes=str(sig)))
+
+def directed(site, key, name, rows, report):
+    # Additional boundary tests can only reduce the original survivor set.
+    # Rebuild just the original survivors against these extra assertions.
+    checks=Path('oracle/'+key+'.boundary.js')
+    if not checks.exists(): return rows
+    (site/'extra.js').write_text((site/'limits.js').read_text()+'\n'+checks.read_text())
+    build=['python3','fault.py']
+    test=['node','extra.js']
+    subprocess.run(build,cwd=site,check=True)
+    subprocess.run(test,cwd=site,check=True)
+    alive=[]
+    path=site/name
+    original=path.read_text()
+    for row in rows:
+        _,number,old,new=row
+        source=original.splitlines(keepends=True)
+        at=int(number)-1
+        assert old in source[at]
+        source[at]=source[at].replace(old,new,1)
+        path.write_text(''.join(source))
+        try:
+            subprocess.run(build,cwd=site,check=True)
+            trial=subprocess.run(test,cwd=site,capture_output=True,text=True)
+            if trial.returncode==0: alive.append(row)
+            else: assert 'AssertionError' in trial.stderr,trial.stderr
+        finally:
+            path.write_text(original)
+    report['rungs']['2'].append(dict(command='python3 fault.py then node extra.js',file=name,
+        extra_sha256=hashlib.sha256((site/'extra.js').read_bytes()).hexdigest(),tested=rows,remaining=alive))
+    return alive

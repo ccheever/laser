@@ -1,0 +1,46 @@
+// Public wording is part of a refusal. The resolver supplies the declaration
+// or candidate. K chooses which part of the old message is still applicable.
+@export_abi
+pub fn cli_symbol_message(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<12: return -2
+	let op=p.read_u32_le(0)
+	let id=p.read_u32_le(4)
+	let extra=p.read_u32_le(8)
+	if op>3 or not cli_sym_valid(p:, id:): return -2
+	if extra!=CLI_SYM_NONE and not cli_sym_valid(p:, id: extra): return -2
+	let text=p.tail(id+4).take(p.read_u32_le(id))
+	var w=CliSymbolWriter(pos: 0, status: 0)
+	if op==0:
+		var start=CLI_SYM_NONE
+		for i in 0..<text.len:
+			if text[i]!=96: continue
+			if start!=CLI_SYM_NONE:
+				cli_sym_put(edit w:, edit dst:, s: text.tail(start).take(i-start))
+				return cli_sym_length(w)
+			start=i+1
+		if start!=CLI_SYM_NONE: cli_sym_put(edit w:, edit dst:, s: text.tail(start))
+	else if op==1:
+		let tag=b"; did you mean \x60"
+		var end=text.len
+		for i in 0..<text.len:
+			if text.len-i>=tag.len and text.eq_at(i,tag):
+				end=i
+				break
+		cli_sym_put(edit w:, edit dst:, s: text.take(end))
+		if extra!=CLI_SYM_NONE:
+			cli_sym_put(edit w:, edit dst:, s: tag)
+			cli_sym_text(edit w:, edit dst:, p:, id: extra, raw: true)
+			cli_sym_put(edit w:, edit dst:, s: b"\x60?")
+	else if op==2:
+		cli_sym_put(edit w:, edit dst:, s: b"the unknown action \x60")
+		cli_sym_put(edit w:, edit dst:, s: text)
+		cli_sym_put(edit w:, edit dst:, s: b"\x60 is supplied here")
+	else:
+		if extra==CLI_SYM_NONE: return -2
+		cli_sym_put(edit w:, edit dst:, s: b"the ")
+		cli_sym_put(edit w:, edit dst:, s: text)
+		cli_sym_put(edit w:, edit dst:, s: b" \x60")
+		cli_sym_text(edit w:, edit dst:, p:, id: extra, raw: true)
+		cli_sym_put(edit w:, edit dst:, s: b"\x60 is declared here")
+	return cli_sym_length(w)
