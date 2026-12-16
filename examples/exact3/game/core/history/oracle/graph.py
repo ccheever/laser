@@ -6,6 +6,7 @@ import tempfile
 import sys
 import shutil
 import re
+import native
 from join import production, parts
 from edges import replay as edge_cases
 from replay import replay
@@ -39,15 +40,7 @@ def check_graph(core, group, work, laser):
     # their defining sibling, including the diagnostic in vendor/wire.
     source = re.sub(r'^(?:@export_abi\n)?pub fn gd_(?:describe|put)\(.*\n(?:\t.*\n|\n)*', '', source, flags=re.M)
     (work / 'graph.lsrk').write_text(source)
-    result = subprocess.run([laser, 'test', 'graph.lsrk', '--target=native64'],
-                            cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    (work / 'graph.log').write_text(result.stdout)
-    if result.returncode:
-        print(result.stdout[:1000], result.stdout[-300:])
-        result.check_returncode()
-    passed, total = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed', result.stdout).groups()
-    assert passed == total and int(total) > 0
-    return int(passed)
+    return native.parity(core, work, laser, 'graph.lsrk')
 
 
 if __name__ == '__main__':

@@ -123,12 +123,17 @@ pub fn test_gc_history_dispatch_limits() -> bool:
 	var offsets: FixedArray[u32, 1]=fixed_new()
 	let data=payload.as_mut_slice()
 	let dir=offsets.as_mut_slice()
+	state.game=2
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst)!=GD_NONE: return false
+	state.game=1
+	queue.limit=1
 	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: one): return false
 	reg.game=9
 	if gc_history_leaf(9)!=GD_NONE: return false
 	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst)!=GD_NONE: return false
 	reg.count=2
 	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: one): return false
+	queue.limit=0
 	reg=gc_game_register_new(1)
 	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst)!=1: return false
 	if args.setup.value!=1 or args.current.paused or args.limit!=1: return false

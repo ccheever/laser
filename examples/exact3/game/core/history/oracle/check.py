@@ -1,6 +1,7 @@
 """Reharvest from the reference, then test only joined K and frozen data."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import native
 from graph import check_graph
 import edges
 import json
@@ -111,11 +112,7 @@ pub fn record_game() {
 
 def parity(src):
     (work / 'tests.lsrk').write_text(src)
-    log = run(laser, 'test', 'tests.lsrk', '--target=native64')
-    print(log[-300:])
-    a, b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed', log).groups()
-    assert a == b and int(a) > 0
-    return int(a)
+    return native.parity(core, work, laser, 'tests.lsrk')
 
 
 def pin(name):
@@ -219,7 +216,7 @@ for old, new in mutations:
     assert body.count(old) == 1, old
     print('Mutating', old, flush=True)
     (work / 'mutant.lsrk').write_text(body.replace(old, new) + checks)
-    p = subprocess.run([laser, 'test', 'mutant.lsrk'], cwd=work, text=True,
+    p = subprocess.run([laser, 'test', 'mutant.lsrk', '--native-timeout-ms', '3600000'], cwd=work, text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / ('fault' + str(mutations.index((old, new))) + '.log')).write_text(p.stdout)
     assert p.returncode and 'FAIL test_gc_' in p.stdout, p.stdout[-500:]
