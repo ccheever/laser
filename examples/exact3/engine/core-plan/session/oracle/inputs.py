@@ -424,6 +424,12 @@ impl Session {
     kept=mount_pin[first:mount_pin.index(",",first)]
     (work/"original_attach_finish.rs").write_text("{"+code.replace("crate::WINDOWS","WINDOWS")+
         kept+"; 3 }, _=>2 }; Ok((program,parent))}")
+    first=mount_pin.index("        if let Some(columns) = links.selected_columns::<SELECT>() {")
+    body=mount_pin[first:mount_pin.index("\n    };",first)]
+    (work/"original_bootfinish_stage.rs").write_text("{"+body.replace("Ok((work, live_times))","Ok::<_,u32>((work, live_times))")+"}")
+    first=mount_pin.index("    if let Some(live_times) = live_times {",first)
+    (work/"original_bootfinish_install.rs").write_text("{"+mount_pin[first:mount_pin.index("    session.state = if const",first)]+"}")
+    shutil.copy(Path(__file__).with_name("bootfinish_step.rs"),work)
     shutil.copy(Path(__file__).with_name("attach_step.rs"),work)
     shutil.copy(Path(__file__).with_name("publish_step.rs"),work)
     shutil.copy(Path(__file__).with_name("fieldboot_step.rs"),work)

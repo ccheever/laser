@@ -2762,3 +2762,10 @@ can also reappear later. The probe preserves the exact initial
 attachment block and stops at the installation provider choice.
 It observes the attached owner separately from the final owner and
 uses all 64 bits of a slot and generation pair.
+
+### Acceptance between preparation and installation
+
+Live time can stage successfully before the book refuses. A completed
+pair can also be discarded at turn acceptance. Op 240 observes the
+callback order, the two installed flags and what the delivered-name
+provider sees. The original data group provides the DELIVERED bit.

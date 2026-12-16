@@ -282,3 +282,62 @@ pub fn test_cp_attach_step_invalid() -> bool:
 	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0xffffffff, cut: 0, node: 1, parent: 1, site: 7, edit owner: o.as_mut_slice())!=9: return false
 	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0xfffffffe, cut: 0xffffffff, node: 0, parent: 1, site: 7, edit owner: o.as_mut_slice())!=1: return false
 	return o[0]==1 and o[1]==6
+
+fn cp_bootfinish_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u32(msg[0])
+	let stop=as_u32(msg[1])
+	var selection: u32=0
+	if (bits&32)!=0: selection=CP_DATA_DELIVERED
+	let data=(bits&16)!=0
+	var live=(bits&4)!=0
+	var book=(bits&8)!=0
+	for i in 0..<4: msg[i]=0
+	var phase: u32=0
+	var install=false
+	var failed=false
+	var staged: u32=0
+	for i in 0..<10:
+		let next=cp_session_bootfinish_step(selection:, data:, install:, columns: (bits&1)!=0, splits: (bits&2)!=0, live:, book:, phase:, failed:)
+		if next==8:
+			msg[0]=as_u64(phase)
+			return 0
+		if next>7: return 8
+		phase=next
+		if phase==0:
+			if install: return 0
+			msg[1]=msg[1]*16+5
+			if stop==5:
+				msg[0]=5
+				return 0
+			install=true
+			live=(staged&1)!=0
+			book=(staged&2)!=0
+		else if phase<=4:
+			msg[1]=msg[1]*16+as_u64(phase)
+			failed=phase>1 and phase==stop
+			if phase==3: staged+=1
+			if phase==4: staged+=2
+		else if phase==5:
+			msg[2]+=1
+			live=false
+		else:
+			msg[1]=msg[1]*16+as_u64(phase)
+			if phase==6:
+				msg[2]+=2
+				book=false
+			else: msg[3]=msg[2]+1
+	return 8
+
+pub fn test_cp_bootfinish_step_invalid() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		let install=(i&1)!=0
+		let failed=(i&2)!=0
+		for phase in 0..<9:
+			let status=cp_session_bootfinish_step(selection: 0, data: true, install:, columns: true, splits: true, live: true, book: true, phase:, failed:)
+			let invalid=phase>7 or (phase>0 and (phase>4)!=install) or (failed and (phase<2 or phase>4))
+			if (status==9)!=invalid: return false
+			if not invalid and failed and status!=8: return false
+			if not invalid and not failed and phase!=0 and (status!=0 and status<=phase): return false
+	return true

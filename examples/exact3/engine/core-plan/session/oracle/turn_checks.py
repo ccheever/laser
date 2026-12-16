@@ -58,6 +58,7 @@ CASES = {
     237: ("fieldboot_step", ("fieldboot_step_invalid",)),
     238: ("publish_step", ("publish_step_invalid",)),
     239: ("attach_step", ("attach_step_invalid",)),
+    240: ("bootfinish_step", ("bootfinish_step_invalid",)),
 }
 
 

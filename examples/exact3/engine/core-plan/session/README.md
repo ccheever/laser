@@ -1931,3 +1931,11 @@ mount walk. It requests attachment at the one-based cut and selects
 ordinary reconciliation or a pending window program on completion.
 Op 239 records attachment before and after the parent, repeated
 parents, missing links and provider refusal.
+
+## Stage and install the final mount callbacks in K
+
+cp_session_bootfinish_step orders the column journal, split styles,
+live clock and data preparation inside the core turn. Only an accepted
+turn enters the second pass for installation and delivered names.
+The probe uses both original callback blocks and a controlled turn
+outcome between them.

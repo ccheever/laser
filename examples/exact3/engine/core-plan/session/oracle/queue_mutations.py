@@ -106,3 +106,14 @@ QUEUE_EDITS.update({
     "attach_step_cut": ("if ordinal+1!=cut: return 0", "if ordinal!=cut: return 0"),
     "attach_step_order": ("if not linked or owner[0]==0: return 8", "if not linked: return 8"),
 })
+
+QUEUE_EDITS.update({
+    "bootfinish_step_fatal": ("if phase<2 or phase>4: return 9\n\t\treturn 8", "if phase<2 or phase>4: return 9\n\t\treturn 0"),
+    "bootfinish_step_columns": ("if phase==0 and columns: return 1", "if phase==0 and not columns: return 1"),
+    "bootfinish_step_splits": ("if phase<2 and splits: return 2", "if phase<1 and splits: return 2"),
+    "bootfinish_step_time": ("if phase<3 and live: return 3", "if phase<3 and not live: return 3"),
+    "bootfinish_step_prepare": ("if phase<4 and data and book: return 4", "if phase<4 and book: return 4"),
+    "bootfinish_step_clock": ("if phase<5 and live: return 5", "if phase<5 and not live: return 5"),
+    "bootfinish_step_book": ("if phase<6 and data and book: return 6", "if phase<6 and data and not book: return 6"),
+    "bootfinish_step_names": ("if phase<7 and data and (selection&CP_DATA_DELIVERED)!=0", "if phase<7 and (selection&CP_DATA_DELIVERED)!=0"),
+})

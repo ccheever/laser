@@ -67,6 +67,7 @@ regboot_step.lsrk
 fieldboot_step.lsrk
 publish_step.lsrk
 attach_step.lsrk
+bootfinish_step.lsrk
 window.lsrk
 host_changes.lsrk
 url.lsrk

@@ -422,6 +422,11 @@ impl Session {
                 3=>{
                     let pending=windows.unwrap();
 """)
+    replace(mount, "        if let Some(columns) = links.selected_columns::<SELECT>() {",
+            "        Ok((work, live_times))",
+            Path(__file__).with_name("bootfinish_bridge.rs").read_text())
+    replace(mount, "    if let Some(live_times) = live_times {", "    let command = SELECT & crate::ROOT_FONT",
+            Path(__file__).with_name("bootfinish_install.rs").read_text())
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes
