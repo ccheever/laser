@@ -232,6 +232,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/segments.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/segments.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
 | `src/native/segments.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/segments.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 
 ### recovery
 
@@ -249,6 +250,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/fill.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 
 ### volume
 
@@ -260,6 +262,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
 | `src/native/volume.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
 | `src/native/volume.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/native/volume.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 
 ### native
 
@@ -276,3 +279,4 @@ keep their coverage status until their adapters invoke the shared owners.
 |---|---|---|
 | `src/lib.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
 | `src/lib.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
+| `src/lib.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |

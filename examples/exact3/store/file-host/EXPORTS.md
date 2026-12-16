@@ -82,3 +82,9 @@ Use trace_read for Io read counters and extent recording. Call advice_record onc
 [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) exports `disk_open`, `disk_clone`, `disk_drop`, `disk_empty`.
 
 Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease.
+
+### Fill
+
+[`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) exports `fill_new`, `fill_admitted`, `fill_schedule`, `fill_written`, `fill_finish`.
+
+Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize.
