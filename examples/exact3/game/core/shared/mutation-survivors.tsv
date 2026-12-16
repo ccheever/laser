@@ -37,3 +37,7 @@ simread.lsrk	79	4294967295	4294967294	Dividing either maximum by the accepted wi
 simread.lsrk	79	4294967295	4294967294	The same integer quotients preserve the count guard before multiplying the arena offset.
 change.lsrk	50	2	3	The only newly admitted restart is 3. It already initializes reason to 3, the invalid status set by this guard.
 capwire.lsrk	37	0	1	The size argument only affects op 0. The op 6 reader finish checks the current position against the section length.
+projection.lsrk	67	first!=0	true	With first zero the loop only copies each event onto itself and subtracts zero. No field or length changes.
+projection.lsrk	102	>	>=	When logged equals the live count both assignments compute the same maximum.
+projection.lsrk	105	>	>=	When names equals the required width both assignments yield that same width.
+projection.lsrk	136	0	1	An existing entry supplies its own birth. Insertion uses the new serial and withdrawal ignores the returned birth.

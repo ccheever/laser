@@ -30,7 +30,7 @@ game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/
 registry::Capability::save / load	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/tests/edges.rs	3023	published
 registry::ColumnEntry.kind	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/tests/data.rs,game/core/tests/dense.rs	2971	published
 save::Parsed typed provider	object	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/tests/data.rs,game/core/tests/dense.rs,game/core/tests/edges.rs	2970	published
-looks::Projection	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs	2917	open
+looks::Projection	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs	2917	published
 game/store::Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2799	published
 content::sealed roots	payload	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/save.rs,game/core/src/sim.rs	2790	open
 registry::ResourceEntry.decode	callback	game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/tests/data.rs	2765	open

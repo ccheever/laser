@@ -2686,3 +2686,34 @@ Widening the end calculation to u64 avoids a redundant empty-range
 branch. All 87 edits of the revised file were refused without timeout.
 Whole-save input beyond one K slice, game-specific value decoding and
 adoption are separate work. The five paths stay partial.
+
+### Publication projection on 3214567e
+
+The shared provider specializes the Projected trait object to Rows.
+It uses the original Looks directory action with an interned static
+name, a pinned value token and a detached K arena. Clone copies the
+directory, pending edits and retained events. It does not duplicate
+immutable bytes. The presentation owner supplies the committed slot for
+a set and keeps the underlying table alive.
+
+The Rust observer compiles the original Projection trait and Rows
+implementation, including the release Names directory. A fixture
+lends committed Published values by slot. Over nine turns the observer
+compares 264 words covering live order, directory lookups, births,
+retained log, repeated withdrawals, empty turns and reintroduction.
+The first test assumed a one-byte arena could hold one row. The three
+native arms rejected that assumption. The corrected test checks the
+empty failed destination and checks initialized spare cells after a
+successful reserve.
+
+All six tests passed on three native arms and Wasm. Native and Wasm
+matched Rust. Skipping and replacing the call both failed the client.
+Lean approved 56/118 on each target. The last sweep refused 196/200
+edits with no timeouts. The four equivalent edits are listed in
+shared/mutation-survivors.tsv. Earlier runs had untested refusal paths
+and timeouts in loops. The final version bounds those loops and tests
+extent overflow, reserve failure and publication with invalid state.
+
+The preceding joined check at 9225a147e2 covered 269 sources, 125
+shared tests and 39 clients. Both targets approved 8,548/15,650.
+The 592,838-byte Wasm module exposed 881 functions.

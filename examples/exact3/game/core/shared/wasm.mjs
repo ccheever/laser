@@ -387,3 +387,21 @@ if (name === 'parsed') {
   assert.equal(pos, input.length)
   console.log('Wasm matched', values.length, 'Rust parsed section observations')
 }
+
+if (name === 'projection') {
+  const input = readFileSync(new URL('../oracle/base/projection-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/projection.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 54)
+  assert.equal(values.length, 264)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 54, true)
+  view.setUint32(ret + 16, ret + 2048, true)
+  view.setUint32(ret + 20, 264, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 54).set(input)
+  new Uint8Array(k.memory.buffer, ret + 2048, 264 * 8).fill(0xff)
+  assert.equal(k.laser_gc_projection_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 2048, 264)], values)
+  console.log('Wasm matched', values.length, 'Rust projection observations')
+}

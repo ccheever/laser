@@ -655,3 +655,33 @@ join uses the same Core decompressor and Saves parser once.
 The initial parse takes a single K byte slice. Use a separate loan
 for each expanded section. The 64-bit segmented input cursor remains
 an open interface for larger saves.
+
+## Projection callbacks
+
+Run `python3 "$core/oracle/base/projection_provider.py" "$core"` in
+scratch. Place [projection.lsrk](shared/projection.lsrk) alongside
+projection_ops.lsrk. The directory decision is Looks' original
+gc_looks_directory_project. Its result has the same fields.
+
+GcProjection specializes Projected.state to publication Rows. Use
+one fresh arena of GcProjectionCell per directory. The cells contain
+parallel columns for the name index, live vector, pending operations
+and serial log. Use the prefix selected by each count. Intern equal
+static names together in [0, names) before constructing the directory.
+A value token identifies the whole immutable Publish, including bytes,
+shape and refusal. Pin that table for the lifetime of every referencing
+directory and log. The caller owns retirement of those table entries.
+
+1. gc_projection_new attaches the publication look. Call
+   gc_projection_begin with Looks' advanced serial to expire the log.
+   gc_projection_prepare clears pending descriptors.
+2. gc_projection_record ignores a different look. A removal retains
+   the old name. Pass u32::MAX for a set and retain its u64 slot.
+3. gc_projection_copy copies the complete private directory, including
+   pending descriptors. gc_projection_reserve prepares enough room for
+   all pending writes. Discard a failed candidate.
+4. For each cursor, call gc_projection_publish with the committed slot
+   and value for a set. A removal reads its captured name. Publish
+   the candidate only after all edits succeed. gc_projection_find
+   returns the live index or u32::MAX. An update preserves the birth,
+   a removal moves the last row and a later set starts a new birth.

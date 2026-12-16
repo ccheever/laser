@@ -189,6 +189,10 @@ def shared_checks():
     assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
     verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
     assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    verify_trace('projection', 6, 'words', 264, 'projection observations')
+    assert digest(g/'oracle/base/projection-input.txt') == digest('projection-input.txt')
+    from projection_provider import source as projection_source
+    assert Path('shared/projection_ops.lsrk').read_text() == projection_source(g)
     from save_provider import source as save_source
     assert Path('shared/save_parser.lsrk').read_text() == save_source(g)
     verify_trace('lerp', 4, 'words', 360, 'track observations')

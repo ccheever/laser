@@ -2783,3 +2783,26 @@ Check the returned shape wire and digest before registration or
 adoption. Borrow packed bytes from the original capture. A compact
 section owns its separate decoded bytes. Release the capture only
 after the last borrowed section and capability name are gone.
+
+## Projection callbacks
+
+### Looks
+
+For looks.rs and publish.rs use GcProjection and its GcProjectionCell
+arena in shared/projection.lsrk for the Rows implementation of Projected.
+Generate the sibling with oracle/base/projection_provider.py. It exposes
+your gc_looks_directory_project decision. The complete join uses the
+original Looks declaration once. Use gc_projection_find with the
+registration's dense, interned static name. Resolve the immutable value
+key through the publication table. Keep its bytes, shape, refusal and
+name alive through the last log reader.
+
+### Frames
+
+For present.rs and present/publish.rs run gc_projection_begin at the
+new serial. Use gc_projection_prepare and gc_projection_record for
+the ordered edits. Capture a withdrawn name before removal and read
+a set's u64 slot after committing Looks. Use gc_projection_copy and
+gc_projection_reserve on a private candidate, then gc_projection_publish
+for every pending row. Abort the candidate on refusal. Publish it with
+the rest of the prepared frame.
