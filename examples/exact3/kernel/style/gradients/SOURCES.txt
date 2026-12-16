@@ -7,3 +7,4 @@ publish.lsrk
 text.lsrk
 samples.lsrk
 image.lsrk
+reader.lsrk

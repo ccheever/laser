@@ -2,7 +2,7 @@
 import sys, os, re, json, shutil, hashlib, subprocess
 from pathlib import Path
 import run as group
-import check as c, writers, bypass, snapshot
+import check as c, bypass, snapshot
 import maths
 from overlay import apply
 
@@ -72,16 +72,21 @@ def controls(env):
     for key in sorted(calls):
         outcome=subprocess.run([exe],env=dict(os.environ,**env,KS_SKIP_K=key),capture_output=True,timeout=60)
         if outcome.returncode or outcome.stdout!=control.encode(): refused.append(key)
-    c.stage.update(bindings=sorted(calls),refused=refused)
+    c.stage.update(bindings=sorted(calls),refused=refused,
+                   skip_command='KS_SKIP_K=<binding> $CARGO_TARGET_DIR/integrated/release/examples/gradients')
     assert set(refused)==calls,calls-set(refused)
 
 def check():
     if work.exists(): shutil.rmtree(work)
     abi.mkdir(parents=True)
     c.stage['base']=snapshot.validate()
+    report['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     report['compiler_pin']=run('git','rev-parse','--verify',os.environ['K_PIN']+'^{commit}').strip()
-    report['rustc']=run('rustc','--version').strip()
-    assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN'] and report['rust_pin']
+    if c.standalone:
+        report['rustc']='unused'
+    else:
+        report['rustc']=run('rustc','--version').strip()
+        assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN'] and report['rust_pin']
     body=group.code()
     src=work/'style.lsrk'
     src.write_text(body)
@@ -123,7 +128,8 @@ def check():
     c.stage.update(arms=c.arms,passed=result['passed'])
     c.stage=report['wasm32']
     wasm=work/'replay.wasm'
-    run(laser,'build',replay,'--release','--lean','--target=wasm32','-o',wasm,'--json')
+    proof=json.loads(run(laser,'build',replay,'--release','--lean','--target=wasm32','-o',wasm,'--json'))
+    c.stage.update(approved=proof['lean_approved'],residual=proof['lean_total']-proof['lean_approved'])
     c.stage['tests']=json.loads(run('node','oracle/wasm.mjs',wasm))
     assert len(c.stage['tests'])==result['passed']
     c.stage=report['rung3']
@@ -132,8 +138,11 @@ def check():
     answers('integrated',env)
     controls(env)
     c.stage=report['rung2']
-    import sweep
+    import sweep, audit
     c.stage['faults']=sweep.manual(c)
+    c.stage['sweeps']=audit.collect(report['compiler_pin'])
+    c.stage['fault_command']='$LASER test <focused-control-or-fault>.lsrk --json'
+    report['gradient_rung3']=True
 
 try:
     check()

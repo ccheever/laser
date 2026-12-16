@@ -45,7 +45,7 @@
     ]
   },
   "rung1": {
-    "sha256": "1b175c8633f693559857e65fb0a5e8f2c5a1cd446b584156d7d8ac4dd8db7907",
+    "sha256": "50674ea6f57854e040033ec1ec46694e1d27d1cedfd6e27b53a2698788c7dd25",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
@@ -54,15 +54,15 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 1146,
-      "residual": 544,
-      "functions": 265,
+      "approved": 1178,
+      "residual": 579,
+      "functions": 268,
       "verified": 165
     },
     "wasm32": {
-      "approved": 1146,
-      "residual": 544,
-      "functions": 265,
+      "approved": 1178,
+      "residual": 579,
+      "functions": 268,
       "verified": 165
     },
     "tests_sha256": "2ecd1d1d04f90078d8c112c66839ca4f40d2a6aeb83ffdac25d5488e08e5082d"
@@ -96,137 +96,137 @@
     "raw": [
       {
         "stock": {
-          "ns": 50976119,
+          "ns": 52154660,
           "rss_bytes": 2359296
         },
         "integrated": {
-          "ns": 91356634,
+          "ns": 104810632,
           "rss_bytes": 2359296
         },
         "control": {
-          "ns": 51759585,
+          "ns": 52003362,
           "rss_bytes": 2359296
         }
       },
       {
         "stock": {
-          "ns": 53201710,
+          "ns": 48508616,
           "rss_bytes": 2359296
         },
         "control": {
-          "ns": 50606885,
+          "ns": 53114340,
           "rss_bytes": 2359296
         },
         "integrated": {
-          "ns": 89373106,
+          "ns": 97951907,
           "rss_bytes": 2359296
         }
       },
       {
         "control": {
-          "ns": 49013223,
+          "ns": 44714181,
+          "rss_bytes": 2359296
+        },
+        "stock": {
+          "ns": 47859473,
+          "rss_bytes": 1572864
+        },
+        "integrated": {
+          "ns": 105322070,
+          "rss_bytes": 2359296
+        }
+      },
+      {
+        "control": {
+          "ns": 48236789,
+          "rss_bytes": 2359296
+        },
+        "integrated": {
+          "ns": 106371535,
+          "rss_bytes": 2359296
+        },
+        "stock": {
+          "ns": 50020587,
+          "rss_bytes": 2359296
+        }
+      },
+      {
+        "integrated": {
+          "ns": 106141891,
+          "rss_bytes": 2359296
+        },
+        "control": {
+          "ns": 46600282,
           "rss_bytes": 1572864
         },
         "stock": {
-          "ns": 116749100,
-          "rss_bytes": 2359296
-        },
-        "integrated": {
-          "ns": 85500353,
+          "ns": 45503616,
           "rss_bytes": 2359296
         }
       },
       {
-        "control": {
-          "ns": 46738739,
-          "rss_bytes": 2359296
-        },
         "integrated": {
-          "ns": 92964698,
+          "ns": 107849834,
           "rss_bytes": 2359296
         },
         "stock": {
-          "ns": 44431665,
-          "rss_bytes": 2359296
-        }
-      },
-      {
-        "integrated": {
-          "ns": 92793130,
+          "ns": 54609294,
           "rss_bytes": 2359296
         },
         "control": {
-          "ns": 48046552,
-          "rss_bytes": 2359296
-        },
-        "stock": {
-          "ns": 48851460,
+          "ns": 47905101,
           "rss_bytes": 2359296
         }
       },
       {
-        "integrated": {
-          "ns": 81321290,
+        "stock": {
+          "ns": 30024250,
           "rss_bytes": 2359296
         },
-        "stock": {
-          "ns": 46790156,
+        "integrated": {
+          "ns": 121773355,
+          "rss_bytes": 2359296
+        },
+        "control": {
+          "ns": 52160708,
           "rss_bytes": 1572864
-        },
-        "control": {
-          "ns": 53484074,
-          "rss_bytes": 2359296
         }
       },
       {
         "stock": {
-          "ns": 52454248,
-          "rss_bytes": 2359296
-        },
-        "integrated": {
-          "ns": 86460104,
+          "ns": 30921227,
           "rss_bytes": 2359296
         },
         "control": {
-          "ns": 48881365,
-          "rss_bytes": 2359296
-        }
-      },
-      {
-        "stock": {
-          "ns": 45801542,
-          "rss_bytes": 2359296
-        },
-        "control": {
-          "ns": 50800255,
+          "ns": 47787515,
           "rss_bytes": 2359296
         },
         "integrated": {
-          "ns": 87840556,
+          "ns": 107874110,
           "rss_bytes": 2359296
         }
       },
       {
         "control": {
-          "ns": 48448015,
+          "ns": 52648451,
           "rss_bytes": 2359296
         },
         "stock": {
-          "ns": 46117867,
+          "ns": 50326976,
           "rss_bytes": 2359296
         },
         "integrated": {
-          "ns": 88544232,
+          "ns": 104591203,
           "rss_bytes": 2359296
         }
       }
     ],
     "median_ns": {
-      "stock": 48851460,
-      "integrated": 88544232,
-      "control": 49013223
+      "stock": 48508616,
+      "integrated": 106141891,
+      "control": 48236789
     },
-    "paired_ratio": 1.7921457300427284,
+    "paired_ratio": 2.1265551121981034,
     "peak_rss_bytes": {
       "stock": 2359296,
       "integrated": 2359296,

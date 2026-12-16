@@ -19,8 +19,9 @@ def apply(dest):
     s = s.replace('use std::fmt::Write as _;', '')
     files = ('reference.inc','parse.rs','methods.rs','adapter/render.rs','adapter/image.rs')
     s += '\n'+'\n'.join((here/name).read_text() for name in files)
-    marker = 'let tag = match color {'
+    # Observe the final response before the next step reuses text.
+    marker = 'let action = k::ks_gradient_step('
     assert s.count(marker)==1
-    s = s.replace(marker, "if req[0]!=0{crate::style::ks_observe(std::str::from_utf8(&text[..req[0]as usize]).unwrap(),color);}"+marker)
+    s = s.replace(marker, "if v[16]!=0 && (color.is_some() || v[16]==3) {crate::style::ks_observe(std::str::from_utf8(&text[..req[0]as usize]).unwrap(),color);}"+marker)
     p.write_text(s)
     (root/'gradient/placed.rs').write_text((here/'placed.rs').read_text())

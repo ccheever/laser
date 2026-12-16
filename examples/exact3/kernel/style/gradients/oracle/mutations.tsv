@@ -70,3 +70,9 @@ longer	how.hue!=1 and ks_grad_equal	how.hue==1 and ks_grad_equal
 previous	c.missing!=0 and prev<i	c.missing!=0 and prev>i
 suffix	ks_grad_at(dst[(count-1)*5])<1.0	ks_grad_at(dst[(count-1)*5])<0.0
 legacy	ks_grad_at(row[0])/100.0	ks_grad_at(row[0])/101.0
+readTag	if tag==6: status=2	if tag==6: status=1
+readLimit	if v[15]<=64:	if v[15]<64:
+readDeferred	position: v[17],color: status	position: 0,color: status
+readOffset	v[14]=v[14]+1	v[14]=v[14]+2
+readHeader	let list=s.tail(v[10])	let list=s.tail(v[10]+1)
+readHint	if v[17]==21: return 277	if v[17]==21: return 278

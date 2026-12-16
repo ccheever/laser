@@ -89,72 +89,44 @@ fn how(code: u32) -> Option<exact_color::Interpolation> {
     })
 }
 fn ks_one(s: &str) -> Result<Gradient, &'static str> {
+    let mut args = vec![0; s.len() + 1];
     let mut words = vec![0; s.len() + 1];
-    let mut v = [0; 13];
-    let err = k::ks_grad_header(s.as_bytes(), &mut words, &mut v).unwrap();
-    if err != 0 {
-        return Err(reason(err));
-    }
-    let mut count = 0;
-    let mut points = Vec::new();
-    let mut tags = Vec::new();
-    let mut payloads = Vec::new();
     let mut text = vec![0; s.len()];
-    if v[12] != 0 {
-        let args = split_top(&s[v[10] as usize..v[11] as usize], ',');
-        let cap = args.len() * 2;
-        points.resize(cap, 0);
-        tags.resize(cap, 0);
-        payloads.resize(cap, 0);
-        for arg in args {
-            let mut req = [0; 4];
-            let status =
-                k::ks_grad_stop(arg.as_bytes(), v[0] == 2, &mut words, &mut text, &mut req)
-                    .unwrap();
-            let token = std::str::from_utf8(&text[..req[0] as usize]).unwrap();
-            let mut color = None;
-            let mut stage = 0;
-            loop {
-                stage = k::ks_grad_color_request(req[0] as u32, stage, color.is_some()).unwrap();
-                color = match stage {
-                    0 => break,
-                    1 => crate::style::wide::parse_written(token),
-                    2 => ColorValue::parse_light_dark(token),
-                    3 => Color::parse(token).map(ColorValue::Fixed),
-                    _ => unreachable!(),
-                }
-            }
-            let tag = match color {
-                None => 0,
-                Some(ColorValue::Profiled(_)) => 2,
-                _ => 1,
-            };
-            let err = k::ks_grad_result(status, tag).unwrap();
-            if err != 0 {
-                return Err(reason(err));
-            }
-            let [tag, a, b, c, d] = authored(color.unwrap());
-            count = k::ks_grad_append(
-                &req,
-                &[k::KsColorValue { tag, a, b, c, d }],
-                count,
-                &mut points,
-                &mut tags,
-                &mut payloads,
-            )
-            .unwrap();
-            assert_ne!(count, u32::MAX);
+    let mut v = [0; 18];
+    let mut req = [0; 4];
+    let mut points = [0; 66];
+    let mut tags = [0; 66];
+    let mut payloads = [0; 66];
+    let mut color = None;
+    loop {
+        let [tag, a, b, c, d] = color.map(authored).unwrap_or([7, 0, 0, 0, 0]);
+        let action = k::ks_gradient_step(
+            s.as_bytes(),
+            &[k::KsColorValue { tag, a, b, c, d }],
+            &mut v,
+            &mut args,
+            &mut words,
+            &mut text,
+            &mut req,
+            &mut points,
+            &mut tags,
+            &mut payloads,
+        )
+        .unwrap();
+        let token = std::str::from_utf8(&text[..req[0] as usize]).unwrap();
+        color = match action {
+            1 => crate::style::wide::parse_written(token),
+            2 => ColorValue::parse_light_dark(token),
+            3 => Color::parse(token).map(ColorValue::Fixed),
+            4 => break,
+            257..=287 => return Err(reason(action - 256)),
+            _ => panic!("invalid K layer transaction {action} for {s:?}"),
         }
     }
-    points.truncate(count as usize);
-    let err = k::ks_grad_finish(v[0] == 3, &mut points).unwrap();
-    if err != 0 {
-        return Err(reason(err));
-    }
-    let stops = points
-        .into_iter()
+    let stops = points[..v[15] as usize]
+        .iter()
         .enumerate()
-        .map(|(i, w)| Stop {
+        .map(|(i, &w)| Stop {
             color: from_packed(tags[i], payloads[i]),
             at: f32::from_bits(w as u32),
             unit: [StopUnit::Percent, StopUnit::Px, StopUnit::Auto][(w >> 32) as usize],

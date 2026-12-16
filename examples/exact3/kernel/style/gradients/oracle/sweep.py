@@ -30,6 +30,21 @@ def unit(name):
     code=run.code()
     target=(here.parent/(name+'.lsrk')).read_text()
     assert code.count(target)==1
+    if name=='reader':
+        tests=run.tests()
+        transaction=tests[tests.index('fn ks_gt_step('):tests.index('@export_abi\nfn test_ks_gradients_0(')]
+        records=(here/'replay.lsrk').read_text()
+        dispatch=records[records.index('fn ks_replay_gradients('):].split('@export_abi')[0]
+        dispatch=dispatch.replace('fn ks_replay_gradients(', '''fn ks_gt_record(mode,meta: u32,s,t,trace: Slice[u8]) -> bool:
+	return ks_gt_transaction(s:,t:,trace:,mask: mode==3,failed: meta!=0)
+
+fn ks_replay_gradients(''')
+        selected=[bytes.fromhex(x.split()[1]) for x in (here/'vectors.txt').read_text().splitlines() if x.split()[1][:2] in ('02','03')]
+        for i in range(0,len(selected),12):
+            word=''.join('\\x%02x'%c for c in b''.join(selected[i:i+12]))
+            dispatch+=f'\n@export_abi\nfn test_ks_reader_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_gradients(b"{word}")\n'
+        fixture=transaction+dispatch
+        return focus(code+'\n'+records.split('fn ks_gt_record(')[0],target,fixture)+fixture
     render=(here/'render.lsrk').read_text()
     modes={'image':(), 'text':(9,10), 'samples':(11,)}[name]
     tests='\n'
@@ -62,7 +77,7 @@ def manual(c):
     cache=json.loads((here/'faults.json').read_text())
     rows=list(csv.reader((here/'mutations.tsv').read_text().splitlines(),delimiter='\t'))
     jobs={}
-    for name in ['core','image','text','samples']:
+    for name in ['core','image','text','samples','reader']:
         src=original(True) if name=='core' else unit(name)
         subset=[r for r in rows if any(r[1] in (here.parent/(n+'.lsrk')).read_text() for n in (['geometry','ramp','placed','prelude','grammar','publish'] if name=='core' else [name]))]
         key=digest(c.report['compiler_pin']+src+repr(subset))

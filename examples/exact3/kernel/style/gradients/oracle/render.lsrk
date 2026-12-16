@@ -103,6 +103,7 @@ fn test_ks_grad_text_invalid() -> bool:
 	if ks_gradient_color_text(tag: 4,bits: 0,reference: b"\xff",edit dst: dst.as_mut_slice())!=bad: return false
 	if ks_gradient_color_text(tag: 0,bits: 0,reference: b"",edit dst: dst.as_mut_slice())!=9: return false
 	if ks_gradient_text(headers: v.as_slice().take(10),points: x.as_slice(),lengths: n.as_slice(),colors: b"",edit dst: dst.as_mut_slice())!=bad: return false
+	if ks_gradient_text(headers: v.as_slice().take(10),points: x.as_slice().take(0),lengths: n.as_slice().take(0),colors: b"",edit dst: dst.as_mut_slice())!=bad: return false
 	if ks_gradient_text(headers: v.as_slice(),points: x.as_slice(),lengths: n.as_slice().take(0),colors: b"",edit dst: dst.as_mut_slice())!=bad: return false
 	v[10]=1
 	n[0]=1

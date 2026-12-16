@@ -76,3 +76,24 @@ helpers independently of the waiting ledger.
   A completed result holds five words per sample, the packed pixel
   and position followed by four binary64 linear channels including
   alpha (zero for a legacy ramp). Consume only the returned prefix.
+
+## Layer reader
+
+ks_gradient_step is the binding entry for a whole layer. Supply the
+same source bytes on each call. The private frame uses eighteen u32
+words, four u64 request words, two u64 scratch arrays each one longer
+than the input, a token buffer as long as the input and three output
+columns each of 66 entries. Word 16 starts at zero. Supply a single
+KsColorValue with tag 7 for no result. Execute request 1, 2 or 3 as
+above using the first request word as byte length and resume with the
+answer. Action 4 commits words 0 through 9 and the first v[15] stops.
+Values above 256 carry diagnostic number action minus 256. Zero rejects
+invalid scratch. A rejected frame has no public outputs. Start a fresh
+frame after success or failure. Two spare slots record that the limit
+was crossed while remaining arguments still receive their diagnostics.
+
+The focused gradient suite replaces every method in both gradient
+source files. Refresh the waiting ledger to retire both rows. The
+group invokes the parent join via SOURCES.txt, including reader.lsrk.
+The shared portable provider needs the interpolation formatter, mix
+and linear conversions listed in oracle/inputs.py.

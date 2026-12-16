@@ -76,7 +76,7 @@
     ]
   },
   "text": {
-    "key": "d8f101cd6618595dbe497eeb9aeadf9f514e5adf94475c0252e4e7104c6d6387",
+    "key": "0340690ee99709d21272579a50fcc22d380c2ae78e0dc6d0ca6e75baa8918b34",
     "tests": 57,
     "arms": [
       "native-o3",
@@ -113,6 +113,23 @@
       "previous",
       "suffix",
       "legacy"
+    ]
+  },
+  "reader": {
+    "key": "c09879383806f8f6a20244adbeab4d42c96e8e7997e1a6c39b8237f8466f05ee",
+    "tests": 44,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "readTag",
+      "readLimit",
+      "readDeferred",
+      "readOffset",
+      "readHeader",
+      "readHint"
     ]
   }
 }
