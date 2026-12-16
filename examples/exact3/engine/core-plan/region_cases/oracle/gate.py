@@ -52,8 +52,15 @@ def compare(work,rust,target,run,clean,evidence):
     providers.install_catalogue(work,rust,linked,env,run)
     env = integration.test_env(env)
     with (HERE.parent/'coverage.csv').open() as stream:
-        files = [row['rust_path'] for row in csv.DictReader(stream)]
-    assert len(set(files))==7
+        ledger = list(csv.DictReader(stream))
+    files = [row['rust_path'] for row in ledger]
+    assert len(files)==len(set(files))==7
+    physical = {name:(rust/name).read_bytes().count(b'\n') for name in files}
+    for row in ledger:
+        assert row['kind']=='test' and row['status']=='replayed'
+        assert int(row['rust_lines'])==physical[row['rust_path']]
+        assert row['rung']=='1', 'only the selected projections have portable differentials'
+    evidence['test_lines'] = physical
     evidence['unmodified_tests'] = {f:measure(rust/f) for f in files}
     for name,digest in evidence['unmodified_tests'].items():
         assert measure(linked/name)==digest, name

@@ -6,7 +6,7 @@ fn cp_region_cases_division(data: Slice[u8]) -> u32:
 	initial[0]=data.read_u64_le(0)
 	initial[1]=data.read_u64_le(8)
 	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
-	var msg: FixedArray[u64,10]=fixed_new()
+	var msg: FixedArray[u64,6]=fixed_new()
 	var writes: FixedArray[u64,1]=fixed_new()
 	var pos: u32=16
 	while pos<data.len:

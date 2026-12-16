@@ -61,9 +61,28 @@ def division(tsv):
     base = select(implementation(), ['cp_session_roots', 'cp_session_derive_turn'])
     initial = bytearray(data[:16])
     struct.pack_into('<Q',initial,8,0x7ff0000000000001)
-    return base + (HERE/'division.lsrk').read_text() + test('division', data) + corrupted(
-        'division',data[:124+len(turns[0].split('\t')[0])//2],[(76,2),(84,3),(92,4),(100,5)]) + corrupted(
-        'division',initial,[(8,1)])
+    first_turn = data[:124+len(turns[0].split('\t')[0])//2]
+    source = base + (HERE/'division.lsrk').read_text() + test('division', data)
+    source += corrupted('division',first_turn,[(76,2),(84,3),(92,4),(100,5),(108,4),(116,5)])
+    source += corrupted('division',initial,[(8,1)])
+    # Adapter misuse, separate from the original actions. Invalid derive
+    # identifiers refuse before staging. A store outside the arena refuses
+    # before checking declarations. A refused store publishes no write pc.
+    for label,index,slot,status,reply,pc in [
+        ('last_derive',0xffffffff,1,14,0xffffffff,9),
+        ('oversize_derive',0x100000000,1,8,0,0xffffffffffffffff),
+        ('undeclared',0,0,13,9,0xffffffffffffffff),
+        ('missing_slot',0,2,8,0,0xffffffffffffffff),
+    ]:
+        row = bytearray(first_turn)
+        assert row[133:138]==bytes([34,1,0,0,0])
+        struct.pack_into('<I',row,134,slot)
+        struct.pack_into('<Q',row,60,index)
+        struct.pack_into('<QQ',row,76,status,reply)
+        struct.pack_into('<Q',row,116,pc)
+        source += test('division',row).replace('test_cp_region_cases_division(',
+                                               f'test_cp_region_cases_division_{label}(')
+    return source
 
 
 def nan(tsv, plan=HERE.parents[1]):
