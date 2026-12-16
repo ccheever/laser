@@ -1107,3 +1107,35 @@ Caltrain, Fieldbook, Shop helpers and the static blog now enter Rust
 parity. The unfinished map now lists Caltrain widget, Shop app,
 Shop parts and Shop product. The Rust projection includes the
 trailing screen and every route field name and expression site.
+
+## Production join with all sixteen groups
+
+### inline
+
+The production graph supplies cs_norm_row7 from shared/inline_rows.lsrk.
+The constructor was removed from normalize/objects.lsrk in ade709ca63.
+The staged inline probe links the same constructor. Use cs_norm_splits
+from normalize. The shared expansion schema covers types 115 through
+119 and pairs 203 through 207. Test identity replies stay out of the
+production graph. The group remains open for expansion orchestration.
+
+### substitute
+
+The production join includes the group and its four rows. The
+substitution workspace needs translation from the normalizer offsets
+before it can answer the pending inline requests.
+
+### format
+
+Keep the CST as the source for concrete origins. The production join
+includes the formatter without replacing the cursor CST.
+
+### migrate
+
+The join puts shared/edits.lsrk and cursor before the rewrite passes.
+Full document and formatting replies remain an integration boundary.
+
+### parse_cases
+
+The staged check retains all nine Rust suites. Their inventory status
+is replayed, separate from completed source files.

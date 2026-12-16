@@ -14,6 +14,14 @@ def stage():
     # Groups refer to ../../base from the crate root. Keep the checkout
     # layout even when running from a fresh disposable copy.
     shutil.copytree(root,Path("workspace/contract/syntax"),ignore=ignore)
+    # The inline probe builds a smaller module than its production graph.
+    # Include the same shared constructor in that scratch-only link.
+    probe=Path("workspace/contract/syntax/inline/oracle/join.sh")
+    if probe.is_file() and "shared/inline_rows.lsrk" in json.loads(Path("joined.json").read_text()):
+        anchor='"$src/normalize/objects.lsrk"'
+        code=probe.read_text()
+        assert code.count(anchor)==1
+        probe.write_text(code.replace(anchor,anchor+' "$src/shared/inline_rows.lsrk"'))
     Path("workspace/base").symlink_to(root.parents[1]/"base",target_is_directory=True)
 
 def result(group):

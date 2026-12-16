@@ -1,0 +1,10 @@
+fn cs_norm_row7(edit a: Slice[u64], k, t, f0,f1,f2,f3,f4,f5,f6: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 7)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  cs_norm_set(edit a:, x:, i: 2, v: f2)
+  cs_norm_set(edit a:, x:, i: 3, v: f3)
+  cs_norm_set(edit a:, x:, i: 4, v: f4)
+  cs_norm_set(edit a:, x:, i: 5, v: f5)
+  cs_norm_set(edit a:, x:, i: 6, v: f6)
+  return x
