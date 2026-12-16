@@ -38,30 +38,51 @@ short loan. `ah_jni_aborted` writes one count followed by 64-bit
 IDs in order. A continuation omits the header. Each call returns
 the byte count or -1. The session's empty queue produces no frame.
 `ah_jni_window_intent` writes the verb, one boolean digit and two
-source slot indices in eight bytes. `ah_jni_select` uses tags 1–7
+source slot indices in eight bytes. `ah_jni_select` uses tags 1–8
 for time, hinge, gesture flags, layout time, curve presence, SDK
-selection and layout output eligibility. Signed values cross as
+selection, layout output eligibility and arm64 layout time. Signed values cross as
 raw bits of the corresponding Java integer width.
 
-The two short JNI files that hand off clipboard and palette calls
-are platform shims. Their portable behavior belongs to the effects
-and colours groups. No Android ART, APK, device, platform clipboard
-or palette delivery is claimed. The host checks keep the JVM and
-two device tests ignored and separately run the IME source check.
+The clipboard controller writes the active ticket even when the queue
+has no new text. If creating the Java string fails after dequeuing,
+it retires that ticket. The palette controller distinguishes a
+pending exception, a bad length and an unchanged palette. Java owns
+allocation and exception delivery. The provider owns queue contents
+and the applied palette.
 
-Run `./jni/check.sh` for the capture, differential comparison,
-replacement, bypass checks and mutation review. Use `audit` for
-a fresh mechanical sample and `bench` for the timing comparison.
-[Evidence](evidence.json) covers 56 passing reference cases, 55
-passing replacement cases, 82 records, six three-arm tests and
-Wasm. The first short-loan tests missed a header with no IDs
-and a string cut after the first scalar. The updated check caught
-all 90 sampled changes, 20 directed edits and 13 bypasses.
+Each byte transfer starts with zeroed or previously completed
+seven-word slot and five-word loan storage. A slot is private to
+one operation until completion. The slot retains the generation.
+Its ticket advances on accepting a reply. The caller echoes session,
+generation, ticket and operation, reserves the requested storage
+before pinning and releases even after cancellation. The K progress
+record reports copied bytes and remaining capacity. Discard unpublished
+output on failure. The host adapter uses one fresh slot per synchronous
+call. These identities do not protect Java session pointers from reuse.
 
-The implementation has 108 K lines. Scaffolding consists of
-104 K replay lines, 78 Rust adapter lines, 68 Rust capture lines,
-200 Rust host fixture lines, 145 Rust generator and timing lines,
-152 Python lines for setup and substitution and ten shell lines.
+## Checks
+
+From this directory run `./check.sh` with the lane environment or
+provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, RUST_TREE,
+CARGO_TARGET_DIR, RUSTUP_TOOLCHAIN and EXACT3_PIN. It regenerates
+[evidence.json](evidence.json), checks all committed vectors, runs the
+host package twice, injects faults and checks the hashes of the
+mechanical runs. Use `./check.sh audit` to reseed, `./check.sh replay`
+without a Rust tree, `./check.sh bench` for timing or
+`./check.sh joined` for the [combined package](oracle/joined.json).
+
+The full package run linked 14 groups in the parent join order.
+The ordinary tests have no Android VM on this host. Read
+[NOTES.md](NOTES.md) for retained host responsibilities, including
+feature-gated paths. [research.md](research.md) records failures
+and [coverage.csv](coverage.csv) is the row ledger.
+
+The six local release files contain 293 K lines. The shared
+definitions and lead decoder are linked unchanged through join.txt.
+Scaffolding comprises 546 K replay lines, 586 Rust adapter lines,
+902 Rust fixture, capture and timing lines, 582 Python lines and
+23 shell lines. The line totals exclude the parent runner, generated
+bindings, fixtures in the parent and data files.
 
 ## Interface and ownership
 
@@ -75,9 +96,9 @@ admission before a host dereference, and cleanup before returning.
 
 | Rust export | K boundary | Retained owner |
 |---|---|---|
-| `Native_launchUrls` | `ah_transfer_start` | Session |
-| `Native_launchRequests` | `ah_transfer_start` | Session |
-| `Native_create` | `ah_jni_boot` | Session |
+| `Native_launchUrls` | ah_jni_bytes_begin and ah_transfer_start | Session |
+| `Native_launchRequests` | ah_jni_bytes_begin and ah_transfer_start | Session |
+| `Native_create` | ah_jni_bytes_begin and ah_jm_begin | Session |
 | `Native_takeKept` | `ah_handle_dispatch` | Session |
 | `Native_createWithKept` | `ah_jni_boot` | Session |
 | `IbexNative_createWithKeptAndIbc` | `ah_jni_boot` | Session |
@@ -89,8 +110,8 @@ admission before a host dereference, and cleanup before returning.
 | `Native_refuseDelta` | `ah_handle_dispatch` | Session |
 | `Native_takeHttpRequests` | `ah_handle_dispatch` | Session |
 | `Native_takeAbortedHttp` | `ah_jni_aborted` | Session |
-| `Native_completeHttp` | `ah_handle_dispatch` | Session |
-| `Native_failHttp` | `ah_handle_dispatch` | Session |
+| `Native_completeHttp` | ah_jni_route and ah_jni_bytes_begin | Session |
+| `Native_failHttp` | ah_jni_route and ah_jni_select | Session |
 | `Native_press` | `ah_handle_dispatch` | Session |
 | `HrefNative_pressOrExternalHref` | `ah_handle_dispatch` | Session |
 | `Native_text` | `ah_handle_dispatch` | Session |
@@ -100,13 +121,13 @@ admission before a host dereference, and cleanup before returning.
 | `Native_nativeEvent` | `ah_handle_dispatch` | Session |
 | `Native_scroll` | `ah_handle_dispatch` | Session |
 | `Native_quietInterval` | `ah_handle_dispatch` | Session |
-| `Native_back` | `ah_handle_dispatch` | Session |
+| `Native_back` | ah_jni_route and ah_jni_select | Session |
 | `Native_resizeWindow` | `ah_handle_dispatch` | Session |
 | `Native_setDark` | `ah_handle_dispatch` | Session |
 | `Native_lastError` | `ah_handle_dispatch` | Session |
 | `Native_setSurfaceRecord` | `ah_handle_dispatch` | Session |
 | `Native_takeSurfaceMessage` | `ah_handle_dispatch` | Session |
-| `Native_nextDeadline` | `ah_handle_dispatch` | Session |
+| `Native_nextDeadline` | ah_handle_dispatch and ah_jni_route | Session |
 | `Native_wakeDeadline` | `ah_handle_dispatch` | Session |
 | `Native_setClockPaused` | `ah_handle_dispatch` | Session |
 | `DialogNative_activateDialogAction` | `ah_handle_dispatch` | Session |
@@ -118,16 +139,16 @@ admission before a host dereference, and cleanup before returning.
 | `ClipboardNative_next` | `ah_jni_clipboard` | Clipboard queue |
 | `ClipboardNative_finish` | `ah_jni_clipboard` | Clipboard queue |
 | `DynamicPaletteNative_setDynamicPalette` | `ah_jni_palette` | Palette store |
-| `Native_gestureCreate` | `ah_jni_boot` | Gesture session |
+| `Native_gestureCreate` | Host box, motion ah_gestures_new | Gesture session |
 | `Native_gestureDestroy` | `ah_handle_dispatch` | Gesture session |
-| `Native_gestureRegisterDsl` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureRegisterDsl` | ah_handle_dispatch and ah_jni_route | Gesture session |
 | `Native_gestureScrollArbitration` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureStepPointer` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureAdvance` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureNextDeadline` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureDetachNode` | `ah_handle_dispatch` | Gesture session |
-| `Native_gestureSampleTransform` | `ah_handle_dispatch` | Gesture session |
-| `Native_gestureHandoffBounds` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureSampleTransform` | ah_handle_dispatch and ah_jni_region | Gesture session |
+| `Native_gestureHandoffBounds` | ah_handle_dispatch and ah_jni_region | Gesture session |
 | `Native_gestureTakeHaptics` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureTakeCommits` | `ah_jni_decimal` | Gesture session |
 | `Native_gestureObserveStyle` | `ah_handle_dispatch` | Gesture session |
@@ -136,20 +157,20 @@ admission before a host dereference, and cleanup before returning.
 | `Native_gestureReorderStepScroll` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureReorderRejectHold` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureReorderCancel` | `ah_handle_dispatch` | Gesture session |
-| `Native_gestureReorderAutoscroll` | `ah_handle_dispatch` | Gesture session |
-| `Native_gestureReorderLifted` | `ah_handle_dispatch` | Gesture session |
+| `Native_gestureReorderAutoscroll` | ah_handle_dispatch and ah_jni_region | Gesture session |
+| `Native_gestureReorderLifted` | ah_handle_dispatch and ah_jni_region | Gesture session |
 | `Native_gestureReorderSiblingOffsets` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureReorderActions` | `ah_jni_decimal` | Gesture session |
 | `Native_gestureReorderStepAction` | `ah_handle_dispatch` | Gesture session |
 | `Native_gestureSetScale` | `ah_handle_dispatch` | Gesture session |
-| `LayoutNative_create` | `ah_jni_boot` | Layout engine |
+| `LayoutNative_create` | Host engine box, no K allocation | Layout engine |
 | `LayoutNative_destroy` | `ah_handle_dispatch` | Layout engine |
 | `LayoutNative_remove` | `ah_handle_dispatch` | Layout engine |
 | `LayoutNative_advance` | `ah_jni_select` | Layout engine |
 | `LayoutNative_observe` | `ah_jni_select` | Layout engine |
 | `LayoutNative_sample` | `ah_jni_select` | Layout engine |
-| `Native_invalidateTier2Env` | `ah_handle_dispatch` | Text shaper |
-| `Native_appCreate` | `ah_jni_boot` | AndroidApp and window session |
+| `Native_invalidateTier2Env` | ah_handle_dispatch, gated host invalidation | Text shaper |
+| `Native_appCreate` | ah_jni_bytes_begin and host app box | AndroidApp and window session |
 | `Native_appDestroy` | `ah_handle_dispatch` | AndroidApp and window session |
 | `Native_appFindWindowByTarget` | `ah_handle_dispatch` | AndroidApp and window session |
 | `Native_appAuthEpoch` | `ah_handle_dispatch` | AndroidApp and window session |
@@ -167,7 +188,7 @@ admission before a host dereference, and cleanup before returning.
 | gestures and window re-exports | Same entries as above | No duplicate storage |
 | delete_local_ref, raw::find_class, raw::exception_pending | VM calls | Scoped JVM frame |
 | raw::throw_refusal | ah_jni_string | Per-call message loan |
-| raw::read_byte_array, new_byte_array, read_int_array | ah_transfer_start and ah_transfer_complete | K loan cursor, VM buffer |
+| raw::read_byte_array, new_byte_array, read_int_array | ah_jni_bytes_begin, reserve, reply and ah_transfer_start, complete | K loan cursor, VM buffer |
 | ScopedEnv::attach, raw, Drop | ah_vm_query, ah_vm_complete, ah_vm_release | Guard owns only a new attachment |
 | JniMeasure::new, measure, measure_paragraph, Drop | ah_jm_begin, ah_jm_complete, ah_jm_admit | Session owns both global references |
 | JniWakeBox::new, wake, Drop | ah_waker_begin, ah_waker_next, ah_waker_use | Application registration |

@@ -28,7 +28,7 @@ jni/bytes.lsrk	56	1	==	!=	refused	1	return q.session==c.session and q.generation
 jni/bytes.lsrk	62	1	slot.len<7 or loan.len<5	false	refused	1	if slot.len<7 or loan.len<5: return 2
 jni/bytes.lsrk	62	1	<	<=	refused	1	if slot.len<7 or loan.len<5: return 2
 jni/bytes.lsrk	62	1	or	and	refused	1	if slot.len<7 or loan.len<5: return 2
-jni/bytes.lsrk	65	1	q.op<6 or not ah_jni_matches(q:,c:)	true	refused	1	if q.op<6 or not ah_jni_matches(q:,c:): return 3
+jni/bytes.lsrk	65	1	q.op<6 or not ah_jni_matches(q:,c:)	true	refused	0	if q.op<6 or not ah_jni_matches(q:,c:): return 3
 jni/bytes.lsrk	66	1	op==9 and slot[5]<as_u64(q.count)	true	refused	1	if op==9 and slot[5]<as_u64(q.count): return 1
 jni/bytes.lsrk	66	1	==	!=	refused	1	if op==9 and slot[5]<as_u64(q.count): return 1
 jni/bytes.lsrk	66	1	and	or	refused	1	if op==9 and slot[5]<as_u64(q.count): return 1

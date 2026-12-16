@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-jni/effects.lsrk	9	1	step==0	true	refused	1	if step==0:
+jni/effects.lsrk	9	1	step==0	true	refused	0	if step==0:
 jni/effects.lsrk	9	1	step==0	false	refused	1	if step==0:
 jni/effects.lsrk	9	1	==	!=	refused	1	if step==0:
 jni/effects.lsrk	10	1	ah_handle_dispatch(handle:,tag:3,a:stamp,b:0,c:0)	false	refused	1	if ah_handle_dispatch(handle:,tag:3,a:stamp,b:0,c:0): return 2

@@ -94,3 +94,36 @@ allocated array has zero committed bytes before the region write,
 a second palette refusal is terminal, the unsigned sign boundary
 clamps and an unknown output kind has no regions. All 240 sampled
 faults were then refused.
+
+## Runtime verification and limits
+
+The control that changed `space<loan[2]` to `space<=loan[2]`
+made the test driver repeat an exact-size reservation. The first run
+was stopped with “RuntimeError: unconfirmed if space<loan[2]: return 1
+-> if space<=loan[2]: return 1”. The replay now requires the next
+status to be pending as soon as the exact space is provided. This
+checks progress before issuing any further operation.
+
+The separate JVM invocation returned “Android JVM test unavailable
+(exit 77): javac >= 17 required (found None)”. The Kotlin compiler
+and Android 36 jar were also absent from the test discovery paths.
+Neither Android journey ran. No Java VM or platform equivalence is
+claimed. A Cargo metadata scan of the pinned workspace found no
+dependent to use for rung 3.
+
+The scratch capture uses the pinned function bodies or extracted
+expressions and the cfg(test) module arrangement in oracle/setup.py.
+The highest-risk differences are handle lifetime across callbacks,
+platform exceptions at unobserved points, unbounded foreign buffers
+and interactions between feature-gated providers. The byte request
+identity covers a single transfer slot. Host object lifetime remains
+a precondition. UTF-16 conversion is the only measured timing workload.
+
+The combined release linked 164 inputs from 14 groups. Both builds
+reported 4,139 approved Lean sites and 3,088 residual. The combined
+adapter kept the original integration test files unchanged and passed
+178 tests with 12 ignored. This is an integration smoke test. Only
+the separate JNI doubles cross the gated platform entry points.
+No additional external crates or private implementations of sibling
+providers were introduced. Shared K modules, the lead decoder and
+the parent scene and base copies are reused through the join.

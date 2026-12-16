@@ -1,5 +1,6 @@
 """Record real Cargo dependents, suite membership, and the tested ABI."""
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,11 @@ data=json.loads(evidence.read_text())
 with (root/"coverage.csv").open() as stream:
     rows=list(csv.DictReader(stream))
 assert len({r["rust_path"] for r in rows})==len(rows)
+source_hashes=json.loads((root/"oracle/sources.json").read_text())
+assert set(source_hashes)=={r["rust_path"] for r in rows}
 for row in rows:
+    file=row["rust_path"]
+    assert source_hashes[file]==hashlib.sha256((source/file).read_bytes()).hexdigest(),file
     assert len((source/row["rust_path"]).read_text().splitlines())==int(row["rust_lines"])
     for name in row["k_paths"].split():
         assert (root/name).is_file()
@@ -23,6 +28,7 @@ cmd=["cargo","metadata","--offline","--locked","--format-version","1","--no-deps
 packages=json.loads(subprocess.check_output(cmd,cwd=source))["packages"]
 assert any(p["name"]=="exact-android" for p in packages)
 data["commands"].append(" ".join(cmd))
+data["source_hashes"]="oracle/sources.json"
 data["workspace"]=dict(packages=len(packages),dependents=sorted(p["name"] for p in packages
     if any(d["name"]=="exact-android" for d in p["dependencies"])))
 for phase,name in [("capture","reference"),("integrated","adapter")]:

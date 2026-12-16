@@ -5,7 +5,7 @@ jni/dispatch.lsrk	6	1	or	and	refused	1	if n>dst.len or ids.len>(dst.len-n)/8: re
 jni/dispatch.lsrk	6	1	n>dst.len or ids.len>(dst.len-n)/8	true	refused	1	if n>dst.len or ids.len>(dst.len-n)/8: return -1
 jni/dispatch.lsrk	7	1	first	false	refused	1	if first: scene_put32(edit dst:,i:0,v:as_u32(total&0xffffffff))
 jni/dispatch.lsrk	18	1	dst.len<8	true	refused	1	if dst.len<8: return 0
-jni/dispatch.lsrk	18	1	<	<=	refused	1	if dst.len<8: return 0
+jni/dispatch.lsrk	18	1	<	<=	refused	0	if dst.len<8: return 0
 jni/dispatch.lsrk	21	1	flag	true	refused	1	if flag: dst[5]=49
 jni/dispatch.lsrk	21	1	flag	false	refused	1	if flag: dst[5]=49
 jni/dispatch.lsrk	24	1	open	false	refused	1	if open:
@@ -13,7 +13,7 @@ jni/dispatch.lsrk	26	1	<	<=	refused	0	for i in 0..<4: dst[i]=name[i]
 jni/dispatch.lsrk	32	1	<	<=	refused	0	for i in 0..<5: dst[i]=name[i]
 jni/dispatch.lsrk	38	1	>=	>	refused	1	if a>=0x8000000000000000: return 0
 jni/dispatch.lsrk	38	1	a>=0x8000000000000000	true	refused	1	if a>=0x8000000000000000: return 0
-jni/dispatch.lsrk	40	1	op==2	true	refused	1	if op==2:
+jni/dispatch.lsrk	40	1	op==2	true	refused	0	if op==2:
 jni/dispatch.lsrk	40	1	op==2	false	refused	1	if op==2:
 jni/dispatch.lsrk	41	1	a>=0x80000000	true	refused	1	if a>=0x80000000: return 0
 jni/dispatch.lsrk	43	1	==	!=	refused	1	if op==3: return a|(b<<1)
@@ -21,12 +21,12 @@ jni/dispatch.lsrk	43	1	op==3	true	refused	1	if op==3: return a|(b<<1)
 jni/dispatch.lsrk	44	1	==	!=	refused	1	if op==4 or op==8:
 jni/dispatch.lsrk	44	1	or	and	refused	1	if op==4 or op==8:
 jni/dispatch.lsrk	44	1	op==4 or op==8	true	refused	1	if op==4 or op==8:
-jni/dispatch.lsrk	46	1	==	!=	refused	1	if op==8 and (a<<1)==0 and (b<<1)==0: return a&b
+jni/dispatch.lsrk	46	1	==	!=	refused	0	if op==8 and (a<<1)==0 and (b<<1)==0: return a&b
 jni/dispatch.lsrk	46	1	==	!=	refused	1	if op==8 and (a<<1)==0 and (b<<1)==0: return a&b
 jni/dispatch.lsrk	47	1	or	and	refused	1	if f64_from_bits(a)>f64_from_bits(b) or f64_from_bits(b)!=f64_from_bits(b): return a
 jni/dispatch.lsrk	49	1	op==5	false	refused	1	if op==5:
 jni/dispatch.lsrk	50	1	a>=0x80000000	false	refused	1	if a>=0x80000000: return 0
-jni/dispatch.lsrk	50	1	>=	>	refused	1	if a>=0x80000000: return 0
+jni/dispatch.lsrk	50	1	>=	>	refused	0	if a>=0x80000000: return 0
 jni/dispatch.lsrk	50	1	a>=0x80000000	true	refused	1	if a>=0x80000000: return 0
 jni/dispatch.lsrk	52	1	op==6	true	refused	1	if op==6:
 jni/dispatch.lsrk	52	1	==	!=	refused	1	if op==6:

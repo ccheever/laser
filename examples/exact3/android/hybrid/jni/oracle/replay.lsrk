@@ -358,6 +358,7 @@ fn ah_jni_byte_case(write:bool,x,want:Slice[u8],edit dst:Slice[u8]) -> bool:
 		if status==1:
 			if loan[2]!=as_u32(x[0]): return false
 			status=ah_jni_bytes_reserve(edit slot:slot.as_mut_slice(),loan:loan.as_slice(),space:loan[2])
+			if status!=4: return false
 			continue
 		let op=loan[1]
 		var result:i32=0
