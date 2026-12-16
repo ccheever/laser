@@ -195,6 +195,102 @@
         "exit": 0,
         "approved": 220,
         "residual": 9
+      },
+      {
+        "name": "lean_reply",
+        "cwd": "$WORK",
+        "command": "$LASER build reply.lsrk --release --lean",
+        "exit": 0,
+        "approved": 63,
+        "residual": 18
+      },
+      {
+        "name": "build_reply_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build reply_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_reply_invalid --wasm-export laser_test_cli_reply_missing_fields --wasm-export laser_test_cli_reply_0 --wasm-export laser_test_cli_reply_1 --wasm-export laser_test_cli_reply_2 --wasm-export laser_test_cli_reply_3 --wasm-export laser_test_cli_reply_4 --wasm-export laser_test_cli_reply_5 --wasm-export laser_test_cli_reply_6 --wasm-export laser_test_cli_reply_7 --wasm-export laser_test_cli_reply_8 --wasm-export laser_test_cli_reply_9 --wasm-export laser_test_cli_reply_10 --wasm-export laser_test_cli_reply_11 --wasm-export laser_test_cli_reply_12 --wasm-export laser_test_cli_reply_13 --wasm-export laser_test_cli_reply_14 --wasm-export laser_test_cli_reply_15 --wasm-export laser_test_cli_reply_16 --wasm-export laser_test_cli_reply_17 --wasm-export laser_test_cli_reply_18 --wasm-export laser_test_cli_reply_19 --wasm-export laser_test_cli_reply_20 --wasm-export laser_test_cli_reply_21 --wasm-export laser_test_cli_reply_22 --wasm-export laser_test_cli_reply_23 --wasm-export laser_test_cli_reply_24 --wasm-export laser_test_cli_reply_25 --wasm-export laser_test_cli_reply_26 --wasm-export laser_test_cli_reply_27 --wasm-export laser_test_cli_reply_28 --wasm-export laser_test_cli_reply_29 --wasm-export laser_test_cli_reply_30 --wasm-export laser_test_cli_reply_31 --wasm-export laser_test_cli_reply_32 --wasm-export laser_test_cli_reply_33 --wasm-export laser_test_cli_reply_34 --wasm-export laser_test_cli_reply_35 --wasm-export laser_test_cli_reply_36 --wasm-export laser_test_cli_reply_37 --wasm-export laser_test_cli_reply_38 --wasm-export laser_test_cli_reply_39 --wasm-export laser_test_cli_reply_40 --wasm-export laser_test_cli_reply_41 --wasm-export laser_test_cli_reply_42 --wasm-export laser_test_cli_reply_43 --wasm-export laser_test_cli_reply_44 --wasm-export laser_test_cli_reply_45 --wasm-export laser_test_cli_reply_46 --wasm-export laser_test_cli_reply_47 --wasm-export laser_test_cli_reply_48 --wasm-export laser_test_cli_reply_49 --wasm-export laser_test_cli_reply_50 --wasm-export laser_test_cli_reply_51 --wasm-export laser_test_cli_reply_52 --wasm-export laser_test_cli_reply_53 --wasm-export laser_test_cli_reply_54 --wasm-export laser_test_cli_reply_55 --wasm-export laser_test_cli_reply_56 --wasm-export laser_test_cli_reply_57 --wasm-export laser_test_cli_reply_58 --wasm-export laser_test_cli_reply_59 --wasm-export laser_test_cli_reply_60 --wasm-export laser_test_cli_reply_61 --wasm-export laser_test_cli_reply_62 --wasm-export laser_test_cli_reply_63 --wasm-export laser_test_cli_reply_64 --wasm-export laser_test_cli_reply_65 --wasm-export laser_test_cli_reply_66 --wasm-export laser_test_cli_reply_67 --wasm-export laser_test_cli_reply_68 --wasm-export laser_test_cli_reply_69 --wasm-export laser_test_cli_reply_70 --wasm-export laser_test_cli_reply_71 --wasm-export laser_test_cli_reply_72 --wasm-export laser_test_cli_reply_73 --wasm-export laser_test_cli_reply_74 --wasm-export laser_test_cli_reply_75 --wasm-export laser_test_cli_reply_76 --wasm-export laser_test_cli_reply_77 --wasm-export laser_test_cli_reply_78 --wasm-export laser_test_cli_reply_79 --wasm-export laser_test_cli_reply_80 --wasm-export laser_test_cli_reply_81 --wasm-export laser_test_cli_reply_82 --wasm-export laser_test_cli_reply_83 --wasm-export laser_test_cli_reply_84 --wasm-export laser_test_cli_reply_85 --wasm-export laser_test_cli_reply_86 --wasm-export laser_test_cli_reply_87 --wasm-export laser_test_cli_reply_88 --wasm-export laser_test_cli_reply_89 --wasm-export laser_test_cli_reply_90 --wasm-export laser_test_cli_reply_91 --wasm-export laser_test_cli_reply_92 --wasm-export laser_test_cli_reply_93 --wasm-export laser_test_cli_reply_94 --wasm-export laser_test_cli_reply_95 --wasm-export laser_test_cli_reply_96 --wasm-export laser_test_cli_reply_97 --wasm-export laser_test_cli_reply_98 --wasm-export laser_test_cli_reply_99 --wasm-export laser_test_cli_reply_100 --wasm-export laser_test_cli_reply_101 --wasm-export laser_test_cli_reply_102 --wasm-export laser_test_cli_reply_103 --wasm-export laser_test_cli_reply_104 --wasm-export laser_test_cli_reply_105 --wasm-export laser_test_cli_reply_106 --wasm-export laser_test_cli_reply_107 --wasm-export laser_test_cli_reply_108 --wasm-export laser_test_cli_reply_109 --wasm-export laser_test_cli_reply_110 --wasm-export laser_test_cli_reply_111 --wasm-export laser_test_cli_reply_112 --wasm-export laser_test_cli_reply_113 --wasm-export laser_test_cli_reply_114 --wasm-export laser_test_cli_reply_115 --wasm-export laser_test_cli_reply_116 --wasm-export laser_test_cli_reply_117 --wasm-export laser_test_cli_reply_118 --wasm-export laser_test_cli_reply_119 --wasm-export laser_test_cli_reply_120 --wasm-export laser_test_cli_reply_121 --wasm-export laser_test_cli_reply_122 --wasm-export laser_test_cli_reply_123 --wasm-export laser_test_cli_reply_124 --wasm-export laser_test_cli_reply_125 --wasm-export laser_test_cli_reply_126 --wasm-export laser_test_cli_reply_127 --wasm-export laser_test_cli_reply_128 --wasm-export laser_test_cli_reply_129 --wasm-export laser_test_cli_reply_130 --wasm-export laser_test_cli_reply_131 --wasm-export laser_test_cli_reply_132 --wasm-export laser_test_cli_reply_133 --wasm-export laser_test_cli_reply_134 --wasm-export laser_test_cli_reply_135 --wasm-export laser_test_cli_reply_136 --wasm-export laser_test_cli_reply_137 --wasm-export laser_test_cli_reply_138 --wasm-export laser_test_cli_reply_139 --wasm-export laser_test_cli_reply_140 --wasm-export laser_test_cli_reply_141 --wasm-export laser_test_cli_reply_142 --wasm-export laser_test_cli_reply_143 --wasm-export laser_test_cli_reply_144 --wasm-export laser_test_cli_reply_145 --wasm-export laser_test_cli_reply_146 --wasm-export laser_test_cli_reply_147 --wasm-export laser_test_cli_reply_148 --wasm-export laser_test_cli_reply_149 --wasm-export laser_test_cli_reply_150 --wasm-export laser_test_cli_reply_151 --wasm-export laser_test_cli_reply_152 --wasm-export laser_test_cli_reply_153 --wasm-export laser_test_cli_reply_154 --wasm-export laser_test_cli_reply_155 --wasm-export laser_test_cli_reply_156 --wasm-export laser_test_cli_reply_157 --wasm-export laser_test_cli_reply_158 --wasm-export laser_test_cli_reply_159 --wasm-export laser_test_cli_reply_160 --wasm-export laser_test_cli_reply_161 --wasm-export laser_test_cli_reply_162 --wasm-export laser_test_cli_reply_163 --wasm-export laser_test_cli_reply_164 --wasm-export laser_test_cli_reply_165 --wasm-export laser_test_cli_reply_166 --wasm-export laser_test_cli_reply_167 --wasm-export laser_test_cli_reply_168 --wasm-export laser_test_cli_reply_169 --wasm-export laser_test_cli_reply_170 --wasm-export laser_test_cli_reply_171 --wasm-export laser_test_cli_reply_172 --wasm-export laser_test_cli_reply_173 --wasm-export laser_test_cli_reply_174 --wasm-export laser_test_cli_reply_175 --wasm-export laser_test_cli_reply_176 --wasm-export laser_test_cli_reply_177 --wasm-export laser_test_cli_reply_178 --wasm-export laser_test_cli_reply_179 --wasm-export laser_test_cli_reply_180 --wasm-export laser_test_cli_reply_181 --wasm-export laser_test_cli_reply_182 --wasm-export laser_test_cli_reply_183 --wasm-export laser_test_cli_reply_184 --wasm-export laser_test_cli_reply_185 --wasm-export laser_test_cli_reply_186 --wasm-export laser_test_cli_reply_187 --wasm-export laser_test_cli_reply_188 --wasm-export laser_test_cli_reply_189 --wasm-export laser_test_cli_reply_190 --wasm-export laser_test_cli_reply_191 --wasm-export laser_test_cli_reply_192 --wasm-export laser_test_cli_reply_193 --wasm-export laser_test_cli_reply_194 --wasm-export laser_test_cli_reply_195 --wasm-export laser_test_cli_reply_196 --wasm-export laser_test_cli_reply_197 --wasm-export laser_test_cli_reply_198 --wasm-export laser_test_cli_reply_199 --wasm-export laser_test_cli_reply_200 --wasm-export laser_test_cli_reply_201 --wasm-export laser_test_cli_reply_202 --wasm-export laser_test_cli_reply_203 --wasm-export laser_test_cli_reply_204 --wasm-export laser_test_cli_reply_205 --wasm-export laser_test_cli_reply_206 --wasm-export laser_test_cli_reply_207 --wasm-export laser_test_cli_reply_208 --wasm-export laser_test_cli_reply_209 --wasm-export laser_test_cli_reply_210 --wasm-export laser_test_cli_reply_211 --wasm-export laser_test_cli_reply_212 --wasm-export laser_test_cli_reply_213 --wasm-export laser_test_cli_reply_214 --wasm-export laser_test_cli_reply_215 --wasm-export laser_test_cli_reply_216 --wasm-export laser_test_cli_reply_217 --wasm-export laser_test_cli_reply_218 --wasm-export laser_test_cli_reply_219 --wasm-export laser_test_cli_reply_220 --wasm-export laser_test_cli_reply_221 --wasm-export laser_test_cli_reply_222 --wasm-export laser_test_cli_reply_223 --wasm-export laser_test_cli_reply_224 --wasm-export laser_test_cli_reply_225 --wasm-export laser_test_cli_reply_226 --wasm-export laser_test_cli_reply_227 --wasm-export laser_test_cli_reply_228 --wasm-export laser_test_cli_reply_229 --wasm-export laser_test_cli_reply_230 --wasm-export laser_test_cli_reply_231 --wasm-export laser_test_cli_reply_232 --wasm-export laser_test_cli_reply_233 --wasm-export laser_test_cli_reply_234 --wasm-export laser_test_cli_reply_235 --wasm-export laser_test_cli_reply_236 --wasm-export laser_test_cli_reply_237 --wasm-export laser_test_cli_reply_238 --wasm-export laser_test_cli_reply_239 --wasm-export laser_test_cli_reply_240 --wasm-export laser_test_cli_reply_241 --wasm-export laser_test_cli_reply_242 --wasm-export laser_test_cli_reply_243 --wasm-export laser_test_cli_reply_244 --wasm-export laser_test_cli_reply_245 --wasm-export laser_test_cli_reply_246 --wasm-export laser_test_cli_reply_247 --wasm-export laser_test_cli_reply_248 --wasm-export laser_test_cli_reply_249 --wasm-export laser_test_cli_reply_250 --wasm-export laser_test_cli_reply_251 --wasm-export laser_test_cli_reply_252 --wasm-export laser_test_cli_reply_253 --wasm-export laser_test_cli_reply_254 --wasm-export laser_test_cli_reply_255 --wasm-export laser_test_cli_reply_256 --wasm-export laser_test_cli_reply_257 --wasm-export laser_test_cli_reply_258 --wasm-export laser_test_cli_reply_259 --wasm-export laser_test_cli_reply_260 --wasm-export laser_test_cli_reply_261 --wasm-export laser_test_cli_reply_262 --wasm-export laser_test_cli_reply_263 --wasm-export laser_test_cli_reply_264 --wasm-export laser_test_cli_reply_265 --wasm-export laser_test_cli_reply_266 --wasm-export laser_test_cli_reply_267 --wasm-export laser_test_cli_reply_268 --wasm-export laser_test_cli_reply_269 --wasm-export laser_test_cli_reply_270 --wasm-export laser_test_cli_reply_271 --wasm-export laser_test_cli_reply_272 --wasm-export laser_test_cli_reply_273 --wasm-export laser_test_cli_reply_274 --wasm-export laser_test_cli_reply_275 --wasm-export laser_test_cli_reply_276 --wasm-export laser_test_cli_reply_277 --wasm-export laser_test_cli_reply_278 --wasm-export laser_test_cli_reply_279 --wasm-export laser_test_cli_reply_280 --wasm-export laser_test_cli_reply_281 --wasm-export laser_test_cli_reply_282 --wasm-export laser_test_cli_reply_283 --wasm-export laser_test_cli_reply_284 --wasm-export laser_test_cli_reply_285 --wasm-export laser_test_cli_reply_286 --wasm-export laser_test_cli_reply_287 --wasm-export laser_test_cli_reply_288 --wasm-export laser_test_cli_reply_289 --wasm-export laser_test_cli_reply_290 --wasm-export laser_test_cli_reply_291 --wasm-ld-arg=-zstack-size=524288 -o reply_wasm.wasm",
+        "exit": 0,
+        "approved": 392,
+        "residual": 25
+      },
+      {
+        "name": "lean_read",
+        "cwd": "$WORK",
+        "command": "$LASER build read.lsrk --release --lean",
+        "exit": 0,
+        "approved": 71,
+        "residual": 42
+      },
+      {
+        "name": "build_read_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build read_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_read_bounds --wasm-export laser_test_cli_read_declines_writes --wasm-export laser_test_cli_read_1 --wasm-export laser_test_cli_read_2 --wasm-export laser_test_cli_read_3 --wasm-export laser_test_cli_read_4 --wasm-export laser_test_cli_read_5 --wasm-export laser_test_cli_read_6 --wasm-export laser_test_cli_read_7 --wasm-export laser_test_cli_read_8 --wasm-export laser_test_cli_read_9 --wasm-export laser_test_cli_read_10 --wasm-export laser_test_cli_read_11 --wasm-export laser_test_cli_read_12 --wasm-export laser_test_cli_read_13 --wasm-export laser_test_cli_read_14 --wasm-export laser_test_cli_read_15 --wasm-export laser_test_cli_read_16 --wasm-export laser_test_cli_read_17 --wasm-export laser_test_cli_read_18 --wasm-export laser_test_cli_read_19 --wasm-export laser_test_cli_read_20 --wasm-export laser_test_cli_read_21 --wasm-export laser_test_cli_read_22 --wasm-export laser_test_cli_read_23 --wasm-export laser_test_cli_read_24 --wasm-export laser_test_cli_read_25 --wasm-export laser_test_cli_read_26 --wasm-export laser_test_cli_read_27 --wasm-export laser_test_cli_read_28 --wasm-export laser_test_cli_read_29 --wasm-export laser_test_cli_read_30 --wasm-export laser_test_cli_read_31 --wasm-export laser_test_cli_read_32 --wasm-export laser_test_cli_read_33 --wasm-export laser_test_cli_read_34 --wasm-export laser_test_cli_read_35 --wasm-export laser_test_cli_read_36 --wasm-export laser_test_cli_read_37 --wasm-export laser_test_cli_read_38 --wasm-export laser_test_cli_read_39 --wasm-export laser_test_cli_read_40 --wasm-export laser_test_cli_read_41 --wasm-export laser_test_cli_read_42 --wasm-export laser_test_cli_read_43 --wasm-export laser_test_cli_read_44 --wasm-export laser_test_cli_read_45 --wasm-export laser_test_cli_read_46 --wasm-export laser_test_cli_read_47 --wasm-export laser_test_cli_read_48 --wasm-export laser_test_cli_read_49 --wasm-export laser_test_cli_read_50 --wasm-export laser_test_cli_read_51 --wasm-export laser_test_cli_read_52 --wasm-export laser_test_cli_read_53 --wasm-export laser_test_cli_read_54 --wasm-export laser_test_cli_read_55 --wasm-export laser_test_cli_read_56 --wasm-export laser_test_cli_read_57 --wasm-export laser_test_cli_read_58 --wasm-export laser_test_cli_read_59 --wasm-export laser_test_cli_read_60 --wasm-export laser_test_cli_read_61 --wasm-export laser_test_cli_read_62 --wasm-export laser_test_cli_read_63 --wasm-export laser_test_cli_read_64 --wasm-export laser_test_cli_read_65 --wasm-export laser_test_cli_read_66 --wasm-export laser_test_cli_read_67 --wasm-export laser_test_cli_read_68 --wasm-export laser_test_cli_read_69 --wasm-export laser_test_cli_read_70 --wasm-export laser_test_cli_read_71 --wasm-export laser_test_cli_read_72 --wasm-export laser_test_cli_read_73 --wasm-export laser_test_cli_read_74 --wasm-export laser_test_cli_read_75 --wasm-export laser_test_cli_read_76 --wasm-export laser_test_cli_read_77 --wasm-export laser_test_cli_read_78 --wasm-export laser_test_cli_read_79 --wasm-export laser_test_cli_read_80 --wasm-export laser_test_cli_read_81 --wasm-export laser_test_cli_read_82 --wasm-export laser_test_cli_read_83 -o read_wasm.wasm",
+        "exit": 0,
+        "approved": 160,
+        "residual": 47
+      },
+      {
+        "name": "lean_admission",
+        "cwd": "$WORK",
+        "command": "$LASER build admission.lsrk --release --lean",
+        "exit": 0,
+        "approved": 32,
+        "residual": 37
+      },
+      {
+        "name": "build_admission_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build admission_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_admission_inputs --wasm-export laser_test_cli_admission_direct_failure --wasm-export laser_test_cli_admit_0 --wasm-export laser_test_cli_admit_1 --wasm-export laser_test_cli_admit_2 --wasm-export laser_test_cli_admit_3 --wasm-export laser_test_cli_admit_4 --wasm-export laser_test_cli_admit_5 --wasm-export laser_test_cli_admit_6 --wasm-export laser_test_cli_admit_7 --wasm-export laser_test_cli_admit_8 --wasm-export laser_test_cli_admit_9 --wasm-export laser_test_cli_admit_10 --wasm-export laser_test_cli_admit_11 --wasm-export laser_test_cli_admit_12 --wasm-export laser_test_cli_admit_13 --wasm-export laser_test_cli_admit_14 --wasm-export laser_test_cli_admit_15 --wasm-export laser_test_cli_admit_16 --wasm-export laser_test_cli_admit_17 --wasm-export laser_test_cli_admit_18 --wasm-export laser_test_cli_admit_19 --wasm-export laser_test_cli_admit_20 --wasm-export laser_test_cli_admit_21 --wasm-export laser_test_cli_admit_22 --wasm-export laser_test_cli_admit_23 --wasm-export laser_test_cli_admit_24 --wasm-export laser_test_cli_admit_25 --wasm-export laser_test_cli_admit_26 --wasm-export laser_test_cli_admit_27 --wasm-export laser_test_cli_admit_28 --wasm-export laser_test_cli_admit_29 --wasm-export laser_test_cli_admit_30 --wasm-export laser_test_cli_admit_31 --wasm-export laser_test_cli_admit_32 --wasm-export laser_test_cli_admit_33 --wasm-export laser_test_cli_admit_34 --wasm-export laser_test_cli_admit_35 --wasm-export laser_test_cli_admit_36 --wasm-export laser_test_cli_admit_37 --wasm-export laser_test_cli_admit_38 --wasm-export laser_test_cli_admit_39 --wasm-export laser_test_cli_admit_40 --wasm-export laser_test_cli_admit_41 --wasm-export laser_test_cli_admit_42 --wasm-export laser_test_cli_admit_43 --wasm-export laser_test_cli_admit_44 --wasm-export laser_test_cli_admit_45 --wasm-export laser_test_cli_admit_46 --wasm-export laser_test_cli_admit_47 --wasm-export laser_test_cli_admit_48 --wasm-export laser_test_cli_admit_49 --wasm-export laser_test_cli_admit_50 --wasm-export laser_test_cli_admit_51 --wasm-export laser_test_cli_admit_52 --wasm-export laser_test_cli_admit_53 --wasm-export laser_test_cli_admit_54 --wasm-export laser_test_cli_admit_55 --wasm-export laser_test_cli_admit_56 --wasm-export laser_test_cli_admit_57 --wasm-export laser_test_cli_admit_58 --wasm-export laser_test_cli_admit_59 --wasm-export laser_test_cli_admit_60 --wasm-export laser_test_cli_admit_61 --wasm-export laser_test_cli_svg_0 --wasm-export laser_test_cli_svg_1 --wasm-export laser_test_cli_svg_2 --wasm-export laser_test_cli_svg_3 --wasm-export laser_test_cli_svg_4 --wasm-export laser_test_cli_svg_5 --wasm-export laser_test_cli_svg_6 --wasm-export laser_test_cli_svg_7 --wasm-export laser_test_cli_svg_8 --wasm-export laser_test_cli_svg_9 --wasm-export laser_test_cli_svg_10 --wasm-export laser_test_cli_svg_11 --wasm-export laser_test_cli_svg_12 --wasm-export laser_test_cli_svg_13 --wasm-export laser_test_cli_svg_14 --wasm-export laser_test_cli_svg_15 --wasm-export laser_test_cli_svg_16 --wasm-export laser_test_cli_svg_17 --wasm-export laser_test_cli_svg_18 --wasm-export laser_test_cli_svg_19 --wasm-export laser_test_cli_svg_20 --wasm-export laser_test_cli_svg_21 --wasm-export laser_test_cli_svg_22 --wasm-export laser_test_cli_svg_23 --wasm-export laser_test_cli_svg_24 --wasm-export laser_test_cli_svg_25 --wasm-export laser_test_cli_svg_26 --wasm-export laser_test_cli_svg_27 --wasm-export laser_test_cli_svg_28 --wasm-export laser_test_cli_svg_29 --wasm-export laser_test_cli_svg_30 --wasm-export laser_test_cli_svg_31 --wasm-export laser_test_cli_svg_32 --wasm-export laser_test_cli_svg_33 --wasm-export laser_test_cli_svg_34 --wasm-export laser_test_cli_svg_35 --wasm-export laser_test_cli_svg_36 --wasm-export laser_test_cli_svg_37 --wasm-export laser_test_cli_svg_38 --wasm-export laser_test_cli_svg_39 --wasm-export laser_test_cli_svg_40 --wasm-export laser_test_cli_svg_41 --wasm-export laser_test_cli_svg_42 -o admission_wasm.wasm",
+        "exit": 0,
+        "approved": 155,
+        "residual": 54
+      },
+      {
+        "name": "lean_frontend",
+        "cwd": "$WORK",
+        "command": "$LASER build frontend.lsrk --release --lean",
+        "exit": 0,
+        "approved": 12,
+        "residual": 6
+      },
+      {
+        "name": "build_frontend_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build frontend_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_frontend_guard --wasm-export laser_test_cli_frontend_1 --wasm-export laser_test_cli_frontend_2 --wasm-export laser_test_cli_frontend_3 --wasm-export laser_test_cli_frontend_4 --wasm-export laser_test_cli_frontend_5 --wasm-export laser_test_cli_frontend_6 --wasm-export laser_test_cli_frontend_7 --wasm-export laser_test_cli_frontend_8 --wasm-export laser_test_cli_frontend_9 --wasm-export laser_test_cli_frontend_10 --wasm-export laser_test_cli_frontend_11 --wasm-export laser_test_cli_frontend_12 --wasm-export laser_test_cli_frontend_13 --wasm-export laser_test_cli_frontend_14 --wasm-export laser_test_cli_frontend_15 --wasm-export laser_test_cli_frontend_16 --wasm-export laser_test_cli_frontend_17 --wasm-export laser_test_cli_frontend_18 --wasm-export laser_test_cli_frontend_19 --wasm-export laser_test_cli_frontend_20 --wasm-export laser_test_cli_frontend_21 --wasm-export laser_test_cli_frontend_22 --wasm-export laser_test_cli_frontend_23 --wasm-export laser_test_cli_frontend_24 --wasm-export laser_test_cli_frontend_25 --wasm-export laser_test_cli_frontend_26 --wasm-export laser_test_cli_frontend_27 --wasm-export laser_test_cli_frontend_28 --wasm-export laser_test_cli_frontend_29 --wasm-export laser_test_cli_frontend_30 --wasm-export laser_test_cli_frontend_31 --wasm-export laser_test_cli_frontend_32 --wasm-export laser_test_cli_frontend_33 --wasm-export laser_test_cli_frontend_34 --wasm-export laser_test_cli_frontend_35 --wasm-export laser_test_cli_frontend_36 --wasm-export laser_test_cli_frontend_37 --wasm-export laser_test_cli_frontend_38 --wasm-export laser_test_cli_frontend_39 --wasm-export laser_test_cli_frontend_40 --wasm-export laser_test_cli_frontend_41 --wasm-export laser_test_cli_frontend_42 --wasm-export laser_test_cli_frontend_43 --wasm-export laser_test_cli_frontend_44 --wasm-export laser_test_cli_frontend_45 --wasm-export laser_test_cli_frontend_46 --wasm-export laser_test_cli_frontend_47 --wasm-export laser_test_cli_frontend_48 --wasm-export laser_test_cli_frontend_49 --wasm-export laser_test_cli_frontend_50 --wasm-export laser_test_cli_frontend_51 --wasm-export laser_test_cli_frontend_52 --wasm-export laser_test_cli_frontend_53 --wasm-export laser_test_cli_frontend_54 --wasm-export laser_test_cli_frontend_55 --wasm-export laser_test_cli_frontend_56 --wasm-export laser_test_cli_frontend_57 --wasm-export laser_test_cli_frontend_58 --wasm-export laser_test_cli_frontend_59 --wasm-export laser_test_cli_frontend_60 --wasm-export laser_test_cli_frontend_61 --wasm-export laser_test_cli_frontend_62 --wasm-export laser_test_cli_frontend_63 --wasm-export laser_test_cli_frontend_64 --wasm-export laser_test_cli_frontend_65 --wasm-export laser_test_cli_frontend_66 --wasm-export laser_test_cli_frontend_67 --wasm-export laser_test_cli_frontend_68 --wasm-export laser_test_cli_frontend_69 --wasm-export laser_test_cli_frontend_70 --wasm-export laser_test_cli_frontend_71 --wasm-export laser_test_cli_frontend_72 --wasm-export laser_test_cli_frontend_73 --wasm-export laser_test_cli_frontend_74 --wasm-export laser_test_cli_frontend_75 --wasm-export laser_test_cli_frontend_76 --wasm-export laser_test_cli_frontend_77 --wasm-export laser_test_cli_frontend_78 --wasm-export laser_test_cli_frontend_79 --wasm-export laser_test_cli_frontend_80 --wasm-export laser_test_cli_frontend_81 --wasm-export laser_test_cli_frontend_82 --wasm-export laser_test_cli_frontend_83 --wasm-export laser_test_cli_frontend_84 --wasm-export laser_test_cli_frontend_85 --wasm-export laser_test_cli_frontend_86 --wasm-export laser_test_cli_frontend_87 --wasm-export laser_test_cli_frontend_88 --wasm-export laser_test_cli_frontend_89 --wasm-export laser_test_cli_frontend_90 --wasm-export laser_test_cli_frontend_91 --wasm-export laser_test_cli_frontend_92 --wasm-export laser_test_cli_frontend_93 --wasm-export laser_test_cli_frontend_94 --wasm-export laser_test_cli_frontend_95 --wasm-export laser_test_cli_frontend_96 --wasm-export laser_test_cli_frontend_97 --wasm-export laser_test_cli_frontend_98 --wasm-export laser_test_cli_frontend_99 --wasm-export laser_test_cli_frontend_100 --wasm-export laser_test_cli_frontend_101 --wasm-export laser_test_cli_frontend_102 --wasm-export laser_test_cli_frontend_103 --wasm-export laser_test_cli_frontend_104 --wasm-export laser_test_cli_frontend_105 --wasm-export laser_test_cli_frontend_106 --wasm-export laser_test_cli_frontend_107 --wasm-export laser_test_cli_frontend_108 --wasm-export laser_test_cli_frontend_109 --wasm-export laser_test_cli_frontend_110 --wasm-export laser_test_cli_frontend_111 --wasm-export laser_test_cli_frontend_112 --wasm-export laser_test_cli_frontend_113 --wasm-export laser_test_cli_frontend_114 --wasm-export laser_test_cli_frontend_115 --wasm-export laser_test_cli_frontend_116 --wasm-export laser_test_cli_frontend_117 --wasm-export laser_test_cli_frontend_118 --wasm-export laser_test_cli_frontend_119 --wasm-export laser_test_cli_frontend_120 --wasm-export laser_test_cli_frontend_121 --wasm-export laser_test_cli_frontend_122 --wasm-export laser_test_cli_frontend_123 --wasm-export laser_test_cli_frontend_124 --wasm-export laser_test_cli_frontend_125 --wasm-export laser_test_cli_frontend_126 --wasm-export laser_test_cli_frontend_127 --wasm-export laser_test_cli_frontend_128 --wasm-export laser_test_cli_frontend_129 --wasm-export laser_test_cli_frontend_130 --wasm-export laser_test_cli_frontend_131 --wasm-export laser_test_cli_frontend_132 --wasm-export laser_test_cli_frontend_133 --wasm-export laser_test_cli_frontend_134 --wasm-export laser_test_cli_frontend_135 --wasm-export laser_test_cli_frontend_136 --wasm-export laser_test_cli_frontend_137 --wasm-export laser_test_cli_frontend_138 --wasm-export laser_test_cli_frontend_139 --wasm-export laser_test_cli_frontend_140 --wasm-export laser_test_cli_frontend_141 --wasm-export laser_test_cli_frontend_142 --wasm-export laser_test_cli_frontend_143 --wasm-export laser_test_cli_frontend_144 --wasm-export laser_test_cli_frontend_145 --wasm-export laser_test_cli_frontend_146 --wasm-export laser_test_cli_frontend_147 --wasm-export laser_test_cli_frontend_148 --wasm-export laser_test_cli_frontend_149 --wasm-export laser_test_cli_frontend_150 --wasm-export laser_test_cli_frontend_151 --wasm-export laser_test_cli_frontend_152 --wasm-export laser_test_cli_frontend_153 --wasm-export laser_test_cli_frontend_154 --wasm-export laser_test_cli_frontend_155 --wasm-export laser_test_cli_frontend_156 --wasm-export laser_test_cli_frontend_157 --wasm-export laser_test_cli_frontend_158 --wasm-export laser_test_cli_frontend_159 --wasm-export laser_test_cli_frontend_160 --wasm-export laser_test_cli_frontend_161 --wasm-export laser_test_cli_frontend_162 --wasm-export laser_test_cli_frontend_163 --wasm-export laser_test_cli_frontend_164 --wasm-export laser_test_cli_frontend_165 --wasm-export laser_test_cli_frontend_166 --wasm-export laser_test_cli_frontend_167 --wasm-export laser_test_cli_frontend_168 --wasm-export laser_test_cli_frontend_169 --wasm-export laser_test_cli_frontend_170 --wasm-export laser_test_cli_frontend_171 --wasm-export laser_test_cli_frontend_172 --wasm-export laser_test_cli_frontend_173 --wasm-export laser_test_cli_frontend_174 --wasm-export laser_test_cli_frontend_175 --wasm-export laser_test_cli_frontend_176 --wasm-export laser_test_cli_frontend_177 --wasm-export laser_test_cli_frontend_178 --wasm-export laser_test_cli_frontend_179 --wasm-export laser_test_cli_frontend_180 --wasm-export laser_test_cli_frontend_181 --wasm-export laser_test_cli_frontend_182 --wasm-export laser_test_cli_frontend_183 --wasm-export laser_test_cli_frontend_184 --wasm-export laser_test_cli_frontend_185 --wasm-export laser_test_cli_frontend_186 --wasm-export laser_test_cli_frontend_187 --wasm-export laser_test_cli_frontend_188 --wasm-export laser_test_cli_frontend_189 --wasm-export laser_test_cli_frontend_190 --wasm-export laser_test_cli_frontend_191 --wasm-export laser_test_cli_frontend_192 --wasm-export laser_test_cli_frontend_193 --wasm-export laser_test_cli_frontend_194 --wasm-export laser_test_cli_frontend_195 --wasm-export laser_test_cli_frontend_196 --wasm-export laser_test_cli_frontend_197 --wasm-export laser_test_cli_frontend_198 --wasm-export laser_test_cli_frontend_199 --wasm-export laser_test_cli_frontend_200 --wasm-export laser_test_cli_frontend_201 --wasm-export laser_test_cli_frontend_202 --wasm-export laser_test_cli_frontend_203 --wasm-export laser_test_cli_frontend_204 --wasm-export laser_test_cli_frontend_205 --wasm-export laser_test_cli_frontend_206 --wasm-export laser_test_cli_frontend_207 --wasm-export laser_test_cli_frontend_208 --wasm-export laser_test_cli_frontend_209 --wasm-export laser_test_cli_frontend_210 --wasm-export laser_test_cli_frontend_211 --wasm-export laser_test_cli_frontend_212 --wasm-export laser_test_cli_frontend_213 --wasm-export laser_test_cli_frontend_214 --wasm-export laser_test_cli_frontend_215 --wasm-export laser_test_cli_frontend_216 --wasm-export laser_test_cli_frontend_217 --wasm-export laser_test_cli_frontend_218 --wasm-export laser_test_cli_frontend_219 --wasm-export laser_test_cli_frontend_220 --wasm-export laser_test_cli_frontend_221 --wasm-export laser_test_cli_frontend_222 --wasm-export laser_test_cli_frontend_223 --wasm-export laser_test_cli_frontend_224 --wasm-export laser_test_cli_frontend_225 --wasm-export laser_test_cli_frontend_226 --wasm-export laser_test_cli_frontend_227 --wasm-export laser_test_cli_frontend_228 --wasm-export laser_test_cli_frontend_229 --wasm-export laser_test_cli_frontend_230 --wasm-export laser_test_cli_frontend_231 --wasm-export laser_test_cli_frontend_232 --wasm-export laser_test_cli_frontend_233 --wasm-export laser_test_cli_frontend_234 --wasm-export laser_test_cli_frontend_235 --wasm-export laser_test_cli_frontend_236 --wasm-export laser_test_cli_frontend_237 --wasm-export laser_test_cli_frontend_238 --wasm-export laser_test_cli_frontend_239 --wasm-export laser_test_cli_frontend_240 --wasm-export laser_test_cli_frontend_241 --wasm-export laser_test_cli_frontend_242 --wasm-export laser_test_cli_frontend_243 --wasm-export laser_test_cli_frontend_244 --wasm-export laser_test_cli_frontend_245 --wasm-export laser_test_cli_frontend_246 --wasm-export laser_test_cli_frontend_247 --wasm-export laser_test_cli_frontend_248 --wasm-export laser_test_cli_frontend_249 --wasm-export laser_test_cli_frontend_250 --wasm-export laser_test_cli_frontend_251 --wasm-export laser_test_cli_frontend_252 --wasm-export laser_test_cli_frontend_253 --wasm-export laser_test_cli_frontend_254 --wasm-export laser_test_cli_frontend_255 --wasm-export laser_test_cli_frontend_256 --wasm-export laser_test_cli_frontend_257 --wasm-export laser_test_cli_frontend_258 --wasm-export laser_test_cli_frontend_259 --wasm-export laser_test_cli_frontend_260 --wasm-export laser_test_cli_frontend_261 --wasm-export laser_test_cli_frontend_262 --wasm-export laser_test_cli_frontend_263 --wasm-export laser_test_cli_frontend_264 --wasm-export laser_test_cli_frontend_265 --wasm-export laser_test_cli_frontend_266 --wasm-export laser_test_cli_frontend_267 --wasm-export laser_test_cli_frontend_268 --wasm-export laser_test_cli_frontend_269 --wasm-export laser_test_cli_frontend_270 -o frontend_wasm.wasm",
+        "exit": 0,
+        "approved": 293,
+        "residual": 10
+      },
+      {
+        "name": "lean_messages",
+        "cwd": "$WORK",
+        "command": "$LASER build messages.lsrk --release --lean",
+        "exit": 0,
+        "approved": 150,
+        "residual": 29
+      },
+      {
+        "name": "build_messages_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build messages_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_messages_bounds --wasm-export laser_test_cli_messages_0 --wasm-export laser_test_cli_messages_1 --wasm-export laser_test_cli_messages_2 --wasm-export laser_test_cli_messages_3 --wasm-export laser_test_cli_messages_4 --wasm-export laser_test_cli_messages_5 --wasm-export laser_test_cli_messages_6 --wasm-export laser_test_cli_messages_7 --wasm-export laser_test_cli_messages_8 --wasm-export laser_test_cli_messages_9 --wasm-export laser_test_cli_messages_10 --wasm-export laser_test_cli_messages_11 --wasm-export laser_test_cli_messages_12 --wasm-export laser_test_cli_messages_13 --wasm-export laser_test_cli_messages_14 --wasm-export laser_test_cli_messages_15 --wasm-export laser_test_cli_messages_16 --wasm-export laser_test_cli_messages_17 --wasm-export laser_test_cli_messages_18 --wasm-export laser_test_cli_messages_19 --wasm-export laser_test_cli_messages_20 --wasm-export laser_test_cli_messages_21 --wasm-export laser_test_cli_messages_22 --wasm-export laser_test_cli_messages_23 --wasm-export laser_test_cli_messages_24 --wasm-export laser_test_cli_messages_25 --wasm-export laser_test_cli_messages_26 --wasm-export laser_test_cli_messages_27 --wasm-export laser_test_cli_messages_28 --wasm-export laser_test_cli_messages_29 --wasm-export laser_test_cli_messages_30 --wasm-export laser_test_cli_messages_31 --wasm-export laser_test_cli_messages_32 --wasm-export laser_test_cli_messages_33 --wasm-export laser_test_cli_messages_34 --wasm-export laser_test_cli_messages_35 --wasm-export laser_test_cli_messages_36 --wasm-export laser_test_cli_messages_37 --wasm-export laser_test_cli_messages_38 --wasm-export laser_test_cli_messages_39 --wasm-export laser_test_cli_messages_40 --wasm-export laser_test_cli_messages_41 --wasm-export laser_test_cli_messages_42 --wasm-export laser_test_cli_messages_43 --wasm-export laser_test_cli_messages_44 --wasm-export laser_test_cli_messages_45 --wasm-export laser_test_cli_messages_46 --wasm-export laser_test_cli_messages_47 --wasm-export laser_test_cli_messages_48 --wasm-export laser_test_cli_messages_49 --wasm-export laser_test_cli_messages_50 --wasm-export laser_test_cli_messages_51 --wasm-export laser_test_cli_messages_52 --wasm-export laser_test_cli_messages_53 --wasm-export laser_test_cli_messages_54 --wasm-export laser_test_cli_messages_55 --wasm-export laser_test_cli_messages_56 --wasm-export laser_test_cli_messages_57 --wasm-export laser_test_cli_messages_58 --wasm-export laser_test_cli_messages_59 --wasm-export laser_test_cli_messages_60 --wasm-export laser_test_cli_messages_61 --wasm-export laser_test_cli_messages_62 --wasm-export laser_test_cli_messages_63 --wasm-export laser_test_cli_messages_64 --wasm-export laser_test_cli_messages_65 --wasm-export laser_test_cli_messages_66 --wasm-export laser_test_cli_messages_67 --wasm-export laser_test_cli_messages_68 --wasm-export laser_test_cli_messages_69 --wasm-export laser_test_cli_messages_70 --wasm-export laser_test_cli_messages_71 --wasm-export laser_test_cli_messages_72 --wasm-export laser_test_cli_messages_73 --wasm-export laser_test_cli_messages_74 --wasm-export laser_test_cli_messages_75 --wasm-export laser_test_cli_messages_76 --wasm-export laser_test_cli_messages_77 --wasm-export laser_test_cli_messages_78 --wasm-export laser_test_cli_messages_79 --wasm-export laser_test_cli_messages_80 --wasm-export laser_test_cli_messages_81 --wasm-export laser_test_cli_messages_82 --wasm-export laser_test_cli_messages_83 --wasm-export laser_test_cli_messages_84 --wasm-export laser_test_cli_messages_85 --wasm-export laser_test_cli_messages_86 --wasm-export laser_test_cli_messages_87 --wasm-export laser_test_cli_messages_88 --wasm-export laser_test_cli_messages_89 --wasm-export laser_test_cli_messages_90 --wasm-export laser_test_cli_messages_91 --wasm-export laser_test_cli_messages_92 --wasm-export laser_test_cli_messages_93 --wasm-export laser_test_cli_messages_94 --wasm-export laser_test_cli_messages_95 --wasm-export laser_test_cli_messages_96 --wasm-export laser_test_cli_messages_97 --wasm-export laser_test_cli_messages_98 --wasm-export laser_test_cli_messages_99 --wasm-export laser_test_cli_messages_100 --wasm-export laser_test_cli_messages_101 --wasm-export laser_test_cli_messages_102 --wasm-export laser_test_cli_messages_103 --wasm-export laser_test_cli_messages_104 --wasm-export laser_test_cli_messages_105 --wasm-export laser_test_cli_messages_106 --wasm-export laser_test_cli_messages_107 --wasm-export laser_test_cli_messages_108 --wasm-export laser_test_cli_messages_109 --wasm-export laser_test_cli_messages_110 --wasm-export laser_test_cli_messages_111 --wasm-export laser_test_cli_messages_112 --wasm-export laser_test_cli_messages_113 --wasm-export laser_test_cli_messages_114 --wasm-export laser_test_cli_messages_115 --wasm-export laser_test_cli_messages_116 --wasm-export laser_test_cli_messages_117 --wasm-export laser_test_cli_messages_118 --wasm-export laser_test_cli_messages_119 --wasm-export laser_test_cli_messages_120 --wasm-export laser_test_cli_messages_121 --wasm-export laser_test_cli_messages_122 --wasm-export laser_test_cli_messages_123 --wasm-export laser_test_cli_messages_124 --wasm-export laser_test_cli_messages_125 --wasm-export laser_test_cli_messages_126 --wasm-export laser_test_cli_messages_127 --wasm-export laser_test_cli_messages_128 --wasm-export laser_test_cli_messages_129 --wasm-export laser_test_cli_messages_130 --wasm-export laser_test_cli_messages_131 --wasm-export laser_test_cli_messages_132 --wasm-export laser_test_cli_messages_133 --wasm-export laser_test_cli_messages_134 --wasm-export laser_test_cli_messages_135 --wasm-export laser_test_cli_messages_136 --wasm-export laser_test_cli_messages_137 --wasm-export laser_test_cli_messages_138 --wasm-export laser_test_cli_messages_139 --wasm-export laser_test_cli_messages_140 --wasm-export laser_test_cli_messages_141 --wasm-export laser_test_cli_messages_142 --wasm-export laser_test_cli_messages_143 --wasm-export laser_test_cli_messages_144 --wasm-export laser_test_cli_messages_145 --wasm-export laser_test_cli_messages_146 --wasm-export laser_test_cli_messages_147 --wasm-export laser_test_cli_messages_148 --wasm-export laser_test_cli_messages_149 --wasm-export laser_test_cli_messages_150 --wasm-export laser_test_cli_messages_151 --wasm-export laser_test_cli_messages_152 --wasm-export laser_test_cli_messages_153 --wasm-export laser_test_cli_messages_154 --wasm-export laser_test_cli_messages_155 --wasm-export laser_test_cli_messages_156 --wasm-export laser_test_cli_messages_157 --wasm-export laser_test_cli_messages_158 --wasm-export laser_test_cli_messages_159 --wasm-export laser_test_cli_messages_160 --wasm-export laser_test_cli_messages_161 --wasm-export laser_test_cli_messages_162 --wasm-export laser_test_cli_messages_163 --wasm-export laser_test_cli_messages_164 --wasm-export laser_test_cli_messages_165 --wasm-export laser_test_cli_messages_166 --wasm-export laser_test_cli_messages_167 --wasm-export laser_test_cli_messages_168 --wasm-export laser_test_cli_messages_169 --wasm-export laser_test_cli_messages_170 --wasm-export laser_test_cli_messages_171 --wasm-export laser_test_cli_messages_172 --wasm-export laser_test_cli_messages_173 --wasm-export laser_test_cli_messages_174 --wasm-export laser_test_cli_messages_175 --wasm-export laser_test_cli_messages_176 --wasm-export laser_test_cli_messages_177 --wasm-export laser_test_cli_messages_178 --wasm-export laser_test_cli_messages_179 --wasm-export laser_test_cli_messages_180 --wasm-export laser_test_cli_messages_181 --wasm-export laser_test_cli_messages_182 --wasm-export laser_test_cli_messages_183 --wasm-export laser_test_cli_messages_184 --wasm-export laser_test_cli_messages_185 --wasm-export laser_test_cli_messages_186 --wasm-export laser_test_cli_messages_187 --wasm-export laser_test_cli_messages_188 --wasm-export laser_test_cli_messages_189 --wasm-export laser_test_cli_messages_190 --wasm-export laser_test_cli_messages_191 --wasm-export laser_test_cli_messages_192 --wasm-export laser_test_cli_messages_193 --wasm-export laser_test_cli_messages_194 --wasm-export laser_test_cli_messages_195 --wasm-export laser_test_cli_messages_196 --wasm-export laser_test_cli_messages_197 --wasm-export laser_test_cli_messages_198 --wasm-export laser_test_cli_messages_199 --wasm-export laser_test_cli_messages_200 --wasm-export laser_test_cli_messages_201 --wasm-export laser_test_cli_messages_202 --wasm-export laser_test_cli_messages_203 --wasm-export laser_test_cli_messages_204 --wasm-export laser_test_cli_messages_205 --wasm-export laser_test_cli_messages_206 --wasm-export laser_test_cli_messages_207 --wasm-export laser_test_cli_messages_208 --wasm-export laser_test_cli_messages_209 --wasm-export laser_test_cli_messages_210 --wasm-export laser_test_cli_messages_211 --wasm-export laser_test_cli_messages_212 --wasm-export laser_test_cli_messages_213 --wasm-export laser_test_cli_messages_214 --wasm-export laser_test_cli_messages_215 --wasm-export laser_test_cli_messages_216 --wasm-export laser_test_cli_messages_217 --wasm-export laser_test_cli_messages_218 --wasm-export laser_test_cli_messages_219 --wasm-export laser_test_cli_messages_220 --wasm-export laser_test_cli_messages_221 --wasm-export laser_test_cli_messages_222 --wasm-export laser_test_cli_messages_223 --wasm-export laser_test_cli_messages_224 --wasm-export laser_test_cli_messages_225 --wasm-export laser_test_cli_messages_226 --wasm-export laser_test_cli_messages_227 --wasm-export laser_test_cli_messages_228 --wasm-export laser_test_cli_messages_229 --wasm-export laser_test_cli_messages_230 --wasm-export laser_test_cli_messages_231 --wasm-export laser_test_cli_messages_232 --wasm-export laser_test_cli_messages_233 --wasm-export laser_test_cli_messages_234 --wasm-export laser_test_cli_messages_235 --wasm-export laser_test_cli_messages_236 --wasm-export laser_test_cli_messages_237 --wasm-export laser_test_cli_messages_238 --wasm-export laser_test_cli_messages_239 --wasm-export laser_test_cli_messages_240 --wasm-export laser_test_cli_messages_241 --wasm-export laser_test_cli_messages_242 --wasm-export laser_test_cli_messages_243 --wasm-export laser_test_cli_messages_244 --wasm-export laser_test_cli_messages_245 --wasm-export laser_test_cli_messages_246 --wasm-export laser_test_cli_messages_247 --wasm-export laser_test_cli_messages_248 --wasm-export laser_test_cli_messages_249 --wasm-export laser_test_cli_messages_250 --wasm-export laser_test_cli_messages_251 --wasm-export laser_test_cli_messages_252 --wasm-export laser_test_cli_messages_253 --wasm-export laser_test_cli_messages_254 --wasm-export laser_test_cli_messages_255 -o messages_wasm.wasm",
+        "exit": 0,
+        "approved": 412,
+        "residual": 33
+      },
+      {
+        "name": "lean_publication",
+        "cwd": "$WORK",
+        "command": "$LASER build publication.lsrk --release --lean",
+        "exit": 0,
+        "approved": 592,
+        "residual": 440
+      },
+      {
+        "name": "build_publication_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build publication_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_record_shape --wasm-export laser_test_cli_record_0 --wasm-export laser_test_cli_record_1 --wasm-export laser_test_cli_record_2 --wasm-export laser_test_cli_record_3 --wasm-export laser_test_cli_record_4 --wasm-export laser_test_cli_record_5 --wasm-export laser_test_cli_record_6 --wasm-export laser_test_cli_record_7 --wasm-export laser_test_cli_record_8 --wasm-export laser_test_cli_record_9 --wasm-export laser_test_cli_record_10 --wasm-export laser_test_cli_record_11 --wasm-export laser_test_cli_record_12 --wasm-export laser_test_cli_record_13 --wasm-export laser_test_cli_record_14 --wasm-export laser_test_cli_record_15 --wasm-export laser_test_cli_record_16 --wasm-export laser_test_cli_record_17 --wasm-export laser_test_cli_record_18 --wasm-export laser_test_cli_record_19 --wasm-export laser_test_cli_record_20 --wasm-export laser_test_cli_record_21 --wasm-export laser_test_cli_record_22 --wasm-export laser_test_cli_record_23 --wasm-export laser_test_cli_record_24 --wasm-export laser_test_cli_record_25 --wasm-export laser_test_cli_record_26 --wasm-export laser_test_cli_record_27 --wasm-export laser_test_cli_record_28 --wasm-export laser_test_cli_record_29 --wasm-export laser_test_cli_record_30 --wasm-export laser_test_cli_record_31 --wasm-export laser_test_cli_record_32 --wasm-export laser_test_cli_record_33 --wasm-export laser_test_cli_record_34 --wasm-export laser_test_cli_record_35 --wasm-export laser_test_cli_record_36 --wasm-export laser_test_cli_record_37 --wasm-export laser_test_cli_record_38 --wasm-export laser_test_cli_record_39 --wasm-export laser_test_cli_record_40 --wasm-export laser_test_cli_record_41 --wasm-export laser_test_cli_record_42 --wasm-export laser_test_cli_record_43 --wasm-export laser_test_cli_record_44 --wasm-export laser_test_cli_record_45 --wasm-export laser_test_cli_record_46 -o publication_wasm.wasm",
+        "exit": 0,
+        "approved": 664,
+        "residual": 462
       }
     ],
     "2": [
@@ -908,6 +1004,78 @@
         "exit": 0
       },
       {
+        "name": "compile_read-ref",
+        "cwd": "$WORK",
+        "command": "rustc @read-ref.args",
+        "exit": 0
+      },
+      {
+        "name": "reference_read",
+        "cwd": "$WORK",
+        "command": "./read-ref",
+        "exit": 0
+      },
+      {
+        "name": "compile_admit-ref",
+        "cwd": "$WORK",
+        "command": "rustc @admit-ref.args",
+        "exit": 0
+      },
+      {
+        "name": "reference_admission",
+        "cwd": "$WORK",
+        "command": "./admit-ref",
+        "exit": 0
+      },
+      {
+        "name": "compile_svg-ref",
+        "cwd": "$WORK",
+        "command": "rustc @svg-ref.args",
+        "exit": 0
+      },
+      {
+        "name": "reference_svg",
+        "cwd": "$WORK",
+        "command": "./svg-ref",
+        "exit": 0
+      },
+      {
+        "name": "compile_frontend-ref",
+        "cwd": "$WORK",
+        "command": "rustc @frontend-ref.args",
+        "exit": 0
+      },
+      {
+        "name": "reference_frontend",
+        "cwd": "$WORK",
+        "command": "./frontend-ref",
+        "exit": 0
+      },
+      {
+        "name": "compile_messages",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 messages.rs -o messages-ref",
+        "exit": 0
+      },
+      {
+        "name": "reference_messages",
+        "cwd": "$WORK",
+        "command": "./messages-ref",
+        "exit": 0
+      },
+      {
+        "name": "compile_publication-ref",
+        "cwd": "$WORK",
+        "command": "rustc @publication-ref.args",
+        "exit": 0
+      },
+      {
+        "name": "reference_publication",
+        "cwd": "$WORK",
+        "command": "./publication-ref",
+        "exit": 0
+      },
+      {
         "name": "wire",
         "cwd": "$WORK",
         "command": "$LASER test wire_test.lsrk",
@@ -1310,6 +1478,244 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "reply",
+        "cwd": "$WORK",
+        "command": "$LASER test reply_test.lsrk",
+        "exit": 0,
+        "passed": 294,
+        "tests": 294
+      },
+      {
+        "name": "wasm_reply_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js reply_wasm.wasm test_cli_reply_invalid test_cli_reply_missing_fields test_cli_reply_0 test_cli_reply_1 test_cli_reply_2 test_cli_reply_3 test_cli_reply_4 test_cli_reply_5 test_cli_reply_6 test_cli_reply_7 test_cli_reply_8 test_cli_reply_9 test_cli_reply_10 test_cli_reply_11 test_cli_reply_12 test_cli_reply_13 test_cli_reply_14 test_cli_reply_15 test_cli_reply_16 test_cli_reply_17 test_cli_reply_18 test_cli_reply_19 test_cli_reply_20 test_cli_reply_21 test_cli_reply_22 test_cli_reply_23 test_cli_reply_24 test_cli_reply_25 test_cli_reply_26 test_cli_reply_27 test_cli_reply_28 test_cli_reply_29 test_cli_reply_30 test_cli_reply_31 test_cli_reply_32 test_cli_reply_33 test_cli_reply_34 test_cli_reply_35 test_cli_reply_36 test_cli_reply_37 test_cli_reply_38 test_cli_reply_39 test_cli_reply_40 test_cli_reply_41 test_cli_reply_42 test_cli_reply_43 test_cli_reply_44 test_cli_reply_45 test_cli_reply_46 test_cli_reply_47 test_cli_reply_48 test_cli_reply_49 test_cli_reply_50 test_cli_reply_51 test_cli_reply_52 test_cli_reply_53 test_cli_reply_54 test_cli_reply_55 test_cli_reply_56 test_cli_reply_57 test_cli_reply_58 test_cli_reply_59 test_cli_reply_60 test_cli_reply_61 test_cli_reply_62 test_cli_reply_63 test_cli_reply_64 test_cli_reply_65 test_cli_reply_66 test_cli_reply_67 test_cli_reply_68 test_cli_reply_69 test_cli_reply_70 test_cli_reply_71 test_cli_reply_72 test_cli_reply_73 test_cli_reply_74 test_cli_reply_75 test_cli_reply_76 test_cli_reply_77 test_cli_reply_78 test_cli_reply_79 test_cli_reply_80 test_cli_reply_81 test_cli_reply_82 test_cli_reply_83 test_cli_reply_84 test_cli_reply_85 test_cli_reply_86 test_cli_reply_87 test_cli_reply_88 test_cli_reply_89 test_cli_reply_90 test_cli_reply_91 test_cli_reply_92 test_cli_reply_93 test_cli_reply_94 test_cli_reply_95 test_cli_reply_96 test_cli_reply_97 test_cli_reply_98 test_cli_reply_99 test_cli_reply_100 test_cli_reply_101 test_cli_reply_102 test_cli_reply_103 test_cli_reply_104 test_cli_reply_105 test_cli_reply_106 test_cli_reply_107 test_cli_reply_108 test_cli_reply_109 test_cli_reply_110 test_cli_reply_111 test_cli_reply_112 test_cli_reply_113 test_cli_reply_114 test_cli_reply_115 test_cli_reply_116 test_cli_reply_117 test_cli_reply_118 test_cli_reply_119 test_cli_reply_120 test_cli_reply_121 test_cli_reply_122 test_cli_reply_123 test_cli_reply_124 test_cli_reply_125 test_cli_reply_126 test_cli_reply_127 test_cli_reply_128 test_cli_reply_129 test_cli_reply_130 test_cli_reply_131 test_cli_reply_132 test_cli_reply_133 test_cli_reply_134 test_cli_reply_135 test_cli_reply_136 test_cli_reply_137 test_cli_reply_138 test_cli_reply_139 test_cli_reply_140 test_cli_reply_141 test_cli_reply_142 test_cli_reply_143 test_cli_reply_144 test_cli_reply_145 test_cli_reply_146 test_cli_reply_147 test_cli_reply_148 test_cli_reply_149 test_cli_reply_150 test_cli_reply_151 test_cli_reply_152 test_cli_reply_153 test_cli_reply_154 test_cli_reply_155 test_cli_reply_156 test_cli_reply_157 test_cli_reply_158 test_cli_reply_159 test_cli_reply_160 test_cli_reply_161 test_cli_reply_162 test_cli_reply_163 test_cli_reply_164 test_cli_reply_165 test_cli_reply_166 test_cli_reply_167 test_cli_reply_168 test_cli_reply_169 test_cli_reply_170 test_cli_reply_171 test_cli_reply_172 test_cli_reply_173 test_cli_reply_174 test_cli_reply_175 test_cli_reply_176 test_cli_reply_177 test_cli_reply_178 test_cli_reply_179 test_cli_reply_180 test_cli_reply_181 test_cli_reply_182 test_cli_reply_183 test_cli_reply_184 test_cli_reply_185 test_cli_reply_186 test_cli_reply_187 test_cli_reply_188 test_cli_reply_189 test_cli_reply_190 test_cli_reply_191 test_cli_reply_192 test_cli_reply_193 test_cli_reply_194 test_cli_reply_195 test_cli_reply_196 test_cli_reply_197 test_cli_reply_198 test_cli_reply_199 test_cli_reply_200 test_cli_reply_201 test_cli_reply_202 test_cli_reply_203 test_cli_reply_204 test_cli_reply_205 test_cli_reply_206 test_cli_reply_207 test_cli_reply_208 test_cli_reply_209 test_cli_reply_210 test_cli_reply_211 test_cli_reply_212 test_cli_reply_213 test_cli_reply_214 test_cli_reply_215 test_cli_reply_216 test_cli_reply_217 test_cli_reply_218 test_cli_reply_219 test_cli_reply_220 test_cli_reply_221 test_cli_reply_222 test_cli_reply_223 test_cli_reply_224 test_cli_reply_225 test_cli_reply_226 test_cli_reply_227 test_cli_reply_228 test_cli_reply_229 test_cli_reply_230 test_cli_reply_231 test_cli_reply_232 test_cli_reply_233 test_cli_reply_234 test_cli_reply_235 test_cli_reply_236 test_cli_reply_237 test_cli_reply_238 test_cli_reply_239 test_cli_reply_240 test_cli_reply_241 test_cli_reply_242 test_cli_reply_243 test_cli_reply_244 test_cli_reply_245 test_cli_reply_246 test_cli_reply_247 test_cli_reply_248 test_cli_reply_249 test_cli_reply_250 test_cli_reply_251 test_cli_reply_252 test_cli_reply_253 test_cli_reply_254 test_cli_reply_255 test_cli_reply_256 test_cli_reply_257 test_cli_reply_258 test_cli_reply_259 test_cli_reply_260 test_cli_reply_261 test_cli_reply_262 test_cli_reply_263 test_cli_reply_264 test_cli_reply_265 test_cli_reply_266 test_cli_reply_267 test_cli_reply_268 test_cli_reply_269 test_cli_reply_270 test_cli_reply_271 test_cli_reply_272 test_cli_reply_273 test_cli_reply_274 test_cli_reply_275 test_cli_reply_276 test_cli_reply_277 test_cli_reply_278 test_cli_reply_279 test_cli_reply_280 test_cli_reply_281 test_cli_reply_282 test_cli_reply_283 test_cli_reply_284 test_cli_reply_285 test_cli_reply_286 test_cli_reply_287 test_cli_reply_288 test_cli_reply_289 test_cli_reply_290 test_cli_reply_291",
+        "exit": 0,
+        "passed": 294,
+        "tests": 294,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_reply",
+        "cwd": "$WORK/audit",
+        "command": "kmutate reply.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/reply-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test reply_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "6253da30700f583cc0c8882874e022fa5e44c53ce303767b0eed78492fde7689",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 329,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "read",
+        "cwd": "$WORK",
+        "command": "$LASER test read_test.lsrk",
+        "exit": 0,
+        "passed": 85,
+        "tests": 85
+      },
+      {
+        "name": "wasm_read_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js read_wasm.wasm test_cli_read_bounds test_cli_read_declines_writes test_cli_read_1 test_cli_read_2 test_cli_read_3 test_cli_read_4 test_cli_read_5 test_cli_read_6 test_cli_read_7 test_cli_read_8 test_cli_read_9 test_cli_read_10 test_cli_read_11 test_cli_read_12 test_cli_read_13 test_cli_read_14 test_cli_read_15 test_cli_read_16 test_cli_read_17 test_cli_read_18 test_cli_read_19 test_cli_read_20 test_cli_read_21 test_cli_read_22 test_cli_read_23 test_cli_read_24 test_cli_read_25 test_cli_read_26 test_cli_read_27 test_cli_read_28 test_cli_read_29 test_cli_read_30 test_cli_read_31 test_cli_read_32 test_cli_read_33 test_cli_read_34 test_cli_read_35 test_cli_read_36 test_cli_read_37 test_cli_read_38 test_cli_read_39 test_cli_read_40 test_cli_read_41 test_cli_read_42 test_cli_read_43 test_cli_read_44 test_cli_read_45 test_cli_read_46 test_cli_read_47 test_cli_read_48 test_cli_read_49 test_cli_read_50 test_cli_read_51 test_cli_read_52 test_cli_read_53 test_cli_read_54 test_cli_read_55 test_cli_read_56 test_cli_read_57 test_cli_read_58 test_cli_read_59 test_cli_read_60 test_cli_read_61 test_cli_read_62 test_cli_read_63 test_cli_read_64 test_cli_read_65 test_cli_read_66 test_cli_read_67 test_cli_read_68 test_cli_read_69 test_cli_read_70 test_cli_read_71 test_cli_read_72 test_cli_read_73 test_cli_read_74 test_cli_read_75 test_cli_read_76 test_cli_read_77 test_cli_read_78 test_cli_read_79 test_cli_read_80 test_cli_read_81 test_cli_read_82 test_cli_read_83",
+        "exit": 0,
+        "passed": 85,
+        "tests": 85,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_read",
+        "cwd": "$WORK/audit",
+        "command": "kmutate read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/read-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test read_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "75407713588263cf2d457a876284aeccff7dc62385c6b4a1aa69300ed9d9de56",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 325,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "admission",
+        "cwd": "$WORK",
+        "command": "$LASER test admission_test.lsrk",
+        "exit": 0,
+        "passed": 107,
+        "tests": 107
+      },
+      {
+        "name": "wasm_admission_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js admission_wasm.wasm test_cli_admission_inputs test_cli_admission_direct_failure test_cli_admit_0 test_cli_admit_1 test_cli_admit_2 test_cli_admit_3 test_cli_admit_4 test_cli_admit_5 test_cli_admit_6 test_cli_admit_7 test_cli_admit_8 test_cli_admit_9 test_cli_admit_10 test_cli_admit_11 test_cli_admit_12 test_cli_admit_13 test_cli_admit_14 test_cli_admit_15 test_cli_admit_16 test_cli_admit_17 test_cli_admit_18 test_cli_admit_19 test_cli_admit_20 test_cli_admit_21 test_cli_admit_22 test_cli_admit_23 test_cli_admit_24 test_cli_admit_25 test_cli_admit_26 test_cli_admit_27 test_cli_admit_28 test_cli_admit_29 test_cli_admit_30 test_cli_admit_31 test_cli_admit_32 test_cli_admit_33 test_cli_admit_34 test_cli_admit_35 test_cli_admit_36 test_cli_admit_37 test_cli_admit_38 test_cli_admit_39 test_cli_admit_40 test_cli_admit_41 test_cli_admit_42 test_cli_admit_43 test_cli_admit_44 test_cli_admit_45 test_cli_admit_46 test_cli_admit_47 test_cli_admit_48 test_cli_admit_49 test_cli_admit_50 test_cli_admit_51 test_cli_admit_52 test_cli_admit_53 test_cli_admit_54 test_cli_admit_55 test_cli_admit_56 test_cli_admit_57 test_cli_admit_58 test_cli_admit_59 test_cli_admit_60 test_cli_admit_61 test_cli_svg_0 test_cli_svg_1 test_cli_svg_2 test_cli_svg_3 test_cli_svg_4 test_cli_svg_5 test_cli_svg_6 test_cli_svg_7 test_cli_svg_8 test_cli_svg_9 test_cli_svg_10 test_cli_svg_11 test_cli_svg_12 test_cli_svg_13 test_cli_svg_14 test_cli_svg_15 test_cli_svg_16 test_cli_svg_17 test_cli_svg_18 test_cli_svg_19 test_cli_svg_20 test_cli_svg_21 test_cli_svg_22 test_cli_svg_23 test_cli_svg_24 test_cli_svg_25 test_cli_svg_26 test_cli_svg_27 test_cli_svg_28 test_cli_svg_29 test_cli_svg_30 test_cli_svg_31 test_cli_svg_32 test_cli_svg_33 test_cli_svg_34 test_cli_svg_35 test_cli_svg_36 test_cli_svg_37 test_cli_svg_38 test_cli_svg_39 test_cli_svg_40 test_cli_svg_41 test_cli_svg_42",
+        "exit": 0,
+        "passed": 107,
+        "tests": 107,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_admission",
+        "cwd": "$WORK/audit",
+        "command": "kmutate admission.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/admission-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test admission_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "ef1ea6917698db467297f13c0b55632b867ee9328d989f4860701e6eca6084ff",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 285,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "admission.lsrk",
+            "line": "27",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if c>0:"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "frontend",
+        "cwd": "$WORK",
+        "command": "$LASER test frontend_test.lsrk",
+        "exit": 0,
+        "passed": 271,
+        "tests": 271
+      },
+      {
+        "name": "wasm_frontend_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js frontend_wasm.wasm test_cli_frontend_guard test_cli_frontend_1 test_cli_frontend_2 test_cli_frontend_3 test_cli_frontend_4 test_cli_frontend_5 test_cli_frontend_6 test_cli_frontend_7 test_cli_frontend_8 test_cli_frontend_9 test_cli_frontend_10 test_cli_frontend_11 test_cli_frontend_12 test_cli_frontend_13 test_cli_frontend_14 test_cli_frontend_15 test_cli_frontend_16 test_cli_frontend_17 test_cli_frontend_18 test_cli_frontend_19 test_cli_frontend_20 test_cli_frontend_21 test_cli_frontend_22 test_cli_frontend_23 test_cli_frontend_24 test_cli_frontend_25 test_cli_frontend_26 test_cli_frontend_27 test_cli_frontend_28 test_cli_frontend_29 test_cli_frontend_30 test_cli_frontend_31 test_cli_frontend_32 test_cli_frontend_33 test_cli_frontend_34 test_cli_frontend_35 test_cli_frontend_36 test_cli_frontend_37 test_cli_frontend_38 test_cli_frontend_39 test_cli_frontend_40 test_cli_frontend_41 test_cli_frontend_42 test_cli_frontend_43 test_cli_frontend_44 test_cli_frontend_45 test_cli_frontend_46 test_cli_frontend_47 test_cli_frontend_48 test_cli_frontend_49 test_cli_frontend_50 test_cli_frontend_51 test_cli_frontend_52 test_cli_frontend_53 test_cli_frontend_54 test_cli_frontend_55 test_cli_frontend_56 test_cli_frontend_57 test_cli_frontend_58 test_cli_frontend_59 test_cli_frontend_60 test_cli_frontend_61 test_cli_frontend_62 test_cli_frontend_63 test_cli_frontend_64 test_cli_frontend_65 test_cli_frontend_66 test_cli_frontend_67 test_cli_frontend_68 test_cli_frontend_69 test_cli_frontend_70 test_cli_frontend_71 test_cli_frontend_72 test_cli_frontend_73 test_cli_frontend_74 test_cli_frontend_75 test_cli_frontend_76 test_cli_frontend_77 test_cli_frontend_78 test_cli_frontend_79 test_cli_frontend_80 test_cli_frontend_81 test_cli_frontend_82 test_cli_frontend_83 test_cli_frontend_84 test_cli_frontend_85 test_cli_frontend_86 test_cli_frontend_87 test_cli_frontend_88 test_cli_frontend_89 test_cli_frontend_90 test_cli_frontend_91 test_cli_frontend_92 test_cli_frontend_93 test_cli_frontend_94 test_cli_frontend_95 test_cli_frontend_96 test_cli_frontend_97 test_cli_frontend_98 test_cli_frontend_99 test_cli_frontend_100 test_cli_frontend_101 test_cli_frontend_102 test_cli_frontend_103 test_cli_frontend_104 test_cli_frontend_105 test_cli_frontend_106 test_cli_frontend_107 test_cli_frontend_108 test_cli_frontend_109 test_cli_frontend_110 test_cli_frontend_111 test_cli_frontend_112 test_cli_frontend_113 test_cli_frontend_114 test_cli_frontend_115 test_cli_frontend_116 test_cli_frontend_117 test_cli_frontend_118 test_cli_frontend_119 test_cli_frontend_120 test_cli_frontend_121 test_cli_frontend_122 test_cli_frontend_123 test_cli_frontend_124 test_cli_frontend_125 test_cli_frontend_126 test_cli_frontend_127 test_cli_frontend_128 test_cli_frontend_129 test_cli_frontend_130 test_cli_frontend_131 test_cli_frontend_132 test_cli_frontend_133 test_cli_frontend_134 test_cli_frontend_135 test_cli_frontend_136 test_cli_frontend_137 test_cli_frontend_138 test_cli_frontend_139 test_cli_frontend_140 test_cli_frontend_141 test_cli_frontend_142 test_cli_frontend_143 test_cli_frontend_144 test_cli_frontend_145 test_cli_frontend_146 test_cli_frontend_147 test_cli_frontend_148 test_cli_frontend_149 test_cli_frontend_150 test_cli_frontend_151 test_cli_frontend_152 test_cli_frontend_153 test_cli_frontend_154 test_cli_frontend_155 test_cli_frontend_156 test_cli_frontend_157 test_cli_frontend_158 test_cli_frontend_159 test_cli_frontend_160 test_cli_frontend_161 test_cli_frontend_162 test_cli_frontend_163 test_cli_frontend_164 test_cli_frontend_165 test_cli_frontend_166 test_cli_frontend_167 test_cli_frontend_168 test_cli_frontend_169 test_cli_frontend_170 test_cli_frontend_171 test_cli_frontend_172 test_cli_frontend_173 test_cli_frontend_174 test_cli_frontend_175 test_cli_frontend_176 test_cli_frontend_177 test_cli_frontend_178 test_cli_frontend_179 test_cli_frontend_180 test_cli_frontend_181 test_cli_frontend_182 test_cli_frontend_183 test_cli_frontend_184 test_cli_frontend_185 test_cli_frontend_186 test_cli_frontend_187 test_cli_frontend_188 test_cli_frontend_189 test_cli_frontend_190 test_cli_frontend_191 test_cli_frontend_192 test_cli_frontend_193 test_cli_frontend_194 test_cli_frontend_195 test_cli_frontend_196 test_cli_frontend_197 test_cli_frontend_198 test_cli_frontend_199 test_cli_frontend_200 test_cli_frontend_201 test_cli_frontend_202 test_cli_frontend_203 test_cli_frontend_204 test_cli_frontend_205 test_cli_frontend_206 test_cli_frontend_207 test_cli_frontend_208 test_cli_frontend_209 test_cli_frontend_210 test_cli_frontend_211 test_cli_frontend_212 test_cli_frontend_213 test_cli_frontend_214 test_cli_frontend_215 test_cli_frontend_216 test_cli_frontend_217 test_cli_frontend_218 test_cli_frontend_219 test_cli_frontend_220 test_cli_frontend_221 test_cli_frontend_222 test_cli_frontend_223 test_cli_frontend_224 test_cli_frontend_225 test_cli_frontend_226 test_cli_frontend_227 test_cli_frontend_228 test_cli_frontend_229 test_cli_frontend_230 test_cli_frontend_231 test_cli_frontend_232 test_cli_frontend_233 test_cli_frontend_234 test_cli_frontend_235 test_cli_frontend_236 test_cli_frontend_237 test_cli_frontend_238 test_cli_frontend_239 test_cli_frontend_240 test_cli_frontend_241 test_cli_frontend_242 test_cli_frontend_243 test_cli_frontend_244 test_cli_frontend_245 test_cli_frontend_246 test_cli_frontend_247 test_cli_frontend_248 test_cli_frontend_249 test_cli_frontend_250 test_cli_frontend_251 test_cli_frontend_252 test_cli_frontend_253 test_cli_frontend_254 test_cli_frontend_255 test_cli_frontend_256 test_cli_frontend_257 test_cli_frontend_258 test_cli_frontend_259 test_cli_frontend_260 test_cli_frontend_261 test_cli_frontend_262 test_cli_frontend_263 test_cli_frontend_264 test_cli_frontend_265 test_cli_frontend_266 test_cli_frontend_267 test_cli_frontend_268 test_cli_frontend_269 test_cli_frontend_270",
+        "exit": 0,
+        "passed": 271,
+        "tests": 271,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_frontend",
+        "cwd": "$WORK/audit",
+        "command": "kmutate frontend.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/frontend-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test frontend_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "d6d8c625fa2c919517cf11b73753a101a97abc6fe11f8a005cf2c2e90ed5abd3",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 283,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "messages",
+        "cwd": "$WORK",
+        "command": "$LASER test messages_test.lsrk",
+        "exit": 0,
+        "passed": 257,
+        "tests": 257
+      },
+      {
+        "name": "wasm_messages_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js messages_wasm.wasm test_cli_messages_bounds test_cli_messages_0 test_cli_messages_1 test_cli_messages_2 test_cli_messages_3 test_cli_messages_4 test_cli_messages_5 test_cli_messages_6 test_cli_messages_7 test_cli_messages_8 test_cli_messages_9 test_cli_messages_10 test_cli_messages_11 test_cli_messages_12 test_cli_messages_13 test_cli_messages_14 test_cli_messages_15 test_cli_messages_16 test_cli_messages_17 test_cli_messages_18 test_cli_messages_19 test_cli_messages_20 test_cli_messages_21 test_cli_messages_22 test_cli_messages_23 test_cli_messages_24 test_cli_messages_25 test_cli_messages_26 test_cli_messages_27 test_cli_messages_28 test_cli_messages_29 test_cli_messages_30 test_cli_messages_31 test_cli_messages_32 test_cli_messages_33 test_cli_messages_34 test_cli_messages_35 test_cli_messages_36 test_cli_messages_37 test_cli_messages_38 test_cli_messages_39 test_cli_messages_40 test_cli_messages_41 test_cli_messages_42 test_cli_messages_43 test_cli_messages_44 test_cli_messages_45 test_cli_messages_46 test_cli_messages_47 test_cli_messages_48 test_cli_messages_49 test_cli_messages_50 test_cli_messages_51 test_cli_messages_52 test_cli_messages_53 test_cli_messages_54 test_cli_messages_55 test_cli_messages_56 test_cli_messages_57 test_cli_messages_58 test_cli_messages_59 test_cli_messages_60 test_cli_messages_61 test_cli_messages_62 test_cli_messages_63 test_cli_messages_64 test_cli_messages_65 test_cli_messages_66 test_cli_messages_67 test_cli_messages_68 test_cli_messages_69 test_cli_messages_70 test_cli_messages_71 test_cli_messages_72 test_cli_messages_73 test_cli_messages_74 test_cli_messages_75 test_cli_messages_76 test_cli_messages_77 test_cli_messages_78 test_cli_messages_79 test_cli_messages_80 test_cli_messages_81 test_cli_messages_82 test_cli_messages_83 test_cli_messages_84 test_cli_messages_85 test_cli_messages_86 test_cli_messages_87 test_cli_messages_88 test_cli_messages_89 test_cli_messages_90 test_cli_messages_91 test_cli_messages_92 test_cli_messages_93 test_cli_messages_94 test_cli_messages_95 test_cli_messages_96 test_cli_messages_97 test_cli_messages_98 test_cli_messages_99 test_cli_messages_100 test_cli_messages_101 test_cli_messages_102 test_cli_messages_103 test_cli_messages_104 test_cli_messages_105 test_cli_messages_106 test_cli_messages_107 test_cli_messages_108 test_cli_messages_109 test_cli_messages_110 test_cli_messages_111 test_cli_messages_112 test_cli_messages_113 test_cli_messages_114 test_cli_messages_115 test_cli_messages_116 test_cli_messages_117 test_cli_messages_118 test_cli_messages_119 test_cli_messages_120 test_cli_messages_121 test_cli_messages_122 test_cli_messages_123 test_cli_messages_124 test_cli_messages_125 test_cli_messages_126 test_cli_messages_127 test_cli_messages_128 test_cli_messages_129 test_cli_messages_130 test_cli_messages_131 test_cli_messages_132 test_cli_messages_133 test_cli_messages_134 test_cli_messages_135 test_cli_messages_136 test_cli_messages_137 test_cli_messages_138 test_cli_messages_139 test_cli_messages_140 test_cli_messages_141 test_cli_messages_142 test_cli_messages_143 test_cli_messages_144 test_cli_messages_145 test_cli_messages_146 test_cli_messages_147 test_cli_messages_148 test_cli_messages_149 test_cli_messages_150 test_cli_messages_151 test_cli_messages_152 test_cli_messages_153 test_cli_messages_154 test_cli_messages_155 test_cli_messages_156 test_cli_messages_157 test_cli_messages_158 test_cli_messages_159 test_cli_messages_160 test_cli_messages_161 test_cli_messages_162 test_cli_messages_163 test_cli_messages_164 test_cli_messages_165 test_cli_messages_166 test_cli_messages_167 test_cli_messages_168 test_cli_messages_169 test_cli_messages_170 test_cli_messages_171 test_cli_messages_172 test_cli_messages_173 test_cli_messages_174 test_cli_messages_175 test_cli_messages_176 test_cli_messages_177 test_cli_messages_178 test_cli_messages_179 test_cli_messages_180 test_cli_messages_181 test_cli_messages_182 test_cli_messages_183 test_cli_messages_184 test_cli_messages_185 test_cli_messages_186 test_cli_messages_187 test_cli_messages_188 test_cli_messages_189 test_cli_messages_190 test_cli_messages_191 test_cli_messages_192 test_cli_messages_193 test_cli_messages_194 test_cli_messages_195 test_cli_messages_196 test_cli_messages_197 test_cli_messages_198 test_cli_messages_199 test_cli_messages_200 test_cli_messages_201 test_cli_messages_202 test_cli_messages_203 test_cli_messages_204 test_cli_messages_205 test_cli_messages_206 test_cli_messages_207 test_cli_messages_208 test_cli_messages_209 test_cli_messages_210 test_cli_messages_211 test_cli_messages_212 test_cli_messages_213 test_cli_messages_214 test_cli_messages_215 test_cli_messages_216 test_cli_messages_217 test_cli_messages_218 test_cli_messages_219 test_cli_messages_220 test_cli_messages_221 test_cli_messages_222 test_cli_messages_223 test_cli_messages_224 test_cli_messages_225 test_cli_messages_226 test_cli_messages_227 test_cli_messages_228 test_cli_messages_229 test_cli_messages_230 test_cli_messages_231 test_cli_messages_232 test_cli_messages_233 test_cli_messages_234 test_cli_messages_235 test_cli_messages_236 test_cli_messages_237 test_cli_messages_238 test_cli_messages_239 test_cli_messages_240 test_cli_messages_241 test_cli_messages_242 test_cli_messages_243 test_cli_messages_244 test_cli_messages_245 test_cli_messages_246 test_cli_messages_247 test_cli_messages_248 test_cli_messages_249 test_cli_messages_250 test_cli_messages_251 test_cli_messages_252 test_cli_messages_253 test_cli_messages_254 test_cli_messages_255",
+        "exit": 0,
+        "passed": 257,
+        "tests": 257,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_messages",
+        "cwd": "$WORK/audit",
+        "command": "kmutate messages.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/messages-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test messages_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "22bf673f27a6b91bdbc17310128b6e429b1044a8fb6c9abb6610838cb6d0fb75",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 606,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "publication",
+        "cwd": "$WORK",
+        "command": "$LASER test publication_test.lsrk",
+        "exit": 0,
+        "passed": 48,
+        "tests": 48
+      },
+      {
+        "name": "wasm_publication_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js publication_wasm.wasm test_cli_record_shape test_cli_record_0 test_cli_record_1 test_cli_record_2 test_cli_record_3 test_cli_record_4 test_cli_record_5 test_cli_record_6 test_cli_record_7 test_cli_record_8 test_cli_record_9 test_cli_record_10 test_cli_record_11 test_cli_record_12 test_cli_record_13 test_cli_record_14 test_cli_record_15 test_cli_record_16 test_cli_record_17 test_cli_record_18 test_cli_record_19 test_cli_record_20 test_cli_record_21 test_cli_record_22 test_cli_record_23 test_cli_record_24 test_cli_record_25 test_cli_record_26 test_cli_record_27 test_cli_record_28 test_cli_record_29 test_cli_record_30 test_cli_record_31 test_cli_record_32 test_cli_record_33 test_cli_record_34 test_cli_record_35 test_cli_record_36 test_cli_record_37 test_cli_record_38 test_cli_record_39 test_cli_record_40 test_cli_record_41 test_cli_record_42 test_cli_record_43 test_cli_record_44 test_cli_record_45 test_cli_record_46",
+        "exit": 0,
+        "passed": 48,
+        "tests": 48,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_publication",
+        "cwd": "$WORK/audit",
+        "command": "kmutate publication.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/publication-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test publication_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "3e3e941ec036b83b931fc9f774c6b0e57e7ab43e0c2a4fc5fa941ba2d21959b6",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 223,
+        "seeded": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "publication.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if not base_append(s: key,edit dst:,edit state: pos): return false"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if n<0: return false"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "60",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "if p>file.len: return -2"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "70",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "if c<0:"
+          }
+        ],
         "timeouts": []
       }
     ],
