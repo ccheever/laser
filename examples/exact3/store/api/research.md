@@ -32,18 +32,22 @@ or establish performance for large stores.
 2,146 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 2,146 debug and
-2,146 release commands. Tests rejected 21 source mutations.
+2,146 release commands. Tests rejected 22 source mutations.
 The Rust adapter runs passed 7 tests with 0 ignored.
 These counts include dependent tests.
 
-On compiler 378c10b8 Lean approved 168/323 sites on
-each target, leaving 155 checked. The joined module includes the
+On compiler 3214567e Lean approved 167/325 sites on
+each target, leaving 158 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
-Update 1 supports public integer record declarations. The functions
-here exchange records by value and some records have boolean fields.
-The update removes no join or duplicated type. See the LSR0203 probe
-in lane BLOCKERS.md. Shared declarations live in store.lsrk. The base
-directory at the merge had no numbered snapshot for vendoring.
+The integrated build joins its private types with the ABI. No base
+snapshot is vendored in this crate.
+
+## Third audit
+
+[observed] The [audit response](AUDIT-RESPONSE.md) describes the
+runtime call probes and seeded comparisons recorded under
+`rungs.3.adapter` in the evidence. Earlier timing results below predate
+these probes. The timing binary runs without instrumentation.
 
 ## One bench run before round 2
 
