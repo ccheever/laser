@@ -23,7 +23,7 @@ import storage
 import owner
 import seed
 import sample
-import generated
+import itemize_generated as generated
 
 folder=Path(__file__).resolve().parent
 section.folder=folder
