@@ -91,3 +91,17 @@ record GaRing:
 	slot: u64
 	lost: u64
 	overwrite: bool
+
+record GaTicks:
+	count: u32
+	start: u32
+	end: u32
+	status: u32
+
+record GaBake:
+	mode: u32
+	game: u32
+	path: u32
+	meta: u32
+	next: u32
+	error: u32

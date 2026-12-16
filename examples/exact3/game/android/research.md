@@ -89,3 +89,20 @@ queue length, active ID and holds after each command. A first replay
 incorrectly passed unused payloads with controller removal. All arms
 disagreed with its zeroed return fields. Encoding the actual removal
 variant without unrelated fields fixed this harness error.
+
+## Hosted games and readings
+
+K selects the first matching game, orders constructor and restoration
+callbacks, translates pointer and pad fields and computes the read and
+overwrite positions. The Rust host retains the World, observer, Rc and
+slot contents. The device-zero and equal-capacity mutations have identical
+results, recorded in mutation-survivors.tsv. game/session supplies pad
+axis conversion. Vendored game/data supplies the decimal and hex printers.
+The joined build also needs base 007 text, fields and number.
+
+Debug Rust with the readings feature supplies the report oracle. Release
+Rust omits this module. The K reader counts all valid indices even after
+the destination fills so a later bad token still wins over excess count.
+The generated comparison checks a million strings including Unicode
+white space. A mutation switching to signed parsing survived the first
+standalone replay. Added the negative-one and maximum-u64 boundaries.

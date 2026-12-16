@@ -1,34 +1,34 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/android/examples/bake_shaders.rs,145,example,untouched,0,,Pending
+game/android/examples/bake_shaders.rs,145,example,partial,1,bake.lsrk types.lsrk,K parses arguments and selects games. Filesystem and shader baking in Rust
 game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,Host supplies Instant and stream effects under K requests
 game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,Host pixel check vendored unchanged and refusal tags mapped to Rust messages
 game/android/src/host.rs,207,src,partial,2,host.lsrk,Sequence and output eviction. Rust retains payload storage and device forwarding
-game/android/src/hosted.rs,365,src,untouched,0,,Pending
+game/android/src/hosted.rs,365,src,partial,2,hosted.lsrk types.lsrk,K selects constructor and maps points and pad data. Rust owns worlds and ring payloads
 game/android/src/input.rs,612,src,partial,2,input.lsrk types.lsrk,K owns pending events and hold credits. Rust supplies sparse contact storage and typed input conversion
 game/android/src/input_tests.rs,362,test,replayed,1,input.lsrk,Unit fixtures exercise K with injected tail and key callbacks
 game/android/src/keys.rs,69,src,complete,2,keys.lsrk,Ordered ROM and lookup
-game/android/src/lib.rs,57,src,untouched,0,,Pending
+game/android/src/lib.rs,57,src,adapter,1,types.lsrk,Scratch Rust module and reexports forward to joined K and remaining host code
 game/android/src/pressure.rs,63,src,complete,2,pressure.lsrk types.lsrk,Transition and both projections
-game/android/src/product.rs,249,src,untouched,0,,Pending
+game/android/src/product.rs,249,src,untouched,0,,Android-only product callbacks and device operations
 game/android/src/pump.rs,859,src,partial,2,pump.lsrk types.lsrk,Picture settlement and overflow. Lease queue drive and wake storage in Rust
-game/android/src/readings.rs,186,src,untouched,0,,Pending
+game/android/src/readings.rs,186,src,partial,2,readings.lsrk types.lsrk,K parses requested ticks and formats rows. Rust owns observer closures and storage
 game/android/src/readings_tests.rs,149,test,untouched,0,,Pending
 game/android/src/save.rs,290,src,partial,2,save.lsrk types.lsrk,Header and sequence codecs plus migration and publication requests. Rust paths and lock and buffer allocation
 game/android/src/save_tests.rs,293,test,replayed,1,save.lsrk,Includes blocked writer and overlapping mount tests
 game/android/src/vulkan.rs,279,src,partial,2,vulkan.lsrk,Capabilities and loss-aware detach in K. Native attachment and resize dispatch in Rust
-game/android/tests/android_host.rs,1391,test,untouched,0,,Pending
+game/android/tests/android_host.rs,1391,test,partial,1,pressure.lsrk facts.lsrk input.lsrk host.lsrk,Mixed shell JVM and K paths. Includes non-K tests
 game/android/tests/bridge.rs,146,test,untouched,0,,Pending
 game/android/tests/controllers.rs,136,test,replayed,1,input.lsrk,Three hostless controller scenarios
-game/android/tests/first_picture.rs,474,test,untouched,0,,Pending
-game/android/tests/hosted/bake.rs,131,test,untouched,0,,Pending
-game/android/tests/hosted/mod.rs,714,test,untouched,0,,Pending
-game/android/tests/hosted_pump.rs,1348,test,untouched,0,,Pending
-game/android/tests/hosted_readings.rs,352,test,untouched,0,,Pending
-game/android/tests/hosted_touch.rs,1143,test,untouched,0,,Pending
-game/android/tests/hosted_vulkan.rs,687,test,untouched,0,,Pending
-game/android/tests/jvm/activity.rs,637,test,untouched,0,,Pending
+game/android/tests/first_picture.rs,474,test,replayed,1,pump.lsrk input.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/hosted/bake.rs,131,test,untouched,0,,Fixture needs SPIRV-Tools for successful shader validation
+game/android/tests/hosted/mod.rs,714,test,untouched,0,,Device execution unavailable on this host
+game/android/tests/hosted_pump.rs,1348,test,untouched,0,,Device execution unavailable on this host
+game/android/tests/hosted_readings.rs,352,test,untouched,0,,Device execution unavailable on this host
+game/android/tests/hosted_touch.rs,1143,test,untouched,0,,Device execution unavailable on this host
+game/android/tests/hosted_vulkan.rs,687,test,untouched,0,,Device execution unavailable on this host
+game/android/tests/jvm/activity.rs,637,test,untouched,0,,Java and JVM integration harness for the activity
 game/android/tests/mobile_audio.rs,530,test,replayed,1,audio.lsrk,Four PCM and stream lifetime scenarios
-game/android/tests/mobile_soak.rs,443,test,untouched,0,,Pending
-game/android/tests/support/controller_pump.rs,272,test,untouched,0,,Pending
-game/android/tests/support/mobile_soak.rs,815,test,untouched,0,,Pending
-game/android/tests/vulkan_executor.rs,146,test,untouched,0,,Pending
+game/android/tests/mobile_soak.rs,443,test,replayed,1,pump.lsrk input.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/support/controller_pump.rs,272,test,replayed,1,pump.lsrk input.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/support/mobile_soak.rs,815,test,replayed,1,pump.lsrk input.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/vulkan_executor.rs,146,test,untouched,0,,Device execution unavailable on this host

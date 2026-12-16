@@ -15,11 +15,13 @@ work = Path(tempfile.mkdtemp(prefix='android-'))
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 laser = env['LASER']
 evidence = {'host': platform.platform(), 'commands': []}
-dependencies = {'input':['vendor/base/libm/roots','vendor/android/shell/view','vendor/android/shell/input'],'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
+dependencies = {'hosted':['vendor/base/text','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest','vendor/game/session/data'],'input':['vendor/base/libm/roots','vendor/android/shell/view','vendor/android/shell/input'],'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
+dependencies['hosted']+=dependencies['save']
+dependencies['readings']=dependencies['save']+['vendor/base/text','vendor/game/data/text']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['input']+dependencies['save']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','host','input']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36}
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','host','input','hosted','readings','bake']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -33,7 +35,7 @@ def run(*args, cwd=work, refusal=False):
 
 def rust():
     tree = Path(env['RUST_TREE']).resolve()
-    artifacts = run('cargo','build','--offline','--locked','--release','-p','exact-game-android',
+    artifacts = run('cargo','build','--offline','--locked',*(['--release'] if mode=='bench' else ['--features','readings']),'-p','exact-game-android',
                     '--message-format=json', cwd=tree/'game')
     libs = {}
     for line in artifacts.splitlines():
@@ -45,6 +47,9 @@ def rust():
     options = ['rustc','--edition=2021','-O','-C','overflow-checks=yes']
     for name,path in libs.items():
         options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
+    if mode!='bench':
+        from probes import check_calls
+        check_calls(work,oracle,options,evidence)
     env['GA_API']=str(work/'abi/api.rs')
     for key,file,start,end in [('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
         code=(tree/'game/android'/file).read_text()
@@ -96,6 +101,12 @@ run(laser,'build','api.lsrk','--release','--lean','--emit-abi','abi','--static-l
 if mode not in ['k','integrate']:
     evidence.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
     rust()
+    if mode!='bench':
+        from cli import capture
+        from alsa import audio
+        if platform.system()=='Linux': audio(Path(env['CARGO_TARGET_DIR'])/'alsa')
+        run('cargo','build','--offline','--locked','--example','bake_shaders','-p','exact-game-android','--features','readings',cwd=Path(env['RUST_TREE']).resolve()/'game')
+        (work/'bake.bin').write_bytes(capture(work,'reference'))
     if mode=='bench': sys.exit()
     for name in vectors:
         path=name+'.bin'
@@ -118,7 +129,7 @@ if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1

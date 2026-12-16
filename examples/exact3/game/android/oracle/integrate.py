@@ -26,6 +26,11 @@ def integrated(work, evidence):
         assert counts and sum(int(c[0]) for c in counts)
         results[features]=dict(passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),
                                 not_run=[s.strip() for s in output.splitlines() if 'not run' in s])
+        if (work/'reference.trace').exists():
+            from cli import capture, cases
+            assert capture(work,features)==(work/'bake.bin').read_bytes()
+            assert (work/(features+'.trace')).read_bytes()==(work/'reference.trace').read_bytes()
+            results[features]['example']=len(cases)
         print(features,results[features]['passed'],flush=True)
     evidence['mixed_tests']=results
     evidence['dependent']='Both Android-only packages have no tests. Rung 3 unavailable.'

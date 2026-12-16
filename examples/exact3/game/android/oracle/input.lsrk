@@ -62,3 +62,27 @@ pub fn test_ga_input() -> bool:
 		if s.drops!=as_u64(d[p+5]) or ga_derived(s)!=(d[p+6]!=0): return false
 		p+=36*(count+1)
 	return p==d.len
+
+pub fn test_ga_focus_credit() -> bool:
+	facets fuel
+	var s=ga_input(1.0)
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var pads: FixedArray[u64,130]=fixed_new()
+	ga_pad_event(edit s:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), op: 0, device: 1, index: 1, value: 1, time: 0)
+	if s.n!=0: return false
+	s.n=64
+	s.focused=false
+	for i in 1..<3:
+		let clear=ga_focus(edit s:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), op: 0, on: true, time: as_u64(i), wall: as_u64(i+1))
+		if clear or s.n!=64 or not s.waiting or s.gain!=1 or s.wall!=2: return false
+	var visits: u32=0
+	if ga_tail(edit q: q.as_mut_slice(), n: 64, ox: 0.0, oy: 0.0, x: 1.0, y: 1.0, full: true, edit visits:)!=3: return false
+	let reset=ga_focus(edit s:, edit q: q.as_mut_slice(), edit pads: pads.as_mut_slice(), op: 4, on: false, time: 0, wall: 0)
+	if reset or s.n!=1 or s.waiting or not s.focused: return false
+	s.active=1
+	var history: FixedArray[GaSample,2]=fixed_new()
+	history[0]=GaSample(time: 1, id: 2, x: 3.0, y: 1.0)
+	history[1]=GaSample(time: 2, id: 1, x: 4.0, y: 1.0)
+	var current: FixedArray[GaSample,1]=fixed_new()
+	ga_touch(edit s:, edit q: q.as_mut_slice(), history: history.as_slice(), current: current.as_slice(), past: 2, size: 0, action: 1, index: 0, time: 4, replacement: 4)
+	return s.n==2 and q[1].time==2 and q[1].x==4.0

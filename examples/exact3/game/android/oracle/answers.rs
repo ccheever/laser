@@ -50,11 +50,15 @@ fn pressure() {
 
 mod audio;
 mod host;
+mod hosted;
 mod input;
 mod pump;
+mod readings;
 mod save;
 mod vulkan;
 fn main() {
+    readings::answers();
+    hosted::answers();
     input::answers();
     host::answers();
     pump::answers();

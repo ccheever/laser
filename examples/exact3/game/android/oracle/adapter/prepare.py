@@ -77,6 +77,9 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
 def adapt():
     surface()
     carrier()
+    hosted()
+    readings()
+    example()
 
 def surface():
     path=src/'vulkan.rs'
@@ -149,3 +152,118 @@ impl Pictured {''')
             if !sleep && audio_retry.is_none() && !waiting {std::thread::park();}
             else {std::thread::park_timeout(Duration::from_nanos(wait));}'''+code[b:]
     path.write_text(code)
+
+def hosted():
+    path=src/'hosted.rs'
+    code=path.read_text()
+    start=code.index('    let found = match name')
+    end=code.index('    found.ok_or_else',start)
+    code=code[:start]+'''    let found=games.iter().find(|g|crate::k::ga_choose(name.unwrap_or_default().as_bytes(),g.name.as_bytes(),name.is_some()).unwrap());
+'''+code[end:]
+    start=code.index('            let mut world = match hosted_with_assets')
+    end=code.index('                Made::Ready',start)
+    code=code[:start]+'''            let mut world = None;
+            let mut made = None;
+            let mut prepare = Some(prepare);
+            let mut step = 0;
+            loop {
+                step=crate::k::ga_make(step,hosted_with_assets.is_some(),bundle_sha256.is_some()).unwrap();
+                match step {
+                    1=>world=Some(hosted(args,bundle)?),
+                    2=>world=Some(hosted_with_assets.unwrap()(args,bundle,assets,capabilities)?),
+                    3=>world=Some(world.take().unwrap().with_bundle_sha256_hex(bundle_sha256.unwrap())?),
+                    4=>prepare.take().unwrap()(world.as_mut().unwrap()),
+                    5=>made=Some(world.take().unwrap().into_made(kept,now)?),
+                    6=>break,
+                    _=>unreachable!()
+                }
+            }
+            Ok(match made.unwrap() {
+'''+code[end:]
+    code=body(code,'host_facts(','''
+        let [l,t,r,b]=facts.safe_area;
+        let f=crate::k::ga_host_facts(facts.points[0],facts.points[1],facts.density,l,t,r,b).unwrap();
+        ViewFacts{points:[f.x,f.y],scale:f.scale,safe:[f.top,f.right,f.bottom,f.left]}
+''')
+    a=code.index('            event: DeviceEvent::Pointer(At {')
+    b=code.index('        AndroidEvent::PadRemoved',a)
+    code=code[:a]+'''            event: {
+                let p=crate::k::ga_pointer(points[0],points[1]).unwrap();
+                DeviceEvent::Pointer(At{view:exact_game_core::ViewId(p.view),at:[p.x,p.y],origin:[p.origin;2],ratio:p.ratio,phase})
+            },
+        },
+'''+code[b:]
+    code=swap(code,'device as u32, Pad::Left','crate::k::ga_device(device,true).unwrap(), Pad::Left')
+    code=code.replace('device.max(0) as u32','crate::k::ga_device(device,false).unwrap()')
+    code=swap(code,'Pad::standard_axis(axis, value)','Pad::Axis(axis,f32::from_bits(crate::k::ga_axis(axis as u32,value.to_bits()).unwrap()))')
+    code=swap(code,'capacity.max(1)','crate::k::ga_ring(capacity as u64,0).unwrap().capacity as usize')
+    code=swap(code,'let at = (ring.written % ring.capacity as u64) as usize;','''let request=crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap();
+        let at=request.slot as usize;''')
+    code=swap(code,'if at < ring.slots.len() {','if request.overwrite {')
+    code=swap(code,'(ring.written % ring.capacity as u64) as usize','crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap().slot as usize')
+    code=swap(code,'ring.written - ring.slots.len() as u64','crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap().lost')
+    code=swap(code,'!out.commands.is_empty() || answer.picture.is_some()','crate::k::ga_observe(!out.commands.is_empty(),answer.picture.is_some()).unwrap()')
+    path.write_text(code)
+
+def readings():
+    path=src/'readings.rs'
+    code=path.read_text()
+    flag='any(feature = "readings", all(test, target_os = "linux"))'
+    code=swap(code,'if named.len() > NAMED {', f'''let decision=crate::k::ga_readings(named.len() as u64,cfg!({flag})).unwrap();
+        if decision==1 {{''')
+    code=swap(code,'if !named.is_empty() {','if decision==2 {')
+    a=code.index('        let named = text')
+    b=code.index('        Self::new(named)',a)
+    code=code[:a]+'''        let mut slots=[0;NAMED];
+        let packet=crate::k::ga_ticks(text.as_bytes(),&mut slots).unwrap();
+        let n=packet.count as usize;
+        match packet.status {
+            0=>Self::new(slots[..n].to_vec()),
+            3=>{
+                let index=&text[packet.start as usize..packet.end as usize];
+                Err(Refusal(format!("{} names the tick {index:?}; fix: write tick indices",path.display())))
+            }
+            5=>Err(Refusal(format!("{n} ticks named; fix: name at most {NAMED}"))),
+            _=>unreachable!()
+        }'''+code[b+len('        Self::new(named)'):]
+    code=body(code,'text(','''
+    let mut text=String::new();
+    let mut emit=|kind,a,b,c,present|{
+        let mut buf=[0;96];
+        let n=crate::k::ga_line(kind,a,b,c,present,&mut buf).unwrap();
+        text.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());
+    };
+    for f in &self.frames {emit(0,f.index,f.frame_ns,f.through_submit_ns,f.picture);}
+    #[cfg(FEATURE)]
+    {
+        for t in &self.ticks {emit(1,t.tick_index,t.duration_ns,t.hash.unwrap_or_default(),t.hash.is_some());}
+        for t in &self.hashes {emit(2,t.tick_index,0,t.hash.unwrap_or_default(),t.hash.is_some());}
+        emit(3,self.frames_overwritten,self.ticks_overwritten,self.hashes_overwritten,true);
+    }
+    #[cfg(not(FEATURE))]
+    emit(3,self.frames_overwritten,0,0,false);
+    text'''.replace('FEATURE',flag))
+    path.write_text(code)
+
+def example():
+    lib=src/'lib.rs'
+    lib.write_text(swap(lib.read_text(),'mod k {','#[doc(hidden)] pub mod k {'))
+    path=src.parent/'examples/bake_shaders.rs'
+    code=body(path.read_text(),'find_game(','''
+    match exact_game_android::k::ga_game(name.as_bytes()).unwrap(){
+        1=>Ok(bake::drift()),2=>Ok(bake::greybox()),
+        _=>Err(format!("unknown game `{name}`; use drift or greybox"))
+    }''')
+    a=code.index('    if args.first()')
+    b=code.index('        for raw_path')
+    code=code[:a]+(here/'bake.in').read_text()+code[b:]
+    a=code.index('    if args.first()')
+    b=code.index('        let game = match find_game',a)
+    code=code[:a]+'''    if plan.mode==2 {
+        let name=&args[plan.game as usize-1];
+        let out=std::path::PathBuf::from(&args[plan.path as usize-1]);
+        let meta_path=plan.meta.checked_sub(1).map(|i|std::path::PathBuf::from(&args[i as usize]));
+'''+code[b:]
+    a=code.index('    if args.len() != 1')
+    b=code.index('    let directory',a)
+    path.write_text(code[:a]+code[b:])

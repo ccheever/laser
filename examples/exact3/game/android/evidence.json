@@ -4,14 +4,16 @@
     "$LASER --version",
     "$LASER build api.lsrk --release --lean --emit-abi abi --static-lib libga.a",
     "rustc --version",
-    "cargo build --offline --locked --release -p exact-game-android --message-format=json",
+    "cargo build --offline --locked --features readings -p exact-game-android --message-format=json",
     "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
     "./answers",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER verify api.lsrk --target=native64 --lean --json",
     "$LASER verify api.lsrk --target=wasm32 --lean --json",
-    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input -o test.wasm",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input --wasm-export laser_test_ga_focus_credit --wasm-export laser_test_ga_hosted --wasm-export laser_test_ga_ring --wasm-export laser_test_ga_lines --wasm-export laser_test_ga_ticks -o test.wasm",
     "node ./oracle/run.mjs",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
@@ -26,6 +28,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native_oracle": [
+    "tick text differential 1000000",
     "header and sequence differential 1000000 each",
     "facts 123004"
   ],
@@ -38,20 +41,22 @@
     "save": 80,
     "pump": 274,
     "host": 105,
-    "input": 932
+    "input": 932,
+    "hosted": 96,
+    "readings": 68
   },
-  "three_arm_tests": 14,
+  "three_arm_tests": 19,
   "native64": {
-    "approved": 305,
-    "residual": 214,
-    "functions": 96
+    "approved": 498,
+    "residual": 276,
+    "functions": 174
   },
   "wasm32": {
-    "approved": 305,
-    "residual": 214,
-    "functions": 96
+    "approved": 498,
+    "residual": 276,
+    "functions": 174
   },
-  "wasm_tests": 14,
+  "wasm_tests": 19,
   "mutants_refused": [
     "pressure",
     "keys",
@@ -61,6 +66,8 @@
     "save",
     "pump",
     "host",
-    "input"
+    "input",
+    "hosted",
+    "readings"
   ]
 }
