@@ -257,6 +257,18 @@ fn appended_vectors() {
             }
         }
     }
+    // The unshared weight cap (dag.lsrk `if weight<1000000`): a Concat
+    // chain reaches weight 1,000,000, then Lists of 4,294 and 4,295 copies.
+    // Summed without the check, the second passes u32::MAX.
+    for n in [4294, 4295] {
+        let mut r = Arena::new(false);
+        let mut x = r.mk(DagNode::Number(1));
+        for _ in 0..20 {
+            x = r.mk(DagNode::Concat(x, x));
+        }
+        r.mk(DagNode::List(vec![x; n]));
+        r.finish();
+    }
 }
 
 use contract_validate::dag;
