@@ -26,6 +26,7 @@ fn warning(e: &CompileError, said: &str, n: usize) {
 fn main() {
     fixtures();
     shapes();
+    frame();
     unresolved();
     snapshot(&std::fs::read_to_string("swap.contract").unwrap());
     snapshot("component App\n  view\n    text \"ok\"\n");
@@ -246,4 +247,23 @@ fn emit_shape(p:&exact_plan::Plan){
         other=>panic!("{other:?}"),
     };
     println!("F\t{text}\t{expected}");
+}
+
+struct Answer(bool);
+impl contract::DataSource for Answer {
+    fn ready(&self) -> bool {self.0}
+    fn query(&mut self, _: &str, _: &[exact_plan::Value]) -> Result<exact_plan::Value,exact_data_seam::DataError> {
+        Ok(exact_plan::Value::str("ok"))
+    }
+}
+
+fn frame(){
+    let src="component App:\n  resource sample = fixture() as shape string\n  view:\n    text \"x\"\n";
+    let plan=contract::compile(src).unwrap();
+    for ready in [true,false] {
+        let baked=contract::bake(plan.clone(),Answer(ready)).unwrap();
+        let r=&baked.resources[0];
+        assert_eq!(r.initial.len!=0,r.initial_args.len!=0);
+        println!("B\t{ready}\t{}\t{}",r.initial.len!=0,contract::plan_digest(&baked.encode()));
+    }
 }

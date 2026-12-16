@@ -44,7 +44,7 @@ def sweep(module, replay, dependencies):
 def audit(vectors):
     from replay import tests
     blocks=tests(vectors)
-    deps={'shape':['text'],'compile':['shared','diagnostics'],'unresolved':['fields','cursor','text'],'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
+    deps={'bake':['text'],'shape':['text'],'compile':['shared','diagnostics'],'unresolved':['fields','cursor','text'],'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
     for name in blocks:
         body=blocks[name]
         if name=='shape':

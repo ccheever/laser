@@ -10,16 +10,16 @@
         "cwd": "$WORK",
         "name": "native",
         "exit": 0,
-        "approved": 711,
-        "residual": 464
+        "approved": 717,
+        "residual": 470
       },
       {
         "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 711,
-        "residual": 464
+        "approved": 717,
+        "residual": 470
       }
     ],
     "2": [
@@ -46,8 +46,8 @@
         "cwd": "$WORK",
         "name": "test",
         "exit": 0,
-        "passed": 66,
-        "vectors": 52,
+        "passed": 70,
+        "vectors": 54,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -59,15 +59,15 @@
         "cwd": "$WORK",
         "name": "build_tests",
         "exit": 0,
-        "approved": 1173,
-        "residual": 536
+        "approved": 1206,
+        "residual": 542
       },
       {
         "command": "node $DRIVER/oracle/wasm.js",
         "cwd": "$WORK",
         "name": "wasm_tests",
         "exit": 0,
-        "passed": 66
+        "passed": 70
       },
       {
         "command": "rustc @generated.args",
@@ -96,7 +96,7 @@
           "--out",
           "$WORK/warnings-mutations.tsv"
         ],
-        "sha256": "5964e722a176b32573c7f0bed854df8348d2313153cace3330ff76fbef7b1580",
+        "sha256": "7060150066dc7b2fb04c0022fcd56060eef8b73190819dc5ce3ccca3fc8009d7",
         "seeded": 40,
         "refused": 35,
         "survivors": [
@@ -187,7 +187,7 @@
           "--out",
           "$WORK/testing-mutations.tsv"
         ],
-        "sha256": "277fe2f1f4d71ee30aecec739f46013ab36d4ce1fab3d3ec260b8d52a912a170",
+        "sha256": "d5a601f888dbce1f91c2f0098a7ab2aba5b2a4d4dcfa132d68cfdde522ac8b91",
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -227,23 +227,23 @@
           "--out",
           "$WORK/compile-mutations.tsv"
         ],
-        "sha256": "8640a1b993258ef21f9205ba724ac45d19b11985f0c67d8c6a02e6a59e1888b6",
+        "sha256": "40a383df1654e9fe2a45c76f9253e658a540da2e8ade3b07924f2c3f9cc3c6ea",
         "seeded": 40,
         "refused": 38,
         "survivors": [
           {
             "file": "compile.lsrk",
-            "line": "91",
+            "line": "92",
             "class": "1",
-            "was": "false",
-            "became": "true",
+            "was": "not added",
+            "became": "false",
             "result": "SURVIVED",
             "seconds": "0",
-            "source": "if not rows.push(CliRankedWarning(row: row, rank: ranks[i])): return false"
+            "source": "if not added: return added"
           },
           {
             "file": "compile.lsrk",
-            "line": "92",
+            "line": "93",
             "class": "1",
             "was": "false",
             "became": "true",
@@ -268,7 +268,7 @@
           "--out",
           "$WORK/unresolved-mutations.tsv"
         ],
-        "sha256": "0ae81ab5af367559be95e5abd8a97b2abb2401475d992a36e9cf23ea6e111747",
+        "sha256": "294b74bb56d4a0e916af64459ddcb84d5bd64b115e5cc4f9a752a8f5fbceafd6",
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -289,6 +289,26 @@
           "$WORK/shape-mutations.tsv"
         ],
         "sha256": "0688454178833c33770cfc5f3716adc8b4d747653a9253a3463dd278aa1d98a7",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_bake",
+        "command": [
+          "kmutate",
+          "bake.lsrk",
+          "--root",
+          ".",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre bake.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/bake-mutations.tsv"
+        ],
+        "sha256": "f608b61a4bdb89425d2daab0ad99f53a08910322002ef47b52c285baa1c112f9",
         "seeded": 40,
         "refused": 40,
         "survivors": [],

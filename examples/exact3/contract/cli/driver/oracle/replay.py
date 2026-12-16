@@ -21,7 +21,7 @@ def warning(v):
     return f'\treturn cli_driver_warning_case(id: {lit(key)}, message: {lit(msg)}, said: {lit(said)}, count: {n}, rank: {rank}, web: {web}, info: {info}, parsed: {parsed}, expected: {lit(result)})'
 
 def tests(vectors):
-    methods={'F':('shape',fact_case),'U':('unresolved',use_case),'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
+    methods={'B':('bake',frame),'F':('shape',fact_case),'U':('unresolved',use_case),'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
     blocks={name:(oracle/(name+'.lsrk')).read_text() for name in (root/'order').read_text().split()}
     for i,row in enumerate(vectors.splitlines()):
         v=row.split('\t')
@@ -69,3 +69,9 @@ def fact_case(v):
     _,plan,answer=v
     if answer=='-': answer=''
     return f'\treturn cli_driver_shape_case(plan: {lit(plan)}, expected: {lit(answer)})'
+
+def frame(v):
+    _,ready,saved,digest=v
+    assert digest
+    placeholder='false' if ready=='true' else 'true'
+    return f'\treturn (cli_bake_with_warnings(store: false, pending: false, placeholder: {placeholder}, entropy: false, dated: false, present: true)==2)=={saved}'

@@ -49,7 +49,7 @@ def rustc(name, link=False):
     args=['-Cpanic=abort','--edition=2024','-O',str(oracle/(name+'.rs')),'-o',name]
     for p in sorted(paths):
         args += ['-L','dependency='+p]
-    for lib in ['contract','contract_syntax','contract_lower','exact_plan','contract_types','contract_analyze']:
+    for lib in ['contract','contract_syntax','contract_lower','exact_plan','exact_data_seam','contract_types','contract_analyze']:
         args += ['--extern',lib+'='+libs[lib]]
     if link:
         args += ['-L','native=.','-l','static=driver']

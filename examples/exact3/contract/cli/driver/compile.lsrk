@@ -88,7 +88,8 @@ pub fn cli_driver_warning_order(ranks: Slice[u32], edit order: Slice[u32]) -> bo
 	var rows: Arena[CliRankedWarning]=arena_new(0)
 	for i in 0..<ranks.len:
 		let row=cli_diagnostic(phase: 0, id: i, message: i, span: i, file: 4294967295, related: i)
-		if not rows.push(CliRankedWarning(row: row, rank: ranks[i])): return false
+		let added=rows.push(CliRankedWarning(row: row, rank: ranks[i]))
+		if not added: return added
 	var turn=cli_compile_path_all_warned(path: 0, mapped: false)
 	turn.stage=0
 	let sorted=cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors: false)

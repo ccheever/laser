@@ -75,3 +75,15 @@ oracle avoids an earlier check in the compiler masking a bake refusal.
 The first sweep missed malformed nested fields. Adding wrong list types
 caught both mutations. A remaining warning-order push failure is an
 untested capacity guard. The sort ignores the mapped flag.
+
+## Resource initial values
+
+The K driver decides eligibility, reader marking, answer and argument
+publication, and the web exception for unavailable sources. It scans
+journal lines and parses the optional u32 site. Before the remaining
+length check, Pilot reported `slice.eq_at(21, len=6) out of bounds
+(slice len=24)` on a truncated journal line. After repair all 70 cases
+passed on each arm and Wasm. The bake sweep rejected 40 changes.
+The native fixture stores both plan digests. K selects actions only.
+The source queries, runner, lint, actual plan writes and validation are
+still Rust operations.
