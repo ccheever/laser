@@ -54,3 +54,15 @@ append the following tab-separated row to the root mutation-survivors.tsv.
 ```tsv
 sync/marks.lsrk	37	<	<=	SURVIVED	When the next break equals end, assigning that break leaves end unchanged and it cannot equal first after the nonempty guard.
 ```
+
+## For the lead
+
+The route arena uses the exact RcSlotRoute declaration from shared/slots.lsrk.
+The lead's rc_slot_find and rc_slot_bind receive a transient two-row window
+with room for the new route. slot_adapter.py builds the independent owners
+in state/sources.order before the existing native session. Check the source
+hashes in evidence.json under state as well as owner in the aggregate audit.
+Please expose the registered producer and order evaluator as typed scoped
+requests, and a lifetime-bound LookChange and Store loan for those requests.
+The cross-group KeySet<ScopeKey> in Records and Geometry also needs a
+shared K scope accumulator so those providers can lend one owner to sync.

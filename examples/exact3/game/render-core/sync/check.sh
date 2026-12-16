@@ -15,6 +15,9 @@ if [[ "$mode" != integration ]]; then
         unit=$(sed -n 's/^Logs in //p' "$log" | head -1)
         owner=$(sed -n 's/^Owner checks //p' "$log" | head -1)
         python3 oracle/verify_sweeps.py "$unit" "$owner"
+        cmp vendor/game/core/shared/owner.lsrk ../../core/shared/owner.lsrk
+        echo "Vendor matches game/core/shared/owner.lsrk"
+        python3 oracle/state.py check
     fi
 fi
 if [[ "$mode" == integration || ( "$mode" == check && "${RC_JOIN_CHECK:-}" != 1 ) ]]; then

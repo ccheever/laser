@@ -53,10 +53,10 @@ if __name__=='__main__':
     build(Path(sys.argv[1]))
 
 
-def witness(binding):
+def witness(binding,unit="owner",source=None):
     """Only instrument the group integration rlib generated in scratch."""
     def instrument(match):
-        entry = 'rc_owner_' + match[2]
+        entry = 'rc_'+unit+'_' + match[2]
         return match[1]+'''
         static CHECK: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
         let check=*CHECK.get_or_init(||match std::env::var("RC_CHECK_CALL").as_deref(){
@@ -72,7 +72,7 @@ def witness(binding):
         }
 '''.replace('ENTRY',entry)
     result,n=re.subn(r'^(    pub fn r#(\w+)\([^\n]+\{\n)',instrument,binding.read_text(),flags=re.M)
-    assert n and n==len(re.findall(r'^\tfn ',(group/'native/owner.lsrk').read_text(),re.M))
+    assert n and n==len(re.findall(r'^\tfn ',source or (group/'native/owner.lsrk').read_text(),re.M))
     path=binding.parent/'traced.rs'
     path.write_text(result)
     return path

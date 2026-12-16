@@ -462,11 +462,11 @@
       "archive_sha256": "8a1276c4f3cfee194ac97e23ad3cfb1bae2b5c8b450acfd7ed588da655e73d88",
       "joined": "d6943b540d39990654958eb3619c85a59294860982b5505573713c2137b1dbd9",
       "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_bfea1300f5df1fd2 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_bfea1300f5df1fd2.rlib",
-        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_bfea1300f5df1fd2.rlib $work/constant.rs -o $work/constant",
+        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_c7bed3cde6743f3f $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_c7bed3cde6743f3f.rlib",
+        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_c7bed3cde6743f3f.rlib $work/constant.rs -o $work/constant",
         "./constant",
         "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/0b53f4440c5a10ca/out/suite-0b53f4440c5a10ca --show-output --test-threads=1"
+        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/5636b66d9f0325b3/out/suite-5636b66d9f0325b3 --show-output --test-threads=1"
       ],
       "programs": 38,
       "packages": {
@@ -540,7 +540,7 @@
         "rc_owner_remaining"
       ],
       "refused_bypasses": {
-        "rc_admit_producer": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_admit_producer": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_advance_reset": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_break_row": "pose_reads::restored_page_counts_each_absence",
         "rc_dense_page": "pose_reads::restored_page_counts_each_absence",
@@ -565,7 +565,7 @@
         "rc_owner_publish": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_owner_queue": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
         "rc_owner_set": "told_pose::first_subscribed_record_reads_its_pose",
-        "rc_owner_span": "frame_buffers::reporting_rejections_with_no_records_skips_draw",
+        "rc_owner_span": "mips::plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
         "rc_owner_subscriptions": "pose_reads::restored_page_counts_each_absence",
         "rc_owner_take": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_owner_user": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
@@ -573,11 +573,17 @@
         "rc_page_runs": "pose_reads::restored_page_counts_each_absence",
         "rc_read_overlay": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_renderer_advance": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
-        "rc_renderer_new": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_renderer_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_renderer_sync": "pose_reads::restored_page_counts_each_absence",
+        "rc_routes_insert": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_routes_window": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
         "rc_sample_change": "round3::repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
         "rc_seat_changed": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
         "rc_seat_finish": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_slot_bind": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_slot_commit": "key_refusals::a_table_refuses_one_selection_with_two_keys",
+        "rc_slot_find": "pose_reads::restored_page_counts_each_absence",
+        "rc_slots_new": "key_refusals::a_table_refuses_one_selection_with_two_keys",
         "rc_subscription": "pose_filter::unrelated_movers_cost_zero_probes_and_visits",
         "rc_subscription_used": "pose_reads::restored_page_counts_each_absence",
         "rc_sync_commit": "pose_reads::restored_page_counts_each_absence",
@@ -679,5 +685,29 @@
       "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
       "node $root/oracle/schedule/wasm.js"
     ]
+  },
+  "state": {
+    "routes": {
+      "native": 3,
+      "source_sha256": "87d7479642b66fa069188f684607316f55b14e996556135294d4328db9a48780",
+      "native64": [
+        42,
+        53
+      ],
+      "wasm32": [
+        42,
+        53
+      ],
+      "wasm": 3,
+      "generated": {
+        "queries": 2000000,
+        "edits": 1000000
+      },
+      "sweep": {
+        "refused": 40,
+        "equivalent": 0,
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      }
+    }
   }
 }

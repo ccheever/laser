@@ -142,3 +142,19 @@ the large clock record. Passing a reference fixed the overlay. A
 slice literal as a receiver gave `[LSR0107] unsupported call target in K`.
 Binding the slice first made the test portable. The open callback,
 page loan and owner target limits are recorded in the lane BLOCKERS.md.
+
+## Update 7 follow-up on renderer.rs
+
+The baseline after the local merge used 3214567e again. All 736 default
+Rust tests passed, including the 39 assigned cases. The new RcRoutes
+owner replaces the Rust route vector. It binary-searches an arena and
+supplies the first row at or after the requested look. The shared slot
+operations decide whether a look matches and whether registration can
+proceed. The native insert checks both neighbours again before growing
+or shifting the suffix. The two-row registration window is stack-only.
+The generated comparison uses the pinned game-core KeyMap for one
+million edits and two million reads. The private tests include one full
+16-byte arena and 32 descending keys. These caught a falsely successful
+failed growth and an incorrect suffix index that survived earlier tests.
+The renderer remains partial because externally installed producers and
+their captured state are open-ended. See repro/producer.lsrk.

@@ -83,10 +83,17 @@ entries = set()
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\s+pub fn (rc_\w+)',path.read_text()))
 methods={'rc_owner_'+name for name in re.findall(r'^\tfn (\w+)',(group/'native/owner.lsrk').read_text(),re.M)}
-observed=methods & set(re.findall(r'ENTERED (rc_owner_\w+)',trace))
+extras=set()
+for filename in (group/'state/sources.order').read_text().split():
+    path=group/'state'/filename
+    extras.update('rc_'+path.stem+'_'+m for m in re.findall(r'^\tfn (\w+)',path.read_text(),re.M))
+methods.update(extras)
+observed=methods & set(re.findall(r'ENTERED (rc_\w+)',trace))
+assert extras<=observed,extras-observed
 print('Native session methods reached by suite',len(observed),'probe only', sorted(methods-observed),flush=True)
 assert observed, "no native session method traces"
 entries.update(observed)
+entries.update(['rc_slot_find','rc_slot_bind','rc_slots_new','rc_slot_commit'])
 passed = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
 calls = {}
 for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
