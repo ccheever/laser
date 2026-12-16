@@ -46,12 +46,14 @@ fn ks_pt_number(s: Slice[u8],fallback: f64) -> f64:
 	return f64_from_bits(v.bits)
 
 @export_abi
-fn ks_pt_range(low,high,step: Slice[u8],edit dst: Slice[f64]) -> bool:
+fn ks_pt_range(low,high,step: Slice[u8],positiveTie: bool,edit dst: Slice[f64]) -> bool:
 	if dst.len<3: return false
 	let a=ks_pt_number(s: low,fallback: 0.0)
 	var b=ks_pt_number(s: high,fallback: 100.0)
 	if b<a: b=a
-	else if b==a: b=f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	else if b==a:
+		if positiveTie: b=f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+		else: b=a
 	dst[0]=a
 	dst[1]=b
 	let t=sc_trim(step)
@@ -118,3 +120,28 @@ fn ks_pt_limit(s: Slice[u8],limit: u64) -> u32:
 		if used>limit: break
 		p=as_u32(v>>32)
 	return p
+
+// Resolve only the requested metric in the caller's current column.
+// Metric IDs are the wire order of the four rows in kernel/tables.
+fn ks_pt_dimension(bits,column: u32,em: f32) -> u32:
+	if bits<0xffc00001 or bits>0xffc00004: return bits
+	var id: u32=103
+	if bits==0xffc00002: id=128
+	if bits==0xffc00003: id=129
+	if bits==0xffc00004: id=131
+	var result: FixedArray[f32,1]=fixed_new()
+	if not sc_length_in(id:,column:,em:,rem: em,edit dst: result.as_mut_slice()): return 0
+	return f32_to_bits(result[0])
+
+@export_abi
+pub fn ks_control_default_control_size(kind,column: u32,em: f32) -> u64:
+	if kind>=12 or column>=6: return ~as_u64(0)
+	let pair=ks_pt_size(kind)
+	let x=ks_pt_dimension(bits: as_u32(pair),column:,em:)
+	let y=ks_pt_dimension(bits: as_u32(pair>>32),column:,em:)
+	return as_u64(x)|(as_u64(y)<<32)
+
+@export_abi
+pub fn ks_control_text_maxlength(tag,kind: Slice[u8],hasType: bool,limit: i64,maxIndex: u64) -> i64:
+	if not hasType: return ks_pt_maxlength(tag:,kind: b"text",limit:,maxIndex:)
+	return ks_pt_maxlength(tag:,kind:,limit:,maxIndex:)

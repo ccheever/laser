@@ -4,8 +4,21 @@ root=Path(__file__).resolve().parents[2]
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(root/'oracle'))
 
+def reference(positive):
+    rows=(here/'vectors.txt').read_text().splitlines()
+    if positive:
+        for record in (here/'positive-zero.txt').read_text().splitlines():
+            index,raw=record.split()
+            rows[int(index)]='properties_text '+raw
+    return '\n'.join(rows)+'\n'
+
 def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    # Exercise both observed Rust max tie rules on every host.
+    for record in (here/'positive-zero.txt').read_text().splitlines():
+        index,raw=record.split()
+        assert vectors[int(index)][:4]==bytes([5,0,0,0])
+        vectors.append(bytes([15])+bytes.fromhex(raw)[1:])
     text=(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])

@@ -106,3 +106,19 @@ The separately assembled K-only Wasm binary matched the final
 rebuild byte for byte. The source ledger counts the six-line
 test loader as untouched because it defines no grammar. Its
 imported tests are counted in their own file.
+
+[observed] On x86-64, fixed rows 315 through 327 gave a negative
+zero for the maximum when the minimum was -0 and the maximum +0.
+The previous arm64 oracle gave +0. The portable range code takes a
+tie policy. The Rust bridge supplies the target, and replay checks
+the original arm64 rows as well as the new x86-64 stream. The
+first focused replay passed 147 tests on three arms, and the stock
+and overlay examples matched 3,345 records each.
+
+[observed] The first attempt to measure RSS with wait4 reported the
+parent Python process's 132,231,168-byte peak for every child. The
+rerun uses the time executable per invocation. Both the label and
+fallback benchmarks checked output and checksum before timing.
+The label median changed by +1.03% and peak RSS was 1,572,864 bytes
+at the system's measurement resolution. Variation between stock
+controls rules out a speed conclusion. See baseline.json.

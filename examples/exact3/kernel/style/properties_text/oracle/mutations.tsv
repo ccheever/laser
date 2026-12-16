@@ -25,7 +25,7 @@ label	sep=p!=0	sep=p==0
 labelGap	if sep: p=num_byte(edit dst:,pos: p,c: 32)	if sep: p=num_byte(edit dst:,pos: p,c: 33)
 defaultMax	high,fallback: 100.0	high,fallback: 101.0
 min	if b<a: b=a	if b>a: b=a
-zero	f64_to_bits(a)&f64_to_bits(b)	f64_to_bits(a)|f64_to_bits(b)
+zero	if positiveTie: b=	if not positiveTie: b=
 any	pattern: b"any"): dst[2]=0.0	pattern: b"any"): dst[2]=1.0
 step	if delta>0.0: dst[2]=delta	if delta>=0.0: dst[2]=delta
 lower	if v<low: return low	if v<low: return high
@@ -78,3 +78,5 @@ absent	else if value!=SC_NONE:	else if value==SC_NONE:
 capacity	count==keys.len or count==values.len	count==keys.len and count==values.len
 spelling	first+=sc_len(sc_child(p: rows,i:))	first+=1
 nameCount	id>=sc_len(rows): return 0	id>sc_len(rows): return 0
+metricWidth	bits==0xffc00002: id=128	bits==0xffc00002: id=129
+noType	if not hasType: return	if hasType: return

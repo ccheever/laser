@@ -57,3 +57,11 @@ or pan id and pinch bit for touch. Font pairs are big-endian tag
 values followed by unsigned values or float bits. A parse status
 above 16 is a schema refusal. The typed feature error text is
 supplied at the Rust boundary.
+
+### For the lead — integration ledger
+
+The root check fails at oracle/shared.py:70 with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Please reconcile SEAMS.tsv with current partial rows, including the
+corrected line counts in this directory. The group runner uses
+the source manifest and focused closure without consuming SEAMS.tsv.

@@ -71,6 +71,7 @@ pub fn range(p: &PropList) -> Range {
         field(p, PropId::Min),
         field(p, PropId::Max),
         field(p, PropId::Step),
+        cfg!(target_arch = "aarch64"),
         &mut v
     )
     .unwrap());
@@ -115,9 +116,10 @@ pub fn maxlength(p: &PropList) -> Option<usize> {
         .and_then(|v| v.as_int())
         .unwrap_or(-1);
     usize::try_from(
-        k::ks_pt_maxlength(
+        k::ks_control_text_maxlength(
             field(p, PropId::SemanticTag),
-            p.str(PropId::Type).unwrap_or("text").as_bytes(),
+            field(p, PropId::Type),
+            p.str(PropId::Type).is_some(),
             n,
             usize::MAX as u64,
         )

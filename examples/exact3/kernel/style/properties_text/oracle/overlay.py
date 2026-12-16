@@ -41,14 +41,9 @@ def apply(dest):
     let tag=laser_style::ks_pt_control(node_type as u32,crate::pt::field(props,PropId::Type),
         crate::pt::field(props,PropId::AccessibilityRole),props.get(PropId::Value).is_some()||props.get(PropId::Start).is_some()).unwrap();
     kinds.get(tag as usize).copied()'''),
-        ('','default_control_size(','''use crate::generated::metric;
-    let result=laser_style::ks_pt_size(kind as u32).unwrap();
-    let resolve=|word:u32|{
-        let index=match word{0xffc00001=>metric::MARK_SIZE,0xffc00002=>metric::SWITCH_WIDTH,
-            0xffc00003=>metric::SWITCH_HEIGHT,0xffc00004=>metric::RANGE_HEIGHT,_=>return f32::from_bits(word)};
-        crate::style::metrics::length(index,em,em).unwrap_or(0.)
-    };
-    (resolve(result as u32),resolve((result>>32) as u32))'''),
+        ('','default_control_size(','''let column=crate::style::metrics::column() as u32;
+    let v=laser_style::ks_control_default_control_size(kind as u32,column,em).unwrap();
+    (f32::from_bits(v as u32),f32::from_bits((v>>32) as u32))'''),
         ('','is_option_node(','laser_style::ks_pt_option(node_type==NodeType::Text,crate::pt::field(props,PropId::SemanticTag)).unwrap()'),
         ('','option_label(','crate::pt::label(text)'),
         ('Range','of(','crate::pt::range(props)'),
