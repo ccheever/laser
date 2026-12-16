@@ -1,5 +1,5 @@
     use engine_k as k;
-    let bytes: Vec<_> = flow.cells.iter().map(|c|u32::try_from(c.byte()).expect("cell offset")).collect();
+    let bytes: Vec<_> = cells.iter().map(|c|c.byte).collect();
     let markers: Vec<_> = flow.edges.iter().enumerate().map(|(i,e)| {
         let wire=k::TeItemizeMarker{byte:e.bytes.start.try_into().expect("edge offset"),style:e.style.try_into().expect("edge style"),..Default::default()};
         match e.kind {
@@ -14,6 +14,9 @@
         }
     }).collect();
     let n=markers.len();
+    let capacity = bytes.len().try_into().unwrap();
+    for m in &markers { assert!(owner.0.marker(0,m.kind,m.byte,m.align,capacity).unwrap()); }
+    if n!=0 { assert!(owner.0.marker(0,0,flow.text.len().try_into().unwrap(),0,capacity).unwrap()); }
     let mut edge_rows=vec![k::TeEdge::default();n];
     let mut box_rows=vec![k::TeInlineBox::default();n];
     let mut parts=vec![k::TeInlineEdge::default();n*2];
@@ -32,20 +35,24 @@
     let edges:Vec<_>=edge_rows[..job.edges as usize].iter().map(|e|Edge{byte:e.byte as usize,
         start:e.start!=0,width:f64::from_bits(e.width_bits),split:e.split!=0}).collect();
     let optional=|v:u32|(v!=u32::MAX).then_some(v as usize);
-    let contexts=ids[..job.contexts as usize].iter().copied().map(optional).collect();
+    ids.truncate(job.contexts as usize);
+    assert!(owner.0.copy_contexts(0,&mut ids).unwrap());
+    let contexts=ids.into_iter().map(optional).collect();
     let part=|i:u32| {
         let p=parts[i as usize];
         InlineEdge{decoration:LayoutUnit::from_raw(p.decoration),margin:LayoutUnit::from_raw(p.margin)}
     };
-    let mut boxes=crate::work::Parts::default();
+    owner.gather::<InlineBox>(job.boxes,work).await;
+    let mut boxes=Vec::with_capacity(job.boxes as usize);
     for b in &box_rows[..job.boxes as usize] {
-        let ItemKind::InlineBoxStart{vertical_align,..}=flow.edges[b.align as usize].kind else{unreachable!()};
+        let mut range=[0;5];
+        assert!(owner.0.boundaries(0,boxes.len().try_into().unwrap(),&mut range).unwrap());
+        let ItemKind::InlineBoxStart{vertical_align,..}=flow.edges[range[4] as usize].kind else{unreachable!()};
         boxes.push(InlineBox{
-            parent:optional(b.parent),node:NodeKey{index:b.node_index,generation:b.node_generation},align:vertical_align,
+            parent:optional(range[0]),node:NodeKey{index:b.node_index,generation:b.node_generation},align:vertical_align,
             style:b.style as usize,direction:match b.direction {0=>Direction::Ltr,1=>Direction::Rtl,_=>unreachable!()},
-            cells:b.start as usize..b.end as usize,boundaries:[b.boundaries&1!=0,b.boundaries&2!=0],
+            cells:range[1] as usize..range[2] as usize,boundaries:[b.boundaries&1!=0,range[3]!=0],
             edges:[part(b.edge_start),part(b.edge_end)],culled:b.culled!=0,
         });
     }
-    let boxes=boxes.gather(work).await;
     splits.truncate(job.splits as usize);

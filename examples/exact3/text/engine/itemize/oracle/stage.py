@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-folder=Path(__file__).parent
+folder=Path(__file__).resolve().parent
 support=["vendor/base/007/text.lsrk","shared.lsrk"]+["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
 support+=["vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","vendor/tables/grapheme.lsrk","core/work.lsrk","core/grapheme.lsrk","shared/flow.lsrk","flow/whitespace.lsrk","flow/items.lsrk"]
 probes={"paragraph":"itemize.rs","shape":"shaping.rs","clusters":"shaping.rs","advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
@@ -20,6 +20,7 @@ fn te_window(text:&str,at:usize,limit:usize,bounds:Option<(Vec<usize>,usize)>)
 def stage(engine):
     import runpy
     runpy.run_path(str(folder/"owner.py"))["stage"](engine)
+    runpy.run_path(str(folder/"bridge.py"))["stage"](engine)
     adapter=folder/"adapter"
     p=engine/"itemize.rs"
     s=p.read_text()
@@ -40,6 +41,8 @@ def stage(engine):
     i=s.index("fn same_metrics")
     tests=s[s.index("#[cfg(test)]\nmod tests"):]
     s=s[:i]+s[s.index("pub fn itemize(",i):s.index("    let edges = edges(flow",i)]
+    s=s.replace("let (scripts, committed_through) = scripts(flow, work).await;",
+                "let mut owner = ParagraphRows::new(); let (mut cells, committed_through) = owner.read(flow,Some(bidi),work).await;")
     p.write_text(s+(adapter/"boxes.rs").read_text()+(adapter/"runs.rs").read_text().replace("VALUES",values)+tests)
     p=engine/"shaping.rs"
     s=p.read_text()

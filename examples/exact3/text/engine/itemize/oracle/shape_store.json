@@ -1,0 +1,13 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "program": "e23641779cc81d778048a94d7f48e06ed01130baf6e14deaa3eea0837615a91f",
+  "inputs": {
+    "shape_store_owner.rs": "6da443914b868a9a28d2114c87337cda8682b105e90ba184e4ff72340fb723e3",
+    "bridge.py": "42351fda3dfcfb64f3b67b86e8ddd608fba24e696a8cf0a612011d4ca4dd9cda",
+    "seam_sample.py": "094e7ed498cff841d101d75b3938e28c8143550db03c15032cbe29adb8151e52",
+    "run.py": "d9a6d80514dcbf299f13dda9999ab6bb107d108f8ef8aa71c216456d73567bc4",
+    "groups.py": "1ec88a83a95dd918b75e448d8010331f22bb5600bbfb0971ded5c0fb15b1fc1d"
+  },
+  "sample": "b5a30ce12909c4a57f4e8a92e70e3ff8def0fe4162fc56cf7b21c7c531250f1f",
+  "refused": 40
+}

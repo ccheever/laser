@@ -1,1 +1,4 @@
 storage.lsrk
+buffer.lsrk
+paragraph.lsrk
+shape_store.lsrk

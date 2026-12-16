@@ -108,6 +108,56 @@ fn paragraph() -> Paragraph {
     }
 }
 
+fn decorated(text: &str, out_of_flow: bool) -> Items {
+    use crate::items::ItemKind::*;
+    use exact_layout::{Direction, NodeKey, VerticalAlign};
+    let mut items = Items::default();
+    let node = NodeKey {
+        index: 3,
+        generation: 1,
+    };
+    let z = LayoutUnit::from_raw(0);
+    items.push(
+        InlineBoxStart {
+            node,
+            direction: Direction::Ltr,
+            continuation: false,
+            padding_start: z,
+            border_start: z,
+            margin_start: z,
+            vertical_align: VerticalAlign::Baseline,
+            paint_only: false,
+        },
+        0..0,
+        0,
+    );
+    items.push_text(text, 0, 0);
+    let at = text.len();
+    items.push(
+        AtomicInline {
+            node,
+            width: z,
+            height: z,
+            baseline: z,
+            vertical_align: VerticalAlign::Baseline,
+            out_of_flow,
+        },
+        at..at,
+        0,
+    );
+    items.push(
+        InlineBoxEnd {
+            node,
+            padding_end: z,
+            border_end: z,
+            margin_end: z,
+        },
+        at..at,
+        0,
+    );
+    items
+}
+
 fn panics() -> Vec<String> {
     let old = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
@@ -176,6 +226,16 @@ pub fn compare(path: &str, record: bool, n: usize) {
             };
             let empty = empty_run(FontId(5));
             let ok = SafeBits::Inline(1).is_safe(0);
+            let heap = SafeBits::Heap(vec![u64::MAX, 1, 1 << 63].into_boxed_slice());
+            for idx in [0, 63, 64, 65, 191, 192, usize::MAX] {
+                write!(
+                    bytes,
+                    "{:?} {:?}",
+                    heap.is_safe(idx),
+                    SafeBits::AllSafe.is_safe(idx)
+                )
+                .unwrap();
+            }
             write!(
                 bytes,
                 "{:?} {:?} {:?} {:?} {:?}",
@@ -203,10 +263,20 @@ pub fn compare(path: &str, record: bool, n: usize) {
                 text.push(alphabet[next() as usize % alphabet.len()]);
             }
         }
-        let flow = phase_one(&Items::plain(&text), &styles);
+        let items = if i % 19 == 3 {
+            decorated(&text, i % 2 == 0)
+        } else {
+            Items::plain(&text)
+        };
+        let flow = phase_one(&items, &styles);
+        let levels = if i % 7 == 3 {
+            crate::bidi::resolve(&flow.text, None)
+        } else {
+            paragraph()
+        };
         src.fault = (next() % 16) as usize;
         src.limit = [0, 1, 2, 3, 4, 7, 4095, 4096, 4097, usize::MAX][i % 10];
-        let result = itemize(&flow, &styles, &paragraph(), &mut src);
+        let result = itemize(&flow, &styles, &levels, &mut src);
         write!(
             bytes,
             "{:?} {:?}",
@@ -246,7 +316,11 @@ pub fn compare(path: &str, record: bool, n: usize) {
         let mut shaped = value.unwrap_or_else(|_| empty_run(run.font));
         let equal = runs_glyph_equal(&shaped, &shaped);
         let len = shaped.glyphs.len();
-        shaped.unsafe_to_break = Some(vec![i % 2 == 0; len].into());
+        shaped.unsafe_to_break = Some(
+            (0..len)
+                .map(|k| if i % 5 == 1 { k % 2 == 0 } else { i % 2 == 0 })
+                .collect(),
+        );
         shaped.unsafe_to_concat = Some(vec![false; len].into());
         let mut cache = CachedRun::new(run, shaped);
         let mid = if i % 17 == 0 {

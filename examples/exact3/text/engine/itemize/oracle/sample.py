@@ -6,6 +6,9 @@ from pathlib import Path
 import subprocess
 import sys
 import sweep
+import prior
+import seam_sample
+import bridge
 from run import compiler_pin, scratch
 
 group=Path(__file__).resolve().parents[1]
@@ -17,8 +20,8 @@ def verified():
     assert digest["sample"]==sha(group/"mutation-sample.tsv")
     assert digest["compiler"]==compiler_pin()
     for mode in ("owner","arena","replay"):
-        assert digest[mode]==sweep.fingerprint(mode),"changed "+mode+" inputs"
-    assert digest["sources"]=={p.name:sha(p) for p in group.glob("*.lsrk")}
+        assert digest[mode] in (prior.fingerprint(mode),sweep.fingerprint(mode)),"changed "+mode+" inputs"
+    assert digest["sources"]=={p.name:sha(p) for p in [*sweep.members,group/"storage.lsrk",group/"buffer.lsrk"]}
     return digest
 
 def main():
@@ -26,6 +29,16 @@ def main():
     paths=[group/"buffer.lsrk",group/"storage.lsrk",*sweep.members]
     names={p.name for p in paths}
     selected=set(sys.argv[1:])
+    for name in bridge.sessions:
+        path=name+".lsrk"
+        if path in selected:
+            selected.remove(path)
+            old_session=group/"oracle"/(name+".json")
+            if old_session.exists():
+                assert json.loads(old_session.read_text())["program"]!=seam_sample.fingerprint(name)["program"],path
+            seam_sample.sample(name)
+        else:
+            seam_sample.verify(name)
     assert selected<=names
     current={p.name:sha(p) for p in paths}
     changed={p for p,v in current.items() if old["sources"].get(p)!=v}
@@ -41,7 +54,7 @@ def main():
     for p in paths:
         if p.name not in selected: continue
         mode={"buffer.lsrk":"owner","storage.lsrk":"arena"}.get(p.name,"replay")
-        assert p.name in changed or hashes[mode]!=old[mode],"unchanged "+p.name
+        assert p.name in changed,"unchanged "+p.name
         output=scratch/(p.stem+".tsv")
         env=dict(os.environ,ITEMIZE_ENGINE=str(group.parent))
         fast="python3 oracle/sweep.py "+mode

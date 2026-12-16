@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+paragraph.lsrk	29	1	!=	==	refused	2	if work.pending!=0:
+paragraph.lsrk	34	1	not te_charge_poll(edit work:, n:)	false	refused	4	if not te_charge_poll(edit work:, n:): return 256+as_u32(work.steps)
+paragraph.lsrk	45	1	sealed or slots.len!=items.len	true	refused	3	if sealed or slots.len!=items.len: return false
+paragraph.lsrk	55	1	tag==6	false	refused	2	else if tag==6:
+paragraph.lsrk	59	1	atomic.len!=7 or atomic[6]!=tag-7	true	refused	2	if atomic.len!=7 or atomic[6]!=tag-7: return false
+paragraph.lsrk	63	1	not te_atomic_add(edit cells: atomics, cell: a)	true	refused	3	if not te_atomic_add(edit cells: atomics, cell: a): return false
+paragraph.lsrk	67	1	not	(removed)	refused	2	if not te_mapped_column_push(edit rows: columns, row: c): return false
+paragraph.lsrk	67	1	false	true	refused	3	if not te_mapped_column_push(edit rows: columns, row: c): return false
+paragraph.lsrk	68	1	false	true	refused	3	if not te_slots_append(edit rows: slots, byte:, packed:): return false
+paragraph.lsrk	69	1	==	!=	refused	2	if level==256: return levels.len==0
+paragraph.lsrk	69	1	==	!=	refused	3	if level==256: return levels.len==0
+paragraph.lsrk	70	1	==	!=	refused	3	return levels.len+1==slots.len and te_level_add(edit rows: levels, original:, resolved:, level:)
+paragraph.lsrk	74	1	>=	>	refused	3	if base>1 or i>=slots.len or dst.len<9: return false
+paragraph.lsrk	74	1	or	and	refused	3	if base>1 or i>=slots.len or dst.len<9: return false
+paragraph.lsrk	74	1	base>1 or i>=slots.len or dst.len<9	false	refused	3	if base>1 or i>=slots.len or dst.len<9: return false
+paragraph.lsrk	74	1	<	<=	refused	3	if base>1 or i>=slots.len or dst.len<9: return false
+paragraph.lsrk	81	1	id<atomics.len	true	refused	3	if id<atomics.len:
+paragraph.lsrk	84	1	place!=te_slot_place(s)	true	refused	2	if place!=te_slot_place(s): return false
+paragraph.lsrk	105	1	false	true	refused	3	if not te_box_exit(edit rows: boxes, top:, end: at): return false
+paragraph.lsrk	107	1	<	<=	refused	1	for i in contexts.len..<at:
+paragraph.lsrk	108	1	contexts.len>=capacity or not contexts.push(top)	false	refused	2	if contexts.len>=capacity or not contexts.push(top): return false
+paragraph.lsrk	108	1	or	and	refused	2	if contexts.len>=capacity or not contexts.push(top): return false
+paragraph.lsrk	112	1	kind==2 and top!=0xffffffff	true	refused	2	else if kind==2 and top!=0xffffffff: top=boxes.at(top).parent
+paragraph.lsrk	113	1	true	false	refused	4	return true
+paragraph.lsrk	116	1	<	<=	refused	3	if i>=boxes.len or dst.len<5: return false
+paragraph.lsrk	116	1	i>=boxes.len or dst.len<5	true	refused	4	if i>=boxes.len or dst.len<5: return false
+paragraph.lsrk	116	1	false	true	refused	3	if i>=boxes.len or dst.len<5: return false
+paragraph.lsrk	121	1	!=	==	refused	3	if row.closed!=0: dst[2]=row.end
+paragraph.lsrk	121	1	row.closed!=0	false	refused	3	if row.closed!=0: dst[2]=row.end
+paragraph.lsrk	128	1	==	!=	refused	2	if boxes.len==0: return dst.len==0
+paragraph.lsrk	128	1	boxes.len==0	true	refused	3	if boxes.len==0: return dst.len==0
+paragraph.lsrk	128	1	==	!=	refused	3	if boxes.len==0: return dst.len==0
+paragraph.lsrk	130	1	<	<=	refused	0	for i in 0..<dst.len: dst[i]=contexts.at(i)
+paragraph.lsrk	134	1	==	!=	refused	2	if sealed or ticket==0xffffffff or wait.phase==0: return false
+paragraph.lsrk	134	1	sealed or ticket==0xffffffff or wait.phase==0	true	refused	3	if sealed or ticket==0xffffffff or wait.phase==0: return false
+paragraph.lsrk	146	1	false	true	refused	2	if not te_run_add(edit rows: index, start:, end:, run: values.len): return false
+paragraph.lsrk	146	1	not te_run_add(edit rows: index, start:, end:, run: values.len)	false	refused	2	if not te_run_add(edit rows: index, start:, end:, run: values.len): return false
+paragraph.lsrk	146	1	not	(removed)	refused	3	if not te_run_add(edit rows: index, start:, end:, run: values.len): return false
+paragraph.lsrk	150	1	==	!=	refused	2	if sealed or wait.phase==0 or values.len!=expected or index.len!=expected: return false
+paragraph.lsrk	156	1	<	<=	refused	2	if not sealed or dst.len<7: return false
