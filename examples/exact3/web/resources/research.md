@@ -85,7 +85,7 @@ events with independent flags.
 
 In the 335a4d45 paired run the medians per thousand calls were
 309,013,625 ns for Rust and 2,817,226,667 ns for K, about 9 times
-as long. See baseline.txt. Each input is 4,557 bytes and the outputs
+as long. See oracle/baseline-335.txt. Each input is 4,557 bytes and the outputs
 match at 4,637 bytes. Rust retained 7,234 bytes of output capacity,
 K used a 4,685-byte destination, and the joint benchmark reached
 2,128 KiB RSS. Output capacity does not measure intermediate allocation,
@@ -216,3 +216,10 @@ selected cases caught the seeded edits. The separately scheduled
 Cargo runs linked the earlier native archive. The pins distinguish
 the two runs. The mutation sample was retained for unchanged K,
 tests and vectors, following the compiler update guidance.
+
+
+For 3214567e the medians from baseline.txt were 279,662,958 ns in
+Rust and 2,630,961,709 ns in K per thousand calls, about 9.4 times
+as long. The byte lengths and capacities were unchanged. The two
+implementations together reached 2,080 KiB peak RSS. The variation
+among the five pairs on each pin limits comparisons across pins.
