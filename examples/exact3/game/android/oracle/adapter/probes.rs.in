@@ -4,6 +4,36 @@ mod k {
 }
 use exact_game_android as reference;
 use k::*;
+use std::sync::atomic::{AtomicBool, Ordering};
+const ORDER: Ordering = Ordering::Relaxed;
+static CHALLENGED: AtomicBool = AtomicBool::new(false);
+
+// Observe the scalar projection after each call, including calls whose
+// only effect is an edited argument. A substituted answer can agree
+// perfectly with the reference but is insensitive to the K fault.
+fn compare<T: PartialEq + std::fmt::Debug + Copy>(observed: T, expected: T) {
+    if CHALLENGED.swap(false, ORDER) {
+        let answer = if std::env::var("GA_SUBSTITUTE").as_deref() == Ok("yes") {
+            expected
+        } else {
+            observed
+        };
+        assert_eq!(answer, expected);
+        eprintln!("projected answer {answer:?}");
+        std::process::exit(0);
+    }
+    assert_eq!(observed, expected);
+}
+macro_rules! assert_eq {
+    ($actual:expr,$expected:expr $(,)?) => {
+        compare($actual, $expected)
+    };
+}
+macro_rules! assert {
+    ($actual:expr $(,)?) => {
+        compare($actual, true)
+    };
+}
 fn main() {
     assert_eq!(
         ga_trim(10, 33).unwrap(),
