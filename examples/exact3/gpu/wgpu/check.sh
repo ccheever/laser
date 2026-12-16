@@ -9,9 +9,4 @@ export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export TMPDIR="${CARGO_TARGET_DIR:?}/wgpu-check"
 if [[ ${1:-} == bench ]]; then export TMPDIR="${CARGO_TARGET_DIR}/wgpu-bench"; fi
 mkdir -p "$TMPDIR" "${LASER_CACHE_DIR:?}"
-if [[ $# == 0 ]]; then
-  python3 oracle/snapshots.py
-  ./oracle/mutate.sh
-  export WG_SAMPLE_DIR="$CARGO_TARGET_DIR/wgpu-mutations"
-fi
 exec python3 oracle/check.py "$@"

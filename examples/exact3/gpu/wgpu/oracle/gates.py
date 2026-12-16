@@ -89,3 +89,17 @@ def pool_spike(gpu,run,cargo,reference):
     finally:
         os.environ.pop('WG_BYPASS',None)
         path.write_text(source)
+
+
+def parity(suites):
+    def valid(row):
+        return (row['status'] == (101 if row['failed'] else 0)
+                and row['failed'] == len(row['failures']))
+
+    def agrees(stock, other):
+        return (valid(stock) and valid(other) and stock['failures'] == other['failures']
+                and stock['passed'] + stock['ignored'] == other['passed'] and not other['ignored'])
+
+    return (all(agrees(suites['stock'], suites[name]) for name in ('observed','adapter'))
+            and agrees(suites['stock_supplement'], suites['adapter_supplement'])
+            and valid(suites['bake']) and not suites['bake']['failed'])
