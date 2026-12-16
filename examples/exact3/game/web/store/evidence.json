@@ -43,7 +43,7 @@
       0
     ],
     [
-      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
       0
     ],
     [
@@ -107,14 +107,6 @@
       0
     ],
     [
-      "$LASER --version",
-      0
-    ],
-    [
-      "rustc --version",
-      0
-    ],
-    [
       "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-web-store -p exact-game-web-fixture --lib --message-format=json",
       0
     ],
@@ -137,6 +129,14 @@
     [
       "TINY_SITE=gws_resume_0 TINY_RESTORE=1 $WORK/controls/oracle0",
       0
+    ],
+    [
+      "TINY_SITE=gws_status $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=gws_status TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
     ]
   ],
   "counts": {
@@ -149,19 +149,26 @@
     "refused_mutations": 3,
     "adapter_replays": 1,
     "adapter_bypass_refused": 1,
+    "adapter_entries": 2,
+    "correct_answer_bypasses_refused": 2,
+    "sampled": 13,
+    "sampled_refused": 13,
+    "rust_adapter": 3,
+    "rust_stock": 0,
+    "rust_portable": 0,
     "rust_passed": 3,
-    "rust_ignored": 0,
-    "adapter_entries": 1,
-    "correct_answer_bypasses_refused": 1
+    "rust_ignored": 0
   },
   "tests": {
     "exact-game-web-store": {
       "passed": 0,
-      "ignored": 0
+      "ignored": 0,
+      "group": "stock"
     },
     "game/web/tests/guard.rs": {
       "passed": 3,
-      "ignored": 0
+      "ignored": 0,
+      "group": "adapter"
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -175,6 +182,22 @@
     "pilot"
   ],
   "controlled_sites": [
-    "oracle0/gws_resume_0"
-  ]
+    "oracle0/gws_resume_0",
+    "oracle0/gws_status"
+  ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "811bcbd7c567e1b67915a9eb03d6bf61525235eefd13503b8ee65837276d76a3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "store": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "b9ebfbf7cf2897af6534ec74e46ba5996ffa67bbfd0e333cd2bbab437f25e4bf",
+        "source_sha256": "95a6723df25281af93322ec383fdcf9be19d55b07c66598235e3075ec9caa716",
+        "refused": 13,
+        "tried": 13
+      }
+    }
+  }
 }
