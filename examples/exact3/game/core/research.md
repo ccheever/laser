@@ -2851,3 +2851,33 @@ file left 14 edits including unused metadata parameters and spare
 storage. After the provider refresh the capped pass refused 39/40.
 The remaining Plain parameter has no effect, as recorded in
 shared/mutation-survivors.tsv. No timeout counted as a refusal.
+
+### Presentation dependency recording on 3214567e
+
+The sibling generator selects the public entity layout and Reads'
+original state, admission, routing, miss, mark, record and teardown
+functions. The shared step operation dispatches a single effect to
+the appropriate loan and reports its retry target. The original
+gc_read_acquire returns GcProgress, which contains a private sum.
+The new cursor exposes each dependency to Frames with a scalar
+status. It counts u32 spill words and bits separately and computes
+slots in u64. An attempted u64 counted loop was rejected by the
+compiler. Counting the words then the bits also avoids a narrow
+slot limit.
+
+The observer uses the original Rust Dependencies, Recorder, before
+and Recording::drop with fixture world clock and wake pointer.
+It uses the original Store trait and contraction function. Debug
+assertions on the observer enable the real miss faults. Twelve
+presentations compare the owner and non-owner paths, outside reads,
+same-index stale generations, repeated requests, earlier wake,
+a caught unwind and three fault masks. The two clients check 1,572
+words including the two padded banks. Both skip and replacement
+failed the native comparison.
+
+All four tests passed on three native arms and Wasm, with Lean
+approving 117/174 on both targets. The first run exposed short-loan
+and high-bit gaps. The final tests resume changed_subtrees after a
+full active bank and walk masks at slots 62, 63, 126 and 127.
+The capped sweep refused 37/40 edits with no timeout. The remaining
+edits only scan already consumed or zero bits. See the shared ledger.

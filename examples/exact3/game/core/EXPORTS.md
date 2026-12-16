@@ -786,3 +786,32 @@ unit. Table is named and the others use positional fields. All three
 have a single field tagged zero. Preserve the full declared name
 separately from the Rust short name. Only the shape wire bytes go
 into the save header.
+
+## Recording presentation dependencies
+
+Generate read_ops.lsrk in scratch with
+`python3 "$core/oracle/base/recording_provider.py" "$core"`.
+It makes Reads' GcReadRecorder, GcReadState and GcEntity visible
+alongside [recording.lsrk](shared/recording.lsrk). The root join
+uses the original definitions. The generated GcEntity comes directly
+from types.lsrk. Import it from read_ops in this client.
+
+Start gc_read_begin once for a frame. Keep the outside triples across
+scope changes. Use gc_read_enter with the complete owner identity,
+including generation. Keep the first 64 component bits inline.
+Lend a u64 spill buffer and separate active and outside triples.
+gc_recording_step accepts a single operation step from the
+[Reads table](reads/NOTES.md). Its status is 0 for success, 1 for
+short spill, 2 for short active, 3 for short outside, 4 for abort
+and 5 for invalid input. Grow only the indicated buffer, preserve
+the live prefix and retry that step. The changed_subtrees steps
+are numbered 0 through 3. Use a zero fault mask in delivery.
+
+Call gc_read_leave even on unwind. An aborted recording is discarded.
+Before the next enter, pin a successful scope and walk its bank with
+gc_recording_start and gc_recording_next. Supply the owner's index.
+Status 1 yields tag, a and b. Status 0 ends the iteration. Status 2
+rejects an invalid position or a short loan. Pass each row to
+gc_frames_record together with the scope key in the detached frame.
+Walk the outside bank once after the last scope. Keep the source
+loans stable until iteration ends.

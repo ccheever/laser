@@ -42,3 +42,6 @@ projection.lsrk	102	>	>=	When logged equals the live count both assignments comp
 projection.lsrk	105	>	>=	When names equals the required width both assignments yield that same width.
 projection.lsrk	136	0	1	An existing entry supplies its own birth. Insertion uses the new serial and withdrawal ignores the returned birth.
 resourceinfo.lsrk	55	0	1	For Plain, gd_about returns gd_plain without reading name, cap, child, count or hint. Changing the kind itself would fail the item kind check.
+recording.lsrk	41	word==0	false	A zero word has no set bit. Visiting its 64 positions still returns false with an unchanged cursor.
+recording.lsrk	60	cursor.slot<64	true	Starting the scan at word zero adds already visited words. The slot check skips every one of their bits.
+recording.lsrk	60	<	<=	At slot 64 every inline bit is below the cursor and the spill scan starts at zero either way.

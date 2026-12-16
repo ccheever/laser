@@ -2996,3 +2996,29 @@ from its Rust short name. The names belong to the registration,
 outside the saved bytes. Pass the same registration selected for
 gc_resource_decode. Do not select a type by wire resemblance.
 Unlisted types still require their own metadata and constructors.
+
+## Shared dependency recorder
+
+### Reads, Frames and Views
+
+Use recording_provider.py in oracle/base to expose the existing Reads
+session and observation bodies. Import shared/recording.lsrk together
+with read_ops.lsrk. A full Core join keeps the original Reads code.
+Keep a single frame recorder for the pinned revision and use separate
+active and outside banks. For a retry preserve exactly the accepted
+prefix. Finish a scope through gc_read_leave even when the game catches
+an unwind. An aborted candidate and its proof cannot be published.
+The read-only cursor emits the owning row bits first and the other
+triples in observation order. Use gc_frames_record with a scope key.
+Keep proof storage independent. See EXPORTS.md for status and lifetime
+rules. This provider does not supply game closures or a World loan.
+
+### Looks, Schema and History
+
+Record Look dependencies as explicit op 16, tag 3 with both u64 IDs.
+Route an owner-sensitive row as op 17 with slot, index and generation.
+Do not collapse a generation mismatch into the own-column bitset.
+Only an accepted before observation arms the wake hook. Preserve the
+active scope's earliest such threshold separately from the outside
+bank. Keep each loan alive across the presentation attempt, and
+publish the new dependency index only on success.

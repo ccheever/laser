@@ -9,6 +9,7 @@ cp "$here/../motion/sampling.lsrk" .
 python3 "$here/../oracle/base/shape.py" "$here/.."
 python3 "$here/../oracle/base/wire_provider.py" "$here/.."
 python3 "$here/../oracle/base/save_provider.py" "$here/.."
+python3 "$here/../oracle/base/recording_provider.py" "$here/.."
 python3 "$here/../oracle/base/loadhook_provider.py" "$here/.."
 python3 "$here/../oracle/base/seal_provider.py" "$here/.."
 python3 "$here/../oracle/base/projection_provider.py" "$here/.."

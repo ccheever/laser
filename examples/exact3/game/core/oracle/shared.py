@@ -42,6 +42,8 @@ def internal(path):
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
                 assert (directory.parent/'saves/routes.lsrk').is_file()
+            elif dependency == 'read_ops.lsrk':
+                assert (directory.parent/'reads/session.lsrk').is_file()
             elif dependency == 'data_shape.lsrk':
                 assert (directory.parent/'base/data.join').is_file()
             else:
@@ -64,7 +66,7 @@ def with_meter(world_types):
     return world_types.replace(original, '\n' * original.count('\n'), 1)
 
 
-def joined(*, meter=False, wire=False, looks=False, content=False, loadhooks=False, saves=False):
+def joined(*, meter=False, wire=False, looks=False, content=False, loadhooks=False, reads=False, saves=False):
     """Project shared sources into a standalone group with the given dependencies.
 
     The default group has Store's original GsPresentWork and no History
@@ -77,6 +79,8 @@ def joined(*, meter=False, wire=False, looks=False, content=False, loadhooks=Fal
         excluded.add('seal.lsrk')
     if not loadhooks:
         excluded.add('loadhook.lsrk')
+    if not reads:
+        excluded.add('recording.lsrk')
     if not saves:
         excluded.add('parsed.lsrk')
     if not meter:
