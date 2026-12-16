@@ -47,7 +47,7 @@ fn sw_test_order(src: Slice[u32], want: Slice[u8], data: Slice[u8], max_key: u32
 			if next!=i+1: return false
 	return alive==0
 
-fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts: u64) -> bool:
+fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts, compares, moves: u64) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u32, 576]=fixed_new()
 	var runs: FixedArray[u32, 97]=fixed_new()
@@ -77,10 +77,11 @@ fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts
 			left=0
 			right=0
 		if op>4: return false
+	if as_u64(s[10])!=compares or as_u64(s[11])+as_u64(src.len/6)+as_u64(s[15])!=moves: return false
 	if flip: return sw_test_order(src: dst.as_slice().take(s[15]*6), want:, data:, max_key:, puts:)
 	return sw_test_order(src: src.take(s[15]*6), want:, data:, max_key:, puts:)
 
-fn sw_test_rows(data, edits, want: Slice[u8], max_key: u32, puts: u64, prefixes: Slice[u8]) -> bool:
+fn sw_test_rows(data, edits, want: Slice[u8], max_key: u32, puts: u64, prefixes: Slice[u8], compares, moves: u64) -> bool:
 	facets no_gc, fuel
 	var src: FixedArray[u32, 576]=fixed_new()
 	var buf: FixedArray[u8, 4096]=fixed_new()
@@ -101,7 +102,7 @@ fn sw_test_rows(data, edits, want: Slice[u8], max_key: u32, puts: u64, prefixes:
 			let word=src[i*6+4+j/4]
 			if as_u8(word>>((3-j%4)*8))!=prefixes[i*8+j]: return false
 	if stats[0]!=as_u64(n) or sa_compare(a: data, b: buf.as_slice().take(data.len))!=0: return false
-	return sw_test_merge(edit src: src.as_mut_slice().take_mut(6*n), data:, want:, max_key:, puts:)
+	return sw_test_merge(edit src: src.as_mut_slice().take_mut(6*n), data:, want:, max_key:, puts:, compares:, moves:)
 
 fn sw_b_probes(n: u32, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel

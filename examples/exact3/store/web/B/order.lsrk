@@ -62,11 +62,11 @@ fn sw_rows_pair(edit s: Slice[u32], edit runs: Slice[u32]) -> u32:
 	s[0]=3
 	return 5
 
-fn sw_rows_emit(src: Slice[u32], edit dst: Slice[u32], from, at: u32) -> bool:
+fn sw_b_emit(src: Slice[u32], edit dst: Slice[u32], from, at: u32) -> unit:
 	facets no_gc, fuel
 	for i in 0..<6:
 		dst[at*6+i]=src[from*6+i]
-	return true
+	return
 
 fn sw_rows_combine(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8], stale: bool) -> u32:
 	facets no_gc, fuel
@@ -88,7 +88,7 @@ fn sw_rows_combine(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], ed
 		else:
 			s[4]+=1
 			if cmp==0 and not stale: continue
-		let copied=sw_rows_emit(src:, edit dst:, from:, at: s[7])
+		sw_b_emit(src:, edit dst:, from:, at: s[7])
 		s[7]+=1
 	s[3]+=2
 	runs[s[3]/2]=s[7]

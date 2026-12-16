@@ -1,4 +1,5 @@
 """Rebuild group B in the lead's join order, without reading root evidence."""
+import csv
 import hashlib
 import json
 import os
@@ -8,6 +9,9 @@ import shlex
 import shutil
 import subprocess as sp
 import sys
+
+from integrate import comparison, controls, integrated
+from seeds import seeded, sweep
 
 base = Path.cwd()
 d = Path(os.environ["TMPDIR"]).resolve()
@@ -28,7 +32,11 @@ src.write_text(code)
 
 def run(rung, *args, cwd=base):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(d), "$TMPDIR").replace(str(tree), "$RUST_TREE")
-    proof[rung]["commands"].append(cmd)
+    cmd = cmd.replace(str(d.parent), "$CARGO_TARGET_DIR")
+    if cwd != base:
+        cmd = "cd " + str(cwd).replace(str(d), "$TMPDIR").replace(str(tree), "$RUST_TREE") + " && " + cmd
+    if cmd not in proof[rung]["commands"]:
+        proof[rung]["commands"].append(cmd)
     p = sp.run(args, cwd=cwd, env=env, text=True, capture_output=True)
     if p.returncode:
         raise RuntimeError(cmd + "\n" + p.stderr + p.stdout)
@@ -59,8 +67,9 @@ def build():
 
 def bench():
     build()
+    archive = hashlib.sha256((d/"librows.a").read_bytes()).hexdigest()
     run("rung1", "cargo", "rustc", "--offline", "--locked", "--release", "--manifest-path", harness(),
-        "--bin", "rows-bench", "--", "-Lnative="+str(d), "-lstatic=rows")
+        "--bin", "rows-bench", "--", "-Cmetadata="+archive, "-Lnative="+str(d), "-lstatic=rows")
     print(run("rung1", d.parent/"release/rows-bench"), end="")
 
 
@@ -70,7 +79,26 @@ def oracle():
     return run("rung2", d.parent / "release/rows-vectors")
 
 
+def inventory():
+    with Path("coverage.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    group = next(row for row in csv.DictReader(Path("../GROUPS.tsv").read_text().splitlines(), delimiter="\t") if row["group"] == "B")
+    assert [r["rust_path"] for r in rows] == group["paths"].split(",")
+    for row in rows:
+        path = tree / row["rust_path"]
+        data = path.read_bytes()
+        assert len(data.split(b"\n")) == int(row["rust_lines"])
+        row.update(physical_lines=len(data.splitlines()), sha256=hashlib.sha256(data).hexdigest())
+        assert all(Path(k).is_file() for k in row["k_paths"].split())
+    return rows
+
+
 def check():
+    proof["group"] = "B"
+    proof["sources"] = [str(f) for f in files]
+    proof["rung3"].update(adapter="oracle/adapter/rows.rs", overlay="only store/web/src/rows.rs plus binding and link glue")
+    proof["rows"] = inventory()
+    build()
     for target in ["native64", "wasm32"]:
         v = json.loads(run("rung1", laser, "verify", src, "--lean", "--target="+target, "--json"))
         assert v["ok"] and v["lean_certify_ok"]
@@ -81,17 +109,41 @@ def check():
     vectors = oracle()
     (d / "vectors.lsrk").write_text(vectors)
     assert vectors == Path("oracle/vectors.lsrk").read_text()
-    tests.write_text(code + "\n" + Path("oracle/replay.lsrk").read_text() + "\n" + vectors)
+    helpers = [Path(f"oracle/{part}.lsrk").read_text() for part in ["replay", "loans"]]
+    tests.write_text("\n".join([code, *helpers, vectors]))
     report = json.loads(run("rung2", laser, "test", tests, "--json"))
     assert report["ok"] and report["passed"] == tests.read_text().count("pub fn test_sw_") > 0
     assert len(report["entries"]) == 1 and report["entries"][0]["status"] == "complete"
     proof["rung2"].update(tests=report["passed"], arms=report["arms"])
     print("Laser", report["passed"], report["arms"], flush=True)
+    assert set(report["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    wasm = d / "replay.wasm"
+    run("rung2", laser, "build", tests, "--target=wasm32", "--release", "--lean",
+        "--wasm-ld-arg", "-zstack-size=1048576", "-o", wasm)
+    passed = int(run("rung2", "node", "oracle/wasm.js", wasm))
+    assert passed == report["passed"]
+    proof["rung2"].update(wasm32_passed=passed, vectors=vectors.count("pub fn test_sw_"),
+                          replay_sha256=hashlib.sha256(tests.read_bytes()).hexdigest())
+    print("Wasm", passed, flush=True)
+    proof["rung3"].update(integrated(tree, d, run, env))
+    proof["rung2"]["history"] = comparison(tree, d, run, env)
+    proof["rung3"]["bypasses_refused"] = controls(d, run, env)
+    proof["rung2"]["commands"].extend(["python3 -B oracle/seeds.py", "./check.sh sweep"])
+    proof["rung2"]["seeds_refused"] = seeded(d)
+    proof["rung2"]["kmutate"] = sweep(d, files, False)
+    print("Refused", len(proof["rung2"]["seeds_refused"]), "directed seeds", flush=True)
+    assert helpers == [Path(f"oracle/{part}.lsrk").read_text() for part in ["replay", "loans"]]
+    assert vectors == Path("oracle/vectors.lsrk").read_text()
+    assert src.read_text() == code == "\n".join(f.read_text() for f in files)
     Path("evidence.json").write_text(json.dumps(proof, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["bench"]:
         bench()
-    else:
+    elif sys.argv[1:] == ["sweep"]:
+        print(sweep(d, files, True))
+    elif not sys.argv[1:]:
         check()
+    else:
+        sys.exit("usage: ./check.sh [bench|sweep]")

@@ -62,13 +62,15 @@ fn ordered(i: usize, items: Vec<Edit>) {
         data.extend(value.unwrap_or_default());
     }
     rows.order();
+    let compares = rows.work[2].get();
+    let moves = rows.work[3].get();
     let want: Vec<_> = rows
         .range(Bound::Unbounded, Bound::Unbounded)
         .flat_map(|(k, _)| offsets[k].to_le_bytes())
         .collect();
     codecs::case("order", i);
     println!(
-        "\treturn sw_test_rows(data: {}, edits: {}, want: {}, max_key: {}, puts: {}, prefixes: {})",
+        "\treturn sw_test_rows(data: {}, edits: {}, want: {}, max_key: {}, puts: {}, prefixes: {}, compares: {compares}, moves: {moves})",
         literal(&data),
         literal(&edits),
         literal(&want),
@@ -154,6 +156,23 @@ fn puts() {
 
 pub fn tests() {
     probes();
+    replay_inputs();
+    ordered(
+        13,
+        vec![
+            (vec![0; 1024], Some(vec![])),
+            (vec![0; 1023], None),
+            (vec![0; 1024], None),
+        ],
+    );
+    ordered(
+        14,
+        vec![
+            (vec![255; 8], Some(vec![1])),
+            (vec![255; 8], Some(vec![])),
+            (vec![0, 255], None),
+        ],
+    );
     room();
     puts();
     for (i, key) in [1, 127, 253, 255, 257, 509, 511, 128]
@@ -219,4 +238,41 @@ fn probes() {
             literal(&expected)
         );
     }
+}
+
+use exact_store_api::{Batch, Operation};
+include!(env!("ROW_SHAPE"));
+
+// Keep several commits' first and last entries so adjacent runs cross.
+// The full logs and all seeded histories run in the native comparison.
+fn replay_inputs() {
+    for (i, shape) in [Shape::Indexed, Shape::Strict].into_iter().enumerate() {
+        let mut edits = Vec::new();
+        for commit in 0..4 {
+            let batch = Batch::new(shape.operations(commit)).unwrap();
+            let entries = batch.entries().collect::<Vec<_>>();
+            for (j, &(key, value)) in entries.iter().enumerate() {
+                if j < 3 || j + 3 >= entries.len() {
+                    edits.push((key.to_vec(), value.map(<[u8]>::to_vec)));
+                }
+            }
+        }
+        ordered(11 + i, edits);
+    }
+    let shape = Shape::Large;
+    let batch = Batch::new(shape.operations(shape.full()[0])).unwrap();
+    let (key, value) = batch.entries().next().unwrap();
+    let value = value.unwrap();
+    assert!(value.iter().all(|b| *b == value[0]));
+    let mut rows = Rows::default();
+    rows.apply(key, Some(value));
+    codecs::case("large", 0);
+    println!(
+        "\treturn sw_b_large(key: {}, fill: {}, size: {}, capacity: {}, put_bytes: {})",
+        literal(key),
+        value[0],
+        value.len(),
+        rows.buffers[0].capacity(),
+        rows.put_bytes
+    );
 }
