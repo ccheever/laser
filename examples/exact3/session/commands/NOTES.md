@@ -25,3 +25,11 @@ run_case's read callback returning inputs and a checkpoint, and live
 wait compilation and inspect publication handles. SesRequest and
 SesCompletion can carry their keys. The local adapter keeps one slot
 per synchronous invocation. It does not publish private layouts.
+
+The ignored hosts_cli parent can count ten successes without running
+the test bodies. support/mod.rs::isolated re-executes with --exact
+and omits --ignored. Set EXACT_SESSION_CASE to each selected test's
+name, run that one with --exact NAME --ignored --test-threads=1 and
+require a named result. Both binaries pass eight and fail two this way.
+See hosts.json for the child commands and output. This affects the
+interpretation of other groups' hourly named-host totals.

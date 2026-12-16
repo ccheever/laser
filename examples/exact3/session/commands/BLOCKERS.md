@@ -81,3 +81,17 @@ The full assembler stopped in checks/oracle/stage.py:20 with
 That provider belongs to checks. The commands dependency assembly of
 archive, waits, transport, driver, inspect and commands builds on
 native64 and wasm32. No sibling provider or shared type was edited.
+
+## Isolated hourly tests
+
+support/mod.rs:919 invokes its own binary with --exact NAME --nocapture
+without forwarding --ignored. The parent printed "test result: ok. 10
+passed; 0 failed; 0 ignored; 0 measured; 19 filtered out" in 0.19s.
+The initial counter treated filtered summaries as nested, reporting
+"hosts_cli hourly 0 pass 0 fail" followed by AssertionError. Inspecting
+the subprocess launch exposed the skipped bodies. Running one fresh
+process per name with EXACT_SESSION_CASE set and --exact NAME --ignored
+yields eight passes and two failures on both builds. A named-host reopen
+stops at the same unmounted lookup and hosts_cli.rs:956 reports
+"assertion failed: !refused_edit_writes_nothing(\"hstyled\", host, seed)".
+The individual unmodified test outputs are in hosts.json.

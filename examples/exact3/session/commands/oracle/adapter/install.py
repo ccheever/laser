@@ -163,4 +163,4 @@ def project(code):
 fn app_at(cwd:&Path)->Result<PathBuf,Diagnostic>{
     let found=cwd.join("app.contract").is_file();""")
     once('found.then(|| request.cwd.clone())','found.then(|| cwd.to_path_buf())')
-    return code
+    return code.replace("Answer, Code, Op, Range","Answer, Op, Range")

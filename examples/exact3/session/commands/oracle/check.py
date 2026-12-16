@@ -3,6 +3,8 @@ from pathlib import Path
 from render import replay
 
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
+if mode not in ("all","record","capture","portable","replay","k-only","bench","suffix","generated","probes"):
+    raise SystemExit("unknown commands check mode")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True,exist_ok=True)
 tmp=tempfile.TemporaryDirectory(dir=target,prefix="cli_")
@@ -14,7 +16,7 @@ report=dict(host=platform.platform(),commands={},rust_pin=os.environ.get("EXACT3
 phase="rung1"
 
 def run(*args,cwd=work):
-    line=shlex.join(list(map(str,args))).replace(str(work),"$BUILD").replace(laser,"$LASER").replace(str(target),"$TARGET")
+    line=shlex.join(list(map(str,args))).replace(str(work),"$BUILD").replace(laser,"$LASER").replace(str(target),"$TARGET").replace(str(Path.cwd()),"$GROUP")
     report["commands"].setdefault(phase,[]).append(line)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True)
     if p.returncode:
@@ -64,6 +66,8 @@ def harvest():
 def main():
     global phase
     report["compiler_pin"]=re.search(r"git=(\w+)",run(laser,"--version"))[1]
+    os.environ.setdefault("K_PIN",report["compiler_pin"])
+    assert report["compiler_pin"]==os.environ["K_PIN"]
     report["rustc"]=run("rustc","--version").strip()
     body="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
     for f in Path("vendor/base").glob("*.lsrk"):
@@ -87,6 +91,14 @@ def main():
         run(laser,"build","commands.lsrk","--release","--lean","--emit-abi",".","--static-lib","libcommands.a")
     phase="rung2"
     if mode not in ("k-only","replay"): args=harvest()
+    if mode in ("all","record","suffix"):
+        from after import build,compare as suffix
+        phase="suffix"
+        build(tree,work,args,run)
+        if mode=="suffix":
+            suffix(tree,work,target,Path(os.environ["SES_STOCK_EXACT"]),Path(os.environ["SES_LINKED_EXACT"]))
+            return
+        phase="rung2"
     if mode=="bench":
         phase="bench"
         shutil.copyfile("oracle/adapter/time.rs",work/"time.rs")
@@ -99,14 +111,14 @@ def main():
         print(report["bench"])
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    if mode in ("all","generated","portable"):
+    if mode in ("all","record","generated","portable"):
         source=Path("oracle/vectors.rs").read_text().replace("fn main(){","fn main(){ generated(); return;")
         (work/"generated.rs").write_text(source+"\n"+Path("oracle/generated.rs").read_text())
         run(*args,"generated.rs","-Lnative=.","-lstatic=commands","-Aunreachable_code")
         report["generated"]=json.loads(run("./generated"))
         print(report["generated"],flush=True)
         if mode=="generated": return
-    if mode in ("all","probes","portable"):
+    if mode in ("all","record","probes","portable"):
         from adapter.probes import control
         report["controls"]=control(work,tree,run)
         print(len(report["controls"]["entries"]),"binding controls passed",flush=True)
@@ -124,7 +136,21 @@ def main():
     assert wasm==d["passed"]
     report[phase]["wasm"]=wasm
     print(report[phase],flush=True)
-    if mode!="k-only":
+    if mode in ("all","record","portable"):
+        from mutate import sweep
+        changes=report["mutations"]=sweep()
+        refused=sum(r["refused"] for r in changes.values())
+        sampled=sum(r["sampled"] for r in changes.values())
+        assert refused==sampled>0
+        print(refused,"mutations rejected",flush=True)
+        if mode=="portable":
+            (target/"commands-portable.json").write_text(json.dumps(report,indent=2)+"\n")
+            return
+        from integration import compare
+        report["check_passed"]=compare(report,tree,target,work,mode=="record")
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        print("Package parity",report["package_parity"],"rung 3 passed",report["rung3_passed"],flush=True)
+        suffix(tree,work,target,work/"stock-exact",work/"linked-exact")
+        if not report["check_passed"]: raise SystemExit(1)
 
 if __name__=="__main__": main()

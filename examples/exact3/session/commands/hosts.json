@@ -1,0 +1,122 @@
+{
+  "stock": {
+    "passed": 8,
+    "failed": 2,
+    "cases_failed": [
+      "seeded_a_reopen_that_replays_without_relaunching",
+      "seeded_a_session_that_writes_the_source_although_the_edit_was_refused"
+    ],
+    "runs": [
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_close_of_one_host_that_closes_the_session hosts_cli --exact seeded_a_close_of_one_host_that_closes_the_session --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_close_of_one_host_that_closes_the_session ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.45s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_closed_host_that_still_answers hosts_cli --exact seeded_a_closed_host_that_still_answers --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_closed_host_that_still_answers ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.04s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_host_edit_answer_that_differs_from_its_declared_answer hosts_cli --exact seeded_a_host_edit_answer_that_differs_from_its_declared_answer --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_host_edit_answer_that_differs_from_its_declared_answer ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.46s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_host_token_edit_made_on_the_engine hosts_cli --exact seeded_a_host_token_edit_made_on_the_engine --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_host_token_edit_made_on_the_engine ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.36s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_host_token_edit_that_leaves_the_checkpoint_where_it_was hosts_cli --exact seeded_a_host_token_edit_that_leaves_the_checkpoint_where_it_was --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_host_token_edit_that_leaves_the_checkpoint_where_it_was ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.52s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_reopen_that_replays_without_relaunching hosts_cli --exact seeded_a_reopen_that_replays_without_relaunching --ignored --test-threads=1",
+        "exit": 101,
+        "output": "\nrunning 1 test\ntest seeded_a_reopen_that_replays_without_relaunching ... FAILED\n\nfailures:\n\n---- seeded_a_reopen_that_replays_without_relaunching stdout ----\nweb token edit: \"kept\"\nweb CLI walk: 50 commands, 2.307s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":56,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'seeded_a_reopen_that_replays_without_relaunching' (433962) panicked at session/tests/hosts_cli.rs:881:5:\nassertion `left == right` failed\n  left: Some(\"lookup what is not mounted\")\n right: Some(\"reopen the host after the first edit\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_a_reopen_that_replays_without_relaunching\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 2.41s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_replayed_edit_that_drops_the_typed_draft hosts_cli --exact seeded_a_replayed_edit_that_drops_the_typed_draft --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_replayed_edit_that_drops_the_typed_draft ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.63s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_session_close_that_leaves_a_host_running hosts_cli --exact seeded_a_session_close_that_leaves_a_host_running --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_session_close_that_leaves_a_host_running ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.25s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_session_that_writes_the_source_although_the_edit_was_refused hosts_cli --exact seeded_a_session_that_writes_the_source_although_the_edit_was_refused --ignored --test-threads=1",
+        "exit": 101,
+        "output": "\nrunning 1 test\ntest seeded_a_session_that_writes_the_source_although_the_edit_was_refused ... FAILED\n\nfailures:\n\n---- seeded_a_session_that_writes_the_source_although_the_edit_was_refused stdout ----\n\nthread 'seeded_a_session_that_writes_the_source_although_the_edit_was_refused' (439285) panicked at session/tests/hosts_cli.rs:956:9:\nassertion failed: !refused_edit_writes_nothing(\"hstyled\", host, seed)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_a_session_that_writes_the_source_although_the_edit_was_refused\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.72s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_style_read_on_a_host_answered_from_the_last_edit_sent hosts_cli --exact seeded_a_style_read_on_a_host_answered_from_the_last_edit_sent --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_style_read_on_a_host_answered_from_the_last_edit_sent ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.88s\n\n"
+      }
+    ]
+  },
+  "linked": {
+    "passed": 8,
+    "failed": 2,
+    "cases_failed": [
+      "seeded_a_reopen_that_replays_without_relaunching",
+      "seeded_a_session_that_writes_the_source_although_the_edit_was_refused"
+    ],
+    "runs": [
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_close_of_one_host_that_closes_the_session hosts_cli --exact seeded_a_close_of_one_host_that_closes_the_session --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_close_of_one_host_that_closes_the_session ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.14s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_closed_host_that_still_answers hosts_cli --exact seeded_a_closed_host_that_still_answers --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_closed_host_that_still_answers ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.23s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_host_edit_answer_that_differs_from_its_declared_answer hosts_cli --exact seeded_a_host_edit_answer_that_differs_from_its_declared_answer --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_host_edit_answer_that_differs_from_its_declared_answer ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.28s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_host_token_edit_made_on_the_engine hosts_cli --exact seeded_a_host_token_edit_made_on_the_engine --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_host_token_edit_made_on_the_engine ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.33s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_host_token_edit_that_leaves_the_checkpoint_where_it_was hosts_cli --exact seeded_a_host_token_edit_that_leaves_the_checkpoint_where_it_was --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_host_token_edit_that_leaves_the_checkpoint_where_it_was ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.55s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_reopen_that_replays_without_relaunching hosts_cli --exact seeded_a_reopen_that_replays_without_relaunching --ignored --test-threads=1",
+        "exit": 101,
+        "output": "\nrunning 1 test\ntest seeded_a_reopen_that_replays_without_relaunching ... FAILED\n\nfailures:\n\n---- seeded_a_reopen_that_replays_without_relaunching stdout ----\nweb token edit: \"kept\"\nweb CLI walk: 50 commands, 2.403s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"web\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":41,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":\\\"web\\\",\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.ac8ceaf1c7f4c74d\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'seeded_a_reopen_that_replays_without_relaunching' (450262) panicked at session/tests/hosts_cli.rs:881:5:\nassertion `left == right` failed\n  left: Some(\"lookup what is not mounted\")\n right: Some(\"reopen the host after the first edit\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_a_reopen_that_replays_without_relaunching\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 2.44s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_replayed_edit_that_drops_the_typed_draft hosts_cli --exact seeded_a_replayed_edit_that_drops_the_typed_draft --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_replayed_edit_that_drops_the_typed_draft ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.49s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_session_close_that_leaves_a_host_running hosts_cli --exact seeded_a_session_close_that_leaves_a_host_running --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_session_close_that_leaves_a_host_running ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.27s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_session_that_writes_the_source_although_the_edit_was_refused hosts_cli --exact seeded_a_session_that_writes_the_source_although_the_edit_was_refused --ignored --test-threads=1",
+        "exit": 101,
+        "output": "\nrunning 1 test\ntest seeded_a_session_that_writes_the_source_although_the_edit_was_refused ... FAILED\n\nfailures:\n\n---- seeded_a_session_that_writes_the_source_although_the_edit_was_refused stdout ----\n\nthread 'seeded_a_session_that_writes_the_source_although_the_edit_was_refused' (457518) panicked at session/tests/hosts_cli.rs:956:9:\nassertion failed: !refused_edit_writes_nothing(\"hstyled\", host, seed)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_a_session_that_writes_the_source_although_the_edit_was_refused\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.75s\n\n"
+      },
+      {
+        "command": "EXACT_SESSION_CASE=seeded_a_style_read_on_a_host_answered_from_the_last_edit_sent hosts_cli --exact seeded_a_style_read_on_a_host_answered_from_the_last_edit_sent --ignored --test-threads=1",
+        "exit": 0,
+        "output": "\nrunning 1 test\ntest seeded_a_style_read_on_a_host_answered_from_the_last_edit_sent ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.83s\n\n"
+      }
+    ]
+  }
+}
