@@ -1,0 +1,27 @@
+{
+  "command": [
+    "kmutate",
+    "batch.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 -B oracle/wasm.py batch",
+    "--run",
+    "bash check.sh fault",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "45",
+    "--seed",
+    "73",
+    "--out",
+    "oracle/sweeps/batch.tsv"
+  ],
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "digest": "04d37fd632671d715c98f52984ae1fc3a6327995f35d0dc7836c29d537e0cd78",
+  "trials": 40,
+  "survivors": 0,
+  "results": "6d3b265d388d7e6bb5aeaa4a4babcd8c73e3157742f0cfc2a1dfe7f65da6e1aa"
+}

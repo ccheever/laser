@@ -1,0 +1,8 @@
+from "types.lsrk" import LoTiming
+
+fn lo_cli_used(rows: Slice[LoTiming]) -> u32:
+	return rows.len
+
+pub fn lo_cli_probe() -> u32:
+	var page: FixedArray[LoTiming, 16]=fixed_new()
+	return lo_cli_used(rows: page.as_slice().take(1))

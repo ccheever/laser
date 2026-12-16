@@ -1,14 +1,49 @@
-// Test-only consumer for the immutable historical dispatcher fixture.
-// The replay group owns production Timing rows and the JSON reader.
-fn lo_cli_previous(text: Slice[u8], rows: Slice[u64], command, prep, measured: u64) -> u64:
+// Timings supplies projected rows. Each pair of string spans sits in
+// raw at the indices in LoTiming. Carry the latest observation of each
+// evidence kind across pages. Commands may span any number of pages.
+fn lo_cli_history_page(text: Slice[u8], raw: Slice[u64], rows: Slice[LoTiming], used: u32, command, prep: u64, edit latest: Slice[u64]) -> bool:
 	facets no_gc, fuel
-	for i in 0..<rows.len/3:
-		let at=i*3
-		if lo_cli_compare(text:, x: command, y: rows[at])!=0: continue
-		let other=rows[at+1]
-		if prep==other: return rows[at+2]
-		if prep==LO_CLI_EMPTY or other==LO_CLI_EMPTY: continue
-		if lo_cli_compare(text:, x: prep, y: other)==0: return rows[at+2]
-	var ms=i64_to_f64(as_i64(measured))
-	if (measured>>63)!=0: ms=i64_to_f64(as_i64((measured>>1)|(measured&1)))*2.0
-	return f64_to_bits(ms/1000.0)
+	requires latest.len>=4
+	requires used<=rows.len
+	for i in 0..<used:
+		let row=rows[i]
+		let name=raw[row.command]
+		let other=raw[row.build_prepare]
+		if not lo_cli_valid(text:, span: name): return false
+		if other!=LO_CLI_EMPTY and not lo_cli_valid(text:, span: other): return false
+		if lo_cli_compare(text:, x: command, y: name)!=0: continue
+		if other!=prep:
+			if other==LO_CLI_EMPTY or prep==LO_CLI_EMPTY: continue
+			if lo_cli_compare(text:, x: prep, y: other)!=0: continue
+		latest[row.evidence]=row.seconds
+		latest[2+row.evidence]=1
+	return true
+
+@export_abi
+pub fn lo_cli_previous(text: Slice[u8], rows: Slice[u64], command, prep, tool, measured: u64, edit answer: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if answer.len==0 or rows.len%5!=0: return false
+	var key=prep
+	if key==LO_CLI_EMPTY: key=tool
+	if not lo_cli_valid(text:, span: command): return false
+	if key!=LO_CLI_EMPTY and not lo_cli_valid(text:, span: key): return false
+	var page: FixedArray[LoTiming, 16]=fixed_new()
+	var latest: FixedArray[u64, 4]=fixed_new()
+	var at: u32=0
+	while at<rows.len:
+		var used: u32=0
+		while used<16 and at<rows.len:
+			if rows[at+4]>1: return false
+			page[used]=LoTiming(command: at, build_prepare: at+1, seconds: rows[at+2], build_seconds: rows[at+3], evidence: as_u32(rows[at+4]))
+			used+=1
+			at+=5
+		if not lo_cli_history_page(text:, raw: rows, rows: page.as_slice(), used:, command:, prep: key, edit latest: latest.as_mut_slice()): return false
+	if latest[2]!=0 and (f64_from_bits(latest[0])>0.0 or latest[3]==0):
+		answer[0]=latest[0]
+	else if latest[3]!=0:
+		answer[0]=latest[1]
+	else:
+		var ms=i64_to_f64(as_i64(measured))
+		if (measured>>63)!=0: ms=i64_to_f64(as_i64((measured>>1)|(measured&1)))*2.0
+		answer[0]=f64_to_bits(ms/1000.0)
+	return true
