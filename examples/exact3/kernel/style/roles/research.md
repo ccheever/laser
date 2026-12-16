@@ -1,5 +1,11 @@
 # Role experiments
 
+## Inherited trials through 2f0700f0
+
+The early totals below include the previous combined style check. The
+focused baseline and final results below cover only the roles group
+and the K providers it calls.
+
 The native and Wasm production builds accepted schema ROM lookups.
 The first replay applied take to an exclusive slice and got LSR0105
 and LSR1003. Using take_mut restored exclusive access. The first
@@ -139,3 +145,46 @@ first cycle test the third role was LinkText. The test failed because
 a tint terminates lookup. IDs 3, 4 and 5 form the intended non-tint
 cycle. A separate malformed diagnostic log case distinguishes a bad
 intermediate end followed by a plausible final end.
+
+## Final focused results
+
+The production closure used base 007 and the shared providers. Native64
+and Wasm32 each had 1,079 Lean approvals and 384 residual checks in 229
+functions. Both the joined K source and production Wasm compared equal
+byte for byte to a separate build with an absent Rust source tree. A
+separate native Lean check of the lead's full join also succeeded.
+Integration of the other groups remains with the lead.
+
+The 1,284 stock and integrated rows have the same SHA-256. All 71 tests
+passed with native O3, ASan and UBSan, Pilot and Node Wasm. The new
+2,560-word loan test requires a 256 KiB stack for the Wasm test binary.
+The production build still uses the default. Seed 46213 supplied one
+million comparisons each for role lookup, native names, platform parsing,
+literal location, web accent, system color, scheme classes and theme
+property. Both stock and integrated ran 153 style tests and 30 SVG file
+tests without filtering. The dependent crossed ks_role. The 42 separate
+binding bypasses each changed the vector output or failed the process.
+
+All 72 named changes were refused. Of 240 kmutate changes across six
+files, 228 failed the initial replay. Added tests caught one diagnostic
+offset mutation and five report mutations, including exact capacity
+and opaque white. Six equivalent changes are explained individually
+in mutation-survivors.tsv. No timeouts remain. The ordinary check
+validates the recorded sweep against the inputs and reruns the six
+additional cases. The results are sampled evidence for the tested paths.
+
+The final nine paired 80,000-call samples in baseline.json gave medians
+of 4,148,125 ns for Rust, 4,401,041 ns for the Rust control and 23,423,166
+ns for integrated K. Median process peak RSS was 1,654,784 bytes for
+both Rust runs and 1,785,856 for integrated K. This includes the ABI
+and was measured on a shared machine. Lookup was slower in both trials.
+
+Both source files remain partial at rung 3. The overlay still needs
+host backing allocations, synchronization, the atomic column and tickets,
+TLS and destructor execution. It preserves the caller's Rc and Weak
+identities and immutable Arc objects, registers wide keeps with the
+owning service and carries out caller diagnostics and debug panics.
+There is no direct K equivalent for these foreign lifetimes and thread
+effects in the pinned toolchain. No standalone claim covers unwinding,
+thread interleavings or a slice of 4 GiB or more. The malformed cycle
+cutoff above also differs from the recursive reference.

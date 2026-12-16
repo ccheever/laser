@@ -45,53 +45,461 @@
       }
     },
     "stock_vectors": {
-      "count": 600,
-      "sha256": "381a67218262d721d78efd3fc3a0d4080866eed4e9a4a28573c7c92d0fd1a3aa"
+      "count": 1284,
+      "sha256": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8"
     }
   },
   "rung1": {
-    "sha256": "a2e1a301cd539ce8357e8408d92c63df7f7971becf76a7927470e646371a04af",
+    "sha256": "d4a0d7f23f8f0194f60c4cd479dd75cb53ca913b32cc468453e4736205e2db56",
     "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/roles/roles.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/roles/roles.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/roles/abi --static-lib $CARGO_TARGET_DIR/roles/abi/libroles.a --json"
     ],
     "native64": {
-      "approved": 570,
-      "residual": 267,
-      "functions": 112,
-      "verified": 63
+      "approved": 1079,
+      "residual": 384,
+      "functions": 229,
+      "verified": 151
     }
   },
   "rung2": {
     "commands": [
-      "$LASER test $CARGO_TARGET_DIR/roles/replay.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/roles/replay.lsrk --json",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/roles/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example roles_generated",
+      "$LASER test $CARGO_TARGET_DIR/roles/survivor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/roles/survivor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/roles/survivor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/roles/survivor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/roles/survivor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/roles/survivor.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 28
+    "passed": 71,
+    "roles_generated": {
+      "per_entry": 1000000,
+      "seed": "46213",
+      "accepted": {
+        "role": 70244,
+        "native_name": 178589,
+        "platform": 87632,
+        "literal": 631800,
+        "web_accent": 171779,
+        "system": 335676,
+        "scheme_classes": 380492
+      },
+      "theme_property": 1000000
+    },
+    "mutations": {
+      "hashes": {
+        "providers": "8a8cc59e4fe0ccf8a37da561e1b709b0030e706117bbffff0087c872737ed260",
+        "tests": "b8ff5e10ed2a31126d20738de05da413393e0302d9ece2b22a25bfc64cdbaefe",
+        "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+        "roles/role.lsrk": "a35e3e69435e3803ab6b730445088ac6533b5b4a98cff8477f29c1868172750d",
+        "roles/session.lsrk": "b8687818135f37a9be09fe1a69631e32eea2a9ed7cb276ceadbaf7df359ad292",
+        "roles/platform.lsrk": "f69b752cf75e3ca7bf776d55435b1a07f5f8a197e9b86c2b2d945921cd23da4c",
+        "roles/report.lsrk": "22a94640dbd4a190297a4131c8ffd7b0b3b977a6cb5b2d171c277b00e3312813",
+        "roles/resolve.lsrk": "ca03e28ff14c69b7edc26466c93e125da6d3b4b3081d7305ae42e5010f40dbf2",
+        "roles/css.lsrk": "6f00eafc4032f698fac3eef676a6d9cf80059ffe703f22f27d18ed203e3792a6",
+        "roles/oracle/replay.lsrk": "1f2493816e6af29f2ea7f1c963c71e5757be27693204e3cb9f456d183ab6592e",
+        "roles/oracle/session.lsrk": "5735eba0fa8bb15e0daaa1b165981285e5ebd569f7a899fa8630cf37a35e2734",
+        "roles/oracle/paint.lsrk": "59b23a1a75285ece95c7f88527749f0fe34a00c5d6db4028a2e83cceea631fdf",
+        "roles/oracle/refusal.lsrk": "61d3acdefe50a4c1dcbcc87ba7218240f922b37fe03b6a7ee428f4ef34f7ff33",
+        "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+        "roles/oracle/sweep.py": "bb45d95c41c0782c76119e6d4e44a5ab14746f1366bab4f1180c6df894931ff3",
+        "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+        "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+        "roles/SOURCES.txt": "33c35b552facd6b1f25221b9935f4d7eb8fbfd2efa82185272ebae46e55eabf4",
+        "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+        "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+        "faults.py": "1b3ab95f60c95ab92a199de347c9efdc158ae4c88718c543675751489479ade5",
+        "mutations.tsv": "63a162469c9e61c99030594480d93d49daa5cdb718510e954fbe9402d4a19f61"
+      },
+      "command": "python3 -B roles/oracle/faults.py",
+      "replay": "$LASER build trial.lsrk --lean --target=wasm32 -o trial.wasm --json && node oracle/wasm.mjs trial.wasm",
+      "passed": 68,
+      "refused": {
+        "flat": "laser_test_ks_roles_tag_domains",
+        "alias": "laser_test_ks_roles_0",
+        "variable": "laser_test_ks_roles_24",
+        "fallback": "laser_test_ks_roles_24",
+        "accent": "laser_test_ks_roles_0",
+        "ink": "laser_test_ks_roles_0",
+        "prefix": "laser_test_ks_roles_120",
+        "system": "laser_test_ks_roles_0",
+        "macos": "laser_test_ks_roles_72",
+        "tint": "laser_test_ks_roles_24",
+        "neutral": "laser_test_ks_roles_0",
+        "dark": "laser_test_ks_roles_0",
+        "theme": "laser_test_ks_roles_72",
+        "case": "laser_test_ks_roles_0",
+        "ordering": "laser_test_ks_roles_672",
+        "duplicate": "laser_test_ks_roles_672",
+        "filter": "laser_test_ks_roles_672",
+        "cycle": "laser_test_ks_roles_672",
+        "second": "laser_test_ks_roles_672",
+        "generation": "laser_test_ks_roles_672",
+        "asset": "laser_test_ks_roles_480",
+        "class": "laser_test_ks_roles_480",
+        "space": "laser_test_ks_roles_480",
+        "literal": "laser_test_ks_roles_504",
+        "semicolon": "laser_test_ks_roles_528",
+        "slots": "laser_test_ks_roles_528",
+        "ios": "laser_test_ks_roles_528",
+        "order": "laser_test_ks_roles_528",
+        "alpha": "laser_test_ks_roles_528",
+        "commas": "laser_test_ks_roles_528",
+        "cap": "laser_test_ks_roles_696",
+        "dedup": "laser_test_ks_role_collision",
+        "reportBound": "laser_test_ks_roles_696",
+        "retention": "laser_test_ks_roles_696",
+        "either": "laser_test_ks_roles_696",
+        "zero": "laser_test_ks_roles_report_admission",
+        "drop": "laser_test_ks_roles_696",
+        "widehold": "laser_test_ks_roles_720",
+        "replaced": "laser_test_ks_roles_696",
+        "generationTicket": "laser_test_ks_roles_720",
+        "newest": "laser_test_ks_roles_scope_actions",
+        "restore": "laser_test_ks_roles_scope_actions",
+        "weak": "laser_test_ks_session_limits",
+        "iosTint": "laser_test_ks_roles_744",
+        "systemFill": "laser_test_ks_roles_792",
+        "inherit": "laser_test_ks_roles_1200",
+        "scope": "laser_test_ks_roles_1200",
+        "themed": "laser_test_ks_roles_744",
+        "design": "laser_test_ks_roles_tag_domains",
+        "roleCycle": "laser_test_ks_roles_tag_domains",
+        "lane": "laser_test_ks_roles_1272",
+        "alphaMotion": "laser_test_ks_roles_1272",
+        "registry": "laser_test_ks_roles_scope_actions",
+        "platformIndex": "laser_test_ks_roles_report_admission",
+        "nativeChoice": "laser_test_ks_roles_624",
+        "exactBytes": "laser_test_ks_roles_report_admission",
+        "absentPlatform": "laser_test_ks_roles_report_admission",
+        "referenceKey": "laser_test_ks_roles_report_admission",
+        "reportedKey": "laser_test_ks_roles_report_admission",
+        "property": "laser_test_ks_roles_960",
+        "cssInk": "laser_test_ks_roles_744",
+        "webAccent": "laser_test_ks_roles_744",
+        "platformWeb": "laser_test_ks_roles_552",
+        "platformWire": "laser_test_ks_roles_552",
+        "schemeClass": "laser_test_ks_roles_960",
+        "schemeMask": "laser_test_ks_roles_912",
+        "classes": "laser_test_ks_roles_960",
+        "accentDesign": "laser_test_ks_roles_984",
+        "selection": "laser_test_ks_roles_984",
+        "root": "laser_test_ks_roles_960",
+        "unboundSite": "laser_test_ks_roles_unbound_site",
+        "probe": "laser_test_ks_role_collision"
+      }
+    },
+    "sweep": {
+      "command": "python3 -B roles/oracle/sweep.py",
+      "counts": {
+        "role.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "additional": 0
+        },
+        "session.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 0,
+          "additional": 1
+        },
+        "platform.lsrk": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": 2,
+          "additional": 0
+        },
+        "report.lsrk": {
+          "seeded": 40,
+          "refused": 35,
+          "equivalent": 0,
+          "additional": 5
+        },
+        "resolve.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "additional": 0
+        },
+        "css.lsrk": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": 2,
+          "additional": 0
+        }
+      },
+      "sha256": "05e05b6d59233019d626eccd7ccab992cd38a47710d0b5c2b7242940058ee2be"
+    }
   },
-  "rung3": {},
+  "rung3": {
+    "commands": [
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/roles/abi/roles.rs -Lnative=$CARGO_TARGET_DIR/roles/abi -lstatic=roles --out-dir $CARGO_TARGET_DIR/roles/abi",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/roles/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example roles",
+      "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/roles/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
+      "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/roles/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/roles/exact-kernel-style.calls cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/roles/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/roles/abi --extern=laser_style=$CARGO_TARGET_DIR/roles/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/roles/exact-svg-file.calls cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/roles/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture"
+    ],
+    "integrated_vectors": {
+      "count": 1284,
+      "sha256": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8"
+    },
+    "skipped_calls": {
+      "entries": 42,
+      "refused": {
+        "ks_color_value_fallback": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_color_value_system_name": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_color_value_themed": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_native_name_ok": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_parse_platform": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_platform_literal": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_platform_probe": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_role": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_flags": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_reference_plan": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_report_word": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_theme_next": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_generation": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_new": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_overrides": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_set": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_unbound": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_accent": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_accented": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_authored_accent": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_is_known_reference": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_live_properties": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_overridden": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_overridden_canvas_text": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_painted_accent": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_painted_override": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_platform": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_reference_css": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_references": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_reported": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_role_of": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_role_pair": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_scheme_classes": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_scheme_color": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_session_bind": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_bound": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_install": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_set_overrides": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_set_reported": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_theme_css": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_tint": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_theme_property": {
+          "exit": 0,
+          "changed": true
+        }
+      },
+      "command": "KS_SKIP_K=<entry> $CARGO_TARGET_DIR/integrated/release/examples/roles"
+    },
+    "stock": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "bindings": {
+      "exact-kernel-style": [
+        "ks_color_value_fallback",
+        "ks_color_value_system_name",
+        "ks_parse_platform",
+        "ks_platform_literal",
+        "ks_platform_probe",
+        "ks_role",
+        "ks_role_flags",
+        "ks_role_reference_plan",
+        "ks_role_report_word",
+        "ks_role_theme_next",
+        "ks_roles_new",
+        "ks_roles_overrides",
+        "ks_roles_set",
+        "ks_style_roles_accent",
+        "ks_style_roles_is_known_reference",
+        "ks_style_roles_overridden",
+        "ks_style_roles_painted_accent",
+        "ks_style_roles_painted_override",
+        "ks_style_roles_platform",
+        "ks_style_roles_reference_css",
+        "ks_style_roles_references",
+        "ks_style_roles_reported",
+        "ks_style_roles_role_of",
+        "ks_style_roles_role_pair",
+        "ks_style_roles_session_bound",
+        "ks_style_roles_session_install",
+        "ks_style_roles_session_set_overrides",
+        "ks_style_roles_set_reported",
+        "ks_style_roles_theme_css"
+      ],
+      "exact-svg-file": [
+        "ks_role"
+      ]
+    },
+    "integrated": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    }
+  },
   "wasm32": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/roles/roles.lsrk --lean --target=wasm32 --json",
       "$LASER build $CARGO_TARGET_DIR/roles/roles.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/roles/roles.wasm --json",
-      "$LASER build $CARGO_TARGET_DIR/roles/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/roles/replay.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/roles/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=262144 -o $CARGO_TARGET_DIR/roles/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/roles/replay.wasm"
     ],
     "wasm32": {
-      "approved": 570,
-      "residual": 267,
-      "functions": 112,
-      "verified": 63
+      "approved": 1079,
+      "residual": 384,
+      "functions": 229,
+      "verified": 151
     },
     "tests": [
+      "laser_test_ks_roles_report_admission",
+      "laser_test_ks_roles_css_ranges",
+      "laser_test_ks_roles_lengths",
+      "laser_test_ks_roles_bad_batches",
+      "laser_test_ks_roles_scope_actions",
+      "laser_test_ks_roles_tag_domains",
+      "laser_test_ks_role_collision",
+      "laser_test_ks_roles_unbound_site",
+      "laser_test_ks_roles_reference_cycle",
+      "laser_test_ks_roles_reject_reports",
       "laser_test_ks_roles_buffers",
       "laser_test_ks_literal_rejects_invalid_prefix",
       "laser_test_ks_report_short_output",
+      "laser_test_ks_session_limits",
       "laser_test_ks_roles_0",
       "laser_test_ks_roles_24",
       "laser_test_ks_roles_48",
@@ -116,7 +524,39 @@
       "laser_test_ks_roles_504",
       "laser_test_ks_roles_528",
       "laser_test_ks_roles_552",
-      "laser_test_ks_roles_576"
+      "laser_test_ks_roles_576",
+      "laser_test_ks_roles_600",
+      "laser_test_ks_roles_624",
+      "laser_test_ks_roles_648",
+      "laser_test_ks_roles_672",
+      "laser_test_ks_roles_696",
+      "laser_test_ks_roles_720",
+      "laser_test_ks_roles_744",
+      "laser_test_ks_roles_768",
+      "laser_test_ks_roles_792",
+      "laser_test_ks_roles_816",
+      "laser_test_ks_roles_840",
+      "laser_test_ks_roles_864",
+      "laser_test_ks_roles_888",
+      "laser_test_ks_roles_912",
+      "laser_test_ks_roles_936",
+      "laser_test_ks_roles_960",
+      "laser_test_ks_roles_984",
+      "laser_test_ks_roles_1008",
+      "laser_test_ks_roles_1032",
+      "laser_test_ks_roles_1056",
+      "laser_test_ks_roles_1080",
+      "laser_test_ks_roles_1104",
+      "laser_test_ks_roles_1128",
+      "laser_test_ks_roles_1152",
+      "laser_test_ks_roles_1176",
+      "laser_test_ks_roles_1200",
+      "laser_test_ks_roles_1224",
+      "laser_test_ks_roles_1248",
+      "laser_test_ks_roles_1272",
+      "laser_test_ks_roles_site_order",
+      "laser_test_ks_roles_full_loan",
+      "laser_test_ks_roles_published_columns"
     ]
   },
   "failures": [],
