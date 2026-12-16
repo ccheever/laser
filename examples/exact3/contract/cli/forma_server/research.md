@@ -59,18 +59,16 @@ has not been isolated. Keep that boundary experimental.
 
 ## Staging and recovery
 
-[observed] The joined build approved 982 of 1,518 sites. All 173 reference
-vectors and five private tests passed native, sanitizers and Pilot. They
-include 32 seeded combinations of edits, seen and required revisions.
-The Rust harness uses the original stale expression and the BTreeMap's
-iteration order. Three JSON journal vectors include empty and multiple
-rows, quotes, a newline and multibyte text. A later Wasm run passed the
-additional private tests for a total of 211, including 27 commit paths.
-A second Wasm replay limited to the journal passed 32 tests. The first
-adapter with K journal decisions passed all 79 assigned cases. The
-overlay deletes the original commit and complete_or_exit bodies. It
-also replaces the original recovery classification. No real crash is
-induced outside a test's private app.
+[observed] The joined native build approved 982 of 1,518 sites. All
+173 reference vectors and 43 private tests passed optimized native,
+sanitizers, Pilot and Wasm. A separate journal run passed 32. The
+vectors include 32 seeded combinations of edits and seen and required
+revisions. The Rust harness uses the original stale expression and
+BTreeMap iteration order. Three journal vectors include empty and
+multiple rows, quotes, a newline and multibyte text. The private tests
+include 27 commit traces. The overlay deletes the original commit and
+complete_or_exit bodies and replaces the recovery classification.
+No real crash is induced outside a test's private app.
 
 [observed] The state machine uses 32 bytes of ticket storage per write.
 K uses initialized buffers for ordered output. A full inverse queue
@@ -102,3 +100,43 @@ absent from the first request sample and is in the new vectors. The
 initial scanner audit had to stop one nonterminating mutant. Those
 results predate the final joined sources. They confer no rung on the
 new build. Keep the source and vector hashes with each fresh sweep.
+
+[observed] The final sweep used seed 173 and 40 faults per file. The
+first stage refused 227 of 240. Five extra boundary tests refused 12
+more. The mutation table omits column offsets, so the follow-up checked
+both comparisons on the SVG line and all three disjunctions on the
+admission line. These give 15 observed rejections for 12 seeded edits.
+The protocol's initial object value is overwritten before use. See
+mutation-survivors.tsv for the control flow proof. No timeout counted
+as a refusal. All 19 public bindings produced an observable difference
+when bypassed with a default result. This checks value dependence only.
+Substitution of a full Rust implementation at each call site would need
+a separate ownership audit.
+
+## Host and producer boundaries
+
+[observed] Stock and both adapters passed 79 selected cases. The final
+adapter enters K for 73. The other six go straight to library APIs.
+The full suites had identical failures after retrying unreported cases.
+The dependent exercises the library. No dependent test establishes a
+call into the binary. The selected Rust tests use only the native
+adapter. All three laser test arms compare the narrower Rust vectors.
+
+The stand-ins in oracle/adapter use Rust for the app param loader,
+walk, checked graph, retained folding, editor, views, compiling and
+diagnostic presentation. The emitter's four shared helpers come from
+its own files. Local K provides packed argument selection in command,
+admission sequencing and tuple sorting in admission, frame consumption
+in framing, protocol dispatch in protocol, staged writes in journal
+and stale and inverse order in revisions. The base snapshot supplies
+the byte, JSON and digest kernels. A compiler record import cannot
+replace the join of executable functions used here.
+
+[inferred] Native extension and SVG order are safe to compare on the
+ordinary fixture paths. A directory with a trailing separator or dot
+component can differ under Rust Path semantics. Do not extend the claim
+to those paths or to packets needing more than u32 offsets. Validate
+these cases against the joined loader once it supplies origins and
+package roots. Use the existing shared records for outstanding leases.
+This section needs library and provider work. It establishes no
+language change that would warrant a sub-RFC.

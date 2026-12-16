@@ -1,0 +1,9 @@
+{
+  "seeded": 40,
+  "refused": 40,
+  "table_hash": "33c5a61d27d4edb704e87bf9d0907c220f23c12d3a61ca1dd3c99682818f8dc4",
+  "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+  "command": "kmutate framing.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py framing --run python3 -B oracle/fast.py --out oracle/mutations/framing.tsv",
+  "exit": 0,
+  "output": "kmutate: framing.lsrk: 102 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: framing.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: framing.lsrk: the fast command refused 40; the whole command ran on the other 0\n"
+}

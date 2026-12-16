@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+revisions.lsrk	9	1	i<end	false	refused	4	while i<end:
+revisions.lsrk	9	1	<	<=	SURVIVED	6	while i<end:
+revisions.lsrk	10	1	cli_fe_same(s:,a: i,b: key)	false	refused	5	if cli_fe_same(s:,a: i,b: key): return i
+revisions.lsrk	10	1	cli_fe_same(s:,a: i,b: key)	true	refused	4	if cli_fe_same(s:,a: i,b: key): return i
+revisions.lsrk	17	1	not	(removed)	refused	2	if not cli_fe_valid(s): return -2
+revisions.lsrk	17	1	not cli_fe_valid(s)	false	SURVIVED	9	if not cli_fe_valid(s): return -2
+revisions.lsrk	23	1	edits>n-stop	false	SURVIVED	7	if edits>n-stop: return -2
+revisions.lsrk	25	1	>	>=	SURVIVED	10	if seen>(n-start)/2 or (n-start)%2!=0: return -2
+revisions.lsrk	25	1	or	and	SURVIVED	8	if seen>(n-start)/2 or (n-start)%2!=0: return -2
+revisions.lsrk	25	1	seen>(n-start)/2 or (n-start)%2!=0	true	refused	4	if seen>(n-start)/2 or (n-start)%2!=0: return -2
+revisions.lsrk	30	1	false	true	refused	4	var touched=false
+revisions.lsrk	32	1	cli_fe_same(s:,a: i,b: k)	true	refused	3	if cli_fe_same(s:,a: i,b: k):
+revisions.lsrk	35	1	not touched	true	refused	4	if not touched: continue
+revisions.lsrk	35	1	not touched	false	refused	1	if not touched: continue
+revisions.lsrk	37	1	at==n	false	refused	3	if at==n:
+revisions.lsrk	38	1	not write	true	refused	7	if not write: continue
+revisions.lsrk	39	1	cli_fe_same(s:,a: i+1,b: at+1)	true	refused	3	else if cli_fe_same(s:,a: i+1,b: at+1): continue
+revisions.lsrk	40	1	==	!=	refused	4	if p==stale.len: return -1
+revisions.lsrk	40	1	p==stale.len	false	SURVIVED	11	if p==stale.len: return -1
+revisions.lsrk	40	1	p==stale.len	true	refused	3	if p==stale.len: return -1
+revisions.lsrk	44	1	<	<=	refused	3	while k<n:
+revisions.lsrk	46	1	==	!=	refused	3	if at==stop or not cli_fe_same(s:,a: at+1,b: k+1):
+revisions.lsrk	47	1	==	!=	refused	3	if p==stale.len: return -1
+revisions.lsrk	47	1	p==stale.len	false	SURVIVED	7	if p==stale.len: return -1
+revisions.lsrk	58	1	or	and	refused	3	if order.len!=256 or count>256 or id==0: return -2
+revisions.lsrk	58	1	>	>=	refused	3	if order.len!=256 or count>256 or id==0: return -2
+revisions.lsrk	58	1	order.len!=256 or count>256 or id==0	false	refused	3	if order.len!=256 or count>256 or id==0: return -2
+revisions.lsrk	58	1	==	!=	refused	3	if order.len!=256 or count>256 or id==0: return -2
+revisions.lsrk	58	1	or	and	refused	4	if order.len!=256 or count>256 or id==0: return -2
+revisions.lsrk	60	1	<	<=	refused	0	for i in 0..<count:
+revisions.lsrk	61	1	order[i]==id	true	refused	4	if order[i]==id:
+revisions.lsrk	64	1	remove	false	refused	6	if remove:
+revisions.lsrk	66	1	<	<=	refused	0	for i in at+1..<count:
+revisions.lsrk	71	1	count==256	true	refused	4	if count==256:
+revisions.lsrk	81	1	snapshot and same	false	refused	3	if snapshot and same: return 2
+revisions.lsrk	81	1	and	or	refused	3	if snapshot and same: return 2
+revisions.lsrk	82	1	failed	false	refused	6	if failed: return 0
+revisions.lsrk	87	1	not known	true	refused	4	if not known: return 0
+revisions.lsrk	87	1	not known	false	refused	3	if not known: return 0
+revisions.lsrk	89	1	reuse	false	refused	4	if reuse: return 2

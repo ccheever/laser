@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	6	1	or	and	refused	5	return params or failed or packages
+admission.lsrk	17	1	or	and	SURVIVED	8	if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15
+admission.lsrk	17	1	packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count)	true	refused	6	if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15
+admission.lsrk	17	1	>=	>	SURVIVED	9	if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15
+admission.lsrk	17	1	and	or	refused	5	if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15
+admission.lsrk	20	1	op==0	true	refused	4	if op==0:
+admission.lsrk	20	1	==	!=	refused	5	if op==0:
+admission.lsrk	21	1	app	true	refused	4	if app:
+admission.lsrk	25	1	op==1	true	refused	4	else if op==1:
+admission.lsrk	25	1	==	!=	refused	5	else if op==1:
+admission.lsrk	25	1	op==1	false	refused	4	else if op==1:
+admission.lsrk	27	1	==	!=	refused	4	else if op==12:
+admission.lsrk	27	1	op==12	true	refused	3	else if op==12:
+admission.lsrk	30	1	op==11	true	refused	4	else if op==11:
+admission.lsrk	33	1	op==10	false	SURVIVED	10	else if op==10:
+admission.lsrk	33	1	op==10	true	refused	5	else if op==10:
+admission.lsrk	33	1	==	!=	refused	8	else if op==10:
+admission.lsrk	35	1	and	or	refused	4	else if (op==5 or op==6) and result!=0:
+admission.lsrk	35	1	or	and	refused	4	else if (op==5 or op==6) and result!=0:
+admission.lsrk	35	1	(op==5 or op==6) and result!=0	true	refused	4	else if (op==5 or op==6) and result!=0:
+admission.lsrk	39	1	result!=0	true	refused	5	else if result!=0:
+admission.lsrk	42	1	op==4	false	refused	4	else if op==4:
+admission.lsrk	42	1	==	!=	refused	4	else if op==4:
+admission.lsrk	43	1	true	false	refused	4	asset=true
+admission.lsrk	46	1	true	false	refused	5	asset=true
+admission.lsrk	47	1	op==5	false	refused	5	else if op==5:
+admission.lsrk	51	1	asset	false	refused	5	if asset:
+admission.lsrk	52	1	==	!=	refused	5	if row==count: next=11
+admission.lsrk	53	1	!=	==	refused	4	else if packages[row]!=0: next=5
+admission.lsrk	66	1	k==2	false	refused	6	if k==2:
+admission.lsrk	72	1	c!=0	true	refused	4	if c!=0: return c
+admission.lsrk	83	1	spans[p+6]>1	true	refused	5	if spans[p+6]>1: return -2
+admission.lsrk	83	1	>	>=	refused	3	if spans[p+6]>1: return -2
+admission.lsrk	88	1	start>data.len or length>data.len-start	false	refused	4	if start>data.len or length>data.len-start: return -2
+admission.lsrk	88	1	>	>=	SURVIVED	12	if start>data.len or length>data.len-start: return -2
+admission.lsrk	89	1	k==1 and base_validate(data.tail(start).take(length))!=as_u64(length)	false	refused	4	if k==1 and base_validate(data.tail(start).take(length))!=as_u64(length): return -2
+admission.lsrk	94	1	<	<=	refused	5	if cli_fs_svg_cmp(data:,spans:,a: ids[mid],b: i)<0: lo=mid+1
+admission.lsrk	96	1	and	or	refused	3	if lo<count and cli_fs_svg_cmp(data:,spans:,a: ids[lo],b: i)==0: continue
+admission.lsrk	97	1	count==ids.len	false	refused	4	if count==ids.len: return -1
+admission.lsrk	99	1	j>lo	false	refused	4	while j>lo:

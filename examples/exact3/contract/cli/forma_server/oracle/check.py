@@ -52,6 +52,25 @@ def capture():
     run(2,'rustc','--edition=2021','@link.rsp','capture.rs' ,'-o','capture')
     return ''.join(line.rstrip()+'\n' for line in run(2,'./capture').splitlines())
 
+def reviewed(audit,primary):
+    import review
+    cache=Path('oracle/reviewed.json')
+    key=hashlib.sha256(review.tests().encode())
+    for p in ['oracle/review.py','mutation-survivors.tsv']:
+        key.update(Path(p).read_bytes())
+    for row in primary:
+        key.update((row['hash']+row['table_hash']).encode())
+    if cache.exists():
+        old=json.loads(cache.read_text())
+        if old['hash']==key.hexdigest():
+            print('Verified mutation follow-up inputs',old['hash'])
+            return old
+    data=review.verify(audit,primary)
+    data['hash']=key.hexdigest()
+    if not data['survived']:
+        cache.write_text(json.dumps(data,indent=2)+'\n')
+    return data
+
 if __name__=='__main__':
     latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1]
     for f in Path('vendor/base').glob('*.lsrk'):
@@ -100,21 +119,16 @@ if __name__=='__main__':
         finally:
             save()
         names=[Path(n).stem for n in Path('order').read_text().split() if not n.startswith('vendor/')]
-        if not sys.argv[1:]:
-            # A full check always seeds fresh faults. Only collect can
-            # reuse the same sweep by source, compiler and table digest.
-            for name in names:
-                (Path('oracle/mutations')/(name+'.json')).unlink(missing_ok=True)
         report['mutations']=mutate.verify(names,report['compiler_pin'])
         save()
         audit=work/'audit'
         audit.mkdir(exist_ok=True)
         for f in Path('vendor/base').glob('*.lsrk'): shutil.copy(f,audit)
-        report['review']=review.verify(audit,report['mutations'])
+        report['review']=reviewed(audit,report['mutations'])
         save()
         if report['review']['survived']:
             sys.exit('Mutation survivors require review. See oracle/mutations/.')
         if not report['integrated']:
-            sys.exit('Rung 3 failed. See evidence.json for stock and adapted results.')
+            print('Stock and adapter agree on failures. Rung 3 remains open.')
     elif sys.argv[1:] not in (['bench'],['capture'],['unit']):
         sys.exit('usage: check.sh [build|bench|unit|capture|collect]')

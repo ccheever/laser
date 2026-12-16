@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+command.lsrk	9	1	<	<=	refused	3	if ids.len<2 or not cli_fe_valid(s): return 0
+command.lsrk	14	1	cli_fs_arg(s:, i: 1, want: b"--stdio")	true	refused	3	if cli_fs_arg(s:, i: 1, want: b"--stdio"):
+command.lsrk	21	1	cli_fs_arg(s:, i: 0, want: b"import")	false	refused	3	if cli_fs_arg(s:, i: 0, want: b"import"):
+command.lsrk	21	1	cli_fs_arg(s:, i: 0, want: b"import")	true	refused	3	if cli_fs_arg(s:, i: 0, want: b"import"):
+command.lsrk	22	1	==	!=	refused	2	if n==1: return 8
+command.lsrk	26	1	cli_fs_arg(s:, i: 0, want: b"export")	true	refused	3	if cli_fs_arg(s:, i: 0, want: b"export"): return 10
+command.lsrk	29	1	==	!=	refused	3	if n==1: return 2
+command.lsrk	31	1	cli_fs_arg(s:, i: 0, want: b"check")	true	refused	3	if cli_fs_arg(s:, i: 0, want: b"check"): op=11
+command.lsrk	32	1	cli_fs_arg(s:, i: 0, want: b"eval")	false	refused	3	if cli_fs_arg(s:, i: 0, want: b"eval"): op=12
+command.lsrk	34	1	cli_fs_arg(s:, i: 0, want: b"fmt")	false	refused	3	if cli_fs_arg(s:, i: 0, want: b"fmt"): op=14
+command.lsrk	35	1	op==0	false	refused	4	if op==0: return 3
+command.lsrk	41	1	==	!=	refused	3	if cli_fe_size(s:, i:)==0 or s[at]!=45:
+command.lsrk	42	1	path!=n	false	refused	3	if path!=n: return 3
+command.lsrk	46	1	op==14 and cli_fs_arg(s:, i:, want: b"--check")	true	refused	4	if op==14 and cli_fs_arg(s:, i:, want: b"--check"):
+command.lsrk	46	1	==	!=	refused	3	if op==14 and cli_fs_arg(s:, i:, want: b"--check"):
+command.lsrk	51	1	not mode and not file	false	refused	3	if not mode and not file: return 3
+command.lsrk	51	1	not	(removed)	refused	3	if not mode and not file: return 3
+command.lsrk	56	1	path==n	true	refused	3	if path==n: return 3
+command.lsrk	69	1	i<s.len	false	refused	2	while i<s.len:
+command.lsrk	70	1	or	and	refused	3	if s[i]==32 or s[i]==44:
+command.lsrk	70	1	==	!=	refused	3	if s[i]==32 or s[i]==44:
+command.lsrk	70	1	==	!=	refused	4	if s[i]==32 or s[i]==44:
+command.lsrk	75	1	and	or	refused	0	while i<s.len and s[i]!=32 and s[i]!=44:
+command.lsrk	76	1	==	!=	refused	2	if s[i]==61 and split==s.len: split=i
+command.lsrk	76	1	s[i]==61 and split==s.len	false	refused	3	if s[i]==61 and split==s.len: split=i
+command.lsrk	78	1	rows.len-p<3	true	refused	3	if rows.len-p<3: return -1
+command.lsrk	78	1	rows.len-p<3	false	refused	3	if rows.len-p<3: return -1
+command.lsrk	78	1	<	<=	refused	3	if rows.len-p<3: return -1
+command.lsrk	102	1	<	<=	refused	0	for i in 0..<input.len:
+command.lsrk	103	1	==	!=	refused	4	if input[i]==47:
+command.lsrk	103	1	input[i]==47	false	refused	4	if input[i]==47:
+command.lsrk	106	1	input[i]==46 and i>first	false	refused	3	if input[i]==46 and i>first: dot=i
+command.lsrk	108	1	directory	false	refused	3	if directory: return 1
+command.lsrk	109	1	cli_fe_eq(a: input.tail(dot), b: b".contract")	true	refused	3	if cli_fe_eq(a: input.tail(dot), b: b".contract"): return 0
+command.lsrk	111	1	cli_fe_eq(a: input.tail(dot), b: b".forma")	false	refused	3	if cli_fe_eq(a: input.tail(dot), b: b".forma"): return 0
+command.lsrk	112	1	directory	false	refused	3	if directory: return 1
+command.lsrk	119	1	inline_theme and packages	false	refused	3	if inline_theme and packages: return 1
+command.lsrk	120	1	not params and not packages	true	refused	3	if not params and not packages: return 0
+command.lsrk	123	1	params	true	refused	3	if params: return 4
+command.lsrk	128	1	cli_fe_eq(a: src, b: formatted)	false	refused	3	if cli_fe_eq(a: src, b: formatted): return 0

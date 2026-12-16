@@ -56,3 +56,29 @@ and compares by name after retrying missing tests. An unchanged failure
 set still leaves rung 3 open. The Rust overlays and generated bindings
 live in the scratch target. The private-reader and digest functions are
 extracted verbatim only for the oracle. K requires no Rust source to build.
+
+## Size and evidence
+
+The six K implementation files total 605 lines. The adapter has 400
+lines under oracle/adapter, including staging code. The other oracle
+sources have 1,077 lines, including private checks and harness scripts.
+Counts exclude copied libraries, generated bindings, vectors and evidence.
+
+The four Rust test files whose cases all enter K have native replay
+evidence. The remaining three contain six library-only cases. The
+differential suite runs under optimized native, sanitizers, Pilot and
+Wasm. It covers the K-owned sections of both source files. The four
+complete test-file replays use only the native library, so this ledger
+keeps those test rows at rung 1.
+
+A clean run compares the full stock and adapted failure sets by name.
+A match passes the regression check. See evidence.json for the separate
+integration result and oracle/interruptions.json for earlier failed runs.
+Use `./check.sh collect` to repeat the K checks and read the already
+recorded Cargo results in the same scratch directory. Each sweep has
+a digest over its inputs and the compiler pin. The follow-up digest
+also covers the added boundary cases, script, tables and equivalence
+ledger. Unchanged sweeps can be reused.
+
+The imported emitter arguments file has a final blank line. It stays
+byte-identical to the source, including that git diff --check finding.

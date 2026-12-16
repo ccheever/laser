@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+protocol.lsrk	10	1	<	<=	refused	0	for i in 0..<32:
+protocol.lsrk	21	1	cli_fe_eq(a: name,b: b"hello")	true	refused	4	if cli_fe_eq(a: name,b: b"hello"): return 1
+protocol.lsrk	21	1	cli_fe_eq(a: name,b: b"hello")	false	refused	3	if cli_fe_eq(a: name,b: b"hello"): return 1
+protocol.lsrk	23	1	cli_fe_eq(a: name,b: b"resolve")	false	refused	3	if cli_fe_eq(a: name,b: b"resolve"): return 3
+protocol.lsrk	24	1	cli_fe_eq(a: name,b: b"explain")	true	refused	3	if cli_fe_eq(a: name,b: b"explain"): return 4
+protocol.lsrk	25	1	cli_fe_eq(a: name,b: b"uses")	true	refused	3	if cli_fe_eq(a: name,b: b"uses"): return 5
+protocol.lsrk	26	1	cli_fe_eq(a: name,b: b"propose")	true	refused	4	if cli_fe_eq(a: name,b: b"propose"): return 6
+protocol.lsrk	27	1	cli_fe_eq(a: name,b: b"scrub-fold")	false	refused	3	if cli_fe_eq(a: name,b: b"scrub-fold"): return 7
+protocol.lsrk	28	1	cli_fe_eq(a: name,b: b"transaction")	true	refused	4	if cli_fe_eq(a: name,b: b"transaction"): return 8
+protocol.lsrk	29	1	cli_fe_eq(a: name,b: b"undo")	false	refused	3	if cli_fe_eq(a: name,b: b"undo"): return 9
+protocol.lsrk	33	1	cli_fe_eq(a: name,b: b"export")	true	refused	4	if cli_fe_eq(a: name,b: b"export"): return 13
+protocol.lsrk	44	1	i<s.len	false	refused	2	while i<s.len:
+protocol.lsrk	47	1	not base_whitespace(as_u32(ch))	true	refused	1	if not base_whitespace(as_u32(ch)): blank=false
+protocol.lsrk	47	1	not	(removed)	refused	4	if not base_whitespace(as_u32(ch)): blank=false
+protocol.lsrk	47	1	not base_whitespace(as_u32(ch))	false	refused	1	if not base_whitespace(as_u32(ch)): blank=false
+protocol.lsrk	49	1	blank	false	refused	4	if blank: return 15
+protocol.lsrk	49	1	blank	true	refused	2	if blank: return 15
+protocol.lsrk	59	1	false	true	SURVIVED	9	var object=false
+protocol.lsrk	64	1	tag>=16	true	refused	3	if tag>=16: return 16
+protocol.lsrk	65	1	==	!=	refused	4	if tag==0: break
+protocol.lsrk	65	1	tag==0	true	refused	4	if tag==0: break
+protocol.lsrk	67	1	==	!=	refused	3	if depth==0: object=tag==3
+protocol.lsrk	67	1	depth==0	true	refused	3	if depth==0: object=tag==3
+protocol.lsrk	67	1	depth==0	false	refused	4	if depth==0: object=tag==3
+protocol.lsrk	67	1	==	!=	refused	2	if depth==0: object=tag==3
+protocol.lsrk	72	1	n<0	true	refused	4	if n<0: continue
+protocol.lsrk	78	1	cli_fe_eq(a: name, b: b"baseline")	true	refused	3	if cli_fe_eq(a: name, b: b"baseline"): key=5
+protocol.lsrk	81	1	==	!=	refused	4	if tag==7: kind=0
+protocol.lsrk	81	1	tag==7	true	refused	4	if tag==7: kind=0
+protocol.lsrk	83	1	key==1	false	refused	3	if key==1:
+protocol.lsrk	83	1	==	!=	refused	3	if key==1:
+protocol.lsrk	85	1	==	!=	refused	4	if tag==6:
+protocol.lsrk	88	1	key==2	true	refused	3	if key==2: marks=kind
+protocol.lsrk	89	1	key==3	true	refused	4	if key==3: source=kind
+protocol.lsrk	89	1	key==3	false	refused	6	if key==3: source=kind
+protocol.lsrk	90	1	==	!=	refused	3	if key==4: sources=kind
+protocol.lsrk	90	1	key==4	true	refused	4	if key==4: sources=kind
+protocol.lsrk	91	1	key==5	true	refused	4	if key==5: baseline=kind
+protocol.lsrk	93	1	not object	true	refused	3	if not object: return 17
+protocol.lsrk	94	1	method==12 and not cli_forma_marks_only(marks:, source:, sources:, baseline:)	false	refused	4	if method==12 and not cli_forma_marks_only(marks:, source:, sources:, baseline:): return 0

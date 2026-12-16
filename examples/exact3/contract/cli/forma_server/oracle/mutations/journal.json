@@ -1,0 +1,9 @@
+{
+  "seeded": 40,
+  "refused": 39,
+  "table_hash": "4790a32af42a6fcbe1dc9a463b9794dddd3e7a7e5dd4386eac0e17a839d36662",
+  "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+  "command": "kmutate journal.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py journal --run python3 -B oracle/fast.py --out oracle/mutations/journal.tsv",
+  "exit": 1,
+  "output": "kmutate: journal.lsrk: 457 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: journal.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: journal.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED journal.lsrk:141  `n%4!=0` -> `false`   if n%4!=0: return -2\n"
+}
