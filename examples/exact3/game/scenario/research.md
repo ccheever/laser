@@ -836,3 +836,78 @@ drive sweep, which reported "AssertionError: drive.lsrk" because no
 completed receipt was available, and restarted with those tests. Only
 the sweep reads oracle/seeds. The default run uses the same production
 K and regular test files.
+
+### Private runner storage verification on Update 7
+
+The build, default check and benchmark ran in a clean copy of the
+updated implementation using the initial Cargo and compiler caches.
+The source-only build, default
+check and benchmark all returned zero. All 688 source and snapshot files
+were unchanged. I checked the reference vector bytes, source hashes,
+compiler binary digests, all nine Rust test files and the binding lists
+against the fresh output. 761 vectors, 47 batches and 70 private tests
+covered 151 bodies. 98 test bindings and all 17 CLI and 13 feedback
+bindings failed individually when suppressed. The private scenario overlay emitted 9 warnings.
+
+Both targets approved 1,412 sites and retained 651 checks.
+The suite passed 117 tests per path. The 43 control groups passed and all
+188 manual mutations failed named tests. The combined mutation control
+passed 132 tests per path. Across 18 files kmutate refused 652 of
+667 faults, including compile failures. The other 15 changes have
+[individual equivalence explanations](mutation-survivors.tsv). None timed out.
+
+For 64,000 distinct keys and one response per event, K performed
+1,916,946 comparisons and answered every event. Recording and reporting
+took 40.18 and 58.81 ms in K, 103.90 and 51.36 ms in Rust. Many events with
+the same key can still scan a shared response bucket repeatedly.
+
+All ten paired history-600k checksums agreed. K took 10.329–62.831 ms
+and Rust took 0.604–4.909 ms. Combined peak RSS was 2,146,304 bytes.
+The K path includes ABI and UTF-8 checks. The machine was heavily
+shared during the run. These samples do not establish a speedup.
+
+The second clean run used Cargo's original job count. To stay within
+the lane limit while the sweeps ran, a scratch RUSTC_WRAPPER took an
+exclusive file lock and executed the original rustc with its unchanged
+arguments. The wrapper changed no source, flags or results. A change to the shared
+caption formatter also changed the joins for
+files outside the runner. I compared the selected K inputs before
+reusing any results. The previous crate for this pass was the
+Update 7 audit repair with its 627-fault receipt.
+
+### Verification details
+
+I matched the clean source copy against the committed production files,
+regular tests, adapter and check scripts. The two extra tests in
+oracle/seeds/rows.lsrk belong to the separate sweep. All six tests in
+the small line and target join passed on the three native paths. I
+corrupted that JSON report in seven ways. A missing test, invalidated
+entry, changed path, skipped status, entry error, changed test name
+and false overall result were each refused.
+
+All three new capacity mutations failed the intended tests. The
+weakened line shape guard failed the storage check.
+The inclusive sentinel and old integer division failed the arithmetic
+check. The final run/types sweep refused 40/40 with no timeouts. The
+same was true for the new rows module. The types module contains only
+declarations. Its unchanged control passed and kmutate found zero
+possible changes. The previous file set matched byte for byte only for
+plan, shrink and wasm after selecting reachable tests. The shrink
+receipt was already on Update 7. The other two retain the earlier pin.
+
+The verification run used macOS arm64. I could not repeat the Linux
+linker setup here. The upstream Node assertions ran with offline Cargo
+builds. No changes were made to the Exact3 reference or compiler.
+
+
+### Repository checks on the shared machine
+
+The repository gate ran out of its 60-second allowance three times. The first
+run reported "4 check(s) failed in 60.28s." The next reported "4 check(s)
+failed in 60.10s." A third run reported "4 check(s)
+failed in 60.09s." All three passed budgets, then reported ETIMEDOUT for the
+caps tests, issues and LLP reference checks. I ran the same four
+commands separately from the repository root. All returned zero.
+The budget scan passed, the caps tests passed 22/22, issue format passed
+and ref-check reported 337 LLP docs, 2,308 references in 60,960 files,
+zero errors and zero unchecked. The time limit was unchanged.

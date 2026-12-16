@@ -76,11 +76,11 @@ first pass, the widened check and the remaining host responsibilities.
 
 ## Verified totals
 
-Both targets approved 1,401 sites and retained 644 checks.
-The suite passed 111 tests per path. The 41 control groups passed and all
-180 manual mutations failed named tests. The combined mutation control
-passed 124 tests per path. Across 17 files kmutate refused 611 of
-627 faults, including compile failures. The other 16 changes have
+Both targets approved 1,412 sites and retained 651 checks.
+The suite passed 117 tests per path. The 43 control groups passed and all
+188 manual mutations failed named tests. The combined mutation control
+passed 132 tests per path. Across 18 files kmutate refused 652 of
+667 faults, including compile failures. The other 15 changes have
 [individual equivalence explanations](mutation-survivors.tsv). None timed out.
 
 [The report](REPORT.md) gives the Rust comparisons, limitations and measurements.

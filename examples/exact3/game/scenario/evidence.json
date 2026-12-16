@@ -89,7 +89,7 @@
       "command": "$LASER test $S/suite.lsrk --json --native-timeout-ms 3600000",
       "status": 0,
       "parity": {
-        "tests": 111,
+        "tests": 117,
         "failed": []
       }
     },
@@ -2041,7 +2041,7 @@
       "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
       "status": 0,
       "parity": {
-        "tests": 2,
+        "tests": 3,
         "failed": []
       }
     },
@@ -2049,7 +2049,7 @@
       "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
       "status": 1,
       "parity": {
-        "tests": 2,
+        "tests": 3,
         "failed": [
           "test_sc_payload_variants"
         ]
@@ -2059,7 +2059,7 @@
       "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
       "status": 1,
       "parity": {
-        "tests": 2,
+        "tests": 3,
         "failed": [
           "test_sc_payload_conditions"
         ]
@@ -2347,6 +2347,102 @@
       }
     },
     {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 3,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_metrics"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_metrics"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_verdict"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_rows_views"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 3,
+        "failed": [
+          "test_sc_payload_variants"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 0,
+      "parity": {
+        "tests": 2,
+        "failed": []
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_space_text_space"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_space_text_space"
+        ]
+      }
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk --json --native-timeout-ms 3600000",
+      "status": 1,
+      "parity": {
+        "tests": 2,
+        "failed": [
+          "test_sc_space_line_shape"
+        ]
+      }
+    },
+    {
       "command": "printenv K_PIN",
       "status": 0
     }
@@ -2354,12 +2450,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1401,
-        "residual": 644
+        "approved": 1412,
+        "residual": 651
       },
       "wasm32": {
-        "approved": 1401,
-        "residual": 644
+        "approved": 1412,
+        "residual": 651
       }
     },
     "3": {
@@ -2562,7 +2658,10 @@
           "sc_resim_tick",
           "sc_rollback_message",
           "sc_run_text",
+          "sc_sample_put",
+          "sc_sample_values",
           "sc_satisfied",
+          "sc_screen_put",
           "sc_session",
           "sc_settings",
           "sc_start_drive",
@@ -2573,6 +2672,7 @@
           "sc_triple",
           "sc_unit",
           "sc_validate",
+          "sc_verdict_put",
           "sc_view_data",
           "sc_view_index",
           "sc_view_request",
@@ -2748,7 +2848,7 @@
         "report\tindex[1]=index[1]-1\tindex[1]=index[1]+1",
         "frozen\tif tag==2: meta[5]=2\tif tag==2: meta[5]=3",
         "frozen\tif n!=0: at=ends[n-1]\tif n!=0: at=0",
-        "payload\trow[9]=as_u64(mid)\trow[9]=as_u64(end)",
+        "payload\tkey_end: mid\tkey_end: end",
         "payload\tif holds: state[0]=4\tif holds: state[0]=3",
         "session\tif record: next=2\tif record: next=3",
         "session\tif tag>=12: st[0]=7\tif tag>=12: st[0]=6",
@@ -2773,11 +2873,19 @@
         "tree\tids[used]=next-1\tids[used]=next",
         "tree\tsrc: b\"FeedbackCoverageeventsresponses\"\tsrc: b\"FeedbackCoverageeventsinternalx\"",
         "shrink\ttimes[trial[j]]>=base+st[7]\ttimes[trial[j]]>base+st[7]",
-        "resim\tstart+%offset\tstart+offset"
+        "resim\tstart+%offset\tstart+offset",
+        "rows\tuploaded: after-before\tuploaded: after",
+        "rows\tif kind==1: value=w.propagated\tif kind==1: value=w.copied",
+        "rows\tseen: first+1\tseen: first",
+        "rows\tleft: insets[3]\tleft: insets[2]",
+        "payload\th: v[7]\th: v[6]",
+        "space\tas_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)\tas_u64(pos)+as_u64(count)*as_u64(width)<=as_u64(SC_NONE)",
+        "space\tas_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)\tcount<(SC_NONE-pos)/width",
+        "space\tstate.len!=4 or result.len!=2 or at>=state[0]\tstate.len!=4 and result.len!=2 or at>=state[0]"
       ],
-      "controls": 41,
-      "tests_per_arm": 111,
-      "wasm": "111 wasm tests passed"
+      "controls": 43,
+      "tests_per_arm": 117,
+      "wasm": "117 wasm tests passed"
     }
   },
   "passed": true,
@@ -2817,19 +2925,19 @@
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "source_audit": {
-    "declarations": 235,
+    "declarations": 248,
     "largest_local_arrays_bytes": 1920
   },
-  "source_sha256": "8483874b8337908a254f50bb60d26a715d4b7b7574264c16dc93cb006d9ec4e7",
+  "source_sha256": "849fceebe65844d706b74de44952a808c081824a720d6c7fc8a82793874f7089",
   "lean_baseline": {
     "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "native64": {
-      "approved": 1401,
-      "residual": 644
+      "approved": 1412,
+      "residual": 651
     },
     "wasm32": {
-      "approved": 1401,
-      "residual": 644
+      "approved": 1412,
+      "residual": 651
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -2840,15 +2948,15 @@
         "causes": 16000,
         "answered": 16000,
         "comparisons": 827380,
-        "record_ns": 6236208,
-        "report_ns": 1197333
+        "record_ns": 5040166,
+        "report_ns": 20339167
       },
       {
         "causes": 64000,
         "answered": 64000,
         "comparisons": 3880834,
-        "record_ns": 13285042,
-        "report_ns": 9144583
+        "record_ns": 103897833,
+        "report_ns": 51360500
       }
     ],
     "k": [
@@ -2856,15 +2964,15 @@
         "causes": 16000,
         "answered": 16000,
         "comparisons": 415248,
-        "record_ns": 49351208,
-        "report_ns": 44915459
+        "record_ns": 13046708,
+        "report_ns": 1877709
       },
       {
         "causes": 64000,
         "answered": 64000,
         "comparisons": 1916946,
-        "record_ns": 162953250,
-        "report_ns": 148202458
+        "record_ns": 40177792,
+        "report_ns": 58814500
       }
     ]
   },
@@ -2926,12 +3034,12 @@
     "why": 80
   },
   "suite_audit": {
-    "declarations": 387,
+    "declarations": 406,
     "largest_local_arrays_bytes": 2080
   },
   "function_coverage": {
-    "tests": 111,
-    "seeded_early_returns": 146,
+    "tests": 117,
+    "seeded_early_returns": 151,
     "entered": {
       "drive.lsrk": [
         "sc_contiguous",
@@ -2978,6 +3086,12 @@
         "sc_print_pin"
       ],
       "types.lsrk": [],
+      "rows.lsrk": [
+        "sc_sample_put",
+        "sc_sample_values",
+        "sc_screen_put",
+        "sc_verdict_put"
+      ],
       "why.lsrk": [
         "sc_area",
         "sc_float",
@@ -3038,7 +3152,8 @@
         "sc_shape",
         "sc_step",
         "sc_target",
-        "sc_target_matches"
+        "sc_target_matches",
+        "sc_text_room"
       ],
       "start.lsrk": [
         "sc_actions",
@@ -3119,8 +3234,8 @@
     "stock_fallback_rejected": true,
     "tests": {
       "sc_action": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_actions": [
         "tests/acceptance.rs",
@@ -3131,8 +3246,8 @@
         "seeded_source_missing_is_refused"
       ],
       "sc_advance": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_after": [
         "tests/scratch.rs",
@@ -3308,7 +3423,7 @@
       ],
       "sc_observe_value": [
         "tests/acceptance.rs",
-        "seeded_unevaluable_expectation_is_never_dropped"
+        "inherited_capsule_output_is_visible_by_its_original_tick"
       ],
       "sc_observed": [
         "tests/acceptance.rs",
@@ -3355,8 +3470,8 @@
         "seeded_a_drive_cut_short_is_refused_with_its_reason"
       ],
       "sc_point": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_policy": [
         "unittests src/lib.rs",
@@ -3391,8 +3506,8 @@
         "seeded_recorded_replay_divergence_is_refused_at_its_tick"
       ],
       "sc_replay": [
-        "tests/oversized.rs",
-        "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal"
+        "tests/acceptance.rs",
+        "a_recording_from_a_save_includes_pending_output"
       ],
       "sc_replay_message": [
         "tests/acceptance.rs",
@@ -3418,9 +3533,21 @@
         "tests/acceptance.rs",
         "invalid_view_facts_are_refused_before_size_using_game_code_runs"
       ],
+      "sc_sample_put": [
+        "tests/scratch.rs",
+        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+      ],
+      "sc_sample_values": [
+        "tests/acceptance.rs",
+        "a_budget_over_no_ticks_is_unverified"
+      ],
       "sc_satisfied": [
         "unittests src/lib.rs",
         "sweep::tests::single_thread_cow_sweep_finds_target_jump_apex"
+      ],
+      "sc_screen_put": [
+        "tests/acceptance.rs",
+        "invalid_view_facts_are_refused_before_size_using_game_code_runs"
       ],
       "sc_session": [
         "tests/wasm_drive.rs",
@@ -3435,8 +3562,8 @@
         "seeded_a_drive_cut_short_is_refused_with_its_reason"
       ],
       "sc_step": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
       ],
       "sc_target": [
         "tests/acceptance.rs",
@@ -3459,8 +3586,12 @@
         "capsule_message_pointer_and_release_starts_run"
       ],
       "sc_validate": [
-        "tests/scratch.rs",
-        "a_scenario_reports_the_leaking_scratch_and_its_first_tick"
+        "tests/acceptance.rs",
+        "paused_save_cannot_pass_an_eight_tick_advance_without_moving"
+      ],
+      "sc_verdict_put": [
+        "tests/content_start.rs",
+        "seeded_source_missing_is_refused"
       ],
       "sc_view_data": [
         "tests/acceptance.rs",
