@@ -22,11 +22,17 @@ def paths(group):
     result=[]
     if group=="broad":
         result.append(Path("shared/proxy.lsrk"))
-    if group=="bodies":
+        result.append(Path("shared/slots.lsrk"))
+        result.extend([Path("shared/tree_nodes.lsrk"),Path("shared/tree_hits.lsrk"),Path("shared/adjacent.lsrk")])
+    if group in ("bodies","solver"):
         result.append(Path("shared/body.lsrk"))
+    if group=="solver":
+        result.append(Path("shared/solver_bodies.lsrk"))
+        result.append(Path("shared/sweeps.lsrk"))
     if group=="geometry":
         result.append(Path("shared/scratch.lsrk"))
         result.append(Path("shared/part.lsrk"))
+        result.append(Path("shared/patch.lsrk"))
     if group=="terrain":
         result.extend([Path("shared/geometry.lsrk"),Path("shared/part_walk.lsrk")])
     for item in entries:
@@ -36,7 +42,7 @@ def paths(group):
     return result
 
 def library(extra="",groups=("rotation",)):
-    parts = [item for group in groups for item in paths(group)]
+    parts = list(dict.fromkeys(item for group in groups for item in paths(group)))
     if "convex" in groups:
         # The open source facet uses the same expansion as mesh sealing.
         parts=list(dict.fromkeys([Path("mesh/normal.lsrk"), *parts]))
@@ -45,6 +51,8 @@ def library(extra="",groups=("rotation",)):
     def source(p):
         code=p.read_text()
         if p.parent==Path("shared"):
+            code=code.replace('from "proxy.lsrk" import P3ProxyRow, p3_proxy_create\n', "")
+            code=code.replace('from "body.lsrk" import P3BodyRow, p3_body_edit\n', "")
             code=re.sub(r'(?m)^from "geometry.lsrk" import P3GeometryRow\n', "", code)
             code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)
         return code

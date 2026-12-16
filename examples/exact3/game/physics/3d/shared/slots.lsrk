@@ -1,0 +1,75 @@
+from "proxy.lsrk" import P3ProxyRow, p3_proxy_create
+
+// The entity index addresses a slot. A collider is optional even in
+// an occupied slot. Generation participates only in exact-key lookup.
+pub record P3DerivedSlot:
+	occupied: u32
+	proxy: P3ProxyRow
+
+pub fn p3_slot_create(loan: P3ProxyRow) -> P3DerivedSlot:
+	requires loan.present<=1
+	return P3DerivedSlot(occupied: 1, proxy: p3_proxy_create(loan:))
+
+pub fn p3_slot_live(slots: Arena[P3DerivedSlot], index: u32) -> bool:
+	if index>=slots.len: return false
+	let row=slots.at(index)
+	return row.occupied==1
+
+pub fn p3_slot_find(slots: Arena[P3DerivedSlot], key: u64) -> u32:
+	let index=as_u32(key&0xffffffff)
+	if p3_slot_live(slots:, index:):
+		let row=slots.at(index)
+		if row.proxy.key==key: return index
+	return slots.len
+
+// A root and child both have to fit. Roll back any new holes if the
+// last allocation fails. An existing index may acquire a new generation.
+pub fn p3_slot_store(edit slots: Arena[P3DerivedSlot], loan: P3ProxyRow, limit: u32) -> bool:
+	facets fuel
+	requires loan.present<=1
+	let index=as_u32(loan.key&0xffffffff)
+	let root=as_u32(loan.root&0xffffffff)
+	if index>=limit or root>=limit: return false
+	let row=p3_slot_create(loan:)
+	let base=slots.len
+	if index<base:
+		slots[index]=row
+		return true
+	var hole=row
+	hole.occupied=0
+	for i in base..<index:
+		if not slots.push(hole): break
+	if slots.len==index and slots.push(row): return true
+	let length=slots.len
+	for k in base..<length: slots.pop()
+	return false
+
+pub fn p3_slot_remove(edit slots: Arena[P3DerivedSlot], index: u32) -> bool:
+	if not p3_slot_live(slots:, index:): return false
+	var row=slots.at(index)
+	row.occupied=0
+	slots[index]=row
+	return true
+
+pub fn p3_slot_next(slots: Arena[P3DerivedSlot], start: u32) -> u32:
+	facets fuel
+	requires start<=slots.len
+	for i in start..<slots.len:
+		if p3_slot_live(slots:, index: i): return i
+	return slots.len
+
+// Retain the original allocation extent when it fits the new limit.
+// Otherwise report the last live index plus one. Never shrink on error.
+pub fn p3_slot_trim(edit slots: Arena[P3DerivedSlot], limit: u32) -> u32:
+	facets fuel
+	let length=slots.len
+	if length<=limit: return length
+	var required: u32=0
+	for i in 0..<length:
+		let index=length-1-i
+		if p3_slot_live(slots:, index:):
+			required=index+1
+			break
+	if required<=limit:
+		for j in required..<length: slots.pop()
+	return required
