@@ -52574,6 +52574,48 @@
       "capacity_cases": 1,
       "timeout_seconds": 45,
       "command": "kmutate admission.lsrk with all direct Wasm tests in admission_test.lsrk, then oracle/service_faults.py admission on surviving variants"
+    },
+    "row_check": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "22dd25bd186eb2ae85886c032245633e06e365965efcfb2bab40a1c8bda008a9",
+      "tests_sha256": "6ae340b47c3044bc7e0468f76a65f83b8f37d74f1b9f6bd4479342360e33b4f3",
+      "seeded": 40,
+      "refused": 37,
+      "extra_refused": 3,
+      "equivalent": 0,
+      "timed_out": 0,
+      "guard_cases": 4,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate row_check.lsrk with all direct Wasm tests in row_check_test.lsrk, then oracle/service_faults.py row_check on surviving variants",
+      "guard_refusals": [
+        [
+          0,
+          "28",
+          "<",
+          "<="
+        ],
+        [
+          27,
+          "90",
+          "op==4",
+          "true"
+        ],
+        [
+          37,
+          "106",
+          "state.ordinal>=verdicts.len or verdicts[state.ordinal]!=4294967295",
+          "false"
+        ]
+      ],
+      "guard_sha256": "5557f02a6413b19cb40904afc09f7e0387f9afe5e8623fe7ec478c2a430499f3",
+      "results": [
+        "3-arm parity test row_check_test.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 2492.16 ms",
+        "built suite (wasm32 freestanding, -O3, 13111 bytes, 926.25 ms, elided=45, emitted=8, LEAN 62/70)",
+        "  wasm: suite.wasm",
+        "6 wasm tests passed",
+        "row_check 4 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

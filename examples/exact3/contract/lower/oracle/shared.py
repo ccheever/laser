@@ -99,6 +99,12 @@ def stage_inherit(src, work):
     (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
 
 
+def stage_row_check(src, work):
+    group=src/'design_rows'
+    text=library()+'\n'+'\n'.join(joined(group/(key+'.lsrk')) for key in ('retention','query','services'))
+    (work/'row_ops.lsrk').write_text(reachable(import_records(text),['cl_rows_service']))
+
+
 def stage_scan(src, work):
     text=library()+'\n'+joined(src/'design/retained.lsrk')
     (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
@@ -161,6 +167,7 @@ def shared_checks(run, src, work, laser):
     stage_expressions(src,work)
     stage_inherit(src,work)
     stage_scan(src,work)
+    stage_row_check(src,work)
     stage_forma(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)

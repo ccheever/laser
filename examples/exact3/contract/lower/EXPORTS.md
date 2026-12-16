@@ -870,3 +870,38 @@ for scratch dimensions and row layouts.
 [The consumer](shared/design_test.lsrk) checks package line bands,
 app precedence, an override's source, short storage and reuse. Its
 duration value is a supplied checker response.
+
+## Quiet row checks
+
+Use [shared/row_check.lsrk](shared/row_check.lsrk) with the frozen
+`ClRow`, `ClTyping` and `ClBroken` from [types.lsrk](types.lsrk).
+[stage_row_check](oracle/shared.py) selects `cl_rows_service` and its
+dependencies from design_rows into `row_ops.lsrk`. Keep one
+`ClRowCheck` per selected row per design, including the lazy before
+batch. The context owns the checked design, font declarations,
+attribute, source spans and diagnostic storage.
+
+Call `cl_row_check_begin` with the context and row ordinal, the row,
+its computed typing or default scope and shapes, the tag target, the
+inherited verdict and the ancestor and physical counts. Keep the
+same name, ordered ancestor font IDs and physical StyleIds until
+publication. Pass these to `cl_row_check_next` in phase 0. A return
+of zero is an immediate pass. All ones refuses the request. Otherwise
+reply exactly once with the generation, serial and operation using
+`cl_row_check_reply`. Supply 4294967295 as error on success.
+
+| Operation | Input and completion |
+|---|---|
+| 8 and 9 | Resolve the ancestor or element ClFonts at input with font_use. Return the element's use list ID for 9. Use a valid ID for an empty list. A failed read defers this row. |
+| 10 | Visit leaves of the attribute at input. Reply with one for all numbers or zero otherwise. |
+| 2 and 3 | Resolve tokens_named for type or family. Family uses no font list. One means named, zero defers the row. |
+| 4 | Expand the component at part, then check its literal with the single StyleId at input. Stop on the first failure. |
+| 5 to 7 | Check the attribute at input with all physical rows, using its computed type and typing, literal number or literal string respectively. |
+
+For a component, token or style error return the diagnostic ID and
+its physical span ID below 4294967293. Phase 2 means pass, 3 deferred,
+4 failed. In those phases use `cl_row_check_publish` with a verdict
+array initialized to all ones and a private broken arena. It emits
+the span or reserved verdict expected by `cl_rows_review` and appends
+a `ClBroken` for a diagnostic. Short capacity leaves both outputs
+unchanged. Phase 5 is sealed. See [the cases](shared/row_check_test.lsrk).

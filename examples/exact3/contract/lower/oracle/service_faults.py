@@ -19,7 +19,7 @@ def check_faults(root, name):
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
                       'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2),
-                      'publication': ('publication', 3), 'admission': ('admission', 1)}[name]
+                      'publication': ('publication', 3), 'admission': ('admission', 1), 'row_check': ('row_check', 4)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
@@ -28,7 +28,7 @@ def check_faults(root, name):
                      'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
                      'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
                      'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops',
-                     'records', 'builder', 'tables', 'rows', 'admission'):
+                     'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -36,7 +36,9 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='admission':
+        if service=='row_check':
+            changes=[('if not broken.push(', 'if state.error==42 or not broken.push(')]
+        elif service=='admission':
             changes=[('if not input.push(', 'if (id==42 and i==1) or not input.push('),
                      ('if not items.push(item):', 'if item.id==42 or not items.push(item):')]
         elif service=='publication':

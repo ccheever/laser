@@ -2059,3 +2059,19 @@ EXPORTS.md. Import the generated module separately. The flat build
 already contains several of its motion and math declarations.
 Keep status 9 as a codec request and retain the original value and
 span until diagnostics are complete.
+
+## Row diagnostics and font checks
+
+### assets, design and design_rows
+
+Import ClRowCheck and cl_row_check_begin, next, reply and publish
+from shared/row_check.lsrk. See the Quiet row checks section of
+EXPORTS.md and stage_row_check in oracle/shared.py. This replaces
+the ask loop in design_rows/oracle/adapter/query.rs. Keep the
+ClFonts snapshots, generation and physical StyleIds unchanged through
+each preview. The element's use list survives the font walk. An
+unreadable enclosing family defers the row. For the first failing
+shorthand component send its original span and displayed error ID.
+Continue to supply the actual font lookup, named token, type, leaves
+and checked style responses. This service owns request and verdict
+order. It requires the caller's file observations and checked design.
