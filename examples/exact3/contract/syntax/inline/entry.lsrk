@@ -59,5 +59,10 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==47: result=cs_in_preflight(edit a:, node: x, input: y, errors: z)
   else if op==48: result=cs_in_plan_props(edit a:, c: x, node: y)
   else if op==49: result=cs_in_prepared(edit a:, c: x, node: y, frame: z)
+  else if op==56: result=cs_in_bodies(edit a:, file: x, compiled: y)
+  else if op==57: result=cs_in_body_reply(edit a:, plan: x, index: y, reply: z)
+  else if op==58: result=cs_in_body_done(edit a:, plan: x)
+  else if op==59: result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
+  else if op==60: result=cs_in_share_jobs(edit a:, nodes: x, actions: y, file: z)
   if a[0]==0: return CS_NONE
   return result

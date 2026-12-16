@@ -13,4 +13,5 @@ view.lsrk
 selective.lsrk
 root.lsrk
 prepare.lsrk
+sharing.lsrk
 entry.lsrk

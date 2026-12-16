@@ -13,6 +13,18 @@ fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
 
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==61:
+    let result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
+    if a[0]==0: return CS_NONE
+    return cs_in_first(a:, x: result)
+  if op==62:
+    let plan=cs_in_bodies(edit a:, file: x, compiled: y)
+    let requests=cs_norm_get(a:, x: plan, i: 2)
+    if cs_norm_len(a:, x: requests)!=0:
+      let _=cs_in_body_reply(edit a:, plan:, index: cs_in_first(a:, x: cs_in_first(a:, x: requests)), reply: z)
+    let _=cs_in_body_done(edit a:, plan:)
+    if a[0]==0: return CS_NONE
+    return cs_norm_get(a:, x: cs_in_second(a:, x: cs_in_first(a:, x: plan)), i: 16)
   if op==50:
     let _=cs_in_preflight(edit a:, node: x, input: y, errors: z)
     if a[0]==0: return CS_NONE

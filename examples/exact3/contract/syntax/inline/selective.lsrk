@@ -89,3 +89,39 @@ fn cs_in_select_types(edit a: Slice[u64], file,compiled: u32) -> u32:
     let c=cs_norm_get(a:, x: components, i:)
     if cs_norm_has(a:, xs: compiled, name: cs_in_first(a:, x: c)): cs_norm_push(edit a:, x: result, value: cs_norm_ls2(edit a:, f0: cs_in_first(a:, x: c), f1: cs_norm_get(a:, x: c, i: 1)))
   return result
+
+// A component is expanded as a temporary root with no app router.
+// Requests must run in the order given. A successful body replaces
+// the old view before the next expansion reads this file.
+fn cs_in_bodies(edit a: Slice[u64], file,compiled: u32) -> u32:
+  let types=cs_in_select_types(edit a:, file:, compiled:)
+  let components=cs_norm_get(a:, x: file, i: 26)
+  let requests=cs_norm_ls0(edit a:)
+  let hygiene=cs_norm_ls0(edit a:)
+  for i in 1..<cs_norm_len(a:, x: components):
+    let c=cs_norm_get(a:, x: components, i:)
+    if not cs_norm_has(a:, xs: compiled, name: cs_in_first(a:, x: c)): continue
+    cs_norm_push(edit a:, x: hygiene, value: i)
+    if cs_in_body_candidate(edit a:, c:, compiled:): cs_norm_push(edit a:, x: requests, value: cs_norm_ls2(edit a:, f0: i, f1: 0))
+  return cs_norm_row6(edit a:, k: 0, t: 0, f0: components, f1: types, f2: requests, f3: hygiene, f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:))
+
+// Reply contains the expanded root, errors and instance identities.
+// Publish only bodies that have not gained declarations.
+fn cs_in_body_reply(edit a: Slice[u64], plan,index,reply: u32) -> u32:
+  let c=cs_norm_get(a:, x: cs_in_first(a:, x: plan), i: index)
+  let root=cs_in_first(a:, x: reply)
+  let errors=cs_in_second(a:, x: reply)
+  if not cs_in_body_ready(a:, source: c, expanded: root, errors:):
+    cs_norm_extend(edit a:, x: cs_norm_get(a:, x: plan, i: 5), y: errors)
+    return 0
+  let view=cs_in_ascribe_args(edit a:, nodes: cs_norm_get(a:, x: root, i: 16), types: cs_in_second(a:, x: plan))
+  cs_norm_set(edit a:, x: c, i: 16, v: view)
+  cs_in_put_map(edit a:, map: cs_norm_get(a:, x: plan, i: 4), key: cs_in_first(a:, x: c), value: cs_norm_get(a:, x: reply, i: 2))
+  return view
+
+fn cs_in_body_done(edit a: Slice[u64], plan: u32) -> u32:
+  let hygiene=cs_norm_get(a:, x: plan, i: 3)
+  for i in 0..<cs_norm_len(a:, x: hygiene):
+    let c=cs_norm_get(a:, x: cs_in_first(a:, x: plan), i: cs_norm_get(a:, x: hygiene, i:))
+    let _=cs_in_ascribe_args(edit a:, nodes: cs_norm_get(a:, x: c, i: 16), types: cs_in_second(a:, x: plan))
+  return plan

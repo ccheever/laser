@@ -109,6 +109,7 @@ fn main(){
     check(5,doc,x,y,0,inline::commands(&body,"send_now"));
     root_cases(&file);
     preparation(&file);
+    sharing(&file);
     typed_args(&all,&file);
     action_cases(&file,&body,&all);
     let mut f=file;

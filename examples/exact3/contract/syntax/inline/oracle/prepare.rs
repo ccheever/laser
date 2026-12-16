@@ -93,3 +93,49 @@ fn preparation(file:&File){
     let y=d.row(1,0,&args);
     check(26,d,x,y,4,expanded.root.mutations);
 }
+
+fn sharing(file:&File){
+    let s=Span::point(1,2);
+    let c=&file.components[1];
+    let mut f=file.clone();
+    f.components[0].derives.push(Binding{name:"clock".into(),expr:Expr::Call("performanceNow".into(),vec![],s),span:s});
+    for expr in [Expr::None(s),Expr::Call("range".into(),vec![],s),Expr::Call("performanceNow".into(),vec![],s),
+        Expr::List(vec![Expr::Ident("clock".into(),s)],s)]{
+        let clock=clock_readers(&f);
+        let mut out=vec![Vec::<String>::new(),vec![]];
+        for r in &clock{match r{Reader::Call(n)=>out[0].push(n.to_string()),Reader::Derive(n)=>out[1].push(n.to_string())}}
+        let mut d=Doc::new();
+        let x=d.put(c);
+        let p=[d.text("active"),d.put(&expr)];
+        let pair=d.row(0,0,&p);
+        let y=d.row(1,0,&[pair]);
+        let z=d.put(&out);
+        let shared=computed(&expr) && !reads(&expr).any(|r|clock.contains(&r));
+        check(61,d,x,y,z,if shared{vec![String::from("active")]}else{vec![]});
+    }
+    let mut icon=c.clone();
+    icon.name="Icon".into();
+    icon.resources.clear();
+    icon.props.clear();
+    icon.view=vec![Node::Element{tag:"icon".into(),positional:vec![],attrs:vec![],children:vec![],span:s,instance:0}];
+    f.components.push(icon);
+    f.components[1].resources.clear();
+    let set=BTreeSet::from(["Child".to_owned()]);
+    for mode in 0..4{
+        f.components[1].view=vec![Node::Use{name:"Icon".to_string(),args:vec![],children:vec![],span:s}];
+        if mode==1{f.components[1].view.push(Node::Children{span:s});}
+        if mode==2{f.components[2].states.push(Binding{name:"local".into(),expr:Expr::None(s),span:s});}
+        if mode==3{f.components[1].view.clear();}
+        let (_,components,errors)=inline::expand_selective(&f,&set,true);
+        assert!(errors.is_empty(),"{errors:?}");
+        let mut tmp=f.clone();
+        tmp.components[0]=tmp.components[1].clone();
+        let (body,errors)=inline::expand_checked_selective(&tmp,true,&set);
+        let mut d=Doc::new();
+        let x=d.put(&f);
+        let y=d.list(&["Child".to_owned()]);
+        let fields=[d.put(&body.root),d.put(&errors),0];
+        let z=d.row(0,0,&fields);
+        check(62,d,x,y,z,components[1].view.clone());
+    }
+}

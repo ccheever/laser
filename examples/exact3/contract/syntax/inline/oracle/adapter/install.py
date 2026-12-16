@@ -288,3 +288,8 @@ s=s[:s.index('    if ctx.depth > 32')] + (here/'prepare.rs').read_text()+s[s.ind
 s=s[:s.index('/// Refuse a use')] + s[s.index('/// A component use'):]
 s=s[:s.index('#[cold]\n#[inline(never)]\nfn refuse_missing_props')] + s[s.index('#[inline(never)]\nfn split_slot_children'):]
 p.write_text(s)
+replace('vnext','inline_non_compiled_body_uses',(here/'bodies.rs').read_text())
+replace('use_node','share_instance_props',(here/'share.rs').read_text())
+p=src/'inline/use_node.rs'
+s=p.read_text()
+p.write_text(s[:s.index('/// Sharing stays')]+s[s.index('// The least fixed point'):])
