@@ -1,9 +1,8 @@
 from pathlib import Path
-from .runs import environment, prepare, suite
-from .install import install, dependency
+from .runs import prepare, suite
+from .install import install
 from .probe import vectors, observer
-from generate import generate
-import hashlib, json, os, re, shutil
+import hashlib, json, re
 
 def snapshot(log):
     Path('evidence.json').write_text(json.dumps(log,indent=2).replace(str(Path.home()),'$HOME')+'\n')
@@ -51,11 +50,19 @@ def linked(tree,work,log):
     log['rung3']['observer']=observer(work,'linked')
     from .audit import trace
     log['trace']=trace(work)
+    return finish(tree,work,log)
+
+def finish(tree,work,log):
+    from .children import children, path_probe
+    log['children']=children(work)
+    log['path_probe']=path_probe(work)
     report=compare(tree,work,log['stock'],log['rung3'])
     observed=log['rung3']['observer']
     report['observer']=bool(observed.get('observations')) and observed['observations']==log['stock']['observer'].get('observations')
     report['bypass']=len(observed.get('bypass',{}))==3 and all(r['refused'] for r in observed['bypass'].values())
     report['integrated'] &= report['observer'] and report['bypass'] and all(not r['exit'] for r in log['trace'].values())
+    report['integrated'] &= all(r['matched'] for r in log['children'].values())
+    report['integrated'] &= all(log['path_probe'][mode]['matched'] for mode in ['control','bypass'])
     log['comparison']=report
     snapshot(log)
     return report['integrated']

@@ -22,3 +22,15 @@ The portable check needs ../types.lsrk and ../../base/snapshot.
 The sibling provider files in vendor/session are byte copies checked
 against the original whenever the sibling is present. All product imports of the two group providers use the
 group name so the ordinary join resolves them in place.
+
+The new directory.lsrk file has no imports. It selects metadata,
+link and ancestor operations. K requests file operations synchronously
+and never retains a path view after returning. The nine-group
+library built on native64 and wasm32. See oracle/joined.json for
+the exact provider hashes, commands and Lean counts.
+
+The origin closure still needs the live compiler, engine, typed
+writer and launch providers to release its Rust handles. The
+observer payload is a registered host callback with a K-owned
+one-shot slot. The unfiltered tests require writable absolute /tmp
+fixtures and ps. The lane profile refuses them even for stock Rust.

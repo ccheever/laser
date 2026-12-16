@@ -7,7 +7,7 @@ boundary. See coverage.csv and evidence.json for the tested subset.
 | Rust item | K entry or operation | Owner and lifetime |
 | --- | --- | --- |
 | NO_REMAKE, END, LAUNCH | ses_origin_message, ses_origin_wait | Immutable restart explanation and millisecond bounds. Door may shorten the end wait. |
-| PreparedCollection, compile, compile_in, validate, PrepareLink | ses_origin_prepare, ses_origin_manifest, ses_origin_path | One candidate holds compiled plan, authored flag, identity, directory and default flag. Release on refusal or transfer to launch. Contract owns the compiled object. |
+| PreparedCollection, compile, compile_in, validate, PrepareLink | ses_origin_prepare, ses_origin_manifest, ses_origin_path, ses_origin_directory | One candidate holds compiled plan, authored flag, identity, directory and default flag. Release on refusal or transfer to launch. Contract owns the compiled object. |
 | ProcessLink, start, start_with, ModuleLink, start_module | ses_origin_start | Session consumes one factory or discards it without app sources. Arm only after startup, publish ready once. |
 | launch, launch_prepared, collection_directory | ses_origin_launch, ses_origin_pump | Session owns directory choice, deadline and inbox ordering. Store and engine providers own native directory, writer, epoch and schema. |
 | Door, Posts, Worker implementation, post, pumped, close, observe_end, answers, wait, schema | ost_run, ses_origin_observe, ses_origin_wait | Each outstanding post retains one capability until delivery or return. The test door supplies its own answers and wake. |
@@ -30,7 +30,7 @@ Run ./check.sh with the compiler environment and RUST_TREE pointing to
 Exact3. Run ./check.sh k for portable checks and ./check.sh bench for paired
 optimized measurements. The benchmark compares the same clean and dirty
 close observations, alternates order and reports elapsed nanoseconds for
-each batch. Memory includes the live observer state. No shipping claim.
+each batch. The allocator probe counts requests during the decision loop. No shipping claim.
 
 ## Reproduction
 
@@ -49,8 +49,7 @@ run fails. Its portable portion verifies both targets, compares the
 checked-in Rust vectors under the three laser test builds and runs the
 same exports in Wasm. A separate executable changes one generated
 binding at a time to return a default value. The unmodified smoke
-executable must pass first. These binding probes are narrower than
-adapter-wide bypass tests. The additional mutation sample uses three
+executable must pass first. The live observer also runs with manifest, source guard and callback take omitted in turn. The directory refusal test runs with its decision omitted. The additional mutation sample uses three
 kmutate faults per source file. It does not exhaust the candidate set.
 
 ## Storage and failure
