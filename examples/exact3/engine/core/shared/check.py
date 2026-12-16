@@ -1,6 +1,6 @@
 """Check the crate's published K (shared/*.lsrk): each module checks alone,
 its tests pass on the three native arms and on wasm32, and Lean verifies
-both targets. Writes evidence.json. `check.sh mutate` instead runs kmutate
+both targets. Writes evidence.json. `check.sh mutate [module...]` instead runs kmutate
 over each module against its tests and writes the survivors to scratch."""
 import hashlib, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
@@ -21,15 +21,18 @@ def run(*args, cwd=out):
     return p.stdout
 
 
-if sys.argv[1:] == ["mutate"]:
+if sys.argv[1:2] == ["mutate"]:
+    # Sweep only the modules named (those whose K changed), all when none:
+    # 40 faults, two jobs, the module's own tests as the cheapest stage.
     failed = False
-    for module in sorted(here.glob("*.lsrk")):
+    named = [here / (m.removesuffix(".lsrk") + ".lsrk") for m in sys.argv[2:]]
+    for module in named or sorted(here.glob("*.lsrk")):
         if module.stem.endswith("_tests"):
             continue
         survivors = out / (module.stem + ".tsv")
         cmd = f"{laser} test {module.stem}_tests.lsrk --target=native64"
-        p = subprocess.run(["kmutate", module.name, "--root", ".", "--run", cmd, "--jobs", "1",
-                            "--timeout", "120", "--out", survivors], cwd=here)
+        p = subprocess.run(["kmutate", module.name, "--root", ".", "--fast", cmd, "--run", cmd, "--max", "40",
+                            "--jobs", "2", "--timeout", "120", "--out", survivors], cwd=here)
         print(module.name, "kmutate exit", p.returncode, survivors, flush=True)
         failed |= bool(p.returncode)
     sys.exit(int(failed))

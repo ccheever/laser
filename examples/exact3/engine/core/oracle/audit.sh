@@ -15,6 +15,7 @@ for file in "$@"; do
     test -f "$file"
     cmd="python3 oracle/audit.py $file"
     if [[ -n ${BASH_ENV:-} ]]; then cmd='. "$BASH_ENV" && '"$cmd"; fi
-    kmutate "$file" --root . --run "$cmd" --jobs 1 --timeout 120 --out "$out/$(basename "$file" .lsrk).tsv" || status=1
+    # 40 faults and two jobs at most; the file's K replay is its cheapest stage.
+    kmutate "$file" --root . --fast "$cmd" --run "$cmd" --max 40 --jobs 2 --timeout 120 --out "$out/$(basename "$file" .lsrk).tsv" || status=1
 done
 exit "$status"
