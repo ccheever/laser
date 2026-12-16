@@ -133,6 +133,6 @@ The colour interface reports classifications and text, with no public
 floating-point output or NaN payload comparison.
 
 The differential harness, tests and benchmark total 2,244 lines. The
-adapter and its staging script total 1,338 lines. Both counts exclude
+adapter and its staging script total 1,350 lines. Both counts exclude
 generated bindings, sibling scaffolding, logs and data files. No
 scaffolding counts toward port coverage.

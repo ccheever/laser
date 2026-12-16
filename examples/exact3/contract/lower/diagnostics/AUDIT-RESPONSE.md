@@ -38,9 +38,18 @@ gate. Restoring the inputs passed it.
 requested path, completion status, test names, verdicts and native and
 Pilot results. Every targeted negative test must fail with a false result
 on all three arms. A timeout, fuel exhaustion or entry error fails the gate.
+All 84 tests passed on optimized native, ASan/UBSan, Pilot and Wasm.
 On Darwin the checker makes a private `ld64.lld` alias for the active
 SDK linker located by `xcrun --find ld`. The reviewer verified this
 workaround on arm64. I could exercise the updated script only on Linux.
+
+A warm Cargo target reproduced the intermittent build script failure
+`tags.rs: fn tag has no match name`. The cached binary still read
+`src/tags.rs` while the staged script named `src/patterns.txt`.
+Both stages now keep the original build script and identical vocabulary
+data at both paths. In the replacement stage an explicit module path
+compiles the adapter from `src/tags/mod.rs`. The original vocabulary
+source remains outside the compiled module graph.
 
 ## F3. Cover the accepted mutations
 

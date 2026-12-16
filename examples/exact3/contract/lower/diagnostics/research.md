@@ -133,14 +133,14 @@ exports and missed four schema tests. It now exports and runs all tests.
 
 ## Final results
 
-On Linux x86-64, the lane compiler 335a4d45 and base snapshot 007
-approved 7,118 native library sites and left 4,002 residual. The Wasm
-test build approved 7,268 and left 4,022 residual. The combined source
-includes the dependencies in both counts. All 76 tests passed under
-optimized native, ASan/UBSan, Pilot and Wasm, including four imported
-schema tests. The checks caught all 34 targeted faults and all 40
-sampled changes across the ten production files. Four changes per
-file with seed 2401 leave other potential mutations unexplored.
+On Linux x86-64, compiler 3214567e and base snapshot 007 approved
+7,756 native library sites and left 4,415 residual. The Wasm test build
+approved 7,935 with 4,435 residual. Both totals include dependencies.
+All 84 tests passed on optimized native, ASan/UBSan, Pilot and Wasm,
+including four schema tests. The new sweep refused all 60 sampled
+changes across ten production files. Six changes per file with seed
+2401 leave other potential mutations unexplored. Replaying all 1,650
+rows recorded 20,907 calls across all 79 production K functions.
 
 The integrated lowerer passed 205 tests with three ignored. Its 50,653
 diagnostic calls include 186 warning schedules, 186 colour passes and
@@ -150,10 +150,9 @@ five filter calls. That dependent exercises a narrower interface than
 the lowerer. All 27 individual operation skips were detected in separate
 guards. The unchanged authoring target passed all six tests.
 
-In a scratch parent assembly, aligning the colour sources exposed
-duplicate motion definitions between groups and graphics. Selecting
-one provider for each allowed the parent to compile. The experiment
-in [the lead notes](NOTES.md) is outside the integrated test counts.
+The lead resolved the old colour and motion collisions with reviewed
+aliases. The parent now assembles 589 files. The diagnostics check
+builds its own dependency subset.
 
 ## Audit follow-up
 
@@ -189,12 +188,28 @@ with 4,608 KiB median peak RSS in both arms. Both implementations ran
 more slowly on this shared host. This sample predates the colour-only
 correction and uses the same event path.
 
+The [Update 7 samples](oracle/update7-bench.tsv) use the same event
+workload on compiler 3214567e. The seven paired runs gave medians of
+24.27 ms in Rust and 40.28 ms through K, including transport. The Rust
+control median was 27.97 ms and median process peak RSS was 4,608 KiB
+for each implementation. K took 1.66 times as long as the first Rust
+arm on this shared host.
+
+A warm Cargo target reproduced the intermittent build script failure
+`tags.rs: fn tag has no match name`. The cached binary still read
+`src/tags.rs` while the staged script named `src/patterns.txt`.
+Both stages now keep the original build script and identical vocabulary
+data at both paths. In the replacement stage an explicit module path
+compiles the adapter from `src/tags/mod.rs`. The original vocabulary
+source remains outside the compiled module graph.
+
 ## Archived verification
 
-The complete check passed from `git archive` of f67c75679b on Linux
-x86-64. The 56,519 archived files and links had identical paths and
-contents before and after verification. Both LANE and LANE_ROOT were
-unset. A separate release build with RUST_TREE unset emitted the same
-joined K source as the full run. I checked the recorded hashes against
-the compiler binary, library source, shared types, tests, mutation
-results and vectors. I could not run the macOS arm64 check on this host.
+I extracted contract/lower and base snapshot 007 at 914c97362b with
+`git archive`. With LANE, LANE_ROOT and RUST_TREE unset, the combined
+release build produced the same K text as the full check. The fast
+replay also passed. After supplying the new sweep results in the
+archive I tested seven independent changes to the recorded inputs and
+outcomes. Each invalidated the sweep check. The restored record passed.
+The [response](AUDIT-RESPONSE.md) details these checks and the remaining
+platform and size limits.
