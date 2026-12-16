@@ -41,3 +41,12 @@ The library row now names the Rust formatting of the host's Record,
 Answered and Verdict values. The adapter supplies these opaque details
 to K. K chooses which diagnostic to issue and assembles the message
 and fix. The public transcript and refusal vectors compare the results.
+
+## Mutation records
+
+All 215 sampled edits were refused. No edit timed out or survived.
+The [per-file record](oracle/kmutate-pins.tsv) associates each sample
+with its compiler, source digest and replay command. The original 135
+rows for the five unaffected files retain their original pin. The two
+new samples each contain 40 edits. The [individual results](oracle/kmutate.tsv)
+are separate from the hand-written faults checked on every full run.
