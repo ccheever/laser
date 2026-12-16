@@ -51,7 +51,7 @@ fn sparse_path(index: u32) -> (usize, usize, usize, usize) {
     # until the last arrival has succeeded, just as in Indexed.
     s = replace(s, '    epoch: u64,', '    #[cfg(debug_assertions)]', '    edits: [u64; 4],\n')
     s = replace(s, '            epoch: 0,', '            #[cfg(debug_assertions)]', '            edits: [0; 4],\n')
-    s = replace(s, '            epoch: self.epoch,', '            #[cfg(debug_assertions)]', '            edits: self.edits,\n')
+    s = replace(s, '            epoch: self.epoch,', '            values: self.values.clone(),', '            edits: self.edits,\n')
     s = body(s, 'prepare', '''
         let start = crate::k::gs_index_edits(&mut self.edits, 1, 0, 0, usize::MAX as u64).unwrap();
         assert!(start.present == 1, "attempt to add with overflow");''')
