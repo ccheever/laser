@@ -27,6 +27,7 @@ fn main() {
             properties+=1;
         }
     }
+    let (paths,events)=paths(&mut p,&fault);
     let mut checked=0;
     let mut seed=419_u32;
     for i in 0..1_000_000 {
@@ -52,5 +53,5 @@ fn main() {
         assert_eq!(actual,rust_hatch_word(&p,span),"case {i} {:?}",p.code(span));
         checked+=1;
     }
-    println!("{{\"properties\":{properties},\"code\":{checked}}}");
+    println!("{{\"properties\":{properties},\"code\":{checked},\"paths\":{paths},\"events\":{events}}}");
 }

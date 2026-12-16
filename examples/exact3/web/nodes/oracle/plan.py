@@ -1,6 +1,5 @@
 """Compare the actual plan adapter entries with the original Rust readers."""
 import json
-import os
 import re
 from pathlib import Path
 
@@ -24,24 +23,39 @@ def check(work,root,run):
     original=(root/'web/src/props.rs').read_text()
     adapter=Path('oracle/adapter/props.rs').read_text()
     src='''#[path="webnodes.rs"] mod webnodes_k;
-mod plan_view;
+#[path="adapter_plan_view.rs"] mod plan_view;
 use exact_kernel_style::PropId;
+use exact_plan::{Opcode, StrId, Plan, NodesId, EventKind, NodesRow};
 mod nodes_adapter { pub fn detail(_: &str) {} }
 '''
     for name in ['binding','hatch_word']:
         src+=function(original,name).replace('fn '+name,'fn rust_'+name)
     src+=function(root.joinpath('web/src/route_split.rs').read_text(),'literal_value')
+    ids=(root/'web/src/idref.rs').read_text()
+    src+=ids[ids.index('fn parent_arms('):ids.index('pub(crate) fn site_scope')].replace('pub(crate) fn arms(', 'fn rust_arms(')
+    src+=function(ids,'parent').replace('fn parent(', 'fn rust_parent(')
+    src+=function((root/'web/src/nodes.rs').read_text(),'reads_control')
+    host=(root/'web/src/plan.rs').read_text()
+    src+=Path('oracle/paths.rs').read_text().replace('HANDLER_BODY',
+        host[host.index('pub(crate) fn handler('):host.index('    fn cached_routes(')])
+    adapter+=Path('oracle/adapter/idref.rs').read_text()+Path('oracle/adapter/controls.rs').read_text()
     faults={}
-    for name in ['binding','direct_string','hatch_word']:
+    for name in ['binding','direct_string','hatch_word','arms','parent','event_mask']:
         body=function(adapter,name)
         src+=body
         wrong,n=re.subn(r'crate::webnodes_k::ffi::web_nodes_\w+\(.*?\.unwrap\(\);',
                         'crate::plan_view::NONE;',body,flags=re.S)
-        assert n==1
+        if name=='event_mask':
+            wrong=body[:body.index('    crate::webnodes_k')]+'    0\n}\n'
+        elif name=='arms':
+            assert n==1
+            wrong=wrong.replace('let n=crate::plan_view::NONE;', 'let n=0_i64;')
+        else:
+            assert n==1
         faults[name]=wrong.replace('fn '+name,'fn skip_'+name)
     src+=''.join(faults.values())+Path('oracle/plan.rs').read_text()
     (work/'plan_oracle.rs').write_text(src)
-    (work/'plan_view.rs').write_bytes(Path('../shared/adapter/plan_view.rs').read_bytes())
+    (work/'adapter_plan_view.rs').write_bytes(Path('../shared/adapter/plan_view.rs').read_bytes())
     exe=work/'plan_oracle'
     run('rustc','--edition=2021','-O','-Awarnings',work/'plan_oracle.rs',*args,
         '-L',work,'-lstatic=nodes','-o',exe)

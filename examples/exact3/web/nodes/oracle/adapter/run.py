@@ -18,6 +18,9 @@ def read(name):
 def setup():
     if root.exists(): shutil.rmtree(root)
     shutil.copytree(target,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    refresh()
+
+def refresh():
     subprocess.run(['rustc','--crate-name','webnodes_k','--edition=2021','--crate-type=rlib','-O',
         work/'webnodes.rs','-L','native='+str(work),'-lstatic=nodes','-o',work/'libwebnodes_k.rlib'],check=True)
     patch()
@@ -126,7 +129,7 @@ def suites():
 if __name__=='__main__':
     if 'observe' in sys.argv or 'resume' in sys.argv: sys.exit(suites())
     if 'refresh' in sys.argv:
-        patch()
+        refresh()
     else:
         setup()
     if 'prepare' not in sys.argv: sys.exit(suites())

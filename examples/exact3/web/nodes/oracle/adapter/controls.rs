@@ -17,9 +17,7 @@ fn site_flags(plan:&crate::plan::Plan,node:&NodesRow,tag:&str,changes:bool,desce
             bindings.extend([u32::from(b.id),u32::from(exact_plan::bytecode::is_literal(plan,plan.code(b.expr)))]);
         }
     }
-    let view=crate::plan_view::view(plan);
-    let inputs=plan.facts.route_inputs.iter().map(|&h|u32::try_from(h).unwrap()).collect::<Vec<_>>();
-    let events=node_k::web_nodes_events(&view.handlers,&inputs,node.handlers.start,node.handlers.len).unwrap();
+    let events=event_mask(plan,node);
     let flags=node_k::web_nodes_control_flags(node.node_type.into(),tag.as_bytes(),&bindings,events,
         changes,descendants,turning,!plan.resources.is_empty(),controlled).unwrap();
     crate::nodes_adapter::detail("control facts");
@@ -115,4 +113,10 @@ pub(crate) fn extra_attributes(node:SsrNode<'_>,runner:&DevStyleSnapshot)->Strin
     let choice=node.parent.and_then(|id|runner.select_chosen(id));
     crate::nodes_adapter::bytes(10,|out|node_k::web_nodes_extra(node.parent.is_some(),
         choice.is_some(),choice.map_or(0,|c|u64::from(c.view)),node.id.into(),out))
+}
+
+fn event_mask(plan:&crate::plan::Plan,node:&NodesRow)->u32 {
+    let view=crate::plan_view::view(plan);
+    let inputs=plan.facts.route_inputs.iter().map(|&h|u32::try_from(h).unwrap()).collect::<Vec<_>>();
+    crate::webnodes_k::ffi::web_nodes_events(&view.handlers,&inputs,node.handlers.start,node.handlers.len).unwrap()
 }
