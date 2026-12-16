@@ -28,11 +28,17 @@ fn check_links(r: &OriginRegistry, plan: &CollectionPlan) -> Result<(), String> 
     let p = plan.plan();
     let mut facts = 0;
     let mut kinds = [0u8; 256];
-    for chunk in p.nodes.chunks(kinds.len()) {
-        for (slot, node) in kinds.iter_mut().zip(chunk) {
-            *slot = node.node_type;
+    let mut n = 0;
+    for node in p.nodes.iter() {
+        kinds[n] = node.node_type;
+        n += 1;
+        if n == kinds.len() {
+            facts = k::ao_scan(facts, &kinds, &[], &[]).unwrap();
+            n = 0;
         }
-        facts = k::ao_scan(facts, &kinds[..chunk.len()], &[], &[]).unwrap();
+    }
+    if n != 0 {
+        facts = k::ao_scan(facts, &kinds[..n], &[], &[]).unwrap();
     }
     for name in p
         .sources

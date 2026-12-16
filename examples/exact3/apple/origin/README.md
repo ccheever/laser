@@ -130,7 +130,7 @@ the rejected types. No real dependent exists at the pin for rung 3.
 There are 852 local K lines including the shared types. Scaffolding is
 excluded from this count. The harness has 1,357 Rust lines, 1,219 Python,
 501 K test lines, 11 JavaScript, 9 C and 43 shell including check.sh. The
-adapter has 843 Rust and 340 Python lines. The unchanged origin-start
+adapter has 849 Rust and 340 Python lines. The unchanged origin-start
 carrier adds 1,145 vendored Rust lines. Generated bindings and staged
 source copies live only in the build directory. See [research](research.md)
 for the provider list, measurements and open work.
