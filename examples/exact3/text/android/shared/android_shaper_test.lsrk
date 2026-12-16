@@ -1,0 +1,204 @@
+from "android_shaper.lsrk" import TaAndroidStyle, TaBridgeCall, ta_android_shape, ta_android_fallback, ta_android_metrics, ta_android_word_boundaries, ta_bridge_call, ta_bridge_args, ta_bridge_bytes, ta_bridge_size, ta_bridge_complete
+
+fn ta_example_style() -> TaAndroidStyle:
+	return TaAndroidStyle(font: 9, size_bits: 0x41400000, lang: 2, features: 5)
+
+@export_abi
+pub fn test_ta_commands() -> bool:
+	var v: FixedArray[u32, 10]=fixed_new()
+	let s=ta_example_style()
+	v[0]=99
+	if ta_android_shape(style: s, level: 256, context_start: 0, context_end: 1, target_start: 0, target_end: 1, edit dst: v.as_mut_slice())!=0: return false
+	if ta_android_shape(style: s, level: 1, context_start: 0, context_end: 1, target_start: 0, target_end: 1, edit dst: v.as_mut_slice().take_mut(9))!=0: return false
+	if ta_android_fallback(style: s, weight: 65536, edit dst: v.as_mut_slice())!=0: return false
+	if ta_android_fallback(style: s, weight: 400, edit dst: v.as_mut_slice().take_mut(5))!=0: return false
+	if ta_android_metrics(font: 9, size_bits: 12, edit dst: v.as_mut_slice().take_mut(2))!=0: return false
+	if ta_android_word_boundaries(lang: 2, edit dst: v.as_mut_slice().take_mut(1))!=0 or v[0]!=99: return false
+	if ta_android_shape(style: s, level: 255, context_start: 1, context_end: 8, target_start: 2, target_end: 7, edit dst: v.as_mut_slice())!=10: return false
+	if v[0]!=10 or v[1]!=9 or v[2]!=0x41400000 or v[3]!=2 or v[4]!=5 or v[5]!=255: return false
+	if v[6]!=1 or v[7]!=8 or v[8]!=2 or v[9]!=7: return false
+	if ta_android_fallback(style: s, weight: 65535, edit dst: v.as_mut_slice().take_mut(6))!=6: return false
+	return v[0]==12 and v[1]==9 and v[2]==s.size_bits and v[3]==2 and v[4]==5 and v[5]==65535
+
+@export_abi
+pub fn test_ta_shape_callback() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 10]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var args: FixedArray[u64, 5]=fixed_new()
+	var text: FixedArray[u8, 2]=fixed_new()
+	let s=ta_example_style()
+	if ta_android_shape(style: s, level: 1, context_start: 1, context_end: 8, target_start: 2, target_end: 7, edit dst: v.as_mut_slice())!=10: return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(1), text_len: 8).job!=0: return false
+	r[0]=1
+	r[1]=1
+	r[2]=8
+	r[3]=1
+	r[4]=3
+	r[5]=700
+	r[6]=1
+	r[7]=2
+	r[8]=195
+	r[9]=169
+	r[10]=97
+	r[11]=114
+	let call=ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 8)
+	if call.job!=1 or call.context_start!=1 or call.context_end!=8: return false
+	if call.face_start!=8 or call.face_len!=2 or call.lang_start!=10 or call.lang_len!=2: return false
+	if not ta_bridge_args(call:, edit args: args.as_mut_slice()): return false
+	if args[0]!=1 or args[1]!=3 or args[2]!=0x41400000 or args[3]!=700 or args[4]!=1: return false
+	if ta_bridge_args(call:, edit args: args.as_mut_slice().take_mut(4)): return false
+	if not ta_bridge_bytes(reply: r.as_slice(), start: call.face_start, count: call.face_len, edit dst: text.as_mut_slice()): return false
+	if text[0]!=195 or text[1]!=169: return false
+	if not ta_bridge_bytes(reply: r.as_slice(), start: 10, count: 2, edit dst: text.as_mut_slice()): return false
+	if text[0]!=97 or text[1]!=114: return false
+	r[9]=256
+	if ta_bridge_bytes(reply: r.as_slice(), start: 8, count: 2, edit dst: text.as_mut_slice()) or text[0]!=97: return false
+	if ta_bridge_bytes(reply: r.as_slice(), start: 11, count: 2, edit dst: text.as_mut_slice()): return false
+	if ta_bridge_bytes(reply: r.as_slice(), start: 13, count: 0, edit dst: text.as_mut_slice()): return false
+	if ta_bridge_bytes(reply: r.as_slice(), start: 0, count: 3, edit dst: text.as_mut_slice()): return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 7).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(7), text_len: 8).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(9), text_len: 8).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(10), text_len: 8).job!=1: return false
+	r[6]=2
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 8).job!=0xffffffff: return false
+	r[6]=0
+	r[1]=9
+	return ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 8).job==0xffffffff
+
+@export_abi
+pub fn test_ta_glyph_completion() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 10]=fixed_new()
+	var a: FixedArray[u32, 15]=fixed_new()
+	var dst: FixedArray[u32, 22]=fixed_new()
+	var keys: FixedArray[u8, 3]=fixed_new()
+	let wire=b"xyz"
+	for i in 0..<15: a[i]=i
+	a[2]=1
+	a[3]=2
+	a[9]=0
+	a[10]=1
+	v[0]=10
+	v[9]=33
+	dst[0]=42
+	keys[0]=97
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice().take_mut(21), edit keys: keys.as_mut_slice())!=0x1600000003: return false
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice().take_mut(2))!=0x1600000003: return false
+	if dst[0]!=42 or keys[0]!=97: return false
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0x1600000003: return false
+	if dst[0]!=11 or dst[9]!=33 or dst[10]!=1 or dst[15]!=2 or dst[16]!=8 or dst[21]!=1: return false
+	for i in 0..<4:
+		if dst[11+i]!=4+i or dst[17+i]!=11+i: return false
+	if keys[0]!=121 or keys[1]!=122 or keys[2]!=120: return false
+	v[0]=12
+	if ta_bridge_complete(request: v.as_slice().take(6), answer: a.as_slice().take(1), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0x600000000 or dst[0]!=13: return false
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	v[0]=10
+	if ta_bridge_complete(request: v.as_slice().take(9), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice().take(14), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	a[10]=4
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	a[9]=4
+	a[10]=0
+	return ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire:, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())==0 and dst[0]==13
+
+@export_abi
+pub fn test_ta_metrics_and_words() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 3]=fixed_new()
+	var r: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 10]=fixed_new()
+	var args: FixedArray[u64, 5]=fixed_new()
+	var keys: FixedArray[u8, 1]=fixed_new()
+	if ta_android_metrics(font: 4, size_bits: 987, edit dst: v.as_mut_slice())!=3 or v[0]!=14 or v[1]!=4: return false
+	r[0]=2
+	r[1]=399
+	let call=ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0)
+	if call.job!=2 or call.face_start!=2 or call.face_len!=5: return false
+	if not ta_bridge_args(call:, edit args: args.as_mut_slice()) or args[2]!=987 or args[3]!=399: return false
+	r[6]=99
+	if ta_bridge_complete(request: v.as_slice(), answer: r.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0xa00000000: return false
+	if dst[0]!=15 or dst[1]!=4 or dst[2]!=987 or dst[9]!=99: return false
+	if ta_bridge_complete(request: v.as_slice(), answer: r.as_slice().take(6), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	if ta_android_word_boundaries(lang: 8, edit dst: v.as_mut_slice().take_mut(2))!=2 or v[0]!=16 or v[1]!=8: return false
+	r[0]=3
+	let words=ta_bridge_call(request: v.as_slice().take(2), reply: r.as_slice().take(3), text_len: 11)
+	if words.job!=3 or words.context_end!=11 or words.lang_start!=1 or words.lang_len!=2: return false
+	r[0]=0
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: r.as_slice().take(1), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0x300000000: return false
+	if dst[0]!=17 or dst[1]!=8 or dst[2]!=0: return false
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: r.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	r[0]=1
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: r.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0x900000000: return false
+	if dst[2]!=1 or dst[3]!=399 or dst[8]!=99: return false
+	r[0]=4
+	r[1]=5
+	let version=ta_bridge_call(request: dst.as_slice().take(9), reply: r.as_slice(), text_len: 11)
+	return version.job==4 and not ta_bridge_args(call: version, edit args: args.as_mut_slice())
+
+@export_abi
+pub fn test_ta_mismatched_calls() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 10]=fixed_new()
+	var r: FixedArray[u32, 8]=fixed_new()
+	var args: FixedArray[u64, 5]=fixed_new()
+	v[0]=10
+	if ta_bridge_call(request: v.as_slice().take(0), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(0), text_len: 0).job!=0xffffffff: return false
+	let final=ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0)
+	if ta_bridge_args(call: final, edit args: args.as_mut_slice()): return false
+	v[0]=9
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	v[0]=18
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	r[0]=1
+	v[0]=10
+	if ta_bridge_call(request: v.as_slice().take(6), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	v[0]=12
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice().take(6), reply: r.as_slice(), text_len: 0).job!=1: return false
+	r[0]=2
+	if ta_bridge_call(request: v.as_slice().take(3), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	v[0]=14
+	if ta_bridge_call(request: v.as_slice().take(2), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice().take(3), reply: r.as_slice().take(1), text_len: 0).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice().take(3), reply: r.as_slice().take(2), text_len: 0).job!=2: return false
+	r[0]=3
+	if ta_bridge_call(request: v.as_slice().take(2), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	v[0]=16
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	r[0]=4
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0).job!=0xffffffff: return false
+	v[0]=17
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(1), text_len: 0).job!=0xffffffff: return false
+	if ta_bridge_call(request: v.as_slice(), reply: r.as_slice().take(2), text_len: 0).job!=4: return false
+	r[1]=7
+	return ta_bridge_call(request: v.as_slice(), reply: r.as_slice(), text_len: 0).job==0xffffffff
+
+@export_abi
+pub fn test_ta_completion_bounds() -> bool:
+	facets fuel
+	if ta_bridge_size(words: 0, bytes: 1)!=0: return false
+	if ta_bridge_size(words: 0x100000000, bytes: 0)!=0: return false
+	if ta_bridge_size(words: 1, bytes: 0x100000000)!=0: return false
+	if ta_bridge_size(words: 0xffffffff, bytes: 0xffffffff)!=0xffffffffffffffff: return false
+	var v: FixedArray[u32, 3]=fixed_new()
+	var a: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 10]=fixed_new()
+	var keys: FixedArray[u8, 1]=fixed_new()
+	v[0]=14
+	dst[0]=19
+	if ta_bridge_complete(request: v.as_slice().take(0), answer: a.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: a.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	v[0]=16
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: a.as_slice().take(0), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	a[0]=1
+	if ta_bridge_complete(request: v.as_slice(), answer: a.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	v[0]=17
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: a.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	v[0]=16
+	a[0]=2
+	if ta_bridge_complete(request: v.as_slice().take(2), answer: a.as_slice(), wire: b"", edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice())!=0: return false
+	return dst[0]==19

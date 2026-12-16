@@ -1,0 +1,34 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "sha256": {
+    "shared/android_shaper.lsrk": "d7649deb9b2575bc07de37d5875ef63001271e42f48251a7bde2ab24e020052d",
+    "shared/android_shaper_test.lsrk": "c40df8b14ceef4e4bb50ac4edd37c9a8b80db42b19c54b2fb04681d33abb86de",
+    "oracle/shared_client.lsrk": "8243661072b31c81bf4171602ec792868c291dde6fa3702d74cd20313755bea2",
+    "shared/mutations.tsv": "3346957add977802ca1da076de4aef7700eafda76560a30c996bfeb3a3d06234",
+    "oracle/fixtures.jsonl": "2a894d54bbd07d09763a16df70155088f1b76c453d497b72272414341189445b",
+    "shared/check.sh": "e65fd5dbfd12b80c552b848c5e495602d589cf36a59dc057b26fcab6f3f3a8c0",
+    "oracle/shared.py": "f39e4bc078ad24e5533c36470a57fa9366f43330ae6e3effe5e290d8a8dedfbc",
+    "oracle/shared.mjs": "627eef551c8b0c9654bf4f1d4a8a8b52122dcc993e16da28e01a90c74176c0b3",
+    "oracle/gate.py": "8c17aba6d76047022721bc4e387f1672c37df8b28f0f1eb18495f36570bfd1cd"
+  },
+  "joined_sha256": "ca339aacdf363cddaae824fcea04d943264986037162bd0ed1322c63fe07ef3b",
+  "approved": 67,
+  "residual": 46,
+  "replay": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 7,
+    "failed": 0
+  },
+  "wasm": 7,
+  "kmutate": {
+    "refused": 40,
+    "command": "kmutate shared/android_shaper.lsrk --root . --max 40 --jobs 2 --timeout 90 --fast 'TA_SUFFIX=quick$$ ./shared/check.sh fast' --run 'TA_SUFFIX=imp$$ ./shared/check.sh import' --out shared.tsv"
+  },
+  "command": "./shared/check.sh",
+  "host": "macOS-27.2.1-arm64-arm-64bit"
+}
