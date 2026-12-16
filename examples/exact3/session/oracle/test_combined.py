@@ -5,7 +5,24 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-from combined import assemble, namespaced
+from combined import assemble, namespaced, share_reader
+
+
+def embedded_readers():
+    provider=Path("reader.lsrk")
+    source="pub record Item:\n\tid: u32\n\npub fn key(row: Item) -> u32:\n\treturn row.id\n"
+    provider.write_text(source)
+    names=["Item","key"]
+    share_reader(provider,names,source.replace("pub fn","fn"))
+    for changed in ("",source+source,source.replace("u32","u64"),
+                    source.replace("return row.id","return row.id+1")):
+        try:
+            share_reader(provider,names,changed)
+        except ValueError as error:
+            assert "reader.lsrk" in str(error)
+        else:
+            raise AssertionError("an incompatible embedded reader was accepted")
+    print("Missing, repeated and mismatched embedded readers refused")
 
 
 def shared_reader():
@@ -110,6 +127,7 @@ if __name__=="__main__":
         try:
             Path("types.lsrk").write_bytes((root/"types.lsrk").read_bytes())
             driver_arena(root)
+            embedded_readers()
             shared_reader()
             exercise()
         finally:

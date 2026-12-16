@@ -62,10 +62,16 @@ def waits_module(group,dest,groups):
 def namespaced(group,source):
     # Both the host writer and the launch driver have a completion
     # handler. Qualify the launch export and its callers in scratch.
+    if group=="cli":
+        # The staffed group owns the public ses_cli_* namespace. The
+        # lead replay exercises its prior, differently shaped functions
+        # against the same providers without aliasing either ABI.
+        return source.replace("ses_cli_","ses_lead_cli_")
     if group=="hosting":
         source=re.sub(r"\bses_host_complete\b","ses_host_launch_complete",source)
         source=re.sub(r"\btest_ses_host_stale\b","test_ses_host_launch_stale",source)
-        source=re.sub(r"\bses_host_link\b","ses_hosting_link",source)
+        if "ses_host_alias_insert" not in source and "SesHostLink" not in source:
+            source=re.sub(r"\bses_host_link\b","ses_hosting_link",source)
         source=re.sub(r"\bSesHostOffer\b","SesHostingOffer",source)
     if group=="inspect":
         source=re.sub(r"\bHOST_HEX\b","INSPECT_HOST_HEX",source)
@@ -96,6 +102,18 @@ def sync_check_provider(copy):
         shutil.copyfile(source,copy/source)
 
 
+def sync_jobs_provider(copy):
+    # The upstream metadata bounds fixes are beyond the end of the
+    # name reader. Require its compiled prefix to remain identical.
+    path=Path("vendor/forma/edit/wide.lsrk")
+    source=Path("../forma/edit/wide.lsrk")
+    if (copy/path).is_file():
+        marker="fn forma_edit_agree("
+        assert source.read_text().index(marker)>0
+        assert source.read_text().split(marker)[0]==(copy/path).read_text().split(marker)[0]
+        shutil.copyfile(source,copy/path)
+
+
 def module(group, dest, groups):
     name=group.name
     if name=="waits":
@@ -103,11 +121,21 @@ def module(group, dest, groups):
     if name=="checks" and (group/"oracle/stage.py").exists():
         root=dest/"snapshot"
         group=Path(shutil.copytree(group,root/"session/checks",symlinks=True))
+        shutil.copyfile("types.lsrk",root/"session/types.lsrk")
+        shutil.copytree("shared",root/"session/shared")
         for peer in ("contract","base"):
             (root/peer).symlink_to(Path("..",peer).resolve())
         sync_check_provider(group)
+    if name=="jobs" and (group/"vendor/forma/edit/wide.lsrk").exists():
+        root=dest/"snapshot"
+        group=Path(shutil.copytree(group,root/"session/jobs",symlinks=True))
+        shutil.copyfile("types.lsrk",root/"session/types.lsrk")
+        shutil.copytree("shared",root/"session/shared")
+        for peer in ("contract","kernel","base","forma"):
+            (root/peer).symlink_to(Path("..",peer).resolve())
+        sync_jobs_provider(group)
     stage=group/"oracle/stage.py"
-    if name in ("checks","sources","jobs","editing","commands") and stage.exists():
+    if name in ("checks","sources","jobs","editing","cli") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)
@@ -166,6 +194,15 @@ def module(group, dest, groups):
     for f in files:
         peer=common.get(name,{}).get(str(f.relative_to(group)))
         if peer and peer.split("/")[0] in groups:
+            if peer=="hosting/joined/model.lsrk" and f.read_bytes()!=Path(peer).read_bytes():
+                # The updated writer no longer needs two private records.
+                # Preserve them for inspection and check the rest bytewise.
+                text=f.read_text()
+                start=text.index("record EaCapabilityInfo:")
+                end=text.index("fn ea_delivered(",start)
+                assert text[:start]+text[end:]==Path(peer).read_text()
+                source.append(text[start:end])
+                continue
             if f.read_bytes()!=Path(peer).read_bytes():
                 raise ValueError(f"{f} differs from shared provider {peer}")
             continue
@@ -186,6 +223,16 @@ def module(group, dest, groups):
     return "\n".join(source)
 
 
+def share_reader(provider,names,body):
+    published=provider.read_text()
+    for symbol in names:
+        pattern=rf"^(?:pub )?((?:record|fn) {re.escape(symbol)}\b.*(?:\n\t.*)*)"
+        expected=re.findall(pattern,published,re.M)
+        embedded=re.findall(pattern,body,re.M)
+        if len(expected)!=1 or expected!=embedded:
+            raise ValueError(f"{provider.name} differs from embedded {symbol}")
+
+
 def assemble(groups,dest,report):
     shutil.copyfile("types.lsrk",dest/"types.lsrk")
     imports=defaultdict(list)
@@ -196,6 +243,18 @@ def assemble(groups,dest,report):
         stage=dest/("group_"+name)
         stage.mkdir()
         src=namespaced(name,module(group,stage,groups))
+        if name=="commands" and Path("cli/sources.order").exists():
+            extra=dest/"lead_cli"
+            extra.mkdir()
+            src+="\n"+namespaced("cli",module(Path("cli"),extra,groups))
+            for path in extra.glob("*.lsrk"):
+                body=path.read_text()
+                if path.name=="commit_text.lsrk":
+                    body=namespaced("cli",body)
+                target=stage/path.name
+                if target.exists() and target.read_text()!=body:
+                    raise ValueError(f"Different command providers for {path.name}")
+                target.write_text(body)
         for f in stage.glob("*.lsrk"):
             target=dest/f.name
             if target.exists() and target.read_bytes()!=f.read_bytes():
@@ -216,6 +275,14 @@ def assemble(groups,dest,report):
                 if symbol.strip() not in imports[leaf]:
                     imports[leaf].append(symbol.strip())
         bodies.append("// "+name+"\n"+"\n".join(body))
+    # Newer snapshots carry direct imports for definitions that another
+    # consumer already embeds. Compare every imported body before sharing.
+    for owner,file,types in (("editing","jobs_forma.lsrk",["FormaScan"]),
+                            ("inspect","ses_publication.lsrk",[]),
+                            ("checks","hits.lsrk",[])):
+        if owner in groups and file in imports:
+            share_reader(dest/file,imports[file]+types,"\n".join(bodies))
+            del imports[file]
     if "waits" in groups:
         # Plan's certify no_alloc follows base_validate only within the
         # same K module. Preserve every certification and share private
@@ -226,6 +293,9 @@ def assemble(groups,dest,report):
             if provider.exists():
                 imports.pop(provider.name,None)
                 code=IMPORT.sub("",provider.read_text()).replace("@export_abi\n","")
+                # Private in-module calls share the parser's certification.
+                # Other modules may also import the same base snapshot.
+                code=re.sub(r"^pub fn ","fn ",code,flags=re.M)
                 base.append(re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),code,flags=re.M))
         bodies[:0]=base
     src="".join(f'from "{file}" import {", ".join(names)}\n' for file,names in imports.items())

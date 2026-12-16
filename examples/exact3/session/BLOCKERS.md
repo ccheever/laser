@@ -49,8 +49,8 @@ iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The combined library also includes selection,
 history, resident, host_edits, hosting, origin, driver and inspect.
-Launch has published startup, process and queue operations. The six command files have
-no published directory in this checkout. The launch group owns
+Launch has published startup, process and queue operations. The commands writer published all six coverage rows, with
+partial cli.rs dispatch and three support files awaiting full replay. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
 Transport still needs a live caller for the shared paged client log and
@@ -58,7 +58,7 @@ canonicalization operation. The group adapter also converts typed
 engine and session API payloads in Rust. In archive the remaining
 projection needs Requested and CapabilityInfo loans that outlive the
 store lock. All three archive interfaces have live K callers.
-Editing is complete at rung 2. The lead is now porting commands. Checks, sources and jobs are ready for handoff. The 18 requests
+Editing is complete at rung 2. The coordinator has staffed the commands group. The 18 requests
 in [NEEDS.md](NEEDS.md) give the exact paths, operations and counts by
 external owner. [SEAMS.tsv](SEAMS.tsv) tracks the session-owned types.
 A local interface alone cannot complete a file that still calls its

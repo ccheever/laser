@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from combined import joined, sync_check_provider
+from combined import joined, sync_check_provider, sync_jobs_provider
 
 
 def plan():
@@ -60,11 +60,21 @@ def read_group(name,row,group,evidence=None):
         assert item["rung"] in ("0","1","2","3","4")
         lines[item["rung"]]+=int(item["rust_lines"])
     stats["rust_lines_by_rung"]=lines
-    if name in ("checks","sources","jobs","editing","commands"):
+    if name in ("checks","sources","jobs","editing"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="commands":
+        assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
+        assert data["rung2"]["passed"]==data["rung2"]["wasm"]>0
+        assert set(data["rung2"]["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        controls=data["controls"]
+        assert controls["early_returns_refused"]==controls["substitutions_refused"]==len(controls["entries"])>0
+        stats.update(rung1=data["rung1"],rung2=data["rung2"],vectors=data["vectors"],controls=controls,
+                     seeds_rejected=sum(r["refused"] for r in data["mutations"].values()),
+                     seeds_sampled=sum(r["sampled"] for r in data["mutations"].values()),
+                     package_parity=data["package_parity"],rung3_passed=data["rung3_passed"])
     if name=="transport":
         assert data["compiler_pin"]==os.environ["K_PIN"] and data["rust_pin"]==os.environ["EXACT3_PIN"]
         port=data["rung2"]
@@ -118,7 +128,7 @@ def read_group(name,row,group,evidence=None):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("editing","commands") and plan()[name]["state"]=="lead":
+    if name=="editing" and plan()[name]["state"]=="lead":
         return Path(name)
     # A formerly lead-owned group reads the sibling adapters and helpers
     # by relative path. Give it its own scratch root, including the
@@ -174,6 +184,8 @@ def prepare(name,library):
     group=Path(shutil.copytree(name,root/name,symlinks=True))
     if name=="checks":
         sync_check_provider(group)
+    if name=="jobs":
+        sync_jobs_provider(group)
     if name=="inspect" and not (group/"oracle/vectors.jsonl").exists():
         shutil.copyfile("oracle/runs/inspect-vectors.jsonl",group/"oracle/vectors.jsonl")
     return group
@@ -203,10 +215,14 @@ def command_adapter(group):
     marker='            report["joined_groups"]=["checks","archive","sources","jobs","editing"]'
     if source.count(marker)!=1:
         raise ValueError("expected one joined adapter list")
-    adapter=Path("commands/oracle/adapter")
-    shutil.copytree(adapter,group.parent/adapter)
+    for folder in ("commands","cli"):
+        adapter=Path(folder,"oracle/adapter")
+        shutil.copytree(adapter,group.parent/adapter)
+    path=Path("oracle/cli_join.py")
+    (group.parent/path).parent.mkdir(exist_ok=True)
+    shutil.copyfile(path,group.parent/path)
     module.write_text(source.replace(marker,marker+"""
-            report["command_bodies"]=runpy.run_path("../commands/oracle/adapter/install.py")["install"](tree)
+            report["command_bodies"]=runpy.run_path("../oracle/cli_join.py")["install"](tree)
             report["joined_groups"].append("commands")"""))
 
 

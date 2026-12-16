@@ -1,4 +1,10 @@
-# Session commands
+# Lead command comparisons
+
+The [commands group](../commands/README.md) owns the six assigned
+Rust paths. This directory preserves the earlier lead implementation,
+tests and evidence. The joined library qualifies these symbols with
+ses_lead_cli_ and runs their cases alongside the writer's. The saved
+prior-scope.csv describes the earlier run and adds no coverage.
 
 A command owns its request, current client lease and unpublished
 outcome. Arguments, checkpoints, wire responses and diagnostics

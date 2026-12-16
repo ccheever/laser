@@ -42,11 +42,14 @@ def replay_source(dest):
     imports=[line for line in rows if line.startswith("from ")]
     for i,line in enumerate(imports):
         if line.startswith('from "engine_registry.lsrk"'):
-            imports[i]=line.rstrip()+(", ses_engine_registry, ses_engine_make, ses_engine_made, ses_engine_lend, "
-                "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
+            header,names=line.rstrip().split(" import ",1)
+            extra=("ses_engine_registry","ses_engine_make","ses_engine_made","ses_engine_lend",
+                   "ses_engine_compare","ses_engine_dropped","ses_engine_post","ses_engine_posted","ses_engine_consumed")
+            unique=dict.fromkeys([*names.split(", "),*extra])
+            imports[i]=header+" import "+", ".join(unique)+"\n"
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected","source_files","hits"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected","source_files","hits","work"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue
@@ -85,6 +88,9 @@ def cases(group):
         if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
                      "host_edits","hosting","origin","launch","driver","inspect","commands"):
             tests=runpy.run_path("oracle/render.py")["replay"]()
+            if group=="commands" and (root/"cli/sources.order").exists():
+                os.chdir(root/"cli")
+                tests+="\n"+namespaced("cli",runpy.run_path("oracle/render.py")["replay"]())
             if group=="resident":
                 tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()
             if group=="history":
@@ -124,6 +130,9 @@ def replay(groups,full,incremental=False):
                 # The compiler returns failed cases on stdout even on a nonzero exit.
                 try:
                     details=json.loads(error.output)
+                    for entry in details.get("entries",[]):
+                        if entry.get("error"):
+                            print("Joined replay entry",entry.get("path"),entry["error"][-2000:],flush=True)
                     print("Joined replay failures",details.get("failures",[])[:10],
                           details.get("entry_errors",[]),flush=True)
                 except (ValueError,AttributeError):

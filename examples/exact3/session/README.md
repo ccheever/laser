@@ -8,7 +8,9 @@ unported groups. See [PLAN](PLAN.md) for lifetimes, effects and failure.
 [LEAD-NOTES.md](LEAD-NOTES.md) maps it to the waiting Rust calls.
 [NEEDS.md](NEEDS.md) lists requests to other crate owners.
 
-The lead is porting [commands](commands/README.md). [Editing](editing/README.md) has reached rung 2.
+The [commands writer](commands/README.md) owns CLI coverage.
+[Editing](editing/README.md) has reached rung 2. All 18 groups have
+implementation directories.
 
 ## Public interface
 
@@ -68,7 +70,7 @@ groups in dependency order on both targets. It runs their combined
 portable suite on native O3, ASan/UBSan, Pilot and wasm32. See
 [joined.json](joined.json) and [suite.json](suite.json).
 It links the generated Rust interface for checks, archive, sources, transport,
-jobs and editing against
+jobs, editing and commands against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
@@ -76,12 +78,10 @@ the two Cargo suites against both the stock and adapted workspace.
 The hourly handle test runs separately with the local browser.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
-Each writer owns a single coverage table. The lead is porting [editing](editing/coverage.csv).
-[Checks](checks/coverage.csv), [sources](sources/coverage.csv) and
-[jobs](jobs/coverage.csv) are open for new writers to continue. The [archive](archive/coverage.csv),
-[waits](waits/coverage.csv), [carriers](carriers/coverage.csv)
-and [transport](transport/coverage.csv)
-groups also have implementations. No credit accrues from
+Each writer owns a single coverage table. The combined replay includes
+the [commands group](commands/coverage.csv) and the earlier
+[lead command comparisons](cli/README.md). The latter have no extra
+coverage rows. No credit accrues from
 passing a Rust test that uses another group's original implementation.
 
 For the cross-crate image projection, run
@@ -155,13 +155,14 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 322 | 0 | 0 | 1667 | 140 | 0 |
+| lead | 322 | 0 | 0 | 1837 | 140 | 0 |
 | shared | 1800 | 36 | 0 | 114 | 1358 | 13 |
-| checks | 766 | 996 | 522 | 633 | 261 | 15 |
-| sources | 453 | 858 | 498 | 431 | 222 | 0 |
-| jobs | 289 | 441 | 406 | 320 | 111 | 0 |
+| checks | 1080 | 1576 | 764 | 1270 | 404 | 15 |
+| sources | 837 | 1252 | 868 | 879 | 381 | 0 |
+| jobs | 697 | 881 | 1067 | 833 | 424 | 0 |
 | editing | 2671 | 4310 | 3488 | 2061 | 2009 | 0 |
-| commands | 578 | 966 | 532 | 886 | 180 | 0 |
+| commands | 414 | 431 | 148 | 1272 | 45 | 15 |
+| cli | 578 | 1733 | 532 | 990 | 183 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

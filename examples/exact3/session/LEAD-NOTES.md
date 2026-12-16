@@ -3,9 +3,9 @@
 ## All groups
 
 Use compiler 3214567e and the original 49 records in [types.lsrk](types.lsrk).
-The lead owns commands and [shared](shared). Checks, sources and jobs
-are open for staffing. Each has a working K slice, replay vectors,
-adapter and coverage table. Continue in the original group directory.
+The lead owns [shared](shared) and the crate entry points. Editing
+is complete at rung 2. All 17 other groups have writer directories.
+Keep each group's coverage, evidence and adapter in its own directory.
 Use the named sections below for the pending replacements. The lead
 runs independent copies of these groups for combined evidence.
 [EXPORTS.md](EXPORTS.md) lists the fixed layouts, named operations and
@@ -22,9 +22,17 @@ Record requests under For the lead in the group's NOTES.md.
 
 ## Commands and origin
 
-Replace the oracle-only ses_origin_sentence with ses_cli_edits_not_saved
-from commands/close.lsrk. The argument names and signed result are
-identical. See [the command interface](commands/README.md) for staging
+The commands writer owns [commands/](commands/). The lead retained
+its earlier client and settlement comparisons under [cli/](cli/).
+The joined library exposes the writer's ses_cli_* symbols and gives
+the earlier implementation the ses_lead_cli_* prefix. The replay runs
+both sets of cases. The adapter installer applies both sets of changes
+to a scratch Rust tree. Coverage comes only from commands/coverage.csv.
+
+For the oracle-only ses_origin_sentence, use ses_cli_edits_not_saved
+from cli/close.lsrk in isolation or ses_lead_cli_edits_not_saved in the
+combined library. The argument names and signed result are identical.
+See [the lead comparison](cli/README.md) for staging
 and the additional reply and close warnings. The five original inputs
 in origin_tests/closed.rs run directly through the command replay.
 Use base snapshot 007 and the exact-diag shared diagnostic record.

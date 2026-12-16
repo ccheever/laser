@@ -1112,7 +1112,7 @@ binding check and stopped. The new omission returns -1, outside the
 range of job words. The check still requires the precise assertion
 and the correct source location. Three sampled changes to the short
 label checks produce the same result on every slice. See the cursor
-bounds in commands/mutation-survivors.tsv.
+bounds in cli/mutation-survivors.tsv.
 
 ### Host input and reply traces
 
@@ -1126,3 +1126,36 @@ a subsequent URL error exercise the precedence rule separately.
 
 The first verification of step_fields reported LSR0107 for as_slice
 on an editable slice. Passing scratch.take(end) directly fixed it.
+
+
+### Commands merge at 2eb275736a
+
+The commands writer and lead supplied different signatures for the
+same clock, settlement and diagnostic entry points. The writer's
+directory retains its original imports, bindings and evidence. The
+lead assembler qualifies the other entries when it builds the
+combined library and the replay. The combined Rust installer creates
+the command policy and connection handlers from the writer's project
+function and takes the earlier settlement, refusal and clock bodies
+from the lead projection. Both transformations start from the original
+cli.rs. Only scratch receives the final file.
+
+The first check could not find ../types.lsrk and the body helpers in
+the snapshot for checks. That copy now includes the frozen declarations
+and shared modules. Jobs reads the part of Forma wide.lsrk before
+forma_edit_agree. The upstream changes are later in that file. Staging
+compares this prefix and copies the new upstream file into scratch.
+Editing uses current Forma, style and evaluator sources, including the
+new routed field on CeFrame. The inspector still has two older private
+records. It keeps both records and shares the rest of the model with
+hosting only after a byte comparison.
+
+The K join reported LSR0203 for duplicate exports and imports after
+the writers adopted more shared providers. The assembled root contains
+one copy of the hit operations, the imported Forma reader and the
+publication revision operations. Each shared entry requires one
+identical definition in both providers. Native imports of the base
+providers remain public in their own module. The inlined copy is
+private to the session root. The test which lends a work arena stays
+in the same module as its callee so that the archive replay can keep
+the larger wasm32 stack.
