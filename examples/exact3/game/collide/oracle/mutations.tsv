@@ -68,3 +68,4 @@ if (seeds&0x8000)!=0: ours=previous	if false: ours=previous
 if previous: rows[slot]=CoOwner	if not previous: rows[slot]=CoOwner
 a.ordinal<b.ordinal	a.ordinal>b.ordinal
 if found<key: left=mid+1	if found>key: left=mid+1
+if kind==3: return co_fill	if kind==4: return co_fill

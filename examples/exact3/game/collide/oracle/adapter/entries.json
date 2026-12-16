@@ -46,12 +46,13 @@
   },
   "src/placed.rs": {
     "calls": [
+      "co_debug_value",
       "co_unplaced",
       "co_limits",
       "co_place",
       "co_extent"
     ],
-    "sha256": "7e077c08dbc0dbb9b0ce24115ea422f9f0b1989e62ba17c63191e6fd86629c86"
+    "sha256": "e0c329c9a90ba53494ce203500b4d0323ee132eee755d2741db3293651f226df"
   },
   "src/refusal.rs": {
     "calls": [

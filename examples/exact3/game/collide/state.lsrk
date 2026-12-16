@@ -108,3 +108,11 @@ pub fn co_overlap_step(lo,hi,key,found: u64,ready: bool) -> CoSearch:
 		else: right=mid
 	if left==right: return CoSearch(lo: left,hi: right,at: left,code: 1)
 	return CoSearch(lo: left,hi: right,at: left+(right-left)/2,code: 0)
+
+// Only individually formatted binary32 tokens cross this interface.
+@export_abi
+pub fn co_debug_value(kind: u32,args: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if kind<3: return co_message(code: 302+kind,args:,ends:,edit dst:)
+	if kind==3: return co_fill(pattern: b"Vec3 { x: \x10, y: \x11, z: \x12 }",args:,ends:,edit dst:)
+	if kind==4: return co_fill(pattern: b"Pose { translation: Vec3 { x: \x10, y: \x11, z: \x12 }, rotation: Quat { x: \x13, y: \x14, z: \x15, w: \x16 }, scale: Vec3 { x: \x17, y: \x18, z: \x19 } }",args:,ends:,edit dst:)
+	return GD_NONE

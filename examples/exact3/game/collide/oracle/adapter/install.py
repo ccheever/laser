@@ -260,15 +260,7 @@ p=src/'placed.rs'
 t=p.read_text()
 t=t[:t.index("/// A quaternion's rotation")]+t[t.index('impl Placed {'):]
 t=t[:t.index('/// The smallest power')]+t[t.index('pub(crate) fn extent('):t.index('/// The bounds of a shape whose seeded')]
-t=body(t,'fn fmt(','''let (tag,a,b)=match self {
-    Unplaced::Size(v)=>(1,format!("{v:?}"),String::new()),
-    Unplaced::Pose(v)=>(2,format!("{v:?}"),String::new()),
-    Unplaced::Offset(v)=>(3,format!("{v:?}"),String::new()),
-    Unplaced::Stretched{shape,scale}=>(4,format!("{shape:?}"),format!("{scale:?}"))
-};
-let mut dst=vec![0;a.len()+b.len()+160];
-let n=port_ffi::co_unplaced(tag,a.as_bytes(),b.as_bytes(),&mut dst).unwrap();
-f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
+t=body(t,'fn fmt(',Path('oracle/adapter/tokens.rs').read_text())
 p.write_text(t)
 p=src/'source.rs'
 t=p.read_text()
