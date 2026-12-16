@@ -129,6 +129,24 @@ Use the owning modules for `ClThemeEntry` and `FormaKind`.
 Keep it with one job's private `Arena[ClThemeEntry]` and `Arena[u32]`.
 Use a common intern pool for names, roles and values.
 
+Import `ClPool`, `cl_pool_begin`, `cl_pool_add`, `cl_pool_find` and
+`cl_pool_text` from [pool.lsrk](shared/pool.lsrk). Stage base
+[checksum](vendor/base/checksum.lsrk) and [text](vendor/base/text.lsrk)
+as siblings. Start one pool with the job generation and two empty
+arenas, bytes of type `Arena[u8]` and spans of type `Arena[u32]`.
+Keep both private. Pass the same header and arenas throughout the job.
+
+* Add each string before publishing its ID. Empty strings are valid.
+  Equal UTF-8 bytes get one zero-based ID. Failed additions return
+  4294967295 and leave all existing strings intact.
+* Find takes a byte slice and returns its ID or 4294967295 on a miss.
+  The lookup checks all bytes even for equal hashes. Pass a present
+  ID to text to copy the value and return its byte length. A short
+  destination receives no writes and the return is 4294967295.
+* The [theme consumer](shared/pool_test.lsrk) resolves an alias,
+  checks for a mode-dependent value and copies a constant. Keep IDs
+  in their originating pool. Release both arenas with the job.
+
 * `cl_theme_begin` starts with one mode and no entries. `cl_theme_add`
   takes a present name, optional role, default value, Forma kind (0
   through 8), inherited bit, span and ordered tuple values. Each text

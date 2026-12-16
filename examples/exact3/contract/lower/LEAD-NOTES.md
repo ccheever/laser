@@ -2413,3 +2413,32 @@ the identical base 007 files. The warning schema helper is already
 a styles dependency. Keep the schema order even when a group lists
 the same helper in base.txt. The generated token consumer again
 matches the recorded mutation inputs byte for byte.
+
+## Graphics, design, params and design_rows after 9103dc16d5
+
+### graphics, design and params
+
+For svg.rs 459 import ClPool, cl_pool_begin, cl_pool_add, cl_pool_find
+and cl_pool_text from shared/pool.lsrk. Supply the unchanged vendor/base
+text.lsrk and checksum.lsrk as siblings. Keep the pool and its private
+Arena[u8] and Arena[u32] with the same generation's ClThemeStore.
+Intern names, roles, defaults and tuple values before cl_theme_add.
+Drop all of them together. The consumer example is test_cl_pool_theme
+in shared/pool_test.lsrk. It resolves the alias to the constant,
+copies its default and distinguishes a theme with a tuple.
+
+Replace the projected theme byte scan for each nonempty component
+with cl_pool_find and cl_theme_find. On a hit check cl_theme_count,
+reject a positive count and ask cl_theme_value for mode 4294967295
+to copy the constant via cl_pool_text. Reject the missing ID before
+calling cl_pool_text. The splitter and message stay in graphics.
+The same pool can hold parameter spellings. IDs refer only to their
+job and must come from the same pool as the queried store.
+
+### design_rows
+
+The direct shared controls test still passed seven words for one
+element. After the positional range change, test_cl_cli_rows_controls
+returned false on all three arms. The fixture and EXPORTS now use
+eight words and check refusal of an out-of-range exclusive end.
+No group change is needed.

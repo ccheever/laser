@@ -1,0 +1,104 @@
+from "checksum.lsrk" import base_fnv64
+from "text.lsrk" import base_validate
+
+// One job owns this header and two private, initially empty arenas.
+// IDs count distinct UTF-8 strings in first-use order. Each five-word
+// row holds a byte start, length, hash, next link and bucket head.
+// Links encode ID + 1 so the first string can have ID zero.
+pub record ClPool:
+  generation: u64
+  words: u32
+  length: u32
+  buckets: u32
+
+pub fn cl_pool_begin(generation: u64) -> ClPool:
+  return ClPool(generation:, words: 0, length: 0, buckets: 0)
+
+fn cl_pool_live(pool: ClPool, bytes: Arena[u8], spans: Arena[u32]) -> bool:
+  if bytes.len!=pool.length or spans.len%5!=0 or spans.len/5!=pool.words: return false
+  if pool.words==0: return pool.buckets==0 and pool.length==0
+  return pool.buckets>0 and pool.buckets<=pool.words
+
+fn cl_pool_hash(word: Slice[u8]) -> u32:
+  return as_u32(base_fnv64(prior: 0xcbf29ce484222325, s: word)&0xffffffff)
+
+fn cl_pool_lookup(pool: ClPool, bytes: Arena[u8], spans: Arena[u32], word: Slice[u8], hash: u32) -> u32:
+  facets fuel
+  if pool.buckets==0: return 4294967295
+  var link=spans.at(5*(hash%pool.buckets)+4)
+  while link!=0:
+    if link>pool.words: return 4294967295
+    let row=5*(link-1)
+    if spans.at(row+2)==hash and spans.at(row+1)==word.len:
+      let start=spans.at(row)
+      if start>bytes.len or word.len>bytes.len-start: return 4294967295
+      var same=true
+      for i in 0..<word.len:
+        if bytes.at(start+i)!=word[i]:
+          same=false
+          break
+      if same: return link-1
+    let next=spans.at(row+3)
+    if next>=link: return 4294967295
+    link=next
+  return 4294967295
+
+pub fn cl_pool_find(pool: ClPool, bytes: Arena[u8], spans: Arena[u32], word: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_pool_live(pool:, bytes:, spans:): return 4294967295
+  return cl_pool_lookup(pool:, bytes:, spans:, word:, hash: cl_pool_hash(word:))
+
+fn cl_pool_link(edit spans: Arena[u32], id, buckets: u32) -> unit:
+  let row=5*id
+  let head=5*(spans.at(row+2)%buckets)+4
+  let prev=spans.at(head)
+  spans[row+3]=prev
+  spans[head]=id+1
+
+fn cl_pool_undo(edit bytes: Arena[u8], start: u32) -> u32:
+  facets fuel
+  while bytes.len>start: bytes.pop()
+  return 4294967295
+
+pub fn cl_pool_add(edit pool: ClPool, generation: u64, edit bytes: Arena[u8], edit spans: Arena[u32], word: Slice[u8]) -> u32:
+  facets fuel
+  if pool.generation!=generation or not cl_pool_live(pool:, bytes:, spans:): return 4294967295
+  if base_validate(s: word)!=as_u64(word.len): return 4294967295
+  let hash=cl_pool_hash(word:)
+  let found=cl_pool_lookup(pool:, bytes:, spans:, word:, hash:)
+  if found!=4294967295: return found
+  let row=spans.len
+  let start=bytes.len
+  if row>4294967290 or start>4294967295-word.len: return 4294967295
+  for i in 0..<word.len:
+    if not bytes.push(word[i]): return cl_pool_undo(edit bytes:, start:)
+  for i in 0..<5:
+    if not spans.push(0):
+      while spans.len>row: spans.pop()
+      return cl_pool_undo(edit bytes:, start:)
+  // From here no allocation can fail. Grow the directory at powers of
+  // two and relink in insertion order, leaving IDs and strings intact.
+  spans[row]=start
+  spans[row+1]=word.len
+  spans[row+2]=hash
+  let id=pool.words
+  let count=id+1
+  if (count&id)==0:
+    pool.buckets=count
+    for i in 0..<count: spans[5*i+4]=0
+    for i in 0..<count: cl_pool_link(edit spans:, id: i, buckets: count)
+  else:
+    cl_pool_link(edit spans:, id:, buckets: pool.buckets)
+  pool.words=count
+  pool.length=bytes.len
+  return id
+
+pub fn cl_pool_text(pool: ClPool, bytes: Arena[u8], spans: Arena[u32], id: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  requires id<4294967295
+  if not cl_pool_live(pool:, bytes:, spans:) or id>=pool.words: return 4294967295
+  let start=spans.at(5*id)
+  let length=spans.at(5*id+1)
+  if start>bytes.len or length>bytes.len-start or length>dst.len: return 4294967295
+  for i in 0..<length: dst[i]=bytes.at(start+i)
+  return length

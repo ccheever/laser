@@ -245,7 +245,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs'):
+    for name in ('param_folded','file_tokens','element_attrs','pool'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
