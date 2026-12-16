@@ -9,7 +9,7 @@ See [handoff](#handoff-after-9980dd6e74) for the current procedure.
 
 ## Shared types
 
-All 31 public records cross sibling files on the Update 3 compiler.
+All 31 public records cross sibling files on the Update 7 compiler.
 Copy the common types.lsrk unchanged into scratch. Import records by
 name. All four sums require a scratch join with their users. Keep
 discriminants in declaration order. See PLAN.md for the build recipe.
