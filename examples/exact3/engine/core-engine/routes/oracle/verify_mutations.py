@@ -27,6 +27,10 @@ def verify(src):
         assert body.count(before)==1 and body in src
         yield file,src.replace(body,body.replace(before,after))
 
+    rule='if detail==back: skip=front'
+    assert src.count(rule)==1
+    yield 'audit_m6.lsrk',src.replace(rule,'if detail==back: skip=0')
+
     # Keep the lead's providers unchanged. Bypass each new call at the
     # consumer, including successful no-op reads and an unchecked receipt.
     bypasses={

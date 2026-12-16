@@ -70,6 +70,17 @@ def replay():
         body+='\treturn true\n'
     return body
 
+def dialog_edges(stage):
+    body=(rust/pkg/'src/dialogs.rs').read_text()
+    lookup=body[body.index('let mut by_id ='):body.index('        let dialogs = &mut self.view.dialogs;',body.index('let mut by_id ='))]
+    guard=body[body.index('fn find_active_back_guard('):body.index('    pub(super) fn bind_dialog_revision')]
+    code=P('oracle/dialog_edges.rs').read_text().replace('// STOCK LOOKUP',lookup).replace('// STOCK GUARD',guard)
+    (work/'dialog_edges.rs').write_text(code)
+    run('rustc','--edition=2021','-O','dialog_edges.rs','-L','abi','-lstatic=routes')
+    roots,guards=map(int,run('./dialog_edges').split())
+    assert roots>=4 and guards>=9
+    stage['dialog_edges']=dict(roots=roots,guards=guards)
+
 def lifecycle(stage):
     body=(rust/pkg/'src/dialogs.rs').read_text()
     state=body[body.index('#[derive(Default)]'):body.index('enum BackGuard')]
@@ -102,6 +113,7 @@ def live(stage):
 def compare(stage):
     live(stage)
     lifecycle(stage)
+    dialog_edges(stage)
     import harvest
     (work/'keys.rs').write_text(P('oracle/keys.rs').read_text())
     run('rustc','--edition=2021','-O','keys.rs','-L','abi','-lstatic=routes')
@@ -171,6 +183,10 @@ def refuse(stage):
         assert p.returncode and data['failed'] and not data['ok'] and not data['fuel_exhausted'],p.stdout[-800:]
         test_entry(data,trial.name)
         stage['refused'][file]=dict(command=name,failed=data['failed'])
+        if file=='audit_m6.lsrk' and 'entries' in data:
+            failed=[t['name'] for t in data['entries'][0]['tests'] if t['status']=='failed']
+            assert 'test_ce_routes_detail_is_outlet' in failed,failed
+            stage['refused'][file]['tests']=failed
 
 def provider_tests():
     suite=work/'packet_tests.lsrk'
