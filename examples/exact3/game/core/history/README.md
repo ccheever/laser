@@ -225,7 +225,9 @@ by path. That file is a generated compatibility layer. Run
 `python3 oracle/wire.py` to refresh both. The check compares the copy
 with Game Data when present and verifies the entire generated projection
 even in an isolated Core archive. The local manifest order is the bridge,
-physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries, resources and dispatch. The root join supplies the shared prelude and providers
+physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries, resources,
+dispatch, sections, hooks, interruptions, versions and fragments.
+The root join supplies the shared prelude and providers
 once. Standalone replay selects whole declarations from the base,
 World, Delivery, Events, Queue, Schema and shared sources. The edge replay adds Saves. See [NOTES.md](NOTES.md) for the
 session and release protocol.
@@ -233,7 +235,7 @@ session and release protocol.
 ## Native limits
 
 The host lends at most the fixed payload width plus one trailing byte
-for Identity and Signed. Scalar decoders need at most nine bytes. K
+for Identity, Signed and Double. Scalar decoders need at most nine bytes. K
 decides the result and exact offset. The formatter lends UTF-8 parts
 of at most 16 KiB, and K emits the prefix and suffix once. This
 stream can exceed the u32 count of a single ABI call. The single-buffer
@@ -249,9 +251,9 @@ K result back before panicking.
 
 ## Scaffolding
 
-The adapter directory contains 379 lines of Rust, 422 of Python, 39 of
+The adapter directory contains 407 lines of Rust, 422 of Python, 40 of
 JavaScript and 44 of shell. The other test and driver files in oracle
-contain 781 lines of Rust, 1,914 of K, 767 of Python, 30 of JavaScript
+contain 886 lines of Rust, 2,285 of K, 804 of Python, 30 of JavaScript
 and 75 of shell including check.sh. These counts use file extensions.
 They exclude generated builds, original Rust fixtures and negative
 probes in repro. No scaffolding contributes to the port total.
