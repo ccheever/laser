@@ -1,5 +1,11 @@
 # Shape checks
 
+## Inherited arm64 experiment
+
+The findings through the next Linux heading describe the previous
+experiment. The current reruns use [evidence.json](evidence.json).
+
+
 [observed] Returning a slice into a keyword table produced LSR1002.
 The suggested project parameter failed parsing. Returning KsSpan
 keeps the borrow at the caller. The unchanged provider declarations
@@ -184,3 +190,46 @@ or establish a speed change between revisions.
 on retries and the cost of the temporary tables at integration time.
 The sample is too small to separate numeric writing, path parsing
 and projection costs. No language change follows from this run.
+
+## Joining the other groups
+
+[observed] The root metadata check failed independently of the shape
+build. Running `shared.waiting()` at the style root produced
+
+```text
+File "oracle/shared.py", line 70, in waiting
+    assert requested.pop((name,p))==item['kind']
+KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')
+```
+
+[observed] The environment ledger lists cells.rs as complete and the
+lead's SEAMS.tsv still lists it as waiting. The shapes changes to that
+ledger are specified in [NOTES.md](NOTES.md). The group driver checks
+the production join built by the lead's source selector. It verifies
+and tests the focused graph, exercises the unchanged Cargo tests with
+only this group's bodies replaced and makes no crate-wide claim.
+
+[observed] The SVG command writer and command accessor now share the
+same KsClipCommand from shared/records.lsrk. The caller lends a complete
+seven-word row. The three view fields select the ASCII verb and operand
+span without conversion through CSS. Corner words retain every binary32
+payload, including the two zeros. The live value of ShapeOutside drops
+authored position while a clip keeps it. The adapter retains the K prefix
+through its final read and materializes Rust references on demand.
+
+[observed] The first sweep after adopting the command record failed the
+equivalence check. The unaccounted clip lines were 33, 55, 79 and 147.
+Line 33 duplicates the shape parser capacity guard. The other three
+mutants survived because a wrong quote was never the only defect in
+the path, an invalid tag was paired with an invalid verb and the equality
+test never compared two empty clips. The additional variant-boundary test
+isolates each. The failed run and its stale cache are superseded by the
+replay and raw mutation results for the same final K sources.
+
+[observed] The in-flight integrated check correctly rejected stale
+results after the additional clip test landed. Its final line was
+`AssertionError: refresh with ./check.sh sweep`. Both Cargo comparisons
+had run successfully. The cache key includes the compiler revision,
+focused join, replay, vectors, resolved provider selectors and vendor
+sources. A successful group run must reproduce that key and account
+for every survivor in mutation-survivors.tsv.

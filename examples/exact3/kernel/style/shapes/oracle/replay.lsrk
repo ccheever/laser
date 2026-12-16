@@ -344,3 +344,15 @@ fn test_ks_shape_views() -> bool:
 	var rows: FixedArray[u32,7]=fixed_new()
 	if ks_clip_path_commands(clip:,rows: rows.as_slice().take(6))!=0: return false
 	return not ks_clip_equal(a: clip,b: clip,leftId: b"",rightId: b"",leftShape: words.as_slice(),rightShape: words.as_slice(),leftRows: rows.as_slice(),rightRows: rows.as_slice().take(6))
+
+@export_abi
+fn test_ks_clip_variant_boundaries() -> bool:
+	facets fuel
+	if ks_clip_probe(b"path('M0 0\")")!=4: return false
+	var shape: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var bytes: FixedArray[u8,64]=fixed_new()
+	rows[0]=1
+	if ks_clip_path_css(tag: 4,rule: 0,id: b"",shape: shape.as_slice(),rows: rows.as_slice(),edit dst: bytes.as_mut_slice())!= -1: return false
+	let none=KsClipPath(tag: 0,url: 0,rule: 0,commands: 0,shape: 0)
+	return ks_clip_equal(a: none,b: none,leftId: b"",rightId: b"",leftShape: shape.as_slice().take(0),rightShape: shape.as_slice().take(0),leftRows: rows.as_slice().take(0),rightRows: rows.as_slice().take(0))
