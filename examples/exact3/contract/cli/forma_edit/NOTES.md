@@ -156,3 +156,11 @@ for a parsed Contract source, including state names and source spans
 for noneditable declarations. The shared read has no output for the
 grouped unset operations or the JSON conflict records. Those are still
 assembled by the caller, after the K decisions.
+
+### forma_rows.rs · selection order
+
+The shared AtRow arena returns the stable permutation and stale or
+duplicate index. The syntax owner must still expose the attribute at
+a coordinate, its expression and enclosing spans, paint classification,
+and the lowered longhand IDs before K can apply edits without the
+Rust AST bridge. The permutation is sufficient for admission.

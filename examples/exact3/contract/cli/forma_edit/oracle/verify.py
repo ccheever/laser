@@ -33,7 +33,7 @@ def mutations(source,tests,run):
         ('word','not cli_param_word(s.tail(name+5)','false and not cli_param_word(s.tail(name+5)'),
         ('split','b"unset-state"): tag=2','b"unset-state"): tag=1'),
         ('state','if not setting: return -8','if setting: return -8'),
-        ('order','if stale:', 'if not stale:'),
+        ('order','if result.status==6: return -4', 'if result.status!=6: return -4'),
         ('compare','x: left): return -1','x: right): return -1'),
         ('row','if have.len==0: return 4','if have.len==0: return 5'),
         ('diff','s: fresh, sign: 43','s: fresh, sign: 45'),
