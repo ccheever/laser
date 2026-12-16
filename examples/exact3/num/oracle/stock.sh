@@ -7,7 +7,7 @@ cp color/Cargo.toml "$d/stock/color/"
 ln -sfn "$PWD/color/src" "$d/stock/color/src"
 # Keep the original workspace package metadata and release settings.
 mkdir -p "$d/stock/num/tests"
-cp "$NUM_DIR/oracle/custom.rs" "$d/stock/num/tests/"
+cp "$NUM_DIR/oracle/custom.rs" "$NUM_DIR/oracle/debug_flags.rs" "$d/stock/num/tests/"
 cp num/Cargo.toml "$d/stock/num/"
 ln -sfn "$PWD/num/src" "$d/stock/num/src"
 {
