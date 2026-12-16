@@ -1,0 +1,9 @@
+{
+  "src/character.rs": "4efd3654d0242f2a1fbcb0f042798a89a68bad39af0576bc43c7af89294a03e9",
+  "src/lib.rs": "d92ae0590024c44e2f7efb2b746cbab83e46a58c65d0b287829deb491da2cb0c",
+  "src/refusal.rs": "f22e9fe982123eeb770cf089f89ff0ef1ab856b5a0f615deb8e12f9d50c1d7e6",
+  "src/touching.rs": "e04335f73f6b3ba9f7664339d4de8d1fbbcdb180b5f7610d5b54dfc64c14a900",
+  "examples/kinematic_bench.rs": "9825e261e2a75c86331e188c6f42a992595b8b3c585fcbd938ccddc159a1cc3d",
+  "examples/kinematic_digest.rs": "c4416c2d635e7355ac72b86d1d07fe862408b2269e90fe087c3dd5a93d8bd0d9",
+  "examples/kinematic_digest_wasm.rs": "966487e1015815379a5f3594698022e756d97214c8f4ba54ac4f52273f8ee050"
+}

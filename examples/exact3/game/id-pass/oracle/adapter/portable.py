@@ -66,3 +66,43 @@ def portable(game, base, target, run):
         finally:
             path.unlink()
     return observations
+
+# The pinned tests put the entire readback after device construction.
+# Keep CPU validation mandatory even if the GPU is unavailable.
+GPU_TAIL={'idp_index_room','idp_insert','idp_pick','idp_readback','idp_reply_error',
+          'idp_result','idp_image','idp_size_error','idp_table_credit',
+          'idp_table_new','idp_table_reserve'}
+
+def cpu_prefix(entries):
+    assert GPU_TAIL<=set(entries)
+    required=set(entries)-GPU_TAIL
+    assert {'idp_scene_wire','idp_validate'}<=required
+    return required
+
+def unavailable(output):
+    return [s for s in output.splitlines() if s.startswith('DEVICE_')]==['DEVICE_UNAVAILABLE']
+
+def headless_control(game,base,target,run,gpu,geometry,needed):
+    """Force just the two device constructors to fail in separate copies."""
+    assert unavailable('DEVICE_UNAVAILABLE\n')
+    assert not unavailable('DEVICE_AVAILABLE\n') and not unavailable('')
+    evidence={}
+    for module,case in [('geometry',geometry),('id_pass',gpu)]:
+        name='headless_'+module
+        path=target/'tests'/(name+'.rs')
+        source=(base/'tests'/(module+'.rs')).read_text()
+        ctor='pollster::block_on(WgpuDevice::new(Capabilities::default()))'
+        assert source.count(ctor)==1
+        path.write_text(source.replace(ctor,'Result::<WgpuDevice, ()>::Err(())'))
+        try:
+            cmd=['cargo','test','--offline','--locked','-p','exact-game-id-pass',
+                 '--test',name,'--',case,'--exact','--nocapture']
+            output=run(*cmd,cwd=game)
+            assert '1 passed' in output
+            calls=set(re.findall(r'K_CALL\['+case+r'\]\[(\w+)\]',output))
+            required=cpu_prefix(needed[geometry]) if case==geometry else set()
+            assert calls==required,(case,calls^required)
+            evidence[case]=dict(command=' '.join(cmd),before_device=sorted(calls))
+        finally:
+            path.unlink()
+    return evidence

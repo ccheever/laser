@@ -20,7 +20,7 @@ Three source rows remain partial.
 - `lib.rs` uses K to encode Body and Riding. The schema types in `oracle/adapter/components.rs` still supply Rust decode, skip, shape and about, including migration support.
 - `touching.rs` retains Rust-derived Data for Pair and Touching. Pairs uses Rust length handling, Pair decoding, schema and paged storage. K emits the pair payload, checks ascending order, orders contact changes and selects publication requests. Core supplies the change marks.
 
-The benchmark example is also partial because Rust reads the clock and formats the timing lines. Its integration check verifies the K requests and counts actual queries. The other two examples compare the native digest and export, with a separate Wasm replay of recorded World observations.
+The benchmark example is complete. Rust reads the clock, executes the requested host operations and writes the bytes to stdout. K selects the median and formats each line in `timing.lsrk`. The integration check counts 3,000 queries per operation and refuses a missing timing line. The other two examples compare the native digest and export, with a separate Wasm replay of recorded World observations.
 
 ## Final review on compiler update 4
 
@@ -39,3 +39,15 @@ The generated comparison takes the original private functions and rounding branc
 Removed six unused Rust direction and motion wrappers. The slide state machine still uses those K helpers. The supplementary Rust test calls them directly and checks the remaining component, script, refusal and movement helpers. The harness rejects any local export absent from original, example and supplementary traces. Their counts are separate.
 
 The new `kin_hits` constructs stable permutations for both sweep and penetration lists. The adapter moves opaque hits by index and retains scratch between calls. Core change marks, Data methods and engine callbacks remain in the partial rows.
+
+## Independent audit, round 2
+
+### F1. Character panics in development and delivery
+
+The pinned Rust fixture walks a character of radius 0.5 and height 2 with NaN skin. It also walks a character one f32 step below height 1 in plane (0, 0.6, 0.8). Both must panic. The valid cases use the same plane, exact minimum height and skin one step below the radius. Development checks compare every byte of the panic. Removing the skin finiteness test fails comparison 31 (K-N3). Repeating the plane y coordinate as z fails comparison 32 (K-N1).
+
+The direct payload check verifies the two E0320 layouts, every raw argument, the ten argument tags and a short destination. Changing mask 252 to 248 fails comparison 133 (K-N4). The adapter also builds both stock and integrated libraries with and without `--cfg exact_kinematic_delivery_refusals`. The probe calls the public walk function, catches the real panic and checks the typed Refusal against the expected entity, six float bit patterns, touches and nested E0326 or E0327. It compares the complete output between builds. A separate control changes only the mask after K returns and requires the Rust probe to fail its mask assertion. This covers the delivery path on the host. The Wasm replay runs separately.
+
+### F3. Benchmark status
+
+Section 11 now agrees with the complete example row. The original wording predated K timing and formatting.

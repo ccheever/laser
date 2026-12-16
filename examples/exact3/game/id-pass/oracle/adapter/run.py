@@ -52,7 +52,13 @@ for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{'
     let r=port::{fn}({names});
     if r.is_ok() {{
         std::thread_local! {{static SEEN:std::cell::Cell<bool>=const {{std::cell::Cell::new(false)}};}}
-        if !SEEN.with(|flag|flag.replace(true)) {{ trace("{fn}"); }}
+        if !SEEN.with(|flag|flag.replace(true)) {{
+            trace("{fn}");
+            if std::env::var_os("K_DROP_RETURN").as_deref()==Some(std::ffi::OsStr::new("{fn}")) {{
+                eprintln!("K_DROP[{fn}]");
+                return Err(LaserError::OverflowTrap);
+            }}
+        }}
         {poison}
     }}
     r
@@ -80,11 +86,14 @@ def patch(file,changes):
     (target/'src'/file).write_text(text)
 # Never inherit an earlier run's patched body when a patch is omitted.
 shutil.copytree(base/'src',target/'src',dirs_exist_ok=True)
-from portable import portable
+from portable import portable, headless_control, unavailable, cpu_prefix
 oracle=portable(game,base,target,run)
 exec(Path('oracle/adapter/patch.py').read_text())
+from preflight import check_fallbacks
+fallbacks=check_fallbacks(base,target)
 (target/'tests/audit_controls.rs').unlink(missing_ok=True)
 results={}
+results['adapter_source_controls']=fallbacks
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
@@ -125,7 +134,7 @@ if gpu in row['unobserved']:
     try:
         cmd=['cargo','run','--offline','--locked','-p','exact-game-id-pass','--example','device_probe']
         probe=run(*cmd,cwd=game)
-        assert 'DEVICE_UNAVAILABLE' in probe.splitlines(), (gpu,'returned without K on a host with a device')
+        assert unavailable(probe), (gpu,'returned without K on a host with a device')
     finally:
         example.unlink()
     row['unobserved'].remove(gpu)
@@ -189,13 +198,9 @@ for case,(wire,calls,command) in portable(game,base,target,run).items():
     assert not missing,(case,'missing CPU replay entries',sorted(missing))
     results['cpu_replays'][case]=dict(command=command,k_bodies=sorted(calls),
         wire_and_readback_sha256=hashlib.sha256(wire.encode()).hexdigest())
+results['simulated_device_failure']=headless_control(game,base,target,run,gpu,geometry,needed)
 if results['not_run_sections']:
-    tail={'idp_index_room','idp_insert','idp_pick','idp_readback','idp_reply_error',
-          'idp_result','idp_image','idp_size_error','idp_table_credit',
-          'idp_table_new','idp_table_reserve'}
-    assert tail<=set(needed[geometry])
-    needed[geometry]=sorted(set(needed[geometry])-tail)
-    assert 'idp_scene_wire' in needed[geometry] and 'idp_validate' in needed[geometry]
+    needed[geometry]=sorted(cpu_prefix(needed[geometry]))
 for case,entries in needed.items():
     if case in skips: continue
     missing=set(entries)-set(observed.get(case,[]))
@@ -212,4 +217,6 @@ assert exports and not exports-covered, ('unobserved exports',sorted(exports-cov
 results['exports']={'total':len(exports),'original':len(exports.intersection(results[pkg]['k_bodies'])),
                     'supplemental_only':sorted(exports-set(results[pkg]['k_bodies'])-example_calls),
                     'examples':sorted(exports & example_calls)}
+from returns import challenge_returns
+results['missing_returns']=challenge_returns(game,[(s/(pkg+'.log')).read_text(),extra],exports)
 print(json.dumps(results))

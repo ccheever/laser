@@ -45,3 +45,13 @@ For a two-by-two mask the vector stage checks three, four and five bytes and ret
 The added ABI checks exercise registration failures, sparse lookup, owner predicates, unpacking, viewport decisions and uniform and byte packing. The check rejects any local export absent from original and supplementary traces. The supplemental test count remains separate.
 
 The readback adapter now lends bounded spans of a large image. K computes the clipped span, 64-bit pixel offset and global coverage bounds. The checks use a padded image that crosses a 1 MiB loan boundary and synthetic positions beyond the 32-bit offset range. Large meshes, device wires, key storage and report lists still have the limits named in the partial rows.
+
+## Independent audit, round 2
+
+### F2. Embedded payload length
+
+`audit_embedded_payload` calls `idp_build_id_readback_frame` directly. A 35-byte input with a three-byte payload must produce 173 bytes and preserve the three payload bytes. Flipping any one of the eight length bytes or declaring four bytes must return zero. I-N2 deletes that comparison. The suite also tests I-N3 and I-N4 by reading all eleven returned handles across u32 wrap. The public adapter does not use that extra handle array.
+
+### Device availability and round 1 finding 5
+
+Separate copies of both device tests replace only the device constructor with an error. The harness checks that the readback case stops before any K calls and that the geometry case still reaches every CPU validation and frame construction entry. It tests the availability diagnostic in both directions. These simulated failures are separate from the unchanged hardware tests and the independent probe on a host without a device. The CPU replays still compare full frame bytes and readback bytes to stock Rust. The negative controls include the readback envelope and decoded ID.

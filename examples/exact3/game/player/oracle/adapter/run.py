@@ -51,7 +51,13 @@ for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{'
     let r=port::{fn}({names});
     if r.is_ok() {{
         std::thread_local! {{static SEEN:std::cell::Cell<bool>=const {{std::cell::Cell::new(false)}};}}
-        if !SEEN.with(|flag|flag.replace(true)) {{ trace("{fn}"); }}
+        if !SEEN.with(|flag|flag.replace(true)) {{
+            trace("{fn}");
+            if std::env::var_os("K_DROP_RETURN").as_deref()==Some(std::ffi::OsStr::new("{fn}")) {{
+                eprintln!("K_DROP[{fn}]");
+                return Err(LaserError::OverflowTrap);
+            }}
+        }}
         {poison}
     }}
     r
@@ -93,8 +99,11 @@ def patch(file,changes):
 # Never inherit an earlier run's patched body when a patch is omitted.
 shutil.copytree(base/'src',target/'src',dirs_exist_ok=True)
 exec(Path('oracle/adapter/patch.py').read_text())
+from preflight import check_fallbacks
+fallbacks=check_fallbacks(base,target)
 (target/'tests/audit_controls.rs').unlink(missing_ok=True)
 results={}
+results['adapter_source_controls']=fallbacks
 for package in [pkg,dependent]:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+package]
     if package=='audio-player':cmd+=['--features','music']
@@ -184,4 +193,6 @@ assert exports and not exports-covered, ('unobserved exports',sorted(exports-cov
 results['exports']={'total':len(exports),'original':len(exports.intersection(results[pkg]['k_bodies'])),
                     'supplemental_only':sorted(exports-set(results[pkg]['k_bodies'])-example_calls),
                     'examples':sorted(exports & example_calls)}
+from returns import challenge_returns
+results['missing_returns']=challenge_returns(game,[(s/(pkg+'.log')).read_text(),extra],exports)
 print(json.dumps(results))
