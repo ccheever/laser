@@ -43,6 +43,15 @@ fails. The Rust differential runs the original method in ancestor.rs
 with controlled replies. The integrated adapter performs real host
 operations including locking and renaming.
 
+The staged directory check lends a two-byte completion prefix. K
+asks for the first entry and the second even when the first was
+absent. An iteration error at either position takes precedence over
+the marker and contents. The adapter keeps the io::Error until K
+requests its return. It never looks at a DirEntry payload. The
+comparison substitutes unit for that opaque payload in the pinned
+function and checks both the number of next calls and the error
+text for every pair of results with both marker settings.
+
 Rust still owns directory traversal and alias resolution, pending and
 seen sets, enumeration, lease lifetimes, marker installation internals,
 long stage hashing, selector and header decoding, store-kind search
