@@ -4,8 +4,28 @@ def array(name, elements, ty='u32'):
     return '\n\t'.join(lines)
 
 
-def case(i, op, args, result):
+def case(i, op, args, result, byte_text):
     head = f"pub fn test_web_derives_{op}_{i}() -> bool:\n\tfacets fuel\n\t"
+    if op in ('order','sensitive'):
+        values=list(bytes.fromhex(result))
+        n=len(values)
+        lines=[head+array('rows',args[1].split(','))]
+        if op=='order':
+            lines.append(f'var dst: FixedArray[u32, {n}]=fixed_new()')
+            lines.extend(f'dst[{j}]=4294967295' for j in range(n))
+            call=f'web_derives_inputs(text: {byte_text(args[0])}, spans: rows.as_slice(), edit indices: dst.as_mut_slice()'
+            lines.append(f'if {call}.take_mut({n-1}))!=-1: return false')
+            lines.extend(f'dst[{j}]=4294967295' for j in range(n))
+            lines.append(f'if {call})!={n}: return false')
+        else:
+            kinds,_,text,first=args
+            lines.append(f'var dst: FixedArray[u8, {n}]=fixed_new()')
+            lines.extend(f'dst[{j}]=255' for j in range(n))
+            call=f'web_derives_first_sensitive(kinds: {byte_text(kinds)}, rows: rows.as_slice(), text: {byte_text(text)}, credential: 0, edit marked: dst.as_mut_slice()'
+            lines.append(f'if {call}.take_mut({n-1}))!=-1: return false')
+            lines.append(f'if {call})!={first}: return false')
+        lines.append('return '+' and '.join(f'dst[{j}]=={x}' for j,x in enumerate(values)))
+        return '\n\t'.join(lines)+'\n'
     if op == 'field':
         auto, sensitive, data = args
         values = list(bytes.fromhex(data))
@@ -32,6 +52,9 @@ def writer(i, op, args, result, literal):
     if op=='validation':
         mode,dev,r,e,t=args
         call=f"web_derives_validation(mode: {mode}, development: {dev}, rows: {words('rows',r)}, edges: {words('edges',e)}, text: {literal(t)}"
+    elif op=='resource':
+        wire,id,paged=args
+        call=f'web_derives_resource(op: {wire}, id: {id}, paged: {paged}'
     elif op=='project':
         value,ops=args
         call=f"web_derives_project(value: {literal(value)}, ops: {words('ops',ops)}"

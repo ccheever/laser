@@ -44,3 +44,60 @@ pub fn test_st_release_add() -> bool:
 	let hi: i32=2147483647
 	if st_tick_release(at: 0, target: hi, stride: 1, lh: false, lp: false, rh: false, rp: true, edit dst: dst.as_mut_slice())!=3: return false
 	return dst[0]==0xfffffffc and dst[1]==0xffffff60 and dst[2]==0xbd800000
+
+// One saved marker, one tick. Codes 16 and 32 are the checked add and
+// subtract overflows; a refusal leaves the destination untouched.
+fn st_case(at, target: i32, stride: u8, left, right, checked: bool, code: u32, pos, goal: i32, bits: u32) -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	dst[0]=7
+	dst[1]=7
+	dst[2]=7
+	var got: u32=0
+	if checked:
+		got=st_tick(at:, target:, stride:, lh: false, lp: left, rh: false, rp: right, edit dst: dst.as_mut_slice())
+	else:
+		got=st_tick_release(at:, target:, stride:, lh: false, lp: left, rh: false, rp: right, edit dst: dst.as_mut_slice())
+	if got!=code: return false
+	if code>=16: return dst[0]==7 and dst[1]==7 and dst[2]==7
+	return dst[0]==as_u32(pos) and dst[1]==as_u32(goal) and dst[2]==bits
+
+// A left press whose target sum falls below i32::MIN wraps in release.
+pub fn test_st_release_left() -> bool:
+	let lo: i32=-2147483648
+	if not st_case(at: 0, target: lo, stride: 1, left: true, right: false, checked: false, code: 3, pos: 4, goal: 160, bits: 0x3d800000): return false
+	if not st_case(at: -7, target: lo+254, stride: 255, left: true, right: false, checked: false, code: 3, pos: -3, goal: 160, bits: 0xbd400000): return false
+	return st_case(at: lo, target: lo, stride: 255, left: true, right: false, checked: false, code: 3, pos: 2147483644, goal: 160, bits: 0x4c000000)
+
+pub fn test_st_checked_left() -> bool:
+	let lo: i32=-2147483648
+	if not st_case(at: 0, target: lo, stride: 1, left: true, right: false, checked: true, code: 16, pos: 0, goal: 0, bits: 0): return false
+	if not st_case(at: -7, target: lo+254, stride: 255, left: true, right: false, checked: true, code: 16, pos: 0, goal: 0, bits: 0): return false
+	return st_case(at: lo, target: lo, stride: 255, left: true, right: false, checked: true, code: 16, pos: 0, goal: 0, bits: 0)
+
+// The other side of each guard: sums that reach i32::MIN exactly, and a
+// distance of exactly i32::MIN, are representable in both modes.
+pub fn test_st_left_edge() -> bool:
+	let lo: i32=-2147483648
+	let hi: i32=2147483647
+	if not st_case(at: 0, target: lo+255, stride: 255, left: true, right: false, checked: true, code: 3, pos: -4, goal: -160, bits: 0xbd800000): return false
+	if not st_case(at: 0, target: lo+255, stride: 255, left: true, right: false, checked: false, code: 3, pos: -4, goal: -160, bits: 0xbd800000): return false
+	if not st_case(at: hi, target: -1, stride: 0, left: false, right: false, checked: true, code: 3, pos: 2147483643, goal: -1, bits: 0x4c000000): return false
+	return st_case(at: hi, target: -1, stride: 0, left: false, right: false, checked: false, code: 3, pos: 2147483643, goal: -1, bits: 0x4c000000)
+
+// Distances beyond i32 wrap in release and refuse when checked.
+pub fn test_st_release_idle() -> bool:
+	let lo: i32=-2147483648
+	let hi: i32=2147483647
+	if not st_case(at: hi, target: -160, stride: 0, left: false, right: false, checked: false, code: 3, pos: -2147483645, goal: -160, bits: 0xcc000000): return false
+	if not st_case(at: lo+159, target: 159, stride: 0, left: false, right: false, checked: false, code: 3, pos: -2147483493, goal: 159, bits: 0xcbffffff): return false
+	if not st_case(at: hi, target: -160, stride: 0, left: false, right: false, checked: true, code: 32, pos: 0, goal: 0, bits: 0): return false
+	return st_case(at: lo+159, target: 159, stride: 0, left: false, right: false, checked: true, code: 32, pos: 0, goal: 0, bits: 0)
+
+// A row one word short of the twelve a view writes is refused untouched.
+pub fn test_st_view_eleven() -> bool:
+	var row: FixedArray[u32, 12]=fixed_new()
+	row[0]=88
+	row[10]=89
+	if st_view(w: 640, h: 360, slot: 0, edit row: row.as_mut_slice().take_mut(11)): return false
+	if row[0]!=88 or row[10]!=89: return false
+	return st_view(w: 640, h: 360, slot: 11, edit row: row.as_mut_slice()) and row[0]==4

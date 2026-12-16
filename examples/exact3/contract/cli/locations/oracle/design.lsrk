@@ -1,0 +1,76 @@
+pub fn test_cli_loc_design() -> bool:
+	facets no_gc, fuel
+	let text=b"forma starter\n\ndials\n  ink: color = inherit\n\ntheme\n  label = ink\n"
+	var lines: FixedArray[u32,96]=fixed_new()
+	var words: FixedArray[u32,128]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var wire: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	if cli_loc_design(home: b"x",text:,app: false,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if cli_loc_design(home: b"x",text:,app: true,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(15))!=-1: return false
+	if cli_loc_design(home: b"x.forma",text:,app: false,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if rows[6]!=4 or rows[7]!=0 or rows[14]!=3 or rows[15]!=1: return false
+	if not wire.as_slice().eq_at(rows[0],b"label") or not wire.as_slice().eq_at(rows[2],b"ink"): return false
+	if not wire.as_slice().eq_at(rows[8],b"ink") or not wire.as_slice().eq_at(rows[10],b"inherit"): return false
+	if cli_loc_design(home: b"x",text: b"bad",app: true,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit rows: rows.as_mut_slice())!=-16: return false
+	return rows[0]>0 and tmp.as_slice().eq_at(0,b"[Diagnostic { id: \"forma-header\"")
+
+pub fn test_cli_loc_project_style() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u32,6]=fixed_new()
+	raw[0]=1
+	raw[1]=2
+	raw[2]=1
+	raw[3]=5
+	raw[4]=6
+	raw[5]=7
+	var orig: FixedArray[u32,6]=fixed_new()
+	orig[0]=1
+	orig[1]=3
+	orig[2]=4
+	orig[3]=4
+	var temp: FixedArray[u32,8]=fixed_new()
+	var result: FixedArray[u64,8]=fixed_new()
+	if cli_loc_style_origins(rows: raw.as_slice(),origins: orig.as_slice(),edit projected: temp.as_mut_slice(),edit dst: result.as_mut_slice())!=1: return false
+	if result[0]!=5 or result[2]!=3 or result[3]!=4: return false
+	orig[4]=1
+	if cli_loc_style_origins(rows: raw.as_slice(),origins: orig.as_slice(),edit projected: temp.as_mut_slice(),edit dst: result.as_mut_slice())!=-2: return false
+	raw[2]=0
+	if cli_loc_style_origins(rows: raw.as_slice(),origins: orig.as_slice(),edit projected: temp.as_mut_slice(),edit dst: result.as_mut_slice())!=2: return false
+	return result[0]==4 and result[1]==4294967298 and result[4]==7 and result[6]==5
+
+pub fn test_cli_loc_link_ranges() -> bool:
+	facets no_gc, fuel
+	var defs: FixedArray[u32,8]=fixed_new()
+	defs[1]=1
+	defs[2]=1
+	defs[3]=1
+	defs[4]=1
+	defs[5]=1
+	var coords: FixedArray[u32,4]=fixed_new()
+	coords[0]=1
+	coords[1]=1
+	coords[2]=2
+	coords[3]=1
+	var ids: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u64,8]=fixed_new()
+	if cli_loc_style_links(text: b"a=b\nb",data: b"ab",defs: defs.as_slice(),coords: coords.as_slice(),names: defs.as_slice().take(2),edit ids: ids.as_mut_slice().take_mut(0),edit dst: result.as_mut_slice())!=-1: return false
+	if cli_loc_style_links(text: b"a=b\nb",data: b"a\xff",defs: defs.as_slice(),coords: coords.as_slice(),names: defs.as_slice().take(2),edit ids: ids.as_mut_slice(),edit dst: result.as_mut_slice())!=-2: return false
+	if cli_loc_style_links(text: b"a=b\nb",data: b"ab",defs: defs.as_slice(),coords: coords.as_slice(),names: defs.as_slice().take(2),edit ids: ids.as_mut_slice(),edit dst: result.as_mut_slice())!=2: return false
+	if result[0]!=0 or result[3]!=4 or result[4]!=1 or result[7]!=2: return false
+	if cli_loc_style_links(text: b"a=b",data: b"ab",defs: defs.as_slice(),coords: coords.as_slice(),names: defs.as_slice().take(2),edit ids: ids.as_mut_slice(),edit dst: result.as_mut_slice())!=-15: return false
+	return cli_loc_style_links(text: b"a=b",data: b"ab",defs: defs.as_slice(),coords: coords.as_slice(),names: defs.as_slice().take(2),edit ids: ids.as_mut_slice(),edit dst: result.as_mut_slice().take_mut(7))==-1
+
+pub fn test_cli_loc_design_guards() -> bool:
+	facets no_gc, fuel
+	var lines: FixedArray[u32,96]=fixed_new()
+	var words: FixedArray[u32,128]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var wire: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	if cli_loc_design(home: b".forma",text: b"forma x\n\ntheme\n  ink = #000000\n",app: false,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit rows: rows.as_mut_slice())!=1: return false
+	if cli_loc_design(home: b".forma",text: b"\xff",app: true,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit wire: wire.as_mut_slice(),edit rows: rows.as_mut_slice())!=-2: return false
+	wire[0]=16
+	wire[4]=101
+	if cli_loc_design_error(tape: wire.as_slice().take(16),edit dst: tmp.as_mut_slice())<=0: return false
+	return tmp.as_slice().eq_at(0,b"[Diagnostic { id: \"forma-indent\"")

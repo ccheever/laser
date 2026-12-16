@@ -1,0 +1,448 @@
+{
+  "group": "isolation",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "47d22f23be63aee0a6fab021cca7826566c9d7700a3604c5e41f5584560f1de0",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 41
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh isolation",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "acks": {
+      "bytes": 55304,
+      "sha256": "bb9d3e6abba3903f0d346aaee3b27c7b261c65646cf3843dff2e9cc8edde9a86"
+    },
+    "arenas": {
+      "bytes": 27656,
+      "sha256": "6f7a0112c90b02781ff0cb011027ce0e64dda1cd2f27463fd4769c5f55e7bfef"
+    },
+    "arenas_b": {
+      "bytes": 27656,
+      "sha256": "4d0ad332d31ec105238a917554c7c0d932cb0ab0100954798402abb4e936801e"
+    },
+    "poisons": {
+      "bytes": 39432,
+      "sha256": "a565bb5585a73ad6bba5bbe4941db7a6fe47a0e47e2e40d7bd3484796f2f5aac"
+    },
+    "poisons_b": {
+      "bytes": 38024,
+      "sha256": "b4e7055cfa93715f3a0b91d184775326c48122c5098a1f0ebf7b37ef849aa145"
+    },
+    "slots": {
+      "bytes": 36872,
+      "sha256": "4c05c24c5011dd355abf0fda91642aac091549e4140454b328d06d6fa3e141e2"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "isolation/arena",
+      "isolation/poison"
+    ],
+    "sha256": "80e6cf3196faa8b9741bbfa107ee5033a10da7bb71d267e000fc543854bc0966"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 8,
+    "failed": 0
+  },
+  "native_only": [],
+  "lean": {
+    "native64": {
+      "approved": 500,
+      "residual": 353
+    },
+    "wasm32": {
+      "approved": 500,
+      "residual": 353
+    },
+    "production": {
+      "approved": 179,
+      "residual": 154
+    }
+  },
+  "wasm_tests": 8,
+  "mutations": [
+    [
+      "arenas",
+      "state[CORE_ST_INCARNATION]=core_sub_sat_add(a: state[CORE_ST_INCARNATION], b: 1)",
+      "state[CORE_ST_INCARNATION]=core_sub_sat_add(a: state[CORE_ST_INCARNATION], b: 2)"
+    ],
+    [
+      "arena_edges",
+      "if id==0 or exists: return CORE_STALE_SCOPE",
+      "if exists: return CORE_STALE_SCOPE"
+    ],
+    [
+      "arena_edges",
+      "if entry.len<CORE_SE_WORDS or entry[CORE_SE_PROFILE]!=expected: return CORE_STALE_SCOPE",
+      "if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE"
+    ],
+    [
+      "arena_edges",
+      "if entry[CORE_SE_MAX_SLOTS]==max_slots and entry[CORE_SE_MAX_BYTES]==max_bytes: return CORE_SUB_SAME",
+      "if entry[CORE_SE_MAX_SLOTS]==max_slots: return CORE_SUB_SAME"
+    ],
+    [
+      "arena_edges",
+      "if entry[CORE_SE_LIVE]>max_slots or entry[CORE_SE_BYTES]>max_bytes: return CORE_BUDGET_EXCEEDED",
+      "if entry[CORE_SE_LIVE]>=max_slots or entry[CORE_SE_BYTES]>max_bytes: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arena_edges",
+      "if entry.len>=CORE_SE_WORDS and entry[CORE_SE_LIVE]!=0: return CORE_STALE_SCOPE",
+      "if entry.len>=CORE_SE_WORDS and entry[CORE_SE_LIVE]==0: return CORE_STALE_SCOPE"
+    ],
+    [
+      "arena_edges",
+      "if bytes>0xffffffff: return CORE_BUDGET_EXCEEDED",
+      "if bytes>0x1ffffffff: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arenas",
+      "if entry[CORE_SE_LIVE]>=entry[CORE_SE_MAX_SLOTS]: return CORE_BUDGET_EXCEEDED",
+      "if entry[CORE_SE_LIVE]>entry[CORE_SE_MAX_SLOTS]: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arena_edges",
+      "if core_sub_sat_add(a: entry[CORE_SE_BYTES], b: bytes)>entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED",
+      "if core_sub_sat_add(a: entry[CORE_SE_BYTES], b: bytes)>=entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arena_edges",
+      "if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED and state[CORE_ST_AGGREGATE]>=CORE_SANDBOXED_AGGREGATE_MAX_SLOTS: return CORE_BUDGET_EXCEEDED",
+      "if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED and state[CORE_ST_AGGREGATE]>CORE_SANDBOXED_AGGREGATE_MAX_SLOTS: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arenas",
+      "entry[CORE_SE_BYTES]=entry[CORE_SE_BYTES]+bytes",
+      "entry[CORE_SE_BYTES]=bytes"
+    ],
+    [
+      "arenas",
+      "if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=state[CORE_ST_AGGREGATE]+1",
+      "if entry[CORE_SE_PROFILE]!=CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=state[CORE_ST_AGGREGATE]+1"
+    ],
+    [
+      "arena_edges",
+      "if prev>entry[CORE_SE_BYTES]: return CORE_BUDGET_EXCEEDED",
+      "if prev>entry[CORE_SE_BYTES]+1: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arena_edges",
+      "if kept+next>entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED",
+      "if kept+next>=entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED"
+    ],
+    [
+      "arenas",
+      "res[0]=kept+next",
+      "res[0]=next"
+    ],
+    [
+      "arena_edges",
+      "entry[CORE_SE_BYTES]=core_sub_sat_add(a: core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: next), b: prev)",
+      "entry[CORE_SE_BYTES]=core_sub_sat_add(a: core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: prev), b: next)"
+    ],
+    [
+      "arenas",
+      "entry[CORE_SE_BYTES]=core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: refunded)",
+      "entry[CORE_SE_BYTES]=core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: 0)"
+    ],
+    [
+      "arenas",
+      "entry[CORE_SE_QUARANTINED]=entry[CORE_SE_QUARANTINED]+1",
+      "entry[CORE_SE_QUARANTINED]=entry[CORE_SE_QUARANTINED]+2"
+    ],
+    [
+      "arena_edges",
+      "batches[at+2]=entry[CORE_SE_INCARNATION]",
+      "batches[at+2]=entry[CORE_SE_PROFILE]"
+    ],
+    [
+      "arenas",
+      "if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: 1)",
+      "if entry[CORE_SE_PROFILE]!=CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: 1)"
+    ],
+    [
+      "acks",
+      "if batches[from]<=epoch:",
+      "if batches[from]<epoch:"
+    ],
+    [
+      "arena_edges",
+      "batches[kept*CORE_SB_WORDS+w]=batches[from+w]",
+      "batches[kept*CORE_SB_WORDS+w]=batches[w]"
+    ],
+    [
+      "arena_edges",
+      "if entry.len>=CORE_SE_WORDS and entry[CORE_SE_INCARNATION]==batch[2]:",
+      "if entry.len>=CORE_SE_WORDS:"
+    ],
+    [
+      "acks",
+      "if batch[3]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: batch[4])",
+      "if batch[3]!=CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: batch[4])"
+    ],
+    [
+      "arena_edges",
+      "if batches[at]==epoch and batches[at+1]==as_u64(arena) and batches[at+2]==incarnation:",
+      "if batches[at]==epoch and batches[at+2]==incarnation:"
+    ],
+    [
+      "arena_edges",
+      "batches[from-CORE_SB_WORDS]=batches[from]",
+      "batches[from-CORE_SB_WORDS]=0"
+    ],
+    [
+      "slots",
+      "slots[pos]=slots[last]",
+      "slots[pos]=slots[0]"
+    ],
+    [
+      "slots",
+      "if pos==last: return 0",
+      "if pos==0: return 0"
+    ],
+    [
+      "arena_edges",
+      "slots[len]=moved",
+      "slots[len]=slot"
+    ],
+    [
+      "poisons",
+      "if a_msg!=b_msg: return a_msg<b_msg",
+      "if a_msg!=b_msg: return a_msg>b_msg"
+    ],
+    [
+      "poisons",
+      "return poison[e+3]!=0 or poison[e+2]>=CORE_POISON_PILL_MAX_UNBLESSED",
+      "return poison[e+3]!=0 or poison[e+2]>CORE_POISON_PILL_MAX_UNBLESSED"
+    ],
+    [
+      "poison_edges",
+      "if poison[e+3]!=0 or poison[e+2]>0:",
+      "if poison[e+3]!=0:"
+    ],
+    [
+      "poison_edges",
+      "if poison[k*CORE_PE_WORDS+3]==0:",
+      "if poison[k*CORE_PE_WORDS+3]!=0:"
+    ],
+    [
+      "poisons",
+      "poison[w]=poison[w-CORE_PE_WORDS]",
+      "poison[w]=0"
+    ],
+    [
+      "poisons",
+      "if poison[e+2]<255: poison[e+2]=poison[e+2]+1",
+      "if poison[e+2]<255: poison[e+2]=poison[e+2]+2"
+    ],
+    [
+      "poison_edges",
+      "if poison[e+3]!=0: return CORE_STALE_SCOPE",
+      "if poison[e+3]==0: return CORE_STALE_SCOPE"
+    ],
+    [
+      "poison_edges",
+      "if poison[e+3]!=0 or poison[e+2]==0: return false",
+      "if poison[e+2]==0: return false"
+    ],
+    [
+      "poison_edges",
+      "if attempts>poison[e+2]: poison[e+2]=attempts",
+      "if attempts<poison[e+2]: poison[e+2]=attempts"
+    ],
+    [
+      "poison_edges",
+      "if (as_u64(n)+1)*as_u64(CORE_PE_WORDS)>as_u64(poison.len): return CORE_ALLOCATION_REFUSED",
+      "if (as_u64(n)+1)*as_u64(CORE_PE_WORDS)>=as_u64(poison.len): return CORE_ALLOCATION_REFUSED"
+    ],
+    [
+      "poison_edges",
+      "if not existed:",
+      "if existed:"
+    ],
+    [
+      "poison_edges",
+      "if poison[e+3]!=0: return 0",
+      "if poison[e+3]==0: return 0"
+    ]
+  ],
+  "integration_status": "passed",
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_sub_scope": 13175,
+        "laser_core_poison_saved": 9,
+        "laser_core_pt_insert": 1116,
+        "laser_core_pt_less": 36316,
+        "laser_core_sub_unregister": 1,
+        "laser_core_poison_begin": 1113,
+        "laser_core_poison_quarantined": 1123,
+        "laser_core_sub_ack": 4,
+        "laser_core_sub_register": 33,
+        "laser_core_sub_state": 32,
+        "laser_core_pt_count": 6702,
+        "laser_core_sub_set_quota": 1,
+        "laser_core_poison_room": 1119,
+        "laser_core_sub_sat_sub": 11669,
+        "laser_core_sub_unchange": 2,
+        "laser_core_sub_restore": 9,
+        "laser_core_sub_uncreate": 4,
+        "laser_core_sub_removed": 5275,
+        "laser_core_poison_find": 4453,
+        "laser_core_sub_word": 37850,
+        "laser_core_sub_quota": 2,
+        "laser_core_sub_set_bytes": 20004,
+        "laser_core_sub_sat_add": 13590,
+        "laser_core_pt_entry": 1119,
+        "laser_core_sub_replace": 20006,
+        "laser_core_sub_created": 13535,
+        "laser_core_poison_quarantine": 2,
+        "laser_core_sub_release": 513,
+        "laser_core_sub_batches_words": 11,
+        "laser_core_poison_bless": 1090,
+        "laser_core_sub_unremove": 9,
+        "laser_core_sub_detach": 5268,
+        "laser_core_poison_words": 19,
+        "laser_core_poison_merge": 6,
+        "laser_core_poison_entry": 8,
+        "laser_core_sub_admit": 13538
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_sub_scope": 20645,
+        "laser_core_poison_saved": 18,
+        "laser_core_pt_insert": 157,
+        "laser_core_pt_less": 3733,
+        "laser_core_sub_unregister": 1,
+        "laser_core_poison_begin": 353,
+        "laser_core_poison_quarantined": 687,
+        "laser_core_sub_ack": 20327,
+        "laser_core_sub_register": 30,
+        "laser_core_sub_state": 42,
+        "laser_core_pt_count": 2092,
+        "laser_core_poison_room": 368,
+        "laser_core_sub_sat_sub": 60043,
+        "laser_core_sub_uncreate": 1,
+        "laser_core_sub_removed": 15020,
+        "laser_core_poison_find": 1746,
+        "laser_core_sub_word": 77960,
+        "laser_core_sub_quota": 20659,
+        "laser_core_sub_set_bytes": 50741,
+        "laser_core_sub_sat_add": 15124,
+        "laser_core_pt_entry": 368,
+        "laser_core_sub_replace": 50768,
+        "laser_core_sub_created": 15095,
+        "laser_core_poison_quarantine": 1,
+        "laser_core_sub_release": 15006,
+        "laser_core_sub_batches_words": 8,
+        "laser_core_poison_bless": 323,
+        "laser_core_sub_detach": 15013,
+        "laser_core_poison_words": 31,
+        "laser_core_poison_merge": 14,
+        "laser_core_poison_entry": 14,
+        "laser_core_sub_admit": 15095
+      }
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {}
+    }
+  }
+}

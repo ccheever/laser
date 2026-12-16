@@ -1,0 +1,34 @@
+// Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice.
+pub record GvTransientAllocation:
+	identity: u64
+	device: u32
+	image: u64
+	memory: u64
+	size: u64
+	memory_type: u32
+	dedicated: u32
+
+pub fn gv_transient_image_find(rows: Arena[GvTransientAllocation], identity: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.identity==identity: return i
+	return rows.len
+
+pub fn gv_transient_image_store(edit rows: Arena[GvTransientAllocation], item: GvTransientAllocation) -> bool:
+	facets fuel
+	requires item.dedicated<2
+	let i=gv_transient_image_find(rows:, identity: item.identity)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+// Dispatch each returned handle before requesting the next one.
+pub fn gv_transient_image_take(edit row: GvTransientAllocation) -> u64:
+	if row.image!=0:
+		let image=row.image
+		row.image=0
+		return image
+	let memory=row.memory
+	row.memory=0
+	return memory

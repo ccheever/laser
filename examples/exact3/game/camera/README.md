@@ -54,7 +54,7 @@ are reviewed snapshots. Running a check leaves them unchanged.
 |---|---|
 | `./check.sh build` | Verify both targets with Lean. Build a static library, native example and freestanding wasm module. No Rust tree required |
 | `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, render every recorded Rust panic text in K on all three builds and wasm32, reject the named faults in oracle/faults.py, run the camera and session suites, compare traces, panic text and generated inputs, detect skipped calls and write evidence.json |
-| `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 16 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH. Only exact changes explained in mutation-survivors.tsv may survive |
+| `./check.sh audit` | Additionally run kmutate on each first-party K file: every condition and arithmetic fault and 40 constants chosen with seed 1 (`oracle/sweep.py`). Each candidate library must pass `oracle/mutant.sh`: the vectors, texts and typed refusals, the private tests, the unit tests, the traces, the generated comparisons and the random rig trees. Only changes explained in mutation-survivors.tsv may survive. Takes hours |
 | `./check.sh bench` | Run one warmup and seven alternating release pairs of the unchanged 600-tick example. Prints samples and writes benchmark.json |
 
 For a separate entry count, run `python3 oracle/reach.py "$workdir"` using
@@ -131,22 +131,26 @@ and selection callbacks. The K library does no system I/O.
 ## Scope of the evidence
 
 `oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
-cases, 809 calls and completions, 114 panic texts, 209 boundary texts and
-13 digest prefixes. The three K builds run all the rectangular and rig
-rows, render every recorded panic text, run private protocol checks and
-the first three prefixes. Optimized native and wasm32 also run all 13
-prefixes through tick 600; wasm32 renders the same 323 texts. The
+cases, 1,093 calls and completions, 116 panic texts with the typed refusal
+of each, 209 boundary texts and 13 digest prefixes. The three K builds run
+all the rectangular and rig rows, render every recorded panic text and
+typed refusal, run the private protocol tests and the first three
+prefixes (80 tests). Optimized native and wasm32 also run all 13 prefixes
+through tick 600; wasm32 replays the 1,235 rows and renders the 325 texts. The
 complete integration suites run on native. A separate recording facade
 re-executes the original public tests and internal projection tests
 against both subjects. It compares 139 ordered binary traces, retaining
 lengths and SHA-256 in `oracle/traces.json`. Computed floating-point NaNs
-compare by class. Other float results compare by bits, including signed
+compare by class (R4). Other float results compare by bits, including signed
 zeros. Copied input words retain their raw bits. Two clamp tests exercise
 game-data alone and the Send test checks trait bounds only.
 
-The adapter reruns both vector generators. Their results and all 114
-panic messages must match the pinned Rust programs, and built for typed
-delivery, stock and the adapter must raise the same 96 `Refusal` values.
+The adapter reruns both vector generators. Their results and every
+panic message must match the pinned Rust programs. Built for typed
+delivery, the same programs record each `Refusal` Rust raises
+(`oracle/*.typed`); the K replay compares K's argument list and texts
+with them, and the adapter must raise equal values. The crate's own unit
+tests also run against K through a dynamically linked binary.
 The seeded numeric generator compares 1,262,144 inputs each for
 `safe_rect` and `look_rotation` and reports the first difference in hex.
 `oracle/text.rs` compares K's refusal text with `format!` for five
@@ -165,10 +169,11 @@ the production camera modules. The observer separately compiles the
 stock blend helper for one expected value in reframing_tests. The
 integrated replacement does not link that helper.
 
-There are 1,962 first-party K lines and 2,030 vendored K lines. Scaffolding
-is excluded from both. The adapter uses 966 Rust lines plus 67 lines of
-shared packing. The other Rust harnesses use 1,742 lines. The replay and
-driver files under oracle comprise 211 K, 465 Python, 42 shell, 48 JS and
-71 C lines, including both example shims. The check and join scripts
-add 58 shell lines. Bindings are generated in scratch.
+There are 2,260 first-party K lines (15 files) and 2,597 vendored K lines.
+The adapter uses 925 Rust lines plus 73 lines of shared packing. The
+other Rust harnesses (vector programs, edges, generator, text and digest
+comparisons, observers) use 3,483 lines. The replay and driver files under
+oracle comprise 405 K, 767 Python, 45 shell, 79 JS and 71 C lines,
+including both example shims. The check and join scripts add 68 shell
+lines. Bindings are generated in scratch.
 See [research.md](research.md) for limitations and the benchmark.

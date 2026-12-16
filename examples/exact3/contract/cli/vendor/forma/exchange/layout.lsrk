@@ -1,0 +1,147 @@
+const FORMA_LAID: u32=10000000
+
+// A fold request is a list of projections onto the original Design.
+// A new axis is copied whole. Extensions compare against earlier
+// proposals too, including a repeated value within this proposal.
+fn forma_laxis_seen(s: Slice[u8],i,j,key: u32) -> bool:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 52,i:)
+	for a in 0..<i+1:
+		let other=forma_entry(s:,field: 52,i: a)
+		if not forma_xeq(s:,a: row,b: other): continue
+		var size=forma_count(s:,field: other+16)
+		if a==i: size=j
+		for k in 0..<size:
+			if forma_xeq(s:,a: key,b: forma_xfield(s:,field: other+16,i: k)): return true
+	return false
+
+fn forma_laxes(s: Slice[u8],edit buf: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 52)
+	let d=forma_count(s:,field: 4)
+	if buf.len<n: return FORMA_SHORT
+	var next=d
+	var p: u32=0
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 52,i:)
+		var id=next
+		var have: u32=0
+		for j in 0..<d:
+			let axis=forma_entry(s:,field: 4,i: j)
+			if forma_xeq(s:,a: row,b: axis):
+				id=j
+				have=axis
+				break
+		if have==0:
+			for j in 0..<i:
+				let prev=forma_entry(s:,field: 52,i: j)
+				if forma_xeq(s:,a: row,b: prev):
+					id=buf[j]
+					break
+		buf[i]=id
+		if id==next:
+			next+=1
+			p=forma_xevent(edit dst:,pos: p,tag: 1,i:,j: FORMA_LAID-1,k: 1)
+			continue
+		let m=forma_count(s:,field: row+16)
+		for j in 0..<m:
+			let field=forma_xfield(s:,field: row+16,i: j)
+			if have!=0 and forma_hhas(s:,axis: have,key: field): continue
+			if forma_laxis_seen(s:,i:,j:,key: field): continue
+			p=forma_xevent(edit dst:,pos: p,tag: 2,i: id,j: i,k: j)
+	return p
+
+// Each design token has a linked list of branches. Links remember the
+// originating declaration so repeated sets keep the right source line.
+fn forma_lbranch(edit buf: Slice[u32],row,from,j,link: u32) -> u32:
+	let p=buf[0]
+	if buf.len-p<4: return FORMA_SHORT
+	buf[link]=p
+	buf[p]=row
+	buf[p+1]=from
+	buf[p+2]=j
+	buf[p+3]=0
+	buf[0]+=4
+	return p+3
+
+fn forma_lreplace(s: Slice[u8],id,i,row: u32,edit buf: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if buf[id]==FORMA_SHORT:
+		let old=forma_entry(s:,field: 12,i: id-1)
+		let m=forma_count(s:,field: old+28)
+		var link=id
+		buf[id]=0
+		for j in 0..<m:
+			let w=forma_entry(s:,field: old+28,i: j)
+			link=forma_lbranch(edit buf:,row: w,from: 0,j:,link:)
+			if link==FORMA_SHORT: return false
+	var prev=id
+	// A branch has four words. Every step removes one link or
+	// follows it, so the used prefix bounds the whole traversal.
+	let slots=buf[0]/4
+	for step in 0..<slots:
+		let p=buf[prev]
+		if p==0: break
+		if forma_xkept(s:,w: buf[p],row:,both: false): prev=p+3
+		else: buf[prev]=buf[p+3]
+	let n=forma_count(s:,field: row+28)
+	for j in 0..<n:
+		let w=forma_entry(s:,field: row+28,i: j)
+		var link=id
+		let occupied=buf[0]/4
+		for step in 0..<occupied:
+			let p=buf[link]
+			if p==0: break
+			if forma_xinclude(s:,a: buf[p]+20,b: w+20): break
+			link=p+3
+		if buf[link]==0:
+			if forma_lbranch(edit buf:,row: w,from: i+1,j:,link:)==FORMA_SHORT: return false
+		else:
+			let p=buf[link]
+			buf[p]=w
+			buf[p+1]=i+1
+			buf[p+2]=j
+	return true
+
+fn forma_lskip(tab: Slice[u32],i,mode: u32) -> bool:
+	let k=8+8*i
+	if mode==0 or tab[k+1]!=0: return true
+	if mode==1: return false
+	let h=tab[1]
+	let current=tab[tab[h+3]+tab[h+15]]
+	if mode==2: return i==current
+	return tab[k+2]!=0 and i!=current
+
+@export_abi
+pub fn forma_import_lay(s: Slice[u8],tab: Slice[u32],mode: u32,edit buf: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_laxes(s:,edit buf:,edit dst:)
+	if mode==0 or p==FORMA_SHORT: return p
+	let d=tab[4]
+	if buf.len<d+1: return FORMA_SHORT
+	buf[0]=d+1
+	for j in 0..<d: buf[1+j]=FORMA_SHORT
+	let n=tab[3]
+	for i in 0..<n:
+		if forma_lskip(tab:,i:,mode:): continue
+		let row=forma_entry(s:,field: 48,i:)
+		let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: tab[7],count: 2*d+1)
+		if id==0:
+			p=forma_xevent(edit dst:,pos: p,tag: 3,i:,j: FORMA_LAID+i,k: 1)
+			continue
+		if not forma_lreplace(s:,id:,i:,row:,edit buf:): return FORMA_SHORT
+		p=forma_xevent(edit dst:,pos: p,tag: 4,i:,j: FORMA_LAID+i,k: id-1)
+		let at=p
+		p=forma_write(edit dst:,pos: p,v: 0)
+		var w=buf[id]
+		var count: u32=0
+		let occupied=buf[0]/4
+		for step in 0..<occupied:
+			if w==0: break
+			p=forma_write(edit dst:,pos: p,v: buf[w+1])
+			p=forma_write(edit dst:,pos: p,v: buf[w+2])
+			count+=1
+			w=buf[w+3]
+		let size=forma_write(edit dst:,pos: at,v: count)
+		if p==FORMA_SHORT: return p
+	return p

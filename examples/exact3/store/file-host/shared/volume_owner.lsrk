@@ -1,0 +1,49 @@
+from "types.lsrk" import FhVolume, FhHandles, FhNames
+
+// Indices into companion tables belong to this open. No table reference
+// becomes visible until registration succeeds. The lease outlives slots.
+pub record VolumeSession:
+	state: FhVolume
+	lease: u64
+
+pub fn volume_blank(dir: u32, selector: u32, epoch: u64, session: u64, slots: u64, lease: u64) -> VolumeSession:
+	let none: u32=4294967295
+	let v=FhVolume(dir:,slots:,selector:,epoch:,session:,root: none,opened_commit: 0,layout: none,roots: none,heads: none,anchor: none,first_head: none,head_generation: 0,durable_head: none,resolution: none,manifests: none,next: 0,files: none,segs: none,slicing: 0,replace_for_record: 0,pending: none,uncovered: none,unheaded: none,names: none,unlinked: none,opening: 0,swept: 0,owed_dir_sync: 0,owed_partition_sync: 0,creating: 0,witness: none,handles: none,fill: none,exhaustion: none)
+	return VolumeSession(state: v,lease:)
+
+pub fn volume_find(rows: Arena[VolumeSession], session: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let v=rows.at(i)
+		if v.state.session==session: return i
+	return 4294967295
+
+pub fn volume_register(edit rows: Arena[VolumeSession], row: VolumeSession) -> bool:
+	facets fuel
+	if volume_find(rows:,session: row.state.session)!=4294967295: return false
+	return rows.push(row)
+
+pub fn volume_begin(edit v: VolumeSession, edit handles: FhHandles, edit names: FhNames, reading: bool, reads_after_stop: bool) -> bool:
+	v.state.slicing=0
+	if reading and reads_after_stop: return true
+	handles.call=handles.uses
+	handles.in_call=0
+	if names.stopped!=0: return false
+	names.failed=0
+	names.armed=0
+	names.made=0
+	return true
+
+pub fn volume_end(edit v: VolumeSession) -> bool:
+	v.state.slicing=0
+	v.state.replace_for_record=0
+	return true
+
+// Change the protected pair only after both writes (and any required
+// barriers) succeeded. Existing classes survive a failed publication.
+pub fn volume_anchor(edit v: VolumeSession, root: u32, head: u32, success: bool) -> bool:
+	requires root<3 and head<4
+	if not success: return false
+	v.state.anchor=root
+	v.state.first_head=head
+	return true

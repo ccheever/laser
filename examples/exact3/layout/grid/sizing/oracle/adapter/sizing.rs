@@ -1,5 +1,4 @@
 use crate::{repeat::RepeatPlan, style::ContentAlign, tracks::*};
-use alloc::collections::BTreeMap;
 use core::{cell::RefCell, ops::Range};
 use exact_layout::*;
 use gd_sizing::host::Session;
@@ -21,6 +20,7 @@ pub(crate) enum ContributionNeed {
 fn session() -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
+    assert!(s.check_products(0, cfg!(debug_assertions)).unwrap());
     s
 }
 
@@ -107,7 +107,7 @@ impl AxisSizing {
         axis: usize,
         item_count: usize,
         repeat: &RepeatPlan,
-        coverage: Option<&BTreeMap<i64, i64>>,
+        coverage: &crate::placement::Placement,
         #[cfg(debug_assertions)] budget: &mut Budget,
     ) -> Progress {
         let s = self.session.get_mut();
@@ -134,10 +134,7 @@ impl AxisSizing {
             let line = request[0];
             let style = ctx.tree.style(ctx.node);
             let fixed = [&style.grid.columns, &style.grid.rows][axis];
-            delta = coverage
-                .and_then(|m| m.get(&line))
-                .copied()
-                .unwrap_or_default();
+            delta = coverage.covered_line(axis, line).unwrap_or_default();
             let explicit =
                 repeat.track(line, fixed, style.grid_container.auto_repeat[axis].as_ref());
             match Track::new(
@@ -173,6 +170,7 @@ impl AxisSizing {
             budget.layout_work.grid_limit_tracks += u32::try_from(result[4]).unwrap();
         }
         match result[0] {
+            4 => panic!("flex arithmetic overflow"),
             0 if result[1] == u64::from(u32::MAX) => panic!("axis allocation failure"),
             0 => Progress::Refused(error.unwrap()),
             1 => Progress::Continue,
@@ -311,6 +309,7 @@ pub(crate) fn finalize_simple_tracks(
             align as u32,
         )
         .unwrap();
+    assert_ne!(inner, i64::MAX, "flex arithmetic overflow");
     let raw = i32::try_from(inner).expect("axis allocation failure");
     for (i, t) in tracks.iter_mut().enumerate() {
         let mut dst = [0; 3];

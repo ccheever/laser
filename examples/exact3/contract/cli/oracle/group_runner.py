@@ -37,7 +37,7 @@ def compiler_pin():
 
 
 def clean(value):
-    for path, key in [(laser,'LASER'), (repo,repo.name.upper()), (rust,'RUST_TREE'), (work,'WORK'),
+    for path, key in [(laser,'LASER'), (repo,repo.name.upper()), (repo.parent,'CLI'), (rust,'RUST_TREE'), (work,'WORK'),
                       (target,'CARGO_TARGET_DIR'),(os.environ['CARGO_TARGET_DIR'],'CARGO_TARGET_DIR')]:
         value = value.replace(str(path), '$'+key)
     return value
@@ -90,26 +90,44 @@ def rustc(driver, name, *args, deps=()):
     run(2,'compile_'+name,['rustc','@'+name+'.args'])
 
 
+def wasm_replay(root, modules):
+    """Run the same zero-argument tests in one linked Wasm instance."""
+    headers, bodies = [], []
+    for module in modules:
+        for line in (work / (module+'_test.lsrk')).read_text().splitlines():
+            if line.startswith('from '):
+                if line not in headers:
+                    headers.append(line)
+            else:
+                bodies.append(line)
+    entry = root+'.lsrk'
+    (work / entry).write_text('\n'.join(headers+bodies)+'\n')
+    names = [re.fullmatch(r'pub fn (test_cli_\w+)\(\) -> bool:', line)[1]
+             for line in bodies if line.startswith('pub fn test_')]
+    assert len(set(names)) == len(names) > 0
+    args = [arg for test in names for arg in ('--wasm-export', 'laser_'+test)]
+    run(1, 'build_'+root, [laser,'build',entry,'--release','--lean','--target=wasm32',
+                           *args,'-o',root+'.wasm'])
+    output = run(2, 'wasm_'+root, ['node',repo.parent/'shared/oracle/wasm.js',
+                                  root+'.wasm',*names])
+    assert output.splitlines() == names
+    evidence['rungs']['2'][-1].update(passed=len(names), tests=len(names), target='wasm32')
+
+
 def audit(module):
+    from audit_gate import before_audit
+    before_audit()
     directory = work / 'audit'
     directory.mkdir(exist_ok=True)
     for p in work.glob('*.lsrk'):
         shutil.copyfile(p,directory / p.name)
-    path = work / (module+'-audit.tsv')
-    path.unlink(missing_ok=True)
-    command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-               'exec "$LASER" test '+module+'_test.lsrk')
-    output=run(2,'audit_'+module,['kmutate',module+'.lsrk','--root','.', '--jobs','2',
-        '--max','40','--seed','1','--timeout','180','--out',path,'--run',command],
-        cwd=directory,exits=(0,1))
-    if not path.is_file():
-        raise RuntimeError('missing audit output for '+module+': '+clean(output[-1000:]))
+    import samples
+    path, output, entry = samples.sample(module,directory,oracle,run,evidence,clean,exits=(0,1))
     sample=re.search(r'(\d+) possible faults, trying (\d+)',output)
     assert sample and int(sample[2])==min(40,int(sample[1])) and int(sample[2])>0
     found = list(csv.DictReader(path.open(),delimiter='\t'))
     refused = sum(r['result']=='refused' for r in found)
     survivors = [r for r in found if r['result']=='SURVIVED']
-    entry = evidence['rungs']['2'][-1]
     entry.update(possible=int(sample[1]), seeded=len(found), refused=refused, survivors=survivors,
                  timeouts=[r for r in found if r['result']=='timeout'])
     with (repo/'mutation-survivors.tsv').open() as stream:
@@ -117,6 +135,8 @@ def audit(module):
     got = {(r['file'],r['line'],r['was'],r['became']) for r in survivors}
     if known!=got or refused+len(survivors)!=len(found) or len(found)!=int(sample[2]):
         failures.append('audit_'+module)
+    else:
+        samples.retain(path,entry,evidence)
 
 
 def finish(main):

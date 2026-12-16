@@ -64,7 +64,7 @@ pub fn write_dir_between(
             12=>{
                 let src=match state[1] {
                     0=>&baked.records[state[2] as usize].1[..],
-                    1=>{payload=exact_game_core::data::encode(&baked.clips);&payload[..]}
+                    1=>{payload=crate::bake::simulation(&baked.clips,true);&payload[..]}
                     2=>&baked.catalogue,
                     3=>baked.paths.as_bytes(),
                     4=>&baked.facts,
@@ -90,14 +90,14 @@ pub fn write_dir_between(
             15=>{lock=None;Ok(())}
             255=>return Err(vec![match state[9]{
                 1=>failure,
-                2=>format!("{}: another bake is writing into this directory; bake again once it has finished",lock_path.display()),
-                3=>format!("{}: seeded directory entry error",out.display()),
+                2=>issue(&lock_path,"",2),
+                3=>issue(out,"",3),
                 _=>unreachable!(),
             }]),
             _=>unreachable!(),
         };
         if let Err(e)=result{
-            failure=if op==9 {e.to_string()}else{format!("{}: {e}",at.display())};
+            failure=issue(at,&e.to_string(),if op==9{9}else{1});
             status=1;
         }
     }

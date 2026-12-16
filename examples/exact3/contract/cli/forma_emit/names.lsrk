@@ -1,0 +1,44 @@
+// Identifier mapping uses scalar case mappings, including expansions.
+// Only ASCII digits trigger a following capital's word break.
+fn cli_fe_map(s: Slice[u8], snake: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var first=true
+	var lower=false
+	var at: u32=0
+	var pos: u32=0
+	var mapped: FixedArray[u32,3]=fixed_new()
+	while at<s.len:
+		let next=base_scalar(s:, at:)
+		let x=as_u32(next)
+		if x==0xffffffff: return -2
+		at=as_u32(next>>32)
+		if x==45 or x==46:
+			first=true
+			lower=false
+			continue
+		if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+			if pos==dst.len: return -1
+			dst[pos]=95
+			pos+=1
+		lower=base_lowercase(x) or (x>=48 and x<=57)
+		var count: u32=1
+		if snake or first:
+			count=as_u32(base_char_case(x:, upper: snake or pos!=0, edit dst: mapped.as_mut_slice()))
+		else:
+			mapped[0]=x
+		for i in 0..<count:
+			let end=base_encode_scalar(x: mapped[i], at: pos, edit dst:)
+			if end<0: return end
+			pos=as_u32(end)
+		first=false
+	return as_i64(pos)
+
+@export_abi
+pub fn cli_camel(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fe_map(s:, snake: false, edit dst:)
+
+@export_abi
+pub fn cli_screaming(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_fe_map(s:, snake: true, edit dst:)

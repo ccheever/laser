@@ -165,3 +165,13 @@ fn la_txn_diff_done(edit q: LaTxnBoundary, edit counts: LaRevalidationResult, ed
 	q.keep=not q.root and la_txn_keep_patch(emitted:, consumed:, patched:, measured:)
 	q.action=LA_TXN_INSTALL
 	return true
+
+// The first matching root supplies its space and solver. Duplicate keys
+// keep input order. The end cursor denotes an unnamed node.
+@export_abi
+pub fn la_txn_find_root(keys: Slice[u64], index,generation: u32) -> u32:
+	facets fuel
+	let wanted=la_graph_pair(hi: index, lo: generation)
+	for i in 0..<keys.len:
+		if keys[i]==wanted: return i
+	return keys.len

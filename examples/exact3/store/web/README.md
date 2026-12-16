@@ -1,7 +1,7 @@
 # exact-store-web in Laser K
 
 This experimental port targets Exact3 fa6a2bcc. The [plan](PLAN.md) assigns
-ownership, release and publication. [Coverage](coverage.csv) records actual
+ownership, release and publication. Each group's `coverage.csv` (A to K, see [GROUPS.tsv](GROUPS.tsv)) records actual
 implementation and evidence, using the brief's line counts (including the
 trailing empty line). A name in this **interface design** is a target until
 its file has evidence. Rust still owns the file host, live run registry, parts of reads and
@@ -738,3 +738,78 @@ the slot and head decoders, version handling and a seven-unit file
 decision. The comparison includes the selected layout, root and
 head arrays, anchor, durable slot and class endpoints. A failed
 comparison prints the trial and stream state for reproduction.
+
+## Native point and range reads
+
+I/query walks the run list newest first for a point lookup and a
+delete probe. It decides when a part must be found, opened, filtered
+or pointed, when the read credit stalls the probe and when a pointer
+payload is missing. For a batch it keeps the pointer window across
+run boundaries, caps a window at 64 pointers or 1 MiB and restores
+the original request order of a detached read. I/range opens a
+native range from its bounds and limit and charges each held row.
+Rust lends pages, values and the held row vectors and calls the
+visitor.
+
+## Relocation victims and copies
+
+J/victim scores each confirmed candidate, keeps the older file on a
+tie, separates the most dead marked file and chooses a normal or a
+forced relocation. It charges an active or a candidate relocation
+and projects the plan of a file without copying its value lengths.
+J/transfer decides per row whether a pointer is copied, kept or
+refused, stops once the slice's appends reach the stop, encodes the
+new pointer and names both files of the reference change. Rust keeps
+the file maps, the part encoder and the copy I/O.
+
+## The walk of a job
+
+J/walking decides every operation of a call of a job's walk: drain
+the writer, test the slice's stop, test the pause, take the next row
+of the open component, ask whether a delete is kept, write or drop
+the pending row, take a plan step, move a part, open or close a
+component, finish the cutter and return the output. It keeps the
+finishing, open-component and pending-row flags across calls in the
+walk's two words. It clears the pending flags when it asks the host
+to take the row, so a failed write leaves no pending row on either
+side. Rust holds the component, the pending row, the plan, the cutter
+and the writer and performs each operation.
+
+The vectors are the reference's own walks. `oracle/walking_record.py`
+adds trace calls, and nothing else, to a copy of the unmodified
+walk.rs. The file host's tests then run against that copy. Each walk
+records the request it made and the reply it got, the start of each
+call and a failed call. K must make the same request at every step.
+The stop decision is recorded at each relation of appended bytes to
+the stop.
+
+## Which tests reach the native store
+
+[observed] The crate's own tests and those of exact-store-web-host
+never construct a native store. A traced copy of the crate recorded
+no walk in all 456 of those active tests. The native store runs end
+to end only in exact-store-file-host. From this version the check
+also runs the unmodified file host tests, 1,007 active cases in seven
+binaries, against the adapter. That run found a defect in the point
+probe adapter: the delete probe's hit (request 6) fell through to
+`unreachable!()`. Four file host tests failed on it. The earlier
+web and web-host runs passed because they never reach that path.
+
+## Groups
+
+[GROUPS.tsv](GROUPS.tsv) lists the eleven groups of the plan with
+their Rust files and needs. Every group is marked `lead`, because no
+group lane was staffed and the lead ported each group. Each Rust file
+has one row, in its own group's `coverage.csv`. The root check reads
+the union of those tables.
+
+`X/check.sh` checks group X and writes `X/evidence.json`. It selects
+the vector suites whose cases reach a K function defined in `X/`. It
+runs them on the three builds and on Wasm, and it runs every seeded
+mutation whose target text lies in `X/`. Lean verifies only the joined
+crate, so a group records the join's Lean counts. The adapter is
+crate-wide, so a group's rung-3 results come from the root
+evidence.json. The group check refuses to run unless that evidence
+names the same compiler and the same joined K source. `./check.sh`
+runs the root check and then every group. `./check.sh groups [X ...]`
+reruns only the group checks.

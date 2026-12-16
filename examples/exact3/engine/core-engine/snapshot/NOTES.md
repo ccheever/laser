@@ -1,16 +1,33 @@
 ## For the lead
 
-Please remove the five engine/core-engine/src/style_snapshot rows from
-the parent coverage.csv. WORKAROUNDS R6 assigns them solely to this
-group. The parent inventory currently duplicates them as untouched and
-counts one extra line per file. This group's wc -l total is 2,639.
-No shared declaration changes requested.
+The 1,353-line mod.rs now uses CeProjection in mount.lsrk. It imports
+shared/frames, shared/views and shared/projection_store and takes the
+four image and collection records from types.lsrk. For the generated
+native Rust interface select --owner CeProjection on the scratch join.
+The ordinary engine join resolves the same imports through join.list.
+
+The shared tables hold u32 references. They do not provide a retained
+exact-plan Value and Code store, including typed row keys and argument
+code, or an EvalState with resource tails and exact-core-eval Scope/run
+returning the original trap and reads. The image's tree and roots need
+exact-kernel-style StyleTree apply, roots, node lookup, properties and
+release. Those Rust objects still back the adapter. K owns the links,
+bindings, view allocation, tuples, token spans, collections, region set,
+journal order, pair lookup and publication. Rust materializes borrowed
+results on demand. The live reader still supplies committed slots, route
+launch and scene properties. Keep mod.rs partial at rung 2.
+
+The parent ledger now omits all five style_snapshot rows. This directory
+owns their 2,639 lines. No shared declaration changes requested.
+The step construction scratch directory now needs six zeroed u32 words
+per program. The cursor still returns dense handles. The adapter size
+and replay allocations have changed together.
 
 ## Integration
 
 Use join.list with the common engine prerequisites. The lead supplies
-base_validate with the same UTF-8 implementation in 002 as the one
-selected from 005 in this group's standalone check. support/ selects
+base_validate with the same UTF-8 implementation as the one
+selected from base 006 in this group's standalone check. support/ selects
 the JSON quote, value defaults, plan columns, viewport and evaluator
 wire declarations that full upstream files would otherwise duplicate.
 check.sh regenerates those fragments in memory and rejects any
@@ -18,13 +35,9 @@ difference. Evaluation symbols have a snapshot prefix because ce_lower
 is already the paint group's stacking search. The probes under repro/
 are dependency diagnostics and are excluded from join.list.
 
-With the integration branch at the December 15 merge, combined.assemble
-joined paint and snapshot in 36 files. Native and wasm Lean verification
-both passed with 1,660 approved and 1,041 residual sites. The all-group
-join assembled 72 files but failed on both targets with cutpoint failures
-in ce_native_symbol, ce_native_tab_spec, ce_native_tabs,
-ce_native_find_bar and ce_publish_tab_bars (479, 480, 481, 484, 485).
-Please route those to the native owner.
+The base refresh and Python 3.9 zip issue in LEAD-NOTES are addressed.
+The group check compares complete vendor files before the join. Mutation
+copies use the committed support files and the supplied CE_TYPES path.
 
 The pinned core-link fixture fails to supply Links.clipboard. Keep the
 nonzero exit of the full engine command and the stock control. See

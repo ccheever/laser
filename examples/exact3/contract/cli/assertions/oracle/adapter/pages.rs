@@ -1,8 +1,8 @@
-use crate::vnext::PureAssertScope;
+use crate::vnext::{Payloads,PureAssertScope};
 use crate::CompileError;
 use contract_syntax::RouteParamKindAst;
 use contract_types::Checked;
-use exact_plan::Value;
+
 use std::collections::BTreeMap;
 
 struct PageLoans {
@@ -28,10 +28,26 @@ impl PageLoans {
     }
 }
 
+// These views are valid only until the next VM result is stored.
+fn index_list(value:&[u8], ranges:&mut Vec<u64>)->Option<usize> {
+    loop {
+        match cli_k::cli_page_list(value,ranges).unwrap() {
+            -2=>return None,
+            -1=>ranges.resize(ranges.len()*2,0),
+            n=>return Some(usize::try_from(n).unwrap()),
+        }
+    }
+}
+
+fn slug(value:&[u8], span:u64)->Option<&str> {
+    if span==0 {return None}
+    let start=(span>>32) as usize;
+    Some(std::str::from_utf8(&value[start..start+span as u32 as usize]).unwrap())
+}
+
 pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<String,Vec<String>>>,Vec<CompileError>> {
     let mut mem=PageLoans{control:vec![0;16],paths:vec![0;512],url:vec![0;128]};
     let mut errors=Vec::new();
-    let mut result=BTreeMap::new();
     let mut op=mem.send(0,0,[0;3],["";4],&[]);
     assert_eq!(op,1);
     let file=checked.file;
@@ -71,11 +87,14 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
     assert_eq!(items.len(),selected.len());
     op=mem.send(op,1,[routes.rows.len(),routes.redirects.len(),items.len()],["";4],&[]);
     let mut table=None;
-    let mut leases=vec![Value::Unit;items.len()];
+    let mut leases=Payloads::new(items.len());
+    let mut ranges=vec![0;16];
     let mut detail=String::new();
     let mut enum_name="";
     let mut variants=Vec::new();
     let mut msg=vec![0;256];
+    let mut headers=Vec::new();
+    let mut messages:Vec<String>=Vec::new();
     loop {
         let item=mem.control[4] as usize;
         let row=mem.control[5] as usize;
@@ -99,8 +118,10 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                     Ok(steps)=>match exact_core_eval::run(&steps,&plan,&mut PureAssertScope::new(&plan)) {
                         Err(e)=>{tag=2;detail=format!("{e:?}");}
                         Ok(v)=>{
-                            if let Value::List(xs)=&v {sizes[0]=xs.len();} else {tag=3;}
-                            leases[item]=v;
+                            leases.put(mem.control[4],&v);
+                            match index_list(leases.wire(mem.control[4]).unwrap(),&mut ranges) {
+                                Some(n)=>sizes[0]=n, None=>tag=3,
+                            }
                         }
                     }
                 }
@@ -122,7 +143,7 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                 args[1]=&decl.name;
             }
             7=>{
-                let Value::List(xs)=&leases[item] else {unreachable!()};
+                let value=leases.wire(mem.control[4]).unwrap();
                 if index==0 && mem.control[13]==4 && mem.control[11]<mem.control[12] {
                     for v in &file.enums[mem.control[11] as usize].variants {
                         variants.extend_from_slice(v.name.as_bytes());
@@ -130,16 +151,16 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                     }
                 }
                 args[2]=&source(item).0.pattern;
-                if let Some(raw)=xs[index].as_str() {args[3]=raw;} else {tag=1;}
+                if let Some(raw)=slug(value,ranges[index]) {args[3]=raw;} else {tag=1;}
             }
             8=>{
                 let key=mem.control[14] as usize;
-                let id=mem.control[16+key] as usize-1;
-                let Value::List(xs)=&leases[id] else {unreachable!()};
-                let values=xs.iter().map(|v|v.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+                let id=cli_k::cli_page_lease(&mem.control).unwrap();
+                let value=leases.wire(id).unwrap();
+                let n=index_list(value,&mut ranges).unwrap();
+                let values=ranges[..n].iter().map(|&span|slug(value,span).unwrap().to_owned()).collect();
                 let table=table.get_or_insert_with(||contract_types::routes::table(routes));
-                table.routes[key].allowed_values=Some(values.clone());
-                result.insert(routes.rows[key].name.clone(),values);
+                table.routes[key].allowed_values=Some(values);
             }
             9=>{
                 let table=table.get_or_insert_with(||contract_types::routes::table(routes));
@@ -149,10 +170,9 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                 }
             }
             10=>{
-                let raw=match &leases[item] {
-                    Value::List(xs)=>xs.get(index).and_then(|v|v.as_str()).unwrap_or(""),
-                    _=>""
-                };
+                let raw=if mem.control[9]<20 {
+                    slug(leases.wire(mem.control[4]).unwrap(),ranges[index]).unwrap_or("")
+                } else {""};
                 let other=routes.rows.get(mem.paths[3] as usize).map_or("",|r|r.name.as_str());
                 let url=&mem.url[..mem.paths[4] as usize];
                 let len=loop {
@@ -162,13 +182,25 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                     if n!=-1 {break usize::try_from(n).unwrap()}
                     msg.resize(msg.len().checked_mul(2).unwrap(),0);
                 };
-                let mut fields=std::str::from_utf8(&msg[..len]).unwrap().splitn(3,'\0');
-                let pass=match fields.next().unwrap() {"routes"=>"routes",_=>unreachable!()};
-                errors.push(CompileError{pass,id:fields.next().unwrap().into(),message:fields.next().unwrap().into(),
-                    span:source(item).1.span,file:None,related:Box::new([])});
+                // Keep the exact K-produced ID and text on the same lease.
+                let id=messages.len() as u32;
+                headers.resize(headers.len()+6,0);
+                assert!(cli_k::cli_report(2,id,mem.control[4],id,id+1,&mut headers).unwrap());
+                messages.push(String::from_utf8(msg[..len].to_vec()).unwrap());
             }
-            100=>return Ok(Some(result)),
-            101=>return Err(errors),
+            100=>return Ok(Some(table.unwrap().routes.into_iter()
+                .filter_map(|row|row.allowed_values.map(|values|(row.name,values))).collect())),
+            101=>{
+                for row in headers.chunks_exact(6) {
+                    let mut fields=messages[row[1] as usize].splitn(3,'\0');
+                    let pass=match (row[0],fields.next()) {(2,Some("routes"))=>"routes",_=>unreachable!()};
+                    let id=fields.next().unwrap().into();
+                    let message=messages[row[2] as usize].splitn(3,'\0').nth(2).unwrap().into();
+                    errors.push(CompileError{pass,id,message,span:source(row[3] as usize).1.span,
+                        file:None,related:Box::new([])});
+                }
+                return Err(errors)
+            }
             _=>panic!("page request {op}"),
         }
         op=mem.send(op,tag,sizes,args,&variants);

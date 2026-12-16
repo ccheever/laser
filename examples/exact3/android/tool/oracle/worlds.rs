@@ -67,6 +67,24 @@ fn app_cases() {
         "{\"worlds\":1,\"worlds\":null}",
         r#"{"wor\u006cds":{"world":"\u2003test\t"}}"#,
         r#"{"x":{"worlds":{"world":"9bad"}}}"#,
+        // Keys at the six-byte key buffer, nested values, and objects after
+        // the worlds object closes.
+        r#"{"worlds":{"worlds":"exact-game-a"}}"#,
+        r#"{"worldsX":{"world":"exact-game-a"}}"#,
+        r#"{"worlds":{"worldx":"exact-game-a"}}"#,
+        r#"{"worlds":{"worl":"exact-game-a"}}"#,
+        r#"{"worlds":{"world":{"a":1}}}"#,
+        r#"{"worlds":{"world":{"a":1,"b":2}}}"#,
+        r#"{"worlds":{"world":["a",{"b":1}]}}"#,
+        r#"{"worlds":{"world":"exact-game-a"},"x":{"y":1,"z":2}}"#,
+        r#"{"worlds":{"world":"exact-game-a"},"x":{"world":"q"}}"#,
+        r#"{"worlds":{"world":"exact-game-a","other":{"q":1}}}"#,
+        r#"{"worlds":{"world":"exact-game-a"}}"#,
+        r#"{"worlds":{"world":"exact-game-a"},"worlds":{"world":{"x":{}}}}"#,
+        // A nested object closes before the next worlds key.
+        r#"{"worlds":{"world":{"a":1},"other":"x"}}"#,
+        r#"{"worlds":{"x":{},"world":"exact-game-a"}}"#,
+        r#"{"worlds":{"x":[{}],"world":"exact-game-a"}}"#,
     ] {
         app_case(s, true);
     }

@@ -1,0 +1,117 @@
+from "types.lsrk" import G3Request
+
+// Single registration per catalogue. A selection is absent (0), empty
+// (1) or requests the socket variant (2).
+@export_abi
+pub fn g3_model_draw_begin(registered, moving, selection, sockets: bool) -> u32:
+	if registered: return GD_NONE
+	if not moving or not selection: return 0
+	if sockets: return 2
+	return 1
+
+@export_abi
+pub fn g3_model_draw_capacity(vertices, indices, parts: u32) -> G3Request:
+	if indices>0x7fffffff: return g3_map_end()
+	return G3Request(serial: 0, generation: 0, op: 1, target: parts, offset: 0, first: vertices, count: 2*indices)
+
+// Six arrays then two sampler bindings. serial is the binding.
+// generation holds the number of levels or the anisotropy.
+@export_abi
+pub fn g3_model_draw_pool(i, layers, enc, anisotropy: u32) -> G3Request:
+	if i>=8: return g3_map_end()
+	if i>=6:
+		return G3Request(serial: as_u64(i)+2, generation: anisotropy, op: 3, target: i-6, offset: 0, first: 0, count: 0)
+	var q=g3_model_pool_shape(i:, layers:, enc:)
+	if q.op==0: return q
+	q.serial=as_u64(i)+2
+	q.generation=9+i%3
+	if layers==0:
+		q.op=2
+		q.generation=1
+	return q
+
+// Expand the 28-byte solid stride to the 36-byte model stride. Keep
+// indices for both winding orders adjacent in one allocation.
+@export_abi
+pub fn g3_model_draw_cube(edit vertices: Slice[u32], edit indices: Slice[u32]) -> bool:
+	if vertices.len<216 or indices.len<72: return false
+	var v: FixedArray[u32,168]=fixed_new()
+	var ix: FixedArray[u32,36]=fixed_new()
+	let half: u32=0x3f000000
+	let cube=g3_shape_cuboid(x: half, y: half, z: half, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice())
+	if cube.vertex_count!=24 or cube.index_count!=36: return false
+	for i in 0..<24:
+		for j in 0..<7: vertices[9*i+j]=v[7*i+j]
+		vertices[9*i+7]=0
+		vertices[9*i+8]=0
+	for i in 0..<36: indices[i]=ix[i]
+	for i in 0..<12:
+		indices[36+3*i]=ix[3*i]
+		indices[37+3*i]=ix[3*i+2]
+		indices[38+3*i]=ix[3*i+1]
+	return true
+
+fn g3_map_end() -> G3Request:
+	return G3Request(serial: 0, generation: 0, op: 0, target: 0, offset: 0, first: 0, count: 0)
+
+@export_abi
+pub fn g3_model_draw_table(shadows: bool, edit at: Slice[u32]) -> bool:
+	if at.len<6: return false
+	at[0]=0
+	at[1]=4
+	at[2]=8
+	at[3]=0
+	at[4]=4
+	at[5]=0
+	if shadows:
+		at[2]=16
+		at[3]=8
+		at[4]=12
+		at[5]=18
+	return true
+
+// op selects model, missing model or socket stand. target is the
+// material class. first selects the fragment entry (0 denotes depth).
+// The low five bits of count request sun read, bias, alpha blend,
+// disabled depth writes and back-to-front sorting respectively.
+@export_abi
+pub fn g3_model_draw_register(shadows, sockets: bool, step: u32) -> G3Request:
+	var modes: u32=1
+	if shadows: modes=2
+	var op: u32=1
+	var sun: u32=0
+	var depth=false
+	var kind: u32=0
+	if step<8*modes:
+		sun=step/8
+		depth=step%8>=4
+		kind=step%4
+	else if step<10*modes:
+		sun=(step-8*modes)/2
+		kind=4+step%2
+	else if step<12*modes:
+		op=2
+		sun=(step-10*modes)/2
+		depth=step%2==1
+	else:
+		if not sockets or step>=24*modes: return g3_map_end()
+		op=3
+		sun=(step-12*modes)/12
+		depth=step%12>=6
+		kind=step%6
+		if depth and kind>3: kind=3
+	var entry: u32=0
+	var flags: u32=0
+	if depth:
+		if sun==1: flags=2
+	else:
+		entry=1+kind/2+3*sun
+		if sun==1: flags=1
+		if kind>=4: flags+=28
+	return G3Request(serial: as_u64(step), generation: sun, op:, target: kind, offset: 0, first: entry, count: flags)
+
+// Payload row one is uploaded before any part reservations.
+@export_abi
+pub fn g3_map_placeholder(edit dst: Slice[u8]) -> bool:
+	let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0x3f800000)
+	return g3_encode(m: magenta, edit dst:)

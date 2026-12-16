@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [],
@@ -9,12 +9,12 @@
       "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
     ],
     "native64": {
-      "approved": 1503,
-      "residual": 872
+      "approved": 2372,
+      "residual": 1242
     },
     "wasm32": {
-      "approved": 1503,
-      "residual": 872
+      "approved": 2372,
+      "residual": 1242
     }
   },
   "rung2": {
@@ -22,7 +22,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
     ],
-    "passed": 567,
+    "passed": 786,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

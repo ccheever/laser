@@ -361,3 +361,48 @@ pub fn test_present_and_style_entry() -> bool:
 	if se_present(edit state: state.as_mut_slice(), step: 1, revision: 1, ok: true)!=2: return false
 	if se_style(edit state: state.as_mut_slice(), step: 0, staged: false, ok: true)!=2: return false
 	return se_style(edit state: state.as_mut_slice(), step: 0, staged: true, ok: true)==1
+
+pub fn test_walk_previous_at_live_end() -> bool:
+	// Reserve a second slot to make a one-past read observable even
+	// when the storage itself has room for that row.
+	var rows: FixedArray[u64, 15]=fixed_new()
+	rows[0]=1
+	rows[3]=26
+	rows[4]=99
+	rows[9]=26
+	rows[10]=99
+	if se_walk(rows: rows.as_slice(), previous: 1, actual: 5)!=3: return false
+	if se_walk(rows: rows.as_slice(), previous: 4294967297, actual: 5)!=SE_NONE: return false
+	if se_walk(rows: rows.as_slice(), previous: 4294967298, actual: 5)!=SE_NONE: return false
+	rows[0]=2
+	return se_walk(rows: rows.as_slice(), previous: 4294967298, actual: 5)==4294967299
+
+pub fn test_preimage_short_digest() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	digest[0]=33
+	if se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice().take_mut(15)): return false
+	if digest[0]!=33: return false
+	return se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice())
+
+pub fn test_inline_scroll() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	var data: FixedArray[u8, 4]=fixed_new()
+	var row: FixedArray[u64, 6]=fixed_new()
+	let bits: u64=0x8000000000000000
+	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 7, verdict: 99, scalar: bits, a: b"box", b: b"B", c: b"")!=0: return false
+	if not se_row(rows: words.as_slice(), index: 0, edit dst: row.as_mut_slice()): return false
+	if row[0]!=7 or row[2]!=bits or row[3]!=3 or row[4]!=12884901889: return false
+	if not data.as_slice().eq_at(0, b"boxB"): return false
+	return se_clear(edit rows: words.as_mut_slice())==0
+
+pub fn test_journal_transitions() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	if se_disposition(tag: 5, disposition: 0, failed: true)!=1: return false
+	if not se_journal(tag: 8, verdict: 99, moved: false, admitted: true, keep: true): return false
+	if se_replay(tag: 21, expected: 99, actual: 99, after: false)!=0: return false
+	if se_present(edit state: state.as_mut_slice(), step: 2, revision: 17, ok: true)!=3: return false
+	if state[2]!=17 or state[3]!=0: return false
+	if se_present(edit state: state.as_mut_slice(), step: 4, revision: 17, ok: true)!=0 or state[2]!=0: return false
+	if se_finish(edit state: state.as_mut_slice(), tag: 25, verdict: 99, disposition: 0, moved: false, opened: true, ok: true)!=6: return false
+	if state[1]!=SE_NONE: return false
+	return se_live(ticket: 1, session: 2, owner: 3, other_ticket: 1, other_session: 2, other_owner: 3, same_kind: true)

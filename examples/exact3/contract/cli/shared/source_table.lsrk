@@ -1,0 +1,85 @@
+from "shared.lsrk" import CliCompileError, CliRelatedLocation, CliSpan, CliRange
+
+// Zip the column vectors once at load time. Local source ids start at
+// zero for each table. This value and its suffix belong to the loader.
+pub record CliSourceUnit:
+	path: u32
+	origin: u32
+	home: u32
+	digest: u32
+	text: u32
+
+pub record CliSourceTable:
+	first: u32
+	count: u32
+
+pub fn cli_source_table(units: Arena[CliSourceUnit]) -> CliSourceTable:
+	return CliSourceTable(first: units.len, count: 0)
+
+pub fn cli_source_append(edit units: Arena[CliSourceUnit], edit table: CliSourceTable, unit: CliSourceUnit) -> bool:
+	facets no_gc
+	requires table.first<=units.len
+	requires table.count<=units.len-table.first
+	if table.count!=units.len-table.first: return false
+	if unit.path==4294967295 or unit.origin==4294967295 or unit.digest==4294967295 or unit.text==4294967295: return false
+	if not units.push(unit): return false
+	table.count+=1
+	return true
+
+pub fn cli_source_find(units: Arena[CliSourceUnit], table: CliSourceTable, path: u32) -> u32:
+	facets no_gc, fuel
+	requires table.first<=units.len
+	requires table.count<=units.len-table.first
+	for i in 0..<table.count:
+		if units.at(table.first+i).path==path: return i
+	return 4294967295
+
+pub fn cli_source_unit(units: Arena[CliSourceUnit], table: CliSourceTable, id: u32) -> CliSourceUnit:
+	requires table.first<=units.len
+	requires table.count<=units.len-table.first
+	requires id<table.count
+	return units.at(table.first+id)
+
+// Commit only after every path has a replacement. A failed strip_prefix
+// result is an absent ID, including one in the last slot of the batch.
+pub fn cli_source_relocate(edit units: Arena[CliSourceUnit], table: CliSourceTable, paths: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires table.first<=units.len
+	requires table.count<=units.len-table.first
+	if paths.len!=table.count: return false
+	for i in 0..<paths.len:
+		if paths[i]==4294967295: return false
+	for i in 0..<paths.len:
+		let at=table.first+i
+		var unit=units.at(at)
+		unit.path=paths[i]
+		units[at]=unit
+	return true
+
+fn cli_source_file(units: Arena[CliSourceUnit], table: CliSourceTable, spans: Arena[CliSpan], span: u32) -> u32:
+	if span>=spans.len: return 4294967295
+	let id=spans.at(span).source_id
+	if id>=table.count: return 4294967295
+	return units.at(table.first+id).path
+
+// Sources::resolve replaces the primary file unconditionally and fills
+// *only* absent related files. Validate the whole list before mutating.
+pub fn cli_source_resolve(units: Arena[CliSourceUnit], table: CliSourceTable, spans: Arena[CliSpan], lists: Arena[CliRange], edit related: Arena[CliRelatedLocation], edit error: CliCompileError) -> bool:
+	facets no_gc, fuel
+	requires table.first<=units.len
+	requires table.count<=units.len-table.first
+	if error.related>=lists.len: return false
+	let range=lists.at(error.related)
+	if range.start>range.end or range.end>related.len: return false
+	let primary=cli_source_file(units:,table:,spans:,span: error.span)
+	if primary==4294967295: return false
+	for i in range.start..<range.end:
+		let r=related.at(i)
+		if r.file==4294967295 and cli_source_file(units:,table:,spans:,span: r.span)==4294967295: return false
+	error.file=primary
+	for i in range.start..<range.end:
+		var r=related.at(i)
+		if r.file==4294967295:
+			r.file=cli_source_file(units:,table:,spans:,span: r.span)
+			related[i]=r
+	return true

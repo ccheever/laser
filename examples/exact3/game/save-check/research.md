@@ -4,11 +4,17 @@ Seven calls in harness and migrations exercise save-check. The other cases direc
 
 ## Completion contract
 
-The identity words use game core's frozen GcIdentity. The merged head.lsrk reads both original and resaved identities. The replay compares each at-most-28-byte prefix with the Rust result. The host converts decode tags to the game error type for Display. Game data text handles hex and UTF-8. Snapshot 002 supplies byte comparison. The first call lends 5 + 2n words for n fixtures. Only K writes them. Effects 1 and 2 enumerate identities and registration. Effects 3 through 8 load and compare the ordinary and reported worlds. Effects 9 through 14 invoke the drive and check the new hash, target, save and second load. The caller must complete each effect once. The request names the live fixture, so the game retains its callback and all typed Sim values. There is no cancellation API. The adapter drops its loans and handles at exit.
+The identity words use game core's frozen GcIdentity. The merged head.lsrk reads both original and resaved identities. The replay compares each at-most-28-byte prefix with the Rust result. The host converts decode tags to the game error type for Display. Game data text handles hex and UTF-8. Snapshot 007 supplies byte comparison. The first call lends 5 + 2n words for n fixtures. Only K writes them. Effects 1 and 2 enumerate identities and registration. Effects 3 through 8 load and compare the ordinary and reported worlds. Effects 9 through 14 invoke the drive and check the new hash, target, save and second load. The caller must complete each effect once. The request names the live fixture, so the game retains its callback and all typed Sim values. There is no cancellation API. The adapter drops its loans and handles at exit.
 
 LoadReport is a pair of ordered vectors of unsigned fields with derived Debug and Eq. The bridge passes Debug bytes for both reports, preserving order, all counters and the development-only visited field. K compares those bytes, chooses the first failure and renders the outer diagnostic. This representation depends on the pinned Debug implementation. K inspects the migrated counters after reloading. The differential generator records the maximum counter because a single nonzero value triggers refusal. Private tests inject a later nonzero counter, a pre-drive hash mismatch and a reload hash mismatch.
 
-The 18 traces include the seven calls from the original fixtures, an empty registration and ten generated successes or short saves. A second capture pass drives typed game operations on the same fixtures, with terminal text and status taken from the unmodified crate. A non-repeatable drive would need instrumentation. The other ten test files and most migration cases exercise core directly, so their successful Cargo runs provide no K evidence for those cases. The stock and overlay Belfry runs each failed kept_second_bell_reaches_the_pinned_summit on an extra field change, id 7553442256161566905. Both include the smoke tests with --no-fail-fast.
+The 18 traces include the seven calls from the original fixtures, an empty registration and ten generated successes or short saves. A second capture pass drives typed game operations on the same fixtures, with terminal text and status taken from the unmodified crate. A non-repeatable drive would need instrumentation. A further 35 Rust identity comparisons cover prefixes at seven lengths for save versions 2 through 6. The stock and overlay Belfry runs each failed kept_second_bell_reaches_the_pinned_summit on an extra field change, id 7553442256161566905. Both include the smoke tests with --no-fail-fast.
+
+## Individual core cases
+
+A separate scratch build combines save-check with the checked-in core/saves, core/schema and data/slots providers. It uses their actual Rust adapters for the save protocol, registration layout checks and default-field cursor. It checks each original test file against the reference bytes before running every case separately, including the ignored guide case. See core_cases in evidence.json for each successful K entry and the entry whose forced absence failed each case. The combined run exercises specific K operations inside the typed game. It does not establish a full K implementation of Sim, the game callbacks or the derived codecs.
+
+Of 47 cases, 46 both completed a K call and failed when an entry was skipped. The remaining registration test passes a panic closure directly to the Rust refusal harness. The closure never invokes a game operation. Its file stays partial.
 
 ## Additional refusal tests
 
@@ -20,13 +26,21 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 131.62 | 84.94–144.62 | 9984–10752 |
-| K | 133.32 | 64.64–191.96 | 9984–11520 |
+| Rust | 100.35 | 66.29–129.18 | 9984–11520 |
+| K | 80.32 | 64.76–139.81 | 9984–11520 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 18 Rust comparisons in one group. Optimized native, forced sanitizer checks and Pilot agreed. The WebAssembly group passed under Node. The suite rejected 17 source mutations. Lean approved 125 sites with 67 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
+[Evidence](evidence.json) records 53 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed both WebAssembly groups. The suite rejected 18 source mutations. Lean approved 145 sites with 79 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
 
 ## Generated comparisons
 
 The seeded run compared 2,000,000 results across 2 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
+
+## Registration outcomes
+
+The unchanged test binaries still show zero game calls for the seeded panic. The test-specific replay in oracle/registration.rs catches each closure once and lends the same outcome to the original refusal helper and gsc_registration. It resumes the unwind for that helper if the callback panicked. The game dependency exposes the Fragment’s stored text through Display. K decides whether the result is an initial-content error, checks E0138 and the six arguments, and searches the message for both required words. No exception handler or test predicate is included in the shipped K module list.
+
+The replay covers the five refusal test functions, including both calls in the chain test. A separate original case tests direct migrations through the save provider. The checker requires the seeded panic to produce a panic tag and false, records stock answers for fixed examples and compares one million generated typed errors. Skipping the K predicate must fail every participating test. The additional replay leaves the original Rust suite and the independent zero-call assertion intact.
+
+The [registration sweep](oracle/kmutate-registration.tsv) on 3214567e rejected 29 of 30 changes. Removing the outcome guard is equivalent on callback inputs. Only the InitialContent variant has a code field and every other tag fails the next guard. The original check.lsrk sample is unchanged.

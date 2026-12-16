@@ -7,6 +7,15 @@ fn is_outside(s: &str) -> bool {
     k::cl_bundled_outside(s.as_bytes()).unwrap() != 0
 }
 
+pub(crate) fn asset_text(bytes: &[u8]) -> Result<&str, String> {
+    let mut buf = [0; 64];
+    let n = k::cl_assets_utf8(bytes, &mut buf).unwrap();
+    if n != 0 {
+        return Err(std::str::from_utf8(&buf[..n as usize]).unwrap().to_owned());
+    }
+    Ok(std::str::from_utf8(bytes).expect("K validated the file"))
+}
+
 enum Row<'a> {
     View(&'a [Node]),
     Node(&'a Node),
@@ -91,14 +100,7 @@ fn sources(view: &[Node]) -> (String, Vec<u32>, Vec<Span>) {
         i += 1;
     }
     let mut rows = vec![0; 2 * i];
-    let n = k::cl_assets_sources(
-        text.as_bytes(),
-        &nodes,
-        &edges,
-        &mut vec![0; 2 * i],
-        &mut rows,
-    )
-    .unwrap();
+    let n = k::cl_assets_sources(text.as_bytes(), &nodes, &edges, &mut rows).unwrap();
     let mut visits = vec![];
     let mut positions = vec![];
     for r in rows[..n as usize].chunks_exact(2) {
@@ -142,6 +144,7 @@ pub(crate) fn check(
 ) -> (Vec<LowerError>, Vec<LowerError>) {
     let (mut errors, mut warnings) = (vec![], vec![]);
     let (text, visits, positions) = sources(view);
+    let mut slots = vec![0; 2 * positions.len() + 1];
     for (i, span) in positions.into_iter().enumerate() {
         let row = &visits[7 * i..];
         let s = &text[row[1] as usize..row[2] as usize];
@@ -151,15 +154,15 @@ pub(crate) fn check(
             &visits,
             u32::try_from(i).expect("asset offset exceeds u32"),
             &mut dst,
+            &mut slots,
         )
         .unwrap();
         let skip = u32::try_from(result >> 32).unwrap();
         if skip != u32::MAX {
             if let Ok(bytes) = std::fs::read(root.join(&s[skip as usize..])) {
-                if !k::cl_bundled_raster(&bytes).unwrap() {
-                    let parsed = String::from_utf8(bytes)
-                        .map_err(|e| e.to_string())
-                        .and_then(|t| exact_svg_file::parse(&t).map_err(|e| e.to_string()));
+                if !k::cl_bundled_raster(&bytes[..bytes.len().min(12)]).unwrap() {
+                    let parsed = asset_text(&bytes)
+                        .and_then(|t| exact_svg_file::parse(t).map_err(|e| e.to_string()));
                     let mut emit = |detail: String, refused| {
                         let mut buf = vec![0; s.len() + detail.len() + 320];
                         let n = k::cl_bundled_check(

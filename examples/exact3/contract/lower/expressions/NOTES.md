@@ -7,17 +7,35 @@ templates.lsrk after the exact-num writer. Deduplicate the identical
 vendor paths. The group has 2,942 physical lines in the Rust inventory
 or 2,949 segments in the aggregate ledger.
 
-* Entry must assign occurrence IDs within the same checked generation
-  used by the builder. Expose a lookup keyed by generation, scope and
-  occurrence. Return a resolved reference kind and ID, its type ID and
-  an explicit inference state for nested ternaries. Keep absence distinct
-  from recorded inference failure. Fill a memo once at outer inference,
-  preserve it during nested visits, and drop it at the outer return or
-  refusal. See repro/checked_scope.lsrk and BLOCKERS.md.
+* The consumer in visits.lsrk imports the lead's occurrences, typed and
+  functions modules. Stage it as a caller of expressions.lsrk. Keep the
+  assembler manifest separate to avoid making typed.lsrk import itself.
+  Remove table.lsrk from the assembler join and import base_map_bytes
+  from the same table module as functions.lsrk. See oracle/services.py.
+  A flat parent join can append visits.lsrk after the three shared
+  modules and the expression sources, stripping its import lines.
+* The function map, resolved load checks and scoped ternary records now
+  run through these services. The remaining need in expr.rs is a live
+  projection from the checked file to ordered expression children and
+  scope edges. Supply the checked lexical reference kind and target,
+  a type handle for each visit and the actual branch inference events
+  for Ternary, Let, Match and Typed. The types group's ternaries.lsrk
+  records supplied results. It does not compute those results. Preserve
+  missing versus failed versus typed, even on early exits.
+* Give the active builder a way to admit an emitted range and return
+  its code handle in one K invocation. The native adapter currently
+  replays the private emission on receipt of the offset and compares
+  all bytes before cl_typed_commit. A persistent job would avoid that
+  replay and rehydrating the function arena for each query.
 * cl_expr_code consumes postorder rows as specified in README.md. It
   returns a length including Return. Discard the body on CL_NONE. An
   unprojected expression still needs the typed visitor. Supply checked
   type and string IDs from the same builder that will intern this body.
+* Join callback_scope.lsrk with callbacks.lsrk. The live adapter inserts
+  the typed arrow at the split returned by cl_expr_callback_scope. Keep
+  the builder’s actual branch target and parameter types in the same
+  generation as the child visit. On failure unwind only the locals this
+  callback reserved, preserving any effects of a failed nested request.
 * Consume cl_declare_shapes through the first failed ty_id in order.
   Initialize the static derive cache once on admission. A retry retains
   the name order and generation. cl_expr_static_program issues reservations

@@ -7,13 +7,102 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileProtectionClass {
     Complete,
     CompleteUnlessOpen,
     CompleteUntilFirstUserAuthentication,
     None,
+}
+
+// The serializer requires static variant names. The K policy codec owns
+// both directions of the name table.
+const CLASSES: [FileProtectionClass; 4] = [
+    FileProtectionClass::Complete,
+    FileProtectionClass::CompleteUnlessOpen,
+    FileProtectionClass::CompleteUntilFirstUserAuthentication,
+    FileProtectionClass::None,
+];
+fn protection_names() -> &'static [&'static str; 4] {
+    static LABELS: OnceLock<[&str; 4]> = OnceLock::new();
+    static NAMES: OnceLock<[String; 4]> = OnceLock::new();
+    LABELS.get_or_init(|| {
+        NAMES
+            .get_or_init(|| {
+                std::array::from_fn(|i| {
+                    let mut buf = [0; 48];
+                    let n = k::doc_protection_name(i as u32, &mut buf).unwrap();
+                    string(&buf[..n as usize])
+                })
+            })
+            .each_ref()
+            .map(String::as_str)
+    })
+}
+impl Serialize for FileProtectionClass {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_unit_variant(
+            "FileProtectionClass",
+            *self as u32,
+            protection_names()[*self as usize],
+        )
+    }
+}
+struct ClassId(FileProtectionClass);
+impl<'de> Deserialize<'de> for ClassId {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Id;
+        impl serde::de::Visitor<'_> for Id {
+            type Value = ClassId;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("variant identifier")
+            }
+            fn visit_u64<E: serde::de::Error>(self, i: u64) -> Result<ClassId, E> {
+                CLASSES
+                    .get(i as usize)
+                    .filter(|_| i < 4)
+                    .copied()
+                    .map(ClassId)
+                    .ok_or_else(|| {
+                        E::invalid_value(
+                            serde::de::Unexpected::Unsigned(i),
+                            &"variant index 0 <= i < 4",
+                        )
+                    })
+            }
+            fn visit_bytes<E: serde::de::Error>(self, s: &[u8]) -> Result<ClassId, E> {
+                self.visit_str(&String::from_utf8_lossy(s))
+            }
+            fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<ClassId, E> {
+                CLASSES
+                    .get(k::doc_protection_tag(s.as_bytes()).unwrap() as usize)
+                    .copied()
+                    .map(ClassId)
+                    .ok_or_else(|| E::unknown_variant(s, protection_names()))
+            }
+        }
+        d.deserialize_identifier(Id)
+    }
+}
+impl<'de> Deserialize<'de> for FileProtectionClass {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Class;
+        impl<'de> serde::de::Visitor<'de> for Class {
+            type Value = FileProtectionClass;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("enum FileProtectionClass")
+            }
+            fn visit_enum<A: serde::de::EnumAccess<'de>>(
+                self,
+                a: A,
+            ) -> Result<Self::Value, A::Error> {
+                let (ClassId(id), v) = a.variant::<ClassId>()?;
+                serde::de::VariantAccess::unit_variant(v)?;
+                Ok(id)
+            }
+        }
+        d.deserialize_enum("FileProtectionClass", protection_names(), Class)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,10 +155,20 @@ pub enum MultipartPart {
     },
 }
 
-use DocumentsError::*;
 use std::sync::OnceLock;
+use DocumentsError::*;
 fn capacity() -> DocumentsError {
     Io("document storage exceeds K capacity".into())
+}
+fn grow<T: Default + Clone>(loan: &mut Vec<T>) -> Result<(), DocumentsError> {
+    let n = loan.len().saturating_mul(2).min(u32::MAX as usize);
+    if n <= loan.len() {
+        return Err(capacity());
+    }
+    loan.try_reserve_exact(n - loan.len())
+        .map_err(|_| capacity())?;
+    loan.resize(n, T::default());
+    Ok(())
 }
 fn io_error(e: io::Error) -> DocumentsError {
     Io(e.to_string())
@@ -143,22 +242,31 @@ impl CrossPlatformKeptStore {
             vec![]
         };
 
-        let size = u32::try_from(raw.len())
-            .ok()
-            .and_then(|n| n.checked_mul(2)?.checked_add(128))
-            .ok_or_else(capacity)?;
+        Self::from_bytes(path, exists, &raw)
+    }
+    fn from_bytes(path: PathBuf, exists: bool, raw: &[u8]) -> Result<Self, DocumentsError> {
+        let size = u32::try_from(raw.len()).map_err(|_| capacity())?;
         let mut index = vec![0; raw.len() / 16 + 5];
-        let mut blob = vec![0; size as usize];
+        let mut blob = vec![0; size.saturating_mul(2).saturating_add(128) as usize];
         let mut text = vec![0; raw.len()];
-        match k::doc_open(exists, &raw, &mut index, &mut blob, &mut text).unwrap() {
-            0 => {}
-            1 => {
-                let mut diagnostic = vec![0; raw.len() + 256];
-                let n = k::doc_diagnostic(&raw, &mut diagnostic).unwrap();
-                return Err(Io(string(&diagnostic[..n as usize])));
+        loop {
+            match k::doc_open(exists, raw, &mut index, &mut blob, &mut text).unwrap() {
+                0 => break,
+                1 => {
+                    let mut diagnostic = vec![0; size.saturating_add(512) as usize];
+                    let n = k::doc_diagnostic(raw, &mut diagnostic).unwrap();
+                    if n == u32::MAX {
+                        return Err(capacity());
+                    }
+                    return Err(Io(string(&diagnostic[..n as usize])));
+                }
+                2 => return Err(Io("kept document manifest checksum mismatch".into())),
+                3 => {
+                    grow(&mut blob)?;
+                    grow(&mut index)?;
+                }
+                _ => unreachable!(),
             }
-            2 => return Err(Io("kept document manifest checksum mismatch".into())),
-            _ => return Err(Io("invalid kept document manifest".into())),
         }
         let views = (0..k::doc_count(&index).unwrap())
             .map(|_| OnceLock::new())
@@ -260,20 +368,24 @@ impl CrossPlatformKeptStore {
                 }
                 3 => return Err(InvalidPortalId(id)),
                 4 => {
-                    u32::try_from(self.blob.len() * 2 + 160).map_err(|_| capacity())?;
-                    u32::try_from(self.index.len() * 2).map_err(|_| capacity())?;
-                    self.index.resize(self.index.len() * 2, 0);
-                    self.blob.resize(self.blob.len() * 2, 0);
+                    grow(&mut self.index)?;
+                    grow(&mut self.blob)?;
                 }
                 5 => panic!("attempt to add with overflow"),
                 _ => unreachable!(),
             }
         };
         self.views = (0..self.len()).map(|_| OnceLock::new()).collect();
-        let size = u32::try_from(self.blob.len() + 160).map_err(|_| capacity())?;
-        let mut bytes = vec![0; size as usize];
-        let written = k::doc_save(&self.index, &self.blob, &mut bytes).unwrap();
-        atomic_write_synced(&self.path, &bytes[..written as usize])?;
+        // Retry serialization only. The successful insertion is already live.
+        let mut bytes = vec![0; self.blob.len().saturating_add(160).min(u32::MAX as usize)];
+        loop {
+            let written = k::doc_save(&self.index, &self.blob, &mut bytes).unwrap();
+            if written != u32::MAX {
+                atomic_write_synced(&self.path, &bytes[..written as usize])?;
+                break;
+            }
+            grow(&mut bytes)?;
+        }
         Ok(string(&url[..n]))
     }
 }

@@ -1,0 +1,45 @@
+pub record TeWalkVisit:
+	cell: u32
+	count: u32
+	width: i32
+	estimated: u32
+	mode: u32
+
+pub record TeVisitedRange:
+	id: u32
+	from_cell: u32
+	next_cell: u32
+
+sum TeVisitMode:
+	Metrics
+	Publish
+	Unknown
+
+fn te_visit_mode(tag: u32) -> TeVisitMode:
+	if tag==0: return TeVisitMode.Metrics
+	if tag==1: return TeVisitMode.Publish
+	return TeVisitMode.Unknown
+
+fn te_range_id(id: u32) -> bool:
+	return id!=0xffffffff
+
+fn te_can_visit(id: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(id)
+
+pub fn te_walk_open(publish: bool) -> TeWalkVisit:
+	return TeWalkVisit(cell: 0, count: 0, width: 0, estimated: 0, mode: as_u32(publish))
+
+pub fn te_visit_line(edit walk: TeWalkVisit, edit rows: Arena[TeVisitedRange], id, start, next: u32, used: i32, exact: bool) -> bool:
+	if start!=walk.cell or next<=start or walk.count==0xffffffff: return false
+	let mode=te_visit_mode(walk.mode)
+	match mode:
+		TeVisitMode.Publish:
+			if not te_can_visit(id, te_range_id): return false
+			if not rows.push(TeVisitedRange(id:, from_cell: start, next_cell: next)): return false
+		TeVisitMode.Metrics: walk.mode=0
+		TeVisitMode.Unknown: return false
+	walk.cell=next
+	walk.count+=1
+	if used>walk.width: walk.width=used
+	if not exact: walk.estimated=1
+	return true

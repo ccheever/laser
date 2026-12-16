@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
@@ -18,21 +18,21 @@
       "$GROUP/vendor/base/text.lsrk\t005,006",
       "$GROUP/vendor/base: 5 files match 006, copied 0"
     ],
-    "sha256": "047763c87cd8825d69db5e910fb3112e94795e30e17ff93797f091e001694dba",
+    "sha256": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
     "native64": {
-      "approved": 122,
-      "residual": 42,
+      "approved": 158,
+      "residual": 69,
       "full_graph": {
-        "approved": 494,
-        "residual": 279
+        "approved": 530,
+        "residual": 306
       }
     },
     "wasm32": {
-      "approved": 122,
-      "residual": 42,
+      "approved": 158,
+      "residual": 69,
       "full_graph": {
-        "approved": 494,
-        "residual": 279
+        "approved": 530,
+        "residual": 306
       }
     }
   },
@@ -46,30 +46,70 @@
       "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/rows.wasm",
       "node oracle/wasm.mjs $TMPDIR/rows.wasm $TMPDIR/rows.bin",
       "rustc --edition=2021 -O --crate-name web_sanitize_k --crate-type=rlib oracle/adapter/bindings.rs -L $TMPDIR -lstatic=sanitize -o $TMPDIR/libweb_sanitize_k.rlib",
+      "rustc --edition=2021 -O --cfg poison --crate-name web_sanitize_k --crate-type=rlib oracle/adapter/bindings.rs -L $TMPDIR -lstatic=sanitize -o $TMPDIR/poison/libweb_sanitize_k.rlib",
       "rustc --edition=2021 oracle/adapter/constants.rs -L $TMPDIR -o $TMPDIR/constants",
       "$TMPDIR/constants",
-      "rustc oracle/compare.rs -O --edition=2021 @$TMPDIR/libs -L $TMPDIR --extern web_sanitize_k=$TMPDIR/libweb_sanitize_k.rlib -o $TMPDIR/compare",
-      "$TMPDIR/compare 1000000",
-      "rustc $TMPDIR/bypass.rs -O --edition=2021 @$TMPDIR/libs -L $TMPDIR --extern web_sanitize_k=$TMPDIR/libweb_sanitize_k.rlib -o $TMPDIR/bypass",
+      "rustc oracle/compare.rs -O --edition=2021 @$TMPDIR/libs -L $TMPDIR --extern web_sanitize_k=$TMPDIR/poison/libweb_sanitize_k.rlib -o $TMPDIR/compare",
+      "rustc $TMPDIR/bypass.rs -O --edition=2021 @$TMPDIR/libs -L $TMPDIR --extern web_sanitize_k=$TMPDIR/poison/libweb_sanitize_k.rlib -o $TMPDIR/bypass",
+      "$TMPDIR/bypass 256",
+      "rustc $TMPDIR/bypass.rs -O --edition=2021 @$TMPDIR/libs -L $TMPDIR --extern web_sanitize_k=$TMPDIR/poison/libweb_sanitize_k.rlib -o $TMPDIR/bypass",
       "SKIP_ENTRY='' $TMPDIR/bypass 256",
       "SKIP_ENTRY=escape_inline_script $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=escape_inline_style $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=image_runtime_js $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=media_runtime_js $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=href_runtime_js $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=route_href_runtime_js $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=fragment_href_runtime_js $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=wrap_fragment_href $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=admit_dynamic_svg_tag $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=namespace_svg_def_id $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=svg_local_ref $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=admit_dynamic_svg_attr $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=admit_dynamic_css_value $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=admit_mathml_tag_and_attr $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=admit_url_scheme $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=allowed_schemes $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=allowed_schemes_pattern $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
       "SKIP_ENTRY=runtime_safe_href_js $TMPDIR/bypass 256",
+      "$TMPDIR/bypass 256",
+      "$TMPDIR/compare 1000000",
+      "$TMPDIR/compare wide",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
+      "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
+      "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
       "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
       "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin",
       "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
@@ -117,7 +157,7 @@
       "$LASER build $TMPDIR/seed.lsrk --release --lean --target=wasm32 -o $TMPDIR/seed.wasm",
       "node oracle/wasm.mjs $TMPDIR/seed.wasm $TMPDIR/rows.bin"
     ],
-    "passed": 25,
+    "passed": 32,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -128,9 +168,50 @@
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
     "wasm": {
-      "bytes": 169234,
-      "private_cases": 4
+      "bytes": 195973,
+      "private_cases": 11
     },
+    "auditor_a1_refused": true,
+    "skipped_adapter_refused": [
+      "escape_inline_script",
+      "escape_inline_style",
+      "image_runtime_js",
+      "media_runtime_js",
+      "href_runtime_js",
+      "route_href_runtime_js",
+      "fragment_href_runtime_js",
+      "wrap_fragment_href",
+      "admit_dynamic_svg_tag",
+      "namespace_svg_def_id",
+      "svg_local_ref",
+      "admit_dynamic_svg_attr",
+      "admit_dynamic_css_value",
+      "admit_mathml_tag_and_attr",
+      "admit_url_scheme",
+      "allowed_schemes",
+      "allowed_schemes_pattern",
+      "runtime_safe_href_js"
+    ],
+    "rust_answer_refused": [
+      "escape_inline_script",
+      "escape_inline_style",
+      "image_runtime_js",
+      "media_runtime_js",
+      "href_runtime_js",
+      "route_href_runtime_js",
+      "fragment_href_runtime_js",
+      "wrap_fragment_href",
+      "admit_dynamic_svg_tag",
+      "namespace_svg_def_id",
+      "svg_local_ref",
+      "admit_dynamic_svg_attr",
+      "admit_dynamic_css_value",
+      "admit_mathml_tag_and_attr",
+      "admit_url_scheme",
+      "allowed_schemes",
+      "allowed_schemes_pattern",
+      "runtime_safe_href_js"
+    ],
     "unicode": {
       "scalars": 1112064,
       "properties": [
@@ -159,28 +240,37 @@
         "allowed_schemes_pattern",
         "runtime_safe_href_js"
       ],
-      "invalid_utf8_batches": 15625
+      "part_sizes": [
+        32,
+        33,
+        38,
+        47,
+        64
+      ],
+      "invalid_utf8_batches": 15625,
+      "poisoned_calls_refused": 1125000
     },
-    "skipped_adapter_refused": [
-      "escape_inline_script",
-      "escape_inline_style",
-      "image_runtime_js",
-      "media_runtime_js",
-      "href_runtime_js",
-      "route_href_runtime_js",
-      "fragment_href_runtime_js",
-      "wrap_fragment_href",
-      "admit_dynamic_svg_tag",
-      "namespace_svg_def_id",
-      "svg_local_ref",
-      "admit_dynamic_svg_attr",
-      "admit_dynamic_css_value",
-      "admit_mathml_tag_and_attr",
-      "admit_url_scheme",
-      "allowed_schemes",
-      "allowed_schemes_pattern",
-      "runtime_safe_href_js"
-    ],
+    "wide": {
+      "bytes": 4294967360,
+      "equal": [
+        "admit_dynamic_svg_tag (s, 0)",
+        "admit_dynamic_svg_tag (s, 1)",
+        "namespace_svg_def_id (3, s)",
+        "svg_local_ref (3, s)",
+        "admit_dynamic_css_value (s)",
+        "admit_mathml_tag_and_attr (s, None)",
+        "admit_mathml_tag_and_attr (\"mi\", Some((s, \"0\")))",
+        "admit_mathml_tag_and_attr (\"mi\", Some((\"dir\", s)))",
+        "admit_dynamic_svg_attr (s, \"x\")",
+        "admit_dynamic_svg_attr (\"fill\", s)",
+        "adapter::escape_inline_script(s)",
+        "adapter::escape_inline_style(s)",
+        "adapter::wrap_fragment_href(s)",
+        "admit_dynamic_svg_attr (\"fill\", s)"
+      ],
+      "contract_url_panics": true,
+      "rust_url": "Ok(())"
+    },
     "seeded_refused": [
       "script",
       "style",
@@ -204,22 +294,31 @@
       "MathML tags",
       "MathML attributes",
       "capacity",
-      "URL choice"
+      "URL choice",
+      "style lookahead",
+      "script dashes",
+      "hook kept for the next part",
+      "carried hook",
+      "kept reference",
+      "compacted ring",
+      "head length",
+      "part minimum",
+      "cut scalar"
     ],
     "mutations": {
       "commands": [
-        "WEB_MUTATE=$GROUP/oracle/mutate.py kmutate $TMPDIR/source/sanitize.lsrk --root $TMPDIR/source --max 1000 --jobs 2 --seed 1191 --timeout 90 --out $TMPDIR/faults.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"'"
+        "WEB_MUTATE=$GROUP/oracle/mutate.py kmutate $TMPDIR/source/sanitize.lsrk --root $TMPDIR/source --max 1000 --jobs 2 --seed 1191 --timeout 90 --out $TMPDIR/faults.tsv --run 'python3 -B \"$WEB_MUTATE\"'"
       ],
       "kmutate": {
-        "refused": 678,
-        "SURVIVED": 24,
-        "possible": 702
+        "refused": 924,
+        "SURVIVED": 41,
+        "possible": 965
       },
       "results": "oracle/faults.tsv",
       "reviewed": "mutation-survivors.tsv",
       "log": [
-        "kmutate: sanitize.lsrk: 702 possible faults, trying 702; unchanged copy passed in 3 s",
-        "kmutate: sanitize.lsrk: 702 seeded, 678 refused, 0 timed out, 24 SURVIVED"
+        "kmutate: sanitize.lsrk: 965 possible faults, trying 965; unchanged copy passed in 3 s",
+        "kmutate: sanitize.lsrk: 965 seeded, 924 refused, 0 timed out, 41 SURVIVED"
       ]
     }
   },
@@ -241,7 +340,7 @@
       "ignored": 250,
       "exit": 101,
       "failure_output": "oracle/failures/exact-static-web.txt",
-      "calls": 2026203,
+      "calls": 2027481,
       "tests_with_calls": 759,
       "assigned": {
         "web/src/sanitize_tests.rs": {

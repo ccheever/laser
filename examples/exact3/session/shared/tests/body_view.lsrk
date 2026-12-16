@@ -1,0 +1,48 @@
+pub fn test_ses_body_view() -> bool:
+	var t: FixedArray[u64,28]=fixed_new()
+	var row=SesBody(tag: 1,first: 0,count: 0,scale: 0)
+	t[7]=6
+	t[9]=14
+	t[10]=2
+	t[14]=4
+	t[16]=4294967298
+	t[17]=18446744073709551615
+	t[18]=21
+	t[19]=7
+	t[21]=3
+	t[23]=1
+	t[26]=7
+	if not ses_body_view(t: t.as_slice(),data: b"a12",pos: 7,edit row:) or row.tag!=6 or row.first!=14 or row.count!=2: return false
+	if ses_body_member(t: t.as_slice(),pos: 7,index: 0)!=14 or ses_body_member(t: t.as_slice(),pos: 7,index: 1)!=21: return false
+	if ses_body_member(t: t.as_slice(),pos: 7,index: 2)!=0 or ses_body_member(t: t.as_slice(),pos: 1,index: 0)!=0: return false
+	if not ses_body_view(t: t.as_slice(),data: b"a12",pos: 14,edit row:) or row.tag!=4 or row.first!=1 or row.count!=2 or row.scale!= -1: return false
+	if ses_body_view(t: t.as_slice(),data: b"a1",pos: 14,edit row:) or row.tag!=4: return false
+	if not ses_body_view(t: t.as_slice(),data: b"a",pos: 21,edit row:) or row.scale!=0 or row.count!=1: return false
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 0,edit row:) or ses_body_view(t: t.as_slice(),data: b"",pos: 28,edit row:): return false
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 35,edit row:) or ses_body_member(t: t.as_slice(),pos: 4294967299,index: 0)!=0: return false
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 4294967303,edit row:) or ses_body_view(t: t.as_slice(),data: b"",pos: 8,edit row:): return false
+	if ses_body_view(t: t.as_slice().take(27),data: b"a",pos: 21,edit row:): return false
+	t[10]=1
+	if ses_body_member(t: t.as_slice(),pos: 7,index: 1)!=0: return false
+	t[10]=3
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:): return false
+	t[10]=4294967295
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:): return false
+	t[10]=2
+	t[7]=5
+	if ses_body_member(t: t.as_slice(),pos: 7,index: 1)!=21: return false
+	t[7]=6
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 14,edit row:): return false
+	t[26]=0
+	if ses_body_member(t: t.as_slice(),pos: 7,index: 1)!=0: return false
+	t[9]=15
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:) or ses_body_member(t: t.as_slice(),pos: 7,index: 0)!=0: return false
+	t[9]=0
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:): return false
+	t[10]=0
+	t[7]=5
+	if not ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:) or row.first!=0: return false
+	t[7]=7
+	if ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:): return false
+	t[7]=2
+	return ses_body_view(t: t.as_slice(),data: b"",pos: 7,edit row:) and row.tag==2

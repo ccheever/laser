@@ -1,0 +1,222 @@
+
+fn at_haptics_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn at_haptics_timing(start, offset: f64) -> bool:
+	return start>=0.0 and offset>=0.0 and at_haptics_finite(f64_to_f32(start)+f64_to_f32(offset))
+
+fn at_haptics_member(s, words: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<words.len:
+		if words[i]==32:
+			if i-start==s.len and words.eq_at(start,s): return true
+			start=i+1
+	return words.len-start==s.len and words.eq_at(start,s)
+
+fn at_haptics_blank(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let v=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(v)): return false
+		i=as_u32(v>>32)
+	return true
+
+fn at_haptics_reason(edit buf: Arena[u8], why: Slice[u8]) -> bool:
+	at_haptics_add(edit buf:, s: why)
+	return false
+
+fn at_haptics_dynamic(id: Slice[u8], start, offset, value: f64, edit buf: Arena[u8]) -> bool:
+	if not at_haptics_member(s: id, words: b"HapticIntensityControl HapticSharpnessControl HapticAttackTimeControl HapticDecayTimeControl HapticReleaseTimeControl AudioVolumeControl AudioPanControl AudioPitchControl AudioBrightnessControl AudioAttackTimeControl AudioDecayTimeControl AudioReleaseTimeControl"):
+		at_haptics_add(edit buf:, s: b"unknown dynamic ParameterID ")
+		at_haptics_debug(edit buf:, s: id)
+		return false
+	if not at_haptics_timing(start:, offset:):
+		at_haptics_add(edit buf:, s: id)
+		return at_haptics_reason(edit buf:, why: b" needs finite, nonnegative Time")
+	if not at_haptics_finite(f64_to_f32(value)):
+		at_haptics_add(edit buf:, s: id)
+		return at_haptics_reason(edit buf:, why: b" needs a finite ParameterValue")
+	return true
+
+fn at_haptics_automation(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let token=t.at(at_haptics_get(t:, text:, obj:, key: b"ParameterID"))
+	let id=text.tail(token.start).take(token.size)
+	let start=t.at(at_haptics_get(t:, text:, obj:, key: b"Time")).value
+	let points=at_haptics_get(t:, text:, obj:, key: b"ParameterCurveControlPoints")
+	if points==0:
+		let value=t.at(at_haptics_get(t:, text:, obj:, key: b"ParameterValue")).value
+		return at_haptics_dynamic(id:, start:, offset: 0.0, value:, edit buf:)
+	let end=t.at(points).next
+	var i=points+1
+	var previous: f64=0.0
+	let message=b"supply ParameterCurveControlPoints in increasing Time order"
+	if i==end: return at_haptics_reason(edit buf:, why: message)
+	while i<end:
+		let time=t.at(at_haptics_get(t:, text:, obj: i, key: b"Time")).value
+		if i!=points+1 and previous>time: return at_haptics_reason(edit buf:, why: message)
+		previous=time
+		i=t.at(i).next
+	i=points+1
+	while i<end:
+		let offset=t.at(at_haptics_get(t:, text:, obj: i, key: b"Time")).value
+		let value=t.at(at_haptics_get(t:, text:, obj: i, key: b"ParameterValue")).value
+		if not at_haptics_dynamic(id:, start:, offset:, value:, edit buf:): return false
+		i=t.at(i).next
+	return true
+
+fn at_haptics_parameter(kind, id: Slice[u8], audio: bool, v: AtHapticToken, edit buf: Arena[u8]) -> bool:
+	let sustained=at_haptics_member(s: id, words: b"Sustained")
+	if sustained and (v.tag==8 or v.tag==12): return true
+	if v.tag<9 or v.tag>11:
+		at_haptics_add(edit buf:, s: id)
+		return at_haptics_reason(edit buf:, why: b" needs a numeric ParameterValue")
+	if sustained and v.value!=0.0 and v.value!=1.0:
+		return at_haptics_reason(edit buf:, why: b"set Sustained to 0 or 1")
+	var valid=at_haptics_member(s: id, words: b"AttackTime DecayTime ReleaseTime Sustained")
+	if audio:
+		valid=valid or at_haptics_member(s: id, words: b"AudioVolume AudioPan AudioPitch AudioBrightness")
+	else:
+		valid=valid or at_haptics_member(s: id, words: b"HapticIntensity HapticSharpness")
+	if valid and at_haptics_finite(f64_to_f32(v.value)): return true
+	at_haptics_add(edit buf:, s: b"invalid ")
+	at_haptics_add(edit buf:, s: kind)
+	at_haptics_add(edit buf:, s: b" event parameter ")
+	at_haptics_add(edit buf:, s: id)
+	at_haptics_add(edit buf:, s: b" = ")
+	at_haptics_float(edit buf:, x: v.value, json: false)
+	return false
+
+fn at_haptics_word(edit buf: Arena[u8], n: u32) -> unit:
+	for i in 0..<4:
+		if not buf.push(as_u8(n>>(8*i))): buf[0]=255
+
+fn at_haptics_check_event(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf: Arena[u8], edit result: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let k=t.at(at_haptics_get(t:, text:, obj:, key: b"EventType"))
+	let kind=text.tail(k.start).take(k.size)
+	let start=t.at(at_haptics_get(t:, text:, obj:, key: b"Time")).value
+	let duration=t.at(at_haptics_get(t:, text:, obj:, key: b"EventDuration")).value
+	if not at_haptics_timing(start:, offset: duration):
+		return at_haptics_reason(edit buf:, why: b"use finite, nonnegative Time and EventDuration in seconds")
+	let positive=f64_to_f32(duration)>0.0
+	let custom=at_haptics_is(text:, item: k, word: b"AudioCustom")
+	let audio=custom or at_haptics_is(text:, item: k, word: b"AudioContinuous")
+	if at_haptics_is(text:, item: k, word: b"HapticContinuous"):
+		if not positive or duration>30.0:
+			return at_haptics_reason(edit buf:, why: b"set HapticContinuous EventDuration above 0 and at most 30 seconds")
+	else if audio:
+		if not custom and not positive:
+			return at_haptics_reason(edit buf:, why: b"set a positive AudioContinuous EventDuration")
+	else if not at_haptics_is(text:, item: k, word: b"HapticTransient"):
+		at_haptics_add(edit buf:, s: b"unknown EventType ")
+		at_haptics_debug(edit buf:, s: kind)
+		return at_haptics_reason(edit buf:, why: b", use HapticTransient, HapticContinuous, AudioContinuous or AudioCustom")
+	let path=at_haptics_get(t:, text:, obj:, key: b"EventWaveformPath")
+	let looping=at_haptics_get(t:, text:, obj:, key: b"EventWaveformLoopEnabled")
+	let envelope=at_haptics_get(t:, text:, obj:, key: b"EventWaveformUseVolumeEnvelope")
+	if custom:
+		let p=t.at(path)
+		if at_haptics_blank(text.tail(p.start).take(p.size)):
+			return at_haptics_reason(edit buf:, why: b"set EventWaveformPath for AudioCustom")
+		if t.at(looping).tag==8 and not positive:
+			return at_haptics_reason(edit buf:, why: b"set a positive EventDuration for looping AudioCustom")
+		at_haptics_word(edit buf: result, n: p.size)
+		at_haptics_string(edit buf: result, text:, item: p)
+	else if path!=0 or looping!=0 or envelope!=0:
+		return at_haptics_reason(edit buf:, why: b"use EventWaveform fields only with AudioCustom")
+	let params=at_haptics_get(t:, text:, obj:, key: b"EventParameters")
+	var i=params+1
+	while i<t.at(params).next:
+		let id=t.at(at_haptics_get(t:, text:, obj: i, key: b"ParameterID"))
+		let v=t.at(at_haptics_get(t:, text:, obj: i, key: b"ParameterValue"))
+		if not at_haptics_parameter(kind:, id: text.tail(id.start).take(id.size), audio:, v:, edit buf:): return false
+		i=t.at(i).next
+	if audio and result[0]!=255: result[0]=1
+	return true
+
+fn at_haptics_check(t: Arena[AtHapticToken], text: Slice[u8], edit buf: Arena[u8], edit result: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if t.at(at_haptics_get(t:, text:, obj: 1, key: b"Version")).value!=1.0:
+		return at_haptics_reason(edit buf:, why: b"use AHAP Version 1.0")
+	let pattern=at_haptics_get(t:, text:, obj: 1, key: b"Pattern")
+	let end=t.at(pattern).next
+	var i=pattern+1
+	while i<end and not at_haptics_is(text:, item: t.at(i+1), word: b"Event"):
+		i=t.at(i).next
+	if i==end: return at_haptics_reason(edit buf:, why: b"add at least one Event to Pattern")
+	i=pattern+1
+	var index: u32=0
+	while i<end:
+		var ok=false
+		if at_haptics_is(text:, item: t.at(i+1), word: b"Event"):
+			ok=at_haptics_check_event(t:, text:, obj: i+2, edit buf:, edit result:)
+		else:
+			ok=at_haptics_automation(t:, text:, obj: i+2, edit buf:)
+		if not ok:
+			if buf[0]==255: return false
+			result[0]=2
+			while result.len>1:
+				let _=result.pop()
+			at_haptics_add(edit buf: result, s: b"Pattern[")
+			at_haptics_digits(edit buf: result, k: index)
+			at_haptics_add(edit buf: result, s: b"]: ")
+			for j in 1..<buf.len:
+				if not result.push(buf[j]): result[0]=255
+			return true
+		i=t.at(i).next
+		index+=1
+	return true
+
+fn at_haptics_publish(bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if bytes.len==0 or bytes[0]==255: return 0
+	if bytes.len>dst.len: return -as_i64(bytes.len)
+	for i in 0..<bytes.len:
+		dst[i]=bytes[i]
+	return as_i64(bytes.len)
+
+pub fn at_ahap_validate(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var normalized: Arena[u8]=arena_new(0)
+	var decoded: Arena[u8]=arena_new(0)
+	if not normalized.fill(src.len,0): return 0
+	let plain=at_haptics_normalize(src:, edit dst: normalized.as_mut_slice())
+	if not plain and not decoded.fill(src.len,0): return 0
+	var t: Arena[AtHapticToken]=arena_new(0)
+	var offset: u32=0
+	let code=at_haptics_parse(src: normalized.as_slice(), edit text: decoded.as_mut_slice(), edit t:, edit offset:)
+	if code==36: return 0
+	if plain: return at_haptics_finish(src:, text: normalized.as_slice(), t:, offset:, code:, edit dst:)
+	return at_haptics_finish(src:, text: decoded.as_slice(), t:, offset:, code:, edit dst:)
+
+fn at_haptics_finish(src, text: Slice[u8], t: Arena[AtHapticToken], offset, code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	var result: Arena[u8]=arena_new(0)
+	if not buf.push(2) or not result.push(0): return 0
+	if code!=0:
+		at_haptics_syntax(edit buf:, code:)
+		at_haptics_location(edit buf:, src:, offset:)
+	else if not at_haptics_root(t:, text:, obj: 1, edit buf:):
+		// Pull stops at the last token, before any trailing whitespace.
+		if t.at(1).tag==1:
+			at_haptics_location(edit buf:, src:, offset: t.at(1).start)
+		else:
+			at_haptics_location(edit buf:, src:, offset:)
+	else if at_haptics_suffix(src:, offset:)<src.len:
+		at_haptics_syntax(edit buf:, code: 33)
+		at_haptics_location(edit buf:, src:, offset: at_haptics_suffix(src:, offset:)+1)
+	else if at_haptics_check(t:, text:, edit buf:, edit result:):
+		return at_haptics_publish(bytes: result.as_slice(), edit dst:)
+	return at_haptics_publish(bytes: buf.as_slice(), edit dst:)
+
+fn at_haptics_suffix(src: Slice[u8], offset: u32) -> u32:
+	facets no_gc, fuel
+	var p=offset
+	while p<src.len:
+		let c=src[p]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		p+=1
+	return p

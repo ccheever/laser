@@ -10,3 +10,11 @@ module_sources	if seeds[i*3+2]!=0: continue	if true: continue
 resource_args	if identity!=CL_NONE:	if false:
 launch	if expand and depth>=8: return 30	if expand and depth>=8: return 31
 link	reason>=1 and reason<=3	reason>=1 or reason<=3
+module_sources	size==as_i64(key.len)	size>=as_i64(key.len)
+launch	depth>=8	depth>=7
+launch	for i in 0..<seen.len:	for i in 1..<seen.len:
+request	if end==0: return pos==name.len	if end==0: return false
+module_sources	(flags&1)==0 and cl_sources_find	cl_sources_find
+module_sources	seeds[j*3+2]==0 and cl_sources_word	cl_sources_word
+module_sources	m[p+11]>=7	m[p+11]>7
+request	b<=57): continue\n    if not cl_sources_present	b<=56): continue\n    if not cl_sources_present

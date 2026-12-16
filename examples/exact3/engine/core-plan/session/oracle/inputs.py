@@ -1,5 +1,6 @@
 """Use the clock-limit test's original component and delta sequence."""
 from pathlib import Path
+import os
 import json
 import re
 import shutil
@@ -7,6 +8,147 @@ import shutil
 
 def fixtures(rust, work):
     src = rust / "engine/core-plan"
+    work_tests = (src / "src/state_work_tests.rs").read_text()
+    case = work_tests.split("fn property_publication_visits_only_the_changed_binding() {",1)[1]
+    build = case[:case.index("        let plan = compile(&source);")]
+    (work / "publication_case.rs").write_text("{" + build + """
+        let plan=contract::compile(&source).unwrap();
+        run(&plan,0,&[Value::str("after")]);
+    }
+}""")
+    # Keep both pending-failure filters and the live position in their
+    # original order. Integer tokens stand in for the borrowed payloads.
+    original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    def condition(prefix):
+        return original.split(prefix,1)[1].split(" {\n",1)[0].strip()
+    prepare = condition("if reads_changed || !locals")
+    assert prepare==".is_empty() || windows.is_some()"
+    prepare = "reads_changed || !locals"+prepare
+    render = "reads_changed || !outer"+condition("if reads_changed || !outer")
+    page = original.split("page_append: if ",1)[1].split("Some(append::appended)",1)[0].strip().removesuffix("{").strip()
+    page = page.replace("const { DATA && SELECT & crate::PAGINATED != 0 }", "(data && select & exact_core_plan::PAGINATED != 0)").replace("self.plan.resource_pages","pages")
+    member = condition("member_questions: if ").replace("DATA","data")
+    (work / "region_reference.rs").write_text("""
+fn gate(select:u32,data:bool,reads_changed:bool,local:bool,available:bool,page:bool,ask:bool) -> u32 {
+    let locals=&[();1][..local as usize];
+    let windows=(select & exact_core_plan::WINDOWS != 0 && available).then_some(());
+    let pages=&[();1][..page as usize];
+    let questions=&[();1][..ask as usize];
+    if """ + prepare + """ {
+        1 + 2 * (""" + page + """) as u32 + 4 * (""" + member + """) as u32
+    } else {0}
+}
+fn render(reads_changed:bool,written:bool,rows:bool,program:bool) -> u32 {
+    let outer=&[();1][..written as usize];
+    if """ + render + """ {
+        match (rows.then_some(()),program.then_some(())) { (Some(_),Some(_))=>1,_=>2 }
+    } else {0}
+}
+""")
+    # Retain short circuiting and count the query into the real turn.
+    # The independent oracle uses a Cell in place of that callback.
+    timer = original.split("let timer_updates = if ",1)[1].split("\n            {",1)[0]
+    timer = timer.replace("const { SELECT & crate::TIMERS != 0 }","(select & exact_core_plan::TIMERS != 0)")
+    work_gate = original.split("let work = if ",1)[1].split(" {\n",1)[0].replace("DATA", "data")
+    styles = original.split("let needs_pane_styles = ",1)[1].split(";",1)[0].replace("self.plan.","plan.")
+    effects = original.split("let effects = ",1)[1].split(".then(",1)[0].strip()
+    (work / "effects_reference.rs").write_text("""
+struct State {
+    timers: Vec<()>,
+    split_saved_styles: Styles,
+}
+struct Styles {
+    modal_bounds: Vec<()>,
+    saved: Vec<()>,
+    overwritten: bool,
+}
+impl Styles {
+    fn any_saved_pane_overwritten(&self, turn:&std::cell::Cell<u64>) -> bool {
+        turn.set(turn.get()+1);
+        self.overwritten
+    }
+}
+struct SplitPlan { route_splits: Vec<()> }
+fn reference(select:u32, data:bool, input:&[u64]) -> (u64,u64,u64,u64) {
+    let count = |n:usize| vec![();input[n] as usize];
+    let flag = |n:usize| (input[n]!=0).then_some(());
+    let state = State { timers:count(0), split_saved_styles:Styles {
+        modal_bounds: count(6), saved: count(7), overwritten: input[8]!=0,
+    }};
+    let questions=count(1);
+    let mutation_changes=flag(2);
+    let plan=SplitPlan { route_splits:count(3) };
+    let staged_router=flag(4);
+    let demands=count(5);
+    let commands=count(9);
+    let timer_updates=count(10);
+    let live_times=flag(11);
+    let turn=&std::cell::Cell::new(0);
+    let gate="""+timer+""";
+    let skip="""+work_gate+""";
+    let apply="""+styles+""";
+    let allocate="""+effects+""";
+    (gate as u64+2*(!skip) as u64, turn.get(), apply as u64, allocate as u64)
+}
+""")
+    filters = original.split("                let owed = data\n")[1:]
+    assert len(filters)==2
+    resources, members = [block[:block.index("});")+3].replace(".pending_failures()", "")
+                          .replace("crate::WorkTarget", "WorkTarget") for block in filters]
+    page = original[original.index("                    if SELECT & crate::PAGINATED", original.index("owed.chain(live)")):]
+    page = page[:page.index("let mut scope")].replace("crate::PAGINATED", "PAGINATED").replace(
+        "self\n                            .plan","plan").replace("SELECT","select")
+    (work / "reply_order.rs").write_text("""
+fn reference(plan:&Plan, select:u32, input:&[(WorkTarget,u64,usize)], has:bool) -> Vec<u64> {
+    let (data, tail)=input.split_at(input.len()-has as usize);
+    let mut result=Vec::new();
+    let owed = data
+""" + resources + """
+    let live=tail.first().and_then(|&(target,_,pos)|match target {
+        WorkTarget::Resource(r)=>Some((r,Err::<(),usize>(pos),true)),
+        _=>None,
+    });
+    for (resource, answer, is_live) in owed.chain(live) {
+        let kind:u64 =
+""" + page + """
+            3
+        } else if is_live { 2 } else { 1 };
+        result.push((kind<<32) | answer.unwrap_err() as u64);
+    }
+    let owed = data
+""" + members + """
+    let member_reply=tail.first().and_then(|&(target,_,pos)|match target {
+        WorkTarget::Member{family,id}=>Some((family,id,Err::<(),usize>(pos))),
+        _=>None,
+    });
+    for (_,_,answer) in owed.chain(member_reply) {
+        result.push((4<<32)|answer.unwrap_err() as u64);
+    }
+    result
+}
+""")
+    shutil.copy(Path(__file__).with_name("adapter") / "answer_pages.rs",work)
+    route_input=(src/"src/tests.rs").read_text().split('let route_src = r#"',1)[1].split('"#;',1)[0]
+    (work / "urls.contract").write_text(route_input)
+    shutil.copy(Path(__file__).resolve().parents[2] / "vendor/engine/core-route/oracle/adapter/wire.rs", work)
+    settle=(src/"src/state/settlement.rs").read_text()
+    if "port::window_url" in settle:
+        (work / "url_reference.rs").write_text("""
+{
+    if !exact_core_plan::Session::cp_window_check(plan, routes, name, &mut commands[0].1, reset, guards)? {
+        commands.clear();
+    }
+}
+""")
+    else:
+        start=settle.index("            if let Some(routes) = state.routes.as_ref()",settle.index("// Pre-commit"))
+        validation=settle[start:settle.index("            let clock =",start)].replace("state.routes.as_ref()", "routes")
+        start=settle.index('            if did_reset && !self.plan.route_guards.is_empty() {\n                commands.retain')
+        filtering=settle[start:settle.index("            turn_did_reset =",start)].replace("did_reset && !self.plan.route_guards.is_empty()", "reset && guards")
+        (work / "url_reference.rs").write_text("{\n"+validation+filtering+"}\n")
+    link = (rust / "engine/core-link/tests/components.rs").read_text()
+    framed = link.split("fn slice_b_framed_components_execute_natively_and_match_inline_parity()", 1)[1]
+    (work / "forward.contract").write_text(framed.split('let app_src = r#"', 1)[1].split('"#;', 1)[0])
     clock = (src / "tests/state.rs").read_text().split("fn the_clock_limit_holds_with_and_without_state()",1)[1]
     declared, = re.findall(r'("component App(?:\\.|[^"\\])*")', clock)
     (work / "state.contract").write_text(json.loads(declared))
@@ -44,7 +186,6 @@ def fixtures(rust, work):
     (work / "chain.rs").write_text(chain + "\n")
     # Exercise the actual guard prefix independently of the lowered
     # evaluator. Even in the overlay, take this oracle from the pin.
-    import os
     # Extract the pinned disposition policy without constructing an
     # artificial ticket or modifying the product's private interface.
     settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
@@ -155,15 +296,8 @@ mod image {
     use exact_core_eval::Trap;
     use std::{cell::Cell,collections::{BTreeMap,BTreeSet}};
     type Value = u32;
-    struct Slot { cell: Option<()> }
-    struct Graph { slots: Vec<Slot>, value: Option<Value> }
-    impl Graph {
-        fn read(&self, id:usize, _: &BTreeMap<usize,Value>, reads:&mut BTreeSet<usize>) -> Option<&Value> {
-            reads.insert(id);
-            self.value.as_ref()
-        }
-        fn clock_source(&self) -> usize { 8 }
-    }
+    use exact_core::demand::{CellId, bindings::{Bindings, Source}};
+    type Graph = Bindings<Value, (), ()>;
     enum Alias { Slot, Projection(()) }
     struct Derived { slot:SlotsId, alias:Option<Alias> }
     struct Data(Cell<bool>);
@@ -190,9 +324,12 @@ mod image {
         fn new(bits:u64, changes:&'a BTreeMap<usize,Value>) -> Self {
             Self {
                 state:State {
-                    graph:Graph {
-                        slots:vec![Slot {cell:(bits&1==0).then_some(())}],
-                        value:(bits&4!=0).then_some(2),
+                    graph: {
+                        let mut graph = Graph::new(8);
+                        if bits&5!=0 {
+                            graph.slots.push(Source {cell:(bits&1==0).then_some(CellId(0)),value:2});
+                        }
+                        graph
                     },
                     derives:Vec::new(), data:Some(Data(Cell::new(false))),
                     pending_direct_slots:if bits&16!=0 {vec![(SlotsId(0),3)]} else {vec![]},
@@ -207,12 +344,40 @@ mod image {
         let changes=if bits&8!=0 {BTreeMap::from([(0,2)])} else {BTreeMap::new()};
         let mut img = Image::<true>::new(bits, &changes);
         let value = img.slot(SlotsId(0), 9);
-        assert_eq!(img.reads.contains(&0), bits&1==0);
+        assert_eq!(img.reads.contains(&0), bits&5==4);
         match value {
             Ok(v) => v.into(),
             Err(Trap::BadScope {pc:9,depth:0}) => 19,
             Err(Trap::Malformed {pc:9}) => 8,
             Err(e) => panic!("read {e:?}"),
+        }
+    }
+    pub fn subscriptions() {
+        for id in 0..8 {
+            for bits in 0..32u64 {
+                let mut changes = BTreeMap::from([(8, 4), (15, 4)]);
+                if bits&8!=0 { changes.insert(id, 4); }
+                let mut image = Image::<true>::new(bits, &changes);
+                for i in 0..id {
+                    image.state.graph.slots.insert(0, Source {cell:Some(CellId(i)), value:2});
+                }
+                if let Some((key,_)) = image.state.pending_direct_slots.first_mut() {
+                    *key = SlotsId(id as u32);
+                }
+                image.reads.extend([1, 3, 5, 0x100000001, usize::MAX]);
+                let mut keys = image.reads.iter().map(|&i| i as u64).collect::<Vec<_>>();
+                let size = keys.len() as u64;
+                keys.extend(changes.keys().map(|&i| i as u64));
+                let source = match image.slot(SlotsId(id as u32), 9) {
+                    Ok(v) => v.into(),
+                    Err(Trap::BadScope {pc:9,depth:0}) => 19,
+                    Err(Trap::Malformed {pc:9}) => 8,
+                    Err(e) => panic!("read {e:?}"),
+                };
+                let mut out = vec![source, image.reads.len() as u64];
+                out.extend(image.reads.iter().map(|&i| i as u64));
+                super::record("image_reads", 127, "", &keys, &[id as u64, bits&!8, size], 0, &out);
+            }
         }
     }
     fn lookup<const DATA:bool>(id:u32, deriving:u32, kind:u64) -> u64 {
@@ -398,6 +563,22 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     ]:
         assert settings.count(old) == 1
         settings = settings.replace(old, new)
+    # Take the observed boot image before the first action. Query a
+    # separate instance of the same store for the proposed values, so
+    # the fixture's side-effect counters still reflect the real session.
+    action = "    s.action(ActionsId(0), &[]).unwrap();"
+    assert settings.count(action) == 1
+    settings = settings.replace(action, """
+    let candidates = Store::default();
+    let outcomes: Vec<_> = store.reads.lock().unwrap().iter().map(|name| {
+        let slot = id(name);
+        let value = candidates.load(&plan, slot);
+        let checked = value.as_ref().is_some_and(|v| v.conforms(&plan, plan.slot(slot).ty));
+        let accepted = s.slot(slot) != clean.slot(slot);
+        if accepted { assert_eq!(s.slot(slot), value.as_ref()); }
+        (u64::from(value.is_some())+u64::from(checked), u64::from(accepted))
+    }).collect();
+""" + action)
     # Record the store's actual requests after all original assertions.
     settings = settings.rstrip().removesuffix("}") + """
     let mask = |slot: SlotsId| {
@@ -406,17 +587,60 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     };
     let loads: Vec<_> = (0..plan.slots.len()).map(|i| mask(SlotsId(i as u32))).collect();
     let saves = [mask(id("size")), mask(id("other"))];
-    let mut read = vec![3];
+    let mut read = vec![outcomes.len() as u64];
     read.extend(store.reads.lock().unwrap().iter().map(|name| u64::from(id(name).0)));
     record("settings_restore", 86, "", &loads, &[1], 0, &read);
     let writes = store.writes.lock().unwrap();
     record("settings_save", 86, "", &saves, &[1], 0, &[1, u64::from(id(&writes[0].0).0)]);
+    let flow = "settings_flow";
+    record(flow, 0, "", &[], &[0,1,1,u32::MAX as u64], 0, &[0,1]);
+    record(flow, 123, "", &[], &[1], 0, &[]);
+    record(flow, 124, "", &loads, &[1,0], 0, &[1,read[1],0]);
+    for (i,&slot) in read[1..].iter().enumerate() {
+        let (status, accepted) = outcomes[i];
+        let next = read.get(i+2);
+        record(flow,125,"",&loads,&[1,slot,status],0,
+            &[u64::from(next.is_some()),next.copied().unwrap_or(slot),accepted]);
+    }
+    let saved = u64::from(id(&writes[0].0).0);
+    record(flow,124,"",&saves,&[2,0],0,&[0]);
+    record(flow,124,"",&saves,&[2,1],0,&[2,saved,0]);
+    record(flow,125,"",&saves,&[1,saved,0],0,&[0,saved,2]);
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs"]:
+    shutil.copy(pin / "engine/core-plan/src/state/boot.rs", work / "stock_boot.rs")
+    state = (pin / "engine/core-plan/src/state.rs").read_text()
+    first = state.index("fn eval(\n    run: Option<crate::RunLink>")
+    (work / "stock_eval.rs").write_text(state[first:state.index("\n}", first)+2] + "\n")
+    shutil.copy(Path(__file__).with_name("run_reference.rs"), work)
+    timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
+    key = timers[timers.index("pub(super) enum TimerKey"):timers.index("/// Virtual 60 Hz")]
+    table = timers[timers.index("pub(super) struct TimerSlot"):timers.index("pub(super) fn init")]
+    apply = timers[timers.index("pub(super) fn apply("):]
+    (work / "stock_timers.rs").write_text("#[derive(Clone, Debug)]\n" + key + table + apply[:apply.index("\n}")+2])
+    shutil.copy(Path(__file__).with_name("timer_reference.rs"), work)
+    clock = (pin / "engine/core-plan/src/live_time.rs").read_text()
+    begin = clock.index("#[derive(Clone, Default)]\nstruct LiveNode {")
+    end = clock.index("    /// Observe staged property writes", begin)
+    (work / "stock_clock.rs").write_text(clock[begin:end] + "}\n")
+    shutil.copy(Path(__file__).with_name("clock_reference.rs"), work)
+    mounted = state[state.index("impl MountedRegion {"):state.index("    /// Render every occurrence:")]
+    mounted += state[state.index("    fn install_region("):state.index("struct PreparedEffects {")]
+    (work / "stock_mounted.rs").write_text(mounted.replace("crate::WINDOWS", "WINDOWS"))
+    shutil.copy(Path(__file__).with_name("mounted_reference.rs"), work)
+    if __package__:
+        from . import style_inputs
+    else:
+        import style_inputs
+    style_inputs.fixtures(pin, work)
+    maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
+    (work / "max_clock.rs").write_text(maximum + "\n")
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
+    shutil.copy(Path(__file__).with_name("adapter") / "written.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "number_pages.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)
 
@@ -445,16 +669,22 @@ def project(run, rust, work, appkit):
     flags = dependencies(run, rust, appkit)
     run(2, "rustc", "--edition=2024", *flags,
         work / "harvest.rs", "-o", work / "harvest", cwd=rust)
+    if not appkit:
+        run(2, "./harvest", "--boot-check")
+        run(2, "./harvest", "--style-check")
     return run(2, "./harvest")
 
 
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
-    code = (rust / "engine/core-plan/src/code.rs").read_text()
-    scan = code[code.index("use exact_plan::{bytes::Reader"):code.index("/// Distinct action bodies")]
-    scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
-    (work / "scan.rs").write_text(scan)
+    if __package__:
+        from . import style_inputs
+    else:
+        import style_inputs
+    style_inputs.scan(rust, work)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
+    for name in ("action_generate.rs", "command_generate.rs", "call_generate.rs"):
+        shutil.copy(Path(__file__).with_name(name), work)
     run(2, "rustc", "--edition=2024", "-Copt-level=2", *flags, work / "generate.rs",
         "-L", work / "abi", "-lstatic=session", "-o", work / "generate", cwd=rust)
     return list(map(int, run(2, "./generate").split()))

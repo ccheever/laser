@@ -1,0 +1,112 @@
+from pathlib import Path
+import shutil
+here=Path(__file__).resolve().parent
+def project(lower):
+    stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
+    stream=stream.replace('Attr, Expr, Span, UnOp','Attr, Expr, UnOp')
+    (lower/'attribute_projection.rs').write_text((here/'projection.rs').read_text()+'\nmod stream {\n'+stream+'}\n')
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_projection;\n')
+
+def install(lower):
+    project(lower)
+    shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
+    shutil.copy(here/'tables.rs',lower/'tables.rs')
+    proj=lower/'attribute_projection.rs'
+    code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
+    proj.write_text(code)
+    attrs=lower/'attrs.rs'
+    code=attrs.read_text().replace("err, expr, fields, lint", "err, expr, lint")
+    attrs.write_text(code[:code.index('pub(super) fn check_owner_clearance')]+(here/'attrs.rs').read_text())
+    handlers=lower/'handlers.rs'
+    code=handlers.read_text()
+    handlers.write_text(code[:code.index('pub(crate) fn unheard_toggle')]+(here/'toggle.rs').read_text()+code[code.index('impl Lowerer'):])
+    with (lower/'attribute_projection.rs').open('a') as f:
+        f.write((here/'checks.rs').read_text())
+    routes=lower/'routes.rs'
+    code=routes.read_text()
+    for a,b in [('fn route_policy(', '/// Where an element sits'),
+                ('/// @'+'ref LLP 1116.006 D2','impl NavPlace {'),
+                ('    /// @'+'ref LLP 1116 D6','    /// @'+'ref LLP 1116.007 D5'),
+                ('    /// @'+'ref LLP 1116.009 D3',"    /// The place of"),
+                ('// A choice is closed','/// A route\'s literal')]:
+        start=code.index(a)
+        code=code[:start]+code[code.index(b,start):]
+    code=code[:code.index("    pub(crate) fn from_file(")]+(here/"metadata.rs").read_text()+code[code.index("    pub(crate) fn scroll_expr("):]
+    code=code[:code.index("pub(crate) fn is_stack_list(")]+(here/"selectors.rs").read_text()+code[code.index("impl Lowerer"):]
+    code=code[:code.index("        let mut names: std::collections::BTreeSet")]+(here/"declarations.rs").read_text()+code[code.index("        for row in &routes.rows {\n            let id = self.b.route"):]
+    code=code[:code.index("            route_ids.push(")]+(here/"settings.rs").read_text()+code[code.index("            let map_kind ="):]
+    code=code[:code.index("        for rd in &routes.redirects")]+(here/"redirects.rs").read_text()+code[code.index("        // @"+'ref LLP 1116.009 D2'):]
+    code=code[:code.index("/// Possible links from the first")]+code[code.index("fn may_name("):]
+    start=code.index('        let default_pending =', code.index('fn compile_route_guards('))
+    code=code[:start]+(here/'guards.rs').read_text()+'\n'+code[code.index('    pub(crate) fn compile_path(',start):]
+    routes.write_text(code+'\n'+(here/'routes.rs').read_text())
+
+    path=lower/'match_view.rs'
+    code=path.read_text()
+    start=code.index('    pub(crate) fn with_style_defaults')
+    path.write_text(code[:start]+(here/'defaults.rs').read_text()+code[code.index('\n}',start):])
+    code=handlers.read_text()
+    start=code.index('        // HTML submits')
+    code=code[:start]+(here/'action.rs').read_text()+(here/'arity.rs').read_text()+(here/'publish.rs').read_text()
+    shutil.copy(here/'message_input.rs',lower/'message_input.rs')
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod message_input;\n')
+    handlers.write_text(code.replace('use crate::{err, LowerError','use crate::{LowerError'))
+    code=attrs.read_text()
+    code=code.replace("if prop == exact_kernel_style::PropId::Text && ty == Ty::Number {",
+        "if cl_ffi::cl_compile_positional_prop(prop==exact_kernel_style::PropId::Text,ty==Ty::Number).unwrap() {")
+    code=code[:code.index("fn lift_geometry(")]+(here/"geometry.rs").read_text()+"\n"+code[code.index("impl Lowerer"):]
+    start=code.index("        if !matches!(ty, Ty::List",code.index("fn encode_drag_list("))
+    code=code[:start]+(here/"drag.rs").read_text()+code[code.index("    fn bind_transfer(",start):]
+    start=code.index("        use exact_kernel_style::PropId::*;",code.index('fn bind_transfer('))
+    code=code[:start]+(here/"transfer.rs").read_text()+code[code.index("    #[allow(clippy::too_many_arguments)]",start):]
+    start=code.index('        match a.name.as_str()')
+    stop=code.index('        let Some(mut target)',start)
+    special=code[start:stop].replace('match a.name.as_str()', 'match cl_ffi::cl_attrs(tag.as_bytes(),a.name.as_bytes()).unwrap()')
+    for index,name in enumerate(['"decorations"','"atoms"','"atomFaces"','"keep-mounted"','"navigationTabAccessory"','"window" if tag == "link"'],1):
+        assert name+' =>' in special
+        special=special.replace(name+' =>',str(index)+' =>')
+    special=special[:special.index('            5 =>')]+(here/'role.rs').read_text()
+    code=code[:start]+special+code[stop:]
+    start=code.index('        let module = native::is_module_tag')
+    attrs.write_text(code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):])
+    code=path.read_text()
+    code=code[:code.index("    if let Some(o) = outcome {")]+(here/"subject.rs").read_text()+code[code.index("/// Emit bytecode leaving"):]
+    code=code[:code.index("    match pattern {")]+(here/"pattern_call.rs").read_text()+"\n"+code[code.index("/// Descriptor of one payload"):]
+    start=code.index('    let MatchPattern::Variant {',code.index('pub(crate) fn resolve_arm_bindings'))
+    code=code[:start]+(here/'bindings.rs').read_text()+'\n'+code[code.index('/// Emit bytecode leaving',start):]
+    code=code[:code.index('        if arms.len() == 1 {')]+(here/'chain.rs').read_text()+'\n'+code[code.index('    /// One `When` region'):]
+    code=code[:code.index("    match source {")]+(here/"binding_call.rs").read_text()+"\n"+code[code.index("impl Lowerer"): ]
+    code=code.replace('use crate::{err, expr','use crate::{expr')
+    code=code[:code.index("/// Count unshadowed reads")]+(here/"reads.rs").read_text()
+    path.write_text(code+"\n"+(here/"pattern_adapter.rs").read_text())
+def probes(lower):
+    with (lower/'attrs.rs').open('a') as f:
+        f.write("\n#[cfg(test)] pub(crate) fn attribute_drag(l:&mut Lowerer<'_>,s:contract_syntax::Span,ty:&Ty,asm:&mut Asm,d:&mut u16)->Result<(),LowerError>{l.encode_drag_list(\"files\",s,ty,asm,d)}\n")
+        f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')
+    with (lower/'match_view.rs').open('a') as f:
+        f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
+    with (lower/'routes.rs').open('a') as f:
+        f.write('''
+#[cfg(test)]
+pub(crate) fn attribute_tabs(nodes:&[Node])->(Vec<Expr>,bool){linked_tabs(nodes)}
+#[cfg(test)]
+pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_plan::RenderPolicy,exact_plan::ActivatePolicy,exact_plan::PaintPolicy),LowerError>{route_policy(row)}
+''')
+    handlers=lower/'handlers.rs'
+    if 'fn argument_name(' not in handlers.read_text():
+        with handlers.open('a') as f:
+            f.write('\n#[cfg(test)] pub(crate) fn argument_name(i:usize)->String {format!("arg{i}")}\n')
+    # Keep the real action, payload and view from the lower regression.
+    fixture=(lower.parent/'tests/llp1245_regressions.rs').read_text()
+    fixture=fixture.split('fn virtualized_reorderdrop_refuses_non_string_row_keys()',1)[1]
+    fixture=fixture[fixture.index('    let src = '):fixture.index('    let errors =')]
+    cases=lower/'attribute_cases.rs'
+    code=cases.read_text()
+    if 'fn real_action' not in code:
+        cases.write_text(code+"\nfn real_action()->&'static str{\n"+fixture+'    src\n}\n')
+    lib=lower/'lib.rs'
+    code=lib.read_text()
+    marker='    l.sharing.root_scope = scope.clone();'
+    assert code.count(marker)==1
+    lib.write_text(code.replace(marker,marker+'\n    #[cfg(test)] crate::attribute_cases::observe(l,&scope);'))
+

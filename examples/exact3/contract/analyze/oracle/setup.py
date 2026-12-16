@@ -18,7 +18,7 @@ for name in ["contract/analyze","contract/lower","oracle"]:
     target=d/name/'Cargo.toml'
     def absolute(m):
         p=(src/name/m[1]).resolve()
-        return 'path="'+str(p)+'"' if p.name!='analyze' else m[0]
+        return 'path="'+str(p)+'"' if p.name not in ('analyze','lower') else m[0]
     if name!='oracle': target.write_text(re.sub(r'path *= *"(\.\./[^"]+)"',absolute,target.read_text()))
 root=(src/'Cargo.toml').read_text()
 (d/'Cargo.toml').write_text('[workspace]\nexclude=["route","engine","plan","kernel","motion","num","color","host","forma","contract/syntax","contract/types"]\nmembers=["contract/analyze","contract/lower","oracle"]\n'+root[root.index('resolver ='):])
@@ -38,3 +38,9 @@ if sys.argv[1]=='stock':
     harness.write_text((here/'stock_passes.rs').read_text()+fn)
 else:
     harness.write_text((here/'integrated_passes.rs').read_text())
+
+# Build the pinned CLI's own wrapper constructor in both differential
+# drivers. Only the fixture producer is borrowed. Analysis runs separately.
+cli = (src/'contract/cli/src/assert_scenarios.rs').read_text()
+wrapper = cli[cli.index('fn build_wrapper_file('):cli.index('fn find_lifted_derive(')]
+(d/'oracle/cli_wrapper.rs').write_text(wrapper)

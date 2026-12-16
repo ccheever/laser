@@ -5,6 +5,17 @@ env["CARGO_NET_OFFLINE"]="true"
 root=Path.cwd()
 work=Path(env["CARGO_TARGET_DIR"]).resolve()/"ios-check"
 work.mkdir(exist_ok=True,parents=True)
+# Apple uses HOME directly for its prebuilt host lock, staging and cache.
+# Keep that and temporary files private. Retain the configured toolchain
+# and populated, offline package cache when relocating the test home.
+home=work/"home"
+home.mkdir(exist_ok=True)
+env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
+env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
+env["HOME"]=str(home)
+env.setdefault("TMPDIR",str(work))
+for key in ("CLANG_MODULE_CACHE_PATH","SWIFT_MODULE_CACHE_PATH","XDG_CACHE_HOME"):
+    env.setdefault(key,str(home/key))
 laser=env["LASER"]
 src=work/"ios.lsrk"
 mode=sys.argv[1:] or ["check"]
@@ -14,6 +25,8 @@ report=dict(compiler_pin=env["K_PIN"],rust_pin=env["EXACT3_PIN"],host=platform.p
             rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 phase="rung1"
 def run(*args,fail=True,cwd=root):
+    testing=args[0]==laser and args[1]=="test"
+    if testing: args=(*args,"--native-timeout-ms","3600000")
     cmd=shlex.join(map(str,args)).replace(str(work),"$WORK").replace(laser,"$LASER")
     cmd=cmd.replace(str(Path(env["CARGO_TARGET_DIR"]).resolve()),"$CARGO_TARGET_DIR")
     if cwd!=root: cmd="(cd $WORK/workspace && "+cmd+")"
@@ -24,6 +37,15 @@ def run(*args,fail=True,cwd=root):
     if p.returncode and fail:
         log["failure"]=(p.stdout+p.stderr)[-4000:]
         raise RuntimeError(cmd+"\n"+log["failure"])
+    if testing:
+        tests=json.loads(p.stdout)
+        entries=tests.get("entries",[])
+        assert p.returncode==0 and tests["ok"],(p.stdout+p.stderr)[-1500:]
+        assert len(entries)==1 and Path(entries[0]["path"]).resolve()==Path(args[2]).resolve()
+        entry=entries[0]
+        assert entry["status"]=="complete" and len(entry["tests"])==tests["passed"]>0
+        assert all(case["status"]=="passed" for case in entry["tests"])
+        log.setdefault("completed",{})[Path(args[2]).name]=tests["passed"]
     return p
 def build():
     global phase

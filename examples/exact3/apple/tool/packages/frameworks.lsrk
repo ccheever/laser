@@ -1,0 +1,72 @@
+// Parse one to three u32 components just like FromStr, including
+// leading plus and zeroes. No partial version on error.
+@export_abi
+pub fn at_packages_version(s: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<3 or s.len==0: return false
+	var v: FixedArray[u32,3]=fixed_new()
+	var i: u32=0
+	var p: u32=0
+	while p<s.len:
+		if i==3: return false
+		if s[p]==43: p+=1
+		let start=p
+		var x: u32=0
+		while p<s.len and s[p]!=46:
+			let c=as_u32(s[p])
+			if c<48 or c>57: return false
+			let digit=c-48
+			if x>429496729 or (x==429496729 and digit>5): return false
+			x=x*10+digit
+			p+=1
+		if p==start: return false
+		v[i]=x
+		i+=1
+		if p<s.len:
+			p+=1
+			if p==s.len: return false
+	for j in 0..<3:
+		dst[j]=v[j]
+	return true
+
+// One ordered entry per call. Finish the current signature before
+// requesting the next. The identity has no app entitlements.
+fn at_packages_sign_args(identity, path: Slice[u8], hardened: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let _=at_packages_arg(a: b"--force", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"--sign", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: identity, b: b"", edit dst:, edit n:)
+	if hardened:
+		let _=at_packages_arg(a: b"--options", b: b"", edit dst:, edit n:)
+		let _=at_packages_arg(a: b"runtime", b: b"", edit dst:, edit n:)
+		let _=at_packages_arg(a: b"--timestamp", b: b"", edit dst:, edit n:)
+	return at_packages_arg(a: path, b: b"", edit dst:, edit n:)
+
+@export_abi
+pub fn at_sign_frameworks(path, identity: Slice[u8], hardened: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len) or base_validate(identity)!=as_u64(identity.len): return AT_PACKAGES_INVALID
+	if path.len<=10 or not path.eq_at(path.len-10,b".framework") or path[path.len-11]==47: return 0
+	var length: u64=0
+	let _=at_packages_sign_args(identity:, path:, hardened:, edit dst: dst.take_mut(0), edit n: length)
+	if length>as_u64(dst.len): return -as_i64(length)
+	var n: u64=0
+	let _=at_packages_sign_args(identity:, path:, hardened:, edit dst:, edit n:)
+	return as_i64(n)
+
+@export_abi
+pub fn at_packages_framework_name(s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==95 or (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+		return false
+	return s.len!=0
+
+@export_abi
+pub fn at_packages_nested(extension: Slice[u8]) -> bool:
+	facets fuel
+	if base_compare(a: extension, b: b"framework")==0: return true
+	if base_compare(a: extension, b: b"dylib")==0: return true
+	if base_compare(a: extension, b: b"appex")==0: return true
+	if base_compare(a: extension, b: b"xpc")==0: return true
+	return base_compare(a: extension, b: b"app")==0

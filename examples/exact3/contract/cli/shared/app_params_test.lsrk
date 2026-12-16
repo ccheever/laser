@@ -1,0 +1,45 @@
+from "shared.lsrk" import CliAppParams, CliShownIndex
+from "app_params.lsrk" import CliAppParamEntry, cli_app_params_find, cli_app_params_set, cli_app_shown, cli_app_library_member
+
+fn cli_param_example() -> CliAppParams:
+	return CliAppParams(tokens: 1,library: 2,identities: 3,files: 4,paths: 5,failed: 1,packages: 6,inline_bit: 1,package_roots: 7,shown_index: 8)
+
+pub fn test_cli_parameters() -> bool:
+	facets no_gc, fuel
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	let p=cli_param_example()
+	let top: u32=4294967294
+	let none: u32=4294967295
+	if cli_app_params_find(entries,top)!=none: return false
+	if cli_app_params_set(edit entries:,path: top,status: 4,empty: top,loaded: p): return false
+	for i in 0..<4:
+		if not cli_app_params_set(edit entries:,path: i,status: i,empty: top,loaded: p): return false
+		if cli_app_params_find(entries,i)!=i or entries.at(i).path!=i: return false
+		let row=entries.at(i).params
+		if row.shown_index!=i or entries.at(i).shown.arg0!=none: return false
+		if i==0:
+			if row.failed!=0 or row.tokens!=1 or row.library!=2 or row.identities!=3 or row.files!=4 or row.paths!=5 or row.packages!=6 or row.inline_bit!=1 or row.package_roots!=7: return false
+		else:
+			if (row.failed==1)!=(i>=2) or (row.failed==0)!=(i==1): return false
+			if row.tokens!=top or row.library!=top or row.identities!=top or row.files!=top or row.paths!=top or row.packages!=top or row.inline_bit!=0: return false
+			if (i==3 and row.package_roots!=7) or (i!=3 and row.package_roots!=top): return false
+	if not cli_app_params_set(edit entries:,path: top,status: 1,empty: top,loaded: p): return false
+	return entries.len==5 and cli_app_params_find(entries,top)==4
+
+pub fn test_cli_param_cache() -> bool:
+	facets no_gc, fuel
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	let p=cli_param_example()
+	let top: u32=4294967294
+	let none: u32=4294967295
+	if not cli_app_params_set(edit entries:,path: 10,status: 0,empty: 0,loaded: p): return false
+	if cli_app_shown(edit entries:,index: 0,tokens: 1,built: none)!=none: return false
+	if cli_app_shown(edit entries:,index: 0,tokens: 1,built: top)!=top: return false
+	if cli_app_shown(edit entries:,index: 0,tokens: 0,built: 5)!=none: return false
+	if cli_app_shown(edit entries:,index: 0,tokens: 1,built: 1)!=top: return false
+	if not cli_app_params_set(edit entries:,path: 10,status: 3,empty: 0,loaded: p): return false
+	if entries.len!=1 or entries.at(0).params.failed!=1 or entries.at(0).shown.arg0!=none: return false
+	if not cli_app_library_member(parts: 1,identity: false,listed: false): return false
+	if cli_app_library_member(parts: 0,identity: true,listed: false): return false
+	if cli_app_library_member(parts: 0,identity: false,listed: true): return false
+	return cli_app_library_member(parts: 0,identity: true,listed: true)

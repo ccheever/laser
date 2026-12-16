@@ -1,22 +1,29 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
     "cargo run --offline --locked --quiet -p exact-module-receipts --example vectors"
   ],
-  "base": "006",
-  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "808a362e5c6ebcc801e6028ce2b9ebe334e16b26c3385f73b558c0b40ffdc406",
+  "source_sha256": "e7f9718a8e7079bca3cb6edfdf777940f9f1d16d1d811c05351280d265d58e81",
   "rung2": {
-    "vectors": 53,
-    "private": 8,
-    "sha256": "066217019898ded56a72b4ebe76eedf3bc557da79d1987b38069e93192698018",
+    "vectors": 62,
+    "private": 14,
+    "sha256": "35733f4665b1020a745f96f6827f55a110bb69b7b6d2da478895f6d8e2398b2a",
     "commands": [
       "$LASER test $SCRATCH/receipts/replay.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
+      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
       "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
@@ -48,14 +55,20 @@
       "if refusal and (supported&mask)==0|if refusal and (supported&mask)!=0",
       "if size<0: return s.len|if size>0: return s.len",
       "if rc_split_digest(s:, at: schema):|if false:",
-      "if rc_split_digest(s:, at: impl_key):|if false:"
+      "if rc_split_digest(s:, at: impl_key):|if false:",
+      "(c<97 or c>102)|(c<96 or c>102)",
+      "return mask>=4096|return false",
+      "by_offset: true)|by_offset: false)",
+      "if op==7: return rc_scan_output|if op==8: return rc_scan_output",
+      "dst[p+4]=as_u8(pattern)|dst[p+4]=as_u8(0)",
+      "if not compact or (emitted&(1<<i))==0:|if true:"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 61
+    "passed": 76
   },
   "rung1": {
     "commands": [
@@ -66,18 +79,20 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 489,
-      "residual": 373
+      "approved": 524,
+      "residual": 390
     },
     "wasm32": {
-      "approved": 489,
-      "residual": 373
+      "approved": 524,
+      "residual": 390
     },
-    "wasm_tests": 61
+    "wasm_tests": 76
   },
   "rung3": {
     "commands": [
       "cargo tree --offline",
+      "cargo run --offline --locked --release --quiet -p exact-module-receipts --example large",
+      "cargo run --offline --locked --release --quiet -p exact-module-receipts --example scale",
       "cargo run --offline --locked --release --quiet -p exact-module-receipts --example compare",
       "cargo test --offline --locked --lib -p exact-module-receipts",
       "cargo test --offline --locked --lib -p exact-pkg-notifications",
@@ -90,39 +105,272 @@
     },
     "adapter": {
       "beta_roster.rs": "5b0866c366765aef5b6a2379af9c717931e8f3b44a5bb303f254842572e09e5a",
-      "lib.rs": "a2b8b72607004b9d501f3f6e4f95bec506e4c30fdb1b93ec4a38396e0c6d18fd",
+      "lib.rs": "ed19f4d4dc013b6c49a753284aef717733158fcc6ac2ebc5b470aa6458f08f8e",
       "packing.rs": "2005894a6554190cc128a3c41188d7ba9f75a35f29a6849c0923d20619e44a35"
     },
+    "scan_expansion": {
+      "source_sha256": "3e3fda38e121d5a80b44b336fa73e8eb1670efd681022df0ee4a0956637fd9c2",
+      "adapter_ms": 9954,
+      "answer_bytes": 4561666650,
+      "full": true,
+      "item_bytes": 1048576,
+      "leaks": 4350,
+      "rust_ms": 1425,
+      "symbols": 1450
+    },
+    "scaling": {
+      "source_sha256": "bbed6da21f145474a8e7b86f196c288e0e2903b33fa45cdb4372cecf74d7e506",
+      "samples": [
+        {
+          "adapter_ns": 94000,
+          "items": 2000,
+          "pairs_ns": [
+            [
+              42167,
+              97291
+            ],
+            [
+              42167,
+              94458
+            ],
+            [
+              42875,
+              93958
+            ],
+            [
+              42875,
+              95375
+            ],
+            [
+              42750,
+              93792
+            ],
+            [
+              43041,
+              94000
+            ],
+            [
+              42792,
+              93792
+            ]
+          ],
+          "rust_ns": 42792,
+          "workload": "clean"
+        },
+        {
+          "adapter_ns": 888500,
+          "items": 20000,
+          "pairs_ns": [
+            [
+              426792,
+              829750
+            ],
+            [
+              429500,
+              827833
+            ],
+            [
+              4272916,
+              902167
+            ],
+            [
+              425250,
+              889333
+            ],
+            [
+              375042,
+              888125
+            ],
+            [
+              525583,
+              888500
+            ],
+            [
+              348958,
+              897875
+            ]
+          ],
+          "rust_ns": 426792,
+          "workload": "clean"
+        },
+        {
+          "adapter_ns": 2579792,
+          "items": 60000,
+          "pairs_ns": [
+            [
+              1575416,
+              2498542
+            ],
+            [
+              1285167,
+              2647125
+            ],
+            [
+              1099917,
+              2643666
+            ],
+            [
+              1071708,
+              2583875
+            ],
+            [
+              1070208,
+              2579792
+            ],
+            [
+              1375959,
+              2522334
+            ],
+            [
+              1723250,
+              2491208
+            ]
+          ],
+          "rust_ns": 1285167,
+          "workload": "clean"
+        },
+        {
+          "adapter_ns": 2039750,
+          "items": 4000,
+          "pairs_ns": [
+            [
+              1110208,
+              4828833
+            ],
+            [
+              1800250,
+              2058000
+            ],
+            [
+              935958,
+              1259916
+            ],
+            [
+              816958,
+              1187209
+            ],
+            [
+              816042,
+              4855041
+            ],
+            [
+              5951083,
+              1466709
+            ],
+            [
+              845583,
+              2039750
+            ]
+          ],
+          "rust_ns": 935958,
+          "workload": "leaks"
+        },
+        {
+          "adapter_ns": 1033292,
+          "items": 2000,
+          "pairs_ns": [
+            [
+              79375,
+              2845042
+            ],
+            [
+              97334,
+              1033292
+            ],
+            [
+              86625,
+              3779250
+            ],
+            [
+              80500,
+              919833
+            ],
+            [
+              361792,
+              1725791
+            ],
+            [
+              1300208,
+              903833
+            ],
+            [
+              65333,
+              863250
+            ]
+          ],
+          "rust_ns": 86625,
+          "workload": "extras"
+        },
+        {
+          "adapter_ns": 13778792,
+          "items": 10000,
+          "pairs_ns": [
+            [
+              356209,
+              11318167
+            ],
+            [
+              332667,
+              11700166
+            ],
+            [
+              2886958,
+              14330583
+            ],
+            [
+              327292,
+              13503084
+            ],
+            [
+              316750,
+              13778792
+            ],
+            [
+              282333,
+              17425708
+            ],
+            [
+              267292,
+              26390417
+            ]
+          ],
+          "rust_ns": 327292,
+          "workload": "extras"
+        }
+      ]
+    },
     "comparison": {
-      "source_sha256": "ac08e15510fa56738764134e514779fee0c677b4ce04c0aa114d201ca37cc054",
+      "source_sha256": "6aa75affe313c1433e6464bfd8320ed4beb09109ca7fa44892dc5669c4769f5a",
       "counts": {
         "satisfies_bar": 1000000,
         "scan_release_artifacts": 1000000,
+        "verify_b1_promotion": 1000000,
+        "verify_beta_roster": 1000000,
         "verify_decentralized_digest_pin": 1000000
       }
     },
     "crate": [
-      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
-      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
       "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
+      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
+      "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
       "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
       "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
     ],
     "crate_passed": 6,
     "crate_ignored": [],
     "dependent": [
+      "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
-      "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
-      "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
-      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
-      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
-      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
       "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
       "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
+      "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
       "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
       "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
     ],
     "dependent_passed": 12,
@@ -144,12 +392,12 @@
           "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table",
           "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion"
         ],
-        "rc_run.3": [
-          "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media"
-        ],
         "rc_run.5": [
           "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
           "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused"
+        ],
+        "rc_run.7": [
+          "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media"
         ]
       }
     }

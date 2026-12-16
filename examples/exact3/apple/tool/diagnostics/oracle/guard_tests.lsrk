@@ -1,0 +1,162 @@
+
+// Guards that no Rust vector reaches, each tested on both sides. Each
+// test names the kmutate survivor it refuses.
+
+fn at_guard_read(s: Slice[u8], terminal: bool, count: u32) -> bool:
+	var buf: FixedArray[u8,96]=fixed_new()
+	var tape: FixedArray[u32,388]=fixed_new()
+	var spans: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,96]=fixed_new()
+	return at_cli_read(s:, terminal:, edit buf: buf.as_mut_slice().take_mut(s.len), edit tape: tape.as_mut_slice().take_mut(4*s.len+4), edit spans: spans.as_mut_slice(), edit d: d.as_mut_slice().take_mut(s.len))==count
+
+// cli.lsrk 86: a terminal envelope whose result has no lines, or lines
+// that are not an array, publishes only the exit code.
+pub fn test_at_guard_cli_lines() -> bool:
+	if not at_guard_read(s: b"{\"exit_code\":2,\"result\":{}}", terminal: true, count: 1): return false
+	if not at_guard_read(s: b"{\"exit_code\":2,\"result\":{\"lines\":{\"a\":\"b\"}}}", terminal: true, count: 1): return false
+	if not at_guard_read(s: b"{\"exit_code\":2,\"result\":{\"lines\":\"ab\"}}", terminal: true, count: 1): return false
+	return at_guard_read(s: b"{\"exit_code\":2,\"result\":{\"lines\":[\"a\",{\"b\":\"c\"}]}}", terminal: true, count: 2)
+
+// cli.lsrk 50: a text leaf longer than the output window is refused
+// with zero, and one that fits exactly is published.
+pub fn test_at_guard_cli_leaf_window() -> bool:
+	var buf: FixedArray[u8,16]=fixed_new()
+	var t: FixedArray[u32,68]=fixed_new()
+	let s=b"[\"abc\"]"
+	if op_parse(s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	let a=op_nth(t: t.as_slice(), a: 4, i: 0)
+	var d: FixedArray[u8,3]=fixed_new()
+	if at_diagnostics_leaf(b: buf.as_slice(), t: t.as_slice(), a:, start: 1, edit d: d.as_mut_slice())!=0: return false
+	let whole=at_diagnostics_leaf(b: buf.as_slice(), t: t.as_slice(), a:, start: 0, edit d: d.as_mut_slice())
+	return whole==((as_u64(1)<<32)|3) and d[0]==97 and d[2]==99
+
+fn at_guard_n(m: u32, s: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u32,1028]=fixed_new()
+	var seen: FixedArray[u32,260]=fixed_new()
+	return at_diagnostics(mode: m, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d)
+
+// api.lsrk 7: windows of exactly the documented size are accepted and
+// one cell less is refused, for the scratch bytes and the tape.
+pub fn test_at_guard_api_windows() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	var t: FixedArray[u32,32]=fixed_new()
+	var seen: FixedArray[u32,16]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	let s=b"[\"a\"]"
+	if at_diagnostics(mode: 31, s:, edit buf: buf.as_mut_slice().take_mut(5), edit t: t.as_mut_slice().take_mut(24), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())==OP_BAD: return false
+	if at_diagnostics(mode: 31, s:, edit buf: buf.as_mut_slice().take_mut(4), edit t: t.as_mut_slice().take_mut(24), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	return at_diagnostics(mode: 31, s:, edit buf: buf.as_mut_slice().take_mut(5), edit t: t.as_mut_slice().take_mut(23), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())==OP_BAD
+
+// requests.lsrk 25: a build request missing any option is refused.
+pub fn test_at_guard_build_options() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 50, s: b"[\"ios\",null,{\"development\":false,\"reference\":true}]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 50, s: b"[\"ios\",null,{\"simulator\":true,\"reference\":true}]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 50, s: b"[\"ios\",null,{\"simulator\":true,\"development\":false}]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 50, s: b"[\"ios\",null,{\"simulator\":true,\"development\":false,\"reference\":true}]", edit d: d.as_mut_slice())>0
+
+// requests.lsrk 73: the stage scan stops at the end of the arguments, so
+// a following receipt value is never read as a verb.
+pub fn test_at_guard_main_scan() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=at_guard_n(m: 32, s: b"[[\"build\"],\"stage\"]", edit d: d.as_mut_slice())
+	return n==17 and d.as_slice().eq_at(0,b"[\"build\",\"stage\"]")
+
+// requests.lsrk 111: a completion kind needs at least five letters.
+pub fn test_at_guard_finished_kind() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 34, s: b"[\"abcd\",\"out\",\"c\"]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 34, s: b"[\"abcde\",\"out\",\"c\"]", edit d: d.as_mut_slice())>0
+
+// command.lsrk 166: an argument that is not text refuses the scan.
+pub fn test_at_guard_operation_text() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 30, s: b"[\"build\",1]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 30, s: b"[\"build\",\"device\",null]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 30, s: b"[\"build\",\"device\"]", edit d: d.as_mut_slice())>0
+
+// outcome.lsrk 35: the case scan stops at the end of cases; the artifact
+// list that follows is never read as a failed case.
+pub fn test_at_guard_case_scan() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=at_guard_n(m: 21, s: b"[{\"cases\":[]},{\"pass\":false}]", edit d: d.as_mut_slice())
+	if n==0 or n==OP_BAD: return false
+	return base_find(s: d.as_slice().take(n), needle: b"check-failed", start: 0)<0
+
+// outcome.lsrk 62: an envelope whose findings are not a list is refused
+// with zero before the receipt is replaced.
+pub fn test_at_guard_envelope_refusal() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	return at_guard_n(m: 22, s: b"[\"test\",null,\"\",{},[],[],[[],\"v\",1]]", edit d: d.as_mut_slice())==0
+
+// process.lsrk 41: after a raised limit is applied the target is cleared
+// before the child request.
+pub fn test_at_guard_limit_cleared() -> bool:
+	facets fuel
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=256
+	done[7]=20000
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	if job[2]!=2 or job[15]!=10240 or job[16]!=2 or job[3]!=27: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=10240
+	done[5]=0
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	return job[2]==3 and job[3]==21 and job[15]==0 and job[16]==3
+
+// api.lsrk 21 and 27: a tuple without its first or second argument is
+// refused before any mode runs, even a mode that ignores its arguments.
+pub fn test_at_guard_tuple_arity() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 60, s: b"[]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 60, s: b"[0]", edit d: d.as_mut_slice())==0: return false
+	if at_guard_n(m: 34, s: b"[\"prebuild_host\"]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 34, s: b"[\"prebuild_host\",null]", edit d: d.as_mut_slice())>0
+
+// requests.lsrk 94: terminal lines that are not a list print nothing,
+// as Rust's as_array() gives None.
+pub fn test_at_guard_terminal_lines() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 33, s: b"[{\"lines\":{\"a\":\"b\"}}]", edit d: d.as_mut_slice())!=2 or d[0]!=91 or d[1]!=93: return false
+	if at_guard_n(m: 33, s: b"[{}]", edit d: d.as_mut_slice())!=2: return false
+	return at_guard_n(m: 33, s: b"[{\"lines\":[\"a\",1]}]", edit d: d.as_mut_slice())==5
+
+// process.lsrk 97: a child result without its launch error or success
+// cell is refused.
+pub fn test_at_guard_run_arity() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if at_guard_n(m: 40, s: b"[\"p\",[],\"s\",null]", edit d: d.as_mut_slice())!=0: return false
+	if at_guard_n(m: 40, s: b"[\"p\",[],\"s\"]", edit d: d.as_mut_slice())!=0: return false
+	return at_guard_n(m: 40, s: b"[\"p\",[],\"s\",null,false]", edit d: d.as_mut_slice())>0
+
+// host.lsrk 39: only the child request names the suite (argument 1);
+// the envelope requests name argument 0.
+pub fn test_at_guard_qualification_handles() -> bool:
+	facets fuel
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	if job[3]!=4 or job[13]!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=1
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[3]!=9 or job[13]!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=0
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[3]!=21 or job[13]!=1: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	return job[3]==8 and job[13]==0

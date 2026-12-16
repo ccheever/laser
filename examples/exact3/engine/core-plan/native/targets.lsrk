@@ -1,53 +1,77 @@
-// Each command store owns a packed key pool and [count,bytes,(end,node)*].
-// Reserve both before copying. The count is the publication point.
+// Compressed binary trie. Each row is either [0,0,key handle,present|node]
+// or [mask,byte offset,left,right]. Children are nonzero row indices.
+// Bytes use 1..256 so an absent byte (0) distinguishes strict prefixes.
+// Offsets increase down each path, with masks descending at equal offsets.
 @export_abi
-pub fn cp_command_targets_is_empty(rows: Slice[u32]) -> bool:
-	return rows.len>=2 and rows[0]==0 and rows[1]==0
+pub fn cp_command_targets_is_empty(root: Slice[u64]) -> bool:
+	return root.len==4 and root[0]==0 and root[3]==0
 
+fn cp_native_symbol(bytes: Slice[u8], i: u32) -> u32:
+	if i>=bytes.len: return 0
+	return 1+as_u32(bytes[i])
+
+// Compare aligned chunks. The first different symbol supplies the split
+// offset, the highest differing bit and the incoming key's side. Offsets
+// accumulate across chunks, including keys larger than a single ABI view.
 @export_abi
-pub fn cp_command_targets_record(edit rows: Slice[u32], edit pool: Slice[u8], key: Slice[u8], node: u32) -> u32:
-	if rows.len<2 or base_validate(key)!=as_u64(key.len): return 1
-	let size=rows[1]
-	let count=rows[0]
-	let capacity=(rows.len-2)/2
-	if count>capacity or size>pool.len: return 1
-	var start: u32=0
-	var hit=CP_NATIVE_NONE
-	for i in 0..<count:
-		let end=rows[2+i*2]
-		if end<start or end>size: return 1
-		if end-start==key.len:
-			var same=true
-			for j in 0..<key.len:
-				if pool[start+j]!=key[j]: same=false
-			if same: hit=3+i*2
-		start=end
-	if start!=size: return 1
-	if hit!=CP_NATIVE_NONE:
-		if node<rows[hit]: rows[hit]=node
-		return 0
-	if count==capacity or key.len>pool.len-size: return 2
-	for j in 0..<key.len:
-		pool[size+j]=key[j]
-	rows[2+count*2]=size+key.len
-	rows[3+count*2]=node
-	rows[1]=size+key.len
-	rows[0]=count+1
+pub fn cp_command_targets_compare(key,stored: Slice[u8], edit split: Slice[u64]) -> u32:
+	if split.len!=3 or split[1]!=0: return 3
+	var n=key.len
+	if stored.len>n: n=stored.len
+	for i in 0..<n:
+		let a=cp_native_symbol(bytes:key,i:)
+		let b=cp_native_symbol(bytes:stored,i:)
+		if a!=b:
+			let delta=a^b
+			var mask: u32=256
+			while mask>delta:
+				mask=mask>>1
+			split[0]+=as_u64(i)
+			split[1]=as_u64(mask)
+			split[2]=0
+			if (a&mask)!=0: split[2]=1
+			return 1
+	split[0]+=as_u64(n)
 	return 0
 
-// A presence bit above the node keeps even u32::MAX representable.
+// Supply the byte at row[1], or the empty slice after the key. A zero
+// split mask seeks a leaf. A second walk stops at the insertion point.
 @export_abi
-pub fn cp_command_targets_resolve(rows: Slice[u32], pool,key: Slice[u8]) -> u64:
-	if rows.len<2 or base_validate(key)!=as_u64(key.len): return 0
-	let map=CpCommandTargets(first:2,count:rows[0])
-	if map.count>(rows.len-2)/2 or rows[1]>pool.len: return 0
-	var start: u32=0
-	var answer: u64=0
-	for i in 0..<map.count:
-		let p=map.first+i*2
-		let end=rows[p]
-		if end<start or end>rows[1]: return 0
-		if end-start==key.len and pool.eq_at(start,key): answer=0x100000000|as_u64(rows[p+1])
-		start=end
-	if start!=rows[1]: return 0
-	return answer
+pub fn cp_command_targets_next(row: Slice[u64], head: Slice[u8], split: Slice[u64]) -> u64:
+	if row.len!=4 or split.len!=3 or row[0]==0: return 0
+	if split[1]!=0:
+		if row[1]>split[0] or (row[1]==split[0] and row[0]<=split[1]): return 0
+	if (as_u64(cp_native_symbol(bytes:head,i:0))&row[0])==0: return row[2]
+	return row[3]
+
+@export_abi
+pub fn cp_command_targets_resolve(row,split: Slice[u64]) -> u64:
+	if row.len!=4 or split.len!=3 or row[0]!=0 or split[1]!=0: return 0
+	return row[3]
+
+// Reserve two slots before publishing a branch. Return 0 for a duplicate,
+// 1 for the initial leaf, 2 to append the old row and new leaf at fresh,
+// 3 for malformed transport. Existing row numbers never move.
+@export_abi
+pub fn cp_command_targets_record(edit row: Slice[u64], split: Slice[u64], handle,fresh: u64, node: u32, edit leaf: Slice[u64]) -> u32:
+	if row.len!=4 or leaf.len!=4 or split.len!=3: return 3
+	let value=0x100000000|as_u64(node)
+	if cp_command_targets_is_empty(row):
+		row[2]=handle
+		row[3]=value
+		return 1
+	if split[1]==0:
+		if row[0]!=0: return 3
+		if value<row[3]: row[3]=value
+		return 0
+	if fresh==0 or fresh==0xffffffffffffffff or split[2]>1: return 3
+	if split[1]>256 or (split[1]&(split[1]-1))!=0: return 3
+	leaf[0]=0
+	leaf[1]=0
+	leaf[2]=handle
+	leaf[3]=value
+	row[0]=split[1]
+	row[1]=split[0]
+	row[2+as_u32(split[2])]=fresh+1
+	row[3-as_u32(split[2])]=fresh
+	return 2

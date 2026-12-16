@@ -298,3 +298,76 @@ The actual probe reported
 A function returning a view into literal storage would suffice. The
 working probe calls ce_usage with the literal at each branch and
 returns its scalar token. No persistent owner retains the slice.
+
+### Sibling scratch at 335a4d45
+
+The schema decides isolation using Slice[u32] flags and edit Slice[u8]
+mask. I wanted to grow both in K, then lend their initialized slices.
+This file fails under laser check with
+`[LSR0107] unknown Arena method as_mut_slice`. The read-only
+as_slice call also gets LSR0107. Changing u32 to u8 passes.
+
+```text
+pub fn test_lend() -> bool:
+	var flags: Arena[u32]=arena_new(0)
+	if not flags.push(1): return false
+	let loan=flags.as_mut_slice()
+	return loan[0]==1
+```
+
+The live publication now holds a K byte arena for the mask and
+borrows the initialized mutable child words for flags. K saves
+the original child IDs with their packed inputs in the unpublished
+part of the destination. It restores the IDs as it commits the
+selected prefix. The checked entry with disjoint slices remains
+available to callers holding immutable child IDs.
+
+### Sibling arena parameters and the joined ABI
+
+Update 6 accepts an internal sibling function with an edited arena. A
+flattened source that keeps `pub fn ce_ring_append(edit ring: CeInputRing,
+edit rows: Arena[CeQueuedInput], item: CeQueuedInput) -> u32` tries to
+export the arena. The first combined build failed with
+`combined.ce_ring_append: Wasm Arena, Pool and Handle values must stay inside a call`.
+Keep the function public in shared/posted.lsrk and internal in the
+flattened source. The host calls ce_ring_post with numeric record rows.
+The same shared record cannot back a local mutable fixed array in the
+consumer. The in-process tests use a K arena and the ABI probes supply
+initialized rows. No compiler change is needed for either path.
+
+### Testing allocation refusal in shared tables
+
+The first growth loop in the catalogue loan used the equivalent of
+`while bytes.len<size` followed by `if not bytes.push(0): return false`.
+A seeded deletion of that condition removed the sole side effect.
+The resulting native mutant never advanced. The initial sweep was
+stopped by PID and is excluded from all counts. A counted range from
+the original length to size bounds the attempts even in a faulty copy.
+A four-page Wasm instance exercises actual allocator refusal. I would
+like a test-runner allocation limit that works identically on all arms.
+
+### Outstanding cross-crate dependencies at 549c1a092f
+
+See NEEDS.md for the requested interfaces and row counts. The new
+registration and table handles do not construct private API stamps,
+return an actual borrowed session slice, execute foreign evaluator
+steps or publish the owner's style and scene tables. An imported
+wire codec cannot grant any of those capabilities. The pinned fixture
+and stock native mirror failures above are independent of these gaps.
+
+### Resolved at 3214567e
+
+The local-array restriction reported by data and routes is lifted.
+oracle/records.py now passes a pair of each imported numeric record to
+a sibling for editing, checks all mutated fields and checks the other
+element stays empty. This also covers CeRoutesVisit and CeRouteFence.
+The large URL and header byte buffers remain separate from the numeric
+row descriptors. The private dependency example above still requires
+the combined build.
+
+The first canvas root mutation sweep dropped the growing push from
+a while condition and its native run hit the test timeout. The root
+and coverage cache reserve by counted deficit now. A bounded Wasm
+memory probe checks the result when growth fails. The original sweep
+was invalidated by that source change. Only the replacement sweep
+counts for the changed sources.

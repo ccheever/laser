@@ -144,8 +144,14 @@ fn intl_integer(digits: Slice[u8], value, width: u32, edit dst: Slice[u8], edit 
 	facets no_gc, fuel
 	var div: u32=1
 	var places: u32=1
-	while value/div>=10 or places<width:
+	while value/div>=10:
 		div=div*10
+		places+=1
+	while places<width:
+		var zero=IntlCursor(at: 0, err: 0)
+		let p=intl_span(src: digits, edit c: zero, text: true)
+		if zero.err!=0: return false
+		if not intl_copy(edit dst:, edit w:, data: digits.tail(p).take(zero.at-p)): return false
 		places+=1
 	while div!=0:
 		let d=(value/div)%10
@@ -157,6 +163,33 @@ fn intl_integer(digits: Slice[u8], value, width: u32, edit dst: Slice[u8], edit 
 		if not intl_copy(edit dst:, edit w:, data: digits.tail(at).take(c.at-at)): return false
 		div=div/10
 	return true
+
+// Flexible day periods store the hour transitions in a four-byte
+// prefix of the first label. Before the first transition, wrap to
+// the last period of the day.
+fn intl_period_name(data: Slice[u8], hour: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let p=intl_span(src: data, edit c:, text: false)
+	if c.err!=0: return false
+	let table=data.tail(p).take(c.at-p)
+	let first=intl_row(data: table, i: 4)
+	let off=as_u32(first)
+	if as_u32(first>>32)-off<4: return false
+	let bits=(as_u32(table[off])<<17)|(as_u32(table[off+1])<<10)|(as_u32(table[off+2])<<3)|as_u32(table[off+3])
+	var total: u32=0
+	var count: u32=0
+	for i in 0..<24:
+		if ((bits>>i)&1)!=0:
+			total+=1
+			if i<=hour: count=total
+	if count==0: count=total
+	if count==0: return false
+	let row=intl_row(data: table, i: 3+count)
+	if row==0: return false
+	var start=as_u32(row)
+	if count==1: start+=4
+	return intl_copy(edit dst:, edit w:, data: table.tail(start).take(as_u32(row>>32)-start))
 
 fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -201,13 +234,22 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 		if k>=10: return -3
 		var value=fields[k]
 		if k==1 and kind!=17 and fields[10]==1:
-			if kind==18:
+			// A Hebrew date alone needs no decimal formatter. Adding
+			// a clock loads it, including localized signs and digits.
+			if kind==18 or (width==19 and t==0):
 				if not intl_put(edit dst:, edit w:, byte: 45): return -1
 			else:
 				let sym=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
 				let signed=intl_sign(symbols: sym, value: b"", negative: true, edit dst: dst.tail_mut(w.at))
 				if signed<0: return signed
 				w.at=w.at+as_u32(signed)
+			if width==19:
+				// The numeric override falls back to its length in digits.
+				if t==0:
+					if not intl_integer(digits: INTL_LATIN_DIGITS, value:, width:, edit dst:, edit w:): return -1
+				else:
+					if not intl_integer(digits:, value:, width:, edit dst:, edit w:): return -1
+				continue
 		if kind==18 or width>=16:
 			var code=width
 			if kind==18: code=0
@@ -226,6 +268,9 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 			if k==5: slot=9
 			if k==6: slot=10
 			let names=plan[slot]
+			if kind==98:
+				if intl_period_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), hour: fields[7], edit dst:, edit w:): continue
+				if w.err==1: return -1
 			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0 or kind==17, edit dst:, edit w:):
 				if w.err==1: return -1
 				return -3
@@ -273,9 +318,13 @@ fn intl_gmt(src: Slice[u8], plan: Slice[u64], offset: i64, edit buf: Slice[u8], 
 	if not intl_copy(edit dst: buf, edit w:, data: symbols.tail(p+6+start).take(finish-start)): return -1
 	let minutes=as_u32(absolute/60)
 	if not intl_integer(digits:, value: minutes/60, width: 1, edit dst: buf, edit w:): return -1
-	if minutes%60!=0:
+	let seconds=as_u32(absolute%60)
+	if minutes%60!=0 or seconds!=0:
 		if not intl_copy(edit dst: buf, edit w:, data: data.tail(sep).take(end-sep)): return -1
 		if not intl_integer(digits:, value: minutes%60, width: 2, edit dst: buf, edit w:): return -1
+	if seconds!=0:
+		if not intl_copy(edit dst: buf, edit w:, data: data.tail(sep).take(end-sep)): return -1
+		if not intl_integer(digits:, value: seconds, width: 2, edit dst: buf, edit w:): return -1
 	return intl_pattern(pattern: data.tail(pattern).take(stop-pattern), value: buf.take(w.at), sign: b"", double: false, edit dst:)
 
 fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -298,7 +347,7 @@ fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64
 			if v==2 and not intl_copy(edit dst:, edit w:, data: zone): return -1
 	return as_i64(w.at)
 
-fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit fields: Slice[u32], edit date: Slice[u8], edit time: Slice[u8], edit label: Slice[u8], edit dst: Slice[u8]) -> i64:
+fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, edit fields: Slice[u32], edit date: Slice[u8], edit time: Slice[u8], edit label: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let cal=as_u32(plan[1]>>40)&255
 	if plan[2]!=0 and cal!=0:
@@ -321,7 +370,7 @@ fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slic
 		let names=src.tail(as_u32(plan[12])).take(as_u32(plan[12]>>32))
 		let periods=src.tail(as_u32(plan[14])).take(as_u32(plan[14]>>32))
 		let iana=src.tail(as_u32(plan[15])).take(as_u32(plan[15]>>32))
-		z=intl_zone_name(names:, periods:, iana:, zone:, seconds:, dst: summer, edit result: label)
+		z=intl_zone_name(names:, periods:, iana:, zone:, seconds:, offset:, edit result: label)
 		if z==0: z=intl_gmt(src:, plan:, offset:, edit buf: dst, edit dst: label)
 		if z<0: return z
 	let glue=src.tail(as_u32(plan[6])).take(as_u32(plan[6]>>32))
@@ -360,4 +409,4 @@ pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, ti
 	var plan: FixedArray[u64, 16]=fixed_new()
 	for i in 0..<16:
 		plan[i]=state[as_u32(row)+i]
-	return intl_calendar(src:, index:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit fields: fields.as_mut_slice(), edit date: work, edit time: aux, edit label: extra, edit dst:)
+	return intl_calendar(src:, index:, plan: plan.as_slice(), zone:, seconds:, offset:, edit fields: fields.as_mut_slice(), edit date: work, edit time: aux, edit label: extra, edit dst:)

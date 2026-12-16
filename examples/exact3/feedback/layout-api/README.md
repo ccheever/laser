@@ -1,6 +1,6 @@
 # High half of an unsigned product on wasm32
 
-[observed] With compiler `91ed8193`, set `OUT` to a scratch directory and run
+[observed] With compiler `335a4d45`, set `OUT` to a scratch directory and run
 
 ```sh
 LASER_WASM_CC=clang-22 laser build multi3.lsrk --target=wasm32 --release --lean -o "$OUT/high.wasm"

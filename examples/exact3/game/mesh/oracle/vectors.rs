@@ -94,6 +94,7 @@ fn main() {
     }
     emit("gmsh_limit", 2, &data);
     producer();
+    extremum();
 }
 fn words(data: &mut Vec<u8>, row: &[u32]) {
     for w in row {
@@ -196,4 +197,36 @@ fn producer() {
         }
     }
     emit("gmsh_producer", 5, &data);
+}
+
+include!("scene.rs");
+fn extremum() {
+    let mut out = Vec::new();
+    let model = triangle(0);
+    words(&mut out, &[3, 3, 1]);
+    for v in &model.vertices {
+        let p = v.position;
+        words(
+            &mut out,
+            &[
+                p.x.to_bits(),
+                p.y.to_bits(),
+                p.z.to_bits(),
+                u32::from_le_bytes(v.colour),
+            ],
+        );
+    }
+    words(&mut out, &model.indices);
+    words(&mut out, &[0, 3]);
+    words(&mut out, &fields(Pose::IDENTITY));
+    out.extend(model.parts[0].tint);
+    let camera = Camera::new(Pose::IDENTITY, Lens::orthographic(64.));
+    let math = exact_game_render_core::ViewMath::of(&camera, [256, 256]);
+    words(&mut out, &math.matrix().map(f32::to_bits));
+    words(&mut out, &math.viewport());
+    let seen = original_triangle(model, u32::from_le_bytes([217, 255, 255, 255]), 0);
+    assert_eq!(&seen[23..27], &[88., 108., 144., 208.].map(f32::to_bits));
+    assert_eq!(seen[28] & 255, 15);
+    words(&mut out, &seen);
+    emit("gmsh_extremum", 1, &out);
 }

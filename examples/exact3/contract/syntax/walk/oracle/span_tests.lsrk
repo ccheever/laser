@@ -1,6 +1,7 @@
 // Two entries in an ExpressionRanges map. The second reserves a
 // source despite having no expressions. Use a collision on the retry.
 fn cs_walk_test_ranges(collision: bool) -> bool:
+  var commit_scratch: FixedArray[u32, 64]=fixed_new()
   var rows: FixedArray[u32, 24]=fixed_new()
   var cells: FixedArray[u64, 17]=fixed_new()
   var ranges: FixedArray[u32, 6]=fixed_new()
@@ -58,11 +59,11 @@ fn cs_walk_test_ranges(collision: bool) -> bool:
   replies[8]=26
   replies[13]=3
   if collision: replies[13]=24
-  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(14), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
-  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(10), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
-  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(1), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(14), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(10), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(1), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
   if cells[3]!=0 or cells[12]!=4 or cells[14]!=4294967295: return false
-  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
   if cells[12]!=24 or cells[8]!=26 or edges[1]!=4: return false
   if collision: return ranges[5]==2 and cells[14]==24
   if cs_walk_compare(a: 3, b: 4, rows: rows.as_slice(), cells: cells.as_slice())!=1: return false
@@ -94,42 +95,147 @@ pub fn test_cs_walk_order() -> bool:
   cells[14]=1
   cells[18]=2
   ranges[1]=4
-  let ok=cs_walk_rekey(list: 0, rows: rows.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice())
-  if not ok or ranges[1]!=3 or edges[0]!=7 or edges[1]!=6 or edges[2]!=5: return false
-  let keep=cs_walk_rekey(list: 0, rows: rows.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice())
-  return keep and ranges[1]==3 and edges[0]==7 and edges[1]==6 and edges[2]==5
+  var rekey_scratch: FixedArray[u32, 4]=fixed_new()
+  cs_walk_rekey(list: 0, rows: rows.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: rekey_scratch.as_mut_slice())
+  if ranges[1]!=3 or edges[0]!=7 or edges[1]!=6 or edges[2]!=5: return false
+  cs_walk_rekey(list: 0, rows: rows.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: rekey_scratch.as_mut_slice())
+  return ranges[1]==3 and edges[0]==7 and edges[1]==6 and edges[2]==5
+
+// Drive the opaque map protocol with integer keys. Returns the live
+// count, or CS_NONE on refusal; asked counts the comparisons requested.
+fn cs_walk_test_drive(keys: Slice[u32], edit cur: CsWalkMap, edit order: Slice[u32], edit scratch: Slice[u32], edit asked: u32) -> u32:
+  facets fuel
+  var reply: i32=0
+  while true:
+    let r=cs_walk_map_step(edit cursor: cur, edit order:, edit scratch:, reply:)
+    if r.status==CS_NONE: return r.value
+    asked+=1
+    reply=0
+    if keys[r.status]<keys[r.value]: reply=-1
+    if keys[r.status]>keys[r.value]: reply=1
+  return CS_NONE
+
+fn cs_walk_test_sort(keys: Slice[u32], edit order: Slice[u32], edit scratch: Slice[u32], edit asked: u32) -> u32:
+  var cur=CsWalkMap(phase: 0, width: 0, start: 0, i: 0, j: 0, k: 0, flip: 0, live: 0)
+  return cs_walk_test_drive(keys:, edit cur:, edit order:, edit scratch:, edit asked:)
 
 pub fn test_cs_walk_opaque_order() -> bool:
   var order: FixedArray[u32, 4]=fixed_new()
-  var cur=CsWalkMap(next: 0, end: 0, pos: 0)
-  let empty=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice().take_mut(0), reply: 0)
-  if empty.status!=CS_NONE or empty.value!=0: return false
-  // Opaque keys [1, 3, 2, 1] require both directions and a tie.
-  let a=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 0)
-  let b=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 1)
-  let c=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: -1)
-  let d=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 1)
-  let e=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: -1)
-  let f=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: -1)
-  let g=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 0)
-  if a.status!=1 or a.value!=0 or b.status!=2 or b.value!=1: return false
-  if c.status!=2 or c.value!=0 or d.status!=3 or d.value!=1: return false
-  if e.status!=3 or e.value!=2 or f.status!=3 or f.value!=0: return false
-  if g.status!=CS_NONE or g.value!=3: return false
+  var scratch: FixedArray[u32, 4]=fixed_new()
+  var keys: FixedArray[u32, 4]=fixed_new()
+  var asked: u32=0
+  if cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice().take_mut(0), edit scratch: scratch.as_mut_slice().take_mut(0), edit asked:)!=0 or asked!=0: return false
+  // A single pair needs no comparison and survives.
+  if cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice().take_mut(1), edit scratch: scratch.as_mut_slice().take_mut(1), edit asked:)!=1 or asked!=0 or order[0]!=0: return false
+  // Keys [1, 3, 2, 1]: stable sort then keep the last equal key.
+  keys[0]=1
+  keys[1]=3
+  keys[2]=2
+  keys[3]=1
+  var cur=CsWalkMap(phase: 0, width: 0, start: 0, i: 0, j: 0, k: 0, flip: 0, live: 0)
+  let first=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), reply: 0)
+  if first.status!=0 or first.value!=1: return false
+  if cs_walk_test_drive(keys: keys.as_slice(), edit cur:, edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit asked:)!=3: return false
   if order[0]!=3 or order[1]!=2 or order[2]!=1: return false
-  var cur2=CsWalkMap(next: 0, end: 0, pos: 0)
-  let s0=cs_walk_map_step(edit cursor: cur2, edit order: order.as_mut_slice(), reply: 0)
-  let s1=cs_walk_map_step(edit cursor: cur2, edit order: order.as_mut_slice(), reply: 1)
-  let s2=cs_walk_map_step(edit cursor: cur2, edit order: order.as_mut_slice(), reply: 1)
-  let s3=cs_walk_map_step(edit cursor: cur2, edit order: order.as_mut_slice(), reply: -1)
-  let s4=cs_walk_map_step(edit cursor: cur2, edit order: order.as_mut_slice(), reply: -1)
-  let s5=cs_walk_map_step(edit cursor: cur2, edit order: order.as_mut_slice(), reply: -1)
-  if s0.status!=1 or s1.status!=2 or s2.status!=3 or s2.value!=2: return false
-  if s3.status!=3 or s3.value!=1 or s4.status!=3 or s4.value!=0: return false
-  if s5.status!=CS_NONE or s5.value!=4: return false
-  return order[0]==3 and order[1]==0 and order[2]==1 and order[3]==2
+  // Distinct keys [2, 3, 4, 1] all survive in key order.
+  keys[0]=2
+  keys[1]=3
+  keys[2]=4
+  keys[3]=1
+  if cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit asked:)!=4: return false
+  if order[0]!=3 or order[1]!=0 or order[2]!=1 or order[3]!=2: return false
+  // All equal: only the last pair survives.
+  for i in 0..<4: keys[i]=5
+  if cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit asked:)!=1 or order[0]!=3: return false
+  // A scratch one word short is refused before order changes.
+  order[0]=9
+  var bad=CsWalkMap(phase: 0, width: 0, start: 0, i: 0, j: 0, k: 0, flip: 0, live: 0)
+  let short=cs_walk_map_step(edit cursor: bad, edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(3), reply: 0)
+  if short.status!=CS_NONE or short.value!=CS_NONE or order[0]!=9 or bad.phase!=0: return false
+  // A finished cursor keeps answering with its live count, whatever the
+  // reply, and leaves order alone.
+  order[0]=3
+  order[1]=2
+  order[2]=1
+  order[3]=8
+  let again=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), reply: 1)
+  if again.status!=CS_NONE or again.value!=3 or order[3]!=8 or order[0]!=3: return false
+  var none=CsWalkMap(phase: 0, width: 0, start: 0, i: 0, j: 0, k: 0, flip: 0, live: 0)
+  let e0=cs_walk_map_step(edit cursor: none, edit order: order.as_mut_slice().take_mut(0), edit scratch: scratch.as_mut_slice().take_mut(0), reply: 0)
+  let e1=cs_walk_map_step(edit cursor: none, edit order: order.as_mut_slice().take_mut(0), edit scratch: scratch.as_mut_slice().take_mut(0), reply: 1)
+  return e0.status==CS_NONE and e0.value==0 and e1.status==CS_NONE and e1.value==0
+
+// Reversed and repeated keys over 64 pairs: the result equals a direct
+// reference, and the comparisons stay within n log n plus n.
+pub fn test_cs_walk_opaque_scale() -> bool:
+  var order: FixedArray[u32, 64]=fixed_new()
+  var scratch: FixedArray[u32, 64]=fixed_new()
+  var keys: FixedArray[u32, 64]=fixed_new()
+  for i in 0..<64: keys[i]=64-i
+  var asked: u32=0
+  if cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit asked:)!=64: return false
+  if asked>64*6+63: return false
+  for i in 0..<64:
+    if order[i]!=63-i: return false
+  for i in 0..<64: keys[i]=(i*7)%13
+  asked=0
+  let live=cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit asked:)
+  if live!=13 or asked>64*6+63: return false
+  for v in 0..<13:
+    var last: u32=0
+    for i in 0..<64:
+      if keys[i]==v: last=i
+    if order[v]!=last: return false
+  // Odd lengths leave the data in either buffer; 3 and 5 cover both.
+  for i in 0..<5: keys[i]=5-i
+  if cs_walk_test_sort(keys: keys.as_slice().take(3), edit order: order.as_mut_slice().take_mut(3), edit scratch: scratch.as_mut_slice().take_mut(3), edit asked:)!=3: return false
+  if order[0]!=2 or order[1]!=1 or order[2]!=0: return false
+  if cs_walk_test_sort(keys: keys.as_slice(), edit order: order.as_mut_slice().take_mut(5), edit scratch: scratch.as_mut_slice().take_mut(5), edit asked:)!=5: return false
+  return order[0]==4 and order[1]==3 and order[2]==2 and order[3]==1 and order[4]==0
+
+// A 40-entry pair map (173) whose keys repeat: commit sorts it and keeps
+// the last pair of each key. Scratch of 39 words is refused before any
+// write; exactly 40 suffices.
+pub fn test_cs_walk_rekey_scale() -> bool:
+  var rows: FixedArray[u32, 320]=fixed_new()
+  var cells: FixedArray[u64, 280]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 40]=fixed_new()
+  var maps: FixedArray[u32, 2]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var replies: FixedArray[u32, 5]=fixed_new()
+  var scratch: FixedArray[u32, 40]=fixed_new()
+  // Rows 0..39 are key spans, rows 40..79 their pairs.
+  for i in 0..<40:
+    rows[i*4]=2
+    rows[i*4+2]=i*5
+    rows[i*4+3]=i*5+5
+    cells[i*5]=as_u64((i*7)%11)
+    let p=40+i
+    rows[p*4]=173
+    rows[p*4+2]=200+i*2
+    rows[p*4+3]=202+i*2
+    cells[200+i*2]=as_u64(i)
+    cells[201+i*2]=as_u64(i)
+    edges[i]=p
+  ranges[1]=40
+  maps[0]=1
+  replies[0]=99
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(39)): return false
+  if cells[0]!=0 or ranges[1]!=40 or edges[0]!=40: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  // The single request rewrote span 0 to line 99.
+  if cells[0]!=99 or ranges[1]!=12: return false
+  // Lines 0..10 in order, each from its last pair; line 99 (span 0) last.
+  for v in 0..<11:
+    var last: u32=0
+    for i in 1..<40:
+      if (i*7)%11==v: last=i
+    if edges[v]!=40+last: return false
+  return edges[11]==40
 
 pub fn test_cs_walk_zero_buffers() -> bool:
+  var commit_scratch: FixedArray[u32, 64]=fixed_new()
   var rows: FixedArray[u32, 4]=fixed_new()
   var cells: FixedArray[u64, 5]=fixed_new()
   var stack: FixedArray[u32, 1]=fixed_new()
@@ -145,12 +251,13 @@ pub fn test_cs_walk_zero_buffers() -> bool:
   let b=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice().take_mut(0))
   let c=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
   if a!=CS_NONE or b!=CS_NONE or c!=1 or maps[0]!=0: return false
-  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(0), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(0), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
   if cells[4]!=0: return false
-  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
   return cs_span_request(id: 0, rows: rows.as_slice(), cells: cells.as_slice()).expression==42
 
 pub fn test_cs_walk_map_kinds() -> bool:
+  var commit_scratch: FixedArray[u32, 64]=fixed_new()
   var f_rows: FixedArray[u32, 16]=fixed_new()
   var f_cells: FixedArray[u64, 31]=fixed_new()
   var f_ranges: FixedArray[u32, 2]=fixed_new()
@@ -256,7 +363,7 @@ pub fn test_cs_walk_map_kinds() -> bool:
   replies[30]=10
   replies[40]=20
   replies[45]=10
-  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(10), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(10), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
   if edges[0]!=11 or edges[1]!=10 or edges[2]!=15 or edges[3]!=14 or edges[4]!=17 or edges[5]!=16: return false
   var e_rows: FixedArray[u32, 24]=fixed_new()
   var e_cells: FixedArray[u64, 17]=fixed_new()
@@ -301,8 +408,93 @@ pub fn test_cs_walk_map_kinds() -> bool:
   e_replies[3]=50
   e_replies[8]=60
   e_replies[13]=12
-  if not cs_spans_commit(rows: e_rows.as_slice(), requests: ids.as_slice().take(3), replies: e_replies.as_slice(), maps: maps.as_slice(), edit cells: e_cells.as_mut_slice(), edit ranges: e_ranges.as_mut_slice(), edit edges: e_edges.as_mut_slice()): return false
+  if not cs_spans_commit(rows: e_rows.as_slice(), requests: ids.as_slice().take(3), replies: e_replies.as_slice(), maps: maps.as_slice(), edit cells: e_cells.as_mut_slice(), edit ranges: e_ranges.as_mut_slice(), edit edges: e_edges.as_mut_slice(), edit scratch: commit_scratch.as_mut_slice()): return false
   return e_cells[5]==12 and e_cells[14]==50 and e_ranges[7]==4 and e_edges[2]==1 and e_edges[3]==4
+
+// The second list (ID 1) starts at edge 2: the scratch check measures
+// that list's own length, so a scratch of exactly 3 words is enough and
+// 2 are refused before any write.
+pub fn test_cs_walk_rekey_offset() -> bool:
+  var rows: FixedArray[u32, 40]=fixed_new()
+  var cells: FixedArray[u64, 30]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 5]=fixed_new()
+  var maps: FixedArray[u32, 2]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var replies: FixedArray[u32, 5]=fixed_new()
+  var scratch: FixedArray[u32, 3]=fixed_new()
+  // Rows 0..4 are key spans with lines 5..1, rows 5..9 their pairs.
+  for i in 0..<5:
+    rows[i*4]=2
+    rows[i*4+2]=i*5
+    rows[i*4+3]=i*5+5
+    cells[i*5]=as_u64(5-i)
+    let p=5+i
+    rows[p*4]=173
+    rows[p*4+2]=25+i
+    rows[p*4+3]=26+i
+    cells[25+i]=as_u64(i)
+    edges[i]=p
+  // List 0 is edge 0 alone; edge 1 belongs to neither list.
+  ranges[1]=1
+  ranges[2]=2
+  ranges[3]=5
+  maps[0]=1
+  maps[1]=1
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(0), replies: replies.as_slice().take(0), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(2)): return false
+  if edges[2]!=7: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(0), replies: replies.as_slice().take(0), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  // List 1 held lines 3, 2, 1; list 0 is not logged and keeps its order.
+  return edges[0]==5 and edges[1]==6 and edges[2]==9 and edges[3]==8 and edges[4]==7 and ranges[3]==5
+
+// A logged map of one entry needs no sorting: the entry stays, whatever
+// the scratch holds.
+pub fn test_cs_walk_rekey_single() -> bool:
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 7]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var maps: FixedArray[u32, 2]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var replies: FixedArray[u32, 5]=fixed_new()
+  var scratch: FixedArray[u32, 1]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  rows[4]=173
+  rows[6]=5
+  rows[7]=7
+  edges[0]=1
+  ranges[1]=1
+  maps[0]=1
+  scratch[0]=99
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(0), replies: replies.as_slice().take(0), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  return edges[0]==1 and ranges[1]==1
+
+// Exactly five reply words per request. One spare reply (10 words for
+// one request) is refused before any cell changes, as are 4 and 6 words
+// (not a multiple of five); exactly 5 words commit.
+pub fn test_cs_walk_reply_count() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 5]=fixed_new()
+  var ranges: FixedArray[u32, 1]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var maps: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 2]=fixed_new()
+  var replies: FixedArray[u32, 10]=fixed_new()
+  var scratch: FixedArray[u32, 1]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  for i in 0..<10: replies[i]=i+1
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cells[0]!=0 or cells[4]!=0: return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice().take(6), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice().take(4), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cells[0]!=0: return false
+  // Two requests with 5 words is one reply short.
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(5), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cells[0]!=0: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice().take(5), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  return cells[0]==1 and cells[4]==5
 
 // The comparison stands for Rust's Ordering: exactly -1, 0 or 1 on both
 // the source-key arm (175) and the four-word span arm.

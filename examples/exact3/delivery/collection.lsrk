@@ -66,23 +66,78 @@ pub fn del_retire(done,status: u32) -> u32:
   if done==7: return 9
   return done+1
 
-// Packed digest set. The host lends room for one additional digest.
-// Insertion and membership share the same exact byte comparison.
+// Canonical packed order supports logarithmic membership during the sweep.
+fn del_digest_cmp(slots: Slice[u8],i: u32,hash: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for j in 0..<32:
+    let a=slots[i*32+j]
+    if a<hash[j]: return 1
+    if a>hash[j]: return 2
+  return 0
+
+fn del_digest_at(slots: Slice[u8],i,j: u32) -> u32:
+  facets no_gc, fuel
+  let row=slots.tail(j*32)
+  return del_digest_cmp(slots:,i:,hash: row.take(32))
+
+fn del_swap_hash(edit slots: Slice[u8],a,b: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<32:
+    let x=slots[32*a+i]
+    slots[32*a+i]=slots[32*b+i]
+    slots[32*b+i]=x
+  return true
+
+fn del_sink(edit slots: Slice[u8],root,n: u32) -> bool:
+  facets no_gc, fuel
+  var i=root
+  while i<n/2:
+    var j=i*2+1
+    if j+1<n and del_digest_at(slots:,i: j,j: j+1)==1: j+=1
+    if del_digest_at(slots:,i:,j:)!=1: break
+    let _=del_swap_hash(edit slots:,a: i,b: j)
+    i=j
+  return true
+
+// In-place heap sort uses no recursive frames or input-dependent scratch.
+fn del_compact(edit slots: Slice[u8],n: u32) -> u32:
+  facets no_gc, fuel
+  let half=n/2
+  for i in 0..<half:
+    let _=del_sink(edit slots:,root: half-1-i,n:)
+  for i in 0..<n:
+    let last=n-1-i
+    let _=del_swap_hash(edit slots:,a: 0,b: last)
+    let _=del_sink(edit slots:,root: 0,n: last)
+  var used: u32=0
+  for i in 0..<n:
+    if used>0 and del_digest_at(slots:,i:,j: used-1)==0: continue
+    if used!=i:
+      let _=del_swap_hash(edit slots:,a: used,b: i)
+    used+=1
+  return used
+
 @export_abi
 pub fn del_keep(edit slots: Slice[u8],count: u32,hash: Slice[u8],add: bool) -> u32:
   facets no_gc, fuel
   if hash.len!=32 or count>slots.len/32: return 3
-  for i in 0..<count:
-    var matched=true
-    for j in 0..<32:
-      if slots[i*32+j]!=hash[j]:
-        matched=false
-        break
+  var lo: u32=0
+  var hi=count
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let cmp=del_digest_cmp(slots:,i: mid,hash:)
+    let matched=cmp==0
     if matched: return 1
+    if cmp==1:
+      lo=mid+1
+    else:
+      hi=mid
   if not add: return 0
   if count==slots.len/32: return 3
+  for i in 0..<count-lo:
+    let _=del_swap_hash(edit slots:,a: count-i,b: count-i-1)
   for j in 0..<32:
-    slots[count*32+j]=hash[j]
+    slots[lo*32+j]=hash[j]
   return 2
 
 // Prune owns the order and lifetime of every child request. j holds
@@ -196,14 +251,27 @@ pub fn del_retain(done: u32,failed,pinned,known: bool,recorded,signed: u64) -> u
 pub fn del_union(edit dst: Slice[u8],edit state: Slice[u32],src: Slice[u8]) -> u32:
   facets no_gc, fuel
   if state.len!=2 or src.len%32!=0 or state[1]>src.len/32: return 3
-  let n=src.len/32
-  for i in 0..<n:
-    if i<state[1]: continue
-    let tail=src.tail(i*32)
-    let added=del_keep(edit slots: dst,count: state[0],hash: tail.take(32),add: true)
-    if added==3: return 2
-    if added==2: state[0]+=1
-    state[1]=i+1
+  let cap=dst.len/32
+  if state[0]>cap: return 3
+  var n=state[0]
+  var sorted=n
+  while state[1]<src.len/32:
+    let at=state[1]*32
+    let tail=src.tail(at)
+    if del_full_batch(n:,cap:,sorted:):
+      n=del_compact(edit slots: dst,n:)
+      sorted=n
+    if n==cap:
+      if del_keep(edit slots: dst,count: n,hash: tail.take(32),add: false)!=1:
+        state[0]=n
+        return 2
+    else:
+      for j in 0..<32:
+        dst[32*n+j]=src[at+j]
+      n+=1
+    state[1]+=1
+  if n>sorted: n=del_compact(edit slots: dst,n:)
+  state[0]=n
   state[1]=0
   return 1
 
@@ -218,3 +286,17 @@ pub fn del_unreferenced(name: Slice[u8],edit hashes: Slice[u8],count: u32) -> bo
     let pos=i/2
     hash[pos]=(hash[pos]<<4)|digit
   return del_keep(edit slots: hashes,count:,hash: hash.as_slice(),add: false)==0
+
+// A sweep may release a blob only after every retention page misses.
+// Reply 2 requests the next page. A hit always stops the search.
+@export_abi
+pub fn del_sweep_page(missing,more: bool) -> u32:
+  facets no_gc
+  if not missing: return 0
+  if more: return 2
+  return 1
+
+// Keep the sort out of the append path until the backing store is full.
+fn del_full_batch(n,cap,sorted: u32) -> bool:
+  facets no_gc
+  return n==cap and n>sorted

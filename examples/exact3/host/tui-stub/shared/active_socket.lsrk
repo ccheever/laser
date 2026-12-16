@@ -1,0 +1,31 @@
+pub record TuiActiveSocketRow:
+	owner: u64
+	token: u64
+	server_id: u64
+	socket: u32
+	outbound: u32
+	credit: u32
+	max_outbound: u64
+	latest: u32
+
+pub fn tui_active_socket_create(edit rows: Arena[TuiActiveSocketRow],item: TuiActiveSocketRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_active_socket_find(rows: Arena[TuiActiveSocketRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_active_socket_edit(edit rows: Arena[TuiActiveSocketRow],slot: u32,item: TuiActiveSocketRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

@@ -1,0 +1,51 @@
+from "text.lsrk" import base_scalar
+
+fn ah_vm_pair(edit dst: Slice[u8],i,v: u32) -> unit:
+	dst[i]=as_u8(v&255)
+	dst[i+1]=as_u8(v>>8)
+
+// Return published byte count, -1 for malformed UTF-8, -2 for a short loan.
+// The caller lends whole UTF-8 scalars. No prefix is published on error.
+@export_abi
+pub fn ah_jni_string(op: u32,src: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if op!=1 and op!=2: return -1
+	var at: u32=0
+	var n: u32=0
+	while at<src.len:
+		let pair=base_scalar(s:src,at:)
+		let c=as_u32(pair&0xffffffff)
+		if c==0xffffffff: return -1
+		at=as_u32(pair>>32)
+		if op==2:
+			if n==dst.len: return -2
+			dst[n]=63
+			if c==0: dst[n]=32
+			else if c<128: dst[n]=as_u8(c)
+			n+=1
+		else if c<65536:
+			if dst.len-n<2: return -2
+			ah_vm_pair(edit dst:,i:n,v:c)
+			n+=2
+		else:
+			if dst.len-n<4: return -2
+			let body=c-65536
+			ah_vm_pair(edit dst:,i:n,v:55296+(body>>10))
+			ah_vm_pair(edit dst:,i:n+2,v:56320+(body&1023))
+			n+=4
+	return as_i64(n)
+
+@export_abi
+pub fn ah_jni_decimal(value: u64,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=1
+	var x=value
+	while x>=10:
+		x=x/10
+		n+=1
+	if n>dst.len: return 0
+	x=value
+	for i in 0..<n:
+		dst[n-i-1]=48+as_u8(x%10)
+		x=x/10
+	return n

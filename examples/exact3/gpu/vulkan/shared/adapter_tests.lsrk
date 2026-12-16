@@ -1,0 +1,33 @@
+from "adapter.lsrk" import GvAdapterCandidate, gv_adapter_find, gv_adapter_store, gv_adapter_best
+
+@export_abi
+pub fn test_gv_adapter_table() -> bool:
+	facets fuel
+	var rows: Arena[GvAdapterCandidate]=arena_new(0)
+	var item=GvAdapterCandidate(physical: 4294967400, family: 16, fences: 17, properties: 18, extensions: 19, profile: 20, driver: 21, max_buffer: 4294967407, rank: 23, granted: 1)
+	if not gv_adapter_store(edit rows:, item:): return false
+	let alt0=GvAdapterCandidate(physical: 1, family: 16, fences: 17, properties: 18, extensions: 19, profile: 20, driver: 21, max_buffer: 4294967407, rank: 23, granted: 1)
+	if not gv_adapter_store(edit rows:, item: alt0): return false
+	if gv_adapter_find(rows:, physical: alt0.physical)!=1: return false
+	item.granted=0
+	if not gv_adapter_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_adapter_find(rows:, physical: item.physical)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.granted!=0 or other.granted!=1: return false
+	if gv_adapter_best(rows)!=1: return false
+	item.granted=1
+	if not gv_adapter_store(edit rows:, item:) or gv_adapter_best(rows)!=0: return false
+	item.rank=99
+	if not gv_adapter_store(edit rows:, item:) or gv_adapter_best(rows)!=1: return false
+	var none: Arena[GvAdapterCandidate]=arena_new(0)
+	item.granted=0
+	if not gv_adapter_store(edit rows: none, item:): return false
+	return gv_adapter_best(none)==1
+
+@export_abi
+pub fn reject_2_adapter(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvAdapterCandidate]=arena_new(0)
+	let item=GvAdapterCandidate(physical: 4294967400, family: 16, fences: 17, properties: 18, extensions: 19, profile: 20, driver: 21, max_buffer: 4294967407, rank: 23, granted: n)
+	return gv_adapter_store(edit rows:, item:)

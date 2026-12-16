@@ -8,9 +8,11 @@ import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import unit_tests
 import wire_tests
 import kind_tests
 import tier_tests
+import svg_tests
 import hint_tests
 import ruling_tests
 import handle_tests
@@ -26,6 +28,7 @@ import subprocess
 import tempfile
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'oracle'))
+import native_report
 from projections import declarations, selected
 
 ROOTS = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
@@ -176,7 +179,16 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         if "wire" in row:
             parts.append(wire_tests.test_lines(i, row, byte_literal))
             continue
-        if "wake_rows" in row:
+        if "svg_roots" in row:
+            parts.append(svg_tests.test_lines(i,row,byte_literal))
+            continue
+        if "label_id" in row:
+            parts.append(ruling_tests.label_test(i,row,byte_literal))
+            continue
+        if "unit_counts" in row:
+            parts.append(unit_tests.test_lines(i, row, byte_literal))
+            continue
+        if "typed_rows" in row or "wake_rows" in row:
             parts.append(wake_tests.test_lines(i, row, byte_literal))
             continue
         if "viewport_rows" in row:
@@ -302,6 +314,7 @@ fn at_test_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
                 lines.append(f"\tif lit{j}==PLAN_NONE: return false")
                 lines.append(f"\tif not at_selection_string_matches(spans:, text:, id: lit{j}, word: {byte_literal(literal)}, fold: false): return false")
         parts.append("\n".join(lines + ["\treturn true\n"]))
+    parts.append(unit_tests.test_lines("all_columns", unit_tests.boundaries(), byte_literal))
     return "\n".join(parts)
 
 def replay(folder, program, data):
@@ -311,16 +324,10 @@ def replay(folder, program, data):
     env = os.environ.copy()
     if env.get("AT_SDKROOT"):
         env["SDKROOT"] = env["AT_SDKROOT"]
-    result = subprocess.run([env["LASER"], "test", path.name], cwd=folder, env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    (folder / "native.log").write_text(result.stdout)
-    print(result.stdout[:950], flush=True)
-    if result.returncode or "3-arm parity" not in result.stdout:
-        raise SystemExit(1)
-    passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+5:
-        raise SystemExit(1)
+    passed = native_report.run(folder, env, path.name, len(data) + 6)
+    print(path.name, passed, "passed on all three arms", flush=True)
     return passed
+
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:

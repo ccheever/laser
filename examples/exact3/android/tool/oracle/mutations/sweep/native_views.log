@@ -1,0 +1,10 @@
+kmutate: native_views.lsrk: 73 possible faults, trying 73; unchanged copy passed in 1 s
+kmutate: native_views.lsrk: 73 seeded, 65 refused, 0 timed out, 8 SURVIVED
+  SURVIVED native_views.lsrk:3  `>` -> `>=`   if not present or value>2147483647: return 2147483647
+  SURVIVED native_views.lsrk:3  `2147483647` -> `2147483646`   if not present or value>2147483647: return 2147483647
+  SURVIVED native_views.lsrk:11  `32` -> `33`   var hash: FixedArray[u8,32]=fixed_new()
+  SURVIVED native_views.lsrk:17  `false` -> `true`   if not bytes.push(data[i]): return false
+  SURVIVED native_views.lsrk:18  `false` -> `true`   if not bytes.push(0): return false
+  SURVIVED native_views.lsrk:20  `false` -> `true`   if not bytes.push(resources[i]): return false
+  SURVIVED native_views.lsrk:21  `false` -> `true`   if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+  SURVIVED native_views.lsrk:27  `false` -> `true`   if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false

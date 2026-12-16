@@ -1,0 +1,116 @@
+// The descriptor has passed plan_rows_fits. Offset is relative to one row.
+fn plan_schema_cell(t: PlanTable, cells: Arena[u64], data: Slice[u8], id, field, offset, width: u32) -> u64:
+	facets no_gc
+	if not t.lent: return cells.at(t.first+id*t.width+field)
+	return plan_schema_little(data:, pos: t.source.offset+id*t.wire_size+offset, width:)
+
+fn plan_rows_fits(t: PlanTable, cells: Arena[u64], data, layout: Slice[u8]) -> bool:
+	facets no_gc
+	if t.width!=layout.len or t.width==0 or t.wire_size==0: return false
+	let shape=plan_rows_new(layout)
+	if t.wire_size!=shape.wire_size: return false
+	if t.lent:
+		if t.source.offset>data.len or t.source.len>data.len-t.source.offset: return false
+		return t.rows==t.source.len/t.wire_size and t.source.len%t.wire_size==0
+	return t.first<=cells.len and t.rows<=(cells.len-t.first)/t.width
+
+fn plan_rows_get(t: PlanTable, cells: Arena[u64], data, layout: Slice[u8], id: u32, edit row: Slice[u64]) -> bool:
+	facets no_gc
+	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+	if t.lent:
+		return plan_schema_wire_row(data: data.tail(t.source.offset).take(t.source.len), layout:, index: id, edit row:)
+	let p=t.first+id*t.width
+	let count_j=t.width
+	for j in 0..<count_j:
+		row[j]=cells.at(p+j)
+	return true
+
+fn plan_schema_rollback(edit cells: Arena[u64], mark: u32) -> bool:
+	facets no_gc, fuel
+	while cells.len>mark:
+		cells.pop()
+	return false
+
+// Build an independent candidate when materializing or cloning. A failed
+// push must leave both the published descriptor and every old cell intact.
+fn plan_rows_copy(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_rows_fits(t:, cells:, data:, layout:): return false
+	let mark=cells.len
+	if mark>limit or t.rows>(limit-mark)/t.width: return false
+	let count=t.rows
+	for i in 0..<count:
+		var offset: u32=0
+		for j in 0..<layout.len:
+			let width=as_u32(layout[j])-48
+			let value=plan_schema_cell(t:, cells:, data:, id: i, field: j, offset:, width:)
+			if not cells.push(value): return plan_schema_rollback(edit cells:, mark:)
+			offset+=width
+	t.first=mark
+	t.lent=false
+	t.source=PlanBytes(offset: 0, len: 0)
+	return true
+
+fn plan_rows_materialize(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	if not t.lent: return plan_rows_fits(t:, cells:, data:, layout:)
+	return plan_rows_copy(edit t:, edit cells:, data:, layout:, limit:)
+
+fn plan_rows_replace(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice[u8], id: u32, row: Slice[u64], limit: u32) -> bool:
+	facets no_gc, fuel
+	if id>=t.rows or row.len!=t.width: return false
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit:): return false
+	let p=t.first+id*t.width
+	let count_j=t.width
+	for j in 0..<count_j:
+		cells[p+j]=row[j]
+	return true
+
+// Append at the tail. To preserve other descriptors when tables interleave,
+// relocate the selected run. Its old cells live until the plan arena drops.
+fn plan_rows_append(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice[u8], row: Slice[u64], limit: u32) -> bool:
+	facets no_gc, fuel
+	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+	let mark=cells.len
+	if mark>limit or row.len>limit-mark: return false
+	var fresh=t
+	if t.lent or t.first+t.rows*t.width!=mark:
+		if not plan_rows_copy(edit t: fresh, edit cells:, data:, layout:, limit: limit-row.len): return false
+	for j in 0..<row.len:
+		if not cells.push(row[j]): return plan_schema_rollback(edit cells:, mark:)
+	fresh.rows+=1
+	t=fresh
+	return true
+
+fn plan_rows_equal(a, b: PlanTable, cells: Arena[u64], data, layout: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.rows!=b.rows or a.width!=b.width: return false
+	if not plan_rows_fits(t: a, cells:, data:, layout:): return false
+	if not plan_rows_fits(t: b, cells:, data:, layout:): return false
+	let count=a.rows
+	for i in 0..<count:
+		var offset: u32=0
+		for j in 0..<layout.len:
+			let width=as_u32(layout[j])-48
+			let x=plan_schema_cell(t: a, cells:, data:, id: i, field: j, offset:, width:)
+			let y=plan_schema_cell(t: b, cells:, data:, id: i, field: j, offset:, width:)
+			if x!=y: return false
+			offset+=width
+	return true
+
+// The compatibility interface must return a Rust Vec loan. K computes the
+// complete projection before the adapter exposes the typed Vec.
+@export_abi
+pub fn plan_schema_rows_unpack(data, layout: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var t=plan_rows_new(layout)
+	// The public Rows iterator consumes complete rows only. Keep the
+	// decoder's stricter section check in plan_rows_lent.
+	if t.wire_size==0: return PLAN_NONE
+	let whole=data.len-data.len%t.wire_size
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: whole), layout:): return PLAN_NONE
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len): return PLAN_NONE
+	for i in 0..<cells.len:
+		dst[i]=cells.at(i)
+	return t.rows

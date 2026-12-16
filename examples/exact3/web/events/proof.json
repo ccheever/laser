@@ -1,10 +1,10 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {
     "debug_table": "all Unicode scalars match rustc",
-    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 006, copied 0",
+    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 007, copied 0",
     "source_audit": {
       "production": {
         "duplicates": [],
@@ -32,12 +32,12 @@
       "unique_web_paths": 13
     },
     "native64": {
-      "approved": 943,
-      "residual": 321
+      "approved": 1059,
+      "residual": 247
     },
     "wasm32": {
-      "approved": 943,
-      "residual": 321
+      "approved": 1059,
+      "residual": 247
     }
   },
   "rung2": {
@@ -87,7 +87,7 @@
       "web_focus_emit",
       "web_focus_error"
     ],
-    "elapsed_ms": 21706.443,
+    "elapsed_ms": 22591.121,
     "failed": 0,
     "failures": [],
     "fuel_exhausted": 0,
@@ -101,6 +101,11 @@
         "web_focus_error"
       ],
       "policies": {
+        "numbers": {
+          "u64": 250000,
+          "i64": 250000,
+          "finite_f64": 500000
+        },
         "shortcuts": [
           200403,
           799597
@@ -117,10 +122,52 @@
       }
     },
     "ok": true,
-    "passed": 2044,
+    "passed": 2077,
     "pilot_fuel": 200000000,
-    "vectors": 2004,
-    "wasm": 2044
+    "reviewer_mutations": {
+      "M1": {
+        "file": "press_rows.lsrk",
+        "rejected_by": "laser_test_web_events_route_limits"
+      },
+      "M2": {
+        "file": "encoding.lsrk",
+        "rejected_by": "laser_test_web_events_quote_boundary"
+      },
+      "M3": {
+        "file": "policy.lsrk",
+        "rejected_by": "laser_test_web_events_policy_types"
+      },
+      "M4": {
+        "file": "policy.lsrk",
+        "rejected_by": "laser_test_web_events_policy_types"
+      },
+      "M5": {
+        "file": "press_haptic.lsrk",
+        "rejected_by": "laser_test_web_events_marker_ownership"
+      },
+      "M6": {
+        "file": "press_rows.lsrk",
+        "rejected_by": "laser_test_web_events_1733"
+      },
+      "M7": {
+        "file": "encoding.lsrk",
+        "rejected_by": "laser_test_web_events_quote_boundary"
+      },
+      "M8": {
+        "file": "policy.lsrk",
+        "rejected_by": "laser_test_web_events_1869"
+      },
+      "M9": {
+        "file": "press_haptic.lsrk",
+        "rejected_by": "laser_test_web_events_marker_ownership"
+      },
+      "M10": {
+        "file": "policy.lsrk",
+        "rejected_by": "laser_test_web_events_1903"
+      }
+    },
+    "vectors": 2028,
+    "wasm": 2077
   },
   "rung3": {},
   "commands": [
@@ -189,8 +236,9 @@
     "env EVENT_SKIP=web_focus_error $TMPDIR/generated",
     "rustc --edition=2021 -O $TMPDIR/policies.rs --extern serde=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out/libserde-ada224bb0f1c2ccb.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/deps.rsp -L $TMPDIR -lstatic=webevents -o $TMPDIR/policies",
     "$TMPDIR/policies",
-    "env EVENT_SKIP=web_events_policy $TMPDIR/policies"
+    "env EVENT_SKIP=web_events_policy $TMPDIR/policies",
+    "oracle/reviewer.py via oracle/mutate.py"
   ],
-  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

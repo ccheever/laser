@@ -1,10 +1,10 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "entry": "./check.sh",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
-  "base_snapshot": "006",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "base_snapshot": "007",
   "setup": [
     "python3 ../../base/refresh.py vendor/base",
     "rustc --version",
@@ -17,18 +17,24 @@
     "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a"
   ],
   "native64": {
-    "approved": 303,
-    "residual": 213
+    "approved": 305,
+    "residual": 211
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-api --example ja_vectors",
     "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
     "cargo run --offline --locked --release -p exact-js-api --example ja_generated",
     "cargo run --offline --locked --release -p exact-js-api --example ja_entry",
+    "$WORK/cargo-ref/release/examples/ja_entry",
+    "$WORK/cargo-ref/release/examples/ja_entry",
+    "$WORK/cargo-ref/release/examples/ja_entry",
+    "$WORK/cargo-ref/release/examples/ja_entry",
+    "$WORK/cargo-ref/release/examples/ja_entry",
     "$LASER test $WORK/ja_tests.lsrk --json",
     "$LASER verify $WORK/ja.lsrk --lean --target=wasm32 --json",
     "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm",
     "node $RUNNER/wasm.js $WORK/ja.wasm",
+    "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
@@ -90,17 +96,18 @@
     "op>3\top>4",
     "tag>7\ttag>8",
     "data[0]!=6\tdata[0]<6",
+    "\\x21\\x22\\x1c\t\\x21\\x1c\\x22",
     "plan_value_tag(root)!=6\tplan_value_tag(root)!=7",
     "bits=as_u64(span.len)\tbits=0"
   ],
   "wasm32": {
-    "approved": 303,
-    "residual": 213,
+    "approved": 305,
+    "residual": 211,
     "passed": 88
   },
   "native_plan": {
-    "approved": 601,
-    "residual": 314,
+    "approved": 604,
+    "residual": 311,
     "tests": 89,
     "arms": [
       "native-o3",
@@ -162,18 +169,1389 @@
     "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
     "$WORK/cargo-integration/release/examples/audit_entry"
   ],
-  "entry_trace_sha256": "ed3f57ce1b78a8f7bc17e373821ae77a7efeda3c47b20557d1944dbb94e1e602",
+  "entry_cases": [
+    {
+      "entry_trace_sha256": "01ca7df00880afe24bd03e66f2906037f9823096bc2c026953f37d35a9016b30",
+      "binding_calls": {
+        "ja_defaults": 6,
+        "from_status": 19,
+        "ja_retires": 1,
+        "ja_render": 4,
+        "ja_kind": 1,
+        "ja_access": 1,
+        "ja_global_access": 1,
+        "ja_node_count": 3,
+        "ja_plan_columns": 2,
+        "new": 1,
+        "create": 1,
+        "configure": 1,
+        "factory_request": 1,
+        "config": 1,
+        "init": 1,
+        "step": 3,
+        "find": 1,
+        "module": 1,
+        "pending_fault": 1,
+        "publish": 1,
+        "read": 1,
+        "text": 1,
+        "records": 1,
+        "replacements": 1,
+        "live": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "ja_defaults",
+          "remaining": 0,
+          "sha256": "d5d09d0cb3310d43d47cb6773f710205c0133965917ace528c36d9e449f00ee8"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "remaining": 0,
+          "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "60542fe36830d65ea9d8d530ad38171ca00036bd355addfe2cd0f1088f8236cf"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "397cd6dae665b9c15dbbaabd594dd51da2dd856c11dfd58881d3ee6a88aaa9b0"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "remaining": 0,
+          "sha256": "63560ef90c598812710de97768abb1859ce47b9447c905c30a5de53570fe1063"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "remaining": 0,
+          "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "remaining": 0,
+          "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "remaining": 0,
+          "sha256": "14dc1c26735ee6b81f0ccfe82a954344092d3b7439ea619379dd2da65b62ec17"
+        },
+        "new": {
+          "symbol": "configure",
+          "remaining": 0,
+          "sha256": "7009bfecf208ba3c71fdfbde3b2a3a7acb7863d99261934d88cbe02710b29e55"
+        },
+        "answer": {
+          "symbol": "step",
+          "remaining": 0,
+          "sha256": "6020a87cfb69fc1a4ff11589600afc7541cf63092c9b3db5b18defa26e425b43"
+        },
+        "records": {
+          "symbol": "records",
+          "remaining": 0,
+          "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "remaining": 0,
+          "sha256": "7a299998a18065bc43177ce07fc9e6167d2261dd550585c551549b2612fe6ac4"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "remaining": 0,
+          "sha256": "d1a4d09a5de0459ed4c1577d6e26d032ee14c1b0d178b3811a4b271bb8c054d4"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "ca3bd07c3839e9c53f137e63e7a9f0c137ffde3ee3c45704807be454e55d7623"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "96baa9db2951c674168cb438476332f4d2a5f9a2ae53f2d8a3e54e986c2327ab"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "9560686861ea0b859464d2fea02f3af2e0f77bcf5fd46b7814af406224148c45"
+        },
+        "message": {
+          "symbol": "ja_render",
+          "sha256": "5bc89402b2c52661d806b018e39d4c5b7f119a21f0081d54ce83b7f5426c098f"
+        },
+        "refusal": {
+          "symbol": "ja_render",
+          "sha256": "d39c319e616e5a5960b3d519b021c0c36685289d57cf476f46fc532a79df5d57"
+        },
+        "invalid_length": {
+          "symbol": "ja_render",
+          "sha256": "ff5fd74d7c6dd142dfab93ac976c7d97be7bbb0f810b38a5a8b2a4910feb6e04"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "96641ebab62a0cb134ab18bcb716aa95d93a6f2d948efd274271f0212c71be48"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
+        },
+        "node_count": {
+          "symbol": "ja_node_count",
+          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "73d4f6d4cb795ff7a7fb705b6024c73fd4a603ebf0f9a4262ea8dcf3936b8d0a"
+        },
+        "invalid_tag": {
+          "symbol": "ja_plan_columns",
+          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+        },
+        "invalid_span": {
+          "symbol": "ja_plan_columns",
+          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+        },
+        "missing_child": {
+          "symbol": "ja_plan_columns",
+          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+        },
+        "invalid_count": {
+          "symbol": "ja_plan_columns",
+          "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "142b5333a9dbb65ef46ad3e4f153ea0123676f72c55a93cb8f24ecfc9c004332"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "78df5ab320e7d673dc23fd1501a1b12f5132adaf74c5913c5c8ef595e34aebf0"
+        },
+        "invalid_fault": {
+          "symbol": "read",
+          "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+        },
+        "invalid_record": {
+          "symbol": "read",
+          "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+        },
+        "invalid_action": {
+          "symbol": "step",
+          "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "ea256e020d91d4525108f02156d6e1056b07caf42790b752cf703194f51e5ec9"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "c76b3905b1a5951294668c7293a865e40021798bdb950ca436849d32d215e3fc"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "12ecbccb9049838ec70c261d7cda79b9115e892adbf4cb2b179d2f6170b054fc",
+      "binding_calls": {
+        "ja_defaults": 6,
+        "from_status": 19,
+        "ja_retires": 1,
+        "ja_render": 4,
+        "ja_kind": 1,
+        "ja_access": 1,
+        "ja_global_access": 1,
+        "ja_node_count": 3,
+        "ja_plan_columns": 2,
+        "new": 1,
+        "create": 1,
+        "configure": 1,
+        "factory_request": 1,
+        "config": 1,
+        "init": 1,
+        "step": 3,
+        "find": 1,
+        "module": 1,
+        "pending_fault": 1,
+        "publish": 1,
+        "read": 1,
+        "text": 1,
+        "records": 1,
+        "replacements": 1,
+        "live": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "ja_defaults",
+          "remaining": 0,
+          "sha256": "a203afd477cc57fd68e92bfe3bafbe17aee948aaec327c4bd545a14eb7324c4d"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "remaining": 0,
+          "sha256": "870cc630dce49d5eae18a5884ea5d67f5d48d923d322029129c1cf14e6943faf"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "472e10e378f5842e3c3c060f8e00350bc70a377b0ae256c2ed2241e2480cb08b"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "c676b7848dd7e6ca8f6e2c6961bb0a8b631181386b231e23cbaca2b1fc1b55d9"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "remaining": 0,
+          "sha256": "b1d323a521d29a489c0407cb9a66625cec80745011bbade3837d7f1a1cd77b3e"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "remaining": 0,
+          "sha256": "792aea0366deff220facff80bfbcb0735b11db838c1c10d456923047c58c8008"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "remaining": 0,
+          "sha256": "ca0e07f8e51dfc5286b0b2a817882e86718626417850c1b371d34f4742531b1a"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "remaining": 0,
+          "sha256": "d08b0c0c2c4b0a829147543954c9298f938ad11d6d8e771bfb8c98617a8649a9"
+        },
+        "new": {
+          "symbol": "configure",
+          "remaining": 0,
+          "sha256": "147cbe789a2436c54685dc684789bd2d94820ef13385aa04e2a486a8500795c9"
+        },
+        "answer": {
+          "symbol": "step",
+          "remaining": 0,
+          "sha256": "5670717ceb3ff6d0fd12f6759ca6ea1ba72f17d9fb393343d6e150dc5431e1a3"
+        },
+        "records": {
+          "symbol": "records",
+          "remaining": 0,
+          "sha256": "775a08029169ee437d506f921880886509aa324d242cf7757a9ee0090e4527bf"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "remaining": 0,
+          "sha256": "bdc490b1b773e63874e5b266e2abb6f69dedabf862ade3d314878a78b0ba348b"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "remaining": 0,
+          "sha256": "9100fea0df770224e6aedaaef65f810daf7bbde6fb724b36f19fac4c5659e28e"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "e87f8c653bb03e3b665fc5d402a4a99c89907fc264274e9e549c8c9ac0511121"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "870cc630dce49d5eae18a5884ea5d67f5d48d923d322029129c1cf14e6943faf"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "3babb15af6c54bee672c0220d56904bec4ec6241ea3bd3dcb39b3f972f8433f1"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "d53d2ae97a9c3669a3f5b84fc2d475eedd58e251458fe22c704fb541cf68c39b"
+        },
+        "message": {
+          "symbol": "ja_render",
+          "sha256": "946fcfa1303308441aee001671fa63effab7075d8357bb65c08ad3f35023946f"
+        },
+        "refusal": {
+          "symbol": "ja_render",
+          "sha256": "eeeaa939d2fbeb452a571d6eaa564ad9c38598a384cb40fd11050c6dcc64dd4d"
+        },
+        "invalid_length": {
+          "symbol": "ja_render",
+          "sha256": "65ceae419424987a2b3359eb49e65b84b69ef13febc2d50cbafd3a966a49d7b0"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "98fc0ff90648770551eb86c825e416d5ecf9944040d568971e4ac8034cc13623"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "792aea0366deff220facff80bfbcb0735b11db838c1c10d456923047c58c8008"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "ca0e07f8e51dfc5286b0b2a817882e86718626417850c1b371d34f4742531b1a"
+        },
+        "node_count": {
+          "symbol": "ja_node_count",
+          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "d6b0d0844ce8ecf05c8b67eb1165d09953e15195a9507b10b1de122214024e9b"
+        },
+        "invalid_tag": {
+          "symbol": "ja_plan_columns",
+          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+        },
+        "invalid_span": {
+          "symbol": "ja_plan_columns",
+          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+        },
+        "missing_child": {
+          "symbol": "ja_plan_columns",
+          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+        },
+        "invalid_count": {
+          "symbol": "ja_plan_columns",
+          "sha256": "e64c110335397e115e63e2bff5f834d4176308b2e842f23f0789ea9150d2ac8d"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "2cf849069acf8f0b457587aae159610a5bfc9059a7df227785eee2aa893eac55"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "5803f3ae972313a5e3f57a028204b3ab29aee1d0637a44d9f5382221ce1e048e"
+        },
+        "invalid_fault": {
+          "symbol": "read",
+          "sha256": "adc92de3b0e348216422e2a5976cd868703002b5f5063b6903eab441d37c5f3e"
+        },
+        "invalid_record": {
+          "symbol": "read",
+          "sha256": "adc92de3b0e348216422e2a5976cd868703002b5f5063b6903eab441d37c5f3e"
+        },
+        "invalid_action": {
+          "symbol": "step",
+          "sha256": "adc92de3b0e348216422e2a5976cd868703002b5f5063b6903eab441d37c5f3e"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "775a08029169ee437d506f921880886509aa324d242cf7757a9ee0090e4527bf"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "cd3c62b48f3a890e0d5cba7c5d09a9f33135618a37ee0b82d804ccae07714dfc"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "ef6620b43475c482df18bfac54aee5e997107dff18b2007993316538871f6226"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "508ae575e4539e71440dd4743be91378c989a88a7f52fb30c7c3df4e2bd49b53",
+      "binding_calls": {
+        "ja_defaults": 6,
+        "from_status": 19,
+        "ja_retires": 1,
+        "ja_render": 4,
+        "ja_kind": 1,
+        "ja_access": 1,
+        "ja_global_access": 1,
+        "ja_node_count": 3,
+        "ja_plan_columns": 2,
+        "new": 1,
+        "create": 1,
+        "configure": 1,
+        "factory_request": 1,
+        "config": 1,
+        "init": 1,
+        "step": 3,
+        "find": 1,
+        "module": 1,
+        "pending_fault": 1,
+        "publish": 1,
+        "read": 1,
+        "text": 1,
+        "records": 1,
+        "replacements": 1,
+        "live": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "ja_defaults",
+          "remaining": 0,
+          "sha256": "9a878e4b17654c601f5e3de1d511eaf10b93de7b3bf6ecb2d2c5226c27d340eb"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "remaining": 0,
+          "sha256": "87c66e20f80199821d511076d3cf2ca17c84da0f05fcbc13d2339f908e843993"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "9cbaf211d315a7dbfdf6655212aa5da426b5bc46068213508c50c730307bc718"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "9088d21e1c1fc024b7d66074f27841cfc3957a6214242278ffa5d1b0ac079705"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "remaining": 0,
+          "sha256": "6bd9fc002dc15fe3b525b519a74f67c7b6243d7e1baafe82ecc5d9b2a4ce69c2"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "remaining": 0,
+          "sha256": "49691051acafb393f22b9146b4de366c7c6872e8fa5eb70391a557fe5b780d66"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "remaining": 0,
+          "sha256": "e515d35195bb19e336b1164d8281649e0e62504d7de7faf9ae13374189ac01df"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "remaining": 0,
+          "sha256": "938503c56f07629b0dc8135811a25e6a351860f5eaf50c2fdc18218f2f9591f7"
+        },
+        "new": {
+          "symbol": "configure",
+          "remaining": 0,
+          "sha256": "cd78d3f658743e1e52bf3b26ae6ffe5d0d58e6c5b60a60d9540b4bba631e85b4"
+        },
+        "answer": {
+          "symbol": "step",
+          "remaining": 0,
+          "sha256": "789401f85889f1024f264bc73be404bfa984c3ed7287188bf48ae2923661efa5"
+        },
+        "records": {
+          "symbol": "records",
+          "remaining": 0,
+          "sha256": "9d8be35969e8e98b3d7c5440c29b8674b901df50bf47f005a77a529584c71c44"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "remaining": 0,
+          "sha256": "77d52e911cee555e99d33bd803207e0d0e737c19960f61c7d9f9a292d11f3ef1"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "remaining": 0,
+          "sha256": "16d2037887371a8248a7cd1f900f0c2fa019b37d22364df7fceaad77d26dcac3"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "0541f789d93181333ed883742def6d6dbeedb867b406a1edede75aa40e90916b"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "87c66e20f80199821d511076d3cf2ca17c84da0f05fcbc13d2339f908e843993"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "435349fe8e80cf4815dd70d6e4afd4a17d740cd070f77c4b05171bf69b9d9e8f"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "1a99e8933412efb50b6494c80c2c4c6c3b7e632dcbf1e7e9fbae05123d170496"
+        },
+        "message": {
+          "symbol": "ja_render",
+          "sha256": "8e659e2c5c1f346272573eaf93fccd7356895ab3813ce178621fab5eec8da311"
+        },
+        "refusal": {
+          "symbol": "ja_render",
+          "sha256": "c1be132f2a4bcbaa1ea158d927d0c8c93dd73e0144f422d24594e37aa0d6389a"
+        },
+        "invalid_length": {
+          "symbol": "ja_render",
+          "sha256": "1dc04c122dd3e4c912a8c4cbcb7f30790258a2a3eea6e54dfe3473c72fc8a21a"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "e8cb5ef7f601e2278c1ab6e5fe8d1d20bc5f72db3430f1e737b86d2af0ea853e"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "49691051acafb393f22b9146b4de366c7c6872e8fa5eb70391a557fe5b780d66"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "e515d35195bb19e336b1164d8281649e0e62504d7de7faf9ae13374189ac01df"
+        },
+        "node_count": {
+          "symbol": "ja_node_count",
+          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "65f481c963b397440b9a6b3b826c6dd4a8d9f2ce56887aab6f0aef3ca5885b15"
+        },
+        "invalid_tag": {
+          "symbol": "ja_plan_columns",
+          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+        },
+        "invalid_span": {
+          "symbol": "ja_plan_columns",
+          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+        },
+        "missing_child": {
+          "symbol": "ja_plan_columns",
+          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+        },
+        "invalid_count": {
+          "symbol": "ja_plan_columns",
+          "sha256": "1f9bc7eb123e7db017f20a6019c7325f013f7594c1309883795ecc11c469b58a"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "43826faa882fddc9c77e0e0051f2a528f01264602d9da3df1b4f3b08f0f3c0fe"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "d466afd8408a64710e3635a3b779683ffcfe1651319290b11aa878e22a44836b"
+        },
+        "invalid_fault": {
+          "symbol": "read",
+          "sha256": "893cb2db73158b5adefdbfd57fc1ba2caf4bdca6ab64aa775d36cd8ab1ffa3d7"
+        },
+        "invalid_record": {
+          "symbol": "read",
+          "sha256": "893cb2db73158b5adefdbfd57fc1ba2caf4bdca6ab64aa775d36cd8ab1ffa3d7"
+        },
+        "invalid_action": {
+          "symbol": "step",
+          "sha256": "893cb2db73158b5adefdbfd57fc1ba2caf4bdca6ab64aa775d36cd8ab1ffa3d7"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "9d8be35969e8e98b3d7c5440c29b8674b901df50bf47f005a77a529584c71c44"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "b2789427f637ac68eb487ee20b4e33dacb8f219ed5189e51c85cf8532dd76880"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "a93ecc03986bfd88941c2d813cc749178a872db6b14edc2607943b404a660fa8"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "1928f54e5faa792c41455705320a4a72cb030dd53249e421f3a1bb89947177a6",
+      "binding_calls": {
+        "ja_defaults": 6,
+        "from_status": 19,
+        "ja_retires": 1,
+        "ja_render": 4,
+        "ja_kind": 1,
+        "ja_access": 1,
+        "ja_global_access": 1,
+        "ja_node_count": 3,
+        "ja_plan_columns": 2,
+        "new": 1,
+        "create": 1,
+        "configure": 1,
+        "factory_request": 1,
+        "config": 1,
+        "init": 1,
+        "step": 3,
+        "find": 1,
+        "module": 1,
+        "pending_fault": 1,
+        "publish": 1,
+        "read": 1,
+        "text": 1,
+        "records": 1,
+        "replacements": 1,
+        "live": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "ja_defaults",
+          "remaining": 0,
+          "sha256": "ea11beb67257d469cccf023efe64de4706eead5540bdafe313bf9670a7284ebc"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "remaining": 0,
+          "sha256": "52a5fb7f8acd0deb521b039b79346394cdc4ff5a1fc2837e39521e6fccf98227"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "8bb95b9b46171bc8ad9f9850cec95fbb9a6bd1a1d6d89213cad011983746d5ec"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "bc7960f2355d43a38138185ecf8d1daa3f20f704160a53dbba2a4ab761ae84db"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "remaining": 0,
+          "sha256": "7c9ebedb1db2e8c352b0e7809d52e48626b85818758fafc88009f67524a3cb5a"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "remaining": 0,
+          "sha256": "3f0a58425255482004738349554f994824441e28e9f547a5b90265c7d5c071b3"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "remaining": 0,
+          "sha256": "a561178668a0d56c227df1ec7711e094c1d9f7366b714b60df7aed4097db83fb"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "remaining": 0,
+          "sha256": "a2c51d2d3e43bfe1d3dfe146b12020871db5987579a779b5c6b2c958ff25a321"
+        },
+        "new": {
+          "symbol": "configure",
+          "remaining": 0,
+          "sha256": "b9c586f013b0230412b107ca73b13e804ebb22de1d3f316ec0b496a7c8e14080"
+        },
+        "answer": {
+          "symbol": "step",
+          "remaining": 0,
+          "sha256": "c81f54e34b7430d508e318b5e3111b94e834282c392b9cac59a78c4629b2f60c"
+        },
+        "records": {
+          "symbol": "records",
+          "remaining": 0,
+          "sha256": "38375479d3c9ba4b4eef89c0664a28fed3f586e41499a4fc62a2d93335ff7777"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "remaining": 0,
+          "sha256": "5437f6c0541ae7d126740eb58c8376c317362b77aa46b006bb9687f09da6a892"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "remaining": 0,
+          "sha256": "5e943c63189f9a480d61ff0c9a466b1f0a6ec84562336632b2cd1e6707162b3e"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "15d54fd99bdda390b65578a19459400cc947d8dcf6525f63ab24e7f355c7e930"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "52a5fb7f8acd0deb521b039b79346394cdc4ff5a1fc2837e39521e6fccf98227"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "3698eba8344a413cadbc6790a90f3408d15aa0933497ff8dee8bdfc52bdf1720"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "5b21bbdf32400f2efa95ac34581285fe2996510d0e78c694402252a649a90b2f"
+        },
+        "message": {
+          "symbol": "ja_render",
+          "sha256": "67c72ad4dd6d66c2563c611178eee6d97e8fe43e0abe924d5e1132ae41fdcd2e"
+        },
+        "refusal": {
+          "symbol": "ja_render",
+          "sha256": "ab19519d8b5fdd26f17b6fa62bf41bd16469c58bb60e89fadf4ab7788e0fef6c"
+        },
+        "invalid_length": {
+          "symbol": "ja_render",
+          "sha256": "3a63014afd1737e8b4a8dd9104540a92dd2805b35138ac7b29525672bce3cf58"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "465cfecde5e35ecd128e8c9c003fd1117a5ad2c84087298235bc98943a89713e"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "3f0a58425255482004738349554f994824441e28e9f547a5b90265c7d5c071b3"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "a561178668a0d56c227df1ec7711e094c1d9f7366b714b60df7aed4097db83fb"
+        },
+        "node_count": {
+          "symbol": "ja_node_count",
+          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "5abdda30928924c1441fecac22807441acac5c182ef40cd116a0dcf8830c02de"
+        },
+        "invalid_tag": {
+          "symbol": "ja_plan_columns",
+          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+        },
+        "invalid_span": {
+          "symbol": "ja_plan_columns",
+          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+        },
+        "missing_child": {
+          "symbol": "ja_plan_columns",
+          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+        },
+        "invalid_count": {
+          "symbol": "ja_plan_columns",
+          "sha256": "492293256dea11104b55dd196392e4f99869fc216948906c57424d6bfc005179"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "97f7a468ef199ea275505bdaec57bc993fc903b4646ef1e6a32b2509963edbf8"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "a4f463751c26b821b8b62f8b1aabf351639b2b85f29f5838802b9f4fad635dc1"
+        },
+        "invalid_fault": {
+          "symbol": "read",
+          "sha256": "6094f3e944810acf41197eeb8c36d69010cef813c60c5eec49b51f53d1207d06"
+        },
+        "invalid_record": {
+          "symbol": "read",
+          "sha256": "6094f3e944810acf41197eeb8c36d69010cef813c60c5eec49b51f53d1207d06"
+        },
+        "invalid_action": {
+          "symbol": "step",
+          "sha256": "6094f3e944810acf41197eeb8c36d69010cef813c60c5eec49b51f53d1207d06"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "38375479d3c9ba4b4eef89c0664a28fed3f586e41499a4fc62a2d93335ff7777"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "65a1a4309ee2622c64a040c1b6f5d0172f7ea85e94c9bac16f6a0b67deba8b7b"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "c62a7b6115ccd0cb3a36a2e2ade143870b732d81f86b553297d2b94211e68e35"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "434b6e71a5a62ac1133ce3d11d5c4ece913f4289795d7f264eb0c9da12b43be2",
+      "binding_calls": {
+        "ja_defaults": 6,
+        "from_status": 19,
+        "ja_retires": 1,
+        "ja_render": 4,
+        "ja_kind": 1,
+        "ja_access": 1,
+        "ja_global_access": 1,
+        "ja_node_count": 3,
+        "ja_plan_columns": 2,
+        "new": 1,
+        "create": 1,
+        "configure": 1,
+        "factory_request": 1,
+        "config": 1,
+        "init": 1,
+        "step": 3,
+        "find": 1,
+        "module": 1,
+        "pending_fault": 1,
+        "publish": 1,
+        "read": 1,
+        "text": 1,
+        "records": 1,
+        "replacements": 1,
+        "live": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "ja_defaults",
+          "remaining": 0,
+          "sha256": "df7b7dfba88bbf70665bffbd02dcb2b410c1d3f4a7758449d81697a98961ff49"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "remaining": 0,
+          "sha256": "9543e7eba0be283e7014960c92d48eadd0e8cfb5047b2b3abc2bdc8c3f48b768"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "efb20f74b0600e98b4acdb7a53c589cc9ce6e14eba16ad821b9383f87fa996cd"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "1f1776003a8a75777a1d19e11874834d53841e80fad67dd90d650b2219aa913e"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "remaining": 0,
+          "sha256": "64889616fc839a5f0d57dc3ced5c971edb75dffee2f2a9c9bdf25b2e5dcd4396"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "remaining": 0,
+          "sha256": "870a2e4baf6c9912b90bd8e2d2cf1f954ddd91c4805740a838e41c3c6d19c056"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "remaining": 0,
+          "sha256": "cd09d474c057020ce829292386af6a3107d458cb87e8c1a2790b41281c0a960e"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "remaining": 0,
+          "sha256": "9b2d4a2878bb64fdbd71dfcc56ff12959e79e0c4c3de53cf68f402d2ed905dd0"
+        },
+        "new": {
+          "symbol": "configure",
+          "remaining": 0,
+          "sha256": "6525eac534a5ec84efe55e6db8bd591f847bdc2a97d7fc42b9eb54edd2a6743b"
+        },
+        "answer": {
+          "symbol": "step",
+          "remaining": 0,
+          "sha256": "9b9ce6093ac92066335f408025231d8c0b6602fc3e3041afb450660301f0302d"
+        },
+        "records": {
+          "symbol": "records",
+          "remaining": 0,
+          "sha256": "4a3bc78d30cf48d65e7f9cb031929e8f1ed36b6d8c42a511e27b533f4066308d"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "remaining": 0,
+          "sha256": "33bfd3bf73c834d54b26fc57490d1106c6b326e7208b90d27aab4da88f97d6f3"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "remaining": 0,
+          "sha256": "9e144e83d893e83490ce447d3d7634ea22054ed38b7636ed67e33bc2330b4637"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "b322f8a80ac82bba7d10304125d1c9b0dec40b5efe822459c7b42eca217c13c1"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "9543e7eba0be283e7014960c92d48eadd0e8cfb5047b2b3abc2bdc8c3f48b768"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "201be09eeb26180c815ac698bb928e9eca79e1da36835511521f6b68d839d68b"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "f26075de95ee77953d5c836cfa6f990c3fe75548700a91d454870a5d45ae7c94"
+        },
+        "message": {
+          "symbol": "ja_render",
+          "sha256": "9fe2522525aa841a35161fd412ed677bae4ec2130e7611d02e0f85ecf524fa60"
+        },
+        "refusal": {
+          "symbol": "ja_render",
+          "sha256": "d8ef7c78bb24a81e1b664521ca1e0a7261f568ec7bf1f8f230d408a6430cba97"
+        },
+        "invalid_length": {
+          "symbol": "ja_render",
+          "sha256": "593081a2c78cfc1c3020dcc228fdd4fb0c12b415863fffe2757a84ab39af544a"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "908cbcfd0e1ffabcea7aeff1ac1c2081d040d34b182d2e82b3c129ea35a37516"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "870a2e4baf6c9912b90bd8e2d2cf1f954ddd91c4805740a838e41c3c6d19c056"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "cd09d474c057020ce829292386af6a3107d458cb87e8c1a2790b41281c0a960e"
+        },
+        "node_count": {
+          "symbol": "ja_node_count",
+          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "615e5a4323197b3cc5691aa5297942ada9534c55e83bf711eabe0c3cafd72c84"
+        },
+        "invalid_tag": {
+          "symbol": "ja_plan_columns",
+          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+        },
+        "invalid_span": {
+          "symbol": "ja_plan_columns",
+          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+        },
+        "missing_child": {
+          "symbol": "ja_plan_columns",
+          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+        },
+        "invalid_count": {
+          "symbol": "ja_plan_columns",
+          "sha256": "7a910a26b03a891b02aae60e47cf0813d92fcf49204f455be73b24f752f7974d"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "3e08e3197b9131a6f8a4ae5692e2d3a20d7cbe3be70edb4c5a8057c5ced5ada1"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "f75f1957e589b39d8ee3bc77715613baca54a1476bae4626a103c60df57db87e"
+        },
+        "invalid_fault": {
+          "symbol": "read",
+          "sha256": "0b07bc0ee3c0861359b9ce2570f93dce01e0811bd28e66653916a782de088e20"
+        },
+        "invalid_record": {
+          "symbol": "read",
+          "sha256": "0b07bc0ee3c0861359b9ce2570f93dce01e0811bd28e66653916a782de088e20"
+        },
+        "invalid_action": {
+          "symbol": "step",
+          "sha256": "0b07bc0ee3c0861359b9ce2570f93dce01e0811bd28e66653916a782de088e20"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "4a3bc78d30cf48d65e7f9cb031929e8f1ed36b6d8c42a511e27b533f4066308d"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "206021bb2f4d857280dd5950dde4227be3d0936ea9830ed49234968f7cb795a6"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "76adf47c7cff8da8ec4bb26ae8e61bd0930905820179b08767e511c80e1f8f07"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "b143f2b23aec1c4c76b5cf625dcbf05fff866692aabc4237c3ab1a1b3493dcbf",
+      "binding_calls": {
+        "ja_defaults": 6,
+        "from_status": 19,
+        "ja_retires": 1,
+        "ja_render": 4,
+        "ja_kind": 1,
+        "ja_access": 1,
+        "ja_global_access": 1,
+        "ja_node_count": 3,
+        "ja_plan_columns": 2,
+        "new": 1,
+        "create": 1,
+        "configure": 1,
+        "factory_request": 1,
+        "config": 1,
+        "init": 1,
+        "step": 3,
+        "find": 1,
+        "module": 1,
+        "pending_fault": 1,
+        "publish": 1,
+        "read": 1,
+        "text": 1,
+        "records": 1,
+        "replacements": 1,
+        "live": 1
+      },
+      "bypasses": {
+        "default": {
+          "symbol": "ja_defaults",
+          "remaining": 0,
+          "sha256": "2bc3e9c63c4f00ee131d35c1bfb845ae1cd4aacd7d71a906d4420a3657a04c73"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "remaining": 0,
+          "sha256": "ba448c3d14a687f5278c9379650d9b5d69098977e522d235772947d00f733bbc"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "4e81075411ab4a818ff3faecdd7ffa84f8950a430ee00ff0375de89d9bfa1fd6"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "remaining": 3,
+          "sha256": "ab8dca58d6e76a8660a7189452c799fc10e0d1cb6ad601e7cf5b56192e100e6b"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "remaining": 0,
+          "sha256": "f59e58a2d404c8cd66866882e26cd8ab052ad13b1ba15a14b02933b54713c4a8"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "remaining": 0,
+          "sha256": "825eceab6122921cabf71f778158b36bb25d4eae2f3b63c596d3c3a5e0e9e2f9"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "remaining": 0,
+          "sha256": "459ef046c1736fec8b71dceeca335d442daee38cc88e7bee148e32cd41492234"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "remaining": 0,
+          "sha256": "d120f844f21619d9b3bb17360204d3808d0b55c9520a0b46c43f228889745422"
+        },
+        "new": {
+          "symbol": "configure",
+          "remaining": 0,
+          "sha256": "b868cf31b42bcdcf36885a952d3f86e53a0e1ff920443cff078c044c0f81618d"
+        },
+        "answer": {
+          "symbol": "step",
+          "remaining": 0,
+          "sha256": "654aace420cd53af01bd638f183cfed3a005a59f99098a5ea04218f5de6ede46"
+        },
+        "records": {
+          "symbol": "records",
+          "remaining": 0,
+          "sha256": "34dc570cade055b43b30cb946272a6e865cc25faa286eaa539491d6a93edd2a8"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "remaining": 0,
+          "sha256": "934a6ae273f2f6e28a883527c6cc7ada8cedd2a9e7227a6fd142e3bd57d9b829"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "remaining": 0,
+          "sha256": "4016b0ba8318ebd63d2c0703241901fe8505dc3f0c238212281876aeffd18c12"
+        }
+      },
+      "changed_results": {
+        "default": {
+          "symbol": "ja_defaults",
+          "sha256": "d79cbb8e3aa4b5189ffd73a01db049a5797fd63392a542daed2db02eedd3fbe9"
+        },
+        "retires_vm": {
+          "symbol": "ja_retires",
+          "sha256": "ba448c3d14a687f5278c9379650d9b5d69098977e522d235772947d00f733bbc"
+        },
+        "prefix": {
+          "symbol": "ja_render",
+          "sha256": "e7ada8b0f6adb71411113cce19fec9ef057ffa13058deda1a193276522d286c9"
+        },
+        "fmt": {
+          "symbol": "ja_render",
+          "sha256": "093d665ed5c6cadfe5b136d14c87a471c12c13ace6d6061a93f326d26198a37e"
+        },
+        "message": {
+          "symbol": "ja_render",
+          "sha256": "0aed87a3ed0a3e0f91828954c223384d1ae5ef46c7c4c4d6ceacef50756754ff"
+        },
+        "refusal": {
+          "symbol": "ja_render",
+          "sha256": "961652e6a71d14737d0cd794188b01ae9290a944f282219c43d20959e08a01bf"
+        },
+        "invalid_length": {
+          "symbol": "ja_render",
+          "sha256": "97f1e838389e1620a1971507fb5548cc9997ca434bf228c83ac24f47205e803e"
+        },
+        "to_call_failure": {
+          "symbol": "ja_kind",
+          "sha256": "b6bc7968b25fe6921d932a79f0865af09a5edc32c20c34571aca91cf58849eac"
+        },
+        "access": {
+          "symbol": "ja_access",
+          "sha256": "825eceab6122921cabf71f778158b36bb25d4eae2f3b63c596d3c3a5e0e9e2f9"
+        },
+        "global_access": {
+          "symbol": "ja_global_access",
+          "sha256": "459ef046c1736fec8b71dceeca335d442daee38cc88e7bee148e32cd41492234"
+        },
+        "node_count": {
+          "symbol": "ja_node_count",
+          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+        },
+        "decode_arg_list": {
+          "symbol": "ja_plan_columns",
+          "sha256": "581f3f9050331e6ff1e3dc6b78e7e3442050696d03bbcd209cb3b29c46f9260a"
+        },
+        "invalid_tag": {
+          "symbol": "ja_plan_columns",
+          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+        },
+        "invalid_span": {
+          "symbol": "ja_plan_columns",
+          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+        },
+        "missing_child": {
+          "symbol": "ja_plan_columns",
+          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+        },
+        "invalid_count": {
+          "symbol": "ja_plan_columns",
+          "sha256": "fa198ec33980f59acc2e1942516471a65ecebbb90d761ed948ddc3748a7c797c"
+        },
+        "new": {
+          "symbol": "config",
+          "sha256": "8e36d89685cb7650b06dc9f9266c3406c0eb1532b5cbe809a58632de01dc51ff"
+        },
+        "answer": {
+          "symbol": "read",
+          "sha256": "258d5513ecef5cee4ee0c554707c9cfb943e10c0b6f90e8144da4379c3fce2ff"
+        },
+        "invalid_fault": {
+          "symbol": "read",
+          "sha256": "659eb624ab3f12d4cb2b2c1867a8940bdf1c3a24d0533cee7469a20dec992452"
+        },
+        "invalid_record": {
+          "symbol": "read",
+          "sha256": "659eb624ab3f12d4cb2b2c1867a8940bdf1c3a24d0533cee7469a20dec992452"
+        },
+        "invalid_action": {
+          "symbol": "step",
+          "sha256": "659eb624ab3f12d4cb2b2c1867a8940bdf1c3a24d0533cee7469a20dec992452"
+        },
+        "records": {
+          "symbol": "records",
+          "sha256": "34dc570cade055b43b30cb946272a6e865cc25faa286eaa539491d6a93edd2a8"
+        },
+        "replacements": {
+          "symbol": "replacements",
+          "sha256": "bb5ce5ccd3efc5da4c5ac211c988d80a6e80ccc625e6cffaed31bb921082743f"
+        },
+        "live_vm_count": {
+          "symbol": "live",
+          "sha256": "22f5462a6d732404aa8abbfd8d57be70d68fc72b7d0761eab88c1882cd4b6117"
+        }
+      }
+    }
+  ],
+  "entry_trace_sha256": "01ca7df00880afe24bd03e66f2906037f9823096bc2c026953f37d35a9016b30",
   "binding_calls": {
     "ja_defaults": 6,
-    "from_status": 17,
+    "from_status": 19,
     "ja_retires": 1,
-    "ja_render": 3,
+    "ja_render": 4,
     "ja_kind": 1,
     "ja_access": 1,
     "ja_global_access": 1,
-    "ja_node_count": 2,
+    "ja_node_count": 3,
     "ja_plan_columns": 2,
     "new": 1,
     "create": 1,
@@ -196,129 +1574,165 @@
     "default": {
       "symbol": "ja_defaults",
       "remaining": 0,
-      "sha256": "03ab143126b11751dde8d972638972dd1790994f71c9981794429dac5f9b7d19"
+      "sha256": "d5d09d0cb3310d43d47cb6773f710205c0133965917ace528c36d9e449f00ee8"
     },
     "retires_vm": {
       "symbol": "ja_retires",
       "remaining": 0,
-      "sha256": "917d1076a7794e749dc826e0abf0d2faf47ff9a1c2672d59df29f0456da443ba"
+      "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
     },
     "prefix": {
       "symbol": "ja_render",
-      "remaining": 2,
-      "sha256": "f2113544deec86fb2ebe03dc7647f6ddace201ec20cb2c9530520908e4249e85"
+      "remaining": 3,
+      "sha256": "60542fe36830d65ea9d8d530ad38171ca00036bd355addfe2cd0f1088f8236cf"
     },
     "fmt": {
       "symbol": "ja_render",
-      "remaining": 2,
-      "sha256": "79c8f9f7a6cc2ffec22d243b092e95e53f032becdae54539b3d4fa873444df7b"
+      "remaining": 3,
+      "sha256": "397cd6dae665b9c15dbbaabd594dd51da2dd856c11dfd58881d3ee6a88aaa9b0"
     },
     "to_call_failure": {
       "symbol": "ja_kind",
       "remaining": 0,
-      "sha256": "3d65930ce87f849814c7e87d4db96e4d005d545f7f2596ab789f23914c371923"
+      "sha256": "63560ef90c598812710de97768abb1859ce47b9447c905c30a5de53570fe1063"
     },
     "access": {
       "symbol": "ja_access",
       "remaining": 0,
-      "sha256": "93c4eb7f73d90acc1686b5d677b8ac23055390b6b55b867cf9baf70f4673fc0d"
+      "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
     },
     "global_access": {
       "symbol": "ja_global_access",
       "remaining": 0,
-      "sha256": "e258bc968d06feccd544da7213890c5d9341cb0d62148494aa63ab8274edaca2"
+      "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
     },
     "decode_arg_list": {
       "symbol": "ja_plan_columns",
       "remaining": 0,
-      "sha256": "20ed3b5e79e39c693ba99846c429f1b9d30f1984249def9dd60f1d14899b80aa"
+      "sha256": "14dc1c26735ee6b81f0ccfe82a954344092d3b7439ea619379dd2da65b62ec17"
     },
     "new": {
       "symbol": "configure",
       "remaining": 0,
-      "sha256": "4b81cf2abb0fd46ef1c9172230e8b8f7979e9e6638b071d6e07479105b67c5a7"
+      "sha256": "7009bfecf208ba3c71fdfbde3b2a3a7acb7863d99261934d88cbe02710b29e55"
     },
     "answer": {
       "symbol": "step",
       "remaining": 0,
-      "sha256": "6f08c0f74866a8b3efff64ebf4389857de643cc045c22330e97d0d029ad604ec"
+      "sha256": "6020a87cfb69fc1a4ff11589600afc7541cf63092c9b3db5b18defa26e425b43"
     },
     "records": {
       "symbol": "records",
       "remaining": 0,
-      "sha256": "09b0fd451d4f3a597c16a9381f130e6c72e8e92808c97f3a722662dc22a30e34"
+      "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
     },
     "replacements": {
       "symbol": "replacements",
       "remaining": 0,
-      "sha256": "3f29bb462d4a52bd379dfc184f0057e07ff3bb7e9dd6f28626bd542828dc6431"
+      "sha256": "7a299998a18065bc43177ce07fc9e6167d2261dd550585c551549b2612fe6ac4"
     },
     "live_vm_count": {
       "symbol": "live",
       "remaining": 0,
-      "sha256": "fcc74c7eccd1501c4017fbeb57565d091d9c80040c4afa7761711fee5a56541e"
+      "sha256": "d1a4d09a5de0459ed4c1577d6e26d032ee14c1b0d178b3811a4b271bb8c054d4"
     }
   },
   "changed_results": {
     "default": {
       "symbol": "ja_defaults",
-      "sha256": "5b608ff7d38e470e18b822e7f0b71c8c2a908a91c22624d19b05b1fb9262db11"
+      "sha256": "ca3bd07c3839e9c53f137e63e7a9f0c137ffde3ee3c45704807be454e55d7623"
     },
     "retires_vm": {
       "symbol": "ja_retires",
-      "sha256": "917d1076a7794e749dc826e0abf0d2faf47ff9a1c2672d59df29f0456da443ba"
+      "sha256": "110310cf59a0b118c0e3fec0a8d69efae5ec794a70a19829c1458b352052ec38"
     },
     "prefix": {
       "symbol": "ja_render",
-      "sha256": "54d61eb14cc1ada7cd6879a4b1ab275e76ba1d6fbe1fa3dd766763b5eccb04a8"
+      "sha256": "96baa9db2951c674168cb438476332f4d2a5f9a2ae53f2d8a3e54e986c2327ab"
     },
     "fmt": {
       "symbol": "ja_render",
-      "sha256": "8fc51529476287120608895e9bd3bf559e2b55a4d7a0960ececaba4a443af320"
+      "sha256": "9560686861ea0b859464d2fea02f3af2e0f77bcf5fd46b7814af406224148c45"
     },
     "message": {
       "symbol": "ja_render",
-      "sha256": "71ec8b360d95a12840c808cb042b87b819d70cd55d5760dd8ef16bbf3509feb3"
+      "sha256": "5bc89402b2c52661d806b018e39d4c5b7f119a21f0081d54ce83b7f5426c098f"
+    },
+    "refusal": {
+      "symbol": "ja_render",
+      "sha256": "d39c319e616e5a5960b3d519b021c0c36685289d57cf476f46fc532a79df5d57"
+    },
+    "invalid_length": {
+      "symbol": "ja_render",
+      "sha256": "ff5fd74d7c6dd142dfab93ac976c7d97be7bbb0f810b38a5a8b2a4910feb6e04"
     },
     "to_call_failure": {
       "symbol": "ja_kind",
-      "sha256": "77ccc44d25626c95be9fe2760fc9def13975d32c37abd3cdd8f486530b3fd6d8"
+      "sha256": "96641ebab62a0cb134ab18bcb716aa95d93a6f2d948efd274271f0212c71be48"
     },
     "access": {
       "symbol": "ja_access",
-      "sha256": "93c4eb7f73d90acc1686b5d677b8ac23055390b6b55b867cf9baf70f4673fc0d"
+      "sha256": "8f2c3476a6217e41553f5c426c6d39d72a5d9ea50611bd786aff553524b2456b"
     },
     "global_access": {
       "symbol": "ja_global_access",
-      "sha256": "e258bc968d06feccd544da7213890c5d9341cb0d62148494aa63ab8274edaca2"
+      "sha256": "0a9d5910979da641bbbf17aec2c6abf7385f88f1bed41f599dfe2f36ed869843"
     },
     "node_count": {
       "symbol": "ja_node_count",
-      "sha256": "633ed1e2bcc72ba21de9f4d1a7ddd04488cfd1484683c97a8020dc36af19f462"
+      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
     },
     "decode_arg_list": {
       "symbol": "ja_plan_columns",
-      "sha256": "1315ac9c5df6ec08ae198bbaf900994ea087d58a0d233bb2e9b40919bb7dd10f"
+      "sha256": "73d4f6d4cb795ff7a7fb705b6024c73fd4a603ebf0f9a4262ea8dcf3936b8d0a"
+    },
+    "invalid_tag": {
+      "symbol": "ja_plan_columns",
+      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+    },
+    "invalid_span": {
+      "symbol": "ja_plan_columns",
+      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+    },
+    "missing_child": {
+      "symbol": "ja_plan_columns",
+      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
+    },
+    "invalid_count": {
+      "symbol": "ja_plan_columns",
+      "sha256": "2d17334b6ccbeb464e8c871d7d68dc0cb89ae24a1d79169f3e7bf04b12f37975"
     },
     "new": {
       "symbol": "config",
-      "sha256": "28a265de0375c4b0c0715e71f727491c0a1ba82f6dbab7fe2ffc7809def02048"
+      "sha256": "142b5333a9dbb65ef46ad3e4f153ea0123676f72c55a93cb8f24ecfc9c004332"
     },
     "answer": {
       "symbol": "read",
-      "sha256": "53cbb474d8311d528c6f54cffaf31775b9f979c1a0a3e8a960e16296648d6406"
+      "sha256": "78df5ab320e7d673dc23fd1501a1b12f5132adaf74c5913c5c8ef595e34aebf0"
+    },
+    "invalid_fault": {
+      "symbol": "read",
+      "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+    },
+    "invalid_record": {
+      "symbol": "read",
+      "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
+    },
+    "invalid_action": {
+      "symbol": "step",
+      "sha256": "b15fc2f9fa88a5717afd47cb9f4a6cfd1b2e29a01d9a1634ed80f94e9c07751b"
     },
     "records": {
       "symbol": "records",
-      "sha256": "09b0fd451d4f3a597c16a9381f130e6c72e8e92808c97f3a722662dc22a30e34"
+      "sha256": "7004a2331ab1fd740752f786c340dfdf3d802421033d99bf3808bb9605f6e60f"
     },
     "replacements": {
       "symbol": "replacements",
-      "sha256": "91379c1dbf73cf5c41287704522e06d9466ac2564598c3331a29d96c9be71c3e"
+      "sha256": "ea256e020d91d4525108f02156d6e1056b07caf42790b752cf703194f51e5ec9"
     },
     "live_vm_count": {
       "symbol": "live",
-      "sha256": "f41b8a1a93eaf0d689f405213c5002c18c22b9a97054ff318e891d183e1b98d9"
+      "sha256": "c76b3905b1a5951294668c7293a865e40021798bdb950ca436849d32d215e3fc"
     }
   }
 }

@@ -1,4 +1,76 @@
-# Core data response to the independent audit
+# Third independent audit
+
+The reviewer found no wrong answers in 3,000,120 generated and 46 directed
+reader cases. The local clean build reproduced the two stale-tree failures,
+first at digest.lsrk and then at engine/core/types.lsrk. Both comparisons
+remain mandatory in the full checkout.
+
+| Finding | Change and check |
+|---|---|
+| F1 | Republished the seven byte-identical files under base/007 and regenerated the manifest. The gate verifies the pinned inventory and hashes and compares every file to the newest snapshot present, even when an older snapshot has been removed. |
+| F2 | Copied the 14 changed Plan files and Core types from the integration branch. The full checkout checks every vendored K file. None of those 15 changes alters the joined library. |
+| F3 | On Darwin, native test invocations use xcrun's clang with its SDK linker, including the sanitizer runtime. This avoids the lld 21 SDK stub error. The pilot, optimized and ASan/UBSan arms are all required. The audit machine and its sanitizer stall were unavailable for retesting. |
+| A, C, D | Reject a lone low surrogate and raw byte 31, accept the scalar before the surrogate range and raw space, and check both extremes of paired decoding and consumed lengths. |
+| B, F | Accept CR and 1.0, reject FF and 1. at the scanner and object boundary. |
+| E | Compare distinct deadlines and ties where the later operand wins on kind. |
+| G, H | Compare a full triple with one extra word and a full destination with one missing slot. Check refusal before writes. |
+
+The auditor could not execute A–H. In local focused replay before the new
+tests, C, F and G survived and the other five failed. All eight failed
+assertions with [the new tests](oracle/third.lsrk). They also run as
+permanent seeds in [the gate](oracle/mutations.tsv). Long common prefixes
+still make the object key check expensive. Keep Rust for shipping.
+
+# Core data response to the second independent audit
+
+The second audit examined f871cbfb9. The current coverage remains 14 partial
+sources and three replayed tests at rung 2. Keep shipping Rust. The first
+audit's response follows as history.
+
+## Evidence for the second audit
+
+I ran the four new K regressions against the old implementation first.
+All four failed in the Pilot, optimized native and sanitized native arms.
+Commit 8ab85160d records the inputs before the implementation change.
+[The Rust probes](oracle/second.rs) vary the same inputs in 15 ways.
+[The answer file](oracle/audit.txt) retains all 38 observations from
+both rounds for replay against original Rust and the partial overlay.
+[The K regressions](oracle/regression.lsrk) run without the Rust adapter.
+
+| Finding | Repair and check |
+|---|---|
+| F1, E01 | For an unrecognized field the poll now checks list element presence while constructing the zero value. The `other` probe checks both a missing descriptor and an empty list with a valid element type. |
+| F2, E02 | The conformance requirement follows the default through nested records. `nested` checks both shapes. Missing surface values retain Rust's separate zero semantics. An invalid first field also prevents emission of the following timestamp. |
+| F3, E03 | All interpreted fields share one input list. K takes the minimum nonzero maximum. The delivery probes try limits (1,3), (3,1), (2,3), (1,0) and (0,2) with two elements. |
+| F4, E04 | Window observation uses field names regardless of root kind. Page projection still requires a record. A String choice named hasFocus exercises the no-change-argument, unchanged, changed and projection cases. |
+| F5, NM8 and NM12 | The cache accepts exactly two items at a limit of two and refuses three with the expected program counter. Empty samples require a list element descriptor. Both mutations are now permanent seeds in [mutations.tsv](oracle/mutations.tsv), as are NM1 and NM2. The direct tests exercise both sides of depth 32 for parsing and typed decoding. |
+| F6, Q1a–f | The three path tests in oracle/path_*.rs invoke the installed Rust callers. The check requires the eight formerly control-only bindings and finite to execute here. It separately forces each entry to return an error and changes successful answers one at a time. That includes changing the seal bytes and turning a valid page landing into a miss. Each change must reach an assertion. Direct wrapper tests remain separate. [Installed source hashes](oracle/expected_overlay.json) also protect unexercised branches against a change to an adapter body. |
+| F7, E05 | Each closed JSON object gathers its immediate children's key offsets into reusable storage. A heap sort compares decoded scalars, then adjacent keys are checked for equality. This bounds comparisons by O(n log n) and leaves input order intact. The 64-key test checks the comparison budget. [The release probe](oracle/wide.rs) tests escaped duplicates and times valid 2,000- and 20,000-key objects against the original Rust parser. |
+| F8, E19 | Refreshed base to 006, including fields for the decimal reader. Removed the private leading-plus workaround, updated shared Plan and engine sources and retired the deleted trig file. The check prints snapshot matches, compares the pinned base inventory and digests, and compares all vendored K files with sibling sources when available. The platform test compares upper and lower case for every Unicode scalar with the pinned Rust toolchain. |
+
+## Final rerun
+
+The [Update 6 results](research.md#verified-update-6-run) use the
+current compiler and the [raw evidence](evidence.json) from a clean
+archive. All 336 replays passed in each arm and in Wasm. All 74 seeds,
+71 entry skips and nine altered successful results were rejected. The
+20,000-key medians were 12.758 ms in K and 3.137 ms in Rust. The
+quadratic scan is gone. The remaining time gap prevents adoption.
+
+## Limits of these checks
+
+The old exported case function disagreed with Rust on 20 lowercase and
+21 uppercase inputs. The new table matched all 2,224,128 scalar mappings.
+The native scalar page helpers now cover the 32-bit boundary. Retained
+arena indices, generated slice lengths, packed Plan offsets and some
+bridge conversions still require representable inputs. Larger native
+workloads may panic at a conversion. Coverage stays partial for these
+paths. The direct wrapper controls, injected probes and dependent tests
+do not establish whole-crate integration.
+
+---
+
+## First independent audit, historical response
 
 The December 15 audit refuted seven complete rows. I withdrew all seven.
 [Coverage](coverage.csv) now has 14 partial sources and three replayed

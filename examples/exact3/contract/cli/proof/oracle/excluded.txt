@@ -1,0 +1,14 @@
+play-sound 1 Rust lower-sound-path a sound source is relative to its app directory; compile this source with `compile_path` K Ok(1801)
+play-sound 2 Rust lower-sound-path a sound source is relative to its app directory; compile this source with `compile_path` K Ok(1916)
+app 1 Rust forma-mode `setMode`: this app's design declares no axes, so `dark-style` is none K Ok(1725)
+app 2 Rust forma-mode `setMode`: this app's design declares no axes, so `dark-style` is none K Ok(1867)
+$RUST_TREE/semantics/corpus/properties/clock-until.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/cone-clock.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/cone-resource.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/false.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/holds.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/never-then.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/stays-false.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/properties/stays.test.contract not independently checkable
+$RUST_TREE/semantics/corpus/resources/module-unanswered.contract not independently checkable
+$RUST_TREE/semantics/corpus/resources/module.contract not independently checkable

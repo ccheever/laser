@@ -1,7 +1,7 @@
 """Test the copied CdBook owner through its generated Rust bindings."""
 from pathlib import Path
 import os, re, subprocess, tempfile
-from focus import join
+from join import owner_source
 
 def run(*args):
     subprocess.run(args,check=True)
@@ -9,7 +9,7 @@ def run(*args):
 with tempfile.TemporaryDirectory() as d:
     root=Path(d)
     source=root/"owner.lsrk"
-    source.write_text(join(["types.lsrk","due.lsrk","tickets.lsrk","charges.lsrk","owner.lsrk"]))
+    source.write_text(owner_source())
     run(os.environ["LASER"],"build",source,"--owner","CdBook","--release","--lean",
         "--emit-abi",root/"abi","--static-lib",root/"libowner.a")
     os.environ["CD_OWNER"]=str(root/"abi/owner.rs")

@@ -1,91 +1,91 @@
-file	line	class	was	became	result	seconds	source
-font_axes.lsrk	15	1	<	<=	SURVIVED	1	if s.len<12: return 0
-font_axes.lsrk	22	1	>	>=	SURVIVED	1	if at>s.len or s.len-at<16: break
-font_axes.lsrk	27	1	"s.eq_at(at,b""wdth"")"	false	refused	1	"if s.eq_at(at,b""wdth""):"
-font_axes.lsrk	47	1	"not s.eq_at(at,b""fvar"")"	false	refused	1	"if not s.eq_at(at,b""fvar""): continue"
-font_axes.lsrk	50	1	start<=s.len and size<=s.len-start	true	refused	1	if start<=s.len and size<=s.len-start:
-font_axes.lsrk	50	1	<=	<	refused	1	if start<=s.len and size<=s.len-start:
-bundled.lsrk	22	1	c!=43 and c!=45 and c!=46 and (c<48 or c>57)	true	refused	9	if c!=43 and c!=45 and c!=46 and (c<48 or c>57): return false
-bundled.lsrk	50	1	"cl_assets_ci(a: part,b: b""deck"")"	true	refused	9	"else if cl_assets_ci(a: part,b: b""deck""):"
-bundled.lsrk	67	1	not	(removed)	refused	8	"if not cl_assets_ci(a: path.tail(path.len-4),b: b"".svg""): return CL_NONE"
-bundled.lsrk	79	1	"not s.eq_at(4,b""ftyp"")"	true	refused	9	"if not s.eq_at(4,b""ftyp""): return false"
-bundled.lsrk	133	1	refused	true	refused	10	if refused:
-bundled.lsrk	240	1	kind<1 or kind>4 or b<a or b>text.len	true	refused	10	if kind<1 or kind>4 or b<a or b>text.len: return CL_ASSETS_ABSENT
-sounds.lsrk	38	1	code==1	true	refused	4	if code==1:
-sounds.lsrk	41	1	bits!=32	true	refused	4	"if bits!=32: return cl_assets_reason(edit dst:,before: b""is "",value: bits,after: b""-bit float PCM"")"
-sounds.lsrk	121	1	phase==1	false	refused	4	else if phase==1:
-sounds.lsrk	127	1	==	!=	refused	4	"if kind==1: n=cl_put(edit dst:,pos: n,part: b""` must be a portable relative path under the app directory"")"
-sounds.lsrk	129	1	==	!=	refused	4	else if error.len!=0 or phase==2:
-sounds.lsrk	160	1	n==CL_NONE	false	refused	4	if n==CL_NONE: return n
-images.lsrk	6	1	not cl_text(name)	true	refused	2	if not cl_text(name): return 0
-images.lsrk	9	1	"cl_same(a: name,b: b""fetchpriority"")"	true	refused	2	"if cl_same(a: name,b: b""fetchpriority""): return (as_u64(3)<<32)|311"
-images.lsrk	25	1	end<start or end>names.len	false	refused	2	if end<start or end>names.len: return CL_NONE
-images.lsrk	53	1	==	!=	refused	2	if kind==1 or kind==2:
-images.lsrk	83	1	<	<=	refused	2	if ends[j]<i or ends[j]>allowed.len: return CL_NONE
-images.lsrk	84	1	not	(removed)	refused	2	if not cl_text(allowed.tail(i).take(ends[j]-i)): return CL_NONE
-color_profile.lsrk	8	1	<	<=	refused	1	if attrs.len%3!=0 or result.len<count+3: return CL_NONE
-color_profile.lsrk	20	1	not cl_text(name) or not cl_text(value)	true	refused	1	if not cl_text(name) or not cl_text(value): return CL_NONE
-color_profile.lsrk	23	1	"cl_same(a: name,b: b""src"") and value.len!=0"	false	refused	1	"if cl_same(a: name,b: b""src"") and value.len!=0:"
-color_profile.lsrk	27	1	"cl_same(a: value,b: b""relative-colorimetric"") or cl_same(a: value,b: b""absolute-colorimetric"") or cl_same(a: value,b: b""perceptual"") or cl_same(a: value,b: b""saturation"")"	true	refused	1	"if cl_same(a: value,b: b""relative-colorimetric"") or cl_same(a: value,b: b""absolute-colorimetric"") or cl_same(a: value,b: b""perceptual"") or cl_same(a: value,b: b""saturation""):"
-color_profile.lsrk	43	1	not cl_text(profile) or not cl_text(attr)	true	refused	1	if not cl_text(profile) or not cl_text(attr): return CL_NONE
-color_profile.lsrk	43	1	not cl_text(profile) or not cl_text(attr)	false	refused	1	if not cl_text(profile) or not cl_text(attr): return CL_NONE
-confined.lsrk	6	1	root[i-1]!=47	true	refused	4	if root[i-1]!=47:
-confined.lsrk	10	1	not package	true	refused	3	if not package: return true
-confined.lsrk	38	1	==	!=	refused	4	if phase==4 or phase==5: op=5
-confined.lsrk	39	1	==	!=	refused	3	if phase==5: path=1
-confined.lsrk	84	1	phase==2 and error==0	true	refused	3	if phase==2 and error==0: job[3]=handle
-confined.lsrk	100	1	count==0	false	refused	3	if count==0: return cl_assets_finish(edit job:,reason: 0)
-svg_property.lsrk	30	1	and	or	refused	9	if rows[j+3]-rows[j+2]==key.len and s.eq_at(rows[j+2],key):
-svg_property.lsrk	46	1	colon<last and cl_assets_matches(v:,r: cl_assets_trim(s: t,a: j,b: colon),key:)	false	refused	9	if colon<last and cl_assets_matches(v:,r: cl_assets_trim(s: t,a: j,b: colon),key:):
-svg_property.lsrk	56	1	not	(removed)	refused	7	if priority or not important:
-svg_property.lsrk	59	1	last==t.len	false	SURVIVED	9	if last==t.len: break
-svg_property.lsrk	83	1	index==2 or index==3	true	refused	9	if index==2 or index==3:
-svg_property.lsrk	111	1	s[pos]==32 or s[pos]==44	true	refused	7	if s[pos]==32 or s[pos]==44:
-svg_notes.lsrk	15	1	==	!=	refused	5	"if id==4: return cl_put(edit dst:,pos: n,part: b""apply the transform to the path's coordinates and remove it (an editor's Object to Path, or SVGO's `convertTransform`, does)"")"
-svg_notes.lsrk	25	1	id==14	false	refused	6	"if id==14: return cl_put(edit dst:,pos: n,part: b""convert it to a `<path>` (an editor's Object to Path; `<rect x=\x222\x22 y=\x222\x22 width=\x2220\x22 height=\x2220\x22/>` is `<path d=\x22M2 2h20v20H2Z\x22/>`)"")"
-svg_notes.lsrk	30	1	<	<=	refused	0	for i in 0..<q.count:
-svg_notes.lsrk	33	1	and	or	refused	7	if as_u32(r)-a==reason.len and why.eq_at(a,reason): return true
-svg_notes.lsrk	34	1	false	true	refused	7	if q.count>=ranges.len: return false
-svg_notes.lsrk	92	1	n==CL_NONE	false	SURVIVED	6	if n==CL_NONE: return n
-icon_svg.lsrk	6	1	"not cl_assets_describe(edit q:,edit ranges:,edit why:,edit fix:,edit buf:,tag:,key: b"""",value: b"""",kind: 16)"	true	refused	5	"if not cl_assets_describe(edit q:,edit ranges:,edit why:,edit fix:,edit buf:,tag:,key: b"""",value: b"""",kind: 16): return false"
-icon_svg.lsrk	53	1	>=	>	refused	6	"if paint.len>=4 and svg_ci(s: paint.take(4),t: b""url(""):"
-icon_svg.lsrk	61	1	"svg_ci(s: paint,t: b""none"")"	true	refused	5	"if svg_ci(s: paint,t: b""none""):"
-icon_svg.lsrk	93	1	op>=3	false	refused	5	if op>=3:
-icon_svg.lsrk	104	1	not cl_assets_attributes(s:,v:,rows:,i:,end: p,tag:,root: depth==0,defs:,style:,edit q:,edit ranges:,edit why:,edit fix:,edit buf:)	false	refused	5	if not cl_assets_attributes(s:,v:,rows:,i:,end: p,tag:,root: depth==0,defs:,style:,edit q:,edit ranges:,edit why:,edit fix:,edit buf:): return 2
-icon_svg.lsrk	171	1	not cl_assets_note(edit q:,edit ranges:,edit why:,edit fix:,id: 15,reason: buf.take(printed))	false	refused	5	if not cl_assets_note(edit q:,edit ranges:,edit why:,edit fix:,id: 15,reason: buf.take(printed)): return 2
-fonts.lsrk	70	1	id==8	false	refused	3	"if id==8: return cl_put(edit dst:,pos: n,part: b""` must be under the app's `assets/` directory"")"
-fonts.lsrk	115	1	!=	==	refused	4	if rows[j+8]==0 or rows[j+7]==0 or rows[j+3]!=rows[j+4] or rows[j+2]!=rows[at+2]: return false
-fonts.lsrk	115	1	or	and	refused	4	if rows[j+8]==0 or rows[j+7]==0 or rows[j+3]!=rows[j+4] or rows[j+2]!=rows[at+2]: return false
-fonts.lsrk	126	1	>	>=	refused	4	if rows[at]>rows[at+1] or rows[at+1]>s.len or not cl_text(s.take(rows[at+1]).tail(rows[at])): return CL_NONE
-fonts.lsrk	136	1	cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:)	false	refused	2	if cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:):
-fonts.lsrk	139	1	rows[j+4]>high	true	refused	4	if rows[j+4]>high: high=rows[j+4]
-families.lsrk	44	1	quote!=0	true	refused	5	if quote!=0:
-families.lsrk	52	1	!=	==	refused	5	if not token and (quote!=0 or count>=64): return cl_assets_family_error(code: 2,name: s,edit dst:,edit ends:)
-families.lsrk	73	1	token	true	refused	6	if token:
-families.lsrk	76	1	and	or	refused	6	if not quoted and (cl_assets_contains(s: name,c: 34) or cl_assets_contains(s: name,c: 39)): return cl_assets_family_error(code: 3,name:,edit dst:,edit ends:)
-families.lsrk	80	1	"plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE"	true	refused	6	"if plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE: return cl_assets_family_error(code: 6,name:,edit dst:,edit ends:)"
-families.lsrk	80	1	!=	==	refused	5	"if plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE: return cl_assets_family_error(code: 6,name:,edit dst:,edit ends:)"
-targets.lsrk	61	1	event==0	true	refused	3	if event==0: break
-targets.lsrk	64	1	event==7 and depth==0	false	refused	3	if event==7 and depth==0: null_app=true
-targets.lsrk	77	1	==	!=	refused	3	else if depth==2 and section[2]==12:
-targets.lsrk	77	1	==	!=	refused	3	else if depth==2 and section[2]==12:
-targets.lsrk	91	1	admitted and null_app	true	refused	3	if admitted and null_app: return 0
-targets.lsrk	132	1	i!=0	true	refused	3	"if i!=0: n=cl_put(edit dst:,pos: n,part: b"", "")"
-roles.lsrk	10	1	>	>=	SURVIVED	2	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE
-roles.lsrk	10	1	not	(removed)	refused	1	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE
-roles.lsrk	10	1	==	!=	refused	1	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE
-roles.lsrk	13	1	c==46 or c==95	false	refused	2	if c==46 or c==95: c=45
-roles.lsrk	16	1	false	true	refused	1	let i=plan_semantics_words(s: data.take(name.len),words: CL_ASSETS_SPELLINGS,fold: false)
-roles.lsrk	17	1	i>=CL_ASSETS_ROLE_IDS.len	true	refused	1	if i>=CL_ASSETS_ROLE_IDS.len: return CL_NONE
-icons.lsrk	28	1	and	or	refused	4	if (slot>>32)==0 and index<packages.len/2:
-icons.lsrk	85	1	or	and	refused	4	if not cl_text(name) or not cl_text(owner) or not cl_text(file) or not cl_text(why) or not cl_text(fix): return CL_NONE
-icons.lsrk	172	1	header.len<4	false	refused	4	if header.len<4: return false
-icons.lsrk	203	1	not	(removed)	refused	3	if not cl_text(name): return CL_NONE
-icons.lsrk	211	1	==	!=	refused	3	"if ends.len==1 and web: return cl_put(edit dst:,pos: n,part: b"" it blank, which the build says in one warning"")"
-icons.lsrk	264	1	size!=0	true	refused	4	if size!=0:
-publication.lsrk	8	1	admitted	false	refused	2	if admitted:
-publication.lsrk	24	1	header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len	false	refused	2	if header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len: return false
-publication.lsrk	24	1	or	and	refused	2	if header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len: return false
-publication.lsrk	24	1	!=	==	refused	1	if header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len: return false
-publication.lsrk	36	1	or	and	refused	1	if at!=names.len or n>CL_NONE-header[1]: return false
-publication.lsrk	78	1	!=	==	refused	2	if cl_assets_find(text: declared,ends: labels,key: names.take(end).tail(at),fold: true)!=CL_NONE: found=i
+file	line	class	was	became	result	seconds	source	compiler
+sounds.lsrk	12	1	wav.len<3	false	refused	5	if wav.len<3: return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+sounds.lsrk	21	1	s.len-at>=8	false	refused	5	while s.len-at>=8:	91ed8193ec878057442a32463ff2c33e4a7b57be
+sounds.lsrk	59	1	or	and	refused	5	"if cl_same(a: s,b: b""assets"") or cl_assets_prefix(s:,p: b""assets/""): return 0"	91ed8193ec878057442a32463ff2c33e4a7b57be
+sounds.lsrk	91	1	not cl_text(s)	false	refused	6	if not cl_text(s): return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+sounds.lsrk	135	1	error.len==0 and cl_assets_under(real:,root:,package: false)	true	refused	5	if error.len==0 and cl_assets_under(real:,root:,package: false): return 7	91ed8193ec878057442a32463ff2c33e4a7b57be
+sounds.lsrk	148	1	!=	==	refused	5	if cl_put(edit dst:,pos: 0,part: bytes.take(64))!=64: return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+confined.lsrk	32	1	>	>=	refused	3	if phase==0 or phase>8: return 5	91ed8193ec878057442a32463ff2c33e4a7b57be
+confined.lsrk	43	1	phase==7	true	refused	3	if phase==7: op=3	91ed8193ec878057442a32463ff2c33e4a7b57be
+confined.lsrk	44	1	phase==8	true	refused	3	if phase==8: op=6	91ed8193ec878057442a32463ff2c33e4a7b57be
+confined.lsrk	82	1	cancel	true	refused	4	if cancel: job[9]=1	91ed8193ec878057442a32463ff2c33e4a7b57be
+confined.lsrk	86	1	phase==8	false	refused	3	if phase==8: return cl_assets_finish(edit job:,reason: 0)	91ed8193ec878057442a32463ff2c33e4a7b57be
+confined.lsrk	100	1	==	!=	refused	4	if count==0: return cl_assets_finish(edit job:,reason: 0)	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_property.lsrk	46	1	colon<last and cl_assets_matches(v:,r: cl_assets_trim(s: t,a: j,b: colon),key:)	false	refused	9	if colon<last and cl_assets_matches(v:,r: cl_assets_trim(s: t,a: j,b: colon),key:):	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_property.lsrk	73	1	true	false	refused	9	"if svg_ci(s:,t: b""none"") or svg_ci(s:,t: b""currentcolor""): return true"	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_property.lsrk	82	1	not	(removed)	refused	9	"return not (cl_assets_matches(v:,r:,key: b""nonzero"") or cl_assets_matches(v:,r:,key: b""evenodd"") or cl_assets_matches(v:,r:,key: b""inherit""))"	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_property.lsrk	86	1	not	(removed)	refused	9	"if index==8: return not cl_assets_matches(v:,r:,key: b""visible"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_property.lsrk	100	1	"n-as_u32(r>>32)>=2 and v.eq_at(n-2,b""px"")"	false	refused	9	"while n-as_u32(r>>32)>=2 and v.eq_at(n-2,b""px""): n-=2"	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_property.lsrk	118	1	true	false	refused	9	if count>=2 and f64_from_bits(value.bits)<=0.0: bad=true	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_notes.lsrk	16	1	==	!=	refused	5	"if id==5: return cl_put(edit dst:,pos: n,part: b""write `nonzero` or `evenodd`, the same on every path: a template fills its paths by one rule (for nonzero, a hole is drawn in the opposite direction to its outline; an editor's path union or Combine makes it so)"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_notes.lsrk	23	1	==	!=	refused	5	"if id==12: return cl_put(edit dst:,pos: n,part: b""outline the stroke into a filled path and remove the `stroke` (Inkscape's Path > Stroke to Path, Figma's and Illustrator's Outline Stroke)"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_notes.lsrk	30	1	<	<=	refused	0	for i in 0..<q.count:	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_notes.lsrk	34	1	q.count>=ranges.len	false	refused	4	if q.count>=ranges.len: return false	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_notes.lsrk	80	1	>=	>	refused	5	if kind>=16: id=0	91ed8193ec878057442a32463ff2c33e4a7b57be
+svg_notes.lsrk	90	1	as_u32(rules[i])==pass	false	refused	5	if as_u32(rules[i])==pass: continue	91ed8193ec878057442a32463ff2c33e4a7b57be
+icon_svg.lsrk	13	1	not	(removed)	refused	5	"if not (root and svg_eq(s: tag,t: b""svg"") and xmlns and svg_eq(s: value,t: b""http://www.w3.org/2000/svg"")):"	91ed8193ec878057442a32463ff2c33e4a7b57be
+icon_svg.lsrk	16	1	not cl_assets_describe(edit q:,edit ranges:,edit why:,edit fix:,edit buf:,tag:,key:,value:,kind: 18)	false	refused	5	if not cl_assets_describe(edit q:,edit ranges:,edit why:,edit fix:,edit buf:,tag:,key:,value:,kind: 18): return false	91ed8193ec878057442a32463ff2c33e4a7b57be
+icon_svg.lsrk	44	1	index<4	true	refused	5	else if index<4: kind=6	91ed8193ec878057442a32463ff2c33e4a7b57be
+icon_svg.lsrk	78	1	"not cl_assets_note(edit q:,edit ranges:,edit why:,edit fix:,id: 0,reason: b""it has a CDATA section"")"	true	refused	5	"if not cl_assets_note(edit q:,edit ranges:,edit why:,edit fix:,id: 0,reason: b""it has a CDATA section""): return 2"	91ed8193ec878057442a32463ff2c33e4a7b57be
+icon_svg.lsrk	85	1	false	true	refused	5	var mixed=false	91ed8193ec878057442a32463ff2c33e4a7b57be
+icon_svg.lsrk	185	1	meta.len<5	true	refused	4	if meta.len<5: return 2	91ed8193ec878057442a32463ff2c33e4a7b57be
+fonts.lsrk	23	1	"source.len>=6 and svg_ci(s: source.tail(source.len-6),t: b"".woff2"")"	true	refused	3	"if source.len>=6 and svg_ci(s: source.tail(source.len-6),t: b"".woff2""): return 5"	91ed8193ec878057442a32463ff2c33e4a7b57be
+fonts.lsrk	41	1	id==1	true	refused	5	"if id==1: return cl_put(edit dst:,pos: 0,part: b""a font source is relative to its app directory; compile this source with `compile_path`"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+fonts.lsrk	68	1	id==6	false	refused	3	"if id==6: return cl_put(edit dst:,pos: n,part: b""` is not a TTF or OTF source"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+fonts.lsrk	88	1	>=	>	SURVIVED	5	if value>=u32_to_f64(limit): return limit	91ed8193ec878057442a32463ff2c33e4a7b57be
+fonts.lsrk	99	1	mask==5	false	refused	3	if mask==5:	91ed8193ec878057442a32463ff2c33e4a7b57be
+fonts.lsrk	186	1	phase==14	false	refused	3	if phase==14: return 0	91ed8193ec878057442a32463ff2c33e4a7b57be
+targets.lsrk	55	1	not quote	false	refused	3	else if not quote:	91ed8193ec878057442a32463ff2c33e4a7b57be
+targets.lsrk	57	1	c==93 or c==125	false	refused	3	if c==93 or c==125:	91ed8193ec878057442a32463ff2c33e4a7b57be
+targets.lsrk	87	1	event>=16	false	refused	3	if event>=16: return CL_NONE-1	91ed8193ec878057442a32463ff2c33e4a7b57be
+targets.lsrk	119	1	==	!=	refused	3	if n==CL_NONE: return n	91ed8193ec878057442a32463ff2c33e4a7b57be
+targets.lsrk	149	1	bit==8	true	refused	3	"else if bit==8: n=cl_put(edit dst:,pos: n,part: b""deploy.binaries."")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+targets.lsrk	171	1	or	and	refused	3	"return svg_eq(s: name,t: b""ios"") or svg_eq(s: name,t: b""macos"") or svg_eq(s: name,t: b""tvos"") or svg_eq(s: name,t: b""watchos"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+roles.lsrk	10	1	name.len==0 or name.len>64 or not cl_text(name)	false	refused	2	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+roles.lsrk	10	1	or	and	refused	2	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+roles.lsrk	10	1	or	and	refused	1	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+roles.lsrk	10	1	==	!=	refused	1	if name.len==0 or name.len>64 or not cl_text(name): return CL_NONE	91ed8193ec878057442a32463ff2c33e4a7b57be
+roles.lsrk	13	1	c==46 or c==95	true	refused	2	if c==46 or c==95: c=45	91ed8193ec878057442a32463ff2c33e4a7b57be
+roles.lsrk	13	1	c==46 or c==95	false	refused	2	if c==46 or c==95: c=45	91ed8193ec878057442a32463ff2c33e4a7b57be
+icons.lsrk	65	1	reason==2	false	refused	2	"if reason==2: return cl_put(edit dst:,pos: n,part: b"" leaves the package (a link to a file outside its `assets/`): a package's SVG is its own file"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+icons.lsrk	75	1	not root	false	refused	2	if not root: return 1	91ed8193ec878057442a32463ff2c33e4a7b57be
+icons.lsrk	91	1	code==4	true	refused	2	if code==4: return cl_put(edit dst:,pos: n,part: why)	91ed8193ec878057442a32463ff2c33e4a7b57be
+icons.lsrk	233	1	not	(removed)	refused	2	"if svg!=0 and not svg_eq(s: target,t: b""watchos""):"	91ed8193ec878057442a32463ff2c33e4a7b57be
+icons.lsrk	254	1	not cl_assets_apple(target)	true	refused	2	else if not cl_assets_apple(target):	91ed8193ec878057442a32463ff2c33e4a7b57be
+icons.lsrk	265	1	size!=0	false	refused	3	if size!=0:	91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	9	1	attempt==0	false	refused	3	if attempt==0: return cl_assets_span(a: 1,b: 0)	91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	28	1	<	<=	refused	0	for i in 0..<labels.len:	91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	70	1	cached!=CL_NONE	true	refused	3	if cached!=CL_NONE: return cl_assets_span(a: 1,b: cached)	91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	111	1	slot>ends.len	false	refused	3	if slot>ends.len: return CL_NONE-1	91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	115	1	or	and	refused	3	if end>text.len or start>end: return CL_NONE-1	91ed8193ec878057442a32463ff2c33e4a7b57be
+publication.lsrk	118	1	==	!=	refused	3	if pos==slots.len: pos=0	91ed8193ec878057442a32463ff2c33e4a7b57be
+font_axes.lsrk	15	1	s.len<12	true	refused	1	if s.len<12: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_axes.lsrk	20	1	<	<=	refused	0	for i in 0..<count:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_axes.lsrk	25	1	low>high	true	refused	1	if low>high: continue	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_axes.lsrk	27	1	"s.eq_at(at,b""wdth"")"	true	refused	2	"if s.eq_at(at,b""wdth""):"	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_axes.lsrk	46	1	<	<=	SURVIVED	1	if s.len<6: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_axes.lsrk	54	1	start<=s.len and size<=s.len-start	false	refused	2	if start<=s.len and size<=s.len-start:	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	42	1	<	<=	refused	0	for i in 0..<s.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	53	1	count>=ends.len	true	refused	6	if count>=ends.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	65	1	==	!=	refused	5	let quoted=b-a>=2 and (s[a]==34 or s[a]==39) and s[b-1]==s[a]	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	78	1	or	and	refused	5	if name.len==0 or cl_assets_contains(s: name,c: 59) or cl_assets_contains(s: name,c: 123) or cl_assets_contains(s: name,c: 125): return cl_assets_family_error(code: 5,name:,edit dst:,edit ends:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	93	1	n==CL_NONE	false	refused	5	if n==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	118	1	and	or	refused	5	else if op==0 or (fold and op==4): pending-=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+images.lsrk	6	1	not	(removed)	refused	2	if not cl_text(name): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+images.lsrk	28	1	==	!=	refused	3	if h==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+images.lsrk	54	1	==	!=	refused	2	if pending==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+images.lsrk	61	1	==	!=	refused	3	else if kind==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+images.lsrk	75	1	true	false	refused	3	found=true	3214567e49a7c269f30b969994aa3e2fde1541a2
+images.lsrk	81	1	!=	==	refused	2	else if kind!=3 and kind!=4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	48	1	"cl_assets_ci(a: part,b: b""assets"")"	false	refused	9	"else if cl_assets_ci(a: part,b: b""assets""):"	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	93	1	not cl_text(raw)	true	refused	11	if not cl_text(raw): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	127	1	not cl_text(s) or not cl_text(detail)	true	refused	12	if not cl_text(s) or not cl_text(detail): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	150	1	reason==1	true	refused	9	if reason==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	214	1	child>=count or child==0	false	refused	9	if child>=count or child==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	219	1	or	and	refused	9	if slot==1 or slot==2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+color_profile.lsrk	9	1	attrs.len%3!=0 or result.len<count+1	true	refused	2	if attrs.len%3!=0 or result.len<count+1: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+color_profile.lsrk	17	1	<	<=	refused	0	for i in 0..<count:	3214567e49a7c269f30b969994aa3e2fde1541a2
+color_profile.lsrk	28	1	kind==1	true	refused	2	if kind==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+color_profile.lsrk	29	1	and	or	refused	2	"if cl_same(a: name,b: b""src"") and value.len!=0:"	3214567e49a7c269f30b969994aa3e2fde1541a2
+color_profile.lsrk	37	1	bad==CL_NONE	true	refused	2	if bad==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+color_profile.lsrk	52	1	not cl_text(profile) or not cl_text(attr)	false	refused	2	if not cl_text(profile) or not cl_text(attr): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2

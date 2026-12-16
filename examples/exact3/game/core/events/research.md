@@ -274,3 +274,79 @@ reader error on failure. gc_events_result then returns zero length before
 consulting the changed argument. The [survivor](mutation-survivors.tsv)
 is equivalent on every path. This sampling does not cover every edit
 or the remaining partial source file.
+
+## Audit response on 9d7587d8 and 335a4d45
+
+An independent audit (see [the response](AUDIT-RESPONSE.md)) found no
+wrong answer in 12.8 million comparisons, but four contact faults that
+no stage refused and two adapter bodies whose K call no Rust test
+needed. The fix was to stop sampling. kmutate now seeds every fault
+it can in all 13 files and the check holds the complete tables. Each
+survivor became a Rust-backed vector or one ledger line.
+
+Most survivors were not contact faults. They sat in code reached only
+by K's own limit tests: pending checkpoint reads, held-move hashing,
+holding and cancellation snapshots, fold stream order and the store.
+Three Rust generators closed them. Each records Rust's answer for
+inputs it builds, and the check regenerates and compares the committed
+tables. The InputKind corpus edits each byte of eleven encodings in
+both slot modes. The pending corpus does the same for five
+checkpoints and adds whole limit cases. The seeded admission run now
+includes held moves the host keeps and scripted fold ticks whose
+streams arrive in reverse key order. After each admission it records
+Rust's holding, contact cancellations and held-move digest. Before
+this, `input.moves` was empty in every generated admission, so the
+consumption of held moves by a pushed pointer had no generated case.
+
+The generator found one wrong answer. Under ArrivalOrderedPresses a
+re-pressed buffered name was searched for in rows the fault leaves
+unsorted, so K kept a second press. `state.lsrk` now scans, as Rust's
+`retain` does. The scripted vector failed before the change.
+
+What stays open: K's admission `visits` is its own work count and
+differs from Rust's `fold_visits` in 2,686 of 2,787 admissions when
+compared directly. Rust's tests only bound it, and the check pins the
+terms K mirrors from Rust by difference tests. `slot_anchor` remains
+linear per query. Lengths of 2^32 bytes or more reach the generated
+ABI wrapper's `OverflowTrap`, which the adapter unwraps.
+
+Friction while writing the vectors: `out` is a keyword, a function
+cannot return a slice view (LSR1002), a slice view cannot be rebound
+(LSR1013), and a `for` nested in a `while` in a large table driver
+fails the Lean cutpoint check unless the inner loop moves to its own
+function. kmutate copies the root per fault, so live edits during a
+run corrupt the result; the sweep ran on a frozen copy.
+
+### Rerun on 335a4d45 (Update 6)
+
+[observed] The whole `./check.sh` passed from a `git archive` of the
+crate in 45 min 37 s on 335a4d45, after merging `port/exact3` at
+549c1a092 (receipt: [evidence.json](evidence.json)). The library
+verified 881 of 1,439 Lean sites on native64 and wasm32 (558 residual
+each), up from 854 of 1,397 on 2f0700f0 with more code. The three-arm
+replay passed 3,128 of 3,128 tests. Native and wasm each matched all
+2,823 generated admissions and 1,800 snapshots, and wasm matched 119
+topic, capsule, anchor, trim and contact vectors. The 24 focused and
+14 private mutations were refused, and 44 of 44 adapter early returns
+failed a Rust test. Each of the 13 files' 40-fault samples refused 39
+or 40; the four survivors are in the ledger. The full kmutate tables
+all finished after the binary became 335a4d45 (20:45 CET); per
+Update 6 they are kept and not swept again.
+
+[observed] Timing on the same host with the protocol above
+([prefix](oracle/baseline-335a4d45.csv),
+[simulation](oracle/simulation-335a4d45.csv)). Prefix: median Rust
+1.257 ms, K 1.721 ms; K was slower in all ten pairs (paired difference
+0.324 to 0.660 ms). The earlier run on 2f0700f0 was inconclusive.
+Simulation: median Rust 1.295 ms, adapter 10.590 ms, paired difference
+8.008 to 11.304 ms, Rust-to-Rust control 0.217 ms; hashes and the
+allocation totals (16,390 / 110,595 calls, 599,040 / 7,639,299 bytes)
+are unchanged from the earlier run. [inferred] The drop from 30.851 ms
+is host load or compiled code, not less work. Both workloads lose to
+Rust; Rust stays in place.
+
+[inferred] Update 6 adds records shared across K files, edited
+argument slices and borrowed arenas. These are what `contacts.rs` and
+`input.rs` lack to keep the anchor lists and pending rows in K between
+calls instead of re-encoding them from Rust Vecs; that is the next
+step to raise those rows and to cut the adapter's 7.6 MB of transport.

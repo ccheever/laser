@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web/src/native/runs/mod.rs,1380,src,partial,3,../I/list.lsrk extent.lsrk ../A/header.lsrk worker.lsrk ../H/requests.lsrk ../H/batch.lsrk,"K owns file kind and end, first use, tail counts, job dispatch, debt, record selection and point requests. Rust keeps session tables, open, observation projections and job execution."
+store/web/src/native/runs/policy.rs,146,src,complete,3,policy.lsrk ../G/policy.lsrk ../H/leases.lsrk ../J/registry.lsrk ../E/table.lsrk,"K weighs levels, chooses merge and flush, searches held progress, estimates bytes and calls and tests fullness. Host projects runs and supplies relocation and cleaning statistics."
+store/web/tests/checks/parts.rs,385,test,replayed,3,../G/policy.lsrk ../B/rows.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/parts/burst.rs,351,test,replayed,3,../D/build.lsrk ../B/rows.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/parts/density.rs,160,test,replayed,3,../G/policy.lsrk ../D/build.lsrk,All ordinary and scheduled cases through the integrated adapter.

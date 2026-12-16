@@ -50,6 +50,9 @@ pub fn test_cp_error_cases() -> bool:
 	facets no_gc, fuel
 	var h: FixedArray[u64,22]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
+	if cp_error(h: h.as_slice(),code: 90,name: b"",edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"allocation"): return false
+	if cp_error(h: h.as_slice(),code: 91,name: b"",edit dst: dst.as_mut_slice())!=4294967295: return false
 	h[19]=18
 	if cp_error(h: h.as_slice(),code: 5,name: b"",edit dst: dst.as_mut_slice())!=29: return false
 	if not dst.as_slice().eq_at(0,b"version 18, this host reads 1"): return false
@@ -90,6 +93,18 @@ pub fn test_cp_clear_loan() -> bool:
 	return h[9]==5 and h[10]==0
 
 pub fn test_cp_coordinates() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,300]=fixed_new()
+	var args: FixedArray[u8,32]=fixed_new()
+	var reply: FixedArray[u64,1]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	// A single finite f64 equal to 2^128 overflows f32 before endpoint addition.
+	for slot in 0..<4:
+		args[8*slot+6]=240
+		args[8*slot+7]=71
+		if cp_rectangle(edit h: h.as_mut_slice(),op: 53,s: args.as_slice(),reply: reply.as_slice())!=11: return false
+		args[8*slot+6]=0
+		args[8*slot+7]=0
 	let p=cp_point(4719772410574798848)
 	return p.x==gp_float(8) and p.y==gp_float(16)
 
@@ -177,6 +192,18 @@ pub fn test_cp_compaction() -> bool:
 		let table=i==5 or i==6 or i==7 or i==8
 		let path=i==68 or i==73 or i==74 or i==76 or i==81 or i==82
 		if cp_root(i)!=(table or path or i==66 or i==67): return false
+	// Versions of id 7 surround an unrelated id. Keep only the latest 7 and id 8.
+	for i in 0..<3:
+		let node=cp_alloc(edit h: h.as_mut_slice(),n: 3,refs: 1)
+		h[node]=h[5]
+		h[node+1]=as_u64(7+i%2)
+		h[node+2]=as_u64(i)
+		h[5]=as_u64(node)
+	if cp_collect(edit h: h.as_mut_slice())!=0 or h[0]!=321: return false
+	let latest=cp_find(h: h.as_slice(),root: 5,id: 7)
+	let other=cp_find(h: h.as_slice(),root: 5,id: 8)
+	if latest!=318 or other!=312 or h[latest]!=as_u64(other) or h[other]!=0: return false
+	if h[latest+2]!=2 or h[other+2]!=1: return false
 	return dead==303
 
 // Every failed block must suspend, with the first unavailable word
@@ -207,6 +234,10 @@ pub fn test_cp_held_shadow() -> bool:
 	if cp_exhausted()!=2: return false
 	var h: FixedArray[u64,512]=fixed_new()
 	if cp_new(edit h: h.as_mut_slice(),w: 32,y: 32,unit_present: true)!=0: return false
+	// ShadowColor has no paint-kind word. Its preceding slot holds LineDashOffset.
+	if cp_state(s: b"\x00\x00\x00\x00\x00\x00\xf8\xbf",op: 19,edit h: h.as_mut_slice())!=0: return false
+	if cp_state(s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f",op: 22,edit h: h.as_mut_slice())!=0: return false
+	if h[56]!=f64_to_bits(-1.5) or h[60]!=cp_bits(gp_one): return false
 	h[54]=7
 	h[11]=16
 	var verbs: Arena[gp_Verb]=arena_new(0)
@@ -450,6 +481,14 @@ pub fn test_cp_clip_limits() -> bool:
 	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 0,y: 0,edit dst: dst.as_mut_slice())
 	if dst[3]!=0: return false
 	q[13]=q[5]
+	// A pixel center on any of the other three edges also falls outside.
+	for edge in 11..<15:
+		if edge==13: continue
+		let before=q[edge]
+		q[edge]=f64_to_bits(0.5)
+		let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 0,y: 0,edit dst: dst.as_mut_slice())
+		if dst[3]!=0: return false
+		q[edge]=before
 	let _=cp_sample_image(q: q.as_slice(),data: data.as_slice(),x: 0,y: 0,edit dst: dst.as_mut_slice())
 	return dst[3]==1065353216
 
@@ -592,6 +631,10 @@ pub fn test_cp_coincident() -> bool:
 	var rgba: FixedArray[u32,4]=fixed_new()
 	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.5,rgba: rgba.as_slice())!=0: return false
 	if cp_stops(h: h.as_slice(),id: 1)!=1: return false
+	// A stop needs nine words. With eight available, preserve the list for retry.
+	h[0]=504
+	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.25,rgba: rgba.as_slice())!=cp_GROW: return false
+	if h[24]!=513 or h[0]!=504 or cp_stops(h: h.as_slice(),id: 1)!=1: return false
 	var q: FixedArray[u64,15]=fixed_new()
 	q[0]=30
 	q[7]=f64_to_bits(1.0)
@@ -600,6 +643,15 @@ pub fn test_cp_coincident() -> bool:
 	// Distinct endpoints whose squared distance underflows in f32.
 	q[3]=f64_to_bits(1.0e-30)
 	if cp_offset(q: q.as_slice(),x: 0,y: 0)!=0: return false
+	// The private color result precedes dithering. At (0,0) the bias is negative.
+	var stop: FixedArray[u64,3]=fixed_new()
+	stop[1]=as_u64(f32_to_bits(gp_half))
+	stop[2]=as_u64(f32_to_bits(gp_one))<<32
+	q[13]=as_u64(f32_to_bits(gp_one))
+	let _=cp_sample_gradient(q: q.as_slice(),v: stop.as_slice(),x: 0,y: 0,dither: false,edit dst: rgba.as_mut_slice())
+	if rgba[0]!=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
+	let _=cp_sample_gradient(q: q.as_slice(),v: stop.as_slice(),x: 0,y: 0,dither: true,edit dst: rgba.as_mut_slice())
+	if rgba[0]>=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
 	q[3]=0
 	q[4]=f64_to_bits(1.0e-30)
 	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0

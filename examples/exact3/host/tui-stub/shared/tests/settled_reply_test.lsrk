@@ -1,0 +1,28 @@
+from "types.lsrk" import TuiReply
+
+from "settled_reply.lsrk" import TuiSettledReplyRow, tui_settled_reply_create, tui_settled_reply_find, tui_settled_reply_edit
+
+pub fn test_tui_settled_reply_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiSettledReplyRow]=arena_new(0)
+	var full: Arena[TuiSettledReplyRow]=arena_new(1)
+	var item=TuiSettledReplyRow(owner: 1, token: 1, data: TuiReply(capability: 1, source: 2, reply: 3, origin: 4))
+	if tui_settled_reply_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_settled_reply_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_settled_reply_create(edit rows:,item:)!=0: return false
+	if tui_settled_reply_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_settled_reply_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_settled_reply_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.data.capability=2
+	item.owner=2
+	if tui_settled_reply_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_settled_reply_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.capability!=1: return false
+	if tui_settled_reply_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_settled_reply_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).data.capability!=2: return false
+	if tui_settled_reply_create(edit rows:,item:)!=2: return false
+	return tui_settled_reply_find(rows:,owner: 1,token: 1)==2 and tui_settled_reply_find(rows:,owner: 1,token: 2)==1

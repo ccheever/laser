@@ -49,7 +49,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 
 ## Runtime contract
 
-`sources.txt` selects 19 production files, 1,985 lines. The lead join
+`sources.txt` selects 19 production files, 2,013 lines. The lead join
 supplies the shared rows, snapshot 006 base helpers, lexer tokens, tree
 vocabulary, members and cursor. There is no separate runtime dependency
 on exact-motion in the nine Rust modules. The group builds without Rust
@@ -106,6 +106,8 @@ ordered key boundaries. A short frame or event loan gives `CS_STACK_FULL`,
 a short row loan gives `CS_TOKEN_FULL` and short output gives
 `CS_TEXT_FULL`. An invalid key order or unknown operation gives
 `CS_OVERFLOW`. The phase and token internals remain trusted inputs.
+From `cs_view_step` the value of a short-loan status carries nothing;
+`cs_view_packed_step` replaces it with the next length.
 
 The K code chooses grammar, progress, nesting, lowering, field values,
 publication order and diagnostic text. The test driver packs tokens once

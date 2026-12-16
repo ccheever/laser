@@ -145,17 +145,61 @@ fn cache_call_order() {
     assert_eq!(c.with_or_init(|| panic!(), |x: &mut Cache<0>| x.0), 5);
 }
 
-#[cfg(overlay)]
 #[test]
-fn checked_transport_width() {
-    let row = LineRecord {
-        bytes: 0..usize::MAX,
-        ..Default::default()
-    };
-    refuses(|| {
-        LinesHash::of(&[row]);
-    });
+fn capacities_and_small_runs() {
     refuses(|| {
         ShapeParagraph::with_capacity(usize::MAX);
     });
+    let mut p = ShapeParagraph::with_capacity(20_000);
+    for _ in 0..20_000 {
+        p.push('a');
+    }
+    let old = p.clone();
+    p.push('é');
+    assert_eq!(old, "a".repeat(20_000).as_str());
+    assert_eq!(p, ShapeParagraph::from(format!("{}é", old.as_str())));
+    let paragraph = "a".repeat(1 << 20);
+    let req = ShapeRequest {
+        paragraph: &paragraph,
+        shared: None,
+        target: 1..2,
+        context: 0..paragraph.len(),
+        font: FontId(0),
+        level: BidiLevel(0),
+        features: FeatureSetId(0),
+        script: Script(0),
+        lang: Lang(0),
+    };
+    let mut s = DeterministicShaper::default();
+    for _ in 0..300 {
+        assert_eq!(s.shape(&req).glyphs[0].cluster, 1);
+    }
+}
+
+#[test]
+fn unwinding_constructor_leaves_slot_empty() {
+    let c = InlineCacheSlot::default();
+    refuses(|| {
+        c.with_or_init(|| -> Cache<0> { panic!("constructor") }, |_| ());
+    });
+    assert_eq!(c.with_if_present(|v: &mut Cache<0>| v.0), None);
+    assert_eq!(c.with_or_init(|| Cache::<1>(22), |v| v.0), 23);
+}
+
+#[test]
+fn shared_paragraph_across_storage_loans() {
+    for before in [1, 2, 3, 4] {
+        let s = format!("{}𐀀é", "x".repeat((1 << 20) - before));
+        let mut p = ShapeParagraph::from(s.as_str());
+        let hash = s
+            .chars()
+            .fold(0u64, |h, c| h.wrapping_mul(0x100000001b3) ^ u64::from(c));
+        assert_eq!(p.hash(), hash);
+        let old = p.clone();
+        assert!(p.ptr_eq(&old));
+        p.push('ß');
+        assert!(!p.ptr_eq(&old));
+        assert_eq!(old.as_str(), s);
+        assert_eq!(p.as_str(), format!("{s}ß"));
+    }
 }

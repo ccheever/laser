@@ -136,17 +136,83 @@ fn errors() {
         "en-0-abc",
         "en-u-a",
         "zh-Hant-HK-u-sd-hkxxx",
+        "co-b-true-İ",
+        "en-b-ab-İ",
+        "JJK-a-İ-Z3l9RaXi",
+        "vG-j-J4dnx-st_ECY0-e69-kf",
+        "en-a-İ",
+        "en-a-é",
+        "en-x-İ",
+        "en-u-İ",
+        "en-t-İ",
+        "fr-CA-s-İ",
+        "en-a-bc_de",
+        "en_US",
+        "en-a-bc",
+        "en-a-ab-_-cd",
+        "en-a-ab-________",
+        "en-a-ab-_________",
+        "en-a-ab-",
+        "en-a-İ-u-kn",
+        "en-0-İ-abc-u-kn",
+        "en-a-ı-ok-K",
+        "en-a-_-ab",
+        "en-a--ab",
+        "en-t-aa-İ-abc",
+        "en-u-abc-İ",
+        "en-x-aa-İ",
+        "en-b-İ-İ",
+        "en-3-jM-s-h4",
+        "en-5-ab-u-kn",
+        "en-u-kn-5-ab",
+        "en-8-ab-x-cd",
+        "en-0-ab-p-cd",
+        "es-8-99qg-x-5V-2r5c",
+        "en-3-ab-r-cd",
+        "en-3-ab-t-cd",
+        "en-a-ab-b-cd",
+        "zh-9-2Qg-Y",
+        "en-3-jM-3-h4",
+        "en-s-ab-S-cd",
+        "en-0-ab-0-cd",
+        "en-z-ab-Z-cd",
+        "en-u-kn-U-ca",
+        "en-x-8-ab-x",
+        "en-9-ab-z-cd",
+        "en-9-ab-a-cd",
+        "en-0-aa-z-zz",
+        "en-0-ab-P-cd",
+        "en-p-cd-0-ab",
+        "en-1-ab-Q-cd",
+        "en-q-cd-1-ab",
+        "en-2-ab-R-cd",
+        "en-r-cd-2-ab",
+        "en-3-ab-S-cd",
+        "en-s-cd-3-ab",
+        "en-4-ab-T-en",
+        "en-t-en-4-ab",
+        "en-5-ab-U-kn",
+        "en-u-kn-5-ab",
+        "en-6-ab-V-cd",
+        "en-v-cd-6-ab",
+        "en-7-ab-W-cd",
+        "en-w-cd-7-ab",
+        "en-8-ab-X-cd",
+        "en-x-cd-8-ab",
+        "en-9-ab-Y-cd",
+        "en-y-cd-9-ab",
     ]
     .into_iter()
     .enumerate()
     {
         let locales = [tag];
+        let input = lit(tag.as_bytes());
         let got = pack_collator(Some(&locales));
         if let Err(message) = got {
             println!("\n@export_abi\npub fn test_jp_error_{i}() -> bool:\n\tfacets no_gc, fuel");
             println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\tvar text: FixedArray[u8, 160]=fixed_new()");
-            println!("\tlet code=jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())");
-            println!("\tlet n=jp_locale_error(collator: false, tag: b{tag:?}, status: code, edit dst: text.as_mut_slice())");
+            println!("\tlet code=jp_add(tag: {input}, edit keep: keep.as_mut_slice())");
+            println!("\tlet n=jp_locale_error(collator: false, tag: {input}, status: code, edit dst: text.as_mut_slice())");
             println!(
                 "\tif n!={}: return false\n\treturn text.as_slice().eq_at(0,{})",
                 message.len(),
@@ -154,7 +220,7 @@ fn errors() {
             );
         } else {
             println!("\n@export_abi\npub fn test_jp_accept_{i}() -> bool:\n\tfacets no_gc, fuel");
-            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\treturn jp_add(tag: b{tag:?}, edit keep: keep.as_mut_slice())==0");
+            println!("\tvar keep: FixedArray[u8, 1024]=fixed_new()\n\treturn jp_add(tag: {input}, edit keep: keep.as_mut_slice())==0");
         }
     }
 }

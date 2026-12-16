@@ -14,16 +14,19 @@
         let mut bytes = vec![0; 128];
         let mut note = [0];
         let mut change = [0; 3];
-        let result = syntax_ffi::cs_p_view_plan(1, 2, replacement.as_bytes(), &mut note,
+        let result = syntax_ffi::cs_p_view_plan(0, 0, replacement.as_bytes(), &mut note,
                                                 &mut change, &mut bytes).unwrap();
-        assert_eq!((result.status, note, change), (0, [1], [1, 1, 2]));
+        assert_eq!(result.status, 0);
         bytes.truncate(result.value as usize);
+        let tokens = [span];
+        let text = [replacement];
         self.retired.push(SyntaxError {
             id: "syntax-view-keyword",
             message: String::from_utf8(bytes).unwrap(),
-            span,
+            span: tokens[note[0] as usize],
         });
-        self.edits.push(Edit::new(span, span, replacement));
+        self.edits.push(Edit::new(tokens[change[0] as usize], tokens[change[1] as usize],
+                                  text[change[2] as usize]));
     }
 
     pub(super) fn method_edits(&self, start: usize, name: &str, count: usize) -> Vec<Edit> {

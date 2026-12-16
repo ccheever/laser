@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/body_view.lsrk	6	1	p>=as_u64(t.len)	false	refused	2	if p>=as_u64(t.len): return false
+shared/body_view.lsrk	7	1	and	or	refused	2	return p>=7 and p%7==0 and as_u64(t.len)-p>=7
+shared/body_view.lsrk	7	1	>=	>	refused	2	return p>=7 and p%7==0 and as_u64(t.len)-p>=7
+shared/body_view.lsrk	7	1	and	or	refused	2	return p>=7 and p%7==0 and as_u64(t.len)-p>=7
+shared/body_view.lsrk	10	1	not	(removed)	refused	2	if not ses_node_at(t:,p: pos): return false
+shared/body_view.lsrk	12	1	>	>=	refused	2	if t[p]>6: return false
+shared/body_view.lsrk	17	1	==	!=	refused	2	if (t[p+3]==0)!=(t[p+2]==0): return false
+shared/body_view.lsrk	40	1	==	!=	refused	2	if i==index: return at

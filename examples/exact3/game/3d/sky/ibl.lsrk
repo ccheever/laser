@@ -1,0 +1,82 @@
+from "types.lsrk" import G3EnvironmentMap, G3Request
+
+// Header offsets are byte offsets into the borrowed EIBL file.
+// A standalone map instead lends a 27-word irradiance table.
+fn g3_ibl_shape(width, height, size, peak, yaw: u32) -> u32:
+	if width<32 or width>16384 or width%32!=0 or height!=width/4*3: return 2
+	// The largest legal image has 805306368 bytes, within u32.
+	if size!=width*height*4: return 3
+	if peak==0 or peak>=0x7f800000 or not g3_values_finite(yaw): return 4
+	return 0
+
+@export_abi
+pub fn g3_ibl_validate(m: G3EnvironmentMap, sh: Slice[u32]) -> u32:
+	facets fuel
+	let code=g3_ibl_shape(width: m.width, height: m.height, size: m.rgba_count, peak: m.max_range, yaw: m.yaw)
+	if code!=0: return code
+	if sh.len!=27: return 5
+	for i in 0..<27:
+		if not g3_values_finite(sh[i]): return 5
+	return 0
+
+@export_abi
+pub fn g3_environment_map_from_bytes(b: Slice[u8], edit fields: Slice[u32]) -> u32:
+	facets fuel
+	if b.len<128 or not b.eq_at(0,b"EIBL"): return 1
+	let m=G3EnvironmentMap(irradiance_first: 20, max_range: b.read_u32_le(12), width: b.read_u32_le(4), height: b.read_u32_le(8), yaw: b.read_u32_le(16), rgba_first: 128, rgba_count: b.len-128)
+	var sh: FixedArray[u32,27]=fixed_new()
+	for i in 0..<27: sh[i]=b.read_u32_le(m.irradiance_first+4*i)
+	let code=g3_ibl_validate(m:, sh: sh.as_slice())
+	if code!=0: return code
+	if fields.len<33: return 6
+	for i in 0..<27: fields[i]=sh[i]
+	fields[27]=m.width
+	fields[28]=m.height
+	fields[29]=m.max_range
+	fields[30]=m.yaw
+	fields[31]=m.rgba_first
+	fields[32]=m.rgba_count
+	return 0
+
+@export_abi
+pub fn g3_ibl_encode(m: G3EnvironmentMap, sh: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if g3_ibl_validate(m:, sh:)!=0: return false
+	var words: FixedArray[u32,32]=fixed_new()
+	for i in 0..<27: words[i]=sh[i]
+	words[27]=m.max_range
+	words[28]=f32_to_bits(f64_to_f32(u32_to_f64(m.width)))
+	words[29]=f32_to_bits(f64_to_f32(u32_to_f64(m.width/2)))
+	words[30]=m.yaw
+	return g3_bytes(slots: words.as_slice(), edit dst:)
+
+@export_abi
+pub fn g3_ibl_register(available, light: bool, slot: u32) -> G3Request:
+	var q=g3_bounce_register(light:, slot:)
+	q.op=13
+	q.serial=15
+	if not available: q.op=0
+	return q
+
+@export_abi
+pub fn g3_ibl_text(src, shader: Slice[u8], slot: u32, edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+	facets fuel
+	var digits: FixedArray[u8,16]=fixed_new()
+	let count=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(slot))
+	var n=gd_copy(edit dst:, at: 0, src:)
+	n=gd_copy(edit dst:, at: n, src: b"\nconst LIT_IBL_SH: u32 = ")
+	n=gd_copy(edit dst:, at: n, src: digits.as_slice().take(count))
+	n=gd_copy(edit dst:, at: n, src: b"u;\n")
+	n=gd_copy(edit dst:, at: n, src: shader)
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: work, src: dst.take(n), pat: b"let glossy = mix(lit_sky(r), lit_hemisphere(r.y), rough);", to: b"let glossy = lit_ibl_glossy(r, rough);")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst:, src: work.take(n), pat: b"lit_hemisphere(n.y)", to: b"lit_ibl_irradiance(n)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: work, src: dst.take(n), pat: b"lit_hemisphere(-n.y)", to: b"lit_ibl_irradiance(-n)")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst:, src: work.take(n), pat: b"var c = lit_sky(d);", to: b"var c = lit_ibl_sky(d);")
+	if n==GD_NONE: return GD_NONE
+	n=gd_replace(edit dst: work, src: dst.take(n), pat: b"var c = lit_sky(d) +", to: b"var c = lit_ibl_sky(d) +")
+	if n==GD_NONE: return GD_NONE
+	return gd_replace(edit dst:, src: work.take(n), pat: b"lit_sky(r)", to: b"lit_ibl_glossy(r, 0.08)")

@@ -60,6 +60,46 @@ fn selected(id:u64, steps:&[Migration], content:bool) -> (crate::ks::GcSavesPlan
         let compatible=old.evolved(now,id,&mut Wire::default()).is_ok();
         let changed=crate::ks::gc_saves_change(before,after.unwrap_or_default(),compatible,removed).unwrap();
 ''')
+    s=s.replace('    pending.migrate_content(steps);','''
+    pending.migrate_content(steps);
+    let registered=super::saved_ids(schema.resources.len(),schema.resources.iter().map(|r|r.id));''')
+    s=replace(s,'                schema\n                    .resources\n                    .iter()\n                    .find(|r| r.id == plan.id)', '                    .map(|r| (r.shape)())','''
+                let slot=crate::ks::gc_saves_slot(&registered,plan.id).unwrap();
+                schema.resources.get(slot as usize)
+''')
+    s=replace(s, '    let mut columns = Vec::new();','        for (entry, bytes) in entries.iter().zip(values)', """
+    let mut to=Parts::default();
+    let mut columns=0;
+    for (entries,values,column) in [
+        (&p.columns,&p.column_rows,true),(&p.resources,&p.resource_values,false)
+    ] {
+        if !column { columns=super::save_count(to.rows.len()); }
+""")
+    s=s.replace('to.push((id, None, entry.digest, bytes.to_vec()));','to.push(id,None,entry.digest,bytes);')
+    s=s.replace('to.push((plan.id,Some(plan.now),None,bytes.to_vec()));','to.push(plan.id,Some(&plan.now),None,bytes);')
+    s=s.replace('to.push((entry.id, Some(shape.clone()), None, bytes.to_vec()));','to.push(entry.id,Some(shape),None,bytes);')
+    s=s.replace('to.push((plan.id, Some(plan.now), None, value));','to.push(plan.id,Some(&plan.now),None,&value);')
+    s=replace(s,'    for entries in [&mut columns, &mut resources] {','    let mut w = Writer::new();\n    w.raw(MAGIC);','')
+    s+="""
+#[derive(Default)]
+struct Parts {
+    rows:Vec<crate::ks::GcSavesPart>,
+    types:Writer,
+    bodies:Vec<u8>,
+}
+impl Parts {
+    fn push(&mut self,id:u64,shape:Option<&Shape>,digest:Option<u64>,bytes:&[u8]) {
+        let start=self.types.as_bytes().len();
+        if let Some(s)=shape { s.encode(&mut self.types); }
+        self.rows.push(crate::ks::GcSavesPart {
+            id,digest:digest.unwrap_or_default(),sealed:u32::from(shape.is_none()),
+            shape:super::save_count(start),size:super::save_count(self.types.as_bytes().len()-start),
+            value:super::save_count(self.bodies.len()),length:super::save_count(bytes.len()),
+        });
+        self.bodies.extend_from_slice(bytes);
+    }
+}
+"""
     return s
 
 
@@ -79,6 +119,12 @@ def admission(s):
             });
         }
 ''')
-    return s.replace('let continued_computed = continued\n                && schema','let computed = schema').replace(
-        'if saved != current && !skip && !continued_computed {',
-        'if !crate::ks::gc_saves_check_digest(saved,current,skip,continued,computed).unwrap() {')
+    s=s.replace("fn load_world(", "fn load_world(resource_slots:&[u32],").replace(
+        "Self::load_world(&p,", "Self::load_world(&slots,&p,")
+    s=replace(s,'            let continued_computed = continued', '                return Err(LoadError::ContentMismatch', """
+            let rows: Vec<_> = schema.registration.initialisers.iter().map(|r|
+                crate::ks::GcSavesInitialiser{id:r.id,supplied:u32::from(r.supplied)}
+            ).collect();
+            if !crate::ks::gc_saves_content_digest(saved,current,entry.id,skip,continued,&rows).unwrap() {
+""")
+    return s

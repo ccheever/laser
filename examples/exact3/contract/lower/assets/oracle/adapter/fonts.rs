@@ -215,10 +215,16 @@ impl Lowerer<'_> {
                 ];
                 let full = root.join(source);
                 let mut real = std::path::PathBuf::new();
-                let mut bytes = vec![];
+                let mut bytes: Vec<u8> = vec![];
                 let mut phase = 0;
                 let mut result: std::io::Result<()> = Ok(());
                 loop {
+                    let data = if phase == 15 {
+                        let start = row[5] as usize;
+                        &bytes[start..start + row[6] as usize]
+                    } else {
+                        &bytes[..bytes.len().min(u32::MAX as usize)]
+                    };
                     phase = k::cl_assets_font_step(
                         phase,
                         result.is_ok(),
@@ -227,7 +233,8 @@ impl Lowerer<'_> {
                         source.as_bytes(),
                         &authored,
                         u32::try_from(j).expect("asset offset exceeds u32"),
-                        &bytes,
+                        data,
+                        bytes.len() as u64,
                         &mut row,
                     )
                     .unwrap();
@@ -236,6 +243,7 @@ impl Lowerer<'_> {
                         11 => full.canonicalize().map(|p| real = p),
                         12 => std::fs::File::open(&real).map(drop),
                         13 => std::fs::read(&real).map(|b| bytes = b),
+                        15 => Ok(()),
                         14 => {
                             let m = real.metadata().ok();
                             self.font_files.push((
@@ -447,12 +455,18 @@ pub(super) fn font_uses<F>(
         let mut expr = leaf.clone();
         fold(&mut expr);
         if let Expr::Str(name, span) = &expr {
-            if let Some((_, stacks)) = tokens(name) {
-                for stack in stacks {
-                    names.extend(members(&stack, *span, true)?)
-                }
-            } else {
-                names.extend(members(name, *span, false)?)
+            let reply = tokens(name);
+            let tuples = reply.as_ref().map_or(&[][..], |(_, rows)| rows.as_slice());
+            let ids: Vec<_> = (1..=u32::try_from(tuples.len()).unwrap()).collect();
+            let mut selected = vec![0; tuples.len().max(1)];
+            let n = k::cl_assets_family_values(reply.is_some(), &ids, &mut selected).unwrap();
+            for &id in &selected[..n as usize] {
+                let text = if id == 0 {
+                    name
+                } else {
+                    &tuples[id as usize - 1]
+                };
+                names.extend(members(text, *span, id != 0)?)
             }
         }
     }

@@ -2,15 +2,39 @@ file	line	was	became	equivalence
 challenge.lsrk	5	44	45	32 input bytes always encode into 44 bytes and only 43 unpadded bytes are read. Byte 45 is unused.
 challenge.lsrk	6	false	true	The length guard guarantees 32 bytes and the temporary has 44 spaces. base_encode64 must return 44 before the branch.
 challenge.lsrk	17	false	true	base_sha256 has only the short-output failure. The fixed digest has exactly 32 bytes.
-bytes.lsrk	46	<	<=	base_digits writes at least one digit even for zero. Its only other result is a negative capacity error.
-fields.lsrk	44	<	<=	At a == s.len the scanner returns a. The empty-pair branch increments a and continues without writing. The input limit prevents overflow.
+bytes.lsrk	49	<	<=	base_digits writes at least one digit even for zero. Its only other result is a negative capacity error.
+fields.lsrk	51	<	<=	At a == s.len the scanner returns a. The empty-pair branch increments a and continues without writing. The input limit prevents overflow.
 store.lsrk	96	kept>0	true	With no expired rows the copy writes every byte to itself and subtracts zero. This costs time but publishes identical storage and inspection counts.
 store.lsrk	96	>	>=	kept is unsigned. At zero this only performs the same self-copy with no change to the arena length.
 wire.lsrk	102	>=	>	After trimming trailing spaces and tabs a seven-byte value cannot be exactly the seven-byte prefix ending in space. Neither version publishes a bearer span at this length.
-protocol.lsrk	270	>	>=	The only additional assignment writes the existing high-water mark back to its own word.
+protocol.lsrk	292	>	>=	The only additional assignment writes the existing high-water mark back to its own word.
 protocol.lsrk	44	>	>=	When lifetime equals u64::MAX minus now the sum is exactly u64::MAX. The early return produces that same value.
 wire.lsrk	117	i<3	true	The cursor belongs to id_read and the input only grows by appending. The previous scan already ruled out a terminator before the saved position. Rescanning from byte 3 returns the same spans and cursor on every valid prefix.
 store.lsrk	29	<	<=	The comparison is reached only for unequal kinds. Strict and inclusive ordering then agree.
 store.lsrk	38	kind<=2	true	For kinds 3 and above id_earlier returns false at every row. Scanning to the end therefore selects the same append offset as skipping the loop.
-redirect.lsrk	304	<	<=	For the first comparison only, port+1<end already implies port<end within the 16 KiB bound. The second comparison is necessary and the empty port case checks it.
-protocol.lsrk	169	<	<=	For status[3]<192 the only extra byte would be 0xC0. The UTF-8 guard in id_respond rejects that byte before dispatch. The separate length comparison is covered by three-byte statuses.
+redirect.lsrk	319	<	<=	For the first comparison only, port+1<end already implies port<end within the 16 KiB bound. The second comparison is necessary and the empty port case checks it.
+protocol.lsrk	172	<	<=	For status[3]<192 the only extra byte would be 0xC0. The UTF-8 guard in id_respond rejects that byte before dispatch. The separate length comparison is covered by three-byte statuses.
+redirect.lsrk	72	>=	>	At start==s.len the previous segment ended in a dot. id_at then returns s.len so end==start and the next line returns false as well.
+redirect.lsrk	90	or	and	The only caller passes a host whose first byte is [ and the authority scan requires a matching ]. If ] is not last it reaches the hex loop or id_v4_tail and is refused. Hosts shorter than four bytes cannot supply eight words or a gap and are refused at the word count.
+redirect.lsrk	269	reserved==2	false	id_reserved returns 2 only when its arena cannot grow. Allocation failure cannot be induced in the test arms. The adapter maps the resulting -5 to handle_alloc_error.
+redirect.lsrk	303	bracket	false	An unclosed bracket also skips the port scan. id_http_host accepts only exact literals and id_ipv6 requires a final ]. Both refuse the same hosts.
+fields.lsrk	58	mid==id_nomem	false	id_decode returns id_nomem only when its arena cannot grow. Allocation failure cannot be induced in the test arms.
+fields.lsrk	61	end==id_nomem	false	As for line 58. The value decode fails only on allocation failure.
+fields.lsrk	69	<	<=	cmp==0 already returned on line 68. The two comparisons agree on every value that reaches line 69.
+fields.lsrk	89	<	<=	The extra iteration compares the two trailing zero words as a zero-length name. Every id_lookup caller passes a nonempty literal key so the comparison fails and the missing-field result is unchanged.
+wire.lsrk	47	<	<=	end comes from id_read and the four bytes before it are always CR LF CR LF. With end-p==10 those bytes overlap the last four bytes of the version that line 52 requires. The original then fails at line 52 so both versions return false.
+wire.lsrk	117	<	<=	At i==3 the mutant assigns the value i already holds.
+protocol.lsrk	89	start==id_nomem	false	id_redirect returns id_nomem only when an arena cannot grow. Allocation failure cannot be induced in the test arms.
+protocol.lsrk	252	fields==id_nomem	false	id_fields returns id_nomem only when an arena cannot grow. Allocation failure cannot be induced in the test arms.
+protocol.lsrk	270	or	and	Two of the three or mutants are refused by test_id_respond_short_header. The third joins target.len>id_span and form.len>id_span. Telling them apart needs a target or form above 1431655765 bytes which the test arms cannot allocate.
+redirect.lsrk	221	>=	>	Only the first comparison (a>=16) survives. base_nibble returns 16 for every non-hex byte, so the mutant goes on to decode a value of at least 256. No loopback spelling can come from it, so 127.0.0.1%z1 and 127.0.0.1%g0 return 0 either way (test_id_redirect_survivors). The second digit comparison is refused.
+cli.lsrk	11	1	2	The temporary only receives one parsed integer. A second unused word changes nothing that is read.
+service.lsrk	40	9	8	Phase 8 already returns 3 on line 39, so phase>=8 and phase>=9 select the same phases here.
+bytes.lsrk	4	1431655765	1431655766	The two neighbours of id_span differ only for a target or form of 1431655765 or 1431655766 bytes. The test arms cannot allocate such an input.
+bytes.lsrk	4	1431655765	1431655764	As above.
+bytes.lsrk	49	0	1	The mutated zero is the failure return. base_digits fails only when the destination is short and every caller sizes it through id_space first.
+bytes.lsrk	55	<	<=	base_quote writes at least the two quote bytes. Its only other result is a negative capacity error.
+bytes.lsrk	55	0	1	The mutated zero is the failure return. base_quote fails only when the destination is short and every caller sizes it through id_space first.
+store.lsrk	28	<	<=	The line returns only when until!=deadline. Strict and inclusive ordering agree on unequal values.
+store.lsrk	30	<	<=	The two differ only for equal keys of the same kind and deadline. Keys are 32 bytes of host entropy and the provider refuses to mint without them, so equal keys need the host to repeat its entropy.
+store.lsrk	120	>	>=	At p==cfg.len the next comparison cfg.len-p<5 refuses as well.

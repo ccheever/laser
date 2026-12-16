@@ -18,8 +18,8 @@ compilation still need the join. Importing integer-only fields by name
 would leave those dependencies. The directory and layout graph examples
 informed the publication rules. No code from them was necessary.
 
-A typed record has a schema ID and canonical bytes. The base Value
-encoder sorts object keys. A record instead has declaration order, so
+A typed record has a schema ID and canonical bytes. The base key
+index sorts object keys. A record instead has declaration order, so
 sa_field, sa_value and sa_end locate the next typed field and sa_member
 visits it in that order. The cursor stores either a schema offset or an
 array position. The explicit stack can hold 128 nested calls. Digits
@@ -30,8 +30,9 @@ output, invalid input, previous contents and refusal without publication.
 
 The two work records are defined in handles.lsrk. The installer generates
 the consumer-facing Rust structs from these rows in the scratch workspace.
-A result uses the base Value encoder, including repeated object keys and
-nested values. Findings go through the diagnostic pool, parser and encoder.
+A result uses base_index for validation and sorted key links.
+sa_value_bytes copies the original token for every surviving number,
+including numbers in nested values. Findings go through the diagnostic pool, parser and encoder.
 The pool requires a fresh zero node on each call even if the caller reuses
 its allocation. K owns the choice to reject an invalid record or request
 more output or temporary space.
@@ -66,10 +67,10 @@ on every possible noncanonical input, error string or allocation failure.
 
 ## Verification
 
-The runner reharvests 252 answers from the pinned Rust implementation.
+The runner reharvests 254 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Twenty-two private K checks exercise behavior invisible at the Rust interface.
-The installed adapter reproduced all 252 answers and passed the original
+Twenty-nine private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 254 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.
@@ -170,10 +171,10 @@ The original benchmark workload allocates a returned string for each of 100,000
 checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
-output bytes and alternates execution order. The median took
-13.261 ms in Rust and 7.623 ms in K. The median paired change was
--43.8%, ranging from -50.2% to -32.3%.
-Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. These process high-water marks
+output bytes and alternates execution order. On compiler 91ed8193 the median took
+14.727 ms in Rust and 8.653 ms in K. The median paired change was
+-40.8%, ranging from -51.1% to -25.2%.
+Peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
 Measurements on this shared machine varied across runs.
 Neither this noisy microbenchmark nor the correctness runs establish
@@ -229,3 +230,23 @@ Four isolated sends capture successful native returns. For each, the
 writer must reproduce the real line, then a different line when just
 the payload or the framed line changes. See AUDIT-RESPONSE.md for
 the discarded-output counterexample and the seed 491 mutation replay.
+
+## Third audit and compiler update 5
+
+The old Value visitor reprinted floats after a second conversion. The
+new visitor uses the unmodified base index for validation and key order
+and copies the scalar spans. The 127-slot array holds one resume point
+for each open container within the strict reader's budget. Serialized
+output beyond that budget uses the existing input-sized destination
+loan. The original Rust serializer still supplies the outbound bytes,
+and Serde converts the retained tokens into consumer types on receive.
+
+At compiler 91ed8193 the new join has 1,863 approvals and 779 retained
+checks. The implementation and compiler both changed since the previous
+measurement. The 283 cases include two Rust displays for absent and
+zero completion tickets. The direct generator matched one million exact
+token records. The installed sweeps matched one million sends and one
+million receives, in addition to the prior delivery error sweep.
+All 62 directed changes failed tests. The new reader check verifies
+that an altered K record changes the actual returned value. Both
+foreign visitor fallbacks remain listed in AUDIT-RESPONSE.md.

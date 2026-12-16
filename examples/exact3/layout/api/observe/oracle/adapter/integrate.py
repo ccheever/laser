@@ -8,6 +8,13 @@ def bindings():
 
 def integrated():
     work=workspace('integrated')
+    cold=work/'layout/api/src/job/cold.rs'
+    signature='Option<&alloc::collections::BTreeSet<usize>>'
+    projection='(mark.fragment == prev).then_some(&mark.overlays)'
+    text=cold.read_text()
+    assert text.count(signature)==text.count(projection)==1
+    cold.write_text(text.replace(signature,'Option<&[usize]>').replace(projection,
+        '(mark.fragment == prev).then(|| &**mark.overlays)'))
     src=work/'layout/api/src/incremental'
     u=src/'unfinished.rs'
     u.write_text(u.read_text().split('impl<T:')[0]+Path('oracle/adapter/guards.rs').read_text().replace('FLAGS',Path('oracle/flags.rs').read_text()))
@@ -26,13 +33,13 @@ def integrated():
     f=src/'children.rs'
     original=f.read_text()
     def part(a,b): return original[original.index(a):original.index(b,original.index(a)+1)]
-    f.write_text(original[:original.index("/// A job's bookmarks")].replace('pub overlays: BTreeSet<usize>', 'pub overlays: Overlays')+
+    f.write_text(original[:original.index("use crate::pages::Pages;")]+"use crate::*;\n"+
         Path('oracle/adapter/marks.rs').read_text()+part('pub struct ChildResume', 'impl CompletedChildren')+
-        part('pub struct ChildAnswers','impl StepContext')+part('pub struct SavedChildren','impl SavedChildren')+
+        part('pub struct ChildAnswers','impl StepContext')+part('pub struct SavedChildren','impl SavedChildren').replace("&'a Bookmark,", "Bookmark<'a>,")+
         Path('oracle/adapter/children.rs').read_text())
     shutil.copyfile('oracle/adapter/compare.rs',src/'state/compare.rs')
     (src/'state.rs').write_text(Path('oracle/adapter/state.rs').read_text()+Path('oracle/adapter/render.rs').read_text()+
-        'impl LayoutJob { pub fn state_text(&self)->String {Dump::input(self).render()} }\n')
+        'impl LayoutJob { pub fn state_text(&self)->String {Dump::render(self)} }\n')
     flags=bindings()
     env={'CARGO_ENCODED_RUSTFLAGS':'\x1f'.join(flags),'CARGO_ENCODED_RUSTDOCFLAGS':'\x1f'.join(flags)}
     suites=[suite(work,name,env) for name in ['exact-layout','exact-layout-grid']]

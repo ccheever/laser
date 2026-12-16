@@ -4,6 +4,27 @@ use exact_kernel_style::StyleId;
 use exact_plan::{BindingKind, NodesId};
 use std::collections::{BTreeMap, BTreeSet};
 
+// A scoped run records the first K return on each named test thread.
+// Worker-thread calls alone cannot establish per-case coverage.
+pub(crate) fn observed() {
+    thread_local! {static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };}
+    if SEEN.with(|seen| seen.replace(true)) {
+        return;
+    }
+    if let (Some(path), Some(name)) = (
+        std::env::var_os("WEB_CSS_OBSERVED"),
+        std::thread::current().name(),
+    ) {
+        use std::io::Write;
+        let mut log = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap();
+        log.write_all(format!("{name}\n").as_bytes()).unwrap();
+    }
+}
+
 fn index(x: usize) -> u32 {
     u32::try_from(x).unwrap()
 }
@@ -12,6 +33,7 @@ pub(crate) fn output(room: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String
     let mut bytes = vec![0; room.max(16)];
     loop {
         let n = f(&mut bytes);
+        observed();
         if n != -1 {
             let count = usize::try_from(n).unwrap();
             assert!(count <= bytes.len());
@@ -42,6 +64,7 @@ pub(crate) fn fold_js_style_parts(parts: Vec<String>) -> Vec<String> {
     let mut bytes = vec![0; text.len() + 16];
     loop {
         let n = k::web_css_fold(&text, &ends, &mut offsets, &mut bytes).unwrap();
+        observed();
         if n == -1 {
             bytes.resize(bytes.len() * 2, 0);
             continue;
@@ -89,7 +112,7 @@ pub(crate) fn can_share_class(plan: &Plan, site: NodesId, census: &Census) -> bo
     k::web_css_share(
         census.css_sheet.enabled,
         census.split_regions,
-        crate::active::in_region(plan, plan.node(site)),
+        census.split_regions && crate::active::in_region(plan, plan.node(site)),
     )
     .unwrap()
 }
@@ -106,6 +129,9 @@ fn facts(
         .map(|id| {
             let b = plan.binding(id);
             let style = b.kind == BindingKind::Style;
+            if !style {
+                return 0;
+            }
             let keep = crate::projection::nodes::keep_style(tag, b.id, b.written);
             let link = style && crate::resource::link_color(plan, &b, tag);
             let literal = exact_plan::bytecode::is_literal(plan, plan.code(b.expr));
@@ -166,9 +192,11 @@ pub(crate) struct Sheet {
 }
 impl Default for Sheet {
     fn default() -> Self {
+        let mut sizes = [0; 3];
+        assert_eq!(k::web_css_capacity(&[], 0, 0, 0, &mut sizes), Ok(0));
         Self {
             enabled: false,
-            words: vec![0; 5],
+            words: vec![0; sizes[0] as usize],
             bytes: vec![],
         }
     }
@@ -183,6 +211,7 @@ impl Sheet {
             .collect();
         assert_eq!(k::web_css_init(blockers, &pool, &mut self.words), Ok(0));
         self.enabled = k::web_css_enabled(&self.words).unwrap();
+        observed();
     }
     pub(crate) fn init(&mut self, plan: &Plan, eligible: bool) {
         self.reset(plan, (!eligible) as u32)
@@ -218,6 +247,7 @@ impl Sheet {
             k::web_css_apply(&mut self.words, pack(&[covered, drag, sites, paint]), dst).unwrap()
         }));
         self.enabled = k::web_css_enabled(&self.words).unwrap();
+        observed();
     }
     pub(crate) fn next_doc(&mut self) {
         assert!(k::web_css_next(&mut self.words).unwrap())
@@ -232,10 +262,22 @@ impl Sheet {
         let mut dst = vec![0; size + 32];
         loop {
             let n = call(&mut self.words, &mut self.bytes, &mut which, &mut dst);
+            observed();
             if n == -1 {
-                self.words.resize(self.words.len() * 2 + 6, 0);
-                self.bytes.resize(self.bytes.len() * 2 + size + 32, 0);
-                dst.resize(dst.len() * 2, 0);
+                let mut sizes = [0; 3];
+                assert_eq!(
+                    k::web_css_capacity(
+                        &self.words,
+                        index(self.bytes.len()),
+                        index(size),
+                        index(dst.len()),
+                        &mut sizes
+                    ),
+                    Ok(0)
+                );
+                self.words.resize(sizes[0] as usize, 0);
+                self.bytes.resize(sizes[1] as usize, 0);
+                dst.resize(sizes[2] as usize, 0);
                 continue;
             }
             let n = usize::try_from(n).unwrap();
@@ -306,7 +348,7 @@ impl Sheet {
         assert!(k::web_css_finalize(&mut self.words, &self.bytes).unwrap() >= 0)
     }
     fn count(&self) -> usize {
-        self.words[3] as usize
+        usize::try_from(k::web_css_count(&self.words).unwrap()).unwrap()
     }
     pub(crate) fn snapshot_uses(&self) -> Vec<usize> {
         let mut buf = vec![0; self.count()];

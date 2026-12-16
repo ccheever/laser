@@ -1,0 +1,273 @@
+// Exercise the request protocol with a stale sequence, successful poll,
+// timeout, failed kill and final reap. The host does no real waiting here.
+pub fn test_at_devices_wait() -> bool:
+	facets fuel
+	var j: FixedArray[u64,18]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	j[0]=12
+	j[12]=3
+	j[17]=100
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice().take(0), now: 0)!=0: return false
+	if j[3]!=22 or j[2]!=1 or j[8]!=0: return false
+	for k in 0..<4: r[k]=j[k+9]
+	r[1]=0
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 99)!=3 or j[6]!=0: return false
+	r[1]=1
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 99)!=0 or j[3]!=25 or j[15]!=20000000: return false
+	for k in 0..<4: r[k]=j[k+9]
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 100)!=0 or j[3]!=22: return false
+	for k in 0..<4: r[k]=j[k+9]
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 100)!=0 or j[3]!=23 or j[4]!=1: return false
+	for k in 0..<4: r[k]=j[k+9]
+	r[5]=5
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 200)!=0 or j[2]!=4 or j[4]!=3 or j[3]!=22: return false
+	for k in 0..<4: r[k]=j[k+9]
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 200)!=0 or j[4]!=4 or j[8]!=1 or j[6]!=5: return false
+	if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 200)!=2: return false
+	return at_simctl(b"bootstatus")==90 and at_simctl(b"boot")==30
+
+pub fn test_at_devices_cleanup() -> bool:
+	facets fuel
+	var j: FixedArray[u64,18]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	if at_simctl_wait(edit job: j.as_mut_slice().take_mut(17), done: r.as_slice(), now: 0)!=1: return false
+	for mode in 0..<5:
+		for k in 0..<18: j[k]=0
+		j[17]=42
+		if mode==1: j[5]=1
+		if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice().take(0), now: 0)!=0: return false
+		if mode!=1:
+			for k in 0..<4: r[k]=j[k+9]
+			r[4]=0
+			r[5]=0
+			if mode==0: r[4]=1
+			if mode==2: r[5]=1
+			if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 43)!=0: return false
+			if mode==0:
+				if j[8]!=1 or j[4]!=0: return false
+				continue
+		if j[3]!=23: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[4]=0
+		r[5]=1
+		if mode==3: r[4]=1
+		if mode==4: r[5]=0
+		if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 44)!=0 or j[2]!=4: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=0
+		if at_simctl_wait(edit job: j.as_mut_slice(), done: r.as_slice(), now: 45)!=0 or j[8]!=1: return false
+		if mode==1 and j[4]!=5: return false
+		if mode==2 and j[4]!=2: return false
+		if mode>=3 and j[4]!=1: return false
+	return true
+
+pub fn test_at_devices_pid_ownership() -> bool:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if at_simulator_adopt(pid: 0, edit pids: p.as_mut_slice(), used: 0)!=0: return false
+	if at_simulator_adopt(pid: -1, edit pids: p.as_mut_slice(), used: 0)!=0: return false
+	if at_simulator_adopt(pid: 42, edit pids: p.as_mut_slice(), used: 0)!=1: return false
+	if at_simulator_adopt(pid: 42, edit pids: p.as_mut_slice(), used: 1)!=1: return false
+	if at_simulator_start(answer: b"42", edit pids: p.as_mut_slice(), used: 1)!=0: return false
+	if at_simulator_adopt(pid: 3, edit pids: p.as_mut_slice(), used: 2)!=3: return false
+	if at_simulator_adopt(pid: 4, edit pids: p.as_mut_slice(), used: 3)!=0xffffffff: return false
+	if at_simulator_start(answer: b"1", edit pids: p.as_mut_slice(), used: 3)!=1: return false
+	if at_simulator_stop(pid: 9, edit pids: p.as_mut_slice(), commit: true): return false
+	if not at_simulator_stop(pid: 42, edit pids: p.as_mut_slice(), commit: false) or p[1]!=42: return false
+	if not at_simulator_stop(pid: 42, edit pids: p.as_mut_slice(), commit: true): return false
+	return p[0]==42 and p[1]==3
+
+pub fn test_at_devices_event_release() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	if at_events_remaining(until: 1, now: 2)!=0 or at_events_remaining(until: 9, now: 1)!=8: return false
+	if at_events_close(edit job: j.as_mut_slice(), done: r.as_slice().take(0))!=0 or j[3]!=23: return false
+	for k in 0..<4: r[k]=j[k+9]
+	r[5]=1
+	if at_events_close(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[3]!=22: return false
+	for k in 0..<4: r[k]=j[k+9]
+	if at_events_close(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[8]!=1: return false
+	return at_events_close(edit job: j.as_mut_slice(), done: r.as_slice())==2
+
+pub fn test_at_devices_remembered_commit() -> bool:
+	facets fuel
+	var j: FixedArray[u64,17]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,40]=fixed_new()
+	if at_remembered_path(kind: 1, pid: 42, edit d: d.as_mut_slice())!=24 or not d.as_slice().eq_at(0,b".exact/.simulator.tmp.42"): return false
+	if at_remembered_path(kind: 2, pid: 42, edit d: d.as_mut_slice())!=16 or not d.as_slice().eq_at(0,b".exact/simulator"): return false
+	if at_remembered_path(kind: 0, pid: 42, edit d: d.as_mut_slice())!=6: return false
+	for stop in 0..<4:
+		for k in 0..<17: j[k]=0
+		if at_remembered_step(edit job: j.as_mut_slice(), done: r.as_slice().take(0))!=0: return false
+		for i in 1..<4:
+			if j[2]!=as_u64(i) or j[8]!=0: return false
+			for k in 0..<4: r[k]=j[k+9]
+			r[5]=0
+			if stop==i: r[5]=13
+			if at_remembered_step(edit job: j.as_mut_slice(), done: r.as_slice())!=0: return false
+			if stop==i: break
+		if j[8]!=1 or j[3]!=0: return false
+		if stop!=0 and j[4]!=13: return false
+	return true
+
+pub fn test_at_devices_lease_rollback() -> bool:
+	facets fuel
+	var j: FixedArray[u64,18]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	for mode in 0..<4:
+		for k in 0..<18: j[k]=0
+		if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice().take(0))!=0 or j[2]!=1: return false
+		for k in 0..<4: r[k]=j[k+9]
+		r[5]=0
+		r[6]=88
+		if mode==1: r[5]=17
+		if mode==3: j[5]=1
+		if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0: return false
+		if mode==1:
+			if j[2]!=2 or j[4]!=17: return false
+			for k in 0..<4: r[k]=j[k+9]
+			if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[8]!=1: return false
+			continue
+		if mode!=3:
+			if j[2]!=3: return false
+			for k in 0..<4: r[k]=j[k+9]
+			if mode==2: r[5]=28
+			if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0: return false
+		if mode==0:
+			if j[8]!=1 or j[17]!=88: return false
+			continue
+		if j[2]!=4: return false
+		for k in 0..<4: r[k]=j[k+9]
+		if at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())!=0 or j[2]!=5 or j[12]!=88: return false
+		for k in 0..<4: r[k]=j[k+9]
+		let status=at_claim_lease(edit job: j.as_mut_slice(), done: r.as_slice())
+		if j[8]!=1: return false
+		if mode==3 and status!=4: return false
+		if mode==2 and (status!=0 or j[4]!=28): return false
+	return true
+
+pub fn test_at_devices_store() -> bool:
+	facets fuel
+	var d: FixedArray[u8,80]=fixed_new()
+	let n=at_simulator_remember(edit store: d.as_mut_slice(), used: 0, path: b"/x//./a/")
+	if n!=12 or at_simulator_stored(store: d.as_slice().take(n), index: 0)!=0x400000008: return false
+	if at_simulator_remember(edit store: d.as_mut_slice(), used: n, path: b"//x/a")!=n: return false
+	let m=at_simulator_remember(edit store: d.as_mut_slice(), used: n, path: b"x/a")
+	let k=at_simulator_remember(edit store: d.as_mut_slice(), used: m, path: b"./x/a")
+	if m!=19 or k!=28 or at_simulator_stored(store: d.as_slice().take(k), index: at_devices_bad)!=3: return false
+	if at_simulator_stored(store: d.as_slice().take(k-1), index: 2)!=0xffffffffffffffff: return false
+	if at_simulator_remember(edit store: d.as_mut_slice(), used: k-1, path: b"z")!=at_devices_bad: return false
+	if at_simulator_remember(edit store: d.as_mut_slice(), used: 1, path: b"z")!=at_devices_bad: return false
+	if at_simulator_remember(edit store: d.as_mut_slice(), used: 81, path: b"z")!=at_devices_bad: return false
+	if at_simulator_stored(store: b"x", index: 0)!=0xffffffffffffffff: return false
+	var tiny: FixedArray[u8,4]=fixed_new()
+	if at_simulator_remember(edit store: tiny.as_mut_slice(), used: 0, path: b"x")!=at_devices_bad: return false
+	if tiny[0]!=0 or at_simulator_stored(store: d.as_slice().take(k), index: 3)!=0xffffffffffffffff: return false
+	return at_devices_path_eq(a: b"./x/y/.", b: b".//x/./y") and not at_devices_path_eq(a: b"../x", b: b"x")
+
+pub fn test_at_devices_value() -> bool:
+	facets fuel
+	var r: FixedArray[u64,20]=fixed_new()
+	var d: FixedArray[u8,96]=fixed_new()
+	let raw=b"[null,true,false,-1,1,-0.0,\"\\t\"]"
+	if at_simulator_value(raw:, edit cells: r.as_mut_slice(), edit d: d.as_mut_slice())!=8: return false
+	if r[0]!=0x800000001 or r[9]!=0xffffffffffffffff or r[13]!=0x8000000000000000 or d[0]!=9: return false
+	if at_simulator_value(raw: b"[1,2,3,4,5,6,7,8,9,10]", edit cells: r.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	return (at_simulator_value(raw: b"{", edit cells: r.as_mut_slice(), edit d: d.as_mut_slice())>>32)==1
+
+fn at_devices_operation_test(op: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=at_simulator_operation(op:, id: b"X", name: b"A", runtime: b"R", device: b"D", edit d: d.as_mut_slice())
+	return n==expected.len and d.as_slice().eq_at(0,expected)
+
+pub fn test_at_devices_operations() -> bool:
+	facets fuel
+	if not at_devices_operation_test(op: 0, expected: b"list\x00devices\x00-j\x00"): return false
+	if not at_devices_operation_test(op: 1, expected: b"create\x00A\x00D\x00R\x00"): return false
+	if not at_devices_operation_test(op: 2, expected: b"boot\x00X\x00"): return false
+	if not at_devices_operation_test(op: 3, expected: b"bootstatus\x00X\x00-b\x00"): return false
+	if not at_devices_operation_test(op: 4, expected: b"spawn\x00X\x00launchctl\x00print\x00system/com.apple.SpringBoard\x00"): return false
+	if not at_devices_operation_test(op: 5, expected: b""): return false
+	if not at_devices_operation_test(op: 6, expected: b"shutdown\x00X\x00"): return false
+	if not at_devices_operation_test(op: 7, expected: b"delete\x00X\x00"): return false
+	if not at_devices_operation_test(op: 10, expected: b"shutdown\x00X\x00"): return false
+	return at_devices_operation_test(op: 11, expected: b"exact3-A")
+
+pub fn test_at_devices_frames() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if at_pool_merge(b: b"\x01\x00\x00\x00z\x01\x00\x00\x00a\x01\x00\x00\x00z", edit d: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00z"): return false
+	if at_pool_merge(b: b"x", edit d: d.as_mut_slice())!=at_devices_bad: return false
+	if at_pool_merge(b: b"\xff\xff\xff\xff", edit d: d.as_mut_slice())!=at_devices_bad: return false
+	if at_rank_rows(s: b"\xff\xff\xff\xff", query: b"", ids: b"", last: b"", present: false, sort_only: false, edit indices: ids.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_rank_rows(s: b"x", query: b"", ids: b"", last: b"", present: false, sort_only: true, edit indices: ids.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_human_args(op: 4, id: b"id", bundle: b"", edit d: d.as_mut_slice())!=42 or not d.as_slice().eq_at(0,b"-a\x00Simulator\x00--args\x00-CurrentDeviceUDID\x00id\x00"): return false
+	if at_human_args(op: 5, id: b"id", bundle: b"", edit d: d.as_mut_slice())!=28 or not d.as_slice().eq_at(0,b"devices://device/open?id=id\x00"): return false
+	for phase in 0..<4:
+		let n=at_human_launch(phase:, id: b"X", bundle: b"B", identifier: b"org", url: b"/", response: b"a: 43", edit d: d.as_mut_slice())
+		if phase<2 and (n>>32)!=as_u64(phase+1): return false
+		if phase==2 and n!=43: return false
+		if phase==3 and n!=0xffffffffffffffff: return false
+	return true
+
+pub fn test_at_devices_set_boundaries() -> bool:
+	facets fuel
+	var d: FixedArray[u8,4]=fixed_new()
+	if at_devices_set(ids: b"x", value: b"")!=2: return false
+	if at_devices_set(ids: b"\x01\x00\x00\x00", value: b"")!=2: return false
+	if at_devices_set(ids: b"\x01\x00\x00\x00\xff", value: b"")!=2: return false
+	if at_devices_set(ids: b"\x00\x00\x00\x00", value: b"")!=1: return false
+	return at_pool_merge(b: b"\x00\x00\x00\x00", edit d: d.as_mut_slice())==4
+
+fn at_devices_message_test(tag: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=at_devices_message(tag:, a: b"A", b: b"B", c: b"C", e: b"D", edit d: d.as_mut_slice())
+	return n==text.len and d.as_slice().eq_at(0,text)
+
+pub fn test_at_devices_messages() -> bool:
+	facets fuel
+	if not at_devices_message_test(tag: 0, text: b"simctl A refused (B):\nC\nD"): return false
+	if not at_devices_message_test(tag: 1, text: b"simctl A exceeded its B deadline; inspect CoreSimulator"): return false
+	if not at_devices_message_test(tag: 2, text: b"inspect simctl A: B"): return false
+	if not at_devices_message_test(tag: 3, text: b"stop stalled simctl A: B"): return false
+	if not at_devices_message_test(tag: 4, text: b"reap simctl A: B"): return false
+	if not at_devices_message_test(tag: 5, text: b"capture simctl A: B"): return false
+	if not at_devices_message_test(tag: 6, text: b"unlink simctl A capture: B"): return false
+	if not at_devices_message_test(tag: 7, text: b"cannot start simctl A: B; check Xcode"): return false
+	if not at_devices_message_test(tag: 8, text: b"read simctl A: B"): return false
+	if not at_devices_message_test(tag: 9, text: b"A; B"): return false
+	if not at_devices_message_test(tag: 10, text: b"A; cleanup failed: B"): return false
+	if not at_devices_message_test(tag: 11, text: b"SpringBoard did not start on A; inspect CoreSimulator: B"): return false
+	if not at_devices_message_test(tag: 12, text: b"PID A wrote no B within 30 s; inspect its simulator log"): return false
+	if not at_devices_message_test(tag: 13, text: b"write A: B"): return false
+	if not at_devices_message_test(tag: 14, text: b"EXACT_TEST_BOOTED_SIMULATOR: A"): return false
+	if not at_devices_message_test(tag: 15, text: b"cannot start simulator log stream: A"): return false
+	if not at_devices_message_test(tag: 16, text: b"create A: B"): return false
+	if not at_devices_message_test(tag: 17, text: b"rename A: B"): return false
+	if not at_devices_message_test(tag: 18, text: b"exact-simctl-A-B-C-D"): return false
+	if not at_devices_message_test(tag: 19, text: b"created A (B)"): return false
+	if not at_devices_message_test(tag: 20, text: b"deleted A (B)"): return false
+	var d: FixedArray[u8,32]=fixed_new()
+	if at_devices_message(tag: 21, a: b"", b: b"", c: b"", e: b"", edit d: d.as_mut_slice())!=at_devices_bad: return false
+	if at_simctl_output(s: b"  x \xff z \n", trim: true, edit d: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"x \xef\xbf\xbd z"): return false
+	if at_simctl_output(s: b" \xe2\x82", trim: false, edit d: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b" \xef\xbf\xbd"): return false
+	return at_simctl_output(s: b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff", trim: false, edit d: d.as_mut_slice())==at_devices_bad
+
+pub fn test_at_devices_lease_output() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let raw=b"{\"z\":false,\"x\":0,\"a\":[1,-1,2.5,null,true,\"\\u0031\",{},[]],\"x\":-0.0}"
+	let expected=b"[{\"a\":[1,-1,2.5,null,true,\"1\",{},[]],\"x\":-0.0,\"z\":false}"
+	if at_lease_output(raw:, first: true, done: false, edit d: d.as_mut_slice())!=as_u64(expected.len) or not d.as_slice().eq_at(0,expected): return false
+	if at_lease_output(raw: b"{}", first: false, done: false, edit d: d.as_mut_slice())!=3 or not d.as_slice().eq_at(0,b",{}"): return false
+	if at_lease_output(raw: b"", first: true, done: true, edit d: d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"[]"): return false
+	if at_lease_output(raw: b"", first: false, done: true, edit d: d.as_mut_slice())!=1 or d[0]!=93: return false
+	if (at_lease_output(raw: b"x", first: false, done: false, edit d: d.as_mut_slice())>>32)!=1 or d[0]!=101: return false
+	var tiny: FixedArray[u8,2]=fixed_new()
+	return at_lease_output(raw:, first: true, done: false, edit d: tiny.as_mut_slice())==0xffffffffffffffff

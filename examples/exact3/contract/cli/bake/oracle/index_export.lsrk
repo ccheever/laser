@@ -1,0 +1,6 @@
+
+@export_abi
+pub fn cli_audit_index() -> u32:
+	facets fuel
+	if test_cli_bake_index_caps() and test_cli_bake_batch_ranges(): return 1
+	return 0

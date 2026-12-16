@@ -10,7 +10,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 11717 scanned, 73 skipped as generated, 264 skipped as vendored
+  source files: 12672 scanned, 73 skipped as generated, 270 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -22,7 +22,6 @@ ok    over the word cap fails
 ok    too many blocking checks fails
 ok    unfilled product-latency row fails
 ok    oversize source file fails
-ok    generated file is exempt
 caps tests: spawnSync $HOME/.volta/tools/image/node/24.18.0/bin/node ETIMEDOUT
 
 Checking issues
@@ -32,4 +31,4 @@ Checking LLP references and metadata
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 
-4 check(s) failed in 60.06s.
+4 check(s) failed in 63.89s.

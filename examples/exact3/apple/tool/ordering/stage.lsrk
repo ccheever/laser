@@ -1,0 +1,135 @@
+// AtJob + AtRequest + collision count. Each request remains outstanding
+// through a mismatched completion. The input slot is 0, candidate is 1.
+fn at_ordering_request(edit job: Slice[u64], op: u64) -> u32:
+	job[1]+=1
+	job[3]=op
+	job[9]=job[0]
+	job[10]=job[1]
+	job[11]=op
+	job[12]=0
+	job[13]=0
+	job[14]=0
+	job[15]=0
+	job[16]=0
+	if op==2 or op==9: job[13]=1
+	if op==13 or op==17 or op==3: job[12]=1
+	if op==13:
+		job[14]=job[6]
+		job[15]=job[7]
+	if op==2: job[16]=1
+	return as_u32(op)
+
+fn at_ordering_finish(edit job: Slice[u64], error, value: u64) -> u32:
+	job[4]=error
+	// Retain the diagnostic path slot even after cleanup and close.
+	job[13]=0
+	if error==14 or error==15: job[13]=1
+	job[8]=value
+	job[3]=0
+	job[11]=0
+	return 0
+
+fn at_ordering_begin(edit job: Slice[u64], phase, op: u64) -> u32:
+	if job.len<18 or job[2]!=0: return 99
+	job[2]=phase
+	return at_ordering_request(edit job:, op:)
+
+@export_abi
+pub fn at_ordering_load(edit job: Slice[u64]) -> u32:
+	return at_ordering_begin(edit job:, phase: 1, op: 4)
+
+@export_abi
+pub fn at_stage_optional(edit job: Slice[u64], present: bool, length: u32) -> u32:
+	if job.len<18 or job[2]!=0: return 99
+	if not present or length==0:
+		job[2]=1
+		if present: return at_ordering_finish(edit job:, error: 18, value: 0)
+		return at_ordering_finish(edit job:, error: 0, value: 0)
+	return at_ordering_load(edit job:)
+
+@export_abi
+pub fn at_ordering_configured(edit job: Slice[u64]) -> u32:
+	return at_ordering_begin(edit job:, phase: 1, op: 24)
+
+@export_abi
+pub fn at_ordering_read_map(edit job: Slice[u64]) -> u32:
+	return at_ordering_begin(edit job:, phase: 2, op: 8)
+
+@export_abi
+pub fn at_ordering_stage(edit job: Slice[u64], length: u32) -> u32:
+	if job.len<18 or job[2]!=0 or length==0 or length>at_ordering_limit: return 99
+	job[7]=as_u64(length)
+	return at_ordering_begin(edit job:, phase: 3, op: 6)
+
+@export_abi
+pub fn at_ordering_release(edit job: Slice[u64]) -> u32:
+	if job.len<18 or job[3]!=0 or job[8]!=3: return 99
+	job[8]=0
+	return at_ordering_request(edit job:, op: 9)
+
+fn at_ordering_abort(edit job: Slice[u64], error: u64) -> u32:
+	job[4]=error
+	return at_ordering_request(edit job:, op: 9)
+
+// Result is sign-extended. Slot 6 carries the portable OS classification
+// (1 exists, 2 interrupted, 3 regular). Slot 5 retains the OS error.
+@export_abi
+pub fn at_ordering_resume(edit job: Slice[u64], done: Slice[u64], cancel: bool) -> u32:
+	if job.len<18 or done.len!=8 or job[3]==0: return 99
+	for i in 0..<4:
+		if done[i]!=job[9+i]: return 99
+	let op=job[3]
+	let bad=done[4]==0xffffffffffffffff
+	if op==13 and not bad and done[4]>job[7]: return 99
+	if cancel: job[5]=1
+	if op==9:
+		if job[2]==4: return at_ordering_finish(edit job:, error: job[4], value: 0)
+		if job[4]!=0: return at_ordering_request(edit job:, op: 3)
+		return at_ordering_finish(edit job:, error: 0, value: 0)
+	if op==3:
+		if job[4]!=0: return at_ordering_finish(edit job:, error: job[4], value: 0)
+		if cancel:
+			job[4]=19
+			job[2]=4
+			return at_ordering_request(edit job:, op: 9)
+		return at_ordering_finish(edit job:, error: 0, value: 3)
+	if cancel:
+		if op==13 or op==17 or (op==2 and not bad): return at_ordering_abort(edit job:, error: 19)
+		return at_ordering_finish(edit job:, error: 19, value: 0)
+	if op==24:
+		if done[4]==0: return at_ordering_finish(edit job:, error: 0, value: 0)
+		if done[7]==0: return at_ordering_finish(edit job:, error: 18, value: 0)
+		return at_ordering_request(edit job:, op: 4)
+	if op==4:
+		if bad: return at_ordering_finish(edit job:, error: 9, value: 0)
+		if done[6]!=3: return at_ordering_finish(edit job:, error: 10, value: 0)
+		if done[7]>as_u64(at_ordering_limit): return at_ordering_finish(edit job:, error: 11, value: 0)
+		return at_ordering_request(edit job:, op: 8)
+	if op==8:
+		if bad:
+			if job[2]==2: return at_ordering_finish(edit job:, error: 17, value: 0)
+			return at_ordering_finish(edit job:, error: 12, value: 0)
+		return at_ordering_finish(edit job:, error: 0, value: job[2])
+	if op==6:
+		if bad: return at_ordering_finish(edit job:, error: 13, value: 0)
+		return at_ordering_request(edit job:, op: 28)
+	if op==28:
+		job[17]+=1
+		return at_ordering_request(edit job:, op: 2)
+	if op==2:
+		if bad:
+			if done[6]!=1: return at_ordering_finish(edit job:, error: 14, value: 0)
+			if job[17]==64: return at_ordering_finish(edit job:, error: 16, value: 0)
+			return at_ordering_request(edit job:, op: 28)
+		return at_ordering_request(edit job:, op: 13)
+	if op==13:
+		if bad and done[6]==2: return at_ordering_request(edit job:, op: 13)
+		if bad or done[4]==0: return at_ordering_abort(edit job:, error: 15)
+		job[6]+=done[4]
+		job[7]=job[7]-done[4]
+		if job[7]!=0: return at_ordering_request(edit job:, op: 13)
+		return at_ordering_request(edit job:, op: 17)
+	if op==17:
+		if bad: return at_ordering_abort(edit job:, error: 15)
+		return at_ordering_request(edit job:, op: 3)
+	return 99

@@ -1,0 +1,13 @@
+pub fn test_ses_staged_image() -> bool:
+	var image=ses_staged_new()
+	var pool: FixedArray[u8,13]=fixed_new()
+	if ses_staged_size(path: 2,before: 3,after: 1)!=13: return false
+	if ses_staged_store(edit image:,path: b"/x",before: b"old",after: b"z",edit pool: pool.as_mut_slice().take_mut(12)): return false
+	if image.ready!=0 or pool[0]!=0: return false
+	if not ses_staged_store(edit image:,path: b"/x",before: b"old",after: b"z",edit pool: pool.as_mut_slice()): return false
+	if image.ready!=1 or image.path.start!=0 or image.path.size!=2 or image.temporary.start!=2 or image.temporary.size!=7: return false
+	if image.before!=9 or image.after!=12 or image.end!=13: return false
+	if not pool.as_slice().eq_at(0,b"/x/x.editoldz"): return false
+	if not ses_staged_current(image:,pool: pool.as_slice(),read: b"old"): return false
+	if ses_staged_current(image:,pool: pool.as_slice(),read: b"ol"): return false
+	return not ses_staged_current(image:,pool: pool.as_slice(),read: b"new")

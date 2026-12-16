@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[2]/"oracle"))
+from replay_result import complete
 from render import replay
 from stage import stage
 
@@ -32,7 +34,7 @@ def run(*cmd,cwd=None,reject=False,raw=False):
         print((p.stdout+p.stderr)[-3000:],flush=True)
         raise RuntimeError(line)
     if reject:
-        assert p.returncode and json.loads(p.stdout)["failed"],line
+        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
         return line
     return p if raw else p.stdout
 
@@ -81,12 +83,14 @@ def main():
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
     if mode=="all":
+        from paths import sample
+        report.setdefault(phase,{})["path_operations"]=sample(dest,run)
         from differential import compare
         report.setdefault(phase,{}).update(compare(run,tree,target,dest))
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
-    stats=json.loads(run(laser,"test",suite,"--json"))
+    stats=complete(json.loads(run(laser,"test",suite,"--json")),suite)
     assert stats["passed"]==tests.count("pub fn test_") and stats["ok"] and not stats["fuel_exhausted"]
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(stats["passed"],"passed on each of",stats["arms"],flush=True)

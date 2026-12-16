@@ -60,14 +60,14 @@ assuming an entire Rust owner has moved.
 | Family | K decides and writes | Still held outside K |
 |---|---|---|
 | Sort and encoding | Range boundaries, finite Y, raw key and rekey, blending refusal, UV, quad, every payload byte and the kind directory | Rust value projections and panic transport |
-| Images | Tagged sprite edits, atlas acceptance, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, wait and cancel policy, late placement rewrite | Pixel windows, shelf, registration, shader variants, wait identity and upload lifetimes |
-| Text | Inline byte validation and copying, set validation order, packed atlas placement and blit, sorted rows, replacement, raster, formatting, kerning, layout, indexed parts, text edits and report digest | Rust const constructors, storage, custom set registry and renderer ids |
+| Images | Tagged sprite edits, profile-aware byte count and refusal, grid admission, flat fill, cell and rectangle placement, layer sizes and coordinates, sample reads, wait and cancel policy, late placement rewrite | Pixel windows, shelf, registration, shader variants, wait identity and upload lifetimes |
+| Text | Inline byte validation and copying, set validation order, packed atlas placement and blit, retained packed glyph and kerning rows, replacement, raster, formatting, kerning, layout, indexed parts, text edits and report digest | Rust const constructors, storage, custom set registry and renderer ids |
 | HUD | Safe-area anchor, validation, key, layout and complete glyph payloads, shared clip keys, counts, held-slot edits and compaction | Rust keeps parallel opaque ids, held owners and forgotten views, invokes renderer before releasing old clips |
 | Sprite and shape | Shape edits and rim requests, sprite effects, batch selection, pose flags, geometry, ordering policy, glyph reuse, cache digest, parallax, camera bytes, alpha cutout, record description, bounds and projection sequence | Changes traversal, actual projection, record operations, storage and pass callbacks |
 | Shader | One word of feature flags, callback order, exact WGSL emission, text, pixel, cutout, depth and layer predicate patches | Host supplies the output window, installs extensions and executes callbacks |
 | Particles | Installation checks and grid, generation comparison, sticky prefix admission and both credits, generation bytes, latest deadline, dirty writes, display clock, arrival, history actions, generation lookup, frame style and rotated corners | Rust groups scope rows and executes requests, retains history, calls FX evaluation, synchronizes payloads and draws |
 | Refusals | Delivery code, arity, arguments, seeded truncation, debug message and integer and binary32 decimal text | Rust supplies borrowed text and raises the error |
-| Examples | Hash, lower-case hexadecimal line, frame and measurement requests, packet bytes, picture specification, waiting sequence, tint and result | Page memory, scene runners, console, shelf and renderer startup |
+| Examples | Hash, lower-case hexadecimal line, frame and measurement requests, stationary arrival sequence, packet bytes, picture specification, startup order, registration mode, waiting sequence, tint and result | Page memory, scene runners, console, live game objects, catalogue encoding and row upload callback |
 
 The clip table holds five words per key plus one spare row on acquire.
 Keep renderer ids in lockstep with K's returned index. Publish the new
@@ -101,24 +101,39 @@ directory. The corresponding files here are snapshots of a verified run.
   reading Rust sources. It also compiles the generated Rust binding.
 - `./check.sh quick` adds Rust fixture harvesting, direct three-arm
   tests, generated text, report and pixel comparisons, exact WGSL byte checks
-  and execution of the Wasm tests.
+  and execution of the Wasm tests. It also compares the actual Atlas
+  bodies at rustc -O, default rustc and the checked game release setting.
+  The last profile links the Cargo release library. See
+  [the response](AUDIT-RESPONSE.md) for the flag and window limits.
 - `./check.sh` also refuses seeded mutants, exercises both Cargo
   packages and the two ignored timing fixtures. It runs the original picture
-  arrival example and the K sequence on the native host with and
+  arrival example and the actual overlaid page on the native host with and
   without the waiting configuration. Each run also tests five other
   page paths, all HUD slots, and atlas pixel and panic cases. The
+  waiting configuration also checks stationary particle arrivals against
+  the original loop before handing the packet to the page. The
   checker replays sampled calls with the original encoder, rejects
-  each individually bypassed binding and probes real sort and HUD
+  each individually bypassed binding and probes real atlas, encoding, sort and HUD
   wrappers with full and partial Rust fallbacks. The probe also substitutes
   a different answer after the native call. The live adapter must
-  propagate the change. A compiler output check looks for unused
+  propagate the change. Encoding checks change each UV coordinate,
+  payload byte and packed bit in isolation and invert the alpha result.
+  A compiler output check looks for unused
   results in all overlaid library calls. The runner checks the trace
   against coverage.csv and [mixed-suite witnesses](oracle/adapter/required.tsv).
   Only the full command writes [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
-  false, with the three-arm runner reporting failure.
+  false, with the three-arm runner reporting failure. The additional
+  offset control is separate. Changing the arithmetic to checked
+  produces an overflow trap at exactly 2^64. All three arms must
+  report it on the designated case. The unchanged program has to
+  return the same slice error as Rust.
 - `./oracle/sweep.sh` runs the independent kmutate sample on every
-  module. It runs each unchanged suite first, then uses the Lean Wasm
+  module. Pass module stems to repeat selected samples. Its setup
+  command `./check.sh pack` keeps each selected K source file intact
+  and stores the rest of the joined source and tests in a Python driver.
+  Each copy joins its own module back in before selecting the test
+  closure. It runs each unchanged suite first, then uses the Lean Wasm
   build and Node to run every vector test that can call the selected
   module. The output tables include line numbers and seed outcomes.
   To recheck survivors after adding cases, run
@@ -162,9 +177,9 @@ at Rust optimization levels 0, 1, 2, 3, s and z.
 
 ## Scaffolding
 
-There are 2,608 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 5,214 lines, check.sh 17
-and the adapter 3,653, including Rust, Python and the binding trace.
+There are 2,679 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 5,586 lines, check.sh 17
+and the adapter 3,929, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
@@ -175,6 +190,11 @@ including signed zero. Encoded words and payload bytes always
 compare exactly, including NaN payloads. The build reads K_PIN or LASER_PIN
 and EXACT3_PIN from the environment and records rustc --version.
 The full run also records the compiler and Lean checker digests.
+On Darwin it records the version of ld64.lld found on PATH when
+available. If the native link fails with an unknown arm64e.x1-macos
+architecture in libSystem.tbd, check the linker against the installed
+SDK. The verified environment has LLD 22.1.8 on PATH. A failed
+link stops the run before any native parity credit.
 If either differs at the end, the run fails before writing evidence.
 The test driver requests a 1 MiB Wasm stack. Its last run combines both vector sets
 without optimization to check the large local arrays.
@@ -187,8 +207,16 @@ private renderer fields and const-call limitations in [BLOCKERS.md](BLOCKERS.md)
 Pass the work directory printed by the full run to
 `python3 repro/held.py WORK` to count retained source lines.
 
-The latest sample per module is [round2-sweep.tsv](oracle/round2-sweep.tsv).
-Run `python3 oracle/retry.py oracle/round2-sweep.tsv` to repeat the
-non-equivalent survivor checks. [round2-recheck.tsv](oracle/round2-recheck.tsv)
-records the actual first failing Wasm test by source location. Historical
-sweeps use older line numbers and belong with their original revisions.
+Run `./oracle/sweep.sh examples atlas` to reproduce the targeted
+[round four sample](oracle/round4-sweep.tsv). The preceding
+[round three table](oracle/round3-sweep.tsv) recorded samples for
+atlas, examples, text, sort, encode, kinds and font. For the other
+14 modules use the [previous table](oracle/round2-sweep.tsv) at the
+pins in [the report](REPORT.md). Run
+`python3 oracle/retry.py oracle/round3-sweep.tsv` to repeat all
+non-equivalent positions in that table. The earlier
+[atlas sample](oracle/round3-atlas.tsv) predates the extracted
+g2_flat_window guard. Its strict comparison moved from line 38 to
+line 163. [The recheck](oracle/round3-recheck.tsv) records all five
+positions including that one. All five are also permanent seeds.
+Historical samples refer to the source at the time of the run.

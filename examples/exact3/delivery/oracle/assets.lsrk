@@ -111,3 +111,75 @@ pub fn test_del_short_snapshot() -> bool:
   if del_snapshot(op: 3,status: 0,length: 2,actual: 2)!=4: return false
   var dst: FixedArray[u8,2]=fixed_new()
   return del_digits(edit dst: dst.as_mut_slice(),pos: 0,value: 100,width: 1)==0
+
+fn del_expect_zero(mode: u32,expected: u64) -> bool:
+  facets no_gc
+  var pos: FixedArray[u64,1]=fixed_new()
+  pos[0]=10
+  if not del_seek(edit position: pos.as_mut_slice(),length: 10,mode:,distance: 10,negative: true): return false
+  return pos[0]==expected
+
+@export_abi
+pub fn test_del_cursor_and_stage_guards() -> bool:
+  facets no_gc, fuel
+  var pos: FixedArray[u64,1]=fixed_new()
+  pos[0]=7
+  if del_seek(edit position: pos.as_mut_slice(),length: 4,mode: 3,distance: 2,negative: false): return false
+  if pos[0]!=7: return false
+  if not del_seek(edit position: pos.as_mut_slice(),length: 4,mode: 0,distance: 2,negative: false): return false
+  if pos[0]!=2: return false
+  if del_snapshot(op: 5,status: 3,length: 1,actual: 1)!=9: return false
+  var j: FixedArray[u32,2]=fixed_new()
+  if del_reserve(edit j: j.as_mut_slice(),done: 1,status: 0)!=12: return false
+  j[0]=5
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 5,failed: false,value: false)!=6 or j[1]!=0: return false
+  j[0]=5
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 5,failed: false,value: true)!=6 or j[1]!=1: return false
+  j[0]=7
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 7,failed: false,value: false)!=14: return false
+  j[0]=8
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 8,failed: false,value: false)!=14: return false
+  j[0]=10
+  return del_stage_blob(edit j: j.as_mut_slice(),done: 10,failed: false,value: true)==12
+
+fn del_expect_prefix(names: Slice[u8],a,b: u32,key: Slice[u8],index: u32) -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,3]=fixed_new()
+  ends[0]=a
+  ends[1]=b
+  ends[2]=names.len
+  return del_asset_lookup(names:,ends: ends.as_slice(),name: key)==index
+
+@export_abi
+pub fn test_del_wide_lookup() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u64,4]=fixed_new()
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: true,count: 0,left: b"",right: b"",more: false)!=0: return false
+  let total: u64=8589934593
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: true,count: total,left: b"",right: b"",more: false)!=1: return false
+  if s[2]!=4294967296: return false
+  s[3]=4294967295
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"a",right: b"a",more: true)!=1: return false
+  if s[3]!=4294967296: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"aa",right: b"a",more: false)!=1: return false
+  if s[2]!=2147483648 or s[3]!=0: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"a",right: b"aa",more: false)!=1: return false
+  if s[0]!=2147483649: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"b",right: b"a",more: true)!=1: return false
+  return del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: total,left: b"",right: b"",more: false)==2
+
+@export_abi
+pub fn test_del_asset_limits() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,2]=fixed_new()
+  j[0]=11
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 11,failed: false,value: true)!=12: return false
+  if del_stage_blob(edit j: j.as_mut_slice(),done: 12,failed: false,value: true)!=17: return false
+  if del_snapshot(op: 3,status: 2,length: 0,actual: 0)!=8: return false
+  var dst: FixedArray[u8,52]=fixed_new()
+  if del_temp_name(edit dst: dst.as_mut_slice(),pid: 0,attempt: 0,seconds: 0,nanos: 0)!=0: return false
+  var s: FixedArray[u64,4]=fixed_new()
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: true,count: 3,left: b"",right: b"",more: false)!=1: return false
+  if del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: 3,left: b"aa",right: b"ab",more: false)!=1: return false
+  if s[2]!=2: return false
+  return del_wide_lookup(edit state: s.as_mut_slice(),start: false,count: 3,left: b"ac",right: b"ab",more: false)==0

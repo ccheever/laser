@@ -7,6 +7,7 @@ import platform
 import re
 import subprocess
 import sys
+from receipt import tools
 
 
 def lean(target):
@@ -50,15 +51,21 @@ generated={}
 for line in Path('generated.log').read_text().splitlines():
     name,total,ok,err=line.split()
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
-    assert int(ok)>0 and (name=='write' or int(err)>0)
+    assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack'}
+standalone=tests('standalone.log')
+assert Path('standalone-wasm.log').read_text().strip()==f'standalone Wasm passed {standalone} imported tests'
 seeded=int(Path('seeded').read_text())
-assert seeded>0
+names=Path('seed-names').read_text().splitlines()
+assert seeded==len(names)==len(set(names)) and seeded>0
+fingerprints=json.loads(Path('tools.json').read_text())
+assert fingerprints==tools(), 'compiler or Lean checker changed during this run'
 evidence = dict(
     host=platform.platform(), rustc=subprocess.check_output(['rustc', '--version'], text=True).strip(),
     exact3=Path('exact3').read_text().strip(), compiler=Path('compiler').read_text().strip(),
-    laser_sha256=digest(os.environ['LASER']),
+    platform=[platform.system(), platform.machine()],
+    laser_sha256=fingerprints['LASER'], lean_sha256=fingerprints['LASER_LEAN_CHECK'],
     sha256={name:digest(name) for name in artifacts+['saves.wasm','vectors.lsrk']},
     rung1=dict(commands=['laser verify saves.lsrk --lean --target=TARGET --json',
                          'laser build saves.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsaves.a',
@@ -69,12 +76,14 @@ evidence = dict(
                          'rustc record.rs, routes.rs, work.rs and --test suite.rs as in check.sh',
                          './fixtures --test-threads=1 and cmp all seven tables',
                          'rustc generated.rs as in check.sh and ./generated',
+                         'laser test standalone_test.lsrk and node ../shared/wasm.mjs standalone',
                          'laser test replay.lsrk','node oracle/wasm.mjs','python3 oracle/seeds.py $LASER'],
                fixtures=results(Path('fixtures.log').read_text()), generated=generated,
-               generator_sha256=digest('generated.rs'),display_sha256=digest('display.rs'),
+               generator_sha256=digest('generated.rs'),loans_sha256=digest('loans.rs'),declaration_sha256=digest('declaration.rs'),display_sha256=digest('display.rs'),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
-               passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded))
+               imported_native_and_wasm=standalone, imported_sha256=digest('standalone_test.lsrk'),
+               passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded,mutation_names=names))
 if len(sys.argv)>2 and sys.argv[2]=='--differential':
     Path('differential.json').write_text(json.dumps(evidence, indent=2)+'\n')
     sys.exit(0)
@@ -98,7 +107,23 @@ extra_files=[f for f in extra_files if (integration/('extra_'+f)).is_file()]
 assert extra_files and len(extra_files)==(integration/'extra.log').read_text().count('test result: ok.')
 bypass=json.loads((integration/'bypass.json').read_text())
 assert bypass and set(bypass)==set((integration/'entries').read_text().splitlines())
-evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
+release = [json.loads(line) for line in (integration/'release.jsonl').read_text().splitlines()]
+assert release[-1]=={'reason':'build-finished','success':True}
+assert any(entry['reason']=='compiler-artifact' and entry['target']['name']=='exact_game_core' and
+           not entry['profile']['debug_assertions'] for entry in release)
+head_results=json.loads((integration/'head-results.json').read_text())
+assert head_results['rows']==len(lines('heads')) and all(head_results['changed'].values())
+assert digest(integration/'wide_stock.tsv')==digest(integration/'wide_integrated.tsv')
+wide=(integration/'wide_stock.tsv').read_text().splitlines()
+assert wide
+result_faults=json.loads((integration/'result-faults.json').read_text())
+assert {'gc_saves_'+n for n in ['words','queue','value','unpack']}<=set(result_faults)<=set(bypass)
+assert digest(integration/'closed_stock.tsv')==digest(integration/'closed_integrated.tsv')
+assert len((integration/'closed_stock.tsv').read_text().splitlines())==3
+evidence['rung3']=dict(result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
+               closed_rows=3,closed_sha256=digest(integration/"closed_stock.tsv"),
+               wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),
+               commands=['cargo check --offline --locked --release -p exact-game-core']+['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',
                          'cmp adoption.tsv routes.tsv','bash oracle/adapter/extra.sh OUT','python3 oracle/adapter/bypass.py check OUT'],
                bun=(integration/'bun-version').read_text().strip(), core=results(core),
@@ -108,5 +133,5 @@ evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in 
                extra_save_check=results((integration/'extra.log').read_text()),
                assigned=assigned, registration_and_adoption_rows=len(lines('routes')),
                candidate_results=len((integration/'probe_integrated.tsv').read_text().splitlines()),
-               scope='K adoption requests and partial save and migration paths. Typed game hooks, world construction and publication remain Rust.')
+               scope='K adoption requests and partial save and migration paths. Rust retains typed game hooks, segmented reads beyond the K slice width, world construction and publication.')
 Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

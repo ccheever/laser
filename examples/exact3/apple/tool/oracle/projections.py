@@ -10,12 +10,13 @@ def selected(source, names):
 
 # Reachable plan decoder declarations, kept in provider order.
 CODEC = {
+    "account/classify.lsrk": "PLAN_ACCOUNT_FAILED PLAN_ACCOUNT_OP_SEND plan_account_span plan_account_same plan_account_lower plan_account_named plan_account_contains plan_account_unit plan_account_resource plan_account_any_string plan_account_send plan_account_sends plan_account_call plan_account_credentials plan_account_credentialed plan_needs_account_classification",
     "writer.lsrk": "plan_writer_rollback plan_writer_fits plan_writer_bytes_within plan_writer_bytes plan_writer_word_within plan_writer_word plan_writer_into_vec",
     "debug.lsrk": "plan_strings_escape",
     "pool.lsrk": "plan_strings_new plan_text_byte plan_strings_decode plan_strings_escape_code plan_strings_quote plan_strings_undo",
     "schema/codec.lsrk": "plan_schema_width",
     "semantics/paths.lsrk": "plan_semantics_segment plan_is_portable_asset_path",
-    "semantics/sources.lsrk": "PLAN_STATIC_PAGES PLAN_ACTIVITY_PLACEMENTS plan_account_field",
+    "semantics/sources.lsrk": "PLAN_STATIC_PAGES PLAN_HAPTIC_KINDS PLAN_ACTIVITY_PLACEMENTS plan_account_field",
     "semantics/components.lsrk": "plan_semantics_bad plan_semantics_ok plan_semantics_full plan_def_frame PlanSemanticsRegion PlanSemanticsVertex PlanSemanticsEdge plan_semantics_enclosing plan_semantics_dag plan_semantics_frames plan_validate_components",
     "semantics/topology.lsrk": "plan_semantics_issue plan_semantics_site_error plan_semantics_depth PlanSemanticsTypeStep plan_semantics_acyclic plan_list_maximum plan_persistable plan_validate_mutation_slot plan_semantics_maxima plan_semantics_timer plan_semantics_regions",
     "code/check_code.lsrk": "PlanCodeJump plan_code_boundary plan_code_bad_jump plan_check_code",
@@ -53,8 +54,52 @@ CODEC = {
     "collection/write_sites.lsrk": "plan_write_sites_from plan_write_sites_len plan_write_sites_is_empty plan_write_sites_access",
 }
 
+VECTORS = {
+    "vector/arc.lsrk": "SVG_SCALED_ARC_LIMIT svg_angle svg_tangent svg_arc",
+    "vector/geometry.lsrk": "vector_estimate_path_length",
+    "vector/lower.lsrk": "vector_space vector_range vector_axis vector_aspect vector_number vector_length vector_sep vector_lengths vector_numeric_length",
+    "vector/plan.lsrk": "vector_constant vector_plan_index vector_dynamic_row vector_sort vector_pass vector_merge vector_publish_order",
+    "vector/record.lsrk": "vector_RUNTIME_MAX_COMPUTED_DASHES vector_RUNTIME_MIN_DASH_PERIOD vector_finite vector_check_dash_budget vector_hypot vector_shape_length",
+    "vector/shapes.lsrk": "vector_coordinate vector_lower_shape vector_transform",
+    "vector/svg_math.lsrk": "svg_acos",
+    "vector/template.lsrk": "vector_path_words vector_path_data",
+    "vector/utf8.lsrk": "vector_utf8",
+    "vector/vendor/libm/cube.lsrk": "base_m_abs",
+    "vector/vendor/libm/power.lsrk": "base_m_invalid base_m_hi base_m_ldexp",
+    "vector/vendor/libm/roots.lsrk": "base_m_square_tail base_hypot base_hypotf",
+    "vector/vendor/libm/trig.lsrk": "BaseMathReduced BaseMathAnglePart BaseMathTriple BASE_M_TWO_OVER_PI base_m_chunk base_m_distill base_m_leading base_m_angle_term base_m_compress base_m_large_angle base_m_reduce base_m_sincos base_m_asin_ratio base_m_arc base_m_tan_kernel base_m_tan",
+    "vector/vendor/svg/affine.lsrk": "SVG_ZERO SVG_ONE svg_identity svg_no_matrix svg_apply svg_mul svg_translate svg_scale svg_invalid svg_number svg_sep svg_word",
+    "vector/vendor/svg/color_types.lsrk": "ColorFields ColorValue ColorParsed",
+    "vector/vendor/svg/common.lsrk": "COLOR_SRGB COLOR_LINEAR COLOR_P3 COLOR_P3_LINEAR COLOR_A98 COLOR_PROPHOTO COLOR_REC2020 COLOR_XYZ50 COLOR_XYZ65 COLOR_LAB COLOR_LCH COLOR_OKLAB COLOR_OKLCH COLOR_PQ COLOR_HLG COLOR_HDR_LINEAR COLOR_HSL COLOR_HWB color_signed_value color_smaller color_larger color_clamp color_rem color_wrap color_hsl_channel color_hsl_rgb color_hwb_rgb color_byte color_pack",
+    "vector/vendor/svg/named.lsrk": "color_lower color_spells color_named",
+    "vector/vendor/svg/path.lsrk": "svg_skip_sep svg_sign svg_run svg_lex svg_parse_points svg_arity svg_absolute svg_draw svg_parse_d",
+    "vector/vendor/svg/predicates.lsrk": "svg_is",
+    "vector/vendor/svg/segments.lsrk": "svg_simple svg_store svg_within svg_reflect svg_raise svg_quad svg_polyline",
+    "vector/vendor/svg/syntax.lsrk": "color_digit color_keyword color_scans COLOR_NUMBER COLOR_PERCENT COLOR_DEG COLOR_GRAD COLOR_RAD COLOR_TURN COLOR_MISSING COLOR_PROFILE COLOR_INVALID color_invalid_fields color_keyword_space color_function_space color_space_byte color_skip color_stop color_span color_token color_fields color_scaled color_rgb_value color_value color_end_trim",
+    "vector/vendor/svg/text.lsrk": "SVG_BAD svg_equal",
+    "vector/vendor/svg/transform.lsrk": "SVG_MAX SVG_FULL svg_transform svg_argument svg_function svg_missing_open svg_parse_transforms svg_get_transform svg_function_matrix svg_matrix svg_is_finite",
+    "vector/vendor/svg/trig.lsrk": "SVG_PI SVG_RADIANS svg_rotate",
+    "vector/vendor/svg/types.lsrk": "SvgAffine SvgPoint SvgNumber SvgEllipse SvgTangent SvgPaint SvgCursor SvgPath SvgSeg SvgTransform SvgBox",
+    "svg-parse/color.lsrk": "svg_parse_hex svg_kind svg_fixed svg_css_color svg_trimmed_css svg_top_level_comma svg_value svg_parse_color_value svg_non_url svg_quote svg_parse_paint",
+    "svg-parse/generated.lsrk": "SVG_NODE_Svg SVG_NODE_SvgGroup SVG_NODE_SvgPath SVG_NODE_SvgPolyline SVG_NODE_SvgPolygon SVG_NODE_SvgCircle SVG_NODE_SvgLine SVG_NODE_SvgRect SVG_NODE_SvgEllipse SVG_PROP_AccessibilityLabel SVG_PROP_TestId SVG_PROP_AccessibilityElementsHidden SVG_PROP_ViewBox SVG_PROP_PreserveAspectRatio SVG_PROP_Points SVG_PROP_D SVG_PROP_X1 SVG_PROP_Y1 SVG_PROP_X2 SVG_PROP_Y2 SVG_STYLE_Width SVG_STYLE_Height SVG_STYLE_OverflowX SVG_STYLE_OverflowY SVG_STYLE_Opacity SVG_STYLE_TextColor SVG_STYLE_Fill SVG_STYLE_Stroke SVG_STYLE_StrokeWidth SVG_STYLE_StrokeLinecap SVG_STYLE_StrokeLinejoin SVG_STYLE_StrokeMiterlimit SVG_STYLE_StrokeDasharray SVG_STYLE_StrokeDashoffset SVG_STYLE_FillOpacity SVG_STYLE_StrokeOpacity SVG_STYLE_FillRule SVG_STYLE_Cx SVG_STYLE_Cy SVG_STYLE_R SVG_STYLE_X SVG_STYLE_Y SVG_STYLE_Rx SVG_STYLE_Ry SVG_STYLE_Transform SVG_STYLES SVG_ROLES",
+    "svg-parse/ids.lsrk": "svg_role",
+    "svg-parse/view_box.lsrk": "svg_contains svg_tied_scale svg_view_box_transform",
+    "svg-parse/vendor/color/parse.lsrk": "color_empty color_fraction color_unpack color_amount color_finish color_parse",
+    "svg-parse/vendor/color/platform.lsrk": "COLOR_RIGHT_TIE",
+    "vector/vendor/base/number.lsrk": "base_float",
+}
+
+
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("/haptics/vendor/plan/sources.lsrk"):
+        # The other five source predicates come from core_plan's selected module.
+        return selected(source, CODEC["semantics/sources.lsrk"])
+    if name.endswith(("/world/vendor/base/json.lsrk", "/world/vendor/base/number.lsrk")):
+        return source
+    for suffix, definitions in VECTORS.items():
+        if name.endswith("vendor/"+suffix):
+            return selected(source, definitions)
     if "vendor/plan/" in name and name.split("vendor/plan/")[-1] in CODEC:
         return selected(source, CODEC[name.split("vendor/plan/")[-1]])
     if name.endswith("vendor/kernel/style/words.lsrk"):

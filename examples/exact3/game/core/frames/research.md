@@ -463,9 +463,387 @@ allocation count from the planner's use of borrowed slices.
 
 ## Update 4 measurements
 
-The [eight paired rounds](bench.csv) from archive 4487bc594 gave
+The [eight paired rounds](bench-update4.csv) from archive 4487bc594 gave
 105.35 ms Rust and 45.04 ms K medians for the same 2,000 overlapping
 orders. The combined process peaked at 19,200 KiB according to wait4.
 This is the ordering kernel on a shared Linux host. The extra retained
 path was outside the timed loop. The merged core build joined 187
 sources. Both targets approved 6,383 sites with 5,165 residual checks.
+
+## Update 6 baseline
+
+The complete unmodified group check at b6a8643bd7 passed with compiler
+335a4d45. Each target approved 482 sites with 371 residual. All 151
+tests and 63 live edits ran again. Core passed 887 cases, Drift 16,
+and the assigned ignored measurements passed separately in release.
+
+The original seven default samples ran on 2f0700f0. Seed 13 started
+on 2f0700f0 and crossed to 9d7587d8 during the publication, present
+and scopes sweeps. Per-trial hashes were not recorded at that transition.
+The retained-row sample ran on 9d7587d8. These historical samples are
+kept separately from new Update 6 trials.
+
+## Typed preparation in the private game
+
+The largest remaining file is present_prepare.rs. Its Fragile Look
+compares by value but drops by both value and copy number. The new
+[copies provider](copies.lsrk) therefore separates identity from
+equality and keeps the previous copy after its visibility expires.
+The K game lends live, staged and retired arenas to one operation.
+A refusal before commit leaves visible cells, changes, breaks and the
+latest deadline alone. Dropping a copy advances the release cursor
+before an interruption. Reentering drains that queue first.
+
+[The Rust fixture](oracle/copies.rs) uses the source test's Member,
+TrackedScene, Control, Fragile and fragile_scene with the stock Sim.
+It observes three entities per frame. The first 18 sequences cover
+countdowns 0 through 4 and matching or missing drop identities.
+The remaining 32 vary the base and interruption position with a fixed
+seed. A change of instance key produces six edits across three owners.
+The [174 observations](oracle/copies.txt) also include each immediately
+visible previous value and copy number. The deadline sentinel is
+encoded as byte 255 only after checking the generated range.
+
+The production core join exports every public function on wasm32.
+It refused a public function taking an arena at that host boundary.
+The private game instead imports its operations and types directly
+and exports scalar tests. Both the Rust-free build and full check
+compile and verify the imported graph separately on both targets.
+The corpus leaves other games, dependency snapshots, seeded internal
+faults and staged allocation measurements outside this projection.
+
+## Staged cleanup in present.rs
+
+The linked adapter now takes the next action and row from
+[gc_frames_cleanup](cleanup.lsrk). A destructor can unwind between
+requests. The active scope stays available until K requests completion.
+The adapter performs the typed operation on the designated slot.
+It still holds the erased buffers and performs their actual disposal.
+The closed game above instead implements disposal directly in K.
+
+The scratch harvester runs the original cleanup loop against logging
+buffers. Its 256 traces cover every flag combination at lengths 0
+through 3. Additional tests reach the final u64 cursor and malformed
+completions. All 18 binding bypasses failed, and the linked preparation
+and machine test filter passed 47 cases, including nested modules.
+
+## Present machine replay
+
+[The machine game](machine.lsrk) uses named comparison operations for
+Compared and Allocated. The four call routes select an entity, entity
+instance or global instance. Each test changes its inputs on every
+attempt. A caught comparison leaves the track, compared value, sibling
+and break batch unpublished. The proof path uses a separate copy of
+the picture. The private seed clears the interruption on just the
+incremental side. Timing is integer ticks, with the original constant
+track receiving no variable floating input.
+
+The [fixture](oracle/machine.rs) links stock Sim with the test game's
+original declarations. It captures 32 comparison frames plus the 36
+allocation observations for N=2 and 16 with and without a second
+interruption and with sleeping or changed scopes. K owns the holder
+counts, separate staged and published slots, the destructor trace,
+the retry stack and the replacement allocation. It consumes requests
+from the same cleanup scheduler as the linked game. The two private
+seeds lose the stack or requeue a consumed slot. Both violate the
+original observations. The headless replay also appends a duplicate
+per tick for the 8 and 64 tick private controls. The separate nested
+retirement source is outside the Frames assignment.
+
+The first sample exposed an unchecked route boundary and an
+unobservable equality result. The revised game refuses route 4,
+exposes the comparison result directly and lets the caller inspect
+the actual staged candidate on both successful and interrupted release.
+
+## Resource users and high scopes
+
+[The sorted reader arena](readers.lsrk) pairs a resource slot with
+each reader. Registration preserves strict key and scope order.
+Lookup descends to the first possible reader, then appends just that
+resource's interval. Exhaustion reports the appended prefix.
+
+The [fixture](oracle/readers.rs) calls both original development
+checks on 1,000 and 64,000 entities and includes their seeded dense
+storage and linear scan. The vectors compare the checks' Boolean
+outcomes and verify the reason each seed failed. The K side counts
+actual probes and materializes the dense seed. It compares with the
+Rust bounds, without asserting equal tree layouts or identical probe
+counts. Store's positioned mark cursor and a persistent all-dependency
+index are still missing.
+
+Calling a sibling once per inserted row made Pilot slow enough to stop
+the initial run. The replay now builds its sorted input in one local
+loop and passes the arena to the sibling for registration and search.
+The 64,000-row loan grew Wasm memory and invalidated the host's data
+view. The harness reacquires that view after calling K.
+
+## Instance edits
+
+The [Instances game](instances.lsrk) fixes the instance key to piece,
+so the entity and the Changed or Kept discriminator determine a row.
+The game stores those typed rows and a spare owner index in K arenas.
+It resolves arrivals by scanning the occupied portion of the first
+256-owner band, then appends the new batch and replays its index.
+The re-search seed performs an independent binary search for each key.
+The retained path validates each owner's slot, moves the previous
+value on change and leaves equal rows unwritten. The game also runs
+the mirrored index, repeated judgment and forced rewrite seeds.
+
+The original private tests print counts for retained judgments, index
+replays, lookups and writes. The [vectors](oracle/instances.txt) keep
+these counts. For arrivals the Rust assertion compares steps against
+a bound, and the K index has a different layout. The vectors retain
+the bound and which side each run reached. For ordering and mirrored
+insertion the source checks emit no counts. The harvester requires
+both named Rust tests to pass, and the replay compares the same
+nonzero and excess-work predicates. Allocation failure discards the
+candidate arenas, so this specialization assumes fresh staging banks.
+It does not replace the live game's heterogeneous PreparedMap.
+
+## Declaration index and Update 6 measurement
+
+The [scope index](declarations.lsrk) keeps typed u32 keys and payloads
+in the first declaration order. It scans backward below 84 live rows.
+At that threshold it builds a linear probing index with one-based row
+offsets. Probe wrap and allocation refusal have separate tests.
+The stock harvester takes the declare method from present/scopes.rs
+and the five round sizes from the private scope_turns test. It uses
+the actual OrderedMap with the one-key specialization. The test crosses
+83 and 84 in both directions and checks every output pair, including
+the private seed that keeps the first value. The larger cases check
+the probe bound on 1,000 and 8,000 declarations. Mixed Look identity,
+checkpoint storage and allocation accounting still require the typed
+game. The scratch provider bounds index size by twice the input count
+and rejects lengths over 2,147,483,647 before doubling.
+
+The [first eight ordering pairs](bench-update6-before-merge.csv) on Update 6 gave median times of
+135.37 ms in Rust and 57.34 ms in K per 2,000 overlapping orders.
+The combined child peaked at 20,736 KiB. These measurements cover the
+ordering kernel only and include contention from the shared host.
+
+## Mutation evidence on 335a4d45
+
+Each [Update 6 sample](oracle/mutations/update6/) uses the compiler
+in its pin file. To regenerate a sample from the Frames directory,
+set TMPDIR to a scratch directory and run this loop.
+
+```sh
+for subject in copies cleanup machine readers instances declarations; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+The check returns nonzero on survivors. The sample preserves the first
+six columns from the sweep of the current production source. New tests
+addressed the behavioral survivors. The full command runs these edits
+again, requiring a named failing K test. Each remaining survivor has
+an argument in [mutation-survivors.tsv](mutation-survivors.tsv).
+The receipt counts individual sampled positions. An equality change
+in instances occurs twice on one line and shares one explanation.
+
+| Source | Sampled | Initially refused | Refused by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| copies | 40 | 39 | 1 | 0 |
+| cleanup | 40 | 39 | 0 | 1 |
+| machine | 40 | 38 | 0 | 2 |
+| readers | 40 | 37 | 3 | 0 |
+| instances | 40 | 29 | 8 | 3 |
+| declarations | 40 | 36 | 0 | 4 |
+| Total | 240 | 218 | 12 | 10 |
+
+The earlier machine revision left six changes alive. The revised
+interface exposes the staged state. A first declaration sweep left
+seven changes alive, including the doubling guard. Testing a separate
+size function at 2,147,483,647 and its successors now covers that
+guard without a multi-gigabyte allocation. The four remaining edits
+affect full-table handling. A table with twice as many slots as
+input rows always has a vacant slot for the wrapping search.
+
+The older suites retain their saved samples. The main and additional
+tests now also link cleanup, and a pending-break seed adds one test
+to the additional suite. The original implementation files are
+unchanged. The full check still runs their live fault witnesses.
+No variable floating-point inputs enter the new games. Timed uses
+the original fixed positive-zero Track and integer deadlines.
+
+## Integration refresh
+
+The first clean archive at 0f8fe6e000 passed the Core, Drift and
+release runs. Receipt generation then failed with FileNotFoundError
+for instances.txt. Its private input harvester had already compared
+the fresh vectors in memory. It now returns those same 26 rows so
+the main program can save them with the other scratch observations.
+
+The merge at d620eb944c brought a wider Reads slot type and the
+lead's fix for the GcStatus import probe. The public record probe
+now accepts 37 of 49 layouts. The Frames library uses the core join
+for its sum-bearing dependencies. The private games import each new
+record directly from the module that defines it. The merged Frames
+build approved 485 sites with 375 residual checks on each target.
+The six separate programs have independent counts in evidence.json.
+The full core join now has 209 sources and verification approved
+6,895 of 12,535 sites on each target.
+
+The new [benchmark](bench.csv) gave medians of 120.29 ms Rust and
+53.91 ms K for 2,000 overlapping orders across eight rounds. The
+combined child peaked at 24,472 KiB. As before, these figures describe
+the small ordering routine on the shared machine.
+
+## Clean archive result on Update 6
+
+Archive 6545f1f606 ran from a fresh Cargo and Laser cache with
+CARGO_PROFILE_DEV_DEBUG=0 on Linux x86-64. The 78 main, 51 additional,
+10 warm, 13 storage and 124 new game tests passed on all four paths.
+The receipt counts 886 vector records and 91 live refusals. Each
+key entry also matched one million generated inputs. All 18 linked
+bindings returned during tests and all 18 bypasses were detected.
+Core passed 887 cases with 19 ignored. Drift passed 16. The assigned
+files passed 98 cases by default and three measurements in release.
+
+The archived group files matched their initial hashes after the run.
+The receipt records both tool digests. In scratch, changing either
+tool hash, the compiler pin or one source or replay in each of the
+six graphs made the input check fail. Restoring those files made
+the check pass. The original Core test directories and Drift sources
+matched the overlay byte for byte. The macOS linker branch remains
+untested here. These are local results without a new independent
+audit.
+
+## Shared Look operations
+
+The eight rows named by the lead now use the shared
+[buffer](../shared/look_buffer.lsrk), [comparison](../shared/equality.lsrk),
+[lifetime](../shared/boxes.lsrk) and [declaration](../shared/declaration.lsrk)
+operations where applicable. These are imports in closed game graphs.
+The check resolves sibling imports in scratch and compares each source
+byte for byte with the provider. It includes their bytes in the game
+digests. The join keeps the public session ABI. No host address or
+arena escapes a game invocation.
+
+* In preparation the Fragile control owns one countdown for the batch.
+  The low word determines equality. The box serial identifies a copy.
+  Brittle fails during cloning and leaves an empty destination.
+* The ordered arrival path fills the original box and clones into a
+  spare. Retained stages reuse the physical hint only at the saved
+  owner, Look and birth. The first 45 Field records cover five sizes
+  and nine presentations with changing and sleeping values. Twelve
+  owner competition records come from the debug present_fixes game.
+  A stale birth costs the rejected read plus the fallback scan.
+* Publication keeps a pending count and a release cursor. A last clone
+  failure cancels all reservations, including the incomplete candidate.
+  A comparison failure keeps the old visible values. A destructor can
+  fail after taking its value. Resuming the drain sees that empty box.
+  Fifteen stock records exercise the batch. The separate full loan
+  publishes through Looks and releases retired tokens from the same
+  pool that supplied the hints. The forced short edit loan checks
+  rollback before the successful presentation.
+* Scope turns reuse the five harvested rounds of lengths 3, 83, 84,
+  83 and 3. Within-run repeats coalesce before reservation. A second
+  scope gets status 3 while the first holds the row.
+* The four machine routes call Compared. Allocated compares equal
+  even on rerun with a fresh allocation. Its drop serials and claim
+  counts are read after each interrupted and resumed cleanup.
+* The instance game has one piece per entity. Reverse visitation keeps
+  births stable. The Look judgments are counted separately from the
+  source's ordering judgments. The one matching probe per declaration
+  is charged from the shared lookup.
+
+### Field measurements
+
+The [Field entry](oracle/field.lsrk) spawns zeroes in a Value arena.
+Each tick increments every Value. [Presentation](field.lsrk) appends
+the sorted arrivals once and then stages Seen through the retained
+declaration bank. It checks added plus changed on every presentation,
+the previous and current payloads and one judgment per retained key.
+The timed call excludes ticking. It includes the value checks.
+
+The [stock log reader](oracle/field.py) takes the original debug tests'
+observations in single-threaded order. The [vectors](oracle/field.txt)
+hold size, seed, changed count and refusal. The search-only test prints
+only a bound and probe count, so its changed column gives the Field
+invariant. The fault checks use the source predicates. Index shapes and
+growth policy differ, so the exact seeded probe and allocation totals
+can differ. Seed 1 performs a second lookup, seed 2 materializes a fresh
+declaration vector and seed 3 discards the hint and searches by owner.
+The search charges each inspected slot and the subsequent physical probe.
+
+An unmodified release archive, a build with forced checks under ASan
+and UBSan, a separately observed native executable and the release Wasm
+module must return identical reports. The [native observer](oracle/field.c)
+wraps the generated presentation symbol and counts malloc and realloc
+in the generated translation units. It forwards calls unchanged.
+Wasm reports the populated fresh vector and probes. Allocation numbers
+and elapsed time come only from the native observer. The 120-step case
+retains 100 durations after discarding the first 20. Pilot exercises
+small controls, including malformed tick data. The large workloads use
+the compiled targets.
+
+| Rows | Changed on step 9 | Normal reads | Normal allocations | SecondLookup reads | FreshRun allocations | SearchRetainedSlot reads |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1,000 | 1,000 | 0 | 9,987 | 5 | 9,987 |
+| 64,000 | 64,000 | 64,000 | 0 | 1,022,481 | 11 | 1,022,481 |
+
+### Mutation checks with shared imports
+
+The [new samples](oracle/mutations/seams/) record seed 13 and the
+compiler pin. Run from Frames with TMPDIR outside the checkout.
+The mutation copy needs the path to the same core providers.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for subject in copies staging batch machine instances field; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+| Implementation | Sampled | Initially refused | Refused by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| copies | 40 | 36 | 2 | 2 |
+| staging | 40 | 36 | 3 | 1 |
+| batch | 40 | 38 | 1 | 1 |
+| machine | 40 | 33 | 3 | 4 |
+| instances | 40 | 34 | 0 | 6 |
+| field | 40 | 35 | 2 | 3 |
+| Total | 240 | 212 | 11 | 17 |
+
+The six sweeps returned nonzero with the listed survivors. None timed
+out. See [the equivalence arguments](mutation-survivors.tsv). The two
+positions for the same instance equality edit share one explanation.
+The unchanged implementations keep their earlier samples. The full
+check also skips gc_buffer_stage and separately substitutes the previous
+token. The first change fails test_gc_frames_staging_0 and the second
+fails test_gc_frames_stage_limits. The unused import is removed for
+those two changes so a compiler diagnostic cannot satisfy the check.
+
+### Update 7 measurements
+
+The clean run used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+At 64,000 rows the median Field presentation over the last 100 steps
+was 51,042,389 ns. The range was 16,383,803 to 87,922,713 ns. The
+first 20 steps are excluded, as in the Rust test.
+
+The [eight ordering pairs](bench-update7.csv) measure 2,000 overlapping
+orders per round. Median times were 321.44 ms for Rust and 164.15 ms
+for K. The paired process peaked at 24,880 KiB. Shared host
+contention varied across runs. Keep each Rust and K comparison within
+the same run.
+
+Lean approved 487 of 860 library sites on each target, two more
+than on Update 6. The release entries have these counts in both
+the Rust-free build and the fresh archive build. Each row describes
+the entry reported by verify. The imported modules have their own
+sites.
+
+| Entry | Approved | Residual |
+| --- | ---: | ---: |
+| field | 8 | 2 |
+| batch | 12 | 26 |
+| staging | 24 | 35 |
+| copies | 90 | 40 |
+| cleanup | 11 | 10 |
+| machine | 43 | 34 |
+| readers | 12 | 8 |
+| instances | 48 | 15 |
+| declarations | 18 | 18 |

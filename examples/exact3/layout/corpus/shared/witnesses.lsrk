@@ -1,0 +1,27 @@
+from "shared.lsrk" import LcReduced, LcWitness, LcDifference
+
+pub fn lc_reduced_add(edit rows: Arena[LcReduced], value: LcReduced, nodes, lists: u32, edit differences: Arena[LcDifference]) -> bool:
+	if value.root>=nodes or value.expected>=lists or value.difference>=differences.len: return false
+	let d=differences.at(value.difference)
+	if d.edge==0 or d.mask>3: return false
+	if value.actual>=lists and (d.edge!=3 or value.actual!=4294967295): return false
+	return rows.push(value)
+
+pub fn lc_witness(edit differences: Arena[LcDifference], id, display, parent, diff: u32) -> LcWitness:
+	requires diff<differences.len
+	let d=differences.at(diff)
+	var w=LcWitness(reduction_id: id, display:, parent_display: parent, edge: d.edge, change: diff+1, delta: 0)
+	if d.mask==3 and d.edge!=1 and d.edge!=3:
+		w.change=0
+		w.delta=as_i64(d.actual)-as_i64(d.expected)
+	return w
+
+pub fn lc_witness_kept(edit differences: Arena[LcDifference], a, b: LcWitness) -> bool:
+	if a.reduction_id!=b.reduction_id or a.display!=b.display or a.parent_display!=b.parent_display or a.edge!=b.edge: return false
+	if a.change==0 or b.change==0: return a.change==b.change and a.delta==b.delta
+	if a.change>differences.len or b.change>differences.len: return false
+	let x=differences.at(a.change-1)
+	let y=differences.at(b.change-1)
+	if x.mask!=y.mask or x.edge!=a.edge or y.edge!=b.edge: return false
+	if (x.mask&1)!=0 and x.expected!=y.expected: return false
+	return (x.mask&2)==0 or x.actual==y.actual
