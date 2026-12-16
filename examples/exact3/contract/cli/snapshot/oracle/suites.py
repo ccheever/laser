@@ -66,6 +66,7 @@ def check_probes(binary,required,env):
     step['calls']=dict(Counter(fn for case,fn in visits))
     step['unreached_tests']=sorted(required-{case for case,fn in visits})
     step['reached_tests']=len(required)-len(step['unreached_tests'])
+    assert not step['unreached_tests'],step['unreached_tests']
     for name in entries:
         for fault in ('skip','replace'):
             output=run(3,fault+'_'+name,args,cwd=cwd,exits=(101,),SNAPSHOT_FAULT=fault+'/'+name,**env)

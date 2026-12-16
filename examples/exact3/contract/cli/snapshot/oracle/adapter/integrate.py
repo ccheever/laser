@@ -52,6 +52,18 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     cli_k::cli_snapshot_local_image(&events).unwrap()
 }
 """)
+    if 'styles' in modules:
+        replace('snapshot.rs','fn referenced_styles(',None,
+                (here/'styles.rs').read_text()+(here/'resolve.rs').read_text())
+        replace('snapshot.rs','styles: &HashSet<String>',') -> Result<(), Vec<CompileError>> {','styles: &[u8]')
+        replace('snapshot.rs','    for s in file.styles.iter().filter(', '        attrs(&format!("style',"""
+    for (s,flag) in file.styles.iter().zip(styles) {
+        if *flag==0 {continue;}
+""")
+        replace('snapshot/entry.rs','    file.styles.retain(', '    // No handler',"""
+    let mut flags=styles.into_iter();
+    file.styles.retain(|_|flags.next().unwrap()!=0);
+""")
     if 'inline' in modules:
         replace('snapshot/inline.rs','use exact_kernel_style::{Display, NodeType, PropId};','use exact_plan::', 'use exact_kernel_style::{Display, PropId};')
         replace('snapshot/inline.rs','    for (width, height) in ', '        let fail =',"""
