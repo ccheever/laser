@@ -34,3 +34,5 @@ Stage them beside queue.lsrk in the group build directory.
 * loop/tests/queue_receipts.rs, 1,119 lines. The first failed-unit
   fixture invokes the gate before queue submit. Its passing command
   count is zero. See repro/receipts.lsrk and the stock panic at line 179.
+* loop/tests/queue_receipts/preview.rs, 1,002 lines. The failed gate
+  stops the follow-up preview comparisons. See repro/preview.lsrk.
