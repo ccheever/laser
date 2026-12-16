@@ -101,3 +101,36 @@ pub fn test_ce_snapshot_bucket_bounds() -> bool:
 	rows[3]=1
 	if ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 0)!=4294967295: return false
 	return ce_snapshot_bucket(rows: rows.as_slice(), at: 0, nodes: 1, arms: 1)==2
+
+// The directory has nodes + 2*arms + 2 words. Check its domain before
+// looking at loan capacities, including sums that cannot fit in u32.
+fn ce_snapshot_directory_size(n, a: u32) -> u32:
+	var rows: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	return ce_plan_index_new(rows: rows.as_slice().take(0), nodes: n, arms: a, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())
+
+pub fn test_ce_snapshot_wide_directory() -> bool:
+	if ce_snapshot_directory_size(n: 4294967292, a: 0)!=1: return false
+	if ce_snapshot_directory_size(n: 4294967293, a: 0)!=2: return false
+	if ce_snapshot_directory_size(n: 4294967294, a: 0)!=2: return false
+	if ce_snapshot_directory_size(n: 0, a: 2147483646)!=1: return false
+	if ce_snapshot_directory_size(n: 0, a: 2147483647)!=2: return false
+	return ce_snapshot_directory_size(n: 4294967295, a: 4294967295)==2
+
+pub fn test_ce_snapshot_invalid_child() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	if ce_plan_index_new(rows: rows.as_slice().take(5), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=2: return false
+	rows[0]=1
+	rows[2]=2
+	rows[5]=2
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=2: return false
+	rows[2]=1
+	rows[1]=4294967294
+	if ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())!=0 or e[0]!=4294967295: return false
+	rows[1]=4294967295
+	return ce_plan_index_new(rows: rows.as_slice(), nodes: 1, arms: 0, edit offsets: d.as_mut_slice(), edit each: e.as_mut_slice(), edit ids: p.as_mut_slice())==2
