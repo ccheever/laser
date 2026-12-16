@@ -17,6 +17,23 @@ def traced(root,work):
         check='LaserError::from_status(st)?;'
         assert source[start:end].count(check)==1 and 'unsafe { laser_cli_'+name+'(' in source[start:end]
         source=source[:start]+source[start:end].replace(check,check+'\n    '+op)+source[end:]
+    seam=(work/'seam_abi/publish_seams.rs').read_text()
+    names=re.findall(r'(?m)^pub fn (cli_\w+)\(',seam)
+    assert names
+    for name in names:
+        start=seam.index('pub fn '+name+'(')
+        point=seam.index('{',start)+1
+        guard=f'\n    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("omit_{name}") {{words.fill(0);return Ok(0)}}'
+        seam=seam[:point]+guard+seam[point:]
+        point=seam.index('    Ok(out_ret)',point)
+        guard=f'    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("id_{name}") {{words[1]^=1;}}\n'
+        if name=='cli_surface_declarations':
+            guard=guard.replace('words[1]^=1;', 'if out_ret==4 { words[1]^=1; }')
+        if name in ('cli_reach_source','cli_reach_resolve'):
+            guard=guard.replace('words[1]^=1;', 'words[0]^=1;')
+        seam=seam[:point]+guard+seam[point:]
+    (work/'seam_controls.rs').write_text(seam)
+    source+='\n#[path="seam_controls.rs"] mod seams;\npub use seams::{'+','.join(names)+'};\n'
     (work/'traced.rs').write_text(source+(root/'oracle/adapter/trace.rs').read_text())
 
 def instrument(module,source):

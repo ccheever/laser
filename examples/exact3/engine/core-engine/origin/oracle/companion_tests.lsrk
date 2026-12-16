@@ -1,0 +1,119 @@
+fn ce_origin_rev(step:u32, native, ready, previous, success, present, changed:bool) -> u32:
+	return ce_take_revision_with_terminal(prior:step,native:,ready:,previous:,success:,present:,changed:)
+
+fn ce_origin_grid_case(chord,acted,prev:u32, rev:u64, opacity,white:u32) -> bool:
+	let did=ce_origin_acted(writes:chord!=0,font:false,modals:false,commands:0,prior_commands:0,work:0,prior_work:0)
+	if did!=(acted==1): return false
+	var paint:u32=1056964608
+	if chord==2: paint=1063675494
+	let meta=ce_origin_node(strings:4,flags:0,styled:true,border:0,style:1065353216,decoration:0,slant:0,white:1,overflow:0,painted:true,paint:,scroll:false,bottom:0)
+	let change=ce_origin_metadata_change(held:true,previous:prev==1,negative:false,was_negative:false,site:true,opacity:meta.opacity,old:1056964608)
+	var step:u32=0
+	for i in 0..<6:
+		step=ce_origin_rev(step:,native:false,ready:did,previous:prev==1,success:true,present:prev==0,changed:change)
+		if step==6: return rev==0
+		if step==5: return rev==as_u64(prev)+1 and meta.opacity==opacity and as_u32(meta.white_space)==white
+	return false
+
+fn ce_origin_list_case(rev,stamp:u64, found,scrollable:u32) -> bool:
+	let comp=ce_origin_snapshot(revision:rev,opened:true,modals:0,nodes:1)
+	return comp.revision==stamp and comp.nodes==found and scrollable==1 and ce_origin_strings(test_id:true,href_length:0)==0
+
+@export_abi
+pub fn test_ce_origin_publication() -> bool:
+	if ce_open_terminal()!=5 or ce_open_modals(opened:false,present:true) or ce_open_modals(opened:true,present:false): return false
+	if not ce_open_modals(opened:true,present:true): return false
+	let empty=ce_origin_snapshot(revision:42,opened:false,modals:3,nodes:4)
+	if empty.nodes!=0 or empty.open_modals!=0 or empty.revision!=42: return false
+	let shown=ce_origin_snapshot(revision:43,opened:true,modals:3,nodes:4)
+	if shown.open_modals!=3 or shown.nodes!=4: return false
+	if ce_origin_rev(step:1,native:true,ready:true,previous:true,success:true,present:false,changed:true)!=6: return false
+	if ce_origin_rev(step:1,native:false,ready:true,previous:false,success:true,present:false,changed:true)!=6: return false
+	if ce_origin_rev(step:1,native:true,ready:false,previous:false,success:true,present:true,changed:false)!=5: return false
+	if ce_origin_rev(step:3,native:false,ready:true,previous:true,success:true,present:true,changed:true)!=4: return false
+	if ce_origin_rev(step:4,native:false,ready:true,previous:true,success:false,present:true,changed:true)!=7: return false
+	if ce_origin_rev(step:5,native:false,ready:true,previous:true,success:true,present:true,changed:true)!=0: return false
+	if ce_origin_metadata_change(held:false,previous:true,negative:true,was_negative:false,site:true,opacity:1,old:0): return false
+	if ce_origin_metadata_change(held:true,previous:false,negative:true,was_negative:false,site:true,opacity:1,old:0): return false
+	if not ce_origin_metadata_change(held:true,previous:true,negative:true,was_negative:false,site:false,opacity:0,old:0): return false
+	if ce_origin_metadata_change(held:true,previous:true,negative:true,was_negative:true,site:false,opacity:1,old:0): return false
+	if not ce_origin_metadata_change(held:true,previous:true,negative:false,was_negative:false,site:true,opacity:2147483648,old:0): return false
+	if ce_origin_opacity(painted:false,paint:0,styled:true,style:12)!=12: return false
+	return ce_update_terminal_surface(prior:1,opened:true,success:true,changed:true)==4
+
+@export_abi
+pub fn test_ce_origin_meta() -> bool:
+	if ce_origin_keyword(b"Password")!=1 or ce_origin_keyword(b"PASSWORc")!=0: return false
+	if ce_origin_keyword(b"TrUe")!=2 or ce_origin_keyword(b"MaRkDoWn")!=3: return false
+	if ce_origin_keyword(b"\xff")!=255 or ce_origin_keyword(b"log")!=4: return false
+	if ce_origin_keyword(b"q\x09log\x0a")!=4 or ce_origin_keyword(b"x\x0clog\x0d")!=4: return false
+	if ce_origin_keyword(b"x log")!=4 or ce_origin_keyword(b"x\x0blog")!=0: return false
+	if ce_origin_keyword(b"Xlog")!=0 or ce_origin_keyword(b"abc ")!=0 or ce_origin_keyword(b"Log")!=0: return false
+	if ce_origin_negative(integer:true,index:0) or ce_origin_negative(integer:false,index:-1): return false
+	if not ce_origin_negative(integer:true,index:-1): return false
+	if ce_origin_strings(test_id:false,href_length:1)!=3 or ce_origin_strings(test_id:true,href_length:0)!=0: return false
+	let flags=ce_origin_flags(site:true,control:1,role:false,tokens:4,busy:false,busy_text:2,markup:3,declared:true,press:true,key:true,negative:true)
+	if flags!=127: return false
+	if ce_origin_flags(site:false,control:1,role:true,tokens:0,busy:true,busy_text:0,markup:0,declared:true,press:true,key:true,negative:false)!=6: return false
+	if ce_origin_flags(site:true,control:0,role:false,tokens:0,busy:false,busy_text:0,markup:0,declared:false,press:true,key:true,negative:false)!=0: return false
+	let a=ce_origin_node(strings:3,flags:,styled:true,border:42,style:7,decoration:1,slant:2,white:3,overflow:4,painted:false,paint:5,scroll:true,bottom:-96)
+	if a.flags!=255 or a.opacity!=7 or a.border_style!=42 or a.strings!=3 or a.decoration!=1 or a.slant!=2 or a.white_space!=3 or a.overflow!=4: return false
+	if a.content_bottom!=3217031168: return false
+	let b=ce_origin_node(strings:0,flags:1,styled:false,border:42,style:7,decoration:1,slant:2,white:3,overflow:4,painted:false,paint:5,scroll:false,bottom:96)
+	return b.opacity==1065353216 and b.border_style==0 and b.flags==1 and b.content_bottom==0 and b.white_space==0
+
+@export_abi
+pub fn test_ce_origin_order() -> bool:
+	var a:FixedArray[u32,7]=fixed_new()
+	var b:FixedArray[u64,7]=fixed_new()
+	a[0]=4
+	a[1]=0
+	a[2]=5
+	a[3]=3
+	a[4]=4
+	a[5]=4294967295
+	a[6]=0
+	b[0]=72
+	if ce_origin_nodes(keys:a.as_slice(),edit order:b.as_mut_slice().take_mut(6))!=4294967296 or b[0]!=72: return false
+	if ce_origin_nodes(keys:a.as_slice().take(0),edit order:b.as_mut_slice())!=0: return false
+	if ce_origin_nodes(keys:a.as_slice(),edit order:b.as_mut_slice())!=5: return false
+	return b[0]==6 and b[1]==12884901891 and b[2]==17179869188 and b[3]==21474836482 and b[4]==18446744069414584325
+
+fn ce_origin_dismiss(step:u32, opened, closed, dialog, cancel, success, routed:bool) -> u32:
+	return ce_dismiss_terminal_modal(prior:step,opened:,closed:,dialog:,cancel:,success:,routed:)
+
+@export_abi
+pub fn test_ce_origin_keys() -> bool:
+	if ce_dispatch_terminal_key(target:true,handler:true,modal:true,boundary:true,fallback:false)!=1: return false
+	if ce_dispatch_terminal_key(target:true,handler:false,modal:true,boundary:true,fallback:false)!=3: return false
+	if ce_dispatch_terminal_key(target:true,handler:false,modal:true,boundary:false,fallback:false)!=2: return false
+	if ce_dispatch_terminal_key(target:false,handler:true,modal:false,boundary:false,fallback:false)!=4: return false
+	if ce_dispatch_terminal_key(target:true,handler:false,modal:true,boundary:true,fallback:true)!=5: return false
+	if not ce_origin_acted(writes:false,font:true,modals:false,commands:0,prior_commands:1,work:0,prior_work:1): return false
+	if not ce_origin_acted(writes:false,font:false,modals:true,commands:0,prior_commands:1,work:0,prior_work:1): return false
+	if not ce_origin_acted(writes:false,font:false,modals:false,commands:1,prior_commands:0,work:0,prior_work:1): return false
+	if not ce_origin_acted(writes:false,font:false,modals:false,commands:0,prior_commands:1,work:1,prior_work:0): return false
+	if ce_origin_acted(writes:false,font:false,modals:false,commands:0,prior_commands:1,work:0,prior_work:1): return false
+	if ce_close_terminal_modal_silently(opened:false,closed:true) or ce_close_terminal_modal_silently(opened:true,closed:false): return false
+	if not ce_close_terminal_modal_silently(opened:true,closed:true): return false
+	for i in 0..<5:
+		if ce_origin_dismiss(step:i,opened:true,closed:true,dialog:true,cancel:true,success:true,routed:true)!=i+1: return false
+	if ce_origin_dismiss(step:0,opened:false,closed:false,dialog:true,cancel:true,success:true,routed:true)!=6: return false
+	if ce_origin_dismiss(step:1,opened:true,closed:false,dialog:true,cancel:true,success:true,routed:true)!=6: return false
+	if ce_origin_dismiss(step:2,opened:true,closed:true,dialog:false,cancel:true,success:true,routed:true)!=5: return false
+	if ce_origin_dismiss(step:2,opened:true,closed:true,dialog:true,cancel:false,success:true,routed:true)!=5: return false
+	if ce_origin_dismiss(step:3,opened:true,closed:true,dialog:true,cancel:true,success:false,routed:true)!=7: return false
+	if ce_origin_dismiss(step:3,opened:true,closed:true,dialog:true,cancel:true,success:true,routed:false)!=5: return false
+	return ce_origin_dismiss(step:5,opened:true,closed:true,dialog:true,cancel:true,success:true,routed:false)==0
+
+@export_abi
+pub fn test_ce_origin_commands() -> bool:
+	if ce_drain_terminal_commands(selected:false,tag:0,scheme:1)!=11: return false
+	if ce_drain_terminal_commands(selected:true,tag:0,scheme:0)!=3: return false
+	if ce_drain_terminal_commands(selected:true,tag:0,scheme:1)!=1: return false
+	if ce_drain_terminal_commands(selected:true,tag:0,scheme:2)!=2: return false
+	for i in 1..<7:
+		if ce_drain_terminal_commands(selected:true,tag:i,scheme:0)!=i+3: return false
+	for i in 7..<11:
+		if ce_drain_terminal_commands(selected:true,tag:i,scheme:0)!=0: return false
+	return ce_drain_terminal_commands(selected:true,tag:11,scheme:0)==10

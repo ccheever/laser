@@ -173,3 +173,44 @@ In counted.rs the default row is the zero registration. For
 records/seams.rs selector 4 distinguishes Y-only notification.
 The store, observer lists and pose-order callback still block
 those files.
+
+## Producer subscriptions
+
+Import RcProducerCalls, RcDeadlines and the six operations below from
+shared/callbacks.lsrk. A registration starts with zeroed calls.
+The two stored hook types can leave Rust. External Producer bodies
+and their borrowed arguments still prevent whole-file completion.
+
+### producer
+
+In producer.rs remove Deadline and both optional function pointers.
+Store RcProducerCalls. In producer/registrar.rs use rc_hook_install
+with event 0. In adding.rs and producer/sync.rs keep the external
+producer and records loan until their owners can provide them.
+
+### sync
+
+In renderer.rs replace the deadline vector with RcDeadlines. Call
+rc_deadline_admit after the registration succeeds. If it returns a
+prior tail, lend that row to rc_deadline_link. In renderer/sync.rs
+keep actual producer.sync calls and the world borrow in the host.
+
+### frame
+
+In frame/report.rs use rc_deadline_first and rc_deadline_resume to
+request one producer at a time. Do not visit idle producers. The
+host supplies only the requested until answer. Frame construction
+and frame/plan.rs still borrow device and producer objects.
+
+### arrival
+
+In arrival.rs use rc_hook_install with event 1. Replace the stored
+pending function with rc_hook_pending and hand the returned tick
+to the external sync call. The shelf still owns live token references.
+
+### passes, device and assets
+
+The subscription API supplies neither draw nor resource callbacks.
+Keep batch.rs, phases.rs, post.rs, buffers.rs, gpu/named.rs,
+gpu/pipelines.rs and layers.rs partial. A deadline indicates a
+producer to query, never permission to evaluate a draw callback.

@@ -12,3 +12,4 @@ identity.lsrk
 tokens.lsrk
 calls.lsrk
 services.lsrk
+providers.lsrk

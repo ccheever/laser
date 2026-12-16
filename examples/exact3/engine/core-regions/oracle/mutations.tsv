@@ -99,3 +99,12 @@ forest.lsrk	decisions	if links.len%2!=0: return CR_NONE	if true: return 0
 argument.lsrk	shape_1	if kind==5: tag=JV_OPTION	if kind==5: tag=JV_NULL
 argument.lsrk	shape_2	name: fields[3*i+1]	name: 0
 argument.lsrk	shape_0	if jv_build(edit types: ts	if true or jv_build(edit types: ts
+initializers.lsrk	schedule_5	spans[arm]-1	spans[arm]+1
+initializers.lsrk	schedule_3	nodes[i].handlers!=0	nodes[i].handlers==0
+memo.lsrk	memo_rows	let index=derive-start	let index=derive+start
+memo.lsrk	memo_rows	row.token=used+1	row.token=used
+memo.lsrk	memo_rows	action!=3	action!=2
+memo.lsrk	live_slots	keys[count]=slot	keys[count]=0
+memo.lsrk	live_slots	if id==slot: return mid+1	if id==slot: return mid
+gate_state.lsrk	debits	outer and hook	outer or hook
+gate_state.lsrk	mut_gate_state	state.inside=initial	state.inside=0

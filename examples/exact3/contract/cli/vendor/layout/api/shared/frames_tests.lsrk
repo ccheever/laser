@@ -1,0 +1,153 @@
+from "frames.lsrk" import LaFrameOwner, LaFramePayload, LaChildResult, LaFrameCall, la_frame_owner, la_frame_payload, la_child_empty, la_frame_blank, la_frame_push, la_frame_begin, la_frame_current, la_frame_end, la_frame_finish, la_child_take, la_child_supply, la_frame_unwind
+
+pub fn test_la_frame_context_and_answer() -> bool:
+	var owner: LaFrameOwner=la_frame_owner(session: 101, generation: 102, job: 103, tree: 104, arena: 105)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var call: LaFrameCall=la_frame_blank()
+	var parent=la_frame_payload(node: 0x100000001, solver: 0, continuation: 0, kind: 0)
+	var child=la_frame_payload(node: 0x200000003, solver: 1, continuation: 3, kind: 1)
+	child.shaping=0x200000001
+	child.caller=parent.node
+	child.has_caller=1
+	child.run=0x8000000000000000
+	child.epoch=42
+	child.space=73
+	var popped=parent
+	var answer: LaChildResult=la_child_empty()
+	var budget: FixedArray[u32, 1]=fixed_new()
+	budget[0]=4
+	if la_frame_begin(edit owner:, stack:, waiting: false, recording: true, inline_cache: 7, remaining: 4, edit call:): return false
+	if not la_frame_push(edit owner:, edit stack:, frame: parent): return false
+	if not la_frame_push(edit owner:, edit stack:, frame: child): return false
+	if la_frame_begin(edit owner:, stack:, waiting: true, recording: true, inline_cache: 7, remaining: 4, edit call:): return false
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: true, inline_cache: 7, remaining: 4, edit call:): return false
+	if call.prior!=1 or call.inline_cache!=7 or call.depth!=2 or call.sequence!=1: return false
+	if call.arena!=105 or call.tree!=104 or call.frame.epoch!=42 or call.frame.space!=73: return false
+	if call.frame.node!=child.node or call.frame.continuation!=3 or call.frame.caller!=parent.node or call.frame.run!=child.run: return false
+	if not la_frame_current(owner:, call:): return false
+	if la_frame_begin(edit owner:, stack:, waiting: false, recording: true, inline_cache: 7, remaining: 4, edit call:): return false
+	if la_frame_push(edit owner:, edit stack:, frame: child): return false
+	if la_frame_end(edit owner:, call:, left: 5, edit budget: budget.as_mut_slice()): return false
+	budget[0]=3
+	if la_frame_end(edit owner:, call:, left: 2, edit budget: budget.as_mut_slice()): return false
+	budget[0]=4
+	if not la_frame_end(edit owner:, call:, left: 4, edit budget: budget.as_mut_slice()) or budget[0]!=3: return false
+	if la_frame_current(owner:, call:): return false
+	var intrinsic=la_child_empty()
+	intrinsic.tag=2
+	intrinsic.minimum=-1
+	intrinsic.maximum=44
+	if la_frame_finish(edit owner:, edit stack:, answer: intrinsic, has_revision: false, revision: 0, edit popped:): return false
+	answer.tag=1
+	if la_frame_finish(edit owner:, edit stack:, answer:, has_revision: true, revision: 7, edit popped:): return false
+	answer.proof=2
+	if not la_frame_finish(edit owner:, edit stack:, answer:, has_revision: true, revision: 7, edit popped:): return false
+	if owner.depth!=1 or popped.shaping!=child.shaping or popped.node!=child.node: return false
+	if stack.at(0).revision!=7 or stack.at(0).has_revision!=1 or stack.at(1).shaping!=0: return false
+	if la_frame_push(edit owner:, edit stack:, frame: child): return false
+	if la_child_take(edit owner:, edit answer:): return false
+	answer=la_child_empty()
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 3, edit call:): return false
+	if call.prior!=0 or call.child.tag!=1 or call.child.fragment!=0 or call.child.proof!=2 or call.sequence!=2: return false
+	if la_child_take(edit owner:, edit answer:): return false
+	if not la_frame_end(edit owner:, call:, left: 1, edit budget: budget.as_mut_slice()) or budget[0]!=1: return false
+	if not la_child_take(edit owner:, edit answer:) or answer.proof!=2: return false
+	if owner.answer.tag!=0 or owner.answer.proof!=0: return false
+	child.kind=2
+	child.has_revision=1
+	child.revision=6
+	if not la_frame_push(edit owner:, edit stack:, frame: child) or stack.len!=2: return false
+	if la_frame_finish(edit owner:, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	if not la_frame_finish(edit owner:, edit stack:, answer: intrinsic, has_revision: false, revision: 0, edit popped:): return false
+	if stack.at(0).revision!=7 or owner.answer.minimum!=-1 or owner.answer.maximum!=44: return false
+	return owner.depth==1 and owner.issued==2
+
+pub fn test_la_frame_foreign_or_retired() -> bool:
+	var owner=la_frame_owner(session: 1, generation: 2, job: 3, tree: 4, arena: 5)
+	var frame=la_frame_payload(node: 7, solver: 7, continuation: 3, kind: 2)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var call=la_frame_blank()
+	var answer=la_child_empty()
+	var budget: FixedArray[u32, 1]=fixed_new()
+	if la_child_supply(edit owner:, answer:): return false
+	if la_child_take(edit owner:, edit answer:): return false
+	for i in 0..<4:
+		var bad=frame
+		if i==0: bad.solver=8
+		if i==1: bad.kind=3
+		if i==2: bad.has_caller=2
+		if i==3: bad.has_revision=2
+		if la_frame_push(edit owner:, edit stack:, frame: bad): return false
+	if not la_frame_push(edit owner:, edit stack:, frame:): return false
+	owner.issued=0xffffffffffffffff
+	if la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 0, edit call:): return false
+	owner.issued=0
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 0, edit call:): return false
+	for i in 0..<7:
+		var wrong=call
+		if i==0: wrong.session=0
+		if i==1: wrong.generation=0
+		if i==2: wrong.job=0
+		if i==3: wrong.tree=0
+		if i==4: wrong.arena=0
+		if i==5: wrong.depth=0
+		if i==6: wrong.sequence=0
+		if la_frame_current(owner:, call: wrong): return false
+		if la_frame_end(edit owner:, call: wrong, left: 0, edit budget: budget.as_mut_slice()): return false
+	if not la_frame_end(edit owner:, call:, left: 0, edit budget: budget.as_mut_slice()) or budget[0]!=0: return false
+	answer.tag=3
+	answer.detail=0xffffffffffffffff
+	if not la_child_supply(edit owner:, answer:): return false
+	if la_child_supply(edit owner:, answer:): return false
+	if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 0, edit call:): return false
+	if call.child.tag!=3 or call.child.detail!=0xffffffffffffffff: return false
+	if not la_frame_unwind(edit owner:, edit stack:, edit popped: frame): return false
+	if la_frame_current(owner:, call:) or owner.open!=0 or owner.depth!=0 or frame.node!=7: return false
+	if la_frame_unwind(edit owner:, edit stack:, edit popped: frame): return false
+	answer=la_child_empty()
+	return la_child_take(edit owner:, edit answer:) and answer.tag==3
+
+pub fn la_frame_guard(edit budget: Slice[u32]) -> bool:
+	var owner=la_frame_owner(session: 1, generation: 1, job: 1, tree: 1, arena: 1)
+	return la_frame_end(edit owner:, call: la_frame_blank(), left: 0, edit budget:)
+
+pub fn test_la_frame_reply_boundaries() -> bool:
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var owner=la_frame_owner(session: 1, generation: 2, job: 3, tree: 4, arena: 5)
+	var frame=la_frame_payload(node: 1, solver: 0, continuation: 0, kind: 0)
+	var answer=la_child_empty()
+	var popped=frame
+	answer.tag=1
+	answer.proof=4
+	if la_child_supply(edit owner:, answer:): return false
+	answer.proof=3
+	if not la_child_supply(edit owner:, answer:): return false
+	answer=la_child_empty()
+	if not la_child_take(edit owner:, edit answer:) or answer.proof!=3: return false
+	if la_frame_finish(edit owner:, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	if not la_frame_push(edit owner:, edit stack:, frame:): return false
+	frame.has_revision=1
+	frame.revision=11
+	if not la_frame_push(edit owner:, edit stack:, frame:): return false
+	var bad=owner
+	bad.depth=3
+	if la_frame_finish(edit owner: bad, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	bad=owner
+	bad.open=42
+	if la_frame_finish(edit owner: bad, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	bad=owner
+	if not la_child_supply(edit owner: bad, answer:): return false
+	if la_frame_finish(edit owner: bad, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	if not la_frame_finish(edit owner:, edit stack:, answer:, has_revision: false, revision: 5, edit popped:): return false
+	if stack.at(0).revision!=11 or stack.at(0).has_revision!=1: return false
+	answer=la_child_empty()
+	if not la_child_take(edit owner:, edit answer:): return false
+	frame.kind=2
+	if not la_frame_push(edit owner:, edit stack:, frame:): return false
+	answer.tag=2
+	if la_frame_finish(edit owner:, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	answer.proof=0
+	if la_frame_finish(edit owner:, edit stack:, answer:, has_revision: true, revision: 5, edit popped:): return false
+	answer.tag=3
+	if la_frame_finish(edit owner:, edit stack:, answer:, has_revision: false, revision: 0, edit popped:): return false
+	return owner.depth==2 and owner.answer.tag==0

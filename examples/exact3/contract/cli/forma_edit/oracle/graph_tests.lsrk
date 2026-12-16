@@ -1,0 +1,38 @@
+pub fn test_cli_fe_graph() -> bool:
+	let data=b"\x04\x00\x00\x00/app\x0f\x00\x00\x00/app/z.contract\x0f\x00\x00\x00/app/a.contract\x13\x00\x00\x00/app/pkg/p.contract\x08\x00\x00\x00/app/pkg\x16\x00\x00\x00/app/.exact/a.contract\x1e\x00\x00\x00/app/s/node_modules/x.contract\x0e\x00\x00\x00/app/.contract\x15\x00\x00\x00/app/named/a.contract\x0f\x00\x00\x00/app/x.contract\x10\x00\x00\x00/app2/q.contract\x0f\x00\x00\x00/app/\xff.contract\x0c\x00\x00\x00/app/w.forma\x01\x00\x00\x00/"
+	var rows: FixedArray[u32,36]=fixed_new()
+	rows[0]=8
+	rows[3]=27
+	rows[6]=46
+	rows[9]=8
+	rows[12]=81
+	rows[15]=107
+	rows[18]=141
+	rows[21]=159
+	rows[23]=1
+	rows[24]=184
+	rows[25]=1
+	rows[27]=203
+	rows[30]=223
+	rows[33]=242
+	var roots: FixedArray[u32,8]=fixed_new()
+	roots[2]=69
+	roots[6]=258
+	var errs: FixedArray[u32,1]=fixed_new()
+	errs[0]=4
+	var d: FixedArray[u32,15]=fixed_new()
+	if cli_fe_graph(data:,input: rows.as_slice(),pkg: roots.as_slice(),watch: errs.as_slice(),own: roots.as_slice(),failures: errs.as_slice(),changed: 8,edit dst: d.as_mut_slice())!=5: return false
+	if d[0]!=1 or d[1]!=0 or d[2]!=5 or d[3]!=27 or d[4]!=8: return false
+	if cli_fe_graph(data:,input: rows.as_slice(),pkg: roots.as_slice(),watch: errs.as_slice(),own: roots.as_slice(),failures: errs.as_slice().take(0),changed: 2,edit dst: d.as_mut_slice())!=5 or d[0]!=0 or d[1]!=CLI_FE_NONE: return false
+	if cli_fe_graph(data:,input: rows.as_slice().take(8),pkg: roots.as_slice(),watch: errs.as_slice(),own: roots.as_slice(),failures: errs.as_slice(),changed: 8,edit dst: d.as_mut_slice())!=-2: return false
+	rows[0]=CLI_FE_NONE
+	return cli_fe_graph(data:,input: rows.as_slice(),pkg: roots.as_slice(),watch: errs.as_slice(),own: roots.as_slice(),failures: errs.as_slice(),changed: 8,edit dst: d.as_mut_slice())==-2
+
+pub fn test_cli_fe_graph_conflicting_append() -> bool:
+	if not cli_fe_under(path: b"/app",root: b"/app"): return false
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var sources: Arena[CliSource]=arena_new(0)
+	if not units.push(CliSourceUnit(path: 0,origin: 0,home: 0,digest: 0,text: 0)): return false
+	var row: FixedArray[u32,3]=fixed_new()
+	return not cli_fe_sources(data: b"\x01\x00\x00\x00x",input: row.as_slice(),edit units:,edit table:,edit sources:)

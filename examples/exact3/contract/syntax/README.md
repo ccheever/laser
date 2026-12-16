@@ -975,3 +975,22 @@ rows to distinguish a delimiter leaf from the end of a comment.
 Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
 mutation processes. The default is one. All jobs use separate
 filenames and require failure in the selected test family.
+
+## File, expression and attribute consumers
+
+[EXPORTS.md](EXPORTS.md) lists the standalone shared/document.lsrk
+interface for contract/lower and contract/cli. File assembly accepts
+the live declaration stream in grammar order. The lease indexes the
+checked syntax tree, retains original source occurrences across
+expansion and rejects cycles before publishing a batch of edits.
+The parser still has outstanding source productions and normalization.
+The four requests in SEAMS.tsv overlap each other and are excluded
+from the Rust coverage totals.
+
+Run bash shared/document-check.sh for a sibling import, three-arm
+tests and freestanding probes. The full check additionally uses
+cursor/inspection.lsrk on the initialized prefixes returned by the
+joined lexer, expression and statement grammar. The host checks both
+preorder and direct child IDs against the independently decoded
+grammar fields. It compares all initialized native words with Wasm.
+The projection uses no Rust adapter inside the K parser.

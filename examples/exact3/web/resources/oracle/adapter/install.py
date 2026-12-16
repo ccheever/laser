@@ -123,6 +123,10 @@ def integrate():
     suite('fixtures',package,'--test','bar','--test','feed','--test','source_state','--test','resource_reuse','--','--include-ignored')
     suite('exact-web-routes-check','exact-web-routes-check')
     suite(package,package)
+    import sys
+    sys.path.insert(0,str(here.parent))
+    from failures import collect
+    collect(results)
     assert all(not r['exit'] and r['counts'] and r['counts'][0] for r in results.values())
 
 if __name__=='__main__': integrate()

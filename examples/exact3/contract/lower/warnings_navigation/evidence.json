@@ -45,7 +45,15 @@
     "rustc --edition=2021 -Awarnings $OBSERVED_DEPS --test tests/served_lowering.rs -o $WORK/capture/served_lowering",
     "$WORK/capture/served_lowering",
     "rustc --edition=2021 -Awarnings $OBSERVED_DEPS --test tests/svg_conditions.rs -o $WORK/capture/svg_conditions",
-    "$WORK/capture/svg_conditions"
+    "$WORK/capture/svg_conditions",
+    "cargo test --locked --offline -p contract-lower -- --skip warnings::wn_vector_replay",
+    "cargo test --locked --offline -p contract-lower --lib warnings::wn_vector_replay -- --exact --nocapture",
+    "cargo test --locked --offline -p exact-core-eval",
+    "cargo test --locked --offline -p contract --test multi_window_1212",
+    "cargo test --locked --offline -p contract --test it -- warnings:: launch_identity:: routeless_header:: navigation_bar:: warnings_screens:: search_tab:: fixed_beside:: miswiring::a_replace_ miswiring::a_select_after_ miswiring::navigation_back_",
+    "cargo test --locked --offline -p contract --lib",
+    "cargo test -p contract-lower --lib --locked --offline --no-run --message-format=json",
+    "WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture"
   ],
   "rung1": {
     "approved": 2247,
@@ -178,5 +186,102 @@
     "distinct_across_both": 1550,
     "dependency_flags": "-L dependency=$CARGO_TARGET_DIR/debug/build/arcstr/aac8fcf3b3d57303/out -L dependency=$CARGO_TARGET_DIR/debug/build/block-buffer/8b791123e6c59498/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg-if/df78f9fa07959017/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/12caf2091193cdd8/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-lower/a0623e2169f5f2a8/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/8997f610c4098db2/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-types/8efd02abfe9f38b9/out -L dependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/74076bdf57a649d3/out -L dependency=$CARGO_TARGET_DIR/debug/build/crypto-common/610fe189ef6bc6f2/out -L dependency=$CARGO_TARGET_DIR/debug/build/cssparser/cfe647d2067a4c7e/out -L dependency=$CARGO_TARGET_DIR/debug/build/digest/64d62fec3dee5a9e/out -L dependency=$CARGO_TARGET_DIR/debug/build/displaydoc/55805759506c8c92/out -L dependency=$CARGO_TARGET_DIR/debug/build/dtoa/49103d0dac1d9004/out -L dependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/11551a02a590143b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-color/e189abc947d94c76/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-forma/87d44629dbe87171/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/0829d5e8b369ba98/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-location/1b8a83bcb45e464c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-motion/9c94ee8489b0f29e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-num/34a8851e61e82a40/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan/db356d3dc25f0b4e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-route/81f4cdb4ac62bd4a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-schema/14653cb87f141607/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/c38dd1c8ce7ca235/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/6f0def09f5afe079/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/15fa923bea3458a7/out -L dependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/46e6e27f9ef14869/out -L dependency=$CARGO_TARGET_DIR/debug/build/generic-array/80163a1c3698df67/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_collections/1305006c9b155845/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale/100510ed14fd4497/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/a1b4d538efa3ba32/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/8b2670fb32cdc244/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/0ee6f073c55a2a23/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/e7da1f7633a96468/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_provider/46871dd6badc7a5a/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/9488ac72b5d12ead/out -L dependency=$CARGO_TARGET_DIR/debug/build/libc/90c53ae6089c77a8/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/964b259b73f5c2b2/out -L dependency=$CARGO_TARGET_DIR/debug/build/litemap/12fb15866045cb6b/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/4b45b639063e5505/out -L dependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/0cde3ba97df619c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/potential_utf/56c609032ae339ff/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/e66ddbe4e38d7363/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/e0fe4c90da2534ab/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde/d95425a993dc758c/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/ffa13735e390431a/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_derive/b7517409ae8eb86d/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/6f2f56d41bed7392/out -L dependency=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out -L dependency=$CARGO_TARGET_DIR/debug/build/smallvec/cee028c891b14cf3/out -L dependency=$CARGO_TARGET_DIR/debug/build/smol_str/fc379755c3649212/out -L dependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/9e9a07bd677b3d03/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/3f40f312d0f7826d/out -L dependency=$CARGO_TARGET_DIR/debug/build/synstructure/8d2622298b681787/out -L dependency=$CARGO_TARGET_DIR/debug/build/tinystr/a1ea0eff9547d75e/out -L dependency=$CARGO_TARGET_DIR/debug/build/triomphe/1f75fb2c228b51f0/out -L dependency=$CARGO_TARGET_DIR/debug/build/typenum/7d6811f85215f68b/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/43ab554fa15d8522/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/5ed1369af88a335d/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf_types/1548adf2551802d1/out -L dependency=$CARGO_TARGET_DIR/debug/build/version_check/72827fcd33267501/out -L dependency=$CARGO_TARGET_DIR/debug/build/writeable/7894e0fc6b3f2de8/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke/a2d12944fe983594/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/fb4c396e2752dc7c/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom/c9374900cdc8412f/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/862ff5c2798345f9/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerotrie/632863d072823f2a/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec/037d97d186829e62/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/40b44612fb4c8ad6/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/1215132328bc3bb6/out --extern contract_lower=$WORK/capture/libnavigation_reference.rlib --extern contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/8997f610c4098db2/out/libcontract_syntax-8997f610c4098db2.rlib --extern contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/8efd02abfe9f38b9/out/libcontract_types-8efd02abfe9f38b9.rlib --extern contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/12caf2091193cdd8/out/libcontract_analyze-12caf2091193cdd8.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/0829d5e8b369ba98/out/libexact_kernel_style-0829d5e8b369ba98.rlib --extern exact_svg_file=$CARGO_TARGET_DIR/debug/build/exact-svg-file/6f0def09f5afe079/out/libexact_svg_file-6f0def09f5afe079.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/db356d3dc25f0b4e/out/libexact_plan-db356d3dc25f0b4e.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/81f4cdb4ac62bd4a/out/libexact_route-81f4cdb4ac62bd4a.rlib --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/9c94ee8489b0f29e/out/libexact_motion-9c94ee8489b0f29e.rlib --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/34a8851e61e82a40/out/libexact_num-34a8851e61e82a40.rlib --extern exact_color=$CARGO_TARGET_DIR/debug/build/exact-color/e189abc947d94c76/out/libexact_color-e189abc947d94c76.rlib --extern exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/87d44629dbe87171/out/libexact_forma-87d44629dbe87171.rlib --extern icu_locale=$CARGO_TARGET_DIR/debug/build/icu_locale/100510ed14fd4497/out/libicu_locale-100510ed14fd4497.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/6f2f56d41bed7392/out/libserde_json-6f2f56d41bed7392.rlib",
     "dependency_note": "OBSERVED_DEPS links the captured library. TEST_DEPS links the original contract_lower Cargo test artifact."
+  },
+  "rung3": {
+    "contract-lower": {
+      "tests": 205,
+      "ignored": 3,
+      "calls": 1116,
+      "ops": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "interfaces": {
+      "tests": 1,
+      "ignored": 0,
+      "calls": 567,
+      "ops": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "vectors": 465,
+      "bypasses_refused": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "exact-core-eval": {
+      "tests": 25,
+      "ignored": 0,
+      "calls": 0,
+      "ops": []
+    },
+    "multi_window_1212": {
+      "tests": 6,
+      "ignored": 0,
+      "calls": 6,
+      "ops": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "navigation": {
+      "tests": 73,
+      "ignored": 0,
+      "calls": 4085,
+      "ops": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "contract-lib": {
+      "tests": 110,
+      "ignored": 0,
+      "calls": 66,
+      "ops": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    }
   }
 }

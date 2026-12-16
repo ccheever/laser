@@ -148,12 +148,15 @@ An earlier assertion or driver failure exits 1.
 * `python3 -B oracle/join_check.py` stages the lead's assembly for
   this group, the lead subset, all landed groups, and a control
   excluding events. Run with TMPDIR under scratch.
+* `python3 -B repro/import_control.py` checks both staged import maps
+  against join.json and runs a minimal native verification. It returns
+  the verification status. See import-control.json for the provider error.
 
 
 ## Scope of the recorded run
 
 The 18 production K files contain 2,348 lines. The oracle contains
-1,467 Rust lines, 1,059 K test lines, 1,096 Python lines, 28 shell lines
+1,467 Rust lines, 1,059 K test lines, 1,100 Python lines, 28 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
 The adapter has 1,498 additional Rust lines. The provider examples
 under repro contain 54 K lines. Generated bindings, dependencies and

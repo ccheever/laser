@@ -10,8 +10,11 @@ At 513a16a27 the lead has removed both duplicate coverage rows.
 The group is the sole source of the two claims. The lead also
 supplies the common schema helpers once in the joined graph.
 The earlier scratch diagnostics in research.md are historical.
-The group now checks its 006 text snapshot against the published
-base directory. No additional parent change is requested.
+The group text copy also matches snapshot 007. The confirmed rows
+remain at rung 2. Fresh flow and resource vectors and per-function
+adapter checks need no schema or join changes. The probe reads the
+parent types and instruments only generated bindings in scratch.
+The original args[1] seed matches exactly once.
 
 ## Joining callers
 

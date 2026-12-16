@@ -1,0 +1,40 @@
+from "shared.lsrk" import CliActivePolicy, CliCompileCx, CliResolveInputs
+from "context.lsrk" import CliOverlay, cli_context_empty, cli_overlay_set
+from "resolve_inputs.lsrk" import cli_resolve_open, cli_resolve_borrow, cli_resolve_held
+from "workspace_policy.lsrk" import cli_under
+
+// Unix Path equality preserves the initial CurDir of a relative path.
+// All other current-directory components and repeated separators are
+// skipped by the component walk. ParentDir is always a literal segment.
+fn cli_initial_dot(path: Slice[u8]) -> bool:
+	return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)
+
+fn cli_overlay_equal(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if cli_initial_dot(a)!=cli_initial_dot(b): return false
+	return cli_under(root: a,path: b)>=0 and cli_under(root: b,path: a)>=0
+
+// Each ordered key borrows the text at the same ordinal. No payload
+// bytes need to cross the boundary for a membership request.
+@export_abi
+pub fn cli_overlay_lookup(ends: Slice[u32], keys, candidate, root: Slice[u8], bounded: bool) -> i64:
+	facets no_gc, fuel
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var inputs=cli_resolve_open(cx: cli_context_empty(0),session: true)
+	if bounded:
+		let policy=CliActivePolicy(root: 0,max_file_bytes: 0,max_total_read_bytes: 0,total_read_bytes: 0)
+		if not active.push(policy): return -1
+		if not cli_resolve_borrow(edit inputs:,policy: 0,active:): return -2
+	var first: u32=0
+	var key: u32=4294967295
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<first or end>keys.len: return -2
+		let path=keys.tail(first).take(end-first)
+		if cli_overlay_equal(a: path,b: candidate): key=i
+		if not cli_overlay_set(edit overlays:,store: inputs.contract_overlays,raw: i,key: i,text: i): return -1
+		first=end
+	if first!=keys.len: return -2
+	if cli_resolve_held(inputs:,overlays:,active:,root_id: 0,key:,root:,path: candidate): return 1
+	return 0

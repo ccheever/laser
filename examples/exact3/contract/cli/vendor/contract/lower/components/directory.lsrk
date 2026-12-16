@@ -1,0 +1,115 @@
+from "types.lsrk" import ClCompiledDef
+from "types.lsrk" import ClRange
+
+// Input sites follow the agreed ordinals from preparation. Search a
+// name and its full span as one sorted key. The site context is then
+// part of the second search across compiled definition rows.
+fn cl_components_compare_name(pool: Slice[u8], a: ClRange, name: Slice[u8]) -> i32:
+  facets no_gc, fuel
+  return base_compare(a: pool.tail(a.start).take(a.length),b: name)
+
+fn cl_components_site_order(words,span: Slice[u32]) -> i32:
+  facets no_gc, fuel
+  requires words.len>=4 and span.len>=4
+  for i in 0..<4:
+    if words[i]<span[i]: return -1
+    if words[i]>span[i]: return 1
+  return 0
+
+// Each site contains the offset and length of the name, the line,
+// column, exclusive end, source ID and context. Definition keys use
+// just the name range and context. An absent site uses context zero.
+@export_abi
+pub fn cl_components_lookup(pool: Slice[u8], sites, defs: Slice[u32], name: Slice[u8], span: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if sites.len%7!=0 or defs.len%3!=0 or span.len!=4: return CL_NONE
+  var lo: u32=0
+  var hi=sites.len/7
+  var key: u32=0
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let p=7*mid
+    let a=ClRange(start: sites[p],length: sites[p+1])
+    if a.start>pool.len or a.length>pool.len-a.start: return CL_NONE
+    var cmp=cl_components_compare_name(pool:,a:,name:)
+    if cmp==0: cmp=cl_components_site_order(words: sites.tail(p+2),span:)
+    if cmp==0:
+      key=sites[p+6]
+      if key>3: return CL_NONE
+      break
+    if cmp<0: lo=mid+1
+    else: hi=mid
+  lo=0
+  hi=defs.len/3
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let p=3*mid
+    let a=ClRange(start: defs[p],length: defs[p+1])
+    if a.start>pool.len or a.length>pool.len-a.start: return CL_NONE
+    let cmp=cl_components_compare_name(pool:,a:,name:)
+    if cmp==0 and defs[p+2]==key: return mid+1
+    if cmp<0 or (cmp==0 and defs[p+2]<key): lo=mid+1
+    else: hi=mid
+  return 0
+
+// A declaration's mappings are unavailable while in use, including
+// recursive selection. The slot stores its one-based payload index.
+// Zero indicates that the caller should keep the current mappings.
+@export_abi
+pub fn cl_components_mapping(edit handles: Slice[u32], id, insert: u32) -> u32:
+  facets no_gc, fuel
+  if id>=handles.len:
+    if insert==0: return 0
+    return CL_NONE
+  let old=handles[id]
+  if insert!=0 and old!=0: return CL_NONE
+  handles[id]=insert
+  return old
+
+@export_abi
+pub fn cl_components_member(base, name: Slice[u8], mode, arg: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if mode>2: return CL_NONE
+  if mode==2:
+    let offset=cl_put(edit dst:,pos: 0,part: b"arg")
+    if offset==CL_NONE: return CL_NONE
+    return cl_decimal(edit dst:,pos: offset,value: arg)
+  var p=cl_put(edit dst:,pos: 0,part: base)
+  if mode==0: p=cl_put(edit dst:,pos: p,part: b"::")
+  else: p=cl_put(edit dst:,pos: p,part: b"::action::")
+  return cl_put(edit dst:,pos: p,part: name)
+
+fn cl_components_bounds(header, lengths: Slice[u32], start, end, ordinal, row_count, range_count: u32) -> u32:
+  facets no_gc, fuel
+  if header.len!=6 or lengths.len!=5 or start>end: return 5
+  if header[4]>3 or header[5]>1 or lengths[0]!=lengths[1]: return 5
+  if ordinal>=row_count or ordinal>=range_count/5: return 2
+  var pos=start
+  for i in 0..<5:
+    if lengths[i]>end-pos: return 5
+    pos+=lengths[i]
+  if pos!=end: return 5
+  return 0
+
+fn cl_components_compiled(header: Slice[u32], ordinal: u32) -> ClCompiledDef:
+  facets no_gc, fuel
+  requires header.len==6 and ordinal<858993459
+  let p=ordinal*5
+  return ClCompiledDef(id: header[0],ci: header[1],arm: header[2],instance: header[3],context: header[4],props: p,action_props: p+1,slots: p+2,local_actions: p+3,framed: as_u8(header[5]),derives: p+4,component: ordinal)
+
+// One entry owns five ranges of value captures, action captures,
+// slots, local actions and reachable derives in the job's payload pool.
+// The host lends initialized row storage. No row is visible before the
+// range ends, context and frame tag have all been checked.
+@export_abi
+pub fn cl_components_publish(header, lengths: Slice[u32], start, end, ordinal: u32, edit rows: Slice[ClCompiledDef], edit ranges: Slice[ClRange]) -> u32:
+  facets no_gc, fuel
+  let status=cl_components_bounds(header:,lengths:,start:,end:,ordinal:,row_count: rows.len,range_count: ranges.len)
+  if status!=0: return status
+  var pos=start
+  let p=ordinal*5
+  for i in 0..<5:
+    ranges[p+i]=ClRange(start: pos,length: lengths[i])
+    pos+=lengths[i]
+  rows[ordinal]=cl_components_compiled(header:,ordinal:)
+  return 0

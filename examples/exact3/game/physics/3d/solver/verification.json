@@ -36,17 +36,17 @@
   "vectors": {
     "order": 272
   },
-  "sha256": "125464cba9db098b0be5aa038934b103516b027438ac3a4cd809b8a1091647c8",
+  "sha256": "7d47e0ad3476e2df0e6c2d0da5ceb07463269a64ad74de02ccc18d837155ac9a",
   "vectors_sha256": "2252bb8a66d455fe1af5f363e81d1f65b8f59610416c0aacf7c1de45e0244562",
   "wasm_vectors": 272,
   "three_arm_tests": 272,
   "native64": {
     "approved": 710,
-    "residual": 172
+    "residual": 175
   },
   "wasm32": {
     "approved": 710,
-    "residual": 172
+    "residual": 175
   },
   "mode": "verify"
 }

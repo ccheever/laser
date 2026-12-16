@@ -1,0 +1,42 @@
+from "host_pack.lsrk" import XcliHostPackSelection, xcli_host_start, xcli_host_part, xcli_host_advance
+
+// A bounded transcript allows an identical retry without touching the host.
+// Completion bits are success (1), option present (2) and cache parent (4).
+@export_abi
+pub fn xcli_host_pack(stamp,simulator,explicit: bool,answers: Slice[u32],fetched: u64,edit words: Slice[u32],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if words.len<4: return -1
+	var s=xcli_host_start(stamp:,simulator:,explicit:)
+	for i in 0..<answers.len:
+		let a=answers[i]
+		if s.step<1 or s.step>11 or a>7: return -2
+		xcli_host_advance(edit s:,success: (a&1)!=0,found: (a&2)!=0,parent: (a&4)!=0,fetched:)
+	let op=s.step
+	var p: u32=0
+	var buf: FixedArray[u8,32]=fixed_new()
+	let part=xcli_host_part(s:)
+	if op==3 or op==4 or op==10 or op==17:
+		let len=ast_label(id: part,edit dst: buf.as_mut_slice())
+		if len<0: return -2
+		if op==4: xcli_p_b(edit d:,edit p:,s: b"share/host-manifests/")
+		if op==17: xcli_p_b(edit d:,edit p:,s: b"toolchain did not install \x60")
+		xcli_p_b(edit d:,edit p:,s: buf.as_slice().take(as_u32(len)))
+		if op==4: xcli_p_b(edit d:,edit p:,s: b".json")
+		if op==17: xcli_p_b(edit d:,edit p:,s: b"\x60")
+	if op==5 or op==6:
+		let len=ast_host_text(id: 16,sim: s.simulator,edit dst: buf.as_mut_slice())
+		if len<0: return -2
+		xcli_p_b(edit d:,edit p:,s: buf.as_slice().take(as_u32(len)))
+	if op==8: xcli_p_b(edit d:,edit p:,s: b"fetch-host")
+	if op==11:
+		if s.rebuilt: xcli_p_b(edit d:,edit p:,s: b"rebuilt")
+		else: xcli_p_b(edit d:,edit p:,s: b"reused")
+	if op==16: xcli_p_b(edit d:,edit p:,s: b"no \x60--host-pack <dir>\x60 supplied and no packed toolchain in \x60EXACT_TOOLCHAIN_ROOT\x60")
+	if p>d.len: return -1
+	words[0]=op
+	words[1]=part
+	words[2]=0
+	if s.pinned: words[2]=1
+	words[3]=0
+	if s.commit: words[3]=1
+	return as_i64(p)

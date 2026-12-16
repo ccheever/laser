@@ -14,6 +14,16 @@ function slice(bytes) {
   pos = (p + bytes.length + 7) & ~7
   return descriptor
 }
+function batchStatus(a,d,len,shortKids=false) {
+  function loan(n,width){
+    const ptr=slice(Buffer.alloc(n*width))
+    data.setUint32(ptr+4,n,true)
+    return ptr
+  }
+  const n=Math.floor(len/32), m=Math.floor(len/4)
+  return w.laser_cli_bake_batch(a,d,loan(8*n,4),loan(shortKids?0:m,4),loan(2*n,8),loan(2*n,8),
+                                loan(m,4),loan(n,4),loan(n,8),start)
+}
 for (const line of vectors) {
   const [kind, s, ans] = line.split("\t")
   const input = Buffer.from(s,"hex"), expected = Buffer.from(ans==="-"?"":ans,"hex")
@@ -23,8 +33,10 @@ for (const line of vectors) {
     data.setBigInt64(start,-999n,true)
     if(kind==="text_leaf"){
       assert.equal(textStatus(a,d,input.length-48,input.length-48),0)
+    }else if(kind==="batch"){
+      assert.equal(batchStatus(a,d,input.length),0)
     }else{
-      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",turn:"bake_turn",live:"bake_live",projection:"bake_projection",batch:"bake_batch",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     }
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
@@ -593,4 +605,82 @@ const oneText=Buffer.concat([textHeader,Buffer.of(65)])
 checkText(oneText,0,1,-1)
 checkText(oneText,1,0,-1)
 checkText(oneText,1,1,44)
+// The shared tables are opaque between calls. Check malformed row
+// lengths before any shared helper with a precondition is invoked.
+for(const [fn,min] of [["bake_turn",68],["bake_live",36],["bake_projection",20]]){
+  for(let n=0;n<min;n++)malformed(fn,Buffer.alloc(n))
+  malformed(fn,Buffer.alloc(min+1))
+  malformed(fn,Buffer.alloc(min,255))
+}
+const sessionWords=[0,0,0,0,0,0,0,0,0,0,0,1]
+const oldResource=[none,none,0,0]
+const stateWords=[...sessionWords,...oldResource]
+const askTurn=(op,a,b,c,d,rows=stateWords)=>words(op,a,b,c,d,...rows)
+for(const [op,a,b,c,d] of [[13,0,0,0,0],[3,0,3,1,0],[5,1,2,0,0],[5,0,3,0,4],[10,0,none,0,0]]){
+  malformed("bake_turn",askTurn(op,a,b,c,d))
+}
+for(const k of [14,15]){
+ const bad=stateWords.slice()
+ bad[k]=2
+ malformed("bake_turn",askTurn(6,0,0,0,0,bad))
+}
+const readyWords=[4,...stateWords.slice(1)]
+answer("bake_turn",askTurn(0,0,0,0,0),words(...readyWords))
+for(const row of [[1,5,1],[0,5,2],[0,5,0,1]]){
+ malformed("bake_turn",askTurn(3,row[0],row[1],row[2],row[3]||0,readyWords))
+}
+answer("bake_turn",askTurn(3,0,none,1,0,readyWords),words(0,1,...stateWords.slice(2)))
+const twoFacts=[4,0,...sessionWords.slice(2,11),2,...oldResource,...oldResource,none,0,72]
+const partialFacts=[4,1,...twoFacts.slice(2,12),11,none,0,0,...oldResource,none,0,72]
+answer("bake_turn",askTurn(3,0,11,1,0,twoFacts),words(...partialFacts))
+answer("bake_turn",askTurn(3,1,none,0,0,partialFacts),words(1,...partialFacts.slice(1)))
+answer("bake_turn",askTurn(3,1,none,1,0,partialFacts),words(0,2,...partialFacts.slice(2,-1),none))
+const local=[...stateWords,0,0,none]
+answer("bake_turn",askTurn(10,0,6,0,0,local),words(...local))
+malformed("bake_turn",askTurn(11,0,0,0,0,[...stateWords,none,none,0]))
+const event=(tag,key=0,value=0)=>[tag,key,value,0,0,0,0]
+const liveRequest=(op,key,live,...events)=>words(op,key,0,0,0,0,0,0,live,...events.flat())
+for(const req of [liveRequest(11,0,0),liveRequest(4,0,0),liveRequest(3,0,1),
+ liveRequest(3,0,none,event(4)),liveRequest(3,0,none,event(0),event(5)),
+ liveRequest(3,0,none,event(0),event(7)),liveRequest(3,0,none,event(0),event(4,0,none)),
+ words(1,0,0,0,0,0,1,0,0),words(1,0,0,0,0,0,0,1,0)])malformed("bake_live",req)
+const shadow=[event(3,8,7),event(5,2,7),event(6,2,22),event(4,2,32),event(3,8,6),event(5,2,11)]
+answer("bake_live",liveRequest(1,2,none,...shadow),words(4,11,1,0,0))
+answer("bake_live",liveRequest(1,2,1,...shadow),words(0,22,1,0,0))
+answer("bake_live",liveRequest(0,2,none,...shadow),words(0,32,2,0,0))
+answer("bake_live",liveRequest(9,8,none,...shadow),words(1))
+answer("bake_live",liveRequest(4,0,none,...shadow),words(1,...shadow.slice(0,4).flat()))
+const stageRows=[1,1,0,12,1]
+for(const req of [[0,0,...stageRows],[1,none,0,0,0],[2,0,...stageRows],[2,2,...stageRows],
+ [3,0,...stageRows],[3,2,...stageRows,0,0,0],[4,1,1,0,0,none],[5,0,0,1,0],[6,0,0,0,1],
+ [7,0,0,0,0,3],[8,0,0,0,0],[1,1,1,1,0,42,2],[0,0,none,0,0]]){
+ malformed("bake_projection",words(...req))
+}
+answer("bake_projection",words(3,1,...stageRows,0,0,1,1,0,0,1,1),words(23,...stageRows))
+answer("bake_projection",words(3,0,...stageRows,0,0,1,1,0,0,1,1),words(0,0,0,1,1,0,0,1,1))
+for(const [op,tag] of [[6,1],[8,2]]){
+  answer("bake_live",liveRequest(op,0,none,event(tag,31,42)),words(42))
+  answer("bake_live",liveRequest(op,0,none,event(0,31,42)),Buffer.alloc(0))
+}
+for(const input of [Buffer.alloc(0),Buffer.alloc(3),Buffer.alloc(5),words(1),words(none),
+  words(1,5,0,0,0,0,0,0,0),words(1,3,1,0,0,0,0,0,1)]){
+  pos=start+8
+  const a=slice(input),d=slice(Buffer.alloc(96))
+  assert.equal(batchStatus(a,d,input.length),0)
+  assert.equal(data.getBigInt64(start,true),-2n)
+}
+for(const n of [0,1,2,3,4]){
+  pos=start+8
+  const input=words(1,4,8,0,0,0,0,0,0)
+  const a=slice(input),d=slice(Buffer.alloc(n))
+  assert.equal(batchStatus(a,d,input.length),0)
+  assert.equal(data.getBigInt64(start,true),-1n)
+}
+{
+  pos=start+8
+  const input=words(1,3,8,0,0,0,0,0,1,7)
+  const a=slice(input),d=slice(Buffer.alloc(96))
+  assert.equal(batchStatus(a,d,input.length,true),0)
+  assert.equal(data.getBigInt64(start,true),-2n)
+}
 treeOverflow()
