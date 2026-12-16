@@ -374,3 +374,11 @@ fn ks_calc_drop(id: u64,slot: u32,edit index: Slice[u64],edit owners: Slice[KsBy
 	if item.id!=id or item.refs!=1: return 0
 	if ks_intern_release(index:,id:,edit owners:)!=2: return 0
 	return ks_intern_finalize(id:,slot:,edit index:,edit owners:)
+
+// Public author mode cannot retain owner-only keyboard terms. Use
+// the same parser with the typed binding chosen before tokenization.
+@export_abi
+fn ks_calc_bound_owner(text: Slice[u8],bind,linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64]) -> u64:
+	facets fuel
+	var levels: FixedArray[u32,1]=fixed_new()
+	return ks_calc_build(s: text,mode: ks_calc_owner_mode(bind),linked:,edit raw:,edit work:,edit dst: tree,edit levels: levels.as_mut_slice())

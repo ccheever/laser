@@ -8,6 +8,10 @@ need a window reader with a u64 position, the token's absolute origin,
 a continuation for split CSS escapes, numbers and identifiers, and an
 end-of-input flag. A missing chunk must be distinguishable from EOF.
 Overflow of the ABI length currently refuses before the scan.
+ks_calc_parse_dimension selects author mode 5. For owner.rs expose
+a parser mode for a typed keyboard binding and for an absent one.
+These are modes 3 and 4 and may retain owner-only terms. Until then
+ks_calc_bound_owner invokes the same K builder in the selected mode.
 
 At 2eb275736a storage/coverage.csv has only a header. The lead vendor
 command fails its assignment check with AssertionError: storage.

@@ -355,16 +355,8 @@ fn expressions(n: usize, totals: &mut [usize]) {
 fn owner(s: &str, bind: bool) -> Option<String> {
     let b = s.as_bytes();
     let mut output = [0; 512];
-    let built = k::ks_calc_build(
-        b,
-        if bind { 3 } else { 4 },
-        true,
-        &mut [0; 512],
-        &mut [0; 2048],
-        &mut output,
-        &mut [0; 256],
-    )
-    .unwrap();
+    let built =
+        k::ks_calc_bound_owner(b, bind, true, &mut [0; 512], &mut [0; 2048], &mut output).unwrap();
     assert_ne!(built, u32::MAX as u64, "owner scratch {s}");
     if !k::ks_calc_owner(b, k::ks_calc_top(b).unwrap() != 0).unwrap() {
         assert_eq!(built >> 32, 0, "owner candidate {s}");
