@@ -1,0 +1,9 @@
+from "records.lsrk" import PlanValue
+
+// The position matches the pending candidate returned by op 116.
+// An absent value reserves the same position for a primitive or
+// a payload already held in the session's persistent pool.
+pub record CpValueLoan:
+	slot: u32
+	present: bool
+	value: PlanValue

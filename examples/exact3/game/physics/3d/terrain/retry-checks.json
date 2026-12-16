@@ -1,0 +1,28 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source": "3f424c97b4a589a4664894ea4718b7412cccb656b8985b5511e69e5aa2b29094",
+  "native_adapter": {
+    "rows": 837,
+    "bypass_differences": {
+      "closest_normal": 105,
+      "source_normal": 63,
+      "source_patch": 375,
+      "local_xz": 63,
+      "extras": 123,
+      "rediscovered": 136,
+      "feature": 312,
+      "source_contact": 290,
+      "record": 113,
+      "ordered_parts": 68,
+      "in_window": 129,
+      "all_parts": 77,
+      "cold": 21,
+      "ordinary_active": 16,
+      "ordinary_cold": 72,
+      "ordinary_next": 133,
+      "ordinary_discovery": 72
+    }
+  },
+  "vectors_sha256": "69d2bd0deb81114edd47e8a2a183429075ead245a01e65627210cce412264bc3"
+}

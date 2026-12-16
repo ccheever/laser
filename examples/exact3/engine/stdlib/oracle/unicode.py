@@ -1,4 +1,4 @@
-"""Regenerate unicode18.lsrk from the three files under a local UCD 18 directory."""
+"""Audit the vendored mapping constants from the three files under a local UCD 18 directory."""
 from pathlib import Path
 import hashlib,sys
 ucd=Path(sys.argv[1])

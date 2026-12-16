@@ -1,0 +1,42 @@
+// Static message templates contain input slots 1 through 6. Substitution
+// writes the original bytes once and never interprets them as a template.
+fn cl_values_format(edit dst: Slice[u8], pos: u32, fmt, a, b, c, d, e, f: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=pos
+  var start: u32=0
+  for i in 0..<fmt.len:
+    let tag=fmt[i]
+    if tag==0 or tag>6: continue
+    p=cl_put(edit dst:, pos: p, part: fmt.take(i).tail(start))
+    if tag==1: p=cl_put(edit dst:, pos: p, part: a)
+    if tag==2: p=cl_put(edit dst:, pos: p, part: b)
+    if tag==3: p=cl_put(edit dst:, pos: p, part: c)
+    if tag==4: p=cl_put(edit dst:, pos: p, part: d)
+    if tag==5: p=cl_put(edit dst:, pos: p, part: e)
+    if tag==6: p=cl_put(edit dst:, pos: p, part: f)
+    start=i+1
+  return cl_put(edit dst:, pos: p, part: fmt.tail(start))
+
+fn cl_values_fmt(edit dst: Slice[u8], fmt, a, b, c: Slice[u8]) -> u32:
+  return cl_values_format(edit dst:, pos: 0, fmt:, a:, b:, c:, d: b"", e: b"", f: b"")
+
+fn cl_values_trim(s: Slice[u8]) -> u64:
+  var a: u32=0
+  var b=s.len
+  while a<b and sc_space(s[a]): a+=1
+  while b>a and sc_space(s[b-1]): b-=1
+  return cl_values_range(a:, b:)
+
+fn cl_values_top_space(s: Slice[u8]) -> bool:
+  var depth: u32=0
+  for i in 0..<s.len:
+    let c=s[i]
+    if c==40: depth+=1
+    if c==41 and depth>0: depth-=1
+    if depth==0 and sc_space(c): return true
+  return false
+
+fn cl_values_number(bits: u64, edit dst: Slice[u8]) -> u32:
+  let result=num_format(edit dst:, bits:, mode: 0, frac: 0)
+  if result.status!=0: return CL_NONE
+  return result.end

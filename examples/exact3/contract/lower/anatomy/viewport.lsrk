@@ -1,0 +1,63 @@
+// The definition of a bound viewport is the first child of its
+// introducing let or match. The none arm resolves in the outer scope.
+// Summary pairs retain all return slots, including duplicate functions.
+fn cl_anatomy_view_value(data, held, returns: Slice[u32], visits: Arena[ClOccurrence], owners: Arena[ClExpansionOwner], counts: Arena[u32], edit slots: Slice[u64], values: Slice[u8], i: u32) -> bool:
+  facets fuel
+  let kind=data[5*i+1]
+  let name=data[5*i+2]
+  if kind==1:
+    let row=visits.at(i)
+    if row.ref_kind==0:
+      for j in 0..<held.len:
+        if held[j]==row.ref_id: return true
+      return false
+    let binder=visits.at(row.ref_id).parent
+    if binder==CL_NONE: return false
+    if data[5*binder+1]!=3 and data[5*binder+1]!=4: return false
+    let value=cl_anatomy_operand(owners:,edit slots:,generation: 0,parent: binder,ordinal: 0)
+    return value<values.len and values[value]!=0
+  if kind==7:
+    for j in 0..<returns.len/2:
+      if returns[2*j]!=name: continue
+      let arg=returns[2*j+1]
+      if arg>=counts.at(i): continue
+      let child=cl_anatomy_operand(owners:,edit slots:,generation: 0,parent: i,ordinal: arg)
+      if child<values.len and values[child]!=0: return true
+    return false
+  if kind<2 or kind>6: return false
+  var first: u32=0
+  if kind<=4: first=1
+  for j in first..<counts.at(i):
+    let child=cl_anatomy_operand(owners:,edit slots:,generation: 0,parent: i,ordinal: j)
+    if child<values.len and values[child]!=0: return true
+  return false
+
+// Ordinals point forward to children but a use may refer back to
+// the defining operand. Every successful pass sets a fresh bit.
+@export_abi
+pub fn cl_anatomy_viewport(data, bindings, held, returns: Slice[u32], edit slots: Slice[u64], edit values: Slice[u8]) -> u32:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  var counts: Arena[u32]=arena_new(0)
+  if returns.len%2!=0 or data.len/5>values.len: return 5
+  if not cl_anatomy_visits(data:,bindings:,generation: 0,edit visits:,edit owners:,edit slots:,edit counts:): return 5
+  let n=visits.len
+  for i in 0..<n:
+    let tag=data[5*i+1]
+    let arity=counts.at(i)
+    if tag>7 or (tag==1 and arity!=0): return 5
+    if (tag==2 or tag==3) and arity!=3: return 5
+    if tag==4 and arity!=2: return 5
+    if (tag==5 or tag==6) and arity!=1: return 5
+    values[i]=0
+  var changed=true
+  while changed:
+    changed=false
+    for j in 0..<n:
+      let i=n-1-j
+      if values[i]!=0: continue
+      if cl_anatomy_view_value(data:,held:,returns:,visits:,owners:,counts:,edit slots:,values:,i:):
+        values[i]=1
+        changed=true
+  return as_u32(values[0])

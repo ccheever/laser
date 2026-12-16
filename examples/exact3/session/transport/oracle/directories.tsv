@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-directories.lsrk	19	1	n==dst.len	false	refused	10	if n==dst.len: return -1
-directories.lsrk	22	1	leaf.len>dst.len-n	false	refused	7	if leaf.len>dst.len-n: return -1
-directories.lsrk	23	1	<	<=	refused	1	for j in 0..<leaf.len: dst[n+j]=leaf[j]
-directories.lsrk	29	1	<	<=	SURVIVED	7	if start<0: return -1
-directories.lsrk	30	1	true	false	refused	7	return base_padded(x: ses_transport_hash(path:), hex: true, upper: false, width: 16, at: as_u32(start), edit dst:)
-directories.lsrk	36	1	<	<=	SURVIVED	9	if ses_id(path: resolved, edit dst: dst.tail_mut(as_u32(start)))<0: return -1
-directories.lsrk	42	1	and	or	refused	9	return q.op!=0 and q.session==c.session and q.epoch==c.epoch and q.serial==c.serial and q.resource==c.resource and c.count<=q.capacity
-directories.lsrk	46	1	or	and	refused	8	if op<1 or op>6 or op==5: return SesRequest(session:,epoch:,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0)
-directories.lsrk	46	1	or	and	refused	7	if op<1 or op>6 or op==5: return SesRequest(session:,epoch:,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0)
-directories.lsrk	60	1	!=	==	refused	6	while i<s.len and s[i]!=47: i+=1
-directories.lsrk	61	1	start==0 or i-start!=1 or s[start]!=46	false	refused	9	if start==0 or i-start!=1 or s[start]!=46:
-directories.lsrk	72	1	==	!=	refused	10	if p.count==0: break
-directories.lsrk	72	1	p.count==0	false	refused	12	if p.count==0: break
-directories.lsrk	74	1	d.count!=p.count	true	refused	10	if d.count!=p.count: return false
-directories.lsrk	75	1	not dir.eq_at(d.first,root.tail(p.first).take(p.count))	false	refused	11	if not dir.eq_at(d.first,root.tail(p.first).take(p.count)): return false
-directories.lsrk	75	1	false	true	refused	11	if not dir.eq_at(d.first,root.tail(p.first).take(p.count)): return false
-directories.lsrk	90	1	<	<=	refused	11	if dst.len<2: return false
-directories.lsrk	100	1	==	!=	refused	8	while i>1 and path[i-1]==47: i-=1
-directories.lsrk	100	1	and	or	refused	11	while i>1 and path[i-1]==47: i-=1
-directories.lsrk	102	1	i>1 and path[i-1]!=47	false	refused	11	while i>1 and path[i-1]!=47: i-=1
-directories.lsrk	103	1	>	>=	refused	8	while i>1 and path[i-1]==47: i-=1
-directories.lsrk	111	1	not ses_transport_delivered(q:,c:) or q.op>8	false	refused	6	if not ses_transport_delivered(q:,c:) or q.op>8: return 4
-directories.lsrk	111	1	not ses_transport_delivered(q:,c:) or q.op>8	true	refused	7	if not ses_transport_delivered(q:,c:) or q.op>8: return 4
-directories.lsrk	115	1	==	!=	refused	13	if op==8:
-directories.lsrk	116	1	q.payload!=0	true	refused	9	if q.payload!=0: return 2
-directories.lsrk	118	1	op==7	false	refused	8	if op==7:
-directories.lsrk	123	1	c.status!=0	false	refused	14	if c.status!=0:
-directories.lsrk	124	1	op==2	false	refused	9	if op==2: return 1
-directories.lsrk	124	1	==	!=	refused	11	if op==2: return 1
-directories.lsrk	124	1	op==2	true	refused	13	if op==2: return 1
-directories.lsrk	125	1	op==6 and c.status==2	false	refused	10	if op==6 and c.status==2: return 5
-directories.lsrk	126	1	==	!=	refused	10	if op==5 and c.status==1:
-directories.lsrk	128	1	parent!=0	false	refused	11	if parent!=0:
-directories.lsrk	133	1	==	!=	refused	8	if op==4:
-directories.lsrk	137	1	op==6	true	refused	9	if op==6:
-directories.lsrk	148	1	resolved.len>dst.len	false	refused	14	if resolved.len>dst.len: return -1
-directories.lsrk	149	1	<	<=	refused	1	for i in 0..<resolved.len: dst[i]=resolved[i]
-directories.lsrk	156	1	and	or	refused	8	if span.count==2 and absolute.eq_at(span.first,b".."):
-directories.lsrk	160	1	n==dst.len	false	refused	8	if n==dst.len: return -1
-directories.lsrk	163	1	span.count>dst.len-n	false	refused	9	if span.count>dst.len-n: return -1
+directories.lsrk	33	1	true	false	refused	5	return true
+directories.lsrk	44	1	false	true	refused	6	return base_padded(x: hash, hex: true, upper: false, width: 16, at: as_u32(start), edit dst:)
+directories.lsrk	50	1	<	<=	SURVIVED	6	if ses_id(path: resolved, edit dst: dst.tail_mut(as_u32(start)))<0: return -1
+directories.lsrk	56	1	and	or	refused	5	return q.op!=0 and q.session==c.session and q.epoch==c.epoch and q.serial==c.serial and q.resource==c.resource and c.count<=q.capacity
+directories.lsrk	56	1	and	or	refused	5	return q.op!=0 and q.session==c.session and q.epoch==c.epoch and q.serial==c.serial and q.resource==c.resource and c.count<=q.capacity
+directories.lsrk	74	1	and	or	refused	7	while i<s.len and s[i]!=47: i+=1
+directories.lsrk	75	1	start==0 or i-start!=1 or s[start]!=46	false	refused	4	if start==0 or i-start!=1 or s[start]!=46:
+directories.lsrk	94	1	<	<=	refused	5	while cursor.at-base<as_u64(page.len):
+directories.lsrk	94	1	cursor.at-base<as_u64(page.len)	false	refused	5	while cursor.at-base<as_u64(page.len):
+directories.lsrk	96	1	cursor.phase==2	false	refused	5	if cursor.phase==2:
+directories.lsrk	103	1	==	!=	refused	5	if b==47:
+directories.lsrk	105	1	==	!=	refused	5	if cursor.phase==1:
+directories.lsrk	105	1	cursor.phase==1	false	refused	5	if cursor.phase==1:
+directories.lsrk	109	1	and	or	refused	5	if not leading and cursor.phase==0 and b==46:
+directories.lsrk	109	1	==	!=	refused	5	if not leading and cursor.phase==0 and b==46:
+directories.lsrk	136	1	want==256	false	refused	7	if want==256: return 1
+directories.lsrk	137	1	==	!=	refused	5	if want==257: break
+directories.lsrk	140	1	got==257	true	refused	5	if got==257: break
+directories.lsrk	156	1	==	!=	refused	5	if kind==1: return 8
+directories.lsrk	157	1	kind==2	false	refused	5	if kind==2: return length+28
+directories.lsrk	158	1	kind==3	true	refused	5	if kind==3: return length+7
+directories.lsrk	185	1	i<=1	false	refused	5	if i<=1: return 0
+directories.lsrk	185	1	i<=1	true	refused	5	if i<=1: return 0
+directories.lsrk	186	1	i>1 and path[i-1]!=47	false	refused	5	while i>1 and path[i-1]!=47: i-=1
+directories.lsrk	187	1	==	!=	refused	5	while i>1 and path[i-1]==47: i-=1
+directories.lsrk	195	1	not	(removed)	refused	5	if not ses_transport_delivered(q:,c:) or q.op>8: return 4
+directories.lsrk	199	1	op==8	true	refused	5	if op==8:
+directories.lsrk	202	1	op==7	false	refused	5	if op==7:
+directories.lsrk	207	1	c.status!=0	false	refused	5	if c.status!=0:
+directories.lsrk	208	1	==	!=	refused	6	if op==2: return 1
+directories.lsrk	209	1	op==6 and c.status==2	true	refused	5	if op==6 and c.status==2: return 5
+directories.lsrk	210	1	op==5 and c.status==1	true	refused	5	if op==5 and c.status==1:
+directories.lsrk	210	1	==	!=	refused	5	if op==5 and c.status==1:
+directories.lsrk	217	1	==	!=	refused	5	if op==4:
+directories.lsrk	221	1	==	!=	refused	4	if op==6:
+directories.lsrk	231	1	or	and	refused	5	if prefix>absolute.len or resolved.len==0 or resolved[0]!=47: return -2
+directories.lsrk	231	1	==	!=	refused	6	if prefix>absolute.len or resolved.len==0 or resolved[0]!=47: return -2
+directories.lsrk	231	1	prefix>absolute.len or resolved.len==0 or resolved[0]!=47	true	refused	5	if prefix>absolute.len or resolved.len==0 or resolved[0]!=47: return -2
+directories.lsrk	240	1	==	!=	refused	5	if span.count==2 and absolute.eq_at(span.first,b".."):
+directories.lsrk	243	1	>	>=	refused	5	if n>1:

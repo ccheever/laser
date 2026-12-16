@@ -133,6 +133,7 @@ fn sample(seed: u64) -> (Outcome, Receipt) {
     )
 }
 fn main() {
+    error_vectors();
     harvest();
     println!("pub fn test_op_records() -> bool:");
     let (o, r) = sample(2);
@@ -274,3 +275,4 @@ fn main() {
     }
     println!("\treturn true");
 }
+include!(concat!(env!("EXACT3_DIR"),"/cli/op/oracle/errors.rs"));

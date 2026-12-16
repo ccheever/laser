@@ -7,7 +7,9 @@ import os
 def exercise_shared(work, run, verify, digest):
     laser = os.environ['LASER']
     checks = {}
-    for unit in sorted(Path('shared').glob('*.lsrk')):
+    units = sorted(Path('shared').glob('*.lsrk'))
+    units += sorted(p for p in Path('shared/groups').glob('*.lsrk') if p.name != 'fields.lsrk')
+    for unit in units:
         if unit.name.endswith('_test.lsrk'):
             continue
         client = unit.with_name(unit.stem+'_test.lsrk')
@@ -22,3 +24,32 @@ def exercise_shared(work, run, verify, digest):
             client_sha256=digest(client.read_text()), tests=count, wasm_tests=count,
             arms=result['arms'], native64=verify(client, 'native64'), wasm32=verify(client, 'wasm32'))
     return checks
+
+
+def check_place(work, run, digest):
+    """Read the macro constants from stock Rust without changing its workspace."""
+    game = Path(os.environ['LANE_ROOT'])/'rust/game'
+    output = run('cargo', 'build', '--locked', '--offline', '-p', 'exact-game-render-core',
+                 '--message-format=json', cwd=game)
+    libraries = {}
+    paths = set()
+    for line in output.splitlines():
+        if not line.startswith('{'):
+            continue
+        item = json.loads(line)
+        if item['reason'] == 'compiler-artifact':
+            paths.update(Path(p).parent for p in item['filenames'] if p.endswith(('.rlib', '.so', '.dylib', '.dll')))
+            name = item['target']['name']
+            if name in ('exact_game_core', 'exact_game_render_core'):
+                libraries[name], = [Path(p) for p in item['filenames'] if p.endswith('.rlib')]
+    source = Path('oracle/listed.rs')
+    exe = work/'listed-place'
+    deps = ['-Ldependency='+str(p) for p in sorted(paths)]
+    run('rustc', '--edition=2021', source, *deps,
+        '--extern', 'exact_game_core='+str(libraries['exact_game_core']),
+        '--extern', 'exact_game_render_core='+str(libraries['exact_game_render_core']), '-o', exe)
+    declaration = run(exe).strip()
+    fixture = Path('shared/listed_test.lsrk').read_text()
+    assert fixture.count('return GsListed(schema: 41, type_key: 71, '+declaration+')') == 1, declaration
+    return dict(component='exact_game_render_core::Place', declaration=declaration,
+                oracle_sha256=digest(source.read_text()))

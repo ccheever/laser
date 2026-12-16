@@ -1940,3 +1940,358 @@ include the text baseline, known width, min and max contributions,
 an invalid request after a good result and the fixed ratio. The input
 contains the text measurements already. Rendering and shaping are
 outside this comparison.
+
+## Compiler 3214567e and e8e8008207
+
+The import experiment again built 130/138 independent record consumers
+on both targets. The eight rejections all have a sum dependency. The
+joined run at e95c480ded certified 7,759/13,698 sites for production
+and 2,606/3,994 for shared tests on each target. The source and totals
+were unchanged from the previous join. Approvals rose by 14 and three.
+The 66 tests and 18 negative controls passed alongside the full joined
+replay. Evidence for this command is at 36de61e0c7. The group checks
+run separately.
+
+The version 2 test reader caught an extra requested path and a rejected
+entry in separate trials. A two-file negative trial completed both files
+and reported four successes and one genuine failure. The harness requires
+a complete result for every entry even in a negative trial.
+
+## Calculation values and their owner
+
+The lengths evaluator uses a prefix program with eight u32 words per
+instruction. The entry encodes numeric LaCalcInstruction rows with
+a nested LaCalcBits. An owned seven-word row retains all literal bits
+or one comparison term. The store shares its count and comparison
+flag with tree. A raw equality check for intern matches the transaction
+lookup even for signed zeros and NaN payloads. Popping one instruction's
+stored row per undo credit retains the comparison function.
+
+A stock CalcTable supplied 39 id, basis and result triples for min, max
+and clamp. The test constructs each expression, imports the table with
+tree's codec, checks its view and matches txn's search in the same live
+prefix. All 39 resolved raw values matched in the three laser test arms
+and Wasm. Substituting a constant basis failed the test. The first
+version of the replay hit a Lean cutpoint failure. Moving construction
+of the two binary comparisons into a helper cleared both affected
+functions. The shared run passed 71 tests and 19 consumer substitutions.
+
+The numeric row sweep detected 40/40. The first adapter sweep detected
+15/22. Additional witnesses check refused ids, error priority on an
+exact seven-word loan and the dimension error when adding two maximum
+size operands. The latter uses a 129-row Wasm loan, above the local
+fixed array byte limit. These additions leave the original cases intact.
+
+The tightened adapter sweep detected 20/22 with zero timeouts. Growing
+the buffer by one word cannot fit another eight-word instruction.
+Copying the original count and comparison flag on failure leaves them
+unchanged. Both survivors are recorded in mutation-survivors.tsv. The
+20 published implementations now detect 760/771 seeded faults, with
+eleven equivalent survivors.
+
+## Shape posting and delivery
+
+The shared harness now imports the frozen record closure in one
+exchange.lsrk. Both the entry and the posting sibling use these types.
+The posting arena keeps the full ShapeInput, ShapeTicket, ShapedRun
+and ShapeResult alongside its frame index and hold count. Cache hits
+and invalid inputs need no new ticket. After sealing, search narrows
+by run index before comparing the entire ticket. The existing session
+checker retains its queue, validation budget and publication decision.
+
+The 76-test run compared text's request check and the job checker on
+a valid two-glyph answer and one with an out-of-range final cluster.
+The pending directory reused a slot. The frame received run zero and
+InvalidReply and kept the provisional serial. Changing the input id
+by one failed the witness. All 20 substitutions were detected. Lean
+approved 3,290/4,944 sites with 1,654 residual on each target before
+the additional host failure test. This covers the posting directory.
+The paragraph bytes and glyph backing ranges still require their own
+owners. The arena currently reserves its directory slots until close.
+
+The first posting mutation run rejected 38/40. A direct host reply
+with failure code 2 now tests the inclusive upper bound as well as an
+invalid glyph discovered by the checker. The second sweep rejected
+39/40. At an empty suffix the early return and the search both report
+a miss. This brings the published total to 799 detected of 811 seeded
+with twelve equivalent survivors and no timeouts.
+
+## Named writes
+
+A queued edit now owns a typed capture row under the current session,
+generation, tree handle and tree identity. An invocation consumes the
+capture before calling the named operation. The scheduler retains its
+FIFO, cancellation protection, snapshot and removal budget. A protected
+batch filled 65 entries. The first call changed 64 epochs. A later
+edit reused a free FIFO slot but waited through the second call until
+a new turn. All 66 epochs were read through the tree. Replacing the
+operation with a success code failed the test. The shared run passed
+79 tests and 21 substitutions on the control and negative paths. Lean
+approved 3,383/5,064 sites on each target, with 1,681 residual.
+Directory indices are stable through disposal. Individual providers
+still supply the named operation for their captured data.
+
+The first write sweep rejected 37/40. A duplicate check before
+discard was unnecessary. The final implementation gets the operation
+after the checked take, and the tests include an out-of-range id.
+The new sweep rejected 38/40. Arena length cannot reach the reserved
+u32 maximum id. Discard overwrites the local before any use. Both
+survivors are documented. Across 22 published implementations the
+sweeps rejected 837 of 851, with 14 equivalent survivors.
+
+## Cold contexts and staged observations
+
+The binding uses the existing jobs context, serial and mark operations
+directly. The stack stores the observation and bookmark lengths and
+previous fragment at entry. Declining a child with both kinds of
+records left only its parent's fragment-zero bookmark. A short loan
+failed before transfer. Resuming gave the session the original parent
+serial, kept the allocated child serial spent and transferred the
+parent once. Suppressing the decline failed this test. The 83 shared
+tests and 22 negative controls passed. Lean approved 3,542/5,268 sites
+on each target before the additional truncated cursor tests.
+
+## Inline preparation cache
+
+With the block sibling present, python3 -B oracle/block_cache.py
+runs an additional consumer. It uses the owner's existing cache
+and shared key definitions. A budget of 128 bytes held two minimum
+cost entries. The third insert evicted one, a lookup located the
+remaining newest entry, and close returned two. The three test arms
+and import-free Wasm passed. Lean approved 117/223 sites with 106
+residual per target for this probe. The block provider must still
+retire the actual prepared cores. This test tracks the slot events.
+
+The first callback signature used an edited scalar result, which a
+named function parameter cannot take. A separate constructor and
+visit in one signature failed with LSR0105. The final form uses
+one named operation and a packed constructor result. It keeps both
+actions under a single exclusive loan. All 40 inline slot mutations
+were detected without a timeout.
+
+The cold stack initially detected 36/40. Tests for a cursor truncated
+before its saved mark raised that to 39/40. The remaining unreachable
+refusal follows the same capacity check in the callee. Together with
+the 40/40 inline sweep there are 916 detected faults of 931 seeded,
+15 equivalent survivors and no timeouts over 24 shared implementations.
+
+### Chunked transaction storage on Update 7
+
+The producer selects the top/full transitions. A relocatable K arena
+stores logical blocks of 64 records with sixteen u64 words each.
+Indices remain valid on growth. A pop clears the stale hold and returns
+it to the caller. Empty oversized storage is surrendered as a whole
+on action 4. Physical allocation can remain at the high water mark
+until the caller disposes of that arena. The consumer used the txn
+selectors on a saved fragment zero and a 64 + 64 + 17 chain. All 89
+shared tests and 822 page operations passed. Both targets discharged
+3,756 of 5,553 Lean checks. After stronger checks for wrong sessions
+and truncated storage, 38 of 40 chunk mutations were detected. Two
+equivalent guards are in mutation-survivors.tsv. No timeout occurred.
+
+### Metal consumer projections
+
+The steering list routes two GPU requests here. gpu/metal/NEEDS.md
+identifies the device and manifest crates as the underlying owners.
+shared/metal_device.lsrk is an independent consumer of the existing
+device image. No device or layout type changed. Three K tests cover
+all nine supported discriminants, including present zero strip format,
+64-bit ranges, the view and texture generations, depth and sample count.
+In scratch the unmodified device schema, checksum and wire definitions
+through gd_example generated every native command example. The probe
+set the header to a post-step loan, compared the accepted command set,
+checked handle identity and read every generated binding and vertex
+row. All three K arms passed. This checks representation, not a Metal
+driver. The shared run passed 92 tests and 822 page operations on the
+first tests. Truncation checks then raised mutation detection from
+30 to 40 of 40, with no timeouts.
+
+### Live grid stores and manifest validation
+
+Grid now borrows the actual lists owner. The 35-child test keeps the
+first 32 children shared across a 33-element prefix until replacing
+the first element. A shortage before copying preserves both slots.
+Only the generated combined test renames the private lists helper
+la_child_empty to avoid the public frame constructor of the same name.
+The aggregate passed 94 tests, 822 stock page operations and 25
+negative controls. Both targets discharged 4,688 of 7,359 Lean checks.
+The question test reuses the space interner across layout, measure
+and intrinsic questions. A single final release after multiple
+cancellations and replies checks that no extra reference survives.
+
+The test entry includes the unmodified manifest sources named by
+vendor/gpu/manifest/SNAPSHOT. The first and third successful op 18
+records from the owner's compressed Rust corpus supply a compute
+stage and three ordered graphics stages. Both tests passed on native,
+sanitizers and pilot. The host retains the verified bytes unchanged
+for the entire loan. Slot views expire on close, including when the
+same backing allocation is opened again. Validation stays with the
+original GPU owner. The layout production join excludes these files.
+
+### Grid cancellation, checkpoints, flow and tree loans
+
+The fragment adapter reuses graph/lifetime.lsrk and graph/drain.lsrk.
+Three-arm tests cancel at every prefix up to five holds including
+fragment zero. A full two-word queue keeps the final hold until a
+retry. Growth then preserves the original order of Space, Exclusion
+and an inline child. A lane checkpoint retains its table entry through
+a replacement. The restored 32-child prefix shares the original first
+chunk and the saved running positions preserve signed and high bits.
+The flow test checks every pair of option flags, stale frame keys and
+a short projection before a successful handback. The tree test borrows
+one edge or 16 KiB of packed text per call, changes the high version
+word between polls, then retries a short final heap. The initial
+question sweep caught 39/40. Passing exactly the live interner prefix
+caught the remaining boundary fault on rerun, now 40/40.
+
+An early combined negative control matched two cancellation sites.
+The harness rejected the ambiguous witness after both verification
+runs. Its replacement selects the cancellation in the yield test.
+The third manifest fixture comes from the seventh successful op 18
+record. Its second binding is sampler zero. A mistaken texture-zero
+expectation failed the unchanged-copy control before seeding, and was
+corrected against the owner bytes.
+
+### Ancestor undo and production modules
+
+The same LaAncestorUndo now moves between a local rollback and its
+transaction arena. A 66-level dependency change crosses a 64-level
+charge boundary. The original tree walk and txn scheduler apply the
+last two ancestors on resume. A pending wide reorder then requires
+fresh credit. The three K arms passed, including wrong tree, turn,
+job and short metadata refusals. The production loader consolidates
+imports while preserving independently compiled siblings. Its generated
+entry checks import names against public declarations and records each
+sibling digest. Group sources remain unchanged.
+
+The first revised aggregate completed the K tests but reported two
+Lean cutpoint failures in the fragment prefix test and its caller.
+The focused verification now passes on both targets after separating
+retirement and enumerating the same six cancellation prefixes.
+The revised fragment sweep caught 40/40 including short reservations,
+non-fragment queue heads and malformed capacities.
+
+### Wide tree and text providers
+
+Both packed and paged slot operations produced identical header, row,
+key and journal words for two inserts and a take and restore. The high
+page test issued the last legal u32 index, reused it with a new
+generation, undid the reuse, restored the removed row, and undid the
+growth. Header count and last free link both reached 2^32. The text
+test wrote and scanned 16,385 actual bytes over a page boundary. A
+second test resumed a simulated live prefix at 2^32, transferred the
+final five bytes and used the full version and byte offset. These
+four tests passed all three arms. The existing packed API is unchanged.
+The child sweep now detects 40 of 40 faults after adding a hinted but
+empty destination and an exactly sized source. The flow sweep also
+detected 40 of 40 without a timeout.
+
+### Published requests and node tickets
+
+The archived joined check on 001c0bfd0b exercised all eleven requests.
+The combined entry passed on both targets with 7,976 of 14,027 sites
+approved. The shared consumer passed 108 tests, 822 stock page
+operations and all 32 negative controls. Each target approved 6,201
+of 9,764 sites there. The replay matched 1,024 host cases, 480 forward
+cases, 24 batches, 41 private tests, 205 projection pairs and 13
+projection batches. The earlier duplicate manifest base text matched
+snapshots 001 and 002. The test now shares text's unchanged snapshot
+007 file. Three manifest tests passed again after the refresh.
+
+The first tree sweep caught 29 of 40 faults. Wider bound arithmetic,
+a header-only loan, an exactly sized style and a short text page
+raised this to 39 of 40. The remaining redundant scan error guard
+is explained in mutation-survivors.tsv. The ancestor sweep improved
+from 36 to 40 after exercising empty metadata, occupied save space,
+commit and wrong-job attempts. Device, manifest, questions, children,
+fragments, flow and ancestor sweeps each caught 40 of 40. The first
+checkpoint sweep caught 25 of 40. Boundary checks are in progress.
+
+The typed node ticket reuses the txn producer's two holds. The focused
+three-arm test covers a refused source after style capture, a posting
+over an absent source, order and depth checks, reused ordinals and
+final release of both style and source. No provider format changed.
+
+### Line consumers and checkpoint bounds
+
+The text consumer uses the same stream as text/oracle/adapter/lines.rs.
+The named K writer handles the six callbacks including a NaN payload,
+negative zero, a negative position and two separate upper index words.
+The probe stops at each possible refusal. A second writer reproduces
+the text owner's hash. The list test interns a native-width two-line
+block, finds its duplicate, drops the redundant offer and reads both
+records after releasing the last graph hold. The ninth-record case
+requires a queue slot and finishes after nine removals and an empty
+poll. All three K tests passed the optimized, sanitizer and Pilot arms.
+
+The checkpoint tests now refuse an occupied destination, a saturated
+reference, an absent item prefix, a truncated store and a span beyond
+the retained allocation. The initial focused test used a one-word
+child store and correctly failed to lend a list. A two-word empty
+store exercises the intended zero-length prefix. The unchanged
+control now passes both this case and the 32 of 33 replacement.
+
+### Posted shape inputs
+
+A K collector received the original row ID twice, once on suspension
+and once on acknowledgement. A failed post restored the paragraph
+count. The caller appended to its copy of the input while the posting
+kept the original UTF-8 bytes. The deterministic shaper read the held
+paragraph in reverse cluster order after a yield. A corrupt safety
+span refused before transfer. Posting and cache release returned the
+paragraph only on the last hold. The focused K test passed all three
+arms. The pinned compiler refused callback parameters using direct
+record values and slices of records. The working parameter types are
+scalar slices with typed conversion at the call.
+
+The node journal caught all 40 seeded faults after adding exhausted
+serial, incorrect owner, stale count and reused row checks. The
+checkpoint sweep reached 37/40. A third run adds full-capacity and
+occupied-return tests. A size equal to the allocation high water
+mark cannot fit behind the store and block headers.
+
+### Validation and answer ownership
+
+The third checkpoint sweep refused 39 of 40. The remaining allocation
+bound is redundant with the end check. The independent revalidation
+test uses the txn producer, real tree, journal and heap. A child
+request suspends twice and then escalates to the already queued root.
+A short solved-root loan retries without double charging. Four units
+are spent out of twelve. The held-answer case parks after each of six
+replies. Cancellation against a full FIFO preserves the first pair and
+the retry returns five fragment references in order plus the intrinsic
+epoch. A separate root takes fragment zero. Both focused tests passed
+all three arms. The existing Rust adapter still owns the async entry.
+
+### Style Debug operation
+
+The named field operation follows the pinned declarations of BoxStyle
+and TextStyle in Rust field order. The per-field loans use offsets in
+tree/storage.lsrk, so the 40 box and 16 text fields include the host
+projection in its original layout. The text test compares every byte
+of a default TextStyle to the stock Debug result captured by the
+offline release build in scratch/debug7. It also checks negative
+line height at i32 minimum. The box test visits all fields and probes
+a present column handle, grid width, negative order and signed zero.
+Both focused three-arm tests passed. The scalar formatter is partial.
+Other nested values require a named writer, including general floats,
+grid records, length values and referenced text properties. The tree
+writer's Rust Debug coverage stays partial.
+
+### Host baseline on Update 7
+
+The [15 rotating triplets](oracle/host-update7-samples.csv) at 088ab9a8cd
+used 1,048,576 host calls per timed arm. The medians for Rust, K and the
+Rust control were 6,417,174 ns, 4,475,179 ns and 6,427,140 ns. The paired
+K differences at ranks 3, 8 and 13 were -31.92%, -30.85% and -14.24%.
+The repeated Rust differences were -5.30%, -0.18% and +3.87%. Each round
+had the same checksum, 40,960 input bytes and zero host heap bytes in
+all three timed arms. All 1,024 Wasm rows and a full batch matched Rust.
+The shared host's one-minute load average was 191.33. This is a local
+host batch measurement. It gives no end-to-end layout timing or memory
+bound for persistent jobs.
+
+The separate shared run through e540a5516e passed 121 K tests, 822
+page operations and 38 controls. Both targets approved 7,294 of 11,690
+sites. The final glyph sweep caught 39/40, up from 36/40. The remaining
+guard is on the fixed 13-word hash stream.

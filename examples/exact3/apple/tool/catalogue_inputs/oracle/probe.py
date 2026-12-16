@@ -7,7 +7,7 @@ from workspace import src,work,tool,copy
 
 frames=[('actual','vectors'),('more','more'),('scope','scope'),('config','config')]
 tests=['at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
-       'recipe_runner_tests::','at_ci_probe_jobs','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
+       'recipe_runner_tests::','at_ci_probe_outcomes','at_ci_probe_host','at_ci_probe_jobs','at_ci_probe_payload','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
 
 def instrument():
     # Wrap only the forwarding calls used in the adapter installed here.
@@ -64,6 +64,7 @@ def run():
         stream=Path('oracle/stream.rs').read_bytes().replace(b'Sha256::',b'ci::Stream::').replace(b'frame(',b'ci::frame(')
         harvest=Path('oracle/harvest.rs').read_bytes().replace(b'inputs.common=',b'inputs.digests[0]=')
         harvest=harvest.replace(b'inputs.bypass=bypass;',b'inputs.job=Discovery::open(bypass).rows;')
+        harvest=harvest.replace(b'inputs.packages.get_mut("pkg").unwrap().hash',b'inputs.packages.hashes[0]').replace(b'inputs.targets.get_mut("device").unwrap().0',b'inputs.targets.hashes[0]')
         path.write_bytes(body+stream+harvest+Path('oracle/probe.rs').read_bytes())
         bridge.write_bytes(old+b'\n'+''.join(probes.values()).encode())
         args=['cargo','test','--offline','--locked','--lib','-p','exact-apple-tool','--no-run','--message-format=json-render-diagnostics']

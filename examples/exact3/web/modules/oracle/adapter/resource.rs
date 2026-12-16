@@ -30,8 +30,8 @@ pub(crate) fn resource_row(plan: &Plan, row: &ResourcesRow) -> Result<String, St
         .unwrap();
         match n {
             -1 => {
-                dst.resize(dst.len() * 2, 0);
-                path.resize(path.len() * 2, 0);
+                dst.resize(crate::kw::grow(dst.len()), 0);
+                path.resize(crate::kw::grow(path.len()), 0);
             }
             -5 => return Err("exactSurface shape exceeds depth 32".into()),
             -6 => return Err("exactSurface option element".into()),

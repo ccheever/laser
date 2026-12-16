@@ -1,6 +1,7 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "library_sha256": "899b3ec6383a8422c64f249f29f5502d6b02b990e836d79550875f674e4e3775",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "library_sha256": "adcd6ad1a16b3602f65c3cfc795d2526b41f08c42c411177c06e76d95afc833e",
   "rust_tree": false,
   "commands": [
     {
@@ -14,27 +15,27 @@
   ],
   "vendor": {
     "base": {
-      "codec.lsrk": "006",
-      "fields.lsrk": "006",
-      "libm/binary.lsrk": "006",
-      "libm/cube.lsrk": "006",
-      "libm/elementary.lsrk": "006",
-      "libm/fused.lsrk": "006",
-      "libm/integral.lsrk": "006",
-      "libm/libm-LICENSE.txt": "006",
-      "libm/logarithm.lsrk": "006",
-      "libm/power.lsrk": "006",
-      "libm/remainder.lsrk": "006",
-      "libm/roots.lsrk": "006",
-      "libm/selection.lsrk": "006",
-      "libm/single.lsrk": "006",
-      "libm/trig.lsrk": "006",
-      "number.lsrk": "006",
-      "radix.lsrk": "006",
-      "text.lsrk": "006"
+      "codec.lsrk": "007",
+      "fields.lsrk": "007",
+      "libm/binary.lsrk": "007",
+      "libm/cube.lsrk": "007",
+      "libm/elementary.lsrk": "007",
+      "libm/fused.lsrk": "007",
+      "libm/integral.lsrk": "007",
+      "libm/libm-LICENSE.txt": "007",
+      "libm/logarithm.lsrk": "007",
+      "libm/power.lsrk": "007",
+      "libm/remainder.lsrk": "007",
+      "libm/roots.lsrk": "007",
+      "libm/selection.lsrk": "007",
+      "libm/single.lsrk": "007",
+      "libm/trig.lsrk": "007",
+      "number.lsrk": "007",
+      "radix.lsrk": "007",
+      "text.lsrk": "007"
     },
     "files": 243,
     "published_sources": true,
-    "manifest_sha256": "7e203d5920b12e370511949f77ab77b5744f60c9e964c4f1f7160af155cf38d4"
+    "manifest_sha256": "c100c6b9645ab2c0be048e5acc8ee2e39bf30504f383399dea7b841bf76f244d"
   }
 }

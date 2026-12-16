@@ -10,7 +10,7 @@ import shutil
 import sys
 
 from schema import generate
-import seams
+import seams, laser_report
 from inventory import combined_coverage
 
 S = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_join"
@@ -60,6 +60,7 @@ def combine(rows):
     schema = generate(S)
     assert schema["records"]>=64
     result = json.loads(run([laser,"test",S/"consumer.lsrk","--json"],"schema"))
+    laser_report.check(result,S/"consumer.lsrk")
     assert result["ok"] and result["passed"]==schema["records"] and len(result["arms"])==3
     schema.update(passed=result["passed"],arms=result["arms"])
     run([laser,"build",S/"consumer.lsrk","--target=native64","--release","--lean"],"schema_native64",cwd=S)
@@ -98,6 +99,10 @@ def combine(rows):
     seams.stage(S)
     source=source.replace('from "shared.lsrk" import ', 'from "shared.lsrk" import GvSubmitError, ', 1)
     source='from "native_result.lsrk" import gv_native_error, gv_native_lost, gv_submit_error\n'+source
+    if "adapter/lifetime.lsrk" in map(str,files):
+        source='from "context.lsrk" import GvContextLease, gv_context_can_release\n'+source
+    if "adapter/runtime.lsrk" in map(str,files):
+        source='from "provider.lsrk" import GvProviderCall, gv_provider_accept\n'+source
     (S/"vulkan.lsrk").write_text(source)
     out = run([laser,"build",S/"vulkan.lsrk","--lean","--release","--emit-abi",S/"abi",
                "--static-lib",S/"libvulkan.a"],"joined")
@@ -108,11 +113,19 @@ def combine(rows):
     stats=list(map(int,re.search(r"LEAN (\d+)/(\d+)",wasm).groups()))
     actual=int(run(["node","adapter/oracle/render.cjs",S/"vulkan.wasm","adapter/oracle/native-vectors"],"joined-render"))
     assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
-    return dict(wasm_lean=stats,wasm_results=actual,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
+    flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
+    assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
+    requests={}
+    for name in ("submit","rules","lifetime"):
+        vectors=Path("adapter/oracle")/(name+"-vectors")
+        count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
+        assert count==vectors.read_text().count("step ")
+        requests[name]=count
+    return dict(wasm_lean=stats,wasm_results=actual,wasm_runtime=flow,wasm_requests=requests,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
                 approved=int(match[1]),sites=int(match[2]),sha256=hashlib.sha256(source.encode()).hexdigest())
 
 
-def exercise_archive():
+def exercise_archive(checks):
     # Link the worker test adapter against the combined archive. A group
     # archive cannot satisfy this test if the joint export was omitted.
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -127,7 +140,7 @@ def exercise_archive():
             extra={"GV_TRACES":str(S/"archive-traces")})
     assert (S/"archive-traces").read_bytes()==Path("workers/oracle/traces").read_bytes()
     passed=int(re.search(r"test result: ok\. (\d+) passed",log)[1])
-    assert passed==json.loads(Path("workers/evidence.json").read_text())["native"]["passed_per_side"]
+    assert passed==checks["workers"]["threads"]
     result=dict(threads=passed,android="target unavailable")
     data=json.loads(Path("evidence.json").read_text())["integration"]["android"]
     if not isinstance(data,dict):
@@ -184,7 +197,7 @@ def main():
                 # A checker may regenerate tracked evidence. Keep another
                 # writer's checkout clean and preserve sibling paths.
                 working = root
-                if group!="workers" and row["state"]!="lead":
+                if row["state"]!="lead":
                     working = S/"checkout"/"examples/exact3/gpu/vulkan"
                     if working.exists():
                         shutil.rmtree(working)
@@ -192,8 +205,23 @@ def main():
                 run(["./check.sh"],group,cwd=working/path,group=group)
                 evidence=working/path/"evidence.json"
             checks[group]=dict(exit=0)
-            if evidence.is_file():
-                checks[group]["evidence_sha256"]=hashlib.sha256(evidence.read_bytes()).hexdigest()
+            raw=evidence.read_bytes()
+            observed=json.loads(raw)
+            assert observed["compiler"]==os.environ["K_PIN"] and observed["exact3"]==os.environ["EXACT3_PIN"]
+            checks[group].update(evidence_sha256=hashlib.sha256(raw).hexdigest(),
+                                 lean=observed.get("rung1",observed.get("lean")))
+            if group!="corpus":
+                replay=observed["rung2" if group in ("workers","core") else "replay"]
+                checks[group]["tests"]=replay["tests"]
+            if group=="workers":
+                worker=S.parent/"vulkan_workers"
+                laser_report.check(json.loads((worker/"test.log").read_text()),worker/"replay.lsrk")
+                checks[group]["threads"]=observed["native"]["passed_per_side"]
+            if row["state"]=="open":
+                # Preserve each writer's ledger and evidence. Save our actual run separately.
+                copy=S/"reports"/(group+".json")
+                copy.parent.mkdir(exist_ok=True)
+                copy.write_bytes(raw)
         except (AssertionError,SystemExit,OSError) as err:
             failures.append(f"{group}: {err}")
             checks[group]=dict(error=str(err))
@@ -204,7 +232,7 @@ def main():
         sys.exit("\n".join(failures))
     if full:
         if "workers" in combined["order"]:
-            combined["archive_tests"]=exercise_archive()
+            combined["archive_tests"]=exercise_archive(checks)
         data = dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
                     groups=checks,coverage=combined_coverage(rows,checks),joined=combined,commands=commands)
         Path("combined-evidence.json").write_text(json.dumps(data,indent=2)+"\n")
