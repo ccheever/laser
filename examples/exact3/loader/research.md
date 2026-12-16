@@ -257,8 +257,8 @@ These limits matter to any proposal to replace the shipping loader.
 
 The initial vendored files came from a4758abd,
 using base snapshot 003. The loader now uses text and digest from
-base 006. The plan reader uses the same text file. The build compares
-each copy with the published snapshots and checks the 006 hashes.
+base 007. The plan reader uses the same text file. The build compares
+each copy with the published snapshots and checks the 007 hashes.
 The other files listed in modules and
 launch_modules agree with their providers byte for byte. The route update from 6c765c7e1
 reuses validation marks and indexes literal shadows. The location

@@ -18,9 +18,9 @@ For an exported Rust tree supply EXACT3_PIN. For the compiler supply
 K_PIN or its alias LASER_PIN. The evidence pairs this environment
 value with a hash of the binary and the output of `rustc --version`.
 Cargo reports the release dependencies through JSON artifact messages.
-The loader, launch and plan decoder share base 006. The check compares
+The loader, launch and plan decoder share base 007. The check compares
 vendored files against published snapshots in the checkout and prints
-each match. Standalone exports use the published 006 SHA-256 values.
+each match. Standalone exports use the published 007 SHA-256 values.
 
 The check builds native64 and wasm32, regenerates Rust vectors, runs
 three-arm tests and wasm, compares traces, runs integration and checks
@@ -97,7 +97,7 @@ byte charges and times use u64. An unexpected trap discards the session.
 | exls::ExlsRow (method, url, headers, body), ExlsManifest (flags, plan_sha256_prefix, pre_url_rows), Clone, Debug, PartialEq, Eq | Ordered row fields and manifest header. K checks ranges. Host materializes, copies, displays and compares Rust values |
 | ExlsManifest::has_route_guards, has_route_dependent | flag on the manifest value |
 | exls::encode_for_plan, encode, decode | plan_begin, plan_step, derive, plan_flags, plan_row, encode, decode and exls_message. K publishes bytes or a refusal. Caller owns the backing loan |
-| exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 006. Private stack state |
+| exls::sha256_bytes, sha256_prefix_8 | sha256_bytes and sha256_prefix_8 over base snapshot 007. Private stack state |
 
 ## Storage and adapter boundary
 
