@@ -1,42 +1,61 @@
-# Walk audit handoff
+# Walk group handoff
 
-Both assigned files reached rung 3. One source is complete and one test
-is replayed. There are no rows at rungs 0, 1 or 2. Rung 4 belongs to
-the coordinator. [Evidence](evidence.json) records the commands.
+The eight published interfaces now run in the K implementation of
+`src/lines/walk.rs`. Zero rows changed rung. The source was already
+complete at rung 3 with 751 lines, and `tests/walk_and_tight.rs` remains
+replayed at rung 3 with 644 lines. Rungs 0, 1, 2 and 4 have zero rows.
+[Coverage](coverage.csv) lists the implementations. No walk row is
+waiting for a shared declaration.
 
-1. The complete check on Laser 3214567e and Rust 1.100.1 matched 1,261 Rust vectors in 30 tests per arm plus the retained visitor test. All 616 platform round results matched libm.
-2. A clean archive of 4ed6388162 passed on macOS arm64 with lane variables unset. SHA-256 manifests of the engine tree matched before and after. Linux was unavailable.
-3. With RUST_TREE unset, `./check.sh k` built the native64 ABI and Wasm library from the committed K modules.
-4. The stock and K-backed suites each passed 81 exact-text, 3 exact-text-balance and 3 additional release tests. The native driver detected 10 skipped calls and 10 corrupt returns.
-5. [Coverage](coverage.csv) counts 751 source and 644 test lines by newline. All five assigned cases matched in a separate recording of 33,025 ranges and 244 solver answers.
-6. The wider advance interface preserved native offsets through usize::MAX. Both builds matched panic text and zero callbacks on missing breaks and on an undefined height with missing breaks.
-7. All 31 targeted faults failed. The three new kmutate sweeps rejected 115 of 120 faults with no timeouts. The unchanged arena sweep retained 40 of 40 on the same pin. [Five survivors](mutation-survivors.tsv) are equivalent on reachable states.
+## Verification
 
-Lean approved 331 sites with 129 residual checks on both targets.
-The arena build had 362 approvals and 140 residual checks. The combined
-1,552-symbol engine had 1,784 approvals and 1,104 residual checks.
-The approval counts held steady and each build gained one checked site.
-The repository check passed 22 caps tests, issue format and LLP references.
+The [full check](evidence.json) ran in a clean archive of 5f45d16f4d
+on macOS arm64 with Laser 3214567e and Rust 1.100.1. Engine file hashes
+matched before and after. Linux was unavailable.
 
-## Ownership and costs
+- With RUST_TREE unset, the native64 ABI, Wasm library and native
+  storage owner built from K. Lean approved 331 sites with 129 residual
+  checks on both compact targets, 436 with 144 residual in the native
+  owner and 362 with 140 residual on both retained visitor targets.
+  The 1,640-symbol join had 2,340 approvals and 1,261 residual checks
+  on each target with the extra source listed below.
+- All 1,261 Rust vectors matched. The 30 replay tests and one retained
+  visitor test passed on optimized native, sanitizer, Pilot and Wasm.
+  The native owner also checked 156 offset cases and all 256 cell tags.
+  All 616 platform rounding comparisons matched libm.
+- Stock and integrated builds each passed 81 exact-text tests, 3
+  exact-text-balance tests and 3 additional release tests. Seven were
+  ignored by default. Four still require unavailable Unicode 18.0.0
+  conformance files. The five assigned cases matched on 33,025 ranges,
+  244 solver answers and 3,974 shaper targets.
+- R9 controls caught 19 skipped calls and 19 corrupt returns. R11's
+  parser workload does not apply to prepared numerical rows. R12 probes
+  preserved terminal cursors through usize::MAX, error text, panic order
+  and zero callbacks for malformed providers.
+- All 31 targeted mutations failed. Only owner.lsrk needed a new sweep.
+  It refused 38 of 40 with no timeouts. Four unchanged files retained
+  155 of 160 on the same pin. [Seven survivors](mutation-survivors.tsv)
+  have documented equivalence arguments.
 
-K owns candidate selection within the scan, range decisions, refit
-polling, delivery order, metrics and width search. The adapter borrows
-the paragraph, forwards requests to prepare, paint and selection and
-calls the supplied Rust closure. The original tests stay in Rust.
-The native comparison covers the landed K portions of those providers.
+The repository check passed all 22 caps tests, issue format and 2,549
+LLP reference checks with zero errors or unchecked references.
 
-The [benchmark](bench.json) measured 3.48 ms K and 1.23 ms Rust per batch
-with 16 additional requested heap bytes on each path. Keep shipping Rust.
-See [research.md](research.md) for workload limits and initial failures.
+## Ownership and remaining work
 
-## Shared issues
+K stores the projected cells, source endpoints, styles and breaks.
+It owns the local lease, cluster safety lookup, plain prefix trim,
+refit ticket, line decisions, publication, metrics and width search.
+The caller owns the prepared data and closure. Providers retain
+isolated shape payloads and complex paint jobs. The native adapter
+links the generated K session separately from the compact ABI.
 
-The engine inventory still stops at `AssertionError: .../text/engine/src/bidi.rs`.
-It counts a final empty field. Both bidi and walk use physical counts.
-The compact ABI omits the shared visitor, so retained history is tested
-in the separate K arena join. Immediate callback delivery runs in the
-native comparison. See [NOTES.md](NOTES.md) for the shared changes.
-Seven tests are ignored by default. Three ran in release. The other
-four require the unavailable Unicode 18.0.0 conformance data. No walk
-implementation blocker remains.
+The [benchmark](bench.json) measured 7.05 ms K and 1.94 ms Rust per
+batch. Peak additional requested heap was 5,457 bytes K and 16 bytes
+Rust. Keep shipping Rust. A shared read-only prepared loan could avoid
+the repeated projection on every width probe.
+
+The lead's manifest omitted itemize/buffer.lsrk. The first archive
+failed the production source check. Walk includes that owner locally
+in the joined check. The upstream manifest still needs the addition.
+See [NOTES.md](NOTES.md) for the exact request and [research.md](research.md)
+for the earlier failures and evidence limits.

@@ -1,29 +1,29 @@
 ## For the lead
 
-The aggregate ABI join in oracle/assemble.py includes shared/flow.lsrk
-but omits shared/visitor.lsrk. Please add the visitor fragment alongside
-flow in integrated() so that the portable binding can call te_visit_line.
-Keep the existing all-seams join in oracle/groups.py unchanged.
+The eight published interfaces cover the work in src/lines/walk.rs.
+There are no pending walk declarations. The wc -l inventory change
+cleared the previous bidi assertion. All nine assignments passed inventory.
 
-The audit requires wc -l. Walk now reports 751 and 644. Please use
-path.read_bytes().count(b"\n") in oracle/groups.py inventory. The current
-split counts one extra field in newline-terminated files.
-
-At the current integration pin, groups.inventory() raises
-`AssertionError: .../text/engine/src/bidi.rs`. Three rows in
-bidi/coverage.csv use physical counts 1014, 171 and 697. The inventory
-uses split("\n") and expects 1015, 172 and 698. The walk group
-leaves the other groups' ledgers untouched. Independent of inventory, both the
-portable ABI and the combined arena join passed Lean here.
-
-The public Rust tests call both block APIs and the solver. The two
-next-line constructors are also exercised in the walk group's driver
-probe. If adding those entries to the combined native witness list,
-include that probe first. All ten are required by walk/oracle/faults.py.
-
-Walk uses a TeWalkAdvance record for the native cursor and continuation
-flag. The public shared layout stays unchanged. Under the shared check,
-the fresh group result is in
-`$CARGO_TARGET_DIR/exact-text-walk/full/evidence.json`. Please read
-that file in groups.check when available. The group check leaves
-the tracked snapshot untouched.
+* The aggregate join at c9ba7ee64a fails with
+  `ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']`.
+  Add `buffer.lsrk` to itemize/native.txt or include
+  `"itemize": ("buffer",)` in the owners table in oracle/groups.py.
+  Walk adds this file in memory only for its own joined check. The
+  lead's completeness, duplicate and unresolved import checks still run.
+  Remove the local addition once the manifest lists the buffer.
+* Keep TeWalkOwner in the all-seams join through walk/native.txt.
+  The compact ABI lacks the storage modules used by that owner.
+  Walk's stage builds the owner separately and links libte_walk.rlib.
+  Keep the TMPDIR library search path when combining native adapters.
+  For a combined fault witness, exercise the ten compact calls with the
+  driver probe including both next-line methods. Include the nine owner
+  methods in the owner witness list. See walk/oracle/faults.py.
+* A shared prepared owner with a read-only loan across calls could
+  eliminate the repeated cell and break copies. Today each invocation
+  owns slot zero in a fresh session. The caller retains the full core.
+  Keep source endpoints independent via te_mapped_column_push.
+  A compact BreakPoint carries no edit snapshots. The shaper and complex
+  paint payloads stay with their respective providers.
+* Full mode writes `$CARGO_TARGET_DIR/exact-text-walk/full/evidence.json`.
+  It also restores a missing snapshot in the lead's disposable
+  ENGINE_SCRATCH copy. Existing snapshots remain untouched.

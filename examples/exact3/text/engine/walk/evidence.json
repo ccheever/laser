@@ -27,6 +27,8 @@
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER --version",
         "rustc --version",
+        "rustc --edition=2021 -O -L native=. -l static=te_walk $ENGINE/walk/oracle/owner_cases.rs -o owner_cases",
+        "./owner_cases",
         "$LASER verify arena.lsrk --lean --target=native64 --json",
         "$LASER verify arena.lsrk --lean --target=wasm32 --json",
         "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -36,6 +38,12 @@
         "$LASER verify joined.lsrk --lean --target=wasm32 --json"
       ],
       "source_sha256": "1184ff8dd7df965c7df1888011dacbb47e2da4d5b70af6c1cc891d48a582dfb3",
+      "owner": {
+        "approved": 436,
+        "residual": 144,
+        "sha256": "b76c9066be3a6378bef310ae4eef314348503901ed680f0524494927899a80de",
+        "offset_cases": 156
+      },
       "retained": {
         "proof": {
           "native64": {
@@ -52,6 +60,12 @@
       },
       "joined": {
         "paths": [
+          "core/parts.lsrk",
+          "core/scan.lsrk",
+          "core/owner.lsrk",
+          "core/scan_owner.lsrk",
+          "core/inline.lsrk",
+          "core/edges.lsrk",
           "flow/whitespace.lsrk",
           "flow/items.lsrk",
           "flow/index.lsrk",
@@ -60,6 +74,8 @@
           "flow/store.lsrk",
           "flow/publish.lsrk",
           "flow/views.lsrk",
+          "flow/owner.lsrk",
+          "flow/item_owner.lsrk",
           "bidi/bidi.lsrk",
           "bidi/css.lsrk",
           "bidi/sequence.lsrk",
@@ -68,8 +84,16 @@
           "bidi/project.lsrk",
           "bidi/tailor.lsrk",
           "bidi/visual.lsrk",
+          "bidi/owner.lsrk",
+          "bidi/css_owner.lsrk",
           "itemize/scripts.lsrk",
           "itemize/shaping.lsrk",
+          "itemize/itemize.lsrk",
+          "itemize/cache.lsrk",
+          "itemize/isolated.lsrk",
+          "itemize/boxes.lsrk",
+          "itemize/storage.lsrk",
+          "itemize/buffer.lsrk",
           "prepare/prepared.lsrk",
           "prepare/prepare.lsrk",
           "paint/pieces.lsrk",
@@ -84,19 +108,23 @@
           "walk/scan.lsrk",
           "walk/resolve.lsrk",
           "walk/arena.lsrk",
+          "walk/owner.lsrk",
           "edit/source.lsrk",
           "edit/edit.lsrk"
         ],
-        "symbols": 1552,
-        "sha256": "a5fa73540b1c7d22ad481df6be71e7e834ecebcd982b9a3ed7430315029294e4",
+        "symbols": 1640,
+        "sha256": "1abe6bc5ac51e012f29107f0247a97a81a79ca3ffb06a4afa1326ca391ddd6a1",
+        "additional_owners": [
+          "itemize/buffer.lsrk"
+        ],
         "proof": {
           "native64": {
-            "approved": 1784,
-            "residual": 1104
+            "approved": 2340,
+            "residual": 1261
           },
           "wasm32": {
-            "approved": 1784,
-            "residual": 1104
+            "approved": 2340,
+            "residual": 1261
           }
         }
       }
@@ -192,6 +220,7 @@
       },
       "sweeps": {
         "walk": {
+          "historical": true,
           "refused": 38,
           "total": 40,
           "sha256": "54b0c1725317fe092df8d8c1d26b78bbf61349624c88bfd63b0d9808d6b5ab66",
@@ -199,6 +228,7 @@
           "command": "bash oracle/sweep.sh walk"
         },
         "scan": {
+          "historical": true,
           "refused": 38,
           "total": 40,
           "sha256": "fb16676e98ce1122b3ae712e8afbb1f58e9d6c876d5d749bd13e4d68ac8b9360",
@@ -206,6 +236,7 @@
           "command": "bash oracle/sweep.sh scan"
         },
         "resolve": {
+          "historical": true,
           "refused": 39,
           "total": 40,
           "sha256": "9f9da6e57e5932a00e6d6bb17ee76716d38c4fae79ee794849f3a705b04decd8",
@@ -213,11 +244,20 @@
           "command": "bash oracle/sweep.sh resolve"
         },
         "arena": {
+          "historical": true,
           "refused": 40,
           "total": 40,
           "sha256": "7e27368c8d0c16d23909b5398d6fcfdead6404b787c58856843b3e4e2e97eb23",
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "command": "bash oracle/sweep.sh arena"
+        },
+        "owner": {
+          "historical": false,
+          "refused": 38,
+          "total": 40,
+          "sha256": "34cda2fe8fb9e26f47edcf8c36080bfb0ab5cb21a8c0d874903816ab41afdf93",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "bash oracle/sweep.sh owner"
         }
       }
     },
@@ -231,6 +271,15 @@
           "driver_sha256": "ba51161a7f8b9744cbe68332376169f6ba1b76b9cb9e68da7fee0fbc5ad3b3f9",
           "refused": {
             "TE_MISSING": [
+              "owner_cell",
+              "owner_close",
+              "owner_deliver",
+              "owner_open",
+              "owner_point",
+              "owner_read",
+              "owner_refit",
+              "owner_safe",
+              "owner_trim",
               "te_prepared_core_measure_block",
               "te_prepared_core_next_line_exact",
               "te_prepared_core_next_line_fast",
@@ -243,6 +292,15 @@
               "te_walk_step"
             ],
             "TE_CORRUPT": [
+              "owner_cell",
+              "owner_close",
+              "owner_deliver",
+              "owner_open",
+              "owner_point",
+              "owner_read",
+              "owner_refit",
+              "owner_safe",
+              "owner_trim",
               "te_prepared_core_measure_block",
               "te_prepared_core_next_line_exact",
               "te_prepared_core_next_line_fast",
@@ -328,6 +386,8 @@
         ]
       },
       "commands": [
+        "$LASER build te_walk.lsrk --owner TeWalkOwner --lean --release --emit-abi te_walk --static-lib libte_walk.a --json",
+        "rustc --crate-type=rlib --crate-name te_walk --edition=2021 -O -L native=. -l static=te_walk te_walk/te_walk.rs -o libte_walk.rlib",
         "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
         "ar rcs libengine.a engine.o",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
@@ -341,28 +401,47 @@
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked -p exact-text --lib te_walk_limit_probe)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked -p exact-text --lib te_driver_trace)",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine negative.rs -o libnegative.rlib",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libnegative.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libnegative.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked --no-run --message-format=json -p exact-text --lib)",
-        "(cd $TMPDIR/integrated && $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_measure_block $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_next_line_exact $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_next_line_fast $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_tight_width_exact $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_walk_line_ranges $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_advance $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_outcome_into_inner $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_outcome_is_exact $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_settings $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_step $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_measure_block $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_next_line_exact $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_next_line_fast $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_tight_width_exact $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_walk_line_ranges $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_advance $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_outcome_into_inner $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_outcome_is_exact $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_settings $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
-        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_step $TMPDIR/target/debug/build/exact-text/9ac887be9724f8c7/out/exact_text-9ac887be9724f8c7 te_driver_trace --nocapture)",
+        "rustc --crate-type=rlib --crate-name te_walk --edition=2021 -O -L native=. -l static=te_walk bad_owner.rs -o libbad_owner.rlib",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libnegative.rlib -L native=$TMPDIR -L dependency=$TMPDIR --extern te_walk=$TMPDIR/libbad_owner.rlib\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libnegative.rlib -L native=$TMPDIR -L dependency=$TMPDIR --extern te_walk=$TMPDIR/libbad_owner.rlib\" cargo test --offline --locked --no-run --message-format=json -p exact-text --lib)",
+        "(cd $TMPDIR/integrated && $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_cell $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_close $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_deliver $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_open $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_point $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_read $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_refit $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_safe $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=owner_trim $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_measure_block $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_next_line_exact $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_next_line_fast $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_tight_width_exact $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_prepared_core_walk_line_ranges $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_advance $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_outcome_into_inner $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_outcome_is_exact $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_settings $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_MISSING=te_walk_step $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_cell $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_close $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_deliver $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_open $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_point $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_read $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_refit $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_safe $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=owner_trim $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_measure_block $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_next_line_exact $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_next_line_fast $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_tight_width_exact $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_prepared_core_walk_line_ranges $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_advance $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_outcome_into_inner $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_outcome_is_exact $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_settings $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
+        "(cd $TMPDIR/integrated && TE_CORRUPT=te_walk_step $TMPDIR/target/debug/build/exact-text/3647a497f2d01565/out/exact_text-3647a497f2d01565 te_driver_trace --nocapture)",
         "(cd $TMPDIR/stock && WALK_TRACE=$TMPDIR/events_stock cargo test --offline --locked -p exact-text --release --test walk_trace -- --include-ignored --test-threads=1)",
         "(cd $TMPDIR/integrated && WALK_TRACE=$TMPDIR/events_integrated RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked -p exact-text --release --test walk_trace -- --include-ignored --test-threads=1)"
       ],

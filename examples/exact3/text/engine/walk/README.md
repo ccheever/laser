@@ -28,8 +28,8 @@ layout units, base math and producer modules.
 The paragraph belongs to preparation and stays borrowed for each query.
 Selection owns the complex Measure and LineJob. Paint owns the cached
 line check and shaper interaction. The bridge lends their results to K,
-holds no loans across callbacks and drops temporary jobs on return or
-unwind. Walk state is per invocation. No operation mutates the core.
+drops temporary jobs on return or unwind and calls the Rust visitor.
+The K session holds the projected table lease until close. Walk state is per invocation. No operation mutates the core.
 
 ## Measurement rule
 
@@ -48,20 +48,34 @@ current request intact. Cancellation stops further publication. The
 caller must discard a cancelled or failed job. A synchronous Rust unwind
 drops its local job and temporary producer objects.
 
-The additional in-K consumer in native.txt borrows the lead's core,
-breaks, slots and columns. It stores retained lines and visitor IDs in
-two arenas and rolls back an unlinked line on refusal. The callback ABI
-uses a single borrowed range and never needs to allocate that history.
-The lead's portable join lacks the visitor arena, so the consumer has a
-separate native and Wasm test. Its storage helpers are outside the Rust
-ABI claim.
+The native binding also builds TeWalkOwner in owner.lsrk. Each nonempty
+walk opens a fresh session, loads the immutable projection and closes
+after delivery. An unwinding host requests cancellation. The compact
+driver and the owner check the same final cursor, tag and metrics.
+The adapter returns the owner's result. The following operations use
+the lead's declarations directly.
+
+| Shared interface | Walk operation |
+|---|---|
+| Flow.cells | te_slots_append and te_slots_at store and read packed cells. |
+| Flow.sources, cell_styles, indices | te_mapped_column_push preserves independent source endpoints. te_column_find locates boundaries and the preceding style. |
+| PreparedCore and PreparedRef | te_core_publish, te_core_acquire and te_core_drop track one owner and one borrower in the session. |
+| Shaper and IsolatedShape | te_wait_new, te_wait_reply and te_wait_cancel guard the synchronous refit ticket. LineJob retains the provider payload. |
+| BreakPoint and CssBreak | te_break_store and te_break_lower index compact breaks. te_filter_break handles the style flags. |
+| CachedRun and SafeBits | te_safety and te_word_append load the producer's packed words. K looks up the cluster and calls te_safety_at. |
+| PaintJob and Ends | te_paint_trim, the paint end cursor and te_paint_take publish plain prefix bounds. Complex paint goes to the paint provider. |
+| LineCursor and visitor | te_walk_open and te_visit_line commit IDs for ranges and suppress them for metrics. lu_add accumulates height. |
+
+The optional consumer in arena.lsrk retains full lines and visitor IDs
+and rolls back an unlinked line on refusal. It has separate native and
+Wasm tests. The Rust closure receives each range immediately.
 
 Each mode writes under `$CARGO_TARGET_DIR/exact-text-walk/<mode>/`.
 The shared harness operates on a private engine copy. Refresh the
 committed evidence and benchmark only after checking their outputs.
 
 - `./check.sh k` unsets RUST_TREE and builds both native64 and Wasm from
-  the K fragments alone.
+  the K fragments alone and builds the native storage owner.
 - `./check.sh` runs in full mode. It records Rust answers, checks the
   committed vectors, runs Lean and the seeded controls, compares the
   native suites, audits the arena consumer and verifies the combined
@@ -75,7 +89,10 @@ committed evidence and benchmark only after checking their outputs.
   examine survivors. Review them in mutation-survivors.tsv before running
   `PYTHONPATH=../oracle python3 oracle/audit.py --record walk scan resolve`
   with the same names and TMPDIR set to scratch. The ordinary check
-  verifies receipts. The unchanged arena test retains its original sweep.
+  verifies receipts. For owner.lsrk use the single name owner in both
+  commands. Its native driver checks the committed advance vectors and
+  exercises storage boundaries in the generated session. The four
+  unchanged implementations retain their earlier sweeps.
 
 ## Limits and failures
 
@@ -94,8 +111,8 @@ callback counts, including NaN before missing breaks. No public walk
 result carries a floating NaN. Finite inputs and zero signs in the
 recorded exchange are compared by bits.
 
-The adapter has 423 Rust lines. The remaining local oracle and benchmark
-have 422 Rust lines, 551 Python lines, 545 K test lines and 14 shell
-lines under oracle/. The check entry point has 50 shell lines. These
+The adapter has 469 Rust lines. The remaining local oracle and benchmark
+have 584 Rust lines, 753 Python lines, 545 K test lines and 22 shell
+lines under oracle/. The check entry point has 56 shell lines. These
 counts exclude shared tools and generated bindings. None count as
 ported Rust.
