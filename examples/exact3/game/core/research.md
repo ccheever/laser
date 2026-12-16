@@ -2980,3 +2980,27 @@ import provider. Both clients matched 608 Rust observations and
 refused skip and replacement. Cases for a disabled option and an
 invalid retained slot caught two surviving mutations. The repeated
 sample refused all 40 faults without a timeout.
+
+### Held actions and edges
+
+The observer extracts Held, Axis, Pending, Input, its admission and
+finish routines and the PlayerInput readers from the pinned input.rs.
+It uses the original contacts module. QueuedArgs is unit in this
+fixture because no argument event is submitted. The same six keys
+exercise an empty name, a prefix pair, UTF-8 and a shared spelling
+on different players. Across twelve ticks the trace compares both
+ordered edge lists, held and edge predicates, press windows of 0, 1
+and 60, raw axis bits and the post-consumption buffered count.
+Normal and folded intervals include repeated presses and releases
+and a press and release in the same tick. The K directory retains
+registered names across ticks. Arbitrary host input types, queue
+sorting, the diagnostic tap tracker and pointer events remain
+separate. A short edge arena can refuse without losing a down or
+publishing only part of the folded release list.
+
+At 3214567e the three tests passed on native and Wasm, with 280
+of 535 sites approved for each target. Both clients matched all
+180 Rust observations. Both directional controls were refused.
+After adding cases for fresh row flags and teardown of a stale
+claim, 39 of 40 sampled faults were refused. The last change is
+equivalent because releasing a claim cannot increase pool usage.

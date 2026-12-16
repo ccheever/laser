@@ -3215,3 +3215,25 @@ with duplicate GsPresentWork and missing gd_describe. The current
 projection leaves Store's meter in place and your current History
 wire prelude provides the diagnostic. The same source assembly
 passed laser check in isolation after 27e4ad9552. Keep the prelude.
+
+## Named action and axis directory
+
+### Events
+
+Use shared/actions.lsrk for the action and axis part of Input. The
+session owns GcActionState, the GcActionRow and GcActionEdge arenas
+and a name pool. gc_actions_register accepts the authored UTF-8
+spelling and returns a borrowed key. Hold the directory across
+ticks, preserve raw f32 bits, and use gc_actions_begin, apply and
+fold on a detached candidate. Finish consumed presses at the end
+of the tick. Keep the queue, action budget, debug taps and pointer
+events with the existing Events operations.
+
+### History
+
+For tests/edges.rs use gc_actions_within, gc_actions_consume and
+gc_actions_finish from shared/actions.lsrk. The tick edge arena
+keeps duplicate presses in order. A folded interval emits only net
+releases. Each checkpoint needs its own row state and retained
+names for the lifetime of that input. Never store a row index
+across a register call.

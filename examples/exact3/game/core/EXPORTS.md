@@ -877,3 +877,27 @@ and 9 for failed growth. The caller retains the old root until the new
 tick commits. gc_anchors_write emits the save extension, returning the
 byte count or u32 maximum for insufficient space. Discard partial bytes
 on failure. Events' decoder validates saved slots before restoration.
+
+## Held actions, axes and tick edges
+
+Import shared/actions.lsrk with instance, payload and the generated
+data_shape sibling. Register each (player, UTF-8 name) with
+gc_actions_register in a dedicated name pool. It returns a borrowed
+key. The directory owns one immutable claim. Keys survive sorted
+insertions. Re-resolve an index with gc_actions_find after edits.
+The simulation retains this directory and the edge arena while its
+input root is live. gc_actions_drop releases the claims after the
+last read. Empty names are valid.
+
+Call gc_actions_begin on a detached tick candidate. Present the
+Events streams in their admitted order to gc_actions_apply with
+tags 0 for press, 1 for release and 2 for axis. Axis components are
+raw f32 bit patterns. A folded interval requires gc_actions_fold
+before publication. It retains the final state of each stream and
+produces releases in player and name order. Filter the edge prefix
+on its press bit for the two ordered tick views. The caller validates
+the 60-tick public read window and the upstream queue limits.
+gc_actions_consume suppresses a buffered press immediately and
+gc_actions_finish commits that consumption. Pointer and message
+queues remain separate. This interface retains registered names
+until the input root is retired.
