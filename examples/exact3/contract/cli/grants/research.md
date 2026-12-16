@@ -66,3 +66,25 @@ retain the exact count and one-word-short checks. This changes test code
 for tokens, keywords, literals and uses, so all four samples are rerun.
 The existing CLI runner supplies the content hashes for retaining other
 unchanged mutation samples. Retained samples retain their original pin.
+
+## Compiler change
+
+The original 13 modules had 527 approved sites and 383 residual sites
+on 335a4d45. Under 3214567e the escape reader gained seven approvals.
+No module lost approvals. The new collector contributed 12 approvals
+and 14 residual sites, bringing the totals to 546 and 390. The counts
+come from one verify command per production module. Static library builds
+and Wasm test builds include overlapping imports.
+
+## Dependency and storage boundaries
+
+The shared CLI join supplies the base text and number operations, JSON
+value reader, grant and seam parsers, plan analysis, lower tables and
+diagnostic representation. The K snapshot of contract syntax also
+provides the lexer. This group copied its source order, Rust vector
+helper and K comparison helper into vendor/syntax. The scratch join
+enlarges the replay buffers for the notebook fixture. No new external
+library implementation was needed. Rust still converts the syntax tree
+and tables into rows, executes requested OS operations, allocates backing
+memory and constructs public owned results. The grant algorithms use
+call-local loans, with u32 indexing and no persistent cache.

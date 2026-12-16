@@ -131,3 +131,25 @@ fixtures. The executable comparison repeats the builds with both grant
 sources replaced. Command parsing, Contract parsing after lexing, target
 selection, lowering and plan publication still run in Rust. This group
 claims test replay and ownership of the grant operations only.
+
+## Size and limits
+
+The fourteen group modules have 1,274 lines of K. These totals use physical
+lines and exclude the shared CLI and dependency snapshots. The following
+scaffolding is excluded from coverage.
+
+| Location | Role | Lines |
+|---|---|---:|
+| `oracle/adapter/*.rs` | Host conversion, OS requests and binding imports | 522 |
+| `oracle/adapter/install.py` | Scratch overlay | 17 |
+| `oracle/*.rs` | Reference capture, comparisons, controls and benchmark | 1,939 |
+| `oracle/*.py` | Joining, vector generation and runners | 731 |
+| `oracle/*.in` | K test templates | 546 |
+| `vendor/syntax/oracle/` | Unchanged Rust vector and K replay helpers | 347 |
+| `check.sh` | Launcher | 12 |
+
+The loan ABI uses u32 indices. Files, row stores and aggregate byte ranges
+must fit that representation, including any sentinel slots. No test covers
+larger inputs or host allocation failure. The filesystem adapter uses Unix
+byte paths. The Wasm tests exercise the K computation with recorded inputs
+and responses. They use no native directory handles.
