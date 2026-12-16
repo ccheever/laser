@@ -10,6 +10,8 @@
       "cl_image_svg_paths"
     ],
     "color_profile.rs": [
+      "cl_assets_declarations",
+      "cl_assets_syntax_attrs",
       "cl_assets_default_intent",
       "cl_color_profile_error",
       "cl_declare_color_profiles"
