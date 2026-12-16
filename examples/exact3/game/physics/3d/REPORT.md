@@ -542,3 +542,10 @@ pilot and Wasm builds. Both targets approved 12 sites and retained
 one. The module refused five bad calls. The tests keep both gathers
 after dropping one duplicate and cover a one-byte arena and u64
 counter exhaustion. These checks cover the storage API only.
+
+For solver replay the record-slice prefix first failed with LSR0107
+on `take` and LSR1003 on the next edit. An explicit count now bounds
+that loan. Wasm memory grew during the second case, so the old runner
+read `undefined` at `order result 1`. The runner now obtains each
+view from the current memory buffer. All 272 original vectors passed,
+then the extended corpus passed 304 cases in Wasm and on three arms.
