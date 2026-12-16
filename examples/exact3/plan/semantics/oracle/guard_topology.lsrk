@@ -33,3 +33,22 @@ pub fn test_plan_full_width_owner() -> bool:
 	if plan_owner_region(regions: arms.as_slice(), present: true, owner: 2)!=8589934592: return false
 	if plan_owner_region(regions: arms.as_slice(), present: true, owner: PLAN_NONE)!=8589934592: return false
 	return plan_owner_region(regions: arms.as_slice(), present: false, owner: 0)==4294967296
+
+pub fn test_plan_site_boundary() -> bool:
+	let before=plan_semantics_site_error(site: 2, first: 3)
+	let first=plan_semantics_site_error(site: 3, first: 3)
+	let after=plan_semantics_site_error(site: 4, first: 3)
+	if before.table!=PLAN_TABLE_NODES or before.row!=2: return false
+	if first.table!=PLAN_TABLE_REGIONS or first.row!=0: return false
+	return after.table==PLAN_TABLE_REGIONS and after.row==1
+
+// A Format-7 table cannot reach this count. Exercise the K guard with
+// synthetic descriptors, before reading or allocating any rows.
+pub fn test_plan_site_overflow() -> bool:
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_semantics_load(edit tables:, edit cells:, data: b"", owned: false): return false
+	if plan_semantics_depth(tables:, cells:, data: b"").tag!=0: return false
+	tables[PLAN_TABLE_NODES].rows=PLAN_NONE
+	tables[PLAN_TABLE_REGIONS].rows=1
+	return plan_semantics_depth(tables:, cells:, data: b"").tag==plan_semantics_full().tag

@@ -184,11 +184,24 @@ fn main() {
         (
             page.pagination(rid),
             page.pagination(ResourcesId(1)),
+            page.persistable(cursor),
+            page.persistable(list),
             page.list_maximum(list),
             page.list_length_violation(list, 3),
             page.list_length_violation(list, 1usize << 32)
         )
     );
+    let mut m = PlanBuilder::new(0, 0);
+    let number = m.primitive(TypeKind::Number);
+    let optional = m.option(number);
+    let unit = m.constant(&Value::Unit);
+    let slot = m.slot("target", optional, unit);
+    m.mutation("set", slot, number);
+    let mut candidate = m.plan().clone();
+    for ty in [optional, number] {
+        candidate.slots[0].ty = ty;
+        println!("{:?}", candidate.validate_mutation_slot(MutationsId(0)));
+    }
     let mut theme = PlanBuilder::new(1, 1);
     theme.theme_entry("ink", "", "red");
     let before = theme.finish().unwrap();
