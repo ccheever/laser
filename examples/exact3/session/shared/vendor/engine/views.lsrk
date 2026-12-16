@@ -1,0 +1,141 @@
+from "types.lsrk" import CeSpan, CeSsrCollection, CeSsrCollectionRow
+
+// Allocation order is ViewId order. Empty frames and token chains start
+// at zero. A mounted list with no rows differs from a non-list view.
+pub record CeMountedView:
+	node: u32
+	leaf: u32
+	tuple: u32
+	tokens: u32
+	list: u8
+	collection: CeSsrCollection
+	last: u32
+
+pub record CeViewToken:
+	style: u32
+	names: CeSpan
+	text: u32
+	next: u32
+
+pub record CeCollectionLink:
+	row: CeSsrCollectionRow
+	next: u32
+
+pub record CeActiveRegion:
+	region: u32
+	arm: u64
+	present: u32
+	caller: u32
+
+pub fn ce_view_new(edit views: Arena[CeMountedView], node, leaf, tuple: u32) -> u32:
+	let collection=CeSsrCollection(count:0,rows:0)
+	let view=CeMountedView(node:,leaf:,tuple:,tokens:0,list:0,collection:,last:0)
+	if not views.push(view): return 0
+	return views.len
+
+pub fn ce_view_get(edit views: Arena[CeMountedView], id: u32) -> CeMountedView:
+	requires id>0 and id<=views.len
+	return views.at(id-1)
+
+pub fn ce_view_tuple(edit views: Arena[CeMountedView], id, tuple: u32) -> u32:
+	requires id>0 and id<=views.len
+	var row=views.at(id-1)
+	let old=row.tuple
+	row.tuple=tuple
+	views[id-1]=row
+	return old
+
+pub fn ce_token_find(view: CeMountedView, edit tokens: Arena[CeViewToken], style: u32) -> u32:
+	facets fuel
+	var link=view.tokens
+	while link!=0:
+		let row=tokens.at(link-1)
+		if row.style==style: return link
+		link=row.next
+	return 0
+
+pub fn ce_token_put(edit views: Arena[CeMountedView], edit tokens: Arena[CeViewToken], id, style: u32, names: CeSpan, text: u32) -> bool:
+	requires id>0 and id<=views.len
+	var view=views.at(id-1)
+	let hit=ce_token_find(view:,edit tokens:,style:)
+	if hit!=0:
+		var old=tokens.at(hit-1)
+		old.names=names
+		old.text=text
+		tokens[hit-1]=old
+		return true
+	let item=CeViewToken(style:,names:,text:,next:view.tokens)
+	if not tokens.push(item): return false
+	view.tokens=tokens.len
+	views[id-1]=view
+	return true
+
+pub fn ce_collection_begin(edit views: Arena[CeMountedView], id, count: u32) -> bool:
+	requires id>0 and id<=views.len
+	var view=views.at(id-1)
+	if view.list!=0: return false
+	view.list=1
+	view.collection=CeSsrCollection(count:,rows:0)
+	views[id-1]=view
+	return true
+
+// Nested lists may interleave their rows. Each owner links only emitted
+// roots and preserves the original item indices, including skipped rows.
+pub fn ce_collection_add(edit views: Arena[CeMountedView], edit links: Arena[CeCollectionLink], id: u32, row: CeSsrCollectionRow) -> bool:
+	requires id>0 and id<=views.len
+	var view=views.at(id-1)
+	if row.index>=view.collection.count or row.index>=32: return false
+	if view.last!=0:
+		let previous=links.at(view.last-1)
+		if previous.row.index>=row.index: return false
+	if row.root==0 or row.root>views.len or not links.push(CeCollectionLink(row:,next:0)): return false
+	if view.last==0:
+		view.collection=CeSsrCollection(count:view.collection.count,rows:links.len)
+	else:
+		var previous=links.at(view.last-1)
+		previous.next=links.len
+		links[view.last-1]=previous
+	view.last=links.len
+	views[id-1]=view
+	return true
+
+pub fn ce_collection_next(edit links: Arena[CeCollectionLink], id: u32) -> CeCollectionLink:
+	requires id>0 and id<=links.len
+	return links.at(id-1)
+
+// Match BTreeSet order for (RegionsId, usize, Option<ComponentUsesId>).
+fn ce_region_before(a, b: CeActiveRegion) -> bool:
+	if a.region!=b.region: return a.region<b.region
+	if a.arm!=b.arm: return a.arm<b.arm
+	if a.present!=b.present: return a.present<b.present
+	return a.present!=0 and a.caller<b.caller
+
+pub fn ce_region_lower(edit regions: Arena[CeActiveRegion], key: CeActiveRegion) -> u32:
+	facets fuel
+	var low: u32=0
+	var high=regions.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if ce_region_before(a:regions.at(mid),b:key): low=mid+1
+		else: high=mid
+	return low
+
+// One means inserted, two means present and zero means no space.
+pub fn ce_region_insert(edit regions: Arena[CeActiveRegion], key: CeActiveRegion) -> u32:
+	facets fuel
+	requires key.present<=1
+	let index=ce_region_lower(edit regions:,key:)
+	if index<regions.len:
+		if not ce_region_before(a:key,b:regions.at(index)): return 2
+	var end=regions.len
+	if not regions.push(key): return 0
+	while end>index:
+		let row=regions.at(end-1)
+		regions[end]=row
+		end-=1
+	regions[index]=key
+	return 1
+
+pub fn ce_snapshot_note(edit journal: Arena[u32], text: u32) -> bool:
+	requires text>0
+	return journal.push(text)

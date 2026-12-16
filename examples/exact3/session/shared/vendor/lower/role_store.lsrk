@@ -1,0 +1,61 @@
+from "role_ops.lsrk" import cl_theme_role_named, cl_vocab_takes_roles, cl_vocab_color_roles
+
+// One ordered list per design binding. Duplicate overrides keep their
+// own token spans. Never share an arena with the before generation.
+pub record ClRoleOverride:
+  generation: u64
+  role: u32
+  span: u32
+  first: u32
+  length: u32
+
+// The schema owns the inventory and the eligibility of each StyleId.
+// Return a byte count for the NUL-separated vocabulary, or all ones
+// on short storage. A non-colour row has an empty list.
+pub fn cl_roles_words(style: u32, css: bool, edit dst: Slice[u8]) -> u32:
+  requires style<4294967295
+  if not cl_vocab_takes_roles(row: style): return 0
+  return cl_vocab_color_roles(css:, edit dst:)
+
+// Call after design admission and folding. A missing role is an
+// ordinary token. Preserve the role resolver's packed reply, including
+// the full row spelling in dst. Retain the unprefixed declaration name.
+pub fn cl_roles_add(edit roles: Arena[ClRoleOverride], edit data: Arena[u8], generation: u64, span: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  requires span<4294967295
+  let bad: u64=0xffffffffffffffff
+  if roles.len!=0 and roles.at(0).generation!=generation: return bad
+  let result=cl_theme_role_named(name:, edit dst:)
+  if as_u32(result>>32)==4294967295: return result
+  let n=as_u32(result)
+  var start: u32=0
+  if n>=7 and dst.eq_at(0,b"-exact-"): start=7
+  let first=data.len
+  if n-start>4294967295-first: return bad
+  for i in start..<n:
+    if not data.push(dst[i]):
+      while data.len>first: data.pop()
+      return bad
+  let row=ClRoleOverride(generation:, role: as_u32(result>>32), span:, first:, length: n-start)
+  if not roles.push(row):
+    while data.len>first: data.pop()
+    return bad
+  return result
+
+// Pass the next ordinal after each hit. Keep duplicates in bind order.
+pub fn cl_roles_find(roles: Arena[ClRoleOverride], generation: u64, role, start: u32) -> u32:
+  facets fuel
+  if start<roles.len:
+    for i in start..<roles.len:
+      let row=roles.at(i)
+      if row.generation==generation and row.role==role: return i
+  return 4294967295
+
+pub fn cl_roles_read(roles: Arena[ClRoleOverride], data: Arena[u8], generation: u64, id: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if id>=roles.len: return 4294967295
+  let row=roles.at(id)
+  if row.generation!=generation or row.length>dst.len: return 4294967295
+  if row.first>data.len or row.length>data.len-row.first: return 4294967295
+  for i in 0..<row.length: dst[i]=data.at(row.first+i)
+  return row.length
