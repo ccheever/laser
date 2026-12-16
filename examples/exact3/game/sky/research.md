@@ -3,3 +3,29 @@ eight flattened vec4 rows and retains the allocation. The reference checks
 error text against an ordered list before emitting a status. The suite covers
 all 32 positions, non-finite inputs, negative and zero parameters, disabled
 effects and a deterministic LCG. No GPU path is claimed by this probe.
+
+## Baseline protocol
+
+Run ./check.sh bench for seven alternating pairs, elapsed nanoseconds
+for a whole loop and cumulative heap allocation bytes in its Rust
+allocator. Keep all samples including the first and check equal sums.
+The K calls use stack or caller buffers. This excludes stack high water,
+libraries and host process RSS. Compare the optimized source body with the
+optimized generated ABI, including the call cost. Contention makes this
+a smoke measurement only.
+Workload is default vortex construction and validation with positive changing density.
+
+## Broader trial
+
+The 37-float transfer row follows the shader slot offsets with two unused
+lanes. K converts scene sunlight using the unmodified game/math implementation,
+packs 256 little-endian bytes, and returns ordered payload, removal and
+draw commands. The low byte persists between calls. Opaque handles stay
+with render-core. No duplicate record schema is needed. Exact game math
+requires its generated shader helpers and their game-data UTF-8 provider.
+The copy under vendor/math and its game-data dependency are unchanged.
+Rust still supplies components!, Data, the effect schema and the registrar
+calls. WGSL files are verbatim shader data. The post lane has no K directory
+in this checkout. A status and a borrowed float row stand in for Parameters.
+Private payload checks have less coverage than full comparisons against the
+private encoder. No speed conclusion follows from the loaded host.

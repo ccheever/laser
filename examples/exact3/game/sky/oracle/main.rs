@@ -1,5 +1,7 @@
+mod storm;
 use exact_game_sky::VolumetricVortex as V;
 fn main() {
+    storm::storm();
     println!("pub fn test_vortex() -> bool:\n\tvar v: FixedArray[f32,32]=fixed_new()");
     let x = V::default();
     let mut row = [
@@ -41,6 +43,10 @@ fn main() {
         }
         println!("\tif sky_vortex_validate(v.as_slice())!={code}: return false");
     };
+    println!("\tif not sky_vortex_default(edit v:v.as_mut_slice()): return false");
+    for (i, x) in row.into_iter().flatten().enumerate() {
+        println!("\tif f32_to_bits(v[{i}])!={}: return false", x.to_bits());
+    }
     emit(row);
     for (i, a) in [
         (0, [0., 0., -100., 0.]),
