@@ -403,3 +403,15 @@ producer share the order and lifetime rules in row_sessions.lsrk.
 Records, storage and spatial can forward the movement bits without
 re-reading the store. The slot table retains keys while occupied.
 Readers borrow the change payload only during the callback.
+
+## Provider arrivals at aa4e82d684
+
+Use [the tested provider snapshots](EXPORTS.md#upstream-interfaces-at-aa4e82d684)
+for new work. Storage, records, producer and sync share one owner pool.
+Sync, passes and frame borrow current simulation and camera state.
+Producer uses the same change loans as sync. Keys uses reflected
+fields and shader modules. Storage and spatial reuse sort buffers.
+Values gets the listed Place witness from the simulation's registered
+schema. Frame and device share the handle transaction and command
+stream. Keep the original Rust control until the consumer has an
+independent replay and the full join has passed.

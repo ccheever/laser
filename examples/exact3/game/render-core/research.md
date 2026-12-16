@@ -1060,3 +1060,19 @@ shows the cost of writing named fields in declaration order. A
 language change allowing arbitrary field order would need to specify
 evaluation order for edits. No new production timing follows from a
 declaration or a standalone test. The ledger remains experimental.
+
+## Provider handoff at aa4e82d684
+
+[observed] Imports are sibling-relative. The GPU consumer also needs
+the upstream wrapper generator to exercise the declared surface.
+A flat directory of all providers risks collisions on records and
+test filenames. The [shared snapshot](shared/vendor/sources.json)
+retains the package paths and pins each file. The producer test inputs
+are unchanged. Each test entry is compiled and run separately.
+
+[inferred] Give the renderer one live owner pool and borrow its
+simulation read through each producer phase. Remapping a claim to a
+per-call number would lose generation identity when the pool reuses a
+slot. Issue handles in a device transaction and test abort after partial
+command writes before migrating the whole frame. No file or benchmark
+claim follows from the upstream imports.

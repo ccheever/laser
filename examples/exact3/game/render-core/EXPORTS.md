@@ -281,3 +281,62 @@ Keep one RcRestartCursor per reader. rc_restart_since accepts provider
 lifetime equality and writes the serial only on a hit. A serial of zero
 is valid. Retain the incoming lifetime before rc_restart_record. Release
 the returned lifetime exactly once when its valid bit is set.
+
+## Upstream interfaces at aa4e82d684
+
+Use the exact files under [shared/vendor](shared/vendor/sources.json).
+Stage the siblings for each package together. The manifest pins the
+upstream revision and SHA-256 of every source and test. Run
+`./shared/providers.sh` for these providers alone. The checked
+[results](shared/providers.json) cover original provider tests.
+Integration credit requires retiring the consumer's prior code.
+
+### game/core/shared
+
+* Store a GcRenderOwner per retained key. Construct an entity from
+  its index and generation or intern an instance in the shared pool.
+  gc_owner_clone takes a reference into an empty destination.
+  gc_owner_release ends the reference. Use gc_owner_key to look up
+  a scoped owner and gc_owner_order to compare. Keep the pool and
+  backing bytes live across every loan and every outstanding claim.
+* Stage GcRenderRead, append changed or marked pages, then put pose
+  samples before gc_simread_begin. Lend one GcSimLoan across the
+  phase. Validate the loan on every read. gc_simread_finish commits
+  the successful cursor or allows a failed phase to retry.
+* Make GcCameraFrame from exact pose and lens words. Supply view
+  lifetime and generation to gc_camera_history. Update both sides
+  with gc_camera_update. Read endpoints through gc_camera_borrow
+  and gc_camera_read. Never retain a loan past a history change.
+* Build and seal a GcChangeBatch for one world or view loan.
+  gc_change_at supplies a loan to the ordered entry. Resolve its
+  owner with gc_change_notice and the typed payload with
+  gc_change_value. Use gc_change_search only for the search seed.
+  The scope retains the payload cells and look boxes.
+
+### gpu/device/shared
+
+* GdHandle carries kind, index and generation. Keep a GdHandles
+  header and its slot storage for the device generation. Take and
+  create are separate operations. Check the slot on use and use
+  release or replace on retirement. Commit or cancel the staged
+  rows with the frame. Reset on a device generation change.
+* GdStream owns the used lengths in two borrowed byte arrays.
+  Encode descriptors and commands with gd_cmd_* in issue order.
+  Grow the appropriate array on 112 or 113 and retry the same
+  command. Keep both loans alive through gd_stream_finish and
+  submission. Use gd_stream_cancel on abandonment.
+* GdShaderKey holds four little-endian words. Use gd_shader_key_order
+  for byte order. Bind and retrieve a validated module from
+  GdShaderModules. Use gd_shader_modules_rebuild on a reset.
+
+### game/data/shared and game/store/shared
+
+* Sort with gds_sort_by_key or resume a comparison with
+  gds_order_step. Lend two 2n-word buffers plus n destinations.
+  Apply the old-to-new permutation once, preserving equal-key order.
+* Query gds_field in declaration order on the retained shape graph.
+  gds_fields_match checks ordered names against the same graph.
+  Keep both the word and name arenas alive.
+* Register the Place type with gs_listed_register using the actual
+  schema identity and list bases. Resolve the exact same declaration
+  with gs_listed_query. A failed lookup leaves the previous loan live.

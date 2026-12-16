@@ -17,8 +17,8 @@ The 12 complete sources cover 2,366 lines and the 41 partial
 sources cover 15,884. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 26 published interfaces, 6 in use
-throughout their consumers and 76 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 36 published interfaces, 6 in use
+throughout their consumers and 66 still open. Those counts include
 external dependencies and overlap in source lines.
 
 The [joined run](evidence.json) verified 371 functions on each target.
@@ -810,3 +810,12 @@ because the range constructor fields were out of declaration order.
 The first row Wasm probe returned `no replay exports` because it lacked
 the runner's test_rc_ prefix. The corrected entry points passed on all
 four arms. No consumer earned source credit from publication alone.
+
+## External contracts
+
+All ten original upstream requests now have frozen providers. The
+[provider run](shared/providers.json) passed 32 tests per arm.
+The first GPU harness returned LSR0202 for unused command imports.
+The provider's own driver generates wrappers for all commands. Its
+consumer passed unchanged. The separate snapshot has no effect on
+integrated coverage until those loans cross each consumer boundary.

@@ -1,0 +1,62 @@
+{
+  "snapshot": "555a94e84acea9e32a3f751032706b281359149ac599e3ff8e4baf325fb5c748",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "tests": {
+    "game/core/shared/camera_test.lsrk": {
+      "native": 4,
+      "wasm": 4,
+      "arms": 3,
+      "wasm_approved": 55,
+      "wasm_total": 72
+    },
+    "game/core/shared/change_test.lsrk": {
+      "native": 4,
+      "wasm": 4,
+      "arms": 3,
+      "wasm_approved": 117,
+      "wasm_total": 211
+    },
+    "game/core/shared/owner_test.lsrk": {
+      "native": 2,
+      "wasm": 2,
+      "arms": 3,
+      "wasm_approved": 39,
+      "wasm_total": 81
+    },
+    "game/core/shared/simread_test.lsrk": {
+      "native": 5,
+      "wasm": 5,
+      "arms": 3,
+      "wasm_approved": 93,
+      "wasm_total": 143
+    },
+    "game/data/shared/fields_test.lsrk": {
+      "native": 2,
+      "wasm": 2,
+      "arms": 3,
+      "wasm_approved": 583,
+      "wasm_total": 1354
+    },
+    "game/data/shared/sort_test.lsrk": {
+      "native": 3,
+      "wasm": 3,
+      "arms": 3,
+      "wasm_approved": 91,
+      "wasm_total": 163
+    },
+    "game/store/shared/listed_test.lsrk": {
+      "native": 3,
+      "wasm": 3,
+      "arms": 3,
+      "wasm_approved": 27,
+      "wasm_total": 31
+    },
+    "gpu/device/shared/gpu_test.lsrk": {
+      "native": 9,
+      "wasm": 9,
+      "arms": 3,
+      "wasm_approved": 555,
+      "wasm_total": 688
+    }
+  }
+}
