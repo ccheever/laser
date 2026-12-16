@@ -1,5 +1,6 @@
 from pathlib import Path
 folder=Path(__file__).parent
+support=["shared.lsrk","shared/item_rows.lsrk","shared/source_pieces.lsrk","edit/pieces.lsrk"]
 probes={"splice":"edit/source.rs","reflow":"edit.rs"}
 bypassed=["Insertion edge depth and inherited style, source piece splice and window projection","Epoch and UTF-8 admission and replacement, checked shifts, reflow window growth and convergence interval"]
 mutations=[]
@@ -25,7 +26,11 @@ fn te_span(begin:usize,suffix:usize,n:usize,rebuild:bool,grow:bool)->usize{
 def stage(engine):
     p=engine/"edit/source.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("    pub fn apply(")]+(folder/"adapter/source.rs").read_text())
+    owners()
+    build=engine.parent/"build.rs"
+    if not build.exists():
+        build.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
+    p.write_text((folder/"adapter/source.rs").read_text())
     p=engine/"edit.rs"
     s=p.read_text()
     s=s[:s.index("    n.checked_add_signed(delta)")]+"""    let mut out=[0u64;1];
@@ -39,9 +44,27 @@ def stage(engine):
     s=s.replace("if rebuild { n } else { (suffix + 3).min(n) }","engine_k::te_edit_span(begin as u64,suffix as u64,n as u64,rebuild,false).unwrap()as usize")
     s=s.replace("if j <= begin || j >= window {","if !engine_k::te_edit_inside(begin as u64,window as u64,j as u64).unwrap() {")
     s=s.replace("(begin + 2 * (window - begin)).min(n)","engine_k::te_edit_span(begin as u64,window as u64,n as u64,false,true).unwrap()as usize")
+    s=s.replace("if let Some(styled) = &self.styled","if let Some(styled) = &mut self.styled")
+    s=s[:s.index("        let mut next = staged.then")]+"""
+        let mut candidate = String::new();
+        let text = &mut candidate;
+        let styled = &mut self.styled;
+        if let Some(rich) = styled {rich.apply(&edit);}
+        text.replace_range(edit.range.clone(), &edit.new_text);
+"""+s[s.index("        let new_end ="):]
+    s=s.replace("if let Some(styled) = &styled","if let Some(styled) = &mut *styled")
+    s=s.replace(".map_err(EditError::Layout)?", """.map_err(|why|{
+                    if let Some(rich)=styled {rich.finish(!staged);}
+                    if !staged {self.text=std::mem::take(text);}
+                    EditError::Layout(why)
+                })?""")
+    s=s[:s.index("        if let Some((text, styled)) = next")]+"""
+        if let Some(rich)=styled {rich.finish(true);}
+        self.text=candidate;
+"""+s[s.index("        self.environment = revision;"):]
     s=s.replace("text.replace_range(edit.range.clone(), &edit.new_text);", """
-        let mut bytes=vec![0;text.len()-edit.range.len()+edit.new_text.len()];
-        assert!(engine_k::te_edit_replace(text.as_bytes(),edit.new_text.as_bytes(),edit.range.start.try_into().unwrap(),edit.range.end.try_into().unwrap(),&mut bytes).unwrap());
+        let mut bytes=vec![0;self.text.len()-edit.range.len()+edit.new_text.len()];
+        assert!(engine_k::te_edit_replace(self.text.as_bytes(),edit.new_text.as_bytes(),edit.range.start.try_into().unwrap(),edit.range.end.try_into().unwrap(),&mut bytes).unwrap());
         *text=String::from_utf8(bytes).unwrap();""")
     p.write_text(s)
 
@@ -57,10 +80,26 @@ mutations=[
  ("inside","return j>begin and j<window","return j>=begin and j<window"),
  ("split","if depth>best","if depth>=best"),
  ("left","return a<start","return a<=start"),
- ("style","state[2]=rows[parent*4+2]","state[2]=0"),
+ ("style","if run.first<n: style=run.style","if run.first<n: style=0"),
  ("suffix","if b<=stop: return false","if b<stop: return false"),
- ("marker","if tag!=0: dst","if tag==0: dst"),
- ("capacity","dst.len/4<2*n+1","dst.len/4<=2*n+1"),
+ ("marker","if side==0 or not te_edit_marker(tag)","if side==0 or te_edit_marker(tag)"),
+ ("capacity","if pair.len<2","if pair.len<=2"),
  ("close","start>0 and tag==2","start>0 and tag==1"),
  ("open","end<size and tag!=2","end<size and tag==2"),
+]
+
+def owners():
+    import json, runpy
+    from run import run, scratch, here
+    from groups import fragment, members
+    build = runpy.run_path(str(here/"bidi/oracle/build.py"))["build"]
+    paths = [here/p for p in support] + members("edit")
+    source = "\n".join(fragment(p) for p in paths)
+    counts = build(run,scratch,source,"te_edit_source","TeEditSource",folder.parent/"source_owner.lsrk")
+    (scratch/"edit_owner.json").write_text(json.dumps(counts))
+mutations += [
+    ("empty","if kind==3: return 0","if kind==3: return 1"),
+    ("equal","and text.eq_at(start,flat)","and not text.eq_at(start,flat)"),
+    ("atom","dst[7]=as_u32(atom.width)","dst[7]=as_u32(atom.height)"),
+    ("order","dst[4]=p.payload","dst[4]=0"),
 ]

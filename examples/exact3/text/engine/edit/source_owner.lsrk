@@ -1,0 +1,39 @@
+record TeEditBanks:
+	active: u32
+	pending: u32
+	sealed: u32
+
+owner TeEditSource:
+	boxes: Arena[TeEditBox]=arena_new(0)
+	cells: Arena[TeAtomicCell]=arena_new(0)
+	left: Arena[TeSourcePiece]=arena_new(0)
+	right: Arena[TeSourcePiece]=arena_new(0)
+	banks: TeEditBanks=TeEditBanks(active: 0, pending: 0, sealed: 0)
+
+	fn collect(text, flat: Slice[u8], a,b: u64, style,kind: u32, fields: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if banks.sealed!=0: return 3
+		return te_edit_item(edit rows: left, edit boxes:, edit cells:, text:, flat:, a:, b:, style:, kind:, fields:)
+
+	fn stage(start, stop, length: u32) -> bool:
+		facets no_gc, fuel
+		if banks.pending!=0: return false
+		banks.sealed=1
+		var ok=false
+		if banks.active==0: ok=te_edit_splice(rows: left, edit dst: right, start:, stop:, length:)
+		else: ok=te_edit_splice(rows: right, edit dst: left, start:, stop:, length:)
+		if ok: banks.pending=1
+		return ok
+
+	fn window(index,start,end,size: u32, edit dst: Slice[u32]) -> i64:
+		facets no_gc, fuel
+		if banks.active==banks.pending: return te_edit_project(rows: left, boxes:, cells:, index:, start:, end:, size:, edit dst:)
+		return te_edit_project(rows: right, boxes:, cells:, index:, start:, end:, size:, edit dst:)
+
+	fn finish(accept: bool) -> bool:
+		facets no_gc, fuel
+		if banks.pending==0: return false
+		if accept: banks.active=1-banks.active
+		banks.pending=0
+		if banks.active==0: return te_edit_clear(edit rows: right)
+		return te_edit_clear(edit rows: left)

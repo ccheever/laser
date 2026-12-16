@@ -9,15 +9,15 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 47,
-          "residual": 78
+          "approved": 75,
+          "residual": 64
         },
         "wasm32": {
-          "approved": 47,
-          "residual": 78
+          "approved": 75,
+          "residual": 64
         }
       },
-      "wasm": 20,
+      "wasm": 22,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -25,7 +25,11 @@
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs"
-      ]
+      ],
+      "source_owner": {
+        "approved": 82,
+        "residual": 65
+      }
     },
     "2": {
       "commands": [
@@ -48,14 +52,18 @@
         "$LASER test marker.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test capacity.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test close.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-        "$LASER test open.lsrk --target=native64 --native-timeout-ms 3600000 --json"
+        "$LASER test open.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test empty.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test equal.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test atom.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test order.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 20,
+      "passed_per_arm": 22,
       "mutations_refused": {
         "replace": 2,
         "epoch": 3,
         "reversed": 3,
-        "boundary": 4,
+        "boundary": 6,
         "underflow": 2,
         "overflow": 2,
         "lookahead": 4,
@@ -66,16 +74,20 @@
         "style": 7,
         "suffix": 1,
         "marker": 7,
-        "capacity": 5,
+        "capacity": 9,
         "close": 8,
-        "open": 7
+        "open": 7,
+        "empty": 1,
+        "equal": 2,
+        "atom": 1,
+        "order": 9
       },
       "vectors": {
-        "splice": 365,
+        "splice": 374,
         "reflow": 1860
       },
       "sha256": {
-        "splice": "8186b07863a6f52b63dd6a97a1f9cdb7f98a1b19be23a254c10114d4fd563fe8",
+        "splice": "dcacfee5594996d18c745867422b039c99d68ff83070f860aead209f224d9ece",
         "reflow": "ee8b7349e9e5cdbf1e236ffaf678d63319973d6a588d0fd358d549b668355f68"
       }
     },
@@ -83,25 +95,31 @@
       "extra": {},
       "native": {
         "successful": [
-          "te_clip_piece",
           "te_edit_admit",
           "te_edit_inside",
           "te_edit_replace",
           "te_edit_shift",
-          "te_edit_span",
-          "te_splice"
+          "te_edit_source_collect",
+          "te_edit_source_finish",
+          "te_edit_source_stage",
+          "te_edit_source_window",
+          "te_edit_span"
         ],
         "missing_return_refused": [
-          "te_clip_piece",
           "te_edit_admit",
           "te_edit_inside",
           "te_edit_replace",
           "te_edit_shift",
-          "te_edit_span",
-          "te_splice"
+          "te_edit_source_collect",
+          "te_edit_source_finish",
+          "te_edit_source_stage",
+          "te_edit_source_window",
+          "te_edit_span"
         ]
       },
       "commands": [
+        "$LASER build te_edit_source.lsrk --owner TeEditSource --lean --release --emit-abi te_edit_source --static-lib libte_edit_source.a --json",
+        "rustc --crate-type=rlib --crate-name te_edit_source --edition=2021 -O -L native=. -l static=te_edit_source te_edit_source/te_edit_source.rs -o libte_edit_source.rlib",
         "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
         "ar rcs libengine.a engine.o",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",

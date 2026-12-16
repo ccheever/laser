@@ -23,3 +23,5 @@ if mode=="full":
     data = json.loads(evidence.read_text())
     for name in data["rungs"]["2"]["vectors"]:
         assert (scratch/(name+".bin")).read_bytes()==(root/"oracle/vectors"/(name+".bin")).read_bytes(),name
+    data["rungs"]["1"]["source_owner"]=json.loads((scratch/"edit_owner.json").read_text())
+    evidence.write_text(json.dumps(data,indent=2)+"\n")

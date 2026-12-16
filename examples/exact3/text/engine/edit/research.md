@@ -15,3 +15,22 @@ window of 29 scalars and 2,500 and 20,000 inserted scalars. Wall times
 overlap. The identical RSS high water marks may reflect the Python
 launcher. Neither result establishes parity. K replacement copies all
 bytes even for a short append while Rust String can reuse capacity.
+
+## Styled source
+
+The source session uses the lead's TeSourcePiece, first-deepest split
+and atomic arenas. It holds ordered rows in two banks. Swapping the
+active bank publishes a staged replacement. Popping the other bank
+retains its allocation for retry. Marker definitions are immutable,
+shared across generations and released with the document. The Rust
+adapter retains VerticalAlign values by ID and supplies Items as the
+destination. Text arrives as a separate borrow. A source comparison
+with eq_at needs an equal-length guard because the operation compares
+a prefix and can trap past the end.
+
+The private probes record real constructor classifications, ordered
+window calls before Items coalesces them, and splice rows including
+style and marker identity. Extra tests cover malformed loans, arena
+refusal and payload fields. The earlier helper's tag 3 means a generic
+marker in the fixture. The test decoder maps it to Tab. In production
+3 always denotes derived EmptyInline.
