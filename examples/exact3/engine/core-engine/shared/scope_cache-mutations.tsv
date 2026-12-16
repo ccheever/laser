@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/scope_cache.lsrk	18	1	<	<=	refused	1	for i in 0..<rows.len:
+shared/scope_cache.lsrk	20	1	row.index==index	true	refused	4	if row.index==index: return i+1
+shared/scope_cache.lsrk	20	1	row.index==index	false	refused	3	if row.index==index: return i+1
+shared/scope_cache.lsrk	25	1	pos==0	false	refused	4	if pos==0: return rows.push(item)
+shared/scope_cache.lsrk	25	1	pos==0	true	refused	4	if pos==0: return rows.push(item)
+shared/scope_cache.lsrk	27	1	true	false	refused	4	return true
+shared/scope_cache.lsrk	32	1	and	or	refused	5	requires part>=4 and part<=8
+shared/scope_cache.lsrk	32	1	<=	<	refused	4	requires part>=4 and part<=8
+shared/scope_cache.lsrk	34	1	!=	==	refused	4	let reply=ce_snapshot_scope_resource(part:,present:false,pending:false,failed:false,current:false,tail:pos!=0)
+shared/scope_cache.lsrk	34	1	false	true	SURVIVED	4	let reply=ce_snapshot_scope_resource(part:,present:false,pending:false,failed:false,current:false,tail:pos!=0)
+shared/scope_cache.lsrk	37	1	==	!=	refused	3	if tag==3: value=none
+shared/scope_cache.lsrk	37	1	tag==3	false	refused	4	if tag==3: value=none
+shared/scope_cache.lsrk	38	1	!=	==	refused	4	if pos!=0:
+shared/scope_cache.lsrk	38	1	pos!=0	false	refused	3	if pos!=0:
+shared/scope_cache.lsrk	40	1	==	!=	refused	3	if tag==5: value=row.more
+shared/scope_cache.lsrk	40	1	tag==5	true	SURVIVED	5	if tag==5: value=row.more
+shared/scope_cache.lsrk	41	1	tag==6	false	refused	4	if tag==6: value=row.capped
+shared/scope_cache.lsrk	41	1	tag==6	true	refused	4	if tag==6: value=row.capped
+shared/scope_cache.lsrk	42	1	==	!=	refused	3	if tag==7: value=row.pending
+shared/scope_cache.lsrk	42	1	tag==7	false	refused	5	if tag==7: value=row.pending
+shared/scope_cache.lsrk	42	1	tag==7	true	refused	4	if tag==7: value=row.pending
+shared/scope_cache.lsrk	43	1	tag==8	false	refused	4	if tag==8: value=row.failed
+shared/scope_cache.lsrk	43	1	tag==8	true	refused	4	if tag==8: value=row.failed
+shared/scope_cache.lsrk	44	1	tag==9	false	refused	4	if tag==9: value=row.failure
+shared/scope_cache.lsrk	53	1	<	<=	refused	1	for i in 0..<count:
+shared/scope_cache.lsrk	54	1	not cells.push(0)	true	refused	4	if not cells.push(0): return false
+shared/scope_cache.lsrk	55	1	true	false	refused	3	return true
+shared/scope_cache.lsrk	61	1	!=	==	refused	3	if component!=0: return CeDeriveChoice(source:0,cache:0,handle:component)
+shared/scope_cache.lsrk	62	1	id>=extra.len	false	refused	3	if id>=extra.len: return CeDeriveChoice(source:7,cache:0,handle:0)
+shared/scope_cache.lsrk	62	1	>=	>	refused	4	if id>=extra.len: return CeDeriveChoice(source:7,cache:0,handle:0)
+shared/scope_cache.lsrk	70	1	same	true	refused	4	if same:
+shared/scope_cache.lsrk	71	1	>=	>	refused	4	if id>=constants.len or id>=roots.len: return CeDeriveChoice(source:8,cache:0,handle:0)
+shared/scope_cache.lsrk	71	1	id>=constants.len or id>=roots.len	false	refused	4	if id>=constants.len or id>=roots.len: return CeDeriveChoice(source:8,cache:0,handle:0)
+shared/scope_cache.lsrk	71	1	or	and	refused	5	if id>=constants.len or id>=roots.len: return CeDeriveChoice(source:8,cache:0,handle:0)
+shared/scope_cache.lsrk	71	1	id>=constants.len or id>=roots.len	true	refused	4	if id>=constants.len or id>=roots.len: return CeDeriveChoice(source:8,cache:0,handle:0)
+shared/scope_cache.lsrk	75	1	same	false	refused	4	if same:
+shared/scope_cache.lsrk	75	1	same	true	refused	4	if same:
+shared/scope_cache.lsrk	81	1	and	or	refused	4	requires id<extra.len and program>0
+shared/scope_cache.lsrk	81	1	<	<=	refused	4	requires id<extra.len and program>0
+shared/scope_cache.lsrk	81	1	>	>=	refused	6	requires id<extra.len and program>0

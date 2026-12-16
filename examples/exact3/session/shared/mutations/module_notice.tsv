@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/module_notice.lsrk	15	1	tag==0	true	refused	2	if tag==0: return SesNoticeKind.Answered
+shared/module_notice.lsrk	16	1	tag==1	false	refused	2	if tag==1: return SesNoticeKind.WriteFailed
+shared/module_notice.lsrk	24	1	or	and	refused	2	if slot.payload!=0 or payload==0: return false
+shared/module_notice.lsrk	26	1	true	false	refused	3	return true
+shared/module_notice.lsrk	30	1	slot.payload==0 or slot.epoch!=epoch	false	refused	2	if slot.payload==0 or slot.epoch!=epoch: return 0
+shared/module_notice.lsrk	30	1	!=	==	refused	2	if slot.payload==0 or slot.epoch!=epoch: return 0
+shared/module_notice.lsrk	30	1	slot.payload==0 or slot.epoch!=epoch	true	refused	2	if slot.payload==0 or slot.epoch!=epoch: return 0
+shared/module_notice.lsrk	34	1	slot.ticket!=ticket	false	refused	2	if slot.ticket!=ticket: return 0

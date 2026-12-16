@@ -1,0 +1,56 @@
+from "api.lsrk" import KsMonospace, ks_monospace_new, ks_monospace_measure, ks_monospace_run, ks_monospace_find
+
+fn ks_ct_measure(font: KsMonospace,axis: u32,w: f32,paragraph,runs: Slice[u32],s: Slice[u8],edit metrics: Slice[f32]) -> u32:
+	var marks: FixedArray[u8,16]=fixed_new()
+	var glyphs: FixedArray[f32,16]=fixed_new()
+	return ks_monospace_measure(font:,paragraph:,runs:,text: s,offer: axis,widthBits: f32_to_bits(w),edit marks: marks.as_mut_slice(),edit glyphs: glyphs.as_mut_slice(),edit metrics:)
+
+@export_abi
+pub fn test_mono_offers() -> bool:
+	var runs: FixedArray[u32,24]=fixed_new()
+	var row: FixedArray[u32,12]=fixed_new()
+	var p: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[f32,3]=fixed_new()
+	let font=ks_monospace_new()
+	p[0]=f32_to_bits(10.0)
+	row[0]=2
+	row[1]=p[0]
+	if not ks_monospace_run(edit runs: runs.as_mut_slice(),at: 0,row: row.as_slice()): return false
+	row[0]=4
+	if not ks_monospace_run(edit runs: runs.as_mut_slice(),at: 1,row: row.as_slice()): return false
+	if ks_monospace_run(edit runs: runs.as_mut_slice(),at: 2,row: row.as_slice()): return false
+	if ks_monospace_find(runs: runs.as_slice(),byte: 2)!=1 or ks_monospace_find(runs: runs.as_slice(),byte: 4)!=2: return false
+	if ks_ct_measure(font:,axis: 1,w: 0.0,paragraph: p.as_slice(),runs: runs.as_slice(),s: b"a bb",edit metrics: dst.as_mut_slice())!=1: return false
+	if dst[0]!=24.0 or dst[1]!=12.0 or dst[2]!=12.0*0.8: return false
+	if ks_ct_measure(font:,axis: 0,w: 24.0,paragraph: p.as_slice(),runs: runs.as_slice(),s: b"a bb",edit metrics: dst.as_mut_slice())!=1: return false
+	if dst[0]!=24.0 or dst[1]!=12.0: return false
+	for i in 0..<3:
+		if i==1: continue
+		if ks_ct_measure(font:,axis: i,w: 13.0,paragraph: p.as_slice(),runs: runs.as_slice(),s: b"a bb",edit metrics: dst.as_mut_slice())!=1: return false
+		if dst[0]!=12.0 or dst[1]!=24.0: return false
+	if ks_ct_measure(font:,axis: 0,w: 0.0,paragraph: p.as_slice(),runs: runs.as_slice().take(0),s: b"",edit metrics: dst.as_mut_slice())!=0: return false
+	if dst[0]!=0.0 or dst[1]!=0.0 or dst[2]!=0.0: return false
+	return ks_ct_measure(font:,axis: 3,w: 0.0,paragraph: p.as_slice(),runs: runs.as_slice(),s: b"a bb",edit metrics: dst.as_mut_slice())==2
+
+@export_abi
+pub fn test_mono_boundaries() -> bool:
+	var runs: FixedArray[u32,24]=fixed_new()
+	var row: FixedArray[u32,12]=fixed_new()
+	var p: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[f32,4]=fixed_new()
+	let f=ks_monospace_new()
+	if f.advanceEmBits!=f32_to_bits(0.6) or f.lineHeightEmBits!=f32_to_bits(1.2) or f.baselineFracBits!=f32_to_bits(0.8): return false
+	for i in 0..<12:
+		row[i]=i+2
+	if not ks_monospace_run(edit runs: runs.as_mut_slice(),at: 1,row: row.as_slice()): return false
+	for i in 0..<12:
+		if runs[i]!=0 or runs[12+i]!=row[i]: return false
+	if ks_monospace_find(runs: runs.as_slice(),byte: 1)!=1: return false
+	if ks_monospace_find(runs: runs.as_slice(),byte: 2)!=2: return false
+	if ks_ct_measure(font: f,axis: 1,w: 0.0,paragraph: p.as_slice().take(7),runs: runs.as_slice().take(0),s: b"",edit metrics: dst.as_mut_slice())!=2: return false
+	if ks_ct_measure(font: f,axis: 1,w: 0.0,paragraph: p.as_slice(),runs: runs.as_slice().take(0),s: b"",edit metrics: dst.as_mut_slice())!=2: return false
+	if ks_ct_measure(font: f,axis: 1,w: 0.0,paragraph: p.as_slice().take(8),runs: runs.as_slice().take(0),s: b"",edit metrics: dst.as_mut_slice().take_mut(2))!=2: return false
+	for j in 0..<4:
+		dst[j]=17.0
+	if ks_ct_measure(font: f,axis: 1,w: 0.0,paragraph: p.as_slice().take(8),runs: runs.as_slice().take(0),s: b"",edit metrics: dst.as_mut_slice())!=0: return false
+	return dst[0]==0.0 and dst[1]==0.0 and dst[2]==0.0 and dst[3]==17.0

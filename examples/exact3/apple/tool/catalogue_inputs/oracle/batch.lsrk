@@ -1,0 +1,35 @@
+pub fn test_ci_batch_ranges() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var counts: FixedArray[u32,2]=fixed_new()
+	var cuts: FixedArray[u32,8]=fixed_new()
+	counts[0]=4
+	counts[1]=2
+	cuts[1]=2
+	cuts[2]=2
+	cuts[3]=4
+	cuts[4]=5
+	cuts[6]=8
+	cuts[7]=9
+	if not at_ci_commands(raw: b"-p-pz--targett",cuts: cuts.as_slice(),counts: counts.as_slice(),edit recipes:,edit words:,edit data:): return false
+	if recipes.len!=2 or words.len!=6 or data.len!=14: return false
+	let p=at_ci_field(row: recipes.at(0),words:,data:,flag: b"-p")
+	let t=at_ci_field(row: recipes.at(1),words:,data:,flag: b"--target")
+	let d=at_ci_field(row: recipes.at(0),words:,data:,flag: b"--target-dir")
+	return p.start==2 and p.length==0 and t.start==13 and t.length==1 and d.start==4294967295
+
+pub fn test_ci_batch_short() -> bool:
+	facets fuel
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var counts: FixedArray[u32,1]=fixed_new()
+	var cuts: FixedArray[u32,2]=fixed_new()
+	counts[0]=1
+	cuts[1]=2
+	if at_ci_commands(raw: b"x",cuts: cuts.as_slice(),counts: counts.as_slice(),edit recipes:,edit words:,edit data:): return false
+	if at_ci_commands(raw: b"xy",cuts: cuts.as_slice().take(1),counts: counts.as_slice(),edit recipes:,edit words:,edit data:): return false
+	cuts[0]=1
+	return not at_ci_commands(raw: b"xy",cuts: cuts.as_slice(),counts: counts.as_slice(),edit recipes:,edit words:,edit data:)

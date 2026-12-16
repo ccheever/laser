@@ -33,8 +33,17 @@ test replay. Driver and editor cases also use Rust dependencies.
 
 ## Typed array test boundary
 
-Run `"$LASER" check repro/rows/local.lsrk`. The mutable view of a local
-record array is rejected with LSR0107. Native Rust and Wasm can lend
-initialized arrays of the shared record. The Pilot exercises the same
-scalar row writers and span checks. This test limitation holds back
-zero production lines.
+Run `"$LASER" test repro/rows/local.lsrk --json`. On compiler
+3214567e the mutable loan passes all three arms. It received LSR0107
+on 335a4d45. This numeric record case is resolved. The shared
+CliScenarioCell has a Boolean field and remains subject to LSR1003.
+
+## Shared scenario boundary
+
+Stage [allowed.lsrk](rows/allowed.lsrk) and the original
+[scenario provider](../../shared/scenario.lsrk) as siblings in scratch.
+Build with `"$LASER" build allowed.lsrk --release --lean --emit-abi allowed-abi --static-lib allowed.a`.
+The compiler reports LSR1003 for CliScenarioCell.allowed. A full
+numeric loan restores the shared arenas across calls, so the limitation
+holds back zero production lines. The adapter still needs actual code
+and value leases from the plan and evaluator.

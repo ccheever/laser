@@ -8,7 +8,7 @@ The two ignored macOS tests fail in swiftc on the same source line in both confi
 
 ## Verification
 
-The runner verifies base snapshot 006, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 335a4d45 and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
+The runner verifies base snapshot 007, records the current compiler hash and Rust version and reruns all three native and Pilot arms plus Wasm. Compiler 3214567e and Rust 1.100.1 were used for this pass. The full measurements and vector counts live in evidence.json and oracle/baseline.json. The benchmark measures only the workload named there. The reported memory is peak process RSS.
 
 ## Boundary checks
 
@@ -17,3 +17,7 @@ The tests cover the VAPID alphabet boundaries, insufficient quoting space, maxim
 ## Update 6
 
 nt_wake_queue edits a borrowed word array in K. It validates capacity, stores an NtWake pair and controls the head and tail. nt_table stores the routes and operation names with their keys. Deep JSON and arbitrary host results are loaned separately at the K-selected positions. The native adapter needs a typed action slice for routed_taps and the shared ModuleDoor for live authority checks.
+
+## Second audit
+
+The reviewer verified the four rows and refused N7–N9. The core now keeps the exact action strings produced by nt_action in an nt_table queue. nt_batch and the vendored door stream code control admission, closure and whole-batch delivery. The Rust adapter turns the returned fields into public strings. packed_action_batches covers a full queue, repeated drains, reuse and closure. Silent wakes and door calls still lend arbitrary JSON and typed results. The three platform source checks and two ignored Swift cases retain their earlier status.

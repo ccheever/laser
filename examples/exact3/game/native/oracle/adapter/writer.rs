@@ -20,16 +20,16 @@
         let (seed,stop,full)=(0,0,0);
         let mut file:Option<File>=None;
         let mut temporary=PathBuf::new();
-        let (mut request,mut completion,mut attempt)=(0,0,0);
+        let (mut txn,mut completion)=(gn::GnReplace::default(),0);
         let classify=|e:io::Error|gn::gn_os_error(e.raw_os_error().unwrap_or(0)).unwrap();
         loop {
-            let next=gn::gn_write(request,completion,attempt,seed,stop,full).unwrap();
-            if request==5 && next==5 { attempt+=1; }
-            request=next;
+            let request=gn::gn_issue(&mut txn,completion,seed,stop,full).unwrap();
             let io=match request {
                 1..=4=>{through(steps[(request-1)as usize]);Ok(())}
                 5=>{
-                    temporary=parent.join(format!("{TEMP}{}-{attempt}",std::process::id()));
+                    let mut name=[0;32];
+                    let n=gn::gn_temporary(txn,std::process::id(),&mut name).unwrap();
+                    temporary=parent.join(std::str::from_utf8(&name[..n as usize]).unwrap());
                     match OpenOptions::new().write(true).create_new(true).open(&temporary) {
                         Ok(f)=>{file=Some(f);Ok(())}
                         Err(e) if e.kind()==io::ErrorKind::AlreadyExists=>{completion=3;continue}

@@ -147,3 +147,16 @@ compiler pin recorded 59 refusals and the one equivalent guard out of
 60 trials. The Wasm replay build recorded 3,170 approved and 1,347
 residual sites. The checker records both successful runs and unmodified
 failures in evidence.json. Rung 3 remains blocked.
+
+## Update 6 simulator retry
+
+The old PATH failed the Bun gate again. An existing Bun 1.4.5 package
+cache supplied the requested executable without installation. The
+unmodified simulator test passed on both the stock and linked trees.
+Both builds wrote the same table, lockfile, shaders, assets, metadata,
+haptics and bridge sources. The manifest comparison substitutes only
+the workspace prefix. All 27 isolated exports and the ordered library
+lists agreed. The Plant Life executable and internal symbol listing
+differed. See oracle/controls/simulator.json for the boundaries.
+The case stays in Rust and now exercises the K build through both
+applications. The row moves from partial at rung 1 to replayed at rung 2.

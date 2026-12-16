@@ -404,7 +404,7 @@ impl VimHost {
             Value::str(chord),
             Value::str(self.buffer.line(r)),
             Value::Number(self.buffer.lines.len() as f64),
-            Value::Number((self.view_rows - 2) as f64),
+            Value::Number(k::vim_text_rows(width(self.view_rows)).unwrap() as f64),
         ];
         let step = k::vim_reducer(0, 0, true, false).unwrap();
         let reply = match step {

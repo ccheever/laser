@@ -1,20 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -n "${LANE_ROOT:-}" ]]; then
-  target="${CARGO_TARGET_DIR:-}"
-  source "$LANE_ROOT/lane-env.sh"
-  if [[ -n "$target" ]]; then export CARGO_TARGET_DIR="$target"; fi
-fi
 case "${1:-}" in
   k|probe|mutate|regressions|bypass) ;;
-  *)
-    if [[ -z "${RUST_TREE:-}" ]]; then
-      if [[ -n "${LANE_ROOT:-}" ]]; then
-        export RUST_TREE="$LANE_ROOT/rust"
-      else
-        export RUST_TREE="${EXACT3_BASE:?Set RUST_TREE to the pinned Exact3 checkout}"
-      fi
-    fi ;;
+  *) : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}" ;;
 esac
 if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
   build=$(python3 -B -c 'import tempfile; print(tempfile.mkdtemp(prefix="lower-groups-"))')

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/evaluation.lsrk	44	1	>	>=	refused	5	requires plan>0 and index>0
+shared/evaluation.lsrk	44	1	>	>=	refused	4	requires plan>0 and index>0
+shared/evaluation.lsrk	48	1	not states.push(state)	false	refused	3	if not states.push(state): return 0
+shared/evaluation.lsrk	48	1	not	(removed)	refused	3	if not states.push(state): return 0
+shared/evaluation.lsrk	52	1	>	>=	refused	5	requires id>0 and id<=states.len and plan>0 and extra>0
+shared/evaluation.lsrk	52	1	>	>=	refused	5	requires id>0 and id<=states.len and plan>0 and extra>0
+shared/evaluation.lsrk	52	1	and	or	refused	6	requires id>0 and id<=states.len and plan>0 and extra>0
+shared/evaluation.lsrk	65	1	>	>=	refused	6	requires scope.state>0 and scope.state<=states.len
+shared/evaluation.lsrk	66	1	and	or	refused	5	requires scratch>0 and scratch!=scope.extra
+shared/evaluation.lsrk	69	1	!=	==	refused	4	if state.plan!=scope.plan: return job
+shared/evaluation.lsrk	69	1	state.plan!=scope.plan	true	refused	4	if state.plan!=scope.plan: return job
+shared/evaluation.lsrk	69	1	state.plan!=scope.plan	false	refused	4	if state.plan!=scope.plan: return job
+shared/evaluation.lsrk	71	1	!=	==	refused	3	if scope.reads==0 and pk!=0:
+shared/evaluation.lsrk	71	1	scope.reads==0 and pk!=0	false	refused	4	if scope.reads==0 and pk!=0:
+shared/evaluation.lsrk	71	1	and	or	refused	4	if scope.reads==0 and pk!=0:
+shared/evaluation.lsrk	85	1	action==1	false	refused	3	if action==1: return CeEvalStep.Key
+shared/evaluation.lsrk	86	1	action==2	true	refused	3	if action==2: return CeEvalStep.List
+shared/evaluation.lsrk	86	1	==	!=	refused	3	if action==2: return CeEvalStep.List
+shared/evaluation.lsrk	87	1	==	!=	refused	4	if action==3: return CeEvalStep.Lookup
+shared/evaluation.lsrk	87	1	action==3	true	refused	4	if action==3: return CeEvalStep.Lookup
+shared/evaluation.lsrk	87	1	action==3	false	refused	4	if action==3: return CeEvalStep.Lookup
+shared/evaluation.lsrk	88	1	action==6	false	refused	4	if action==6: return CeEvalStep.Run
+shared/evaluation.lsrk	88	1	==	!=	refused	3	if action==6: return CeEvalStep.Run
+shared/evaluation.lsrk	94	1	and	or	refused	5	requires job.action>=1 and job.action<=6
+shared/evaluation.lsrk	94	1	<=	<	refused	4	requires job.action>=1 and job.action<=6
+shared/evaluation.lsrk	95	1	==	!=	refused	4	requires value==0 or error==0
+shared/evaluation.lsrk	95	1	or	and	refused	4	requires value==0 or error==0
+shared/evaluation.lsrk	96	1	<	<=	refused	5	requires job.action<4 or value!=0 or error!=0
+shared/evaluation.lsrk	96	1	!=	==	refused	3	requires job.action<4 or value!=0 or error!=0
+shared/evaluation.lsrk	96	1	!=	==	refused	4	requires job.action<4 or value!=0 or error!=0
+shared/evaluation.lsrk	97	1	value==0	true	refused	5	if value==0:
+shared/evaluation.lsrk	98	1	<=	<	refused	4	if job.action<=3:
+shared/evaluation.lsrk	98	1	job.action<=3	true	refused	3	if job.action<=3:
+shared/evaluation.lsrk	129	1	<	<=	refused	4	if id<resources.len: return resources.at(id)
+shared/evaluation.lsrk	129	1	id<resources.len	false	refused	3	if id<resources.len: return resources.at(id)
+shared/evaluation.lsrk	129	1	id<resources.len	true	refused	4	if id<resources.len: return resources.at(id)
+shared/evaluation.lsrk	130	1	false	true	refused	3	return CeEvalResource(value:0,placeholder:false,pending:false,current:false,failure:0)
+shared/evaluation.lsrk	130	1	false	true	refused	3	return CeEvalResource(value:0,placeholder:false,pending:false,current:false,failure:0)
+shared/evaluation.lsrk	133	1	id<mutations.len	true	refused	4	if id<mutations.len: return mutations.at(id)
+shared/evaluation.lsrk	134	1	false	true	refused	3	return CeEvalMutation(pending:false,failure:0)

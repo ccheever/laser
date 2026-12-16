@@ -146,14 +146,6 @@ try:
         import stock
         stage=report['stock']=dict(commands=[])
         stage['vectors']=stock.capture(work,Path(env['RUST_TREE']),run)
-    if mode in ('full','linked'):
-        stage=report['rung3']=dict(commands=[])
-        try:
-            print(run(sys.executable,'-B','oracle/adapter/run.py',mode))
-        finally:
-            if Path('integration.json').exists():
-                stage['suites']=json.loads(Path('integration.json').read_text())
-        stage=report['rung1']
     stage=report['rung2']=dict(commands=[])
     cases=links()
     if mode!='bench':
@@ -161,6 +153,17 @@ try:
         data=tables.capture(Path(env['RUST_TREE']),work,run,mode)
         cases+=tables.pack(data,literal,stage)
         replay(source,cases)
+    if mode in ('full','stock'):
+        import early
+        stage=report['early']=dict(commands=[])
+        stage.update(early.replay(work,run))
+    if mode in ('full','linked'):
+        stage=report['rung3']=dict(commands=[])
+        try:
+            print(run(sys.executable,'-B','oracle/adapter/run.py',mode))
+        finally:
+            if (work/'integration.json').exists():
+                stage['suites']=json.loads((work/'integration.json').read_text())
 except Exception as error:
     report['failure']=str(error).replace(str(work),'$TMPDIR')
     raise

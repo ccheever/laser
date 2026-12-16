@@ -159,6 +159,14 @@ fn p3_gt_pair(d: Slice[u8], s: Slice[u32], i: u32) -> u32:
 	var hits: FixedArray[u32, 256]=fixed_new()
 	let contact=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: false, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	if contact.status!=0: return 215
+	let owned=p3_owned_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: false, limit: 128)
+	if owned.status!=0 or p3_gt_patch(d:, i: i+16, p: owned.patch)!=0: return 395
+	var lease=p3_scratch_create(key: 9, limit: 128)
+	let blank=gm_v3_zero()
+	let request=P3GeoMeshRequest(cluster: 0xffffffff, last: n, slop: 0.01, side: blank, has_side: false, travel: P3GeoTravel(present: false, a: blank, b: blank), seed: false)
+	let pair=p3_part_contact(a:, sa: s, ai: 0, b:, sb: s, bi: 0, request:, cap: 32, handicap: false, single: false, edit scratch: lease)
+	if pair.status!=0 or p3_gt_patch(d:, i: i+16, p: pair.patch)!=0: return 491
+	if lease.nodes!=0 or lease.triangles!=0: return 492
 	let limited=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: true, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	var expected=contact.patch.count
 	if ((a.tag==1 and a.half.y>0.0) or (b.tag==1 and b.half.y>0.0)) and expected>1: expected=1
@@ -173,7 +181,8 @@ fn p3_gt_dispatch(a, b: P3ConvexFrame, expected: u32) -> bool:
 	var tmp: FixedArray[u32, 1]=fixed_new()
 	var scratch: FixedArray[u32, 1]=fixed_new()
 	let r=p3_contact(a:, sa: p.as_slice(), b:, sb: b1.as_slice(), last: gm_v3_zero(), cap: 32, handicap: false, single: false, edit poly: h.as_mut_slice(), edit buffer: tmp.as_mut_slice(), edit hits: scratch.as_mut_slice())
-	return r.status==expected and r.patch.count==0
+	let own=p3_owned_contact(a:, sa: p.as_slice(), b:, sb: b1.as_slice(), last: gm_v3_zero(), cap: 32, handicap: false, single: false, limit: 128)
+	return r.status==expected and r.patch.count==0 and own.status==expected and own.patch.count==0
 
 fn p3_gt_limits(c: P3GeoCarrier, s: Slice[u32]) -> u32:
 	facets fuel
@@ -286,6 +295,43 @@ fn p3_gt_mesh_contact(d: Slice[u8], i: u32, a: P3ConvexFrame, sa: Slice[u32], b:
 	var hits: FixedArray[u32, 256]=fixed_new()
 	let result=p3_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	if result.status!=0: return 270
+	var scratch=p3_scratch_create(key: 4, limit: 128)
+	scratch.capacity=128
+	scratch.nodes=7
+	scratch.triangles=5
+	let owned=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit scratch:)
+	if owned.status!=0 or owned.visits!=result.visits or owned.tests!=result.tests: return 396
+	if scratch.nodes!=7+as_u64(result.visits) or scratch.triangles!=5+as_u64(result.tests): return 397
+	if p3_gt_patch(d:, i: i+13, p: owned.patch)!=0: return 398
+	let ordinal=as_u64(request.cluster)
+	var work=p3_scratch_create(key: 3, limit: 128)
+	var input=request
+	input.cluster=0xffffffff
+	let pair=p3_part_contact(a:, sa:, ai: ordinal, b:, sb:, bi: 0, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if pair.status!=0 or p3_gt_patch(d:, i: i+13, p: pair.patch)!=0: return 493
+	if work.nodes!=as_u64(result.visits) or work.triangles!=as_u64(result.tests): return 494
+	input.last=gm_v3_neg(request.last)
+	let reversed=p3_part_contact(a: b, sa: sb, ai: 0, b: a, sb: sa, bi: ordinal, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if reversed.status!=0 or p3_gt_patch(d:, i: i+13, p: p3_convex_flip(reversed.patch))!=0: return 495
+	let wrong=ordinal+4294967296
+	let rejected=p3_part_contact(a:, sa:, ai: wrong, b:, sb:, bi: 0, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if rejected.status!=7 or rejected.patch.count!=0: return 496
+	let bad=p3_part_contact(a: b, sa: sb, ai: 0, b: a, sb: sa, bi: wrong, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if bad.status!=7 or bad.patch.count!=0: return 497
+	if work.nodes!=2*as_u64(result.visits) or work.triangles!=2*as_u64(result.tests): return 498
+	if scratch.regions!=0 or scratch.capacity>128: return 481
+	if b.tag==1 and scratch.capacity!=0: return 482
+	if scratch.capacity>0:
+		var denied=p3_scratch_create(key: 3, limit: 0)
+		denied.nodes=61
+		denied.triangles=71
+		let refused=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit scratch: denied)
+		if refused.status!=8 or denied.capacity!=0 or denied.nodes!=61 or denied.triangles!=71: return 483
+	if result.visits>0:
+		scratch.nodes=0xffffffffffffffff
+		scratch.triangles=2
+		let overflow=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit scratch:)
+		if overflow.status!=9 or scratch.nodes!=0xffffffffffffffff or scratch.triangles!=2: return 484
 	// The folded pair has one leaf in each cluster. Neither core end
 	// starts over the first face. A travel request can reach that face.
 	if b.tag==1 and b.centre.x==1.5 and b.centre.y==1.5 and b.centre.z==0.5 and b.half.y==0.125 and flags==1 and p3_mesh_view(sa).clusters.count==2:

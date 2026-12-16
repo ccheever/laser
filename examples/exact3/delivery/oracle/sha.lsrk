@@ -1,0 +1,21 @@
+fn del_expect_sha(data,digest: Slice[u8],split: u32) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,8]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if split>data.len or digest.len!=32: return false
+  if split!=0:
+    if not trust_sha256_part(edit state: state.as_mut_slice(),data: data.take(split),before: 0): return false
+  if trust_sha256_last(edit state: state.as_mut_slice(),data: data.tail(split),before: as_u64(split),edit dst: dst.as_mut_slice())!=32: return false
+  for i in 0..<32:
+    if dst[i]!=digest[i]: return false
+  return true
+
+@export_abi
+pub fn test_del_sha_refusal() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,8]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if trust_sha256_part(edit state: state.as_mut_slice(),data: b"a",before: 0): return false
+  if trust_sha256_part(edit state: state.as_mut_slice(),data: b"",before: 63): return false
+  if trust_sha256_part(edit state: state.as_mut_slice().take_mut(7),data: b"",before: 0): return false
+  return trust_sha256_last(edit state: state.as_mut_slice(),data: b"",before: 0,edit dst: dst.as_mut_slice().take_mut(31))==0

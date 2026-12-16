@@ -1,0 +1,82 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "expansion.lsrk" import ClExpansionOwner, cl_expansion_add, cl_expansion_find
+
+// An expression arrives in preorder. Each node has its depth, role
+// (ordinary, identifier, call), name and exclusive edge-binder end.
+// Store only the new binders of each operand, never a copied scope.
+fn cl_components_local(rows: Arena[ClOccurrence], generation: u64, events, binds: Slice[u32], id, name: u32) -> u32:
+  facets fuel
+  var at=id
+  while at!=CL_NONE:
+    if cl_occ_find(rows:,generation:,scope: at,id: at)==CL_NONE: return CL_NONE
+    let row=rows.at(at)
+    var start: u32=0
+    if row.node!=0: start=events[4*row.node-1]
+    for i in start..<events[4*row.node+3]:
+      if binds[i]==name: return at
+    at=row.parent
+  return CL_NONE
+
+// View reads contain free identifiers. Derive analysis also needs
+// shadowed names and calls for its conservative depth bound. Those
+// names have the absent marker in the second word of each triple.
+@export_abi
+pub fn cl_components_visits(generation: u64, events, binds: Slice[u32], derives: bool, edit refs: Slice[u32]) -> u32:
+  facets fuel
+  if events.len%4!=0: return CL_NONE
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var path: Arena[u32]=arena_new(0)
+  var start: u32=0
+  var used: u32=0
+  for i in 0..<events.len/4:
+    let p=4*i
+    let depth=events[p]
+    let role=events[p+1]
+    let name=events[p+2]
+    let end=events[p+3]
+    if depth>path.len or end<start or end>binds.len or role>2: return CL_NONE
+    start=end
+    while path.len>depth: path.pop()
+    var parent=CL_NONE
+    if depth!=0: parent=path.at(depth-1)
+    let id=cl_occ_add(edit rows:,generation:,node: i,parent:,scope: i)
+    if id==CL_NONE or not path.push(id): return CL_NONE
+    if role==0: continue
+    if name==CL_NONE: return CL_NONE
+    let owner=cl_components_local(rows:,generation:,events:,binds:,id:,name:)
+    if owner!=CL_NONE:
+      if not cl_occ_resolve(edit rows:,generation:,scope: i,id:,kind: 10,target: owner,type_id: CL_NONE): return CL_NONE
+    let hidden=role==2 or rows.at(id).ref_kind==10
+    if hidden and not derives: continue
+    if used>=refs.len/3: return CL_NONE
+    refs[3*used]=name
+    refs[3*used+1]=0
+    if hidden: refs[3*used+1]=CL_NONE
+    refs[3*used+2]=0
+    used+=1
+  if start!=binds.len: return CL_NONE
+  return used
+
+// Each group consists of appearances of one target component. The
+// expansion owner gives a stable dense place for each original span.
+// Retain every context and body bit so conflicting aliases still taint
+// the place during cl_components_select.
+@export_abi
+pub fn cl_components_places(generation: u64, target: u32, input: Slice[u32], edit slots: Slice[u64], edit sites: Slice[u32]) -> u32:
+  facets fuel
+  if input.len%3!=0 or target==CL_NONE: return 5
+  if sites.len<input.len: return 2
+  var rows: Arena[ClExpansionOwner]=arena_new(0)
+  for i in 0..<slots.len: slots[i]=0
+  for i in 0..<input.len/3:
+    let p=i*3
+    let subject=input[p]
+    if subject==CL_NONE: return 5
+    let id=cl_expansion_add(edit rows:,edit slots:,generation:,context: target,subject:,owner_id: target,expression: CL_NONE,original: i)
+    if id==CL_NONE: return 2
+    let head=cl_expansion_find(rows:,edit slots:,generation:,context: target,subject:)
+    if head!=id: return 5
+    sites[p]=head
+    sites[p+1]=input[p+1]
+    sites[p+2]=input[p+2]
+  return 0
