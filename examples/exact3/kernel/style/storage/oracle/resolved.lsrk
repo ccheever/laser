@@ -1,0 +1,56 @@
+@export_abi
+fn test_ks_storage_resolved() -> bool:
+	facets fuel
+	let data=KS_ST_RESOLVED
+	if data.len==0 or data.len%96!=0: return false
+	var mask: FixedArray[u64,4]=fixed_new()
+	var selected: FixedArray[u64,4]=fixed_new()
+	for i in 0..<(data.len/96):
+		let p=i*96
+		let id=as_u32(data[p])
+		let word=id>>6
+		let bit=as_u64(1)<<(id&63)
+		for j in 0..<4:
+			mask[j]=0
+			selected[j]=17
+		if data[p+1]==1: mask[word]=bit
+		let live=KsRowValue(tag: as_u32(data[p+3]),payload: id,bits: data.read_u64_le(p+4))
+		let patch=KsRowValue(tag: as_u32(data[p+12]),payload: id,bits: data.read_u64_le(p+13))
+		var action=ks_style_props_set_resolved(id:,mask: mask.as_slice(),result: as_u32(data[p+2]),edit selected: selected.as_mut_slice())
+		if action==1:
+			action=ks_storage_resolve(id:,mask: mask.as_slice(),live:,patch:,edit selected: selected.as_mut_slice())
+		if action!=2*as_u32(data[p+21]): return false
+		for j in 0..<4:
+			var want: u64=17
+			if action==2:
+				want=0
+				if j==word: want=bit
+			if selected[j]!=want: return false
+	return true
+
+@export_abi
+fn test_ks_storage_resolved_guard() -> bool:
+	facets fuel
+	var mask: FixedArray[u64,4]=fixed_new()
+	var selected: FixedArray[u64,4]=fixed_new()
+	mask[1]=32
+	selected[0]=11
+	let length=KsRowValue(tag: 0,payload: 69,bits: 0x23f800000)
+	let number=KsRowValue(tag: 0,payload: 69,bits: 0x13f800000)
+	let wrong=KsRowValue(tag: 0,payload: 68,bits: 0x240000000)
+	let opaque=KsRowValue(tag: 37,payload: 69,bits: 0)
+	let points=KsRowValue(tag: 28,payload: 69,bits: 0x23f800000)
+	let decimal=KsRowValue(tag: 29,payload: 69,bits: 0x23f800000)
+	let unordered=KsRowValue(tag: 29,payload: 69,bits: 0x7ff8000000000001)
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: wrong,patch: length,edit selected: selected.as_mut_slice())!=0: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: length,patch: wrong,edit selected: selected.as_mut_slice())!=0: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice().take(3),live: number,patch: length,edit selected: selected.as_mut_slice())!=0: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: number,patch: length,edit selected: selected.as_mut_slice().take_mut(3))!=0: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: number,patch: number,edit selected: selected.as_mut_slice())!=1: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: opaque,patch: opaque,edit selected: selected.as_mut_slice())!=1: return false
+	if selected[0]!=11: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: number,patch: length,edit selected: selected.as_mut_slice())!=2: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: points,patch: length,edit selected: selected.as_mut_slice())!=2: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: length,patch: decimal,edit selected: selected.as_mut_slice())!=2: return false
+	if ks_storage_resolve(id: 69,mask: mask.as_slice(),live: unordered,patch: unordered,edit selected: selected.as_mut_slice())!=2: return false
+	return selected[1]==32 and selected[0]==0

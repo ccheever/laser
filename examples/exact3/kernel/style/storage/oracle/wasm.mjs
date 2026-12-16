@@ -139,5 +139,22 @@ bytes.writeUInt32LE(0xffc12345, 13052)
 assert.equal(call('storage_relative', old, source, selection, destination), 0)
 assert.equal(bytes.readUInt32LE(52), 1)
 assert.deepEqual(bytes.subarray(13040, 13056), bytes.subarray(13056, 13072))
-assert.equal(Object.keys(counts).length, 15)
+const liveMask = slice(304, 14000, 4)
+const chosen = slice(312, 14032, 4)
+bytes.fill(255, 14000, 14032)
+for (const [tag, row] of records) {
+  if (tag !== 'resolved' || !row[1] || !row[2]) continue
+  for (const [offset, pos] of [[14064, 3], [14080, 12]]) {
+    bytes.writeUInt32LE(row[pos], offset)
+    bytes.writeUInt32LE(row[0], offset + 4)
+    bytes.writeBigUInt64LE(row.readBigUInt64LE(pos + 1), offset + 8)
+  }
+  bytes.fill(0xab, 14032, 14064)
+  const action = call('storage_resolve', row[0], liveMask, base + 14064, base + 14080, chosen)
+  assert.equal(action, row[21] * 2)
+  const expected = Buffer.alloc(32, row[21] ? 0 : 0xab)
+  if (row[21]) expected[row[0] >> 3] = 1 << (row[0] & 7)
+  assert.deepEqual(bytes.subarray(14032, 14064), expected)
+}
+assert.equal(Object.keys(counts).length, 16)
 console.log(JSON.stringify(counts))

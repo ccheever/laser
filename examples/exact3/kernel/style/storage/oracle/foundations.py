@@ -12,7 +12,7 @@ from footprint import verify
 def foundations():
     start()
     c.stage["base"] = validate()
-    c.stage["sweep_inputs_sha256"] = verify()
+    verify()
     table = c.work/'debug_data'
     c.run('rustc','--edition=2021','-O','oracle/debug_data.rs','-o',table)
     assert c.run(table).encode()==Path('debug_data.lsrk').read_bytes()
@@ -32,7 +32,7 @@ def foundations():
         build_validate build_codec debug_data debug build_defaults build_templates
         build_storage build_sections build_dynamic build_driver generated error_names
         error error_traits build_shape build_value build_skip build_input build_host
-        masks transfer blocks diff lib""".split())
+        masks transfer blocks diff lib shared/linked/relative""".split())
     c.declared(body)
     c.stage=c.report['rung1']
     c.stage['sha256']=hashlib.sha256(body.encode()).hexdigest()

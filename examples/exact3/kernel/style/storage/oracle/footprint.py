@@ -23,9 +23,10 @@ def footprint():
         assert int(row['survived'])==int(row['equivalent'])+int(row['refused_after_new_tests'])
         assert int(row['timeout'])==0 and len(row['compiler'])==40
     sources=[*modules,here/'SOURCES.txt',here/'mutation-survivors.tsv',
+             Path('shared/linked/relative.lsrk'),Path('oracle/focus.py'),
              Path('style_viewport.lsrk'),Path('shared/types.lsrk'),Path('shared/props.lsrk')]
     sources.extend(directory/name for name in (
-        'run.py','fast.py','driver.py','contract.lsrk','replay.lsrk','retained.lsrk',
+        'run.py','fast.py','driver.py','contract.lsrk','resolved.lsrk','replay.lsrk','retained.lsrk',
         'sweeps.tsv','vectors.txt','mutations.tsv','second.txt'))
     sources.extend(Path('oracle')/name for name in ('check.py','test_report.py','shared.py'))
     files={str(path):digest(path) for path in sources}

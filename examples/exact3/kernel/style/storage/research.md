@@ -344,3 +344,86 @@ After clarifying the coverage notes about the viewport probe and
 schema image limit, I reran the collector and the 44-case joined
 fixture with the same scratch outputs. Only coverage_sha256 changed
 in evidence.json.
+
+## Resolved writes at integration 9103dc16d5
+
+The lead published StyleProps::set_resolved for src/generated.rs.
+The setter takes an admission result from the typed patch and asks
+for equality when the live row is set. Its mask has one bit only
+when the row changes. The group now lends the live and converted
+row to K using KsRowValue. The continuation compares numbers at f64
+precision and point dimensions and explicit line heights at f32
+precision. The two sides can refer to the same ID with different
+values. IEEE equality preserves the original decision on signed
+zeros and NaNs. A pending patch returns the comparison request to
+the typed provider. See NOTES.md for the remaining lifetime and
+type dependencies and the hook needed after root adapter installation.
+
+The new stock fixture covers nine IDs, three initial conditions and
+ten pixel values, including infinities, a NaN and both signed zeros.
+Each of 270 records includes admission, old and converted values,
+the decision and final state, both masks and a relative-value check.
+The K fixture compares the action and all destination words. The stock
+and integrated examples compare every byte of the final result.
+
+### Failures and changes
+
+* The old sweep manifest rejected changes to the common harness.
+  I checked the inputs after the merge, retained the seven unedited
+  production source hashes and added the shared setter, focus helper
+  and the new production and fixture files. The check verifies the
+  manifest at startup and again when assembling evidence.
+* The first module import failed with
+  ``shared type `KsRelativeEntry` conflicts with a declaration in types.lsrk``.
+  The lead's relative bundle includes a second copy of this record.
+  Select the setter and its dependencies from the vendor output using
+  the lead's focus function. Import KsRowValue directly from types.lsrk.
+  The three-module check then reported zero diagnostics.
+* The first sweep rejected 38 of 40 faults and timed out on none.
+  Replacing the payload check with false or changing or to and survived
+  because the mismatched ID carried identical bits. The new guard gives
+  the wrong ID a different magnitude. Each fault now fails
+  test_ks_storage_resolved_guard with 27 passes and one failure.
+  Both remain in the permanent mutation list. A second sweep on the
+  final fixture refused all 56 available faults with no timeouts.
+  Only resolved.lsrk changed among implementation modules.
+* The first integrated compile failed at env.rs:659 and cells.rs:70
+  with E0061, `this function takes 1 argument but 2 arguments were supplied`.
+  The environment overlay passed a second parameter to flattened.
+  The group now adjusts those two calls in the disposable workspace
+  only when the calc provider has the single-argument signature.
+  The root and other groups' sources are untouched.
+
+### Verification
+
+The four phases of storage/check.sh ran separately on Linux x86-64
+with compiler 3214567e and Rust 1.100.1. The foundations and joined
+checks overlapped after stock harvesting. The focused check started
+after the stock Cargo suites. The collector verified the three phase
+reports, current sweep inputs, source and ledger hashes. The earlier
+benchmark at 97adec1b0b remains the timing baseline.
+
+* Lean on the production join approved 8,367 checks with 3,856
+  residual checks on each target. With RUST_TREE unset, check.sh build
+  produced byte-identical K source, native library and Wasm module.
+* The 332 foundation and 30 focused tests passed on native optimized,
+  sanitized, Pilot and Wasm builds. The 46 joined tests passed on the
+  three native and interpreter arms. The mutation checks refused
+  235 foundation and 49 focused faults. The final sweep of resolved.lsrk
+  caught all 56 faults, including both guards missed on the first run.
+* All 872 group records and 244 relative records matched. The
+  separate all-ID test matched 1,792 calls and 409 changes. It checked
+  both masks, relative state, the returned flag and projected value.
+  Direct Wasm probes passed 3,073 calls across 16 storage exports,
+  including 104 equality continuations.
+* Each Cargo run passed 153 style and 30 dependent SVG tests. All 368
+  skipped bindings were detected, including all 16 storage exports.
+  Skipping each of the three resolved calls changed storage output
+  with exit status zero. Replacing successful answers changed the
+  output in all eight probes. Six regression and five dependent
+  omissions also failed their checks.
+* One million comparisons per grammar entry across five entries,
+  one million schemas (163,221 admitted and 836,779 refused), one
+  million storage rounds including typed equality and one million
+  shared relative and setter rounds matched Rust. The latter included
+  701,326 changes and 249,526 explicit pixel strings.

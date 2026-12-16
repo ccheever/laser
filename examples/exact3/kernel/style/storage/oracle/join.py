@@ -93,6 +93,9 @@ def checks(env):
     c.prepare_generator(c.workspace('integrated'))
     c.overlay(integrated,not c.bench)
     writers.install(integrated,True)
+    from overlay import bind_flattened,bind_resolved
+    bind_resolved(integrated)
+    c.report["setup"]["flattened_callers"]=bind_flattened(integrated)
     if c.bench:
         from timing import bench
         bench(env)
@@ -126,14 +129,15 @@ def checks(env):
     sources+=[integrated/'kernel/style/src/style/viewport.rs',here/'oracle/adapter.rs']
     sources+=list((here/'oracle').glob('*.inc'))
     required=set(re.findall(r'(?:k|laser_style)::(ks_\w+)\(', '\n'.join(p.read_text() for p in sources)))
-    probes=['storage','harvest','errors','mask_cases','copy_cases','diff_cases','generator']
+    probes=['storage','harvest','errors','mask_cases','copy_cases','diff_cases','relative_cases','generator']
     probes.extend(d.parent.name for d in writers.entries() if d.parent!=here)
     c.stage['skipped_calls']=bypass.audit(c.work,c.target,c.run,c.abi,probes,required)
     c.stage['changed_answers']=answers.audit(c.target,(here/'oracle/vectors.txt').read_bytes())
     c.stage=c.report['rung2']
     stress(env)
-    from storage_stress import compare_rows
+    from storage_stress import compare_rows,compare_resolved
     c.stage['storage_rounds']=compare_rows(c,env)
+    c.stage['resolved_rounds']=compare_resolved(c,env)
     c.stage=c.report['wasm32']
     src=c.work/'style.lsrk'
     c.verify(src,'wasm32')

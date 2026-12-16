@@ -5,3 +5,4 @@ patch.lsrk
 fields.lsrk
 snapshot.lsrk
 relative.lsrk
+resolved.lsrk
