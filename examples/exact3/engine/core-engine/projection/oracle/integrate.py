@@ -8,6 +8,8 @@ def bridge():
     install(src)
     # Inject bypasses into this test-only copy. No switch enters the K sources.
     for name,marker,early in [
+        ('publication','let code=self.0.borrow_mut().finish','return Err("no accepted projection".into());'),
+        ('routing','let mut work=vec![0;3*self.visits.len()]', 'return Rows::default();'),
         ('image_sizes','let (loan,bytes,slots)', 'return Verdict::Idle;'),
         ('publication','let (nodes,edges,roots,mut rows)', 'return Ok(Vec::new());'),
         ('publication/structure','let mut input=Vec::with_capacity(slots.len()*3);',
@@ -15,8 +17,9 @@ def bridge():
         path=src/(name+'.rs')
         text=path.read_text()
         assert text.count(marker)==1
+        test_key='epoch' if 'borrow_mut().finish' in marker else name
         path.write_text(text.replace(marker,
-            'if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("'+name+'"){'+early+'}\n        '+marker))
+            'if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("'+test_key+'"){'+early+'}\n        '+marker))
     path=src/'publication.rs'
     text=path.read_text()
     needle='let count=ce_bindings::ce_projection_stage_edits'
@@ -52,6 +55,8 @@ def run(short=False):
         negative=[]
         for name,opts in [('image_sizes',['--test','wave2_image_sizes']),
                           ('publication',['--test','native_views']),
+                          ('epoch',['--test','native_views']),
+                          ('routing',['--lib','routing_tests::']),
                           ('commit',['--test','wave2_image_sizes']),
                           ('schedule',['--lib','kept_tests::generated::']),
                           ('stage',['--lib','a_moved_row_republishes_only']),

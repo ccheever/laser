@@ -2,45 +2,39 @@
 
 ## For the lead
 
-Use join.list for production. For the native bridge, build with
-`--owner CeProjectionSizes --lean --release --emit-abi` and the static
-library option, leaving the native target implicit. The Rust binding
-needs ce_bindings::host::Session as well as the scalar exports.
-Call oracle/adapter/install.py install(src) after the other group
-bridges in scratch. The bridge replaces the image_intrinsics BTreeMap
-declaration in state.rs. Check any rewritten state initializers too.
+At 03cc742837 the whole combined assembly stops before projection.
+The snapshot owner in snapshot/mount.lsrk line 9 is named CeProjection,
+which collides with the public record in types.lsrk. Please coordinate
+a rename of that owner and its generated binding. Assembly omitting
+only snapshot passed laser check with 223 inputs. No other group's
+files were edited.
 
-At e8e8008207 the 185-input assembly passed laser check with zero
-diagnostics. Routes, publish and shared/projection_store.lsrk have
-landed. Their current interfaces cover selections, publication steps
-and the developer style snapshot. The following live storage and
-session interfaces are still needed. Projection uses temporary loans
-and group-private records meanwhile. See BLOCKERS.md for the separate
-contract fixture failure.
+### Publication
 
-### Requested scene owner interface
+The group consumes CeProjection, CePublicationState, CeProjectionLoan,
+CeEntries, CeVisitLoan, CeRoutesVisit, CeSpan and CeStaged. The epoch
+owner switches the active token at scene acceptance. Its two span
+pages retain the live preorder child boundaries across refusal.
+The routes index supplies the seven control words. The publication
+consumer reads URLs in tab order by origin and queries pushed on
+the typed visit prefix. Removed the two persistent publication mirrors.
 
-Please expose session-scoped operations on CeStaged.items and
-CeProjection.tables for allocating, reading, installing and releasing
-rows and their child and side-table storage. For the absent owner the
-needed row carries node, generation, kind, flags, x_bits, y_bits,
-width_bits, height_bits, children_offset and children_count (all u32)
-and one checked handle to its child pool. Other groups should borrow
-by handle until revision acknowledgement. The local candidate uses
-indices and stores the frame bits in a private CeProjectionEdit.
+A token still needs a common storage owner mapping CeProjection.tables
+and rows to exact_scene::Tables, Sides and PublishedRows, with access
+to HostRow, child IDs, keys, stacking and native payloads. The new
+functions only consume numeric handles. Provide reads by token and
+ordinal and a paired release of numbers, child IDs and native tables
+when ce_projection_finish returns 1 or 2. CeStaged needs the same
+storage operations for dialog updates, items, rows and removals.
+The Rust bridge transfers those payloads using K's ordered plan.
 
-For structural acceptance we also need an atomic consume operation on
-the same table owner. Given the previous generation, handles for moved
-items and fresh side stores and the repair plan, install once or leave
-the previous generation live on refusal. Releasing an unaccepted
-candidate must preserve all borrowed items.
+### Integration
 
-### Requested session interface
-
-Please expose a checked session handle and a reader loan mapping a
-node and generation to its mounted slot, resolved source bytes, scene
-revision and current frame. Provide a batch operation on that session
-equivalent to CoreSession.set_intrinsic_sizes, taking slot IDs, width
-and height bits and a clear flag. Refusal must leave the prior layout
-live. Only acceptance advances the retained dimensions and observation.
-The group owns CeProjectionSizes and its typed dimension arena.
+Call oracle/adapter/install.py install(src) after routes and native.
+The standalone harness uses the route group's index and inspector
+operations and lends the projected stack from exact_route. The joined
+bridge uses the existing routes adapter's packet. In the aggregate
+build link both native owners separately with unique symbol prefixes.
+The bridge uses the lead link helper in that environment. Keep the
+scratch epoch field with PublicationState and keep image_intrinsics
+with the host. The K imports use the same public records in both builds.
