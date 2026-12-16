@@ -83,12 +83,13 @@ fn generated_worlds() {
             (packed.len() as i64, packed.as_slice()),
             "{obj:?}"
         );
-        let value = ffi::at_world_audit(obj.as_bytes(), &packed, &frame([tag]), &mut d).unwrap();
+        let markers = ["", tag, sep];
+        let value = ffi::at_world_audit(obj.as_bytes(), &packed, &frame(markers), &mut d).unwrap();
         check(
             &obj,
             value,
             &d,
-            audit::audit_object_bytes(obj.as_bytes(), &spans, &[tag]),
+            audit::audit_object_bytes(obj.as_bytes(), &spans, &markers),
             |_| vec![],
         );
         let flags = audit::merged_encoded_rustflags(None, Some(&sym), &[tag, sep]);
@@ -120,6 +121,7 @@ fn generated_worlds() {
         let mut doc = format!(
             r#"{{"worlds":{{"a":"p","n{index}":"{tag}","{key}":{atom}}},"apple":{{"twoFingerWorlds":{atom}}}}}"#
         );
+        doc.insert_str(1, ["", "\r", "\r\n", "\n\r"][(v >> 24) % 4]);
         if v % 13 == 0 {
             doc.pop();
         }
@@ -151,7 +153,115 @@ fn generated_worlds() {
                 subject::contact_surfaces(&v, &BTreeMap::from([("a".into(), "p".into())]))
             });
         check(&doc, value, &d, r, frame);
+        generated_parsers(index, v, &mut events, &mut text, &mut d);
         count += 1;
     }
     println!("GENERATED {count}");
+}
+
+// Reuse the pinned Rust policy bodies with an in-memory Cargo.toml.
+// The fixed harvest also exercises the actual filesystem calls.
+mod metadata {
+    use super::{audit::WorldRendererPolicy, Path, Result};
+    pub mod fs {
+        use std::cell::RefCell;
+        thread_local! {pub static INPUT: RefCell<String> = RefCell::default();}
+        pub fn read_to_string(path: &std::path::Path) -> std::io::Result<String> {
+            assert_eq!(path, std::path::Path::new("virtual/Cargo.toml"));
+            Ok(INPUT.with(|s| s.borrow().clone()))
+        }
+    }
+    include!("metadata.rs");
+}
+
+fn artifact(output: std::process::Output) -> Result<PathBuf> {
+    include!("artifact.rs")
+}
+
+fn generated_parsers(index: u32, v: usize, events: &mut [u32], text: &mut [u8], d: &mut [u8]) {
+    let example = [
+        "",
+        "example=[{name='bake_shaders'}]\n",
+        "[[example]]\nname='other'\n",
+        "[[example]]\nname='bake_shaders'\n",
+        "example = [{name='other'}, {name='bake_shaders'}]\n",
+        "example = false\n",
+        "example = [\n",
+        "example = [1]\r\n",
+    ][(v >> 2) % 8];
+    let dep = [
+        "",
+        "[dependencies]\nexact-game-hosted='1'\n",
+        "[dependencies.exact-game-render-core]\npath='x'\n",
+        "[dependencies]\nother='1'\n",
+    ][(v >> 5) % 4];
+    let renderer = [
+        "",
+        "renderer='baked'\n",
+        "renderer='none'\n",
+        "renderer='bad'\n",
+        "renderer=0\n",
+        "renderer=\"\\u006eone\"\n",
+        "renderer=true\n",
+        "renderer='😀'\n",
+    ][(v >> 8) % 8];
+    let assets = [
+        "",
+        "assets=true",
+        "assets=false",
+        "assets='true'",
+        "assets=1",
+        "assets=[false]",
+        "assets={x=1}",
+        "assets=\x01",
+    ][(v >> 12) % 8];
+    let doc =
+        format!("# {index}\n{example}{dep}[package.metadata.exact.world]\n{renderer}{assets}");
+    metadata::fs::INPUT.with(|s| s.borrow_mut().clone_from(&doc));
+    for want_assets in [false, true] {
+        let got = ffi::at_world_renderer(
+            doc.as_bytes(),
+            b"pkg",
+            b"virtual/Cargo.toml",
+            false,
+            want_assets,
+            false,
+            events,
+            text,
+            d,
+        )
+        .unwrap();
+        let dir = Path::new("virtual");
+        let want = if want_assets {
+            metadata::world_requires_assets(dir, "pkg").map(|v| v as u8)
+        } else {
+            metadata::resolve_renderer_policy(dir, "pkg").map(|v| v as u8)
+        };
+        check(&doc, got, d, want, |v| vec![v]);
+    }
+
+    use std::os::unix::process::ExitStatusExt;
+    let reason = ["compiler-artifact", "compiler-message"][(v >> 16) % 2];
+    let name = ["exact_apple_world_table", "other"][(v >> 17) % 2];
+    let file = [
+        "a.a",
+        "b.a/",
+        "dir/.a",
+        "x.a.b",
+        "x.a.a",
+        "a",
+        "x.a//",
+        "dir/../x.a",
+    ][(v >> 18) % 8];
+    let end = ["", "\n", "\r\n", " garbage"][(v >> 21) % 4];
+    let log = format!("bad{index}\r\n{{\"reason\":\"{reason}\",\"target\":{{\"name\":\"{name}\"}},\"filenames\":[null,\"{file}\",\"last.a\"]}}{end}");
+    let output = std::process::Output {
+        status: std::process::ExitStatus::from_raw(0),
+        stdout: log.as_bytes().to_vec(),
+        stderr: vec![],
+    };
+    let got = ffi::at_world_artifact(log.as_bytes(), events, text, d).unwrap();
+    check(&log, got, d, artifact(output), |v| {
+        v.into_os_string().into_encoded_bytes()
+    });
 }

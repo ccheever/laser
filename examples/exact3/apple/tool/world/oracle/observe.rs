@@ -49,6 +49,8 @@ fn harvest_emitters() {
         json!([]),
         json!(["arena"]),
         json!(["unlisted"]),
+        json!(["arena", "other"]),
+        json!(["arena", false]),
         json!(["arena", "arena"]),
         json!("arena"),
         json!([1]),
@@ -424,6 +426,15 @@ fn harvest_commands() {
         );
     }
     fs::write("mode", "").unwrap();
+    for stdout in [
+        r#"{"reason":"other","target":{"name":"exact_apple_world_table"},"filenames":["wrong.a"]}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"other"},"filenames":["other.a"]}"#,
+    ] {
+        fs::write("stdout", stdout).unwrap();
+        let error = build_archive(root, app, &worlds, target, out).unwrap_err().to_string();
+        emit("artifact", json!([stdout]), error.into_bytes(), true);
+    }
+    fs::write("stdout", good).unwrap();
     fs::write(app.join("app.json"), "{").unwrap();
     let error = build_archive(root, app, &worlds, target, out)
         .unwrap_err()

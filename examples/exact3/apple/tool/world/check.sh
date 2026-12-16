@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ -n ${LANE_ROOT:-} ]]; then
-    target=${CARGO_TARGET_DIR:-}
-    source "$LANE_ROOT/lane-env.sh"
-    if [[ -n $target ]]; then export CARGO_TARGET_DIR="$target"; fi
-    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
-fi
+export RUST_TREE="${RUST_TREE:-${LANE_ROOT:+$LANE_ROOT/rust}}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${TMPDIR:-/tmp}/exact3-world-$UID}"
 export CARGO_PROFILE_RELEASE_LTO=false CARGO_NET_OFFLINE=true
 # The carrier embeds CARGO_MANIFEST_DIR. Reusing a dependency built in
 # the stock checkout can point a linked build at two exact-canvas paths.
@@ -14,7 +11,7 @@ if [[ $# == 0 ]]; then
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:?}/linked-${WORLD_WORK:-world}"
 fi
 export TMPDIR="${CARGO_TARGET_DIR:?}/${WORLD_WORK:-world}"
-if [[ -n ${KMUTATE_ROOT:-} ]]; then export TMPDIR="$CARGO_TARGET_DIR/mutant-world"; ulimit -t 40; fi
+if [[ -n ${KMUTATE_ROOT:-} ]]; then export TMPDIR="$KMUTATE_ROOT/work"; ulimit -t 90; fi
 mkdir -p "$TMPDIR"
 if [[ $(uname) == Darwin ]]; then
     sdk=com.apple.pkg.CLTools_SDK_macOS_LMOS
@@ -35,6 +32,9 @@ if [[ $# == 0 || ${1:-} == controls || ${1:-} == simulator ]]; then
         fi
     done
 fi
+if [[ ${1:-} == replay || ${1:-} == fast ]]; then
+    exec python3 -B oracle/replay.py "$@"
+fi
 if [[ ${1:-} == simulator ]]; then
     exec python3 -B oracle/controls/simulator.py "${@:2}"
 fi
@@ -47,8 +47,8 @@ if [[ ${1:-} == controls ]]; then
     exec python3 -B oracle/controls/stock.py
 fi
 if [[ ${1:-} == sweep ]]; then
-    files=()
-    while read -r file; do [[ "$file" == vendor/* ]] || files+=("${file%.lsrk}"); done <order
-    exec ./oracle/sweep.sh "${files[@]}"
+    shift
+    if [[ $# == 0 ]]; then set -- audit manifest; fi
+    exec ./oracle/sweep.sh "$@"
 fi
 exec python3 -B oracle/check.py "$@"

@@ -56,9 +56,21 @@ pub fn tape(
     size: usize,
     mut f: impl FnMut(&mut [u32], &mut [u8], &mut [u8]) -> std::result::Result<i64, LaserError>,
 ) -> Result<Vec<u8>> {
-    let mut events = vec![0; 16 * (size + 2)];
+    // K reports short scratch before committing any job transition. Grow by
+    // actual demand, keeping even the last loan representable in the ABI.
+    let limit = size
+        .saturating_add(2)
+        .saturating_mul(16)
+        .min(u32::MAX as usize);
+    let mut events = vec![0; limit.min(4096)];
     let mut text = vec![0; size];
-    bytes(|dst| f(&mut events, &mut text, dst))
+    bytes(|dst| loop {
+        let n = f(&mut events, &mut text, dst)?;
+        if n != -4294967296 || events.len() == limit {
+            return Ok(n);
+        }
+        events = vec![0; events.len().saturating_mul(2).min(limit)];
+    })
 }
 pub fn display(p: &Path) -> Vec<u8> {
     p.display().to_string().into_bytes()
