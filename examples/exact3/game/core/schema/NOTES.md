@@ -36,6 +36,20 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Declarations at 9103dc16d5.** The forced outside-read warning
+passes with the shared recorder and the debug-only location loan.
+Use gc_schema_record with the current bank, op 17 for rows, 16 for
+explicit dependencies, 4 for resource access and 6 for before.
+Retain the first caller location on a newly appended outside
+resource key. Swap that key-to-site data at the same successful
+commit as outside and consult the preceding bank before recycling.
+The published triples cannot represent a Rust Location. The scratch
+driver keeps those pointers in a private side table. For the joined
+implementation add a site handle alongside the outside entry,
+a borrowed source map and an output for the selected site before
+bank rotation. The complete comparison of retained Sim roots and
+the paged resource callback are still open.
+
 **Registry at 9103dc16d5.** The new ColumnEntry.kind binding
 uses the shared directory, with saved shape handles indexing the
 list and no shape on derived columns. K computes the layout from raw
@@ -90,8 +104,7 @@ points still need a directory of actual Sim roots tied to the same
 allocator, a ResourceNested paged comparison callback with registered
 body identity, and an authoring traversal with unit/default callbacks.
 GsCaptureState alone has no resource, hierarchy or saved-file roots.
-The ignored warning still requires the authored read site from the
-presentation warning owner.
+The resource warning is now exercised by the recorder path above.
 
 **Engine after the shared publication.** The marks adapter now passes
 both eight-word windows and the stamp arrays to gc_engine_window.

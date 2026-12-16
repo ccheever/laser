@@ -38,6 +38,9 @@ def join(core, root):
     base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
     for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot','page_layout','columnkind','resourcewire','resourceinfo'):
         base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
+    reads = runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
+    base += reads[reads.index('pub fn gc_read_before('):].replace('pub record ', 'record ').replace('pub fn ', 'fn ')
+    base += shared.internal((core/'shared/recording.lsrk').resolve())
     return base+''.join(manifest(root,'join'))
 
 
@@ -107,7 +110,7 @@ def fixtures(root):
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
     return private + ''.join((root/'oracle'/name).read_text() for name in
-                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','retained_test.lsrk','catalog_test.lsrk'))
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','retained_test.lsrk','catalog_test.lsrk','observations_test.lsrk'))
 
 
 def focus(text, subject, entries=None):

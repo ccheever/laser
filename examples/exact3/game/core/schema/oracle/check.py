@@ -65,6 +65,7 @@ evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsr
 evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
 evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['catalog_import'] = imports(root,'catalog',['kind.lsrk','page_layout.lsrk','columnkind.lsrk','payload.lsrk','resourcewire.lsrk','records.lsrk','shapes.lsrk','resourceinfo.lsrk'],'wire_provider.py')
+evidence['observations_import'] = imports(root,'observations',['recording.lsrk'],'recording_provider.py')
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']

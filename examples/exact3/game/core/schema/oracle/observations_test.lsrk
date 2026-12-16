@@ -1,0 +1,78 @@
+pub fn test_gc_schema_banks() -> bool:
+	facets no_gc, fuel
+	var spill: FixedArray[u64, 2]=fixed_new()
+	var entries: FixedArray[u64, 12]=fixed_new()
+	for phase in 0..<2:
+		let active=phase==1
+		var count: u32=0
+		for i in 0..<10:
+			var op: u32=4
+			var x: u64=77
+			var y: u64=0
+			var z: u64=0
+			var faults: u64=0
+			if i==0: faults=4096
+			if i==3:
+				op=16
+				x=3
+				y=18446744073709551615
+				z=81
+			if i>=4:
+				op=6
+				x=100
+				y=201
+			if i==5: y=202
+			if i==6 or i==7: y=101
+			if i==7: faults=16384
+			if i==8: y=100
+			if i==9: y=99
+			let r=gc_schema_record(active:, owned: false, owner: 9, generation: 1, faults:, first: 0, count:, op:, x:, y:, z:, edit spill: spill.as_mut_slice().take_mut(0), edit entries: entries.as_mut_slice())
+			if i==1 or i==3 or i==4: count+=1
+			if r.code!=0 or r.first!=0 or r.words!=0 or r.count!=count: return false
+			if i>=1 and (entries[0]!=2 or entries[1]!=77 or entries[2]!=0): return false
+			if i>=3 and (entries[3]!=3 or entries[4]!=18446744073709551615 or entries[5]!=81): return false
+			if i>=4 and i<=6:
+				if r.deadline!=2 or entries[6]!=10: return false
+			else if r.deadline!=4294967295: return false
+			if i>=4 and i<6 and entries[7]!=201: return false
+			if i>=6 and entries[7]!=101: return false
+		let full=gc_schema_record(active:, owned: false, owner: 0, generation: 0, faults: 0, first: 0, count:, op: 4, x: 7, y: 0, z: 0, edit spill: spill.as_mut_slice(), edit entries: entries.as_mut_slice().take_mut(9))
+		if full.code!=3-phase or full.count!=3: return false
+	return true
+
+pub fn test_gc_schema_owner_bits() -> bool:
+	facets no_gc, fuel
+	var spill: FixedArray[u64, 2]=fixed_new()
+	var entries: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<10:
+		var n: u32=2
+		var x: u64=129
+		var z: u64=4
+		var count: u32=0
+		if i==1: x=63
+		if i==2: n=1
+		if i==3: z=5
+		if i==6: count=2
+		if i==7: count=1
+		if i==8: z=4294967296
+		var m: u32=3
+		if i==9:
+			m=2
+			count=1
+		spill[1]=0
+		let r=gc_schema_record(active: i!=4, owned: i!=5, owner: 9, generation: 4, faults: 0, first: 1, count:, op: 17, x:, y: 9, z:, edit spill: spill.as_mut_slice().take_mut(n), edit entries: entries.as_mut_slice().take_mut(m))
+		if r.words!=n or r.deadline!=4294967295: return false
+		if i==2:
+			if r.code!=1: return false
+		else if i==6 or i==8 or i==9:
+			if r.code!=5: return false
+		else if r.code!=0: return false
+		if i==1:
+			if r.first!=9223372036854775809: return false
+		else if r.first!=1: return false
+		if i==0 or i==7:
+			if spill[1]!=2 or r.count!=count: return false
+		else if spill[1]!=0: return false
+		if i>=3 and i<=5:
+			if r.count!=1 or entries[0]!=0 or entries[1]!=129 or entries[2]!=9: return false
+	return true

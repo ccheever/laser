@@ -16,6 +16,7 @@ os.environ.pop("SCHEMA_ALTER",None)
 os.environ.pop("SCHEMA_DISCARD",None)
 os.environ.pop("SCHEMA_TEST_DISCARD_ROWS",None)
 os.environ.pop("SCHEMA_AUDIT_BUDGET",None)
+os.environ.pop("SCHEMA_OBSERVATION",None)
 counts = {}
 observed = {}
 controls = {}
@@ -76,5 +77,20 @@ for crate in ['exact-game-core','exact-game-drift']:
     assert matches
     counts[crate] = dict(passed=sum(int(p) for p,_ in matches),ignored=sum(int(i) for _,i in matches))
     print(crate, counts[crate],flush=True)
+warning = "declarations::warnings::outside_warning_names_the_authored_read"
+for mode in ("normal","skip","alter"):
+    with Path("warning-"+mode+".log").open("w") as log:
+        proc=subprocess.run(["cargo","test","--offline","--locked","-p","exact-game-core","--test","suite",
+                             "--",warning,"--exact","--ignored","--nocapture"],
+            cwd=work/"integrated/game",env=dict(os.environ,SCHEMA_OBSERVATION=mode),
+            stdout=log,stderr=subprocess.STDOUT)
+    output=Path("warning-"+mode+".log").read_text()
+    marker={"normal":"return","skip":"skip","alter":"altered"}[mode]
+    assert f"[schema-{marker} gc_schema_record]" in output,output[-1200:]
+    if mode=="normal":
+        assert not proc.returncode and "1 passed; 0 failed" in output,output[-1200:]
+    else:
+        assert proc.returncode and "0 passed; 1 failed" in output,output[-1200:]
+observed["authored_warning"]=dict(passed=1,skip_refused=True,alter_refused=True)
 Path("calls.json").write_text(json.dumps(dict(observed=observed, refused=controls,effects=effects,custom=custom,budget=budget)))
 Path('integration.json').write_text(json.dumps(counts))

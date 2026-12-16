@@ -359,3 +359,13 @@ gc_schema_open_resource requires exactly that wire. It returns the
 reader result and leaves any suffix unconsumed. A successful loan
 copies the raw representation for hydration or canonical bytes for
 encoding. The temporary resource claim ends before return.
+
+## Read dependencies
+
+gc_schema_record borrows one bank at a time. The inline owner mask
+travels as first, the following words as spill, and every explicit
+observation as a triple in declaration order. The returned count
+controls publication. A non-MAX deadline indexes the Before entry
+and arms the wake hook. Step status 1 asks for a larger spill. The
+scratch adapter retains the first outside resource location alongside
+its dependency until the next successful presentation replaces it.

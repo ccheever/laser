@@ -94,6 +94,29 @@ def instrument():
     }
 """
         abi = abi[:enter]+skip+abi[enter:after]+trace+abi[after:]
+    # The ignored warning uses a private game, so run it independently
+    # with the same instrumented ABI as the rest of the original suite.
+    start=abi.index("pub fn gc_schema_record(")
+    enter=abi.index("{",start)+1
+    end=abi.index("\n}",start)
+    check="LaserError::from_status(st)?;"
+    after=abi.index(check,start,end)+len(check)
+    abi=abi[:enter]+"""
+    static MODE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let mode=MODE.get_or_init(|| std::env::var("SCHEMA_OBSERVATION").ok()).as_deref();
+    if op==4 && mode==Some("skip") {
+        eprintln!("[schema-skip gc_schema_record]");
+        return Err(LaserError::ContractViolation);
+    }
+""" + abi[enter:after]+"""
+    if op==4 && mode.is_some() {
+        eprintln!("[schema-return gc_schema_record]");
+        if mode==Some("alter") {
+            out_ret.count=count;
+            eprintln!("[schema-altered gc_schema_record]");
+        }
+    }
+"""+abi[after:]
     path = Path.cwd()/"observed.rs"
     path.write_text(abi)
     return str(path)

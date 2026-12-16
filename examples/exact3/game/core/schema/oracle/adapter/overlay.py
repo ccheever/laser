@@ -187,3 +187,40 @@ s = s.replace(before, '''        let input = scratch.as_bytes();
         };''')
 assert s.count('hash.finish()') == 2
 path.write_text(s.replace('hash.finish()', 'digest'))
+
+# Borrow the current recorder bank only for the K step. A debug site
+# travels beside a newly accepted outside key in the staging bank.
+path=src/'read.rs'
+s=path.read_text()
+a=s.index("impl Recorder<'_> {")
+b=s.index('impl exact_game_store::ReadObserver',a)
+s=s[:a]+(here/'record.rs').read_text()+s[b:]
+s=s.replace("    pub first: u64,", """    #[cfg(debug_assertions)]
+    pub schema_sites: Vec<(Dependency, exact_game_store::At)>,
+    pub first: u64,""")
+s=s.replace('        self.other.clear();','''        self.other.clear();
+        #[cfg(debug_assertions)]
+        self.schema_sites.clear();''')
+s=s.replace('r.record(Dependency::Resource(slot));',
+            'r.schema_step(4,[slot as u64,0,0],Some(std::panic::Location::caller()));')
+s=replace(s,'pub fn before(&self, tick:', '''        let now=self.world.tick();
+        if let Some(r)=self.recorder {
+            r.schema_step(6,[now.0,tick.0,0],None);
+        }
+        now<tick''')
+path.write_text(s)
+path=src/'present.rs'
+path.write_text(path.read_text().replace('    pub outside_tick: Option<crate::Tick>,','''    pub outside_tick: Option<crate::Tick>,
+    #[cfg(debug_assertions)]
+    pub schema_site: Option<exact_game_store::At>,'''))
+path=src/'present/driver.rs'
+path.write_text(path.read_text().replace('    scopes.epoch += 1;', '''    #[cfg(debug_assertions)]
+    {
+        scopes.schema_site=outside.and_then(|key| scopes.outside.schema_sites.iter()
+            .find_map(|&(dep,site)| (dep==key).then_some(site)));
+    }
+    scopes.epoch += 1;'''))
+path=src/'warn.rs'
+path.write_text(path.read_text().replace('''                WarningKind::PresentOutside,
+                std::panic::Location::caller(),''','''                WarningKind::PresentOutside,
+                sim.scopes.schema_site.unwrap_or_else(|| std::panic::Location::caller()),'''))
