@@ -1,6 +1,6 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "binary": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary": "d3cd2b26cdc5a680f798b7be0c50a1786b1edcbeec1b2c78dc46846a81972414",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -46,13 +46,13 @@
       },
       "source_sha256": "455292c89779321f7ed739b66a294ca915b4d1a257a1899a61fbd7471c041f6c",
       "native": {
-        "approved": 431,
-        "residual": 157,
+        "approved": 436,
+        "residual": 152,
         "functions": 145
       },
       "wasm32": {
-        "approved": 431,
-        "residual": 157,
+        "approved": 436,
+        "residual": 152,
         "functions": 145
       }
     },
