@@ -161,6 +161,6 @@ searches for a profile-specific dependency directory.
 
 ## Scaffolding
 
-Excluded from implementation totals are 1,429 lines under `oracle/adapter`,
-2,858 lines of harness and test code directly under `oracle`, and 57 lines
+Excluded from implementation totals are 1,682 lines under `oracle/adapter`,
+3,801 lines of harness and test code directly under `oracle`, and 69 lines
 in `check.sh`. Generated bindings and binary fixtures are separate.

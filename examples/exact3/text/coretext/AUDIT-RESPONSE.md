@@ -62,6 +62,29 @@ and eleven second-round edits then failed their named tests. These
 controls use the ordinary tests alone. No compiler failure, timeout or
 signal counted as an observation.
 
+### Mutation sampling and ownership
+
+On 3214567e the sweeps for certify, tables, cmap, fonts and session
+refused 193 of 200 sampled edits. Seven unchanged files retain their
+original [hashes and compiler pins](oracle/mutation/pins.tsv). The
+declaration file had no candidate edits. In all, 428 of 440 edits
+were refused with no timeouts. The twelve surviving rows have
+[equivalence explanations](mutation-survivors.tsv). The ledger also
+keeps prior explanations from earlier samples.
+
+Additional witnesses check empty glyph ranges, adjacent bitmap banks,
+cache replacement, short output slices, independent text allocation
+failure and exhaustion of a reduced offset domain. Font tests check
+candidate limits, exact buffer lengths, suffixes, masks and a zero
+key. The sampling driver also tests slot 0x80000002, which can alias
+a valid slot when a mutated guard allows doubling it.
+
+The partial fonts row now gives storage of resolved face indices to
+CtSession. Its lookup, replacement and invalidation run through the
+generated native owner. The overlay still calls Apple APIs, handles
+CF ownership and supplies native references. No source or test was
+promoted on the strength of a sampled result.
+
 ## First audit, historical results
 
 The independent review confirmed both complete source rows at rung 2.
