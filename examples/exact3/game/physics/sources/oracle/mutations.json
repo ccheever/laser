@@ -326,5 +326,13 @@
   [
     "if picks[j]==lo: seen=true",
     "if picks[j]!=lo: seen=true"
+  ],
+  [
+    "surface: side)",
+    "surface: 2)"
+  ],
+  [
+    "dst[1]=PsDirection(primary: j, second: i)",
+    "dst[1]=PsDirection(primary: i, second: j)"
   ]
 ]

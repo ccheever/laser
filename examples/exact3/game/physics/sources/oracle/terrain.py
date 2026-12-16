@@ -128,13 +128,25 @@ fn invalid(rows:&[Invalid],k:ManifoldKey)->bool {
                         ''')
     f='prescribed.rs'
     span(f,'fn moving(m: SourceMotion)','fn material(', '')
-    replace(f,'self.keys.push((n as usize, 0));','''let mut subshapes=[0;2];
-        let side=ps::ps_meeting(low,source,i,j,&mut subshapes).unwrap();
-        self.keys.push((n as usize, 0));''')
-    replace(f,'subshapes: if low { [i, j] } else { [j, i] },','subshapes,')
-    replace(f,'surface: source.then_some(usize::from(!low)),','surface: (side!=2).then_some(side as usize),')
-    span(f,'if i == j','let mut meeting = Meeting::new(p, q)?;', '''if !ps::ps_prescribed(i as u32,j as u32,p.body.id==q.body.id,p.allows(q),p.bound.intersects(&q.bound),moving(attempt.revisions[j].kept.motion)).unwrap(){continue;}
-                ''')
+    span(f,'let n =\n            u32::try_from(self.parts.len())','        Ok(())', """let mut dst=[ps::PsPolygon::default()];
+        if !ps::ps_add_polygon(self.parts.len() as u64,a.id==self.pair.low,source,i,j,&mut dst).unwrap(){
+            return Err(StepError::Overflow("source polygons").into());
+        }
+        let row=dst[0];
+        let ends=[a,b];
+        self.keys.push((row.key as usize,row.second as usize));
+        self.parts.push(SurfacePair{
+            ends:[ends[row.left as usize].clone(),ends[row.right as usize].clone()],
+            subshapes:[row.low,row.high],
+            surface:(row.surface!=2).then_some(row.surface as usize),
+        });
+""")
+    span(f,'if i == j','let mut meeting = Meeting::new(p, q)?;', """let mut directions=[ps::PsDirection::default();2];
+                let n=ps::ps_directions(i as u32,j as u32,p.body.id==q.body.id,p.allows(q),p.bound.intersects(&q.bound),moving(attempt.revisions[j].kept.motion),&mut directions).unwrap();
+                if n==0{continue;}
+                """)
+    replace(f,'for (primary, second) in [(i, j), (j, i)] {',"""for direction in &directions[..n as usize] {
+                    let (primary,second)=(direction.primary as usize,direction.second as usize);""")
     replace(f,'if (jump || volume && matches!(m, SourceMotion::Jump { .. }))','''let action=ps::ps_closed(jump,matches!(m,SourceMotion::Jump{..}),volume,primary<second).unwrap();
                                 if action&1!=0''')
     replace(f,'if volume && primary < second {','if action&2!=0 {')
@@ -206,13 +218,4 @@ fn invalid(rows:&[Invalid],k:ManifoldKey)->bool {
             tested.push(m.pair);
             required.extend_from_slice(&row[..n as usize]);
         }''')
-    span(f,'let n =\n            u32::try_from(self.parts.len())','let mut subshapes=', '''let low=a.id==self.pair.low;
-        let mut order=[0;3];
-        if !ps::ps_polygon(self.parts.len() as u64,low,&mut order).unwrap(){
-            return Err(StepError::Overflow("source polygons").into());
-        }
-        let n=order[0];
-        let ends=[a,b];
-        ''')
-    span(f,'ends: if low {','subshapes,','ends:[ends[order[1] as usize].clone(),ends[order[2] as usize].clone()],')
     replace(f,'if !meeting.parts.is_empty() {','if ps::ps_supports(meeting.parts.len() as u64,0,0,&mut [0;2]).unwrap()!=0 {')

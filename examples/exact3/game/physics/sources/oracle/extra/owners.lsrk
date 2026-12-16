@@ -134,3 +134,17 @@ pub fn test_ps_reverse_directory() -> bool:
 	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=4: return false
 	pairs[9]=0xffffffff
 	return ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())==5
+
+pub fn test_ps_polygon_rows() -> bool:
+	var dst: FixedArray[PsPolygon, 1]=fixed_new()
+	if not ps_add_polygon(count: 0xffffffff, low: false, source: true, a: 3, b: 4, edit dst: dst.as_mut_slice()): return false
+	let p=dst[0]
+	if p.key!=0xffffffff or p.second!=0 or p.left!=1 or p.right!=0 or p.low!=4 or p.high!=3 or p.surface!=1: return false
+	if ps_add_polygon(count: PS_NONE, low: true, source: false, a: 1, b: 2, edit dst: dst.as_mut_slice()) or dst[0].key!=0xffffffff: return false
+	if not ps_add_polygon(count: 0, low: true, source: false, a: 1, b: 2, edit dst: dst.as_mut_slice()): return false
+	let q=dst[0]
+	if q.key!=0 or q.left!=0 or q.right!=1 or q.low!=1 or q.high!=2 or q.surface!=2: return false
+	var dirs: FixedArray[PsDirection, 2]=fixed_new()
+	if ps_directions(i: 4, j: 2, same_root: false, allows: true, intersects: true, moving: true, edit dst: dirs.as_mut_slice())!=0: return false
+	if ps_directions(i: 4, j: 2, same_root: false, allows: true, intersects: true, moving: false, edit dst: dirs.as_mut_slice())!=2: return false
+	return dirs[0].primary==4 and dirs[0].second==2 and dirs[1].primary==2 and dirs[1].second==4

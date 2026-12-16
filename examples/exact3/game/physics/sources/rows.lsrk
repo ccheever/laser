@@ -29,3 +29,16 @@ pub record PsReverse:
 	x: u64
 	y: u64
 	ordinal: u32
+
+pub record PsPolygon:
+	key: u32
+	second: u32
+	left: u32
+	right: u32
+	low: u32
+	high: u32
+	surface: u32
+
+pub record PsDirection:
+	primary: u32
+	second: u32

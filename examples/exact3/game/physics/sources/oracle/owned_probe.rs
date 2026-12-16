@@ -77,6 +77,7 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    polygons();
     reverse();
     changes();
     fans();
@@ -170,5 +171,34 @@ fn reverse() {
         let mut picks=[0;4];
         assert_eq!(k::ps_reverse_picks(&[0,id,0,id],&rows,1,&mut picks).unwrap(),1);
         assert_eq!(rows[picks[0] as usize].id,id);
+    }
+}
+
+fn polygons() {
+    let mut dst=[k::PsPolygon::default()];
+    for count in [0,1,u32::MAX as u64,1<<32,u64::MAX] {
+        for low in [false,true] {
+            for source in [false,true] {
+                let ok=k::ps_add_polygon(count,low,source,9,7,&mut dst).unwrap();
+                assert_eq!(ok,u32::try_from(count).is_ok());
+                if ok {
+                    let p=dst[0];
+                    assert_eq!((p.key,p.second),(count as u32,0));
+                    assert_eq!((p.left,p.right,p.low,p.high),if low{(0,1,9,7)}else{(1,0,7,9)});
+                    assert_eq!(p.surface,if source{(!low) as u32}else{2});
+                }
+            }
+        }
+    }
+    for flags in 0..16 {
+        let mut d=[k::PsDirection::default();2];
+        for i in 0..4 {
+            for j in 0..4 {
+                let n=k::ps_directions(i,j,flags&1!=0,flags&2!=0,flags&4!=0,flags&8!=0,&mut d).unwrap();
+                let yes=i!=j && flags&7==6 && (i<j || flags&8==0);
+                assert_eq!(n,if yes{2}else{0});
+                if yes {assert_eq!(d.map(|r|(r.primary,r.second)),[(i,j),(j,i)]);}
+            }
+        }
     }
 }

@@ -1,4 +1,4 @@
-from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid, PsPatchObservation, PsReverse
+from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid, PsPatchObservation, PsReverse, PsPolygon, PsDirection
 
 fn ps_coords(v: GMV3) -> PsCoords:
 	return PsCoords(x: v.x, y: v.y, z: v.z)
@@ -267,3 +267,21 @@ pub fn ps_reverse_picks(features: Slice[u32], rows: Slice[PsReverse], side: u32,
 		picks[count]=lo
 		count=count+1
 	return count
+
+@export_abi
+pub fn ps_add_polygon(count: u64, low, source: bool, a, b: u32, edit dst: Slice[PsPolygon]) -> bool:
+	requires dst.len>=1
+	var order: FixedArray[u32, 3]=fixed_new()
+	var subs: FixedArray[u32, 2]=fixed_new()
+	if not ps_polygon(count:, low:, edit data: order.as_mut_slice()): return false
+	let side=ps_meeting(low:, source:, a:, b:, edit dst: subs.as_mut_slice())
+	dst[0]=PsPolygon(key: order[0], second: 0, left: order[1], right: order[2], low: subs[0], high: subs[1], surface: side)
+	return true
+
+@export_abi
+pub fn ps_directions(i, j: u32, same_root, allows, intersects, moving: bool, edit dst: Slice[PsDirection]) -> u32:
+	requires dst.len>=2
+	if not ps_prescribed(i:, j:, same_root:, allows:, intersects:, moving:): return 0
+	dst[0]=PsDirection(primary: i, second: j)
+	dst[1]=PsDirection(primary: j, second: i)
+	return 2
