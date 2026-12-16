@@ -32,7 +32,12 @@ mod delivery {
     use super::*;
     include!(concat!(env!("OUT_DIR"), "/delivery.inc"));
 }
+pub fn hook(text: &str) -> String {
+    auth::hooks(text)
+}
 mod auth {
+    const HOOKS: &str = include_str!(concat!(env!("RUST_TREE"), "/apple/auth/swift/Hooks.swift"));
+    const EXAMPLE: &str = "\"com.example.app:/oauth\"";
     use super::*;
     include!(concat!(env!("OUT_DIR"), "/auth.inc"));
 }

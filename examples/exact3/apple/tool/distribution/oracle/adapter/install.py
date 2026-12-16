@@ -2,6 +2,7 @@ from pathlib import Path
 import re
 
 def install(work,tree,root):
+    (work/"transport.rs").write_bytes(Path("oracle/adapter/transport.rs").read_bytes())
     tool=tree/"apple/tool"
     ref=root/"apple/tool"
     for stem in ("auth","delivery"):
@@ -20,8 +21,11 @@ def install(work,tree,root):
         println!("cargo:rustc-link-search=native={dir}");
         println!("cargo:rerun-if-changed={dir}/libdistribution.a");
         println!("cargo:rerun-if-changed={dir}/liblaunch_provider.a");
+        println!("cargo:rerun-if-changed={dir}/libmanifest_provider.a");
     }''')
     source=(work/"abi/distribution.rs").read_text()
+    source+='\npub mod manifest {\n#[link(name="manifest_provider",kind="static")] unsafe extern "C" {}\n'
+    source+=(work/"abi/manifest_provider.rs").read_text()+'\n}\n'
     def trace(m):
         return m[0]+'''\n    if let Some(path)=std::env::var_os("DIST_TRACE") {
         use std::io::Write;
@@ -29,5 +33,5 @@ def install(work,tree,root):
         writeln!(f,"NAME").unwrap();
     }'''.replace("NAME",m[1])
     source,count=re.subn(r"pub fn (at_\w+)\([^\n]*\) -> Result<\w+, LaserError> \{",trace,source)
-    assert count>0 and count==source.count("pub fn at_")
+    assert count>0 and count==source.count("\npub fn at_")
     (work/"traced.rs").write_text(source)

@@ -17,6 +17,8 @@ ENTRY = {
 }
 
 EXTRA = """
+    let callback = "é\\n\\t😀".repeat(40000);
+    assert_eq!(auth::hooks(&callback), include_str!("../../auth/swift/Hooks.swift").replace("\\"com.example.app:/oauth\\"", &format!("{callback:?}")));
     let folder = tempfile::tempdir().unwrap();
     let plan=include_bytes!(concat!(env!("DIST_LIB"),"/launch.plan"));
     effects(plan);
@@ -81,7 +83,7 @@ pub(super) fn check_prefixes(plan:&[u8]) {
     env=dict(os.environ,DIST_LIB=str(work),DIST_BINDINGS=str(work/"traced.rs"),DIST_TRACE=str(trace))
     # Distort the loan or scalar only *after* the FFI call succeeds.
     bindings=(work/"traced.rs").read_text()
-    for entries in [*ENTRY.values(),{"recipe":"at_distribution_recipe"}]:
+    for entries in [*ENTRY.values(),{"recipe":"at_distribution_recipe","manifest":"at_distribution_manifest","fragment":"at_auth_fragment"}]:
         for symbol in entries.values():
             start=bindings.index(f"pub fn {symbol}(")
             end=bindings.index("    Ok(out_ret)",start)
@@ -106,7 +108,7 @@ pub(super) fn check_prefixes(plan:&[u8]) {
         return set(trace.read_text().splitlines())
     positive=run()
     distorted=[]
-    for module,entries in [*ENTRY.items(),("delivery",{"recipe":"at_distribution_recipe"})]:
+    for module,entries in [*ENTRY.items(),("delivery",{"recipe":"at_distribution_recipe"}),("auth",{"manifest":"at_distribution_manifest","fragment":"at_auth_fragment"})]:
         for name,required in entries.items():
             trace.unlink(missing_ok=True)
             p=subprocess.run(cmd,cwd=tree,capture_output=True,text=True,env=dict(env,DIST_POISON=required))
@@ -126,6 +128,8 @@ pub(super) fn check_prefixes(plan:&[u8]) {
             try:
                 calls=run()
                 assert required not in calls, (module,name,required)
+                if (module,name)==("auth","prepare"): assert "at_distribution_manifest" not in calls
+                if (module,name)==("auth","hooks"): assert "at_auth_fragment" not in calls
                 if name=="build_archive": assert "at_distribution_recipe" not in calls
                 refused.append(module+"::"+name)
             finally:

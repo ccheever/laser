@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+oracle/adapter/manifest.lsrk	9	1	words.len<4 or words.len%4!=0 or result.len<2	true	refused	4	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	9	1	or	and	refused	4	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	9	1	<	<=	refused	4	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	9	1	or	and	refused	4	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	9	1	!=	==	refused	5	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	9	1	words.len<4 or words.len%4!=0 or result.len<2	false	refused	4	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	9	1	<	<=	refused	4	if words.len<4 or words.len%4!=0 or result.len<2: return -1
+oracle/adapter/manifest.lsrk	12	1	not t.push(none)	false	refused	4	if not t.push(none): return -1
+oracle/adapter/manifest.lsrk	12	1	not	(removed)	refused	4	if not t.push(none): return -1
+oracle/adapter/manifest.lsrk	14	1	<	<=	refused	0	for i in 0..<words.len/4:
+oracle/adapter/manifest.lsrk	20	1	>	>=	refused	4	if parent>i or (i==0)!=(parent==0): return -1
+oracle/adapter/manifest.lsrk	20	1	or	and	refused	4	if parent>i or (i==0)!=(parent==0): return -1
+oracle/adapter/manifest.lsrk	20	1	==	!=	refused	4	if parent>i or (i==0)!=(parent==0): return -1
+oracle/adapter/manifest.lsrk	20	1	==	!=	refused	4	if parent>i or (i==0)!=(parent==0): return -1
+oracle/adapter/manifest.lsrk	21	1	key>b.len-at or size>b.len-at-key	true	refused	4	if key>b.len-at or size>b.len-at-key: return -1
+oracle/adapter/manifest.lsrk	21	1	or	and	refused	4	if key>b.len-at or size>b.len-at-key: return -1
+oracle/adapter/manifest.lsrk	21	1	key>b.len-at or size>b.len-at-key	false	refused	4	if key>b.len-at or size>b.len-at-key: return -1
+oracle/adapter/manifest.lsrk	21	1	>	>=	refused	4	if key>b.len-at or size>b.len-at-key: return -1
+oracle/adapter/manifest.lsrk	22	1	!=	==	refused	4	if tag!=6 and size!=0: return -1
+oracle/adapter/manifest.lsrk	22	1	tag!=6 and size!=0	true	refused	4	if tag!=6 and size!=0: return -1
+oracle/adapter/manifest.lsrk	22	1	tag!=6 and size!=0	false	refused	4	if tag!=6 and size!=0: return -1
+oracle/adapter/manifest.lsrk	22	1	and	or	refused	4	if tag!=6 and size!=0: return -1
+oracle/adapter/manifest.lsrk	22	1	!=	==	refused	4	if tag!=6 and size!=0: return -1
+oracle/adapter/manifest.lsrk	23	1	base_validate(b.tail(at).take(key))!=as_u64(key)	false	refused	4	if base_validate(b.tail(at).take(key))!=as_u64(key): return -1
+oracle/adapter/manifest.lsrk	24	1	base_validate(b.tail(at+key).take(size))!=as_u64(size)	false	refused	4	if base_validate(b.tail(at+key).take(size))!=as_u64(size): return -1
+oracle/adapter/manifest.lsrk	24	1	base_validate(b.tail(at+key).take(size))!=as_u64(size)	true	refused	4	if base_validate(b.tail(at+key).take(size))!=as_u64(size): return -1
+oracle/adapter/manifest.lsrk	32	1	not t.push(item)	true	refused	4	if not t.push(item): return -1
+oracle/adapter/manifest.lsrk	33	1	!=	==	refused	5	if parent!=0:
+oracle/adapter/manifest.lsrk	33	1	parent!=0	true	refused	4	if parent!=0:
+oracle/adapter/manifest.lsrk	33	1	parent!=0	false	refused	4	if parent!=0:
+oracle/adapter/manifest.lsrk	35	1	!=	==	refused	5	if at!=b.len: return -1
+oracle/adapter/manifest.lsrk	35	1	at!=b.len	false	refused	4	if at!=b.len: return -1
+oracle/adapter/manifest.lsrk	35	1	at!=b.len	true	refused	4	if at!=b.len: return -1
+oracle/adapter/manifest.lsrk	36	1	false	true	refused	4	let status=cli_manifest_auth(t:,b:,emit: false,edit d:)
+oracle/adapter/manifest.lsrk	37	1	==	!=	refused	4	if status==4: return 0
+oracle/adapter/manifest.lsrk	37	1	status==4	false	refused	5	if status==4: return 0
+oracle/adapter/manifest.lsrk	37	1	status==4	true	refused	4	if status==4: return 0
+oracle/adapter/manifest.lsrk	38	1	status!=0	true	refused	4	if status!=0: return -as_i64(status)
+oracle/adapter/manifest.lsrk	38	1	!=	==	refused	4	if status!=0: return -as_i64(status)
+oracle/adapter/manifest.lsrk	38	1	status!=0	false	refused	4	if status!=0: return -as_i64(status)

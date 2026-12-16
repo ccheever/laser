@@ -1,0 +1,29 @@
+file	line	class	was	became	result	seconds	source
+fragments.lsrk	6	1	<	<=	refused	2	if span.len<2: return -1
+fragments.lsrk	6	1	span.len<2	false	refused	2	if span.len<2: return -1
+fragments.lsrk	6	1	span.len<2	true	refused	2	if span.len<2: return -1
+fragments.lsrk	6	2	-	+	refused	0	if span.len<2: return -1
+fragments.lsrk	6	3	1	2	refused	2	if span.len<2: return -1
+fragments.lsrk	6	3	1	0	refused	2	if span.len<2: return -1
+fragments.lsrk	6	3	2	1	refused	2	if span.len<2: return -1
+fragments.lsrk	6	3	2	3	refused	2	if span.len<2: return -1
+fragments.lsrk	8	1	n<0	false	refused	2	if n<0: return n
+fragments.lsrk	8	1	n<0	true	refused	2	if n<0: return n
+fragments.lsrk	8	1	<	<=	SURVIVED	4	if n<0: return n
+fragments.lsrk	8	3	0	1	SURVIVED	5	if n<0: return n
+fragments.lsrk	9	3	0	1	refused	2	var start: u32=0
+fragments.lsrk	11	1	not first	true	refused	2	if not first: start=at_distribution_before.len+1
+fragments.lsrk	11	1	not first	false	refused	2	if not first: start=at_distribution_before.len+1
+fragments.lsrk	11	1	not	(removed)	refused	2	if not first: start=at_distribution_before.len+1
+fragments.lsrk	11	2	+	-	refused	2	if not first: start=at_distribution_before.len+1
+fragments.lsrk	11	3	1	0	refused	2	if not first: start=at_distribution_before.len+1
+fragments.lsrk	11	3	1	2	refused	2	if not first: start=at_distribution_before.len+1
+fragments.lsrk	12	1	not last	false	refused	2	if not last: end-=at_distribution_after.len+1
+fragments.lsrk	12	1	not	(removed)	refused	2	if not last: end-=at_distribution_after.len+1
+fragments.lsrk	12	1	not last	true	refused	2	if not last: end-=at_distribution_after.len+1
+fragments.lsrk	12	2	+	-	refused	2	if not last: end-=at_distribution_after.len+1
+fragments.lsrk	12	3	1	2	refused	2	if not last: end-=at_distribution_after.len+1
+fragments.lsrk	12	3	1	0	refused	2	if not last: end-=at_distribution_after.len+1
+fragments.lsrk	13	3	0	1	refused	2	span[0]=start
+fragments.lsrk	14	3	1	2	refused	2	span[1]=end
+fragments.lsrk	14	3	1	0	refused	2	span[1]=end

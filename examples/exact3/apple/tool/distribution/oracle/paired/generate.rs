@@ -20,9 +20,6 @@ fn reference(stream: &[u8]) -> Option<String> {
 }
 
 pub fn run() {
-    let root = std::env::var_os("RUST_TREE").unwrap();
-    let template =
-        std::fs::read_to_string(Path::new(&root).join("apple/auth/swift/Hooks.swift")).unwrap();
     let mut state = 0xd311_1172u32;
     let mut next = || {
         state ^= state << 13;
@@ -67,7 +64,7 @@ pub fn run() {
             rust(name, msg, b"", text.as_bytes()),
             "record {i} {name:?}"
         );
-        let hook = template.replace("\"com.example.app:/oauth\"", &format!("{text:?}"));
+        let hook = super::recipes::hook(&text);
         let n = ffi::at_auth_hooks(text.as_bytes(), &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], hook.as_bytes(), "hooks {i} {text:?}");
         let arg = match r % 13 {

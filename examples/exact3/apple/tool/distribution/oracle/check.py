@@ -61,6 +61,8 @@ def verify():
     match=re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)",log.stdout)
     a,n=[int(x) for x in match.groups() if x]
     evidence["rung1"]=dict(command="laser "+" ".join(build[1:]),approved=a,residual=n-a)
+    from adapter import manifest
+    evidence["manifest_provider"]=manifest.build(work,native)
     if "build" in sys.argv:
         print(evidence["rung1"])
         return
@@ -106,7 +108,8 @@ def verify():
     if "--record" in sys.argv: path.write_text(json.dumps(more,ensure_ascii=False)+"\n")
     assert more==json.loads(path.read_text())
     tests=list(replay(rows))+list(private(extra))+list(archives(extra))+list(build_cases(extra))+list(supplement.tests(more))
-    import exls_check
+    import exls_check, manifest_check, fragments
+    evidence["manifest_tests"]=dict(native=manifest_check.run(False,native),wasm=manifest_check.run(True,native))
     shutil.copyfile("oracle/exls.rs", examples/"distribution_exls.rs")
     exls=json.loads(run(cargo+["distribution_exls"],tree))
     assert exls==json.loads(Path("oracle/fixtures/exls.json").read_text())
@@ -114,7 +117,7 @@ def verify():
     journey.extract(root, examples)
     launches=json.loads(run(cargo+["distribution_journey"],tree))
     assert launches==json.loads(Path("oracle/fixtures/journeys.json").read_text())
-    tests+=list(journey.tests(launches))+list(arguments.tests(extra))
+    tests+=list(journey.tests(launches))+list(arguments.tests(extra))+list(fragments.tests())
     (work/"replay.lsrk").write_text(source+"".join(tests))
     report=json.loads(run([laser,"test","replay.lsrk","--json","--pilot-fuel=100000000"],env=native))
     assert report["ok"] and report["passed"]==count_tests(tests) and [x["status"] for x in report["entries"]]==["complete"]
@@ -137,12 +140,19 @@ def verify():
     import sweep
     evidence["argument_mutations"]=sweep.batch_result()
     evidence["request_mutations"]=sweep.request_result()
+    for stem in ("manifest","fragments"): evidence[stem+"_mutations"]=sweep.new_result(stem)
     print(evidence["mutations"],flush=True)
     def script(name):
         command=["python3","-B",f"oracle/adapter/{name}.py"]
         commands.append(" ".join(command))
         subprocess.run(command,check=True)
     script("compare")
+    shutil.copyfile("oracle/manifest.rs", examples/"distribution_manifest.rs")
+    manifest_env=dict(os.environ,DIST_LIB=str(work),DIST_BINDINGS=str(work/"traced.rs"))
+    fixed,count=json.loads(run(cargo+["distribution_manifest","--","1000000"],tree,manifest_env))
+    assert fixed==json.loads(Path("oracle/fixtures/manifest.json").read_text()) and count==1000000
+    evidence["manifest_tests"].update(vectors=len(fixed))
+    evidence["generated"]["manifests"]=count
     script("controls")
     def result(name):
         return json.loads((work/(name+".json")).read_text())

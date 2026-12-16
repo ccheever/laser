@@ -32,7 +32,7 @@ fn original() {
     .unwrap();
     fs::write(
         out.join("auth.inc"),
-        part(&auth, "pub(super) const START:", "#[cfg(test)]"),
+        part(&auth, "pub(super) fn hooks(", "#[cfg(test)]"),
     )
     .unwrap();
     fs::write(

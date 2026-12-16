@@ -11,6 +11,9 @@ def verify(root,work):
     test=test[:cut]+'''
     let mut classes=[0u32;19];
     let mut product=vec![0;hooks.len()];
+    let n=ffi::at_auth_start(&mut product).unwrap();
+    assert!(n>0);
+    std::fs::write("auth-start.txt",&product[..n as usize]).unwrap();
     let n=ffi::at_auth_hooks(b"com.exact.notebook:/oauth",&mut product).unwrap();
     assert_eq!(n as usize,hooks.len());
     assert_eq!(product,hooks.as_bytes());
@@ -30,5 +33,5 @@ fn root()->PathBuf {std::env::var_os("RUST_TREE").unwrap().into()}
 include!("abi/distribution.rs");
 '''+body+test)
     subprocess.run(["rustc","--edition=2021",file,"-L",work,"-lstatic=distribution","-o",work/"sign_in"],cwd=work,check=True)
-    subprocess.run([work/"sign_in"],check=True)
+    subprocess.run([work/"sign_in"],cwd=work,check=True)
     return dict(hooks=True,archive=True,disabled=True)

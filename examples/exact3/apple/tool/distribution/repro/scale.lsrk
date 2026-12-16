@@ -1,0 +1,5 @@
+pub fn decimal_scale(x: u64) -> u64:
+	var scale: u64=1
+	while scale<=x/10:
+		scale*=10
+	return scale

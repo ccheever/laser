@@ -3,7 +3,9 @@ from pathlib import Path
 
 folder=Path("oracle/mutations")
 baseline=(folder/"base-order").read_bytes()
-assert Path("order").read_bytes()==baseline+b"arguments.lsrk\n"
+argument_order=(folder/"argument-order").read_bytes()
+assert argument_order==baseline+b"arguments.lsrk\n"
+assert Path("order").read_bytes()==argument_order+b"fragments.lsrk\n"
 
 def identity():
     h=hashlib.sha256()
@@ -16,7 +18,7 @@ def identity():
 
 def sweep(refresh=False):
     sources=sorted(p for p in baseline.decode().splitlines() if "/" not in p)
-    assert set(sources)|{"arguments.lsrk"}=={p.name for p in Path(".").glob("*.lsrk")}
+    assert set(sources)|{"arguments.lsrk","fragments.lsrk"}=={p.name for p in Path(".").glob("*.lsrk")}
     results=[]
     folder.mkdir(exist_ok=True)
     start=identity()
@@ -44,10 +46,10 @@ if __name__=="__main__":
 
 def batch_identity():
     h=hashlib.sha256()
-    files=Path("order").read_text().splitlines()
+    files=argument_order.decode().splitlines()
     for name in files+["order","oracle/arguments.py","oracle/private.json","oracle/cases.py",
                        "oracle/join.py","oracle/wasm.js","oracle/mutations/arguments.tsv"]:
-        h.update(name.encode()+b"\0"+Path(name).read_bytes())
+        h.update(name.encode()+b"\0"+(argument_order if name=="order" else Path(name).read_bytes()))
     h.update(os.environ["K_PIN"].encode())
     return h.hexdigest()
 
@@ -79,3 +81,25 @@ def request_result():
     assert [(r["line"],r["was"],r["became"],r["result"]) for r in rows if r["result"]!="refused"]==[("12",">",">=","SURVIVED")]
     return dict(sha256=digest,compiler=os.environ["K_PIN"],seeded=40,refused=39,equivalent=["requests.lsrk:12"],
                 command="kmutate oracle/adapter/requests.lsrk --root . --max 40 --jobs 2 --timeout 60 --fast 'python3 -B oracle/exls_check.py fast' --run 'python3 -B oracle/exls_check.py'")
+
+def new_digest(stem):
+    if stem=="manifest":
+        from adapter.manifest import source
+        files=["oracle/adapter/manifest.py","oracle/manifest_check.py","oracle/manifest_wasm.js","oracle/fixtures/manifest.json"]
+        files.extend(str(p) for p in sorted(Path("vendor/contract").rglob("*.lsrk")))
+        files.extend(str(p) for p in sorted(Path("vendor/base").glob("*.lsrk")))
+        return provider_digest(stem,source(),files)
+    from join import join
+    assert stem=="fragments"
+    return provider_digest(stem,join(),["order","oracle/fragments.py","oracle/join.py","oracle/private.json",*Path("order").read_text().splitlines()])
+
+def new_result(stem):
+    digest=new_digest(stem)
+    assert digest==(folder/(stem+".sha256")).read_text().strip(),stem
+    rows=list(csv.DictReader((folder/(stem+".tsv")).open(),delimiter="\t"))
+    file,driver,count=("oracle/adapter/manifest.lsrk","manifest_check",40) if stem=="manifest" else ("fragments.lsrk","fragments",28)
+    assert len(rows)==count and all(r["file"]==file for r in rows)
+    left=[(r["line"],r["was"],r["became"],r["result"]) for r in rows if r["result"]!="refused"]
+    assert left==([] if stem=="manifest" else [("8","<","<=","SURVIVED"),("8","0","1","SURVIVED")])
+    return dict(sha256=digest,compiler=os.environ["K_PIN"],seeded=count,refused=count-len(left),equivalent=[f"{file}:{r[0]}" for r in left],
+                command=f"kmutate {file} --root . --max 40 --jobs 2 --timeout 60 --fast 'python3 -B oracle/{driver}.py fast' --run 'python3 -B oracle/{driver}.py'")

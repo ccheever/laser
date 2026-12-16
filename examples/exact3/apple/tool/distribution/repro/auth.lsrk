@@ -1,0 +1,4 @@
+// Contract's existing tree can address a key beyond the first 4 GiB.
+// The packed manifest would need a 64-bit offset into the backing text.
+pub fn auth_callback(bytes: Slice[u8], start: u64) -> u32:
+	return bytes.tail(start).len
