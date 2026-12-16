@@ -1,0 +1,57 @@
+from "types.lsrk" import CeEngine, CeLifecycle
+
+// All handles refer to tables belonging to this product. A shell starts
+// without a session, a pending retirement, a URL or a kept image.
+@export_abi
+pub fn ce_shell_new(id: u64, plan, links, admitted, queue, fences, receiver, epoch, window, host, log, timing, view, calls, modules, inspection: u32) -> CeEngine:
+	return CeEngine(session_id:id,plan:,links:,admitted:,session:0,closed:0,retired:0,url:0,queue:,fences:,receiver:,reply_epoch:epoch,window:,host:,log:,timing:,view:,kept:0,calls:,module_samples:modules,inspection:)
+
+pub fn ce_shell_add(edit engines: Arena[CeEngine], shell: CeEngine) -> bool:
+	return engines.push(shell)
+
+// The lifecycle keeps the one-based handle, never a borrow into the
+// growing table. Position zero is reserved for an absent engine.
+pub fn ce_shell_find(edit engines: Arena[CeEngine], life: CeLifecycle) -> CeEngine:
+	requires life.engine>0 and life.engine<=engines.len
+	return engines.at(life.engine-1)
+
+// Publish only after a successful boot and route projection. The caller
+// releases any previous session after replacing its table entry.
+@export_abi
+pub fn ce_shell_open(edit shell: CeEngine, session, url: u32) -> u32:
+	requires session>0 and url>0
+	let previous=shell.session
+	shell.session=session
+	shell.url=url
+	return previous
+
+// A failed projection may leave a release queue without an open session.
+@export_abi
+pub fn ce_shell_exchange_closed(edit shell: CeEngine, closed: u32) -> u32:
+	let previous=shell.closed
+	shell.closed=closed
+	return previous
+
+// Close live clock admission immediately, even when draining needs retries.
+// Return the handle to detach after taking the layout retirement.
+@export_abi
+pub fn ce_shell_retire(edit shell: CeEngine) -> u32:
+	shell.retired=1
+	return shell.session
+
+@export_abi
+pub fn ce_shell_detach(edit shell: CeEngine, closed: u32) -> u32:
+	requires shell.session>0
+	let previous=shell.session
+	shell.session=0
+	shell.closed=closed
+	return previous
+
+// Write a borrowed copy back only to its own lifecycle slot.
+pub fn ce_shell_store(edit engines: Arena[CeEngine], life: CeLifecycle, shell: CeEngine) -> bool:
+	requires life.engine>0 and life.engine<=engines.len
+	let index=life.engine-1
+	let old=engines.at(index)
+	if old.session_id!=shell.session_id: return false
+	engines[index]=shell
+	return true

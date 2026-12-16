@@ -88,11 +88,13 @@ fn web_modules_origin(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 		i+=1
 	var decoded: Arena[u8]=arena_new(0)
 	if not web_modules_domain(raw: raw.as_slice(), edit dst: decoded): return -5
+	var direction: u32=0
 	for j in 0..<decoded.len:
 		if decoded[j]==46:
-			if not web_modules_ace(label: decoded.as_slice().tail(last).take(j-last)): return -5
+			direction=direction|web_modules_ace(label: decoded.as_slice().tail(last).take(j-last))
 			last=j+1
-	if not web_modules_ace(label: decoded.as_slice().tail(last)): return -5
+	direction=direction|web_modules_ace(label: decoded.as_slice().tail(last))
+	if direction==3: return -5
 	var length=decoded.len
 	let trailing=last==length
 	if trailing:

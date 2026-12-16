@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+input.lsrk	44	1	true	false	refused	3	gain=true
+input.lsrk	50	1	op!=1	true	refused	4	if op!=1: s.window=on
+input.lsrk	53	1	not gain and s.waiting	false	refused	3	if not gain and s.waiting:
+input.lsrk	66	1	not gain	false	refused	3	if not gain:
+input.lsrk	82	1	op!=2 and (not ga_derived(s) or not s.focused)	true	refused	3	if op!=2 and (not ga_derived(s) or not s.focused): return
+input.lsrk	82	1	not	(removed)	refused	3	if op!=2 and (not ga_derived(s) or not s.focused): return
+input.lsrk	83	1	>=	>	refused	3	if (op==0 and index>=17) or (op==1 and index>=6): return
+input.lsrk	83	1	>=	>	refused	4	if (op==0 and index>=17) or (op==1 and index>=6): return
+input.lsrk	83	1	and	or	refused	5	if (op==0 and index>=17) or (op==1 and index>=6): return
+input.lsrk	101	1	not	(removed)	refused	2	else if not down:
+input.lsrk	101	1	not down	false	refused	4	else if not down:
+input.lsrk	109	1	ga_spare(s)<2	true	refused	3	if ga_spare(s)<2:
+input.lsrk	116	1	kept==contacts.len	true	refused	3	if kept==contacts.len: return 0
+input.lsrk	131	1	>=	>	refused	5	if i>=n: break
+input.lsrk	134	1	!=	==	refused	3	if e.tag!=1: break
+input.lsrk	138	1	full and count==1	false	refused	3	if full and count==1: return 1
+input.lsrk	138	1	full and count==1	true	refused	5	if full and count==1: return 1
+input.lsrk	139	1	count==0	true	refused	3	if count==0:
+input.lsrk	139	1	==	!=	refused	3	if count==0:
+input.lsrk	139	1	count==0	false	refused	4	if count==0:
+input.lsrk	140	1	full	false	refused	3	if full: return 3
+input.lsrk	150	1	==	!=	refused	3	if remove==4:
+input.lsrk	154	1	not	(removed)	refused	3	if remove==3 or not ash_finite(x) or not ash_finite(y): return
+input.lsrk	154	1	==	!=	refused	3	if remove==3 or not ash_finite(x) or not ash_finite(y): return
+input.lsrk	166	1	==	!=	refused	3	if action==4: return
+input.lsrk	166	1	action==4	false	refused	3	if action==4: return
+input.lsrk	166	1	action==4	true	refused	4	if action==4: return
+input.lsrk	167	1	==	!=	refused	3	if action==0:
+input.lsrk	168	1	s.active>=0	false	refused	3	if s.active>=0:
+input.lsrk	175	1	not	(removed)	refused	3	if a.id<0 or a.id>=32 or not s.focused or not ga_derived(s): return
+input.lsrk	175	1	or	and	refused	3	if a.id<0 or a.id>=32 or not s.focused or not ga_derived(s): return
+input.lsrk	175	1	>=	>	refused	4	if a.id<0 or a.id>=32 or not s.focused or not ga_derived(s): return
+input.lsrk	178	1	not	(removed)	refused	4	if not ash_finite(x) or not ash_finite(y): return
+input.lsrk	179	1	ga_spare(s)<2	false	refused	3	if ga_spare(s)<2:
+input.lsrk	192	1	!=	==	refused	3	if current[as_u32(index)].id!=s.active: return
+input.lsrk	192	1	current[as_u32(index)].id!=s.active	false	refused	3	if current[as_u32(index)].id!=s.active: return
+input.lsrk	196	1	==	!=	refused	3	if a.id==s.active: ga_move(edit s:, edit q:, sample: a, replacement:)
+input.lsrk	202	1	a.id!=s.active	true	refused	3	if a.id!=s.active: continue
+input.lsrk	202	1	!=	==	refused	6	if a.id!=s.active: continue
+input.lsrk	203	1	==	!=	refused	3	if action==1:

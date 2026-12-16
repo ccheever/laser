@@ -1,3 +1,5 @@
+from "types.lsrk" import TypesetParagraph, TypesetCollection, TypesetIndent
+
 // Dependency calls cross the boundary as requests. The session supplies
 // object handles. Only a completed call may change the reader's cursor.
 const TYPESET_IDLE: u32=0
@@ -90,6 +92,15 @@ fn typeset_reply(state: TypesetParagraph, pending: bool, handle: u32) -> Typeset
 		s.line=handle
 	return s
 
+// A zero px length with either flag set still overrides the offer.
+// Preserve signed zero equality without treating zero percent as default.
+@export_abi
+fn typeset_offer(state: TypesetParagraph, settings: u32, width, indent: i32, style: TypesetIndent) -> TypesetParagraph:
+	var kind=style.kind
+	if kind==1 and (style.bits&0x7fffffff)==0 and not style.hanging and not style.each_line:
+		kind=0
+	return typeset_rewind(state:, settings:, width:, indent:, kind:, bits: style.bits)
+
 // Default, px and binary percentages resolve locally. Exact decimal
 // percentages retain the layout library's opaque coefficient and exponent.
 @export_abi
@@ -141,6 +152,7 @@ const TYPESET_READ: u32=2
 const TYPESET_PUBLISH: u32=3
 const TYPESET_DISCARD: u32=4
 const TYPESET_GROW: u32=5
+const TYPESET_STORE: u32=6
 
 @export_abi
 fn typeset_lines() -> TypesetCollection:
@@ -155,8 +167,10 @@ fn typeset_rest(reason: u32) -> TypesetCollection:
 		s.reason=reason
 	return s
 
+// The same cursor drives a K handle buffer or an external Line sink.
+// A pending object stays borrowed until its store is acknowledged.
 @export_abi
-fn typeset_collect(state: TypesetCollection, handle, reason: u32, edit slots: Slice[u32]) -> TypesetCollection:
+fn typeset_receive(state: TypesetCollection, handle, reason, capacity: u32) -> TypesetCollection:
 	var s=state
 	var id=handle
 	if s.action==TYPESET_GROW:
@@ -168,12 +182,32 @@ fn typeset_collect(state: TypesetCollection, handle, reason: u32, edit slots: Sl
 	if id==0:
 		s.action=TYPESET_PUBLISH
 		return s
-	if s.count>=slots.len:
-		s.action=TYPESET_GROW
-		s.pending=id
+	s.pending=id
+	s.action=TYPESET_STORE
+	if s.count>=capacity: s.action=TYPESET_GROW
+	return s
+
+@export_abi
+fn typeset_stored(state: TypesetCollection) -> TypesetCollection:
+	var s=state
+	if s.action!=TYPESET_STORE or s.pending==0:
+		s.action=TYPESET_INVALID
 		return s
-	slots[s.count]=id
 	s.count=s.count+1
 	s.pending=0
 	s.action=TYPESET_READ
+	return s
+
+fn typeset_write(edit s: TypesetCollection, edit slots: Slice[u32]) -> bool:
+	requires s.count<slots.len
+	let id=s.pending
+	slots[s.count]=id
+	s=typeset_stored(state: s)
+	return s.action==TYPESET_READ
+
+@export_abi
+fn typeset_collect(state: TypesetCollection, handle, reason: u32, edit slots: Slice[u32]) -> TypesetCollection:
+	var s=typeset_receive(state:, handle:, reason:, capacity: slots.len)
+	if s.action==TYPESET_STORE:
+		if not typeset_write(edit s:, edit slots:): s.action=TYPESET_INVALID
 	return s

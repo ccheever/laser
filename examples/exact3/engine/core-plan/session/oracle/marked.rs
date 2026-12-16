@@ -49,6 +49,10 @@ fn marked_turns() {
         let status = if failed {6} else if applied {7} else {5};
         record("run_marked", 128, "", &[], &[1,7,failed.into()], 0,
                &[1, (hook.values.len()-attempt) as u64, status]);
+        assert_eq!(hook.decisions.len(),attempt+1,"missing hook conclusion");
+        assert_eq!(hook.decisions[attempt],failed,"wrong hook conclusion");
+        record("hook_commit", 145, "", &[], &[1, failed.into()], 0,
+               &[1, 1 + u64::from(hook.decisions[attempt])]);
         let snapshot=&hook.values[attempt];
         assert_eq!(snapshot.len(),10);
         if attempt<2 {

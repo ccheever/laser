@@ -1,6 +1,6 @@
 # Shared store interface
 
-Copy the provider unchanged beside the importing K file. Import each function and record by name. The three base providers have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
+Copy the provider unchanged beside the importing K file. Import each function and record by name. The four base providers have no crate-local imports. Their tests use the same import graph as a downstream caller. New layouts will have new names.
 
 ## Table row loans
 
@@ -35,7 +35,7 @@ The [slot client](shared/slot_test.lsrk) checks rollback, adjacent pages, corrup
 
 ## Component registration
 
-Import [shared/kind.lsrk](shared/kind.lsrk). The [standalone client](shared/kind_test.lsrk) checks the two lookup modes, transfer tags and installation failures. GsRegistration holds numeric ownership metadata. The host binds each installed descriptor to its matching concrete type and supplies the static name and typed operations.
+Import [shared/kind.lsrk](shared/kind.lsrk). Keep these imports in your group source. The crate join validates the public names and stages the two modules when used. The [standalone client](shared/kind_test.lsrk) checks the two lookup modes, transfer tags and installation failures. GsRegistration holds numeric ownership metadata. The host binds each installed descriptor to its matching concrete type and supplies the static name and typed operations.
 
 | Public symbol | Contract |
 |---|---|
@@ -54,11 +54,11 @@ The [restore and read scenario](oracle/clients.lsrk) exercises these six interfa
 | Interface requested by game/core | Vendor file | Waiting lines |
 |---|---|---:|
 | `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
-| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,489 |
 | `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
-| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
-| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
-| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 2,799 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,222 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,162 |
 
 ## PreparedMap for game/core
 
@@ -124,3 +124,71 @@ Vendor [shared/core/meter.lsrk](shared/core/meter.lsrk). Its GsPresentWork is th
 * gs_meter_add and gs_meter_get take the Count tag from types.lsrk for slots 0 through 38, including pages copied, bytes copied and pages allocated at 18, 19 and 20. Slots 39 through 53 follow GsPresentWork field order. gs_meter_present returns the snapshot used by the presentation driver.
 * gs_meter_pass adds one scan's actual page and row probes to Count and PresentWork together, then the presentation's visited, copied, allocated, lookups and replayed deltas. Pass the search delta from the consumer's index and the replay delta from GsPreparedBanks. Charge each event once. Temporary list entries and candidate slots have different units from page copies and allocations. Overflow refuses the entire pass.
 * gs_meter_reset clears presentation counters or all counters. It preserves fault and permutation controls. gs_meter_fault, gs_meter_inject and gs_meter_permute implement the two-limb mask and ordering seed from base/work.lsrk. Privileged injection belongs only to the unsafe test boundary. Unmetered banks report zero and reject fault injection.
+
+## Component::LISTED for game/render-core
+
+Vendor [shared/listed.lsrk](shared/listed.lsrk) alone for the 16 lines in `game/render-core/src/looks.rs`. The [importing client](shared/listed_test.lsrk) registers Place alongside a stored column and exercises both queries. The [Rust oracle](oracle/listed.rs) reads the constants from the actual macro expansion, checks the marker and verifies the entry in the published look list.
+
+* Construct `GsListed(schema, type_key, list, id, index, class)`. The first four fields are u64 and the last two are u32. The schema owner assigns a fresh nonzero key to each schema and a distinct nonzero type key to each concrete type within it. When using the frozen GsComponent record, widen its nonzero u32 schema key without changing its value. Keep those assignments stable until all queries expire. The type key stands for concrete type identity, independently of the name hash. Use the same schema and type keys at registration and query time.
+* For Place, pass `rc_place_list()`, `rc_place_id()`, `rc_place_index()` and `rc_place_class()` in that order. They must equal `0xffc28d752b99bd39`, `0x13b3f5afa0862d1c`, 0 and 2. The render crate owns the value, the pose and its equality.
+* Start one empty `Arena[GsListedQuery]` per schema. Call `gs_listed_register(edit rows:, member:, bases:)` for each declaration before publication. The borrowed u64 pairs hold list and base. Use column bases for saved (0) and derived (1) members, look bases for looks (2). The two spaces may share numeric positions. A false result leaves the registration unpublished. Discard an incomplete schema.
+* Call `gs_listed_query(edit rows:, schema:, member:, edit bound:)` against that registry. Success returns true and writes a `GsListedQuery` holding the registered `member` and its u32 `slot`. Failure preserves the previous output. Use it only on success. Rebind against the active schema before using a cached declaration. A look slot indexes the look space only.
+* `gs_listed_lookup(bases:, list:, index:)` implements the base search used by the store ABI. It returns the first matching base plus index, 4294967296 for absence and 4294967297 for malformed pairs or overflow. This arithmetic alone conveys no type authority.
+
+The owner builds the registry from trusted declarations and keeps it immutable after publication. Plain numeric records do not seal a Rust trait implementation. Rust callers retain their TypeId comparison and registration lifetime.
+
+## Store group imports
+
+Group writers can copy [shared/groups/fields.lsrk](shared/groups/fields.lsrk) beside a local entry. Import the required records by name, including directly constructed nested records. The root check imports that same file. It checks the 39 frozen numeric layouts against types.lsrk and exercises all 56 public layouts through a second module. New owner fields belong in the extension section of the public file. Do not duplicate them in a group. GsProgress still embeds a private sum.
+
+The first two rows use [shared/lifecycle.lsrk](shared/lifecycle.lsrk). The remaining rows use [shared/groups/fields.lsrk](shared/groups/fields.lsrk). A published layout supplies the shared representation. Group ledgers identify implemented operations and remaining host ownership. Spans have a zero-based first offset and a count. An absent optional index is 4294967295. Handles require validation in the owning bank before use.
+
+| Rust interface | Lines waiting | K imports | Owner contract |
+|---|---:|---|---|
+| `page::RowKind.copy_page` | 3,574 | `gs_copy_page, gs_copy_initialized` | Select the next source row outside the published prefix. Commit its mask after the clone returns. Use byte copying only for fully initialized allocations. |
+| `page::RowKind.drop_row` | 2,943 | `gs_drop_row` | Pass one live word of a detached last-reference page. Commit the returned mask before calling the destructor. Quarantine on unwind. |
+| `column::Shared` | 2,937 | `GsShared` | One record per store. Use the work handle for counters, changing and component for the poison cause, and wrote for the unconsumed watch range. |
+| `holds::Shape` | 2,902 | `GsShape, GsTerm` | Terms are ordered. Excluded and fell use bit i for term i. The shape owns no column pointers. |
+| `work::Inner` | 2,879 | `GsInner, GsMode` | Bind a counter bank, fault masks and optional seed to ties, their key bytes and source locations. See the Work provider for counter operations. |
+| `holds::Conflict` | 2,240 | `GsConflict, GsHold` | Map the first conflicting live hold to the location, mutability, query and whole flags and optional via column. |
+| `capture::Capture` | 2,068 | `GsCapture, GsAllocator` | Keep tables, fallback and base ranges together with the retained allocator. Use versions.lsrk for pin and release. |
+| `column::Side` | 2,063 | `GsSide, GsRecent` | Use a marks bank, a recent index into two eight-word generations with their cutoffs, and private epoch and hash fields. |
+| `watch::Watching` | 1,816 | `GsWatching, GsWatchedRow` | Keep watches ordered by index. Repeated watches have distinct rows. Presence distinguishes a missing prior value from a zero-byte value. |
+| `Store.bases` | 1,316 | `GsBase` | One ordered range per schema. Use gs_listed_lookup in listed.lsrk on widened pairs. |
+| `watch::Wrote` | 1,272 | `GsWrote` | Use owner-relative byte spans and an At index. Reserve first = 4294967295 for a missing byte value. |
+| `holds::At` | 1,233 | `GsAt` | File is a UTF-8 span in the location bank. Line and column are one-based. Use its index in holds, ties and watch events. |
+| `column_stats::ColumnCounters` | 1,191 | `GsColumnCounters` | Retain four development counts independently of published snapshots. |
+| `capture::Replaced` | 1,163 | `GsReplaced` | Keep replaced tables live through installation. Release in column order using the owning store’s poison state. |
+| `staged::Staged` | 1,133 | `GsStaged` | Keep the store identity and the by-index fault from batch creation. Use detached.lsrk for journal operations. |
+| `indexed::Indexed.values` | 936 | `GsIndexed, GsIndexedValue` | Value handles and generations live in a bank separate from the ordered bands. |
+| `prepared::PreparedMap` | 936 | `GsPreparedMap` | Keep published and spare handles alive through settlement. See banks.lsrk for the ordered bank operations. |
+| `paged::Node` | 750 | `GsNode` | Retain child, mark and optional table handles. Cache a hash only while hashed is set. |
+| `paged::PagedMut` | 631 | `GsPagedMut` | Bind the vector handle, index and serial. Validate the serial before preparing a private writable page. |
+| `column::Marked` | 590 | `GsMarked` | The iterator owns its word scratch span, current word, remaining bits and page base. |
+| `work::Tie` | 577 | `GsTie, GsEntity` | The location and key address banks owned by the work queue. |
+| `indexed::Bands` | 514 | `GsBands, GsBand` | Each listed band retains a prepared map. Track edited band ids independently of sorted pages. |
+| `marks::MergePages` | 485 | `GsMergePages` | Primary and fallback spans each retain their own cursor. |
+| `marks::MergeMarked` | 404 | `GsMergeMarked` | Keep both iterators and cached lookahead indices. Ready bits select the valid cached indices. |
+| `column_stats::ColumnStats` | 323 | `GsColumnStats` | The name is a span into the registered names bank. Store snapshots use u32 counts for page and row positions. |
+| `staging::Staging` | 170 | `GsStaging` | Indexed spans name live, free, retired and declaration order storage. |
+| `paged_difference::PagedDifference.field` | 119 | `GsPagedDifference` | Field offsets count u32 tags. The a and b offsets count bytes. |
+| `sparse::Page` | 117 | `GsSparsePage, GsSparse` | Use 512 rows, eight presence words and a live count. Return empty pages to the inactive range. |
+
+For clone and drop, iterate word numbers 0 through (rows / 64) − 1. A GsRowStep state of 1 carries an absolute row and the next mask. State 0 ends that word. State 2 refuses an invalid width, word number or copied prefix. No published bit precedes a successful clone. See [the client](shared/lifecycle_test.lsrk). The owner calls the registered type-specific operation. A panicking callback must not resume this iteration.
+
+## Typed group operations
+
+Import [fields.lsrk](shared/groups/fields.lsrk) and [operations.lsrk](shared/groups/operations.lsrk) side by side for the group operations below. Keep these imports in your group source. The crate join validates the public names and stages the two modules when used. The [standalone client](shared/groups/operations_test.lsrk) shows six imported nested run records lent for one call. For an operation linked to a core provider, use its vendor set above. Each owner retains its storage and any live holds while the consumer uses a returned offset. The group that holds a Rust reference still projects that reference and calls any foreign visitor.
+
+| Rust operation | Lines waiting | K operation and source | Contract |
+|---|---:|---|---|
+| `page::Codec.encode` | 1,897 | [gs_codec_encode](shared/groups/operations.lsrk) | Encode unit, u8, bool, u32, u64 or Entity using the registered scalar tag. A refusal leaves the destination unchanged. |
+| `page::Codec.decode` | 1,801 | [gs_stage_scalar](shared/core/detached.lsrk) | Decode a complete isolated value. Reject a malformed flag, trailing bytes or a truncated value. The enclosing reader retains its own cursor. |
+| `page::Codec.shape` | 1,642 | [gs_codec_shape](shared/groups/operations.lsrk) | Resolve the descriptor by schema and id from the codec bank. Shape is its owner’s descriptor key. |
+| `query::Fetch.item` | 1,558 | [gs_fetch_find](shared/core/fetch.lsrk) | Find the live value offset under a term hold. Revalidate page, kind, version, presence and write authority. |
+| `dense::Dense.slices` | 1,368 | [gs_dense_slices](shared/groups/operations.lsrk) | After resolving the dense plan, supply one through six page handles and matching hold slots. A successful call fills the same number of GsRun records. |
+| `query::Query.for_each_entity` | 1,208 | [gs_visit_entity](shared/groups/operations.lsrk) | Pass one page of selected membership bits and its generations. Resume at the returned index minus the page base plus one. |
+| `Bundle.insert` | 1,133 | [gs_bundle_insert](shared/groups/operations.lsrk) | Use in declaration order on the selected live entity’s private column bank. A stale identity refuses the edit. Release the displaced value handle through its owner. |
+| `query::ReadObserver.column` | 1,018 | [gs_fetch_open](shared/core/fetch.lsrk) | Supply observer scratch before acquisition. The observed ids are ordered by data terms then filters. |
+| `prepared::PreparedMap.assign` | 936 | [gs_banks_batch](shared/core/banks.lsrk) | Apply the ordered projected assignments under the caller’s epoch. Settle or abort before reusing storage. |
+| `Page.for_each_run` | 625 | [gs_page_visit](shared/groups/operations.lsrk) | Return 1 for primary, 2 for fallback, 0 for end and 3 for invalid bounds. Pass zero fallback words when absent. Resume at first plus count. |

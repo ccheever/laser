@@ -12,6 +12,13 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 def main():
     from stage_session import stage_session
     stage_session(repo.parent,work)
+    from stage_sources import stage_sources
+    stage_sources(repo.parent,work)
+    from stage_publish import stage_publish
+    stage_publish(repo.parent,work)
+    for module in ("syntax/shared/document", "types/shared/checked"):
+        path = repo.parent / "vendor/contract" / (module + ".lsrk")
+        shutil.copyfile(path, work / path.name)
     shutil.copyfile(oracle/"providers/style_tree.lsrk",work/"style_tree.lsrk")
     from stage_bake import stage_bake
     stage_bake(repo.parent,work)
@@ -36,6 +43,9 @@ def main():
     bodies=[]
     modules=[]
     for path in sorted(repo.glob('*.lsrk')):
+        if path.name == 'shared.lsrk':
+            assert path.samefile(repo.parent/'shared.lsrk')
+            continue
         shutil.copyfile(path,work/path.name)
         if not path.stem.endswith('_test'):
             modules.append(path.stem)

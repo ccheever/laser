@@ -1,0 +1,98 @@
+file	line	class	was	became	result	seconds	source
+children.lsrk	10	1	or	and	refused	2	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	1	!=	==	refused	5	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	1	!=	==	refused	2	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	1	!=	==	refused	3	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	1	controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len	true	refused	1	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	1	or	and	refused	2	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	1	controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len	false	refused	1	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	2	-	+	refused	1	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	3	3	2	refused	3	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	10	3	3	4	refused	2	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+children.lsrk	11	1	dst.len/3<count	false	refused	3	if dst.len/3<count: return -1
+children.lsrk	11	1	<	<=	refused	3	if dst.len/3<count: return -1
+children.lsrk	11	1	dst.len/3<count	true	refused	3	if dst.len/3<count: return -1
+children.lsrk	11	2	-	+	refused	1	if dst.len/3<count: return -1
+children.lsrk	11	3	3	4	refused	2	if dst.len/3<count: return -1
+children.lsrk	11	3	3	2	refused	3	if dst.len/3<count: return -1
+children.lsrk	11	3	1	2	refused	3	if dst.len/3<count: return -1
+children.lsrk	11	3	1	0	refused	2	if dst.len/3<count: return -1
+children.lsrk	12	1	<	<=	refused	1	for i in 0..<count:
+children.lsrk	13	2	+	-	refused	3	let parent=nodes[8*i+1]
+children.lsrk	13	3	8	7	refused	3	let parent=nodes[8*i+1]
+children.lsrk	13	3	1	2	refused	2	let parent=nodes[8*i+1]
+children.lsrk	13	3	1	0	refused	2	let parent=nodes[8*i+1]
+children.lsrk	13	3	8	9	refused	2	let parent=nodes[8*i+1]
+children.lsrk	14	2	+	-	refused	3	let arm=nodes[8*i+2]
+children.lsrk	14	3	8	7	refused	3	let arm=nodes[8*i+2]
+children.lsrk	14	3	8	9	refused	3	let arm=nodes[8*i+2]
+children.lsrk	14	3	2	1	refused	2	let arm=nodes[8*i+2]
+children.lsrk	14	3	2	3	refused	2	let arm=nodes[8*i+2]
+children.lsrk	15	3	3	2	refused	2	let pos=3*i
+children.lsrk	15	3	3	4	refused	2	let pos=3*i
+children.lsrk	16	2	+%	-%	refused	2	dst[pos]=parent+%1
+children.lsrk	16	3	1	2	refused	2	dst[pos]=parent+%1
+children.lsrk	16	3	1	0	refused	3	dst[pos]=parent+%1
+children.lsrk	17	2	+%	-%	refused	3	dst[pos+1]=arm+%1
+children.lsrk	17	2	+	-	refused	2	dst[pos+1]=arm+%1
+children.lsrk	17	3	1	0	refused	2	dst[pos+1]=arm+%1
+children.lsrk	17	3	1	0	refused	2	dst[pos+1]=arm+%1
+children.lsrk	17	3	1	2	refused	2	dst[pos+1]=arm+%1
+children.lsrk	17	3	1	2	refused	2	dst[pos+1]=arm+%1
+children.lsrk	19	1	web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none	true	refused	1	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	19	1	!=	==	refused	3	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	19	1	web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none	false	refused	1	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	19	2	|	&	refused	2	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	19	3	0	1	refused	3	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	19	3	1	2	refused	3	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	19	3	1	0	refused	2	if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+children.lsrk	20	1	web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none	false	refused	1	if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+children.lsrk	20	1	web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none	true	refused	1	if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+children.lsrk	20	1	!=	==	refused	3	if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+children.lsrk	20	2	|	&	refused	2	if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+children.lsrk	20	3	4	5	refused	2	if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+children.lsrk	20	3	4	3	refused	2	if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+children.lsrk	21	2	+	-	refused	2	dst[pos+2]=flags
+children.lsrk	21	3	2	1	refused	2	dst[pos+2]=flags
+children.lsrk	21	3	2	3	refused	2	dst[pos+2]=flags
+children.lsrk	22	1	<	<=	refused	1	for child in 0..<count:
+children.lsrk	23	2	+	-	refused	2	let parent=nodes[8*child+1]
+children.lsrk	23	3	8	7	refused	2	let parent=nodes[8*child+1]
+children.lsrk	23	3	1	0	refused	2	let parent=nodes[8*child+1]
+children.lsrk	23	3	8	9	refused	3	let parent=nodes[8*child+1]
+children.lsrk	23	3	1	2	refused	3	let parent=nodes[8*child+1]
+children.lsrk	24	1	==	!=	refused	2	if parent==none: continue
+children.lsrk	24	1	parent==none	false	refused	2	if parent==none: continue
+children.lsrk	24	1	parent==none	true	refused	3	if parent==none: continue
+children.lsrk	25	1	>=	>	refused	3	if parent>=count: return -3
+children.lsrk	25	1	parent>=count	true	refused	2	if parent>=count: return -3
+children.lsrk	25	1	parent>=count	false	refused	2	if parent>=count: return -3
+children.lsrk	25	2	-	+	refused	1	if parent>=count: return -3
+children.lsrk	25	3	3	2	refused	3	if parent>=count: return -3
+children.lsrk	25	3	3	4	refused	3	if parent>=count: return -3
+children.lsrk	26	2	+	-	refused	2	let arm=nodes[8*child+2]
+children.lsrk	26	3	2	3	refused	2	let arm=nodes[8*child+2]
+children.lsrk	26	3	8	7	refused	2	let arm=nodes[8*child+2]
+children.lsrk	26	3	2	1	refused	2	let arm=nodes[8*child+2]
+children.lsrk	26	3	8	9	refused	2	let arm=nodes[8*child+2]
+children.lsrk	27	1	arm!=nodes[8*parent+2]	false	refused	3	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	1	!=	==	refused	2	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	1	arm!=nodes[8*parent+2]	true	refused	2	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	2	+	-	refused	2	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	3	8	9	refused	3	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	3	8	7	refused	3	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	3	2	3	refused	3	if arm!=nodes[8*parent+2]: continue
+children.lsrk	27	3	2	1	refused	3	if arm!=nodes[8*parent+2]: continue
+children.lsrk	28	1	and	or	refused	3	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+children.lsrk	28	1	!=	==	refused	2	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+children.lsrk	28	1	not	(removed)	refused	3	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+children.lsrk	28	1	arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:)	false	refused	1	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+children.lsrk	28	1	arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:)	true	refused	1	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+children.lsrk	29	2	+	-	refused	2	let at=3*parent+2
+children.lsrk	29	3	3	2	refused	3	let at=3*parent+2
+children.lsrk	29	3	2	1	refused	2	let at=3*parent+2
+children.lsrk	29	3	3	4	refused	2	let at=3*parent+2
+children.lsrk	29	3	2	3	refused	2	let at=3*parent+2
+children.lsrk	30	2	|	&	refused	3	dst[at]=dst[at]|2
+children.lsrk	30	3	2	1	refused	2	dst[at]=dst[at]|2
+children.lsrk	30	3	2	3	refused	2	dst[at]=dst[at]|2

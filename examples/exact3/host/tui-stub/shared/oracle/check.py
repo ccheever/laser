@@ -1,6 +1,8 @@
 """Cross-module proof jobs. Each mutation gets its own project copy."""
 import csv, json, os, platform, shutil, subprocess, sys
 from pathlib import Path
+sys.path.insert(0, str(Path("oracle").resolve()))
+from laser_test import report as test_report
 
 tmp = Path(os.environ["TMPDIR"])
 laser = os.environ["LASER"]
@@ -75,7 +77,7 @@ for name,files in jobs.items():
         commands.append(" ".join(str(c).replace(laser,"laser") for c in cmd))
         return subprocess.check_output(cmd,cwd=d,text=True)
     commands=[]
-    r=json.loads(run(laser,"test","main.lsrk","--json"))
+    r=test_report(run(laser,"test","main.lsrk","--json"), "main.lsrk")
     assert r["ok"] and r["passed"] and not r["fuel_exhausted"]
     assert set(r["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     wasm=json.loads(run(laser,"build","main.lsrk","--release","--lean","--target=wasm32","-o","run.wasm","--json"))

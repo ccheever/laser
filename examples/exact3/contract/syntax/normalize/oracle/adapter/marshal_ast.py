@@ -15,7 +15,7 @@ def field(i,f,t):
         return (f'{f}.as_ref().map_or(NIL,|x|{{let n=x.write(w);w.row({k},0,&[n])}})',
                 f'({v}!=NIL).then(||Wire::read(d,d.row({v},{k}).1[0]))')
     if t=='Vec<f64>':
-        return (f'{{let ids={f}.iter().map(|x|{{let bits=x.to_bits();w.row(179,0,&[bits]) as u32}}).collect::<Vec<_>>();w.items.extend(ids);w.range(1,{f}.len())}}',
+        return (f'{{let ids={f}.iter().map(|x|{{let bits=x.to_bits();u32::try_from(w.row(179,0,&[bits])).unwrap()}}).collect::<Vec<_>>();w.items.extend(ids);w.range(1,{f}.len())}}',
                 f'd.edges[d.range({v})].iter().map(|&x|f64::from_bits(d.row(x as u64,179).1[0])).collect()')
     return f'{f}.write(w)',f'Wire::read(d,{v})'
 def generate(internal):
@@ -24,11 +24,11 @@ def generate(internal):
     imports='crate' if internal else 'contract_syntax'
     code=[f'use {imports}::{{*,anatomy::*,members::{{Members,MembersLine,Splice,Deferred}},params::*,tool::*}};',wire,(here/'types.rs').read_text()]
     occ='self.expression.map_or(0,|x|x.get())' if internal else '0'
-    expr='s.expression=std::num::NonZeroU32::new(a[4] as u32);' if internal else ''
+    expr='s.expression=std::num::NonZeroU32::new(u32::try_from(a[4]).unwrap());' if internal else ''
     code.append(f'''
 impl Wire for Span {{
  fn write(&self,w:&mut Input)->u64{{w.row(2,0,&[self.line,self.col,self.end_col,self.source_id,{occ}].map(u64::from))}}
- fn read(d:&Output,id:u64)->Self{{let a=d.row(id,2).1;let mut s=Span::at(a[0] as u32,a[1] as u32,a[2] as u32,a[3] as u32);{expr}s}}
+ fn read(d:&Output,id:u64)->Self{{let a=d.row(id,2).1;let mut s=Span::at(u32::try_from(a[0]).unwrap(),u32::try_from(a[1]).unwrap(),u32::try_from(a[2]).unwrap(),u32::try_from(a[3]).unwrap());{expr}s}}
 }}''')
     for ty,k in tuples.items():
         if k in (175,181,186):continue
@@ -36,7 +36,7 @@ impl Wire for Span {{
             ty='BTreeMap<'+ty[1:-1]+'>'
             code.append(f'''impl Wire for {ty}{{
  fn write(&self,w:&mut Input)->u64{{
-  let ids=self.iter().map(|(k,v)|{{let a=[k.write(w),v.write(w)];w.row({k},0,&a) as u32}}).collect::<Vec<_>>();
+  let ids=self.iter().map(|(k,v)|{{let a=[k.write(w),v.write(w)];u32::try_from(w.row({k},0,&a)).unwrap()}}).collect::<Vec<_>>();
   w.items.extend(ids);w.range(1,self.len())
  }}
  fn read(d:&Output,id:u64)->Self{{

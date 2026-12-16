@@ -46,8 +46,8 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 7 tests on all three K arms,
-18 refused mutations, 56 integration passes and 4 ignored.
+[Evidence](evidence.json) records 10 tests on all three K arms,
+23 refused mutations, 56 integration passes and 4 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
 
 ## Round 2
@@ -77,3 +77,10 @@ I reran the edits that passed after adding the new tests. Of 100 seeds,
 99 returned a nonzero exit code and 0 timed out.
 [The survivor list](mutation-survivors.tsv) explains the remaining
 1 equivalent edit.
+
+## Shared I/O v1
+
+A separate sweep of [shared/io.lsrk](shared/io.lsrk) with the joined
+tests and frozen vectors rejected all 129 generated edits. None timed
+out. The 23 mutations in the regular check include five new cases for
+the published interface.
