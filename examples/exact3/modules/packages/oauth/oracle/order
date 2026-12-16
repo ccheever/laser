@@ -12,5 +12,6 @@ schema.lsrk
 origin.lsrk
 claims.lsrk
 lib.lsrk
+flight.lsrk
 native.lsrk
 reply.lsrk

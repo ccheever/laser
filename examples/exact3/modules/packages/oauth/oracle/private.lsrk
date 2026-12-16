@@ -357,3 +357,27 @@ pub fn test_oa_bundle_utf8_precedence() -> bool:
   let prefix=b"{\"accessToken\":"
   if oa_bundle(access: b"\xff", expires: 0, edit dst: dst.as_mut_slice().take_mut(prefix.len-1))!=-1: return false
   return oa_bundle(access: b"\xff", expires: 0, edit dst: dst.as_mut_slice().take_mut(prefix.len))==-2
+
+pub fn test_oa_authority() -> bool:
+  var s: FixedArray[u64, 13]=fixed_new()
+  s[0]=4
+  s[1]=1
+  s[10]=1
+  var t=OaFlight(session: 0, generation: 0, request: 0, serial: 0, epoch: 0)
+  for i in 0..<4:
+    if not oa_ticket(edit state: s.as_mut_slice(), session: 8, generation: 3, request: 99, edit ticket: t): return false
+    if t.request!=99 or t.session!=8 or t.generation!=3 or t.epoch!=4 or t.serial!=as_u64(i)+1: return false
+    if oa_settle(edit state: s.as_mut_slice(), session: 8, generation: 3, ticket: t, checked: false, granted: false, owner: 0, era: 0)!=6: return false
+    if s[4]!=1: return false
+    var owner: u64=8
+    var era: u64=3
+    if i==1: owner=9
+    if i==2: era=2
+    let result=oa_settle(edit state: s.as_mut_slice(), session: 8, generation: 3, ticket: t, checked: true, granted: i!=3, owner:, era:)
+    if i==0 and result!=0: return false
+    if i!=0 and result!=4: return false
+    if s[4]!=0: return false
+  if oa_start_logout(edit state: s.as_mut_slice(), configured: true, refresh: true, access: true, end_session: true)!=1: return false
+  if s[0]!=5 or s[1]!=0 or s[10]!=0: return false
+  if oa_start_logout(edit state: s.as_mut_slice(), configured: true, refresh: false, access: true, end_session: false)!=2: return false
+  return oa_start_logout(edit state: s.as_mut_slice(), configured: false, refresh: true, access: true, end_session: false)==3
