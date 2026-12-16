@@ -159,19 +159,29 @@ fn row(t: &Track) -> (i32, i64, bool, bool) {
     (t.base.raw(), t.start, t.fr_frozen, t.collapsed)
 }
 
-type SimpleResult = Option<(i32, Vec<(i32, i64, bool, bool)>)>;
+// The return, or None for a caught panic, and the caller's rows after the
+// call in either case: a panic must leave the same rows on both sides.
+type SimpleResult = (Option<i32>, Vec<(i32, i64, bool, bool)>);
 
 macro_rules! simple_case {
     ($m:ident, $input:expr, $gap:expr, $basis:expr, $lo:expr, $hi:expr, $align:expr) => {{
         let mut ts = simple_tracks($input);
-        catch_unwind(AssertUnwindSafe(|| {
+        let inner = catch_unwind(AssertUnwindSafe(|| {
             let raw = LayoutUnit::from_raw;
-            let inner =
-                $m::finalize_simple_tracks(&mut ts, raw($gap), $basis.map(raw), raw($lo), raw($hi), $align);
-            (inner.raw(), ts.iter().map(row).collect::<Vec<_>>())
+            $m::finalize_simple_tracks(&mut ts, raw($gap), $basis.map(raw), raw($lo), raw($hi), $align).raw()
         }))
-        .ok()
+        .ok();
+        (inner, ts.iter().map(row).collect::<Vec<_>>())
     }};
+}
+
+// Once a wrapping build has been seen, the adapter runs K wrapping from the
+// start. Every other case forgets it, so the first-overflow path, where K
+// stops with Rust's partial state and resumes, runs throughout the sweep.
+fn forget_wrapping(id: usize) {
+    if id % 2 == 0 {
+        candidate::WRAPS.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 const ALIGN: [ContentAlign; 7] = [
@@ -234,6 +244,7 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
         n.max_weights += input.iter().filter(|r| r.1 == i128::MAX).count();
         n.min_weights += input.iter().filter(|r| r.1 == i128::MIN).count();
         let r: SimpleResult = simple_case!(sizing, &input, gap, basis, lo, hi, align);
+        forget_wrapping(id);
         let k: SimpleResult = simple_case!(candidate, &input, gap, basis, lo, hi, align);
         if r != k {
             fail(format!(
@@ -242,11 +253,11 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
             ));
         }
         match k {
-            Some((_, rows)) => {
+            (Some(_), rows) => {
                 n.frozen += rows.iter().filter(|t| t.2).count();
                 n.tracks += rows.len();
             }
-            None => n.panics += 1,
+            (None, _) => n.panics += 1,
         }
         n.cases += 1;
     }
@@ -302,15 +313,27 @@ fn axis_input(rng: &mut Rng, id: usize) -> Axis {
         }
         _ => None,
     };
+    // A second stream, keyed by the case, adds extreme values without moving
+    // the main stream: deltas near the i64 ends (Rust release wraps their
+    // sum) and item counts beyond u32.
+    let mut extra = Rng((id as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
     let mut coverage = BTreeMap::new();
     if fit.is_some() || rng.below(8) == 0 {
         for line in first - 1..first + count + 1 {
             if rng.below(2) == 0 {
-                coverage.insert(line, rng.below(5) as i64 - 2);
+                let mut delta = rng.below(5) as i64 - 2;
+                if extra.below(8) == 0 {
+                    delta = [i64::MAX, i64::MIN, i64::MAX - 1, i64::MIN + 1, -i64::MAX, 1 << 62][extra.below(6) as usize];
+                }
+                coverage.insert(line, delta);
             }
         }
     }
-    let items = if count == 0 { 0 } else { rng.below(12) as usize };
+    let huge = [1 << 32, (1 << 32) - 1, (1 << 32) + 1, usize::MAX];
+    let mut items = if count == 0 { 0 } else { rng.below(12) as usize };
+    if extra.below(if count == 0 { 4 } else { 8192 }) == 0 {
+        items = huge[extra.below(4) as usize];
+    }
     let offers = (0..16)
         .map(|_| {
             let baseline = (rng.below(4) == 0).then(|| (rng.below(2) == 1, [unit(rng.content()), unit(rng.content())]));
@@ -474,10 +497,11 @@ macro_rules! axis_case {
                             };
                             out.extend([span.start as i64, span.end as i64, need, intrinsic as i64]);
                             // The grid sends a contribution only for a placed span
-                            // (start < end) whose need is not None. `force` also sends
-                            // one when the need is None. K refuses empty and reversed
-                            // spans by contract; the owner tests check that refusal.
-                            if (need != 0 || force) && span.start < span.end {
+                            // whose need is not None. `force` also sends one when the
+                            // need is None. Empty spans are sent as Rust accepts them.
+                            // K refuses a reversed span by contract, where Rust panics
+                            // later; the owner tests check that refusal.
+                            if (need != 0 || force) && span.start <= span.end {
                                 if catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))).is_err() {
                                     out.push(-5);
                                     tally[2] += 1;
@@ -487,9 +511,14 @@ macro_rules! axis_case {
                         }
                     }
                 }
+                // Every public field and query, also after a caught panic or a
+                // refusal: the caller can still read them.
                 out.push(s.inner.raw() as i64);
                 out.push(s.cyclic_percentages as i64);
-                if finished {
+                out.push(s.ratio_minimum as i64);
+                out.extend(s.fit_range.clone().map_or([0, 0, 0], |r| [1, r.start, r.end]));
+                out.push(finished as i64);
+                {
                     let summary = catch_unwind(AssertUnwindSafe(|| (s.needs_definite_pass(), s.track_span())));
                     match summary {
                         Ok((again, span)) => {
@@ -517,8 +546,6 @@ macro_rules! axis_case {
                             });
                         }
                     }
-                } else {
-                    out.push(-8);
                 }
             }
         }
@@ -537,6 +564,7 @@ fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
         r.clear();
         k.clear();
         axis_case!(sizing, &a, &mut r, &mut tally);
+        forget_wrapping(id);
         axis_case!(candidate, &a, &mut k, &mut other);
         if r != k {
             fail(format!(
@@ -634,25 +662,25 @@ fn export_axis(a: &Axis) -> Vec<i64> {
     let fixed = &style.grid.columns;
     let n = a.count as usize;
     let mut collects = 0;
-    let mut covered = 0;
     for step in 0.. {
         assert!(step < STEP_LIMIT);
         out.push(1);
         if step < n {
             let line = a.first + step as i64;
-            let delta = a.coverage.get(&line).copied().unwrap_or_default();
-            covered += delta;
-            let _ = covered;
+            // The placement reply: 1 for an absent line, 2 and the stored delta.
+            let reply = a.coverage.get(&line).map_or([1, 0], |&d| [2, d]);
             let explicit = repeat.track(line, fixed, None);
             out.extend([1, line]);
             match Track::new(line, (repeat.count(fixed.len()), explicit), &a.implicit, basis, tree.calc_table()) {
                 Ok((t, cyclic)) => {
                     out.extend(track_words(&t));
-                    out.extend([delta, cyclic as i64, 0]);
+                    out.extend(reply);
+                    out.extend([cyclic as i64, 0]);
                 }
                 Err(_) => {
                     out.extend([0; 14]);
-                    out.extend([delta, 0, 1]);
+                    out.extend(reply);
+                    out.extend([0, 1]);
                 }
             }
         } else {
@@ -689,7 +717,7 @@ fn export_axis(a: &Axis) -> Vec<i64> {
                     return out;
                 };
                 out.extend([2, span.start as i64, span.end as i64, need, intrinsic]);
-                if (need != 0 || force) && span.start < span.end {
+                if (need != 0 || force) && span.start <= span.end {
                     out.extend([3, span.start as i64, span.end as i64]);
                     out.extend(contribution_words(&c));
                     s.contribution(span, c);

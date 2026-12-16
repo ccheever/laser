@@ -6,14 +6,14 @@ extern "C" {
 
 fn main() {
     let mut s = host::Session::new(1).unwrap();
-    let mut reply = [0; 5];
+    let mut reply = [0; 6];
     let track = [1, 7, 0, 0, 0, 7, 0, 0, 7, 1, 7, 0, 0, 0];
     let mut baseline = [0; 13];
     baseline[0] = 1;
     s.create(0).unwrap();
     assert!(s.init(0, 1, 2, 0, false, 0, 0, 99, false, 0).unwrap());
     for _ in 0..3 {
-        assert!(s.step(0, 1, &track, 0, false, false, &mut reply).unwrap());
+        assert!(s.step(0, 1, &track, 1, 0, false, false, &mut reply).unwrap());
     }
     assert_eq!(reply[0], 2);
     assert!(s.contribute(0, 0, 1, &baseline).unwrap());

@@ -23,7 +23,7 @@ fn gd_sz_replay(v: Slice[u8], steps: u32) -> u32:
 	let upper=as_i32(gd_sz_word(v:, i: 5))
 	let min_content=gd_sz_word(v:, i: 6)!=0
 	let align=as_u32(gd_sz_word(v:, i: 7))
-	let item_count=as_u32(gd_sz_word(v:, i: 10))
+	let item_count=as_u64(gd_sz_word(v:, i: 10))
 	var s=gd_axis_sizing_new(first: 0, count:, gap:, definite:, basis:, lower:, upper:, min_content:, align:)
 	var a=s.axis
 	a.ratio_minimum=as_u8(gd_sz_word(v:, i: 8))

@@ -442,7 +442,7 @@ pub fn test_gd_sz_cross() -> bool:
 	s.checked=true
 	s.fraction=a
 	if gd_sz_include_checked(edit s:, b:): return false
-	return s.overflow
+	return s.overflow==GD_SZ_MUL
 
 // Stage four respects the same-group growth exception, keeps fit-content
 // as its outer cap, and uses the general preferred-track rule.
@@ -529,7 +529,9 @@ pub fn test_gd_sz_checked_search() -> bool:
 		f.checked=i==1
 		f.weights=LuWide(hi: LU_SIGN, lo: 0)
 		let code=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)
-		if code!=i*3: return false
+		if code!=i*3 or f.overflow!=GD_SZ_ADD: return false
+		// Release keeps going with the wrapped sum.
+		if i==0 and (f.weights.hi!=0 or f.weights.lo!=0 or f.index!=1): return false
 	return gd_sz_overflow(x: 4, y: LuWide(hi: LU_SIGN, lo: 0))
 
 pub fn test_gd_sz_summary_product() -> bool:
@@ -546,7 +548,7 @@ pub fn test_gd_sz_summary_product() -> bool:
 	let q=s.fraction
 	if q.n!=2: return false
 	if gd_sz_summarize(edit s:, edit tracks:): return false
-	return s.overflow
+	return s.overflow==GD_SZ_MUL
 
 // A fit range collapses uncovered lines fit_start..<fit_end only.
 // Lines 11 and 12 collapse; 10 and 13 sit just outside the range.
@@ -600,7 +602,7 @@ fn gd_sz_free_after(definite: bool) -> i64:
 pub fn test_gd_sz_release_default() -> bool:
 	facets no_gc, fuel
 	let s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: true, basis: 1, lower: 0, upper: LU_MAX, min_content: false, align: 0)
-	return not s.checked and not s.overflow
+	return not s.checked and s.overflow==0
 
 // Beyond-limit caps apply at max-auto and at the limit stages only.
 pub fn test_gd_sz_beyond_stages() -> bool:
