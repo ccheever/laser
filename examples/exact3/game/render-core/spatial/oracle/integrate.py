@@ -99,18 +99,17 @@ def main():
         exports.update(re.findall(r'@export_abi\npub fn (rc_\w+)', (group/name).read_text()))
     refused = witnesses(log, game, exports)
     missing = exports - refused.keys()
-    if missing:
-        # The lead's readback probe covers the arrival table even when
-        # the game suite supplies no asset replacement event.
+    if exports:
+        # Signed zero ties and the arrival table are outside ordinary fixtures.
         exe = work/'direct'
         os.environ['OUT_DIR'] = str(work)
-        run('rustc', '--edition=2021', '-O', root/'oracle/adapter/direct.rs',
+        run('rustc', '--edition=2021', '-O', group/'oracle/adapter/probe.rs',
             '-Lnative='+str(work), '-lstatic=joined', '-o', exe, cwd=game)
         trace = run(exe, mode='trace')
         for name in missing:
             assert 'ENTERED '+name+'\n' in trace, name
             assert 'BYPASSED '+name in run(exe, mode=name, fail=True), name
-            refused[name] = 'oracle/adapter/direct.rs'
+            refused[name] = 'oracle/adapter/probe.rs'
     report = dict(command=cmd, archive_sha256=digest, programs=programs,
                   packages=packages, cases=cases, refused_bypasses=refused,
                   joined={key:build[key] for key in ('sha256','native64','wasm32')})
@@ -120,6 +119,8 @@ def main():
     evidence = json.loads(path.read_text())
     import hashlib
     from group import source
+    if 'preview' in sys.argv:
+        return
     assert evidence['source_sha256']==hashlib.sha256(source(group).encode()).hexdigest()
     evidence['rungs']['3'] = report
     path.write_text(json.dumps(evidence, indent=2)+'\n')

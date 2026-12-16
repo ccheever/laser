@@ -80,3 +80,43 @@ and the adapter with one wide span and repeated narrow spans before
 proposing any primitive. A compact contiguous slice of band ends could
 make the entire search local. Maintaining that slice would add a second
 write on refit. The test fixture also constructs band rows directly.
+
+## Integrated timing rule
+
+Measure the original private Boxes::filter and the corresponding
+adapter on identical bands, pose-independent planes and span inputs.
+Use 2,048 narrow requests across a 512-band chunk and 64 wide
+requests with a fresh 512-entry refit each. Time the original
+implementation twice as an A/A noise control. Use the same allocation
+policy for retained rows, reserve by warming up each path and digest
+every emitted span. Rotate the three arms, discard three warmups and
+keep 21 samples per workload. Require a paired median improvement
+whose 95% bootstrap interval stays below zero, with matching digests
+and comparable retained storage. The adapter includes request
+marshalling and the K plane calls. These isolate the spatial path
+within the frame, excluding scheduling, device work and the GPU.
+
+## Store requests
+
+[observed] The 192 sync traces execute the original store loop with
+controlled dependency replies. They vary live membership and rekey
+selection across empty, single-row and four-row prefixes, starting
+at maximum revision. A retired chunk precedes the live chunks.
+The comparison includes every dequeue, rekey, touch, clean and refit,
+the new sort, written bytes, write count and final revision. Each
+sync uses a 56-byte cursor. The list and row references stay outside
+K. The native integration supplies the real storage and pose providers.
+There is no copied Exact3 dependency in spatial. The lead join already
+contains the needed pose math, admission, list and mirror operations.
+
+[observed] On this arm64 host the Rust min and max zero-tie probe
+returned negative and positive zero respectively. The new box union
+uses a target flag and tests both rules. The inner grid union always
+pads by a nonzero amount before exposing its box.
+
+[inferred] The request cursor avoids retaining a slice across rekey,
+but the Rust adapter still owns registration hooks, subscription
+objects, allocation and destruction of the retained vectors. Unmodified
+tests also build or edit these fields. Both observer files stay partial.
+Keep the shipping code until a shared owner can be tested. No panel
+or remote review ran under the lane fence.

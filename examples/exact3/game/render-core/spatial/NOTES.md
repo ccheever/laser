@@ -14,3 +14,16 @@ Spatial adds observer.lsrk and queues.lsrk in sources.order. Both are
 ordinary exports with borrowed buffers. No new shared records. Existing
 tests still need writable Boxes.chunks, Spatial.ids and Grid.radii.
 The current records seam reads ids directly during removal.
+
+## For the lead
+
+To retire the remaining host-backed state, expose a shared store loan
+for the live row at (scope, owner, part), including the canonical owner
+and its lifetime, plus subscription append and bucket reacquisition
+after a rekey. The current RcOrderEntry only carries an owner index.
+The spatial adapter resolves it against the live row on every request.
+Use the existing RcBoundId, RcPlacement and RcBox3 fields. The observer
+needs a single retained directory accessible to records/seams, order
+and the frame. The native --owner binding cannot be passed as a value
+to the ordinary joined archive. See the lane BLOCKERS.md reproducer.
+No edits to types.lsrk requested.

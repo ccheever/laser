@@ -27,7 +27,7 @@ impl Box3 {
         }
     }
     pub fn union(&mut self, b: Self) {
-        *self = Self::decoded(k::rc_box_union(&self.raw(), &b.raw()).unwrap());
+        *self = Self::decoded(k::rc_box_union(&self.raw(), &b.raw(), cfg!(target_arch = "aarch64")).unwrap());
     }
 }
 

@@ -82,6 +82,7 @@ fn clip(m: [f32; 16], b: Box3) {
     row("clip", v)
 }
 fn main() {
+    requests::cases();
     queues();
     let kept = cell::Placement::kept();
     row(
@@ -378,3 +379,4 @@ fn bands(m: [f32; 16]) {
         }
     }
 }
+include!(concat!(env!("OUT_DIR"), "/requests.rs"));
