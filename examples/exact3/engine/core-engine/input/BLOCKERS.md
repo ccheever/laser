@@ -11,7 +11,7 @@ mixed-language limits, including workarounds already in use.
 | --- | ---: | ---: | ---: | --- |
 | input.rs | 1,496 | 942 | 880 | Invoke the live session action dispatcher from K |
 | submit.rs | 880 | 441 | 407 | Lend the same receiver to the publisher for a revision decision |
-| input_scroll.rs | 563 | 271 | 248 | Measure the live window again after a reach action |
+| input_scroll.rs | 563 | 269 | 246 | Measure the live window again after a reach action |
 | reorder.rs | 563 | 164 | 147 | Commit a pending drop to the session that owns virtual keys |
 | host_commands.rs | 326 | 184 | 173 | Drain typed Session overloads and borrow the reader and reveal resolver |
 
@@ -64,7 +64,9 @@ submit.lsrk
 after each live edge callback. The probe reduces the returned frame
 to an offset. Rust supplies the measurements, journal::write outputs
 and callback results. K chooses the next measurement and retains the
-initial serialized values by plan slot across retries.
+initial serialized values by plan slot across retries. The covered
+header set is K's through the lead's CeCoveredSlots; the adapter still
+walks the reader to build the ancestor path that K reads.
 
 ```
 input_scroll.lsrk

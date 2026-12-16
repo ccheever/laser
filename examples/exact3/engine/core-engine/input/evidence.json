@@ -21,12 +21,12 @@
       ],
       "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
       "native64": {
-        "approved": 880,
-        "residual": 656
+        "approved": 907,
+        "residual": 680
       },
       "wasm32": {
-        "approved": 880,
-        "residual": 656
+        "approved": 907,
+        "residual": 680
       }
     },
     "2": {
@@ -41,6 +41,8 @@
         "scroll_bits",
         "rustc --edition=2021 -O projection.rs -L abi -lstatic=input",
         "projection",
+        "rustc --edition=2021 -O headers.rs -L abi -lstatic=input",
+        "headers",
         "rustc --edition=2021 -O controls.rs -L abi -lstatic=input",
         "controls",
         "gesture",
@@ -94,6 +96,13 @@
       "large_gestures": 6,
       "scroll_bits": 1000000,
       "projection_model": 1000000,
+      "covered_headers_model": {
+        "steps": 1000000,
+        "published": 375396,
+        "changed": 359492,
+        "left": 69193,
+        "refused": 100369
+      },
       "controls": 1000000,
       "vectors": 196,
       "gesture": {
@@ -149,13 +158,13 @@
         ],
         "vectors": 99
       },
-      "tests": 193,
+      "tests": 195,
       "arms": [
         "native -O3",
         "forced checks ASan/UBSan",
         "Pilot"
       ],
-      "wasm": 193,
+      "wasm": 195,
       "refused": [
         "total>256\ttotal>=256",
         "if state[2]!=0: return 0\tif state[2]==0: return 0",
@@ -194,8 +203,8 @@
         "var allow=not added\tvar allow=added"
       ],
       "entry_checks": {
-        "entries": 131,
-        "refused": 131,
+        "entries": 135,
+        "refused": 135,
         "first_failure": {
           "ce_app_scheme": "laser_test_ce_input_loans",
           "ce_collect_host_commands": "laser_test_ce_input_commands",
@@ -223,6 +232,10 @@
           "ce_input_field_observation": "laser_test_ce_input_composition",
           "ce_input_group_candidate": "laser_test_ce_input_project",
           "ce_input_haptic": "laser_test_ce_input_command_bytes",
+          "ce_input_headers_clear": "laser_test_ce_input_headers_leave",
+          "ce_input_headers_leave": "laser_test_ce_input_headers_leave",
+          "ce_input_headers_replace": "laser_test_ce_input_headers_leave",
+          "ce_input_headers_walk": "laser_test_ce_input_headers_leave",
           "ce_input_height_release_allowed": "laser_test_ce_input_trace_71",
           "ce_input_height_row": "laser_test_ce_input_trace_71",
           "ce_input_height_style": "laser_test_ce_input_trace_71",
@@ -330,7 +343,7 @@
           "CeInputStorage.dialog": "laser_test_ce_input_covered"
         }
       },
-      "replay_sha256": "992915d13b2ad8270df033baf8981d3603cf8f8f96a93e4015ddcad0b0e61476",
+      "replay_sha256": "ceaaa41337b059983281e09f07ce493339d065a45f8253d8f7995346f19c93df",
       "sweeps": {
         "command_store.lsrk": {
           "manifest_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -407,7 +420,7 @@
           "refused": 40,
           "survived": 0,
           "command": "kmutate input_scroll.lsrk --timeout 180 --root . --run ./check.sh mutate",
-          "manifest_sha256": "a85f95287323f69713097fcd949515589c49bc925ec0eae2d362c02b23a87cdc"
+          "manifest_sha256": "56012cb3f626730d18eb38aa1be5ff5fd31e7ecac91c236dc3a6c92b1e6041a8"
         },
         "reorder.lsrk": {
           "manifest_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -457,7 +470,7 @@
         },
         "steps": 1000000,
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-        "source_sha256": "b74e5e629eb6140da7d383f5aa880f9eaa496ba68b649c0798cb3868bfe5d6d8",
+        "source_sha256": "b6b3b3e1322e70430aeed297ec78807e774567bbb6330eed9d22a044cc238876",
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
       }
@@ -535,9 +548,9 @@
           "cargo test --offline --locked --target-dir default --no-run --message-format=json -p exact-engine-worker"
         ],
         "bindings": {
-          "hooked": 184,
-          "reached": 118,
-          "refused": 118,
+          "hooked": 188,
+          "reached": 122,
+          "refused": 122,
           "survived": [],
           "unreached": [
             "base_alphabetic",
@@ -734,7 +747,7 @@
               "value": 0,
               "binary": "audit_p2p3_regressions",
               "result": "failed",
-              "first": "back_guard_does_not_fire_from_covered_route"
+              "first": "disabled_back_keeps_the_editor_until_its_own_control_is_enabled"
             },
             "ce_input_dialog": {
               "value": 0,
@@ -796,6 +809,30 @@
               "result": "failed",
               "first": "native_request_close_preserves_prior_commands_and_cancel_haptics"
             },
+            "ce_input_headers_clear": {
+              "value": 1,
+              "binary": "audit_p2p3_regressions",
+              "result": "failed",
+              "first": "back_guard_does_not_fire_from_covered_route"
+            },
+            "ce_input_headers_leave": {
+              "value": 0,
+              "binary": "exact_core_engine",
+              "result": "failed",
+              "first": "routing_tests::a_bar_with_no_router_decides_which_scroller_moves"
+            },
+            "ce_input_headers_replace": {
+              "value": 0,
+              "binary": "audit_p2p3_regressions",
+              "result": "failed",
+              "first": "back_guard_does_not_fire_from_covered_route"
+            },
+            "ce_input_headers_walk": {
+              "value": 0,
+              "binary": "exact_core_engine",
+              "result": "failed",
+              "first": "routing_tests::a_bar_with_no_router_decides_which_scroller_moves"
+            },
             "ce_input_height_release_allowed": {
               "value": 0,
               "binary": "audit_p2p3_regressions",
@@ -842,7 +879,7 @@
               "value": 0,
               "binary": "audit_p2p3_regressions",
               "result": "failed",
-              "first": "named_height_releases_require_one_eligible_mounted_ancestor"
+              "first": "native_request_close_preserves_prior_commands_and_cancel_haptics"
             },
             "ce_input_mask": {
               "value": 0,
@@ -908,7 +945,7 @@
               "value": 0,
               "binary": "exact_core_engine",
               "result": "failed",
-              "first": "input::ce_reorder_rows_carry_their_strings"
+              "first": "reorder::tests::reorder_drop_validates_payload_single_and_cross_list_in_core_engine"
             },
             "ce_input_record_decision": {
               "value": 0,
@@ -1058,7 +1095,7 @@
               "value": 0,
               "binary": "exact_core_engine",
               "result": "failed",
-              "first": "input::ce_field_policy_flags"
+              "first": "input::ce_submit_follows_refused_revisions"
             },
             "ce_list_placement": {
               "value": 0,
@@ -1070,7 +1107,7 @@
               "value": 0,
               "binary": "exact_core_engine",
               "result": "failed",
-              "first": "routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item"
+              "first": "routing_tests::local_drag::local_card_drop_reads_live_membership_and_window_point"
             },
             "ce_parse_core_gesture_commit": {
               "value": 0,
@@ -1082,7 +1119,7 @@
               "value": 0,
               "binary": "exact_core_engine",
               "result": "failed",
-              "first": "failure_tests::secure_field_sites_mask_plain_and_captured_turns"
+              "first": "input::ce_submit_follows_refused_revisions"
             },
             "ce_prepare_list_viewports": {
               "value": 0,
@@ -1208,7 +1245,7 @@
               "value": 0,
               "binary": "exact_core_engine",
               "result": "failed",
-              "first": "work_tests::refused_revisions_live_and_end_with_their_construction"
+              "first": "input::ce_submit_follows_refused_revisions"
             },
             "holds::host::refused": {
               "value": 0,
@@ -1274,7 +1311,7 @@
               "value": 0,
               "binary": "default_audit_p2p3_regressions",
               "result": "failed",
-              "first": "dynamic_popover_toggle_invalidates_and_recomputes_paint_order"
+              "first": "modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops"
             },
             "storage::host::create": {
               "value": 0,
@@ -1310,7 +1347,7 @@
               "value": 0,
               "binary": "audit_p2p3_regressions",
               "result": "failed",
-              "first": "back_guard_does_not_fire_from_covered_route"
+              "first": "disabled_back_keeps_the_editor_until_its_own_control_is_enabled"
             },
             "storage::host::load": {
               "value": 0,
@@ -1368,9 +1405,9 @@
             }
           }
         },
-        "hooked": 184,
-        "reached": 118,
-        "refused": 118,
+        "hooked": 188,
+        "reached": 122,
+        "refused": 122,
         "survived": [],
         "unreached": [
           "base_alphabetic",
@@ -1567,7 +1604,7 @@
             "value": 0,
             "binary": "audit_p2p3_regressions",
             "result": "failed",
-            "first": "back_guard_does_not_fire_from_covered_route"
+            "first": "disabled_back_keeps_the_editor_until_its_own_control_is_enabled"
           },
           "ce_input_dialog": {
             "value": 0,
@@ -1629,6 +1666,30 @@
             "result": "failed",
             "first": "native_request_close_preserves_prior_commands_and_cancel_haptics"
           },
+          "ce_input_headers_clear": {
+            "value": 1,
+            "binary": "audit_p2p3_regressions",
+            "result": "failed",
+            "first": "back_guard_does_not_fire_from_covered_route"
+          },
+          "ce_input_headers_leave": {
+            "value": 0,
+            "binary": "exact_core_engine",
+            "result": "failed",
+            "first": "routing_tests::a_bar_with_no_router_decides_which_scroller_moves"
+          },
+          "ce_input_headers_replace": {
+            "value": 0,
+            "binary": "audit_p2p3_regressions",
+            "result": "failed",
+            "first": "back_guard_does_not_fire_from_covered_route"
+          },
+          "ce_input_headers_walk": {
+            "value": 0,
+            "binary": "exact_core_engine",
+            "result": "failed",
+            "first": "routing_tests::a_bar_with_no_router_decides_which_scroller_moves"
+          },
           "ce_input_height_release_allowed": {
             "value": 0,
             "binary": "audit_p2p3_regressions",
@@ -1675,7 +1736,7 @@
             "value": 0,
             "binary": "audit_p2p3_regressions",
             "result": "failed",
-            "first": "named_height_releases_require_one_eligible_mounted_ancestor"
+            "first": "native_request_close_preserves_prior_commands_and_cancel_haptics"
           },
           "ce_input_mask": {
             "value": 0,
@@ -1741,7 +1802,7 @@
             "value": 0,
             "binary": "exact_core_engine",
             "result": "failed",
-            "first": "input::ce_reorder_rows_carry_their_strings"
+            "first": "reorder::tests::reorder_drop_validates_payload_single_and_cross_list_in_core_engine"
           },
           "ce_input_record_decision": {
             "value": 0,
@@ -1891,7 +1952,7 @@
             "value": 0,
             "binary": "exact_core_engine",
             "result": "failed",
-            "first": "input::ce_field_policy_flags"
+            "first": "input::ce_submit_follows_refused_revisions"
           },
           "ce_list_placement": {
             "value": 0,
@@ -1903,7 +1964,7 @@
             "value": 0,
             "binary": "exact_core_engine",
             "result": "failed",
-            "first": "routing_tests::local_drag::local_preview_reaims_without_reading_or_inserting_the_item"
+            "first": "routing_tests::local_drag::local_card_drop_reads_live_membership_and_window_point"
           },
           "ce_parse_core_gesture_commit": {
             "value": 0,
@@ -1915,7 +1976,7 @@
             "value": 0,
             "binary": "exact_core_engine",
             "result": "failed",
-            "first": "failure_tests::secure_field_sites_mask_plain_and_captured_turns"
+            "first": "input::ce_submit_follows_refused_revisions"
           },
           "ce_prepare_list_viewports": {
             "value": 0,
@@ -2041,7 +2102,7 @@
             "value": 0,
             "binary": "exact_core_engine",
             "result": "failed",
-            "first": "work_tests::refused_revisions_live_and_end_with_their_construction"
+            "first": "input::ce_submit_follows_refused_revisions"
           },
           "holds::host::refused": {
             "value": 0,
@@ -2107,7 +2168,7 @@
             "value": 0,
             "binary": "default_audit_p2p3_regressions",
             "result": "failed",
-            "first": "dynamic_popover_toggle_invalidates_and_recomputes_paint_order"
+            "first": "modal_input_escapes_inert_ancestor_and_disabled_direct_press_drops"
           },
           "storage::host::create": {
             "value": 0,
@@ -2143,7 +2204,7 @@
             "value": 0,
             "binary": "audit_p2p3_regressions",
             "result": "failed",
-            "first": "back_guard_does_not_fire_from_covered_route"
+            "first": "disabled_back_keeps_the_editor_until_its_own_control_is_enabled"
           },
           "storage::host::load": {
             "value": 0,
@@ -2204,7 +2265,7 @@
     }
   },
   "passed": false,
-  "source_sha256": "b74e5e629eb6140da7d383f5aa880f9eaa496ba68b649c0798cb3868bfe5d6d8",
+  "source_sha256": "b6b3b3e1322e70430aeed297ec78807e774567bbb6330eed9d22a044cc238876",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "verified_rung": 2
 }

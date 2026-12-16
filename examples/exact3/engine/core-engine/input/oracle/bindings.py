@@ -12,6 +12,7 @@ reaches are listed, so the evidence says which entries rung 3 cannot see.
 import json, os, re, subprocess
 from pathlib import Path as P
 
+SCALARS = {'()', 'bool', 'u8', 'u16', 'u32', 'u64', 'i8', 'i16', 'i32', 'i64', 'f32', 'f64'}
 SIGNATURE = re.compile(r'^(\s*)pub fn (r#\w+|\w+)\((.*)\) -> Result<(.+), (\w+)> \{$')
 
 SUPPORT = r'''
@@ -48,6 +49,17 @@ pub mod ce_bypass {
         }
         (c.force.as_deref() == Some(name)).then(|| T::forced(c.alt))
     }
+    /// A generated record holds only integer, float and bool fields. The
+    /// first forced run returns its default, the second sets every byte to 1.
+    pub fn record<T: Default>(name: &'static str) -> Option<T> {
+        hit::<bool>(name).map(|alt| {
+            let mut v = T::default();
+            if alt {
+                unsafe { core::ptr::write_bytes(&mut v as *mut T as *mut u8, 1, core::mem::size_of::<T>()) }
+            }
+            v
+        })
+    }
 }
 '''
 
@@ -65,7 +77,9 @@ def hooked(code):
             key = '::'.join(scope + [s[2].removeprefix('r#')])
             assert key not in keys, key
             keys.append(key)
-            out.append(f'{s[1]}    if let Some(v) = crate::ce_bypass::hit("{key}") {{ return Ok(v); }}')
+            # Scalars are forced to zero and one; a record to its default and to all bytes 1.
+            hook = 'hit' if s[4] in SCALARS else 'record'
+            out.append(f'{s[1]}    if let Some(v) = crate::ce_bypass::{hook}("{key}") {{ return Ok(v); }}')
         depth += line.count('{') - line.count('}')
         while stack and depth <= stack[-1][1]:
             stack.pop()

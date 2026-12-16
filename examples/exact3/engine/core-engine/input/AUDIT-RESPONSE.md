@@ -6,7 +6,8 @@ paths have a single coverage row here. gesture_commit.rs is now
 `complete`. Five production paths keep a named Rust remainder and stay
 `partial`. The group claims rung 2. Every number below comes from
 evidence.json, written by one full `./check.sh record input.lsrk
-input_scroll.lsrk` on compiler 3214567e (Linux x86-64). See [the
+input_scroll.lsrk` on compiler 3214567e (Linux x86-64), rerun as `./check.sh record
+input_scroll.lsrk` after the covered-header seam. See [the
 report](REPORT.md) for the stock failures and [the transfer
 list](NOTES.md) for the owners still needed from the engine.
 
@@ -103,11 +104,11 @@ still need a run on a Mac.
 
 1. **R9 per adapter entry.** The 30 hand-picked binding probes are gone.
    oracle/bindings.py hooks every generated K entry in the installed
-   binding file (184). One traced control run of 28 test binaries
+   binding file (188 after the covered-header seam). One traced control run of 28 test binaries
    records which tests reach each entry: the library and the six
    native-only targets under exact_native, the library and 19
    integration targets in the default build, and exact-engine-worker.
-   Each of the 118 reached entries is forced to return zero, then one,
+   Each of the 122 reached entries is forced to return zero, then one,
    without calling K. A reaching test must fail on a value. Five
    entries survived the first run, because stock tests reach them but
    never observe their result:
@@ -121,11 +122,11 @@ still need a run on a Mac.
    field policy bits, a Return on a refused revision, host commands
    bound to a refused revision, and published reorder strings. Each
    passes on stock (stock_control, 5 of 5) before it is trusted. Now
-   118 of 118 are refused. 14 adapter call sites are reached by no
+   122 of 122 are refused. 14 adapter call sites are reached by no
    engine test: host command arguments, key receivers, alert and href
    targets, and intrinsic image sizes. evidence.json lists them under
    `unreached_adapter_calls`. Their K bodies still face the rung 2
-   replay and the 131 Wasm early-return checks.
+   replay and the 135 Wasm early-return checks.
 2. **R13 by content.** The three vendored base files equal snapshot 007
    byte for byte. STALE-BASE.tsv has no line for this directory.
 3. **R12 limits.** F4 above. No adapter buffer grows by doubling.

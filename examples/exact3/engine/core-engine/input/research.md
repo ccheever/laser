@@ -235,10 +235,10 @@ The integrated tests use the stock source in a disposable copy with
 runtime calls to generated bindings. No upstream assertions, fixtures
 or expected outputs change. The rung 3 controls come from the binding
 file itself (oracle/bindings.py). Every generated K entry gets a hook,
-184 in all. One traced run of 28 test binaries records which tests
-reach which entry. Each of the 118 reached entries is then forced to
+188 in all. One traced run of 28 test binaries records which tests
+reach which entry. Each of the 122 reached entries is then forced to
 zero and then to one without calling K, and a reaching test must fail.
-All 118 are refused. They establish dependence on those entries only.
+All 122 are refused. They establish dependence on those entries only.
 The 14 adapter call sites that no engine test reaches are listed in
 evidence.json. The
 projected reader, Session command drain and route owners still have Rust
@@ -395,3 +395,43 @@ and 41 of 41 in the recorded run.
 | Sampled faults | 400 read from manifests | 400 rerun live (388 tests, 12 compiler) |
 | Rung 3 binding controls | 28 hand-picked | 118 of 118 reached, generated |
 | Native-only engine targets run | 3 (45 passed, 1 stock failure) | 6 (68 passed, 2 stock failures) |
+
+## Covered headers through the lead's CeCoveredSlots
+
+The lead published PublicationState.covered_headers as CeCoveredSlots
+(count, leaving, entering) over a caller-lent Slice[u64] of SlotId keys
+(slot low, generation high). input_scroll.lsrk imports the record and
+ce_headers_clear, _contains, _edit and _replace. It adds four exports.
+ce_input_headers_leave erases the covered slots on a scroll path and
+returns their path indices. ce_input_headers_replace folds the stock
+`next != current` test into a 0/1/2 answer (refused, unchanged,
+changed). The adapter (oracle/adapter/headers.rs) keeps the capacity
+as a Vec<u64> beside the record: an owner arena cannot be lent as a
+Slice, and the published form asks for a loan. It converts SlotIds
+and does not decide anything.
+
+[observed] oracle/headers.rs runs a million steps against a
+BTreeSet<SlotId>, mixing publish, leave, refusal and reset. It had
+375,396 publications (359,492 changed), 69,193 removals and 100,369
+refusals, with no difference. Short loans and a count beyond the loan
+leave the record and slots unchanged. At rung 3 each of the four
+entries fails a stock test when forced
+(back_guard_does_not_fire_from_covered_route,
+routing_tests::a_bar_with_no_router_decides_which_scroller_moves).
+
+[observed] Friction:
+* The Wasm early-return harness stubbed every entry with `return 0`.
+  That is a type error for a record answer, and an all-zero record is
+  ce_headers_clear's real answer anyway. Record returns now stub every
+  field to one, which matches bindings.py's alternate run.
+* FixedArray[T, 0] is rejected (LSR0102). `take_mut(0)` gives the empty
+  mutable loan.
+* The new input_scroll sample had four survivors. None was equivalent.
+  `x>limit` → `x>=limit` changes -0.0 against a 0.0 bound (Rust's
+  f64::clamp keeps -0.0). `native and appkit` → `or` changes a window
+  with only one flag. The empty-dst guard had no test. Tests now cover
+  all three, and the rerun refused 40 of 40.
+
+[inferred] The seam adds one ABI call per publication and per covered
+scroll, and the set is a handful of slots. Its timing was not measured
+in this pass, so no performance claim is made for it.

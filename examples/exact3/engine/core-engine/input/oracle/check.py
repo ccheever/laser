@@ -126,6 +126,12 @@ def scroll_bits():
     count=int(run(work/'projection',cwd=work))
     assert count==1000000
     stage['projection_model']=count
+    # PublicationState.covered_headers against the pinned BTreeSet<SlotId> rules.
+    shutil.copy('oracle/headers.rs',work)
+    run('rustc','--edition=2021','-O','headers.rs','-L','abi','-lstatic=input',cwd=work)
+    steps,published,changed,left,refused=map(int,run(work/'headers',cwd=work).split())
+    assert steps==1000000 and changed and left and refused
+    stage['covered_headers_model']=dict(steps=steps,published=published,changed=changed,left=left,refused=refused)
     carried=(tree/'engine/core-engine/src/carried.rs').read_text()
     start=carried.index('pub(super) fn sanitize_range_value')
     end=carried.index('\n}',start)+2

@@ -1,5 +1,26 @@
 ## For the lead
 
+PublicationState.covered_headers is adopted from shared/covered_slots.lsrk.
+input_scroll.lsrk imports CeCoveredSlots and the four ce_headers_*
+functions; it declares neither. It exports ce_input_headers_clear,
+ce_input_headers_walk, ce_input_headers_leave and
+ce_input_headers_replace. ce_input_headers_leave takes the leaf-to-root
+path as SlotId keys (generation high) and erases every covered header
+on it. It returns their path indices, or u32::MAX for a short loan or
+an inconsistent set, with no change. The joint adapter's scroll can
+call it in place of ce_input_coverage, ce_input_covered_path and the
+per-key ce_headers_edit loop. ce_input_headers_replace returns 0, 1 or
+2 (refused, same set, changed), so the "changed" test is K's too.
+
+The published form needs a capacity lent as a Slice[u64]. An owner arena
+cannot be lent that way, so in the standalone adapter the capacity
+is a Vec<u64> beside the record (oracle/adapter/headers.rs), as in
+oracle/adapter/covered_slots.rs. Nothing is missing for this seam. The
+input_scroll.rs row stays partial for other reasons. It still needs
+Session window measurement and reach actions (exact_core_plan::Session),
+the reader's ancestor walk (ReaderProjection) and journal::write's Value
+conversion (exact_plan::Value). All three seams are open in SEAMS.tsv.
+
 The audited gesture binding now takes the original u64 byte count
 before the first chunk. Replace the old flattened height path with
 ce_input_height_release_allowed, ce_input_height_row and
@@ -45,9 +66,9 @@ these operations on shared handles when the corresponding groups land.
   and a tables operation to publish the overlay without a Rust loop.
   Leave the overlay intact until successful publication.
 * For src/input_scroll.rs, CeCoverStore lacks a live Session ancestor
-  query or an operation to remove the leaving headers from the native
-  covered_headers set. K selects the leaving slots by generation from
-  a reader loan. The Rust session still updates its own headers. The
+  query. The adapter still walks the reader to build the path that
+  ce_input_headers_leave reads. The covered_headers set itself is now
+  K's (see the start of this section). The
   refusal indices use CeTurnStore, which cannot carry the ActionError
   or write a Value. We also need a window measurement transfer taking
   the slot, target and offset
