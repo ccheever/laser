@@ -119,6 +119,10 @@ fn witness(key: &str, changed: bool) -> bool {
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    if args[1] == "review" {
+        review();
+        return;
+    }
     if args[1] == "probe" {
         let key = &args[2];
         assert!(witness(key, false), "stock mismatch {key}");
@@ -129,3 +133,4 @@ fn main() {
     generate(args[1].parse().unwrap());
 }
 include!("decisions.rs");
+include!("review.rs");

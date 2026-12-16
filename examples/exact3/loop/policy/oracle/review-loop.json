@@ -1,0 +1,6 @@
+{
+  "command": "laser test trim.lsrk --json --native-timeout-ms 2000 --pilot-fuel 200000",
+  "healthy": 1,
+  "mutant_fuel_exhausted": 1,
+  "status": "invalidated"
+}

@@ -1,7 +1,10 @@
 ## For the lead
 
 Remove the six policy placeholders from the top-level coverage.csv at
-integration. The group ledger owns them. No shared type changes requested.
+integration. They are the untouched entries at lines 15–20. Keep
+the six policy/coverage.csv rows. The combined check at 31a620780c
+first reports ('inventory', 'rows in both ledgers'). No shared type
+changes requested.
 
 The order file includes unchanged piece-table fragments. The current
 piece_table/parse.lsrk uses the shared 16-word reader. The base

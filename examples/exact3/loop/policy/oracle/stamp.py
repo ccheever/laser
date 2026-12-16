@@ -1,11 +1,59 @@
 """Fingerprint actual replay inputs, independently of Cargo or evidence collection."""
-import ast, hashlib, json, os, platform, subprocess, sys
+import re, ast, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
+def prior(stem):
+    """Undo an exact zero-context Git diff in bytes, without patch(1) fuzz.
+
+    A zero-length range starts AFTER the numbered line. A nonempty
+    range starts AT it. Verify both coordinates and the entire new side.
+    """
+    lines=Path(stem+'.lsrk').read_bytes().splitlines(keepends=True)
+    diff=Path('oracle/sweep',stem+'.patch').read_bytes().splitlines(keepends=True)
+    out=[]
+    cursor=0
+    i=4
+    while i<len(diff):
+        m=re.match(rb'@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@',diff[i])
+        assert m, diff[i]
+        a,n,b,k=map(int,m.groups(b'1'))
+        start=b-int(k!=0)
+        assert cursor<=start<=len(lines)
+        out.extend(lines[cursor:start])
+        assert len(out)==a-int(n!=0)
+        i+=1
+        for line in diff[i:i+n]:
+            assert line.startswith(b'-')
+            out.append(line[1:])
+        i+=n
+        assert diff[i:i+k]==[b'+'+line for line in lines[start:start+k]]
+        cursor=start+k
+        i+=k
+    return b''.join(out+lines[cursor:])
+
+def review_inputs():
+    root=Path('oracle')
+    files=[Path(n) for n in ('check.sh','mutation-survivors.tsv')]
+    # Review samples use the baseline and ledger. fast.corpus removes
+    # later extensions from the per-file command.
+    order=(root/'sweep/core.order').read_text()+'ledger.lsrk\n'
+    assert Path('order').read_text().startswith(order)
+    files+=list(Path('vendor').glob('*/*.lsrk'))
+    files+=list(map(Path,order.splitlines()))
+    files+=[root/name for name in ('private.lsrk','owners.lsrk','transition.lsrk','ledger.lsrk')]+list(root.glob('*.jsonl'))
+    files+=list(root.glob('review*.*'))+list((root/'review').glob('*.*'))
+    files+=[root/n for n in ('check.py','fast.py','replay.py','rows','wasm.js',
+            'mutations.py','sweep/core.order','suite.py','tree.py')]
+    result={str(f):sha(f.read_bytes()) for f in sorted(set(files))}
+    result['types.lsrk']=sha(Path(os.getenv('POLICY_TYPES','../types.lsrk')).read_bytes())
+    result['laser']=subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()
+    return result
+
 def inputs(name):
+    if name=='review': return review_inputs()
     cache=Path('oracle/sweep')
     original=Path('oracle/baseline.json')
     order=(cache/'core.order').read_text()
@@ -25,18 +73,17 @@ def inputs(name):
     files+=list(Path('vendor').glob('*/*.lsrk'))+[Path('check.sh')]
     files+=[Path('oracle')/n for n in tests]
     result={str(f):sha(f.read_bytes()) for f in sorted(set(files))}
+    result['check.sh']=sha((cache/'check.original.txt').read_bytes())
     if name in ('core','ledger'):
         # Earlier sweeps joined the pre-sequence parser. Recover those exact
         # bytes for provenance. A separate mandatory stamp checks today's parser.
-        result['owners.lsrk']=sha(subprocess.check_output(
-            ['patch','-t','-s','-R','-o','-','owners.lsrk',cache/'owners.patch']))
+        result['owners.lsrk']=sha(prior('owners'))
         if name=='core':
             result['oracle/sweep/owners.tsv']=sha((cache/'owners-original.tsv').read_bytes())
     else:
         result['oracle/sweep/core.order']=sha((cache/'core.order').read_bytes())
     if name!='transition':
-        result['transition.lsrk']=sha(subprocess.check_output(
-            ['patch','-t','-s','-R','-o','-','transition.lsrk',cache/'transition.patch']))
+        result['transition.lsrk']=sha(prior('transition'))
         if name=='core':
             result['oracle/sweep/transition.tsv']=sha((cache/'transition-original.tsv').read_bytes())
     result['types.lsrk']=sha(Path(os.getenv('POLICY_TYPES','../types.lsrk')).read_bytes())
@@ -65,7 +112,7 @@ def verify(name):
     expected=json.loads(p.read_text())
     # Executable hashes are host-specific. Always compare Laser's complete
     # git and source identity, including on the other integration target.
-    if platform.system()!='Linux' or platform.machine()!='x86_64':
+    if name!='review' and (platform.system()!='Linux' or platform.machine()!='x86_64'):
         for key in ['LASER','LASER_LEAN_CHECK']:
             got.pop(key)
             expected.pop(key)

@@ -43,10 +43,17 @@
   },
   "oracle": "cargo build --offline --locked --release -p exact-loop --lib --message-format=json",
   "selected": {
-    "command": "cargo test --offline --locked -p exact-loop --lib --test pieces -- pieces:: policy_owner_vectors syntax_examples apple_union_input queue::tests::growth:: queue::owner_coverage:: the_public_table_transition --test-threads=1",
+    "command": "cargo test --offline --locked -p exact-loop --no-fail-fast --lib --test pieces -- pieces:: policy_owner_vectors syntax_examples apple_union_input queue::tests::growth:: queue::owner_coverage:: the_public_table_transition --test-threads=1",
     "stock": 34,
     "capture": 38,
     "adapter": 34,
+    "stock_failures": [],
+    "adapter_failures": [],
+    "capture_failures": [],
+    "vectors": {
+      "captured": 142,
+      "unreached": []
+    },
     "trace": {
       "calls": {
         "revision": 43,
@@ -73,6 +80,10 @@
         "row": "queue::owner_coverage::ownership_covers_every_file_in_the_declared_tree_and_nested_rows_win",
         "shared": "queue::tests::growth::a_fold_alone_lands_through_the_queue",
         "validate": "queue::tests::growth::a_fold_alone_lands_through_the_queue"
+      },
+      "independent": {
+        "witness": "owners::policy_calls_without_gate",
+        "refused": 11
       },
       "without_policy": [
         "queue::tests::growth::union_apple_scalar_edits_duplicate_keys"
@@ -115,13 +126,17 @@
       "the_public_table_transition_keeps_its_two_arguments"
     ]
   },
+  "portability": {
+    "synthetic_gate_failures": 2,
+    "inconsistencies_refused": 6
+  },
   "tree": {
     "command": "laser test tree.lsrk --json --pilot-fuel 200000000",
     "tests": 126,
     "paths": 16067,
     "missing": 0
   },
-  "tests": 325,
+  "tests": 360,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -141,7 +156,7 @@
     "revision": 52,
     "validate": 11
   },
-  "wasm": 325,
+  "wasm": 360,
   "wasm_command": "laser build tests.lsrk --dev --lean --wasm-ld-arg -zstack-size=2097152 --target=wasm32 -o tests.wasm && node oracle/wasm.js",
   "generated": {
     "inputs": [
@@ -179,6 +194,7 @@
     "revision_errors": 544752,
     "shared": 428600,
     "unreadable": 187272,
+    "review_vectors": 35,
     "controls": {
       "entries": 11,
       "refused": 11,
@@ -198,6 +214,7 @@
     }
   },
   "sweep_hashes": {
+    "review": "fe1faa4277911fd2eb3f95854b1862cafd29cedc314269506e3848948f0b0e9a",
     "core": "4016773bed22d9196e1dbc14e466c1408f2b3f5d3b0e6e778023f21c97dd53d7",
     "owners": "a18fc37d4487e92bac7394bb9a119e1819882f386c734248814ee5721056acb0",
     "transition": "4872d041c6b8f099848267197ae171f5be98275a9edd152b5b67aec4bd9e2742",
@@ -262,6 +279,35 @@
     "seeded": 90,
     "results": {
       "refused": 90
+    }
+  },
+  "review_mutations": {
+    "explained": 2,
+    "command": "bash oracle/review_sweep.sh unit owners changes transition",
+    "sample_per_file": 10,
+    "seed": 73,
+    "files": 4,
+    "seeded": 40,
+    "results": {
+      "refused": 37,
+      "SURVIVED": 2,
+      "timeout": 1
+    },
+    "reviewer": {
+      "M1": "laser_test_lo_policy_review_auth_4",
+      "M2": "laser_test_lo_policy_owners_shared_41",
+      "M3": "laser_test_lo_policy_review_shared_1",
+      "M4": "laser_test_lo_policy_review_auth_12",
+      "M5": "laser_test_lo_policy_pieces_revision_104",
+      "M6": "laser_test_lo_policy_review_revision_17",
+      "M7": "laser_test_lo_policy_lookup",
+      "M8": "laser_test_lo_policy_review_revision_21"
+    },
+    "trim_loop": {
+      "command": "laser test trim.lsrk --json --native-timeout-ms 2000 --pilot-fuel 200000",
+      "healthy": 1,
+      "mutant_fuel_exhausted": 1,
+      "status": "invalidated"
     }
   },
   "coverage": {

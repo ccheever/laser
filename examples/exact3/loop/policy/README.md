@@ -19,7 +19,7 @@ implemented entries. See coverage.csv for what is implemented and exercised.
 | REPLAY, REPLAY_PATHS, REPLAY_SECTIONS | lo_policy_replay_name | Static UTF-8 literals, caller owns destination |
 | replay_bounds | lo_policy_bounds | K decodes and publishes the three totals or first error |
 
-Run `bash check.sh` with the lane environment and RUST_TREE set to the
+Run `bash check.sh` with RUST_TREE or EXACT3_BASE set to the
 pinned Exact3 source. The pure calls borrow storage synchronously. Discard
 scratch and unpublished output on failure. Release a projection only after
 the last lookup. No K call retains a host pointer.
@@ -30,7 +30,7 @@ Use the environment in PORTING.md, including the pinned Rust toolchain.
 RUST_TREE is the root containing loop and Cargo.lock. For an archive
 set EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR must be writable
 scratch directories outside the source trees. The driver needs Cargo,
-rustc, Python 3, Git, patch, Node, LASER and LASER_LEAN_CHECK. The checks use
+rustc, Python 3.9+, Git, Node, LASER and LASER_LEAN_CHECK. The checks use
 Cargo offline with the lockfile. Run from this directory.
 
 | Command | Scope |
@@ -71,12 +71,24 @@ disable controls run against the original crate cases as well.
 
 The cached samples under oracle/sweep include SHA-256 manifests.
 The baseline is the complete group run on 3214567e before this round.
-The reverse patches recover the earlier owner and transition sources for checking
+The exact line edits in stamp.py recover the earlier owner and transition sources for checking
 the retained samples. Separate mandatory manifests cover the changed sources and replacement samples. A change to a checked input
 invalidates its result. For a changed file use the file-specific sweep
 above, inspect any survivors and rerun affected named faults with
 `python3 -B oracle/seed.py owners` for owners or the equivalent command for transition. Stamp a reviewed sample
 with `python3 -B oracle/stamp.py owners`. Never refresh hashes alone.
+
+See AUDIT-RESPONSE.md for the portability and edge-case reruns.
+Run `python3 -B oracle/review_faults.py` to reproduce the eight
+reviewer edits, `python3 -B oracle/review_loop.py` for the
+nonterminating loop diagnostic and
+`bash oracle/review_sweep.sh unit owners changes transition` for the
+seed 73 samples. The mutation tool returns nonzero for a survivor,
+including the explained ones. Keep its timeouts separate from
+refusals. Verify the review manifest with the normal check.
+`bash check.sh k` runs the K stages with an indexed workspace
+created on demand. Only the default invocation also runs the
+stock, capture, adapter and disabled-entry suites.
 
 The `retry` and `census` arguments recheck the failing library cases
 and the defects census with a synthetic local main commit for the

@@ -91,8 +91,11 @@ def check(mode):
     cmd=prepare()
     if mode=='controls': return probe(cmd)
     compile_pair(cmd,optimized=True)
+    review=subprocess.check_output(['./pair','review'],cwd=work)
+    assert review==(here/'review.jsonl').read_bytes(), 'review inputs differ from stock'
     count=2000 if mode=='quick' else 1_000_000
     result=json.loads(subprocess.check_output(['./pair',str(count)],cwd=work))
     assert min(result['inputs'].values())>=count
+    result['review_vectors']=len(review.splitlines())
     if mode!='quick': result['controls']=probe(cmd)
     return result

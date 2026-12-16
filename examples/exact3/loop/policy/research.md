@@ -311,3 +311,15 @@ of 90. Sixty results were retained from unchanged files.
 The unfiltered historical failures above are separate from this run.
 The combined lead check still fails at duplicate policy rows. The
 scratch-only import correction and record results are in NOTES.md.
+
+## Independent audit on 3214567e
+
+The Linux audit checkpoint ran 360 replays on the three test arms
+and Wasm, 126 indexed batches, both production targets, 12 million
+comparisons and both sets of eleven controls. Stock and adapter
+passed all 34 selected cases, capture passed 38. The synthetic gate
+exercise refused six inconsistent results. A separate transition
+fragment test added during that run passed focused Wasm and the
+second transition sweep. The next group run includes that test on
+all arms. See AUDIT-RESPONSE.md for the findings and outstanding
+macOS rerun.
