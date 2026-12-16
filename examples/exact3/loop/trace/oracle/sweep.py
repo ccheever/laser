@@ -33,6 +33,7 @@ def verify():
         record=json.loads(table.with_suffix('.json').read_text())
         assert record['inputs']==inputs() and record['pin']==os.environ['K_PIN'],path
         commands.append(record['command'])
+        assert len(table.read_text().splitlines())==41
         with table.open() as f:
             for r in csv.DictReader(f,delimiter='\t'):
                 assert r['file']==path and r['result'] in ('refused','SURVIVED')

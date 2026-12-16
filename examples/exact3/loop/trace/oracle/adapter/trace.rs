@@ -285,33 +285,46 @@ pub(crate) fn refusals(
     previous: impl FnOnce() -> Result<String, String>,
     work: &Work,
 ) -> Result<Vec<String>, String> {
-    let change = changed
-        .iter()
-        .map(|s| k::lo_trace_changed(s.as_bytes()).unwrap())
-        .max()
-        .unwrap_or(0);
-    if change == 0 {
+    let mut paths = Vec::new();
+    let changed: Vec<_> = changed.iter().map(|s| put(&mut paths, s)).collect();
+    let mut plan = [0; 3];
+    let first = k::lo_trace_audit_read(0, &changed, &paths, false, true, 0, &mut plan).unwrap();
+    if first == 0 {
         return Ok(vec![]);
     }
-    let read = |s: &[u8]| {
-        work.add(|c| c.apple_trace_files += 1);
-        let rows = parse(s)?;
-        work.add(|c| c.apple_trace_rows += rows.len() as u64);
-        Ok::<_, String>(rows)
+    assert_eq!(first, 1);
+    let mut read = |event, bytes: Option<Result<&[u8], String>>| {
+        let present = matches!(bytes, Some(Ok(_)));
+        let parsed = bytes
+            .map(|s| s.and_then(parse))
+            .transpose()
+            .map(Option::unwrap_or_default);
+        let count = parsed.as_ref().map_or(0, |r| r.len() as u32);
+        let action =
+            k::lo_trace_audit_read(event, &[], &[], present, parsed.is_ok(), count, &mut plan).unwrap();
+        work.add(|c| {
+            c.apple_trace_files += plan[1];
+            c.apple_trace_rows += plan[2];
+        });
+        (action, parsed)
     };
-    let rows = match inputs.get(FILE).map(|i| read(i.bytes()?)).transpose() {
-        Err(reason) => return Ok(vec![reason]),
-        Ok(r) => r.unwrap_or_default(),
-    };
+    let (action, parsed) = read(1, inputs.get(FILE).map(|i| i.bytes()));
+    match action {
+        0 => return Ok(vec![]),
+        3 => return Ok(vec![parsed.unwrap_err()]),
+        2 | 4 => {}
+        _ => unreachable!(),
+    }
+    let rows = parsed?;
     let mut base = vec![];
     let mut error = String::new();
-    if change == 2 {
+    if action == 2 {
         let old = previous()?;
-        if !old.is_empty() {
-            match read(old.as_bytes()) {
-                Ok(r) => base = r,
-                Err(e) => error = e,
-            }
+        let (done, parsed) = read(2, (!old.is_empty()).then_some(Ok(old.as_bytes())));
+        assert_eq!(done, 4);
+        match parsed {
+            Ok(r) => base = r,
+            Err(e) => error = e,
         }
     }
     let mut text = vec![];

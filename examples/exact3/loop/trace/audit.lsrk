@@ -1,7 +1,6 @@
 from "units.lsrk" import lo_units_gate, lo_units_hourly_host, lo_units_file
 
-@export_abi
-pub fn lo_trace_changed(path:Slice[u8]) -> u32:
+fn lo_trace_path_change(path:Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if lo_trace_equal(a:path,b:LO_TRACE_FILE): return 2
 	if lo_trace_equal(a:path,b:b"loop/tables/units.toml") or lo_units_file(path)!=LO_TRACE_NONE: return 1
@@ -184,3 +183,32 @@ pub fn lo_trace_refusals(w:Slice[u64], text:Slice[u8], units,current:u32, previo
 		else if here or lo_trace_find(w:,text:,index:present,key:other,identity:false)==LO_TRACE_NONE:
 			if not lo_trace_finding(edit results:,edit dst:,edit at:,text:,id:,kind:3,target:lo_catalog_span(w[other])): return false
 	return true
+
+// Audit read plan. Fold the changed paths before touching input bytes.
+// Events 1 and 2 consume a current and base parse respectively. Report
+// files and decoded rows even if a later callback fails. A failed parse
+// returns no rows. Caller applies each increment exactly once.
+@export_abi
+pub fn lo_trace_audit_read(event:u32, paths:Slice[u64], text:Slice[u8], present,ok:bool, rows:u32, edit plan:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if plan.len<3: return LO_TRACE_NONE
+	plan[1]=0
+	plan[2]=0
+	if event==0:
+		plan[0]=0
+		for i in 0..<paths.len:
+			let path=lo_catalog_span(paths[i])
+			if not lo_trace_fits(s:path,size:text.len): return LO_TRACE_NONE
+			let change=as_u64(lo_trace_path_change(text.tail(path.start).take(path.count)))
+			if change>plan[0]: plan[0]=change
+		if plan[0]==0: return 0
+		return 1
+	if event>2 or plan[0]==0 or plan[0]>2: return LO_TRACE_NONE
+	if present:
+		plan[1]=1
+		if ok: plan[2]=as_u64(rows)
+	if event==1:
+		if not ok: return 3
+		if plan[0]==2: return 2
+		if plan[2]==0: return 0
+	return 4

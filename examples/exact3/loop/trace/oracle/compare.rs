@@ -7,7 +7,8 @@ mod k {
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("parse") {
-        return check_parse();
+        check_parse();
+        return check_events();
     }
     let cases = include_str!("../src/checks/tests/apple_trace.rs");
     let mut ids: Vec<_> = cases
@@ -151,6 +152,21 @@ fn check_parse() {
         r#"[{"id":"a","command":"true","writes":[],"build_prepare":""}]"#,
         r#"[{"id":"a","command":"true","writes":[],"simctl":null,"slots":0}]"#,
         r#"[{"id":"a","command":"true","writes":[],"build_prepare":"prep"}]"#,
+    ]);
+    fixed.extend([
+        r#"[1e2]"#,
+        r#"[-0]"#,
+        r#"[1.0]"#,
+        r#"[1.2300]"#,
+        r#"[1e-9]"#,
+        r#"[1e23]"#,
+        r#"[18446744073709551616]"#,
+        r#"[{"slots":1.0}]"#,
+        r#"[{"provisional":"a\nb"}]"#,
+        r#"[{"provisional":"\u0061"}]"#,
+        r#"[{"provisional":"x\"y"}]"#,
+        r#"[{"provisional":"\u0000\u007f\r\t\\\u0007\u0017"}]"#,
+        r#"[{"slots":"\uD83D\uDC7D"}]"#,
     ]);
     for s in fixed {
         let expected = inspect(s.as_bytes());

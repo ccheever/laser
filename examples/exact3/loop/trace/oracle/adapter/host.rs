@@ -6,8 +6,12 @@ struct Snapshot {
 
 fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Result<(), String> {
     use std::os::unix::fs::MetadataExt;
-    let mut dirs = vec![root.join("target")];
-    while let Some(dir) = dirs.pop() {
+    let mut dirs = vec![Some(root.join("target"))];
+    let mut pending = vec![0; 16];
+    let mut action = k::lo_trace_directory(0, 0, &mut pending).unwrap();
+    while action != 0 {
+        assert_eq!(action, 1);
+        let dir = dirs[pending[1] as usize].take().unwrap();
         for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
             let entry = entry.map_err(|e| e.to_string())?;
             let path = entry.path();
@@ -29,9 +33,17 @@ fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Resu
             let meta = entry
                 .metadata()
                 .map_err(|e| format!("{}: {e}", path.display()))?;
-            if meta.is_dir() {
-                dirs.push(path)
+            let event = if meta.is_dir() { 2 } else { 3 };
+            let handle = u32::try_from(dirs.len()).unwrap();
+            let mut next = k::lo_trace_directory(event, handle, &mut pending).unwrap();
+            if next == 4 {
+                pending.resize(space(pending.len() * 2), 0);
+                next = k::lo_trace_directory(event, handle, &mut pending).unwrap();
+            }
+            if next == 2 {
+                dirs.push(Some(path));
             } else {
+                assert_eq!(next, 3);
                 meta.modified().map_err(|e| e.to_string())?;
                 let name = put(&mut files.text, &sized(buf, n));
                 files.files.extend([
@@ -42,6 +54,7 @@ fn snapshot(root: &Path, scratch: &Path, id: &str, files: &mut Snapshot) -> Resu
                 ]);
             }
         }
+        action = k::lo_trace_directory(1, 0, &mut pending).unwrap();
     }
     Ok(())
 }
@@ -271,15 +284,15 @@ pub fn refresh_apple_trace(root: &Path, ids: &[String]) -> Result<Value, String>
                     written += s.len() as u64;
                     Ok(())
                 };
-                write(b"[")?;
-                for (i, row) in observations.iter().enumerate() {
-                    write(if i == 0 { b"\n" } else { b",\n" })?;
-                    write(&row.pretty())?;
+                let count = u32::try_from(observations.len()).unwrap();
+                let mut sep = [0; 3];
+                for i in 0..=count {
+                    let n = k::lo_trace_frame(i, count, &mut sep).unwrap();
+                    write(&sep[..n as usize])?;
+                    if let Some(row) = observations.get(i as usize) {
+                        write(&row.pretty())?;
+                    }
                 }
-                if !observations.is_empty() {
-                    write(b"\n")?;
-                }
-                write(b"]\n")?;
             }
             12 => {
                 file.take()

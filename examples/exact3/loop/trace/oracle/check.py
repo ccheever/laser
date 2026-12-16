@@ -33,7 +33,10 @@ def main():
     counts=re.search(r'generated (\d+) accepted (\d+) refused',parse.stderr)
     assert sum(map(int,counts.groups()))>=1000000
     evidence['parser']=dict(command='trace parse',accepted=int(counts[1]),refused=int(counts[2]),fixed=len(parse.stdout.splitlines()))
-    print(evidence['parser'],flush=True)
+    events=re.search(r'events (\d+) accepted (\d+) refused',parse.stderr)
+    assert sum(map(int,events.groups()))>=1000000
+    evidence['events']=dict(command='trace parse',accepted=int(events[1]),refused=int(events[2]))
+    print(evidence['parser'],evidence['events'],flush=True)
     replay(data)
     print(evidence['differential'],flush=True)
     evidence['controls']=controls.exercise(work)

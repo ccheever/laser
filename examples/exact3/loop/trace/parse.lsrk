@@ -1,3 +1,4 @@
+from "number.lsrk" import base_display
 from "json.lsrk" import base_unquote
 from "pull.lsrk" import base_pull
 from "ignore.lsrk" import base_skip_field
@@ -47,7 +48,43 @@ fn lo_trace_prefix(edit dst:Slice[u8]) -> u32:
 	let p=lo_trace_put(edit dst:,at: 0,data: LO_TRACE_FILE)
 	return lo_trace_put(edit dst:,at:p,data:b": ")
 
-fn lo_trace_wrong(edit dst:Slice[u8], at, tag, key:u32, raw:Slice[u8]) -> u32:
+// Invalid string types are shown with Rust Debug escapes. Move the
+// decoded bytes to the high end so expansion never overwrites a later
+// byte. A short output window invalidates the entire diagnostic.
+fn lo_trace_debug(raw:Slice[u8], edit dst:Slice[u8], at:u32) -> u32:
+	facets no_gc, fuel
+	if at>=dst.len: return LO_TRACE_NONE
+	var next:FixedArray[u32,1]=fixed_new()
+	let decoded=base_unquote(s:raw,start:0,edit next:next.as_mut_slice(),edit dst:dst.tail_mut(at))
+	if decoded<0: return LO_TRACE_NONE
+	let size=as_u32(decoded)
+	let start=dst.len-size
+	var i=size
+	while i>0:
+		i-=1
+		dst[start+i]=dst[at+i]
+	var p=lo_trace_byte(edit dst:,at:,c:34)
+	for j in 0..<size:
+		if p>start+j: return LO_TRACE_NONE
+		let c=dst[start+j]
+		if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+			p=lo_trace_byte(edit dst:,at:p,c:92)
+			var code=c
+			if c==0: code=48
+			if c==9: code=116
+			if c==10: code=110
+			if c==13: code=114
+			p=lo_trace_byte(edit dst:,at:p,c:code)
+		else if c<32 or c==127:
+			p=lo_trace_put(edit dst:,at:p,data:b"\\u{")
+			if c>=16: p=lo_trace_byte(edit dst:,at:p,c:base_hex_digit(n:as_u32(c)>>4,upper:false))
+			p=lo_trace_byte(edit dst:,at:p,c:base_hex_digit(n:as_u32(c)&15,upper:false))
+			p=lo_trace_byte(edit dst:,at:p,c:125)
+		else:
+			p=lo_trace_byte(edit dst:,at:p,c:)
+	return lo_trace_byte(edit dst:,at:p,c:34)
+
+fn lo_trace_wrong(bits:u64, edit dst:Slice[u8], at, tag, key:u32, raw:Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p=lo_trace_put(edit dst:,at:,data:b"invalid type: ")
 	if tag==10 and key==7: p=lo_trace_put(edit dst:,at:,data:b"invalid value: ")
@@ -67,7 +104,15 @@ fn lo_trace_wrong(edit dst:Slice[u8], at, tag, key:u32, raw:Slice[u8]) -> u32:
 		else:
 			p=lo_trace_put(edit dst:,at:p,data:b"integer ")
 		if tag!=6: p=lo_trace_byte(edit dst:,at:p,c:96)
-		p=lo_trace_put(edit dst:,at:p,data:raw)
+		if tag==11:
+			if p>dst.len: return LO_TRACE_NONE
+			let length=base_display(bits:,single:false,json:true,edit dst:dst.tail_mut(p))
+			if length<0: return LO_TRACE_NONE
+			p+=as_u32(length)
+		else if tag==6:
+			p=lo_trace_debug(raw:,edit dst:,at:p)
+		else:
+			p=lo_trace_put(edit dst:,at:p,data:raw)
 		if tag!=6: p=lo_trace_byte(edit dst:,at:p,c:96)
 	if key==9: return lo_trace_put(edit dst:,at:p,data:b", expected struct Observation")
 	if key==4: return lo_trace_put(edit dst:,at:p,data:b", expected a boolean")
@@ -94,7 +139,7 @@ fn lo_trace_error(s: Slice[u8], st: Slice[u32], code,key: u32, edit dst: Slice[u
 		p=lo_trace_put(edit dst:,at:p,data:b", expected struct Observation with 8 elements")
 	else:
 		if code==1 or code==3: pos=st[3]
-		p=lo_trace_wrong(edit dst:,at:p,tag:code,key:,raw:s.tail(st[3]).take(st[4]-st[3]))
+		p=lo_trace_wrong(bits:as_u64(st[5])|(as_u64(st[6])<<32),edit dst:,at:p,tag:code,key:,raw:s.tail(st[3]).take(st[4]-st[3]))
 	var line:u64=1
 	var column:u64=0
 	for i in 0..<pos:

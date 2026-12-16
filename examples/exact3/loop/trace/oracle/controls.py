@@ -5,7 +5,7 @@ import re,subprocess,os,shutil
 def instrument(work,dest):
     src=(work/'abi/trace.rs').read_text()
     def log(m):
-        return m[0]+'''    if let Ok(dir) = std::env::var("TRACE_WITNESS") {
+        return m[0]+'''    if let Some(dir) = std::env::var("TRACE_WITNESS").ok().or_else(|| option_env!("TRACE_WITNESS").map(String::from)) {
         let path=std::path::Path::new(&dir).join("'''+m[1]+'''");
         if !path.exists() { std::fs::write(path,b"return").unwrap(); }
     }

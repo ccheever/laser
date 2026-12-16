@@ -158,3 +158,14 @@ pub fn lo_trace_recorded_for(w:Slice[u64], text:Slice[u8], other:Slice[u8], chec
 	if sig.count!=64 or not lo_trace_fits(s:sig,size:text.len): return 0
 	if text.eq_at(sig.start,hash.as_slice()): return 1
 	return 0
+
+// Separator before row i, or the closing delimiter at i == count.
+// File output includes a trailing newline even for an empty table.
+@export_abi
+pub fn lo_trace_frame(i,count:u32, edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if i>count: return LO_TRACE_NONE
+	if count==0: return lo_trace_put(edit dst:,at:0,data:b"[]\n")
+	if i==count: return lo_trace_put(edit dst:,at:0,data:b"\n]\n")
+	if i==0: return lo_trace_put(edit dst:,at:0,data:b"[\n")
+	return lo_trace_put(edit dst:,at:0,data:b",\n")

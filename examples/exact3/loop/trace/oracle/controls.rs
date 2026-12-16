@@ -14,7 +14,9 @@ fn main() {
     assert_eq!(k::lo_trace_recorded_for(&words,&scratch,b"x",1,u64::MAX,&mut dst).unwrap(),0);
     let size=k::lo_trace_pretty(&words,&scratch,&mut dst).unwrap();
     assert_eq!(size,b"  {\n    \"id\": \"a\",\n    \"command\": \"true\",\n    \"writes\": []\n  }".len() as u32);
-    assert_eq!(k::lo_trace_changed(b"copied/test.toml").unwrap(),1);
+    assert_eq!(k::lo_trace_audit_read(0,&[1],b"x",false,true,0,&mut words).unwrap(),0);
+    assert_eq!(k::lo_trace_frame(0,0,&mut dst).unwrap(),3);
+    assert_eq!(k::lo_trace_directory(0,0,&mut small).unwrap(),1);
     assert!(k::lo_trace_mac(1,1).unwrap());
     assert_eq!(k::lo_trace_identities(b"true",b"",false,false,false,&mut dst,&mut small).unwrap(),4);
     assert!(k::lo_trace_refusals(&[],b"",0,0,b"",false,&mut words,&mut dst).unwrap());

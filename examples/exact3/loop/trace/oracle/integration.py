@@ -1,5 +1,5 @@
 import controls
-import os, shutil, re, subprocess
+import os, shutil, re, subprocess, sys
 from pathlib import Path
 
 def indexed(tree,dest):
@@ -10,9 +10,12 @@ def indexed(tree,dest):
 
 def test(tree,work,mode):
     dest=work/mode
-    if mode=='stock': indexed(tree,dest)
+    if mode=='stock':
+        indexed(tree,dest)
+        # A copied source can predate an instrumented Cargo artifact.
+        (dest/'loop/src/hourly/apple_trace.rs').touch()
     env=dict(os.environ,CARGO_TARGET_DIR=str(work/(mode+"-target")))
-    developer=Path('/Applications/Xcode.app/Contents/Developer')
+    developer=Path(Path.home().anchor)/'Applications'/'Xcode.app'/'Contents'/'Developer'
     if (developer/'usr/bin/simctl').exists():
         env.setdefault('DEVELOPER_DIR',str(developer))
     witness=work/'witness'
@@ -29,11 +32,14 @@ def test(tree,work,mode):
     print(log[-2700:])
     ok=re.findall(r'^test (\S+) \.\.\. (?:hourly:.*\n)?ok$',log,re.M)
     failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
-    assert ok and (proc.returncode==0 or failed)
+    assert ok and proc.returncode==0 and not failed, (mode,failed)
     assert len(ok)==sum(int(n) for n in re.findall(r'test result: \w+\. (\d+) passed',log)),(ok,log[-1500:])
     if mode=='adapter':
         names=sorted(f.name for f in witness.iterdir())
-        assert {'lo_trace_parse','lo_trace_changed','lo_trace_refusals','lo_trace_message','lo_trace_recording','lo_trace_recorded_for','lo_trace_identities','lo_trace_mac','lo_trace_request','lo_trace_coverage','lo_trace_step'}<=set(names),names
+        assert {'lo_trace_parse','lo_trace_audit_read','lo_trace_refusals','lo_trace_message','lo_trace_recording','lo_trace_recorded_for','lo_trace_identities','lo_trace_mac','lo_trace_request','lo_trace_coverage','lo_trace_step'}<=set(names),names
+        if sys.platform=='darwin':
+            entries=sorted(re.findall(r'^pub fn (lo_trace_\w+)\(',(work/'abi/trace.rs').read_text(),re.M))
+            assert names==entries,(names,entries)
     return dict(command=' '.join(cmd),passed=ok,failed=failed,exit=proc.returncode,entries=names if mode=='adapter' else [])
 
 def install(tree,work,copy=True):
@@ -58,7 +64,7 @@ def capture(tree,work):
     module.write_text(original.replace('pub(crate) fn refusals(', 'pub(crate) fn stock_refusals(')+'\n'+Path('oracle/audit.rs').read_text())
     audit=work/'audit.jsonl'
     audit.write_text('')
-    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'stock-target'),TRACE_AUDIT=str(audit),TRACE_CAPTURE=str(work/'capture.json'))
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'capture-target'),TRACE_AUDIT=str(audit),TRACE_CAPTURE=str(work/'capture.json'))
     cmd=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--','checks::tests::apple_trace::','observe_trace_capture','--test-threads=1']
     try:
         proc=subprocess.run(cmd,cwd=dest,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

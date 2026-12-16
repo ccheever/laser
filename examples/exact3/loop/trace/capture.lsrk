@@ -112,3 +112,30 @@ pub fn lo_trace_events(events:Slice[u8], reserved:bool, slots:u64, edit result:S
 	for k in 0..<verbs.len:
 		result[3+k]=verbs.at(k)
 	return true
+
+// The OS lends opaque path handles. A zero event starts with target,
+// 1 ends a directory, 2 and 3 offer a directory and a leaf respectively.
+// Word zero is the depth, word one the next handle for enumeration.
+// Return 0 done, 1 enumerate, 2 continue, 3 retain metadata, 4 grow.
+@export_abi
+pub fn lo_trace_directory(event,handle:u32, edit stack:Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if stack.len<2: return 4
+	if event==0:
+		stack[0]=0
+		stack[1]=handle
+		return 1
+	let n=stack[0]
+	if n>stack.len-2: return LO_TRACE_NONE
+	if event==1:
+		if n==0: return 0
+		stack[0]=n-1
+		stack[1]=stack[n+1]
+		return 1
+	if event==2:
+		if n==stack.len-2: return 4
+		stack[n+2]=handle
+		stack[0]=n+1
+		return 2
+	if event==3: return 3
+	return LO_TRACE_NONE

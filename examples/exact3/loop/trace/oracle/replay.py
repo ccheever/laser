@@ -28,7 +28,7 @@ def overlay(dest):
 parent = Path(os.environ.get('TRACE_PARENT','..'))
 def stage():
     for f in Path('vendor/base').glob('*.lsrk'):
-        snapshot = sorted((parent/'../base/snapshot').glob('[0-9]*'))[-1]
+        snapshot = parent/'../base/snapshot/007'
         assert f.read_bytes()==(snapshot/f.name).read_bytes()
         print(f.name, snapshot.name)
         shutil.copy(f,work)
@@ -67,6 +67,12 @@ def harvest(mode):
         f.write('\npub mod trace_oracle;\n')
     (crate/'examples').mkdir(exist_ok=True)
     shutil.copy('oracle/compare.rs',crate/'examples/trace.rs')
+    source=(tree/'loop/src/hourly/apple_trace.rs').read_text()
+    start=source.index('        let mut verbs = BTreeSet::new();')
+    end=source.index('        self.row.recording =', start)
+    extra=Path('oracle/events.rs').read_text().replace('        // ORIGINAL_EVENT_LOOP',source[start:end])
+    with (crate/'examples/trace.rs').open('a') as f:
+        f.write('\n'+extra)
     env=dict(os.environ,TRACE_BINDINGS=str(work/'abi/trace.rs'))
     b=crate/'build.rs'
     b.write_text(b.read_text().replace('fn main() {','fn main() {\n    println!("cargo:rustc-link-search=native='+str(work)+'");\n    println!("cargo:rustc-link-lib=static:-bundle=trace");'))
@@ -93,7 +99,7 @@ def replay(lines, fast=False):
         for kind,ident,answer in rows[i:i+24]:
             body.append(f'\tif not lo_trace_check(kind: {kind}, id: {literal(ident)}, expected: {literal(answer)}): return false')
         body.append('\treturn true')
-    body.append('pub fn test_lo_trace_private() -> bool:\n\tfacets no_gc, fuel\n\treturn lo_trace_private() and lo_trace_checks() and lo_trace_ordering() and lo_trace_capture_checks() and lo_trace_effects()')
+    body.append('pub fn test_lo_trace_private() -> bool:\n\tfacets no_gc, fuel\n\treturn lo_trace_private() and lo_trace_checks() and lo_trace_ordering() and lo_trace_capture_checks() and lo_trace_effects() and lo_trace_extremes()')
     body.extend(codec.cases(literal))
     body.extend(scenarios.scenarios(literal))
     body.append(Path('oracle/contracts.lsrk').read_text())

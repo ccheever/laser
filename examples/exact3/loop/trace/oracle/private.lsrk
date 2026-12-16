@@ -47,6 +47,22 @@ pub fn lo_trace_private() -> bool:
 	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=1: return false
 	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0,edit scratch:dst.as_mut_slice())!=0: return false
 	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"x",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=0: return false
+	w[15]=lo_trace_span(start:3,count:63)
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=0: return false
+	w[15]=lo_trace_span(start:3,count:64)
+	buf[66]=0
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=0: return false
+	w[4]=2
+	if lo_trace_recording(w:w.as_slice(),text:buf.as_slice(),edit scratch:dst.as_mut_slice(),edit dst:tmp.as_mut_slice())!=0: return false
+	w[4]=0
+	w[7]=32
+	if lo_trace_pretty(w:w.as_slice(),text:buf.as_slice(),edit dst:tmp.as_mut_slice())!=0xffffffff: return false
+	w[2]=32
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=2: return false
+	w[31]=lo_trace_span(start:33,count:0)
+	if lo_trace_list(w:w.as_slice(),text:b"",index:31,pretty:true,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	var small:Arena[u32]=arena_new(1)
+	if lo_trace_insert(w:w.as_slice(),text:b"",edit index:small,key:0,identity:false,replace:false): return false
 	return true
 
 pub fn lo_trace_checks() -> bool:
@@ -158,3 +174,32 @@ pub fn lo_trace_effects() -> bool:
 				if operation==3 and op!=7: return false
 			if state[11]!=as_u64(cancel*2): return false
 	return true
+
+pub fn lo_trace_extremes() -> bool:
+	facets no_gc, fuel
+	var words:FixedArray[u64,16]=fixed_new()
+	var result:FixedArray[u64,8]=fixed_new()
+	var state:FixedArray[u32,135]=fixed_new()
+	var dst:FixedArray[u8,512]=fixed_new()
+	words[7]=8589934591
+	if lo_trace_pretty(w:words.as_slice(),text:b"",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	words[7]=0xffffffff
+	if lo_trace_pretty(w:words.as_slice(),text:b"",edit dst:dst.as_mut_slice())==0xffffffff: return false
+	state[4]=2
+	if lo_trace_decode(s:b"\"v\"",st:state.as_slice(),edit text:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	state[4]=3
+	if lo_trace_decode(s:b"\"v\"",st:state.as_slice(),edit text:dst.as_mut_slice(),at:0)!=1: return false
+	// Only b is a command. The current rows a and b have identical
+	// command text. Both must be findable by id when checking base b.
+	words[0]=4294967297
+	words[4]=1
+	words[7]=0
+	words[8]=4294967297
+	words[11]=2
+	words[12]=4294967297
+	if not lo_trace_refusals(w:words.as_slice(),text:b"ab",units:1,current:2,previous_error:b"",scan:false,edit results:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	return result[0]==1 and dst.as_slice().eq_at(0,b"a: move the Apple trace to b; ")
+
+pub fn lo_trace_changed(path:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return lo_trace_path_change(path)
