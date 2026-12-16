@@ -94,3 +94,27 @@ st_declared in inspect and archive. The full session k-only check
 passes the 46 shared cases then stops at the missing selection renderer.
 See NOTES.md for the compatible subgroup checks and the two files the
 lead needs to stage in an isolated copy.
+
+## Native dependency reproducer
+
+Stage the published client_log.lsrk next to trial.lsrk in scratch.
+Run the following build on compiler 3214567e.
+
+    laser build trial.lsrk --owner SesTest --lean --release --emit-abi . --static-lib libtrial.a
+
+The following trial fails at the import before code generation.
+
+~~~text
+from "client_log.lsrk" import SesClientLog, SesClientPage, ses_log_new, ses_log_page
+
+owner SesTest:
+	log: SesClientLog=SesClientLog(count: 0,pages: 0)
+	fn create_log() -> u32:
+		log=ses_log_new()
+		var pages: FixedArray[SesClientPage,2]=fixed_new()
+		return ses_log_page(log:,edit pages: pages.as_mut_slice(),size: 5,words: 6,space: 4)
+~~~
+
+The native diagnostic reads "client_log.lsrk: owner dependencies must
+contain only public records and imports". The regular module build and
+the isolated owner archive both succeed.

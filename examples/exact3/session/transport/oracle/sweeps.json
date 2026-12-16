@@ -8,8 +8,7 @@
       "results": "oracle/absolute.tsv",
       "sampled": 40,
       "refused": 39,
-      "survived": 1,
-      "run": "./oracle/sweep.sh absolute (retained from the previous sweep on this pin)"
+      "survived": 1
     },
     "directories.lsrk": {
       "implementation_sha256": "b776fa5e6700c8f9bca7ffddc22f33ffe05ddbba9267f92db8c83cb09f03f90d",
@@ -25,5 +24,8 @@
       "refused": 38,
       "survived": 2
     }
-  }
+  },
+  "retained": [
+    "absolute.lsrk"
+  ]
 }
