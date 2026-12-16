@@ -1,0 +1,47 @@
+from "demands.lsrk" import cp_demand_map
+
+pub fn test_cp_demand_width() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64,6]=fixed_new()
+	var tags: FixedArray[u8,6]=fixed_new()
+	var order: FixedArray[u32,6]=fixed_new()
+	var output: FixedArray[u64,12]=fixed_new()
+	ids[0]=0xffffffffffffffff
+	ids[1]=0x100000000
+	ids[2]=0
+	ids[3]=0x100000000
+	ids[4]=0xffffffff
+	ids[5]=0xffffffffffffffff
+	tags[0]=3
+	tags[2]=1
+	tags[4]=2
+	tags[5]=4
+	for a in 0..<5:
+		for b in 0..<5:
+			tags[1]=as_u8(a)
+			tags[3]=as_u8(b)
+			var expected=a|b
+			if a==4 or b==4: expected=4
+			output[8]=33
+			if cp_demand_map(resources: ids.as_slice(), tags: tags.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=4: return false
+			if output[0]!=0 or output[1]!=1 or output[2]!=0xffffffff or output[3]!=2: return false
+			if output[4]!=0x100000000 or output[5]!=as_u64(expected): return false
+			if output[6]!=0xffffffffffffffff or output[7]!=4 or output[8]!=33: return false
+	return true
+
+pub fn test_cp_demand_refusals() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64,2]=fixed_new()
+	var tags: FixedArray[u8,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var output: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: output[i]=79
+	if cp_demand_map(resources: ids.as_slice().take(0), tags: tags.as_slice().take(0), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=0: return false
+	if cp_demand_map(resources: ids.as_slice(), tags: tags.as_slice(), edit order: order.as_mut_slice().take_mut(1), edit dst: output.as_mut_slice())!=~0: return false
+	if cp_demand_map(resources: ids.as_slice(), tags: tags.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice().take_mut(3))!=~0: return false
+	if cp_demand_map(resources: ids.as_slice(), tags: tags.as_slice().take(1), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=~0: return false
+	tags[1]=5
+	if cp_demand_map(resources: ids.as_slice(), tags: tags.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=~0: return false
+	for i in 0..<4:
+		if output[i]!=79: return false
+	return true

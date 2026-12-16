@@ -1,0 +1,66 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source_sha256": "3cc1623b9891b69efe5dde00149ff08ec3834cd08efddd8f9c3ca404dc030fc1",
+  "native64": {
+    "command": "$LASER verify shared/listed.lsrk --target=native64 --lean --json",
+    "approved": 8,
+    "total": 12,
+    "residuals": [
+      {
+        "fn": "gs_listed_lookup",
+        "loc": "line 24:4 (641..692)",
+        "site_kind": "arith_overflow",
+        "detail": "integer cast is not directly linearized in Lean CheckIr"
+      },
+      {
+        "fn": "gs_listed_lookup",
+        "loc": "line 25:4 (696..721)",
+        "site_kind": "arith_overflow",
+        "detail": "cannot prove `index + base <= 18446744073709551615` from cutpoint facts: -n + i <= -1, -bases.len + 2*n <= 0, -2*i + at <= 0, bases.len >= 0, n >= 1, i >= 0"
+      },
+      {
+        "fn": "gs_listed_register",
+        "loc": "line 41:4 (1434..1518)",
+        "site_kind": "arith_overflow",
+        "detail": "field `prior.index` has no tracked scalar value at this read"
+      },
+      {
+        "fn": "gs_listed_register",
+        "loc": "line 41:4 (1434..1518)",
+        "site_kind": "arith_overflow",
+        "detail": "field `member.index` has no tracked scalar value at this read"
+      }
+    ]
+  },
+  "wasm32": {
+    "command": "$LASER verify shared/listed.lsrk --target=wasm32 --lean --json",
+    "approved": 8,
+    "total": 12,
+    "residuals": [
+      {
+        "fn": "gs_listed_lookup",
+        "loc": "line 24:4 (641..692)",
+        "site_kind": "arith_overflow",
+        "detail": "integer cast is not directly linearized in Lean CheckIr"
+      },
+      {
+        "fn": "gs_listed_lookup",
+        "loc": "line 25:4 (696..721)",
+        "site_kind": "arith_overflow",
+        "detail": "cannot prove `index + base <= 18446744073709551615` from cutpoint facts: -n + i <= -1, -bases.len + 2*n <= 0, -2*i + at <= 0, bases.len >= 0, n >= 1, i >= 0"
+      },
+      {
+        "fn": "gs_listed_register",
+        "loc": "line 41:4 (1434..1518)",
+        "site_kind": "arith_overflow",
+        "detail": "field `prior.index` has no tracked scalar value at this read"
+      },
+      {
+        "fn": "gs_listed_register",
+        "loc": "line 41:4 (1434..1518)",
+        "site_kind": "arith_overflow",
+        "detail": "field `member.index` has no tracked scalar value at this read"
+      }
+    ]
+  }
+}

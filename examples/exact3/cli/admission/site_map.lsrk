@@ -1,0 +1,18 @@
+from "admission_sites.lsrk" import XcliAdmissionSites, xcli_sites_empty, xcli_sites_put, xcli_sites_collect
+
+@export_abi
+pub fn xcli_site_new() -> XcliAdmissionSites:
+	return xcli_sites_empty()
+
+@export_abi
+pub fn xcli_site_add(edit s: XcliAdmissionSites,edit names: Slice[u8],edit rows: Slice[u32],key: Slice[u8],tag,a,b: u32) -> bool:
+	requires s.bytes<=names.len
+	requires s.rows<=rows.len
+	facets fuel
+	return xcli_sites_put(edit s:,edit names:,edit rows:,key:,tag:,a:,b:)
+
+@export_abi
+pub fn xcli_site_ids(s: XcliAdmissionSites,rows: Slice[u32],group: u32,edit ids: Slice[u32]) -> i64:
+	requires s.rows<=rows.len
+	facets fuel
+	return xcli_sites_collect(s:,rows:,group:,edit ids:)

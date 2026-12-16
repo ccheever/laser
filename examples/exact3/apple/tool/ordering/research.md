@@ -370,3 +370,42 @@ parsing and the combined path remain slower. Keep Rust. The combined
 path includes the public projection but no full Swift link or separate
 shipping app timing. A future profiling pass should separate the cost
 of packing spans from hashing and scalar decoding.
+
+## Audit verification details
+
+[observed] The compiler matched the configured Update 7 pin 3214567e49.
+On the old source the native approval count rose from 317 to 318 of
+455. On the revised program it reached 355 of 512. The launch archive
+rose to 1,148 of 1,868. The checker joins a single entry per test file,
+requires the version 2 entry to be complete and compares the reported
+names with the declared tests. The new assertions on the hash, window
+reuse and completion identity increased the ordering Wasm approval
+count from 889 to 903 with 289 residual checks. The number of tests
+stayed at 104.
+
+[observed] The first probe without a window-specific witness accepted a
+bypass of at_ordering_window. An inversion through the 12-byte adapter
+now requires its exact Rust error. Omitting any of 16 entry points
+fails. The fixture checker independently rejects three launch bypasses.
+The four batches of 12, 9, 6 and 2 fixture edits failed 50, 60, 52 and
+3 tests respectively. The fresh map, format and stage sweeps rejected
+47 of 48 faults. The only new survivor was the first of two identical
+end-of-window checks. See AUDIT-RESPONSE.md for the initial misses.
+
+[observed] The combined npm run check again exceeded its 60-second
+budget. The caps test, issue and reference steps reported ETIMEDOUT
+and the wrapper reported four failures in 60.16 seconds. Unmodified
+individual runs passed all seven budget categories (15,352 source
+files), 22 cap tests and issue formatting. The reference checker
+reported 337 LLP documents and 2,288 references across 58,247 files
+with zero errors and zero unchecked references.
+
+[observed] An archive of the committed group at 36f0768e09 in an
+empty directory with a new target passed `./check.sh differential`.
+AT_BASE_SNAPSHOTS named the checkout's snapshots. The tracked evidence
+in the copy remained byte-identical to the starting file. This
+macOS arm64 run used the same production source hash as the full
+integration run. The last ordering test assertions were added while
+that longer run was already underway. The committed evidence uses
+the clean replay's rung 1 and 2 results and the full run's integration
+results. Linux was not exercised here.

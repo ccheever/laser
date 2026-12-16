@@ -86,9 +86,9 @@ pub fn test_cli_retention_nested() -> bool:
 	if not cli_retention_reuse(edit state:, offer:, file: 1, strings: 2, mapped: 1, parses: true): return false
 	if cli_retention_reuse(edit state:, offer:, file: 1, strings: 2, mapped: 1, parses: true): return false
 	if state.offered!=n or state.offered_scan!=6: return false
-	if not cli_retention_verify(edit state:, types_equal: true, expanded_equal: true) or state.stale!=0: return false
-	if cli_retention_verify(edit state:, types_equal: false, expanded_equal: true) or state.stale!=1 or state.offered_scan!=n: return false
-	if cli_retention_verify(edit state:, types_equal: true, expanded_equal: false): return false
+	if not cli_check_witnesses(edit state:, types_equal: true, expanded_equal: true) or state.stale!=0: return false
+	if cli_check_witnesses(edit state:, types_equal: false, expanded_equal: true) or state.stale!=1 or state.offered_scan!=n: return false
+	if cli_check_witnesses(edit state:, types_equal: true, expanded_equal: false): return false
 	if not cli_retention_keep(edit state:, kept: 12) or not cli_retention_keep_paths(edit state:, paths: 8): return false
 	state.keep=0
 	if cli_retention_keep(edit state:, kept: 13) or cli_retention_keep_paths(edit state:, paths: 9): return false

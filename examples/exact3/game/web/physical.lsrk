@@ -1,0 +1,66 @@
+from "rows.lsrk" import WebControl, WebDevice
+
+// A failed transport wins over any bad pointer button, even a later
+// transport error. A zero-sized loan measures the expanded sample.
+// Return (used,0) on success and (offset,reason) on failure.
+@export_abi
+pub fn gw_sample(src: Slice[u8], start: u64, edit rows: Slice[WebControl]) -> u64:
+	facets fuel
+	var r=gd_reader()
+	var counts: FixedArray[u32,4]=fixed_new()
+	var buttons: FixedArray[u8,17]=fixed_new()
+	var bad=false
+	var n: u64=0
+	var cursor: u64=0
+	for col in 0..<4:
+		let total=gd_length(edit r:, src:, count: true)
+		counts[col]=total
+		if r.code!=0: break
+		for i in 0..<total:
+			let op=as_u32(gw_physical(cursor:, keys: counts[0], actions: counts[1], buttons: counts[2], pads: counts[3]))
+			var first: u32=0
+			var second: u32=0
+			if op<=2:
+				second=gd_blob(edit r:, src:, text: true)
+				if r.code!=0: break
+				first=r.pos-second
+			else:
+				first=as_u32(gd_read(edit r:, src:, kind: 3))
+				if r.code!=0: break
+				if op==3:
+					if not gw_control(kind: 0, index: first, bits: 0): bad=true
+				else:
+					second=as_u32(gd_read(edit r:, src:, kind: 3))
+					if r.code!=0: break
+			if n>=start and n-start<as_u64(rows.len): rows[as_u32(n-start)]=WebControl(op:, first:, second:)
+			n+=1
+			if op==4:
+				let width=gw_buttons(bits: second, edit buttons: buttons.as_mut_slice())
+				for j in 0..<width:
+					if n>=start and n-start<as_u64(rows.len): rows[as_u32(n-start)]=WebControl(op: 5, first:, second: as_u32(buttons[j]))
+					n+=1
+			cursor+=1
+		if r.code!=0: break
+	if r.code!=0:
+		var why: u64=1
+		if r.why==2: why=2
+		if r.why==3: why=9
+		if r.why==4: why=3
+		return (as_u64(r.at)<<8)|why
+	if r.pos!=src.len: return (as_u64(r.pos)<<8)|8
+	if bad: return 10
+	return n<<8
+
+// These are the closed operations which previously crossed the queue
+// inside FnOnce values. An invalid control asks the caller to take the
+// pending timestamp and issue the appropriate public refusal.
+@export_abi
+pub fn gw_signal(d: WebDevice, text: Slice[u8]) -> u32:
+	facets fuel
+	if d.op==1 or d.op==4:
+		if not gd_utf8(text): return 1
+	if d.op==2 and not gw_control(kind: 0, index: d.code, bits: 0): return 2
+	if d.op==3 and not gw_control(kind: 1, index: d.code, bits: 0): return 3
+	if d.op==13 and not gw_control(kind: 2, index: d.code, bits: 0): return 4
+	if d.op==14 and not gw_control(kind: 3, index: d.code, bits: as_u32(d.x)): return 4
+	return 0

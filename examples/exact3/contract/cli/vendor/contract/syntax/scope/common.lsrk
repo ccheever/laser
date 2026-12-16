@@ -1,0 +1,118 @@
+// The caller stages a checked occurrence tree. These counters delimit its
+// append-only text suffix and the four-word observation stream.
+record CsScopePass:
+  texts: u32
+  bytes: u32
+  count: u32
+  status: u32
+  unit: u32
+  mode: u32
+  members: bool
+
+fn cs_sc_begin(meta: Slice[u32], mode: u32) -> CsScopePass:
+  return CsScopePass(texts:meta[0],bytes:meta[1],count:0,status:0,unit:meta[2],mode:,members:false)
+
+fn cs_sc_finish(p: CsScopePass, edit meta: Slice[u32]) -> u32:
+  meta[0]=p.texts
+  meta[1]=p.bytes
+  meta[3]=p.count
+  return p.status
+
+fn cs_sc_event(edit p: CsScopePass, edit log: Slice[u32], op,a,b,c: u32) -> bool:
+  if p.count>=log.len/4: return false
+  let i=p.count*4
+  log[i]=op
+  log[i+1]=a
+  log[i+2]=b
+  log[i+3]=c
+  p.count+=1
+  return true
+
+fn cs_sc_get(id,n: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  if id==CS_NONE: return CS_NONE
+  return as_u32(cells[rows[4*id+2]+n])
+
+fn cs_sc_item(list,n: u32, ranges,edges: Slice[u32]) -> u32:
+  if n>=cs_walk_len(id:list,ranges:): return CS_NONE
+  return edges[ranges[list*2]+n]
+
+fn cs_sc_word(id: u32, ranges: Slice[u32], buf,word: Slice[u8]) -> bool:
+  if id==CS_NONE: return false
+  let pos=ranges[id*2]
+  return ranges[id*2+1]-pos==word.len and buf.eq_at(pos,word)
+
+fn cs_sc_eq(a,b: u32, ranges: Slice[u32], buf: Slice[u8]) -> bool:
+  if a==CS_NONE or b==CS_NONE: return false
+  return cs_sc_word(id:a,ranges:,buf:,word:buf.tail(ranges[2*b]).take(cs_walk_len(id:b,ranges:)))
+
+// Both endpoints are byte offsets in validated UTF-8.
+fn cs_sc_trim(s: Slice[u8]) -> CsRange:
+  facets fuel
+  var start=s.len
+  var end=s.len
+  var i=0
+  while i<s.len:
+    let cp=base_scalar(s:,at:i)
+    let next=as_u32(cp>>32)
+    if not base_whitespace(as_u32(cp)):
+      if start==s.len: start=i
+      end=next
+    i=next
+  return CsRange(start:,end:)
+
+fn cs_sc_range(edit p: CsScopePass, edit ranges: Slice[u32], start,end: u32) -> u32:
+  if p.texts>=ranges.len/2: return CS_NONE
+  let t=p.texts
+  ranges[2*t]=start
+  ranges[2*t+1]=end
+  p.texts+=1
+  return t
+
+fn cs_sc_append(edit p: CsScopePass, edit buf: Slice[u8], word: Slice[u8]) -> bool:
+  if word.len>buf.len-p.bytes: return false
+  for i in 0..<word.len: buf[p.bytes+i]=word[i]
+  p.bytes+=word.len
+  return true
+
+fn cs_sc_copy(edit p: CsScopePass, edit buf: Slice[u8], start,end: u32) -> bool:
+  if end-start>buf.len-p.bytes: return false
+  for i in start..<end:
+    buf[p.bytes]=buf[i]
+    p.bytes+=1
+  return true
+
+// Templates use @ for a and # for b. Substitutions are copied verbatim.
+fn cs_sc_format(edit p: CsScopePass, edit ranges: Slice[u32], edit buf: Slice[u8], fmt: Slice[u8], a,b: u32) -> u32:
+  let start=p.bytes
+  for i in 0..<fmt.len:
+    if fmt[i]==64 or fmt[i]==35:
+      var t=a
+      if fmt[i]==35: t=b
+      if not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1]): return CS_NONE
+    else:
+      if p.bytes>=buf.len: return CS_NONE
+      buf[p.bytes]=fmt[i]
+      p.bytes+=1
+  let end=p.bytes
+  return cs_sc_range(edit p:,edit ranges:,start:,end:)
+
+// Table rows are namespace, spelling, target and declaring unit. Separate
+// ranges of namespaces hold loader metadata. Preserve loader order.
+fn cs_sc_lookup(ns,key: u32, table,ranges: Slice[u32], buf: Slice[u8]) -> u32:
+  for i in 0..<table.len/4:
+    if table[4*i]==ns and cs_sc_eq(a:key,b:table[4*i+1],ranges:,buf:): return table[4*i+2]
+  return CS_NONE
+
+fn cs_sc_local(key: u32, bound: Arena[u64], ranges: Slice[u32], buf: Slice[u8]) -> u32:
+  facets fuel
+  var i=bound.len
+  while i>0:
+    i-=1
+    let x=bound[i]
+    if cs_sc_eq(a:key,b:as_u32(x),ranges:,buf:): return as_u32(x>>32)
+  return CS_NONE
+
+fn cs_sc_pop(edit bound: Arena[u64], mark: u32) -> unit:
+  facets fuel
+  while bound.len>mark: bound.pop()
+  return

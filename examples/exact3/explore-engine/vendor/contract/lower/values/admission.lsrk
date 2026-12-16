@@ -1,0 +1,219 @@
+// Private schema projections for the shared prefix, using the joined num parser.
+fn cl_values_height(s: Slice[u8]) -> ScHeight:
+  let fit=sc_eq(a:s,b:b"fit-content")
+  let large=sc_eq(a:s,b:b"large")
+  if fit or large or sc_eq(a:s,b:b"medium"):
+    return ScHeight(number:50.0,share:true,fit:,large:,parsed:true,valid:true)
+  let share=s.len>0 and s[s.len-1]==37
+  let d=num_parse_f64(s.take(s.len-sc_flag(on:share,mask:1)))
+  let number=f64_from_bits(d.bits)
+  let parsed=d.status==0
+  let finite=(d.bits&0x7ff0000000000000)!=0x7ff0000000000000
+  let valid=parsed and finite and number>0.0 and (not share or number<=100.0)
+  return ScHeight(number:,share:,fit:false,large:share and number>=100.0,parsed:,valid:)
+
+fn cl_values_detents(s: Slice[u8], edit bad: Slice[u32]) -> u32:
+  if bad.len<2 or not sc_utf8(s): return 4
+  var start: u32=0
+  var count: u32=0
+  var fit=false
+  var fit_ok=true
+  var large=false
+  var prev=false
+  var share=false
+  var last: f64=0.0
+  var order=ScSpan(a:0,b:0)
+  for i in 0..<s.len:
+    if s[i]==32:
+      start=i+1
+      continue
+    if i+1<s.len and s[i+1]!=32: continue
+    let word=s.tail(start).take(i+1-start)
+    let h=cl_values_height(word)
+    if not h.valid:
+      bad[0]=start
+      bad[1]=i+1
+      return 1
+    count+=1
+    if h.fit: fit=true
+    if (count==1 and not h.fit) or (count==2 and not sc_eq(a:word,b:b"large")) or count>2: fit_ok=false
+    if order.b!=0: continue
+    if large:
+      order=ScSpan(a:start,b:i+1)
+    else if h.large:
+      large=true
+    else if not h.fit:
+      if prev and (share!=h.share or h.number<=last): order=ScSpan(a:start,b:i+1)
+      prev=true
+      share=h.share
+      last=h.number
+  if fit and not fit_ok: return 2
+  if order.b==0: return 0
+  bad[0]=order.a
+  bad[1]=order.b
+  return 3
+
+fn cl_values_image_edges(dir: u32,s: Slice[u8]) -> u32:
+  facets fuel
+  if not sc_utf8(s): return SC_NONE
+  let t=sc_trim(s)
+  if sc_eq(a:s.tail(t.a).take(t.b-t.a),b:b"none"): return 0
+  var p: u32=0
+  var edges: u32=0
+  while p<s.len:
+    let w=sc_word(s:,pos:p)
+    if w.a==s.len: break
+    let word=s.tail(w.a).take(w.b-w.a)
+    p=w.b
+    var bit: u32=0
+    if sc_eq(a:word,b:b"top"): bit=1
+    if sc_eq(a:word,b:b"bottom"): bit=4
+    if sc_eq(a:word,b:b"start"): bit=8>>((dir&1)*2)
+    if sc_eq(a:word,b:b"end"): bit=2<<((dir&1)*2)
+    if bit==0 or (edges&bit)!=0: return SC_NONE
+    edges=edges|bit
+  if edges==0: return SC_NONE
+  return edges
+
+const CL_VALUES_TARGET: Slice[u8]=b"empty, _blank, _self, _parent or _top (HTML's keywords, in any case), or a window's name, which does not start with _ and is not window-<n> (the agent's label for a window without a name)"
+const CL_VALUES_NAVIGATIONDETENT: Slice[u8]=b"space-separated large, medium, finite positive point heights, or percentages of the sheet's maximum height above 0% and at most 100%; fit-content alone or as fit-content large; otherwise ascending, point heights and percentages (or medium) not mixed, large last"
+const CL_VALUES_PARAGRAPHDIRS: Slice[u8]=b"ltr, rtl or auto, HTML's dir words: written, one word for every line; bound, one per source line in order, separated by white space, a line past the last word taking the last"
+const CL_VALUES_MATERIALS: Slice[u8]=b"ultra-thin\x00thin\x00material\x00thick\x00chrome\x00ultra-thin-light\x00thin-light\x00material-light\x00thick-light\x00chrome-light\x00ultra-thin-dark\x00thin-dark\x00material-dark\x00thick-dark\x00chrome-dark\x00regular\x00prominent\x00light\x00extra-light\x00dark\x00glass\x00glass-clear\x00titlebar\x00selection\x00menu\x00popover\x00sidebar\x00header-view\x00sheet\x00window-background\x00hud-window\x00full-screen-ui\x00tool-tip\x00content-background\x00under-window-background\x00under-page-background"
+const CL_VALUES_MATERIAL_LIST: Slice[u8]=b"ultra-thin, thin, material, thick, chrome, ultra-thin-light, thin-light, material-light, thick-light, chrome-light, ultra-thin-dark, thin-dark, material-dark, thick-dark, chrome-dark, regular, prominent, light, extra-light, dark, glass, glass-clear, titlebar, selection, menu, popover, sidebar, header-view, sheet, window-background, hud-window, full-screen-ui, tool-tip, content-background, under-window-background, under-page-background"
+const CL_VALUES_INSTANT: Slice[u8]=b"`datetime` is an instant in epoch milliseconds; bind a source's numeric field, e.g. `datetime=event.at` (parse date strings in the data module). For the current instant, use `datetime=(wall.epochAtZero + performanceNow())`, where `wall` is an `exactTime()` resource (see `contract vocab date`)"
+
+fn cl_values_prop_words(id: u32, text: Slice[u8], boolean: bool, edit dst: Slice[u8]) -> u64:
+  var data: FixedArray[u8,1024]=fixed_new()
+  let n=cl_values_words(index: id, edit dst: data.as_mut_slice())
+  if n==CL_NONE: return CL_TAGS_BAD
+  let raw=data.as_slice().take(n)
+  var boundary: u32=0
+  while boundary<n and raw[boundary]!=0: boundary+=1
+  if boundary==n: return CL_TAGS_BAD
+  let label=raw.take(boundary)
+  let words=raw.tail(boundary+1)
+  if cl_locales_word(s: text, words:): return 0
+  if id<14: return cl_values_edit(cl_put(edit dst:, pos: 0, part: label))
+  var p=cl_values_fmt(edit dst:, fmt: b"`\x01` takes ", a: label, b: b"", c: b"")
+  if boolean: p=cl_put(edit dst:, pos: p, part: b"a bool or ")
+  var start: u32=0
+  while start<words.len:
+    var end=start
+    while end<words.len and words[end]!=0: end+=1
+    if start!=0:
+      if end==words.len:
+        p=cl_put(edit dst:, pos: p, part: b" or ")
+      else:
+        p=cl_put(edit dst:, pos: p, part: b", ")
+    p=cl_values_format(edit dst:, pos: p, fmt: b"\x22\x01\x22", a: words.take(end).tail(start), b: b"", c: b"", d: b"", e: b"", f: b"")
+    start=end+1
+  return cl_values_edit(p)
+
+fn cl_values_paragraph_words(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+  var i: u32=0
+  var n: u32=0
+  while i<s.len:
+    let w=sc_word(s:, pos: i)
+    if w.a==s.len: break
+    let v=s.take(w.b).tail(w.a)
+    if not cl_locales_word(s: v, words: b"ltr\x00rtl\x00auto"):
+      return cl_values_height_result(tag: 5, n: cl_values_fmt(edit dst:, fmt: b"`paragraphDirs` accepts \x01; given \x22\x02\x22", a: CL_VALUES_PARAGRAPHDIRS, b: v, c: b""))
+    n+=1
+    i=w.b
+  if n<2: return 0
+  return cl_values_height_result(tag: 4, n: cl_values_fmt(edit dst:, fmt: b"a literal `paragraphDirs` says one word, which every line takes: it never sends new words, so a list written here drifts from its lines with the first edit; bind a list the app derives from the value, `paragraphDirs=dirs`, one word per source line (LLP 1045 D11); given \x22\x01\x22", a: s, b: b"", c: b""))
+
+fn cl_values_check_detent(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  var range: FixedArray[u32,2]=fixed_new()
+  let err=cl_values_detents(s: text, edit bad: range.as_mut_slice())
+  if err==0: return 0
+  if err==4: return CL_TAGS_BAD
+  let word=text.take(range[1]).tail(range[0])
+  if err==1: return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`navigationDetent` accepts \x01; given \x22\x02\x22", a: CL_VALUES_NAVIGATIONDETENT, b: word, c: b""))
+  if err==2: return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`navigationDetent` accepts \x01: a content height can pass any other detent, and UIKit's go from shortest to tallest; given \x22\x02\x22", a: CL_VALUES_NAVIGATIONDETENT, b: text, c: b""))
+  return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`navigationDetent`'s heights go from shortest to tallest on every screen, as UIKit takes them; a point height and a share of the screen (`medium`, half, or a percentage) cross on some screen, so use one kind, each taller than the one before, with `large` last; given \x22\x01\x22 in \x22\x02\x22", a: word, b: text, c: b""))
+
+@export_abi
+pub fn cl_values_material(text: Slice[u8], nodes: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+  let n=nodes.len/3
+  for i in 0..<n:
+    if nodes[i*3]!=1: continue
+    let v=text.take(nodes[i*3+2]).tail(nodes[i*3+1])
+    if cl_same(a: v, b: b"none") or cl_locales_word(s: v, words: CL_VALUES_MATERIALS): continue
+    let len=cl_values_fmt(edit dst:, fmt: b"`backgroundMaterial=\x22\x01\x22` is not a material; materials: \x02, or `none` for no material", a: v, b: CL_VALUES_MATERIAL_LIST, c: b"")
+    return cl_values_height_result(tag: i+1, n: len)
+  return 0
+
+// Producer requests precede type checking. External owners retain their
+// own error identities. Only ImageSource requires the symbols check.
+@export_abi
+pub fn cl_values_prop_request(syntax, prop: u32) -> u32:
+  let k=syntax&255
+  if k==17: return 1
+  if k==2: return 2
+  if k==9: return 3
+  if k==8: return 4
+  if prop==1: return 5
+  return 0
+
+fn cl_values_want(want: u32, edit dst: Slice[u8]) -> u32:
+  if want==0: return cl_put(edit dst:, pos: 0, part: b"a string")
+  if want==1: return cl_put(edit dst:, pos: 0, part: b"a bool")
+  if want==2: return cl_put(edit dst:, pos: 0, part: b"a whole number")
+  return cl_put(edit dst:, pos: 0, part: b"a number")
+
+fn cl_values_prop_type(name: Slice[u8], prop, ty: u32, type_name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let want=cl_tags_prop_ty(prop)
+  if ty==0 or (want==0 and ty==1) or (want==1 and ty==2): return 0
+  if ty==3 and (want==2 or want==3 or prop==0 or prop==51): return 0
+  if ty==2 and cl_values_bool_words(prop)!=CL_NONE: return 0
+  if prop==272: return cl_values_height_result(tag: 3, n: cl_put(edit dst:, pos: 0, part: CL_VALUES_INSTANT))
+  var buf: FixedArray[u8,32]=fixed_new()
+  let n=cl_values_want(want:, edit dst: buf.as_mut_slice())
+  var len=cl_values_fmt(edit dst:, fmt: b"`\x01` takes \x02; this expression is `\x03`", a: name, b: buf.as_slice().take(n), c: type_name)
+  if want==0 and (ty==2 or ty==3):
+    len=cl_put(edit dst:, pos: len, part: b": interpolate it in a template, `$\x7b\xe2\x80\xa6\x7d`, or write `x.toString()`")
+  return cl_values_height_result(tag: 2, n: len)
+
+// Type 0 unknown, 1 string/enum, 2 bool, 3 number, 4 optional
+// string/enum/unknown, 5 other. Kind 11 is a constant template.
+@export_abi
+pub fn cl_values_check_prop_value(name: Slice[u8], prop, kind: u32, text: Slice[u8], bits: u64, ty: u32, type_name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let syntax=cl_values_prop_syntax(name:, prop:)
+  if syntax==CL_NONE or not cl_text(text) or not cl_text(type_name): return CL_TAGS_BAD
+  let k=syntax&255
+  let id=syntax>>8
+  if prop==313 and (kind!=1 or cl_values_image_edges(dir: 0, s: text)==SC_NONE):
+    return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"`-exact-safe-area-extend` takes a literal list of distinct edges (top, end, bottom, start) or none"))
+  if prop==45 and ty==4: return 0
+  if k==13 and (kind==1 or kind==11):
+    let result=cl_values_paragraph_words(s: text, edit dst:)
+    if result!=0: return result
+  if kind==1:
+    if k==10 and not cl_values_target_literal(text):
+      return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`target` accepts \x01; given \x22\x02\x22", a: CL_VALUES_TARGET, b: text, c: b""))
+    if k==11 and not cl_locales_word(s: text, words: b"light-content\x00dark-content\x00auto"):
+      return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"`status-bar-style` takes \x22light-content\x22 (light text, for a dark surface), \x22dark-content\x22 or \x22auto\x22"))
+    if k==12:
+      let r=cl_values_check_detent(text:, edit dst:)
+      if r!=0: return r
+    if k==14:
+      if cl_same(a: text, b: b"split"):
+        return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"`navigationSplit=\x22split\x22` needs the keyed pane of a root route in a `stack` loop under a navigation `main` with `navigationBack`. Declare `split` on the parent route to use a different view structure."))
+      if not cl_locales_word(s: text, words: b"none\x00placeholder"):
+        let parsed=num_parse_f64(text)
+        if parsed.status!=0 or (parsed.bits&0x7ff0000000000000)==0x7ff0000000000000 or not (f64_from_bits(parsed.bits)>0.0):
+          return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"`navigationSplit` takes \x22none\x22 (the stack pushes on a wide window too) or the list column's width, a positive number, on the root route; or \x22placeholder\x22 on a box in it, which the detail pane shows while nothing is selected"))
+    if k==3 or k==4:
+      let r=cl_values_prop_words(id:, text:, boolean: id>=14 and id<18, edit dst:)
+      if r!=0: return r
+  if k==15 and kind==4 and not cl_values_whole_i64(bits):
+    var buf: FixedArray[u8,384]=fixed_new()
+    let n=cl_values_number(bits:, edit dst: buf.as_mut_slice())
+    if n==CL_NONE: return CL_TAGS_BAD
+    return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`\x01` takes a whole number in the signed 64-bit range; given \x02", a: name, b: buf.as_slice().take(n), c: b""))
+  if k==4 and id<18 and ty==2: return 0
+  return cl_values_prop_type(name:, prop:, ty:, type_name:, edit dst:)

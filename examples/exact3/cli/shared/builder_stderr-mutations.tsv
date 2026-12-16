@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/builder_stderr.lsrk	11	1	end!=0 and raw[end-1]==10	true	refused	3	if end!=0 and raw[end-1]==10:
+shared/builder_stderr.lsrk	11	1	!=	==	refused	4	if end!=0 and raw[end-1]==10:
+shared/builder_stderr.lsrk	11	1	and	or	refused	2	if end!=0 and raw[end-1]==10:
+shared/builder_stderr.lsrk	11	1	==	!=	refused	3	if end!=0 and raw[end-1]==10:
+shared/builder_stderr.lsrk	11	1	end!=0 and raw[end-1]==10	false	refused	2	if end!=0 and raw[end-1]==10:
+shared/builder_stderr.lsrk	11	2	-	+	refused	2	if end!=0 and raw[end-1]==10:
+shared/builder_stderr.lsrk	13	1	==	!=	refused	3	if end!=0 and raw[end-1]==13: end-=1
+shared/builder_stderr.lsrk	13	1	end!=0 and raw[end-1]==13	true	refused	3	if end!=0 and raw[end-1]==13: end-=1
+shared/builder_stderr.lsrk	13	1	end!=0 and raw[end-1]==13	false	refused	3	if end!=0 and raw[end-1]==13: end-=1
+shared/builder_stderr.lsrk	13	1	and	or	refused	3	if end!=0 and raw[end-1]==13: end-=1
+shared/builder_stderr.lsrk	13	1	!=	==	refused	2	if end!=0 and raw[end-1]==13: end-=1
+shared/builder_stderr.lsrk	13	2	-	+	refused	2	if end!=0 and raw[end-1]==13: end-=1
+shared/builder_stderr.lsrk	15	1	raw.len==0	false	refused	3	if raw.len==0: return state
+shared/builder_stderr.lsrk	15	1	raw.len==0	true	refused	2	if raw.len==0: return state
+shared/builder_stderr.lsrk	15	1	==	!=	refused	2	if raw.len==0: return state
+shared/builder_stderr.lsrk	17	1	!=	==	refused	3	while state.first!=0:
+shared/builder_stderr.lsrk	17	1	state.first!=0	false	refused	3	while state.first!=0:
+shared/builder_stderr.lsrk	18	2	-	+	refused	2	let i=state.first-1
+shared/builder_stderr.lsrk	19	1	==	!=	refused	2	if raw[i]==10:
+shared/builder_stderr.lsrk	19	1	raw[i]==10	true	refused	2	if raw[i]==10:
+shared/builder_stderr.lsrk	19	1	raw[i]==10	false	refused	2	if raw[i]==10:
+shared/builder_stderr.lsrk	20	1	state.lines==18	true	refused	5	if state.lines==18: break
+shared/builder_stderr.lsrk	20	1	==	!=	refused	3	if state.lines==18: break
+shared/builder_stderr.lsrk	20	1	state.lines==18	false	refused	2	if state.lines==18: break
+shared/builder_stderr.lsrk	30	1	<	<=	refused	0	for i in 0..<text.len:
+shared/builder_stderr.lsrk	31	1	text[i]==13 and i+1<text.len and text[i+1]==10	true	refused	3	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	1	==	!=	refused	3	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	1	and	or	refused	3	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	1	text[i]==13 and i+1<text.len and text[i+1]==10	false	refused	2	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	1	==	!=	refused	2	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	1	<	<=	refused	2	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	1	and	or	refused	3	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	2	+	-	refused	2	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	2	+	-	refused	2	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	31	3	1	2	refused	2	if text[i]==13 and i+1<text.len and text[i+1]==10: continue
+shared/builder_stderr.lsrk	32	1	>=	>	refused	3	if n>=dst.len: return -1
+shared/builder_stderr.lsrk	32	1	n>=dst.len	true	refused	2	if n>=dst.len: return -1
+shared/builder_stderr.lsrk	32	1	n>=dst.len	false	refused	2	if n>=dst.len: return -1
+shared/builder_stderr.lsrk	32	2	-	+	refused	0	if n>=dst.len: return -1
+shared/builder_stderr.lsrk	34	3	1	0	refused	3	n+=1

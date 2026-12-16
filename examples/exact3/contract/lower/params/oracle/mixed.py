@@ -59,7 +59,7 @@ def visitor(path):
     }
     ''')
     if path==lower:
-        parts.append('pub fn selected(rows: &[Node],own: &[Span])->Vec<u32>{carried_visits(rows,own)}')
+        parts.append('pub fn selected(rows: &[Node],own: &[Span])->Vec<u32>{carried_visits(rows,own,None)}')
     else:
         parts.append('''
         pub fn selected(rows: &[Node],own: &[Span])->Vec<u32>{

@@ -55,15 +55,10 @@ impl LinesHash {
         h
     }
     fn add(&mut self, op: u32, r: &LineRecord, left: &mut usize) -> bool {
-        // A packed record contains fewer parts than words. Limit this loan
-        // to its word count and keep the unused usize credit with the caller.
         let data = crate::pack::pack(core::slice::from_ref(r));
-        let limit = u32::try_from((*left).min(data.len())).unwrap();
-        self.0[5] = limit;
-        k::la_text_hash(op, &mut self.0, &data).unwrap();
+        *left = k::la_text_credit(op, &mut self.0, &data, *left as u64).unwrap() as usize;
         assert_ne!(self.0[6], 2, "glyph cursor past record");
         assert_ne!(self.0[6], 3, "line count exceeds K range");
-        *left -= (limit - self.0[5]) as usize;
         self.0[6] != 0
     }
     pub fn add_glyphs(&mut self, r: &LineRecord, left: &mut usize) {
@@ -146,8 +141,7 @@ impl LineIntern {
     pub(crate) fn take_records(&mut self) -> Option<Vec<LineRecord>> {
         if let Some(loan) = self.loan.upgrade() {
             let mut store = loan.borrow_mut();
-            let p = store.line_op(0, 5, 0, &mut self.state).unwrap();
-            retire_transport(&mut store, p);
+            assert_eq!(store.finish(0, 5, 0, 0, &mut self.state).unwrap(), 1);
         }
         if !k::la_text_line_value(5, &[u32::from(self.records.is_some())], &mut []).unwrap() {
             return None;
@@ -161,15 +155,6 @@ impl Drop for LineIntern {
         if let Some((records, store)) = self.take_records().zip(began) {
             crate::FragmentArena { store }.retire_values(records);
         }
-    }
-}
-
-// Rust's graph drains the original Vec through Steps. Retire the separate
-// ABI representation here so it cannot enqueue a second graph release.
-fn retire_transport(store: &mut Session, p: u32) {
-    assert_ne!(p, u32::MAX, "invalid retirement offset");
-    if p != 0 {
-        while store.line_op(0, 4, p, &mut []).unwrap() == 0 {}
     }
 }
 
@@ -250,49 +235,33 @@ impl LineTable for InternedLines {
     }
     fn release(&mut self, id: u32) -> Option<Box<dyn crate::fragment::Steps>> {
         let mut store = self.store.borrow_mut();
-        // Rc readers retain their own Rust view. Hold the corresponding
-        // K loan through unlink, then hand the remaining lifetime to Rc.
         let slot = store.records(0, id).unwrap() as usize;
-        let reader = if self
+        let refs = self
             .views
             .get(slot)
             .and_then(Option::as_ref)
-            .is_some_and(|v| Rc::strong_count(v) > 1)
-        {
-            store.line_op(0, 6, id, &mut []).unwrap()
-        } else {
-            0
-        };
-        let p = store.line_op(0, 3, id, &mut []).unwrap();
-        assert_ne!(p, u32::MAX, "unknown lines");
-        if reader != 0 {
-            assert_eq!(store.line_op(0, 7, reader, &mut []).unwrap(), 1);
+            .map_or(0, |v| Rc::strong_count(v) as u64);
+        match store.finish(0, 3, id, refs, &mut []).unwrap() {
+            0 => None,
+            1 => {
+                let records = Rc::try_unwrap(self.views[slot].take()?).ok()?;
+                crate::fragment::steps_of(records.into_iter())
+            }
+            2 => {
+                self.views[slot].take();
+                None
+            }
+            _ => panic!("unknown lines"),
         }
-        retire_transport(&mut store, p);
-        if store.line_op(0, 1, id, &mut []).unwrap() != 0 {
-            return None;
-        }
-        let records = Rc::try_unwrap(self.views[slot].take()?).ok()?;
-        crate::fragment::steps_of(records.into_iter())
     }
 }
 
-// TypeId has no stable integer representation. Intern the opaque handles,
-// then let K choose presence, installation, match and close. Rust performs
-// only the checked borrow and callback for a selected host object.
+// A projection may change between calls. Give K the result of the
+// checked host downcast for this borrow only, without retaining TypeIds.
 #[derive(Default)]
 struct CacheHost {
     state: [u64; 2],
-    types: Vec<core::any::TypeId>,
     object: Option<Box<dyn InlineCacheTable>>,
-}
-
-fn token(types: &mut Vec<core::any::TypeId>, id: core::any::TypeId) -> u64 {
-    if let Some(i) = types.iter().position(|&x| x == id) {
-        return i as u64;
-    }
-    types.push(id);
-    (types.len() - 1) as u64
 }
 
 impl CacheHost {
@@ -301,12 +270,11 @@ impl CacheHost {
     }
     fn project<T: InlineCacheTable>(&mut self) -> Option<&mut T> {
         let any = self.object.as_mut().unwrap().as_any_mut();
-        let kind = token(&mut self.types, (*any).type_id());
-        let target = token(&mut self.types, core::any::TypeId::of::<T>());
-        if !k::la_text_cache(2, &mut self.state, kind, target).unwrap() {
+        let projected = any.downcast_mut::<T>();
+        if !k::la_text_cache(2, &mut self.state, u64::from(projected.is_some()), 1).unwrap() {
             return None;
         }
-        Some(any.downcast_mut::<T>().expect("invalid type token"))
+        Some(projected.expect("invalid projection"))
     }
 }
 
@@ -332,8 +300,7 @@ impl InlineCacheSlot {
         let mut slot = self.0.borrow_mut();
         if !slot.present() {
             let obj = Box::new(init());
-            let kind = token(&mut slot.types, core::any::TypeId::of::<T>());
-            assert!(k::la_text_cache(1, &mut slot.state, kind, 0).unwrap());
+            assert!(k::la_text_cache(1, &mut slot.state, 1, 0).unwrap());
             slot.object = Some(obj);
         }
         f(slot
@@ -377,4 +344,67 @@ fn hash_glyph<H: Hasher>(glyph: &LineGlyph, h: &mut H) {
         }
     }
     assert!(words.next().is_none());
+}
+
+impl PartialEq for LineRecord {
+    fn eq(&self, other: &Self) -> bool {
+        k::la_text_equal(
+            &crate::pack::pack(core::slice::from_ref(self)),
+            &crate::pack::pack(core::slice::from_ref(other)),
+        )
+        .unwrap()
+    }
+}
+
+impl PartialEq for LineAtomic {
+    fn eq(&self, other: &Self) -> bool {
+        let words = |x: &Self| {
+            [
+                x.source.start as u32,
+                (x.source.start >> 32) as u32,
+                x.source.end as u32,
+                (x.source.end >> 32) as u32,
+                x.node.index,
+                x.node.generation,
+                x.bounds.x.raw() as _,
+                x.bounds.y.raw() as _,
+                x.bounds.width.raw() as _,
+                x.bounds.height.raw() as _,
+            ]
+        };
+        k::la_text_equal(&words(self), &words(other)).unwrap()
+    }
+}
+
+impl PartialEq for LineSelectionExtension {
+    fn eq(&self, other: &Self) -> bool {
+        let words = |x: &Self| {
+            [
+                x.source.start as u32,
+                (x.source.start >> 32) as u32,
+                x.source.end as u32,
+                (x.source.end >> 32) as u32,
+                x.advance.raw() as _,
+            ]
+        };
+        k::la_text_equal(&words(self), &words(other)).unwrap()
+    }
+}
+
+impl PartialEq for LineTextRange {
+    fn eq(&self, other: &Self) -> bool {
+        let words = |x: &Self| {
+            [
+                x.source.start as u32,
+                (x.source.start >> 32) as u32,
+                x.source.end as u32,
+                (x.source.end >> 32) as u32,
+                x.character as u32,
+                x.position.x.raw() as _,
+                x.position.y.raw() as _,
+                x.width.raw() as _,
+            ]
+        };
+        k::la_text_equal(&words(self), &words(other)).unwrap()
+    }
 }

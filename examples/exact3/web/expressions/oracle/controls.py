@@ -45,8 +45,10 @@ fn bypass(name:&str)->bool {
     assert min(stats['counts'].values())>=1_000_000
     stage['generated']=stats
     print(stats,flush=True)
-    probes=(tree/'web/src/web_harvest.rs').read_text().split('fn web_expressions_controls()',1)[1]
-    checked=sorted(set(re.findall(r'k::(web_\w+)\(',probes))|{'web_number_rows','web_dataset_collect','web_dataset_program','web_edits_invalid','web_dataset_error'})
+    from join import files
+    exports={fn for name in files for fn in re.findall(r'(?m)^@export_abi\s+pub fn (web_\w+)\(',Path(name+'.lsrk').read_text())}
+    checked=sorted(exports | {'web_edits_invalid','web_lower_definitions'})
+    assert exports and all('super::bypass("'+fn+'")' in source for fn in checked)
     stage['bypass_rejected']=[]
     for name in checked:
         result=run(stage,executable,'web_expressions_controls',env=dict(env,EXPR_SKIP=name),reject=True)

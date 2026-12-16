@@ -11,7 +11,7 @@ from extra import literals
 
 here=Path(__file__).resolve().parent
 home=here.parent
-subjects=['field','batch','staging','copies','cleanup','machine','readers','instances','declarations']
+subjects=['pair','field','batch','staging','copies','cleanup','machine','readers','instances','declarations']
 
 
 def tool_hashes():
@@ -26,6 +26,7 @@ def tool_hashes():
 def fixture(name, game):
     rust=game/'core/src/tests'
     src=(here/(name+'.rs')).read_text()
+    if name=='pair': return src
     if name=='fixes':
         return (game/'core/tests/present_fixes.rs').read_text()+'\n'+src
     if name in ('batch','staging'):
@@ -140,7 +141,15 @@ def replay(name):
     lines=(here/(name+'.txt')).read_text().splitlines()
     tests=[(here/(name+'.lsrk')).read_text()]
     if name=='field': return tests[0]
-    if name=='batch':
+    if name=='pair':
+        calls=[]
+        for line in lines:
+            heads,x,y=line.split('|')
+            i,j,k,l,result=heads.split()
+            left=literals(json.loads(x))
+            right=literals(json.loads(y))
+            calls.append(f'gc_frames_pair(limit: 4294967295, left_namespace: {i}, left_index: {j}, left: {left}, right_namespace: {k}, right_index: {l}, right: {right})=={result}')
+    elif name=='batch':
         calls=[]
         for start in range(0,len(lines),5):
             data=[json.loads(line) for line in lines[start:start+5]]
@@ -157,9 +166,25 @@ def replay(name):
             assert len(data)==9 and all(item[0]==n for item in data)
             trace=literals([v for item in data for v in item[1:]])
             calls.append(f'gc_frames_field_trace(n: {n}, expected: {trace})')
-        for line in (here/'fixes.txt').read_text().splitlines():
+        for row in (here/'keys.txt').read_text().splitlines():
+            raw=json.loads(row.split('|')[-1])
+            calls.append(f'gc_frames_key_roundtrip(key: {literals(raw)})')
+        # Use the joined conflict decision for mixed Look types.
+        tests.append((home/'publish.lsrk').read_text().split('@export_abi')[1])
+        scope,mixed,entity,*runs=(here/'fixes.txt').read_text().splitlines()
+        parts,key=scope.split('|')
+        ns,index=parts.split()
+        owner=f'namespace: {ns}, index: {index}, key: {literals(json.loads(key))}'
+        for record in [mixed,entity]:
+            kind,refused=record.split()
+            instance='true' if kind=='mixed' else 'false'
+            calls.append(f'gc_frames_initial_conflict({owner}, instance: {instance}, refused: {refused})')
+        branch=[list(map(int,r.split())) for r in (here/'outside.txt').read_text().splitlines() if r.startswith('6 ')]
+        assert len(branch)==4
+        calls.append(f'gc_frames_branch(trace: {literals([v for row in branch for v in row])})')
+        for line in runs:
             instance,full,seed,remove,answer=line.split()
-            calls.append(f'gc_frames_competition(instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
+            calls.append(f'gc_frames_competition({owner}, instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
     elif name=='copies':
         calls=copy_cases(list(map(json.loads,lines)))
     elif name=='declarations':
@@ -188,9 +213,15 @@ def replay(name):
 
 
 def providers(name):
+    if name=='pair':
+        core=Path(os.environ.get('FRAMES_CORE',home.parent))
+        return [core/'shared'/(part+'.lsrk') for part in ('payload','instance')]
     if name not in {'batch','staging','copies','declarations','machine','instances','field'}: return []
     core=Path(os.environ.get('FRAMES_CORE',home.parent))
     sources=[core/'shared'/(part+'.lsrk') for part in ('look_buffer','boxes','equality','declaration')]
+    if name in ('staging','instances','field'):
+        sources.extend(core/'shared'/(part+'.lsrk') for part in
+                       ('typed','arguments','calls','presentation','payload','instance'))
     if name in ('instances','field'): sources.append(home/'staging.lsrk')
     return sources
 
@@ -210,6 +241,7 @@ def digest(name):
     if name=='field':
         for src in ['field.txt','field.py','field.mjs','watch.h','field.c']:
             sha.update((here/src).read_bytes())
+    if name=='pair': sha.update((here/'owners.rs').read_bytes())
     if name=='machine': sha.update((home/'cleanup.lsrk').read_bytes())
     for part in [(home/(name+'.lsrk')).read_bytes(),replay(name).encode()]:
         sha.update(part)
@@ -235,6 +267,8 @@ def check(name, check_cases, full):
         # that name so a compiler diagnostic cannot count as a witness.
         if row['was'].startswith('gc_buffer_stage('):
             lines[0]=lines[0].replace(', gc_buffer_stage,',',')
+        if row['was'].startswith('gc_calls_present('):
+            lines=[s.replace(', gc_calls_present\n','\n') for s in lines]
         Path(src.name).write_text(''.join(lines))
         cmd=[os.environ['LASER'],'test','tests.lsrk']
         result=sp.run(cmd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,timeout=300)
@@ -264,7 +298,7 @@ def build(run):
             approved=result['lean_approved_sites']
             counts[name][target]=dict(approved=approved,residual=result['lean_total_sites']-approved)
             args=['--emit-abi',name+'_abi'] if target=='native64' else ['-o',name+'.wasm']
-            if name=='field' and target=='native64': args.extend(['--static-lib','libfield.a'])
+            if name in ('field','pair','staging') and target=='native64': args.extend(['--static-lib','lib'+name+'.a'])
             run(1,os.environ['LASER'],'build',app,'--release','--lean',flag,*args)
     print(counts,flush=True)
     return counts

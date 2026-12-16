@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/flags_api.lsrk	7	1	dir.len==0 or dir[0]>(dir.len-1)/2	true	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	1	==	!=	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	1	>	>=	refused	2	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	1	dir.len==0 or dir[0]>(dir.len-1)/2	false	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	1	or	and	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	2	-	+	SURVIVED	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	1	2	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	0	1	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	2	3	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	2	1	SURVIVED	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	0	1	refused	3	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	0	1	refused	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	7	3	1	0	SURVIVED	1	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0
+shared/flags_api.lsrk	8	3	0	1	refused	2	let s=AhPathFlags(rows:AhNodeRows(count:dir[0],used:dir[0]))
+shared/flags_api.lsrk	8	3	0	1	refused	2	let s=AhPathFlags(rows:AhNodeRows(count:dir[0],used:dir[0]))
+shared/flags_api.lsrk	14	1	dir.len==0	false	refused	2	if dir.len==0: return 0xffffffffffffffff
+shared/flags_api.lsrk	14	1	dir.len==0	true	refused	1	if dir.len==0: return 0xffffffffffffffff
+shared/flags_api.lsrk	14	1	==	!=	refused	1	if dir.len==0: return 0xffffffffffffffff
+shared/flags_api.lsrk	14	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if dir.len==0: return 0xffffffffffffffff
+shared/flags_api.lsrk	14	3	0	1	refused	2	if dir.len==0: return 0xffffffffffffffff
+shared/flags_api.lsrk	14	3	0xffffffffffffffff	0x10000000000000000	refused	0	if dir.len==0: return 0xffffffffffffffff
+shared/flags_api.lsrk	15	3	0	1	SURVIVED	1	var s=AhPathFlags(rows:AhNodeRows(count:0,used:0))
+shared/flags_api.lsrk	15	3	0	1	SURVIVED	2	var s=AhPathFlags(rows:AhNodeRows(count:0,used:0))
+shared/flags_api.lsrk	20	1	false	true	refused	2	if dir.len==0: return false
+shared/flags_api.lsrk	20	1	dir.len==0	false	refused	1	if dir.len==0: return false
+shared/flags_api.lsrk	20	1	dir.len==0	true	refused	2	if dir.len==0: return false
+shared/flags_api.lsrk	20	1	==	!=	refused	2	if dir.len==0: return false
+shared/flags_api.lsrk	20	3	0	1	refused	1	if dir.len==0: return false
+shared/flags_api.lsrk	22	1	==	!=	refused	1	return s.rows.count==0
+shared/flags_api.lsrk	22	3	0	1	refused	2	return s.rows.count==0
+shared/flags_api.lsrk	26	1	>=	>	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	1	bank.len==0 or bank[0]>=bank.len	true	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	1	bank.len==0 or bank[0]>=bank.len	false	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	1	or	and	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	1	==	!=	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	3	0xffffffff	0x100000000	refused	0	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	3	0	1	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	3	0xffffffff	0xfffffffe	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	26	3	0	1	refused	1	if bank.len==0 or bank[0]>=bank.len: return 0xffffffff
+shared/flags_api.lsrk	27	3	0	1	refused	1	return bank[0]

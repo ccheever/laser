@@ -1,0 +1,29 @@
+from "faces.lsrk" import AhFaceCursor, ah_faces_create, ah_faces_request, ah_faces_reply
+
+fn ah_face_save(edit st: Slice[u32],s: AhFaceCursor) -> unit:
+	requires st.len>=2
+	st[0]=s.sent
+	st[1]=0
+	if s.pending: st[1]=1
+
+@export_abi
+pub fn ah_face_reset(edit st: Slice[u32]) -> bool:
+	if st.len<2: return false
+	ah_face_save(edit st:,s:ah_faces_create())
+	return true
+
+@export_abi
+pub fn ah_face_start(edit st: Slice[u32],whole: bool) -> u64:
+	if st.len<2: return 0xffffffffffffffff
+	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+	let result=ah_faces_request(edit s:,whole:)
+	ah_face_save(edit st:,s:)
+	return result
+
+@export_abi
+pub fn ah_face_commit(edit st: Slice[u32],count: u32,written: i64) -> bool:
+	if st.len<2: return false
+	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+	let result=ah_faces_reply(edit s:,count:,written:)
+	ah_face_save(edit st:,s:)
+	return result

@@ -73,27 +73,19 @@ fn la_simple_tree_insert_shared(edit m: Slice[u64], edit h: Slice[u64], parent: 
 		p=parent.node.index+1
 		if not la_tree_reserve_child(edit m:, edit h:, r: la_tree_row(p-1)):
 			return la_tree_none()
+	if h[id-1]==0xffffffffffffffff: return la_tree_none()
 	let _=la_tree_hold(edit h:, id:)
-	var i=as_u32(m[1])
-	var generation: u64=0
-	if m[2]==0:
-		m[1]=m[1]+1
-	else:
-		i=as_u32(m[2])-1
-		generation=m[la_tree_row(i)]
-		m[2]=m[la_tree_row(i)+2]
-	let r=la_tree_row(i)
-	for j in 0..<LA_TREE_ROW:
-		m[r+j]=0
-	m[r]=generation
-	m[r+1]=1
-	m[r+2]=as_u64(p)
-	m[r+3]=m[0]
-	m[r+4]=m[0]
-	m[r+5]=as_u64(id)
+	var row: FixedArray[u64, 56]=fixed_new()
+	row[2]=as_u64(p)
+	row[5]=as_u64(id)
+	let issued=la_tree_claim(edit m:, edit row: row.as_mut_slice())
+	if not issued.present:
+		let _=la_tree_drop(edit h:, id:)
+		return la_tree_none()
+	let key=issued.node
+	let r=la_tree_row(key.index)
 	let proof=la_tree_set_local(edit m:, h:, r:, s:, t: la_tree_init_text_style())
 	let _=la_tree_store_proof(edit m:, at: r+30, p: proof)
-	let key=la_tree_key(m:, i:)
 	if p!=0:
 		let pr=la_tree_row(p-1)
 		let pos=as_u32(m[pr+18])
@@ -175,6 +167,7 @@ fn la_simple_tree_remove(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey,
 	let _=la_tree_detach(edit m:, edit h:, key:, edit crossed: pending, local: false)
 	pending[0]=la_tree_pack(key)
 	n=1
+	var taken: FixedArray[u64, 56]=fixed_new()
 	while n>0:
 		n=n-1
 		let k=la_tree_unpack(pending[n])
@@ -183,12 +176,10 @@ fn la_simple_tree_remove(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey,
 		for i in 0..<count:
 			pending[n+i]=h[as_u32(m[r+17])+i]
 		n=n+count
-		let _=la_tree_drop_fields(edit h:, m:, r:)
-		let _=la_tree_drop(edit h:, id: as_u32(m[r+17]))
-		m[r]=m[r]+1
-		m[r+1]=0
-		m[r+2]=m[2]
-		m[2]=as_u64(k.index+1)
+		taken[1]=0
+		if not la_tree_transfer(edit m:, key: k, undo: false, grew: false, edit row: taken.as_mut_slice()): return false
+		let _=la_tree_drop_fields(edit h:, m: taken.as_slice(), r: 0)
+		let _=la_tree_drop(edit h:, id: as_u32(taken[17]))
 		let _=la_tree_journal(edit m:, edit removed:, key: k)
 	m[3]=m[3]+%1
 	return true

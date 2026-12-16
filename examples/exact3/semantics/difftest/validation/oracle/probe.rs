@@ -31,6 +31,10 @@ fn lower(s:&str,bytes:&[u8],print:bool) {
 }
 fn main(){
     SKIP.set(std::env::args().nth(1).unwrap_or_default()).unwrap();
+    let all:Vec<u8>=(0..=255).collect();
+    for width in [1,2,3,7,128,255,256,257] {
+        assert_eq!(adapt::hex_parts(&all,width),stock::hex(&all));
+    }
     let cases=["", "BOTH", "BOTH handler-c a: vm `xx` / error: `yy", "BOTH k n a`","STRUCT k n at 1: rust store 2, lean read 4",
         "STRUCT k n no colon `x`","STRUCT a-b-c n x: , , ", "REFUSED  abc  `a","REFUSED cmd x hello `foo` and `💡`",
         "DIVERGE x x `````", "  ", "STRUCT - : a: r, l", "BOTH a b: q`", "T a-b n k``", "X  1 \r\n\0"];

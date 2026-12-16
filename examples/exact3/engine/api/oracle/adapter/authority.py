@@ -10,27 +10,20 @@ def adapt(auth):
     auth=auth.replace('BuildHasher, Hasher, RandomState','BuildHasher, RandomState')
     auth=auth.replace('CapabilityInfo, Class, Kind','CapabilityInfo, Kind')
     auth=splice(auth,'pub fn construction(', """
-        static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-        let mut lock=None;
+        static SERIAL:std::sync::Mutex<ea_k::EaSerial>=std::sync::Mutex::new(ea_k::EaSerial{value:0});
         let mut state=[0,self.stamp.map_or(0,|s|s.0.get()),self.generation,0,0];
-        let mut done=0;
-        loop {
-            done=ea_k::ea_mint_step(done,&mut state).unwrap();
-            match done {
-                0=>break,
-                1=>{let serial=SERIAL.lock().unwrap();state[0]=*serial;lock=Some(serial);}
-                2=>{
-                    let entropy=RandomState::new();
-                    state[3]=entropy.hash_one(0u64);
-                    state[4]=entropy.hash_one(1u64);
-                }
-                3=>{*lock.take().unwrap()=state[0];}
-                4=>drop(lock.take()),
-                _=>panic!("reply construction identity space exhausted"),
+        match ea_k::ea_mint_step(0,&mut state).unwrap(){
+            0=>(),
+            1=>{
+                let entropy=RandomState::new();
+                let m=ea_k::ea_mint_locked(&mut *SERIAL.lock().unwrap(),
+                    entropy.hash_one(0u64),entropy.hash_one(1u64)).unwrap();
+                self.stamp=Some(ReplyStamp(NonZeroU64::new(m.stamp)
+                    .expect("reply construction identity space exhausted")));
+                self.generation=m.generation;
             }
+            _=>unreachable!()
         }
-        self.stamp=NonZeroU64::new(state[1]).map(ReplyStamp);
-        self.generation=state[2];
         Construction{session,generation:self.generation,stamp:self.stamp.unwrap()}
     """)
     auth=splice(auth,'fn issue_kind(', """

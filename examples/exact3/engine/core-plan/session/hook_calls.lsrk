@@ -1,0 +1,17 @@
+// The provider number is a loan into this session. Keep marker
+// absence distinct from an installed hook with no marked sites.
+pub fn cp_session_hook_mode(provider, action: u32, present: bool) -> u32:
+	facets no_gc
+	var call=cp_hook_action(provider:, action:)
+	if call.phase==1:
+		if not cp_hook_markers(edit call:, provider:, action:, present:): return 0
+	else if present: return 0
+	if call.phase==3: return 7
+	return 6
+
+// Each settle invocation has its own conclusion. The caller must
+// send the result after rollback and before installing a success.
+pub fn cp_session_hook_commit(provider: u32, refused: bool) -> u64:
+	facets no_gc
+	var commit=cp_hook_commit(provider:)
+	return cp_hook_commit_concluded(edit commit:, refused:)

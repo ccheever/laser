@@ -45,7 +45,7 @@ def rustc(source,binary,extra=()):
             msg=json.loads(line)
             if msg.get('profile',{}).get('opt_level')=='0': continue
             for f in msg.get('filenames',[]):
-                if f.endswith('.rlib') and Path(f).name.startswith(('libserde_json-', 'libexact_forma-', 'libcontract_lower-')):
+                if f.endswith('.rlib') and Path(f).name.startswith(('libserde_json-', 'libexact_forma-', 'libcontract_lower-', 'libcontract_types-', 'libcontract_syntax-')):
                     args.extend(['--extern',msg['target']['name']+'='+f])
     for name in ['contract','exact_plan']:
         lib=next(x for x in files if x.name=='lib'+name+'.rlib' or x.name.startswith('lib'+name+'-'))
@@ -65,7 +65,7 @@ def build():
     s=run(1,[laser,'build','emit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libemit.a'])
     a,b=map(int,re.search(r'LEAN (\d+)/(\d+)',s).groups())
     report.update(approved=a,residual=b-a)
-    names=['rust','rust_json','rust_with_options','module_rust','typescript','typescript_exporting','emit_invalid','emit_driver','emit_batch','emit_overlay','emit_lease']
+    names=['rust','rust_json','rust_with_options','module_rust','typescript','typescript_exporting','emit_invalid','emit_driver','emit_batch','emit_overlay','emit_lease','emit_editor']
     exports=sum((['--wasm-export','laser_cli_'+n] for n in names),[])
     run(1,[laser,'build','emit.lsrk','--lean','--release','--target=wasm32',*exports,'-o','emit.wasm'])
     return code
@@ -166,7 +166,7 @@ def record_integration():
     if results['only_adapter']:
         report['failed_steps'].append('adapter-only failures')
     for name in ('stock_runtime','adapter_runtime'):
-        if results[name]['exit'] or not results[name]['answers'] or results[name]['generated_per_client']<1000000:
+        if results[name]['exit'] or not results[name]['answers'] or results[name]['generated_per_client']<1000000 or results[name]['checked_owner_cases']<1000000:
             report['failed_steps'].append(name)
     if results['stock_runtime']['answers']!=results['adapter_runtime']['answers']:
         report['failed_steps'].append('runtime count')
