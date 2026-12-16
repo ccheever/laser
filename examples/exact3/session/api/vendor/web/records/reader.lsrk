@@ -1,0 +1,111 @@
+// One temporary row per value and key. Object names stay in source order
+// until the typed reader has decided which duplicates are legal.
+record WebRecordsToken:
+	tag: u32
+	start: u32
+	end: u32
+	next: u32
+	bits: u64
+
+fn web_records_parse(s: Slice[u8], edit rows: Arena[WebRecordsToken], edit cursor: u32) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var stack: FixedArray[u32,128]=fixed_new()
+	if not rows.push(WebRecordsToken(tag: 0,start: 0,end: 0,next: 0,bits: 0)): return 1
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		cursor=state[0]
+		if tag==0 or tag>=16: return tag
+		let depth=state[1]
+		if tag==2 or tag==4:
+			let slot=stack[depth+1]
+			var row=rows.at(slot)
+			row.end=state[4]
+			row.next=rows.len
+			rows[slot]=row
+		else:
+			if tag==1 or tag==3: stack[depth]=rows.len
+			let bits=as_u64(state[5])|(as_u64(state[6])<<32)
+			if not rows.push(WebRecordsToken(tag:,start: state[3],end: state[4],next: rows.len+1,bits:)): return 1
+	return 1
+
+fn web_records_matches(s: Slice[u8], token: WebRecordsToken, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if token.tag!=5 and token.tag!=6: return false
+	var i=token.start+1
+	var j: u32=0
+	while i<token.end-1:
+		if j==key.len: return false
+		let x=base_unit(s:,at: i)
+		let y=base_scalar(s: key,at: j)
+		if as_u32(x)!=as_u32(y)+1: return false
+		i=as_u32(x>>32)
+		j=as_u32(y>>32)
+	return j==key.len
+
+// Zero names the absent row. A second known field is invalid for structs.
+fn web_records_get(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let parent=t.at(obj)
+	if parent.tag!=3: return 0
+	var i=obj+1
+	var found: u32=0
+	while i<parent.next:
+		if web_records_matches(s:, token: t.at(i), key:):
+			if found!=0: return 0
+			found=i+1
+		let value=t.at(i+1)
+		i=value.next
+	return found
+
+fn web_records_count(t: Arena[WebRecordsToken], obj: u32) -> u32:
+	facets no_gc, fuel
+	let parent=t.at(obj)
+	var i=obj+1
+	var count: u32=0
+	while i<parent.next:
+		if parent.tag==3: i+=1
+		let item=t.at(i)
+		i=item.next
+		count+=1
+	return count
+
+fn web_records_triple(a,b,c: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:, edit dst:, s: a)
+	web_records_put(edit w:, edit dst:, s: b)
+	web_records_put(edit w:, edit dst:, s: c)
+	return host_result(w)
+
+// Serde struct visitors also accept sequences in declaration order.
+// Step by subtree end, since one field may itself be a map or list.
+fn web_records_member(s: Slice[u8], t: Arena[WebRecordsToken], obj, index: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let parent=t.at(obj)
+	if parent.tag!=1: return web_records_get(s:,t:,obj:,key:)
+	var i=obj+1
+	var field: u32=0
+	while i<parent.next:
+		if field==index: return i
+		let item=t.at(i)
+		i=item.next
+		field+=1
+	return 0
+
+// An absent optional field and a duplicate both have no unique lookup.
+// A struct visitor must reject the duplicate at the second key.
+fn web_records_duplicate(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let parent=t.at(obj)
+	if parent.tag!=3: return 0
+	var i=obj+1
+	var seen=false
+	while i<parent.next:
+		let field=t.at(i)
+		if web_records_matches(s:,token: field,key:):
+			if seen: return field.end
+			seen=true
+		let value=t.at(i+1)
+		i=value.next
+	return 0

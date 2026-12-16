@@ -31,7 +31,7 @@ def check_peers(root, exact):
     providers = {
         "host": "session/host", "session": "session", "scene": "scene",
         "diag": "diag", "engine": "engine/api", "style": "engine/style/api",
-        "studio": "studio/api",
+        "studio": "studio/api", "web": "web",
     }
     vendor = root/"vendor"
     files = {path.relative_to(vendor) for path in vendor.rglob("*")

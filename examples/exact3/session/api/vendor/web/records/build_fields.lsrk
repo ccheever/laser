@@ -1,0 +1,183 @@
+// Typed layout after receipt validation. Text is two offsets in pool.
+// Null, number and text cells use the same tags as the diagnostic carrier.
+record WebRecordsOutput:
+	n: u32
+	at: u32
+	bad: bool
+
+fn web_records_number(x: u64, edit o: WebRecordsOutput, edit cells: Slice[u64]) -> unit:
+	if cells.len-o.n<2:
+		o.bad=true
+		return
+	cells[o.n]=9
+	cells[o.n+1]=x
+	o.n+=2
+
+fn web_records_value(s: Slice[u8], v: WebRecordsToken, edit o: WebRecordsOutput, edit cells: Slice[u64], edit pool: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if cells.len-o.n<2:
+		o.bad=true
+		return
+	cells[o.n]=7
+	cells[o.n+1]=0
+	if v.tag==5 or v.tag==6:
+		let end=web_records_unquote(s:,begin: v.start,end: v.end,at: o.at,edit pool:)
+		if end<0:
+			o.bad=true
+			return
+		cells[o.n]=6
+		cells[o.n+1]=as_u64(o.at)|(as_u64(end)<<32)
+		o.at=as_u32(end)
+	else if v.tag==9:
+		cells[o.n]=9
+		cells[o.n+1]=v.bits
+	else if v.tag==8 or v.tag==12:
+		cells[o.n]=9
+		if v.tag==8: cells[o.n+1]=1
+	o.n+=2
+
+fn web_records_column(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, key: Slice[u8], edit o: WebRecordsOutput, edit cells: Slice[u64], edit pool: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let v=t.at(web_records_get(s:,t:,obj:,key:))
+	web_records_value(s:,v:,edit o:,edit cells:,edit pool:)
+
+fn web_records_build_input(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, edit o: WebRecordsOutput, edit cells: Slice[u64], edit pool: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	web_records_column(s:,t:,obj:,key: b"file",edit o:,edit cells:,edit pool:)
+	let index=web_records_get(s:,t:,obj:,key: b"range")
+	let r=t.at(index)
+	if r.tag==1:
+		for i in 1..<5:
+			let x=t.at(index+i)
+			web_records_number(x: x.bits,edit o:,edit cells:)
+	else: web_records_value(s:,v: r,edit o:,edit cells:,edit pool:)
+
+// BTreeMap iteration order and last value on duplicate decoded keys.
+// The normal receipt is already sorted. Insertions append in that case.
+fn web_records_prior(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, edit o: WebRecordsOutput, edit cells: Slice[u64], edit pool: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var order: Arena[u32]=arena_new(0)
+	let inputs=t.at(obj)
+	var i=obj+1
+	while i<inputs.next:
+		let k=t.at(i)
+		var j=order.len
+		var replace=false
+		while j!=0:
+			let prev=t.at(order.at(j-1))
+			let diff=base_key_order(s:,left: prev.start,right: k.start)
+			if diff<0: break
+			j-=1
+			if diff==0:
+				replace=true
+				break
+		if not replace:
+			if not order.push(i):
+				o.bad=true
+				return
+			var h=order.len-1
+			while h>j:
+				let before=order.at(h-1)
+				order[h]=before
+				h-=1
+		order[j]=i
+		let next=t.at(i+1)
+		i=next.next
+	web_records_number(x: as_u64(order.len),edit o:,edit cells:)
+	for j in 0..<order.len:
+		let row=order.at(j)
+		web_records_value(s:,v: t.at(row),edit o:,edit cells:,edit pool:)
+		var kind: u64=1
+		if web_records_matches(s:,token: t.at(row+2),key: b"binary"): kind=2
+		web_records_number(x: kind,edit o:,edit cells:)
+		web_records_value(s:,v: t.at(row+3),edit o:,edit cells:,edit pool:)
+
+@export_abi
+pub fn web_records_build_fields(s: Slice[u8], edit cells: Slice[u64], edit pool: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var t: Arena[WebRecordsToken]=arena_new(0)
+	var pos: u32=0
+	if web_records_parse(s:,edit rows: t,edit cursor: pos)!=0: return -3
+	if web_records_validate(s:,t:,toolchain: b"",app: b"",target: b"",app_mode: 0,dev: 0,ino: 0,seconds: 0,nanos: 0)==1: return -3
+	var o=WebRecordsOutput(n: 0,at: 0,bad: false)
+	let build=web_records_member(s:,t:,obj: 1,index: 3,key: b"build")
+	let steps=web_records_get(s:,t:,obj: build,key: b"steps")
+	if web_records_steps(s:,t:,obj: steps)!=1: return -3
+	let step=steps+1
+	web_records_column(s:,t:,obj: build,key: b"target",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj: build,key: b"key",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj: build,key: b"previous_key",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj: step,key: b"name",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj: step,key: b"status",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj: step,key: b"reason",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj: step,key: b"elapsed_ms",edit o:,edit cells:,edit pool:)
+	let changes=web_records_get(s:,t:,obj: step,key: b"inputs")
+	let list=t.at(changes)
+	web_records_number(x: as_u64(web_records_count(t:,obj: changes)),edit o:,edit cells:)
+	var i=changes+1
+	while i<list.next:
+		web_records_build_input(s:,t:,obj: i,edit o:,edit cells:,edit pool:)
+		let row=t.at(i)
+		i=row.next
+	let wasm=web_records_member(s:,t:,obj: 1,index: 5,key: b"app_data_wasm_sha256")
+	web_records_value(s:,v: t.at(wasm),edit o:,edit cells:,edit pool:)
+	let urls=web_records_member(s:,t:,obj: 1,index: 6,key: b"enumerated_urls")
+	let seq=t.at(urls)
+	web_records_number(x: as_u64(web_records_count(t:,obj: urls)),edit o:,edit cells:)
+	for j in urls+1..<seq.next:
+		web_records_value(s:,v: t.at(j),edit o:,edit cells:,edit pool:)
+	web_records_prior(s:,t:,obj: web_records_member(s:,t:,obj: 1,index: 4,key: b"inputs"),edit o:,edit cells:,edit pool:)
+	web_records_product_fields(s:,t:,obj: web_records_get(s:,t:,obj: build,key: b"publication"),edit o:,edit cells:,edit pool:)
+	if o.bad: return -1
+	return as_i64(o.n)
+
+fn web_records_publication(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32) -> bool:
+	facets no_gc, fuel
+	let row=t.at(obj)
+	if row.tag==0 or row.tag==7: return true
+	if row.tag!=3: return false
+	let map=web_records_get(s:,t:,obj:,key: b"selection")
+	let selection=t.at(map)
+	if selection.tag!=3: return false
+	var i=map+1
+	while i<selection.next:
+		let value=t.at(i+1)
+		if value.tag!=6: return false
+		i=value.next
+	let cache=t.at(web_records_get(s:,t:,obj:,key: b"cache_key"))
+	let exe=t.at(web_records_get(s:,t:,obj:,key: b"executable_bytes"))
+	let bundle=t.at(web_records_get(s:,t:,obj:,key: b"bundle_bytes"))
+	let opened=t.at(web_records_get(s:,t:,obj:,key: b"open_reused"))
+	let installed=t.at(web_records_get(s:,t:,obj:,key: b"reinstalled"))
+	let change=web_records_get(s:,t:,obj:,key: b"plan_replaced_in_place")
+	let plan=t.at(change)
+	let revision=t.at(web_records_get(s:,t:,obj:,key: b"live_plan_revision"))
+	if cache.tag!=6 or exe.tag!=9 or bundle.tag!=9: return false
+	if opened.tag!=0 and opened.tag!=7 and opened.tag!=8 and opened.tag!=12: return false
+	if installed.tag!=0 and installed.tag!=8 and installed.tag!=12: return false
+	if revision.tag!=0 and revision.tag!=7 and revision.tag!=9: return false
+	return plan.tag==0 or plan.tag==7 or web_records_input_row(s:,t:,obj: change)
+
+fn web_records_product_fields(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, edit o: WebRecordsOutput, edit cells: Slice[u64], edit pool: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let record_row=t.at(obj)
+	if record_row.tag!=3:
+		web_records_value(s:,v: record_row,edit o:,edit cells:,edit pool:)
+		return
+	let map=web_records_get(s:,t:,obj:,key: b"selection")
+	let selection=t.at(map)
+	web_records_number(x: as_u64(web_records_count(t:,obj: map)),edit o:,edit cells:)
+	for i in map+1..<selection.next:
+		web_records_value(s:,v: t.at(i),edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj:,key: b"cache_key",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj:,key: b"executable_bytes",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj:,key: b"bundle_bytes",edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj:,key: b"open_reused",edit o:,edit cells:,edit pool:)
+	let installed=t.at(web_records_get(s:,t:,obj:,key: b"reinstalled"))
+	if installed.tag==0: web_records_number(x: 0,edit o:,edit cells:)
+	else: web_records_value(s:,v: installed,edit o:,edit cells:,edit pool:)
+	let change=web_records_get(s:,t:,obj:,key: b"plan_replaced_in_place")
+	let plan=t.at(change)
+	if plan.tag==3: web_records_build_input(s:,t:,obj: change,edit o:,edit cells:,edit pool:)
+	else: web_records_value(s:,v: plan,edit o:,edit cells:,edit pool:)
+	web_records_column(s:,t:,obj:,key: b"live_plan_revision",edit o:,edit cells:,edit pool:)

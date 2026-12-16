@@ -1,0 +1,128 @@
+// A Durable holder followed by two citations. The first input is a
+// Studio declaration with one scenario. The second is a typed event.
+pub fn test_sa_project() -> bool:
+	var words: FixedArray[u64, 34]=fixed_new()
+	words[0]=42
+	words[4]=2
+	words[5]=1
+	words[6]=1
+	words[7]=42
+	words[8]=90
+	words[9]=2
+	words[12]=1
+	words[13]=1
+	words[14]=1
+	words[15]=1
+	words[16]=1
+	words[17]=2
+	words[21]=1
+	words[22]=1
+	words[23]=0
+	words[24]=1
+	words[25]=0
+	words[26]=1
+	words[27]=2
+	words[28]=91
+	words[29]=0
+	words[30]=6
+	words[31]=3
+	words[32]=78
+	var stack: FixedArray[u64, 72]=fixed_new()
+	var p=sa_projection(words: 33, bytes: 9)
+	for i in 0..<33:
+		let code=sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: as_u64(i), page: words.as_slice().tail(i).take(1))
+		if i<32 and code!=1: return false
+		if i==32 and code!=2: return false
+	if p.sequence!=78 or p.row.ticket!=42 or p.row.issued.turn!=90: return false
+	if p.row.issued.input.words!=11 or p.row.issued.input.bytes!=3 or p.row.issued.input.word!=10: return false
+	if p.row.variant!=1 or p.row.handler.start!=5 or p.row.handler.bytes!=1: return false
+	if not p.row.has_from or p.row.source.bytes!=0 or not p.row.settled or p.row.how!=2: return false
+	if p.row.by.turn!=91 or p.row.by.tag!=6 or p.row.because.start!=6: return false
+	var slot=sa_request_slot()
+	var other=sa_request_slot()
+	var row=p.row
+	if sa_request_find(slot:, version: 0, edit row:)!=0: return false
+	if not sa_request_install(edit slot:, p:, backing: 88): return false
+	if not sa_request_install(edit slot: other, p:, backing: 99): return false
+	if sa_request_find(slot:, version: 1, edit row:)!=88 or row.ticket!=42: return false
+	p.row.ticket=77
+	if not sa_request_install(edit slot:, p:, backing: 100): return false
+	if sa_request_find(slot:, version: 1, edit row:)!=0: return false
+	if sa_request_find(slot:, version: 2, edit row:)!=100 or row.ticket!=77: return false
+	if sa_request_find(slot: other, version: 1, edit row:)!=99 or row.ticket!=42: return false
+	if sa_request_retire(edit slot:, version: 1): return false
+	if not sa_request_retire(edit slot:, version: 2): return false
+	if sa_request_find(slot:, version: 2, edit row:)!=0: return false
+	slot.version=18446744073709551615
+	if sa_request_install(edit slot:, p:, backing: 1): return false
+	var text: FixedArray[u8,3]=fixed_new()
+	if sa_extent_read(field: row.because, done: 0, first: 5, page: b"xyz", edit dst: text.as_mut_slice())!=2: return false
+	if sa_extent_read(field: row.because, done: 2, first: 8, page: b"ab", edit dst: text.as_mut_slice().tail_mut(2))!=1: return false
+	var part: FixedArray[u64, 1]=fixed_new()
+	if sa_extent_words(field: row.by.input, done: 0, first: 0, page: words.as_slice(), edit dst: part.as_mut_slice())!=1: return false
+	return part[0]==6 and text.as_slice().eq_at(0,b"yza")
+
+pub fn test_sa_project_wide() -> bool:
+	var w: FixedArray[u64,15]=fixed_new()
+	w[5]=1
+	w[6]=18446744073709551615
+	w[8]=4294967297
+	w[9]=6
+	w[10]=3
+	w[11]=1
+	w[12]=2
+	w[14]=3
+	var p=sa_projection(words: 15, bytes: 4294967299)
+	var stack: FixedArray[u64,72]=fixed_new()
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=2: return false
+	if p.row.settled or p.row.issued.tag!=6 or p.row.source.start!=4294967297: return false
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if sa_extent_read(field: p.row.source, done: 0, first: 4294967296, page: b"abc", edit dst: buf.as_mut_slice())!=2: return false
+	let expired=sa_expired(ticket: p.row.ticket, generation: 0, cap_bytes: 16777216, has_generation: true, uncertain: true)
+	return buf[0]==98 and buf[1]==99 and expired.ticket==18446744073709551615 and expired.has_generation and expired.uncertain and expired.cap_bytes==16777216
+
+pub fn test_sa_project_refuse() -> bool:
+	var w: FixedArray[u64,14]=fixed_new()
+	w[5]=1
+	w[9]=6
+	w[10]=2
+	var stack: FixedArray[u64,72]=fixed_new()
+	var p=sa_projection(words: 14, bytes: 0)
+	var slot=sa_request_slot()
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice().take(6))!=1: return false
+	if sa_request_install(edit slot:, p:, backing: 1): return false
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 5, page: w.as_slice().tail(6))!=0: return false
+	p=sa_projection(words: 14, bytes: 0)
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=2: return false
+	if sa_request_install(edit slot:, p:, backing: 0): return false
+	for i in 0..<14:
+		if i<4 or i==6 or i==7 or i==13: continue
+		let old=w[i]
+		w[i]=100
+		p=sa_projection(words: 14, bytes: 0)
+		if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
+		if sa_request_install(edit slot:, p:, backing: 1): return false
+		w[i]=old
+	p=sa_projection(words: 14, bytes: 1)
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
+	p=sa_projection(words: 14, bytes: 0)
+	return sa_project_page(edit p:, edit stack: stack.as_mut_slice().take_mut(2), first: 0, page: w.as_slice())==0
+
+pub fn test_sa_page_limits() -> bool:
+	var w: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,72]=fixed_new()
+	var p=sa_projection(words: 4, bytes: 0)
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice().take(0))!=0: return false
+	p=sa_projection(words: 1, bytes: 0)
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0 or p.word!=0: return false
+	p=sa_projection(words: 4, bytes: 0)
+	p.start=1
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
+	p=sa_projection(words: 4, bytes: 0)
+	p.depth=25
+	if sa_project_page(edit p:, edit stack: stack.as_mut_slice(), first: 0, page: w.as_slice())!=0: return false
+	p=sa_projection(words: 4, bytes: 0)
+	if not sap_field(edit p:, edit stack: stack.as_mut_slice(), t: 4): return false
+	if sap_child(edit p:, edit stack: stack.as_mut_slice(), value: 65535)!=2: return false
+	if not sap_field(edit p:, edit stack: stack.as_mut_slice(), t: 4): return false
+	return sap_child(edit p:, edit stack: stack.as_mut_slice(), value: 65536)==0

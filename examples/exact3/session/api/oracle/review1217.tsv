@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+shared/requested.lsrk	85	1	not	(removed)	refused	0	if not sap_field(edit p:, edit stack:, t: t-100): return 0
+shared/requested.lsrk	114	1	==	!=	refused	0	else if t==4:
+shared/requested.lsrk	181	1	step==20	false	refused	0	else if step==20: p.sequence=x
+shared/requested.lsrk	181	1	==	!=	refused	0	else if step==20: p.sequence=x
+shared/requested.lsrk	189	1	or	and	refused	0	if p.step>=21 or p.depth>stack.len/3 or first!=p.word or p.start>p.bytes or first>p.words or page.len==0 or as_u64(page.len)>p.words-first:
+shared/requested.lsrk	247	1	>	>=	SURVIVED	2	if as_u64(n)>field.words-done: n=as_u32(field.words-done)
+shared/messages.lsrk	54	1	<	<=	refused	3	return v.first<v.stop
+shared/messages.lsrk	73	1	and	or	refused	3	if kind!=10 and kind!=11 and kind!=33 and kind!=35 and kind!=36 and kind!=37 and kind!=38 and kind!=40 and kind!=41: return -2
+shared/messages.lsrk	73	1	!=	==	refused	3	if kind!=10 and kind!=11 and kind!=33 and kind!=35 and kind!=36 and kind!=37 and kind!=38 and kind!=40 and kind!=41: return -2
+shared/messages.lsrk	73	1	and	or	refused	3	if kind!=10 and kind!=11 and kind!=33 and kind!=35 and kind!=36 and kind!=37 and kind!=38 and kind!=40 and kind!=41: return -2
+shared/messages.lsrk	85	1	parent.stop>s.len or parent.first>=parent.stop or s[parent.first]!=123	false	refused	3	if parent.stop>s.len or parent.first>=parent.stop or s[parent.first]!=123: return sa_absent()
+shared/messages.lsrk	187	1	and	or	refused	3	if kind!=10 and kind!=35: return -2
+shared/until.lsrk	36	1	true	false	refused	3	return true
+shared/until.lsrk	75	1	<	<=	refused	0	for i in row.plan.first..<row.plan.stop:
+shared/until.lsrk	87	1	wait.tag!=0	true	refused	3	if wait.tag!=0: return 1
+shared/until.lsrk	89	1	<	<=	refused	3	if n<0: return n
+shared/until.lsrk	90	1	not	(removed)	refused	3	if not host_schema(asked: scratch.take(as_u32(n)), held:): return 0
+shared/until.lsrk	94	1	false	true	refused	3	if not sa_present(sa_lend(slot:, kind: 31, version: wait.version)): return false
+shared/build_why.lsrk	13	1	dst.len<=prefix.len	false	refused	2	if dst.len<=prefix.len: return -1
+shared/build_why.lsrk	19	1	>=	>	refused	3	if as_u32(n)>=dst.len-prefix.len: return -1
+shared/build_why.lsrk	39	1	tape.len<why.len	true	refused	2	if tape.len<why.len: return -3
+shared/build_why.lsrk	42	1	>	>=	refused	3	if begin>dst.len: return -1
+shared/build_why.lsrk	42	1	begin>dst.len	true	refused	3	if begin>dst.len: return -1
+shared/build_why.lsrk	48	1	<	<=	SURVIVED	21	if b<0: return b

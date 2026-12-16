@@ -1,0 +1,6 @@
+seam	kind	rows waiting	lines waiting	state
+Requested, ProvenanceExpired	projection	session/src/abandoned.rs	980	published
+WorkHandle, OpenVerdict, Reply, Op, Answer, Refused	storage	session/src/handles.rs, session/src/paint_requests.rs	741	published
+Until	suspension	session/src/condition.rs	182	published
+Request, Op, Reply, Answer, Refused, Code	transport	session/src/client.rs	180	published
+BuildRecord lookup and build_record::why	result	cli/src/build_why.rs	52	published

@@ -1,0 +1,25 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 1217,
+  "maximum": 6,
+  "jobs": 2,
+  "fast": "python3 -B oracle/shared.py fast FILE.lsrk",
+  "run": "python3 -B oracle/shared.py replay FILE.lsrk",
+  "joined_sha256": "01583ca48db7943ab5db4076a3a9d5008a6d4695a09a3fb06814734c060c2322",
+  "sha256": {
+    "order": "82177ca956049ed43c771d1c8f44009f7aa292f4800649a63c18bcd364a98853",
+    "shared/order": "81449a554f0f202d49cd39df79ef795083a5e4e7914c4b86bd4f071ce8d320eb",
+    "oracle/vectors.lsrk": "d51befd6409e12d3306ad9887eba33de66dbf54fcccc8e3ea19e86219f5db046",
+    "oracle/shared.py": "14b119f79c95cd893399f069da8e4601f2d366b4da1d25b415595c4dabbfb285",
+    "oracle/replay.py": "697c65e7ed8862d9e14471828e7c49409c14b19b4b02732c1e9fda5b72e47bc2",
+    "oracle/review1217.tsv": "4752492141f3f1283b0571b0f365597ec2e2b6f372c01e7cd7a3269e4af993cb",
+    "shared/build_why.lsrk": "8a152af04d93bbdf865bf4061e360663a1f885c3250510716fe261e1dd10a156",
+    "shared/messages.lsrk": "4e4fe5b26f5bc2d9b43c1772b041c435a4734d9ba2e431d0a9309d95161ab017",
+    "shared/requested.lsrk": "3243fdce67e2a164d070bfbbab3c82fb8e5cb6077f90cbfc1dc07444fd020e5c",
+    "shared/until.lsrk": "853951d61282931fc593355cff2baf09b70b82826f192a81c46477115bbbab4c",
+    "shared/tests/build_why.lsrk": "fdd7639a2656ab6c2a91f2070c56fd142f3bc41793747975c35478015edc02cd",
+    "shared/tests/messages.lsrk": "ed0ec355013a2c4b4041aa4b9e67abf1116dd64482eeaff3bc63608f98c87584",
+    "shared/tests/requested.lsrk": "7576848e5f8defba804a826281fcad8a393dc322cbddd9471cc355af0a6dfff1",
+    "shared/tests/until.lsrk": "893517c4a7e7e6b570b7421a7321d7a17342f40c3ff528ed7f20ae6289978922"
+  }
+}

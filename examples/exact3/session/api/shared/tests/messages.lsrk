@@ -1,0 +1,117 @@
+fn sa_shared_wire(kind: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var tape: FixedArray[u32,512]=fixed_new()
+	var nodes: FixedArray[u64,768]=fixed_new()
+	var text: FixedArray[u8,1024]=fixed_new()
+	var pool: Arena[u8]=arena_new(0)
+	var slot=sa_store_new()
+	let n=sa_store(edit slot:, edit pool:, kind:, s:, edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst:)
+	if n<=0: return n
+	let span=sa_lend(slot:, kind:, version: 1)
+	if span.first!=0 or span.stop!=as_u32(n) or pool.len!=span.stop: return -9
+	for i in 0..<span.stop:
+		dst[i]=pool.at(i)
+	return n
+
+fn sa_test_read(edit slot: SaStore, edit pool: Arena[u8], kind: u32, line: Slice[u8]) -> i64:
+	var tape: FixedArray[u32,512]=fixed_new()
+	var nodes: FixedArray[u64,768]=fixed_new()
+	var text: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	return sa_receive_one(edit slot:, edit pool:, kind:, line:, edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_sa_message() -> bool:
+	var slot=sa_store_new()
+	var pool: Arena[u8]=arena_new(0)
+	var output: FixedArray[u8,256]=fixed_new()
+	let request=b"{\"seq\":18446744073709551615,\"op\":{\"start_open\":{\"host\":\"web\",\"url\":\"/\"}}}\n"
+	if sa_test_read(edit slot:, edit pool:, kind: 10, line: request)!=as_i64(request.len)-1: return false
+	if sa_test_read(edit slot:, edit pool:, kind: 10, line: b"")!=0: return false
+	if sa_test_read(edit slot:, edit pool:, kind: 11, line: b"{}")!=-2: return false
+	if sa_test_read(edit slot:, edit pool:, kind: 10, line: b"{}\n{}")!=-2: return false
+	if sa_test_read(edit slot:, edit pool:, kind: 10, line: b"[1,\n\"run\"]")!=-2: return false
+	if sa_test_read(edit slot:, edit pool:, kind: 35, line: b"{}")!=-2: return false
+	let root=sa_lend(slot:, kind: 10, version: 1)
+	let req=sa_request(s: pool.as_slice(), v: root)
+	if req.seq!=18446744073709551615 or not sa_case_is(s: pool.as_slice(), tag: req.op, name: b"start_open"): return false
+	let url=sa_pick(s: pool.as_slice(), parent: req.op.payload, key: b"url")
+	if sa_decode_text(s: pool.as_slice(), v: url, edit dst: output.as_mut_slice())!=1 or output[0]!=47: return false
+	if sa_send_one(slot:, version: 1, s: pool.as_slice(), edit line: output.as_mut_slice())!=as_i64(request.len): return false
+	if not output.as_slice().eq_at(0,request): return false
+	let line=b"{\"seq\":2,\"checkpoint\":\"c\",\"result\":{\"Err\":{\"code\":\"no-host\",\"message\":\"lost\\n\"}}}"
+	if sa_test_read(edit slot:, edit pool:, kind: 35, line:)!=as_i64(line.len): return false
+	if sa_present(sa_lend(slot:, kind: 10, version: 2)) or sa_present(sa_lend(slot:, kind: 35, version: 1)): return false
+	if sa_send_one(slot:, version: 1, s: pool.as_slice(), edit line: output.as_mut_slice())!=-4: return false
+	let reply=sa_reply(s: pool.as_slice(), v: sa_lend(slot:, kind: 35, version: 2))
+	if reply.ok or reply.seq!=2 or reply.refused.code!=6 or sa_present(reply.answer.name): return false
+	if sa_decode_text(s: pool.as_slice(), v: reply.refused.message, edit dst: output.as_mut_slice())!=5 or output[4]!=10: return false
+	if sa_send_one(slot:, version: 2, s: pool.as_slice(), edit line: output.as_mut_slice())!=as_i64(line.len)+1: return false
+	return output.as_slice().eq_at(0,line) and output[line.len]==10
+
+pub fn test_sa_large_verdict() -> bool:
+	var slot=sa_store_new()
+	var pool: Arena[u8]=arena_new(0)
+	var src: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var tape: FixedArray[u32,6144]=fixed_new()
+	var nodes: FixedArray[u64,4096]=fixed_new()
+	for i in 0..<32768:
+		if not src.push(0) or not text.push(0) or not dst.push(0): return false
+	var at=sa_put(edit dst: src.as_mut_slice(), at: 0, text: b"[7,\"c\",{\"Ok\":{\"handles\":[[\"h\",\"open\",\"web\",\"/\",18446744073709551615,\"refused\",\"read\",9,[{\"x\":\"")
+	for i in 0..<5000:
+		at=sa_byte(edit dst: src.as_mut_slice(), at:, c: 120)
+	at=sa_put(edit dst: src.as_mut_slice(), at:, text: b"\",\"n\":18446744073709551615},\"t\",[")
+	for i in 0..<64:
+		if i!=0: at=sa_byte(edit dst: src.as_mut_slice(), at:, c: 44)
+		at=sa_put(edit dst: src.as_mut_slice(), at:, text: b"[\"E1\",\"finding\",\"error\",\"m\",null,null,null,null,[],null,[],\"d\",[]]")
+	at=sa_put(edit dst: src.as_mut_slice(), at:, text: b"]]]]}}]")
+	let n=sa_receive_one(edit slot:, edit pool:, kind: 35, line: src.as_slice().take(at), edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<16000: return false
+	let s=pool.as_slice()
+	let reply=sa_reply(s:, v: sa_lend(slot:, kind: 35, version: 1))
+	if not reply.ok or reply.seq!=7 or not sa_case_is(s:, tag: reply.answer, name: b"handles"): return false
+	let h=sa_work_handle(s:, v: sa_items_begin(s:, list: reply.answer.payload))
+	if h.stage_elapsed_ms!=9 or h.started_at_ms!=18446744073709551615 or not sa_is(s:, pos: h.state.first, word: b"refused"): return false
+	let v=sa_open_verdict(s:, v: h.verdict)
+	if not s.eq_at(v.result.first,b"{\"n\":18446744073709551615,\"x\":\""): return false
+	let x=sa_pick(s:, parent: v.result, key: b"x")
+	if x.stop-x.first!=5002 or s[x.stop-2]!=120: return false
+	var item=sa_items_begin(s:, list: v.findings)
+	var count: u32=0
+	while sa_present(item):
+		if not s.eq_at(item.first,b"{\"id\":\"E1\""): return false
+		count+=1
+		item=sa_items_next(s:, list: v.findings, item:)
+	return count==64
+
+pub fn test_sa_diagnostic() -> bool:
+	var nodes: FixedArray[u64,4096]=fixed_new()
+	var text: Arena[u8]=arena_new(0)
+	var output: FixedArray[u8,128]=fixed_new()
+	let s=b"[\"E1\",\"finding\",\"error\",\"m\",null,null,null,null,[],null,[],\"d\",[]]"
+	let item=SaValue(first: 0, stop: s.len)
+	if sa_render_diagnostic(s:, item:, edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: output.as_mut_slice())!=-3: return false
+	for i in 0..<32768:
+		if not text.push(0): return false
+	let n=sa_render_diagnostic(s:, item:, edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: output.as_mut_slice())
+	let expected=b"error[E1] finding: \n  m\n  doc       d\n"
+	return n==as_i64(expected.len) and output.as_slice().eq_at(0,expected)
+
+pub fn test_sa_message_bounds() -> bool:
+	let s=b"{\"run\":null}"
+	let invalid=SaValue(first: 0, stop: s.len+1)
+	if sa_present(sa_pick(s:, parent: invalid, key: b"run")): return false
+	if sa_present(sa_variant(s:, v: invalid).name): return false
+	let empty=SaValue(first: 1, stop: 1)
+	if sa_present(sa_variant(s:, v: empty).name): return false
+	let unit=sa_variant(s:, v: SaValue(first: 1, stop: 6))
+	return sa_case_is(s:, tag: unit, name: b"run") and not sa_present(unit.payload)
+
+pub fn test_sa_codes() -> bool:
+	let s=b"[\"closed\",\"out-of-order\",\"malformed\",\"unknown-checkpoint\",\"not-reproduced\",\"missed\",\"no-host\",\"busy\",\"edit-refused\",\"other\"]"
+	let list=SaValue(first: 0, stop: s.len)
+	var item=sa_items_begin(s:, list:)
+	for i in 0..<9:
+		if sa_code(s:, v: item)!=i: return false
+		item=sa_items_next(s:, list:, item:)
+	return sa_code(s:, v: item)==SA_FAIL

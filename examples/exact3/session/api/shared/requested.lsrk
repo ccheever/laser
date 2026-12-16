@@ -1,0 +1,250 @@
+// Positional archive channels. A field spans whole words and UTF-8 bytes.
+// The caller retains the immutable pages for each published backing ID.
+pub record SaExtent:
+	word: u64
+	words: u64
+	start: u64
+	bytes: u64
+
+pub record SaCitation:
+	turn: u64
+	checkpoint: SaExtent
+	input: SaExtent
+	tag: u32
+
+pub record SaRequested:
+	ticket: u64
+	issued: SaCitation
+	handler: SaExtent
+	variant: u32
+	has_from: bool
+	source: SaExtent
+	settled: bool
+	how: u32
+	by: SaCitation
+	because: SaExtent
+
+pub record SaExpired:
+	ticket: u64
+	has_generation: bool
+	generation: u64
+	cap_bytes: u64
+	uncertain: bool
+
+pub record SaProjection:
+	row: SaRequested
+	word: u64
+	start: u64
+	words: u64
+	bytes: u64
+	sequence: u64
+	step: u32
+	depth: u32
+
+pub record SaRequestSlot:
+	row: SaRequested
+	backing: u64
+	version: u64
+
+pub fn sa_expired(ticket, generation, cap_bytes: u64, has_generation, uncertain: bool) -> SaExpired:
+	return SaExpired(ticket:, has_generation:, generation:, cap_bytes:, uncertain:)
+
+fn sap_at(word, start: u64) -> SaExtent:
+	return SaExtent(word:, words: 0, start:, bytes: 0)
+
+pub fn sa_projection(words, bytes: u64) -> SaProjection:
+	let nil=sap_at(word: 0, start: 0)
+	let citation=SaCitation(turn: 0, checkpoint: nil, input: nil, tag: 0)
+	let row=SaRequested(ticket: 0, issued: citation, handler: nil, variant: 0, has_from: false, source: nil, settled: false, how: 0, by: citation, because: nil)
+	return SaProjection(row:, word: 0, start: 0, words:, bytes:, sequence: 0, step: 0, depth: 0)
+
+fn sap_field(edit p: SaProjection, edit stack: Slice[u64], t: u32) -> bool:
+	if p.depth>=stack.len/3: return false
+	let at=p.depth*3
+	stack[at]=as_u64(t)
+	stack[at+1]=0
+	stack[at+2]=0
+	p.depth+=1
+	return true
+
+// Consume at most one word. Collapse completed records before requesting
+// the next page. List counts stay wide even for a list of unit variants.
+fn sap_child(edit p: SaProjection, edit stack: Slice[u64], value: u64) -> u32:
+	facets fuel
+	var key: FixedArray[u8,32]=fixed_new()
+	var consumed=false
+	while p.depth!=0:
+		let at=(p.depth-1)*3
+		if stack[at]>255: return 0
+		let t=as_u32(stack[at])
+		if t>=100 and t<200 and stack[at+1]!=0:
+			if stack[at+2]==0:
+				p.depth-=1
+			else:
+				stack[at+2]-=1
+				if not sap_field(edit p:, edit stack:, t: t-100): return 0
+			continue
+		if t>=10 and t<100 and not ses_archive_enum(t):
+			if stack[at+1]>255: return 0
+			let field=ses_archive_member(t:, i: as_u32(stack[at+1]), edit key: key.as_mut_slice())
+			if field==0:
+				p.depth-=1
+			else:
+				stack[at+1]+=1
+				if not sap_field(edit p:, edit stack:, t: field/256): return 0
+			continue
+		if consumed: return 1
+		consumed=true
+		if t>=100 and t<200:
+			stack[at+1]=1
+			stack[at+2]=value
+			continue
+		p.depth-=1
+		if t>=200:
+			if value>1: return 0
+			if value==1 and not sap_field(edit p:, edit stack:, t: t-200): return 0
+		else if ses_archive_enum(t):
+			if value>255: return 0
+			let choice=ses_archive_member(t:, i: as_u32(value), edit key: key.as_mut_slice())
+			if choice==0: return 0
+			if choice>=256 and not sap_field(edit p:, edit stack:, t: choice/256): return 0
+		else if t==1:
+			if value>p.bytes-p.start: return 0
+			p.start+=value
+		else if t==4:
+			if value>65535: return 0
+		else if t!=3: return 0
+	return 2
+
+fn sap_word(edit p: SaProjection, edit stack: Slice[u64], x: u64) -> bool:
+	facets fuel
+	let step=p.step
+	p.step+=1
+	if step<4: return true
+	if step==4:
+		if x>2: return false
+		if x!=2: p.step=6
+	else if step==5:
+		if x>1: return false
+	else if step==6:
+		if x!=1: return false
+	else if step==7: p.row.ticket=x
+	else if step==8: p.row.issued.turn=x
+	else if step==16: p.row.by.turn=x
+	else if step==9 or step==13 or step==17 or step==19:
+		if x>p.bytes-p.start: return false
+		let s=SaExtent(word: p.word, words: 1, start: p.start, bytes: x)
+		if step==9: p.row.issued.checkpoint=s
+		if step==13: p.row.source=s
+		if step==17: p.row.by.checkpoint=s
+		if step==19: p.row.because=s
+		p.start+=x
+	else if step==10 or step==11 or step==18:
+		if p.depth==0:
+			if x>255: return false
+			let begin=sap_at(word: p.word, start: p.start)
+			if step==11:
+				p.row.variant=as_u32(x)
+				p.row.handler=begin
+				if not sap_field(edit p:, edit stack:, t: 83): return false
+			else:
+				if step==10:
+					p.row.issued.tag=as_u32(x)
+					p.row.issued.input=begin
+				else:
+					p.row.by.tag=as_u32(x)
+					p.row.by.input=begin
+				if not sap_field(edit p:, edit stack:, t: 82): return false
+		let result=sap_child(edit p:, edit stack:, value: x)
+		if result==0: return false
+		if result==1: p.step=step
+		else:
+			var field=p.row.handler
+			if step==10: field=p.row.issued.input
+			if step==18: field=p.row.by.input
+			field.words=p.word-field.word+1
+			field.bytes=p.start-field.start
+			if step==11: p.row.handler=field
+			if step==10: p.row.issued.input=field
+			if step==18: p.row.by.input=field
+	else if step==12:
+		if x>1: return false
+		p.row.has_from=x==1
+		if x==0: p.step=14
+	else if step==14:
+		if x>1: return false
+		p.row.settled=x==1
+		if x==0: p.step=20
+	else if step==15:
+		if x>2: return false
+		p.row.how=as_u32(x)
+	else if step==20: p.sequence=x
+	else: return false
+	return true
+
+// 0 invalid, 1 needs another word page, 2 complete. The scratch prefix
+// belongs to this reader until completion. A failed reader is terminal.
+pub fn sa_project_page(edit p: SaProjection, edit stack: Slice[u64], first: u64, page: Slice[u64]) -> u32:
+	facets fuel
+	if p.step>=21 or p.depth>stack.len/3 or first!=p.word or p.start>p.bytes or first>p.words or page.len==0 or as_u64(page.len)>p.words-first:
+		p.step=23
+		return 0
+	for i in 0..<page.len:
+		if not sap_word(edit p:, edit stack:, x: page[i]):
+			p.step=23
+			return 0
+		p.word+=1
+	if p.word==p.words and p.step==21 and p.start==p.bytes: return 2
+	if p.step>=21 or p.word==p.words:
+		p.step=23
+		return 0
+	return 1
+
+pub fn sa_request_install(edit slot: SaRequestSlot, p: SaProjection, backing: u64) -> bool:
+	if p.step!=21 or p.word!=p.words or p.start!=p.bytes or backing==0 or slot.version==18446744073709551615: return false
+	slot.row=p.row
+	slot.backing=backing
+	slot.version+=1
+	return true
+
+pub fn sa_request_find(slot: SaRequestSlot, version: u64, edit row: SaRequested) -> u64:
+	if version==0 or version!=slot.version or slot.backing==0: return 0
+	row=slot.row
+	return slot.backing
+
+pub fn sa_request_retire(edit slot: SaRequestSlot, version: u64) -> bool:
+	if version!=slot.version or slot.backing==0: return false
+	slot.backing=0
+	return true
+
+// Copy the next byte window of an extent. Narrow only a page-local
+// index. Zero means no progress. The two offsets are independent.
+pub fn sa_extent_read(field: SaExtent, done, first: u64, page: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if done>=field.bytes or field.start>18446744073709551615-field.bytes: return 0
+	let pos=field.start+done
+	if pos<first or pos-first>=as_u64(page.len): return 0
+	let at=as_u32(pos-first)
+	var n=page.len-at
+	if n>dst.len: n=dst.len
+	if as_u64(n)>field.bytes-done: n=as_u32(field.bytes-done)
+	for i in 0..<n:
+		dst[i]=page[at+i]
+	return n
+
+pub fn sa_request_slot() -> SaRequestSlot:
+	let p=sa_projection(words: 0, bytes: 0)
+	return SaRequestSlot(row: p.row, backing: 0, version: 0)
+
+pub fn sa_extent_words(field: SaExtent, done, first: u64, page: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if done>=field.words or field.word>18446744073709551615-field.words: return 0
+	let pos=field.word+done
+	if pos<first or pos-first>=as_u64(page.len): return 0
+	let at=as_u32(pos-first)
+	var n=page.len-at
+	if n>dst.len: n=dst.len
+	if as_u64(n)>field.words-done: n=as_u32(field.words-done)
+	for i in 0..<n:
+		dst[i]=page[at+i]
+	return n

@@ -25,6 +25,28 @@ Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares checkpoint formatting on the same
 deterministic u64 pairs, including allocation of each returned string.
 
+## Shared K consumers
+
+[EXPORTS.md](EXPORTS.md) lists the stable layouts, input contracts and
+files for the session and CLI. The optional K join adds per-slot storage
+and the paged archive reader to the existing wire and display functions.
+The resident store copies values before publishing offsets. No input
+buffer has to survive publication there.
+
+| Rust items | Shared K interface | Lifetime |
+|---|---|---|
+| Requested, ProvenanceExpired | SaRequested, SaExpired, sa_project_page | Per-slot immutable archive backing until exclusive replacement or retirement |
+| WorkHandle, OpenVerdict | sa_store, sa_lend, sa_work_handle, sa_open_verdict | Dedicated versioned K arena |
+| Request, Op, Reply, Answer, Refused, Code | sa_receive_one, sa_send_one, sa_request, sa_variant, sa_reply, sa_read_refused, sa_code, sa_render_diagnostic | Same arena, diagnostic scratch for one call |
+| Until | sa_suspend, sa_resume, sa_finish_wait | Dedicated resident slot with decoded plan, paths and schema |
+| Why::Build, host BuildRecord | web_build_record_why, sa_build_why, sa_build_record, sa_build_outcome | Caller owns the receipt and result loans |
+
+Use `./check.sh shared` for Lean, native, sanitizer, Pilot and Wasm
+checks without the Rust workspace. Both the full and build-only commands
+include this gate. The source join is in oracle/shared.py. The main
+adapter still links only the original API order. These tests cover
+the published K interfaces independently of downstream adoption.
+
 ## Build and evidence
 
 Use the compiler and Lean checker from LASER and LASER_LEAN_CHECK. Set

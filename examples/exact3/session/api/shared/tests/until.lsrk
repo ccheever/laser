@@ -1,0 +1,44 @@
+fn sa_wait_read(edit slot: SaStore, edit pool: Arena[u8], edit wait: SaWait, s: Slice[u8]) -> i64:
+	var tape: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u64,1]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	return sa_suspend(edit slot:, edit pool:, edit wait:, s:, edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_sa_until() -> bool:
+	var slot=sa_store_new()
+	var wait=sa_wait_new()
+	var pool: Arena[u8]=arena_new(0)
+	var buf: FixedArray[u8,32]=fixed_new()
+	let first=b"{\"state\":{\"expression\":\"a == b\",\"plan\":[0,128,255],\"names\":[\"test\",\"a\",\"b\"],\"read\":{\"paths\":[\"a\",\"b\"],\"schema\":\"v\\u0031\"}}}"
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: first)<=0: return false
+	let saved=wait
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"state\":[\"\",[256],[],[[],\"\"]]}")!=-2: return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"state\":[\"\",[],[],[[1],\"\"]]}")!=-2: return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"state\":[\"\",[],[],{\"paths\":[],\"schema\":0}]}")!=-2: return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"state\":[\"\",[],[],[[],\"\",0]]}")!=-2: return false
+	if sa_resume(slot:, wait:, s: pool.as_slice(), held: b"bad", edit scratch: buf.as_mut_slice())!=0: return false
+	if sa_resume(slot:, wait: saved, s: pool.as_slice(), held: b"v1", edit scratch: buf.as_mut_slice())!=1: return false
+	if wait.plan.stop-wait.plan.first!=3 or not pool.as_slice().eq_at(wait.plan.first,b"\x00\x80\xff"): return false
+	if not sa_is(s: pool.as_slice(), pos: wait.expression.first, word: b"a == b"): return false
+	let name=sa_items_begin(s: pool.as_slice(), list: wait.names)
+	if not sa_is(s: pool.as_slice(), pos: name.first, word: b"test"): return false
+	let a=sa_items_begin(s: pool.as_slice(), list: wait.paths)
+	let b=sa_items_next(s: pool.as_slice(), list: wait.paths, item: a)
+	if not sa_is(s: pool.as_slice(), pos: a.first, word: b"a") or not sa_is(s: pool.as_slice(), pos: b.first, word: b"b"): return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"state\":[\"true\",[],[],[[],\"\"]]}")<=0: return false
+	if sa_resume(slot:, wait:, s: pool.as_slice(), held: b"", edit scratch: buf.as_mut_slice())!=1: return false
+	if sa_resume(slot:, wait: saved, s: pool.as_slice(), held: b"v1", edit scratch: buf.as_mut_slice())!=-4: return false
+	if sa_finish_wait(edit slot:, wait: saved) or not sa_finish_wait(edit slot:, wait:): return false
+	return sa_resume(slot:, wait:, s: pool.as_slice(), held: b"", edit scratch: buf.as_mut_slice())==-4
+
+pub fn test_sa_other_waits() -> bool:
+	var slot=sa_store_new()
+	var pool: Arena[u8]=arena_new(0)
+	var wait=sa_wait_new()
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"presented\":null}")<=0 or wait.tag!=1 or wait.has_number: return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"presented\":0}")<=0 or not wait.has_number or wait.number!=0: return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"shows\":[\"id\",\"value\"]}")<=0 or wait.tag!=2: return false
+	if not sa_is(s: pool.as_slice(), pos: wait.test_id.first, word: b"id") or not sa_is(s: pool.as_slice(), pos: wait.text.first, word: b"value"): return false
+	if sa_wait_read(edit slot:, edit pool:, edit wait:, s: b"{\"settled\":18446744073709551615}")<=0: return false
+	return wait.tag==3 and wait.number==18446744073709551615 and wait.has_number

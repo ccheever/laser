@@ -1,0 +1,97 @@
+// One dedicated SaStore per resident wait. The wire prefix is followed
+// by decoded compiler bytes so a resume can lend the plan directly.
+pub record SaWait:
+	version: u64
+	tag: u32
+	expression: SaValue
+	plan: SaValue
+	names: SaValue
+	paths: SaValue
+	schema: SaValue
+	has_number: bool
+	number: u64
+	test_id: SaValue
+	text: SaValue
+
+pub fn sa_wait_new() -> SaWait:
+	let v=sa_absent()
+	return SaWait(version: 0, tag: SA_FAIL, expression: v, plan: v, names: v, paths: v, schema: v, has_number: false, number: 0, test_id: v, text: v)
+
+fn sa_observed(s: Slice[u8], read: SaValue, edit wait: SaWait) -> bool:
+	facets no_gc, fuel
+	if not sa_present(read): return false
+	if s[read.first]==91:
+		wait.paths=sa_items_begin(s:, list: read)
+		wait.schema=sa_items_next(s:, list: read, item: wait.paths)
+		if sa_present(sa_items_next(s:, list: read, item: wait.schema)): return false
+	else:
+		wait.paths=sa_pick(s:, parent: read, key: b"paths")
+		wait.schema=sa_pick(s:, parent: read, key: b"schema")
+	if not sa_present(wait.paths) or s[wait.paths.first]!=91: return false
+	if not sa_present(wait.schema) or s[wait.schema.first]!=34: return false
+	var path=sa_items_begin(s:, list: wait.paths)
+	while sa_present(path):
+		if s[path.first]!=34: return false
+		path=sa_items_next(s:, list: wait.paths, item: path)
+	return true
+
+pub fn sa_suspend(edit slot: SaStore, edit pool: Arena[u8], edit wait: SaWait, s: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=sa_encode(kind: 31, s:, edit tape:, edit nodes:, edit text:, edit dst:)
+	if n<=0: return n
+	let wire=dst.take(as_u32(n))
+	let tag=sa_variant(s: wire, v: SaValue(first: 0, stop: wire.len))
+	let v=tag.payload
+	var row=sa_wait_new()
+	var plan=sa_absent()
+	if sa_case_is(s: wire, tag:, name: b"state"):
+		row.tag=0
+		row.expression=sa_pick(s: wire, parent: v, key: b"expression")
+		row.names=sa_pick(s: wire, parent: v, key: b"names")
+		let read=sa_pick(s: wire, parent: v, key: b"read")
+		if not sa_observed(s: wire, read:, edit wait: row): return -2
+		plan=sa_pick(s: wire, parent: v, key: b"plan")
+		var item=sa_items_begin(s: wire, list: plan)
+		var stop=wire.len
+		while sa_present(item):
+			if stop==SA_FAIL: return -3
+			stop+=1
+			item=sa_items_next(s: wire, list: plan, item:)
+		for i in pool.len..<stop:
+			if not pool.push(0): return -3
+		row.plan=SaValue(first: wire.len, stop:)
+	else if sa_case_is(s: wire, tag:, name: b"shows"):
+		row.tag=2
+		row.test_id=sa_pick(s: wire, parent: v, key: b"test_id")
+		row.text=sa_pick(s: wire, parent: v, key: b"text")
+	else:
+		row.tag=1
+		if sa_case_is(s: wire, tag:, name: b"settled"): row.tag=3
+		row.has_number=sa_present(v) and sa_some(s: wire, p: v.first)
+		if row.has_number: row.number=sa_number(s: wire, pos: v.first)
+	let published=sa_publish(edit slot:, edit pool:, kind: 31, bytes: wire)
+	if published<0: return published
+	if row.tag==0:
+		var cursor=sa_items_begin(s: wire, list: plan)
+		for i in row.plan.first..<row.plan.stop:
+			pool[i]=as_u8(sa_number(s: wire, pos: cursor.first))
+			cursor=sa_items_next(s: wire, list: plan, item: cursor)
+	row.version=slot.version
+	wait=row
+	return published
+
+// 1 ready, 0 schema changed, -1 short scratch, -4 stale or retired.
+pub fn sa_resume(slot: SaStore, wait: SaWait, s, held: Slice[u8], edit scratch: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not sa_present(sa_lend(slot:, kind: 31, version: wait.version)): return -4
+	if slot.size>s.len or wait.plan.stop>s.len: return -4
+	if wait.tag!=0: return 1
+	let n=sa_decode_text(s:, v: wait.schema, edit dst: scratch)
+	if n<0: return n
+	if not host_schema(asked: scratch.take(as_u32(n)), held:): return 0
+	return 1
+
+pub fn sa_finish_wait(edit slot: SaStore, wait: SaWait) -> bool:
+	if not sa_present(sa_lend(slot:, kind: 31, version: wait.version)): return false
+	slot.kind=0
+	slot.size=0
+	return true
