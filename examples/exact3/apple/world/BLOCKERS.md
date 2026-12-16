@@ -312,3 +312,17 @@ read-only row window would let these tests use a single source.
 The focus bit, held pointer position and cancellation state now share
 one K record. The native host still instantiates the guest queue,
 lends strings and delivers the game and GPU commands.
+
+### Session records under Update 7
+
+The open application constructor in repro/lib.lsrk is still a Rust
+macro argument. A named K operation cannot supply a downstream Rust
+export. The session also retains a typed handle, thread captures and
+the Debug operation for an opaque refusal Fragment. The old retry
+slot held an Option<String> alongside K metadata. Now K selects the
+replacement, take and window boundaries, and writes the retained bytes
+through an edit slice. The host supplies resizable backing under the
+existing mutex and converts back to String on take. The private copy
+has a destination capacity precondition. A bounded reader can reject
+a record that a subsequent unbounded reader must still receive, so the
+allocation cannot assume MAX_RECORD_BYTES bounds the input.

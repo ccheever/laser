@@ -560,6 +560,30 @@
       "refused": 39,
       "equivalent": 1,
       "unresolved": []
+    },
+    "retry.lsrk": {
+      "inputs_sha256": "4d5986febaf3e16ad72743a96ce21dd8845746937e1b8726d67cc06fa3f65fc6",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "retry.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py retry.lsrk",
+        "--out",
+        "$WORK/retry.tsv"
+      ],
+      "seeded": 18,
+      "refused": 15,
+      "equivalent": 3,
+      "unresolved": []
     }
   },
   "unresolved": [],

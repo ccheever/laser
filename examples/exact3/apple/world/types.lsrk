@@ -142,3 +142,7 @@ pub record AwTouch:
 	y: f64
 	down: bool
 	focused: bool
+
+pub record AwLoan:
+	at: u64
+	n: u32

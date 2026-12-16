@@ -402,7 +402,7 @@ def controls(s):
     s=region(s,'            return Err(format!(\n                "postMessage exceeds','\n        }','            return Err(aw_session_message(9,text.len() as u64));')
     s=change(s,'if suspended {\n            h.stop','if k::aw_suspend(suspended).unwrap()==1 {\n            h.stop')
     s=change(s,'view_state: Mutex<([u32; 2], f32, [f32; 4])>', 'view_state: Mutex<k::AwView>')
-    s=change(s,'stashed_record: Mutex<Option<String>>','stashed_record: Mutex<(k::AwInbox,Option<String>)>')
+    s=change(s,'stashed_record: Mutex<Option<String>>','stashed_record: Mutex<(k::AwInbox,Vec<u8>)>')
     s=change(s,'stashed_record: Mutex::new(None)','stashed_record: Mutex::default()')
     s=change(s,'let initial_view_state = (initial_pixels, facts.scale, sanitize_safe_area(facts.safe));',"""let mut initial_view_state=k::AwView::default();
         assert!(k::aw_observe_view(&mut initial_view_state,&aw_facts(facts)).unwrap());""")

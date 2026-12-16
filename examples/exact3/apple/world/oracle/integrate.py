@@ -4,6 +4,7 @@ REQUIRED={
     'chronobounce':{
         'apple_world_mounts_and_handles_fire_rewind_and_reset':'aw_rendered aw_record aw_notify aw_project aw_viewport'},
     'exact-apple-world':{
+        'c_abi_short_record_buffer_preserves_unread_record_for_retry':'aw_inbox aw_loan aw_stash',
         'dual_clocks_are_monotonic_and_positive':'aw_launch aw_event aw_wall',
         'host::headless::tests::the_null_device_keeps_no_frame':'aw_null aw_enqueue aw_poll',
         'store::tests::a_save_is_replaced_whole_and_each_distinct_set_aside_is_kept':'aw_transaction aw_complete aw_chunk aw_compare aw_equal aw_suffix aw_stem_chunk',

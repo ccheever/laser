@@ -15,6 +15,25 @@ fn aw_numeric_cases() -> usize {
         let y=[-0.,0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),-f64::from_bits(1),f64::MAX]
             .get(i).copied().unwrap_or(f64::from_bits(state));
         let pixels=[(state>>32) as u32%8195,(state as u32)%8195];
+        let mut resize=AwResize{width:1,height:2,scale:x,stage:0};
+        assert_eq!(aw_resize_request(&mut resize,false,false,false).unwrap(),2);
+        same(x,resize.scale);
+        let mut history=AwHistory::default();
+        let mut saved=[AwAnchorRow::default();1];
+        let mut last=None;
+        for [sx,sy,depth] in [[x,1.,1.],[1.,x,1.],[1.,1.,x]] {
+            let next=WorldAnchor{id:0,screen_x:sx,screen_y:sy,depth,visible:true};
+            let row=AwAnchorRow{id:0,screen:AwScreen{x:sx,y:sy},depth,visible:1};
+            for _ in 0..2 {
+                let changed=last!=Some(next);
+                assert_eq!(aw_history(&mut history,&mut saved,&[row]).unwrap(),u32::from(changed));
+                if changed {last=Some(next);}
+                let prior=last.unwrap();
+                same(prior.screen_x,saved[0].screen.x);
+                same(prior.screen_y,saved[0].screen.y);
+                same(prior.depth,saved[0].depth);
+            }
+        }
         let expected=crate::view_facts_with_safe(pixels,x,[x;4]);
         let v=aw_view(pixels[0],pixels[1],x,x,x,x,x).unwrap();
         let mut view=AwView{width:pixels[0],height:pixels[1],scale:x,..Default::default()};

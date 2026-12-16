@@ -32,6 +32,12 @@ CASES = {
     w.apply_batch(&[(HostTime(0),Message::Device{event,released:false})]);
     assert!(w.touch.down);
     assert_eq!(w.touch.y,if changed{12.}else{34.});'''),
+    'lib_retry': ('aw_stash','for i in 0..<src.len: dst[i]=src[i]','for i in 0..<src.len: dst[i]=0',
+        '''let mut bytes=Vec::new();
+    let text="x".repeat(16_777_215)+"é!";
+    aw_stash_bytes(&mut bytes,text.len() as u64,&text);
+    if changed { assert!(bytes.iter().all(|v| *v==0)); }
+    else { assert_eq!(bytes,text.as_bytes()); }'''),
     'lib': ('aw_view','if n>8192: n=8192','if n>8192: n=8191',
             'assert_eq!(view_facts_with_safe([9000,10],1.,[0.;4]).points[0],if changed {8191.} else {8192.});'),
 }

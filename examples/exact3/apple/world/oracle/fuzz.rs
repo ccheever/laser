@@ -16,6 +16,11 @@ fn aw_capture_generated() {
         let raw = seed.to_le_bytes();
         let a = &raw[..(seed%9) as usize];
         let b = &raw[..((seed>>8)%9) as usize];
+        let mut copied = [0xa5u8; 8];
+        let n = aw_stash(a,&mut copied).unwrap() as usize;
+        assert_eq!(&copied[..n],a);
+        assert!(copied[n..].iter().all(|&b| b==0xa5));
+        if n>0 { assert_eq!(aw_stash(a,&mut copied[..n-1]).unwrap(),0); }
         let mark = seed >> 32;
         let rank = ((seed>>42)&3) as u8;
         let who = [Origin::Device, Origin::Wake, Origin::Tool, Origin::App][rank as usize];

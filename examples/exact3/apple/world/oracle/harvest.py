@@ -55,4 +55,4 @@ def generated(dst,work,run):
     numeric=int(re.search(r'NUMERIC (\d+)',log)[1])
     assert numeric>=4096
     return dict(numeric=numeric,iterations=int(m[1]),unicode_scalars=scalars,
-        entries="history wake write read head tail metadata valid origin stem event utf8_part post object open cut prefix mount_match keep_key equal fixture_message stem_chunk".split(),envelope_outcomes=[int(i) for i in m[2].split(',')])
+        entries="stash history wake write read head tail metadata valid origin stem event utf8_part post object open cut prefix mount_match keep_key equal fixture_message stem_chunk".split(),envelope_outcomes=[int(i) for i in m[2].split(',')])
