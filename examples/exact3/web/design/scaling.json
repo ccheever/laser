@@ -1,0 +1,234 @@
+{
+  "replace": {
+    "0": [
+      {
+        "rust": {
+          "ns": 500,
+          "rss_bytes": 3637248
+        },
+        "native": {
+          "ns": 6583,
+          "rss_bytes": 3637248
+        }
+      },
+      {
+        "native": {
+          "ns": 3666,
+          "rss_bytes": 3637248
+        },
+        "rust": {
+          "ns": 625,
+          "rss_bytes": 3637248
+        }
+      },
+      {
+        "rust": {
+          "ns": 2375,
+          "rss_bytes": 3637248
+        },
+        "native": {
+          "ns": 3542,
+          "rss_bytes": 3637248
+        }
+      }
+    ],
+    "64": [
+      {
+        "rust": {
+          "ns": 2240792,
+          "rss_bytes": 7864320
+        },
+        "native": {
+          "ns": 318101417,
+          "rss_bytes": 12320768
+        }
+      },
+      {
+        "native": {
+          "ns": 264131291,
+          "rss_bytes": 12320768
+        },
+        "rust": {
+          "ns": 11170792,
+          "rss_bytes": 7864320
+        }
+      },
+      {
+        "rust": {
+          "ns": 3797042,
+          "rss_bytes": 7864320
+        },
+        "native": {
+          "ns": 213811750,
+          "rss_bytes": 12337152
+        }
+      }
+    ],
+    "512": [
+      {
+        "rust": {
+          "ns": 7028458,
+          "rss_bytes": 5783552
+        },
+        "native": {
+          "ns": 1912964250,
+          "rss_bytes": 11337728
+        }
+      },
+      {
+        "native": {
+          "ns": 1466878083,
+          "rss_bytes": 11304960
+        },
+        "rust": {
+          "ns": 7739959,
+          "rss_bytes": 5783552
+        }
+      },
+      {
+        "rust": {
+          "ns": 19066792,
+          "rss_bytes": 12140544
+        },
+        "native": {
+          "ns": 2172092667,
+          "rss_bytes": 11321344
+        }
+      }
+    ]
+  },
+  "distinct": {
+    "2000": [
+      {
+        "rust": {
+          "ns": 416291,
+          "rss_bytes": 3227648
+        },
+        "native": {
+          "ns": 325875,
+          "rss_bytes": 2883584
+        },
+        "portable": {
+          "ns": 4380042,
+          "rss_bytes": 3014656
+        }
+      },
+      {
+        "portable": {
+          "ns": 2016084,
+          "rss_bytes": 3047424
+        },
+        "native": {
+          "ns": 311375,
+          "rss_bytes": 2899968
+        },
+        "rust": {
+          "ns": 526166,
+          "rss_bytes": 3260416
+        }
+      },
+      {
+        "rust": {
+          "ns": 347791,
+          "rss_bytes": 3260416
+        },
+        "native": {
+          "ns": 322666,
+          "rss_bytes": 2883584
+        },
+        "portable": {
+          "ns": 285708,
+          "rss_bytes": 3031040
+        }
+      }
+    ],
+    "8000": [
+      {
+        "rust": {
+          "ns": 1773250,
+          "rss_bytes": 5144576
+        },
+        "native": {
+          "ns": 6619041,
+          "rss_bytes": 3440640
+        },
+        "portable": {
+          "ns": 10141834,
+          "rss_bytes": 3801088
+        }
+      },
+      {
+        "portable": {
+          "ns": 16650334,
+          "rss_bytes": 3981312
+        },
+        "native": {
+          "ns": 14667875,
+          "rss_bytes": 3489792
+        },
+        "rust": {
+          "ns": 1666167,
+          "rss_bytes": 5144576
+        }
+      },
+      {
+        "rust": {
+          "ns": 5216041,
+          "rss_bytes": 5177344
+        },
+        "native": {
+          "ns": 21674250,
+          "rss_bytes": 3424256
+        },
+        "portable": {
+          "ns": 981208,
+          "rss_bytes": 3751936
+        }
+      }
+    ],
+    "32000": [
+      {
+        "rust": {
+          "ns": 12794208,
+          "rss_bytes": 12779520
+        },
+        "native": {
+          "ns": 5605125,
+          "rss_bytes": 5226496
+        },
+        "portable": {
+          "ns": 4054709,
+          "rss_bytes": 6029312
+        }
+      },
+      {
+        "portable": {
+          "ns": 8116334,
+          "rss_bytes": 6864896
+        },
+        "native": {
+          "ns": 17406708,
+          "rss_bytes": 5111808
+        },
+        "rust": {
+          "ns": 7650583,
+          "rss_bytes": 12697600
+        }
+      },
+      {
+        "rust": {
+          "ns": 10764375,
+          "rss_bytes": 12795904
+        },
+        "native": {
+          "ns": 54295834,
+          "rss_bytes": 5275648
+        },
+        "portable": {
+          "ns": 9255209,
+          "rss_bytes": 6602752
+        }
+      }
+    ]
+  }
+}

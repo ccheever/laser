@@ -1,6 +1,5 @@
 // Re-run the two workload shapes in the independent audit. The RSS
 // measurement is per process, including the input and the adapter.
-use std::hint::black_box;
 
 macro_rules! exercise {
     () => {
@@ -12,9 +11,9 @@ macro_rules! exercise {
                 } else {
                     format!("route-{i}.js")
                 };
-                scripts.route(&file, [black_box(part), "", "", "", ""], None);
+                scripts.route(&file, [std::hint::black_box(part), "", "", "", ""], None);
             }
-            black_box(&scripts).work()
+            std::hint::black_box(&scripts).work()
         }
     };
 }

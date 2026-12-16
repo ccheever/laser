@@ -426,3 +426,80 @@ suite passes 252 cases on each of the three native test arms and wasm32.
 The standalone Lean result is 414 approved sites out of 720. The
 row remains partial at rung 1 because the linked application still
 uses the Rust owners listed above and the stock suite is red.
+
+## Replacements and indexing on 3214567e
+
+The independent audit reported 66 and 514 MiB in extra peak RSS at
+64 and 512 replacements of a 1 MiB script. The Rust increases were
+3 and 6 MiB. It measured 33, 401 and 6,619 ms for 2k, 8k and 32k
+distinct names in K and 0, 1 and 6 ms in Rust. This exposes two
+separate problems. Old values stayed live in the byte arena and
+insertion searched every prior row.
+
+WebDesignLog now maintains a live prefix. Equal-size updates overwrite
+the row. A shorter or longer update moves later bytes and rebases their
+rows. The order of rows breaks ties between zero-length records at the
+same offset. WebDesignLog and the batch fold both use open addressing,
+a cached 32-bit hash, half-full growth and a full-key comparison.
+The byte arena retains capacity at peak live size. The hash table
+retains the maximum distinct-key count. Neither shrinks. Worst-case
+collision chains and middle-row moves remain linear. The separate
+borrowed streaming scan still does work proportional to the log size.
+
+[Scaling samples](scaling.json) are medians of three fresh processes
+per arm in alternating order. Each process records elapsed time for
+the workload and peak RSS over its lifetime. The adapter packs its
+own input. The Rust arm runs the original EditScripts implementation.
+The two arms measured nearly identical zero-work baselines of 3.47 MiB.
+
+| Replacements | Rust peak MiB | K peak MiB | Rust ms | K ms |
+|---:|---:|---:|---:|---:|
+| 64 | 7.50 | 11.75 | 3.80 | 264.13 |
+| 512 | 5.52 | 10.80 | 7.74 | 1,912.96 |
+
+| Distinct files | Rust ms | K native ms | K packed ms |
+|---:|---:|---:|---:|
+| 2,000 | 0.42 | 0.32 | 2.02 |
+| 8,000 | 1.77 | 14.67 | 10.14 |
+| 32,000 | 10.76 | 17.41 | 8.12 |
+
+The 8k and 32k measurements show enough scheduling noise to reverse
+the packed ordering. Three repetitions cannot establish a speedup.
+The repeated-key run no longer retains one MiB per write. Copying and
+validating the bytes remains expensive. Profile the joined consumer
+with borrowed immutable bytes before making a performance claim.
+
+## Paired comparisons on 3214567e
+
+Percentages below are median changes in elapsed time relative to
+optimized Rust, with paired bootstrap 95% intervals. The raw JSON
+records the order, input, times in nanoseconds and RSS in bytes.
+Timing ran on a shared machine with concurrent checks.
+
+| Workload | Median change | 95% interval |
+|---|---:|---:|
+| Borrowed retained region | +69.33% | +56.03 to +70.68% |
+| Allocating region adapter vs shipping | −47.71% | −61.54 to −47.31% |
+| Packed routes | +918.56% | +909.97 to +2,039.10% |
+| Streaming routes vs shipping | +2,333.24% | +2,153.91 to +2,974.16% |
+| Native routes vs shipping | +1,388.88% | +1,378.15 to +1,744.80% |
+| Imported paths | +475.84% | +426.74 to +787.68% |
+| Installed style comparisons | −14.87% | −15.42 to −14.56% |
+
+The region process peaked at 2,605,056 bytes. Route peaks ranged
+from 2,654,208 to 2,932,736 bytes. Import peaks were 2,768,896 for
+Rust and 2,850,816 for K. Style peaks were 2,736,128 and 2,605,056.
+The style run excludes initial census conversion. Upper noise on the
+import control reached +73.08%. None of this establishes integrated
+parity. Keep shipping Rust. No outside reviews were permitted in this
+lane. The Astra, Fable and Neon seats remain open.
+
+## Language follow-up
+
+The current compiler admits edited arenas across calls, so the index
+and the owner share one insertion implementation. No new syntax was
+needed for that work. The lifetime of a returned source still exceeds
+a method loan. Retain the earlier borrowed-view proposal and test its
+reproducer on each update. The variable-needle overrun in
+repro/eq_at.lsrk needs a compiler correction under the existing
+semantics. The explicit range guards must remain.

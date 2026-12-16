@@ -46,8 +46,9 @@ slots selected by a successful call may move into the accepted generation.
 In the native owner variant, WebDesignLog owns the live row arena
 and its bytes across calls. A comparison store holds file names and
 verdicts. It charges all candidate bytes, including repeated keys, and
-never retains a candidate script. Replacing an installed key leaves the
-old bytes in the arena until the store drops. The adapter lends a packed
+never retains a candidate script. An index maps a file name to its current
+row. Replacing an installed key reuses its bytes, moving the following
+rows only for a length change. The owner keeps peak live capacity. The adapter lends a packed
 route, keeps the generated session alive and forks on the first write
 to a shared baseline. A copied verdict table inherits its prior charge
 once. The portable variant borrows pinned buffers from its caller.
@@ -84,15 +85,15 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 
 | Command | Checks |
 |---|---|
-| ./check.sh build | Standalone release with frozen sibling types and unchanged base 007. No Rust source needed. |
+| ./check.sh build | Standalone release with frozen sibling types and the current matching base snapshot. No Rust source needed. |
 | ./check.sh replay | Committed answers and private boundary checks on native O3, sanitizers and Pilot. |
 | ./check.sh joined | Use the lead’s assembler on embed, edits, publication and design. Check native and wasm32 exports and run the embed calls. |
 | ./check.sh local | Regenerate Rust answers, compare vectors, run the seeded native comparisons and refusal checks, replay and run the same tests as wasm32 exports in Node. |
-| ./check.sh routes | Measure packed and streaming script comparisons, including separate peak RSS runs, in routes.json. |
+| ./check.sh routes | Measure packed and streaming script comparisons, including separate peak RSS and scaling runs in routes.json and scaling.json. |
 | ./check.sh maps | Run paired map and style timings and peak RSS measurements into imports.json and styles.json. |
 | ./check.sh audit | Reuse pinned mutation samples with matching source, test and vector fingerprints. Run kmutate on changed implementations. |
 | ./check.sh bench | Record alternating paired samples for both region forms in baseline.json. |
-| ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
+| ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and require equal failure names and test totals against stock. A passing comparison leaves the underlying Rust failures open. |
 
 The broad link replaces the design decisions and uses the edits group's
 K range writer. The supplemental link adds K source projection, direct
@@ -105,6 +106,11 @@ and every original Rust test file stay untouched.
 
 
 ## Evidence boundaries
+
+See [the audit response](AUDIT-RESPONSE.md) for the zero-coordinate
+contract, compiler reproducer, per-entry return controls and separate
+Cargo site traces. The native owner and the batch fold index file names.
+The packed streaming adapter scans the borrowed log.
 
 There are 1,126 lines of production K here, excluding vendor copies.
 The adapter has 662 lines of Rust and 325 of Python. The rest of the
