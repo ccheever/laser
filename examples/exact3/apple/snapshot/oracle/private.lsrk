@@ -58,6 +58,10 @@ pub fn test_apple_shot_loan() -> bool:
 	var empty: FixedArray[u32, 1]=fixed_new()
 	if apple_snapshot_walk(rows: stage.as_slice(), hidden: none, edit dst: empty.as_mut_slice())!=2: return false
 	var short: FixedArray[u32, 1]=fixed_new()
+	short[0]=1234
+	if apple_snapshot_observe(rows: stage.as_slice(), geom: dst.as_slice(), offsets: none, id: 0, clip: none, edit dst: short.as_mut_slice())!=50: return false
+	if apple_snapshot_observe(rows: stage.as_slice(), geom: dst.as_slice(), offsets: none, id: 0, clip: dst.as_slice().take(4), edit dst: short.as_mut_slice())!=82: return false
+	if short[0]!=1234: return false
 	var stage_scratch: FixedArray[u32, 2]=fixed_new()
 	if apple_snapshot_extent(rows: stage.as_slice(), geom: dst.as_slice(), id: 0, width: 0, height: 0, edit stack: short.as_mut_slice())!=18446744073709551615: return false
 	if apple_snapshot_mask(tables: none, template: 16)!=0: return false
