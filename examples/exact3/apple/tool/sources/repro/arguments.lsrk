@@ -1,0 +1,15 @@
+// vectors/arguments.rs stops before constructing either engine plan.
+// The anchor is literal. The pinned view line has a trailing colon.
+fn at_argument_anchors(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let anchor=b"  view\n    svg"
+	var n: u32=0
+	for i in 0..<text.len:
+		if text.len-i>=anchor.len and text.eq_at(i,anchor): n+=1
+	return n
+
+@export_abi
+pub fn test_at_sources_argument_anchor() -> bool:
+	if at_argument_anchors(b"component Icon\n  view:\n    svg")!=0: return false
+	if at_argument_anchors(b"  view\n    svg")!=1: return false
+	return at_argument_anchors(b"  view\n    svg\n  view\n    svg")==2
