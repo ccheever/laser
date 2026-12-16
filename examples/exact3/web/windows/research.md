@@ -563,3 +563,28 @@ The Rust median was 8,951,095 ns and the K median 10,855,937 ns. Each
 had a maximum process RSS of 25,992 KiB, including the runtime. The
 checksum agreed on every run. These timings exclude app publication
 and the linked adapter. The medians vary with shared-host load.
+
+[observed] A second build with RUST_TREE unset and a fresh output
+directory passed both targets and the three-engine replay. All 16
+vendored base files matched snapshot 007. The mutation check used
+the checkout's Pilot libraries on 3214567e with at most two workers.
+The final 984 rows comprise 934 execution refusals, 30 compile
+refusals and 20 equivalent changes. A standalone comparison also
+checked the two display modes for all seven possible rem ramps.
+The archive includes the hashes of both probes' actual K inputs.
+A change to a test that reaches a helper invalidates the helper's
+fingerprint even if its own file did not change.
+
+[observed] On integration 6af607bf61, full web assembly failed with
+nine conflicting route definitions (rtQuoted through rtProtocol)
+from bindings and routing, plus web_split_stack from split and
+history. The same route helpers occur in regions. Dropping bindings
+alone can bring it back through viewport's versions.lsrk import.
+Using web/oracle/join.py assemble on the GROUPS.tsv directories
+except bindings, viewport and split selected 39 groups and 696 sources.
+For both targets, laser verify with --lean --json returned ok,
+lean_certify_ok, no entry diagnostics and no certification errors.
+There were 44,825 approvals among 63,943 sites, 19,124 residuals.
+The ordinary repair queue still contained 20,940 entries across the
+combined unit. This is a subset certification result, with residual
+checks retained. No combined build or whole-crate pass is claimed.
