@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	10	1	tag>=6 and tag<=12	true	refused	25	if tag>=6 and tag<=12: return true
+manifest.lsrk	11	1	!=	==	refused	27	if tag!=1 and tag!=3: return false
+manifest.lsrk	11	1	false	true	SURVIVED	26	if tag!=1 and tag!=3: return false
+manifest.lsrk	13	1	!=	==	refused	28	while state[1]!=depth:
+manifest.lsrk	13	1	state[1]!=depth	false	refused	32	while state[1]!=depth:
+manifest.lsrk	15	1	>=	>	SURVIVED	24	if t==0 or t>=16: return false
+manifest.lsrk	21	1	not	(removed)	refused	25	if not web_draw_string(s:,state:,edit buf: key): return false
+manifest.lsrk	30	1	!=	==	refused	26	if open!=3: return web_draw_json_skip(s:,edit state:,tag: open)
+manifest.lsrk	30	1	open!=3	false	refused	31	if open!=3: return web_draw_json_skip(s:,edit state:,tag: open)
+manifest.lsrk	33	1	key==4	true	refused	28	if key==4: return true
+manifest.lsrk	34	1	!=	==	refused	29	if key!=5 or not web_draw_string(s:,state:,edit buf: fields): return false
+manifest.lsrk	37	1	not fields.push(1) or not web_draw_string(s:,state:,edit buf: fields)	false	refused	28	if not fields.push(1) or not web_draw_string(s:,state:,edit buf: fields): return false
+manifest.lsrk	37	1	not	(removed)	refused	23	if not fields.push(1) or not web_draw_string(s:,state:,edit buf: fields): return false
+manifest.lsrk	37	1	not	(removed)	refused	36	if not fields.push(1) or not web_draw_string(s:,state:,edit buf: fields): return false
+manifest.lsrk	38	1	==	!=	refused	25	else if value==9:
+manifest.lsrk	38	1	value==9	true	refused	22	else if value==9:
+manifest.lsrk	39	1	not fields.push(2)	false	refused	28	if not fields.push(2): return false
+manifest.lsrk	40	1	<	<=	refused	0	for i in 0..<8:
+manifest.lsrk	42	1	i>=4	false	refused	24	if i>=4: word=state[6]
+manifest.lsrk	43	1	not	(removed)	refused	39	if not fields.push(as_u8((word>>(8*(i%4)))&255)): return false
+manifest.lsrk	45	1	not	(removed)	refused	26	if not fields.push(0) or not web_draw_json_skip(s:,edit state:,tag: value): return false
+manifest.lsrk	45	1	not fields.push(0) or not web_draw_json_skip(s:,edit state:,tag: value)	false	refused	22	if not fields.push(0) or not web_draw_json_skip(s:,edit state:,tag: value): return false
+manifest.lsrk	52	1	info.len<1	true	refused	33	if info.len<1: return -1
+manifest.lsrk	58	1	top!=3	false	refused	24	if top!=3:
+manifest.lsrk	59	1	not	(removed)	refused	26	if not web_draw_json_skip(s: manifest,edit state:,tag: top) or base_pull(s: manifest,edit state:)!=0: return -3
+manifest.lsrk	59	1	not web_draw_json_skip(s: manifest,edit state:,tag: top) or base_pull(s: manifest,edit state:)!=0	true	refused	30	if not web_draw_json_skip(s: manifest,edit state:,tag: top) or base_pull(s: manifest,edit state:)!=0: return -3
+manifest.lsrk	61	1	true	false	refused	26	while true:
+manifest.lsrk	63	1	key==4	false	refused	25	if key==4: break
+manifest.lsrk	63	1	==	!=	refused	37	if key==4: break
+manifest.lsrk	64	1	key!=5	false	SURVIVED	29	if key!=5: return -3
+manifest.lsrk	64	1	!=	==	refused	34	if key!=5: return -3
+manifest.lsrk	66	1	not	(removed)	refused	27	if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3
+manifest.lsrk	66	1	not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:))	false	refused	30	if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3
+manifest.lsrk	75	1	<	<=	refused	28	if info.len<3: return -1
+manifest.lsrk	79	1	!=	==	refused	26	if base_pull(s: manifest,edit state:)!=3: return -3
+manifest.lsrk	80	1	true	false	refused	24	while true:
+manifest.lsrk	82	1	==	!=	refused	32	if key==4: break
+manifest.lsrk	84	1	web_draw_json_key_is(s: manifest,state:,name:)	true	refused	26	if web_draw_json_key_is(s: manifest,state:,name:):
+manifest.lsrk	87	1	not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:))	false	refused	25	if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3
+manifest.lsrk	87	1	not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:))	true	refused	28	if not web_draw_json_skip(s: manifest,edit state:,tag: base_pull(s: manifest,edit state:)): return -3

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	12	1	>	>=	SURVIVED	26	if n>4294967295: return false
+publish.lsrk	12	1	false	true	SURVIVED	30	if n>4294967295: return false
+publish.lsrk	12	1	n>4294967295	true	refused	29	if n>4294967295: return false
+publish.lsrk	12	1	n>4294967295	false	SURVIVED	23	if n>4294967295: return false
+publish.lsrk	14	1	<	<=	refused	0	for i in 0..<as_u32(n):
+publish.lsrk	15	1	not flat.push(0)	true	refused	30	if not flat.push(0): return false
+publish.lsrk	15	1	not flat.push(0)	false	refused	32	if not flat.push(0): return false
+publish.lsrk	15	1	not	(removed)	refused	22	if not flat.push(0): return false
+publish.lsrk	16	1	!=	==	refused	25	if web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n): return false
+publish.lsrk	16	1	false	true	SURVIVED	29	if web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n): return false
+publish.lsrk	16	1	web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n)	false	refused	1	if web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n): return false
+publish.lsrk	16	1	web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n)	true	refused	0	if web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n): return false
+publish.lsrk	22	1	not web_draw_text(key)	false	SURVIVED	28	if not web_draw_text(key): return -2
+publish.lsrk	22	1	not web_draw_text(key)	true	refused	20	if not web_draw_text(key): return -2
+publish.lsrk	25	1	not web_files_load(edit index:,edit bytes:,flat: inputs)	true	refused	29	if not web_files_load(edit index:,edit bytes:,flat: inputs): return -3
+publish.lsrk	25	1	not web_files_load(edit index:,edit bytes:,flat: inputs)	false	refused	26	if not web_files_load(edit index:,edit bytes:,flat: inputs): return -3
+publish.lsrk	26	1	==	!=	refused	23	if web_files_insert(edit index:,edit bytes:,path: key,content:)==web_files_none(): return -1
+publish.lsrk	26	1	web_files_insert(edit index:,edit bytes:,path: key,content:)==web_files_none()	false	refused	0	if web_files_insert(edit index:,edit bytes:,path: key,content:)==web_files_none(): return -1
+publish.lsrk	26	1	web_files_insert(edit index:,edit bytes:,path: key,content:)==web_files_none()	true	refused	0	if web_files_insert(edit index:,edit bytes:,path: key,content:)==web_files_none(): return -1
+publish.lsrk	28	1	not	(removed)	refused	35	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+publish.lsrk	28	1	not web_draw_store_map(edit sink:,index:,bytes:)	true	refused	19	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+publish.lsrk	39	1	rc<0	false	SURVIVED	28	if rc<0: return rc
+publish.lsrk	39	1	rc<0	true	refused	23	if rc<0: return rc
+publish.lsrk	40	1	bundle.len==0	false	SURVIVED	28	if bundle.len==0: return 0
+publish.lsrk	40	1	bundle.len==0	true	refused	32	if bundle.len==0: return 0
+publish.lsrk	40	1	==	!=	refused	21	if bundle.len==0: return 0
+publish.lsrk	47	1	not	(removed)	refused	29	if not web_files_load(edit index:,edit bytes:,flat: assets): return -3
+publish.lsrk	47	1	not web_files_load(edit index:,edit bytes:,flat: assets)	false	refused	27	if not web_files_load(edit index:,edit bytes:,flat: assets): return -3
+publish.lsrk	48	1	not	(removed)	refused	28	if not web_files_load(edit index:,edit bytes:,flat: b.tail(pos)): return -1
+publish.lsrk	48	1	not web_files_load(edit index:,edit bytes:,flat: b.tail(pos))	false	refused	27	if not web_files_load(edit index:,edit bytes:,flat: b.tail(pos)): return -1
+publish.lsrk	48	1	not web_files_load(edit index:,edit bytes:,flat: b.tail(pos))	true	refused	31	if not web_files_load(edit index:,edit bytes:,flat: b.tail(pos)): return -1
+publish.lsrk	50	1	not	(removed)	refused	24	if not web_draw_blob(edit buf: sink,s: b.tail(url.start).take(url.count)): return -1
+publish.lsrk	50	1	not web_draw_blob(edit buf: sink,s: b.tail(url.start).take(url.count))	false	refused	29	if not web_draw_blob(edit buf: sink,s: b.tail(url.start).take(url.count)): return -1
+publish.lsrk	50	1	not web_draw_blob(edit buf: sink,s: b.tail(url.start).take(url.count))	true	refused	20	if not web_draw_blob(edit buf: sink,s: b.tail(url.start).take(url.count)): return -1
+publish.lsrk	51	1	not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count))	false	refused	28	if not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count)): return -1
+publish.lsrk	51	1	not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count))	true	refused	30	if not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count)): return -1
+publish.lsrk	51	1	not	(removed)	refused	24	if not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count)): return -1
+publish.lsrk	52	1	not web_draw_store_map(edit sink:,index:,bytes:)	true	refused	33	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+publish.lsrk	52	1	not web_draw_store_map(edit sink:,index:,bytes:)	false	refused	27	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+publish.lsrk	52	1	not	(removed)	refused	26	if not web_draw_store_map(edit sink:,index:,bytes:): return -1

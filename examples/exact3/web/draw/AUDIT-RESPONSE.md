@@ -79,9 +79,53 @@ differences in 1,000,000, the first a −3.
 ### The mutation sweep
 
 `oracle/sweep.sh` runs `kmutate FILE --root . --run './check.sh replay'
---max 40` on each of the 14 implementation files, against all committed
-vectors and private tests on the three arms, compiler `3214567e`.
-SWEEP_RESULTS
+--max 40` on each of the 16 implementation files (manifest.lsrk and
+publish.lsrk are new since the audit) on the three arms, compiler
+`3214567e`, each from a frozen clone of a committed revision.
+Each file got 40 seeded faults (bytes.lsrk has 28 sites in all); the
+TSV of the last sweep of each file is in
+[oracle/sweep-results](oracle/sweep-results). A file edited after its
+sweep was swept again (signature, difference). The sweep replays the
+vector kinds that exercise the file (oracle/audit.py groups); every
+survivor was then rerun against the full replay with
+`tools/mut1.py` before it was classified. Survivor reasons are in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+| File | Seeded | Refused | Survived | Now refused (new vector or test) | Equivalent | Disclosed, untested |
+|---|---:|---:|---:|---:|---:|---:|
+| bytes | 28 | 27 | 1 | 1 | 0 | 0 |
+| turn | 40 | 40 | 0 | 0 | 0 | 0 |
+| form | 40 | 38 | 2 | 2 | 0 | 0 |
+| layout | 40 | 35 | 5 | 3 | 2 | 0 |
+| signature (first sweep) | 40 | 36 | 4 | 1 | 2 | 1 |
+| signature (after its edit) | 40 | 35+1 timeout | 4 | 2 | 1 | 1+1 timeout |
+| difference (first sweep) | 40 | 33 | 7 | 7 | 0 | 0 |
+| difference (after its edit) | 40 | 38 | 2 | 0 | 1 | 1 |
+| writers | 40 | 40 | 0 | 0 | 0 | 0 |
+| wasm | 40 | 31 | 9 | 1 | 7 | 1 |
+| module | 40 | 38 | 2 | 0 | 2 | 0 |
+| assets | 40 | 30 | 10 | 0 | 9 | 1 |
+| carrier | 40 | 36 | 4 | 1 | 2 | 1 |
+| projection | 40 | 35 | 5 | 4 | 0 | 1 |
+| selection | 40 | 33+1 timeout | 6 | 5 | 1 | 0 |
+| effects | 40 | 32 | 8 | 8 | 0 | 0 |
+| manifest | 40 | 37 | 3 | 3 | 0 | 0 |
+| publish | 40 | 33 | 7 | 4 | 2 | 1 |
+
+"Equivalent" means the changed program gives the same answer on every
+input in the entry's domain; for wasm and module that domain is modules
+wasmparser validated, as the README states. "Disclosed" means the
+programs can differ but no test reaches the case: out-of-space branches
+of unbounded scratch arenas (they fail only on memory exhaustion), the
+exact 2^32-1-byte stored map in publish.lsrk, and one malformed table on
+web_draw_selected mode 0 that no host sends. The sweeps found three
+wrong answers, each fixed after its Rust vector was harvested:
+an ignored field's trailing comma (serde_json says "expected value" or
+"key must be a string", K said "trailing comma"), a third element of the
+legacy signature array (serde_json says "trailing characters"), and a
+last LEB byte of 0x40 had no vector (K was right; now pinned). They also
+found that out of space inside a legacy list is reported as the ListItem
+diagnostic; that needs memory exhaustion and is disclosed, not changed.
 
 ### Item 3, any checkout
 

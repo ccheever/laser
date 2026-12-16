@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+carrier.lsrk	12	1	<	<=	refused	24	if s.len-pos<4: return invalid
+carrier.lsrk	27	1	<	<=	refused	21	while pos<s.len:
+carrier.lsrk	32	1	>=	>	SURVIVED	25	if layout.start==0 or module.start==0 or pos>=s.len: return -3
+carrier.lsrk	36	1	rgba==1	false	refused	18	if rgba==1: pixels=true
+carrier.lsrk	40	1	not rows.push(row)	false	refused	19	if not rows.push(row): return -1
+carrier.lsrk	40	1	not	(removed)	refused	18	if not rows.push(row): return -1
+carrier.lsrk	54	1	not web_draw_put(edit buf:, s: b"const ")	false	refused	20	if not web_draw_put(edit buf:, s: b"const "): return false
+carrier.lsrk	55	1	transport==0	true	refused	19	if transport==0:
+carrier.lsrk	57	1	not	(removed)	refused	18	if not web_draw_put(edit buf:, s: b"drawingWorker="): return false
+carrier.lsrk	57	1	not web_draw_put(edit buf:, s: b"drawingWorker=")	false	refused	19	if not web_draw_put(edit buf:, s: b"drawingWorker="): return false
+carrier.lsrk	58	1	not web_draw_js_quote(edit buf:,s: wasm.as_slice())	true	refused	21	if not web_draw_js_quote(edit buf:,s: wasm.as_slice()): return false
+carrier.lsrk	59	1	not web_draw_put(edit buf:, s: b",")	true	refused	22	if not web_draw_put(edit buf:, s: b","): return false
+carrier.lsrk	59	1	false	true	SURVIVED	20	if not web_draw_put(edit buf:, s: b","): return false
+carrier.lsrk	65	1	not web_draw_writers(edit buf:,mask:)	true	refused	16	if not web_draw_writers(edit buf:,mask:): return false
+carrier.lsrk	75	1	base_sha256(s:,edit dst: hash.as_mut_slice())!=32	false	refused	22	if base_sha256(s:,edit dst: hash.as_mut_slice())!=32: return false
+carrier.lsrk	80	1	false	true	SURVIVED	20	if not web_draw_hash(edit buf: digests,s: js): return false
+carrier.lsrk	80	1	not web_draw_hash(edit buf: digests,s: js)	true	refused	17	if not web_draw_hash(edit buf: digests,s: js): return false
+carrier.lsrk	89	1	base_encode64(s: raw.take(16),edit dst: base64.as_mut_slice())!=24	false	refused	1	if base_encode64(s: raw.take(16),edit dst: base64.as_mut_slice())!=24: return false
+carrier.lsrk	89	1	base_encode64(s: raw.take(16),edit dst: base64.as_mut_slice())!=24	true	refused	1	if base_encode64(s: raw.take(16),edit dst: base64.as_mut_slice())!=24: return false
+carrier.lsrk	90	1	not web_draw_put(edit buf:, s: b"drawers/")	true	refused	25	if not web_draw_put(edit buf:, s: b"drawers/"): return false
+carrier.lsrk	90	1	not web_draw_put(edit buf:, s: b"drawers/")	false	refused	19	if not web_draw_put(edit buf:, s: b"drawers/"): return false
+carrier.lsrk	94	1	b==47	true	refused	20	if b==47: b=95
+carrier.lsrk	100	1	not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00")	false	refused	24	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
+carrier.lsrk	100	1	not	(removed)	refused	19	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
+carrier.lsrk	102	1	not web_draw_put(edit buf:, s: s)	false	refused	19	if not web_draw_put(edit buf:, s: s): return false
+carrier.lsrk	115	1	not web_draw_blob(edit buf: names,s: name.take(row.name.count))	false	refused	19	if not web_draw_blob(edit buf: names,s: name.take(row.name.count)): return false
+carrier.lsrk	119	1	not web_draw_asset(edit buf:,s:,address:,row:,i:)	false	refused	27	if not web_draw_asset(edit buf:,s:,address:,row:,i:): return false
+carrier.lsrk	123	1	not web_draw_blob(edit buf:,s: path.as_slice())	false	refused	24	if not web_draw_blob(edit buf:,s: path.as_slice()): return false
+carrier.lsrk	124	1	not	(removed)	refused	25	if not web_draw_blob(edit buf:,s: js): return false
+carrier.lsrk	125	1	true	false	refused	19	return true
+carrier.lsrk	140	1	false	true	refused	19	var pixels=false
+carrier.lsrk	162	1	!=	==	refused	20	if web_draw_scan(s: args.take(row.layout.count),edit parts:,edit buf:)!=0: return false
+carrier.lsrk	162	1	false	true	SURVIVED	22	if web_draw_scan(s: args.take(row.layout.count),edit parts:,edit buf:)!=0: return false
+carrier.lsrk	165	1	not web_draw_js_quote(edit buf:,s: name.take(row.name.count))	false	refused	24	if not web_draw_js_quote(edit buf:,s: name.take(row.name.count)): return false
+carrier.lsrk	165	1	not web_draw_js_quote(edit buf:,s: name.take(row.name.count))	true	refused	21	if not web_draw_js_quote(edit buf:,s: name.take(row.name.count)): return false
+carrier.lsrk	165	1	not	(removed)	refused	17	if not web_draw_js_quote(edit buf:,s: name.take(row.name.count)): return false
+carrier.lsrk	166	1	not web_draw_put(edit buf:, s: b",")	true	refused	19	if not web_draw_put(edit buf:, s: b","): return false
+carrier.lsrk	167	1	not	(removed)	refused	17	if not web_draw_javascript(edit buf:,parts:,size:,mask:): return false
+carrier.lsrk	176	1	not web_draw_num(edit buf: path,x: as_u64(i))	false	refused	19	if not web_draw_num(edit buf: path,x: as_u64(i)): return false
+carrier.lsrk	180	1	not	(removed)	refused	19	if not web_draw_blob(edit buf:,s: data.take(row.module.count)): return false

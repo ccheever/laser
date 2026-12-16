@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	8	1	lo<hi	false	refused	31	while lo<hi:
+layout.lsrk	19	1	x==10	false	refused	41	if x==10: return web_draw_put(edit buf:,s: b"\\n")
+layout.lsrk	55	1	j!=0	true	refused	41	if j!=0:
+layout.lsrk	56	1	false	true	SURVIVED	27	if not web_draw_put(edit buf:, s: b","): return false
+layout.lsrk	59	1	debug	false	refused	28	if debug:
+layout.lsrk	60	1	not web_draw_debug_string(edit buf:,s: rest.take(span.count))	true	refused	35	if not web_draw_debug_string(edit buf:,s: rest.take(span.count)): return false
+layout.lsrk	61	1	not web_draw_quote(edit buf:, s: rest.take(span.count))	false	refused	29	else if not web_draw_quote(edit buf:, s: rest.take(span.count)): return false
+layout.lsrk	75	1	not	(removed)	refused	29	if not web_draw_put(edit buf:, s: b"{\"version\":"): return false
+layout.lsrk	84	1	false	true	SURVIVED	29	if not web_draw_put(edit buf:, s: b"{\"List\":"): return false
+layout.lsrk	92	1	i!=0	false	refused	32	if i!=0:
+layout.lsrk	98	1	not web_draw_put(edit buf:, s: b",")	false	refused	34	if not web_draw_put(edit buf:, s: b","): return false
+layout.lsrk	103	1	false	true	SURVIVED	25	if not web_draw_put(edit buf:, s: b"}"): return false
+layout.lsrk	117	1	not web_draw_put(edit buf:, s: b"Row {\n")	true	refused	26	if not web_draw_put(edit buf:, s: b"Row {\n"): return false
+layout.lsrk	120	1	not web_draw_put(edit buf:, s: b"    r#")	true	refused	27	if not web_draw_put(edit buf:, s: b"    r#"): return false
+layout.lsrk	122	1	not	(removed)	refused	45	if not web_draw_put(edit buf:, s: b": "): return false
+layout.lsrk	131	1	not	(removed)	refused	31	if not web_draw_num(edit buf:, x: as_u64(id)): return false
+layout.lsrk	136	1	not web_draw_put(edit buf:, s: b"] = [")	false	refused	33	if not web_draw_put(edit buf:, s: b"] = ["): return false
+layout.lsrk	139	1	not	(removed)	refused	28	if not web_draw_put(edit buf:, s: b", "): return false
+layout.lsrk	140	1	not web_draw_num(edit buf:, x: as_u64(descriptor[i]))	true	refused	29	if not web_draw_num(edit buf:, x: as_u64(descriptor[i])): return false
+layout.lsrk	147	1	not	(removed)	refused	29	if not web_draw_struct(edit buf:,s:,parts:,p:,index:): return false
+layout.lsrk	150	1	false	true	SURVIVED	43	if not web_draw_put(edit buf:, s: b"#[repr(C)]\nstruct Args {\n    width: f64,\n    height: f64,\n    scale: f64,\n"): return false
+layout.lsrk	153	1	<	<=	refused	28	while p<parts.len:
+layout.lsrk	162	1	not	(removed)	refused	30	if not web_draw_num(edit buf:, x: as_u64(index)): return false
+layout.lsrk	163	1	not	(removed)	refused	29	if not web_draw_put(edit buf:, s: b"Row"): return false
+layout.lsrk	168	1	not web_draw_put(edit buf:, s: b",\n")	false	refused	35	if not web_draw_put(edit buf:, s: b",\n"): return false
+layout.lsrk	216	1	list!=0	false	refused	26	if list!=0: return web_draw_put(edit buf:,s: b"row")
+layout.lsrk	230	1	not web_draw_value(edit buf:,index:,list: 0)	false	refused	30	if not web_draw_value(edit buf:,index:,list: 0): return false
+layout.lsrk	243	1	not	(removed)	refused	37	if not web_draw_put(edit buf:, s: b");"): return false
+layout.lsrk	247	1	false	true	SURVIVED	29	if not web_draw_put(edit buf:, s: b"("): return false
+layout.lsrk	252	1	!=	==	refused	35	if row.fields!=0:
+layout.lsrk	256	1	not web_draw_value(edit buf:,index:,list: row.list)	true	refused	27	if not web_draw_value(edit buf:,index:,list: row.list): return false
+layout.lsrk	259	1	not web_draw_num(edit buf:, x: as_u64(j))	false	refused	27	if not web_draw_num(edit buf:, x: as_u64(j)): return false
+layout.lsrk	262	1	!=	==	refused	45	if row.list!=0:
+layout.lsrk	268	1	not	(removed)	refused	46	if not web_draw_num(edit buf:, x: as_u64(size)): return false
+layout.lsrk	290	1	or	and	refused	40	if op>2 or mask>31: return -3
+layout.lsrk	290	1	>	>=	refused	29	if op>2 or mask>31: return -3
+layout.lsrk	297	1	code==5	false	refused	28	if code==5: return web_draw_copy(s: buf.as_slice(),edit dst:)
+layout.lsrk	299	1	==	!=	refused	30	if meta==0: return -1
+layout.lsrk	303	1	not web_draw_javascript(edit buf:,parts:,size: as_u32(meta),mask:)	true	refused	45	if not web_draw_javascript(edit buf:,parts:,size: as_u32(meta),mask:): return -1
+layout.lsrk	303	1	not	(removed)	refused	26	if not web_draw_javascript(edit buf:,parts:,size: as_u32(meta),mask:): return -1

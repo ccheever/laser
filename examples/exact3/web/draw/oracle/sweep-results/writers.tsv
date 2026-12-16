@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writers.lsrk	10	1	(mask&2)!=0	true	refused	26	if (mask&2)!=0:
+writers.lsrk	10	1	!=	==	refused	23	if (mask&2)!=0:
+writers.lsrk	11	1	false	true	refused	22	if not web_draw_put(edit buf:, s: b"const drawEncoder = new TextEncoder();\n"): return false
+writers.lsrk	11	1	not web_draw_put(edit buf:, s: b"const drawEncoder = new TextEncoder();\n")	false	refused	28	if not web_draw_put(edit buf:, s: b"const drawEncoder = new TextEncoder();\n"): return false
+writers.lsrk	12	1	not web_draw_put(edit buf:, s: WEB_DRAW_PACK)	false	refused	25	if not web_draw_put(edit buf:, s: WEB_DRAW_PACK): return false
+writers.lsrk	12	1	not web_draw_put(edit buf:, s: WEB_DRAW_PACK)	true	refused	28	if not web_draw_put(edit buf:, s: WEB_DRAW_PACK): return false
+writers.lsrk	12	1	false	true	refused	27	if not web_draw_put(edit buf:, s: WEB_DRAW_PACK): return false
+writers.lsrk	13	1	(mask&10)!=0	true	refused	29	if (mask&10)!=0:
+writers.lsrk	14	1	not	(removed)	refused	23	if not web_draw_put(edit buf:, s: WEB_DRAW_SPAN): return false
+writers.lsrk	14	1	false	true	refused	24	if not web_draw_put(edit buf:, s: WEB_DRAW_SPAN): return false
+writers.lsrk	14	1	not web_draw_put(edit buf:, s: WEB_DRAW_SPAN)	true	refused	24	if not web_draw_put(edit buf:, s: WEB_DRAW_SPAN): return false
+writers.lsrk	15	1	!=	==	refused	21	if (mask&2)!=0:
+writers.lsrk	15	1	(mask&2)!=0	false	refused	24	if (mask&2)!=0:
+writers.lsrk	15	1	(mask&2)!=0	true	refused	26	if (mask&2)!=0:
+writers.lsrk	16	1	not web_draw_put(edit buf:, s: WEB_DRAW_TEXT)	false	refused	27	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+writers.lsrk	16	1	false	true	refused	22	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+writers.lsrk	16	1	not	(removed)	refused	24	if not web_draw_put(edit buf:, s: WEB_DRAW_TEXT): return false
+writers.lsrk	17	1	(mask&4)!=0	false	refused	22	if (mask&4)!=0:
+writers.lsrk	17	1	!=	==	refused	19	if (mask&4)!=0:
+writers.lsrk	17	1	(mask&4)!=0	true	refused	26	if (mask&4)!=0:
+writers.lsrk	18	1	not	(removed)	refused	25	if not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN): return false
+writers.lsrk	18	1	false	true	refused	28	if not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN): return false
+writers.lsrk	18	1	not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN)	false	refused	27	if not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN): return false
+writers.lsrk	18	1	not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN)	true	refused	25	if not web_draw_put(edit buf:, s: WEB_DRAW_BOOLEAN): return false
+writers.lsrk	20	1	not web_draw_put(edit buf:, s: WEB_DRAW_LIST)	true	refused	25	if not web_draw_put(edit buf:, s: WEB_DRAW_LIST): return false
+writers.lsrk	20	1	not	(removed)	refused	28	if not web_draw_put(edit buf:, s: WEB_DRAW_LIST): return false
+writers.lsrk	20	1	not web_draw_put(edit buf:, s: WEB_DRAW_LIST)	false	refused	25	if not web_draw_put(edit buf:, s: WEB_DRAW_LIST): return false
+writers.lsrk	21	1	!=	==	refused	23	if (mask&16)!=0:
+writers.lsrk	22	1	false	true	refused	27	if not web_draw_put(edit buf:, s: WEB_DRAW_RECORD): return false
+writers.lsrk	22	1	not web_draw_put(edit buf:, s: WEB_DRAW_RECORD)	true	refused	30	if not web_draw_put(edit buf:, s: WEB_DRAW_RECORD): return false
+writers.lsrk	23	1	false	true	refused	29	if not web_draw_put(edit buf:, s: b"    reserve(fixed);\n    write("): return false
+writers.lsrk	23	1	not	(removed)	refused	22	if not web_draw_put(edit buf:, s: b"    reserve(fixed);\n    write("): return false
+writers.lsrk	24	1	not web_draw_arguments(edit buf:,mask:)	true	refused	22	if not web_draw_arguments(edit buf:,mask:): return false
+writers.lsrk	24	1	not	(removed)	refused	25	if not web_draw_arguments(edit buf:,mask:): return false
+writers.lsrk	26	1	true	false	refused	23	return true
+writers.lsrk	30	1	mask>31	true	refused	22	if mask>31: return -3
+writers.lsrk	30	1	mask>31	false	refused	36	if mask>31: return -3
+writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	false	refused	21	if not web_draw_writers(edit buf:,mask:): return -1
+writers.lsrk	32	1	not web_draw_writers(edit buf:,mask:)	true	refused	22	if not web_draw_writers(edit buf:,mask:): return -1
+writers.lsrk	32	1	not	(removed)	refused	22	if not web_draw_writers(edit buf:,mask:): return -1

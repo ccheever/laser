@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wasm.lsrk	36	1	<	<=	refused	21	if b<128:
+wasm.lsrk	36	1	b<128	false	refused	19	if b<128:
+wasm.lsrk	37	1	>=	>	SURVIVED	25	if signed and b>=64 and i<4: x=x|(4294967295<<(7*i+7))
+wasm.lsrk	43	1	false	true	refused	26	return web_draw_leb(s:,edit c:,signed: false)
+wasm.lsrk	58	1	ty==99 or ty==100	true	refused	22	if ty==99 or ty==100:
+wasm.lsrk	70	1	shift!=0 and (offset>>shift)==0	false	refused	24	while shift!=0 and (offset>>shift)==0: shift=shift-4
+wasm.lsrk	93	1	c.bad!=0	true	refused	22	if c.bad!=0: return false
+wasm.lsrk	98	1	web_draw_valtype(s:,edit c:)!=127	true	refused	19	if web_draw_valtype(s:,edit c:)!=127: arity=WEB_DRAW_NONE
+wasm.lsrk	98	1	web_draw_valtype(s:,edit c:)!=127	false	refused	32	if web_draw_valtype(s:,edit c:)!=127: arity=WEB_DRAW_NONE
+wasm.lsrk	105	1	false	true	SURVIVED	29	if not types.push(arity): return false
+wasm.lsrk	127	1	false	true	SURVIVED	33	if not web_draw_text(name): return false
+wasm.lsrk	128	1	web_draw_equal(a: name,b: b"memory") and kind==2	false	refused	21	if web_draw_equal(a: name,b: b"memory") and kind==2: abi.memory=index
+wasm.lsrk	129	1	web_draw_equal(a: name,b: b"__heap_base") and kind==3	true	refused	25	if web_draw_equal(a: name,b: b"__heap_base") and kind==3: abi.heap=index
+wasm.lsrk	144	1	false	true	SURVIVED	26	if c.bad!=0: return false
+wasm.lsrk	153	1	false	true	SURVIVED	25	if pc.bad!=0: return false
+wasm.lsrk	156	1	==	!=	refused	25	if web_draw_byte(s: code,edit c: pc)==11 and pc.pos==code.len and pc.bad==0: abi.id=as_u64(id)
+wasm.lsrk	166	1	c.bad!=0	true	refused	22	if c.bad!=0: return WEB_DRAW_UNKNOWN
+wasm.lsrk	180	1	<=	<	refused	25	else if op>=106 and op<=108:
+wasm.lsrk	180	1	and	or	SURVIVED	32	else if op>=106 and op<=108:
+wasm.lsrk	187	1	op==107	true	refused	27	if op==107: value=x-%y
+wasm.lsrk	188	1	==	!=	refused	28	if op==108: value=x*%y
+wasm.lsrk	189	1	false	true	refused	53	simple=false
+wasm.lsrk	193	1	not stack.push(value)	false	refused	23	if not stack.push(value):
+wasm.lsrk	202	1	web_draw_byte(s:,edit c:)<128	false	refused	23	if web_draw_byte(s:,edit c:)<128: return c.bad==0
+wasm.lsrk	202	1	<	<=	refused	44	if web_draw_byte(s:,edit c:)<128: return c.bad==0
+wasm.lsrk	202	1	==	!=	refused	27	if web_draw_byte(s:,edit c:)<128: return c.bad==0
+wasm.lsrk	217	1	(op>=106 and op<=108) or (op>=124 and op<=126)	true	refused	23	if (op>=106 and op<=108) or (op>=124 and op<=126): continue
+wasm.lsrk	217	1	(op>=106 and op<=108) or (op>=124 and op<=126)	false	refused	25	if (op>=106 and op<=108) or (op>=124 and op<=126): continue
+wasm.lsrk	217	1	or	and	refused	36	if (op>=106 and op<=108) or (op>=124 and op<=126): continue
+wasm.lsrk	218	1	op==65 or op==66 or op==35 or op==208 or op==210	true	refused	25	if op==65 or op==66 or op==35 or op==208 or op==210:
+wasm.lsrk	218	1	==	!=	refused	28	if op==65 or op==66 or op==35 or op==208 or op==210:
+wasm.lsrk	221	1	op==251	true	refused	36	if op==251:
+wasm.lsrk	221	1	op==251	false	refused	34	if op==251:
+wasm.lsrk	224	1	false	true	SURVIVED	26	return false
+wasm.lsrk	242	1	flags!=0	false	refused	25	if flags!=0: v=WEB_DRAW_UNKNOWN
+wasm.lsrk	245	1	not	(removed)	refused	39	if c.bad!=0 or not globals.push(v): return false
+wasm.lsrk	251	1	<	<=	refused	1	for i in 0..<n:
+wasm.lsrk	253	1	false	true	SURVIVED	36	if flags>2 or c.bad!=0: return false
+wasm.lsrk	259	1	value==WEB_DRAW_UNKNOWN	false	SURVIVED	29	if value==WEB_DRAW_UNKNOWN: return false
+wasm.lsrk	265	1	==	!=	refused	24	return c.bad==0 and c.pos==s.len

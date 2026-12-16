@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+module.lsrk	5	1	not web_draw_put(edit buf:, s: b"use one fixed memory of ")	true	refused	43	if not web_draw_put(edit buf:, s: b"use one fixed memory of "): return false
+module.lsrk	5	1	not	(removed)	refused	42	if not web_draw_put(edit buf:, s: b"use one fixed memory of "): return false
+module.lsrk	6	1	not web_draw_num(edit buf:, x: as_u64(pages))	false	refused	25	if not web_draw_num(edit buf:, x: as_u64(pages)): return false
+module.lsrk	6	1	false	true	refused	35	if not web_draw_num(edit buf:, x: as_u64(pages)): return false
+module.lsrk	7	1	false	true	refused	43	if not web_draw_put(edit buf:, s: b" pages as declared in memory_pages"): return false
+module.lsrk	16	1	false	true	SURVIVED	48	if c.bad!=0: return false
+module.lsrk	18	1	not web_draw_put(edit buf:, s: b"remove import `")	false	refused	28	if not web_draw_put(edit buf:, s: b"remove import `"): return false
+module.lsrk	19	1	false	true	refused	30	if not web_draw_put_span(edit buf:,s:,span: module): return false
+module.lsrk	22	1	not	(removed)	refused	50	if not web_draw_put(edit buf:, s: b"`; the drawer uses no imports"): return false
+module.lsrk	22	1	not web_draw_put(edit buf:, s: b"`; the drawer uses no imports")	true	refused	40	if not web_draw_put(edit buf:, s: b"`; the drawer uses no imports"): return false
+module.lsrk	33	1	==	!=	refused	28	if abi.signature.start==0: return web_draw_put(edit buf:,s: b"layout signature: call has a checked signature, module has none; rebuild the drawer")
+module.lsrk	34	1	abi.layout>=functions.len or functions.at(abi.layout)!=0	true	refused	27	if abi.layout>=functions.len or functions.at(abi.layout)!=0: return web_draw_put(edit buf:,s: WEB_DRAW_CONSTANT)
+module.lsrk	37	1	(abi.present&1)!=0	true	refused	41	if (abi.present&1)!=0: return web_draw_put(edit buf:,s: b"choose one output export, draw_run or draw_rgba")
+module.lsrk	37	1	(abi.present&1)!=0	false	refused	38	if (abi.present&1)!=0: return web_draw_put(edit buf:,s: b"choose one output export, draw_run or draw_rgba")
+module.lsrk	40	1	!=	==	refused	38	else if abi.run>=functions.len or functions.at(abi.run)!=3:
+module.lsrk	42	1	abi.memory!=0	false	refused	25	if abi.memory!=0: return web_draw_put(edit buf:,s: b"export the fixed memory as memory")
+module.lsrk	47	1	base<abi.data_end	false	refused	28	if base<abi.data_end:
+module.lsrk	48	1	not	(removed)	refused	45	if not web_draw_put(edit buf:, s: b"__heap_base at byte "): return false
+module.lsrk	50	1	not	(removed)	refused	26	if not web_draw_put(edit buf:, s: b" is below the active data end at byte "): return false
+module.lsrk	56	1	total>base	false	refused	25	if total>base: available=total-base
+module.lsrk	57	1	available<needed	true	refused	46	if available<needed:
+module.lsrk	59	1	not	(removed)	refused	37	if not web_draw_num(edit buf:, x: as_u64(needed)): return false
+module.lsrk	77	1	c.pos<s.len	false	refused	27	while c.pos<s.len:
+module.lsrk	87	1	false	true	SURVIVED	28	if cur.bad!=0: return false
+module.lsrk	89	1	abi.signature.start!=0	false	refused	38	if abi.signature.start!=0: return web_draw_put(edit buf:,s: b"module has more than one layout signature")
+module.lsrk	92	1	tag==1	false	refused	27	if tag==1:
+module.lsrk	94	1	buf.len!=0	false	refused	35	if buf.len!=0: return true
+module.lsrk	95	1	tag==2	true	refused	27	if tag==2:
+module.lsrk	98	1	==	!=	refused	26	if tag==3 and not web_draw_functions(s: data,types:,edit functions:): return false
+module.lsrk	98	1	tag==3 and not web_draw_functions(s: data,types:,edit functions:)	false	refused	39	if tag==3 and not web_draw_functions(s: data,types:,edit functions:): return false
+module.lsrk	100	1	!=	==	refused	28	if abi.fixed!=0 or not web_draw_memory(s: data,pages:): return web_draw_fixed(edit buf:,pages:)
+module.lsrk	105	1	tag==7 and not web_draw_exports(s: data,edit abi:)	false	refused	37	if tag==7 and not web_draw_exports(s: data,edit abi:): return false
+module.lsrk	106	1	tag==8	true	refused	27	if tag==8: return web_draw_put(edit buf:,s: b"remove the Wasm start section; initialize the drawer in its drawing function")
+module.lsrk	107	1	==	!=	refused	29	if tag==10 and not web_draw_code(s: data,edit abi:): return false
+module.lsrk	107	1	not	(removed)	refused	28	if tag==10 and not web_draw_code(s: data,edit abi:): return false
+module.lsrk	107	1	tag==10 and not web_draw_code(s: data,edit abi:)	false	refused	42	if tag==10 and not web_draw_code(s: data,edit abi:): return false
+module.lsrk	108	1	tag==11 and not web_draw_data(s: data,globals:,edit abi:)	true	refused	24	if tag==11 and not web_draw_data(s: data,globals:,edit abi:):
+module.lsrk	108	1	and	or	refused	33	if tag==11 and not web_draw_data(s: data,globals:,edit abi:):
+module.lsrk	111	1	not	(removed)	refused	26	if not web_draw_put(edit buf: served,s: section.take(c.pos-start)): return false
+module.lsrk	120	1	pages==0 or pages>65536	true	refused	25	if pages==0 or pages>65536: return -3
