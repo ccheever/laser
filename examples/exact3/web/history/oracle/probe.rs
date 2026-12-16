@@ -26,7 +26,10 @@ mod history_probe {
         route_instances::sample_instances();
         crate::web_persist::Settings::sample_shape();
         for authored in [true,false] {
-            for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")] {
+            // Long roots cross the 32-byte parts of the streamed writer with
+            // scalars, comment dashes and closing tags at every offset.
+            let long=[format!("{}<!--{}-->{}</ScRiPt>",&"a".repeat(29),"λ🔥".repeat(5),"-".repeat(40)),"é".repeat(41),format!("{}\u{2028}</script>{}","🔥".repeat(9),"<!-".repeat(15))];
+            for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")].into_iter().chain(long.iter().map(|s|Some(s.as_str()))) {
                 let mut html=Vec::new();
                 crate::tab_keys::emit(&mut html,root,authored);
                 let mut input=Input::new(&[authored as u32,root.is_some() as u32]);

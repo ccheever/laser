@@ -430,3 +430,99 @@ fn web_test_part_stream(m: Slice[u32], data: Slice[u8], want: Slice[u8], part: u
 			return got.len==want.len and got.eq_at(0,want)
 		args[1]=0
 	return false
+
+// One call of web_history_part with words w[0..len) and a destination of
+// cap bytes. The words are the adapter's ABI, never derived from Rust.
+fn web_test_part(w: Slice[u32], len: u32, data: Slice[u8], cap: u32) -> i64:
+	var d: Arena[u8]=arena_new(0)
+	for i in 0..<cap:
+		if not d.push(0): return -100
+	return web_history_part(m: w.take(len), data:, edit dst: d.as_mut_slice())
+
+pub fn test_web_history_part_9000() -> bool:
+	// Dispatcher words: arity, flag bounds, the 32-byte part minimum, the
+	// fragment arity, an unknown operation and the 8-byte header.
+	var w: FixedArray[u32,8]=fixed_new()
+	w[1]=1
+	w[2]=1
+	let a=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if web_test_part(w: w.as_slice(), len: 3, data: b"", cap: 64)!= -3: return false
+	if web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 7)!= -1: return false
+	w[1]=2
+	if web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 64)!= -3: return false
+	w[1]=1
+	w[2]=2
+	if web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 64)!= -3: return false
+	w[2]=0
+	if web_test_part(w: w.as_slice(), len: 5, data: a.take(31), cap: 64)!= -3: return false
+	if web_test_part(w: w.as_slice(), len: 5, data: a, cap: 64)<8: return false
+	w[2]=1
+	w[0]=2
+	if web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 64)!= -3: return false
+	if web_test_part(w: w.as_slice(), len: 4, data: b"", cap: 4096)<8: return false
+	w[0]=4
+	return web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 64)== -3
+
+pub fn test_web_history_part_9001() -> bool:
+	// Commit words: arity five, flag and carry bounds. A carried match
+	// copies the rest unchanged.
+	var w: FixedArray[u32,8]=fixed_new()
+	w[1]=1
+	w[2]=1
+	if web_test_part(w: w.as_slice(), len: 4, data: b"", cap: 64)!= -3: return false
+	if web_test_part(w: w.as_slice(), len: 6, data: b"", cap: 64)!= -3: return false
+	w[4]=2
+	if web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 64)!= -3: return false
+	w[4]=1
+	w[3]=2
+	if web_test_part(w: w.as_slice(), len: 5, data: b"", cap: 64)!= -3: return false
+	w[3]=1
+	return web_test_part(w: w.as_slice(), len: 5, data: b"verdict='Accepted';", cap: 64)==27
+
+pub fn test_web_history_part_9002() -> bool:
+	// Init words: at least the slot, and no carry. With no persisted slot
+	// the value is copied (wrap_init returns init).
+	var w: FixedArray[u32,8]=fixed_new()
+	w[0]=1
+	w[1]=1
+	w[2]=1
+	if web_test_part(w: w.as_slice(), len: 4, data: b"x", cap: 64)!= -3: return false
+	w[4]=5
+	w[3]=1
+	if web_test_part(w: w.as_slice(), len: 5, data: b"x", cap: 64)!= -3: return false
+	w[3]=0
+	return web_test_part(w: w.as_slice(), len: 5, data: b"x", cap: 64)==9
+
+pub fn test_web_history_part_9003() -> bool:
+	// Tab words: arity six, authored and root flags, and a dash carry of
+	// at most two.
+	var w: FixedArray[u32,8]=fixed_new()
+	w[0]=3
+	w[1]=1
+	w[2]=1
+	w[5]=1
+	if web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)<8: return false
+	if web_test_part(w: w.as_slice(), len: 5, data: b"r", cap: 4096)!= -3: return false
+	if web_test_part(w: w.as_slice(), len: 7, data: b"r", cap: 4096)!= -3: return false
+	w[4]=2
+	if web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)!= -3: return false
+	w[4]=0
+	w[5]=0
+	if web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)!= -3: return false
+	w[5]=1
+	w[3]=3
+	if web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)!= -3: return false
+	w[3]=2
+	return web_test_part(w: w.as_slice(), len: 6, data: b"r", cap: 4096)>=8
+
+pub fn test_web_history_part_9004() -> bool:
+	// A part may end inside a scalar unless it is the last. Invalid bytes
+	// anywhere else are refused.
+	var w: FixedArray[u32,8]=fixed_new()
+	w[1]=1
+	let s=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xce"
+	if web_test_part(w: w.as_slice(), len: 5, data: s, cap: 64)<8: return false
+	if web_test_part(w: w.as_slice(), len: 5, data: b"aaaaaaaaaaaaaaa\xffaaaaaaaaaaaaaaaa", cap: 64)!= -2: return false
+	w[2]=1
+	if web_test_part(w: w.as_slice(), len: 5, data: s, cap: 64)!= -2: return false
+	return web_test_part(w: w.as_slice(), len: 5, data: b"a\xce\xbb", cap: 64)==11
