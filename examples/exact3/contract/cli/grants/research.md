@@ -208,7 +208,7 @@ in 33ddce604a. The scoped group check used a second scratch directory
 to verify relative path handling. The full command repeats that work
 and runs Cargo against both trees.
 
-## Unfiltered integration
+## Unfiltered integration before the adapter refresh
 
 Both stages of the final `./check.sh` used the unmodified tests with
 `cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2`.
@@ -228,7 +228,95 @@ Both final runs failed in `inotify_init1` at
 That test failed on its own with the original debug binaries too.
 Each of the other 116 failures appeared in all four logs.
 
-Both final Cargo commands exited 101. The [full evidence](evidence.json)
-records every failing name and the empty failure-set differences. The
-group check exits 0 and the unfiltered command exits 1. All three rows
+Both Cargo commands exited 101. The evidence at 5bf7871124 records
+every failing name and the empty failure-set differences. At that
+revision the group check exited 0 and the unfiltered command exited 1. All three rows
 remain at rung 2 until the unmodified suites pass.
+
+## Adapter and check refresh on 3214567e
+
+The starting inventory already had two complete source rows and one
+replayed test row at rung 2. The compiler pin was unchanged. The full
+pre-edit run at 5d622d4113 reproduced the reader and application vectors
+and both unfiltered suites. The watcher passed in both. Each Contract
+run reported 2,275 passes, 116 failures and four ignored tests. The
+previous group gate failed on those common failures.
+
+The directory shim used a BTreeMap to access open ReadDir values.
+The key was already the depth chosen by K. Now it indexes the iterator
+slots directly. K controls opening, advancing, dropping deeper handles
+and closing them all. The other Rust vectors are either the public
+interface, borrowed tables and span handles, or backing memory for the
+wire representation. No floating-point arguments cross these entries.
+
+Each of the six adapter entries now has two exact-answer controls. The
+first bypasses K. The second calls the real adapter and replaces its
+result with the Rust answer. The scratch binding records that K returned
+and on a second invocation changes a nonempty result to empty. Equality
+on that second invocation exposes the discarded result. These controls
+run alongside six early returns and ten changes to intermediate work.
+The exported signatures are enumerated from the two adapter sources.
+A new public entry without a probe fails the comparison.
+
+Growth calculations use saturating arithmetic capped at u32::MAX. We
+checked 56 capacity calculations against u128, first in the linked
+adapter and then with overflow checks enabled and debug assertions
+disabled and vice versa. The Rust escape decoder already uses explicit
+checked arithmetic. Wide intermediate estimates no longer force a loan
+larger than the binding accepts. This does not make the lexer resumable.
+The [extent probe](repro/extent.lsrk) accepted 4,294,967,295 bytes and
+the generated binding returned OverflowTrap for one more. Two pieces
+gave the correct total length. The probe never scans the bytes. A
+complete lexer also needs token, stack and offset state across pieces.
+The aggregate row and byte limits in the README still apply.
+
+The refreshed [lexer samples](oracle/bench-refresh.csv) used the same
+251 inputs, 25,100 calls per sample and eleven pairs. Median Rust time
+was 24.38 ms, K time 41.19 ms and the repeated Rust control 23.91 ms.
+The median paired K/Rust ratio was 1.69. Extra requested live heap was
+827 bytes in Rust and 3,604 through K. Load averages at start were
+161.79, 143.37 and 175.77. This measures the owned lexer entry only.
+
+### Retained mutation evidence
+
+No production K, generated test or fixed vector changed. The fleet
+updated kmutate to add the fast stage. For the pre-edit refresh we
+compared the previously staged sources, transitive imports, generated
+tests, vector files and equivalence ledger byte for byte in scratch.
+The retained records still identify six sample runs on 3214567e and
+eight on 335a4d45. Their 546 refusals, 14 documented survivors and
+zero timeouts describe those runs. No new fault sample was taken.
+
+The refreshed runner checks a digest of those inputs, the original
+pin and recorded sample data, including the joined dependency sources
+where applicable. It separately reconciles the survivors with the
+ledger. Scratch changes to each source, generated test and reachable
+import, and to each command, pin, seeded count and refusal count
+invalidated the digest in all 125 trials. Future changed modules use
+kmutate with two jobs and at most 40 faults. The fast stage runs the
+module's recorded Wasm tests alone. It ran successfully on the
+unchanged file traversal tests. Faults that pass it continue to the
+three laser test arms.
+
+### Full refresh results
+
+All 20 vendored base files matched 007. The 14 production modules
+retained 557 approvals and 399 runtime checks. The three generated
+sweeps reproduced the counts above, including the 3,997,222 path
+appends. All 914 reader rows, 505 application rows, 1,138 filesystem
+comparisons and 2,246 warnings matched. Each of the four execution
+modes passed 1,953 cases. All 28 negative controls rejected their faults.
+
+The group command now compares every test name and result with its
+multiplicity. It checks per-crate totals, required cases, build success,
+Cargo exits and the failure lists. Six scratch changes to the report
+were caught, including renaming one failure and changing the dependent
+count. The [full evidence](evidence.json) retains the Cargo failures
+separately from the result of this comparison.
+
+All 2,414 outcomes matched. Both Cargo commands exited 101 with 2,275
+Contract passes, 116 failures, four ignored and 19 dependent passes.
+The watcher passed on both sides. All 51 required tests reported ok.
+Eleven account command transcripts matched, including two missing-driver
+responses. The TypeScript export assertion remains untested. The group
+command exited 0. No row advanced beyond rung 2.

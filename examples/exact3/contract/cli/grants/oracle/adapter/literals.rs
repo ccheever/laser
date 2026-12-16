@@ -8,12 +8,12 @@ pub(super) struct Lit {
 pub(super) fn literals(text: &str, typescript: bool) -> Option<Vec<Lit>> {
     let n = text.len();
     // The opener and terminator consume at least two bytes per row.
-    let mut rows = vec![0; (n * 2).min(u32::MAX as usize)];
+    let mut rows = vec![0; n.saturating_mul(2).min(u32::MAX as usize)];
     let len = cli_k::cli_literals(
         text.as_bytes(),
         typescript,
         &mut vec![0; n],
-        &mut vec![0; n + 1],
+        &mut vec![0; n.saturating_add(1).min(u32::MAX as usize)],
         &mut vec![0; n],
         &mut vec![0; n],
         &mut vec![0; n],
@@ -59,7 +59,7 @@ pub(super) fn keys(lits: &[Lit], line: &str) -> Option<Vec<String>> {
             lit.grant as u32,
         ]);
     }
-    let mut dst = vec![0; (source.len() * 2).min(u32::MAX as usize)];
+    let mut dst = vec![0; source.len().saturating_mul(2).min(u32::MAX as usize)];
     let len = cli_k::cli_grant_keys(source.as_bytes(), &rows, line.as_bytes(), &mut dst).unwrap();
     if len == -2 {
         return None;

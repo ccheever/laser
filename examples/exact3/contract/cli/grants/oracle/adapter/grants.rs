@@ -11,8 +11,11 @@ fn index(n: usize) -> u32 {
 }
 
 // Scratch estimates may exceed the ABI length even when the answer fits.
-fn loan(n: usize) -> usize {
-    n.min(u32::MAX as usize)
+fn loan(items: usize, width: usize, prefix: usize) -> usize {
+    items
+        .saturating_mul(width)
+        .saturating_add(prefix)
+        .min(u32::MAX as usize)
 }
 
 #[derive(Default)]
@@ -28,11 +31,11 @@ impl Store {
 fn metadata(src: &[u8], dependencies: bool) -> (usize, Vec<u8>, Vec<u32>) {
     let n = src.len();
     let mut buf = vec![0; n];
-    let mut spans = vec![0; loan(2 * n)];
+    let mut spans = vec![0; loan(n, 2, 0)];
     let size = cli_k::cli_grant_metadata(
         src,
         dependencies,
-        &mut vec![0; loan(6 * (n + 1))],
+        &mut vec![0; loan(n, 6, 6)],
         &mut buf,
         &mut spans,
     )
@@ -134,7 +137,7 @@ impl Syntax {
             }
             self.modules.push(index(self.lines.len()));
         }
-        let mut out = vec![0; 3 * (file.modules.len() + 1)];
+        let mut out = vec![0; loan(file.modules.len(), 3, 3)];
         let n = cli_k::cli_grant_uses(
             &self.data.0,
             &self.resources,
@@ -176,13 +179,13 @@ impl Source {
         let mut cursor = [index(self.text.len()), index(self.lits.len())];
         // At least two source bytes per emitted literal, including an
         // empty template chunk. K reserves the suffix and publishes both lengths.
-        self.text.resize(loan(self.text.len() + n), 0);
-        self.lits.resize(loan(self.lits.len() + n * 2), 0);
+        self.text.resize(loan(n, 1, self.text.len()), 0);
+        self.lits.resize(loan(n, 2, self.lits.len()), 0);
         let status = cli_k::cli_grant_collect(
             &raw,
             ts,
             &mut vec![0; n],
-            &mut vec![0; n + 1],
+            &mut vec![0; loan(n, 1, 1)],
             &mut vec![0; n],
             &mut vec![0; n],
             &mut vec![0; n],
@@ -222,8 +225,8 @@ impl Files {
     }
     fn append(&mut self, path: &Path) {
         let bytes = path.as_os_str().as_bytes();
-        self.names.resize(loan(self.names.len() + bytes.len()), 0);
-        self.paths.resize(loan(self.paths.len() + 2), 0);
+        self.names.resize(loan(bytes.len(), 1, self.names.len()), 0);
+        self.paths.resize(loan(self.paths.len(), 1, 2), 0);
         let id = cli_k::cli_grant_path(bytes, &mut self.names, &mut self.paths, &mut self.cursor)
             .unwrap();
         assert!(id >= 0, "source paths exceed a K loan");
@@ -256,8 +259,8 @@ pub fn kept_names(root: &Path) -> Vec<String> {
         return vec![];
     }
     let mut spec = vec![0; src.text.len()];
-    let mut names = vec![0; loan(src.text.len() * 2)];
-    let n = loan(1024 + src.text.len() * 16);
+    let mut names = vec![0; loan(src.text.len(), 2, 0)];
+    let n = loan(src.text.len(), 16, 1024);
     let len = cli_k::cli_kept_names(
         &src.text,
         &src.lits,
@@ -279,7 +282,8 @@ pub fn kept_names(root: &Path) -> Vec<String> {
 
 pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<CompileError> {
     let mut io = Files::default();
-    let mut handles = std::collections::BTreeMap::new();
+    // A host iterator slot per open depth. K selects the slot and when to close it.
+    let mut handles = Vec::new();
     let mut path = root.to_owned();
     let mut name = Vec::new();
     let mut syntax = Syntax::default();
@@ -299,12 +303,12 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
                 std::fs::read(root.join("package.json")).map_or(0, |s| metadata(&s, true).0 as u64)
             }
             8 => {
-                handles.insert(io.state[1], std::fs::read_dir(&path).ok());
+                let slot = io.state[1] as usize;
+                handles.resize_with(slot + 1, || None);
+                handles[slot] = std::fs::read_dir(&path).ok();
                 0
             }
-            9 => match handles
-                .get_mut(&io.state[1])
-                .unwrap()
+            9 => match handles[io.state[1] as usize]
                 .as_mut()
                 .and_then(Iterator::next)
             {
@@ -322,7 +326,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
                 0
             }
             12 => {
-                handles.remove(&(io.state[1] + 1));
+                handles.truncate(io.state[1] as usize + 1);
                 0
             }
             13 => {
@@ -348,7 +352,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
             tables.push(keys);
         }
     }
-    let mut schedule = vec![0; 4 + uses.len()];
+    let mut schedule = vec![0; loan(uses.len(), 1, 4)];
     let n = cli_k::cli_grant_schedule(
         strings.is_some(),
         strings.map_or("", |s| s.base.as_str()).as_bytes(),
@@ -371,9 +375,9 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
     };
     schedule.truncate(usize::try_from(n).unwrap());
     syntax.spans.push(Span::at(io.state[8], 0, 0, 0));
-    let mut keys = vec![0; loan(src.text.len() * 2)];
+    let mut keys = vec![0; loan(src.text.len(), 2, 0)];
     let mut messages = vec![0; 768];
-    let mut rows = vec![0; schedule.len() / 3 * 8];
+    let mut rows = vec![0; loan(schedule.len() / 3, 8, 0)];
     let count = loop {
         let n = cli_k::cli_grant_publish(
             &syntax.data.0,
@@ -400,7 +404,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
         if n != -1 {
             break usize::try_from(n).unwrap();
         }
-        let next = loan(messages.len() * 2);
+        let next = loan(messages.len(), 2, 0);
         assert!(next > messages.len(), "diagnostics exceed a K byte loan");
         messages.resize(next, 0);
     };

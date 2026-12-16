@@ -85,3 +85,11 @@ fn classify(name:&std::ffi::OsStr, depth:usize, directory:bool)->i32 {
 """+fragment+'\n    9\n}\n')
 shutil.copyfile(here/'entries_cases.rs','entries_cases.rs')
 shutil.copyfile(here/'account_cases.rs','account_cases.rs')
+
+# Compare capacity arithmetic at the ABI limit without allocating huge loans.
+with Path('ported.rs').open('a') as f:
+    f.write("""
+pub(super) fn capacity(items:usize, width:usize, prefix:usize)->usize {
+    loan(items, width, prefix)
+}
+""")

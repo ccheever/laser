@@ -1,5 +1,7 @@
 """Join reachable declarations from the published dependency snapshots."""
 from pathlib import Path
+import hashlib
+import json
 import re
 
 vendor=Path(__file__).resolve().parents[2]/'vendor'
@@ -11,9 +13,12 @@ for name in Path(__file__).with_name('seam.order').read_text().split():
 modules.extend(['contract/lower/foundation/bytes','contract/lower/sources/fetches',
                 'plan/analysis/common','plan/analysis/device_table'])
 declarations={}
+inputs={}
 pattern=r'(?m)^((?:@\w+\n)*(?:pub )?(?:fn|record|sum|const|owner) (\w+)\b)'
 for name in modules:
-    code=(vendor/(name+'.lsrk')).read_text()
+    raw=(vendor/(name+'.lsrk')).read_bytes()
+    inputs[name]=hashlib.sha256(raw).hexdigest()
+    code=raw.decode()
     found=list(re.finditer(pattern,code))
     for i,match in enumerate(found):
         key=match[2]
@@ -40,3 +45,4 @@ pub fn cli_named_purpose(name: Slice[u8]) -> bool:
   return id!=PA_FULL and PA_PURPOSE[id]!=0
 '''
 Path('grant_deps.lsrk').write_text(header+'\n'.join(pieces)+bridge)
+Path('grant_deps.inputs.json').write_text(json.dumps(inputs,sort_keys=True)+'\n')

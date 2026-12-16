@@ -13,7 +13,7 @@
 | `literals::keys` | `cli_grant_keys` | K publishes ordered ranges or an uncertain result. |
 
 Each call starts with fresh state. The adapter holds the backing allocations,
-paths, handles and original syntax while K runs. On a trap the adapter
+the active Unix path, directory handles and original syntax while K runs. On a trap the adapter
 discards temporary storage. It copies successful values before releasing
 the loans. The account cases are executable tests with no public API.
 
@@ -46,7 +46,10 @@ lexer. The two helper modules are private to the group.
 The K entry cli_grants_check handles app eligibility, source traversal,
 directory exclusions, read cancellation and the two ordered passes over
 files. The host opens and advances directory handles at slots selected by K
-and performs requested reads, metadata calls and path joins. It follows the original Unix path conventions.
+and performs requested reads, metadata calls and path joins. It calls
+`std::fs::read_dir`, `ReadDir::next`, `std::fs::read`, `Path::is_file` and
+`Path::is_dir`. The open iterators live in slots indexed by K's depth.
+The host keeps no map of directory IDs.
 On request 11, `cli_grant_path` allocates the next file ID, writes the
 Unix path bytes and its start and length, and commits the two cursor words.
 No second list of PathBufs survives in the host. A short byte or range
@@ -95,27 +98,40 @@ Run `./check.sh` after sourcing the lane environment. Elsewhere provide
 `LASER_CACHE_DIR` and both source pins as in PORTING.md. Use a Unix host
 with the pinned Rust toolchain, Cargo registry, Python 3, Node, Clang and
 kmutate. The check writes [evidence.json](evidence.json). The unfiltered
-stock and adapter Cargo commands are both required for rung 3. A failure
-leaves the script red and records the failing names and differences.
+stock and adapter Cargo commands are both required for rung 3.
+The group check compares the complete stock and adapter test inventories,
+including repeated names, results, required passes and per-crate totals.
+A difference, incomplete run or build failure fails the check. Matching
+failures keep their names and Cargo exit codes under rung 3. They allow
+the comparison to pass while `integration_comparison.cargo_passed` stays
+false. Only two successful Cargo runs can qualify for rung 3.
 
 * `./check.sh --group` runs through the differential and mutation checks.
   The lead uses this mode to combine adapters before running Cargo.
 * `./check.sh bench` prints paired lexer timings and a separate peak
   heap measurement. See [research.md](research.md) for the protocol.
-* The default mutation runner uses the lead's scratch cache. Set
-  `CLI_FRESH_MUTATIONS=1` for a new sweep. On a compiler refresh,
-  `CLI_GRANTS_PRIOR` can point at a previous group evidence file.
-  A retained audit must match the generated test, implementation,
-  import closure, vectors, mutator, command and equivalence ledger.
-  Each retained audit identifies its original compiler.
+* The default mutation runner checks recorded results in `evidence.json`.
+  `CLI_GRANTS_PRIOR` can select an earlier report. The fingerprints cover
+  the original compiler pin, sample metadata, K implementation, generated
+  tests, vectors, imports and joined dependency sources. The survivor
+  ledger must also agree. Retained results describe their original runs.
+  New samples include the fast script, Wasm driver and mutator in the
+  fingerprint. A changed input triggers at most 40 faults and two jobs
+  per module. Each fault runs just the fixed Wasm cases first. Only a
+  passing fault continues to `laser test`. Reserve `CLI_FRESH_MUTATIONS=1`
+  for a requested full resampling.
+* The check compares all vendored base modules by content with published
+  snapshots and requires a match to the newest one.
 
 All fourteen production modules build with Lean. The check compares
 original Rust transcripts with the committed vectors and requires every
 named replay on optimized native, ASan/UBSan, Pilot and wasm32. Six
-early returns test value mismatches. Another six probes return the
-correct Rust values, with an independent check for a successful K call.
-Ten further controls skip or alter path insertion, path sorting, literal
-collection, statement traversal and diagnostic publication.
+early returns test value mismatches. For every public entry the scratch
+probe first compares the unaltered K result with the original Rust body.
+It then changes a nonempty result to empty at the binding. The adapter's
+answer must change too. Six substitutions skip K and another six call
+K and discard its result. Ten further controls skip or alter path insertion,
+path sorting, literal collection, statement traversal and publication.
 
 ## Account builds
 
@@ -144,16 +160,23 @@ scaffolding is excluded from coverage.
 
 | Location | Role | Lines |
 |---|---|---:|
-| `oracle/adapter/*.rs` | Host conversion, OS requests and binding imports | 534 |
+| `oracle/adapter/*.rs` | Host conversion, OS requests and binding imports | 538 |
 | `oracle/adapter/install.py` | Scratch overlay | 17 |
-| `oracle/*.rs` | Reference capture, comparisons, controls and benchmark | 1,989 |
-| `oracle/*.py` | Joining, vector generation and runners | 744 |
+| `oracle/*.rs` | Reference capture, comparisons, controls and benchmark | 2,030 |
+| `oracle/*.py` | Joining, vector generation and runners | 959 |
 | `oracle/*.in` | K test templates | 602 |
 | `vendor/syntax/oracle/` | Unchanged Rust vector and K replay helpers | 347 |
 | `check.sh` | Launcher | 12 |
+| `repro/extent.lsrk` and `repro/extent.rs` | Standalone binding probe | 21 |
 
 The loan ABI uses u32 indices. Files, row stores and aggregate byte ranges
-must fit that representation, including any sentinel slots. No test covers
-larger inputs or host allocation failure. The filesystem adapter uses Unix
+must fit that representation, including any sentinel slots. Growth
+estimates saturate at u32::MAX. The check compares sizing with wide
+arithmetic near both u32 and host limits, including opposite settings
+of overflow checks and debug assertions. The [binding probe](repro/extent.rs)
+measures a length only. The reader needs one extra offset and cannot
+resume a token across loans. A packed row array or accumulated source
+store can fill up sooner. Larger fields and host allocation failure
+remain outside the verified range. The filesystem adapter uses Unix
 byte paths. The Wasm tests exercise the K computation with recorded inputs
 and responses. They use no native directory handles.

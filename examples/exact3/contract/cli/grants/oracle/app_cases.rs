@@ -547,10 +547,42 @@ fn generated() {
 include!("app_vectors.rs");
 include!("entries_cases.rs");
 include!("account_cases.rs");
+fn capacities() {
+    let max = u32::MAX as usize;
+    let mut checked = 0;
+    for (width, prefix) in [
+        (1, 0),
+        (1, 1),
+        (2, 0),
+        (2, 4),
+        (3, 3),
+        (6, 6),
+        (8, 0),
+        (16, 1024),
+    ] {
+        let bound = (max - prefix) / width;
+        for items in [
+            0,
+            1,
+            bound - 1,
+            bound,
+            bound.saturating_add(1),
+            max,
+            usize::MAX,
+        ] {
+            let expected = ((items as u128 * width as u128) + prefix as u128).min(max as u128);
+            assert_eq!(ported::capacity(items, width, prefix) as u128, expected);
+            checked += 1;
+        }
+    }
+    println!("capacity comparisons {checked}");
+}
+
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("vectors") => vectors(),
         Some("accounts") => accounts(),
+        Some("capacities") => capacities(),
         Some("entries") => file_sweep(),
         Some("generated") => generated(),
         Some(name) => control(name.to_owned()),

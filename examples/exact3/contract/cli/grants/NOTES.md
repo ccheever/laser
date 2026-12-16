@@ -11,12 +11,16 @@ list without a change. The account fixture uses the lead's existing
 contract/syntax lexer and base snapshot. The user-visible CLI assertions
 remain in the Rust tests.
 
-The separate group run passed 1,953 cases in each of the three native
-modes and Wasm. All 18 named grants, account and MIDI cases report ok
-in both Cargo builds. The TypeScript case exits before the bundle
-assertions on this host. Both final suites had the same 117 Contract failures, including
-the preflight watcher error. Keep these rows at rung 2.
-
+The refresh passed 1,953 replays in each of native O3, ASan/UBSan,
+Pilot and Wasm. All six entries rejected skipped and discarded results.
+Both Cargo builds passed all 51 required names including the 18 grants,
+account and MIDI cases. The TypeScript case exits before the bundle
+assertions on this host. Both builds had 116 Contract failures. The
+previous watcher failure did not recur. The local comparison passed
+with 2,414 matching named outcomes. Both Cargo exits remain 101.
+Keep the rows at rung 2. A raw field or packed result exceeding the
+u32 slice limit needs a segmented representation. The extent probe in
+`repro/` demonstrates the binding limit.
 
 ## Adopted operations for src/grants.rs
 
