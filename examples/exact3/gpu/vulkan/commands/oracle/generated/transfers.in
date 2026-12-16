@@ -9,3 +9,21 @@ fn generated_transfers(){
     }
     println!("generated transfers {}",crate::trials());
 }
+
+pub(super) fn readback_image(cmd:u64,src:vk::Image,dst:vk::Buffer,r:vk::BufferImageCopy){
+    let log=Log::default();
+    let enc=Encoder{cmd,cx:Context{profile:Profile{copies:Path::Core},raw:Sink(0,log.clone()),
+        extensions:Extensions{copies:None},trace:RefCell::new(Trace{buffer_copy_bytes:vec![]})}};
+    let mut q=vec![9,1,0,1,cmd,src.as_raw(),dst.as_raw()];
+    q.resize(17,u64::MAX);
+    q.extend([r.buffer_offset,r.buffer_row_length as u64,r.buffer_image_height as u64]);
+    q.extend(layers(r.image_subresource));q.extend(offset(r.image_offset));q.extend(extent(r.image_extent));
+    enc.read_image(src,&Buffer(dst),r);
+    let events=log.borrow();
+    let end=q.len();
+    q.resize(end+events.len()-10,u64::MAX);
+    let mut out=q.clone();
+    out[7..17].copy_from_slice(&events[..10]);
+    out[end..].copy_from_slice(&events[10..]);
+    compare!(gv_commands_regions,q,out,0);
+}

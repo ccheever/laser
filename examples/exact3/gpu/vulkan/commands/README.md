@@ -158,8 +158,8 @@ leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
 There are 1,470 production K lines. Scaffolding includes
-1,979 Rust fixture lines, 183 generator lines, 220 adapter lines,
+1,979 Rust fixture lines, 263 generator lines, 220 adapter lines,
 109 other Rust lines including the benchmark, 584 K guard lines,
-495 Python lines, 24 JavaScript lines and 26 shell lines.
+507 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

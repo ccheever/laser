@@ -22,6 +22,17 @@ def compile_probes():
     finally:
         os.chdir(home)
     mods+=runpy.run_path("oracle/stage.py",init_globals={"Path":Path})["stage"](crate)
+    # Both driver configurations call the same check_pixels_and_retirement.
+    # Preserve the test's format, dimensions, invalid frame and all three
+    # readback commands. Device creation and pixel checks stay in Cargo.
+    fixture=(crate/"src/ffi/borrowed/tests.rs").read_text()
+    def part(a,b):
+        i=fixture.index(a)
+        return fixture[i:fixture.index(b,i)]
+    (crate/"src/readback.rs").write_text("{\n"+part("    let format =","    let image = cx")
+        +part("    let mut invalid =","    // SAFETY:")
+        +"cmd.submit(&image,format,size,&invalid);cmd.submit(&image,format,size,&source());\n"
+        +part("    let color =","    cx.end(cmd)")+"}\n")
     for template in Path("oracle/generated").glob("*.in"):
         with (crate/"src"/("gv_"+template.stem+".rs")).open("a") as out:
             out.write("\n"+template.read_text())
@@ -57,6 +68,7 @@ def check(entries,focus=()):
         print(g.run([*args,*focus],"probe-small",env={"GV_SMALL":"1","GV_FIXED":str(capture)}))
         return
     log=g.run(args,"probe-all")
+    assert re.findall(r"readback input (\S+)",log)==["default","runtime-fences"]
     counts={name:int(n) for name,n in re.findall(r"generated (\w+) (\d+)",log)}
     assert counts and all(n>=1_000_000 for n in counts.values()),counts
     observed=set(re.findall(r"witness (gv_\w+)",log))

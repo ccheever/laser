@@ -294,3 +294,22 @@ The two controls each refused 22 substitutions. Mutation campaigns
 refused 631 of 640. See mutation-survivors.tsv for the rest.
 Lean approved 1,191 of 2,046 extended and 3,476 of 5,199 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Borrowed readback inputs
+
+The driver tests share check_pixels_and_retirement. The probe extracts
+its original format, size, extent, invalid frame, image barrier, read
+region and host buffer barrier. It feeds the submissions and readback
+commands through K twice using distinct inert handle sets. Both markers
+are required in the full generated comparison. This adds a native input
+probe outside the saved fixed corpus. The labels identify which test
+uses those inputs. Neither label means a device was opened. Provider
+selection, waiting on a real fence and mapped sRGB pixels remain
+unverified. The coverage row stays at rung 0.
+
+The full check measured 1,148 fixed vectors and 214 tests on
+each native arm and Wasm, plus 12,000,000 generated comparisons.
+The two controls each refused 22 substitutions. Mutation campaigns
+refused 631 of 640. See mutation-survivors.tsv for the rest.
+Lean approved 1,191 of 2,046 extended and 3,476 of 5,199 manifest sites.
+The stock and overlay suites retained the same outcomes.
