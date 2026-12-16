@@ -77,9 +77,8 @@ no asynchronous work, credit, host I/O or cancellation callbacks.
 
 The private store join uses the existing SwRows and SwEdit declarations
 and the API byte comparison and copy helpers. The native binding sees
-flat u32 words. Lengths count words in those loans, so single arrays
-larger than the binding's u32 length and workloads exhausting a u32
-per-merge counter are outside the evidence. Neither huge configurations
+flat u32 words. Lengths count words in those loans.
+The binding rejects lengths above u32 and the merge keeps wider totals. Neither huge configurations
 nor system allocator failure were exercised. Lean's remaining sites keep
 their runtime checks. Functional equality depends on the replay.
 
@@ -105,12 +104,10 @@ fixture throughout.
 
 [Raw samples](oracle/bench.csv) cover 11,262 entries in the first
 Indexed log. All nine pairs matched on the scan digest, entry count,
-put bytes, longest key, maximum live put key and buffer count. The
-median elapsed times were 9.932 ms for Rust and 16.033 ms for K.
-K took longer in seven pairs and the median paired ratio was 1.61.
-Rust ranged from 3.660 to 22.215 ms. K ranged from 8.977 to 33.747
-ms. An earlier run had K slower in every pair. Other work was running
-on the same machine during both runs.
+put bytes, longest key, maximum live put key and buffer count. With
+the added width checks, Rust's median was 3.873 ms and K's was 7.752 ms.
+K took longer in all nine pairs. The median paired ratio was 2.07.
+Rust ranged from 3.638 to 6.296 ms and K from 7.533 to 17.482 ms.
 
 Both paths made 36 measured allocations and peaked at 1,712,976 live
 heap bytes per sample. This includes the reusable gathered array
@@ -119,26 +116,69 @@ and the adapter supplies K's backing storage. The measurement combines
 code generation, algorithm and boundary costs. It cannot attribute
 the gap to any one of them.
 
+## Audit changes
+
+The initial rerun on the environment pin passed 42 K cases, 34 directed
+faults and 22 default bypasses. The new comparison runs a reproducible
+million fresh generations twice, with overflow checks enabled and debug
+assertions disabled, then the opposite settings. It compares binary keys,
+values, buffer contents, lookup, mixed-end ranges, all work counters and
+historical and live totals. It exercises empty and duplicate keys, every
+first byte, the 1,024-byte key and a 4 MiB value. A mismatch prints the
+case, generator state and input. This module treats bytes as opaque.
+It uses no text parser, float, serde derive or base snapshot.
+
+A missed call can have the right answer. Each instrumented binding emits
+its return and its edited slices only after a successful foreign call.
+After the Rust comparisons pass, the runner substitutes these outputs
+for a single call site throughout a fresh executable. The last assertion
+must report a missing visit. This is a fixed transcript of the agreement
+case. It is not a second implementation of K's internal loan protocol.
+Each export also has a separate default-return control.
+
+K refuses a host size whose flattened loan would exceed u32 or whose
+value would alias a delete. The largest six-word loan has 715,827,882
+entries and 4,194,303 whole handle pages fit a separate word loan.
+Tests use synthetic boundary counts. The store's validated key limit
+fits Rust's u16 handle field. The low 16 bits in the private projection
+mirror that field even for an artificial 65,537-byte key, while the
+historical maximum retains all 65,537. Replay publishes historical counts
+before a missing buffer, short tail or truncated prefix causes a panic.
+The Rust driver catches these panics on both paths and compares state.
+K computes wrapped work and entry totals. Rust checks the carry under
+its active arithmetic policy before exposing the new total.
+
+The checked adapter uses the existing SwRows and SwEdit declarations,
+byte helpers and shared join order. The original log lends buffers and
+calls order once on the pending generation. Applying arbitrary edits
+before ordering the same generation lies outside that protocol. Rust
+owns physical allocation and drops, plus the test-only allocation faults.
+The check does not exercise allocator failure or allocate multi-gigabyte
+tables. Counter tests start next to the carry boundary. Two high halves
+in word 14 preserve the low words at 10 and 11. At most 30 passes of
+the largest representable merge fit these counters.
+
+## Fault review
+
+The first audit sweep stopped with `rows.lsrk: 40 seeded, 36 refused,
+0 timed out, 4 SURVIVED`. A one-word leaf loan tripped two guards.
+Three- and four-word loans for a single planned page isolate the odd
+and wrong-count branches. The second sweep refused that fault. It then
+stopped with `order.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED`.
+Forcing the pair-zero block repeats the unchanged endpoints on later
+pairs. [The equivalence table](mutation-survivors.tsv) records that
+case and the three equivalent rows mutations. A timeout, a missing
+report or any survivor without an exact matching entry fails the check.
+The targeted faults run against the committed vectors on every full run.
+
 ## Composition
 
-The separate group join verified 677 sites on both targets and retained
-506 runtime checks on each. Reusing the lead's source order and shared
-module import step in scratch, the complete 97-source join verified
-on both native64 and wasm32 with 4,571 of 7,172 sites approved across 748 functions.
-The parent coverage reader accepted all 97 Rust rows and 44,322 fields
-counted as lines by that inventory. Only three of those rows belong to
-this study. No other group or shared declaration was edited.
-
-The final kmutate sweep refused 40 sampled faults in rows.lsrk and
-40 in order.lsrk. Neither run timed out or left a survivor. The sample
-uses the tool's default seed and prioritizes conditions. This is a
-sample of 725 and 501 possible faults respectively. The Wasm runner
-uses the API byte functions and the three record declarations reachable
-from B. The regular builds exercise the complete provider join.
-
-The final standalone check rebuilt the oracle with Rust 1.100.1.
-All 35 generated cases and seven private tests passed on optimized
-native, ASan/UBSan, Pilot and freestanding Wasm. All 34 directed K
-faults and 22 separate binding bypasses failed their controls. See
-[evidence.json](evidence.json) for the exact pins, commands, matched
-test names and source hashes.
+The separate group join verified 697 sites on each target and retained
+508 runtime checks. Reusing the lead's source order and shared module
+import step in scratch, the 97-source join passed Lean verification
+on native64 and wasm32 with 4,591 of 7,194 sites approved across 751
+functions. Runtime checks remain active. Verification does not establish
+Rust equality. The parent inventory still adds a final empty field to
+each file. Its mismatches with the required wc counts for B are
+393 versus 392, 453 versus 452 and 176 versus 175. Only the lead can
+change the shared inventory. See [NOTES.md](NOTES.md).
