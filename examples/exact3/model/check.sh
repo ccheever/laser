@@ -14,7 +14,9 @@ python3 oracle/harvest.py | tee "$S/harvest.log"
 bash oracle/json.sh
 bash oracle/slice.sh > "$S/slice.log"
 "$LASER" verify "$S/model.lsrk" --lean --target=native64 --json > "$S/verify.json"
-bash oracle/native.sh vectors codec loans search cap protocol
+mkdir -p "$S/adapter"
+bash oracle/native.sh vectors codec loans search cap protocol adapter/growth
+"$S/adapter/growth" > "$S/reference-growth.log"
 "$S/protocol" > "$S/reference-protocol.log"
 bash oracle/generated.sh | tee "$S/generated.log"
 "$S/cap" > "$S/reference-cap.log"

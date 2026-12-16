@@ -11,6 +11,9 @@ root=s/'skip'
 shutil.copytree(s/'integrated',root,dirs_exist_ok=True)
 env=dict(os.environ,CARGO_TARGET_DIR=str(s/'skip-target'))
 env.pop('MODEL_SKIP',None)
+env.pop('MODEL_PAD',None)
+from pad import pad
+pad(root)
 entries=set()
 def gate(match):
     declaration,name=match.groups()
@@ -38,6 +41,13 @@ with (s/'skip-artifacts').open('w') as manifest:
 binary=s/'probe-skip'
 subprocess.run([sys.executable,'oracle/link.py',s/'skip-artifacts','oracle/protocol.rs',
                 binary,s/'model.o',s/'packed.o'],env=env,check=True)
+subprocess.run([sys.executable,'oracle/link.py',s/'skip-artifacts','oracle/adapter/growth.rs',
+                s/'padded',s/'model.o',s/'packed.o'],env=env,check=True)
+large=subprocess.run([s/'padded'],env=dict(env,MODEL_PAD='1'),capture_output=True,check=True)
+assert large.stdout==(s/'reference-growth.log').read_bytes()
+sizes=re.findall(rb'^loan (\d+)$',large.stderr,re.M)
+assert list(map(int,sizes))==[1<<23,1<<24],large.stderr[:200]
+(s/'growth.log').write_bytes(b' '.join(sizes)+b'\n')
 answer=(s/'reference-protocol.log').read_bytes()
 control=subprocess.run([binary],capture_output=True,env=env,check=True)
 assert control.stdout==answer

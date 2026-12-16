@@ -380,12 +380,10 @@ fn main() {
                 if r >> 32 != 1 {
                     break r;
                 }
-                assert!(
-                    mem.len() < 1 << 25,
-                    "mode {mode} input {i} {data:?} failed retry"
-                );
-                mem.resize(mem.len() * 2, 0);
-                dst.resize(dst.len() * 2, 0);
+                let next = mem.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > mem.len(), "mode {mode} input {i} {data:?} failed retry");
+                mem.resize(next, 0);
+                dst.resize(next, 0);
             };
             let answer = std::str::from_utf8(&dst[..code as u32 as usize])
                 .unwrap_or_else(|_| panic!("invalid output mode {mode} input {i} {data:?}"));

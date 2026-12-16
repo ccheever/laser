@@ -43,7 +43,7 @@ impl<'a> Reads<'a> {
                 0 => return m,
                 1 => {
                     let n = self.live.len();
-                    self.live.resize(n * 2, 0);
+                    self.live.resize(crate::engine::grow_loan(n), 0);
                 }
                 status => panic!("unexpected typed input status {status}"),
             }
