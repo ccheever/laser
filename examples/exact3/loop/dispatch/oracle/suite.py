@@ -43,13 +43,13 @@ def owner():
         c.work=old
 
 def mutations():
-    assert Path('order').read_text().splitlines()==c.order+runtime.parts+[project.name,'record.lsrk','selection.lsrk']
+    assert Path('order').read_text().splitlines()==c.order+runtime.parts+[project.name,'record.lsrk','selection.lsrk','allowance.lsrk']
     data=dict(projection=project.verify(),core=sweep.verify(),owner=runtime_sweep.verify(),named=mutate.verify(),
               followups=guards.verify(),owner_followups=owner_guards.verify())
     data['commands']=['python3 -B oracle/'+name+'.py' for name in
                       ['sweep','guards','mutate','runtime_sweep','owner_guards']]
     data['commands'].append('python3 -B oracle/project.py audit')
-    for name in ('record','selection'):
+    for name in ('record','selection','allowance'):
         data[name]=steer_audit.verify(name)
         data['commands'].append('python3 -B oracle/steer_audit.py '+name)
     import selection_extra

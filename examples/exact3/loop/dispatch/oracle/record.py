@@ -6,7 +6,7 @@ def stage():
     s=runtime.stage()+'\n'+project.source()
     imports={}
     body=[]
-    for source in [s,Path('record.lsrk').read_text(),Path('selection.lsrk').read_text()]:
+    for source in [s,Path('record.lsrk').read_text(),Path('selection.lsrk').read_text(),Path('allowance.lsrk').read_text()]:
         for line in source.splitlines():
             if line.startswith('from "'):
                 file,symbols=line.split(' import ')
@@ -29,7 +29,7 @@ def verify():
     try:
         c.work=old/'records'
         builds=build()
-        names=['record','selection']
+        names=['record','selection','allowance']
         for name in names: probes(name)
         cases='\n'.join(Path('oracle/'+name+'.in').read_text() for name in names)
         (c.work/'checks.lsrk').write_text((c.work/'dispatch.lsrk').read_text()+'\n'+cases)

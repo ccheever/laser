@@ -1,0 +1,51 @@
+// Duration::from_secs_f64 rejects negative readings. Rust max and min
+// each choose the numeric operand when just one argument is NaN.
+@export_abi
+pub fn lo_dispatch_allowance(declared,wall,build:f64, measured,publisher:bool, text:Slice[u8], exclusive:Slice[u64], edit dst:Slice[u64])->u32:
+	facets fuel
+	if dst.len<2: return 1
+	var catalogue=false
+	for i in 0..<exclusive.len:
+		let r=lo_catalog_span(exclusive[i])
+		if r.start>text.len or r.count>text.len-r.start: return 1
+		if r.count==21 and text.eq_at(r.start,b"build:apple-catalogue"): catalogue=true
+	var run=declared
+	var reading:f64=0.0
+	var prepare:f64=0.0
+	if measured:
+		reading=wall
+		prepare=build
+	if run!=run or reading>run: run=reading
+	if run!=run: run=86400.0
+	if prepare!=prepare: prepare=86400.0
+	if run<0.0 or prepare<0.0: return 2
+	if not lo_dispatch_limits(declared:run,wall:run,build:prepare,measured:true,publisher:,catalogue:,edit dst:): return 1
+	return 0
+
+// A defects allowance is a full Duration, not necessarily representable
+// as a u64 count of nanoseconds. Keep seconds and the remainder apart.
+@export_abi
+pub fn lo_dispatch_extend(run,extra:u64, nanos,more:u32)->bool:
+	return extra>run or extra==run and more>nanos
+
+// Source 0 is present, 1 missing, 2 carries a platform decoding error.
+// Reply 0 supplies a value, 1 calls the default once, 2 reports a span.
+@export_abi
+pub fn lo_dispatch_option(source:u32, name,value:Slice[u8], maximum:u64, edit answer:Slice[u64], edit dst:Slice[u8])->u32:
+	facets fuel
+	if source>2 or answer.len==0: return 3
+	if source==1: return 1
+	if source==0:
+		let n=lo_dispatch_setting(s:value)
+		if n!=0 and n<=maximum:
+			answer[0]=n
+			return 0
+	var at=lo_dispatch_put(edit dst:,at:0,s:name)
+	if source==0:
+		at=lo_dispatch_put(edit dst:,at:,s:b" needs a positive integer")
+	else:
+		at=lo_dispatch_put(edit dst:,at:,s:b": ")
+		at=lo_dispatch_put(edit dst:,at:,s:value)
+	if at==LO_DISPATCH_NONE: return 3
+	answer[0]=as_u64(at)
+	return 2

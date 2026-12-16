@@ -9,6 +9,7 @@ include!("catalog.rs");
 fn hit(_: &str) {}
 include!("record.rs");
 include!("selection_cases.rs");
+include!("allowance_cases.rs");
 
 fn original(units:&Units, commands:Vec<Command>, interrupted:bool, subset:Option<Subset>) -> Record {
     let (workers,test_threads,selection_tier)=(1,1,Tier::All);
@@ -135,7 +136,7 @@ fn lo_dispatch_generated() {
             assert_eq!(lo_dispatch_log_end(&bytes).unwrap(),u32::MAX);
         }
         selection_case(i,x,&units);
-        // MORE_CASES
+        allowance_case(i,x);
         completed+=1;
     }
     println!("DISPATCH_GENERATED {completed} {seed}");

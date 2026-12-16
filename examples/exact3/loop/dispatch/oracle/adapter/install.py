@@ -17,7 +17,7 @@ def install(fixture,work):
     for file in ['dispatch.rs']:
         shutil.copy(work/'abi'/file,folder)
     shutil.copy(here/'catalog.rs',folder)
-    (folder/'lo_port.rs').write_text((here/'port.rs').read_text()+'\n'+(here/'pick.rs').read_text())
+    (folder/'lo_port.rs').write_text((here/'port.rs').read_text()+'\n'+(here/'pick.rs').read_text()+(here/'allowance.rs').read_text())
     build=fixture/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {',f'''fn main() {{
     println!(r"cargo:rustc-link-search=native={work}");
@@ -45,7 +45,20 @@ def install(fixture,work):
     s=s.replace('.and_then(|u| u.id.strip_prefix("defects-"))\n            .filter(|platform| defects::PLATFORMS.contains(platform))',
         '.filter(|u| super::lo_port::binding::ffi::lo_dispatch_wrapper(u.id.as_bytes()).unwrap()).map(|u|&u.id[8..])')
     s=s.replace('reason.starts_with("budget-exceeded:")','super::lo_port::binding::ffi::lo_dispatch_error(reason.as_bytes(),true).unwrap()==3')
-    s=s.replace('value\n            .parse::<usize>()\n            .ok()', 'usize::try_from(super::lo_port::binding::ffi::lo_dispatch_setting(value.as_bytes()).unwrap()).ok()')
+    s=s.replace('limits.run = limits.run.max(allowance);','''if super::lo_port::binding::ffi::lo_dispatch_extend(
+                     limits.run.as_secs(),allowance.as_secs(),limits.run.subsec_nanos(),allowance.subsec_nanos()).unwrap() {
+                    limits.run=allowance;
+                }''')
+    s=replace(s,'setting','super::lo_port::environment(name,default)')
+    s=replace(s,'record_failure',(here/'failure.rs').read_text())
+    s=replace(s,'interrupted','matches!(self,Self::Failure(reason,_) if super::lo_port::binding::ffi::lo_dispatch_error(reason.as_bytes(),false).unwrap()==5)')
+    s=replace(s,'failed_output','''let mut result=[0;6];
+        let mut dst=vec![0;32000];
+        let n=super::lo_port::binding::ffi::lo_dispatch_failure(0,true,true,false,0,0,&[],log.as_bytes(),
+            prefix.as_bytes(),&mut result,&mut dst).unwrap();
+        assert_ne!(n,u32::MAX);
+        dst.truncate(n as usize);
+        Self::Failure(String::from_utf8(dst).unwrap(),Some(log))''')
     deadline.write_text(s)
     subset=folder/'subset.rs'
     s=subset.read_text()

@@ -9,9 +9,11 @@ def run(tree,work,count):
     graph=work/'records'
     for f in ('dispatch.rs',):
         shutil.copy(graph/'abi'/f,folder)
-    for f in ('catalog.rs','record.rs','pick.rs'):
+    for f in ('catalog.rs','record.rs','pick.rs','allowance.rs'):
         shutil.copy(c.root/'oracle/adapter'/f,folder)
     shutil.copy(c.root/'oracle/selection_cases.rs',folder)
+    shutil.copy(c.root/'oracle/allowance_cases.rs',folder)
+    with (folder/'timings.rs').open('a') as out: out.write(Path('oracle/timing_sample.in').read_text())
     original=(folder.with_suffix('.rs')).read_text()
     start=original.index('    let awaited_rows: Vec<_>')
     end=original.index('    let path = logs::publish',start)
@@ -34,7 +36,7 @@ def run(tree,work,count):
     n,seed=re.search(r'DISPATCH_GENERATED (\d+) (\d+)',output).groups()
     assert int(n)==count and '1 passed; 0 failed' in output
     return dict(command=' '.join(cmd),seed=hex(0x9ed1884b),final_state=seed,each=int(n),
-                comparisons=['associate','record','charges','log_end','processor','record_error','phase_error','resolve','record_stem','parse'])
+                comparisons=['associate','record','charges','log_end','processor','record_error','phase_error','resolve','record_stem','parse','spelling','allowance','extend','option'])
 
 if __name__=='__main__':
     print(run(Path(os.environ['RUST_TREE']),c.work,int(sys.argv[1])))

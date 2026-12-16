@@ -61,17 +61,6 @@ pub(super) fn commands(units:&Units,host:u32,tier:Tier)->Vec<Command> {
     }
     result
 }
-pub(super) fn limits(command:&Command,unit:Option<&crate::units::Unit>,recorded:&Timings)->Limits {
-    let t=recorded.get(timings::identity(command.command.as_str(),unit));
-    let mut dst=[0;2];
-    assert!(lo_dispatch_limits(unit.and_then(|u|u.hourly_seconds).unwrap_or_default(),
-        t.map_or(0.0,|t|t.seconds),t.map_or(0.0,|t|t.build_seconds),
-        t.is_some_and(|t|t.evidence==timings::Evidence::Measured),
-        unit.is_some_and(|u|u.publishes.is_some()),
-        unit.is_some_and(|u|u.exclusive.iter().any(|r|r=="build:apple-catalogue")),&mut dst).unwrap());
-    hit("limits");
-    Limits{prepare:Duration::from_nanos(dst[0]),run:Duration::from_nanos(dst[1])}
-}
 pub(super) fn closure(after:&[Vec<usize>],selected:impl Iterator<Item=usize>,mut visit:impl FnMut())->Vec<bool> {
     let mut edges=vec![];
     let rows:Vec<_>=after.iter().map(|list|{
