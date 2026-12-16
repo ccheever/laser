@@ -14,7 +14,7 @@ Run ./check.sh for evidence, ./check.sh k for K alone and ./check.sh bench for p
 
 ## Evidence
 
-Local harness and private checks use 231 lines, generated replay
+Local harness and private checks use 275 lines, generated replay
 vectors use 140 and adapter sources use 215. The seven packages
 share 180 more lines in engine/core-products/oracle. These counts
 exclude compiler bindings and vendored dependencies. None counts as ported
