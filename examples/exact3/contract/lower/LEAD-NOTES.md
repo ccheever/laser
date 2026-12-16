@@ -2287,3 +2287,11 @@ and the range flag. Keep the table local to the folded_in call. Feed
 the original bits to range comparison. An empty successful fold has
 a nonzero header, unlike a pending or refused probe. The checker
 still needs to populate actual fold values for materialized designs.
+
+## Coordinator build on aa4e82d684f
+
+The root `./check.sh build` mode is in 2b15bddab0. This commit applies
+independently to aa4e82d684f. A clean clone with this change alone
+built all 589 production inputs on both targets with Lean in 263.06 s
+from an empty cache. It leaves all test drivers and Rust out of the
+build. See [the recorded run](research.md#build-mode-on-the-integration-snapshot-alone).

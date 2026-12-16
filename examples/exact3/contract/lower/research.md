@@ -2068,3 +2068,17 @@ The 04:22 and 04:38 UTC fetches were current at aa4e82d684f.
 The compiler, checker, host contracts and frozen record file remained
 unchanged. The ledger contains 42 published and 12 adopted operations
 and 27 open requests. All seven external requests remain.
+
+## Build mode on the integration snapshot alone
+
+A fresh local clone at aa4e82d684f with only 2b15bddab0 applied
+passed `./check.sh build` on 589 production inputs in 263.06 s.
+The peak was 1,409,152 KiB RSS. Each release target certified 32,882
+of 52,222 sites with Lean, retaining 19,340 checks. This run used an
+empty cache, no Rust tree or Cargo target variables and disabled
+Cargo, rustc, rustdoc and Node. The checkout stayed clean. The only
+outputs in the scratch directory were the staged pair of K files,
+native archive, Wasm module and receipt. Independent reassembly
+matched the recorded paths and source, and all four hashes matched.
+See `fleet-aa4-build` in [the evidence](evidence.json). The additional
+25 inputs in the earlier lane measurement are absent from this base.

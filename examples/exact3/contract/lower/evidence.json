@@ -71945,6 +71945,29 @@
           "libcombined.a": "d930498697e56dc9b63cf652976196eddec9e4d34b276acd5cd674037db4ed44",
           "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
         }
+      },
+      "fleet-aa4-build": {
+        "base": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+        "applied": "2b15bddab03f6aa1146562f771c2a2332c5e5442",
+        "commit": "8187e08f24517c16605098f5c52302646b7493eb",
+        "inputs": 589,
+        "cold": true,
+        "seconds": 263.06,
+        "maximum_rss_kib": 1409152,
+        "approved": 32882,
+        "sites": 52222,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "combined.lsrk": "cad45a9fff1ce767e44306e21ebc7a66b552b43e24d392b527bd64eb800312bb",
+          "libcombined.a": "fa050a22135bcc40a303320912e4bac5929a8dc0ea112c331d69c44273683f9d",
+          "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "1c1404ad832bc359f01b2387dc8c87f94d9383419c1bf010c3b94cc26abc5d42",
+          "oracle/groups.py": "aabbc4a3b3bc9f73ab245d48ec5b0b504bb9ba076b61455bc61307fa2895e72f",
+          "oracle/join.py": "3bae908065d4a9be66bfda85c654dad63366acfea4bfc86806a03058b6270795"
+        }
       }
     },
     "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",
