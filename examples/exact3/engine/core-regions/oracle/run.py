@@ -62,6 +62,7 @@ def install(source, target):
         shutil.copyfile(source, target)
 
 from join import join, replay, focused
+from verdict import complete, OPTIONS
 
 def build():
     abi.mkdir(exist_ok=True)
@@ -103,8 +104,8 @@ def check_base():
         data=file.read_bytes()
         snapshot=next((d.name for d in published
                        if (d/name).is_file() and (d/name).read_bytes()==data), None)
-        if snapshot is None:
-            raise ValueError(f"{file} matches no published base snapshot")
+        if not published or snapshot != published[0].name:
+            raise ValueError(f"{file} differs from the newest base snapshot")
         print(f"{file} matches base {snapshot}", flush=True)
         matches[str(name)]=snapshot
     if not matches:
@@ -119,7 +120,7 @@ def check_dependencies():
         group=path.parts[1]
         if group=="base":
             continue
-        upstream=Path(sources[group])/path.relative_to("vendor",group)
+        upstream=Path(sources[group])/path.relative_to(Path("vendor") / group)
         if path.read_bytes()!=upstream.read_bytes():
             raise ValueError(f"{path} differs from {upstream}")
         hashes[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
@@ -174,6 +175,7 @@ cargo = ["--offline","--locked","-p","exact-core-regions"]
 if sys.argv[1:]==["bench"]:
     build()
     os.environ["REGIONS_BINDING"]=str(abi/"regions.rs")
+    os.environ["REGIONS_ADAPTER"]=str(Path("oracle/adapter").resolve())
     run("cargo","rustc",*cargo,"--release","--example","bench","--","-L",abi,cwd=ws)
     print(run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
     sys.exit()
@@ -192,7 +194,8 @@ test = work/"test.lsrk"
 test.write_text(replay(raw))
 from audit import audit
 report["audit"]=audit(raw+suite)
-verdict=json.loads(run(laser,"test",test,"--json"))
+verdict=complete(run(laser,"test",test,*OPTIONS),test)
+section["test_report_version"]=verdict["test_report_version"]
 assert verdict["ok"] and verdict["passed"]==suite.count("pub fn test_")>0
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
@@ -210,13 +213,13 @@ def reject_mutant(pair):
     assert subset!=focused(raw+suite,case=case), (file,case,old)
     assert subset.count("pub fn test_")==1
     mutant.write_text(subset)
-    args=[laser,"test",str(mutant),"--json"]
+    args=[laser,"test",str(mutant),*OPTIONS]
     cmd=command(args)
     print(cmd,flush=True)
     p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     mutant.with_suffix(".log").write_text(p.stdout)
     assert p.returncode, (line,p.stdout[-500:])
-    result=json.loads(p.stdout)
+    result=complete(p.stdout,mutant,True)
     assert result["failed"] and set(result["arms"])==set(verdict["arms"]),line
     return cmd,[case,old,new,result["failed"]]
 

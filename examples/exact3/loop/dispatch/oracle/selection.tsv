@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	29	1	count>0xffffffff	false	SURVIVED	10	if count>0xffffffff: return LO_DISPATCH_BAD
+selection.lsrk	41	1	or	and	SURVIVED	10	if ids.len>(w.len-5)/28 or positions.len!=ids.len or selected.len<ids.len or seeds.len<ids.len or shell.len!=ids.len: return 4
+selection.lsrk	49	1	shell[i]>1	false	refused	2	if shell[i]>1: return 4
+selection.lsrk	50	1	not lo_dispatch_spans(text:,spans:only)	false	refused	1	if not lo_dispatch_spans(text:,spans:only): return 4
+selection.lsrk	98	1	<	<=	refused	219	while low<high:
+selection.lsrk	103	1	LO_DISPATCH_DEBUG.read_u32_le(i*8+4)>c	false	refused	1	if LO_DISPATCH_DEBUG.read_u32_le(i*8+4)>c: return true
+selection.lsrk	110	1	==	!=	refused	1	if c==9: return lo_dispatch_put(edit dst:,at:,s:b"\\t")
+selection.lsrk	114	1	c==92	false	refused	2	if c==92: return lo_dispatch_put(edit dst:,at:,s:b"\\\\")

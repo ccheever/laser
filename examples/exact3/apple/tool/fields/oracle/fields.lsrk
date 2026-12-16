@@ -1,0 +1,23 @@
+// The queue read has to follow take without an intervening session call.
+// Preserve whitespace in all three source anchors, including the first
+// helper body when the declaration is repeated.
+fn at_fields_queue(source, field: Slice[u8]) -> bool:
+	facets fuel
+	let guard=b"guard acknowledgement == nil, let session = session else {\n      drainHapticCommands(self)\n      drainClipboardWrites(self)\n      rearmWakeIfClock()\n      return\n    }"
+	let take=b"let taken = exact_canvas_take(session)\n    #else\n      let taken = exact_session_take(session)\n    #endif\n    #if FIELD\n      let queuedEdits = fieldEditsQueued(session)\n    #endif\n    drainHapticCommands(self)\n"
+	let helper=b"func fieldEditsQueued(_ session: UnsafeMutableRawPointer) -> Set<UInt32> {\n"
+	let body=b"    var queued = Set<UInt32>()\n    for id in dirtyFields.keys {\n      worked(\"field-answer\", id)\n      if let generation = snapshot?.node(id)?.generation,\n        exact_session_field_edit_queued(session, id, generation)\n"
+	if base_find(s: source, needle: guard, start: 0)<0: return false
+	if base_find(s: source, needle: take, start: 0)<0: return false
+	let start=base_find(s: field, needle: helper, start: 0)
+	if start<0: return false
+	return at_devices_prefix(a: field.tail(as_u32(start)+helper.len), b: body)
+
+fn at_fields_product_text(plist: bool, data: Slice[u8]) -> bool:
+	facets fuel
+	if not plist:
+		return base_find(s: data, needle: b"exact_clock_shown_field_edit_queued", start: 0)>=0 and base_find(s: data, needle: b"exact_images_clock_shown_field_edit_queued", start: 0)<0
+	if base_find(s: data, needle: b"ExactFieldSubmit", start: 0)>=0: return false
+	if base_find(s: data, needle: b"ExactTestIdentifiers", start: 0)>=0: return false
+	if base_find(s: data, needle: b"ExactDialogFeatures", start: 0)>=0: return false
+	return base_find(s: data, needle: b"ExactAuthoredInert", start: 0)<0

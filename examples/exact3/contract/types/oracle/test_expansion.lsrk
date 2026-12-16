@@ -1,12 +1,12 @@
-from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_file_declaration, cs_component_view, cs_ast_empty
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_file_declaration, cs_component_view, cs_ast_empty, CsAstSpan, cs_ast_span, cs_ast_field
 from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
 from "calls.lsrk" import CsAmbiguous
-from "expanded.lsrk" import CsExpandedView, CsOwnerView, CsInstanceView, CsOwnedView, CsRetainedCall, cs_expanded_instance, cs_expanded_call
+from "expanded.lsrk" import CsExpandedView, CsOwnerView, CsInstanceView, CsOwnedView, CsRetainedCall, cs_expanded_instance, cs_expanded_call, cs_expanded_error
 from "expansion.lsrk" import CtExpansion, ct_input_ambiguous, ct_input_expand
 
 // Small source fixture loans follow contract-syntax's source_tests.
 // All expected facts come from the pinned Rust parser and inliner.
-fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_expected, captured, roots, names: u32, edit scratch: Slice[u64]) -> bool:
+fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_expected, captured, roots, names, faults: u32, expected: Slice[u8], edit scratch: Slice[u64]) -> bool:
   var raw: FixedArray[u32,384]=fixed_new()
   var tokens: FixedArray[u32,768]=fixed_new()
   var errors: FixedArray[u32,140]=fixed_new()
@@ -56,10 +56,13 @@ fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_exp
   if operation==11 and status!=3: n=1
   var capacity=dst.len
   if status==2: capacity=b.rows*4
-  let result=ct_input_expand(operation:, compiled: selected.as_slice().take(n), edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice().take_mut(capacity), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice())
+  var refused: Arena[u32]=arena_new(0)
+  let result=ct_input_expand(operation:, compiled: selected.as_slice().take(n), edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice().take_mut(capacity), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: refused)
   if result.status!=status: return false
   let view=result.view
   if status!=0: return view.sealed==0 and b.revision==0
+  if faults!=view.errors or refused.len!=faults: return false
+  if not ct_check_errors(view:, b:, edit entries: right, edit errors: refused, cells: payload.as_slice(), ranges: spans.as_slice(), text: bytes.as_slice(), expected:): return false
   if operation==11 and view.mode!=2: return false
   if operation==10 and view.mode!=1: return false
   if operation<10 and view.mode!=0: return false
@@ -82,3 +85,30 @@ fn ct_check_root(view: CsExpandedView, b: CsAstLease, edit instances: Arena[CsIn
   if cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.root, index: roots)!=4294967295: return false
   if names==0: return view.unexpanded==0
   return names==1 and view.unexpanded==roots
+
+// The expected stream holds the two UTF-8 strings followed by four
+// little-endian span coordinates for each diagnostic, in Rust order.
+fn ct_check_errors(view: CsExpandedView, b: CsAstLease, edit entries: Arena[CsAstEntry], edit errors: Arena[u32], cells: Slice[u64], ranges: Slice[u32], text, expected: Slice[u8]) -> bool:
+  var pos: u32=0
+  let n=view.errors
+  for i in 0..<n:
+    let id=cs_expanded_error(view:, lease: b, edit errors:, index: i)
+    if id>=entries.len or entries.at(id).kind!=145: return false
+    for field in 0..<2:
+      let key=as_u32(cs_ast_field(lease: b, edit entries:, cells:, node: id, field:))
+      if key>=ranges.len/2: return false
+      let lo=ranges[2*key]
+      let hi=ranges[2*key+1]
+      if hi<lo or hi>text.len: return false
+      for j in lo..<hi:
+        if pos>=expected.len or expected[pos]!=text[j]: return false
+        pos+=1
+      if pos>=expected.len or expected[pos]!=0: return false
+      pos+=1
+    let node=as_u32(cs_ast_field(lease: b, edit entries:, cells:, node: id, field: 2))
+    let site=cs_ast_span(lease: b, edit entries:, cells:, node:)
+    if pos>expected.len or expected.len-pos<16: return false
+    if expected.read_u32_le(pos)!=site.line or expected.read_u32_le(pos+4)!=site.col: return false
+    if expected.read_u32_le(pos+8)!=site.end_col or expected.read_u32_le(pos+12)!=site.source_id: return false
+    pos+=16
+  return pos==expected.len and cs_expanded_error(view:, lease: b, edit errors:, index: n)==4294967295

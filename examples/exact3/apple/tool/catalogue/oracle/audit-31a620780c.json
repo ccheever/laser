@@ -1,0 +1,1160 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "watch_traces": {
+    "fallback": 20,
+    "darwin_watch": 33,
+    "linux_watch": 31
+  },
+  "providers": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "root_manifest_input": {
+        "test": "catalogue_metadata_tests.rs",
+        "case": "root_manifest_input_excludes_only_workspace_member_lists",
+        "sha256": "c5f92de88c3043ce51d9a0061cfd649a0113d113c95f7e524493957b4d05f448",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_manifest": 101,
+          "AT_REPLACE_manifest": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_manifest": 0,
+          "AT_REPLACE_manifest": 0
+        }
+      },
+      "host_artifacts": {
+        "test": "device_inputs_tests.rs",
+        "case": "host_inputs_are_read_from_cargo_records",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_host": 101,
+          "AT_REPLACE_host": 101,
+          "AT_SKIP_error": 101,
+          "AT_REPLACE_error": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_host": 0,
+          "AT_REPLACE_host": 0,
+          "AT_SKIP_error": 0,
+          "AT_REPLACE_error": 0
+        }
+      },
+      "check_build_environment": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_audit": 101,
+          "AT_REPLACE_audit": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_audit": 0,
+          "AT_REPLACE_audit": 0
+        }
+      },
+      "dependencies": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_rule": 101,
+          "AT_REPLACE_rule": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_rule": 0,
+          "AT_REPLACE_rule": 0
+        }
+      },
+      "normalize": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_normalize": 101,
+          "AT_REPLACE_normalize": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_normalize": 0,
+          "AT_REPLACE_normalize": 0
+        }
+      },
+      "dependency_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_record": 101,
+          "AT_REPLACE_record": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_record": 0,
+          "AT_REPLACE_record": 0
+        }
+      },
+      "read_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_read": 101,
+          "AT_REPLACE_read": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_read": 0,
+          "AT_REPLACE_read": 0
+        }
+      },
+      "check_path": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_visit": 101,
+          "AT_REPLACE_visit": 101,
+          "AT_SKIP_issue": 101,
+          "AT_REPLACE_issue": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_visit": 0,
+          "AT_REPLACE_visit": 0,
+          "AT_SKIP_issue": 0,
+          "AT_REPLACE_issue": 0
+        }
+      },
+      "cargo_configuration": {
+        "test": "device_inputs_tests.rs",
+        "case": "cargo_configuration_records_name_discovered_files",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_configuration": 101,
+          "AT_REPLACE_configuration": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_configuration": 0,
+          "AT_REPLACE_configuration": 0
+        }
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_fresh": 101,
+          "AT_REPLACE_fresh": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_fresh": 0,
+          "AT_REPLACE_fresh": 0
+        }
+      }
+    }
+  },
+  "planner": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "check_compiler_inputs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_plan": 101,
+          "AT_REPLACE_plan": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_plan": 0,
+          "AT_REPLACE_plan": 0
+        }
+      },
+      "read_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_read": 101,
+          "AT_REPLACE_read": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_read": 0,
+          "AT_REPLACE_read": 0
+        }
+      },
+      "check_path": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_visit": 101,
+          "AT_REPLACE_visit": 101,
+          "AT_SKIP_issue": 101,
+          "AT_REPLACE_issue": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_visit": 0,
+          "AT_REPLACE_visit": 0,
+          "AT_SKIP_issue": 0,
+          "AT_REPLACE_issue": 0
+        }
+      },
+      "normalize": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_normalize": 101,
+          "AT_REPLACE_normalize": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_normalize": 0,
+          "AT_REPLACE_normalize": 0
+        }
+      }
+    }
+  },
+  "commands": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "compile_archive": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_compile": 101,
+          "AT_REPLACE_compile": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_compile": 0,
+          "AT_REPLACE_compile": 0
+        }
+      },
+      "force_build_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_force": 101,
+          "AT_REPLACE_force": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_force": 0,
+          "AT_REPLACE_force": 0
+        }
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_fresh": 101,
+          "AT_REPLACE_fresh": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_fresh": 0,
+          "AT_REPLACE_fresh": 0
+        }
+      }
+    }
+  },
+  "wrapper": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "publish_wrapper": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_wrapper": 101,
+          "AT_REPLACE_wrapper": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_wrapper": 0,
+          "AT_REPLACE_wrapper": 0
+        }
+      },
+      "archive_command": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_launcher": 101,
+          "AT_REPLACE_launcher": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_launcher": 0,
+          "AT_REPLACE_launcher": 0
+        }
+      },
+      "compile_resident_with": {
+        "test": "device_inputs_tests.rs",
+        "case": "verified_resident_intermediates_are_reused_under_their_key",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_resident": 101,
+          "AT_REPLACE_resident": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_resident": 0,
+          "AT_REPLACE_resident": 0
+        }
+      },
+      "cargo_configuration": {
+        "test": "device_inputs_tests.rs",
+        "case": "cargo_configuration_records_name_discovered_files",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_configuration": 101,
+          "AT_REPLACE_configuration": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_configuration": 0,
+          "AT_REPLACE_configuration": 0
+        }
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_fresh": 101,
+          "AT_REPLACE_fresh": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_fresh": 0,
+          "AT_REPLACE_fresh": 0
+        }
+      }
+    }
+  },
+  "reads": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "read": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_cfg_read": 101,
+          "AT_REPLACE_cfg_read": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_cfg_read": 0,
+          "AT_REPLACE_cfg_read": 0
+        }
+      },
+      "configured": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_configuration_only_cargo_read_is_refused",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_configured": 101,
+          "AT_REPLACE_configured": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_configured": 0,
+          "AT_REPLACE_configured": 0
+        }
+      },
+      "unchanged": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_unchanged": 101,
+          "AT_REPLACE_unchanged": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_unchanged": 0,
+          "AT_REPLACE_unchanged": 0
+        }
+      }
+    }
+  },
+  "chain": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "watch_config_chain": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_chain": 101,
+          "AT_REPLACE_chain": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_chain": 0,
+          "AT_REPLACE_chain": 0
+        }
+      }
+    }
+  },
+  "home": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "ancestor_cargo_dir": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_ancestor": 101,
+          "AT_REPLACE_ancestor": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_ancestor": 0,
+          "AT_REPLACE_ancestor": 0
+        }
+      },
+      "freeze_cargo_home": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_freeze": 101,
+          "AT_REPLACE_freeze": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_freeze": 0,
+          "AT_REPLACE_freeze": 0
+        }
+      }
+    }
+  },
+  "watch": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "watch": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_watch": 101,
+          "AT_REPLACE_watch": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_watch": 0,
+          "AT_REPLACE_watch": 0
+        }
+      }
+    }
+  },
+  "select": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "load_recipes": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_select": 101,
+          "AT_REPLACE_select": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_select": 0,
+          "AT_REPLACE_select": 0
+        }
+      }
+    },
+    "device_runtime": {
+      "binary_compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "runtime_compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "k_exit": 101,
+      "k_error": "called `Result::unwrap()` on an `Err` value: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+      "stock_exit": 101,
+      "stock_error": "called `Result::unwrap()` on an `Err` value: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")"
+    }
+  },
+  "destinations": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "publication_paths": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_destinations": 101,
+          "AT_REPLACE_destinations": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_destinations": 0,
+          "AT_REPLACE_destinations": 0
+        }
+      }
+    }
+  },
+  "publisher": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "publish_with_compiler": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_publisher": 101,
+          "AT_REPLACE_publisher": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_publisher": 0,
+          "AT_REPLACE_publisher": 0
+        }
+      }
+    }
+  },
+  "host_build": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "host_commands": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_host_build": 101,
+          "AT_REPLACE_host_build": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_host_build": 0,
+          "AT_REPLACE_host_build": 0
+        }
+      },
+      "device_cargo": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_device_build": 101,
+          "AT_REPLACE_device_build": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_device_build": 0,
+          "AT_REPLACE_device_build": 0
+        }
+      },
+      "host_recipes": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_metadata_build": 101,
+          "AT_REPLACE_metadata_build": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_metadata_build": 0,
+          "AT_REPLACE_metadata_build": 0
+        }
+      }
+    }
+  },
+  "metadata": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "at_host_target": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_metadata": 101,
+          "AT_REPLACE_metadata": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_metadata": 0,
+          "AT_REPLACE_metadata": 0
+        }
+      }
+    }
+  },
+  "runtime": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "run_catalogue_command": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_runtime": 101,
+          "AT_REPLACE_runtime": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_runtime": 0,
+          "AT_REPLACE_runtime": 0
+        }
+      },
+      "flag": {
+        "test": "catalogue_recipe_runner_tests.rs",
+        "case": "independent_recipe_targets_share_the_cargo_job_bound",
+        "sha256": "10f0fa96818ac672d861aeb164bc201e05d532108dbcf469bf2832dc05059933",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_runtime_flag": 101,
+          "AT_REPLACE_runtime_flag": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_runtime_flag": 0,
+          "AT_REPLACE_runtime_flag": 0
+        }
+      },
+      "names": {
+        "test": "catalogue_tests.rs",
+        "case": "the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_runtime_names": 101,
+          "AT_REPLACE_runtime_names": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_runtime_names": 0,
+          "AT_REPLACE_runtime_names": 0
+        }
+      },
+      "recipe_configs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_refuses_response_files_and_external_build_directories",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_runtime_configs": 101,
+          "AT_REPLACE_runtime_configs": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_runtime_configs": 0,
+          "AT_REPLACE_runtime_configs": 0
+        }
+      }
+    }
+  },
+  "cargo_rows": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "cargo_messages": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_cargo_rows": 101,
+          "AT_REPLACE_cargo_rows": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_cargo_rows": 0,
+          "AT_REPLACE_cargo_rows": 0
+        }
+      }
+    }
+  },
+  "handover": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "at_handoff_read": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_handover": 101,
+          "AT_REPLACE_handover": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_handover": 0,
+          "AT_REPLACE_handover": 0
+        }
+      },
+      "fixture_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_refuses_a_pre_store_stamp",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_fixture": 101,
+          "AT_REPLACE_fixture": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_fixture": 0,
+          "AT_REPLACE_fixture": 0
+        }
+      }
+    }
+  },
+  "complete_module": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "check_compiler_inputs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "read_record": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_build_environment": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "normalize": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "check_path": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "archive_fresh": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "cargo_configuration": {
+        "test": "device_inputs_tests.rs",
+        "case": "cargo_configuration_records_name_discovered_files",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_archive": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "force_build_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "publish_wrapper": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "archive_command": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "compile_resident_with": {
+        "test": "device_inputs_tests.rs",
+        "case": "verified_resident_intermediates_are_reused_under_their_key",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "ReadFiles::read": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "configured": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_configuration_only_cargo_read_is_refused",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "unchanged": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch_config_chain": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "ancestor_cargo_dir": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "freeze_cargo_home": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "watch": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "load_recipes": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "publication_paths": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0
+      },
+      "publish_with_compiler": {
+        "test": "catalogue_publication_tests.rs",
+        "case": "changed_input_refuses_only_the_unverified_archive_and_catalogue",
+        "sha256": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+        "exit": 0
+      },
+      "host_commands": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "device_cargo": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "host_recipes": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "at_host_target": {
+        "test": "device_inputs_tests.rs",
+        "case": "core_and_origin_archives_run_the_wrapper_snapshot",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "run_catalogue_command": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_local_compile_keeps_cargo_intermediates_inside_its_build",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "flag": {
+        "test": "catalogue_recipe_runner_tests.rs",
+        "case": "independent_recipe_targets_share_the_cargo_job_bound",
+        "sha256": "10f0fa96818ac672d861aeb164bc201e05d532108dbcf469bf2832dc05059933",
+        "exit": 0
+      },
+      "names": {
+        "test": "catalogue_tests.rs",
+        "case": "the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "recipe_configs": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_refuses_response_files_and_external_build_directories",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "cargo_messages": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_changed_device_wrapper_rebuilds_through_the_snapshot_launcher",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "host_artifacts": {
+        "test": "device_inputs_tests.rs",
+        "case": "host_inputs_are_read_from_cargo_records",
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+        "exit": 0
+      },
+      "root_manifest_input": {
+        "test": "catalogue_metadata_tests.rs",
+        "case": "root_manifest_input_excludes_only_workspace_member_lists",
+        "sha256": "c5f92de88c3043ce51d9a0061cfd649a0113d113c95f7e524493957b4d05f448",
+        "exit": 0
+      },
+      "reads": {
+        "test": "catalogue_tests.rs",
+        "case": "the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "verify": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_stamp_refuses_an_incomplete_or_different_publication",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "private_prebuilt": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "tier_prebuilt": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "declared": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "read": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "at_handoff_read": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "fixture_directory": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_refuses_a_pre_store_stamp",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0
+      },
+      "a_refused_resident_build_leaves_no_reusable_intermediates": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_refused_resident_build_leaves_no_reusable_intermediates",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "a_build_from_another_cache_waits_for_the_held_inputs": {
+        "test": "device_inputs_tests.rs",
+        "case": "a_build_from_another_cache_waits_for_the_held_inputs",
+        "exit": 0,
+        "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4"
+      },
+      "stale_mtime": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp",
+        "exit": 0,
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231"
+      }
+    },
+    "device_runtime": {
+      "binary_compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "runtime_compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+    },
+    "audit_adapter_sha256": "8602bbf1276e8d9cfbb59da02f1c083146d8f46712759759db4d5dc005504ac8",
+    "catalogue_bodies": {
+      "original": 61,
+      "forwarded": [
+        "compile_resident",
+        "load",
+        "load_with",
+        "publish",
+        "run_catalogue_tool",
+        "watch",
+        "with_cargo_home"
+      ],
+      "folded": [
+        "recipe_directory"
+      ],
+      "sha256": "c98e4d2537067ccfe4fb7d94952a7c5c232cdf1e2416564b01392e1437c88ff1"
+    }
+  },
+  "tier": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "graph": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+    "results": {
+      "reads": {
+        "test": "catalogue_tests.rs",
+        "case": "the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_permission": 101,
+          "AT_REPLACE_permission": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_permission": 0,
+          "AT_REPLACE_permission": 0
+        }
+      },
+      "verify": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_stamp_refuses_an_incomplete_or_different_publication",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_stamp": 101,
+          "AT_REPLACE_stamp": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_stamp": 0,
+          "AT_REPLACE_stamp": 0
+        }
+      },
+      "private_prebuilt": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_private": 101,
+          "AT_REPLACE_private": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_private": 0,
+          "AT_REPLACE_private": 0
+        }
+      },
+      "tier_prebuilt": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_products": 101,
+          "AT_REPLACE_products": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_products": 0,
+          "AT_REPLACE_products": 0
+        }
+      },
+      "declared": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_hourly": 101,
+          "AT_REPLACE_hourly": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_hourly": 0,
+          "AT_REPLACE_hourly": 0
+        }
+      },
+      "read": {
+        "test": "catalogue_tests.rs",
+        "case": "catalogue_private_publication_cannot_be_found_by_its_key",
+        "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+        "exit": 0,
+        "controls": {
+          "AT_SKIP_routing": 101,
+          "AT_REPLACE_routing": 101
+        },
+        "calls_then_returns_rust": {
+          "AT_SKIP_routing": 0,
+          "AT_REPLACE_routing": 0
+        }
+      }
+    }
+  },
+  "generated": {
+    "cases": 1000000,
+    "freshness_cases": 1000000,
+    "freshness_seed": "8e0c5f71b633cf02",
+    "seed": "b70e83a5cc191112",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "digests": {
+      "apple_join.lsrk": "3cc6a6a0c6c9f37cd500e544f02de6e14d93a8e1453c56c0b7d8605f4721e068",
+      "abi/apple_join.rs": "1b4d77a2b473c3faf1ce06743e655ab63a0e8f5a5032d0f460749cbe5dd15ffd",
+      "libat.a": "f5dfc7c8619b1ead0512bed56e79428b8c81b8f0cc5d68b45e442e07bbba586d",
+      "audit_functions.rs": "c43234748d07ad93211179e1519d269932be27704182a372cbed3328878afa92",
+      "plan_generated.rs": "09fea12cdcd286f774b75764c7cf908fd20ad1a8c6d2d2b1eaebf3c29c67dfaf"
+    }
+  }
+}

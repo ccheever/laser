@@ -2,7 +2,7 @@
 
 The first audit refuted the Rust writer at rung 2 on a valid Plan.
 I reproduced both differences, changed the writer, and extended the
-check. Independent confirmation belongs to the coordinator.
+check. The second audit confirmed the corrections and all three source rows at rung 2.
 
 ## F1 and F2 — which error wins and where it ends
 
@@ -75,8 +75,8 @@ executable file with seed 7. It stages the committed vectors, private
 tests and field spellings, joins the mutated copy and runs the same K
 test functions in a fresh Wasm instance. A trap, wrong status or failing
 test fails the command. The unmodified copy must pass first. The larger
-test stack accommodates the literal output arrays. The ordinary replay
-and directed trials also run optimized native, ASan/UBSan and Pilot.
+test stack accommodates the literal output arrays. The ordinary replay and directed trials at that revision also ran
+optimized native, ASan/UBSan and Pilot.
 The two data-only files supply the checked Unicode table and declaration
 literals. Sampling does not prove exhaustion of possible faults.
 
@@ -100,68 +100,147 @@ growth arithmetic near 2^32 without claiming multi-gigabyte allocation
 coverage. The binding cannot transport an input or answer larger than
 one u32 slice. Exhaustion of host memory remains a limit.
 
-## Verification on Update 6
 
-The native and Wasm builds used 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
-The complete build with RUST_TREE unset succeeded. All seven base files
-matched snapshot 006. The compiler reported 1568 approved sites and 839
-residual checks. I found one coverage row for each of the six assigned
-paths across 651 tracked coverage files.
+## Round two
 
-The full check started with 196 tests. Of the 150 seeded changes, 22
-passed then. I strengthened the tests and repeated the replay and both
-mutation commands in a second scratch directory. The joined source,
-native library, generated bindings, Wasm and pinned JSONL were identical
-in both runs. See [evidence](evidence.json) for the first results and the
-rerun with the expanded tests.
+The reviewer found missing checks and no incorrect writer result.
+Commit f02d458832 adds 52 [whole answers](oracle/vectors.jsonl.gz)
+to the previous 90. Each comes from [stock Rust](oracle/harvest.rs).
+The unchanged K writers must reproduce them before mutation.
+[Directed trials](directed-results.json) record the first failing test
+in the selected replay. Indices below are local to the fast stage.
 
-* All 205 K tests passed in each arm, with zero fuel exhaustion. All
-  133 answers matched on both native and Wasm. The Rust harvest ran 22
-  tests and reproduced 90 vectors, including 30 new audit cases. The
-  other 43 answers exercise typed diagnostics.
-* The million-plan comparison matched all 6,000,000 calls. There were
-  182,920 nameless-record refusals among 426,830 option refusals.
-  A separate million name pairs agreed.
-* All 40 directed trials failed at least one test. The [final
-  sample](mutation-results.tsv) rejected 147 of 150. The other three
-  are [equivalent changes](mutation-survivors.tsv). Changing the name
-  word offset to subtract zero is an identity. Comparing one scalar
-  past the end breaks on the sentinel. A successful serialized JSON
-  value always occupies at least one byte.
-* Two of the 147 rejections reached the 15-second Wasm execution limit.
-  One removed the successful exit from growing normalization storage.
-  The other removed the error exit from a JSON member scan. I stopped
-  that stalled trial manually in the first run. The timed rerun records
-  both edits separately under `audit.execution_timeouts`. The unmodified
-  copies all completed within the limit.
+### G1 — call-record roots
 
-Additional tests distinguish fetch-owned names from app names, zero-length
-spans at EOF, empty graph records, diagnostics with invalid boolean or
-branch tags, an editor with no result space and short destinations during
-token generation. They check the private success flag as well as public
-error text. The real Upload projection verifies that dictionary options
-apply only to the named extension. A summary probe discovers a lower-ID
-record through a higher-ID parent before publishing either body.
+The call_record_roots fixture gives Opt one field. With only Missing
+in the call set, Opt is a root. Adding Opt suppresses its declaration
+and leaves exactly the two header lines with flags 0 (A6). Referencing
+Opt from Outer restores it even when filtered (A5). The same fixtures
+exercise the default and JSON writers. N1 dropped the root filter
+and failed test_cli_emit_34. The [million-plan sweep](oracle/writers.rs)
+now varies both the set and the indirect reference. It lends the same
+names to Rust and K.
 
-The [raw timings](bench.json) and [comparison](research.md) show a
-median K writer time of 11.58 ms on 4000 shapes and 94.89 ms integrated.
-The paired median ratios were 2.83 and 9.84 respectively. Rebuilding
-the index after a short output buffer still costs time. Preserve shipping
-Rust. No performance parity or independent confirmation is claimed.
+### G2 — competing reserved names
 
-The full command exited 1 for the two suites and initial mutation
-findings. Commit fea6ec8c6 preserves its first report and TSV. The
-subsequent replays resolved those mutation findings. Stock and adapted
-Rust each passed 2295 tests and failed the same 116. All 21 assigned
-and 19 dependent cases passed. The two live runs each compared 3032
-answers or batches. All 3032 skipped-call controls were rejected.
-Coverage stays at rung 2 or below. The two remaining test-file gaps
-are described in [blockers](BLOCKERS.md).
+The reserved_order fixture inserts names in reverse order and varies
+flags through disabled, single and competing checks. ContractValue
+wins over ContractJson at 10, 11, 14 and 15 (A3). Sources wins over
+dispatch_source and ContractJson at 14 (A4). Without Sources,
+dispatch_source wins. The test compares the entire refusal. Moving
+ContractJson ahead of the other checks (N5) failed test_cli_emit_63.
+The generated sweep adds both two-name and three-name conflicts.
 
-## Shared driver follow-up
+A nested option of a list of a nameless result also guards the
+return walk. Ignoring lists (N3) used to require the generated sweep
+to detect. It now fails test_cli_emit_17 in the fixed Rust replay.
 
-The retained trials above cover the unchanged writers on 335a4d45.
-The [current sampler](oracle/audit.py) runs laser test on the joined
-implementation with the same three builds as replay. The Wasm runtime
-checks remain a separate part of replay. See [mutation pins](mutation-pins.json)
-for each implementation file and its digest.
+### G3 — TypeScript export boundary and T3 — operand width
+
+The export_boundary fixture puts each of _, __, __x and _x beside an
+anonymous row. Both declaration entries keep the single underscore
+and _x and omit the other two. Requiring more than two bytes before
+filtering __ (T1, A10) failed test_cli_emit_10.
+
+The call_before_send fixture assembles a list and a standard library
+Length call followed by Send. It checks the opcode is 33, revalidates
+the Plan and requires the afterCall source in MutationSource. A control
+uses a number before Send. Treating the one-byte enum as four bytes
+(T3) missed the send and failed test_cli_emit_5. The generated sweep
+also includes the call followed by a send with a changing source name.
+
+### G4 — mutation provenance and integration
+
+The expanded replay invalidated the old samples. The new [input
+manifest](mutation-pins.json) includes the active compiler, every
+implementation and data file, shared and vendored K, test and vector
+sources, replay scripts, the generated replay and both result hashes.
+The [check](oracle/mutations.py) verifies them before reuse. The
+sampler repeats the same ten seed-7 trials on each implementation
+with kmutate --fast. Its fallback runs the entire fixed test list
+on the mutated copy. One other worker runs directed trials. A trial
+must start from a passing control and stops at the first mismatch.
+The check rejects an unexplained survivor or a kmutate timeout.
+
+When the first pass removed the JSON error exit, the mutated process
+was still running after four minutes. I stopped that pass. Its partial
+results do not enter the table. The replacement [runner](oracle/trial.py)
+separates compilation from execution. A test executable that runs past
+30 seconds fails the test. The sampler records the exact changed line
+and stage in the execution_limit column. The same bound applies to the
+unchanged control. A compiler timeout is a separate failure.
+
+The [suite comparison](oracle/integration.py) checks the inventory,
+harness totals, exit status, failure names with multiplicity, assigned
+and dependent results. Common failures remain visible and block rung 3.
+A regression control changed one failing name without changing the
+failure count. It produced an adapter-only failure. The supplementary
+[call probes](oracle/live.py) check skipped calls and replacements,
+then change one successful binding return at a time before consumption.
+The target list comes from the adapter's own calls. The editor buffer
+now clamps its last growth at the binding limit too.
+
+### Shared scratch paths
+
+The work directory is keyed by the checkout path. Runs in one checkout
+hold an exclusive lock while they publish evidence. During the full
+check a second source copy built with the same Cargo target and no
+Rust tree. The scratch paths differed and the joined program, generated
+Rust bindings and Wasm were byte-identical. Use `./check.sh work` to
+locate the active checkout's artifacts.
+
+## Verified mutation results
+
+All 160 samples used 3214567e. None relies on the earlier 335a4d45
+results. The fast stage refused 129. Of the 31 remaining, the full
+fixed replay refused 28, including the 30-second execution limit on
+substitute.lsrk line 19. That change removes the exit on malformed
+JSON. There was no kmutate timeout. The [three equivalents](mutation-survivors.tsv)
+subtract zero, compare the end sentinel once more, or test the
+impossible empty encoding of a successful JSON value. All 62 directed
+changes failed tests, including the four accepted in the second audit.
+
+The [TSV](mutation-results.tsv) puts the optional execution limit before
+the source column. Every parsed field matched the individual sampler
+files after reordering. A second checkout reused the results. In that
+copy, changing the compiler pin or one of the implementation, base,
+test, harvest, trial, vector and two result files invalidated the record.
+
+## Remaining test owners
+
+The new sibling driver in merge 78bbf7a87a selects stages from a
+completion log. [The focused integration](oracle/driver_cases.py)
+runs the original TypeScript refusal cases and the unknown-handler
+case through it. It restores stock writers for this pass. With the
+K call skipped, every case fails. With the first stage replaced after
+the K call, every case also fails. The driver determines which passes
+run and when to stop. The parser, analysis, error construction,
+lowering and the runner still supply the actual results in Rust.
+The 190-line test row is partial at rung 1. The two subprocess cases
+in the other partial file still need the command group.
+
+## First paired run and retry
+
+The [first logs](oracle/round2-first.txt.gz) contain the following
+failures. The adapter suite passed 2,294 cases and failed 117. Stock
+passed 2,295 and failed 116. The single additional failure exceeded
+the five-second subprocess threshold. Running that test alone with
+unchanged code and threshold passed in 1.29 seconds. The new binding
+trace needed crate-qualified helper names because generated functions
+are inside ffi. I corrected the qualifiers and reran the live check.
+It rejected all 20 changed binding returns.
+
+    action parameter inference did not terminate: some(a{i})
+    error[E0425]: cannot find function `poison` in this scope
+    error[E0425]: cannot find function `arm` in this scope
+
+The checks retain the original failure alongside the replacement
+run in [the report](REPORT.md).
+
+The [paired rerun](oracle/suite-output.txt.gz) matched the 116 stock
+failures by name. The action inference case passed in both suites.
+All 21 assigned and 19 dependent tests passed on each build. The
+runtime probe matched 4,040 answers, rejected each skipped call and
+each changed answer, and rejected changes to all 20 binding returns.
+The differential check distinguishes these results from rung 3,
+which still requires passing suites.

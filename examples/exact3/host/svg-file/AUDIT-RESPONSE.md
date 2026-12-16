@@ -45,23 +45,61 @@ inside `./check.sh`.
   to u32::MAX. K checks the diagnostic length before publishing a span.
   The tests exercise both sides using lengths, without a 4 GiB allocation.
 
-## Remaining interface limit
+## Audit at aa4e82d684
 
-PORTING.md specifies u32 lengths and indices. A single input, result
-or working array above that range cannot be represented by these K
-bindings. A scan rejects an oversized loan and infallible entry points
-require representable individual arguments. The test-only Sheet still
-requires representable interned name storage and indices. Rust has
-wider usize lengths on this machine. Full documents above 4 GiB were
-not run. The two reviews explicitly left the rows at rung 3 with this
-limit disclosed. No Rust parser or fallback handles that case.
+* **S-5.** The Rust harvest tokenizes
+  `<svg><rect opacity='57%'/></svg>` and records the result of the
+  original presentation function. K must produce exactly `0.57`
+  before style conversion can round it. Substituting multiplication
+  by 0.01 now fails test_svg_audit_0. The whole document also runs
+  through the native comparison.
+* **S-6.** The same path reads
+  `<svg><text font-size='0px'>x</text></svg>` and expects `0`.
+  It also checks negative zero and a negative length. Changing the
+  lower bound to reject zero now fails test_svg_audit_1.
+* **W-6 applied to SVG.** Each of the ten entry probes now checks
+  a deliberately altered successful binding reply. For example,
+  changing the decoded byte for `&amp;` must produce a question mark.
+  Computing the changed result and then delivering the original
+  Rust answer fails at every entry. The existing marker and
+  early-return checks remain independent.
+* **Shared files.** All six base copies equal snapshot 007, including
+  number and radix named by the stale list. The checker compares
+  each file with the newest published bytes. The numeric records
+  copy now includes NumAction unchanged from its provider.
+* **Large documents.** K now reads the input in pages, preserving
+  markup, line breaks and raw style charges. A sparse 4,294,967,341
+  byte document compares sniff, header attributes, root and lowered
+  operations with Rust. Text after the hole is required in the result.
+  The text and CDATA comparison covers 50,331,694 bytes. The scanner
+  also runs at 113 small page sizes on both valid and malformed cases.
+  The first paging sweep found three missed boundaries. Probes for
+  byte 0x80 and offsets at the start of a row and on the semicolon of
+  a reference now reject the three substitutions. Further probes
+  keep an ampersand in a comment out of entity state, distinguish
+  start rows from text and check an empty offset array before the
+  nonempty searches. The final four 40-edit sweeps had no survivors
+  or timeouts.
+* **Paging regressions.** Closing an inner style element previously
+  let the pager skip bytes of the outer stylesheet. K now tracks the
+  outermost style depth. The generated comparison requires the stock
+  error for an over-budget outer style. It also checks a 4096-byte
+  prefix ending inside a scalar and the different processing
+  instruction endings used by sniff and XML. The small-page suite
+  includes the short comment and processing instruction endings
+  accepted by Rust and a mismatched end tag with interior whitespace.
+
+Individual unsplittable fields, the compact XML and working arrays
+are still bounded by u32. A document whose retained markup exceeds
+that bound can still be refused. No Rust parser handles that case.
+The kernel style provider continues to construct the actual StyleProps.
 
 ## Additional mutation work
 
 The updated replay covers empty and split UTF-8 attribute spans, a
 trailing invalid viewBox token and a numeric reference that would
 overflow without the early Unicode range check. The decimal and hex
-overflow examples also run against stock Rust. Final samples are in
+overflow examples also run against stock Rust. The earlier samples are in
 `oracle/km/update5`. The table in `mutation-survivors.tsv` explains
 equivalent substitutions, including those from previous samples.
 

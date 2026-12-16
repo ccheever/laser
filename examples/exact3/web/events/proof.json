@@ -87,12 +87,12 @@
       "web_focus_emit",
       "web_focus_error"
     ],
-    "elapsed_ms": 27028.758,
+    "elapsed_ms": 32154.315,
     "entries": [
       {
         "path": "replay.lsrk",
         "status": "complete",
-        "tests": 2085
+        "tests": 2184
       }
     ],
     "entry_errors": 0,
@@ -130,7 +130,7 @@
       }
     },
     "ok": true,
-    "passed": 2085,
+    "passed": 2184,
     "pilot_fuel": 200000000,
     "reviewer_mutations": {
       "M1": {
@@ -155,7 +155,7 @@
       },
       "M6": {
         "file": "press_rows.lsrk",
-        "rejected_by": "laser_test_web_events_1733"
+        "rejected_by": "laser_test_web_events_1790"
       },
       "M7": {
         "file": "encoding.lsrk",
@@ -163,7 +163,7 @@
       },
       "M8": {
         "file": "policy.lsrk",
-        "rejected_by": "laser_test_web_events_1869"
+        "rejected_by": "laser_test_web_events_1926"
       },
       "M9": {
         "file": "press_haptic.lsrk",
@@ -171,12 +171,72 @@
       },
       "M10": {
         "file": "policy.lsrk",
-        "rejected_by": "laser_test_web_events_1903"
+        "rejected_by": "laser_test_web_events_1960"
+      },
+      "events.M1": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_2117"
+      },
+      "events.M2": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2086"
+      },
+      "events.M3": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1059"
+      },
+      "events.M4": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1068"
+      },
+      "events.M5": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1071"
+      },
+      "events.M6": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1056"
+      },
+      "events.M7": {
+        "file": "event_view.lsrk",
+        "rejected_by": "laser_test_web_events_view_pan"
+      },
+      "events.M8": {
+        "file": "event_view.lsrk",
+        "rejected_by": "laser_test_web_events_view_rows"
+      },
+      "events.M9": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1078"
+      },
+      "events.M10": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_1074"
+      },
+      "events.M11": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2102"
+      },
+      "events.M12": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2110"
+      },
+      "events.M13": {
+        "file": "arguments.lsrk",
+        "rejected_by": "laser_test_web_events_2094"
+      },
+      "events.M14": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_2117"
+      },
+      "events.M15": {
+        "file": "runtime.lsrk",
+        "rejected_by": "laser_test_web_events_2119"
       }
     },
     "test_report_version": 2,
-    "vectors": 2028,
-    "wasm": 2085
+    "vectors": 2127,
+    "wasm": 2184
   },
   "rung3": {},
   "commands": [
@@ -234,7 +294,8 @@
     "env SKIP_BINDING=web_events_install $TMPDIR/probes",
     "env SKIP_BINDING=web_events_haptic $TMPDIR/probes",
     "env SKIP_BINDING=web_events_stylesheet $TMPDIR/probes",
-    "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "env EVENT_VECTORS=$TMPDIR/normal.jsonl cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "env EVENT_VECTORS=$TMPDIR/audit.jsonl EXACT_CONTROL_AUDIT=1 cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
     "cargo test --locked --offline --no-run -p exact-static-web --lib --message-format=json",
     "rustc --edition=2021 -O $TMPDIR/generated.rs --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib @$TMPDIR/deps.rsp -L $TMPDIR -lstatic=webevents -o $TMPDIR/generated",
     "$TMPDIR/generated",
@@ -248,6 +309,6 @@
     "env EVENT_SKIP=web_events_policy $TMPDIR/policies",
     "oracle/reviewer.py via oracle/mutate.py"
   ],
-  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
+  "source_sha256": "b1e57c3fa34347bd01eadd6eb42f08f2a12c05e639b31a895cf610c4b089d2d3",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

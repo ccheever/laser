@@ -1,0 +1,77 @@
+from "bake_ops.lsrk" import GcContentRead
+from "bake.lsrk" import GcBakeCall, GcScopeBake, gc_calls_look_bake, gc_bake_read
+
+@export_abi
+pub fn gc_bake_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=24 or dst.len!=25: return false
+	var rows: FixedArray[u64,12]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	for i in 0..<2:
+		rows[6*i]=src[20]
+		rows[6*i+1]=src[21]
+		rows[6*i+2]=as_u64(4*i)
+		rows[6*i+4]=4
+		rows[6*i+5]=as_u64(i)
+		for j in 0..<4: bytes[4*i+j]=as_u8(src[22+i]>>(8*j))
+	for game in 0..<5:
+		let at=4*game
+		var first=game
+		if first>=2: first=2
+		let call=GcBakeCall(game:, listed: src[at]!=0, description: src[at+1], first:, count: as_u32(src[at+3]), refusal: 0)
+		let scope=gc_calls_look_bake(call:, game:, expected: src[at+2], delivery: false, rows: rows.as_slice(), bytes: bytes.as_slice())
+		if game<2:
+			let wrong=gc_bake_read(scope:, game: 1-game, rows: rows.as_slice(), name: b"Style", key: b"clear", keys: b"\x05\x00\x00\x00clear", view: false)
+			if wrong.code!=751 or wrong.dependency!=1: return false
+			let short=gc_bake_read(scope:, game:, rows: rows.as_slice().take(6*game), name: b"Style", key: b"clear", keys: b"\x05\x00\x00\x00clear", view: true)
+			if short.code!=751 or short.dependency!=0: return false
+		let base=5*game
+		dst[base]=as_u64(scope.code)
+		dst[base+1]=as_u64(scope.provider)
+		dst[base+2]=scope.description
+		for i in 0..<2:
+			dst[base+3+i]=0
+			if game<2:
+				let r=gc_bake_read(scope:, game:, rows: rows.as_slice(), name: b"Style", key: b"clear", keys: b"\x05\x00\x00\x00clear", view: i==1)
+				if r.code!=0 or r.count!=4 or r.slot!=game or r.dependency!=1-i: return false
+				dst[base+3+i]=as_u64(bytes.as_slice().read_u32_le(r.first))
+	return true
+
+@export_abi
+pub fn test_gc_bake_registration() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,12]=fixed_new()
+	rows[0]=10
+	rows[1]=7
+	rows[4]=1
+	rows[6]=10
+	rows[7]=8
+	rows[8]=1
+	rows[10]=2
+	var call=GcBakeCall(game: 9, listed: true, description: 58, first: 0, count: 2, refusal: 0)
+	let scope=gc_calls_look_bake(call:, game: 9, expected: 58, delivery: false, rows: rows.as_slice(), bytes: b"abc")
+	if scope.code!=0 or scope.count!=2 or scope.first!=0 or scope.game!=9: return false
+	if gc_calls_look_bake(call:, game: 8, expected: 58, delivery: false, rows: rows.as_slice(), bytes: b"abc").code!=8: return false
+	call.refusal=717
+	let error=gc_calls_look_bake(call:, game: 9, expected: 59, delivery: false, rows: rows.as_slice(), bytes: b"")
+	if error.code!=717 or error.provider!=0 or error.count!=0: return false
+	let skipped=gc_calls_look_bake(call:, game: 9, expected: 59, delivery: true, rows: rows.as_slice(), bytes: b"")
+	if skipped.code!=0 or skipped.provider!=0: return false
+	call.refusal=0
+	let mismatch=gc_calls_look_bake(call:, game: 9, expected: 59, delivery: false, rows: rows.as_slice(), bytes: b"")
+	if mismatch.code!=752 or mismatch.count!=0 or mismatch.provider!=0: return false
+	for i in 0..<7:
+		var changed=rows
+		var request=call
+		if i==0: changed[6]=9
+		if i==1: changed[7]=7
+		if i==2: changed[7]=6
+		if i==3: changed[8]=4294967296
+		if i==4: changed[9]=1
+		if i==5: request.first=3
+		if i==6: request.first=1
+		let result=gc_calls_look_bake(call: request, game: 9, expected: 58, delivery: false, rows: changed.as_slice(), bytes: b"abc")
+		if result.code!=8 or result.count!=0 or result.provider!=0: return false
+	rows[6]=11
+	rows[7]=5
+	return gc_calls_look_bake(call:, game: 9, expected: 58, delivery: false, rows: rows.as_slice(), bytes: b"abc").code==0

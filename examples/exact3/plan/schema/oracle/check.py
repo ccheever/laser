@@ -157,23 +157,32 @@ def replay(name, code, mutations):
             report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7','s4b','M16'][i-5]
 
 def mutation_record():
-    from faults import identity, read_tsv
+    from faults import identity, read_tsv, sweep
     from build_mutate import build_cases
+    from diagnostic import joined as cause_cases
     inputs=identity(src)
     path=src/'oracle/mutations.tsv'
     history=json.loads((src/'oracle/history.json').read_text())
     results={}
     sources={}
+    host=[platform.system(),platform.machine()]
+    # Linux and macOS binaries at one source pin have distinct digests.
+    # Never reuse another host's measurements as local measurements.
+    fresh=set()
     for index,info in enumerate(history):
-        assert len(info['pin'])==40 and len(info['compiler'])==64
+        assert info['pin']==report['compiler_pin'], 'stale mutation compiler pin'
+        if info['host']==host:
+            assert info['compiler']==report['compiler_sha256'], 'stale mutation compiler binary'
+        else:
+            fresh.update(info['files'])
         rows=[l for l in path.read_text().splitlines() if l.split('\t')[0] in info['files']]
         assert hashlib.sha256(('\n'.join(rows)+'\n').encode()).hexdigest()==info['sha256']
         for p,h in info['inputs'].items():
             assert inputs[p]==h, f'mutation input changed: {p}'
         for name,record in info['files'].items():
             assert name not in results
-            if name in ('driver.lsrk','handoff.lsrk'):
-                joined=build_cases(Path(name).stem)
+            if name in ('driver.lsrk','handoff.lsrk','reason.lsrk'):
+                joined=cause_cases(True) if name=='reason.lsrk' else build_cases(Path(name).stem)
                 assert hashlib.sha256(joined.encode()).hexdigest()==info['joined'],name
             else:
                 assert 'schema/'+name in info['inputs']
@@ -197,14 +206,23 @@ def mutation_record():
         survivors=sum(f['file']==name for f in notes)
         assert results[name]==dict(seeded=count,survived=survivors,exit=int(survivors>0))
     stable=lambda row:tuple(row[k] for k in ('file','line','class','was','became','result','source'))
-    for folder in filter(None,env.get('SCHEMA_MUTATION_DIR','').split(os.pathsep)):
+    folders=list(filter(None,env.get('SCHEMA_MUTATION_DIR','').split(os.pathsep)))
+    if fresh and not folders:
+        folders.append(sweep(src,work,[Path(f).stem for f in fresh]))
+    verified=set()
+    for folder in folders:
         info=json.loads(Path(folder,'summary.json').read_text())
-        assert info['compiler']==report['compiler_sha256'] and info['inputs']==inputs
+        assert info['pin']==report['compiler_pin'] and info['compiler']==report['compiler_sha256']
+        assert info['inputs']==inputs
+        verified.update(info['files'])
         for name,record in info['files'].items():
             assert record==results[name]
             runs=read_tsv(Path(folder)/Path(name).with_suffix('.tsv'))
             assert sorted(map(stable,runs))==sorted(stable(f) for f in faults if f['file']==name)
-    return dict(run='recorded',files=results,run_index=sources,
+    assert fresh<=verified, 'missing local mutation sweep for another platform'
+    assert 0<len(results) and all(len(h['compiler'])==64 for h in history)
+    return dict(run='local replay' if verified else 'recorded',files=results,run_index=sources,
+                local_files=sorted(verified),local_compiler=report['compiler_sha256'],
                 compilers=[dict(pin=h['pin'],sha256=h['compiler']) for h in history],
                 command='./check.sh mutations STEM (oracle/history.json selects the compiler per file)',
                 inputs=inputs,seeded=counts,refused=len(faults)-len(notes),equivalent=len(notes),
@@ -218,16 +236,17 @@ def main():
         report['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN')
         assert report['compiler_pin'], 'set K_PIN or LASER_PIN from the compiler environment'
         report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
-    snapshot=(src/'vendor/base/snapshot').read_text().strip()
+    label=(src/'vendor/base/snapshot').read_text().strip()
+    snapshots=src.parent.parent/'base'/'snapshot'
+    shared=max((p for p in snapshots.glob('*') if p.is_dir() and p.name.isdigit()),
+               key=lambda p:int(p.name),default=None)
+    snapshot=shared.name if shared else label
     report['base_snapshot']=snapshot
-    shared=src.parent.parent/'base'/'snapshot'/snapshot
-    if shared.parent.exists():
-        assert shared==max(d for d in shared.parent.iterdir() if d.is_dir() and d.name.isdigit())
-    expected=json.loads((src/'oracle/base.json').read_text())[snapshot]
+    known=json.loads((src/'oracle/base.json').read_text())
     files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (src/'vendor/base').glob('*.lsrk')}
-    assert files==expected,'schema base files differ from snapshot'
+    assert files in known.values(),'schema base files differ from recorded hashes'
     for name in sorted(files):
-        if shared.exists():
+        if shared:
             assert (src/'vendor/base'/name).read_bytes()==(shared/name).read_bytes(),name
         print(name,'matches base snapshot',snapshot)
     report['base_sha256']=files
@@ -235,7 +254,7 @@ def main():
     if sys.argv[1:]==['bench']:
         build('schema',code)
         return harvest(True)
-    generator = join('../types')+'\n'+code+'\n'+join('codec','emit','typed','validate','runtime','descriptors','constants','vocab','rust','generate','handoff','driver')
+    generator = join('../types')+'\n'+code+'\n'+join('codec','emit','typed','validate','runtime','descriptors','constants','vocab','rust','generate','handoff','driver','reason')
     build('schema',generator,True)
     env['SCHEMA_BINDINGS'] = str(work/'schemaabi/schema.rs')
     (work/'format.json').write_bytes(gzip.decompress((src/'inputs/format.json.gz').read_bytes()))
@@ -288,6 +307,8 @@ def main():
     replay('handoff',generator+'\n'+join('oracle/handoff_test','oracle/driver_test'),[
         ('value: digest.bits','value: digest.bits^1'),
         ('if after==0 or after==5:', 'if after==0:')])
+    from diagnostic import joined, vectors as cause_vectors
+    replay('causes',joined(False),[('format: unknown codec','format: unkn0wn codec')])
     # New consumers use the lead's published modules. Keep them in a
     # separate directory from the existing, joined rows.lsrk library.
     shared=src/'../shared'
@@ -310,13 +331,16 @@ def main():
     from capacity import capacity
     from refusals import validation_cases
     extra=validation_cases()+'\n'+'\n'.join(capacity(n) for n in ['constants','typed','rust','vocab'])
+    causes=join('oracle/reason_test')+'\n'+cause_vectors()
+    report['native_cause_tests']=len(re.findall(r'^pub fn test_',causes,re.M))
+    extra+='\n'+causes
     probes=re.findall(r'^pub fn (test_\w+)\(',extra,re.M)
     entry='pub fn main() -> u32:\n\tfacets no_gc, fuel\n'
     entry+=''.join(f'\tif not {name}(): return {i+1}\n' for i,name in enumerate(probes))+'\treturn 0\n'
     (work/'limits.lsrk').write_text(generator+'\n'+join('oracle/small')+'\n'+extra+'\n'+entry)
     run(2,laser,'build','limits.lsrk','--exe','limits')
     assert run(2,'./limits').strip()=='0'
-    report['native_limit_tests']=len(probes)
+    report['native_limit_tests']=len(probes)-report['native_cause_tests']
     bound='plan_schema_count(s:, ends:, arr: tables)>128'
     for label,guard,new in [('n4',bound,bound.replace('>128','>129')),('n4b',bound,bound.replace('>128','>=128')),
                             ('M7','return x<=y and y<=4294967295','return x<y and y<=4294967295'),

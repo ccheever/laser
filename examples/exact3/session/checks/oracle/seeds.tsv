@@ -28,3 +28,17 @@ rows[slot+5]=written+1	rows[slot+5]=written
 rows[slot+4]=SES_NONE	rows[slot+4]=0
 if count==SES_NONE or count!=rows[slot+5]	if count==SES_NONE and count!=rows[slot+5]
 rows[2]=slot	rows[2]=0
+fields[1]=t[p+4]	fields[1]=0
+stored=err	stored=ses_body_error_empty()
+if tag!=1 and tag!=2: return -2	if tag!=1 or tag!=2: return -2
+if next>as_u64(limit): return limit	if next>as_u64(limit): return 0
+admitted: signed>0	admitted: signed<0
+if t[door.rule+7]!=door.reply	if t[door.rule+7]==door.reply
+live:, saved:, delivered:, configured:): count=next	live:, saved:, delivered:, configured: false): count=next
+return ses_asks_read(count:)	return 0
+ses_checks_count(log:)!=observed	ses_checks_count(log:)==observed
+if log.len!=0: log[0]=0	if log.len!=0: log[0]=1
+count: hit.reply	count: hit.work
+observed[0]=at+local[0]	observed[0]=at
+count: row.count)	count: row.first)
+if not rows.push(ses_checks_span(log[index+1]))	if not rows.push(ses_checks_span(log[1]))

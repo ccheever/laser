@@ -54,10 +54,26 @@ string. On a non-empty source K refuses an empty needle with -3 where
 Rust does not terminate. This happens at the first unquoted byte.
 An entirely quoted string is copied as in Rust. The nonterminating
 case is a documented ABI refusal in oracle/refusals.tsv and is never
-sent to the Rust reference.
+sent to the Rust reference. Above 8 MiB the part-wise scanner below
+takes 256 as the first byte of an empty needle. It stops at the first
+unquoted byte, where the adapter refuses as the whole-buffer writer
+does, and a source quoted throughout is copied. oracle/wide.rs compares
+such a source of 2^32 + 2 bytes with Rust.
+
+route_split.rs adds a parent and a child split width as u32. Release
+Rust wraps the sum and Rust built with overflow-checks panics. Bit 1
+of the selected word of split_style asks K to refuse such a sum with
+-5 at any destination size. The adapter sets it, and on -5 performs
+an overflowing u32 add of its own, which panics with Rust's message or
+wraps by the build's own setting. In the wrapping case it asks again
+without the bit, and K writes the wrapped sum. The check harvests the
+answers of both settings. `oracle/vectors.tsv` holds release Rust and
+`oracle/checked.tsv` holds Rust built with `-C overflow-checks=on`,
+where each panic is recorded as -5 with its message.
 
 A K slice length is a u32, so no single call can take a script of
-2^32 bytes or more, where Rust still answers. Above 8 MiB the adapter
+2^32 bytes or more, where Rust still answers. The adapter grows a short
+destination up to u32::MAX bytes, never to 2^32. Above 8 MiB the adapter
 streams the text through two part-wise entries instead.
 `web_history_part` (wide.lsrk) writes persist_commit, persist_init,
 fragment_href and tab_emit one part at a time. It returns the bytes it
@@ -105,9 +121,18 @@ generated literals and Unicode data, are committed.
   checks, replays the vectors and tests mutations. It also builds the lead's
   combined module and runs both unmodified and K-linked web and dependent
   suites. The control, harvest and linked copies have separate build outputs.
-  The control also republishes the routed fixtures and compares every
-  file and the engine answers with the linked run. A failed stage leaves
-  a nonzero exit and diagnostics in the evidence.
+  The stock suites fail on this machine. The linked suites must fail
+  exactly the tests stock fails, by name, with the same passed, failed
+  and ignored counts. A test failing in both with different text is
+  reported, not gated. The control also republishes the routed fixtures
+  and compares every file and the engine answers with the linked run. A
+  failed stage leaves a nonzero exit and diagnostics in the evidence.
+* The early-return controls (`oracle/control.py`) build the real
+  forwarding code once per entry with that entry returning early, and
+  the replay of the committed vectors must fail for each. Besides the
+  whole-buffer writer of every exported entry they seed the part-wise
+  writer loop (`forward_parts`) and the code_replace scanner
+  (`forward_ranges`), which replay the vectors at 32-byte parts.
 * `./check.sh differential` reruns the builds, Rust harvesting and
   generated comparisons, adapter bypass check, vector replay and both
   mutation passes in separate scratch space. It writes differential.json.
@@ -120,11 +145,19 @@ generated literals and Unicode data, are committed.
   command (`oracle/faults.py --reach FILE`) finds the block the edit
   changed and runs the tests of every entry whose closure holds it. The
   unmodified closure must pass the same tests first. A survivor must
-  match an exact justified row in mutation-survivors.tsv.
+  match an exact justified row in mutation-survivors.tsv. A recorded
+  sample is reused only while the hash of its inputs is unchanged: the
+  file, every group and vendored K file, the lead's types, the vectors,
+  refusals, edges and tests, and the compiler pin.
 * `./check.sh sweep [CLASS] [FILE...]` seeds every kmutate fault of one
   class (1 conditions by default) in the named files and records each
-  result in `sweep-CLASS.tsv`. It runs on the wasm32 arm.
-  `SWEEP_RECHECK=1` retests only the sites that survived last time.
+  result in `sweep-CLASS.tsv`. It runs on the wasm32 arm, at most 40 new
+  faults per file and pass on two jobs. `sweep-CLASS.json` records each
+  file's compiler pin and the hash of every input the command reads.
+  The full check compares those hashes and does not rerun a sweep.
+  `SWEEP_RECHECK=1` retests only the sites that survived last time and
+  keeps refused rows, which holds only while vectors and tests are
+  appended and never changed.
 * `./check.sh edges` regenerates `oracle/edges.tsv` from the committed K.
   For every literal bound that a writer's guards compare a word, the word
   count or the byte count with, it takes one value below the bound, the
@@ -151,9 +184,9 @@ generated literals and Unicode data, are committed.
 * `./check.sh bench` alternates seven optimized pairs of 10,000 first
   acceptance insertions. The measurements include process peak RSS.
 
-The oracle includes 1,104 lines of Rust outside the adapter. The adapter
-has 1,141 lines of Rust and 109 lines of Python for installing it in the
+The oracle includes 1,488 lines of Rust outside the adapter. The adapter
+has 1,324 lines of Rust and 113 lines of Python for installing it in the
 scratch copy and driving Cargo. The other Python and JavaScript drivers
-total 813 lines. All are excluded from the ported line count. See
+total 1,458 lines, and oracle/extra.lsrk holds 908 lines of K tests. All are excluded from the ported line count. See
 [REPORT.md](REPORT.md) and [BLOCKERS.md](BLOCKERS.md) before claiming
 integration.

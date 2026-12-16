@@ -1,80 +1,102 @@
-# Contract CLI analysis
+# Contract CLI analysis blockers
+
+## Remaining source files
+
+The first missing provider for each row is named in the lead's PLAN.
+Each number is the physical size of the row whose completion it blocks.
+The count includes code already covered at rung 2. These are integration
+dependencies. No compiler change is requested.
+
+| Rust source | Lines held at partial | Required capability | Minimal call |
+|---|---:|---|---|
+| src/lowered.rs | 897 | Graph must return a loaded source graph and its live file leases from `cli_load_in`. | [lowered](repro/lowered.lsrk) |
+| src/termination.rs | 301 | Snapshot must visit manifest entries with admitted plans and verification maps via `cli_compile_entries`. | [termination](repro/termination.lsrk) |
+| src/build_advice.rs | 236 | Graph must supply a common partial or admitted graph for independent findings via `cli_graph_base_in`. | [build_advice](repro/build_advice.lsrk) |
+| src/collection.rs | 126 | Imports must read the entry at the chosen boundary via `cli_read_entry_source`, including the overlay and directory handle. | [collection](repro/collection.lsrk) |
+
+* In lowered, `compile_path_lowered` consumes the file and sources.
+  The Rust checker still owns the HoleInfo payloads. Rust retains
+  path-indexed source text, expansion, checked ASTs, assertion and route
+  evaluation, account finalization, admission, maps and encoded plans.
+  The K arena owns the ordered index and replacement rule.
+* In termination, `check_app` uses `Manifest::read` and
+  `snapshot::inspect_entries`. The original callback supplies Check,
+  coverage, typed report and warning payloads and inspector error text.
+  K orders reports and refusals and writes placement messages.
+* In build_advice, `compile_in` must share one loaded file across
+  independent surface, clock, terminal and compilation passes. Rust still
+  produces their typed findings, resolves locations and joins diagnostics.
+  K computes ranks and warning order.
+* In collection, `compile_in` requires the admitted publication from
+  lowered. The bridge holds the real envelope, plan, source map, canonical
+  directory and errors behind K's result handles. Rust also supplies
+  `app_root`. Path canonicalization and filesystem reads remain host calls.
+
+## Reproduction
+
+Run `python3 -B repro/check.py` in the analysis group. The script first
+scans published CLI K functions, excluding reproducers. All four names
+were absent. The isolated calls use an illustrative request handle.
+They deliberately have no imports for the missing functions. The
+diagnostics demonstrate the unresolved references. A published
+implementation will require an import and its actual signature.
+The captured output on Laser 3214567e follows.
+
+```text
+build_advice.lsrk cli_graph_base_in []
+check build_advice.lsrk: FAILED (0.33 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (116..149): unknown K function `cli_graph_base_in`
+    hint: Declare the function or import it from its defining module.
+collection.lsrk cli_read_entry_source []
+check collection.lsrk: FAILED (0.40 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (132..169): unknown K function `cli_read_entry_source`
+    hint: Declare the function or import it from its defining module.
+lowered.lsrk cli_load_in []
+check lowered.lsrk: FAILED (0.26 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (96..123): unknown K function `cli_load_in`
+    hint: Declare the function or import it from its defining module.
+termination.lsrk cli_compile_entries []
+check termination.lsrk: FAILED (0.22 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (126..161): unknown K function `cli_compile_entries`
+    hint: Declare the function or import it from its defining module.
+```
+
+## Limits and test failures
+
+The bridge splits warning batches only between records. One warning
+whose ID and message exceed u32 together, a single oversized formatted
+refusal, counts beyond u32 and oversized encoded plans still need
+chunked loans. Some conversions can trap on these inputs. The warning
+rank buffer is scratch and may have a written prefix after a malformed
+later range. Only a successful return permits publication. Neither the
+fixed cases nor the generated inputs establish equivalence at all
+limits. Reverse-order hole insertion can require quadratic moves.
+
+All five Rust test files stay replayed. Two original ported.rs tests
+fail with `apps/frame/app.contract: the plan bytes differ`.
+The offline stock suite exits 101 and the it binary reports
+`fatal runtime error: stack overflow, aborting`. Replaying its unreported
+suffix isolates `stack_depth::deep_whens_fit_a_small_stack`. Preserve
+the test's 2 MiB stack. See REPORT.md and the named sets in evidence.json.
 
 ## Friction
 
-The private Rust reducer accepts a borrowed Check and looks up the
-region kind in Plan. K takes parallel columns with equal-length guards
-and a flags byte. A borrowed typed plan view would avoid packing.
-The compiler accepts the numeric schema, so this is producer integration
-work. No compiler change requested.
-
-## Original test failures
-
-The offline stock contract ported binary returned 101. Both
-a_ported_entry_that_keeps_no_omissions_is_refused and
-every_app_compiles_to_the_same_plan_through_the_ported_entry reported
-"apps/frame/app.contract: the plan bytes differ". Full output is in
-scratch/baseline.log. Compare the per-test sets in the full stock and
-adapted suites. Do not replace the expected bytes.
-
-## Stock integration
-
-The original cargo test --offline --locked --no-fail-fast -p contract
--p exact-agent-mcp -- --test-threads=2 exited 101. The it binary reported
-"fatal runtime error: stack overflow, aborting" (SIGABRT). Replaying
-the unreported suffix isolated stack_depth::deep_whens_fit_a_small_stack.
-This explicitly sizes a 2 MiB thread. Keep that limit. See the stock
-and stock_recovery logs under scratch/target/cli-analysis.
-
-## Producer availability
-
-Graph has only coverage.csv. The CLI assertions and locations groups and
-contract-lower/term are partial. There is no full K source-to-Checked-to-
-Plan provider join. Keep the Rust providers in the adapter and claim
-only the measured analysis operations. No compiler workaround in Rust.
-
-A repeated advice replay caught the compiler diagnostic
-"LSR0202 unused import cli_diagnostic_write from module diagnostics".
-This was an unused import in a module building an internal permutation.
-Removing the import sufficed. The bridge uses row IDs. No compiler defect.
-
-## Remaining file boundaries
-
-* src/lowered.rs needs the graph loader, typed holes and retained
-  expansion, an assertion evaluator with real checked input, profiles
-  and map producers. The shared source lease and warning operations
-  do not construct a checked program. Rust still applies AST changes,
-  resolves diagnostics, owns the admission and capture lifetimes and
-  assembles and encodes the final plans.
-* src/collection.rs calls that admitted publication. It still needs
-  real K plan, envelope, map and canonical directory leases, including
-  resolution of a failed app root. The local store publishes handles.
-  Rust owns the external documents and materializes the public errors.
-* src/build_advice.rs needs the same loaded program for analysis,
-  independent findings and lowering, with authored locations and the
-  original warning ranks. The profile entry points take projected
-  inputs. Rust provides surface declarations, clocks, terminal checks,
-  load errors and diagnostic resolution.
-* src/termination.rs needs Check, actual coverage visits, a mapped
-  compile for warnings and the snapshot entry walker. Rust supplies
-  those providers, renders refusal text and moves warning records.
-* All five test files depend on these same producers. Every case ran
-  with K in the call path. Only projected operations have three-arm
-  differential vectors. The two ported failures and the failing stock
-  suite prevent the whole-suite gate. The suite also fails outside
-  this group's paths. Preserve the original limits and expectations.
-
-## Friction continued
-
-The extent test initially exercised only the predicate. Disabling its
-call still survived. A fixed array cannot represent both maximum-length
-loans in a small fixture. The native C test uses an anonymous read-only
-mapping to pass a genuine u32-length slice. A sparse test loan in the
-K test harness would let the same test run under Pilot. This is a test
-ergonomics observation. No compiler defect or new language feature is
-required to run the port.
-
-Consumer probes must change the scratch library digest in the four
-overlay sources. Cargo does not track an externally supplied rlib when
-only its contents change behind a wrapper. A build dependency on that
-artifact would remove this extra invalidation step.
+* The original reducer traverses a borrowed Check and Plan. The bridge
+  packs flags and parallel numeric slices. A producer lending typed
+  rows would remove that packing. Record imports work today.
+* A one-row diagnostic test once failed with `LSR0202 unused import
+  cli_diagnostic_write from module diagnostics`. The permutation only
+  needed IDs. Removing the unused import fixed the error.
+* A fixed array could test the extent predicate but missed a disabled
+  caller guard. A sparse u32-length test loan in K would make this easy
+  to test in Pilot. The native C test uses a read-only anonymous mapping
+  at the boundary and exercises the public gather.
+* The odd-length rank test originally failed for two reasons. Two
+  changed guards survived. Giving it a valid prefix and no excess bytes
+  isolated the guard. A changed hole search condition timed out on a
+  miss. Trying the empty loan first exposes the out-of-range read and
+  now refuses it. The final samples record all six equivalent changes.
+* Cargo ignores an external rlib changed behind the compiler wrapper.
+  The scratch installer includes its digest in each overlay module
+  to invalidate the build. Tracking the artifact as a build dependency
+  would remove that step.

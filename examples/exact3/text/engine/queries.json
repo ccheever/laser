@@ -1,0 +1,43 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "cases": {
+    "inline": {
+      "vectors": 96,
+      "sha256": "c87818d3811e0e3ffbdfe0f23a534f10c5413ef53e819e7915efdfe569ece6e4",
+      "suite": "611c001ec2870f28ed15669cec94e49140149503f40bc507195458000e2559b0",
+      "passed_per_arm": 25,
+      "wasm": 25
+    },
+    "edges": {
+      "vectors": 160,
+      "sha256": "af616e6c9627b53da1ecdefece4bf1810c7a4141e0aa48d34b9936dc528d93c7",
+      "suite": "540455a9516e1644f4f8ef6d0b3b2d7253335943ad6df1408c8d83814ce7199e",
+      "passed_per_arm": 21,
+      "wasm": 21
+    }
+  },
+  "commands": [
+    "(cd $TMPDIR/stock && cargo build --release --offline --locked -p exact-text -p exact-layout -p exact-text-tables --message-format=json)",
+    "rustc --edition=2021 -O -C panic=abort -C lto=thin -C codegen-units=1 -L dependency=$TMPDIR/target/release -L dependency=$TMPDIR/target/release/build/exact-layout/117d58a1bd606e96/out -L dependency=$TMPDIR/target/release/build/exact-layout-unit/8115c832df757362/out -L dependency=$TMPDIR/target/release/build/exact-text/c959bc5f2a5b9ded/out -L dependency=$TMPDIR/target/release/build/exact-text-tables/0e2e626bbb585e59/out -L dependency=$TMPDIR/target/release/build/foldhash/e6c3994fefb0873d/out -L dependency=$TMPDIR/target/release/build/hashbrown/f1900028538c59f7/out --extern exact_text=$TMPDIR/target/release/libexact_text.rlib --extern exact_layout=$TMPDIR/target/release/libexact_layout.rlib queries.rs -o queries",
+    "./queries",
+    "$LASER test inline_cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build inline_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER test edge_cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build edge_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "# verified mutation inline_epoch.lsrk 6196e4c4f14bf33380e2a3fe29a0698abab772e0cd051aae05abda5aea14a1f1",
+    "# verified mutation inline_decoration.lsrk 752b1a95c482ef276b7f72b24d1b407b32e2e26400503436f15ac466559df739",
+    "# verified mutation inline_drain.lsrk 8223b3e2a38a9d8e06c45a6cb9046d294509251b887d66271faab713acbc04dd",
+    "# verified mutation inline_neighbor.lsrk c92c7e169229175302632e84bb346cd9e87a4ce2079dea0edc0b464b9aea22c0",
+    "# verified mutation inline_place.lsrk bce3cd50a79699355cd805d4baba1df489bb91fb52dc3feb8d9f6b8e6d1c78a8"
+  ],
+  "mutations_refused": {
+    "inline_epoch": 24,
+    "inline_decoration": 24,
+    "inline_drain": 25,
+    "inline_neighbor": 24,
+    "inline_place": 1
+  }
+}

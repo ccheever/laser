@@ -1,0 +1,435 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 68,
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "bars.lsrk": "dd4293ab6c50797d588f069afbd86d1aa54839fa97679c61f0c15ee9a4fc9519",
+      "journey.lsrk": "66a3840686a03ddfaede3c1895b6f308ac9a4b468de3d290e2a59b05a6a34b4a",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "61c88032613d211164aad866fe213275d0d3f6a3347d7febf81e91a579bb3bb8",
+      "products.lsrk": "6e6583ce9f0d7557f498f8f77e5c38f28a46773de51d197e84d3a942356f488e",
+      "profiles.lsrk": "365df66f1023fcd83646a45e21bf36c33c8a7e46ce60bf4a2ea992caf15c469d",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "replace.lsrk": "3a4a78cc224e7748db40e64a098d05a75151f2f784bbc09bd389f2f520c3380c",
+      "tests": "e0b2f9c3cabcbb963c059b4a6a137b98c55d296aee9bc7870d627a3038acabb2",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "driver": {
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "forms/oracle/sweep.py": "4bc143cc08ce10d38927b33285695b3d52623673e9563bf3853ec5743e4737de",
+      "forms/oracle/journey_check.py": "9c69a8079e06ee811a751774da48a908a31383eba2eb5ac843e433664c0c2207",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "forms/oracle/journeys.jsonl": "ab8c7165d0ea8db6cef5d98080ee7cbaf5737aa8a164b8f158ae849bfce191c3"
+    }
+  },
+  "rows": [
+    {
+      "file": "profiles.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<modes.len:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "modes[i]!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if modes[i]!=0: continue"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if modes[i]!=0: continue"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "modes[i]!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if modes[i]!=0: continue"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "slot%2==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b\"release\\x00\", edit d:, start: 0)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "slot%2==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b\"release\\x00\", edit d:, start: 0)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b\"release\\x00\", edit d:, start: 0)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "slot==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==1:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "slot==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==1:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==1:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b\"release\\x00\", edit d:, start: 0)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "slot%2==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b\"release\\x00\", edit d:, start: 0)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "slot%2==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot%2==0: return at_forms_modes(prefix:, slot:, modes: b\"release\\x00\", edit d:, start: 0)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "slot==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==1:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==1:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "slot==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==1:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario>=7 or slot>=at_forms_products(scenario): return at_devices_bad"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario>=7 or slot>=at_forms_products(scenario): return at_devices_bad"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario>=7 or slot>=at_forms_products(scenario): return at_devices_bad"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "scenario>=7 or slot>=at_forms_products(scenario)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario>=7 or slot>=at_forms_products(scenario): return at_devices_bad"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario<3:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<4: return at_forms_dialog_modes(slot:, edit d:)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "slot<4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<4: return at_forms_dialog_modes(slot:, edit d:)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "slot<4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<4: return at_forms_dialog_modes(slot:, edit d:)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "slot<8",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<8: return at_forms_back_modes(slot: slot-4, edit d:)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "slot<8",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<8: return at_forms_back_modes(slot: slot-4, edit d:)"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "scenario==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario==3:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: p=at_devices_put(edit d:, p:, s: b\"guard-only-premature-pop\\x00guard-only-swipe\\x00guard-only-no-animation\\x00guard-only-stale-action\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "slot==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: p=at_devices_put(edit d:, p:, s: b\"guard-only-premature-pop\\x00guard-only-swipe\\x00guard-only-no-animation\\x00guard-only-stale-action\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "slot==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: p=at_devices_put(edit d:, p:, s: b\"guard-only-premature-pop\\x00guard-only-swipe\\x00guard-only-no-animation\\x00guard-only-stale-action\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "scenario==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario==4:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "scenario==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario==4:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario==4:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "slot==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: return at_devices_put(edit d:, p: 0, s: b\"back-8-release\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "slot==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: return at_devices_put(edit d:, p: 0, s: b\"back-8-release\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "scenario==5",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario==5:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "scenario==5",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scenario==5:"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: return at_devices_put(edit d:, p: 0, s: b\"moved-release\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "slot==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: return at_devices_put(edit d:, p: 0, s: b\"moved-release\\x00\")"
+    },
+    {
+      "file": "profiles.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "slot==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0: return at_devices_put(edit d:, p: 0, s: b\"moved-release\\x00\")"
+    }
+  ],
+  "refused": 40
+}

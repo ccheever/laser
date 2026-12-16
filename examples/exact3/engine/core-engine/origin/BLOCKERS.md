@@ -138,3 +138,26 @@ the harvest fixture. In a concurrent run the first generation changed
 from 14 to 15. Running the supplemental test target with one test
 thread keeps generation allocation deterministic. All three tests
 still execute. The stored trace is unchanged.
+
+## Audit follow-up
+
+The original stock and adapted contract still stop at the core-link
+fixture. The runner now also uses the repository emitter on the same
+state.contract input, tests the regenerated fixture separately and
+restores the original bytes in a finally block.
+
+### Friction
+
+* The exact empty mounted reader cannot be declared with
+  `FixedArray[CeOriginMount,0]`. K reported LSR0102, requiring a positive
+  length. A record slice also lacks take and tail (LSR0107). I wanted
+  an empty fixed record loan. Native and Wasm ABI probes supply length
+  zero directly. The three-arm test also covers two stale roots over
+  one row.
+* `rows[at].head=i+1` was refused with "use a simple index and bind
+  the new field value before assignment". I bound n before assigning
+  the bucket head. This lets K build the parent index in place and
+  removes the two geometry arenas.
+* The command path in the generated Rust binding differs between the
+  ordinary and traced builds. The comparison excludes just the command
+  comment and checks all other lines.

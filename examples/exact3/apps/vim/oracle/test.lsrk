@@ -208,6 +208,30 @@ pub fn test_vim_public_history() -> bool:
 			if not vim_equal(s: d.as_slice().take(m[0]),t: b"long\xffc\xff"): return false
 	return true
 
+// Rust's undo pops its entry before apply_delta panics, so the entry's
+// saved text is gone. Rust's private undo_retained_bytes counts the text
+// each entry keeps: replacing e-acute, the ideograph, g and b keeps 2, 3,
+// 1 and 1 bytes; two undos leave the undo entries (2 and 3 bytes) and the
+// redo entries keeping w and z, 7 bytes. After the undo of the ideograph
+// panics on an emptied row, 2+1+1 = 4 bytes are kept.
+pub fn test_dropped_entry_text() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,2576]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	var h: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	if not vim_load(s: b"\xc3\xa9bcd\n\xe6\x97\xa5fgh",edit m: m.as_mut_slice(),edit d: d.as_mut_slice()): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b"x"): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 1,col: 0,er: 0,ec: 0,flags: 0,text: b"y"): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 1,col: 2,er: 0,ec: 0,flags: 0,text: b"z"): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 5,row: 0,col: 1,er: 0,ec: 0,flags: 0,text: b"w"): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if not vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	if vim_retained(m: m.as_slice(),h: h.as_slice())!=7 or m[7]!=7: return false
+	if not vim_setline(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),r: 1,text: b"",remove: false): return false
+	if vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op: 11,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b""): return false
+	return vim_retained(m: m.as_slice(),h: h.as_slice())==4 and m[7]==4
+
 fn vim_empty_case(op: u32,panicked: bool,rows: u32) -> bool:
 	var m: FixedArray[u32,2576]=fixed_new()
 	var d: FixedArray[u8,16]=fixed_new()

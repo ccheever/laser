@@ -1,0 +1,9 @@
+{
+  "seeded": 40,
+  "refused": 36,
+  "table_hash": "e81d32b47098e1815aafb065d0eb9d87256746afc96c5478d66c974898c300f9",
+  "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+  "command": "kmutate admission.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py admission --run python3 -B oracle/fast.py --out oracle/mutations/admission.tsv",
+  "exit": 1,
+  "output": "kmutate: admission.lsrk: 297 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: admission.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED\nkmutate: admission.lsrk: the fast command refused 36; the whole command ran on the other 4\n  SURVIVED admission.lsrk:17  `or` -> `and`   if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15\n  SURVIVED admission.lsrk:17  `>=` -> `>`   if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15\n  SURVIVED admission.lsrk:33  `op==10` -> `false`   else if op==10:\n  SURVIVED admission.lsrk:88  `>` -> `>=`   if start>data.len or length>data.len-start: return -2\n"
+}

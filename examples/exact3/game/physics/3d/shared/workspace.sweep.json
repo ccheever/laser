@@ -1,0 +1,26 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/workspace.lsrk",
+  "sha256": "a432e581017fb56394131c3d369131dc5de232d0bb00ac32b4e633796f1d5f35",
+  "command": [
+    "kmutate",
+    "shared/workspace.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit workspace",
+    "--max",
+    "150"
+  ],
+  "tried": 77,
+  "refused": 76,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "40",
+      "was": ">=",
+      "became": ">"
+    }
+  ]
+}

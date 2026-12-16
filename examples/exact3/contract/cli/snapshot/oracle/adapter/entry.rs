@@ -1,16 +1,18 @@
-fn snapshot_graph(file: &File, root_name: &str) -> (std::collections::HashMap<String,u32>,Vec<u32>) {
-    let mut names=std::collections::HashMap::from([(root_name.to_owned(),0)]);
-    let mut edges=Vec::new();
+fn snapshot_names(file:&File,root:&str)->(Vec<u8>,Vec<u32>,Vec<u8>) {
+    let mut text=Vec::new();
+    let mut ends=Vec::new();
+    let mut tags=Vec::new();
+    let mut name=|tag:u8,s:&str| {
+        text.extend(s.as_bytes());
+        ends.push(u32::try_from(text.len()).unwrap());
+        tags.push(tag);
+    };
+    name(0,root);
     for component in &file.components {
-        let next=u32::try_from(names.len()).unwrap();
-        let from=*names.entry(component.name.clone()).or_insert(next);
-        Node::walk(&component.view).for_each(|node| {
-            if let Node::Use{name,..}=node {
-                let next=u32::try_from(names.len()).unwrap();
-                let to=*names.entry(name.clone()).or_insert(next);
-                edges.extend([from,to]);
-            }
+        name(0,&component.name);
+        Node::walk(&component.view).for_each(|n| {
+            if let Node::Use{name:to,..}=n {name(1,to);}
         });
     }
-    (names,edges)
+    (text,ends,tags)
 }

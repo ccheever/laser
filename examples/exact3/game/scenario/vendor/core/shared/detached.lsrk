@@ -1,0 +1,127 @@
+from "versions.lsrk" import GsColumnPage
+from "versions.lsrk" import GsColumnValue
+from "versions.lsrk" import gs_column_zero
+from "kind.lsrk" import GsRegistration
+
+// One private journal per upcoming batch. No live bit changes on decode.
+pub record GsStagedRow:
+	ordinal: u32
+	column: u32
+	id: u32
+	row: u32
+	kind: u64
+	version: u64
+	value: GsColumnValue
+
+pub record GsDetached:
+	owner: u64
+	count: u32
+	open: u32
+
+pub fn gs_stage_begin(owner: u64, count: u32) -> GsDetached:
+	return GsDetached(owner:, count:, open: 1)
+
+fn gs_stage_any(x: u32) -> bool:
+	return x<=255
+
+fn gs_stage_flag(x: u32) -> bool:
+	return x<=1
+
+fn gs_stage_byte(data: Slice[u8], accept: fn(u32) -> bool) -> GsColumnValue:
+	var value=gs_column_zero()
+	if data.len!=1: return value
+	let x=as_u32(data[0])
+	if not accept(x): return value
+	value.present=1
+	value.low=as_u64(x)
+	return value
+
+sum GsScalarKind:
+	Unit
+	Byte
+	Flag
+	Word
+	Wide
+	Entity
+	Unknown
+
+fn gs_stage_codec(tag: u32) -> GsScalarKind:
+	if tag==0: return GsScalarKind.Unit
+	if tag==1: return GsScalarKind.Byte
+	if tag==2: return GsScalarKind.Flag
+	if tag==3: return GsScalarKind.Word
+	if tag==4: return GsScalarKind.Wide
+	if tag==5: return GsScalarKind.Entity
+	return GsScalarKind.Unknown
+
+// Failure is an absent value, including a valid prefix with trailing bytes.
+pub fn gs_stage_scalar(tag: u32, data: Slice[u8]) -> GsColumnValue:
+	var value=gs_column_zero()
+	let codec=gs_stage_codec(tag:)
+	match codec:
+		GsScalarKind.Unit:
+			if data.len!=0: return value
+		GsScalarKind.Byte: return gs_stage_byte(data:, accept: gs_stage_any)
+		GsScalarKind.Flag: return gs_stage_byte(data:, accept: gs_stage_flag)
+		GsScalarKind.Word:
+			if data.len!=4: return value
+			value.low=as_u64(data.read_u32_le(0))
+		GsScalarKind.Wide:
+			if data.len!=8: return value
+			value.low=data.read_u64_le(0)
+		GsScalarKind.Entity:
+			if data.len!=8: return value
+			value.low=as_u64(data.read_u32_le(0))
+			value.high=as_u64(data.read_u32_le(4))
+		GsScalarKind.Unknown: return value
+	value.present=1
+	return value
+
+// The registry client selects a concrete decoder. For a compound value its
+// verified byte span and the decoder's final cursor must describe one value.
+pub fn gs_stage_put(state: GsDetached, owner: u64, edit journal: Arena[GsStagedRow], registration: GsRegistration, page: GsColumnPage, id, row, ordinal: u32, value: GsColumnValue, consumed, length: u32) -> bool:
+	if state.open!=1 or state.owner!=owner or ordinal>=state.count: return false
+	if registration.class!=0 or registration.codec!=1 or registration.id!=page.kind: return false
+	if page.rows!=registration.rows or page.refs!=1 or row>=page.rows: return false
+	if value.present!=1 or consumed!=length: return false
+	var pos=journal.len
+	for i in 0..<journal.len:
+		let old=journal.at(i)
+		if old.id==id and old.row==row: return false
+		if old.ordinal==ordinal and old.column==page.column: return false
+		if pos==journal.len and (old.ordinal>ordinal or (old.ordinal==ordinal and old.column>page.column)): pos=i
+	let staged=GsStagedRow(ordinal:, column: page.column, id:, row:, kind: page.kind, version: page.version, value:)
+	let n=journal.len
+	if not journal.push(staged): return false
+	for j in 0..<n-pos:
+		let prev=journal.at(n-j-1)
+		journal[n-j]=prev
+	journal[pos]=staged
+	return true
+
+pub fn gs_stage_rollback(edit state: GsDetached, owner: u64, edit journal: Arena[GsStagedRow]) -> bool:
+	if state.open!=1 or owner!=state.owner: return false
+	let n=journal.len
+	for i in 0..<n:
+		journal.pop()
+	state.open=0
+	return true
+
+// Verify every destination before touching any of them. Each page has a
+// unique extent from gs_column_allocate. No callbacks run during install.
+pub fn gs_stage_install(edit state: GsDetached, owner: u64, edit journal: Arena[GsStagedRow], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue]) -> bool:
+	if state.open!=1 or owner!=state.owner: return false
+	for i in 0..<journal.len:
+		let op=journal.at(i)
+		if op.id>=pages.len: return false
+		let p=pages.at(op.id)
+		if p.column!=op.column or p.refs!=1 or p.kind!=op.kind or p.version!=op.version: return false
+		if op.row>=p.rows or p.start>values.len or p.rows>values.len-p.start: return false
+		if values.at(p.start+op.row).present!=0 or p.version==18446744073709551615: return false
+	for i in 0..<journal.len:
+		let op=journal.at(i)
+		var p=pages.at(op.id)
+		values[p.start+op.row]=op.value
+		p.version=op.version+1
+		pages[op.id]=p
+	return gs_stage_rollback(edit state:, owner:, edit journal:)

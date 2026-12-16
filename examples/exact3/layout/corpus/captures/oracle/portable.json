@@ -1,19 +1,20 @@
 {
-  "sources": 161,
-  "sha256": "d56a997cf07fcabc42280cd87edea51cdc38774dd256bd28d64886115e266035",
+  "sources": 190,
+  "sha256": "02cdd2e7da4f78c5d15bbcfd8dc7e3ea900cc64aa3b9224299dbc58a26555217",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "native": {
-    "approved": 9396,
-    "total": 12588,
-    "residual": 3192
+    "approved": 11167,
+    "total": 15256,
+    "residual": 4089
   },
   "wasm": {
-    "approved": 9396,
-    "total": 12588,
-    "residual": 3192
+    "approved": 11167,
+    "total": 15256,
+    "residual": 4089
   },
   "rows": 19000,
+  "issued": 14,
   "commands": [
     "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/native/libjoined.a --emit-abi $TMPDIR/native --json",
     "laser build $TMPDIR/joined.lsrk --release --lean --target=wasm32 -o $TMPDIR/joined.wasm --json",

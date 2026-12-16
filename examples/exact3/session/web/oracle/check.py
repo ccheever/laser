@@ -2,8 +2,8 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from deps import join, verify_sources, inspect_join
 from audit import audit, EQUIVALENT, reasons
-from mutations import mutations, reviewer_faults
-from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases,command_cases,adopt_cases,receive_cases,restart_cases,shift_cases,restore_cases
+from named import named
+from inputs import replay, extra_tests, port_tests, complete, literal
 
 root = Path.cwd()
 env = os.environ
@@ -64,9 +64,13 @@ def rust(output):
     shutil.copyfile('oracle/fuzz_extra.rs',work/'fuzz_extra.rs')
     shutil.copyfile('oracle/fuzz_controls.rs',work/'fuzz_controls.rs')
     shutil.copyfile('oracle/fuzz_wire.rs',work/'fuzz_wire.rs')
+    shutil.copyfile('oracle/adapter/receive.rs',work/'receive.rs')
     shutil.copyfile('oracle/fuzz_payload.rs',work/'fuzz_payload.rs')
     shutil.copyfile('oracle/fuzz_paths.rs',work/'fuzz_paths.rs')
     shutil.copyfile('oracle/adapter/paths.rs',work/'paths.rs')
+    for name in ('wide_cases.rs','fuzz_change.rs'):
+        shutil.copyfile('oracle/'+name,work/name)
+    shutil.copyfile('oracle/adapter/build.rs',work/'adapted_build.rs')
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
     report[phase].update(json.loads(run(work/'fuzz').stdout))
@@ -92,43 +96,12 @@ def rust(output):
     stock=run(work/'stock').stdout
     from adapter.run import compare
     report[phase]['adapter_rows'],report[phase]['elision_differing_rows']=compare(work,src,args,run,stock)
+    probes=report[phase]['elision_differing_rows']
+    report[phase]['discarded_results_detected']=[k for k,v in probes.items() if v.get('discarded_answer_detected')]
     from adapter.records import records
     report[phase]['record_probes']=records(work/'overlay',work,args,run,result)
     return result+stock
 
-
-def replay(vectors):
-    rows=[json.loads(line) for line in vectors.splitlines()]
-    lines=['pub fn test_sw_receipt() -> bool:', '\tfacets no_gc, fuel','\tvar dst: FixedArray[u8,96]=fixed_new()']
-    receipts=[r[1:] if r[0]=='adapter_key' else r for r in rows]
-    for v,res in (r for r in receipts if len(r)==2 and isinstance(r[1],dict) and set(r[1]) in ({"Ok"},{"Err"})):
-        s=v if isinstance(v,str) else ''
-        answer=next(iter(res.values()))
-        n=len(answer) if 'Ok' in res else -len(answer)
-        lines.append(f'\tif sw_receipt(value: {literal(s)}, edit dst: dst.as_mut_slice()) != {n}: return false')
-        lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
-    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)+command_cases(rows)+adopt_cases()+receive_cases(rows)+restart_cases(rows)+shift_cases(rows)+restore_cases(rows)
-
-def extra_tests():
-    files=[Path('oracle/capacity.lsrk'),Path('oracle/invariants.lsrk'),Path('repro/lib.lsrk'),Path('repro/undo.lsrk')]
-    return '\n'.join(p.read_text() for p in files)
-
-def port_tests():
-    files=['oracle/payload.lsrk','repro/complex.lsrk','oracle/overlay_paths.lsrk','repro/browser.lsrk']
-    return '\n'.join(Path(f).read_text() for f in files)
-
-def complete(result,path):
-    data=json.loads(result.stdout)
-    assert data['test_report_version']==2 and data['entry_errors']==0,data
-    entry,=data['entries']
-    assert entry['status']=='complete' and Path(entry['path']).resolve()==path.resolve(),entry
-    statuses=[t['status'] for t in entry['tests']]
-    assert statuses and not entry['imported_tests'] and not data['fuel_exhausted'],data
-    assert statuses.count('passed')==data['passed'] and statuses.count('failed')==data['failed'],data
-    assert data['passed']+data['failed']==len(statuses),data
-    assert data['ok']==(result.returncode==0)==(data['failed']==0),data
-    entry['path']=path.name
-    return data
 
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
@@ -179,13 +152,7 @@ def main():
     run(laser,'build',work/'cases.lsrk','--lean','--release','--target=wasm32',*exports,'-o',work/'test.wasm')
     report[phase]['wasm_passed']=int(run('node','oracle/wasm.mjs',work/'test.wasm').stdout)
     assert report[phase]['wasm_passed']==report[phase]['result']['passed']
-    refused=[]
-    for name,before,after in mutations()+reviewer_faults():
-        assert src.count(before)==1, before
-        rejected=test(src.replace(before,after),tests,work/'broken.lsrk')
-        assert rejected.returncode!=0 and complete(rejected,work/'broken.lsrk')['failed']>0, name
-        refused.append(name)
-    report[phase]['mutations_refused']=refused
+    report[phase].update(named(src,tests,work,run,test))
     if sys.argv[1:]==['harvest']: return
     equivalent=[]
     for file,line,before,after in EQUIVALENT:
@@ -197,7 +164,9 @@ def main():
         equivalent.append((file,line,before,after))
     report[phase]['equivalent_review_faults']=equivalent
     phase='mutation_audit'
-    report.setdefault(phase,{}).update(audit(run))
+    from cache_test import cache_test
+    report.setdefault(phase,{})['invalidation_probes']=cache_test(work)
+    report[phase].update(audit(run))
     phase='integration_attempt'
     from adapter.units import units
     tree=Path(env['RUST_TREE']).resolve()

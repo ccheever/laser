@@ -1,0 +1,5 @@
+file	line	was	became	result	source	reason
+cache.lsrk	92	i==slot	false	SURVIVED	if i==slot: continue	The extra iteration copies the victim onto itself with its existing rank. The next row overwrites it or the final pop removes it.
+cache.lsrk	94	>	>=	SURVIVED	if row.views>base: row.views-=size	Each resident has a distinct nonempty key block. Only the victim starts at base and the preceding continue excludes it.
+pass.lsrk	14	true	false	SURVIVED	return true	The internal attachment writer communicates only through its edit parameter. Both call sites discard its boolean.
+pass.lsrk	26	true	false	SURVIVED	return true	The internal clear tail writer communicates only through its edit parameter. The sole call discards its boolean.

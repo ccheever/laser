@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "a2a8a2c70f56376928bb2e3698b975fa6d3ebd7eb7a80aa27fd5a02e9d4dfaa6",
+    "builder": "1b2835398efe56523212158011ab7e09c36cb831528244bc90d7418e030a8964",
+    "vectors": "5099e74fcfb9f51bbadfcfad13c0033e43a3de8ac14d24eb88042e1546a23008",
+    "source": "45c4c01d1b94aedce02905ca0bb3f9356940c347fd98608a604674ccbedeffdb",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "0e2af7fa92bc62526671f1eaa9a03b4a96a43dff42106bb00c8bba7ce2b90c1d",
+    "client": "37d55040db74eda8434f899124a72156595faa95439504317102b764a2c2f670"
+  },
+  "trials": "957d804536545a7e0e37d1d75df9e59b975ed75a0e8829d40f4d22f3b402229a",
+  "result": {
+    "file": "linked/borders.lsrk",
+    "seeded": "40",
+    "refused": "38",
+    "timeout": "0",
+    "survived": "2",
+    "refused_after_new_tests": "0",
+    "equivalent": "2"
+  }
+}

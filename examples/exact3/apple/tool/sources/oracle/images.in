@@ -1,0 +1,145 @@
+use std::{fs, path::{Path,PathBuf}};
+use exact_apple_tool::{root,Result};
+
+mod resident {
+    use super::*;
+    pub fn copy_dir(_: &Path, _: &Path, skip: bool) -> Result<()> {
+        assert!(!skip);
+        Err("copy request".into())
+    }
+}
+#[allow(dead_code)]
+mod images {
+    include!(concat!(env!("RUST_TREE"),"/apple/tool/src/build/images.rs"));
+    pub fn api(source: &str) -> Result<(String,String)> { image_api_from(source) }
+    pub fn bits(h: ImageEvents) -> u8 { h.load as u8 | ((h.error as u8)<<1) }
+}
+mod views { include!("views.in"); }
+fn hex(s: &[u8]) -> String {
+    if s.is_empty() {return "-".to_owned()}
+    s.iter().map(|v| format!("{v:02x}")).collect()
+}
+fn inspect(p: &exact_plan::Plan) {
+    let v=views::project(p);
+    let h=images::ImageEvents::select(p,true,false);
+    assert_eq!(h.any(),exact_apple_tool::build::plan_uses_image_load(p));
+    println!("plan {} {} {} {} {} {}",hex(&v.nodes),hex(&v.bindings),hex(&v.events),
+        images::bits(h), images::uses_symbol_paint(p) as u8, images::uses_edges(p) as u8);
+}
+fn image_cases() {
+    for binding in ["","load=done","error=failed","load=done error=failed"] {
+        let p=contract::compile(&format!(r#"component App:
+  state status = ""
+  action done:
+    status = "loaded"
+  action failed(message: string):
+    status = message
+  view:
+    column:
+      image "symbol:star" {binding}
+      text status
+"#)).unwrap();
+        inspect(&p);
+        let hooks=images::ImageEvents::select(&p,true,false);
+        let mut out=String::new();
+        hooks.emit(&mut out);
+        println!("emit {} {}",images::bits(hooks),hex(out.as_bytes()));
+        for enabled in [false,true] {
+            for all in [false,true] {
+                let actual=images::ImageEvents::select(&p,enabled,all);
+                let v=views::project(&p);
+                println!("select {} {} {} {} {}",hex(&v.nodes),hex(&v.events),
+                    enabled as u8,all as u8,images::bits(actual));
+            }
+        }
+        if binding=="load=done" {
+            let mut p=p.clone();
+            let mut seed=0x4242u32;
+            for event in exact_plan::EventKind::ALL {
+                seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                p.handlers[0].event=event;
+                let b=&mut p.bindings.to_mut()[0];
+                b.kind=exact_plan::BindingKind::ALL[(seed>>31) as usize];
+                b.id=(seed%326) as u16;
+                inspect(&p);
+            }
+            for kind in exact_plan::BindingKind::ALL {
+                for id in [0,74,75,76,85,86,87,161,162,163,312,313,314,u16::MAX] {
+                    p.bindings.to_mut()[0].kind=kind;
+                    p.bindings.to_mut()[0].id=id;
+                    inspect(&p);
+                }
+            }
+        }
+    }
+    for fixture in ["apps/apple-images/app.contract","apps/hello/app.contract","apps/notes/app.contract",
+                    "apps/apple-vectors/app.contract","apple/tool/tests/ratchet_inputs/images.contract",
+                    "apple/tool/tests/images/accessibility.contract","apple/tool/tests/images/report-identity.contract",
+                    "apple/tool/tests/images/mount.contract"] {
+        inspect(&contract::compile_path(&root().join(fixture)).unwrap());
+    }
+    for source in [
+        "component App\n  state ok = false\n  action loaded\n    ok = true\n  view\n    column\n      iframe src=\"/deck\" load=loaded\n      image \"symbol:star\" aria-label=\"Star\"\n",
+        "component App\n  view\n    column align-items=\"flex-start\"\n      for i in [0,1,2,3,4,5,6,7,8,9,10,11] key=i\n        image `http://localhost/image-${i}` aria-label=`Image ${i}`\n",
+    ] {inspect(&contract::compile(source).unwrap());}
+    println!("edges {}",hex(images::IMAGE_EDGES.as_bytes()));
+    for enabled in [false,true] {
+        let mut paths=vec![];
+        images::attach_sources(&mut paths,enabled);
+        let mut bytes=vec![];
+        for p in paths {
+            bytes.extend(p.strip_prefix(root()).unwrap().as_os_str().as_encoded_bytes());
+            bytes.push(0);
+        }
+        println!("paths {} {}",enabled as u8,hex(&bytes));
+    }
+}
+
+fn declarations() {
+    let source=include_str!(concat!(env!("RUST_TREE"),"/apple/include/Session.h"));
+    let anchor="void *exact_snapshot_create(void);";
+    let mut inputs=vec![format!("{source}\nexact_unfinished;"),format!("\n{source}\nexact_snapshot_x();\n"),source.into(),source.replace(anchor,""),source.replace(anchor,&anchor.repeat(2)),
+        String::new(), source.replace(anchor,&anchor.repeat(12)),source.replace('\n',"\r\n"),
+        format!("{source}\nvoid exact_unfinished;"),format!("{source}\nvoid exact_snapshot_extra();\nvoid exact_snapshot_extra();"),
+        format!("{source}\n*exact_revision_new_header(void *exact_images_revision_new_header, void *exact_images_other);\nexact_snapshot_();\nexact_revision_();\nvoid exact_snapshot_test(exact_snapshot_test);\n// π\n")];
+    for i in [0,1,31,32,34,35] {
+        let name=["snapshot","revision","observation"].iter().flat_map(|f|{
+            let text=fs::read_to_string(root().join(format!("apple/src/{f}.rs"))).unwrap();
+            text.lines().filter_map(|s|s.strip_prefix("pub unsafe extern \"C\" fn ")).map(|s|s.split('(').next().unwrap().to_owned()).collect::<Vec<_>>()
+        }).nth(i).unwrap();
+        inputs.push(source.replace(&format!("{name}("),"other("));
+    }
+    for s in inputs {
+        match images::api(&s) {
+            Ok((c,swift))=>{
+                println!("api 0 0 {} {}",hex(s.as_bytes()),hex(c.as_bytes()));
+                println!("api 1 0 {} {}",hex(s.as_bytes()),hex(swift.as_bytes()));
+            }
+            Err(e)=>println!("api 0 1 {} {}",hex(s.as_bytes()),hex(e.to_string().as_bytes()))
+        }
+    }
+    for n in 0..8 {
+        let path=PathBuf::from("probe").join(n.to_string());
+        if path.exists() { fs::remove_dir_all(&path).unwrap(); }
+        let bundle=path.join("bundle");
+        let app=path.join("app");
+        if n&1!=0 {fs::create_dir_all(bundle.join("assets")).unwrap();}
+        if n&2!=0 {fs::create_dir_all(app.join("assets")).unwrap();}
+        let result=images::refresh_assets(&bundle,&app,n&4!=0);
+        assert!(!bundle.join("assets").exists());
+        if let Err(ref e)=result {assert_eq!(e.to_string(),"copy request");}
+        println!("asset {n} {}",result.is_err() as u8);
+    }
+}
+
+fn path_cases() {
+    use std::os::unix::ffi::OsStrExt;
+    for bytes in [b"".as_slice(),b"/",b"x",b"base",b"folder//",b"bad-\xff",b"one/two"] {
+        let base=Path::new(std::ffi::OsStr::from_bytes(bytes));
+        for (i,name) in ["assets","libExactVectors.a","apple/swift/ImageLoad.swift"].iter().enumerate() {
+            println!("join {i} {} {}",hex(bytes),hex(base.join(name).as_os_str().as_bytes()));
+        }
+    }
+    let sdk=include_str!(concat!(env!("RUST_TREE"),"/apple/tool/src/build/vectors.rs")).split("sdk_directory(out, \"").nth(1).unwrap().split('"').next().unwrap();
+    println!("sdk {}",hex(sdk.as_bytes()));
+}

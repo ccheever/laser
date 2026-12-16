@@ -1,0 +1,423 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "contract/cli/imports/fix_walk.lsrk": "315cfe88dd138605be7bc8c6a934f057d4152b178ce09b59096e3f1230ccc7a9",
+    "contract/cli/imports/fix_walk_test.lsrk": "7049e1c26ae7495b6bbbd91d55813f92769a8888cf590ea44c52fe00f61b451d",
+    "contract/cli/imports/oracle/adapter/fix_walk.rs": "155adc10777b5b33ebc107f27baf5d5f2fab89033c3fca6a8f1ab5929bf1093b",
+    "contract/cli/imports/oracle/fix_walk.py": "d47f6720eaac11bfb5dc6bd05c4a98e001d9376781e1c7a35c71f47d4d5ea7c4",
+    "contract/cli/imports/oracle/fix_walk.rs": "0e0436dc57868a450dd30111a6428e64562760c499429aed0c60c29ceae5d279",
+    "contract/cli/imports/oracle/fix_walk.tsv": "ee3dc0d21cdc983fb09567ef4a255da369c53de44431d712bfce7c53ea81bc13",
+    "contract/cli/imports/oracle/sweeps.py": "b0eca2edff615e540f576ba5888d4a8489e3f28415ebfd3452b86ef10c52349f",
+    "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+    "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+  },
+  "step": {
+    "name": "audit_fix_walk",
+    "cwd": "$WORK/fix-audit",
+    "command": "kmutate fix_walk.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 90 --out $WORK/fix-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat fix_walk.lsrk acyclic.txt > fast.lsrk && \"$LASER\" test fast.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat fix_walk.lsrk acyclic.txt > fast.lsrk && \"$LASER\" test fast.lsrk && cat fix_walk.lsrk fix_cases.txt > test.lsrk && \"$LASER\" test test.lsrk && \"$LASER\" build fix_walk.lsrk --release --lean --emit-abi abi --static-lib libfix_walk.a && rustc --edition=2024 -O fix_walk.rs -L native=. -l static=fix_walk -o compare && ./compare 15000'",
+    "exit": 0,
+    "mutations": [
+      {
+        "file": "fix_walk.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "8",
+        "source": "return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "10",
+        "source": "return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "seen[id]!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if seen[id]!=0: return true"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "not todo.push(id)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not todo.push(id): return false"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not todo.push(id): return false"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "3",
+        "source": "requires hi<=edges.len"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in lo..<hi:"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "target>=n",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if target>=n: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if seen.len<ends.len or write.len<count: return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if seen.len<ends.len or write.len<count: return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if seen.len<ends.len or write.len<count: return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<ends.len:"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "app[i]>1 or ends[i]<end or ends[i]>edges.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "not heads.push(4294967295)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not heads.push(4294967295): return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not heads.push(4294967295): return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if end!=edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "end!=edges.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if end!=edges.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "not cli_fix_next(edit todo:,edit seen:,id: i)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not cli_fix_next(edit todo:,edit seen:,id: i): return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "not cli_fix_next(edit todo:,edit seen:,id: i)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not cli_fix_next(edit todo:,edit seen:,id: i): return -1"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0))",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "path_at!=paths.len or at!=added.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if path_at!=paths.len or at!=added.len: return -2"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "while cursor<todo.len:"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "cursor<todo.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while cursor<todo.len:"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "written<0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if written<0: return written"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "link!=4294967295",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while link!=4294967295:"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if proposed<0: return proposed"
+      },
+      {
+        "file": "fix_walk.lsrk",
+        "line": "93",
+        "class": "1",
+        "was": "seen[fixes[i*4]]==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if seen[fixes[i*4]]==0: write[i]=0"
+      }
+    ]
+  }
+}

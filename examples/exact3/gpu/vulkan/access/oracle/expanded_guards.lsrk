@@ -278,3 +278,29 @@ pub fn test_gv_access_full_reply() -> bool:
 	q[16]=9
 	if gv_timestamp_finish(edit q:q.as_mut_slice())!=0: return false
 	return q[0]==1 and q[1]==19 and q[14]==21 and q[17]==1 and q[18]==7
+pub fn test_gv_access_table_spare_slot() -> bool:
+	// One spare row with stale bytes that match the requested key,
+	// and exactly one barrier slot. A fresh access must initialize it.
+	var q:FixedArray[u64,54]=fixed_new()
+	q[1]=1
+	q[4]=1
+	q[6]=1
+	q[7]=2
+	q[8]=1024
+	q[9]=384
+	q[10]=1
+	q[15]=1
+	q[21]=1
+	q[25]=5
+	q[41]=1
+	if gv_access_table(edit q:q.as_mut_slice())!=0: return false
+	if q[16]!=1 or q[17]!=1 or q[41]!=0 or q[46]!=0: return false
+	// A define needs room for a barrier and a clear, even on a retry.
+	q[0]=4
+	q[17]=0
+	q[41]=1
+	if gv_access_table(edit q:q.as_mut_slice())!=3: return false
+	if q[17]!=0 or q[41]!=1: return false
+	q[0]=1
+	if gv_access_table(edit q:q.as_mut_slice())!=0: return false
+	return q[16]==1 and q[17]==1 and q[41]==0 and q[46]==0

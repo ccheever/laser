@@ -1,0 +1,52 @@
+fn cl_anatomy_test_membership(text, ends, packages, exports, names, identities, slots, parts, want, rows: Slice[u8]) -> bool:
+  facets fuel
+  var e: FixedArray[u32,32]=fixed_new()
+  var p: FixedArray[u32,8]=fixed_new()
+  var x: FixedArray[u32,8]=fixed_new()
+  var a: FixedArray[u32,16]=fixed_new()
+  var b: FixedArray[u32,16]=fixed_new()
+  var flags: FixedArray[u8,16]=fixed_new()
+  var chosen: FixedArray[u64,16]=fixed_new()
+  let ne=cl_anatomy_unpack(src: ends,edit dst: e.as_mut_slice())
+  let np=cl_anatomy_unpack(src: packages,edit dst: p.as_mut_slice())
+  let nx=cl_anatomy_unpack(src: exports,edit dst: x.as_mut_slice())
+  let na=cl_anatomy_unpack(src: names,edit dst: a.as_mut_slice())
+  let nb=cl_anatomy_unpack(src: identities,edit dst: b.as_mut_slice())
+  let count=cl_anatomy_membership(text:,ends: e.as_slice().take(ne),packages: p.as_slice().take(np),exports: x.as_slice().take(nx),names: a.as_slice().take(na),identities: b.as_slice().take(nb),slots:,parts:,edit flags: flags.as_mut_slice().take_mut(want.len),edit selected: chosen.as_mut_slice().take_mut(rows.len/8))
+  if count!=rows.len/8 or not flags.as_slice().eq_at(0,want): return false
+  return cl_anatomy_selected_match(chosen: chosen.as_slice().take(count),rows:)
+
+fn cl_anatomy_selected_match(chosen: Slice[u64], rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<chosen.len:
+    if as_u32(chosen[i]>>32)!=rows.read_u32_le(i*8) or as_u32(chosen[i])!=rows.read_u32_le(i*8+4): return false
+  return true
+
+pub fn test_cl_anatomy_membership_refusal() -> bool:
+  facets fuel
+  var flags: FixedArray[u8,2]=fixed_new()
+  var chosen: FixedArray[u64,1]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  var names: FixedArray[u32,2]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=3
+  ids[0]=1
+  ids[1]=1
+  let bits=b"00"
+  for i in 0..<8:
+    var n: u32=2
+    var s: u32=2
+    var p: u32=2
+    var f: u32=2
+    if i==1: n=1
+    if i==2: s=1
+    if i==3: p=1
+    if i==4: f=1
+    if i==5: names[0]=CL_NONE
+    if i==6: names[0]=CL_NONE-1
+    if i==7:
+      names[0]=0
+      ends[1]=CL_NONE
+    if cl_anatomy_membership(text: b"pp/",ends: ends.as_slice(),packages: names.as_slice(),exports: ids.as_slice(),names: names.as_slice(),identities: ids.as_slice().take(n),slots: bits.take(s),parts: bits.take(p),edit flags: flags.as_mut_slice().take_mut(f),edit selected: chosen.as_mut_slice())!=CL_NONE: return false
+  return true

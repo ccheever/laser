@@ -13,7 +13,7 @@ uses the same ordered diagnostic transfer as the parser.
 | schema::input, output | xcli_input, xcli_output | Catalog constructs the schemas. Each call borrows grammar, record and envelope bytes. |
 | ops::operations::row, run | xcli_row, xcli_operations | Catalog selects rows, composes schema and publishes JSON and table text. |
 | ops::explain::run | xcli_explain | Catalog looks up a diagnostic and borrows its fixture data until return. |
-| build script | xcli_catalog | Table reader owns validation and declaration order. Host owns filesystem calls and linkage. |
+| build script | xcli_build_table, xcli_catalog | Table reader owns validation and declaration order. Host owns filesystem calls and linkage. |
 
 This table specifies the boundary. Only entries with evidence in the
 CLI coverage sheet count as implemented. The fixture test remains Rust.
@@ -28,12 +28,28 @@ xcli_output also borrows a u32 parsing tape and two private byte buffers.
 It uses the envelope in envelope.lsrk and the original diag data in
 vendor/diag/data.lsrk. The check compares both constants to Rust.
 
+K canonicalizes each supplied value once at its original depth.
+Only keys and placeholders enter the envelope sort. After sorting,
+K fills these positions with the canonical bytes. xcli_value_tokens
+describes the foreign Value constructors and scalar spans for the
+completed output and operation row. The Rust bridge materializes that
+enum. This avoids imposing a second depth limit on the combined
+document. A floating-point span represents K's shortest round-trip
+spelling of the final number.
+
 A successful call returns the written length. Discard all bytes on a
 negative result. Grow the output and scratch on −1. The remaining
 codes indicate invalid output JSON (−2), a record definition collision
 (−3), invalid refused JSON (−4) or missing immutable fields (−5).
-The adapter turns these last four codes into Rust panics. It does
-not reproduce every parser-specific panic string.
+For malformed output, a shadowed definition or a malformed refused
+result, xcli_schema_error returns the UTF-8 panic payload. It reads
+the original row and owns the diagnostic cursor. For parse errors it
+lends XcliParseFailure at offset 4, including the label and original
+reader message. EOF has a zero-width span. Other errors cover the
+byte at the reported column. A definition collision has no parser
+record and keeps its own panic text. The Rust bridge
+raises that panic. The record and envelope are static inputs. Their
+bytes are checked against Exact3 before any release comparison.
 
 ## Operation listing
 
@@ -63,7 +79,8 @@ file buffer and output. Negative one requires more space. Negative two
 signals an invalid immutable archive. Neither publishes an outcome.
 
 The catalog vendors the rest of the needed diag modules unchanged.
-The digest and 13-word TOML reader come from that port's snapshot.
+The digest comes from that port’s snapshot. The CLI uses the 16-word
+TOML reader from base 007.
 The reader needs its private number and Unicode helpers in one module
 to prove no allocation. The staging step in oracle/diag_reader.py at
 the CLI root keeps the original base field declarations imported once.
@@ -80,21 +97,43 @@ script executable in a private directory with the same input. It
 compares both platform tables and semantic errors byte for byte.
 
 The experimental Cargo overlay links a separate host executable to K.
-xcli_metadata issues each Git and file query in order. The host keeps a
+xcli_metadata issues each Git and file query in order.
+xcli_git_text converts the raw Git reply to UTF-8 with replacement. The host keeps a
 fresh completion log per invocation. It performs the requested read,
 returns the status and bytes, and prints completed directives once. It
 also supplies the table bytes and persists the completed source. The
 overlay replaces the entire original build script. Shipping Rust stays
-unchanged. This remains a partial build port. Syntax and type failures do not yet reproduce the
-original source excerpts. Rust debug string escapes can differ for
-control and nonprinting characters in synthetic rows. The frozen table
-uses only the shared forms.
+unchanged. xcli_build_table consumes the original reader events. For malformed
+TOML it writes the shared XcliParseFailure at byte 4 of the failure
+loan, followed by the path and original message. Syntax spans use
+the reader offset and width. Descriptor failures use the offending
+key or value span. K renders stderr and selects exit status 1 for
+either parse failure. No error reparse or status selection crosses
+the ABI.
+types.lsrk also writes the Rust Debug spelling of generated literals.
+The Rust host writes the returned bytes. OS errors during environment
+access, reading and persistence still go through Rust unwrap.
 
-The diagnostic table in the 0b618a2e6 snapshot includes DG_ROWS.
-The linked diagnostic reader now consumes that precomputed table
-at runtime. The 13-word TOML events still feed the operation table
-generator. Keep the matching reader from diag/vendor/toml. The 16-word
-layout in the separate base snapshot uses different field offsets.
+The diagnostic table uses DG_ROWS at runtime. The original ingestion
+source remains in vendor/diag. The joined copy ingest.lsrk steps through
+16-word events and uses the matching parent offset. The unchanged
+reader, position and diagnostic files live under vendor/toml. The
+checked concatenation in vendor/base/dg_reader.lsrk lets the lead's
+driver inline private number and text helpers for Lean certification.
+
+## Fixtures and integration
+
+oracle/fixtures.rs borrows all CLI entries in catalog order, recreates
+their input and repair trees under scratch and captures the original
+parser packets. The K replay checks 44 commands, including the SDK
+and signing cases. The archive replay also covers the raw argv,
+panic and output-error files. oracle/suites.py runs the unchanged
+fixture test as part of the whole CLI suite, then exercises the CLI
+binary through exact-session-verify. The Rust process and non-catalog
+handlers stay in place in this focused overlay. The CLI's K parser
+and manual supply the command loan and help text. The check records
+stock failures and requires the same case names, outcomes and selected
+failure output from the adapter.
 
 ## Group interface and verification
 
@@ -107,6 +146,14 @@ functions are listed above. The build script also calls xcli_metadata.
 Its host owns the completion log and K owns the query cursor and
 directive bytes. The private test helpers and fixture test stay in Rust.
 
-The original Rust harvesters and trial driver total 263 lines.
-The original Rust ABI adapters total 276 lines. These are scaffolding.
+The Rust harvesters and trial driver total 353 lines.
+The Rust ABI adapters total 353 lines. These are scaffolding.
 The lead supplies the shared join, manual, parser and typed loan bridge.
+
+
+Use `./check.sh diff` for the independent harvest and native adapter
+comparison, `./check.sh faults` for the directed mutants, and
+`./check.sh integration` for the private Cargo overlay. The full
+check records the compiler version from the running binary. The
+sampled kmutate check hashes the compiler, scripts, vectors, vendors
+and joined sources. A stale digest triggers a new sample.

@@ -29,7 +29,7 @@ def report():
     assert passed>0
     proof=work/'evidence.json'
     result_data=json.loads(proof.read_text())
-    assert result_data['source_sha256']==sha(program().encode())
+    assert result_data['source_sha256']==sha(adapter_program().encode())
     assert counts_wide[0]['passed']==result_data['rung3']['suites']['contract-lower']['ignored']
     result_data['supplement']=dict(command='python3 -B oracle/supplement.py',
         diagnostics=result,anatomy_three_arm=passed,operand_command='$OPERAND_LIMITS --ignored --test-threads=1',

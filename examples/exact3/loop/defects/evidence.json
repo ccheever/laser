@@ -1,0 +1,675 @@
+{
+  "group": "defects",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "native": {
+      "command": "laser build defects.lsrk --release --lean --static-lib libdefects.a --emit-abi abi --json",
+      "approved": 2188,
+      "residual": 1417
+    },
+    "wasm32": {
+      "command": "laser build defects.lsrk --release --lean --target=wasm32 -o defects.wasm --json",
+      "approved": 2188,
+      "residual": 1417
+    }
+  },
+  "generated": {
+    "command": "cargo rustc --offline --locked -p exact-loop --release --example defects_bench && defects_bench compare",
+    "per_entry": 1000000,
+    "entries": [
+      "misshapen",
+      "witness",
+      "decode",
+      "capture",
+      "emit"
+    ]
+  },
+  "snapshot": "007",
+  "unicode": "rustc -O oracle/escapes.rs && ./escapes",
+  "metadata": {
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "dependents": []
+  },
+  "files": {
+    "loop/src/defects.rs": "1e8b93681c8ad8862adfb76c233018668f2256a61aa799863debc20c3dbc2c59",
+    "loop/tests/defects_census/census.rs": "54881c043be0255fd6bb274cca8841349572a76d05502fa0dd02cd7448db5154",
+    "loop/tests/defects_census/git.rs": "6b07366ec72e2878f7f081c27b189cfd67718975645b5cbb2a6aa87541702f6a",
+    "loop/tests/defects_census/main.rs": "b4c930141ca93a17fd7428f6ffc1ed542368463f02a2e1216892b630a66edb28",
+    "loop/tests/defects_census/runner.rs": "d26e4f8cf1b70af2523aa6bff446d808c2ec83dae626fb74c6a5263f2a2c59c2",
+    "loop/tests/defects_census/rust.rs": "db8f3d0d68629bcc471a6fa4792ce112b8e9fad8f6f9c33d065090a054befa66",
+    "loop/tests/defects_census/rust_source.rs": "06d7ce8b62007346c09c7e191c3f977e7288ceb4af25b2bf74b384acd893901c",
+    "loop/tests/defects_census/shell.rs": "e03369b69c72b782d24cf290522af673e9f1c73acd5d04c955e64c75a9e6f012",
+    "loop/tests/defects_census/web_source.rs": "7d33c4712492dabe9c89690e295ba235ab5062a2d96ee372843f759c1ab03269"
+  },
+  "k_sha256": "379e5c6bcfce5c4b7a36ec071ac10280a2004fdd41dc371205cef76dbe306735",
+  "vectors": {
+    "calls.jsonl": {
+      "count": 185,
+      "sha256": "71611ff5400b6f3e41254abda67c79031192d1aba5af3ae02fe137471f32eff9"
+    },
+    "execution.jsonl": {
+      "count": 16,
+      "sha256": "5275fcff839032e00bf174790f3f9b75bd47793256e4167a81429afa04414af3"
+    },
+    "more.jsonl": {
+      "count": 12,
+      "sha256": "5f7a9ef07ccd283bc186fa3378a1c4227a832609ddf96e1b2393f9b83340b1d1"
+    },
+    "rows.jsonl": {
+      "count": 180,
+      "sha256": "c1b61034a87a656174291b51e162457ebf1acffbb9d5afdb882651ca22dd6a1c"
+    }
+  },
+  "replay": {
+    "command": "laser test tests.lsrk --json",
+    "passed": 416,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "capture": "cargo run --quiet --offline --locked -p exact-loop --example rows",
+  "wasm": {
+    "command": "node oracle/wasm.js defects.wasm",
+    "passed": 406
+  },
+  "stock": [
+    {
+      "command": "cargo test --offline --locked -p exact-loop --lib hourly::defects:: -- --skip lo_adapter_contract --test-threads=2",
+      "passed": [
+        "hourly::defects::tests::defects_runners_hold_what_their_candidates_hold",
+        "hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+        "hourly::defects::tests::private_candidate_preparation_keeps_wrappers_private_target",
+        "hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable"
+      ],
+      "failed": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=2",
+      "passed": [
+        "defects_census_accepts_a_witness_print_with_an_hourly_runner",
+        "defects_census_accepts_only_candidate_fields_on_an_awaited_row",
+        "defects_census_credits_only_top_level_command_chains",
+        "defects_census_follows_listed_intermediate_src_modules",
+        "defects_census_follows_literal_include",
+        "defects_census_follows_literal_test_launch",
+        "defects_census_ignores_imports_in_strings_comments_and_blocks",
+        "defects_census_inventories_web_tests_below_src",
+        "defects_census_keeps_inline_test_names_distinct",
+        "defects_census_matches_the_harness_target_and_filters",
+        "defects_census_refuses_duplicate_rust_keys",
+        "defects_census_refuses_missing_and_duplicate_cells_and_units",
+        "defects_census_refuses_opposite_hosts_and_accepts_a_shared_guard",
+        "defects_census_refuses_stale_and_growing_ledgers",
+        "defects_census_requires_the_selected_test_to_run_the_fixture_suite",
+        "defects_census_seeded_active_row_without_witness_or_hourly_unit",
+        "defects_census_seeded_awaited_or_unavailable_runner",
+        "defects_census_seeded_daily_runner",
+        "defects_census_seeded_missing_seed",
+        "defects_census_seeded_print_inside_a_block_comment",
+        "defects_census_seeded_seed_shared_across_platforms",
+        "defects_census_seeded_unscheduled_ignore",
+        "defects_census_seeded_unwired_web_test",
+        "defects_census_seeded_witness_records",
+        "defects_census_visits_a_shared_path_under_each_module_scope",
+        "defects_census_withholds_web_credit_under_nonexecution_options",
+        "git::defects_census_compares_to_candidate_base_and_landed_parent",
+        "runner::an_hourly_kill_at_candidate_start_leaves_no_process_before_reservation_reuse",
+        "runner::an_hourly_kill_reaps_nested_candidates",
+        "runner::build_preparation_shares_products_directory_with_check",
+        "runner::each_platform_runs_a_shared_unit_with_its_name",
+        "runner::interrupted_run_refuses_to_publish_a_qualified_record_on_a_dirty_tree",
+        "runner::interruption_reaps_the_candidate_and_starts_no_further_unit",
+        "runner::pending_interrupt_between_preparation_and_check_never_runs_check",
+        "runner::records_the_check_output_and_revision",
+        "runner::seeded_active_row_with_wrong_diagnostic_is_refused",
+        "runner::seeded_active_row_without_record_fails_the_hourly_command",
+        "runner::seeded_build_preparation_failure_is_refused",
+        "runner::seeded_command_with_another_seeds_witness_is_refused",
+        "runner::seeded_command_without_witness_is_refused",
+        "runner::seeded_dirty_tree_is_refused",
+        "runner::seeded_estimate_beyond_a_duration_is_capped",
+        "runner::seeded_nonzero_command_with_witness_is_refused",
+        "runner::seeded_row_shapes_fail_closed",
+        "runner::seeded_seed_shared_across_platforms_is_refused",
+        "runner::seeded_unwatched_candidate_outlives_an_hourly_kill",
+        "runner::shared_unit_runs_once_and_records_each_seed",
+        "runner::tool_build_exports_the_tool_map_to_the_check",
+        "runner::unavailable_candidates_exit_with_their_code"
+      ],
+      "failed": [
+        "defects_census"
+      ]
+    }
+  ],
+  "harvest": [
+    {
+      "command": "cargo test --offline --locked -p exact-loop --lib hourly::defects:: -- --skip lo_adapter_contract --test-threads=2",
+      "passed": [
+        "hourly::defects::lo_capture_boundaries",
+        "hourly::defects::lo_classification_edges",
+        "hourly::defects::tests::defects_runners_hold_what_their_candidates_hold",
+        "hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+        "hourly::defects::tests::private_candidate_preparation_keeps_wrappers_private_target",
+        "hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable"
+      ],
+      "failed": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=2",
+      "passed": [
+        "defects_census_accepts_a_witness_print_with_an_hourly_runner",
+        "defects_census_accepts_only_candidate_fields_on_an_awaited_row",
+        "defects_census_credits_only_top_level_command_chains",
+        "defects_census_follows_listed_intermediate_src_modules",
+        "defects_census_follows_literal_include",
+        "defects_census_follows_literal_test_launch",
+        "defects_census_ignores_imports_in_strings_comments_and_blocks",
+        "defects_census_inventories_web_tests_below_src",
+        "defects_census_keeps_inline_test_names_distinct",
+        "defects_census_matches_the_harness_target_and_filters",
+        "defects_census_refuses_duplicate_rust_keys",
+        "defects_census_refuses_missing_and_duplicate_cells_and_units",
+        "defects_census_refuses_opposite_hosts_and_accepts_a_shared_guard",
+        "defects_census_refuses_stale_and_growing_ledgers",
+        "defects_census_requires_the_selected_test_to_run_the_fixture_suite",
+        "defects_census_seeded_active_row_without_witness_or_hourly_unit",
+        "defects_census_seeded_awaited_or_unavailable_runner",
+        "defects_census_seeded_daily_runner",
+        "defects_census_seeded_missing_seed",
+        "defects_census_seeded_print_inside_a_block_comment",
+        "defects_census_seeded_seed_shared_across_platforms",
+        "defects_census_seeded_unscheduled_ignore",
+        "defects_census_seeded_unwired_web_test",
+        "defects_census_seeded_witness_records",
+        "defects_census_visits_a_shared_path_under_each_module_scope",
+        "defects_census_withholds_web_credit_under_nonexecution_options",
+        "git::defects_census_compares_to_candidate_base_and_landed_parent",
+        "runner::an_hourly_kill_at_candidate_start_leaves_no_process_before_reservation_reuse",
+        "runner::an_hourly_kill_reaps_nested_candidates",
+        "runner::build_preparation_shares_products_directory_with_check",
+        "runner::each_platform_runs_a_shared_unit_with_its_name",
+        "runner::interrupted_run_refuses_to_publish_a_qualified_record_on_a_dirty_tree",
+        "runner::interruption_reaps_the_candidate_and_starts_no_further_unit",
+        "runner::pending_interrupt_between_preparation_and_check_never_runs_check",
+        "runner::records_the_check_output_and_revision",
+        "runner::seeded_active_row_with_wrong_diagnostic_is_refused",
+        "runner::seeded_active_row_without_record_fails_the_hourly_command",
+        "runner::seeded_build_preparation_failure_is_refused",
+        "runner::seeded_command_with_another_seeds_witness_is_refused",
+        "runner::seeded_command_without_witness_is_refused",
+        "runner::seeded_dirty_tree_is_refused",
+        "runner::seeded_estimate_beyond_a_duration_is_capped",
+        "runner::seeded_nonzero_command_with_witness_is_refused",
+        "runner::seeded_row_shapes_fail_closed",
+        "runner::seeded_seed_shared_across_platforms_is_refused",
+        "runner::seeded_unwatched_candidate_outlives_an_hourly_kill",
+        "runner::shared_unit_runs_once_and_records_each_seed",
+        "runner::tool_build_exports_the_tool_map_to_the_check",
+        "runner::unavailable_candidates_exit_with_their_code"
+      ],
+      "failed": [
+        "defects_census"
+      ]
+    }
+  ],
+  "adapter": [
+    {
+      "command": "cargo test --offline --locked -p exact-loop --lib hourly::defects:: -- --skip lo_adapter_contract --test-threads=2",
+      "passed": [
+        "hourly::defects::tests::defects_runners_hold_what_their_candidates_hold",
+        "hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+        "hourly::defects::tests::private_candidate_preparation_keeps_wrappers_private_target",
+        "hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable"
+      ],
+      "failed": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=2",
+      "passed": [
+        "defects_census_accepts_a_witness_print_with_an_hourly_runner",
+        "defects_census_accepts_only_candidate_fields_on_an_awaited_row",
+        "defects_census_credits_only_top_level_command_chains",
+        "defects_census_follows_listed_intermediate_src_modules",
+        "defects_census_follows_literal_include",
+        "defects_census_follows_literal_test_launch",
+        "defects_census_ignores_imports_in_strings_comments_and_blocks",
+        "defects_census_inventories_web_tests_below_src",
+        "defects_census_keeps_inline_test_names_distinct",
+        "defects_census_matches_the_harness_target_and_filters",
+        "defects_census_refuses_duplicate_rust_keys",
+        "defects_census_refuses_missing_and_duplicate_cells_and_units",
+        "defects_census_refuses_opposite_hosts_and_accepts_a_shared_guard",
+        "defects_census_refuses_stale_and_growing_ledgers",
+        "defects_census_requires_the_selected_test_to_run_the_fixture_suite",
+        "defects_census_seeded_active_row_without_witness_or_hourly_unit",
+        "defects_census_seeded_awaited_or_unavailable_runner",
+        "defects_census_seeded_daily_runner",
+        "defects_census_seeded_missing_seed",
+        "defects_census_seeded_print_inside_a_block_comment",
+        "defects_census_seeded_seed_shared_across_platforms",
+        "defects_census_seeded_unscheduled_ignore",
+        "defects_census_seeded_unwired_web_test",
+        "defects_census_seeded_witness_records",
+        "defects_census_visits_a_shared_path_under_each_module_scope",
+        "defects_census_withholds_web_credit_under_nonexecution_options",
+        "git::defects_census_compares_to_candidate_base_and_landed_parent",
+        "runner::an_hourly_kill_at_candidate_start_leaves_no_process_before_reservation_reuse",
+        "runner::an_hourly_kill_reaps_nested_candidates",
+        "runner::build_preparation_shares_products_directory_with_check",
+        "runner::each_platform_runs_a_shared_unit_with_its_name",
+        "runner::interrupted_run_refuses_to_publish_a_qualified_record_on_a_dirty_tree",
+        "runner::interruption_reaps_the_candidate_and_starts_no_further_unit",
+        "runner::pending_interrupt_between_preparation_and_check_never_runs_check",
+        "runner::records_the_check_output_and_revision",
+        "runner::seeded_active_row_with_wrong_diagnostic_is_refused",
+        "runner::seeded_active_row_without_record_fails_the_hourly_command",
+        "runner::seeded_build_preparation_failure_is_refused",
+        "runner::seeded_command_with_another_seeds_witness_is_refused",
+        "runner::seeded_command_without_witness_is_refused",
+        "runner::seeded_dirty_tree_is_refused",
+        "runner::seeded_estimate_beyond_a_duration_is_capped",
+        "runner::seeded_nonzero_command_with_witness_is_refused",
+        "runner::seeded_row_shapes_fail_closed",
+        "runner::seeded_seed_shared_across_platforms_is_refused",
+        "runner::seeded_unwatched_candidate_outlives_an_hourly_kill",
+        "runner::shared_unit_runs_once_and_records_each_seed",
+        "runner::tool_build_exports_the_tool_map_to_the_check",
+        "runner::unavailable_candidates_exit_with_their_code"
+      ],
+      "failed": [
+        "defects_census"
+      ]
+    }
+  ],
+  "bypasses": {
+    "active": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_seeded_witness_records",
+    "allowance": "cargo test --offline --locked -p exact-loop --lib -- --exact hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+    "build": "cargo test --offline --locked -p exact-loop --lib -- --exact hourly::defects::lo_adapter_contract",
+    "candidate": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "capture": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "decode": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "emit": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "identity": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "io": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::seeded_active_row_without_record_fails_the_hourly_command",
+    "issues": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "judge": "cargo test --offline --locked -p exact-loop --lib -- --exact hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable",
+    "literal": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "misshapen": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_seeded_witness_records",
+    "options": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "path": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "prefix": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_accepts_a_witness_print_with_an_hourly_runner",
+    "select": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "shape": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_seeded_seed_shared_across_platforms",
+    "step": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision"
+  },
+  "corruptions": {
+    "active": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_seeded_witness_records",
+    "allowance": "cargo test --offline --locked -p exact-loop --lib -- --exact hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+    "build": "cargo test --offline --locked -p exact-loop --lib -- --exact hourly::defects::lo_adapter_contract",
+    "candidate": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "capture": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "decode": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "emit": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "identity": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "io": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::seeded_active_row_without_record_fails_the_hourly_command",
+    "issues": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "judge": "cargo test --offline --locked -p exact-loop --lib -- --exact hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable",
+    "literal": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "misshapen": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_seeded_witness_records",
+    "options": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "path": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "prefix": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_accepts_a_witness_print_with_an_hourly_runner",
+    "select": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision",
+    "shape": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact defects_census_seeded_seed_shared_across_platforms",
+    "step": "cargo test --offline --locked -p exact-loop --test defects_census -- --exact runner::records_the_check_output_and_revision"
+  },
+  "entry_controls": {
+    "completed": {
+      "active": 21315,
+      "allowance": 6,
+      "build": 4,
+      "candidate": 53,
+      "capture": 27,
+      "decode": 62,
+      "emit": 27,
+      "identity": 45,
+      "io": 4,
+      "issues": 62,
+      "judge": 1,
+      "literal": 92,
+      "misshapen": 8616,
+      "options": 31,
+      "path": 19,
+      "prefix": 95,
+      "select": 31,
+      "shape": 138,
+      "step": 325
+    },
+    "stock_replacements_rejected": [
+      "active",
+      "allowance",
+      "build",
+      "candidate",
+      "capture",
+      "decode",
+      "emit",
+      "identity",
+      "io",
+      "issues",
+      "judge",
+      "literal",
+      "misshapen",
+      "options",
+      "path",
+      "prefix",
+      "select",
+      "shape",
+      "step"
+    ],
+    "command": "LO_DEFECTS_TRACE=adapter.calls cargo test (same original cases as stock)"
+  },
+  "mutations": {
+    "rows": {
+      "command": [
+        "kmutate",
+        "rows.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/sweep.py fault rows.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "10",
+        "--timeout",
+        "150",
+        "--out",
+        "oracle/rows.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "0ee57c9e4d98a405b90b58956195353c37324fe48ad0266da7293045e8726b7d",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "4b80f540890757710659ee078a46b695c50349767f31e1ddbb6f18333ab5e9f0",
+      "equivalent": []
+    },
+    "format": {
+      "command": [
+        "kmutate",
+        "format.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/sweep.py fault format.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "10",
+        "--timeout",
+        "150",
+        "--out",
+        "oracle/format.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "d802218391b2d5d6af06c35cf7e4a64046c88e331155332f8838469359affab3",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "e11045eafec32d036d4dd99aca253ae344196aabf4d26284a3cc78cfad883591",
+      "equivalent": []
+    },
+    "shape": {
+      "command": [
+        "kmutate",
+        "shape.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/sweep.py fault shape.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "10",
+        "--timeout",
+        "150",
+        "--out",
+        "oracle/shape.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "d802218391b2d5d6af06c35cf7e4a64046c88e331155332f8838469359affab3",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "678dce15ee64c1753aa2c3e57b209f3425c58560aaab4b567aef90ccc957aa0a",
+      "equivalent": []
+    },
+    "observation": {
+      "command": [
+        "kmutate",
+        "observation.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/sweep.py fault observation.lsrk",
+        "--jobs",
+        "2",
+        "--max",
+        "10",
+        "--timeout",
+        "150",
+        "--out",
+        "oracle/observation.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "d802218391b2d5d6af06c35cf7e4a64046c88e331155332f8838469359affab3",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "688af6add86b10486494dd0d89eed0ccd254dfe9d29a8dd5feb1a6201764f234",
+      "equivalent": []
+    },
+    "plan": {
+      "command": [
+        "kmutate",
+        "plan.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/job_sweep.py fault",
+        "--max",
+        "10",
+        "--jobs",
+        "2",
+        "--timeout",
+        "150",
+        "--out",
+        "result.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "74a2bb229034352ad7313d2e14ecd38545fc91fec4baaba82650f908d2d36cea",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "bff03ed555eba05cbff7b1395e1a855ea8f54c6948641f98888c5f5704125d56",
+      "equivalent": []
+    },
+    "step": {
+      "command": [
+        "kmutate",
+        "step.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/job_sweep.py fault",
+        "--max",
+        "10",
+        "--jobs",
+        "2",
+        "--timeout",
+        "150",
+        "--out",
+        "result.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "74a2bb229034352ad7313d2e14ecd38545fc91fec4baaba82650f908d2d36cea",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "9cfd099f1dddaf68f28ede6c7bb764e7e9f05f5a00a8bc1698327e03497852ac",
+      "equivalent": []
+    },
+    "record": {
+      "command": [
+        "kmutate",
+        "record.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B oracle/job_sweep.py fault",
+        "--max",
+        "10",
+        "--jobs",
+        "2",
+        "--timeout",
+        "150",
+        "--out",
+        "result.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "74a2bb229034352ad7313d2e14ecd38545fc91fec4baaba82650f908d2d36cea",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "5047a5b5b68d9ed1746f53cf17b25b557622d91f0cad890d91b116d0ed7332da",
+      "equivalent": []
+    },
+    "decode": {
+      "command": [
+        "kmutate",
+        "decode.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B last_sweep.py decode",
+        "--max",
+        "10",
+        "--jobs",
+        "2",
+        "--timeout",
+        "180",
+        "--out",
+        "result.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "db639babd349c0409fbb6efcaa5bcf58274dcb006b6ea127355208d960f6e5a6",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "2daa255ebef2019b4860bf91c34569deab98e55b35332234144a5e13d33428a4",
+      "equivalent": []
+    },
+    "invocation": {
+      "command": [
+        "kmutate",
+        "invocation.lsrk",
+        "--root",
+        ".",
+        "--run",
+        "python3 -B last_sweep.py invocation",
+        "--max",
+        "10",
+        "--jobs",
+        "2",
+        "--timeout",
+        "180",
+        "--out",
+        "result.tsv"
+      ],
+      "total": 10,
+      "refused": 10,
+      "hash": "3c93471be09f77767c62c8dcca59d2e8255a737be69b19457c0df75d50d30864",
+      "retained_from": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "report_sha256": "42b2059d3e3e5f1785b14d7d5e77f879f01e1b5e1d42843c7af33d178d65d812",
+      "equivalent": []
+    },
+    "owner": {
+      "command": [
+        "kmutate",
+        "owner.lsrk",
+        "--root",
+        ".",
+        "--fast",
+        "python3 -B oracle/owner_sweep.py fast",
+        "--run",
+        "python3 -B oracle/owner_sweep.py test",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--timeout",
+        "240",
+        "--out",
+        "result.tsv"
+      ],
+      "total": 40,
+      "refused": 39,
+      "hash": "1a45c53db06e6e74eb4064024acb8b4fcf06e113b29d3ce09d82acdc6c7636f3",
+      "inputs": {
+        "decode.lsrk": "783bd4f1f215c7d208dc04a95a951bbc235d7b96974cfa4ef2863e9cfe3638e2",
+        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "escapes.lsrk": "67abdbff7eb18a1fb54c8ae1915ce253cad8c4afae2d63e297cb1c1a7d59dd10",
+        "format.lsrk": "d65688a5fb0a93da51a36b4c55d3f6c9c147b3af41dc06cfe6ecaabf5677ee47",
+        "observation.lsrk": "6b10f0a7762b2927fc1b65f8e684a2e38ff42a347f1d19ba5e2e3feb1692855e",
+        "oracle/execution.jsonl": "5275fcff839032e00bf174790f3f9b75bd47793256e4167a81429afa04414af3",
+        "oracle/owner.lsrk": "44ec67bca92effd82909030b72813d034c31033ab5f7a82787bab318467443c0",
+        "oracle/owner_cases.py": "45798ab70ba32a4dfc6f20f46517a14dcf425f04832775be76bf1f23eb02821a",
+        "oracle/owner_sweep.py": "37ba8857ce97f50e2e1409bc92610be5dced7c7e2f51f3d3d534652615255d47",
+        "oracle/replay.py": "9f29754f7a392e8d1ae3c88333b8f2b8cd14562427e2a32e57aaf11a73cf677a",
+        "owner.lsrk": "96bf773576f532e9765cd0fc68e6e2fe6e246cc1c76bac0960942a56681171eb",
+        "record.lsrk": "32408df183ac3845cb369c00ca496f5620c4ea4387c5be0c7d6c004db31a86dc",
+        "rows.lsrk": "addcf00d1078b2b5f84e55abe043620bd2f39d6a18d823959ac3c860cc0cc0f0",
+        "shape.lsrk": "583cf17379831a92bddb8154573e582b1418a7d247e7b79b57d4fa46603db2e0",
+        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "report_sha256": "c1743bb96f9af515ba96984863e0f89e7cb6d2be4c6c1b04e270bf5d6663c42e",
+      "equivalent": [
+        {
+          "file": "owner.lsrk",
+          "line": "66",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "10",
+          "source": "requires records.len>0",
+          "reason": "The only caller of private lo_defects_columns lends the entire local FixedArray[LoDefectRecord,1]. Its length is always one, so both preconditions hold on every call."
+        }
+      ]
+    }
+  },
+  "rung2": {
+    "three_arm": 416,
+    "matched_generated": 5000000,
+    "refused": 129,
+    "bypasses": 19,
+    "corruptions": 19,
+    "equivalent": 1
+  },
+  "stock_summary": {
+    "passed": 53,
+    "failed": [
+      "defects_census"
+    ]
+  },
+  "adapter_summary": {
+    "passed": 53,
+    "failed": [
+      "defects_census"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "No real dependent in the pinned workspace. Stock census failure retained."
+  },
+  "passed": true
+}

@@ -1,5 +1,6 @@
-"""One rebuild of private Rust vectors, K, mutations and the integrated Rust tests."""
-from concurrent.futures import ThreadPoolExecutor
+"""Rebuild private Rust vectors and K, verify fault evidence, and compare the suites."""
+from seeds import verify_seeds
+from survivors import verify
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ from bypass import answers, controls
 from mutant import suite
 from pins import pins
 from replay import source
+sys.path.insert(0,str(Path.cwd()))
+from bindings.sample import check as binding_tests
 
 root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
@@ -26,7 +29,7 @@ laser = os.environ["LASER"]
 ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
 
 
-def run(rung, *cmd, cwd=work, refuse=False, **info):
+def run(rung, *cmd, cwd=work, **info):
     test = cmd[:2]==(laser,"test")
     if test:
         cmd=(*cmd,"--json")
@@ -54,20 +57,14 @@ def run(rung, *cmd, cwd=work, refuse=False, **info):
         total=report["passed"]+report["failed"]
         assert total==len(entries[0]["tests"])==info["expected"]
         item.update(passed=report["passed"], total=total, arms=report["arms"])
-        if refuse:
-            item["refused"]=not report["ok"] and proc.returncode==1 and report["failed"]>0
-            item["failed_tests"]=[t["name"] for t in entries[0]["tests"] if t["status"]=="failed"]
-            assert item["refused"] and item["failed_tests"], desc
-        elif proc.returncode or not report["ok"] or report["failed"]:
+        if proc.returncode or not report["ok"] or report["failed"]:
             raise RuntimeError(f"{desc} {log[:1500]}")
         print(f'{item["passed"]}/{total} passed',flush=True)
         return log
     expected = info.get("expected")
-    if expected and (not match or int(match[2]) != expected or (not refuse and int(match[1]) != expected)):
+    if expected and (not match or int(match[2]) != expected or int(match[1]) != expected):
         raise RuntimeError(f"{desc} expected {expected} tests, got {log[-500:]}")
-    if refuse:
-        item["refused"] = bool(proc.returncode and match and int(match[1]) < int(match[2]))
-    if (refuse and not item["refused"]) or (not refuse and proc.returncode):
+    if proc.returncode:
         print(log[-3000:])
         raise RuntimeError(desc)
     return log
@@ -82,12 +79,14 @@ def harness():
     generated={name:dict(inputs=int(count),detail=detail) for name,count,detail in
                re.findall(r"GENERATED (\w+) (\d+) ([^\n]+)",data)}
     assert set(generated)=={"math","text","keys","slots"} and all(r["inputs"]>=1000000 for r in generated.values())
-    print(generated,flush=True)
+    faults=int(re.search(r"TIMER_ERRORS (\d+)",data)[1])
+    assert faults>50
+    ev["rungs"]["2"][-1].update(timer_errors=faults)
+    print(generated,"timer errors",faults,flush=True)
     rows = "".join(s.split("CLOCK ",1)[1]+"\n" for s in data.splitlines() if "CLOCK " in s)
     assert rows and rows == Path("oracle/vectors.tsv").read_text(), "oracle drift"
     ev["rungs"]["2"][-1].update(passed=int(summary[1]), vectors=len(rows.splitlines()), generated=generated)
-    prepare(rust,tree,"probe",work/"abi")
-    controls(tree,answers(data),ev["rungs"]["2"])
+    controls(tree,answers(data),ev["rungs"]["2"],rust,work/"abi")
     return rows
 
 
@@ -117,13 +116,18 @@ def release():
     live=(rust/"engine/core-plan/src/live_time.rs").read_text()
     formatter=live[live.index("const FORMATS"):live.index("fn reservation(")]
     date=(rust/"num/src/date.rs").read_text()
-    (work/"release.rs").write_text(date+"\n"+formatter+Path("oracle/release.rs").read_text())
-    run(2,"rustc","--edition=2021","-Awarnings","-O","release.rs","-Lnative=abi","-lstatic=clocks","-o","release")
-    output=run(2,"./release")
-    count=int(re.search(r"(\d+) release comparisons passed",output)[1])
-    assert count>0
-    ev["rungs"]["2"][-1].update(passed=count)
-    print(output.strip(),flush=True)
+    adapter=Path("oracle/adapter/live_time.rs").read_text()
+    policy=adapter[adapter.index("fn host_overflow("):adapter.index("fn bits(")]
+    (work/"release.rs").write_text(date+"\n"+formatter+policy+Path("oracle/release.rs").read_text())
+    for checked in ("no", "yes"):
+        for debug in ("no","yes"):
+            run(2,"rustc","--edition=2021","-Awarnings","-O","-C","overflow-checks="+checked,
+                "-C","debug-assertions="+debug,"release.rs","-Lnative=abi","-lstatic=clocks","-o","release")
+            output=run(2,"./release",overflow=checked,debug_assertions=debug)
+            count,panics=map(int,re.search(r"(\d+) comparisons passed, (\d+) matching panics",output).groups())
+            assert count>0 and (panics>0)==(checked=="yes")
+            ev["rungs"]["2"][-1].update(passed=count,panics=panics)
+            print(output.strip(),flush=True)
 
 
 def check():
@@ -140,8 +144,11 @@ def check():
     if sys.argv[1:]==["bench"]:
         bench()
         return
+    ev["sampled_mutations"]=verify(json.loads(Path("mutations.json").read_text()),ev)
+    ev["targeted_mutations"]=verify_seeds(ev)
     shutil.copyfile("../types.lsrk", work/"types.lsrk")
     build_owners(work,run,laser)
+    ev["live_binding_mutations"]=binding_tests(work,run,laser,ev["compiler"])
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
     run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
     loans=Path("oracle/loans.lsrk").read_text()+Path("oracle/guards.lsrk").read_text()
@@ -157,55 +164,10 @@ def check():
     run(2, laser, "test", "replay.lsrk", vectors=len(data.splitlines()), expected=count)
     run(1, laser, "build", "replay.lsrk", "--release", "--lean", "--target=wasm32", "-o","replay.wasm")
     run(2, "node", root/"oracle/wasm.js", "replay.wasm", vectors=len(data.splitlines()), expected=count)
-    seeds = {
-        "gate selection": ("gate_tag==3 and gate_bits==1", "gate_tag==3 and gate_bits==0"),
-        "invoke restore": ("frame[3]=frame[1]", "frame[3]=0"),
-        "prune": ("if not live:\n\t\t\tif not cp_clocks_erase", "if live:\n\t\t\tif not cp_clocks_erase"),
-        "retired generation": ("if not live:\n\t\treturn cp_live_times_write", "if live:\n\t\treturn cp_live_times_write"),
-        "publish": ("if effects[0]!=0: return 11", "if effects[0]==0: return 11"),
-        "frame order": ("*1000.0/60.0", "*(1000.0/60.0)"),
-        "key zero": ("f64_from_bits(bits)==0.0", "f64_from_bits(bits)!=0.0"),
-        "rearm phase": ("var next=done+interval", "var next=done-interval"),
-        "wait priority": ("rows[p+2]!=4", "rows[p+2]==4"),
-        "gate change": ("next=change", "next=now"),
-        "instant bound": ("dt<=253402300799999.0", "dt<253402300799999.0"),
-        "midnight": ("rem>=86400000.0", "rem>86400000.0"),
-        "width": ("c=48+digit", "c=49+digit"),
-        "relative deadline": ("u32_to_f64(lo-1)", "u32_to_f64(lo)"),
-        "due equality": ("f64_from_bits(rows[p+7])<=at", "f64_from_bits(rows[p+7])<at"),
-        "unordered deadline": ("not (f64_from_bits(rows[p+7])<=at)", "f64_from_bits(rows[p+7])>at"),
-        "epoch": ("cp_clocks_changed(x: a[0], y: b[0]) or ", ""),
-        "offset": ("cp_clocks_changed(x: a[1], y: b[1]) or ", ""),
-        "NaN payload": ("return a==a or b==b", "return true"),
-        "NaN minimum": ("best!=best or ", ""),
-        "signed minimum": ("rows[p+7]>due[0]", "rows[p+7]<due[0]"),
-        "sticky bit": ("(k>>1)|(k&1)", "k>>1"),
-        "overflow weekday": ("(days+%4)%7", "(days%7+4)%7"),
-        "prefix": ("changed and not prefix", "changed"),
-        "shape growth": ("shape>rows[p+10]", "shape>=rows[p+10]"),
-        "unreserved tag clear": ("if rows[p+9]!=0:\n\t\t\t\tlet _=cp_clocks_emit", "if true:\n\t\t\t\tlet _=cp_clocks_emit"),
-        "lost reservation": ("if rows[p+9]!=0:\n\t\t\t\tlet _=cp_clocks_emit", "if false:\n\t\t\t\tlet _=cp_clocks_emit"),
-        "exact context buffer": ("+1>as_u64(text.len)", "+1>=as_u64(text.len)"),
-        "tag loss": ("if rows[p+1]==0:", "if rows[p+1]!=0:"),
-        "context chunk": ("not a.eq_at(0,b)", "false"),
-        "boot diagnostic": ('b"timer boot: "', 'b"timer Boot: "'),
-        "direct subscription": ("if ids[i]==id: return i", "if ids[i]!=id: return i"),
-        "presence": ("rows[p+8]!=0", "rows[p+8]==0"),
-    }
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        integration = pool.submit(integrated,ev["rungs"]["3"],rust,tree,work)
-        mutations(seeds,impl,tests,count)
-        failures=integration.result()
+    failures=integrated(ev["rungs"]["3"],rust,tree,work)
     Path("evidence.json").write_text(json.dumps(ev, indent=2)+"\n")
     if failures:
         raise SystemExit("failed integration tests: "+", ".join(failures))
-
-
-def mutations(seeds,impl,tests,count):
-    for name,(old,new) in seeds.items():
-        assert impl.count(old)==1, name
-        (work/"mut.lsrk").write_text(impl.replace(old,new)+tests)
-        run(2, laser, "test", "mut.lsrk", refuse=True, seed=name, expected=count)
 
 
 check()

@@ -131,9 +131,10 @@ pub fn si_assertion(provider: u32, token, user: Slice[u8], edit dst: Slice[u8]) 
 	return si_put(edit dst:, at: n, v: b"}")
 
 @export_abi
-pub fn si_unbound(edit state: Slice[u8], op: u32) -> u32:
-	if op==0: return 7
-	if op==1: return 8
+pub fn si_unbound(edit state: Slice[u8], op: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==0: return si_label(code: 7, edit dst:)
+	if op==1: return si_label(code: 8, edit dst:)
 	if op==2: return 2
 	if op==4: state[0]=1
 	return as_u32(state[0])

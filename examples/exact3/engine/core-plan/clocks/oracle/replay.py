@@ -85,6 +85,9 @@ def stages(cases):
 \tvar left: FixedArray[u8, 64]=fixed_new()
 \tvar right: FixedArray[u8, 64]=fixed_new()
 """
+        if tag=="retag":
+            body += check('cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id: 5, op: 0, present: true, bits: 0, text: b"span")==0')
+            tag="time"
         for op, val in enumerate([tag, dt, fmt]):
             if val != '-':
                 bits = val if op == 1 else '0'

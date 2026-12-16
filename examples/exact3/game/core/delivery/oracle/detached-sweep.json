@@ -1,0 +1,17 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "bash oracle/detached_sweep.sh \"$CARGO_TARGET_DIR/mail\"",
+  "inputs": {
+    "detached.lsrk": "ddee70fd9e789042f91cde9f29ef6a5f41609c1ee4a60e5fac40c37c13f3937e",
+    "mail.lsrk": "d498f08bd3eaf26f65e33feaa93603137b0589453b45458afc7996e93af85628",
+    "data_shape.lsrk": "d18d31696e17d1ba2a9c419f422c58d9b3f235f7ba5494ebf549802c802e58d7",
+    "mail_ops.lsrk": "b974cb7172065ae2dfb5258d0cedc74ca8ce229cf5ed635651c777ba0f892898",
+    "detached_cases.lsrk": "dc85387695fddeb276b1a09edfe4ebd67c4a94e30e1f79b94914944818082f1e",
+    "detached_test.sh": "8ad605d94d435e674ea31d0bed68c90fccb497ed68126117fac501d265ee509d",
+    "fault.mjs": "532d710b377203bab31adce8e445c59012d03bf4a8f7074a77fb1f40f61df1fd",
+    "oracle/detached.py": "1a42473cd5a8d0c3c3df5c71d4615ac4d35f83ae2350a2898cf802f09c77998b",
+    "oracle/detached_sweep.sh": "12e051294487e66c16246d59a1758e4b9a1dc5c3b414ed53e43a449678cd9d8d"
+  },
+  "seeded": 40,
+  "refused": 40
+}

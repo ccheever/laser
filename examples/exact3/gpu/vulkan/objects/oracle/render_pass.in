@@ -1,0 +1,97 @@
+use ash::vk;
+use std::{cell::RefCell,rc::Rc};
+type Result<T> = std::result::Result<T,vk::Result>;
+enum Point { RenderPass }
+#[derive(Clone,Copy,PartialEq)]
+enum Path { Legacy, Core, Extension }
+struct Profile { render_pass2: Path }
+struct Extensions { render_pass2: Option<Raw> }
+struct Context { raw: Raw, profile: Profile, extensions: Extensions }
+impl Context {
+    fn inject(&self, _:Point) -> Result<()> { Ok(()) }
+}
+struct Owned<T>(T);
+impl<T> Owned<T> {
+    fn new(raw:T,_:&Rc<Context>)->Self { Self(raw) }
+}
+mod model {
+    pub fn render_pass(_: &[ash::vk::AttachmentDescription], _: super::Path) {}
+}
+mod stock {
+    // include ffi/render_pass
+}
+
+struct Raw(u64, Rc<RefCell<Vec<u64>>>);
+unsafe fn read<'a,T>(ptr:*const T, n:u32)->&'a [T] {
+    if n==0 { &[] } else { unsafe { std::slice::from_raw_parts(ptr,n as usize) } }
+}
+// Observe the actual borrowed dispatch records, including which loader ran.
+macro_rules! sink {
+    ($method:ident,$ty:ident) => {
+        unsafe fn $method(&self, info:&vk::$ty<'_>, _:Option<()>) -> Result<vk::RenderPass> {
+            let dst=&mut *self.1.borrow_mut();
+            let pass=unsafe { &*info.p_subpasses };
+            assert_eq!(pass.pipeline_bind_point,vk::PipelineBindPoint::GRAPHICS);
+            assert_eq!(info.dependency_count,0);
+            let resolves=if pass.p_resolve_attachments.is_null(){0}else{pass.color_attachment_count};
+            let depth=u32::from(!pass.p_depth_stencil_attachment.is_null());
+            dst.extend([self.0,info.subpass_count as u64,info.attachment_count as u64,
+                pass.color_attachment_count as u64,resolves as u64,depth as u64]);
+            for a in unsafe { read(info.p_attachments,info.attachment_count) } {
+                dst.extend([a.flags.as_raw() as u64,a.format.as_raw() as u64,a.samples.as_raw() as u64,
+                    a.load_op.as_raw() as u64,a.store_op.as_raw() as u64,a.stencil_load_op.as_raw() as u64,
+                    a.stencil_store_op.as_raw() as u64,a.initial_layout.as_raw() as u64,a.final_layout.as_raw() as u64]);
+            }
+            for (p,n) in [(pass.p_color_attachments,pass.color_attachment_count),(pass.p_resolve_attachments,resolves),
+                (pass.p_depth_stencil_attachment,depth)] {
+                for r in unsafe { read(p,n) } {
+                    dst.extend([r.attachment as u64,r.layout.as_raw() as u64]);
+                }
+            }
+            Ok(vk::RenderPass::null())
+        }
+    };
+}
+impl Raw {
+    sink!(create_render_pass,RenderPassCreateInfo);
+    sink!(create_render_pass2,RenderPassCreateInfo2);
+}
+
+#[test]
+fn constructors() {
+    for path in [Path::Legacy,Path::Core,Path::Extension] {
+        for ext in [false,true] {
+            for (colors,resolves,depth) in [(0,0,0),(0,0,1),(1,0,0),(1,1,1),(2,2,1)] {
+                let capture=Rc::new(RefCell::new(Vec::new()));
+                let cx=Rc::new(Context{raw:Raw((path!=Path::Legacy) as u64,capture.clone()),
+                    extensions:Extensions{render_pass2:ext.then(||Raw(2,capture.clone()))},
+                    profile:Profile{render_pass2:path}});
+                let n=colors+resolves+depth;
+                let mut q=vec![path as u64,ext as u64,n,colors,resolves,depth];
+                let mut attachments=Vec::new();
+                for i in 0..n {
+                    let samples=1<<(i%3);
+                    q.extend([1,37+i,samples,1,0,2,1,2,3]);
+                    attachments.push(vk::AttachmentDescription::default()
+                        .flags(vk::AttachmentDescriptionFlags::MAY_ALIAS)
+                        .format(vk::Format::from_raw((37+i) as i32))
+                        .samples(vk::SampleCountFlags::from_raw(samples as u32))
+                        .load_op(vk::AttachmentLoadOp::CLEAR)
+                        .stencil_load_op(vk::AttachmentLoadOp::DONT_CARE)
+                        .stencil_store_op(vk::AttachmentStoreOp::DONT_CARE)
+                        .initial_layout(vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL)
+                        .final_layout(vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL));
+                }
+                let refs:Vec<_>=(0..n).map(|i|{
+                    let r=if i==3 {u32::MAX} else {i as u32};
+                    q.extend([r as u64,2]);
+                    vk::AttachmentReference{attachment:r,layout:vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL}
+                }).collect();
+                let (c,rest)=refs.split_at(colors as usize);
+                let (r,d)=rest.split_at(resolves as usize);
+                cx.render_pass(&attachments,c,r,d.first().copied()).unwrap();
+                compare!(gv_objects_render_pass,q,capture.take(),0);
+            }
+        }
+    }
+}

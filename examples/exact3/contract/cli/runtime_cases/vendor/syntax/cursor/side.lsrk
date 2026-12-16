@@ -1,0 +1,97 @@
+// Append a token-based map insertion. Log length and per-kind counts
+// are independent. Cancel a loan before either counter can advance.
+const CS_SIDE_NAME: u32=2
+const CS_SIDE_SOURCE: u32=4
+const CS_SIDE_EXTENT: u32=5
+const CS_SIDE_MARGIN: u32=6
+
+fn cs_p_side_insert(edit p: CsParser, edit side: Slice[u32], edit logs: u32, kind, owner, first, last: u32) -> bool:
+  if logs>=side.len/4 or owner>=p.tokens or first>=p.tokens: return false
+  let margin=kind==CS_SIDE_MARGIN
+  if kind==CS_SIDE_NAME or kind==CS_SIDE_SOURCE:
+    if last!=0: return false
+  else:
+    if not margin and kind!=CS_SIDE_EXTENT: return false
+    if first>last or last>=p.tokens: return false
+  if margin:
+    if p.margin_ranges==CS_NONE: return false
+    p.margin_ranges=p.margin_ranges+1
+  else:
+    if p.names==CS_NONE: return false
+    p.names=p.names+1
+  let i=logs*4
+  side[i]=kind
+  side[i+1]=owner
+  side[i+2]=first
+  side[i+3]=last
+  logs=logs+1
+  return true
+
+// Rust records named_ident before expecting the right parenthesis.
+// Preserve the binding even if that later expectation fails. Work on
+// a copied parser so that an exhausted side loan can retry from start.
+fn cs_p_match_logged(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, slots: Slice[u32], head: u32, edit side: Slice[u32], edit logs: u32) -> CsResult:
+  var probe=p
+  let arm=cs_p_match_arm(edit p: probe, tokens:, text:, multi:, slots:)
+  if arm.status==CS_M_SOME or arm.status==CS_M_CLOSE:
+    var name=arm.value
+    if arm.status==CS_M_CLOSE: name=probe.pos-1
+    if not cs_p_side_insert(edit p: probe, edit side:, edit logs:, kind: CS_SIDE_NAME, owner: head, first: name, last: 0):
+      return CsResult(status: CS_STACK_FULL, value: p.pos)
+  p=probe
+  return arm
+
+// Import only the expression records added since the last child.
+// Do not adjust parser counters here. The expression parser already
+// accounted for them. The counts below are published output lengths.
+// Pending calls borrow the expression's argument-list ID. Repairs keep
+// both text IDs until the caller consumes their document generation.
+@export_abi
+pub fn cs_p_expr_effects(in_block: u32, side: Slice[u32], edit state, edit maps, edit pending, edit repairs: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if state.len<3 or side.len%4!=0 or in_block>1: return invalid
+  var logs=state[0]
+  var calls=state[1]
+  var retired=state[2]
+  if logs>maps.len/4 or calls>pending.len/5 or retired>repairs.len/3: return invalid
+  let count=side.len/4
+  for i in 0..<count:
+    let at=i*4
+    let kind=side[at]
+    let token=side[at+1]
+    let b=side[at+2]
+    let c=side[at+3]
+    if kind>5: return invalid
+    if kind==2 or kind==4:
+      if calls==pending.len/5: return CsResult(status: CS_TOKEN_FULL, value: i)
+      let slot=calls*5
+      pending[slot]=kind
+      pending[slot+1]=token
+      pending[slot+2]=b
+      pending[slot+3]=c
+      pending[slot+4]=in_block
+      calls+=1
+      continue
+    if logs==maps.len/4: return CsResult(status: CS_TOKEN_FULL, value: i)
+    let pos=logs*4
+    maps[pos]=kind
+    maps[pos+1]=token
+    maps[pos+2]=b
+    maps[pos+3]=c
+    if kind==5:
+      maps[pos]=CS_SIDE_NAME
+    else if kind==3:
+      if retired==repairs.len/3: return CsResult(status: CS_TOKEN_FULL, value: i)
+      let index=retired*3
+      repairs[index]=token
+      repairs[index+1]=b
+      repairs[index+2]=c
+      retired+=1
+      maps[pos+2]=0
+      maps[pos+3]=0
+    logs+=1
+  state[0]=logs
+  state[1]=calls
+  state[2]=retired
+  return CsResult(status: CS_OK, value: count)

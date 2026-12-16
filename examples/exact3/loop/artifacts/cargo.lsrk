@@ -1,0 +1,149 @@
+// Return a subspan of this word, ABSENT for no match or GROW for
+// the following word. The caller borrows the original argument bytes.
+@export_abi
+pub fn lo_artifacts_option(word,flag,short: Slice[u8]) -> u64:
+	if lo_artifacts_eq(a: word,b: flag) or lo_artifacts_eq(a: word,b: short): return LO_ARTIFACTS_GROW
+	if word.len>flag.len and word.eq_at(0,flag) and word[flag.len]==61:
+		return lo_artifacts_span(start: flag.len+1,n: word.len-flag.len-1)
+	if lo_artifacts_prefix(a: short,b: b"--") or not lo_artifacts_prefix(a: word,b: short): return LO_ARTIFACTS_ABSENT
+	var i=short.len
+	if i<word.len and word[i]==61: i+=1
+	if i==word.len: return LO_ARTIFACTS_ABSENT
+	return lo_artifacts_span(start: i,n: word.len-i)
+
+fn lo_artifacts_has(s,chars: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		for j in 0..<chars.len:
+			if s[i]==chars[j]: return true
+	return false
+
+fn lo_artifacts_env(data: Slice[u8],t: u64,edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let base=as_u32(t>>32)
+	let s=data.tail(base).take(as_u32(t))
+	let p=lo_artifacts_find(s:,pat: b"=")
+	if p==s.len: return 0
+	let key=s.take(p)
+	for j in 0..<p:
+		if not lo_artifacts_id(key[j]): return 2
+	if lo_artifacts_in(s: key,list: b"CARGO_TARGET_DIR CARGO PATH EXACT_HOURLY_PRIVATE_TARGET"): return 2
+	var slot: u32=9
+	let end=9+as_u32(rows[2])*2
+	var equal=false
+	while slot<end:
+		let w=rows[slot]
+		let cmp=base_compare(a: key,b: data.tail(as_u32(w>>32)).take(as_u32(w)))
+		if cmp==0: equal=true
+		if cmp<=0: break
+		slot+=2
+	if not equal:
+		var i=end
+		while i>slot:
+			i-=1
+			rows[i+2]=rows[i]
+		rows[2]+=1
+	rows[slot]=lo_artifacts_span(start: base,n: p)
+	rows[slot+1]=lo_artifacts_span(start: base+p+1,n: s.len-p-1)
+	return 1
+
+// Header, sorted environment pairs, compilation words, runtime arguments.
+// All offsets refer to the unquoted bytes. Reserve a second copy of a
+// split manifest option to canonicalize it without moving other spans.
+@export_abi
+pub fn lo_artifacts_parse(line: Slice[u8],edit data: Slice[u8],edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if base_validate(line)!=as_u64(line.len) or lo_artifacts_has(s: line,chars: b"$\n\r;|&<>\x60"): return 0
+	var tokens: Arena[u64]=arena_new(0)
+	let n=lo_artifacts_lex(s: line,offset: 0,edit data:,edit tokens:)
+	if n==LO_ARTIFACTS_ABSENT: return 0
+	if n==LO_ARTIFACTS_GROW or as_u64(rows.len)<9+2*as_u64(tokens.len): return 2
+	for j in 0..<9: rows[j]=0
+	rows[3]=LO_ARTIFACTS_ABSENT
+	var i: u32=0
+	if tokens.len>0 and lo_artifacts_is(data:,span: tokens.at(0),word: b"env"): i+=1
+	while i<tokens.len:
+		let action=lo_artifacts_env(data:,t: tokens.at(i),edit rows:)
+		if action==0: break
+		if action==2: return 0
+		i+=1
+	if tokens.len-i<2 or not lo_artifacts_is(data:,span: tokens.at(i),word: b"cargo"): return 0
+	let command=tokens.at(i+1)
+	let test=lo_artifacts_is(data:,span: command,word: b"test")
+	let run=lo_artifacts_is(data:,span: command,word: b"run")
+	if not test and not run and not lo_artifacts_is(data:,span: command,word: b"build") and not lo_artifacts_is(data:,span: command,word: b"clippy"): return 0
+	if run: rows[5]=1
+	if test: rows[6]=1
+	if not test and not run: rows[4]=1
+	let begin=9+as_u32(rows[2])*2
+	rows[begin]=tokens.at(i)
+	rows[begin+1]=command
+	i+=2
+	var end=i
+	while end<tokens.len:
+		let t=tokens.at(end)
+		let word=data.tail(as_u32(t>>32)).take(as_u32(t))
+		if lo_artifacts_eq(a: word,b: b"--"): break
+		if lo_artifacts_in(s: word,list: b"--config --target-dir --help -h --list") or lo_artifacts_prefix(a: word,b: b"--config=") or lo_artifacts_prefix(a: word,b: b"--target-dir="): return 0
+		if lo_artifacts_eq(a: word,b: b"--doc"): rows[8]=1
+		if rows[8]!=0 or lo_artifacts_eq(a: word,b: b"--no-run"): rows[4]=1
+		end+=1
+	var manifest_slot: u32=0
+	var filter=LO_ARTIFACTS_ABSENT
+	var cursor=begin+2
+	var value=false
+	while i<end:
+		let t=tokens.at(i)
+		let at=as_u32(t>>32)
+		let word=data.tail(at).take(as_u32(t))
+		i+=1
+		if value:
+			value=false
+		else if lo_artifacts_eq(a: word,b: b"--manifest-path") or lo_artifacts_prefix(a: word,b: b"--manifest-path="):
+			if rows[3]!=LO_ARTIFACTS_ABSENT: return 0
+			var path=t
+			if word.len==15:
+				if i==end: return 0
+				path=tokens.at(i)
+				i+=1
+			else:
+				path=lo_artifacts_span(start: at+16,n: word.len-16)
+			let offset=as_u32(path>>32)
+			let len=as_u32(path)
+			if len==0 or data[offset]==45 or lo_artifacts_has(s: data.tail(offset).take(len),chars: b"*?[]~{}") or lo_artifacts_has(s: line,chars: b"()#"): return 0
+			rows[3]=path
+			manifest_slot=cursor
+			cursor+=1
+			continue
+		else if lo_artifacts_in(s: word,list: LO_ARTIFACTS_FLAGS):
+			value=true
+		else if word.len==0 or word[0]!=45:
+			if not test or filter!=LO_ARTIFACTS_ABSENT: return 0
+			filter=t
+			continue
+		let flag=word.take(lo_artifacts_find(s: word,pat: b"="))
+		if lo_artifacts_prefix(a: word,b: b"-F") or lo_artifacts_in(s: flag,list: b"--doc --features --no-default-features --all-features"): rows[6]=0
+		if lo_artifacts_in(s: flag,list: LO_ARTIFACTS_SELECTORS): rows[7]=1
+		rows[cursor]=t
+		cursor+=1
+	if manifest_slot!=0:
+		let len=as_u32(rows[3])
+		let offset=as_u32(rows[3]>>32)
+		if as_u64(data.len)<n+16+as_u64(len): return 2
+		let prefix=b"--manifest-path="
+		let dest=as_u32(n)
+		for j in 0..<16: data[dest+j]=prefix[j]
+		for j in 0..<len: data[dest+16+j]=data[offset+j]
+		rows[manifest_slot]=lo_artifacts_span(start: dest,n: len+16)
+	rows[0]=as_u64(cursor-begin)
+	if filter!=LO_ARTIFACTS_ABSENT:
+		rows[cursor]=filter
+		cursor+=1
+		rows[1]=1
+	if end<tokens.len:
+		for j in end+1..<tokens.len:
+			let t=tokens.at(j)
+			if rows[3]!=LO_ARTIFACTS_ABSENT and lo_artifacts_in(s: data.tail(as_u32(t>>32)).take(as_u32(t)),list: b"--help -h --list"): return 0
+			rows[cursor]=t
+			cursor+=1
+			rows[1]+=1
+	return 1

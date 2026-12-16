@@ -1,0 +1,69 @@
+pub fn ks_env_hooks(state: u32) -> u32:
+	return ks_style_env_link(state)
+
+pub fn ks_env_hook_term(state: u32,name,x,y: Slice[u8],count: u32) -> u32:
+	facets fuel
+	return ks_env_named(name:,x:,y:,count:,linked: ks_style_env_linked(state))
+
+pub fn ks_env_hook_decode(state,kind,plus,x,y: u32) -> KsDimension:
+	var d=ks_dimension_new()
+	d.kind=ks_env_decode(kind:,x:,y:,linked: ks_style_env_linked(state))
+	if d.kind==0xffffffff:
+		d.tag=10
+		return d
+	d.tag=7
+	d.x=x
+	d.y=y
+	d.aBits=plus
+	return d
+
+pub fn ks_env_hook_css(state: u32,d: KsDimension,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if d.tag!=7: return -1
+	return ks_style_env_css(v: d.kind,x: d.x,y: d.y,plus: d.aBits,linked: ks_style_env_linked(state),edit dst:)
+
+// Borrow the published rectangle arena. A missing segment leaves the
+// sample unchanged. Keep both components of a derived side wide.
+pub fn ks_env_hook_resolve(state: u32,e: KsEnv,arena: Slice[KsRect],d: KsDimension,edit sample: Slice[u64]) -> bool:
+	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+	let index=ks_environment_index(env: e,arena:,x: d.x,y: d.y)
+	if index==0xffffffff: return false
+	sample[0]=ks_env_resolve_wide(v: d.kind,r: arena[index])
+	return true
+
+// Resolve only an inset. Grid dimensions use their own hook above.
+// The optional region span in words is independent of the grid arena.
+pub fn ks_env_region_substitution(e: KsEnv,words: Slice[u32],d: KsDimension) -> KsDimension:
+	if d.tag!=5 and d.tag!=6: return d
+	var answer=ks_dimension_new()
+	var sample: FixedArray[u64,1]=fixed_new()
+	if ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0:
+		answer.tag=10
+		return answer
+	answer.tag=2
+	answer.aBits=as_u32(sample[0])
+	return answer
+
+pub fn ks_env_region_css(text: Slice[u8],edit stack: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_style_env_browser_css(s: text,edit stack:,edit dst:)
+
+pub fn ks_env_root_font_readers(mask: Slice[u64],rows: Slice[KsRowValue],edit dst: Slice[u64]) -> u32:
+	return ks_env_scan(mask:,rows:,edit dst:)
+
+pub fn ks_relative_unit_px(tag,id,root,reference,device,sample,n: u32) -> u32:
+	let basis=ks_len_basis(tag:,id:,root: f32_from_bits(root),reference: f32_from_bits(reference),device: f32_from_bits(device),sample: f32_from_bits(sample))
+	return f32_to_bits(ks_len_px(tag:,basis:,n: f32_from_bits(n)))
+
+// A Mac metric selects its role name only when this snapshot actually
+// overrides that role. Keep the measured value on a registry miss.
+pub fn ks_metrics_override(column: u32,name: Slice[u8],rows: Slice[KsPaintRow],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let choice=ks_len_override(column:,name:)
+	if choice==1:
+		let role=b"-exact-secondary-grouped-background"
+		if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+	if choice==2:
+		let role=b"-exact-separator"
+		if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+	return 0

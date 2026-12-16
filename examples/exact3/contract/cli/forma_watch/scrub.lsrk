@@ -1,0 +1,105 @@
+// A scrub retains its opening snapshot even on verification conflicts.
+// No caller loan survives a return. A rejected reopen clears the old base.
+pub fn cli_fw_opened(base: CliBase) -> u32:
+	if base.exprs==0xffffffff: return 0xffffffff
+	return base.key
+
+@export_abi
+pub fn cli_scrub_fold(open, held, same: bool) -> bool:
+	return open or not held or not same
+
+// Snapshot pairs and the client's path-ordered map use interned IDs.
+// Return stale snapshot ordinals in snapshot order. Missing claims are fine.
+@export_abi
+pub fn cli_fw_conflicts(snapshot, claims: Slice[u32], edit stale: Slice[u32]) -> i64:
+	facets fuel
+	if snapshot.len%2!=0 or claims.len%2!=0: return -2
+	let files=snapshot.len/2
+	let keys=claims.len/2
+	var n: u32=0
+	for i in 0..<files:
+		for j in 0..<keys:
+			if snapshot[2*i]!=claims[2*j]: continue
+			if snapshot[2*i+1]!=claims[2*j+1]:
+				if n==stale.len: return -1
+				stale[n]=i
+				n+=1
+			break
+	return as_i64(n)
+
+fn cli_fw_contains(ids: Slice[u32], value: u32) -> bool:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==value: return true
+	return false
+
+@export_abi
+pub fn cli_fw_unopened(ops, files: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<ops.len:
+		if not cli_fw_contains(ids: files,value: ops[i]): return i
+	return ops.len
+
+// Low bit forces rebuild. Bit 1 asks for write checks and texts, bit 2
+// reports a changed params lease before any write checks.
+@export_abi
+pub fn cli_fw_frame(known, verify, same_params: bool) -> u32:
+	if verify and not same_params: return 4
+	var flags: u32=0
+	if not known: flags=1
+	if verify: flags+=2
+	return flags
+
+@export_abi
+pub fn cli_fw_varies(role: bool, css: Slice[u32]) -> bool:
+	facets fuel
+	if not role: return false
+	for i in 1..<css.len:
+		if css[i]!=css[i-1]: return true
+	return false
+
+// Each changed pair is (file, token). On a parse failure the slot pass
+// requests every chain (-4). A missing side has no deleted names.
+// For the row pass the before and after lists also include icons.
+@export_abi
+pub fn cli_fw_touched(design: u32, changed, before, after: Slice[u32], old_status, new_status: u32, slots: bool, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if changed.len%2!=0 or old_status>2 or new_status>2: return -2
+	if slots and old_status!=0 and new_status!=0 and (old_status==2 or new_status==2): return -4
+	var n: u32=0
+	let count=changed.len/2
+	for i in 0..<count:
+		if changed[2*i]!=design: continue
+		if n==dst.len: return -1
+		dst[n]=changed[2*i+1]
+		n+=1
+	if old_status==1 and new_status==1:
+		for i in 0..<before.len:
+			if cli_fw_contains(ids: after,value: before[i]): continue
+			if n==dst.len: return -1
+			dst[n]=before[i]
+			n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_fw_rows(current, empty, contract_edit, failed: bool) -> bool:
+	return current and not empty and not contract_edit and not failed
+
+// 1 view diagnostic, 2 first failing row, 3 whole build to first refusal.
+@export_abi
+pub fn cli_fw_diagnostic(view_error, reused, passed, reaches_left: bool) -> u32:
+	if view_error: return 1
+	if reused and passed and not reaches_left: return 2
+	return 3
+
+// Stop at the first failed stage. A failed candidate slot check alone
+// needs a second fold for the old source coordinates.
+@export_abi
+pub fn cli_write_checks(axis_errors, packages, chains, rows, folded, touched, every, params: bool) -> u32:
+	if axis_errors: return 1
+	var actions: u32=0
+	if packages or chains or rows: actions=2
+	if chains and folded and (touched or every): actions+=4
+	if folded: actions+=8
+	if params: actions+=16
+	return actions

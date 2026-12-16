@@ -294,6 +294,21 @@ fn module_cases(tests: &str, reply: &str) {
         let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
         case(&format!("raw:{hex}"), None);
     }
+    // Shared-everything atomics 0xfe 0x4f..0x71: 0x5c..0x66 read a second
+    // index. Each body ends after one index, so only those meet the end
+    // of the body while reading (kmutate found the boundary untested).
+    for code in [0x5bu8, 0x5c, 0x66, 0x67] {
+        let body = [0x00, 0xfe, code, 0x00, 0x00];
+        let mut m = b"\0asm\x01\0\0\0\x01\x04\x01\x60\x00\x00\x03\x02\x01\x00\x05\x04\x01\x01\x01\x01\x0a".to_vec();
+        m.extend_from_slice(&[body.len() as u8 + 2, 1, body.len() as u8]);
+        m.extend_from_slice(&body);
+        let hex: String = m.iter().map(|b| format!("{b:02x}")).collect();
+        case(&format!("raw:{hex}"), None);
+    }
+    // An element segment whose type is not the table's.
+    case("(module (memory 1 1) (table 1 1 externref) (func) (elem (table 0) (i32.const 0) funcref (ref.func 0)))", None);
+    // A five-byte i32.const: its upper bits must not reach a 64-bit use.
+    case(&reply.replace("BODY", "i32.const 1 i32.const -2147483648 i64.extend_i32_u i64.const 32 i64.shr_u i32.wrap_i64 i32.store8 i64.const 8589934592"), Some(&req));
 }
 
 // Which NaN wasmi returns when both operands of a float operator are NaN,

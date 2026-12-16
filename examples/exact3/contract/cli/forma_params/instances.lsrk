@@ -1,0 +1,20 @@
+from "node_ids.lsrk" import CliFpNode, cli_fp_pick
+
+// Five words per source-map entry, including those without a position.
+@export_abi
+pub fn cli_fp_nodes(b, path: Slice[u8], line, col: u32, edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+	let list=b.read_u32_le(0)
+	if list>b.len-4: return -2
+	let size=b.read_u32_le(list)
+	if size>(b.len-list-4)/4: return -2
+	var nodes: Arena[CliFpNode]=arena_new(0)
+	for i in 0..<size:
+		let r=cli_fp_at(b:,list:,i:)
+		if r>b.len or b.len-r<20: return -2
+		let file=b.read_u32_le(r)
+		if file==CLI_FP_NONE: continue
+		if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+		if not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i)): return -3
+	return cli_fp_pick(nodes:,b:,path:,line:,col:,edit ids:)
