@@ -145,6 +145,7 @@ The table counts harness source lines separately from ported code.
 | Corpus cases | 7,572 | 0 |
 | Motion cases | 250 | 0 |
 | Control cases | 372 | 0 |
+| List cases | 370 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

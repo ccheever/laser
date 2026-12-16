@@ -1127,3 +1127,20 @@ denials and parses the supplied design sources. The Forma consumer
 comes from the owner's oracle/vendor.py. Its generated types match
 the CLI's vendored Forma types byte for byte. The observers still
 use Rust for compilation, migration, formatting and execution.
+
+### List replay and asset compatibility
+
+The lexer, application and terminal plan readers, and CLI reply
+owners cover 514 list calls. A pair of tests have no source at all.
+The observer records lexical operations, branch identity, return
+types and reference indices. K replays the operation order against
+the type owner's frame directory. The vocabulary group supplies the
+implementation and test generator for the original subprocess call.
+Its join runs only under the group scratch path. The first list
+result unit imported base_accept without needing JSON. Removing
+this unused import resolves LSR0202.
+
+The new bundle visitor accepts a syntax lease. The CLI uses the
+classification and observation entry points, so the join now stops
+at cl_assets_static_path and resumes at cl_assets_visit's comment.
+All 1,848 comparisons per target and 55 bypass probes passed.
