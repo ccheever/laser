@@ -1,0 +1,112 @@
+// At most one user lives inline. A promoted set has a sorted unique
+// prefix, including when a fault suppresses its release.
+pub record RcAssetsUsers:
+	many: u32
+	count: u32
+	one: u32
+
+// Return set operations in bits 0..1, creation in bit 2 and release in
+// bit 3. 16 requests a larger loan without publishing any edit.
+@export_abi
+pub fn rc_assets_user(edit state: RcAssetsUsers, edit ids: Slice[u32], view: u32, add,keep: bool) -> u32:
+	facets no_gc, fuel
+	let n=state.count
+	if state.many==0:
+		if n>1: return 0xffffffff
+		if n==0:
+			if add:
+				state.one=view
+				state.count=1
+		else if state.one==view:
+			if not add: state.count=0
+		else if add:
+			if ids.len<2: return 16
+			if state.one<view:
+				ids[0]=state.one
+				ids[1]=view
+			else:
+				ids[0]=view
+				ids[1]=state.one
+			state.many=1
+			state.count=2
+			return 6
+		return 0
+	if state.many!=1 or n>ids.len: return 0xffffffff
+	var at: u32=0
+	for i in 0..<n:
+		if ids[i]>=view: break
+		at+=1
+	let found=at<n and ids[at]==view
+	if add:
+		if found: return 1
+		if n==ids.len: return 16
+		let moves=n-at
+		for i in 0..<moves:
+			let dst=n-i
+			ids[dst]=ids[dst-1]
+		ids[at]=view
+		state.count=n+1
+	else:
+		if found:
+			let last=n-1
+			for j in at..<last: ids[j]=ids[j+1]
+			state.count=last
+		if state.count<2 and not keep:
+			if state.count==1: state.one=ids[0]
+			state.many=0
+			return 9
+	return 1
+
+// The output uses two distinct sentinels. A u32 view id can be all ones.
+@export_abi
+pub fn rc_assets_wake(tracking: bool, state: RcAssetsUsers, ids: Slice[u32], cursor: u32) -> u64:
+	if not tracking and cursor==0: return 4294967296
+	if not tracking or cursor>=state.count: return 4294967297
+	if state.many==0 and state.count==1: return as_u64(state.one)
+	if state.many!=1 or state.count>ids.len: return 4294967297
+	return as_u64(ids[cursor])
+
+// One ordered recording per view. Repeated passes cannot add a second
+// visit. Insert near the tail for the usual producer-ordered traversal.
+@export_abi
+pub fn rc_assets_draw(edit rows: Slice[u64], used,producer,geometry: u32, emits,overlay: bool) -> u32:
+	facets no_gc, fuel
+	if used>rows.len: return 0xffffffff
+	if not emits or overlay or geometry==0xffffffff: return used
+	let key=(as_u64(producer)<<32)|as_u64(geometry)
+	var pos=used
+	for j in 0..<used:
+		let i=used-j-1
+		if rows[i]==key: return used
+		if rows[i]<key: break
+		pos=i
+	if used==rows.len: return 0xffffffff
+	let shifts=used-pos
+	for i in 0..<shifts:
+		let dst=used-i
+		rows[dst]=rows[dst-1]
+	rows[pos]=key
+	return used+1
+
+// Bits 0/1 consume the old/new head, bits 2/3 remove/insert membership.
+// The caller performs exactly one visit per nonzero decision.
+@export_abi
+pub fn rc_assets_delta(old,now: Slice[u64], a,b: u32, tracking,rebuild: bool) -> u32:
+	if not tracking: return 0
+	if a>=old.len:
+		if b>=now.len: return 0
+		return 10
+	if b>=now.len or old[a]<now[b]: return 5
+	if now[b]<old[a]: return 10
+	if rebuild: return 15
+	return 3
+
+// 0 single, 1 recording, 2 tracking. At first attachment the seat may
+// have recorded an empty set. Only an unseen seat needs the full list.
+@export_abi
+pub fn rc_assets_tracking(mode: u32, start,recorded,every: bool) -> u32:
+	if mode==2: return 2
+	if mode>2: return 0xffffffff
+	if not start: return 1
+	if mode==1 and recorded and not every: return 3
+	return 4

@@ -28,3 +28,10 @@ lookup	rows[mid].key<key	rows[mid].key<=key
 cache_move	rows[dst]=rows[dst-1]	rows[dst]=rows[dst]
 invalidate	status==2 or status==4	status==2
 arrival	as_u64(first+count)	as_u64(first)
+promotion	if ids.len<2: return 16	if ids.len<3: return 16
+release	state.count<2 and not keep	state.count<2 and keep
+ordered	ids[i]>=view	ids[i]>view
+recording	not emits or overlay	not emits and overlay
+visit	if rebuild: return 15	if rebuild: return 3
+wake	if not tracking and cursor==0	if not tracking and cursor==1
+tracking	recorded and not every	recorded and every

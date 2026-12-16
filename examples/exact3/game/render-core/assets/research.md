@@ -64,3 +64,19 @@ when the K cursor invalidates it. It can shift every entry on a miss.
 The packing control in paired-cache.csv measured −42.0% against stock
 and +1,820.7% against checked chunks. This control excludes cache
 lookups. It gives no speed claim for a renderer. Retain Rust.
+
+## World geometry recordings
+
+[observed] The three native arms and Wasm passed 24 tests over 1,419
+vectors. The new Rust harvest uses the original WorldUsers methods
+and frame filter. Thirty-two traces have 24 operations each. Both
+draw traversals include overlay, invisible and repeated geometry.
+Private tests check capacity retry, changed membership, rebuild events
+and the all-ones ViewId. The inline header occupies 12 bytes. A
+promoted set requires four bytes per reserved id in addition to the
+host vector header, freed at demotion. A frame key takes eight bytes.
+The K storage index maps ViewIds to recorded vectors. The Rust facade
+still holds nested backing and live seats.
+[inferred] Reverse order can shift a quadratic number of keys. Sorted
+producer order appends cheaply. Check the integrated work laws before
+drawing any performance conclusion. The packing baseline is unaffected.

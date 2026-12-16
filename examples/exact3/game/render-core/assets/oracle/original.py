@@ -83,3 +83,16 @@ fn upload(array:&Array,write:LayerWrite,rows:u32,first:bool,mip_offset:usize,pix
     original+=cut('        for row in write.row..write.row + rows','        let y_px = write.row * bh;')
     original+='w.bytes}\n'
     (work/'original.rs').write_text(original)
+    users=g[g.index('pub(crate) enum WorldUsers'):g.index('/// Which views')]
+    draw=g[g.index('        for plan in planned.iter()'):g.index('        let old = self.drawn')]
+    with (work/'original.rs').open('a') as f:
+        f.write("""
+type ViewKey = u32;
+#[derive(Default)]
+struct RenderCounters {geometry_user_set_ops:u64,geometry_user_sets:[u64;2]}
+struct Batch {geometry:u32, scope:Option<u32>, live:bool}
+impl Batch { fn emits(&self)->bool {self.live} }
+struct Plan {producer:usize,batches:Vec<Batch>}
+fn recording(planned:&[Vec<Plan>])->Vec<(u32,u32)> {
+    let mut now=Vec::new();
+"""+draw+"now\n}\n"+users)

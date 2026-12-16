@@ -131,6 +131,7 @@ fn layer(
     row("layer", v);
 }
 fn main() {
+    user_traces();
     for indices in [[6, 2, 3, 0, 1, 4], [65535, 0, 22, 31, 48, 1]] {
         let g = Geometry::new("cached", &[VertexFormat::Float32], vec![0; 65536*4], Some(indices.to_vec()));
         let ranges = [(3, 3), (0, 6), (1, 3), (0, 1), (1, 3), (6, 0), (3, 3), (3, 2), (0, 6), (0, 1), (3, 2), (6, 0)];
@@ -305,5 +306,44 @@ fn main() {
                 }
             }
         }
+    }
+}
+
+fn user_traces() {
+    let mut seed = 2371u32;
+    for j in 0..32 {
+        let mut users = WorldUsers::Empty;
+        let mut counters = RenderCounters::default();
+        let mut v = vec![24];
+        for i in 0..24 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let mut view = seed >> 30;
+            if view == 3 || i == 0 { view = u32::MAX; }
+            let add = i < 3 || (seed & 1024 != 0 && i < 18);
+            let keep = j % 2 == 0 && i < 22;
+            if add { users.insert(view, &mut counters); }
+            else { users.remove(view, keep, &mut counters); }
+            let ids: Vec<_> = users.iter().collect();
+            v.extend([view, add as u32, keep as u32, matches!(users, WorldUsers::Many(_)) as u32, ids.len() as u32]);
+            v.extend(ids);
+        }
+        row("users", v);
+    }
+    for reverse in [false, true] {
+        let mut planned = vec![];
+        let mut v = vec![12];
+        for i in 0..12 {
+            let j = if reverse { 11-i } else { i };
+            let producer = j % 3;
+            let geometry = if j == 4 { u32::MAX } else { j % 2 };
+            let live = j != 7;
+            let scope = (j == 5).then_some(1);
+            v.extend([producer,geometry,live as u32,scope.is_some() as u32]);
+            planned.push(vec![Plan{producer:producer as usize, batches:vec![Batch{geometry,scope,live}]}]);
+        }
+        let drawn = recording(&planned);
+        v.push(drawn.len() as u32);
+        for (p,g) in drawn { v.extend([g,p]); }
+        row("drawn", v);
     }
 }
