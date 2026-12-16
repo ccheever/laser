@@ -19,8 +19,11 @@ and lets K manage the streaming verdict table. The caller pins the script
 storage. Contract compilation, whole publications and payload ownership
 remain open. Keep Rust installed.
 
-For the lead's assembler, vendor/forma holds .lsrk.src archives whose
-contents are byte-identical to the upstream files. Treat only the
+For the lead's assembler, vendor/forma holds the original .lsrk.src
+archive. The extended link replaces four edit modules and adds wide
+from oracle/forma-edit. Its JOIN.txt and every selected source must
+match the current Forma group byte for byte. The standalone mutation
+sweep uses neither Forma archive. Treat only the
 top-level .lsrk files as design production inputs. The design
 check.sh joined run with embed, edits and publication resolved the
 design exports on native64 and wasm32.

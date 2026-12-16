@@ -144,10 +144,10 @@ The packed streaming adapter scans the borrowed log.
 
 There are 1,358 lines of production K here, excluding vendor copies.
 The adapter has 1,572 lines of Rust and 339 of Python. The rest of the
-oracle has 2,294 lines of Rust, 1,684 of Python, 1,132 of K test fixtures,
+oracle has 2,294 lines of Rust, 1,695 of Python, 1,132 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
-build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.
+build uses its full 1,067 lines of Rust and Forma's 506 adapter lines.
 These are physical line counts. No scaffolding earns port credit.
 
 The public harvest uses the test sources at the pin and stores ordered
@@ -159,7 +159,9 @@ resident loop also measures the three development markers and captures
 the release pages. It allows observation past the first failed fixture.
 The primary runs use the original assertions throughout.
 
-The archived Forma sources have a .src suffix so the lead's web
+The extended link uses the original vendor/forma snapshot with
+[the current edit modules](oracle/forma-edit) applied in Forma's
+JOIN.txt order. The archived Forma sources have a .src suffix so the lead's web
 assembler will not scan their private imports as web imports. The
 extended link compares every source byte with the Forma group before
 assembling it. The [evidence](evidence.json) contains separate counts

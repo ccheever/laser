@@ -119,6 +119,9 @@ def finish():
     evidence['integration']=suites.collect()
     evidence['group_build']=json.loads((work/'joined.json').read_text())
     evidence['integration']['build']='python3 -B oracle/join_edits.py'
+    from forma import assembly
+    import hashlib
+    evidence['integration']['forma_assembly_sha256']=hashlib.sha256(assembly().encode()).hexdigest()
     for variant,log in [('web','broad.log'),('web_forma','next/editdep.log')]:
         approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',(work/log).read_text()).groups())
         evidence['integration'][variant]=dict(approved=approved,residual=total-approved)
