@@ -25,3 +25,4 @@ motion_job.lsrk
 file.lsrk
 scan.lsrk
 publish.lsrk
+parts.lsrk

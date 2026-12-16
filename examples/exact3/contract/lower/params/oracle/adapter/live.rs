@@ -223,3 +223,29 @@ impl Batch {
             .into_iter()
     }
 }
+
+pub(crate) fn parts(e: &Expr) -> Vec<u32> {
+    let mut view = View::new();
+    let value = view.expr(e);
+    let d = &mut view.doc;
+    let arg = d.list(&[value]);
+    let element = d.row(54, 0, &[1, arg, 0, 0, 0, 0]);
+    let nodes = d.list(&[element]);
+    let group = d.row(141, 0, &[u32::MAX, u32::MAX, u32::MAX, 0]);
+    let c = d.component(1, group, nodes, 0);
+    d.file(&[c], u32::MAX, &[], &[]);
+    let mut actions = vec![0; d.rows.len() / 4];
+    let n = cl_ffi::cl_params_parts(
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.edges,
+        &d.text,
+        &mut actions,
+    )
+    .unwrap() as usize;
+    assert!(n > 0 && n <= actions.len());
+    actions.truncate(n);
+    actions
+}

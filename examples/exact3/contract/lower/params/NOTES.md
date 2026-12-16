@@ -24,6 +24,13 @@ Use the original numeric sources only once per aggregate.
   The remaining Rust pass projects Node children and Expr operands,
   resolves token kinds, supplies candidate values and attaches them
   to a Checked clone. The K syntax document cannot edit that clone.
+* params/rewrite.rs now classifies image paths and nested branches
+  from the indexed expression document and commits style attributes by
+  their original IDs. It still needs the mutable component naming and
+  error writer, a mapping from checked expansion arguments to their
+  source slots, and full operands for callback and enum match binders.
+  The adapter projects unsupported computations as operand lists.
+  The syntax reader supplies nodes but no scoped naming callback.
 
 On 3214567e the params installer is callable with
 `runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.

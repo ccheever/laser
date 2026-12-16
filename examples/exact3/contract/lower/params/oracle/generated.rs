@@ -622,6 +622,9 @@ fn witnesses() {
         let attr=|value|Attr{name:"color".into(),value,span,written:true};
         let word=Expr::Str("VAR(--x)".into(),span);
         let binding=Expr::Let{name:"t".into(),value:Box::new(word.clone()),body:Box::new(Expr::Str("y".into(),span)),span};
+        assert_eq!(live::parts(&binding),[3,0,1]);
+        let add=Expr::Binary(contract_syntax::BinOp::Add,Box::new(Expr::Str("symbol:".into(),span)),Box::new(word.clone()),span);
+        assert_eq!(live::parts(&add),[2]);
         let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
         let Node::Element{attrs,..}=&node else{unreachable!()};
         let mut batch=live::Batch::new();

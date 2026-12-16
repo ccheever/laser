@@ -258,6 +258,7 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('if action==3: i=i+1','if action==2: i=i+1'),
         ('if status==1:\n      if replacement==', 'if status==3:\n      if replacement=='),
         ('if first: flags=flags|2','if first: flags=flags|1'),
         ('params[n+1]=param.index','params[n+1]=0'),
@@ -272,7 +273,8 @@ if __name__=='__main__':
         mutations.append((before,after))
     assert len(groups)==len(mutations)
     failures=[]
-    for i,(before,after) in enumerate(mutations):
+    def run_fault(i):
+        before,after=mutations[i]
         assert before in source
         tag=groups[i]
         subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
@@ -284,6 +286,13 @@ if __name__=='__main__':
             failures.append(str(err))
             print(err,flush=True)
         print('seed',i,tag,'checked',flush=True)
+    # Each input, output and compiler report is named by the mutation.
+    # Keep two processes available for the concurrent Cargo adapter.
+    from concurrent.futures import ThreadPoolExecutor
+    workers=int(env.get('CL_PARAMS_TEST_JOBS','1'))
+    assert workers in (1,2)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(run_fault,range(len(mutations))))
     exports=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
     assert len(exports)==total
     (work/'suite.lsrk').write_text(source+tests.replace('pub fn test_cl_','@export_abi\npub fn test_cl_'))

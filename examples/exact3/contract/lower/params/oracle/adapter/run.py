@@ -92,7 +92,8 @@ def install(lower,tree,overlay,log=None):
     # Rust expression shapes through the same projection on both passes.
     a=s.index('fn source_parts(')
     b=s.index('\n}',a)+2
-    s=s[:a]+s[a:b].replace('source_parts(', 'source_projection(')+s[b:]
+    s=s[:a]+s[b:]
+    s=s.replace('use crate::LowerError;', 'use crate::LowerError;\nuse super::live;',1)
     a=s.index('fn texts(')
     b=s.index('fn walk(',a)
     c=s.index('\n}',b)+2
@@ -108,10 +109,25 @@ def install(lower,tree,overlay,log=None):
     a=s.index('    for s in &mut file.styles {',s.index('pub fn rewrite('))
     b=s.index('        if let Some(c) = owner',a)
     s=s[:a]+'''    let source=style_sources(file,&owners,&[]);
-    for (index,s) in file.styles.iter_mut().enumerate() {
+    let mut pending=file.styles.clone();
+    for (index,s) in pending.iter_mut().enumerate() {
         let owner=file.components.get(source.owners[index] as usize);
 '''+s[b:]
     s=s.replace('for a in &mut s.attrs {','for &attr in &source.attrs[index] { let a=&mut s.attrs[attr];')
+    a=s.index('    for k in &mut file.keyframes',s.index('pub fn rewrite('))
+    s=s[:a]+'''    let mut batch=live::Batch::new();
+    for (original,proposed) in file.styles.iter().zip(pending){
+        let mut values=proposed.attrs.into_iter();
+        batch.group(&original.attrs,|_|Some((values.next().unwrap().value,false)));
+    }
+    let mut changed=batch.commit();
+    for style in &mut file.styles{
+        for a in &mut style.attrs{
+            if let Some(e)=changed.next().unwrap(){a.value=e;}
+        }
+    }
+    assert!(changed.next().is_none());
+'''+s[a:]
     a=s.index('    file.styles',s.index('pub fn owned('))
     b=s.index('            names.then',a)
     s=s[:a]+'''    let source=style_sources(file,&owners,&[]);

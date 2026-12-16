@@ -58,8 +58,10 @@ def stage_services(work):
     tokens=(root/'tokens.lsrk').read_text()
     start=tokens.index('pub fn cl_motion_tokens_and_var_tokens(')
     (work/'params.lsrk').write_text(tokens[start:tokens.index('\n\n',start)]+'\n')
+    owners=(root/'owners.lsrk').read_text()
+    start=owners.index('pub fn cl_params_symbolic(')
     imports=set()
-    consumers=[]
+    consumers=[owners[start:owners.index('\n\n',start)]]
     for name in parts:
         path=root/name
         lines=path.read_text().splitlines()
