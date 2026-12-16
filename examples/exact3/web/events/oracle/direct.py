@@ -20,6 +20,7 @@ def direct(root,work,run,measure=False):
       'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
     if not measure:
         faults['commands']={'reaches_command':'false'}
+        faults['focus']={'validate':'crate::focus::validate(p,from,id,command)','reachable':'crate::focus::reachable(p,site)'}
     event_src=(original/'events.rs').read_text()
     assert (src/'events.rs').read_text()==event_src
     adapted=Path('oracle/adapter/events.rs').read_text()
@@ -88,7 +89,7 @@ def direct(root,work,run,measure=False):
             entry=module+'.'+name
             output=run('env','EVENT_BYPASS='+entry,*normal,cwd=tree,fail=True)
             assert '1 failed' in output,entry
-            if module=='events':
+            if module in ('events','focus'):
                 assert 'missing K call '+entry+' ' in output,output
             rejected.append(entry)
     result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)

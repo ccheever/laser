@@ -14,12 +14,12 @@ fn compare_events(p: &exact_plan::Plan) {
     }
     let row = stock::admit(E::Input).unwrap();
     let h = &p.handlers[0];
-    let n = &p.nodes[0];
+    let n = &p.node(exact_plan::NodesId(0));
     let code = p.action(h.action).body;
     let hooks = crate::control_emission::RowHooks::default();
     compare!(disposition, "row", E::Input);
-    compare!(admit, "row", E::Key);
     compare!(admit_for, "row", E::Intersect, false);
+    compare!(admit, "row", E::Key);
     compare!(on_control, "control", row, "checkbox");
     compare!(extended, "extended", E::Submit);
     compare!(replace_once, "replace", "x+y", "+", "-");
@@ -31,7 +31,7 @@ fn compare_events(p: &exact_plan::Plan) {
     compare!(
         extended_events,
         "extended_events",
-        p.nodes.iter().cloned(),
+        p.nodes.iter(),
         p.handlers.iter().map(|h| h.event)
     );
     compare!(kinds, "view_kinds", p);

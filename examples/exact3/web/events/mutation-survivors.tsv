@@ -14,3 +14,4 @@ event_view.lsrk	64	false to true	Scanning for a release when no raw release exis
 event_view.lsrk	69	kind==39 to true	An extra scan cannot match event 39 unless an authored handler is already a release.
 event_view.lsrk	73	or to and	The guard skips a scan that either finds no release or can only set an already-set flag.
 event_view.lsrk	73	not release or (flags&64)!=0 to false	A release lookup can only set bit 64 and cannot invent releases or clear pan.
+command_walk.lsrk	66	query==0 to true	Queries 1 and 2 still walk the entire slice on the first iteration and immediately return. For zero roots both versions return zero. Slot queries dispatch before this helper.

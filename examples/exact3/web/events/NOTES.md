@@ -17,6 +17,16 @@ remapping path for web::Plan callers. The detached handler arguments
 of key_record and menu_record have no ID and may already be remapped.
 They are a one-row view with the original action index.
 
+Focus now uses web_view_binding, web_view_literal and web_view_str_is
+for ID matching. A missing binding is distinct from a nonliteral.
+For the latter, props::literal may still lower the program to a JSON
+string. Provide the default-scope expression string result for such
+bindings. web_focus_path uses parent precedence and records the
+intervening arms that web_view_up intentionally skips. Still needed
+are scoped expr::constant for When and Each, regions::included with
+route and live state, repeated identity and the shared alias map.
+The view supplies none of these answers.
+
 No frozen declaration changes. WebEvent.dom is a one-based spelling index
 in the events table. Its descriptor is valid only for a lowered row.
 Census and expression lowering must supply per-site action results and
