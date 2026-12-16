@@ -17,17 +17,22 @@ passes. Failure vectors include the ordered errors and displayed host text.
 Unreadable data, stale input and insufficient space are separate results.
 The original callback is synchronous and has no cancellation channel.
 
-The shared K TOML reader decodes typed events in creation order.
+The shared K TOML reader links events in decoded key order.
 K projects them into the catalog, validates IDs, severity, classes and
 metadata, walks the inventory through LIST and READ requests, sorts the
 returned trees and generates declarations. The integration build reads
 its supplied TOML file. Other K calls use the checked-in table and schema.
 The original build script has no asynchronous cancellation facility.
 Missing tree roots become empty listings. Invalid replies, missing inputs
-and mismatched names are refused. The TOML reader gives an error offset,
-but omits the parser's detailed reason, span end and serde field path.
-The build adapter reports the TOML byte offset when available. Shape
-errors can still give a generic refusal. Operation 28 selects the first
+and mismatched names are refused. Operation 42 uses the snapshot 007
+reader and shared context and projection formatters. After linking, three
+index words store the destination node, descriptor and child cursor.
+The typed visitor consumes positional and named structs, accepts full
+u64 budgets and handles delayed numeric conversions in field order.
+The legacy compile ABI preserves the original conversion error offset.
+The request queue and input presence flag live in K. The adapter
+executes directory, metadata, file and build-environment calls.
+Operation 28 selects the first
 semantic failure and emits the original message in K. It checks fixture
 presence after each row and unexpected directories after all rows.
 
@@ -38,8 +43,8 @@ the linked nodes, validates the types and writes returned values.
 Checks compare a million native transports with the reference types.
 The external JSON codec accepts positional structs as well as maps. The four fixture source files
 contain only doc comments and are replayed as archive bytes. Shared
-snapshot 006 supplies SHA-256, UTF-8, radix and number operations.
-The TOML reader is copied unchanged from base/snapshot/006/toml.
+snapshot 007 supplies SHA-256, UTF-8, radix and number operations.
+The TOML reader is copied unchanged from base/snapshot/007/toml.
 Local helpers implement lossy decoding, JSON, trim, storage and formatting.
 No Exact3 workspace dependency was reimplemented.
 

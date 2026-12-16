@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-diag/build.rs,196,build,partial,2,build.lsrk refusal.lsrk trees.lsrk ingest.lsrk emit.lsrk walk.lsrk vendor/toml/reader.lsrk,Rust enumerates and reads files and writes generated source. K lacks full TOML and serde error details.
+diag/build.rs,196,build,complete,2,schema.lsrk queue.lsrk build.lsrk refusal.lsrk trees.lsrk ingest.lsrk emit.lsrk walk.lsrk vendor/toml/reader.lsrk,"K owns typed TOML validation, diagnostics, fixture requests and scheduling, row checks and source emission. Rust calls std::fs and env, forwards request bytes, writes build output and exits on errors."
 diag/fixtures/governs.malformed/input/src/lib.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.ungoverned/input/src/lib.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.unknown-llp/input/src/layout.rs,1,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive

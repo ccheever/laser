@@ -64,7 +64,7 @@ partial. No adapter operation uses those derives to transport values.
 
 The build adapter
 reads the supplied table and calls `dg_compile` with storage for nodes,
-text, 13-word events, decoded strings and output. K validates the table,
+text, 16-word events, decoded strings and output. K validates the table,
 issues ordered directory and file requests, checks the replies, and
 writes both sets of source declarations. Operation 25 handles each LIST
 completion. An unreadable directory is skipped and a failed entry aborts.
@@ -77,8 +77,12 @@ word. The adapter prints the message and exits with status 1. The pinned runtime
 and the row frames DG_ROWS. K generates those frames from the TOML table
 with `dg_compile` operation 16. The check compares the resulting bytes
 against the committed constant. The original DG_TABLE remains available
-for testing the parser and source generator. General build errors still
-differ from Rust. See research.md.
+for testing the parser and source generator. Operation 42 validates TOML before any fixture
+reads. It emits the complete build-script message for syntax and typed
+schema errors. The adapter returns it through the same high-word 3
+protocol. Operations 43–45 of `dg_queue` own the first LIST, request
+queue advancement and input presence check. See [EXPORTS.md](EXPORTS.md)
+for the separately importable web diagnostic record and renderer.
 
 Both the standalone port and the test module build with the default
 64 KiB Wasm stack. The native runner uses `replay.lsrk`. For Wasm,

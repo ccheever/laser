@@ -32,7 +32,7 @@ build = Path('oracle/adapter/build.rs').read_text().replace('fn main() {', 'fn a
 fn main() {
     adapter_build();
     let actual = k::take_calls();
-    for op in [21, 24, 25, 26, 27, 28, 41] {
+    for op in [21, 24, 25, 26, 27, 28, 41, 42, 43, 44, 45] {
         assert_ne!(actual & (1u64 << op), 0, "K bypassed in diagnostic build operation {op}");
     }
 }

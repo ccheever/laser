@@ -74,4 +74,8 @@ data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER
               additional_native=read('native.log').splitlines(), refused=len(mutations),
               mutations=[m['name'] for m in mutations]),
     '3': integrated})
+shared = load('shared-tests.json')
+assert read('shared-compare.log').strip() == '1000000 web diagnostic lists matched'
+data['shared'] = dict(commands=['bash oracle/shared/check.sh', 'bash oracle/shared/compare.sh'],
+                      tests=shared['passed'], lists=1000000, targets_verified=2)
 (s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')

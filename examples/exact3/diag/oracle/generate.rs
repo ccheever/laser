@@ -86,6 +86,18 @@ fn generated() {
             259 => b"\n",
             _ => &random[off..off + len],
         };
+        // A completed request must leave exactly the new requests
+        // followed by the old tail, including binary path bytes.
+        let mut pending = vec![1 + (i % 2) as u8];
+        part(&mut pending, bytes);
+        let issued = &bytes[..bytes.len() / 2];
+        let tail = &bytes[bytes.len() / 2..];
+        pending.extend(tail);
+        let n = k::dg_queue(44, &pending, issued, &mut dst).unwrap();
+        assert_eq!(n as usize, bytes.len(), "queue {i} {pending:?}");
+        assert_eq!(&dst[..bytes.len()], bytes);
+        let n = k::dg_queue(45, &[], bytes, &mut dst).unwrap();
+        assert_eq!((n, dst[0]), (1, u8::from(!bytes.is_empty())));
         let mut text = i.to_string();
         for _ in 0..pick(16) {
             text.push_str(tokens[pick(tokens.len())]);
@@ -342,6 +354,7 @@ fn generated() {
             *count += 1;
         }
     }
+    println!("{} queue comparisons matched", counts[0]);
     println!("{} typed transport comparisons matched", counts[0]);
     for (label, n) in [
         "Range::in_text",
