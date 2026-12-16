@@ -10,22 +10,124 @@
       "command": "laser build admission.lsrk --release --lean --static-lib libadmission.a --emit-abi abi",
       "rung": 1,
       "exit": 0,
-      "approved": 78,
-      "residual": 49
+      "approved": 761,
+      "residual": 545
+    },
+    {
+      "step": "bench_build",
+      "command": "rustc -O --edition=2021 bench.rs -L native=. -l static=admission -o bench",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "bench",
+      "command": "./bench",
+      "rung": 2,
+      "exit": 0,
+      "workload": "guidance / publication",
+      "samples": [
+        [
+          1237958,
+          4779667,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1213500,
+          9709750,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1207875,
+          33225417,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          8394208,
+          22580667,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          19720000,
+          22881875,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1248959,
+          4616500,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1238708,
+          4710083,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1240583,
+          4650417,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1232084,
+          4725666,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ]
+      ],
+      "lookups_per_arm": 30000,
+      "columns": [
+        "rust_ns",
+        "k_ns",
+        "rust_bytes",
+        "k_bytes",
+        "rust_allocs",
+        "k_allocs"
+      ]
+    },
+    {
+      "step": "harvest",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- admit::sample:: --nocapture --test-threads=1",
+      "rung": 2,
+      "passed": 17,
+      "admission": 156,
+      "sites": 12
     },
     {
       "step": "guidance",
-      "command": "guidance (oracle/guidance.rs linked against stock test rlibs)",
+      "command": "cargo run --offline --locked -p exact-apple-tool --example guidance",
       "rung": 2,
-      "exit": 0,
       "vectors": 15
     },
     {
       "step": "replay",
       "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
       "rung": 2,
-      "exit": 0,
-      "passed": 16,
+      "passed": 188,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -36,25 +138,23 @@
       "step": "wasm",
       "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
       "rung": 2,
-      "exit": 0,
-      "approved": 114,
-      "residual": 49
+      "approved": 1227,
+      "residual": 545
     },
     {
       "step": "wasm_run",
-      "command": "node ./oracle/wasm.js suite.wasm 16",
+      "command": "node oracle/wasm.js suite.wasm 188",
       "rung": 2,
-      "exit": 0,
-      "passed": 16
+      "passed": 188
     },
     {
-      "step": "mutation",
-      "command": "laser test mutation.lsrk --json",
-      "rung": 2,
-      "exit": 1,
-      "refused": 13
+      "step": "joined",
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi joined_abi",
+      "rung": 1,
+      "approved": 7357,
+      "residual": 4806
     }
   ],
   "base": "007",
-  "source_sha256": "14ad62e43d874edd9bd6405ff08f9f362ccb6abecfa53af290b376b6fc499b35"
+  "source_sha256": "53373315dcb693cbb4a95ee4a45a3b6ae23f810d44dda1ac981fbdf905dc2979"
 }

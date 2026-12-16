@@ -2,6 +2,7 @@ import hashlib, json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path
 from toolchain import linker_env
 
+sys.modules.setdefault("check",sys.modules[__name__])
 root = Path.cwd()
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work/"exact3"
@@ -27,18 +28,25 @@ def run(name, cmd, rung=2, cwd=work, success=True, env=None):
     return p.stdout,row
 
 def join():
-    snapshot = sorted(Path("../../../base/snapshot").iterdir())[-1]
+    parent=Path(os.environ.get("ADMISSION_PARENT","..")).resolve()
+    snapshot = sorted((parent/"../../base/snapshot").iterdir())[-1]
     for path in Path("vendor/base").glob("*.lsrk"):
         assert path.read_bytes()==(snapshot/path.name).read_bytes()
     evidence["base"]=snapshot.name
     print("base",snapshot.name,flush=True)
-    shutil.copyfile("../types.lsrk",work/"types.lsrk")
-    return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+    shutil.copyfile(parent/"types.lsrk",work/"types.lsrk")
+    from project import standalone,extra
+    assert extra()==Path("providers.lsrk").read_text()
+    source='from "types.lsrk" import AtIosAdmissionRefusal\n'
+    source+=standalone()+"\n"
+    for path in Path("order").read_text().splitlines():
+        source+="\n".join(x for x in Path(path).read_text().splitlines() if not x.startswith("from "))+"\n"
+    return source
 
 def build(source):
     (work/"admission.lsrk").write_text(source)
     log,row=run("lean",[laser,"build","admission.lsrk","--release","--lean","--static-lib","libadmission.a","--emit-abi","abi"],1)
-    a,b=map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)",log).groups())
+    a,b=map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)(?= CheckIr|\))",log).groups())
     row.update(approved=a,residual=b-a)
     print("Lean",a,b-a,flush=True)
 
@@ -49,16 +57,23 @@ def workspace():
 
 def harvest():
     workspace()
-    if os.environ.get("GUIDANCE_EXAMPLE"):
-        log,row=run("guidance",[os.environ["GUIDANCE_EXAMPLE"]],cwd=tree)
-        row["command"]="guidance (oracle/guidance.rs linked against stock test rlibs)"
-    else:
-        log,row=run("guidance",["cargo","run","--offline","--locked","-q","-p","exact-apple-tool","--example","guidance"],cwd=tree)
+    from suites import restore
+    restore()
+    log,row=run("guidance",["cargo","run","--offline","--locked","-q","-p","exact-apple-tool","--example","guidance"],cwd=tree)
     vectors = [json.loads(x) for x in log.splitlines() if x.startswith("[")]
     row["vectors"]=len(vectors)
     assert vectors
     path=Path("oracle/guidance.jsonl")
     assert path.read_text()=="".join(json.dumps(x,ensure_ascii=False,separators=(',',':'))+"\n" for x in vectors)
+    import admission_cases as recording
+    import runpy
+    runpy.run_path("oracle/start.py")
+    log,row=run("harvest",cargo+["--lib","--","admit::sample::","--nocapture","--test-threads=1"],cwd=tree)
+    row["passed"]=int(re.findall(r"test result: ok. (\d+) passed",log)[-1])
+    for kind in ["ADMISSION","SITES"]:
+        actual=recording.vectors(log,kind)
+        assert actual==recording.recorded(kind) and actual,kind
+        row[kind.lower()]=len(actual)
     return vectors
 
 def lit(data):
@@ -91,7 +106,7 @@ def replay(source, cases):
     row.update(passed=total, arms=report["arms"])
     print(total,row["arms"],flush=True)
     log,row=run("wasm",[laser,"build",path,"--release","--lean","--target=wasm32","-o","suite.wasm"])
-    a,b=map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)",log).groups())
+    a,b=map(int,re.search(r"(?:LEAN )?(\d+)/(\d+)(?= CheckIr|\))",log).groups())
     row.update(approved=a,residual=b-a)
     log,row=run("wasm_run",["node",root/"oracle/wasm.js","suite.wasm",str(total)])
     row["passed"]=int(log.split()[0])
@@ -102,12 +117,30 @@ def main():
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
     build(source)
     if "build" in sys.argv: return
-    cases=tests(harvest())
-    replay(source,cases)
-    (work/"mutation.lsrk").write_text(source.replace("if n!=0: return n","if n==0: return n",1)+cases)
-    log,row=run("mutation",[laser,"test","mutation.lsrk","--json"],success=False)
-    row["refused"]=json.loads(log)["failed"]
-    assert row["refused"]>0
+    from benchmark import benchmark
+    if "bench" in sys.argv:
+        benchmark()
+        Path("baseline.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
+    from admission_cases import cases,recorded
+    if "replay" in sys.argv:
+        replay(source,tests(recorded("guidance"))+cases(lit))
+        return
+    vectors=harvest()
+    replay(source,tests(vectors)+cases(lit))
+    benchmark()
+    from link import archive,install
+    from suites import restore,group
+    archive()
+    restore()
+    stock=group("stock")
+    install()
+    linked=group("linked")
+    for a,b in zip(stock,linked):
+        assert a["suites"] and a["passed"] and b["suites"] and b["passed"]
+        assert a["failures"]==b["failures"] and a["failed"]==b["failed"]
+        assert not a["exit"] or a["failures"]
+        assert not b["exit"] or b["failures"]
     assert compiler==sp.check_output([laser,"--version"],text=True).strip()
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

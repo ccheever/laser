@@ -1,2 +1,3 @@
 # Admission
-The first slice covers ordered guidance. One partial source at rung 1, five tests at rung 0. The plan checks and integrated adapter are next.
+
+One partial source and one replayed unit file at rung 1. Four scene files at zero. The initial 188 comparisons passed on three native arms and Wasm. Integration and mutation work remains. The simulator fixtures need an authorized iOS lease.

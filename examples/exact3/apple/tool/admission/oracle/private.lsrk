@@ -6,3 +6,35 @@ pub fn test_guidance_short() -> bool:
 	let n=at_format_refusal_guidance(raw: b"handlers.refresh-target", edit dst: dst.as_mut_slice())
 	if n>=-1 or dst[0]!=23: return false
 	return at_format_refusal_guidance(raw: b"\xff", edit dst: dst.as_mut_slice())==-1
+
+pub fn test_distinct_same_length_keys() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(0): return false
+	let a=at_admission_text(edit buf:, s: b"host.ios.unpresented-role.switch")
+	let b=at_admission_text(edit buf:, s: b"host.ios.unpresented-role.slider")
+	return not at_admission_equal(text: buf, a:, b:)
+
+pub fn test_request_identity() -> bool:
+	facets fuel
+	var job=AtAdmissionCursor(pos: 0, status: 0)
+	let at=at_admission_request(log: b"\x00\x02\x00\x00\x00\x00\x00\x00", op: 1, flags: 0, edit job:)
+	if at!=0 or job.pos!=0 or job.status!= -2: return false
+	let missing=at_admission_request(log: b"", op: 5, flags: 1, edit job:)
+	return missing==0 and job.status== -1281 and job.pos==0
+
+pub fn test_sites_short() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	var pairs: FixedArray[u32,1]=fixed_new()
+	pairs[0]=11
+	let n=at_ios_admission_refusal_sites(ids: ids.as_slice(), binding: 7, edit pairs: pairs.as_mut_slice())
+	return n== -1 and pairs[0]==11
+
+// Equal depth in disjoint sibling arms does not confer access.
+// A node with neither target expression must never match another.
+pub fn test_disjoint_arms() -> bool:
+	facets fuel
+	let p=b"\x03\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x6c\x00\x00\x00\x00\x00\x00\x00\x6c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x7c\x00\x00\x00\x7c\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00"
+	if at_admission_distance(p:, id: 1, root: 2, same_top: true)!=AT_ADMISSION_NONE: return false
+	return not at_admission_points(p:, id: 1, prop: 46, root: 1)
