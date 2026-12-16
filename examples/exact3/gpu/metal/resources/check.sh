@@ -18,8 +18,17 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
 fi
 case ${1:-check} in
     sweep) source oracle/sweep.sh; exit ;;
+    build)
+        python3 ../oracle/group.py build
+        "$LASER" build "$TMPDIR/gm_resource_plan.lsrk" --release --lean --emit-abi "$TMPDIR/abi" --static-lib "$TMPDIR/libplan.a"
+        exit ;;
+    replay)
+        python3 ../oracle/group.py replay
+        python3 -c 'from oracle.plan import stage; from pathlib import Path; import os; stage(Path(os.environ["TMPDIR"])/"plan")'
+        "$LASER" test "$TMPDIR/plan/plan.lsrk" --json
+        exit ;;
     frames) exec python3 oracle/frames.py "${2:-check}" ;;
-    integrate|controls|wasm) exec python3 oracle/integrate.py "$1" ;;
+    controls|wasm) exec python3 oracle/integrate.py "$1" ;;
     bench)
         python3 ../oracle/group.py build
         python3 oracle/bench.py

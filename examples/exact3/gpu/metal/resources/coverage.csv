@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/resources.rs,570,src,partial,3,gm_resources.lsrk ../shared/gm_directory.lsrk ../shared/gm_objects.lsrk ../shared/gm_owners.lsrk,K sets texture mip counts and owns live and staged keys and staged precedence and pipeline issue and drain. Rust retains typed object payloads and SDK descriptors.
-gpu/metal/src/indirect.rs,192,src,partial,3,gm_resources.lsrk,K counts indexed draws and selects scratch buffers and reservations and limits. Rust holds buffers and operates the clamp encoder.
-gpu/metal/tests/indexed_indirect.rs,992,test,replayed,3,gm_resources.lsrk,All submitted frame projections in oracle/frames.tsv and original debug assertions in the joined adapter.
-gpu/metal/tests/spike.rs,338,test,replayed,3,gm_resources.lsrk,All submitted frame projections in oracle/frames.tsv and original debug assertions in the joined adapter.
+gpu/metal/src/resources.rs,570,src,partial,3,gm_resources.lsrk gm_resource_plan.lsrk ../shared/gm_directory.lsrk ../shared/gm_objects.lsrk ../shared/gm_visitors.lsrk ../shared/gm_owners.lsrk,K owns slot rows and staged precedence and allocation faults and bindings and pipeline plans and batches. Rust still retains typed payloads and projects device and manifest values.
+gpu/metal/src/indirect.rs,192,src,partial,3,gm_resources.lsrk ../shared/gm_accounting.lsrk ../native/native_encoding.lsrk,K owns the pool and reservations and pipeline cache decisions and checked request and dispatch sequence. Rust projects command windows and holds native buffers and the encoder loan.
+gpu/metal/tests/indexed_indirect.rs,992,test,replayed,3,gm_resources.lsrk gm_resource_plan.lsrk,All eight cases with submitted command projections and unmodified native tests.
+gpu/metal/tests/spike.rs,338,test,replayed,3,gm_resources.lsrk gm_resource_plan.lsrk,All seven cases including refusal and rollback and recovery with unmodified native tests.
