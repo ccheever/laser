@@ -2407,3 +2407,20 @@ The [build record](oracle/fleet-build.json) includes the artifact
 hashes under `checked_expansion`. The assembled source matched the
 earlier staged build byte for byte. The archive index was readable
 and Node validated the Wasm module.
+
+### Refreshed mutation results with checked expansion
+
+The [40 new faults](inputs/expansion-faults.tsv) produced 37 test
+failures and one compiler rejection (LSR0105 at line 9 when the
+u32 maximum became 4,294,967,296). No fault timed out. The two
+[survivors](inputs/mutation-survivors.tsv) preserved the invalid mode
+refusal and the provider's generation check. Both ran through the
+full set of test arms. The fast Wasm stage or the rejection check
+caught all 38 other changes. The old expansion timeout and replay
+remain in the history of the manifest at 6b40a7bfbb.
+
+The three other staged programs and fingerprints matched their
+existing audit entries. The verified [four-file audit](inputs/audit.tsv)
+now accounts for 143 changes, with 127 test failures, ten compiler
+rejections and six equivalent changes. These are independent of
+the directed mutation counts above.
