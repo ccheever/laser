@@ -161,7 +161,9 @@ pub fn diag_qualification(raw: &[u8], status: Option<&str>) -> Result<serde_json
             return Err(String::from_utf8(error).unwrap().into());
         }
         if n == 0 {
-            cap = diag_k::at_decode_grow(cap as u64).unwrap() as usize;
+            let next = diag_k::at_decode_grow(cap as u64).unwrap() as usize;
+            assert!(next > cap, "K did not grow the decoder scratch");
+            cap = next;
             continue;
         }
         doc.truncate(n as usize);

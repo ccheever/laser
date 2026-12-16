@@ -188,8 +188,8 @@ def optimized(name):
     return binary
 
 def main():
-    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"],["baseline"],["entries"],["limits"]):
-        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline|entries|limits]")
+    if mode not in ([],["build"],["generated"],["bench"],["replay"],["integration"],["baseline"],["entries"],["limits"],["bypass"]):
+        raise SystemExit("usage: ./check.sh [build|generated|bench|replay|integration|baseline|entries|limits|bypass]")
     if not mode:
         verify.published()
     shim = sanitizer_probe()
@@ -205,11 +205,11 @@ def main():
     if mode == ["build"]:
         return
     workspace()
-    if mode in (["entries"],["limits"]):
-        # One stage alone, for development; the full check runs both.
-        from adapter import overlay, entries, limits
+    if mode in (["entries"],["limits"],["bypass"]):
+        # One stage alone, for development; the full check runs each.
+        from adapter import overlay, entries, limits, bypass
         overlay.install()
-        print(entries.check(os.environ.copy()) if mode==["entries"] else limits.run())
+        print({"entries":lambda:entries.check(os.environ.copy()),"limits":limits.run,"bypass":bypass.check}[mode[0]]())
         return
     if mode in (["integration"],["baseline"]):
         import integration as extra

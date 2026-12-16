@@ -1,13 +1,142 @@
-# Response to the diagnostics audit
+# Response to the diagnostics audits
 
-The audit (`AUDIT.md` at the lane root, verdict VERIFIED WITH GAPS)
-reran this group at laser `7ed7c602a` under compiler `91ed8193`. This
-work began at compiler `335a4d45` (update 6), and the final run is at
-`3214567e` (update 7), the compiler `$K_PIN` names when this was
-committed. Every count below comes from `evidence.json` of the run named
-at the end.
+## Second audit (REFUTED, laser `aa4e82d68`, compiler `3214567e`)
 
-## F1: an artifact of 4 GiB or more trapped
+The second audit (`AUDIT.md` at the lane root) reran the post-cutoff
+changes from a clean copy. Its verdict was REFUTED: the default check
+stopped at the publication stage, and the new size checks refused
+inputs that Rust answers. This section covers each point it raised, and
+the fleet-wide items of `$KPORT/WORKAROUNDS.md` ("What 31 reviews found
+most often", and "Mutation sweeps"). The final run is at the end of this
+section. The response to the first audit follows it, unchanged except
+where marked.
+
+### F1: the default check stopped on mismatched op copies
+
+The cli/op owner had changed three files: a `references` flag on
+`op_commands`, mode 17 in `op_envelope`, and the `OpBinding` and
+`OpSelection` records. `vendor/op/diag.lsrk`, `envelope.lsrk` and
+`records.lsrk` were copied again from `cli/op`. The only caller here
+(`outcome.lsrk`) uses `op_envelope` mode 0, which these changes do not
+alter, so no caller needed a change.
+
+`verify.published` compares by content. It now passes: every op file
+equals `cli/op`, and every base file equals snapshot 007, the newest
+(they equal 006 too). `vendor/diag/revision.lsrk` is gone, because
+nothing calls `dg_revision` any more (see below).
+
+### Verdict (R12): size checks refused where Rust answers
+
+- **Artifacts answer at any size.** The 4 GiB refusal is gone. K now
+  hashes in pieces:
+  - `at_digest_step` takes whole 64-byte blocks. The adapter reads
+    windows of 2^28 bytes.
+  - `at_artifact` takes the final short window, pads, finishes the
+    SHA-256 and writes the path, size and revision.
+  - The state is ten u32 cells: the hash words XOR the initial words,
+    then the byte count, so a zeroed state is fresh.
+  - Checks:
+    - K tests: `test_at_digest_known` (empty input, "abc"),
+      `test_at_digest_pieces` (every length 0 to 200, cut at 64, 128
+      and 192 bytes, equal to one window), `test_at_digest_guards` (both
+      sides of every guard, and the count carrying past 2^32).
+    - Rust vectors at 55, 56, 63, 64, 119, 120, 127, 128, 65,535 and
+      65,536 bytes, each replayed with windows of 64, 128 and 4,096 and
+      as one window.
+    - A generated check: 1,000,000 files against sha2.
+    - The full-size stage: sparse files of 2^28−1, 2^28, 2^28+1, 2^32−1,
+      2^32 and 2^32+1 bytes, with data written at each window edge, all
+      equal to sha2.
+- **A `Failure` message of any length is constructed as Rust constructs
+  it.** `capture` validates and copies it through `at_failure_new` in
+  windows cut by `at_lossy_cut`.
+- **Three limits remain, so `lib.rs` and `failure.rs` are now
+  `partial`.** Each is named in README.md (Limits) and in the row. Each
+  has a K test on both sides:
+  - a qualification envelope above 1,073,741,822 bytes (`at_decode_credit`);
+  - a diagnostic message above that size (`at_text_credit`, replacing
+    the message);
+  - an envelope whose text or tuple exceeds it (`at_text_credit`; an
+    `Internal` envelope).
+
+  All three come from the u32 tape of the tuple reader: four cells per
+  byte, plus four. The full-size stage shows an envelope at 1,073,741,823
+  bytes refused, and one at 4,097 bytes rendered. Lifting these needs a
+  streaming JSON reader and envelope text kept in Rust storage, as child
+  output already is.
+- **Growth below the binding's own limit (fleet item 3).**
+  - Decoder scratch no longer doubles past the tape limit. K's
+    `at_decode_grow` doubles up to 1,073,741,822, then gives one past it
+    so the credit refuses. `test_at_decode_grow_bounds` covers both sides.
+  - Every other doubling loop (`grow` in bridge.rs) stops at `u32::MAX`.
+- **Memory.** The auditor noted peaks of 3 × 2^28 bytes per piece and 4 ×
+  cap + 4 u32 cells. They are unchanged and linear in the input. The
+  artifact now holds one 2^28-byte window instead of the whole file.
+
+### libdiag.a digest differed (30ff021d… against 73010df8…)
+
+The archive records the SDK it was built against (`LC_BUILD_VERSION`
+minos and sdk). A cold build with an empty cache, under the check's
+26.5 SDK, gives the same digest as the cached build. The same source
+under the default clang configuration (27.2 SDK) gives another digest.
+`evidence.json` now records `archive_sdk` next to `archive_sha256`.
+[inferred] The auditor's archive came from the other SDK; the
+compiler and bindings digests matched.
+
+### Fleet item 1: R9 for every adapter entry
+
+`oracle/adapter/entries.py` generates the entry list from the
+unmodified Rust: each function of lib.rs, failure.rs and main.rs that
+the overlay replaces, 35 in all. One build gives every adapter entry
+its unmodified Rust body behind a switch (`DIAG_RUST_SEED`). The entry
+needs four things to compile: renamed parameters, the original imports
+inside the block, and the original private helpers (`target`, `USAGE`)
+in a side module.
+
+The driver (`entries.rs`) runs each lib.rs and failure.rs entry in a
+thread named after it, under traced bindings. A seed is refused when
+its thread reaches K differently from the unseeded run. For main.rs the
+traces are the four binary tests and one run of the binary.
+
+Results:
+- Every entry whose body is not Rust's own is refused.
+- Four entries are listed as `identical`: `tool_command`,
+  `Failure::finding`, `Failure::outcome` and `From<Failure> for String`.
+  Their adapter body is the Rust body, up to parameter names and `Self`,
+  and each only calls other entries, which are refused.
+- `bypass.py` (each K export disabled) now bounds every probe run. A
+  disabled `at_lossy_cut` had left the new piecewise capture waiting
+  forever; capture now asserts progress, and a run that never answers
+  counts as refused.
+
+### Fleet items 2, 6 and 7, and the mutation sweeps
+
+- **Item 2:** vendored files are accepted by content against the newest
+  snapshot (above).
+- **Items 6 and the sweep rules:**
+  - Sweeps are recorded in `mutation-record.tsv`, one row per file and
+    seed. The identity hash covers the mutated file, the replayed
+    vectors and tests, `order`, the sweep scripts, every vendored file
+    joined, the compiler pin, the seed and `--max`.
+  - `./check.sh` reuses a row whose identity holds and sweeps only files
+    whose identity changed.
+  - kmutate runs with `--fast` (the same replay built without Lean;
+    Lean only removes checks it proves, so both fail alike), 40 faults
+    and two jobs.
+  - Every file was swept again in this round: the op re-vendor and the
+    new tests changed every file's identity.
+  - The seed-2 sample of the first round (`mutation-seed2.tsv`) was
+    recorded under the old scheme, so it is not carried forward. Its
+    findings stay fixed by the tests listed below.
+- **Item 7:** the gate compares failures with the stock control's by
+  test name (unchanged since the first round).
+
+## First audit (VERIFIED WITH GAPS, laser `7ed7c602a`, compiler `91ed8193`)
+
+### F1: an artifact of 4 GiB or more trapped
+
+Superseded in the second round: artifacts are now hashed in pieces
+and answer at any size; `at_artifact_credit` is gone.
 
 What changed. `at_artifact` takes the file in one u32 digest loan, so K
 now refuses a larger file with a value instead of trapping.
@@ -26,7 +155,7 @@ bytes and calls the overlaid `artifact`. The first two return Rust's
 answer: the byte count, the path, and a revision equal to what `sha2`
 computes over the same bytes. The last two return the refusal.
 
-## F2: 1.5 GB of child output trapped
+### F2: 1.5 GB of child output trapped
 
 What changed. Child output no longer enters any K loan. Modes 40–42
 take `[program, argv, status, launch error or null, success]` and
@@ -72,14 +201,14 @@ attempt and before the typed mode 52 call. `test_at_decode_credit_bounds`
 tests 1,073,741,822, 1,073,741,823 and u64::MAX. The limit is in
 README.md and the `lib.rs` row.
 
-## F3 (M9): artifact size unchecked above 128 bytes
+### F3 (M9): artifact size unchecked above 128 bytes
 
 `artifact_repeat` Rust vectors at 65,535 and 65,536 bytes replay in K.
 The verify stage's negative control `artifact_wrap` seeds M9
 (`data.len&0xffff`) and requires an assertion to fail. The full-size
 stage compares sizes up to 2^32−1.
 
-## F4: argc 0 panicked in the adapter
+### F4: argc 0 panicked in the adapter
 
 `main` now passes `original.get(1..).unwrap_or_default()`, which is
 Rust's `skip(1)`. `commands.py` starts both the unmodified binary and
@@ -87,7 +216,7 @@ the overlaid binary with an empty argv (`posix_spawn` with `argv =
 {NULL}`) and requires the same exit code, stdout (elapsed time
 normalised) and stderr. That makes 34 stream comparisons in all.
 
-## F5: full mode always exited nonzero
+### F5: full mode always exited nonzero
 
 The final gate (`integration_gate` in oracle/check.py) passes when:
 
@@ -99,7 +228,7 @@ Otherwise it exits nonzero and lists the differences. The Swift ceiling
 fails on both, so `./check.sh` exits 0 when all else holds. The gate's
 record is `rung3.gate` in evidence.json.
 
-## F6: an adapter `parse_app_target` returning Rust's answer survived
+### F6: an adapter `parse_app_target` returning Rust's answer survived
 
 The overlay's failure, lib and `--bin` tests now link traced bindings
 (`overlay.traced`). Each K entry appends the calling test's name and the
@@ -118,13 +247,13 @@ exports added here: `at_lossy_cut`, `at_trim_count`, `at_gone_step`,
 `at_gone`, `at_decode_credit` and `at_artifact_credit`. With any one of
 them disabled, the probe fails.
 
-## M7: dropped refusal in `at_failure_list`
+### M7: dropped refusal in `at_failure_list`
 
 `test_at_failure_list_endpoints` (oracle/misuse.lsrk) tests message
 spans and file ends at, and one past, the byte length and at 2^32+1. The
 verify stage's `message_span` negative control seeds M7.
 
-## kmutate on every implementation file
+### kmutate on every implementation file
 
 `oracle/mutate.py` runs `kmutate FILE --max 40 --seed 1 --timeout 60` on
 each of the 15 implementation files. Each copy is joined and built for
@@ -186,7 +315,7 @@ decode.lsrk 32, wire.lsrk 44 and wire.lsrk 55. The rerun's counts are in
 refused, because a fault that never finishes cannot pass), and 3
 explained.
 
-## Other changes the steer asked for
+### Other changes the steer asked for
 
 - `check.sh` takes LASER, K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR
   and LASER_CACHE_DIR from the environment and names no lane or
@@ -207,7 +336,7 @@ explained.
     that the ASan runtime of the clang on PATH hangs at start. Homebrew
     LLVM 21's does.
 
-## The run
+### The run of the first round
 
 `./check.sh` at laser `3211b7981` (merged to `origin/port/exact3`
 `03cc74283` with no change to this directory), compiler `3214567e`,
