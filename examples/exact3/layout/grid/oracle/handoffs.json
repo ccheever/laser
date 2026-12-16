@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "joined": {
     "sources": [
@@ -64,9 +64,9 @@
       "frame/control.lsrk",
       "frame/slots.lsrk"
     ],
-    "approved": 3958,
-    "residual": 2134,
-    "sha256": "80b3fd67951c79c5166184573f7dd97626e186dbad3b64c2449961835984e532"
+    "approved": 3970,
+    "residual": 2140,
+    "sha256": "88466a6ca38b0f9d1c7188beeadf0fb0b80459c8c56e684f0a92af9515cbe62f"
   },
   "providers": {
     "tracks": {
@@ -104,11 +104,7 @@
       "layout/grid/src/oof.rs",
       "layout/grid/src/lib.rs"
     ],
-    "partial": {
-      "layout/grid/src/sizing.rs": [
-        "G7 saturated products differ in release. G1 use of K results and G8 mutation coverage pending. Rust supplies sibling track resolution style repeat and coverage"
-      ]
-    },
+    "partial": {},
     "lanes_cases": [
       "two_column_masonry_waterfall_and_budget_1_parity",
       "flow_tolerance_and_forward_cursor_tie_breaking",
@@ -151,7 +147,7 @@
       "refusal_sha256": "b48fcce45a1d192201afa556a414a4426e5519ef15922e59b18c1e0cf6f7e61a"
     },
     "owner": {
-      "sha256": "d75b12b7f57eaec689fe1d8d141fdb4aa9a5273cde1ee14d0f52575a1c3ea856",
+      "sha256": "22e530bb0ca9b368ce704d6c4c550ad253083086149a2180150f070e19a7bd23",
       "sites": {
         "approved": 220,
         "total": 337
@@ -164,9 +160,9 @@
         }
       },
       "walk": {
-        "sha256": "f876e50e8f0ac7f2683096d00063c8ef9b207e5583be8c0c909418dd167ebc88",
-        "approved": 70,
-        "total": 89
+        "sha256": "111ab27ca591fba107265eed001d06fc5132cbf050662615912e0974a098ed5d",
+        "approved": 80,
+        "total": 107
       }
     },
     "retirement": {
@@ -182,9 +178,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "sha256": "a43a54a216484fad7d46cc55b59e68fe7dbc77590fc55b70eb35998ca0583579",
+      "sha256": "90e3410aeb94ef505f51f642b14a48804736dd7a66a4cb97bb923acabe7ce313",
       "refusals": 1,
-      "refusal_sha256": "5c97f5187feaf021bdd4bcfc35c8b2165ce757670bd7b27d166b2e758cfe7bdb"
+      "refusal_sha256": "f8ea723efc34b6c34ca22b14105a18d1f8dfd8e4a1198830bbea5ec5261d2f06"
     },
     "traversal": {
       "principal": 36,
@@ -212,12 +208,11 @@
       "zero_answer_refused": true
     },
     "inputs": {
-      "oracle/adapter/coverage.rs": "beb9d7ee4926707bce7989e39009c75833c0718da70e80e147040e53ecdad3ce",
       "oracle/adapter/distances.rs": "d97534a5953313c7b9be87197e65dd5151c835905d62ecfd04614b4864f17628",
       "oracle/adapter/named_lines.rs": "37aee28af227e9750afbefd6fcd305c88d2bf2a771ab052b48231a13451185f0",
       "oracle/adapter/walk.rs": "c72f862c89b1cddb3a843a3a5869e59037b09f6b4e6446302265a08115490c7f",
       "oracle/baseline_probe.rs": "37a7ff052c28250d62dd4e6389805ccd2e0a60cf792d8d0147f2535ae525591c",
-      "oracle/seams.py": "92021770ecf46cd947734242c0455b8ce655fb586a79067ace1c9e9b51cf63d5",
+      "oracle/seams.py": "bc4726106894886c897debda7c4af4e0b750c4a7977ed8f15d1e1fbefed6f507",
       "oracle/walk_probe.rs": "a121f68ae30827613155e002542f22f4739128766de8c7fa60a30645f7751ab2",
       "shared/baseline.lsrk": "91d1c7b06d0a9e887145163eb7c94d2ec53bd9e0a0fc896f37cfa481db3322a1",
       "shared/baseline_owner.lsrk": "59bfed628e170ce98f7e336c9d91a6094ac12de9d2406fcdfd991d593a020375",

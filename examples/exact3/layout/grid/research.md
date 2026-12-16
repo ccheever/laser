@@ -2128,3 +2128,46 @@ target directory as the original ThinLTO reference. Cargo reused the
 path of the top-level library while the harvester still named the old
 dependencies. The lead now gives the reference build its own target
 directory for the entire run. The first run earned no integrated pass.
+
+## Placement and sizing adoption on 3214567e
+
+[observed] After the merge at 03cc742837, [placement](place/coverage.csv)
+and [sizing](sizing/coverage.csv) both publish the coverage loan. The
+[lead assembly](oracle/seams.py) builds the exact cells owner used by
+placement. It checks each adapter for the borrowed read instead of
+inserting another copy. The old owner rewrite and Rust map removal
+are gone. Both groups' installers previously expected to update the
+same two frame expressions. The [staged sizing runner](oracle/groups.py)
+verifies the installed flag and loan before running the three coverage
+controls. Skipping the lookup, replacing the reply and asking about
+the next line each broke the original grid suite.
+
+[observed] The macOS and Linux placement runs agree on the production
+sources, all 578 tests and the Wasm results. They each reject a forced
+zero delta and a skipped read. I replaced just the 40 placement owner
+sample entries with [the writer's updated sample](place/oracle/stock/linux/kmutate.tsv).
+All 40 edits failed. The lead rechecked line numbers and source text
+for all 77 sampled K files. The Linux publications ran 181 enabled
+block tests with four ignored. The macOS grid run uses this lane's
+stock 192 enabled tests with 21 ignored.
+
+[observed] The vendored cursor and scan are byte copies of cc030652dc.
+Joining the whole scan initially reported an unresolved
+`la_tree_classify_stored`. The final page classifier consumes tree
+admission code outside this solver. The join now takes every operation
+through la_text_scan_step. The walk gained ten approvals and eight
+runtime checks. The new production join has 3,970 approvals and
+2,140 retained checks. Its 313 native exports are unique. The
+[separate joined run](oracle/seam-runs/adopted.json) passed all 65 grid
+and 192 enabled block tests. The [handoff run](oracle/handoffs.json)
+again found the same assertion failure on uncached seed 1 with both
+implementations. It also matched all 56 pool and 35 release cases.
+
+[observed] The [latest integrated comparison](oracle/baselines/grid-seams/adoptcost.json)
+uses c22aa7543e. All ten workloads retained the original iteration
+counts and checksums. For the ordinary solve, the median change was
++265.54%, with ranks 4 and 12 at +255.69% and +284.77%. The control
+median was −0.51%. Peak process RSS at the median was 3,866,624 bytes
+for Rust and 4,276,224 for the K overlay. The binding counts across
+the ten workloads did not change. K and its host adapter remain
+slower on every integrated median.
