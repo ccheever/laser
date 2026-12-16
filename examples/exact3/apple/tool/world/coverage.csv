@@ -4,4 +4,4 @@ apple/tool/src/build/world_audit.rs,592,src,complete,2,admission.lsrk audit.lsrk
 apple/tool/src/build/world_audit_tests.rs,330,test,replayed,2,oracle/harvest.rs oracle/adapter/world_audit.rs,All seven cases observed and run unchanged through the native library
 apple/tool/src/build/world_target.rs,58,src,complete,2,target.lsrk manifest.lsrk storage.lsrk,K selects app.json entries and drives archive publication. Host reads via std::fs and converts the returned map
 apple/tool/src/build/world_tests.rs,830,test,replayed,2,oracle/observe.rs oracle/adapter/world.rs,All sixteen cases ran unchanged through K including both nested mounts
-apple/tool/tests/plant_life_world.rs,112,test,replayed,2,archive.lsrk oracle/integration.py oracle/controls/simulator.py,Unchanged simulator test passed with stock Rust and linked K using Bun 1.4.5. Both apps checked including Hello isolation
+apple/tool/tests/plant_life_world.rs,112,test,replayed,2,archive.lsrk oracle/integration.py oracle/controls/simulator.py,Prior stock and linked pass with Bun 1.4.5 includes Hello isolation. Audit rerun blocked at the same asset bake on stock and linked with Bun 1.4.2

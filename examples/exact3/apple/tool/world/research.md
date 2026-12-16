@@ -259,3 +259,12 @@ The earlier TOML join issue is resolved. The current [shared build
 probe](oracle/controls/join-current.json) found a separate duplicate
 numeric implementation in canvas and the engine vendor. The same
 graph with only canvas omitted built 408 sources including world.
+
+The post-audit comparison exited 0. The linked world filter passed 23
+tests and two nested mounts. The macOS dependent passed 128 tests and
+ignored 77. The Apple suite passed 645, ignored 333 and reproduced the
+same seven failures as unmodified Rust. The earlier Bun 1.4.5 package
+is now a dangling cache link. The separate simulator rerun hit the same
+Bun 1.4.2 asset bake refusal as stock, before the binary assertions.
+[The audit response](AUDIT-RESPONSE.md) distinguishes the rerun from
+the earlier complete simulator comparison.

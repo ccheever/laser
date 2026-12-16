@@ -97,3 +97,24 @@ including shader bake and verification, symbol isolation and their
 failure paths. All 40 adapter binding omissions were detected. Real
 Cargo integration uses the unmodified tests and does not use the
 recording tools.
+
+## Rerun on compiler 3214567e
+
+The full `./check.sh` exited 0 on macOS arm64. The [evidence](evidence.json)
+contains the compiler and source digests, failing test names, rejection
+witnesses and stock matches. The standalone build with all Rust and lane
+path variables unset also passed.
+
+| Stage | Observed result |
+| --- | --- |
+| Lean | 2,257 of 3,592 sites approved for the native archive and 3,253 of 4,599 for the Wasm replay |
+| Fixed corpus | 398 Rust vectors and 14 private cases passed on each of optimized, sanitized, Pilot and Wasm |
+| Explicit K mutations | All 37 refused, including 32 by the focused stage |
+| Linked world tests | All 23 passed, plus both nested mounts |
+| macOS dependent | 128 passed, 77 ignored, no failures |
+| Apple tool | 645 passed, 333 ignored, seven failed across 69 suites. Every failure matched stock by name |
+| Separate simulator test | Blocked on both builds at the same Bun version check |
+
+The current Apple and simulator Cargo exits are 101. There is no new
+linked failure. The previously observed success with Bun 1.4.5 remains
+the evidence for the complete Plant Life and Hello assertions.
