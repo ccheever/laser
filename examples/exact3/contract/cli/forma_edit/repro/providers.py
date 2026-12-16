@@ -31,6 +31,11 @@ results={'pin':os.environ['K_PIN'],'syntax':assembly,
 callbacks=cli/'session/callbacks.lsrk'
 results['session_request']='pub fn cli_compile_session_compile_path_all(' in callbacks.read_text()
 results['shared_modules']=(here.parent/'oracle/shared.txt').read_text().splitlines()
+lower=cli/'vendor/contract/lower'
+none=next(line for line in (lower/'foundation/bytes.lsrk').read_text().splitlines() if line.startswith('const CL_NONE:'))
+query=(lower/'design_rows/query.lsrk').read_text()
+request=re.search(r'(?m)^pub fn cl_rows_request\(.*(?:\n[ \t]+[^\n]*)*',query)[0]
+(dest/'row_query.lsrk').write_text(none+'\n'+request+'\n')
 for p in sorted(here.glob('*.lsrk')):
     shutil.copy(p,dest)
     provider,symbol=re.search(r'from "(.+)" import (\w+)',p.read_text()).groups()
@@ -53,4 +58,12 @@ for p in sorted(here.glob('*.lsrk')):
         results.setdefault('signatures',{})[symbol]=next(s for s in (dest/provider).read_text().splitlines() if 'fn '+symbol+'(' in s)
     print(p.name,present,r.returncode,message)
     results['probes'][p.name]=dict(symbol=symbol,present=present,exit=r.returncode,diagnostic=message)
+# Exercise both completions with the lowerer's actual request function.
+env=dict(os.environ)
+import runpy
+sdks=runpy.run_path(str(here.parent/'oracle/stage.py'))['compatible_sdks']()
+if sdks:env['SDKROOT']=str(sdks[0])
+test=json.loads(subprocess.check_output([os.environ['LASER'],'test','rows.lsrk','--json'],env=env,cwd=dest,text=True))
+assert test['ok'] and len(test['entries'])==1 and test['entries'][0]['status']=='complete'
+results['probes']['rows.lsrk']['passed']=test['passed']
 (here/'providers.json').write_text(json.dumps(results,indent=2)+'\n')

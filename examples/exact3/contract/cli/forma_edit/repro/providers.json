@@ -46,6 +46,13 @@
       "join_failed": true,
       "declarations": []
     },
+    "rows.lsrk": {
+      "symbol": "cl_rows_request",
+      "present": true,
+      "exit": 0,
+      "diagnostic": "",
+      "passed": 1
+    },
     "session.lsrk": {
       "symbol": "cli_compile_path_all",
       "present": true,
@@ -76,6 +83,7 @@
     "vendor/base/table.lsrk"
   ],
   "signatures": {
+    "cl_rows_request": "pub fn cl_rows_request(first,stale: bool,reached: u32,after: Slice[u32]) -> u32:",
     "cli_compile_path_all": "pub fn cli_compile_path_all(path: u32, mapped: bool) -> CliCompileCall:"
   }
 }
