@@ -53,9 +53,11 @@ and text generators also report their own trial counts.
 
 The overlay records margin default, parse, start_only, uniform, nonzero,
 chunk parsing and reach enabled and admit. [gate.py](oracle/gate.py)
-requires the four audited margin methods and reach_admit in the focused
-web trace and tests the missing-name check with each required call
-removed. The plan driver also requires default, chunk parsing and
+requires margin_parse and reach_admit in the stock web trace. A separate
+linked [libtest](oracle/reach_dispatch.rs) must reach all four audited
+methods and exercise both admit outcomes. Selection calls three of these
+methods internally in K, bypassing their Rust adapter entry points in
+the stock tests. The gate checks each required call with its name removed. The plan driver also requires default, chunk parsing and
 enabled. [reach_faults.py](oracle/reach_faults.py) substitutes the pinned
 Rust body of each of eight adapter entries in turn. Each run must keep
 the plan results and lose precisely the substituted dispatch. The

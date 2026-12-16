@@ -73,6 +73,11 @@ def verify():
         refused=sum(r['result']=='refused' for r in samples),compiler_rejected=compile_errors,equivalent=sum(r['result']=='SURVIVED' for r in samples),faults_by_file=dict(Counter(r['file'] for r in samples)),
         pins=dict(Counter(r['pin'] for r in samples)))
 if __name__=='__main__':
-    if sys.argv[1]=='stamp': print(json.dumps(stamp(Path(sys.argv[2]),*inputs())))
+    if sys.argv[1]=='stamp':
+        from fault import stage
+        values=inputs()
+        path=Path(sys.argv[2])
+        if len(sys.argv)>3: stage(Path(sys.argv[3]),path,values[0]+values[1])
+        print(json.dumps(stamp(path,*values)))
     elif sys.argv[1]=='archive': consolidate(Path(sys.argv[2]),sys.argv[3:])
     else: print(verify())

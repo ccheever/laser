@@ -1,0 +1,40 @@
+pub fn test_web_windows_boundary_height_css() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	if web_transition_css(property: b"x",duration: 0,easing: b"\xff",delay: 0,comma: true,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_transition_css(property: b"\xff",duration: 0,easing: b"x",delay: 0,comma: true,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_transition_css(property: b"x",duration: 0,easing: b"y",delay: 0,comma: true,edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b",x 0s y 0s"): return false
+	if web_height_choice_declaration(choice: 1,held: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_height_style(rows: rows.as_slice().take(3),css: b"",edit dst: dst.as_mut_slice())!= -3: return false
+	rows[2]=1
+	if web_height_style(rows: rows.as_slice(),css: b"",edit dst: dst.as_mut_slice())!= -3: return false
+	rows[3]=1
+	if web_height_style(rows: rows.as_slice(),css: b"x",edit dst: dst.as_mut_slice())!= -3: return false
+	if web_height_style(rows: rows.as_slice(),css: b"x\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	let prefix=b":where([data-exact-height-target]){box-sizing:border-box}:where([data-exact-height-handle]){touch-action:pan-x pinch-zoom}[data-exact-hold-height]{transition:height 0s!important}"
+	rows[0]=7
+	rows[1]=1
+	rows[3]=9
+	if web_height_style(rows: rows.as_slice(),css: b".height 0s",edit dst: dst.as_mut_slice())!=as_i64(prefix.len) or not dst.as_slice().eq_at(0,prefix): return false
+	let plain=b"[data-exact-height-target=\"7\"][data-exact-hold-height]{transition:height 1s!important}"
+	if web_height_style(rows: rows.as_slice(),css: b".height 1s",edit dst: dst.as_mut_slice())!=as_i64(prefix.len+plain.len) or not dst.as_slice().eq_at(prefix.len,plain): return false
+	rows[1]=2
+	let dynamic=b":where([data-exact-height-target=\"7\"]){--exact-height-choice:none;--exact-height-hold:height 0s}[data-exact-height-target=\"7\"][data-exact-hold-height]{transition:var(--exact-height-hold)!important}"
+	return web_height_style(rows: rows.as_slice(),css: b".height 0s",edit dst: dst.as_mut_slice())==as_i64(prefix.len+dynamic.len) and dst.as_slice().eq_at(prefix.len,dynamic)
+
+pub fn test_web_windows_boundary_spring_js() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var rows: FixedArray[u64,21]=fixed_new()
+	if web_height_script(rows: rows.as_slice().take(20),edit dst: dst.as_mut_slice())!= -3: return false
+	rows[0]=5
+	rows[1]=2
+	rows[7]=5
+	rows[8]=2
+	rows[9]=1
+	rows[14]=7
+	rows[15]=1
+	rows[16]=1
+	let n=web_height_script(rows: rows.as_slice(),edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0,b"const heightSpringRate=240,heightSpringLimit=2400,heightSpringRest=0.001,heightSpringConfigs={7:[0,0,0,0],d1:[0,0,0,0],5:true};function heightSpringConfig(target){const config=")

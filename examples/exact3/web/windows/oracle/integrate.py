@@ -54,6 +54,16 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
         return
     test('web',['--lib','--test','events','--test','grouped_list','--test','height_drag','--test','keyed-stack','--','list_window::','reach::','height_drag','overdamped_height','grouped_list','visible_display','list_free_release'])
+    # Exercise methods that the K selection code now calls internally.
+    # No existing source test or test filter is changed.
+    lib=tree/'web/src/lib.rs'
+    original=lib.read_text()
+    probe=Path('oracle/reach_dispatch.rs').resolve()
+    try:
+        lib.write_text(original+f'\n#[cfg(test)] #[path = "{probe}"] mod windows_checks;\n')
+        test('admission',['--lib','--','--exact','windows_checks::reach_dispatch'])
+    finally:
+        lib.write_text(original)
     from drag_publish import publish
     products,calls=publish(work,tree,env,runner,True)
     expected=json.loads(Path('oracle/drag_products.json').read_text())

@@ -19,7 +19,12 @@ def select(path,quick,body):
     owned=set(declaration.findall(path.read_text()))
     selected=set()
     seen=set()
-    for name in blocks:
+    def priority(name):
+        if not name.startswith('test_'): return 0
+        if name.startswith('test_web_windows_boundary_'): return 1
+        return 2
+    order=sorted(blocks,key=priority)
+    for name in order:
         if not name.startswith('test_'): continue
         need=closure([name])
         uses=need & owned
@@ -28,7 +33,7 @@ def select(path,quick,body):
         selected.update(need)
         seen.update(uses)
     assert seen,path
-    joined=''.join(blocks[name] for name in blocks if name in selected)
+    joined=''.join(blocks[name] for name in order if name in selected)
     used=set(re.findall(r'\b\w+\b',joined))
     imports=''
     for line in body[:sites[0].start()].splitlines():
@@ -37,3 +42,24 @@ def select(path,quick,body):
         keep=[n for n in names.split(', ') if n in used]
         if keep: imports+=src+' import '+', '.join(keep)+'\n'
     return imports+joined
+
+
+def stage(folder,path,body):
+    # The copy needs only this unchanged implementation, its selected
+    # tests and their dependencies. Check reconstruction byte for byte.
+    import shutil
+    from probe import declarations,render
+    folder.mkdir(parents=True,exist_ok=True)
+    shutil.copy(path,folder)
+    shutil.copy('oracle/probe.py',folder)
+    text=path.read_text()
+    for mode in ['quick','all']:
+        original=select(path,mode=='quick',body)
+        template=original
+        for name,part in declarations(text).items():
+            if part in template: template=template.replace(part,'#include '+name,1)
+        assert '#include ' in template and render(template,text)==original,path
+        for module in ('types','digest'):
+            if f'from "{module}.lsrk"' in original:
+                shutil.copy(folder.parent.parent/(module+'.lsrk'),folder)
+        (folder/(mode+'.template')).write_text(template)

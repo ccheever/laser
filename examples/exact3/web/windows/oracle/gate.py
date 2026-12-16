@@ -4,14 +4,16 @@ from pathlib import Path
 from batches import panic_cases
 
 REACH={'margin_parse','margin_start_only','margin_uniform','margin_nonzero','reach_admit'}
-WEB=REACH|set('pitch scope classify window height height_scan sheet runs cards program reach walk links view_events publish_window parse validate neutral bodies compact media'.split())
+WEB={'reach_admit','margin_parse'}|set('pitch scope classify window height height_scan sheet runs cards program reach walk links view_events publish_window parse validate neutral bodies compact media'.split())
 DRAG={'target','choice','height_style','height_script'}
 
 def misses(calls,required):
     return sorted(required-{k for k,v in calls.items() if v>0})
 
 def check_dispatch(stage):
-    stage['missing_dispatch']=misses(stage['web']['observed'],WEB)+misses(stage['drag']['observed'],DRAG)
+    stage['missing_dispatch']=(misses(stage['web']['observed'],WEB)
+        +misses(stage['admission']['observed'],REACH|{'reach_enabled','margin_default'})
+        +misses(stage['drag']['observed'],DRAG))
 
 def compare(suite,names):
     actual=suite['failed_tests']
@@ -32,7 +34,7 @@ def assess(stage,stock):
         assert names,path
         return names
     expected={
-        'web':set(),'published':set(),
+        'web':set(),'admission':set(),'published':set(),
         'keyed':set(stock['keyed-stack']['failed_tests']),
         'painted':set(stock['pixels']['failed_tests']),
         'dependent':baseline('exact-web-routes-check'),
@@ -45,7 +47,7 @@ def assess(stage,stock):
     for name in ('drag','published'):
         if stage[name].get('differences') or not stage[name].get('matching_files'):
             failures.append(name+' products')
-    for name in ('web','published'):
+    for name in ('web','admission','published'):
         if not stage[name].get('passed'): failures.append(name+' empty')
     if stage['drag']['exit']: failures.append('drag')
     if any(not b['complete'] for b in stage['crate']['batches']): failures.append('incomplete batch')
@@ -61,5 +63,6 @@ def controls():
     assert not compare(dict(case,summaries=0),['a'])
     assert not compare(dict(case,exit=1),['a'])
     assert not compare(dict(case,exit=0,failed=0,failed_tests=[]),['a'])
-    for entry in WEB:
-        assert misses(dict.fromkeys(WEB-{entry},1),WEB)==[entry]
+    for required in (WEB,REACH,DRAG):
+        for entry in required:
+            assert misses(dict.fromkeys(required-{entry},1),required)==[entry]

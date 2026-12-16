@@ -54,3 +54,18 @@ pub fn test_web_windows_boundary_expression() -> bool:
 	if text[0]!=48: return false
 	let size=web_windows_expression(edit dst: text.as_mut_slice(),p: 0,bits: f64_to_bits(2.0),percent: true,port: b"x")
 	return size==9 and text.as_slice().eq_at(0,b"2*(x/100)")
+
+pub fn test_web_windows_boundary_space() -> bool:
+	facets fuel
+	for i in 0..<256:
+		let white=i==9 or i==10 or i==12 or i==13 or i==32
+		if web_windows_space(as_u8(i))!=white: return false
+	return true
+
+pub fn test_web_windows_boundary_suffix() -> bool:
+	facets fuel
+	var pair: FixedArray[u64,2]=fixed_new()
+	if web_margin_parse(value: b"2qx",edit lengths: pair.as_mut_slice())!=0: return false
+	if web_margin_parse(value: b"2py",edit lengths: pair.as_mut_slice())!=0: return false
+	if web_margin_parse(value: b"2Px",edit lengths: pair.as_mut_slice())!=1: return false
+	return web_windows_boundary_chunk(s: b"1e308px",tag: 1,bits: 0x7fe1ccf385ebc8a0)
