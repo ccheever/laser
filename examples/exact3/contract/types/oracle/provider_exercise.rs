@@ -2,7 +2,7 @@ use exact_plan::Stdlib;
 
 pub(super) fn observe() {
     assert_eq!(Stdlib::ALL.len(), 63);
-    for &entry in Stdlib::ALL {
+    for entry in Stdlib::ALL {
         let name = entry.name();
         #[cfg(ct_candidate)]
         {
