@@ -4,7 +4,7 @@ fn scheduled(
     player: Player,
     id: Option<&str>,
     names: &[String],
-    points: &[(ViewId, ActivePointer)],
+    points: &[pt::PtContact],
     value: [f32; 2],
     hold: u64,
     mut payload: Option<Vec<u8>>,
@@ -49,14 +49,14 @@ fn scheduled(
             0 => InputKind::Pressed(names[i].clone()),
             1 => InputKind::Released(names[i].clone()),
             3 => {
-                let (view, ap) = points[i];
+                let ap = points[i];
                 InputKind::Pointer(make_pointer(
-                    view,
+                    ViewId(ap.view),
                     PointerPhase::Cancel,
-                    ap.pos_px[0],
-                    ap.pos_px[1],
-                    ap.view_size_px,
-                    ap.scale,
+                    f32::from_bits(ap.x),
+                    f32::from_bits(ap.y),
+                    [ap.width, ap.height],
+                    f32::from_bits(ap.scale),
                 )?)
             }
             5 => InputKind::Axis(names[i].clone(), value),
@@ -74,11 +74,12 @@ fn scheduled(
         });
     }
     let result = self.admit_events(events);
-    match pt::pt_commit(d[1] as u32, result.is_ok()).unwrap() {
-        9 => return result,
-        8 => (),
-        op if op & 16 != 0 => self.commit_input(op & 15, player, id, names[0].as_bytes()),
-        op => self.commit_input(op, player, id, &[]),
-    }
-    Ok(())
+    self.submit(
+        d[1] as u32,
+        result.is_ok(),
+        player,
+        id,
+        names.first().map_or("", String::as_str),
+    );
+    result
 }

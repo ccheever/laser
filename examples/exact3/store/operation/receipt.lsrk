@@ -8,6 +8,9 @@ pub fn op_from_hex(src: Slice[u8], edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	certify no_alloc
 	if src.len!=64 or dst.len!=32: return false
+	// base_unhex also accepts a leading plus on a two-byte pair.
+	for i in 0..<32:
+		if src[2*i]==43: return false
 	var decoded: FixedArray[u8,32]=fixed_new()
 	if base_unhex(s: src, edit dst: decoded.as_mut_slice())!=32: return false
 	for i in 0..<32:

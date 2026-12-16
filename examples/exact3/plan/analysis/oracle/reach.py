@@ -7,7 +7,7 @@ sys.path.insert(0, str(src))
 from join import modules, join
 
 suites = dict(modules)
-suites['production'] = modules['delivery'].replace('oracle/linked','authority') + ' oracle/production_test'
+suites['production'] = modules['delivery'].replace('linked','authority') + ' oracle/production_test'
 suites['page'] += ' oracle/refusal'
 for name in suites:
     if (src/'oracle'/('private_'+name+'.lsrk')).exists():

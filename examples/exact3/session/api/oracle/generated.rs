@@ -205,6 +205,118 @@ fn check_value(input: &[u8], actual: &[u8], expected: &[u8], case: usize) {
     assert_eq!(normalized, expected, "case {case} {input:?} {actual:?}");
 }
 
+// Feed K the same map events Serde sees, including ignored and duplicate
+// keys. The unmodified derives decide acceptance and the output order.
+fn visitor(seed: u64) {
+    let (tag, names, values): (u32, &[&str], &[&str]) = if seed & 1 == 0 {
+        (41, &["result", "text", "findings"], &["1", r#""a""#, "[]"])
+    } else {
+        (
+            40,
+            &[
+                "handle",
+                "kind",
+                "host",
+                "url",
+                "started_at_ms",
+                "state",
+                "stage",
+                "stage_elapsed_ms",
+                "verdict",
+            ],
+            &[
+                r#""h""#, r#""t""#, r#""a""#, r#""/""#, "7", r#""s""#, r#""x""#, "9", "null",
+            ],
+        )
+    };
+    let mut order: Vec<_> = (0..names.len()).collect();
+    order.rotate_left((seed >> 3) as usize % names.len());
+    if seed & 2 != 0 {
+        order.reverse();
+    }
+    let at = (seed >> 17) as usize % names.len();
+    match (seed >> 32) % 4 {
+        0 => {
+            order.remove(at);
+        }
+        1 => {
+            order.push(at);
+        }
+        2 => {
+            order.insert(at, names.len());
+        }
+        _ => {}
+    }
+    let mut f = k::SaFields { seen: 0 };
+    let mut pairs = Vec::new();
+    let mut duplicate = false;
+    for slot in order {
+        let name = names.get(slot).copied().unwrap_or("unused");
+        let value = values.get(slot).copied().unwrap_or("0");
+        pairs.push(format!(r#""{name}":{value}"#));
+        let got = k::sa_visit(tag, 1, name.as_bytes(), 0, &mut f).unwrap();
+        if got > 100 {
+            duplicate = true;
+        } else {
+            assert_eq!(got as usize, if slot == names.len() { 0 } else { slot + 1 });
+        }
+    }
+    let raw = format!("{{{}}}", pairs.join(","));
+    let stock = if tag == 40 {
+        serde_json::from_str::<WorkHandle>(&raw).map(|v| serde_json::to_string(&v).unwrap())
+    } else {
+        serde_json::from_str::<OpenVerdict>(&raw).map(|v| serde_json::to_string(&v).unwrap())
+    };
+    let accepted = !duplicate && k::sa_visit(tag, 3, &[], 0, &mut f).unwrap() == 0;
+    assert_eq!(accepted, stock.is_ok(), "{raw}");
+    if let Ok(expected) = stock {
+        f.seen = 0;
+        pairs.clear();
+        let size = k::sa_visit(tag, 4, &[], 0, &mut f).unwrap() as usize;
+        assert_eq!(size, names.len());
+        for _ in 0..size {
+            let at = k::sa_visit(tag, 0, &[], 0, &mut f).unwrap() as usize - 1;
+            pairs.push(format!(r#""{}":{}"#, names[at], values[at]));
+        }
+        assert_eq!(k::sa_visit(tag, 0, &[], 0, &mut f).unwrap(), 0);
+        assert_eq!(expected, format!("{{{}}}", pairs.join(",")));
+    }
+}
+
+fn ordinary_fields(seed: u64) {
+    let second = seed.rotate_left(31);
+    let mut fields = k::SaFields { seen: 0 };
+    let rev = Revisions {
+        engine: seed,
+        presented: second,
+    };
+    let mut parts = Vec::new();
+    for _ in 0..2 {
+        parts.push(match k::sa_struct(58, 0, &[], 0, &mut fields).unwrap() {
+            1 => format!(r#""engine":{seed}"#),
+            2 => format!(r#""presented":{second}"#),
+            other => panic!("unexpected field {other}"),
+        });
+    }
+    assert_eq!(k::sa_struct(58, 0, &[], 0, &mut fields).unwrap(), 0);
+    assert_eq!(
+        format!("{{{}}}", parts.join(",")),
+        serde_json::to_string(&rev).unwrap()
+    );
+    fields.seen = 0;
+    let key = ["target", "message", "ignored", "targetX"][(seed as usize >> 4) & 3];
+    let mut raw = format!(r#"{{"message":"{seed}""#);
+    raw.push_str(&format!(r#","{key}":false}}"#));
+    assert_eq!(k::sa_struct(50, 1, b"message", 0, &mut fields).unwrap(), 2);
+    let slot = k::sa_struct(50, 1, key.as_bytes(), 0, &mut fields).unwrap();
+    let valid = slot <= 2 && k::sa_struct(50, 3, &[], 0, &mut fields).unwrap() == 0;
+    assert_eq!(
+        valid,
+        serde_json::from_str::<EditRefused>(&raw).is_ok(),
+        "{raw}"
+    );
+}
+
 fn main() {
     let large_keys = large_maps();
     let (mut typed_ok, mut escaped) = (0, 0);
@@ -319,6 +431,13 @@ fn main() {
             turn.to_string().as_bytes(),
             "case {i} {turn:?}"
         );
+        let rendered = k::sa_format(54, &src, &mut tape, &mut nodes, &mut text, &mut dst).unwrap();
+        assert_eq!(rendered, n, "format case {i} {turn:?}");
+        assert_eq!(
+            &dst[..rendered as usize],
+            turn.to_string().as_bytes(),
+            "format {i}"
+        );
         let mut wire = Vec::new();
         send(&mut wire, &turn).unwrap();
         let n = k::sa_send(&src, &mut dst).unwrap();
@@ -354,7 +473,27 @@ fn main() {
         assert_eq!(n, raw.len() as i64, "case {i} {source}");
         assert_eq!(&dst[..n as usize], raw, "case {i} {source}");
         preserved += 1;
+        ordinary_fields(seed);
+        visitor(seed);
         let (kind, src) = positional(seed);
+        let name = match kind {
+            10 => std::any::type_name::<Request>(),
+            49 => std::any::type_name::<Ended>(),
+            77 => std::any::type_name::<Noded>(),
+            39 => std::any::type_name::<DeliveryReport>(),
+            75 => std::any::type_name::<ProvenanceExpired>(),
+            40 => std::any::type_name::<WorkHandle>(),
+            41 => std::any::type_name::<OpenVerdict>(),
+            _ => unreachable!(),
+        };
+        let mut plan = k::SaPlan {
+            kind: 0,
+            capacity: 0,
+            scratch: 0,
+        };
+        assert!(k::sa_plan(name.as_bytes(), i % 2 == 0, src.len() as u32, 0, &mut plan).unwrap());
+        assert_eq!(plan.kind, kind | if i % 2 == 0 { 1 << 31 } else { 0 });
+        assert_eq!(plan.capacity as usize, src.len() + 32);
         let expected = match kind {
             10 => typed::<Request>(&src),
             49 => typed::<Ended>(&src),
@@ -390,7 +529,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "cases={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
+        "cases={count} visits={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
         count - typed_ok
     );
 }

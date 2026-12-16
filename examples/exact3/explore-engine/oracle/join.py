@@ -4,7 +4,17 @@ import re
 
 def source():
     pieces = [Path(f).read_text() for f in Path('oracle/order').read_text().splitlines()]
-    return '\n'.join(re.sub(r'(?m)^from "[^"]+" import [^\n]+','',p) for p in pieces)
+    # Only the private writer helpers are needed from these larger providers.
+    for module, helpers in [('plan/values/num_writer', ['num_byte','num_char']),
+                            ('kernel/style/position_try', ['ks_append'])]:
+        body=Path('vendor',module+'.lsrk').read_text()
+        for helper in helpers:
+            pieces.append(re.search(r'(?m)^fn '+helper+r'\([^\n]+\n(?:\t[^\n]+\n)+', body)[0])
+    # The generated root imports the single definition used by all consumers.
+    imports=sorted(set(re.findall(r'(?m)^from "fields.lsrk" import (Ee\w+)$','\n'.join(pieces))))
+    assert imports
+    header=''.join('from "fields.lsrk" import '+name+'\n' for name in imports)
+    return header+'\n'.join(re.sub(r'(?m)^from "[^"]+" import [^\n]+','',p) for p in pieces)
 
 def cases():
     return ''.join(Path('oracle',p).read_text() for p in
@@ -21,7 +31,7 @@ def audit(text):
     needles=re.findall(r'\.eq_at\([^,]+,\s*([^)]*)\)',code)
     assert all(k=='BYTE_LITERAL' for k in needles),needles
     assert not re.search(r'Slice\[i64\]|arena_new\(',code)
-    widths={'u8':1,'u32':4,'i32':4,'u64':8,'i64':8,'f32':4,'f64':8}
+    widths={'EeEffect':16,'u8':1,'u32':4,'i32':4,'u64':8,'i64':8,'f32':4,'f64':8}
     sizes=[sum(widths[t]*int(n) for t,n in re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',fn))
            for fn in re.split(r'(?m)^(?:pub )?fn ',code)]
     assert max(sizes)<1048576

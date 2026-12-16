@@ -1,0 +1,27 @@
+// Plan and ExactApp are owned by their providers. Android retains
+// only the current operation and the next boot continuation.
+pub record AhAppRegistration:
+	op: u32
+	ready: bool
+
+pub fn ah_app_create() -> AhAppRegistration:
+	return AhAppRegistration(op:1,ready:false)
+
+pub fn ah_app_find(s: AhAppRegistration) -> u32:
+	return s.op
+
+pub fn ah_app_complete(edit s: AhAppRegistration,ok: bool) -> unit:
+	let op=s.op
+	s.op=0
+	if ok:
+		if op==1: s.op=2
+		else if op==2:
+			s.op=3
+			s.ready=true
+		else if op==4 and s.ready: s.op=5
+		else if op==5 and s.ready: s.op=6
+
+pub fn ah_app_window(edit s: AhAppRegistration) -> bool:
+	if not s.ready or s.op!=3: return false
+	s.op=4
+	return true

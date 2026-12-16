@@ -1,0 +1,16 @@
+from "envguard.lsrk" import AhEnvLease, ah_env_create, ah_env_find, ah_env_reply, ah_env_release
+
+@export_abi
+pub fn ah_vm_query(vm: bool) -> u32:
+	return ah_env_find(s:ah_env_create(vm:))
+
+@export_abi
+pub fn ah_vm_complete(op: u32,status: i32,present: bool) -> u32:
+	var s=AhEnvLease(op:)
+	ah_env_reply(edit s:,success:status==0,present:)
+	return ah_env_find(s:)
+
+@export_abi
+pub fn ah_vm_release(op: u32) -> bool:
+	var s=AhEnvLease(op:)
+	return ah_env_release(edit s:)

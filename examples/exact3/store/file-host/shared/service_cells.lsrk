@@ -1,0 +1,20 @@
+from "types.lsrk" import FhService, FhRequest
+
+// One pair per Handle. Initialize with fh_service_default and fh_begin.
+// Publish an attempted service transition even on a refusal. Publish a
+// measured batch only after fh_measure accepts its complete window.
+pub record ServiceCells:
+	service: FhService
+	request: FhRequest
+
+pub fn cells_open(service: FhService, request: FhRequest) -> ServiceCells:
+	return ServiceCells(service:,request:)
+
+pub fn cells_measure(edit cells: ServiceCells, measured: FhRequest, valid: bool) -> bool:
+	if not valid: return false
+	cells.request=measured
+	return true
+
+pub fn cells_service(edit cells: ServiceCells, next: FhService) -> u64:
+	cells.service=next
+	return next.owed

@@ -1,0 +1,7 @@
+// Shared records are also the Rust binding's carriers. A zeroed state is idle.
+pub record AshFrame:
+	resumed: bool
+	window: bool
+	loss_waits: bool
+	save_suffix: u32
+	overflow: u64

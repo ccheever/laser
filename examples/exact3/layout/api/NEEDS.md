@@ -34,3 +34,23 @@ The client can now bind these providers at `LaLayoutOffer` and
 return `LaSolverReply` against the job's active loan. The checked
 two-leaf examples exercise only one column or one flex line.
 The CLI's separate Monospace request belongs to kernel/style.
+
+## Prepared inline cores
+
+layout/block owns PreparedCoreCache and the prepared core behind each
+dense handle. Its shaping/cache.lsrk supplies lb_cache_open,
+lb_cache_apply and lb_cache_close. The shared slot can invoke all three
+now. The block owner still needs to bind the returned eviction events
+and the two retired collections to its live payloads and to the arena's
+release queue. Preserve the reference to the old core on a replacement
+until retirement is scheduled. This serves layout/api/src/job.rs and
+layout/api/src/lines.rs (2,068 lines combined). Use the same slot for
+a session and pass absence to paths that do not support inline caching.
+
+## Device and manifest providers
+
+The two Metal requests in SEAMS.tsv rely on gpu/device for the live
+native preflight image and gpu/manifest for validation of persistent
+records. See gpu/metal/NEEDS.md for the canonical owners. The shared
+projections are for the Metal consumer only. The layout production
+join has no GPU dependency.

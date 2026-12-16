@@ -1,9 +1,13 @@
 file	line	was	became	reason
-buffer.lsrk	134	>	>=	At equality the merged exclusive bound is already the same unsigned value. The extra assignment leaves every byte unchanged.
-buffer.lsrk	205	>	>=	An equal extent writes the existing unsigned extent. No other field or branch uses the comparison.
 geometry.lsrk	4	>	>=	No valid encoding yields 0xffffffff. The all-white sentinel exceeds MAX_OBJECT_ID and encode returns the tagged overflow above 32 bits.
-windows.lsrk	12	>=	>	At x equal to width, clipping gives zero columns. The done guard returns the identical empty window before division.
-windows.lsrk	12	>=	>	At y equal to height, clipping gives zero rows. The done guard returns the identical empty window before division.
-windows.lsrk	20	>	>=	At count equal to the caller limit the additional assignment writes that same count.
-windows.lsrk	21	>	>=	At count equal to the pixel limit the additional assignment writes the same unsigned value.
-windows.lsrk	21	1073741823	1073741822	Only the guard changes. The extra case assigns 1073741823 to an already equal count. A span of 1073741824 is separately tested.
+layout.lsrk	13	next.status!=0	false	Once a failure is latched idp_prepare returns the same state, no further row can be published, and idp_finish returns the same failure. The early return only saves visits.
+insert.lsrk	6	16843008	16843009	A weaker maximum admits one extra word outside the contract. All radix page sizes are divisible by 256 and at most 16,843,008.
+insert.lsrk	11	768	767	Weakening the loan contract by one word has no effect on valid calls. The caller always lends the complete three pages from idp_index_room.
+envelope.lsrk	11	8	7	The omitted last header byte is zero and the fixed array is already zero initialized.
+buffer.lsrk	135	>	>=	The extra assignment on equality writes the identical unsigned bin coordinate.
+buffer.lsrk	206	>	>=	The extra assignment on equality leaves the greatest extent unchanged.
+windows.lsrk	13	>=	>	At x equal to width, clipping gives zero columns. The done guard returns the identical empty window before division.
+windows.lsrk	13	>=	>	At y equal to height, clipping gives zero rows. The done guard returns the identical empty window before division.
+windows.lsrk	21	>	>=	At count equal to the caller limit the additional assignment writes that same count.
+windows.lsrk	22	>	>=	At count equal to the pixel limit the additional assignment writes the same unsigned value.
+windows.lsrk	22	1073741823	1073741822	Only the guard changes. The extra case assigns 1073741823 to an already equal count. A span of 1073741824 is separately tested.

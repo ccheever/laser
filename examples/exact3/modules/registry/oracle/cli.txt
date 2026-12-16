@@ -1,0 +1,3 @@
+2 "Usage: export-declarations (writes the registry declarations directory)\n"
+3 "Usage: export-declarations (writes the registry declarations directory)\n"
+8 "Usage: export-declarations (writes the registry declarations directory)\n"

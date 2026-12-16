@@ -1,0 +1,228 @@
+// A fix packs its kind in the low byte, with a schema role index above.
+// 1 bare, 2 spelling, 3 accent, 4 wash, 5 unknown. Zero is no edit.
+fn cl_values_role_index(word: Slice[u8], alias, near: bool) -> u32:
+  let roles=sc_group(b"colors")
+  let size=sc_len(roles)
+  var found=CL_NONE
+  var col: u32=0
+  if alias: col=1
+  for i in 0..<size:
+    let p=sc_child(p: sc_child(p: roles, i:), i: col)
+    let candidate=SC_ROM.tail(p+5).take(sc_len(p))
+    if near:
+      if cl_spelling_edit(name: word, candidate:):
+        if found!=CL_NONE: return CL_NONE
+        found=i
+    else if candidate.len!=0 and sc_ci(a: word, b: candidate): return i
+  return found
+
+fn cl_values_system(index: u32) -> bool:
+  let p=sc_child(p: sc_role_of(index), i: 0)
+  return SC_ROM[p+5]>=65 and SC_ROM[p+5]<=90
+
+fn cl_values_near(word: Slice[u8]) -> u32:
+  if word.len>64: return CL_NONE
+  var lower: FixedArray[u8,64]=fixed_new()
+  for i in 0..<word.len:
+    if word[i]>127: return CL_NONE
+    lower[i]=sc_lower(word[i])
+  let s=lower.as_slice().take(word.len)
+  return cl_values_role_index(word: s, alias: false, near: true)
+
+fn cl_values_role_fix(word: Slice[u8], colour: bool) -> u32:
+  let exact=cl_values_role_index(word:, alias: false, near: false)
+  if exact!=CL_NONE and not cl_values_system(exact): return (exact<<8)|1
+  if not colour: return 0
+  var start: u32=0
+  if word.len>=7 and sc_ci(a: word.take(7), b: b"-exact-"):
+    start=7
+  else if word.len>=14 and sc_ci(a: word.take(14), b: b"-apple-system-"):
+    if cl_values_role_index(word:, alias: true, near: false)!=CL_NONE: return 0
+    start=14
+  else:
+    return 0
+  let name=word.tail(start)
+  let index=cl_values_role_index(word: name, alias: false, near: false)
+  if start==7 and index!=CL_NONE and not cl_values_system(index): return 0
+  var offset: u32=0
+  if name.len>=7 and sc_ci(a: name.take(7), b: b"system-"): offset=7
+  let bare=name.tail(offset)
+  if sc_ci(a: bare, b: b"tint") or sc_ci(a: bare, b: b"accent") or sc_ci(a: bare, b: b"tint-color") or sc_ci(a: bare, b: b"accent-color"): return 3
+  if sc_ci(a: bare, b: b"tint-background") or sc_ci(a: bare, b: b"accent-background"): return 4
+  var chosen=cl_values_role_index(word: bare, alias: false, near: false)
+  if chosen==CL_NONE: chosen=cl_values_near(name)
+  if chosen==CL_NONE: chosen=cl_values_near(bare)
+  if chosen==CL_NONE: return 5
+  return (chosen<<8)|2
+
+@export_abi
+pub fn cl_edits_role_hint(text: Slice[u8], colour: bool, edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if result.len<3 or not cl_text(text): return CL_NONE
+  var i: u32=0
+  var a=CL_NONE
+  while true:
+    var c: u32=32
+    var next=i
+    if i<text.len:
+      let scalar=base_scalar(s: text, at: i)
+      c=as_u32(scalar)
+      next=as_u32(scalar>>32)
+    if base_whitespace(c) or c==44 or c==40 or c==41:
+      if a!=CL_NONE and c!=40:
+        let fix=cl_values_role_fix(word: text.take(i).tail(a), colour:)
+        if fix!=0:
+          result[0]=a
+          result[1]=i
+          result[2]=fix
+          return 1
+      a=CL_NONE
+    else if a==CL_NONE:
+      a=i
+    if i==text.len: break
+    i=next
+  return 0
+
+@export_abi
+pub fn cl_edits_shifted(edit hint: Slice[u32], offset: u32) -> bool:
+  if hint.len<3 or hint[0]>hint[1] or hint[1]>CL_NONE-offset: return false
+  hint[0]+=offset
+  hint[1]+=offset
+  return true
+
+fn cl_values_spelled(fix: u32, edit dst: Slice[u8]) -> u32:
+  let kind=fix&255
+  if kind==3 or kind==4: return cl_put(edit dst:, pos: 0, part: b"AccentColor")
+  if kind==5: return 0
+  let index=fix>>8
+  let p=sc_child(p: sc_role_of(index), i: 0)
+  if p==0 or kind==0 or kind>5: return CL_NONE
+  var start: u32=0
+  if not cl_values_system(index): start=cl_put(edit dst:, pos: 0, part: b"-exact-")
+  return cl_put(edit dst:, pos: start, part: SC_ROM.tail(p+5).take(sc_len(p)))
+
+@export_abi
+pub fn cl_edits_clause(word: Slice[u8], fix: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(word): return CL_NONE
+  var tmp: FixedArray[u8,128]=fixed_new()
+  let n=cl_values_spelled(fix:, edit dst: tmp.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  let role=tmp.as_slice().take(n)
+  let kind=fix&255
+  if kind==1: return cl_values_fmt(edit dst:, fmt: b"write `\x02` for `\x01` (LLP 1081)", a: word, b: role, c: b"")
+  if kind==2: return cl_values_fmt(edit dst:, fmt: b"write `\x02` for `\x01`, which is not a role (the roles: `contract vocab color`)", a: word, b: role, c: b"")
+  if kind==3: return cl_values_fmt(edit dst:, fmt: b"write `AccentColor` for `\x01`, which is not a role", a: word, b: role, c: b"")
+  if kind==4: return cl_values_fmt(edit dst:, fmt: b"write `AccentColor` (the full accent) or `Highlight` (a tinted wash) for `\x01`, which is not a role", a: word, b: role, c: b"")
+  return cl_values_fmt(edit dst:, fmt: b"`\x01` is not a role (the roles: `contract vocab color`)", a: word, b: role, c: b"")
+
+@export_abi
+pub fn cl_edits_lead(attr, text, word: Slice[u8], hint: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if hint.len<3 or hint[0]>hint[1] or hint[1]>text.len: return CL_NONE
+  let before=text.take(hint[0])
+  let after=text.tail(hint[1])
+  if not cl_text(attr) or not cl_text(before) or not cl_text(after) or not cl_text(word): return CL_NONE
+  let fix=hint[2]
+  var tmp: FixedArray[u8,128]=fixed_new()
+  let n=cl_values_spelled(fix:, edit dst: tmp.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  let role=tmp.as_slice().take(n)
+  let kind=fix&255
+  if kind==5: return cl_values_fmt(edit dst:, fmt: b"choose a role (the roles: `contract vocab color`): `\x01` is not one", a: word, b: role, c: b"")
+  var pos=cl_values_format(edit dst:, pos: 0, fmt: b"write `\x01=\x22\x02\x03\x04\x22`", a: attr, b: before, c: role, d: after, e: b"", f: b"")
+  if kind==1: return cl_put(edit dst:, pos:, part: b": a role is spelled `-exact-<role>` (LLP 1081; the roles: `contract vocab color`)")
+  if kind==3: pos=cl_put(edit dst:, pos:, part: b", the accent")
+  if kind==4:
+    pos=cl_values_format(edit dst:, pos:, fmt: b" for the full accent, or `\x22\x01Highlight\x02\x22` for a tinted wash", a: before, b: after, c: b"", d: b"", e: b"", f: b"")
+  return cl_values_format(edit dst:, pos:, fmt: b": `\x01` is not a role (the roles: `contract vocab color`)", a: word, b: b"", c: b"", d: b"", e: b"", f: b"")
+
+fn cl_values_edit(n: u32) -> u64:
+  return cl_values_height_result(tag: 1, n:)
+
+fn cl_values_starts(text, prefix: Slice[u8]) -> bool:
+  return text.len>=prefix.len and sc_ci(a: text.take(prefix.len), b: prefix)
+
+fn cl_values_display_edit(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let lead=b"`display=\x22\x01\x22` is not a `display` here (block, flex, grid or none): \x02"
+  if cl_same(a: text, b: b"inline") or cl_same(a: text, b: b"inline-block"):
+    return cl_values_edit(cl_values_fmt(edit dst:, fmt: lead, a: text, b: b"a box here is a block, or a flex or grid item; an item of a `row` (`display=\x22flex\x22`) is as wide as its content, as an inline-block is, so leave `display` off there, and in block flow put the box in a `row`; a `text` inside a `text` is a run of its line", c: b""))
+  if cl_same(a: text, b: b"inline-flex") or cl_same(a: text, b: b"inline-grid"):
+    return cl_values_edit(cl_values_fmt(edit dst:, fmt: lead, a: text, b: b"write `display=\x22flex\x22` (or `grid`), and to size it to its content make it an item of a `row`", c: b""))
+  if cl_same(a: text, b: b"list-item"):
+    return cl_values_edit(cl_values_fmt(edit dst:, fmt: lead, a: text, b: b"a list here draws no marker; a bullet is a `text \x22\xe2\x80\xa2\x22` before the item's text in a row", c: b""))
+  return 0
+
+fn cl_values_digits(s: Slice[u8]) -> bool:
+  if s.len==0: return false
+  for i in 0..<s.len:
+    if s[i]<48 or s[i]>57: return false
+  return true
+
+fn cl_values_quoted_number(s: Slice[u8]) -> bool:
+  var i: u32=0
+  if s.len!=0 and s[0]==45: i=1
+  for p in i..<s.len:
+    if s[p]==46: return cl_values_digits(s.take(p).tail(i)) and cl_values_digits(s.tail(p+1))
+  return cl_values_digits(s.tail(i))
+
+// A tag of 2 requests a design fold. Replies are bytes, one per complete
+// candidate. A tag of 3 requests a numeric probe with the bits in number[0].
+// Probe bytes are one per style row, 1 for success and 2 for refusal.
+@export_abi
+pub fn cl_edits_value(name, text: Slice[u8], literal: bool, error: u32, folds, probes: Slice[u8], count: u32, edit number: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not literal: return 0
+  if not cl_text(name) or not cl_text(text): return CL_TAGS_BAD
+  var start: u32=0
+  var k: u32=0
+  while text.len-start>=10:
+    if not cl_same(a: text.tail(start).take(10), b: b"color-mix("):
+      start+=1
+      continue
+    var end=start+10
+    var depth: u32=1
+    while end<text.len and depth!=0:
+      if text[end]==40: depth+=1
+      if text[end]==41: depth-=1
+      end+=1
+    if depth!=0: break
+    let mix=text.take(end).tail(start)
+    if k>=folds.len:
+      return cl_values_height_result(tag: 2, n: cl_values_fmt(edit dst:, fmt: b"forma t\x0a\x0atheme\x0a  mixed = \x01\x0a", a: mix, b: b"", c: b""))
+    if folds[k]==1:
+      let n=cl_values_format(edit dst:, pos: 0, fmt: b"declare the mix as a token in app.forma's `theme` (a new app.forma's first line is `forma <name>`), `mixed = \x01`, and write `\x22\x02mixed\x03\x22` for `\x22\x04\x22` in `\x05`: the build folds `color-mix()` only over the design's tokens, as `color-mix(in srgb, <token> 35%, transparent)`, and a mix of colours alone is no colour a host reads", a: mix, b: text.take(start), c: text.tail(end), d: text, e: name, f: b"")
+      return cl_values_edit(n)
+    k+=1
+    start=end
+  let t=cl_tags_trim(text)
+  let s=text.take(as_u32(t)).tail(as_u32(t>>32))
+  if cl_same(a: name, b: b"display"):
+    let result=cl_values_display_edit(text: s, edit dst:)
+    if result!=0: return result
+  if cl_same(a: name, b: b"font-size"):
+    if cl_values_starts(text: s, prefix: b"min(") or cl_values_starts(text: s, prefix: b"max(") or cl_values_starts(text: s, prefix: b"clamp(") or cl_values_starts(text: s, prefix: b"calc("):
+      return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"`font-size=\x22\x01\x22` needs a length calculation. Use px, rem, viewport lengths or percentages inside calc(), min(), max() and clamp(), or cap a named text style with `min(-exact-title3, 24px)`.", a: text, b: b"", c: b""))
+  if error==1:
+    var hint: FixedArray[u32,3]=fixed_new()
+    if cl_edits_role_hint(text:, colour: true, edit result: hint.as_mut_slice())!=1: return 0
+    let word=text.take(hint[1]).tail(hint[0])
+    return cl_values_edit(cl_edits_lead(attr: name, text:, word:, hint: hint.as_slice(), edit dst:))
+  if error!=2: return 0
+  if cl_same(a: name, b: b"font-weight"):
+    let fmt=b"write `font-weight=\x01`: a weight is its number here (`bold` is 700, `normal` 400)"
+    if cl_same(a: s, b: b"normal"): return cl_values_edit(cl_values_fmt(edit dst:, fmt:, a: b"400", b: b"", c: b""))
+    if cl_same(a: s, b: b"bold"): return cl_values_edit(cl_values_fmt(edit dst:, fmt:, a: b"700", b: b"", c: b""))
+  if not cl_values_quoted_number(s): return 0
+  let parsed=num_parse_f64(s)
+  if parsed.status!=0: return 0
+  if cl_same(a: name, b: b"line-height") and f64_from_bits(parsed.bits)>=4.0:
+    return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"write `line-height=\x22\x01px\x22` for \x01 points: a bare `line-height=\x01` is \x01 times the font size, as in CSS", a: s, b: b"", c: b""))
+  if probes.len<count:
+    if number.len==0: return CL_LOCALES_FULL
+    number[0]=parsed.bits
+    return cl_values_range(a: 3, b: 0)
+  for i in 0..<count:
+    if probes[i]!=1: return 0
+  return cl_values_edit(cl_values_fmt(edit dst:, fmt: b"write `\x01=\x02`: a number is written without quotes", a: name, b: s, c: b""))
+

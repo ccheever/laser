@@ -1,0 +1,92 @@
+fn cl_wn_find(w: Slice[u32], t: Slice[u8], kind,name:u32) -> u32:
+  facets fuel
+  var i:u32=12
+  while i<w.len:
+    if w[i]==kind and cl_wn_same(w:, t:, a:i, b:name): return i
+    i=w[i+1]
+  return 0
+
+// Parent route service outcomes are 0 outside, 1 route, 2 rejected.
+// Rejected subtrees and unexpanded uses cannot establish a route.
+fn cl_wn_route(w:Slice[u32], list:u32) -> bool:
+  facets fuel
+  var i=list+12
+  while i<w[list+1]:
+    if w[i]==1 and w[i+6]==1: return true
+    if w[i]==5 or w[i]==6 or (w[i]==1 and w[i+6]==2): i=w[i+1]
+    else: i+=12
+  return false
+
+fn cl_wn_visible(w: Slice[u32], t: Slice[u8], i:u32, header:bool) -> bool:
+  facets fuel
+  var display:u32=0
+  var appearance:u32=0
+  var a=cl_wn_first(w:, i:i)
+  while w[a]==20:
+    if cl_wn_eq(w:, t:, i:a, s:b"class"):
+      let name=cl_wn_first(w:, i:a)
+      if w[name]!=31: return false
+      let style=cl_wn_find(w:, t:, kind:16, name:)
+      if style==0: return false
+      let d=cl_wn_get(w:, t:, i:style, key:b"display")
+      let value=cl_wn_get(w:, t:, i:style, key:b"appearance")
+      if d!=0: display=d
+      if value!=0: appearance=value
+    a=cl_wn_next(w:, i:a)
+  if cl_wn_has(w:, t:, i:i, key:b"display"): display=cl_wn_get(w:, t:, i:i, key:b"display")
+  if cl_wn_has(w:, t:, i:i, key:b"appearance"): appearance=cl_wn_get(w:, t:, i:i, key:b"appearance")
+  if display!=0 and (w[display]!=30 or cl_wn_eq(w:, t:, i:display, s:b"none")): return false
+  return not header or appearance==0 or (w[appearance]==30 and not cl_wn_eq(w:, t:, i:appearance, s:b"none"))
+
+fn cl_wn_headings(w: Slice[u32], t: Slice[u8], list:u32) -> u32:
+  facets fuel
+  var totals:Arena[u32]=arena_new(0)
+  let n=(w[list+1]-list)/12
+  for ix in 0..<n:
+    if not totals.push(0): return CL_NONE-1
+  var i=w[list+1]
+  while i>list:
+    i=i-12
+    var count:u32=0
+    if w[i]==15:
+      var child=cl_wn_first(w:, i:i)
+      while child!=0:
+        let v=totals[(child-list)/12]
+        if v==CL_NONE:
+          count=CL_NONE
+          break
+        count+=v
+        child=cl_wn_next(w:, i:child)
+    else if w[i]<15:
+      let kids=cl_wn_list(w:, i:)
+      if kids!=0: count=totals[(kids-list)/12]
+      if w[i]==1:
+        if cl_wn_lit(w:, t:, i:i, key:b"display", val:b"none") or cl_wn_eq(w:, t:, i:i, s:b"dialog") or cl_wn_has(w:, t:, i:i, key:b"popover"): count=0
+        else:
+          if cl_wn_eq(w:, t:, i:i, s:b"text") and cl_wn_computed(w:, t:, i:i, key:b"role"): count=CL_NONE
+          else if cl_wn_eq(w:, t:, i:i, s:b"text") and cl_wn_lit(w:, t:, i:i, key:b"role", val:b"heading"): count=1
+          else if cl_wn_lit(w:, t:, i:i, key:b"role", val:b"tablist"): count=0
+          if count!=0 and (cl_wn_computed(w:, t:, i:i, key:b"display") or cl_wn_computed(w:, t:, i:i, key:b"role")): count=CL_NONE
+      else if w[i]==2 or w[i]==3:
+        let other=cl_wn_next(w:, i:kids)
+        if other==0 or totals[(other-list)/12]!=count: count=CL_NONE
+      else if w[i]!=4 or count!=0: count=CL_NONE
+    totals[(i-list)/12]=count
+  return totals[0]
+
+fn cl_warnings_routeless_header(w: Slice[u32], t: Slice[u8], list:u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  if cl_wn_route(w:, list:): return 0
+  var i=cl_wn_after(w:, t:, list:)
+  while w[i]==1:
+    let header=cl_wn_eq(w:, t:, i:i, s:b"header")
+    if cl_wn_has(w:, t:, i:i, key:b"popover") or not cl_wn_visible(w:, t:, i:, header:): return 0
+    let children=cl_wn_list(w:, i:)
+    if header:
+      let count=cl_wn_headings(w:, t:, list:children)
+      if count==CL_NONE-1: return CL_NONE
+      if count!=1: return 0
+      return cl_wn_emit(w:, i:, id:b"lower-header-routeless", msg:b"this app has no navigation route (a keyed screen directly inside the app's first, keyed element or one of its linked tabpanels), so on iOS this `header` is drawn in the page, not as the navigation bar. Make the app's first element a navigation root holding a separately keyed screen (both have `navigationKey`), with this header as the screen's first child, or set `appearance=\x22none\x22` on the header to keep it drawn as written (docs/recipes/navigation-stack.md)", edit d:, edit r:, count:0)
+    if not cl_wn_wrapper(w:, t:, i:): break
+    i=cl_wn_after(w:, t:, list:children)
+  return 0

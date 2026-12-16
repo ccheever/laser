@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-authority.lsrk	3	3	0	1	refused	0	return 0
+authority.lsrk	4	3	0	1	refused	0	return 0
 canvas_performance.lsrk	8	3	2	1	refused	0	let r=pa_row(s:, t: 2, i: id)
 canvas_performance.lsrk	8	3	2	3	refused	0	let r=pa_row(s:, t: 2, i: id)
 canvas_performance.lsrk	9	1	s.read_u32_le(r)!=6	true	refused	0	if s.read_u32_le(r)!=6: return pa_add(edit d:, p: 0, s: b"exactCanvasPerformance answers a record")
@@ -297,6 +297,9 @@ lib.lsrk	110	1	id!=PA_FULL	true	refused	0	if id!=PA_FULL:
 lib.lsrk	111	1	id>=s.read_u32_le(r+29)	true	refused	0	if id>=s.read_u32_le(r+29): return 0
 lib.lsrk	115	1	n!=0	true	refused	0	if n!=0:
 lib.lsrk	118	1	s[r+28]!=0	false	refused	0	if s[r+28]!=0: return 0
+linked.lsrk	4	3	1	0	refused	0	return 1
+linked.lsrk	4	3	1	2	refused	0	return 1
+linked.lsrk	8	1	==	!=	refused	0	return pa_flag(tag==pa_development_linked())
 media.lsrk	20	1	==	!=	refused	0	return pa_order(op:, less: cmp<0, equal: cmp==0, greater: cmp>0)
 media.lsrk	23	1	==	!=	refused	1	if id==11: return pa_find(s: PA_CONTRAST, key: text)!=PA_FULL
 media.lsrk	24	1	==	!=	refused	0	if id==15: return pa_find(s: PA_DISPLAY, key: text)!=PA_FULL

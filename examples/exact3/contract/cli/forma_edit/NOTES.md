@@ -2,17 +2,15 @@
 
 The five modules are declared in src/main.rs, outside the library. A library
 dependent cannot execute their private functions through a Rust import.
-Exercise the CLI server binary in addition to dependent tests. No schema
-change requested. The brief and wc -l count 5,077 lines, ten fewer than
+Exercise the CLI server binary in addition to dependent tests. The provider requests
+for each shared boundary follow below. The brief and wc -l count 5,077 lines, ten fewer than
 GROUPS.tsv which includes the final empty segment of each file.
 
-The README assigns cli_compare to forma_history::compare. Agent already
-exports cli_compare(a, b: Slice[u8]) -> i32 in agent/values.lsrk.
-Please assign cli_history_compare to Forma in the crate interface. This
-group uses that spelling to avoid a duplicate definition.
-
-Stage the module in sources.txt order with text.lsrk and digest.lsrk from
-base 007. oracle/vendor.py builds fe_syntax.lsrk from the unmodified
+The group uses the confirmed cli_history_compare entry point to
+avoid the comparator in agent/values.lsrk. Stage sources.txt in order
+with the shared modules named in oracle/shared.txt and text, digest,
+cursor and fields from base 007. oracle/vendor.py selects fe_lower.lsrk
+from unchanged lowerer files and fe_syntax.lsrk from the unmodified
 syntax copies. During a joined build the lead can use the already-linked
 cs_state_of instead. The retained-snapshot pass uses nine u64 cells per request or completion
 in shared field order. Local op 21 asks whether the path relative to
@@ -39,8 +37,13 @@ payloads. Please publish the retained lowering callback and a compiler
 that accepts the session cache and the overlay table. The Rust resolver
 still takes a borrowed BTreeMap. cli_session_leave currently accepts only
 the returned context and cannot invoke a path compiler or carry its
-result across the ABI. The source-only fixture also calls
-compile_path_source_all without going through a session.
+result across the ABI. The CPU budget case constructs 102 lowerer rows directly
+and calls exact_forma::check_design and contract_lower::rows::check.
+It has no session or retained build to intercept. Please publish the
+checked row evaluator and folded design for that input. The
+supplied-source path now uses the
+same session entry as the other fixtures. Its argument still goes
+to the Rust compiler.
 
 ### forma_contract.rs
 
@@ -69,7 +72,9 @@ variable-sized byte, slot and length arrays, or initialize them atomically
 in the Rust AppParams API. Please expose immutable table storage with a
 lifetime tied to the token list and a path-to-load store shared by the
 compiler and resolver. The temporary bridge keeps those buffers in a
-OnceLock. The loader, design fold and entry diagnostics remain providers.
+OnceLock. The direct warnings build also uses the shared session
+path. The loader, design fold, warning payload and entry diagnostics
+remain providers.
 
 ### forma_rows_bound.rs
 
@@ -129,3 +134,43 @@ does not provide tags::rows, source attributes, lowered styles or the
 formatter. Please supply a stable attribute-to-longhand range for the
 same parsed file and the compile callback that checks the rewritten
 source.
+
+### forma_contract.rs · selection and parameter payloads
+
+The shared constructors now validate and append both payloads, and
+SetRowAt resolves its coordinate against the frozen arena. The ABI
+still has to export the selected fields to the Rust transaction. To
+keep that arena live through apply, the transaction owner needs a K
+entry taking the operation, row and parameter arenas together with the
+source graph and a typed syntax/format callback. An arena index alone
+cannot cross two independent calls.
+
+### forma_history.rs · read and edit ranges
+
+The shared ranges now hold first-literal identity, spread membership,
+rest identity, ordinary edits and synthetic order edits. They supply
+the current-state lookup as well. A syntax loan still has to yield
+style and attribute spans, Lit variants and the paint-row predicate.
+To remove the remaining Rust projection we need those typed outputs
+for a parsed Contract source, including state names and source spans
+for noneditable declarations. The shared read has no output for the
+grouped unset operations or the JSON conflict records. Those are still
+assembled by the caller, after the K decisions.
+
+### forma_rows.rs · selection order
+
+The shared AtRow arena returns the stable permutation and stale or
+duplicate index. The syntax owner must still expose the attribute at
+a coordinate, its expression and enclosing spans, paint classification,
+and the lowered longhand IDs before K can apply edits without the
+Rust AST bridge. The permutation is sufficient for admission.
+
+### forma_param_lines.rs · attribute order and declarations
+
+The shared insert function now orders the eight syntax ordinals, and
+the line carries the resulting range start. Rust keeps the serialized
+K output for add and supplies declaration spans for removal. Parsed
+declarations used for lookup expose no serialized default or kind, so
+the lookup uses absent IDs for those fields. The remaining requirement
+is a syntax entry accepting source bytes and yielding component and
+parameter names, spans and parse errors for this same revision.
