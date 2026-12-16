@@ -25,6 +25,16 @@ what has run. No shipping Rust changes. Use `./check.sh` for a fresh
 oracle and integration, `./check.sh replay` for frozen tests and
 `./check.sh bench` for paired samples. Build products go to CARGO_TARGET_DIR.
 
+## Measured coverage
+
+[Evidence](evidence.json) supports four partial source files and four
+replayed test files at rung 2, covering 1,588 assigned lines. The two
+remaining test files total 613 lines. The strict check exits 1. Stock
+and linked session runs each had 432 passes, 11 failures and 76 ignored
+tests. Four failures are in record_cli. The cfg-only dialogs fail to
+compile at the pin. The dependent passed all 14 tests in both runs.
+See [the joined build](joined.json) for the sibling boundary checks.
+
 ## Reader boundaries
 
 The four source paths are partial. K constructs and selects between-turn

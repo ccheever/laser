@@ -135,3 +135,41 @@ appearance in each walk. All command arguments, checkpoint strings,
 record text and nested turns participate. A failed read or an absent
 ses_record hit fails the observation. The default run also executes
 both suites without these extra reads.
+
+## Final checks
+
+[observed] The strict command exited 1. Both unfiltered exact-session
+targets gave 432 passes, 11 failures and 76 ignored cases. The nested
+filtered children (one pass and one failure) are counted separately.
+The dependent exact-session-host-engine passed all 14 tests in both
+runs, reaching 12 distinct bindings. The unmodified session binary
+and CLI together hit all 25 bindings. Seventeen bypass checks use
+passing libtest cases and eight use the private probe. All 25 failed
+when their selected call was suppressed. This demonstrates that a call
+matters to a test. It does not establish full ownership of the body.
+
+The stock and linked abort and reader cases passed. All six clock
+and six geometry cases passed. Two clock and all six geometry
+cases had no history call on an isolated run without observations.
+The extra paired reads reached ses_record in all twelve cases.
+The 37 clock reads (170 cumulative turns) and 78 geometry reads
+(672 cumulative turns) matched. These observations ran separately
+alongside the main check and are included in evidence.json under
+walks. The default command now runs them after each unfiltered suite.
+
+The record_cli target passed four of eight on both arms. The notes
+record was identical across both failed walks (3,723 characters).
+In session/tests/record/notes.txt the mounted sites at line 16 are
+2 and 3. Both executables report 4 and 5. The mismatch prevents later
+questions and causes three other seeded tests to fail too. Neither
+test status nor fixture content was changed. The conditional dialog
+target fails with E0433 at dialog_replay_tests.rs line 137 in both
+builds. An extra compatibility constructor in the scratch parent
+leaves the two test bodies intact and exposes missing journal and
+field publications at lines 24 and 124. Both test files stay at zero.
+
+All 39 directed faults failed the suite. Final kmutate samples had
+34 refusals in between, 40 each in layout, replies, record and why,
+and 39 refusals and one timeout in writes. There were no survivors.
+The first npm run check exceeded 60 seconds. Its individual checks
+passed and the standard command passed on retry.
