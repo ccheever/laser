@@ -153,3 +153,26 @@ fn test_ks_retained_defaults() -> bool:
 	var pool: FixedArray[KsRowValue,256]=fixed_new()
 	let style=ks_visit_fill(edit pool: pool.as_mut_slice())
 	return ks_visit_retained_test(style:,pool: pool.as_slice())
+
+@export_abi
+fn test_ks_empty_visit_at_end() -> bool:
+	facets fuel
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var data: FixedArray[u64,12]=fixed_new()
+	var ranges: FixedArray[u32,4]=fixed_new()
+	var codecs: FixedArray[u32,2]=fixed_new()
+	var mark: FixedArray[u64,64]=fixed_new()
+	tags[0]=7
+	if ks_settle_color(at: 0,v: data.as_slice(),edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice()): return false
+	tags[0]=4
+	bits[0]=9
+	var table=ks_props_new(width: 2,edit data: data.as_mut_slice())
+	for i in 0..<2:
+		let row=KsStoredProperty(tag: 30,handle: i,bits: 0,flags: 0)
+		if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id: i,value: row): return false
+	codecs[0]=9
+	ranges[0]=1
+	ranges[3]=1
+	if not ks_colors_snapshot(table:,data: data.as_slice(),codecs: codecs.as_slice(),ranges: ranges.as_slice(),tags: tags.as_slice(),payloads: bits.as_slice(),edit mark: mark.as_mut_slice()): return false
+	return mark[0]==0

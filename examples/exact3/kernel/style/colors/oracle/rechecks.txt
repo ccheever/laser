@@ -1,10 +1,32 @@
-lifetime control ['test_ks_lifetime', 'test_ks_journal']
-lifetime 56 >= > ['test_ks_lifetime']
-captures control ['test_ks_capture_order', 'test_ks_capture_half']
-captures 14 < <= ['test_ks_capture_order']
 declarations control empty ABI passed
 declarations 11 false true empty ABI rejected
 declarations 11 rows.len==0 false empty ABI rejected
 declarations control ['test_ks_declarations', 'test_ks_decl_ranges', 'test_ks_decl_empty']
 declarations 44 or and ['test_ks_decl_empty']
 declarations 44 v.len<7 or rows.len<2 false ['test_ks_decl_empty']
+table control overflow=yes/no debug=yes/no 4 counts each
+table 4 checked false overflow=yes assertion rejected
+registry control ['test_ks_color_registry', 'test_ks_color_diagnostics', 'test_ks_registry_backing', 'test_ks_registry_wrapped', 'test_ks_vacant_sweep', 'test_ks_wide_pressure']
+registry 78 stamp==0 and slots[p+2]<16 false ['test_ks_vacant_sweep']
+registry 103 state[9]>as_u64(pool.len) false ['test_ks_vacant_sweep']
+lifetime control ['test_ks_lifetime', 'test_ks_journal', 'test_ks_live_count_above_one']
+lifetime 60 query==0 false ['test_ks_live_count_above_one']
+traversal control ['test_ks_visit_schema', 'test_ks_visit_composite', 'test_ks_typed_visits']
+traversal 91 > >= ['test_ks_typed_visits']
+traversal 91 > >= ['test_ks_typed_visits']
+traversal 96 > >= ['test_ks_typed_visits']
+traversal 96 > >= ['test_ks_typed_visits']
+traversal 112 false true ['test_ks_typed_visits']
+traversal 119 false true ['test_ks_typed_visits']
+marks control ['test_ks_color_visits', 'test_ks_color_shadow_span', 'test_ks_color_callback', 'test_ks_color_single_settle', 'test_ks_color_default_snapshot', 'test_ks_color_snapshot_width', 'test_ks_retained_defaults', 'test_ks_empty_visit_at_end', 'test_ks_visit_schema']
+marks 32 not ks_color_valid(original) false ['test_ks_empty_visit_at_end']
+marks 68 not ks_style_coloured(codecs[i]) false ['test_ks_empty_visit_at_end']
+marks 75 > >= ['test_ks_empty_visit_at_end']
+marks 75 > >= ['test_ks_color_default_snapshot', 'test_ks_retained_defaults', 'test_ks_empty_visit_at_end']
+scopes control empty ABI passed
+scopes 23 > >= empty ABI rejected
+scopes 23 > >= empty ABI rejected
+handoff 0 control passed
+handoff 10 and or ABI rejected
+handoff 21 and or nested contract still rejects
+handoff 27 and or nested contract still rejects

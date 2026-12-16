@@ -3,4 +3,9 @@ reclaim.lsrk	39	interns<=GRACE becomes interns<GRACE	At equality recent starts a
 reclaim.lsrk	42	interns>SPAN becomes interns>=SPAN	At equality span starts at zero and the extra subtraction assigns exactly zero.
 reclaim.lsrk	48	before<recent becomes before<=recent	At equality the extra assignment copies the same integer.
 profiled.lsrk	14	p<declared.len becomes p<=declared.len	At equality the remaining length is zero. The four-byte length guard immediately returns zero, the same value as falling out of the loop.
-marks.lsrk	25	at>=tags.len becomes at>tags.len	At equality ks_color_get returns tag 7 and ks_color_valid rejects it before any write.
+handoff.lsrk	13	parsed.status!=0 becomes false	Every wire parse failure has tag 7, including insufficient scratch. Packing that tag gives the invalid color. ks_color_set refuses it before writing either column or the count.
+handoff.lsrk	14	b changes from 0 to 1	The parser admits only tags 4 and 6 here. For those tags ks_color_pack takes its payload solely from a.
+handoff.lsrk	14	c changes from 0 to 1	ks_color_pack reads c only for motion tag 5, which the wire guard excludes.
+handoff.lsrk	14	d changes from 0 to 1	ks_color_pack reads d only for motion tag 5, which the wire guard excludes.
+handoff.lsrk	21	requires and becomes or	The only preceding operation is pure border selection. ks_color_set unconditionally checks the identical two conditions before any write. The ABI still returns ContractViolation for each malformed shape.
+handoff.lsrk	27	requires and becomes or	The first operation is ks_color_get with identical arguments and both original requirements. The ABI still returns ContractViolation for each malformed shape.

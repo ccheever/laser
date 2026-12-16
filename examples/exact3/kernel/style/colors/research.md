@@ -186,9 +186,9 @@ as a substitute for a fresh check.sh run. The integrated audit also
 requires the stock and overlay stderr lines to agree byte for byte
 apart from line terminators.
 
-## Final color group replay, 2026-12-16
+## Earlier nine-unit replay, 2026-12-16
 
-[observed] [Group evidence](evidence.json) records 1,651 fixed rows,
+[observed] The original run at 3783e27624 recorded 1,651 fixed rows,
 five million generated inputs, 90 tests per K arm and 90 Wasm tests.
 All 50 targeted source mutations and all 23 binding bypasses failed.
 Both the stock and the color-only overlay passed 153 style and 30
@@ -205,7 +205,7 @@ functions, 8,516 approved and 4,044 residual sites on each target.
 This is a compile and verification result for the join. Integration
 counts here belong to the five-file Rust overlay only.
 
-[observed] In the [final paired run](baseline.json), median elapsed
+[observed] In that earlier paired run, median elapsed
 times per 100,000 calls were 24.57 ms stock, 35.70 ms through the K
 adapter and 31.29 ms control. Median peak process RSS in the same order
 was 3,047,424, 3,063,808 and 3,080,192 bytes. The median of the nine
@@ -374,3 +374,51 @@ and open batch counts under the lock. All five focused holder tests,
 three lifetime tests and six registry tests passed, including the
 4,096-slot pressure case. The original full check was stopped during
 the build to restart with these changes.
+
+## Current sweep inventory
+
+[observed] The [traces](oracle/mutation-traces.tsv) contain 564 trials
+over 15 units. Of these, 537 failed immediately. Seventeen more failed
+after focused corrections. Ten had equivalent observable behavior,
+with the [reason for each](mutation-survivors.tsv). The three weakened
+preconditions in handoff were probed through the actual ABI with a
+column length mismatch and a count above capacity. One mutation lets
+an early tag check return without a contract error. The other two
+reach identical callee requirements. The control rejected all six
+invalid calls. The 68-word holder rerun rejected 40 of 40.
+
+The nine updated sweeps covered holders, registry, table, lifetime,
+captures, traversal, marks, scopes and handoff. The final holder
+layout required corresponding fixture sizes in registry and lifetime.
+Their unchanged K sources retain the earlier trace. The current
+positive controls and pressure fixture ran with the new sizes.
+The historic six are color_parse, wide, profiled, reclaim, profiles
+and declarations. The old wide vector SHA-256 was
+`24ea1427716aa1e18abbd13f0097cd7362780298f795f0f42effaa973556dfbe`.
+The expanded corpus SHA-256 is
+`c6c784fb4be0bc7837e4d1927bf0aefdb81ae4b11c97336b364f5bc9bd2ba790`.
+The [receipt](oracle/receipts.json) fingerprints current inputs,
+including the focused production closure, compiler, vendor files
+and traces. It is an inventory. It cannot retroactively certify an
+identical historical build for the older traces.
+
+## Shared group join and measurement
+
+[observed] At integration 6af607bf61 the shared vendor selector still
+fails in groups.py with `AssertionError: storage`. The production
+manifest join of 114 files through the lead's production builder
+passed declaration checks. Its SHA-256 was
+`6f2910fe4b479bd9b2e351252273f6b0c08f6df9b2a7d5906dfd724d5d214ad5`.
+On native64 and wasm32 Lean approved 9,589 sites with 4,457 residual.
+This does not exercise other groups' adapters. The build with the
+Rust tree absent reproduced the group source, static archive and
+Wasm module byte for byte.
+
+[observed] In the current [nine pairs](baseline.json), stock took
+25.12 ms and the integrated overlay 34.49 ms per 100,000 calls
+at the median. The repeated Rust control took 24.93 ms. Median
+peak process RSS was 3,080,192 bytes for both measured candidates
+and 3,063,808 for the control. The median paired slowdown was
+36.85%, spanning 10.79% to 69.59%. The control moved 4.12%,
+spanning -15.01% to 23.69%. These ranges are sample extremes.
+The shared machine was busy. Keep the Rust implementation.

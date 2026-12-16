@@ -29,8 +29,11 @@ def validate():
 
 def receipt():
     vendor=combine(p for p in (root/"vendor").rglob("*") if p.is_file())
-    shared=combine([root/(s+".lsrk") for s in ["types","shared/color","shared/props","shared/linked/shadows","words","ratio","shapes/corner","build_codec"]])
-    common=combine([root/"shapes/oracle/provider.py",root/"oracle/focus.py",root/"oracle/test_report.py",here/"inputs.py",here/"run.py"])
+    from run import code
+    shared=hash_bytes(code().encode())
+    common=combine([root/"shapes/oracle/provider.py",root/"oracle/focus.py",root/"oracle/test_report.py",
+                    here/"inputs.py",here/"run.py",here/"counter_fault.py",here/"counters.py",
+                    here/"overflow.inc",here/"scope_empty.rs",here/"grammar.rs"])
     traces=list(csv.DictReader((here/"mutation-traces.tsv").open(),delimiter="\t"))
     summary=list(csv.DictReader((here/"sweeps.tsv").open(),delimiter="\t"))
     sources=(group/"SOURCES.txt").read_text().splitlines()
@@ -43,15 +46,16 @@ def receipt():
         assert len(runs)==int(row["seeded"])==failures+int(row["survived"]) and failures==int(row["refused"])
         assert int(row["survived"])==int(row["refused_after_new_tests"])+int(row["equivalent"])
         assert all(r["result"] in ("refused","SURVIVED") for r in runs)
-        test=here/(Path(name).stem+"_tests.lsrk")
+        unit=Path(name).stem
+        test=here/({"holders":"holder","marks":"visit"}.get(unit,unit)+"_tests.lsrk")
         data=dict(source=digest(group/name),trace=hash_bytes(json.dumps(runs,sort_keys=True).encode()))
         if test.exists():
             data.update(tests=digest(test),script=digest(here/"row_sweep.py"))
         else:
             data.update(script=digest(here/"sweep.py"))
         units[name]=data
-    # The original sweeps predate the snapshot directory discovery.
-    # Only the locator changed. Verify its previous bytes separately.
+    # Inventory the current build separately from historic trace inputs.
+    # The provenance of each reused sweep is recorded in research.md.
     return dict(pin=os.environ["LASER_PIN"],compiler=digest(Path(os.environ["LASER"])),
                 vendor=vendor,shared=shared,scripts=common,units=units,
                 aggregate=combine([group/"SOURCES.txt",group/"mutation-survivors.tsv",here/"sweeps.tsv",

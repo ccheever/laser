@@ -71,6 +71,19 @@ fn test_ks_typed_visits() -> bool:
 		if not ok: return false
 		let wanted=i==11 or i==17 or i==18 or i==19 or i==21 or i==24 or i==27 or i==30
 		if (mark[0]==4)!=wanted: return false
+	var empty=items[0]
+	empty.row.tag=18
+	empty.image.first=1
+	if not ks_visit_rows(item: empty,colors: colors.as_slice(),boxes: boxes.as_slice(),glyphs: glyphs.as_slice(),filters: filters.as_slice(),layers: layers.as_slice(),ranges: ranges.as_slice(),stops: stops.as_slice(),edit mark: mark.as_mut_slice()): return false
+	empty.image.first=0
+	empty.image.count=1
+	ranges[0]=KsSpan(first: 1,count: 0)
+	if not ks_visit_rows(item: empty,colors: colors.as_slice(),boxes: boxes.as_slice(),glyphs: glyphs.as_slice(),filters: filters.as_slice(),layers: layers.as_slice(),ranges: ranges.as_slice(),stops: stops.as_slice(),edit mark: mark.as_mut_slice()): return false
+	if ks_visit_rows(item: empty,colors: colors.as_slice(),boxes: boxes.as_slice(),glyphs: glyphs.as_slice(),filters: filters.as_slice(),layers: layers.as_slice(),ranges: ranges.as_slice(),stops: stops.as_slice(),edit mark: mark.as_mut_slice().take_mut(63)): return false
+	empty.row.tag=11
+	empty.paint.tag=2
+	empty.paint.color=2
+	if ks_visit_rows(item: empty,colors: colors.as_slice(),boxes: boxes.as_slice(),glyphs: glyphs.as_slice(),filters: filters.as_slice(),layers: layers.as_slice(),ranges: ranges.as_slice(),stops: stops.as_slice(),edit mark: mark.as_mut_slice()): return false
 	for i in 0..<20:
 		var item=items[0]
 		item.row.tag=11

@@ -13,4 +13,7 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:?}/colors-${1:-test}"
 export TMPDIR="$CARGO_TARGET_DIR/tmp"
 mkdir -p "$TMPDIR" "${LASER_CACHE_DIR:?}"
-exec python3 -B colors/oracle/local.py "$@"
+python3 -B colors/oracle/local.py "$@"
+if [[ $# == 0 ]]; then
+    exec python3 -B colors/oracle/legacy.py
+fi
