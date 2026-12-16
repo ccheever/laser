@@ -1,0 +1,10 @@
+pub fn test_ad_validation_after_wide_prefix() -> bool:
+	var job: FixedArray[u64, 10]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	job[0]=7
+	job[5]=4294967295
+	if ad_expand(edit job: job.as_mut_slice(), total: 3, seal: 1, answer: 4294967299, reply: 0, part: b"\x09\x0b\x0c", peer: b"", edit text: text.as_mut_slice())!=7: return false
+	if job[5]!=4294967298: return false
+	if ad_expand(edit job: job.as_mut_slice(), total: 3, seal: 1, answer: 4294967299, reply: 0, part: b"\x0d", peer: b"", edit text: text.as_mut_slice())!=10: return false
+	if ad_bad_value(b"\x02\x09\x0b\x0c\x0e\x7f\xc2\x85"): return false
+	return ad_bad_value(b"\x00") and ad_bad_value(b"\x01") and ad_bad_value(b"\x0a") and ad_bad_value(b"\x0d")
