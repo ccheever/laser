@@ -97,6 +97,19 @@ grid and block runs use the typed Rust job carrier.
 
 ## Compile-only build
 
+On a clean checkout of the integration revision aa4e82d684, the
+ordinary build can pass when Rust is installed. Blocking Rust exposed
+a call to `rustc --emit=metadata` for GdNames. The command exited 1
+with `native K build: Rust binding failed to compile:`. That revision
+also schedules the shared record tests in build mode. The coordinator
+still owns the integration ref.
+
+After a local fast-forward to 7deda19347, the same guarded command
+passed in 12.61 seconds. It made no calls to rustc, Cargo or Node.
+The [four build tests](oracle/test_build.py) and evidence audit
+passed separately and the checkout stayed clean. All 466 group files
+still match the combined run below. No K or vectors changed.
+
 The [build capture](oracle/build.json) records exactly two calls to
 Laser. Both compile the same production K source with Lean. A clean
 local clone of port/exact3 at aa4e82d684, fast-forwarded locally to
@@ -105,8 +118,7 @@ Node were unavailable and the Rust tree was absent. A cold run of
 the driver took 12 seconds. With those same tools blocked, a repeat on
 a7a57627e6 took 127 seconds including a process startup delay. It
 reproduced the build capture byte for byte. The clone stayed clean
-and passed the audit. The shared integration ref remains under
-the coordinator's control.
+and passed the audit.
 
 The native archive and wasm32 module expose the same 210 functions.
 Each target reported 4,107 approved and 2,200 residual sites across
@@ -154,9 +166,10 @@ the combined suite finished, `npm run check` passed seven budget
 categories, all 22 validation tests and issue formatting, then hit
 `LLP references and metadata: spawnSync python3 ETIMEDOUT` and exited
 1 at 60.02 seconds. The separate reference scan passed again with
-the same counts in 70 seconds. A final retry on f528197831 passed
+the same counts in 70 seconds. A retry on f528197831 passed
 the same first three stages and timed out in references at 60.01
-seconds. The 60-second repository check remains unresolved.
+seconds. During a second checkout, a844c526f3 passed budgets and
+timed out in the caps tests, issues and references at 60.03 seconds.
 
 The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The

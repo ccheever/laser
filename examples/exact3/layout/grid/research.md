@@ -2423,6 +2423,23 @@ missing Lean verification, invalid site totals, absent files and
 bad headers each stopped both targets. The Wasm branch also rejected
 a different target and an incorrect byte count. The driver wrote no
 success report in any of the [14 cases](oracle/test_build.py).
-Two further controls caught
-a missing frame source and a duplicated names source. The ordinary
+Two further controls caught a missing frame source and a duplicated
+names source. The ordinary
 combined path still runs the 30 record checks and 16 layout job cases.
+
+
+[observed] I compared the clean integration revision aa4e82d684 and
+a local fast-forward to 7deda19347 in the same clone. The Rust tree
+path was absent. Temporary programs on PATH recorded any calls to
+rustc, Cargo and Node and exited 85. On the integration revision
+Laser requested `rustc --edition=2024 --crate-name laser_owner
+--crate-type=lib --emit=metadata` for names.rs. The build failed
+before reaching the record tests. On the lane revision both builds
+passed in 12.61 seconds with an empty call log. The scratch build.json
+matched the [capture](oracle/build.json) byte for byte.
+
+The [regression test](oracle/test_build.py) now runs the real shell
+entry separately under these restrictions. It checks for attempted
+calls even if a parent ignores their exit status. It also checks both
+compiler commands, both artifact sizes and the absence of generated
+Rust files. No test runs inside the compile-only command.
