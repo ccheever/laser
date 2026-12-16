@@ -224,30 +224,32 @@ pub fn test_ec_patch_text_24() -> bool:
 pub fn test_ec_patch_text_25() -> bool:
 	return ec_cargo_test(s: b"patch.crates-io.x = { path = 'a', 'q r' = { \x22s\x5ct\x22 = [1] } }\x0apatch.crates-io.'\xe9\x9b\xaa'.path = '/z'", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/a\x22\x0a\x0a[patch.crates-io.x.\x22q r\x22]\x0a\x22s\x5ct\x22 = [1]\x0a\x0a[patch.crates-io.\x22\xe9\x9b\xaa\x22]\x0apath = \x22/z\x22\x0a", error: 0)
 pub fn test_ec_patch_text_26() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = \x22unterminated", mode: 2, expected: b"TOML parse error at line 2, column 18\x0a  |\x0a2 | x = \x22unterminated\x0a  |                  ^\x0ainvalid basic string, expected `\x22`\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0as = \x22\x5c\x22\x5cu001F\x22\x0at = \x22\x5cu001F\x22", mode: 2, expected: b"[patch.crates-io]\x0as = \x22\x5c\x22\x5cu001F\x22\x0at = \x22\x5cu001F\x22\x0a", error: 0)
 pub fn test_ec_patch_text_27() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 1\x0ax = 2", mode: 2, expected: b"TOML parse error at line 3, column 1\x0a  |\x0a3 | x = 2\x0a  | ^\x0aduplicate key\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = \x22unterminated", mode: 2, expected: b"TOML parse error at line 2, column 18\x0a  |\x0a2 | x = \x22unterminated\x0a  |                  ^\x0ainvalid basic string, expected `\x22`\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_28() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0a\xe9\x9b\xaa\xe9\x9b\xaa = { path = 'p' } junk", mode: 2, expected: b"TOML parse error at line 2, column 21\x0a  |\x0a2 | \xe9\x9b\xaa\xe9\x9b\xaa = { path = 'p' } junk\x0a  |                     ^\x0aunexpected key or value, expected newline, `#`\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 1\x0ax = 2", mode: 2, expected: b"TOML parse error at line 3, column 1\x0a  |\x0a3 | x = 2\x0a  | ^\x0aduplicate key\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_29() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = \x22\x5cq\x22", mode: 2, expected: b"TOML parse error at line 2, column 7\x0a  |\x0a2 | x = \x22\x5cq\x22\x0a  |       ^\x0amissing escaped value, expected `b`, `e`, `f`, `n`, `r`, `\x5c`, `\x22`, `x`, `u`, `U`\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0a\xe9\x9b\xaa\xe9\x9b\xaa = { path = 'p' } junk", mode: 2, expected: b"TOML parse error at line 2, column 21\x0a  |\x0a2 | \xe9\x9b\xaa\xe9\x9b\xaa = { path = 'p' } junk\x0a  |                     ^\x0aunexpected key or value, expected newline, `#`\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_30() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 1.5\x0ax.y = 2", mode: 2, expected: b"TOML parse error at line 3, column 1\x0a  |\x0a3 | x.y = 2\x0a  | ^\x0acannot extend value of type float with a dotted key\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = \x22\x5cq\x22", mode: 2, expected: b"TOML parse error at line 2, column 7\x0a  |\x0a2 | x = \x22\x5cq\x22\x0a  |       ^\x0amissing escaped value, expected `b`, `e`, `f`, `n`, `r`, `\x5c`, `\x22`, `x`, `u`, `U`\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_31() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0d\x0ax = [1,\x0d\x0a2,,]", mode: 2, expected: b"TOML parse error at line 3, column 3\x0a  |\x0a3 | 2,,]\x0a  |   ^\x0aextra comma in array, expected value\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 1.5\x0ax.y = 2", mode: 2, expected: b"TOML parse error at line 3, column 1\x0a  |\x0a3 | x.y = 2\x0a  | ^\x0acannot extend value of type float with a dotted key\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_32() -> bool:
-	return ec_cargo_test(s: b"a = 1\x0a[a]\x0a", mode: 2, expected: b"TOML parse error at line 2, column 2\x0a  |\x0a2 | [a]\x0a  |  ^\x0aduplicate key\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0d\x0ax = [1,\x0d\x0a2,,]", mode: 2, expected: b"TOML parse error at line 3, column 3\x0a  |\x0a3 | 2,,]\x0a  |   ^\x0aextra comma in array, expected value\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_33() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 1979-02-29", mode: 2, expected: b"TOML parse error at line 2, column 5\x0a  |\x0a2 | x = 1979-02-29\x0a  |     ^^^^^^^^^^\x0ainvalid date, expected day between 01 and 28\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"a = 1\x0a[a]\x0a", mode: 2, expected: b"TOML parse error at line 2, column 2\x0a  |\x0a2 | [a]\x0a  |  ^\x0aduplicate key\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_34() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 99999999999999999999", mode: 2, expected: b"TOML parse error at line 2, column 5\x0a  |\x0a2 | x = 99999999999999999999\x0a  |     ^^^^^^^^^^^^^^^^^^^^\x0ainvalid type: integer `99999999999999999999` as i128, expected any valid TOML value\x0a", error: STYLE_BAD)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 1979-02-29", mode: 2, expected: b"TOML parse error at line 2, column 5\x0a  |\x0a2 | x = 1979-02-29\x0a  |     ^^^^^^^^^^\x0ainvalid date, expected day between 01 and 28\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_35() -> bool:
-	return ec_cargo_test(s: b"[[patch]]\x0a[patch.crates-io]", mode: 2, expected: b"", error: 0)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = 99999999999999999999", mode: 2, expected: b"TOML parse error at line 2, column 5\x0a  |\x0a2 | x = 99999999999999999999\x0a  |     ^^^^^^^^^^^^^^^^^^^^\x0ainvalid type: integer `99999999999999999999` as i128, expected any valid TOML value\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_text_36() -> bool:
-	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = { a = 1, }", mode: 2, expected: b"[patch.crates-io.x]\x0aa = 1\x0a", error: 0)
+	return ec_cargo_test(s: b"[[patch]]\x0a[patch.crates-io]", mode: 2, expected: b"", error: 0)
 pub fn test_ec_patch_text_37() -> bool:
-	return ec_cargo_test(s: b"", mode: 2, expected: b"", error: 0)
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax = { a = 1, }", mode: 2, expected: b"[patch.crates-io.x]\x0aa = 1\x0a", error: 0)
 pub fn test_ec_patch_text_38() -> bool:
+	return ec_cargo_test(s: b"", mode: 2, expected: b"", error: 0)
+pub fn test_ec_patch_text_39() -> bool:
 	return ec_cargo_test(s: b"\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a\x0a[patch.crates-io\x0a", mode: 2, expected: b"TOML parse error at line 10, column 17\x0a   |\x0a10 | [patch.crates-io\x0a   |                 ^\x0aunclosed table, expected `]`\x0a", error: STYLE_BAD)
 pub fn test_ec_patch_root_0() -> bool:
 	return ec_cargo_root_test(s: b"[patch.crates-io]\x0ax={path='p'}\x0ay={path='/abs'}\x0az={path=''}\x0as=\x22a''b\x5c\x5c\x22", root: b"/t/", expected: b"[patch.crates-io]\x0as = '''a''b\x5c'''\x0a\x0a[patch.crates-io.x]\x0apath = \x22/t/p\x22\x0a\x0a[patch.crates-io.y]\x0apath = \x22/abs\x22\x0a\x0a[patch.crates-io.z]\x0apath = \x22/t/\x22\x0a", error: 0)

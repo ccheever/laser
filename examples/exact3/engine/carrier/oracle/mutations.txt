@@ -159,3 +159,8 @@ if bad==0: return p\n\t\t\tat+=bad => if bad==0: at+=1\n\t\t\tat+=bad
 at+=bad\n\treturn p => at+=1\n\treturn p
 p=style_copy(edit dst:, p:, s:, lo: at, hi: at+good) => p=style_copy(edit dst:, p:, s:, lo: at, hi: at+good-1)
 let rootbad=base_validate(root)!=as_u64(root.len)\n\tvar c=e[registry+10] => let rootbad=false\n\tvar c=e[registry+10]
+if n>dst.len: return STYLE_BAD-3\n\t\treturn n\n\tlet e=events => if n>=dst.len: return STYLE_BAD-3\n\t\treturn n\n\tlet e=events
+if registry==0 or e[registry]>4: return STYLE_BAD\n\tlet bad=ec_patch_bad => if registry==0 and e[registry]>4: return STYLE_BAD\n\tlet bad=ec_patch_bad
+if registry==0 or e[registry]>4: return STYLE_BAD\n\tlet bad=ec_patch_bad => if false: return STYLE_BAD\n\tlet bad=ec_patch_bad
+else if b!=9 and (b<=31 or b==127): codes=true\n\tvar encoding => else if b!=9 and (b<31 or b==127): codes=true\n\tvar encoding
+if p>=dst.len: return STYLE_BAD\n\tif d<10 => if p>dst.len: return STYLE_BAD\n\tif d<10

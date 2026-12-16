@@ -189,6 +189,8 @@ r = "a\"'\"\"\"""#,
         "[patch.crates-io]\nx=[{path='a'},{path='b',t={u=1}}]\n[patch.crates-io.y]\n[patch.crates-io.z.q]\n[patch.crates-io.w]\nv=1\n[patch.crates-io.w.e]",
         "[[patch.crates-io.x]]\n[[patch.crates-io.x]]\na.b.c=1\n[[patch.crates-io.x.n]]\nm=[{k=1}]\n[patch.crates-io.x.n.o]\np=2",
         "patch.crates-io.x = { path = 'a', 'q r' = { \"s\\t\" = [1] } }\npatch.crates-io.'雪'.path = '/z'",
+        // A lone U+001F beside a double quote: toml_writer needs a basic string.
+        "[patch.crates-io]\ns = \"\\\"\\u001F\"\nt = \"\\u001F\"",
         // Refusals: toml's Display, with line, column, excerpt and caret.
         "[patch.crates-io]\nx = \"unterminated",
         "[patch.crates-io]\nx = 1\nx = 2",

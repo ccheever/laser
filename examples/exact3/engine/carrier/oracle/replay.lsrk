@@ -795,6 +795,7 @@ pub fn test_ec_cargo_error_room() -> bool:
 	let want=b"TOML parse error at line 1, column 10\n  |\n1 | x = \"open\n  |          ^\ninvalid basic string, expected `\"`\n"
 	if n!=want.len or base_compare(a: d.as_slice().take(n), b: want)!=0: return false
 	if ec_cargo_error(s: bad, root: b"/t", edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(n-1), edit scratch: x.as_mut_slice())!=STYLE_BAD-3: return false
+	if ec_cargo_error(s: bad, root: b"/t", edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(n), edit scratch: x.as_mut_slice())!=n: return false
 	if ec_cargo_error(s: bad, root: b"/t", edit events: e.as_mut_slice().take_mut(15), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=STYLE_BAD-6: return false
 	let good=b"[patch.crates-io]\na={path=''}"
 	let root=b"/\xe9\x9b\xff\x80q\xf0\x9f"
@@ -808,9 +809,21 @@ pub fn test_ec_cargo_error_room() -> bool:
 	// manifest with no bad path have no path error text.
 	if ec_cargo_error(s: b"[patch.crates-io]\na={path=1}", root:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=STYLE_BAD: return false
 	if ec_cargo_error(s: b"crates-io={a={path=''}}", root:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=STYLE_BAD: return false
+	// Without a crates-io table, or with one that is not a table, the
+	// walk never reaches the root's or the array's own path entries.
+	if ec_cargo_error(s: b"patch={}\nx={path=''}", root:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=STYLE_BAD: return false
+	if ec_cargo_error(s: b"patch.crates-io=[{path=''}]", root:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())!=STYLE_BAD: return false
 	return ec_cargo_error(s: b"[patch.crates-io]\na={path='/p'}", root:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: d.as_mut_slice(), edit scratch: x.as_mut_slice())==STYLE_BAD
 
 fn ec_lossy_test(s,expected: Slice[u8]) -> bool:
 	var d: FixedArray[u8, 64]=fixed_new()
 	let n=ec_lossy(s:, edit dst: d.as_mut_slice(), pos: 0)
 	return n==expected.len and base_compare(a: d.as_slice().take(n), b: expected)==0
+
+// One hexadecimal digit needs one byte of room at p.
+pub fn test_ec_hex_upper_room() -> bool:
+	var d: FixedArray[u8, 2]=fixed_new()
+	if ec_hex_upper(edit dst: d.as_mut_slice(), p: 2, d: 10)!=STYLE_BAD: return false
+	if ec_hex_upper(edit dst: d.as_mut_slice().take_mut(1), p: 1, d: 10)!=STYLE_BAD: return false
+	if ec_hex_upper(edit dst: d.as_mut_slice(), p: 1, d: 10)!=2 or d[1]!=65: return false
+	return ec_hex_upper(edit dst: d.as_mut_slice(), p: 0, d: 9)==1 and d[0]==57
