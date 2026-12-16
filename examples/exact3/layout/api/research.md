@@ -2411,3 +2411,30 @@ arena tests the allocation refusal before either reference is taken.
 A nonempty output field slot tests refusal before the top ticket moves.
 Both passed on three arms. The repeat sweep refused 40/40. The 1,691
 total shared seeds and the 22 equivalent survivors are unchanged.
+
+### Independent core replay and final consumer rerun
+
+The standalone core run used the 30e43d5878 joined fixtures and
+the core routine extracted at 2f3e2796f5. The 02:46 integration did
+not change the core files or the lead adapter. The current module
+build and session checks are recorded separately above. The core
+verified 589/938 Lean sites per target, with 349 residual. Its replay
+transport verified 972/1,521 sites with 549 residual. The host
+adapter verified 1,222/1,793 with 571 residual.
+
+The three builds passed 1,661 tests including 729 vector batches,
+34 private tests, 41 mark batches, 140 page batches and 717 map
+batches. The ten long table replays completed on all three builds.
+Native, Wasm and the sanitizer run matched Rust for 388,398 vectors,
+83,218 marks, 1,753,581 operations across 1,631 page tables and
+44,440 map and set operations. All 184 seeded core changes were
+rejected. The host comparison passed 1,320 styles with 42 batches.
+The integrated adapter passed 112 layout and 67 flex tests and
+detected all 31 bypasses.
+
+The additional journal boundaries at 43df973299 passed the separate
+consumer run. All 127 tests, 822 stock page operations and 39 negative
+controls passed. Both targets approved 7,583/12,069 sites with 4,486
+residual. The checked-in joined evidence names its earlier archive.
+The independent suite failures in LEAD-NOTES.md still prevent a full
+gate pass.
