@@ -34,12 +34,14 @@ def install(work, trace):
         adapt(files)
         files["module_targets.rs"] = body(files["module_targets.rs"], "check_target_with", (oracle/"adapter/target.rs").read_text())
     files["sources/preflight.rs"] = components(files["sources/preflight.rs"], trace)
+    files['sources/preflight.rs'] = operations(files['sources/preflight.rs'],trace)
     if not trace:
         files["sources/preflight.rs"] = files["sources/preflight.rs"].replace("BTreeSet, HashMap","BTreeSet")
     if trace:
         files["sources/preflight.rs"] += refusal_cases()
     files["preflight.rs"] = projection(files["preflight.rs"], trace)
     files["module_targets.rs"] = ranges(files["module_targets.rs"],trace)
+    files['module_targets.rs'] = providers(files['module_targets.rs'],trace)
     for path, data in files.items():
         (dest/path).write_text(data)
 
@@ -238,3 +240,48 @@ fn satisfies(version: &str, range: &str) -> Result<bool, semver::Error> {
 }
 '''
     return source[:pos]+function+source[pos:].replace('fn satisfies(', 'fn targets_rust_satisfies(',1)
+
+
+def providers(source, trace):
+    here = oracle/'adapter'
+    source += '\n'+(here/'provider_wire.rs').read_text()
+    start = source.index('    let covers = |json: &Value| {')
+    end = source.index('\n    };', start)
+    if trace:
+        original = source[source.index('\n',start):end]
+        source = source[:start]+'''    let covers = |json: &Value| {
+        let result = '''+original.strip()+''';
+        crate::targets_trace::record("covers", &covers_packet(name,json), &[u8::from(result)]);
+        result'''+source[end:]
+        start = source.index('    if let Some(named)',source.index('fn select_installed_provider('))
+        end = source.index('\n}',start)
+        original = source[start:end].replace('resolve::member_declares(app, package)','consult(1,package).0')
+        original = original.replace('installed(named)','consult(2,named).1').replace('installed(dependency)','consult(2,dependency).1')
+        return source[:start]+(here/'provider_probe.rs').read_text().replace('ORIGINAL',original)+source[end:]
+    source = source[:start]+'''    let covers = |json: &Value| {
+        cli_k::cli_targets_covers(&covers_packet(name,json)).unwrap()'''+source[end:]
+    return body(source,'select_installed_provider(', (here/'provider.rs').read_text())
+
+
+def operations(source, trace):
+    pos = source.index("fn packages<'a>")
+    start = source.index('{',pos)+1
+    end = source.index('\n    }',start)
+    packet = (oracle/'adapter/operations_wire.rs').read_text()
+    if trace:
+        result = '''
+        let uses: Vec<(usize,PackageUse<'a>)> = '''+source[start:end].strip()+''';
+        let mut output = Vec::new();
+        for (index, package) in &uses {
+            output.extend((*index as u32).to_le_bytes());
+            crate::targets_trace::field(&mut output,package.name);
+            output.extend((package.operations.len() as u32).to_le_bytes());
+            for op in &package.operations {
+                crate::targets_trace::field(&mut output,op);
+            }
+        }
+        crate::targets_trace::record("operations", &buffer.0, &output);
+        uses'''
+    else:
+        result = (oracle/'adapter/operations.rs').read_text()
+    return source[:start]+'\n'+packet+result+source[end:]

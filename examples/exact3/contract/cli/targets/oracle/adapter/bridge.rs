@@ -6,7 +6,9 @@ pub fn write(
     loop {
         let n = call(input, &mut bytes).unwrap();
         if n == -1 {
-            bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+            let limit = u32::MAX as usize;
+            assert!(bytes.len() < limit, "admission output exceeds one ABI loan");
+            bytes.resize(bytes.len().saturating_mul(2).min(limit), 0);
             continue;
         }
         let length = usize::try_from(n).expect("rejected admission loan");

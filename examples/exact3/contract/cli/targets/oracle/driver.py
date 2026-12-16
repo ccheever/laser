@@ -1,11 +1,8 @@
 """Build the Rust oracle and replay harvested calls using the same group join."""
 from collections import Counter
-import os
-from pathlib import Path
 import re
 import shutil
 import sys
-import json
 
 import check as c
 from adapter.install import install
@@ -65,6 +62,22 @@ def integrate():
     env['RUSTC_WRAPPER'] = str(stock.parent/'compiler.py')
     env['RUSTDOCFLAGS'] = '-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib')
     run(3,'integration',suite,tree)
+    result=c.evidence['rungs']['3'][-1]
+    baseline=next((x for x in c.evidence['rungs']['3'] if x['name']=='stock'),None)
+    if baseline:
+        result['additional_failures']=sorted((Counter(result['failures'])-Counter(baseline['failures'])).elements())
+        result['same_failures']=result['failures']==baseline['failures']
+        c.save()
+    assert result['assigned_passed']==22 and result['dependent_passed']==19 and not result['dependent_failed']
+    if baseline:
+        assert len(baseline['failures'])==baseline['failed']
+        assert result['same_failures'] and result['ignored']==baseline['ignored']
+        assert result['passed']==baseline['passed'] and result['failed']==baseline['failed']
+        assert result['exit']==baseline['exit']
+        if result['failed']:
+            print('Stock and adapted Cargo each failed',result['failed'],'cases. No new failures.')
+    elif result['exit']:
+        raise SystemExit('Full Cargo suite failed. See $WORK/integration.log.')
 
 
 def tests():
@@ -97,14 +110,19 @@ def check():
                   *[a for n in names for a in ('--wasm-export', 'laser_'+n)], '-o', 'cases.wasm'])
     run(2,'wasm_replay',['node',oracle/'wasm.js','cases.wasm',*names])
     if not sys.argv[1:]:
+        import audit
+        audit.audit(cases)
         integrate()
+        audit.verify()
 
 
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args:
         c.log = work/(args[0]+'.json')
-    if args==['harvest']:
+    if args==['reference']:
+        assert c.reference()==(oracle/'vectors.tsv').read_text()
+    elif args==['harvest']:
         capture(True)
     elif args==['install']:
         integrate()

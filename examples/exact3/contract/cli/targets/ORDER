@@ -13,3 +13,5 @@ components.lsrk
 interface.lsrk
 diagnostic.lsrk
 ranges.lsrk
+operations.lsrk
+providers.lsrk

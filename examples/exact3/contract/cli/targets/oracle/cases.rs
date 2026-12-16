@@ -146,3 +146,34 @@ fn targets_ranges() {
         }
     }
 }
+
+#[test]
+fn targets_provider_order() {
+    let path=std::env::temp_dir().join(format!("targets-{}",std::process::id()));
+    std::fs::create_dir(&path).unwrap();
+    let dependencies=json!({"dependencies":{"@demo/view":"*","instrument":"*","a":"*","b":"*","c":"*"}});
+    std::fs::write(path.join("package.json"),dependencies.to_string()).unwrap();
+    let app=path.canonicalize().unwrap();
+    for named in [None, Some("@demo/view/sub"), Some("a/impl"), Some("@other/pkg/web"), Some("missing")] {
+        let interface=SelectedDeclaration {
+            name:"instrument".into(), file:Default::default(),root:Default::default(),version:"1.0.0".into(),
+            json:Value::Null,digest:String::new(),owner:None,endorsed:Vec::new(),
+        };
+        let manifest=crate::Manifest {
+            id:String::new(), name:String::new(),declared:true,
+            json:json!({"implementations":{"instrument":{"web":named}}}),
+        };
+        for limit in 0..=2 {
+            let mut selected=0;
+            let _=select_installed_provider(&app,&manifest,&interface,|_| false,|name| {
+                if name=="b" || selected==limit {return None;}
+                selected+=1;
+                Some(WebProvider{
+                    identity:ProviderIdentity{name:name.into(),digest:String::new()},
+                    file:Default::default(),declaration:Value::Null,
+                })
+            });
+        }
+    }
+    std::fs::remove_dir_all(path).unwrap();
+}
