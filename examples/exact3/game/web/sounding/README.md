@@ -26,8 +26,13 @@ Exact3 checkout. Run ./check.sh to rebuild and write evidence.json.
 prints seven paired samples. The build uses the environment's pinned
 compiler and offline locked Cargo. Intermediates stay in the target tree.
 
+Run python3 oracle/adapter/replay.py after the adapter build to execute
+the same eight test binaries serially. The unchanged callback watchdog
+can expire on a loaded machine. The device test stays ignored.
+Run python3 oracle/page.py test to replay the standalone page suite.
+
 Scaffolding counts are physical lines. The oracle and benchmark use 132
-Rust lines and 290 Python and JavaScript lines. The adapter uses 165
+Rust lines and 300 Python and JavaScript lines. The adapter uses 187
 Python lines including the staged Rust replacements, and 6 Rust lines
 in the bypass probe. The original tests, staged copies, generated bindings
 and vendored code are excluded. None of the scaffolding counts as K.

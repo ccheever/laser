@@ -37,7 +37,10 @@ def rust(*args,pkgs=(),cwd=source):
     for d in sorted(dirs):options+=['-L','dependency='+str(d)]
     for depname in sorted(pkgs):
         if depname in libs: options+=['--extern',depname+'='+libs[depname]]
-    call('rustc','--edition=2021','-C','opt-level=2','-C','debug-assertions=yes','-C','overflow-checks=yes',*args,*options,cwd=cwd)
+    # Keep the watchdog workload and implementation optimized. Other
+    # harnesses link those same rlibs with the original test profile.
+    level=0 if '--test' in args and P(args[1]).stem!='quiet' else 2
+    call('rustc','--edition=2021','-C','opt-level='+str(level),'-C','debug-assertions=yes','-C','overflow-checks=yes',*args,*options,cwd=cwd)
 def packages(folder):
     return set(x.replace('-','_') for x in re.findall(r'^([a-z][a-z0-9-]*)(?:\.workspace)?\s*=',(folder/'Cargo.toml').read_text(),re.M))
 klib=out/'libk.rlib'
@@ -79,6 +82,8 @@ finally:
     libs[crate]=str(lib)
 print('Rejected adapter bypass of '+before,flush=True)
 results={}
+failed=[]
+counts={}
 def test(folder,f,unit=False):
     os.environ['CARGO_MANIFEST_DIR']=str(folder)
     exe=out/('check_'+f.stem)
@@ -88,19 +93,25 @@ def test(folder,f,unit=False):
     try:
         log=call(exe,'--test-threads=1',cwd=folder)
     except subprocess.CalledProcessError as error:
-        print(error.stdout,flush=True)
-        raise
+        log=error.stdout
+        failed.append(f.name)
     print(log,flush=True)
-    results[str(folder.relative_to(game))+'/'+f.name]=int(re.search(r'(\d+) passed;',log).group(1))
+    key=str(folder.relative_to(game))+'/'+f.name
+    totals=re.search(r'(\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    assert totals,log[-200:]
+    counts[key]=dict(zip(('passed','failed','ignored'),map(int,totals.groups())))
+    if counts[key]['failed']:
+        counts[key]['errors']=[x for x in log.splitlines() if x.startswith(('Error:', 'test ')) and '... ok' not in x]
+    (out/'test_results.json').write_text(json.dumps(counts,indent=2))
+    results[key]=counts[key]['passed']
 if len(sys.argv)==3 and sys.argv[2]=='witness':sys.exit()
-if name!='sounding' and 'dependent' not in sys.argv:test(source,dst/'lib.rs',True)
-for f in sorted((source/'tests').glob('*.rs')):
-    if 'dependent' not in sys.argv:test(source,f)
+if 'dependent' not in sys.argv:
+    for f in sorted((source/'tests').glob('*.rs')):
+        test(source,f)
 if len(sys.argv)<3 or sys.argv[2]=='dependent':
     consumer=game/dep
-    if name=='sky':
-        rust('--crate-name','exact_game_storm','--crate-type=rlib',consumer/'src/lib.rs','-o',out/'libexact_game_storm.rlib',pkgs=packages(consumer),cwd=consumer)
-        libs['exact_game_storm']=str(out/'libexact_game_storm.rlib')
     for f in sorted((consumer/'tests').glob('*.rs'),key=lambda f:(f.stem!='quiet',f.name)):
         test(consumer,f)
+if failed:
+    sys.exit('Failed test binaries: '+', '.join(failed))
 (out/'integrated.json').write_text(json.dumps(results,indent=2))

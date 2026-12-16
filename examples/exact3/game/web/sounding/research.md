@@ -59,3 +59,22 @@ with debug assertions and overflow checking still enabled.
 
 For 480,000 samples the seven-pair median was 37,842,875 ns for Rust and
 68,005,250 ns for K. Both recorded zero allocated bytes.
+
+## Final results
+
+All 17 Sounding cases passed with the optimized dependencies. Native
+Sound passed 19 heard cases, 12 output cases and two ring cases. The
+device case is ignored upstream. All four quiet cases again returned
+`Error: "the world's thread hangs"`. They took 240.92 s in the optimized
+Rust reference and 241.57 s with K. An isolated adapter run of the
+unseeded callback case used 1.61 s user CPU and 0.10 s system CPU
+during 60.62 s elapsed. Contention could explain the watchdog. These
+results do not establish the cause or rule out an independent defect.
+The adapter exits unsuccessfully on these failures. The runner now saves per-binary counts even if a
+later executable fails. The million generated hex comparisons use the
+Rust filtering expression and native K alone. The three-build tests
+cover the committed fixture and the two sidecar controls separately.
+
+The exact same optimized K adapter binary subsequently passed all four
+quiet cases in 111.28 s, with the original 60 s watchdog per case.
+The unchanged optimized Rust reference also passed all four cases in 104.69 s. A subsequent serial run of all eight existing adapter test binaries passed 54 checks and kept the one device test ignored.

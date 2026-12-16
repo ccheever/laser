@@ -28,7 +28,12 @@
     "./check.sh bench",
     "python3 oracle/page.py $OUT/packages.jsonl",
     "kmutate schema.lsrk --root . --max 1 --seed 709 --run 'python3 oracle/page.py test' --timeout 1800",
-    "python3 oracle/sidecars.py"
+    "python3 oracle/sidecars.py",
+    "cargo test --offline --locked -p exact-game-native-sound -p exact-game-web-sounding --config 'profile.dev.package.\"exact-game-audio-player\".opt-level=3' --config 'profile.dev.package.\"exact-game-core\".opt-level=2' --config 'profile.dev.package.\"exact-game-native-sound\".opt-level=2' --config 'profile.dev.package.\"exact-game-audio\".opt-level=2' --config 'profile.dev.package.\"exact-game-session\".opt-level=2' --config 'profile.dev.package.\"exact-game-web-sounding\".opt-level=2' --config 'profile.dev.package.\"exact-game-drift\".opt-level=2' --no-run --message-format=json > $OUT/fast.jsonl",
+    "python3 oracle/adapter/run.py $OUT/fast.jsonl",
+    "/usr/bin/time -p $CARGO_TARGET_DIR/port-sounding/check_quiet --test-threads=1 --exact three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen",
+    "cd $RUST_TREE/game/native/sound && $CARGO_TARGET_DIR/port-sounding/check_quiet --test-threads=1",
+    "python3 oracle/adapter/replay.py"
   ],
   "wasm": "sounding one native-ABI call in WebAssembly passed",
   "replay": {
@@ -54,7 +59,12 @@
   "integration": {
     "web/sounding/alloc.rs": 4,
     "web/sounding/deliveries.rs": 9,
-    "web/sounding/native.rs": 4
+    "web/sounding/native.rs": 4,
+    "native/sound/quiet.rs": 4,
+    "native/sound/device.rs": 0,
+    "native/sound/heard.rs": 19,
+    "native/sound/output.rs": 12,
+    "native/sound/ring.rs": 2
   },
   "mutation_samples": [
     "script.lsrk",
@@ -85,5 +95,79 @@
     "native/sound/output.rs": 12,
     "native/sound/device.rs": "1 ignored",
     "native/sound/quiet.rs": "4 failed, the world\u2019s thread hangs"
-  }
+  },
+  "adapter_bypass": "refused",
+  "test_results": {
+    "web/sounding/alloc.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "web/sounding/deliveries.rs": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "web/sounding/native.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/quiet.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/device.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    "native/sound/heard.rs": {
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/output.rs": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/ring.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "ignored": 1,
+  "integration_status": "passed on full serial replay of all eight binaries",
+  "quiet_seconds": {
+    "rust_unoptimized_serial": 242.64,
+    "rust_optimized_serial": 240.92,
+    "adapter_unoptimized_serial": 241.93,
+    "adapter_optimized_serial": 241.57,
+    "adapter_single_wall": 60.62,
+    "adapter_single_user": 1.61,
+    "adapter_single_system": 0.1,
+    "adapter_serial_replay": 111.28,
+    "rust_serial_replay": 104.69,
+    "adapter_full_serial_run": 96.21
+  },
+  "optimized_first_quiet": {
+    "passed": 0,
+    "failed": 4,
+    "ignored": 0,
+    "errors": [
+      "test seeded_three_a_return_queue_dropped_early_is_refused ... FAILED",
+      "test seeded_three_a_vec_made_in_the_callback_is_refused ... FAILED",
+      "test seeded_three_storage_that_grows_in_a_burst_is_refused ... FAILED",
+      "test three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen ... FAILED",
+      "Error: \"the world's thread hangs\"",
+      "Error: \"the world's thread hangs\"",
+      "Error: \"the world's thread hangs\"",
+      "Error: \"the world's thread hangs\"",
+      "test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 241.57s"
+    ]
+  },
+  "serial_results": "The unchanged optimized Rust reference also passed all four cases in 104.69 s. A subsequent serial run of all eight existing adapter test binaries passed 54 checks and kept the one device test ignored."
 }
