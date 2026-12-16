@@ -13,6 +13,10 @@ owner TeDirectionOwner:
 	marks: Arena[u32]=arena_new(0)
 	points: Arena[TeCheckpoint]=arena_new(0)
 
+	visual: FixedArray[u32,21]=fixed_new()
+	line: Arena[u32]=arena_new(0)
+	order: Arena[u32]=arena_new(0)
+
 	fn start(text: Slice[u8], requested, restart: u32, want, compact, scheduled: bool, steps: u8) -> bool:
 		facets no_gc, fuel
 		if job.phase!=0: return false
@@ -57,4 +61,48 @@ owner TeDirectionOwner:
 		dst[2]=c.strong
 		dst[3]=as_u32(c.level)
 		dst[4]=c.resolved
+		return true
+
+	fn line_begin(first, count, base, hyphen, level: u32) -> bool:
+		facets no_gc, fuel
+		if job.phase!=0: return false
+		if not te_visual_begin(edit q: visual.as_mut_slice(), start: first, count:, base:, hyphen:, level:): return false
+		job.phase=19
+		if not te_visual_reserve(edit cells: line, count:): return false
+		job.phase=20
+		return true
+
+	fn policy(paint, beside: bool, places: u32, keep: bool) -> bool:
+		if job.phase!=20: return false
+		visual[7]=as_u32(paint)
+		visual[8]=as_u32(beside)
+		visual[9]=places
+		visual[10]=as_u32(keep)
+		return true
+
+	fn index(compact: bool) -> u32:
+		if job.phase!=20: return 0xffffffff
+		visual[20]=as_u32(compact)
+		return te_visual_index(visual.as_slice())
+
+	fn step(cls, level: u32) -> u32:
+		facets no_gc, fuel
+		if job.phase!=20: return 4
+		let status=te_visual_step(edit q: visual.as_mut_slice(), edit cells: line, edit order:, cls:, source: level)
+		if status==0: job.phase=21
+		if status==4: job.phase=19
+		return status
+
+	fn reads() -> u32:
+		return visual[17]
+
+	fn ordered() -> u32:
+		if job.phase!=21: return 0xffffffff
+		return order.len
+
+	fn copy_line(edit levels: Slice[u32], edit indices: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if job.phase!=21 or levels.len!=line.len or indices.len!=order.len: return false
+		for i in 0..<levels.len: levels[i]=line.at(i)
+		for i in 0..<indices.len: indices[i]=order.at(i)
 		return true

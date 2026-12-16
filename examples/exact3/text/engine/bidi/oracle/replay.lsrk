@@ -62,7 +62,9 @@ fn test_te_bidi_limits() -> bool:
 fn te_check_visual(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var q: FixedArray[u32,21]=fixed_new()
-	var cells: FixedArray[u32,64]=fixed_new()
+	var cells: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	if not te_visual_reserve(edit cells:, count: 32): return false
 	let n=row.read_u32_le(4)
 	if not te_visual_begin(edit q: q.as_mut_slice(), start: row.read_u32_le(0), count: n, base: row.read_u32_le(8), hyphen: row.read_u32_le(12), level: row.read_u32_le(16)): return false
 	for i in 0..<4: q[7+i]=row.read_u32_le(20+i*4)
@@ -77,32 +79,34 @@ fn te_check_visual(row: Slice[u8]) -> bool:
 			let at=48+12*(idx-q[3])
 			c=row.read_u32_le(at)
 			l=row.read_u32_le(at+4)
-		let status=te_visual_step(edit q: q.as_mut_slice(), edit cells: cells.as_mut_slice(), cls: c, source: l)
+		let status=te_visual_step(edit q: q.as_mut_slice(), edit cells:, edit order:, cls: c, source: l)
 		visits+=1
 		if status!=2: steps+=1
 		if status>3 or visits>limit*2: return false
 		if status==0: break
 	if steps!=limit or q[17]!=row.read_u32_le(40) or q[16]!=row.read_u32_le(44): return false
 	for i in 0..<n:
-		if cells[i]!=row.read_u32_le(56+i*12): return false
+		if cells.at(i)!=row.read_u32_le(56+i*12): return false
 	let m=q[16]
 	for i in 0..<m:
-		if cells[n+i]!=row.read_u32_le(48+12*n+4*i): return false
+		if order.at(i)!=row.read_u32_le(48+12*n+4*i): return false
 	return true
 
 @export_abi
 fn test_te_visual_compact() -> bool:
 	facets no_gc, fuel
 	var q: FixedArray[u32,21]=fixed_new()
-	var cells: FixedArray[u32,4]=fixed_new()
+	var cells: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	if not te_visual_reserve(edit cells:, count: 2): return false
 	q[20]=1
 	q[5]=1
 	q[6]=3
 	q[2]=3
-	if te_visual_step(edit q: q.as_mut_slice(), edit cells: cells.as_mut_slice(), cls: 0, source: 0)!=4: return false
+	if te_visual_step(edit q: q.as_mut_slice(), edit cells:, edit order:, cls: 0, source: 0)!=4: return false
 	q[2]=2
-	if te_visual_step(edit q: q.as_mut_slice(), edit cells: cells.as_mut_slice(), cls: 0, source: 0)!=1: return false
-	return cells[0]==0 and cells[1]==3
+	if te_visual_step(edit q: q.as_mut_slice(), edit cells:, edit order:, cls: 0, source: 0)!=1: return false
+	return cells.at(0)==0 and cells.at(1)==3
 
 fn te_check_embedding(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -320,3 +324,18 @@ fn test_te_css_request() -> bool:
 	var dst: Arena[TeBreakEntry]=arena_new(0)
 	if not te_css_end(edit dst:, size: 3) or not te_css_end(edit dst:, size: 3): return false
 	return dst.len==1 and dst.at(0).byte==3 and dst.at(0).kind==3
+
+@export_abi
+fn test_te_css_read_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: Arena[TeBreakEntry]=arena_new(0)
+	var states: Arena[TeBreakState]=arena_new(0)
+	var buf: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	buf[0]=777
+	if te_css_read(rows: dst, states:, index: 0, edit dst: buf.as_mut_slice()): return false
+	if not te_css_end(edit dst:, size: 7) or not states.push(te_break_new()): return false
+	if te_css_read(rows: dst, states:, index: 0, edit dst: short.as_mut_slice()): return false
+	if te_css_read(rows: dst, states:, index: 1, edit dst: buf.as_mut_slice()): return false
+	if buf[0]!=777: return false
+	return te_css_read(rows: dst, states:, index: 0, edit dst: buf.as_mut_slice()) and buf[0]==7

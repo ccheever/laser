@@ -45,3 +45,18 @@ The first nine-pair measurement in bench.json took a median 16.20 ms in
 Rust and 33.54 ms through K including ABI conversion, with maximum process
 RSS of 2,555,904 and 2,637,824 bytes. This measures whole processes on
 a shared machine. It cannot isolate allocator effects or show parity.
+
+The visual job now holds its two arenas until completion. The Rust mirror
+allocates typed vectors after K publishes a result. The owner probes
+cancelled 16 paragraphs and 16 CSS jobs while pending, checked refusal
+before publication, destroyed the slots and checked fresh sessions.
+All ten implementation files have five sampled kmutate edits each in
+mutation-sample.tsv. The CSS read guard needed a short destination and an
+index at the length. Owner survivors exposed missing checks on repeated
+visual initialization, restore before admission and the projection branch
+at finalization. A fourth change bypassed the exact lookup and still passed
+for sealed Flow projections because the fallback finds the same lower bound.
+A direct text input has no projected flow length. Querying byte zero on
+that input distinguishes the exact lookup. The expanded checks refused
+each of these edits. The sweep is a sample and does not establish
+exhaustive branch coverage.

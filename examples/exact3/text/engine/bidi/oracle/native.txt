@@ -1,8 +1,5 @@
 te_checkpoint_compatible
 te_controls
-te_visual_index
-te_visual_step
-te_visual_begin
 te_bidi_level
 te_bidi_compact
 te_direction_start
@@ -31,3 +28,10 @@ te_css_sync
 te_css_text
 te_css_visits
 te_css_word
+te_direction_line_begin
+te_direction_policy
+te_direction_index
+te_direction_step
+te_direction_reads
+te_direction_ordered
+te_direction_copy_line

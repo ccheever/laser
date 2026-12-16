@@ -96,7 +96,7 @@ mutations += [
     ("visual_order","q[14]<q[15]","q[14]>q[15]"),
     ("visual_seek","source==255 and q[18]>0","source!=255 and q[18]>0"),
     ("visual_hyphen","abs==q[5]","abs!=q[5]"),
-    ("visual_capacity","q[2]>cells.len/2","q[2]>=cells.len/2"),
+    ("visual_capacity","q[2]>cells.len","q[2]>=cells.len"),
 ]
 
 probes["embedding"]="bidi.rs"
@@ -158,3 +158,4 @@ mutations += [
     ("cj","strict: te_project_strict(rows: map, index: j.pos)","strict: false"),
     ("nowrap","if nowrap: return 1","if nowrap: return 2"),
 ]
+release_cases=True

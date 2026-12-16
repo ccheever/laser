@@ -32,6 +32,11 @@ def main(mode):
     print(counts,flush=True)
     for name,old,new in plan["mutations"]:
         assert source.count(old)==1,(name,source.count(old))
+    if mode=="full":
+        import gzip
+        for tag in counts:
+            data=(scratch/(tag+".bin")).read_bytes()
+            assert data==gzip.decompress((folder/"vectors"/(tag+".bin.gz")).read_bytes()),tag
     if mode=="integrate":
         section.build(source)
         print(section.integrate(plan))
@@ -60,6 +65,14 @@ def main(mode):
     import runtime_calls
     integration=dict(tests=tests,native=runtime_calls.audit(["bidi"]),commands=commands.copy(),
                      bypassed=plan["bypassed"])
+    for cfg in ("direction","css"):
+        run("rustc","--edition=2021","--cfg",cfg,"-O","-L","native=.","-l","static=te_"+cfg,
+            folder/"owners.rs","-o","owner_"+cfg)
+        result=list(map(int,run("./owner_"+cfg).split()))
+        expected=[counts["paragraph"],counts["visual"]] if cfg=="direction" else [counts["tailor"]]
+        assert result==expected+[16],result
+        integration.setdefault("owner_replay",{})[cfg]=dict(cases=sum(expected),cancellations=result[-1])
+    integration["commands"]=commands.copy()
     proof["owners"]=json.loads((scratch/"bidi_owners.json").read_text())
     if mode=="full":
         assert compiler_pin()==pin
