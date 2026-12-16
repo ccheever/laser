@@ -673,3 +673,42 @@ line failed at the parser, so the vector check was repeated using a
 valid whitespace change to isolate the hash check. Restoring the files
 restored a passing check. The final version also requires each remaining
 change to match a recorded targeted refusal or an equivalence row.
+
+[observed] A second clean check of the final receipt verifier at
+87ab6c6f7d confirmed 108 inputs, 19 staged modules and the recorded
+compiler pin. Each of the same five independent changes invalidated
+the stored results. Both restorations passed. The full comparison
+used 6a88df40d0, before the additional header and merge tests. The
+separate 6d75a74846 replay and guard runs include those tests and
+use identical implementation code.
+
+[observed] On the stock executable in the clean checkout, three
+repetitions of the unmodified compile_cost test measured per-run
+minima of 34,512,729, 33,446,384 and 33,723,135 for the notes
+fixture. One failed and two passed under a ceiling of 33,762,858.
+The initial suite failed at 33,894,696. The independent audit's
+one-test difference from the earlier lane result is consistent
+with this within-host variation. The exact cause of variation in
+ri_instructions is undetermined. No diagnostic result replaces a
+reported suite failure.
+
+[observed] The clean comparison at 6a88df40d0 exited 0 with identical
+inventories, named failures, ignored sets and the same small-stack
+abort. Each Cargo suite exited 101 with 2,294 passes, 116 failures,
+two ignored and 19/19 dependent passes. The adapted suite measured
+34,235,598 for notes. The three additional adapted minima were
+35,008,209, 34,327,159 and 34,043,510. The strict result is false.
+The control and bypass routing runs each matched 28 test names, with
+exit 0 and 101 respectively. Six Rust captures matched. The 1,017
+main tests passed and 861 failed on the blanket bypass. Both Plan
+cases passed and both failed on bypass. Wasm passed 1,102 comparisons.
+For both native and Wasm the conversion build recorded 1,767 approved
+and 1,047 residual checks. The sibling emitter recorded 1,745 and 934.
+The run used the same implementation as the later private guard replay.
+
+[observed] The repository check exceeded its 60-second budget twice.
+The first ran out of time during cap tests (60.10 seconds). The retry
+passed budgets, 22 cap tests and issue format, then timed out in the
+reference scan (60.01 seconds). Each component passed separately.
+Two standalone reference scans reported 337 LLP documents and 2,475
+references in 74,420 files with zero errors and zero unchecked.

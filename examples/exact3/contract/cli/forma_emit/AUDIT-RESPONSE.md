@@ -194,3 +194,26 @@ scripts, staged modules, vendor files, receipts and explanations.
 The three sampled programs also matched those in the clean comparison
 checkout at 6a88df40d0. The guard additions at 6d75a74846 changed no
 implementation. Run ./check.sh receipts for the manifest alone.
+
+The fresh lane control at 6a88df40d0 gave 2,294/116/2 on macOS
+27.2.1 arm64 with a notes minimum of 33,894,696. Three diagnostic
+runs of that exact stock executable, without rebuilding, produced
+minima of 34,512,729 (failed), 33,446,384 (passed) and 33,723,135
+(passed). The same process-level measurement crosses the fixed
+33,762,858 threshold on one host. This reproduces both outcomes
+without changing the port or the fixture. Full samples and commands
+are under cost_probe in evidence.json.
+
+### Final comparison for F3
+
+The clean run at 6a88df40d0 finished both Cargo suites and routing.
+Both returned 101 with 2,294 passes, 116 failures, two ignored tests
+and the same stack_depth::deep_whens_fit_a_small_stack abort. Recovery
+covered the same 516 other missing results on both sides. The inventory
+hashes, failed tests by target and ignored sets matched. Both dependent
+runs passed 19/19. The adapted initial notes minimum was 34,235,598.
+The selective controls matched 28/28 at exit 0 and the early returns
+matched 28/28 expected failures at exit 101. The differential command
+exited 0. The integrated result remains false. All six Rust captures
+matched. This resolves the reviewer's missing observation without
+claiming that the unmodified suite is green.
