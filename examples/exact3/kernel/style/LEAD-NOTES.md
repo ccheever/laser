@@ -426,6 +426,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### calc
 
 - From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_substitution` for `calc::substitution`, `ks_calc_environment_lookup` for `calc::environment_lookup`, `ks_calc_canonical_reparse` for `calc::canonical_reparse`.
+- From `byte_keys` import `ks_intern_weak_upgrade` for `intern::Weak_upgrade`, `ks_intern_equal` for `intern::Eq`, `ks_intern_hash` for `intern::Hash`.
 
 ### colors
 

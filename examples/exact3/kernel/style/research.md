@@ -2007,3 +2007,36 @@ the difference. Selecting `animation` orders the new source ahead
 of both files and restores the original calculation bytes. The
 expanded 32-case client also parses the same anonymous view in two
 independently linked sessions. It rejects all 26 changes.
+
+## Clean archive at dfb49c93b9
+
+The complete check ran to the final group gate. Style and SVG passed
+153 and 30 tests each on stock and on the integrated overlay. All 16
+provider comparisons, 1,114,112 tree queries, 367 forced call skips
+and five changed storage answers passed. The 43,798 vector run passed
+2,187 tests on each arm and Wasm. Lean approved 8,773 sites and retained
+3,928 on each target. The failed environment and calc receipt checks
+still prevent aggregate publication. LEAD-NOTES.md gives both actions.
+
+## Calculation table owners
+
+The calculation key is the encoded byte sequence in an Arc. The shared
+implementation uses the group's six-word index and its checked growth,
+new identity and retirement operations. The FNV-1a declaration is taken
+from the vendored base 007 checksum source. The test harness compares
+its declaration and body byte for byte before the consumer checks.
+Equality compares every byte after matching hash and length. The table
+owner supplies synchronization and stable storage for keys and payloads.
+The API covers byte keys. Other Rust types with custom Eq and Hash
+still need a canonical encoding or those operations at their boundary.
+
+Twelve stock sequences of 48 operations compare identity, first payload
+and Arc strong count through acquisition, duplicate insertion, release
+and stale lookup. The client checks empty indexes at the end. Separate
+tests exercise delayed cleanup, slot reuse, a forced hash collision,
+saturated counts, capacity and truncated owners. The first sweep
+exposed missing checks on growth with a live duplicate and the slot
+zero sentinel after a full-table refusal. Both are now tested.
+All 17 cases pass on the three native arms and Wasm. Resurrecting a
+zero-count entry fails 13 cases. The final sweep rejects 37 changes,
+with three redundant guards in shared/mutation-survivors.tsv.

@@ -106,7 +106,7 @@ calc::Mode	object	kernel/style/src/style/calc/owner.rs,kernel/style/src/style/ca
 ThemeScope	storage	contract/cli/src/bake/tree.rs,kernel/style/src/style/theme.rs	915	published
 intern::Table	map	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	904	published
 intern::Value	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	904	published
-intern::Weak_upgrade	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	904	open
+intern::Weak_upgrade	callback	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/intern.rs	904	published
 BoxShadows	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	published
 TextShadow	storage	contract/lower/src/scale.rs,kernel/style/src/style/shadow.rs,kernel/style/src/style/wide/marks.rs	802	published
 exact_schema::ScaleCell	payload	kernel/style/src/style/scale.rs	796	open
@@ -192,8 +192,8 @@ svg::polyline	storage	kernel/style/src/svg/shape.rs	177	published
 svg::AttributeLength	payload	kernel/style/src/svg/length.rs	176	published
 exact_motion::Keyframes	storage	kernel/style/src/wire/animation.rs	153	open
 exact_motion::Value	payload	kernel/style/src/wire/animation.rs	153	open
-intern::Eq	callback	kernel/style/src/style/intern.rs	136	open
-intern::Hash	callback	kernel/style/src/style/intern.rs	136	open
+intern::Eq	callback	kernel/style/src/style/intern.rs	136	published
+intern::Hash	callback	kernel/style/src/style/intern.rs	136	published
 profiled::DeclarationScope	storage	kernel/style/src/style/profiled.rs	129	published
 profiled::PROFILED	map	kernel/style/src/style/profiled.rs	129	published
 profiled::Source	payload	kernel/style/src/style/profiled.rs	129	published

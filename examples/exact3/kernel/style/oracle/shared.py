@@ -105,13 +105,17 @@ def linked(work,run,laser,arms,body):
     linker=runpy.run_path('shared/vendor.py')
     out={}
     import sweep_inputs
-    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation'}
+    checksum=Path('vendor/base/snapshot/007/checksum.lsrk').read_text()
+    fnv=checksum.split('@export_abi\n',1)[1].split('\n\n',1)[0]
+    assert fnv.startswith('pub fn base_fnv64(')
+    assert Path('shared/linked/byte_keys.lsrk').read_text().startswith(fnv+'\n\n')
+    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys'}
     swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
     grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
     assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
     for key,reader,count in [('grid_wire','ks_gw_check',64),('role_sheet','ks_rs_render',48),
                              ('gradient_ramp','ks_rc_render',30),('variables','ks_tv_css',35),
-                             ('animation','ks_tc_parse',30)]:
+                             ('animation','ks_tc_parse',30),('byte_keys','ks_bk_sequence',12)]:
         client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
         expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
         assert len(expected)==count
@@ -122,6 +126,13 @@ def linked(work,run,laser,arms,body):
                 if key=='gradient_ramp':
                     assert (len(data)-1)%8==0
                     if i>=12: assert len(data)==225
+            elif key=='byte_keys':
+                assert data[0]==i and len(data)==241
+                for j in range(48):
+                    op,arg,serial,value,refs=data[1+5*j:6+5*j]
+                    assert op in (0,1,2) and arg<(6,12,j)[op]
+                    assert serial<=48 and value<=48 and refs<=48
+                    assert (serial!=0)==(value!=0)==(refs!=0)
             elif key=='animation':
                 assert data[0]==i//5 and data[1] in (0,1) and data[2]<=len(data)-3
                 assert (len(data)>3+data[2])==bool(data[1])
@@ -176,7 +187,7 @@ def linked(work,run,laser,arms,body):
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
-    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation"):
+    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys"):
         example=stock/"kernel/style/examples"/(key+"_stock.rs")
         shutil.copy(Path("shared/oracle")/(key+".rs"),example)
         try:

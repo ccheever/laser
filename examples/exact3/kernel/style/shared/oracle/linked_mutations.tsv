@@ -20,3 +20,4 @@ gradient_ramp	interior_weight	let t=u32_to_f64(k)/16.0	let t=u32_to_f64(k)/32.0
 variables	scale_group	column>=5 or not num_utf8(expr): return ~as_u64(0)	column>=4 or not num_utf8(expr): return ~as_u64(0)
 wire_mask	ignore_word	if (words[j]&reserved[j])!=0: return 13	if (words[j]&reserved[j])!=0: return 0
 animation	missing_inset	if kind>=6 or not ks_timeline_is_linked(state)	if kind>=5 or not ks_timeline_is_linked(state)
+byte_keys	weak_lifetime	if item.id!=id or item.refs==0 or item.refs==0xffffffff	if item.id!=id or item.refs==0xffffffff

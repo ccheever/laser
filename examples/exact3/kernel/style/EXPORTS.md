@@ -952,3 +952,33 @@ A result of −1 rejects an unlinked session, unknown kind, invalid UTF-8,
 bad grammar or insufficient value storage. A nonnegative result gives
 the written CSS length. A result of −2 minus the length requests more
 destination space. The parsed words use the group's existing layout.
+
+## Byte-key interning
+
+Select `byte_keys` for the calculation table's encoded keys. The
+caller serializes access to the same six-u64 index rows used by calc
+and one parallel `KsByteOwner` per row. Start both arrays at zero.
+The index header occupies slot zero. Keep the key pool immutable
+for registered spans. Each owner records its key start, byte size,
+payload handle, serial and strong reference count. `ks_intern_hash`
+uses base 007 FNV-1a. `ks_intern_equal` checks length and every byte.
+Hashes stay internal to this table.
+
+Call `ks_intern_bytes` with the proposed span and payload handle.
+A zero result means failure. A nonzero high word requests that many
+rows including the header. Grow both arrays preserving their prefixes,
+clear the new suffix and retry. The low word on success is the slot.
+Read its entry for the retained serial and payload. A hit increments
+the existing owner count and leaves the proposal unused. Pass
+`wide: false` for a 32-bit handle space and true for a 64-bit space.
+
+`ks_intern_weak_upgrade` takes a serial and returns the acquired slot
+or zero. Release each acquired reference with `ks_intern_release`.
+Zero rejects an invalid release, one leaves other owners and two
+expires the weak handle immediately. In the last case save the
+payload handle and call `ks_intern_finalize` with that serial and slot.
+This removes both index links and clears the owner. Zero rejects a
+stale finalizer, one indicates remaining registrations and two an
+empty table. Release the payload after successful retirement.
+Preserve the header serial across empty periods. Delayed cleanup
+cannot remove a newer entry for the same bytes.

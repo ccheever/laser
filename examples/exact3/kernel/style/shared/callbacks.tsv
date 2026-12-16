@@ -33,3 +33,6 @@ theme::measurement	variables	ks_theme_measurement
 theme::recorded	variables	ks_theme_recorded
 wire::patch_reserved_bits	wire_mask	ks_wire_patch_reserved_bits
 timeline::Grammar	animation	ks_timeline_grammar
+intern::Weak_upgrade	byte_keys	ks_intern_weak_upgrade
+intern::Eq	byte_keys	ks_intern_equal
+intern::Hash	byte_keys	ks_intern_hash
