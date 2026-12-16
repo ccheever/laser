@@ -218,3 +218,47 @@ model of open, clone, directory, private file, write and drop operations.
 The 28 traces compare every handle, leaf and byte suffix with that
 function. The K suite also cancels at ten operation boundaries. This
 does not exercise the actual NT filesystem or private permissions.
+
+## Interface and owners by Rust module
+
+The table covers public and crate-visible items including platform reexports.
+Numbers after a job name select its operation. Each caller keeps immutable
+inputs and supplies initialized work memory. K chooses growth, progress,
+release and publication within each job. Only the host opens OS objects.
+Windows rows describe the intended interface where no live driver exists.
+
+| Rust item | K counterpart | Owner and transfer |
+|---|---|---|
+| local::Parent, CWD | xtc_storage_step handle 0 | Borrowed Unix fd or working directory |
+| local::open_app_dir, directory | xtc_storage_step 5 | Caller takes opened directory and maps app errors |
+| local::regular, open_confined | xtc_storage_step 3, 4 | Transfer regular file with held metadata |
+| local::read_confined_optional, read_confined_held, read_confined | xtc_storage_step 0, 0, 1 | K closes file, returns byte prefix and optional metadata |
+| local::ENROLLMENT_APP_LIMIT, read_app, read_app_at, read_enrollment_app | xtc_storage_start and xtc_storage_step 2 | K checks 1 MiB before and after read |
+| local::resolve_cache | xtc_resolve_step | K retains canonical prefix and resolved spelling |
+| local::Places, path, confirm, holds, CHANGED | xtc_place_add, xtc_place_get, xtc_recheck_step, xtc_resolve_reason 9 | K owns ordered spans and identities, caller lends held file |
+| local::located, require_origin | xtc_local_located, xtc_local_require_origin | Caller supplies path, build and trust flags |
+| local::checked, keep | xtc_local_checked, xtc_keep_step, xtc_keep_name | K controls temporary names, bytes and cleanup |
+| local::apart, separate | xtc_apart_step, xtc_place_step, xtc_entered_step | K controls comparisons and releases transient ancestor lists |
+| cache::lock_existing, lock | xtc_storage_step 7, 8 | Caller holds lock after transfer |
+| cache::create_private_dir, write_private | xtc_cache_install 0, 3 | K selects modes for stages and files. Direct mkdir remains Rust |
+| cache::write_tree, stage, publish, restamp | xtc_cache_tree, xtc_cache_install 0, 1, 2 | K schedules writes and owns unpublished replacement until cleanup |
+| cache::Stamp, Complete, Complete::verified | xtc_win_stamp, xtc_cache_walk, xtc_marker_decode, xtc_marker_encode | K owns marker contents and sort order. Rust materializes map and verified value |
+| cache::differs, unread | xtc_cache_difference | Caller lends OS text, K writes message |
+| cache::fast, archive_bytes, check_manifest, without_archive | xtc_cache_fast, xtc_marker_decode, xtc_cache_listed, xtc_admit_step | K owns comparison and admission order. Rust decodes Manifest and returns public objects |
+| cache::sweep | xtc_cache_walk | K selects stale stages. Host lends iterators |
+| local_windows::WorkingDirectory, CWD, Parent::held, root | xtc_win_root_allowed, xtc_win_step | Borrowed directory or working root with OS absolute conversion |
+| local_windows::directory, open_optional, regular | xtc_win_step 0, 1, 2 | K requests parent opens and metadata, then transfers or closes |
+| local_windows::identity, entered | xtc_win_entered_step (planned) | K orders identity observations and child descent |
+| cache_windows::lock_existing, read_marker | xtc_win_step 4, 5 | K orders lock transfer and bounded read |
+| cache_windows::create_private_dir, write_private, write_files | xtc_winwrite_step and planned private open requests | K orders child opens and short writes. Host provides private NT operations |
+| cache_windows::stamps | xtc_cache_walk, xtc_win_stamp | K converts mode and times. Native enumeration remains open |
+| tests/support/junction::create | Rust fixture only | cmd.exe owns junction creation |
+
+## Measurement plan
+
+Use the same ordered marker corpus for a decode and canonical re-encode
+round trip, including rejected inputs. Alternate optimized Rust and K
+processes for seven pairs after warmup. Record elapsed nanoseconds,
+successful bytes and process peak resident memory. Include buffer
+allocation and Rust ABI conversion in K. Repeat the Rust process as
+a noise control. Treat results as a baseline only.
