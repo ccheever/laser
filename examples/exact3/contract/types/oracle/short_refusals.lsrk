@@ -1,0 +1,11 @@
+from "refusals.lsrk" import CtRefusalRow, ct_refusal_create, ct_refusal_edit, ct_refusal_find
+
+pub fn test_ct_short_refusal_read() -> bool:
+	var w: FixedArray[u32, 1]=fixed_new()
+	let row=ct_refusal_find(w: w.as_slice(), index: 0)
+	return row.line==0
+
+pub fn test_ct_short_refusal_write() -> bool:
+	var w: FixedArray[u32, 1]=fixed_new()
+	var raw: FixedArray[u32, 10]=fixed_new()
+	return ct_refusal_edit(edit w: w.as_mut_slice(), index: 0, row: ct_refusal_create(raw.as_slice()))

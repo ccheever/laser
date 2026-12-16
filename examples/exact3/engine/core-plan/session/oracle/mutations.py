@@ -20,7 +20,7 @@ EDITS.update({
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
     "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
     "retry": ("while drained.len>mark: drained.pop()\n\t\t\t\t\treturn 6", "while drained.len>0: drained.pop()\n\t\t\t\t\treturn 6"),
-    "refusal": ("while rows.len>size:", "while rows.len>0:"),
+    "refusal": ("\t\t\twhile rows.len>size:", "\t\t\twhile rows.len>0:"),
     "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
     "offset": ("pos+start+i", "pos+i"),
 })
@@ -647,7 +647,7 @@ EDITS.update({
     'answers_page': ('stage=3\n\t\telse if live','stage=1\n\t\telse if live'),
     'answers_member': ('if (targets[i]>>32)!=2:', 'if (targets[i]>>32)==2:'),
     'answers_paged': ('(selection&CP_LINKS_PAGINATED)!=0 and data.len>0','(selection&CP_LINKS_PAGINATED)==0 and data.len>0'),
-    'answers_kind': ('if kind>2: return 0xffffffff','if kind>3: return 0xffffffff'),
+    'answers_kind': ('\t\tif kind>2: return 0xffffffff','\t\tif kind>3: return 0xffffffff'),
     'answers_live': ('(live and targets.len==0)', '(live and targets.len==1)'),
     'answers_capacity': ('if targets.len>requests.len', 'if targets.len>=requests.len'),
 })
@@ -827,4 +827,56 @@ EDITS.update({
     'run_extra': ('else if request==4: call.request=7', 'else if request==4: call.request=5'),
     'run_wrong': ('if request!=call.request or request==0','if request==0'),
     'run_bad_reply': ('if reply>2: return 0\n\tvar c=CpRunCall', 'if reply>=2: return 0\n\tvar c=CpRunCall'),
+})
+
+EDITS.update({
+    'table_commit': ('let width=rows.len-base\n\tfor i in 0..<width:', 'let width=rows.len-base\n\tfor i in 0..<width-1:'),
+    'table_live': ('let at=4+8*index\n\tfor i in 0..<7: dst', 'let at=4+8*index\n\tfor i in 0..<6: dst'),
+    'table_staging': ('rows[3]=changes+1', 'rows[3]=changes'),
+    'table_order': ('as_u64(update.index)<rows.at(2)', 'as_u64(update.index)<=rows.at(2)'),
+    'table_size': ('dst[7]=as_u64(size)', 'dst[7]=0'),
+    'table_payload': ('rows[at+2]=slot.payload', 'rows[at+2]=slot.tag'),
+    'table_carry': ('let word=rows.at(start+j)\n\t\t\trows[target+j]=word', 'let word=rows.at(start+j)\n\t\t\trows[target+j]=word+1'),
+    'table_packed': ('as_u64(key[i])<<((i%8)*8)', 'as_u64(key[i])<<((i%8)*7)'),
+    'table_discard': ('rows[2]=0\n\trows[3]=0\n\treturn true', 'rows[2]=1\n\trows[3]=0\n\treturn true'),
+    'table_abort': ('if op==136:\n\t\tif not cp_timer_discard(edit rows:): return 8', 'if op==136:\n\t\tlet count=cp_timer_seal(edit rows:)\n\t\tif not cp_timer_publish(edit rows:, changes: count): return 8'),
+})
+
+EDITS.update({
+    'style_flag': ('enabled=(selection&CP_LINKS_BOUND_STYLE)!=0','enabled=(selection&CP_LINKS_BOUND_STYLE)==0'),
+    'style_compute': ('kind!=0 and literal(code)', 'kind!=0 and not literal(code)'),
+    'style_loan': ('as_u64(call.binding)<<32', 'as_u64(call.binding)<<31'),
+    'style_choice': ('CpStyleTarget.Paint: call.request=2','CpStyleTarget.Paint: call.request=1'),
+    'style_provider': ('if prepared: call.request=3','if not prepared: call.request=3'),
+    'style_apply': ('CpStyleTarget.Ordinary: return 4','CpStyleTarget.Ordinary: return 5'),
+    'style_mismatch': ('binding!=call.binding or call.request!=3','binding==call.binding or call.request!=3'),
+    'style_value': ('if not present: return 11', 'if not present: return 10'),
+    'style_templates': ('if display or grid: return 0','if display and grid: return 0'),
+    'style_dynamic': ('if field and evaluator and state: return 2','if field and evaluator: return 2'),
+})
+
+EDITS.update({
+    'mounted_windows': ('if forest: program=2', 'if forest: program=1'),
+    'mounted_link': ('if member==2: return region.rows', 'if member==2: return region.links'),
+    'mounted_candidate': ('region.rows=change.candidate', 'region.rows=change.live'),
+    'mounted_instances': ('window!=0: return window', 'window!=0: return region.live'),
+    'mounted_install': ('if change.tag==1: return region.rows!=0', 'if change.tag==1: return region.rows==0'),
+    'mounted_program': ('if windows: return region.program', 'if not windows: return region.program'),
+    'mounted_position': ('if positions: enabled=1', 'if not positions: enabled=1'),
+    'mounted_range': ('if op>=138:', 'if op>138:'),
+    'mounted_index': ('if msg[0]>=8 or msg[1]>0xffffffff', 'if msg[0]>=7 or msg[1]>0xffffffff'),
+    'mounted_switch': ('if msg[0]!=0: nested=2', 'if msg[0]!=0: nested=1'),
+})
+
+EDITS.update({
+    'live_clock_pending': ('if image.ready or rows.len!=0', 'if not image.ready or rows.len!=0'),
+    'live_clock_meta': ('key[i]=names.at(i)\n\tmeta[0]=context.epoch_bits','key[i]=names.at(i)\n\tmeta[0]=context.offset_bits'),
+    'live_clock_key': ('key[i]=names.at(i)','key[i]=0'),
+    'live_clock_bytes': ('bytes[i]=data.at(i)','bytes[i]=0'),
+    'live_clock_restore': ('words[i]=rows.at(i)','words[i]=0'),
+    'live_clock_deadline': ('dst[0]=image.deadline','dst[0]=0'),
+    'live_clock_lookup': ('if candidate==id: return rows.at(at+8)!=0','if candidate==id: return rows.at(at+8)==0'),
+    'live_clock_generation': ('cp_clocks_before(a: candidate, b: id)', 'cp_clocks_before(a: id, b: candidate)'),
+    'live_clock_byte_count': ('words.len!=sizes[0] or bytes.len!=sizes[1]', 'words.len!=sizes[0] and bytes.len!=sizes[1]'),
+    'live_clock_reopen': ('if image.ready: return 2', 'if image.ready: return 0'),
 })

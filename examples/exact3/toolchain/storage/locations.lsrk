@@ -1,0 +1,25 @@
+from "types.lsrk" import XtcPlace
+from "xtc_places.lsrk" import XtcPlaces, xtc_places_new, xtc_places_add, xtc_places_find
+
+// Path bytes, exclusive ends and identity triples are opaque to Rust.
+// The two-word header retains the published length of each table.
+@export_abi
+pub fn xtc_place_add(edit header: Slice[u32], edit bytes: Slice[u8], edit ends: Slice[u32], edit seen: Slice[u64], path: Slice[u8], present: bool, dev, ino: u64) -> bool:
+	facets no_gc, fuel
+	if header.len!=2 or header[0]>ends.len or header[1]>bytes.len: return false
+	var row=xtc_places_new()
+	row.count=header[0]
+	row.used=header[1]
+	if not xtc_places_add(edit row:,edit bytes:,edit ends:,edit seen:,path:,present:,dev:,ino:): return false
+	header[0]=row.count
+	header[1]=row.used
+	return true
+
+@export_abi
+pub fn xtc_place_get(header, ends: Slice[u32], seen: Slice[u64], index: u64, edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+	let row=XtcPlaces(count: header[0],used: header[1])
+	let p=xtc_places_find(row:,ends:,seen:,index:,edit span:)
+	if p.path==0: return 0xffffffff
+	return p.identity

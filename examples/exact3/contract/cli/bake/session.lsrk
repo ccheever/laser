@@ -1,0 +1,132 @@
+// One session per loan. The column handles are local to this session.
+// The mutable header keeps status, next fact, viewport dimensions, time,
+// offset, font bits and resource count, then resource and derive rows.
+fn cli_session_row(epoch, offset: u64, font: u32) -> CliBakedSession:
+	return CliBakedSession(plan: 0, tree: 1, frames: 2, roots: 3, sites: 4, journal: 5, resource_sources: 6, resources: 7, resource_args: 8, resource_is_placeholder: 9, resource_pending: 10, resource_reads_store: 11, resource_draws_entropy: 12, bake_warnings: 13, viewport: 14, epoch_at_zero: epoch, utc_offset: offset, root_font_size: font, eval: 15)
+
+fn cli_load_derives(s: Slice[u8], edit derives: Arena[CliBakeDerive]) -> bool:
+	facets fuel
+	if s.len%12!=0: return false
+	for i in 0..<s.len/12:
+		let at=i*12
+		if not cli_bake_derive_add(edit derives:, owner: s.read_u32_le(at), steps: s.read_u32_le(at+4)): return false
+		let cached=s.read_u32_le(at+8)
+		if cached!=PA_FULL:
+			if not cli_bake_derive_save(edit derives:, index: i, value: cached): return false
+	return true
+
+fn cli_resource_words(edit d: Slice[u8], p: u32, row: CliBakeResource) -> u32:
+	var q=pa_word(edit d:, p:, v: row.value)
+	q=pa_word(edit d:, p: q, v: row.failure)
+	q=pa_word(edit d:, p: q, v: row.pending)
+	return pa_word(edit d:, p: q, v: row.current)
+
+// Request header: operation and two u64 arguments. A provider response
+// carries its index, the new value handle or absent, and a success bit.
+@export_abi
+pub fn cli_bake_turn(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<68: return -2
+	let op=s.read_u32_le(0)
+	let key=s.read_u32_le(4)
+	let value=s.read_u32_le(8)
+	let data=s.tail(20)
+	let n=data.read_u32_le(44)
+	if op>12 or n>(data.len-48)/16: return -2
+	// The mutable columns are byte offsets on the current session loan.
+	// Slots, routes and the clock are external to this operation.
+	let split=48+16*n
+	let columns=CliBakeEval(slots: PA_FULL, resources: 48, pending_resources: 56, current_resources: 60, failed_resources: 52, routes: PA_FULL, now_ms: 0, derives: split, cached_derives: split)
+	var derives: Arena[CliBakeDerive]=arena_new(0)
+	if not cli_load_derives(s: data.tail(columns.derives), edit derives:): return -2
+	var resources: Arena[CliBakeResource]=arena_new(0)
+	var published: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		let at=16*i
+		var row=cli_bake_resource_empty()
+		if op!=4:
+			row=CliBakeResource(value: data.read_u32_le(columns.resources+at), failure: data.read_u32_le(columns.failed_resources+at), pending: data.read_u32_le(columns.pending_resources+at), current: data.read_u32_le(columns.current_resources+at))
+		if row.pending>1 or row.current>1: return -2
+		if not cli_bake_resource_put(edit resources:, index: i, row:): return -1
+		if not published.push(row.value): return -1
+	if op==6:
+		if d.len<16: return -1
+		return as_i64(cli_resource_words(edit d:, p: 0, row: cli_bake_resource_at(resources:, index: key)))
+	if op==7 or op==8:
+		var end: u32=0
+		for i in 0..<n:
+			let row=cli_bake_resource_at(resources:, index: i)
+			if op==7: end=pa_byte(edit d:, p: end, v: row.pending)
+			else: end=pa_word(edit d:, p: end, v: row.value)
+			if end==PA_FULL: return -1
+		return as_i64(end)
+	if op==11 or op==12:
+		if d.len<8: return -1
+		var status: u32=1
+		var answer=PA_FULL
+		if op==11:
+			let reply: CliResult=cli_bake_derive_request(derives:, index: key, depth: value)
+			status=reply.status
+			answer=reply.value
+		else if key<derives.len:
+			status=0
+			answer=derives.at(key).steps
+		let at=pa_word(edit d:, p: 0, v: status)
+		return as_i64(pa_word(edit d:, p: at, v: answer))
+	if d.len<data.len: return -1
+	var sessions: Arena[CliBakedSession]=arena_new(0)
+	let old=cli_session_row(epoch: data.read_u64_le(24), offset: data.read_u64_le(32), font: data.read_u32_le(40))
+	if not cli_baked_add(edit sessions:, session: old): return -1
+	let index=cli_baked_find(sessions:, plan: old.plan, eval: old.eval)
+	if index==PA_FULL: return -2
+	var status=data.read_u32_le(0)
+	var next=data.read_u32_le(4)
+	var width=data.read_u64_le(8)
+	var height=data.read_u64_le(16)
+	if op<=3:
+		var turn: CliBakeRefresh=cli_refresh_begin(session: old, count: n)
+		if op!=3:
+			let ok=cli_baked_set(edit sessions:, index:, setting: op, viewport: 16, first: s.read_u64_le(4), second: s.read_u64_le(12))
+			if not ok: turn.status=2
+			else if sessions.at(index).viewport==16:
+				width=s.read_u64_le(4)
+				height=s.read_u64_le(12)
+		else:
+			if status!=4 or next>=n or key!=next or s.read_u64_le(12)>1: return -2
+			turn.next=next
+			let ok=cli_refresh_fact(edit turn:, session: old, index: key, value:, success: s.read_u64_le(12)==1, edit resources:, edit published:)
+			if not ok and turn.status!=1: return -2
+		if turn.status==4 and turn.next==n:
+			if not cli_refresh_finish(edit turn:, edit derives:): return -2
+		status=turn.status
+		next=turn.next
+	else if op==4:
+		status=0
+		next=0
+	else if op==5:
+		let flags=s.read_u32_le(16)
+		if key>=n or flags>3: return -2
+		let row=CliBakeResource(value:, failure: s.read_u32_le(12), pending: flags&1, current: flags>>1)
+		if not cli_bake_resource_put(edit resources:, index: key, row:): return -1
+	else if op==9:
+		let cleared=cli_bake_derive_reset(edit derives:)
+	else:
+		if value==PA_FULL: return -2
+		if not cli_bake_derive_save(edit derives:, index: key, value:): return -2
+	let session=sessions.at(index)
+	var p=pa_word(edit d:, p: 0, v: status)
+	p=pa_word(edit d:, p:, v: next)
+	p=pa_long(edit d:, p:, v: width)
+	p=pa_long(edit d:, p:, v: height)
+	p=pa_long(edit d:, p:, v: session.epoch_at_zero)
+	p=pa_long(edit d:, p:, v: session.utc_offset)
+	p=pa_word(edit d:, p:, v: session.root_font_size)
+	p=pa_word(edit d:, p:, v: n)
+	for i in 0..<n:
+		p=cli_resource_words(edit d:, p:, row: resources.at(i))
+	for i in 0..<derives.len:
+		let row=derives.at(i)
+		p=pa_word(edit d:, p:, v: row.owner)
+		p=pa_word(edit d:, p:, v: row.steps)
+		p=pa_word(edit d:, p:, v: row.cached)
+	return as_i64(p)

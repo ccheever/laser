@@ -1,6 +1,8 @@
-"""Rung 3 slice for facts: the pinned Rust tree with snapshot::navigation
-and address_check served by the joined K archive, then the unmodified web
-test suite and its routes-check dependent.
+"""Rung 3 slice for facts: the pinned Rust tree with snapshot::navigation,
+address_check and address_payloads served by the joined K archive, then
+the unmodified web test suite and its routes-check dependent. Then R9:
+for each address_payloads entry a build that skips K there must fail the
+routes-check suite.
 
 Usage: python3 -B oracle/linked.py JOINED_DIR WORK
 JOINED_DIR holds libwebjoined.a and webjoined.rs from `./check.sh joined`.
@@ -29,9 +31,11 @@ def patch(tree, work):
     end = snapshot.index('fn error(', start)
     (src/'snapshot.rs').write_text(snapshot[:start]+(adapter/'navigation.rs').read_text()+snapshot[end:])
     shutil.copyfile(adapter/'address_check.rs', src/'address_check.rs')
+    shutil.copyfile(adapter/'address_payloads.rs', src/'address_payloads.rs')
     shutil.copyfile(adapter/'facts_k.rs', src/'facts_k.rs')
+    shutil.copyfile('../shared/adapter/plan_view.rs', src/'shared_plan_view.rs')
     lib = src/'lib.rs'
-    lib.write_text(lib.read_text()+'\nextern crate web_facts_k;\nmod facts_k;\n')
+    lib.write_text(lib.read_text()+'\nextern crate web_facts_k;\nmod facts_k;\nmod shared_plan_view;\n')
     build = tree/'web/build.rs'
     build.write_text(build.read_text().replace('fn main() {', '''fn main() {
     println!("cargo:rustc-link-search={}", env!("FACTS_LIB"));
@@ -95,6 +99,20 @@ def main():
         if code:
             stage[key]['output'] = diagnostics('linked-'+key, text, clean)
         stage[key]['failed_tests'] = sorted(set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED', text)))
+    # R9: skip K at one entry at a time; the dependent suite must fail.
+    stage['bypass'] = {}
+    for entry in ('credential', 'control', 'seeds', 'attach'):
+        log = work/f'bypass-{entry}.log'
+        cmd = runner+['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '--manifest-path', manifest,
+                      '-p', 'exact-web-routes-check']
+        stage['commands'].append(clean(f'FACTS_BYPASS={entry} '+shlex.join(cmd)))
+        with log.open('w') as out:
+            p = subprocess.run(cmd, env=dict(test_env, FACTS_BYPASS=entry, FACTS_TRACE=os.devnull),
+                               stdout=out, stderr=subprocess.STDOUT)
+        text = log.read_text()
+        failed = sorted(set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED', text)) - set(stage['exact-web-routes-check']['failed_tests']))
+        stage['bypass'][entry] = dict(totals(text), exit=p.returncode, newly_failed=failed)
+        print('bypass', entry, len(failed), 'new failures', flush=True)
     calls = trace.read_text().splitlines()
     stage['k_calls'] = {name: calls.count(name) for name in sorted(set(calls))}
     (work/'linked.json').write_text(json.dumps(stage, indent=2))

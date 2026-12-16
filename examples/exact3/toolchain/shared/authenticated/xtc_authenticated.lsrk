@@ -1,0 +1,38 @@
+// Authenticated state borrows two digest loans and an optional retained
+// targets snapshot. A timestamp can carry a sequence without a hash.
+pub record XtcAuthenticatedFloor:
+	migrated: bool
+	target_kind: u64
+	target_seq: u64
+	stamp_kind: u64
+	stamp_seq: u64
+	clock: u64
+	snapshot: u32
+
+pub fn xtc_authenticated_new() -> XtcAuthenticatedFloor:
+	return XtcAuthenticatedFloor(migrated: false,target_kind: 0,target_seq: 0,stamp_kind: 0,stamp_seq: 0,clock: 0,snapshot: 0)
+
+pub fn xtc_authenticated_bind(edit row: XtcAuthenticatedFloor, migrated: bool, live: Slice[u64], snapshot: u32) -> bool:
+	requires live.len==5
+	facets no_gc, fuel
+	if (live[0]!=0 and live[0]!=2) or live[2]>2: return false
+	row.migrated=migrated
+	row.target_kind=live[0]
+	row.target_seq=live[1]
+	row.stamp_kind=live[2]
+	row.stamp_seq=live[3]
+	row.clock=live[4]
+	row.snapshot=snapshot
+	return true
+
+pub fn xtc_authenticated_behind(row: XtcAuthenticatedFloor, mode: u32, version: u64, pin: Slice[u64], target_hash, stamp_hash, targets, stamp: Slice[u8]) -> bool:
+	requires mode<=2 and pin.len==4 and target_hash.len==32 and targets.len==32 and stamp.len==32 and (stamp_hash.len==0 or stamp_hash.len==32)
+	facets no_gc, fuel
+	let migrated=row.migrated
+	let target_old=row.target_kind==0 or row.target_seq<pin[1] or (row.target_seq==pin[1] and not target_hash.eq_at(0,targets))
+	var stamp_old=pin[2]>0
+	if row.stamp_kind!=0:
+		stamp_old=row.stamp_seq<pin[2] or (row.stamp_seq==pin[2] and stamp_hash.len!=0 and row.stamp_kind==2 and not stamp_hash.eq_at(0,stamp))
+	let lost=version==pin[0] and not migrated
+	if mode==1 and (target_old or stamp_old or row.clock<pin[3] or lost): return true
+	return false

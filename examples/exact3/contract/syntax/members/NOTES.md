@@ -3,7 +3,10 @@
 The lead's R6 cleanup is present. All nine rows now occur only in
 members/coverage.csv. No shared record changes are needed. Callers of
 cs_argument must pass the argument number as a u64. The byte and row
-indices used to access document storage remain u32.
+indices used to access document storage remain u32. CS_NONE reserves
+the last length, so a text result may use at most 2^32−2 bytes.
+All four vendor files already match snapshot 007. The lead can update
+the 006 label separately. The group check reads the actual bytes.
 
 ## Calls for parser and expansion
 

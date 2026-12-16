@@ -1,0 +1,288 @@
+// A row holds a Ty tag, a scalar payload, and an optional text range.
+// Opening enum, option, list and typed action rows have a closing 14.
+// Tag 13 is a borrowed enum member. The wildcard action carries MAX.
+fn ct_ag_open(t, n: u32) -> bool:
+	return t==0 or (t>=7 and t<=9) or (t==11 and n!=0xffffffff)
+
+fn ct_ag_end(p: Slice[u32], start: u32) -> u32:
+	var i=start
+	var depth: u32=0
+	while i<p.len:
+		let t=p[i]
+		if ct_ag_open(t:, n: p[i+1]): depth+=1
+		else if t==14:
+			if depth==0: return i+4
+			depth-=1
+		i+=4
+		if depth==0: return i
+	return i
+
+fn ct_ag_range_ok(p: Slice[u32], names: Slice[u8]) -> bool:
+	if p.len%4!=0: return false
+	let n=p.len/4
+	for j in 0..<n:
+		let i=j*4
+		if p[i]>14 or p[i+2]>names.len or p[i+3]>names.len-p[i+2]: return false
+	return true
+
+fn ct_ag_same(p: Slice[u32], i,j: u32, names: Slice[u8]) -> bool:
+	return ct_ag_eq(a: names.tail(p[i+2]).take(p[i+3]), b: names.tail(p[j+2]).take(p[j+3]))
+
+// Emit a new tree. No result is exposed on mismatch or short workspace.
+// Position split starts the second tree. The input ranges share a pool.
+@export_abi
+pub fn ct_ag_unify(p: Slice[u32], split: u32, names: Slice[u8], edit z: Slice[u32]) -> u32:
+	if split==0 or split>=p.len or split%4!=0 or not ct_ag_range_ok(p:, names:): return 0
+	if z.len<p.len: return 0xffffffff
+	var i: u32=0
+	var j=split
+	var written: u32=0
+	while i<split and j<p.len:
+		let a=p[i]
+		let b=p[j]
+		if (a==14)!=(b==14): return 0
+		if a==12 or b==12 or (a==11 and b==11 and (p[i+1]==0xffffffff or p[j+1]==0xffffffff)):
+			var pick=i
+			if a==12 or (a==11 and b==11 and p[i+1]==0xffffffff): pick=j
+			let end=ct_ag_end(p:, start: pick)
+			if end-pick>z.len-written: return 0
+			for r in pick..<end:
+				z[written]=p[r]
+				written+=1
+			i=ct_ag_end(p:, start: i)
+			j=ct_ag_end(p:, start: j)
+			continue
+		if written>z.len-4: return 0
+		for r in 0..<4:
+			z[written+r]=p[i+r]
+		if (a==4 and b==0) or (a==0 and b==4):
+			z[written]=4
+			z[written+1]=0
+			i=ct_ag_end(p:, start: i)
+			j=ct_ag_end(p:, start: j)
+			written+=4
+			continue
+		if a==0 and b==0:
+			let head=written
+			written+=4
+			i+=4
+			j+=4
+			// Duplicates in the left enumeration are observable.
+			while i<split and p[i]==13:
+				if written>z.len-4: return 0
+				for r in 0..<4:
+					z[written+r]=p[i+r]
+				written+=4
+				i+=4
+			while j<p.len and p[j]==13:
+				var duplicate=false
+				var k=head+4
+				while k<written:
+					if ct_ag_eq(a: names.tail(z[k+2]).take(z[k+3]), b: names.tail(p[j+2]).take(p[j+3])):
+						duplicate=true
+						break
+					k+=4
+				if not duplicate:
+					if written>z.len-4: return 0
+					for r in 0..<4:
+						z[written+r]=p[j+r]
+					written+=4
+				j+=4
+			z[head+1]=(written-head)/4-1
+			continue
+		if (a==8 or a==9) and (b==8 or b==9):
+			if a==8 or b==8:
+				z[written]=8
+				z[written+1]=0
+			else if p[j+1]>p[i+1]: z[written+1]=p[j+1]
+		else:
+			if a!=b: return 0
+			if (a==1 or a==2 or a==10) and not ct_ag_same(p:, i:, j:, names:): return 0
+			if a==1 and p[i+1]!=p[j+1]: z[written+1]=0
+			if a==11 and p[i+1]!=p[j+1]: return 0
+		i+=4
+		j+=4
+		written+=4
+	if i!=split or j!=p.len: return 0
+	return written
+
+fn ct_ag_quote(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	var n=ct_ag_put(edit dst:, pos:, s: b"\"")
+	var i: u32=0
+	let hex=b"0123456789abcdef"
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let x=as_u32(scalar)
+		if x==0xffffffff: return 0xffffffff
+		let next=as_u32(scalar>>32)
+		if x==0: n=ct_ag_put(edit dst:, pos: n, s: b"\\0")
+		else if x==9: n=ct_ag_put(edit dst:, pos: n, s: b"\\t")
+		else if x==10: n=ct_ag_put(edit dst:, pos: n, s: b"\\n")
+		else if x==13: n=ct_ag_put(edit dst:, pos: n, s: b"\\r")
+		else if x==34: n=ct_ag_put(edit dst:, pos: n, s: b"\\\"")
+		else if x==92: n=ct_ag_put(edit dst:, pos: n, s: b"\\\\")
+		else if ct_ag_escaped(x):
+			n=ct_ag_put(edit dst:, pos: n, s: b"\\u{")
+			var shift: u32=20
+			while shift>0 and (x>>shift)==0:
+				shift-=4
+			while true:
+				let digit=(x>>shift)&15
+				n=ct_ag_put(edit dst:, pos: n, s: hex.tail(digit).take(1))
+				if shift==0: break
+				shift-=4
+			n=ct_ag_put(edit dst:, pos: n, s: b"}")
+		else: n=ct_ag_put(edit dst:, pos: n, s: s.tail(i).take(next-i))
+		i=next
+	return ct_ag_put(edit dst:, pos: n, s: b"\"")
+
+fn ct_ag_decimal(n, pos: u32, edit dst: Slice[u8]) -> u32:
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let len=base_digits(bits: as_u64(n), is_signed: false, edit dst: digits.as_mut_slice())
+	return ct_ag_put(edit dst:, pos:, s: digits.as_slice().take(as_u32(len)))
+
+@export_abi
+pub fn ct_ag_display(p: Slice[u32], names: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if not ct_ag_range_ok(p:, names:) or base_validate(names)!=as_u64(names.len): return 0xfffffffe
+	var depth: u32=0
+	var pos: u32=0
+	var sep=false
+	let count=p.len/4
+	for k in 0..<count:
+		let i=k*4
+		let t=p[i]
+		let n=p[i+1]
+		let name=names.tail(p[i+2]).take(p[i+3])
+		if t==14:
+			if depth==0: return 0xfffffffe
+			depth-=1
+			let parent=stack[depth]
+			if p[parent]==8: pos=ct_ag_put(edit dst:, pos:, s: b"[]")
+			else if p[parent]==9:
+				pos=ct_ag_put(edit dst:, pos:, s: b"[")
+				pos=ct_ag_decimal(n: p[parent+1], pos:, edit dst:)
+				pos=ct_ag_put(edit dst:, pos:, s: b"]")
+			else if p[parent]==11: pos=ct_ag_put(edit dst:, pos:, s: b")")
+			else: pos=ct_ag_put(edit dst:, pos:, s: b">")
+			sep=true
+			continue
+		if sep: pos=ct_ag_put(edit dst:, pos:, s: b", ")
+		sep=not ct_ag_open(t:, n:)
+		if not sep:
+			if depth>=stack.len: return 0xffffffff
+			stack[depth]=i
+			depth+=1
+		if t==0: pos=ct_ag_put(edit dst:, pos:, s: b"enum<")
+		if t==1:
+			pos=ct_ag_put(edit dst:, pos:, s: b"Id<")
+			pos=ct_ag_put(edit dst:, pos:, s: name)
+			if n==1: pos=ct_ag_put(edit dst:, pos:, s: b", number>")
+			else: pos=ct_ag_put(edit dst:, pos:, s: b", string>")
+		if t==2 or t==10: pos=ct_ag_put(edit dst:, pos:, s: name)
+		if t==3: pos=ct_ag_put(edit dst:, pos:, s: b"number")
+		if t==4: pos=ct_ag_put(edit dst:, pos:, s: b"string")
+		if t==5: pos=ct_ag_put(edit dst:, pos:, s: b"bool")
+		if t==6: pos=ct_ag_put(edit dst:, pos:, s: b"unit")
+		if t==7: pos=ct_ag_put(edit dst:, pos:, s: b"option<")
+		if t==11:
+			if n==0xffffffff: pos=ct_ag_put(edit dst:, pos:, s: b"action")
+			else: pos=ct_ag_put(edit dst:, pos:, s: b"action(")
+		if t==12: pos=ct_ag_put(edit dst:, pos:, s: b"?")
+		if t==13: pos=ct_ag_quote(s: name, pos:, edit dst:)
+	if depth!=0: return 0xfffffffe
+	return pos
+
+// Return the outer tag and, when present, the inner tag in byte one.
+// Empty input requests a roster result. Mode 2 asks about nested IDs.
+fn ct_ag_spec(s: Slice[u8]) -> u32:
+	if ct_ag_eq(a: s, b: b"number"): return 3
+	if ct_ag_eq(a: s, b: b"string"): return 4
+	if ct_ag_eq(a: s, b: b"bool"): return 5
+	if ct_ag_eq(a: s, b: b"Router") or ct_ag_eq(a: s, b: b"Entry") or ct_ag_eq(a: s, b: b"Geometry") or ct_ag_eq(a: s, b: b"SharedFiles"): return 10
+	if ct_ag_eq(a: s, b: b"list<Entry>"): return 0xa08
+	if ct_ag_eq(a: s, b: b"list<string>"): return 0x408
+	if ct_ag_eq(a: s, b: b"list<number>"): return 0x308
+	if ct_ag_eq(a: s, b: b"option<string>"): return 0x407
+	if ct_ag_eq(a: s, b: b"option<number>"): return 0x307
+	return 12
+
+@export_abi
+pub fn ct_ag_roster(p: Slice[u32], mode: u32, s,names: Slice[u8]) -> u32:
+	if mode==0: return ct_ag_spec(s)
+	if p.len<4 or not ct_ag_range_ok(p:, names:): return 0
+	if mode==2:
+		let count=p.len/4
+		for i in 0..<count:
+			if p[4*i]==1: return 1
+		return 0
+	let tag=p[0]
+	let text=tag==4 or tag==0
+	let list=tag==8 or tag==9
+	if ct_ag_eq(a: s, b: b"number | string"): return as_u32(text or tag==3)
+	if ct_ag_eq(a: s, b: b"any"): return as_u32(text or tag==3 or tag==5 or list)
+	let want=ct_ag_spec(s)
+	if want==4: return as_u32(text)
+	if want==0x308: return as_u32(list and p.len>=12 and (p[4]==3 or p[4]==12))
+	if want==12 or (want&255)!=tag: return 0
+	if tag==10: return as_u32(ct_ag_eq(a: s, b: names.tail(p[2]).take(p[3])))
+	if want<256: return 1
+	if p.len!=12 or p[4]!=(want>>8): return 0
+	if p[4]==10: return as_u32(ct_ag_eq(a: names.tail(p[6]).take(p[7]), b: b"Entry"))
+	return 1
+
+// Four coordinates are the equality key of a syntax Span. The expression
+// ID is deliberately absent. Publish the new logical length only on success.
+@export_abi
+pub fn ct_ag_mark(key: Slice[u32], used: u32, insert: bool, edit marks: Slice[u32]) -> u32:
+	if key.len!=4 or used>marks.len or used%4!=0: return 0xfffffffe
+	let count=used/4
+	for i in 0..<count:
+		let j=4*i
+		if marks[j]==key[0] and marks[j+1]==key[1] and marks[j+2]==key[2] and marks[j+3]==key[3]:
+			if insert: return used
+			return 1
+	if not insert: return 0
+	if marks.len-used<4: return 0xffffffff
+	for i in 0..<4:
+		marks[used+i]=key[i]
+	return used+4
+
+// Modes 0 through 5 check equality, produce a hint, refuse an operation,
+// parse a carrier, check format arity and check its inferred operand.
+// Inputs a,b are the two displays. c,d are the two entity names.
+@export_abi
+pub fn ct_ag_id(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len!=5: return 0xfffffffe00000000
+	let x=p[1]
+	let y=p[2]
+	if p[0]==4:
+		if x==1: return 0
+		let n=ct_ag_put(edit dst:, pos: 0, s: b"`formatId` takes 1 argument (`Id<T>`), given ")
+		return ct_ag_result(code: 6, n: ct_ag_decimal(n: x, pos: n, edit dst:))
+	if p[0]==5:
+		if x==1 or x==12: return 0
+		return ct_ag_msg(code: 7, fmt: b"`formatId` expects an `Id<T>`, given `$a`", a:, b:, c:, d:, edit dst:)
+	if p[0]==3:
+		if x==12 or (p[3]==0 and (x==4 or x==0)) or (p[3]==1 and x==3): return 0
+		if p[3]==1: return ct_ag_msg(code: 8, fmt: b"`parseId<$c, number>` expects `number`, given `$a`: pass a `number` value or declare the matching carrier", a:, b:, c:, d:, edit dst:)
+		return ct_ag_msg(code: 8, fmt: b"`parseId<$c, string>` expects `string`, given `$a`: pass a `string` value or declare the matching carrier", a:, b:, c:, d:, edit dst:)
+	if x!=1 and y!=1: return 0
+	if p[0]==2:
+		return ct_ag_msg(code: 5, fmt: b"$c is not allowed on opaque `Id<T>` (given `$a` and `$b`): `Id<T>` admits only `==`, `!=`, keying, `path(...)`, and explicit `formatId(...)`", a:, b:, c:, d:, edit dst:)
+	let same=ct_ag_eq(a: c, b: d)
+	if p[0]==1:
+		if x==1 and y==1 and same and p[3]==1 and p[4]==0:
+			return ct_ag_msg(code: 0, fmt: b"; cannot implicitly pass string-carried `Id<$c, string>` where number-carried `Id<$c, number>` is expected: change the site to `Id<$c, string>` or parse explicitly with `parseNumber(formatId(...))` and `parseId<$c, number>(...)`", a:, b:, c:, d:, edit dst:)
+		if x==1 and y==1 and not same:
+			return ct_ag_msg(code: 0, fmt: b"; `Id<$d>` and `Id<$c>` identify different entities", a:, b:, c:, d:, edit dst:)
+		if x==1: return ct_ag_msg(code: 0, fmt: b"; convert raw `$b` explicitly with `parse$a(...)`", a:, b:, c:, d:, edit dst:)
+		if x==4 or x==0: return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos: 0, s: b"; format an opaque `Id<T>` explicitly with `formatId(...)`"))
+		return 0
+	if x==1 and y==1:
+		if not same: return ct_ag_msg(code: 3, fmt: b"cannot compare `$a` with `$b`: `Id<$c>` and `Id<$d>` identify different entities", a:, b:, c:, d:, edit dst:)
+		if p[3]!=p[4]:
+			if p[3]==1: return 0x100000000
+			return 0x200000000
+		return 0
+	if x==1: return ct_ag_msg(code: 4, fmt: b"cannot compare `$a` with `$b`: wrap the raw `$b` with `parse$a(...)` or format the id with `formatId(...)`", a:, b:, c:, d:, edit dst:)
+	return ct_ag_msg(code: 4, fmt: b"cannot compare `$a` with `$b`: wrap the raw `$a` with `parse$b(...)` or format the id with `formatId(...)`", a:, b:, c:, d:, edit dst:)

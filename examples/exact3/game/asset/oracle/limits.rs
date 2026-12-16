@@ -780,7 +780,11 @@ fn fourth_round() {
     let coded = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &many);
     let rich: Vec<u8> = (0u32..17 * 16).flat_map(|i| i.wrapping_mul(2654435761).to_le_bytes()).collect();
     let rows = record::write_picture([17, 16], Sampling::Nearest, 0, Cut::Grid { cols: 1, rows: 1 }, &rich);
-    for wire in [flat, coded, rows] {
+    // Named rectangles give a picture data visits without a palette.
+    let cuts = [exact_game_asset::Rect { name: 5, x: 0, y: 0, w: 2, h: 1, pivot: [1, 0] }];
+    let named_coded = record::write_picture([2, 2], Sampling::Nearest, 0, Cut::Rects(&cuts), &many);
+    let named_rows = record::write_picture([17, 16], Sampling::Nearest, 0, Cut::Rects(&cuts), &rich);
+    for wire in [flat, coded, rows, named_coded, named_rows] {
         for (w, h) in [(2, 2), (1, 2), (2, 1), (0, 2), (2, 0), (3, 1), (1, 4), (17, 16), (16, 17), (18, 16), (17, 15), (34, 8), (8, 34)] {
             let mut p = record::picture(&wire).unwrap();
             p.width = w;
@@ -963,5 +967,42 @@ fn fourth_round() {
         }) == Ok(false)
         {}
         send("owners", &[seed.map_or(0, |s| s as u8 + 1), names.len() as u8]);
+    }
+}
+
+// Round 3: the picture writer with named rectangles. [w, h, sampling,
+// border, rect count, panicked, pixel bytes, rect words, pixels, record].
+fn rect_writer() {
+    use exact_game_asset::{record::{Cut, Sampling}, Rect};
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    let r = |name: u64, x: u32, y: u32, w: u32, h: u32, px: i32, py: i32| Rect { name, x, y, w, h, pivot: [px, py] };
+    let few: Vec<u8> = [1u8, 2, 3, 4, 5, 6, 7, 8].repeat(32);
+    let rich: Vec<u8> = (0u32..17 * 16).flat_map(|i| i.wrapping_mul(2654435761).to_le_bytes()).collect();
+    let sets: [&[Rect]; 6] = [
+        &[r(1, 0, 0, 8, 8, 4, 4)],
+        &[r(1, 0, 0, 4, 8, 2, 4), r(2, 4, 0, 4, 8, 2, 4)],
+        &[r(0x0102030405060708, 1, 2, 3, 4, -1, -2), r(9, 0, 0, 1, 1, 0, 0), r(u64::MAX, 7, 7, 1, 1, i32::MAX, i32::MIN)],
+        &[r(1, 4, 0, 5, 8, 0, 0)],
+        &[],
+        &[r(1, 0, 0, 8, 8, 4, 4), r(1, 0, 0, 8, 8, 4, 4)],
+    ];
+    for (size, px) in [([8u32, 8u32], &few[..]), ([17, 16], &rich[..])] {
+        for rects in sets {
+            for (sampling, border) in [(Sampling::Nearest, 0u8), (Sampling::Linear, 0), (Sampling::Nearest, 1)] {
+                let out = catch_unwind(AssertUnwindSafe(|| record::write_picture(size, sampling, border, Cut::Rects(rects), px)));
+                let mut row = size[0].to_le_bytes().to_vec();
+                row.extend(size[1].to_le_bytes());
+                row.extend([sampling as u8, border, rects.len() as u8, out.is_err() as u8]);
+                row.extend((px.len() as u32).to_le_bytes());
+                for q in rects {
+                    for w in [q.name as u32, (q.name >> 32) as u32, q.x, q.y, q.w, q.h, q.pivot[0] as u32, q.pivot[1] as u32] {
+                        row.extend(w.to_le_bytes());
+                    }
+                }
+                row.extend(px);
+                row.extend(out.unwrap_or_default());
+                send("writerects", &row);
+            }
+        }
     }
 }

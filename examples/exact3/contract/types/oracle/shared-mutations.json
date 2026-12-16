@@ -1,0 +1,43 @@
+{
+  "inferred": {
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "timed_out": 0,
+    "sha256": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+    "tests": "39c92a05eb4cca88a8bc330fa295836b457a015ea2530eaf4ec7c1b8e7c7e26e"
+  },
+  "lexical": {
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "timed_out": 0,
+    "sha256": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+    "tests": "58d397f9387e5eec9a305c9d8d9229f22cf905b7f8bb88c39e79680ecfc53498"
+  },
+  "checked": {
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "timed_out": 0,
+    "sha256": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+    "tests": "231fa8650104785613053330d33381d82a9775b072e8ebd86821def5088707e2"
+  },
+  "checked_shapes": {
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "timed_out": 0,
+    "sha256": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+    "tests": "7e47640561dee5605c18cff1ca4269dc17df16f55ce74bf880f136037c2ac23d",
+    "requires_test": "c1a48c7789696f0ea6d62b5d3a14fc27cc3c722df8a00631a4f4cb9373b1ac17"
+  },
+  "ternaries": {
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "timed_out": 0,
+    "sha256": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+    "tests": "08e9f747c765cf1c7e8c2c64299300318063dc2ffc7c3baeb792613f4012daa3"
+  }
+}

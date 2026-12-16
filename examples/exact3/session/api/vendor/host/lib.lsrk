@@ -51,10 +51,9 @@ pub fn host_column(s: Slice[u8], line: u32) -> u32:
 				let scalar=base_scalar(s:, at: p)
 				if not host_space(as_u32(scalar)): break
 				p=as_u32(scalar>>32)
-			if p-start==4294967295: return 0
-			return p-start+1
-		if end==s.len: return 0
-		start=end+1
+			return host_column_number(p-start)
+		// At EOF the next iteration exits without advancing past u32::MAX.
+		start=host_line_after(end:, size: s.len)
 		current+=1
 	return 0
 
@@ -148,3 +147,24 @@ pub fn host_problem(schema: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if schema: return host_copy(s: b"state schema mismatch. Close and open the app on the current source.", edit dst:)
 	return host_copy(s: b"Host reply exceeds 16 MiB.", edit dst:)
+
+// A missing column requests one source snapshot, even on line zero.
+// Bits 32..33 indicate complete None, complete Some, or read source.
+pub fn host_resolve(explicit: bool, column, line: u32, returned, found: bool, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if explicit: return 4294967296|as_u64(column)
+	if not returned: return 8589934592
+	if not found: return 0
+	let n=host_column(s:, line:)
+	if n==0: return 0
+	return 4294967296|as_u64(n)
+
+// SourcePosition stores a one-based byte column. Zero carries None.
+// Test the conversion independently of allocating a full u32 byte slice.
+fn host_column_number(indent: u32) -> u32:
+	if indent==4294967295: return 0
+	return indent+1
+
+fn host_line_after(end, size: u32) -> u32:
+	if end==size: return size
+	return end+1

@@ -1,0 +1,21 @@
+from "coverage.lsrk" import GdCoverageLine, gd_coverage_line, gd_coverage_mask, gd_coverage_reply
+
+pub fn test_gd_coverage_flags() -> bool:
+	facets fuel
+	for i in 0..<16:
+		if gd_coverage_mask(i)!=i/4: return false
+	return gd_coverage_mask(4294967295)==3
+
+pub fn test_gd_coverage_signed() -> bool:
+	let a=gd_coverage_line(axis: 1,line: -9223372036854775808)
+	let b=gd_coverage_line(axis: 0,line: 9223372036854775807)
+	return a.axis==1 and a.line== -9223372036854775808 and b.axis==0 and b.line==9223372036854775807
+
+pub fn test_gd_coverage_reply() -> bool:
+	var dst: FixedArray[i64,2]=fixed_new()
+	dst[0]=19
+	dst[1]=12
+	if gd_coverage_reply(found: false,value: 7,edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	if gd_coverage_reply(found: true,value: 0,edit dst: dst.as_mut_slice())!=2 or dst[0]!=0: return false
+	if gd_coverage_reply(found: true,value: -7,edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]== -7 and dst[1]==12

@@ -13,7 +13,9 @@ mod tests;
 use exact_module_schema::support::{DeclaredSupportStatus, HostSupportTable};
 use exact_module_schema::{ReceiptClass, Target};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+#[cfg(test)]
+use std::collections::BTreeSet;
 
 /// Exact receipt identity tuple from LLP 1172.008 E7.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -85,11 +87,15 @@ pub struct ReleaseLeak {
 mod k;
 mod packing;
 
-fn run(op: u32, input: Vec<u8>) -> Vec<u8> {
-    let mut dst = vec![0; input.len() + 256];
+fn run(op: u32, bytes: impl AsRef<[u8]>) -> Vec<u8> {
+    let input = bytes.as_ref();
+    let limit = usize::try_from(u32::MAX - 1).unwrap();
+    let mut dst = vec![0; (input.len().min(65536) + 256).min(limit)];
     loop {
-        match k::rc_run(op, &input, &mut dst).unwrap() {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+        match k::rc_run(op, input, &mut dst).unwrap() {
+            -1 if dst.len() < limit => dst.resize(dst.len().saturating_mul(2).min(limit), 0),
+            -1 => panic!("receipt output exceeds the contiguous K buffer limit"),
+            -4 => panic!("K receipt arena allocation failed"),
             -3 => {
                 // K identified the exact digest and precedence. Reproduce
                 // the public Rust str slicing panic and its diagnostic.
@@ -104,16 +110,14 @@ fn run(op: u32, input: Vec<u8>) -> Vec<u8> {
         }
     }
 }
+fn field<'a>(src: &mut &'a [u8]) -> &'a str {
+    let len = usize::try_from(u32::from_le_bytes(src[..4].try_into().unwrap())).unwrap();
+    let (value, tail) = src[4..].split_at(len);
+    *src = tail;
+    std::str::from_utf8(value).unwrap()
+}
 fn fields(mut src: &[u8]) -> impl Iterator<Item = &str> {
-    std::iter::from_fn(move || {
-        if src.is_empty() {
-            return None;
-        }
-        let len = usize::try_from(u32::from_le_bytes(src[..4].try_into().unwrap())).unwrap();
-        let (field, tail) = src[4..].split_at(len);
-        src = tail;
-        Some(std::str::from_utf8(field).unwrap())
-    })
+    std::iter::from_fn(move || (!src.is_empty()).then(|| field(&mut src)))
 }
 impl SliceReceipt {
     pub fn satisfies_bar(&self) -> bool {
@@ -163,26 +167,35 @@ pub fn verify_b1_promotion(
     verdict
 }
 pub fn scan_release_artifacts(symbols: &[&str], assets: &[&str]) -> Result<(), Vec<ReleaseLeak>> {
-    let bytes = run(3, packing::scan(symbols, assets));
+    let input = packing::scan(symbols, assets);
+    let bytes = run(7, &input);
     if bytes.is_empty() {
         return Ok(());
     }
-    let mut iter = fields(&bytes);
+    let mut records = bytes.as_slice();
+    let mut descriptions = [None; 15];
     let mut leaks = vec![];
-    while let Some(tag) = iter.next() {
-        let kind = [
-            "test-double",
-            "fixture-adapter",
-            "agent-simulator",
-            "fixture-media",
-        ]
-        .into_iter()
-        .find(|s| *s == tag)
-        .unwrap();
+    while !records.is_empty() {
+        let offset = usize::try_from(u32::from_le_bytes(records[..4].try_into().unwrap())).unwrap();
+        let pattern = usize::from(records[4]);
+        records = &records[5..];
+        let &(kind, fix) = &*descriptions[pattern].get_or_insert_with(|| {
+            let tag = field(&mut records);
+            let kind = [
+                "test-double",
+                "fixture-adapter",
+                "agent-simulator",
+                "fixture-media",
+            ]
+            .into_iter()
+            .find(|s| *s == tag)
+            .unwrap();
+            (kind, field(&mut records))
+        });
         leaks.push(ReleaseLeak {
             kind,
-            item: iter.next().unwrap().into(),
-            fix: iter.next().unwrap().into(),
+            item: field(&mut &input[offset..]).to_owned(),
+            fix: fix.to_owned(),
         });
     }
     Err(leaks)

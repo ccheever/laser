@@ -41,25 +41,37 @@ PROBES={
 }
 NAMES={name for group in PROBES.values() for name in group}
 
-def challenge(run,work,env,wrapper):
+def challenge(run,work,env,wrapper,bins):
+    from sites import binaries
     dst=work/"overlay"
     sources={}
+    integration=dst/"delivery/tests/audit_sites.rs"
+    extra=dict(re.findall(r"^// module (\w+)\n(.*?)(?=^// module |\Z)",
+              Path(__file__).with_name("site_tests.rs").read_text(),re.M|re.S))
+    host=(integration.parent/"host.rs").read_text()
+    assert not integration.exists()
     try:
-        for module, group in PROBES.items():
+        # Keep the existing fixture helpers, omit the original tests.
+        integration.write_text(host[:host.index("    fn metadata(")]+extra.pop("integration"))
+        for module in sorted(extra.keys()|PROBES.keys()):
             path=dst/"delivery/src"/(module+".rs")
             sources[path]=path.read_bytes()
             with path.open("a") as out:
-                for name,body in group.items():
+                out.write("\n"+extra.get(module,""))
+                for name,body in PROBES.get(module,{}).items():
                     out.write(f"\n#[test]\nfn audit_reply_{name}() {{\n{body}\n}}\n")
         env=dict(env,RUSTC_WORKSPACE_WRAPPER=wrapper(work))
-        del env["DELIVERY_HITS"]
-        log=run("cargo","test","--offline","--locked","-p","exact-delivery","--lib","audit_reply_",
-                env=env,cwd=dst)
+        env.pop("DELIVERY_HITS",None)
+        log=run("cargo","test","--offline","--locked","-p","exact-delivery","--lib","--test","audit_sites",
+                "audit_reply_","--","--test-threads=1",env=env,cwd=dst)
         (work/"responses.log").write_text(log)
         passed=sorted(re.findall(r"^test (?:\w+::)*audit_reply_(\w+) \.\.\. ok$",log,re.M))
-        assert passed==sorted(NAMES),(passed,log)
-        print("inverted replies observed",passed,flush=True)
-        return passed
+        assert NAMES.issubset(passed) and len(passed)==len(NAMES)+len(extra)+1,(passed,log)
+        binaries_extra=binaries(run,dst,env,True)
+        bins.update({k:v for k,v in binaries_extra.items() if "audit_reply_" in k})
+        print("inverted replies observed",sorted(NAMES),"supplemental",len(passed)-len(NAMES),flush=True)
+        return sorted(NAMES)
     finally:
+        integration.unlink(missing_ok=True)
         for path, data in sources.items():
             path.write_bytes(data)
