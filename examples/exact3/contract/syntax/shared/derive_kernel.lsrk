@@ -1,0 +1,82 @@
+// Plan a component once, before binding any caller's argument names.
+// Keep semantic failures as rows. An unvisited component emits no error.
+fn cs_d_error(edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  if x.fault<51 or x.fault>54 or x.span==CS_NONE: return CS_NONE
+  if not cs_su_derive_error(edit x:, edit g:, edit h:, edit b:): return CS_NONE
+  var code=CS_NONE
+  if x.fault==51: code=cs_su_literal(word: b"type-duplicate-name", edit x:, edit g:, edit h:, edit b:)
+  if x.fault==52: code=cs_su_literal(word: b"type-derive-cycle", edit x:, edit g:, edit h:, edit b:)
+  if x.fault==53: code=cs_su_literal(word: b"syntax-derive-depth", edit x:, edit g:, edit h:, edit b:)
+  if x.fault==54: code=cs_su_literal(word: b"syntax-derive-size", edit x:, edit g:, edit h:, edit b:)
+  if code==CS_NONE: return CS_NONE
+  let id=cs_su_row(kind: 145, tag: 0, len: 3, edit x:, edit r:, edit c:)
+  if id==CS_NONE: return CS_NONE
+  let slot=r[4*id+2]
+  c[slot]=as_u64(code)
+  c[slot+1]=as_u64(x.detail)
+  let site=x.span
+  let span=cs_su_shallow(id: site, edit x:, edit r:, edit c:)
+  if span==CS_NONE: return CS_NONE
+  c[slot+2]=as_u64(span)
+  return id
+
+// Turn the selected expression roots into ordinary Binding rows. Name
+// and declaration site always point into the caller's original lease.
+fn cs_d_bindings(original, indices, values, missing: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  var n=cs_walk_len(id: original, ranges: g)
+  if missing==CS_NONE: n=cs_walk_len(id: indices, ranges: g)
+  let list=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if list==CS_NONE: return CS_NONE
+  for i in 0..<n:
+    var j=i
+    if missing==CS_NONE: j=e[g[2*indices]+i]
+    let source=e[g[2*original]+j]
+    var expr=CS_NONE
+    if missing==CS_NONE:
+      expr=e[g[2*values]+i]
+    else:
+      expr=cs_su_row(kind: 58, tag: 7, len: 2, edit x:, edit r:, edit c:)
+      if expr==CS_NONE: return CS_NONE
+      let start=r[4*expr+2]
+      c[start]=as_u64(missing)
+      c[start+1]=c[r[source*4+2]+2]
+    let id=cs_su_shallow(id: source, edit x:, edit r:, edit c:)
+    if id==CS_NONE: return CS_NONE
+    c[r[id*4+2]+1]=as_u64(expr)
+    e[g[2*list]+i]=id
+  return list
+
+fn cs_derive_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  let original=cs_su_field(id: p[5], i: 7, r:, c:)
+  let component=cs_su_clone(id: p[5], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if component==CS_NONE: return false
+  var indices=CS_NONE
+  var values=CS_NONE
+  let ok=cs_resolved_derives(component:, edit indices:, edit values:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+  let mark=x.rows
+  let lists=x.ranges
+  var missing=CS_NONE
+  p[7]=CS_NONE
+  if not ok:
+    let error=cs_d_error(edit x:, edit r:, edit c:, edit g:, edit h:, edit b:)
+    if error==CS_NONE: return false
+    p[7]=cs_ac_rebase(id: error, base: p[0], total: x.rows)
+    missing=cs_su_literal(word: b"?", edit x:, edit g:, edit h:, edit b:)
+    if missing==CS_NONE: return false
+  else:
+    values=cs_ac_list(list: values, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if values==CS_NONE: return false
+    cs_ac_links(list: values, base: p[0], total: x.rows, g:, edit e:)
+  if not cs_ac_compact(mark:, base: p[0], payload: p[1], edit x:, edit r:, edit c:, g:, edit e:): return false
+  let result=cs_d_bindings(original:, indices:, values:, missing:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if result==CS_NONE: return false
+  for i in p[2]..<lists:
+    if h[i]==1: g[2*i+1]=g[2*i]
+  p[0]=x.rows
+  p[1]=x.cells
+  p[2]=x.ranges
+  p[3]=x.edges
+  p[4]=x.bytes
+  p[6]=result
+  return true

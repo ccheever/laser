@@ -1186,3 +1186,10 @@ Run cs_expand_action_roots once on the sealed checked view to get
 both Component IDs. The selected root and field 10 owners move
 together. Local diagnostics precede use-site errors. The operation
 currently refuses owners from lifted actions.
+
+### substitute
+
+The shared action vendor also links cs_resolved_derives. Consumers
+can prepare the component bindings once on a normalized lease.
+cs_expand_prepared_tables reuses that plan with a separate environment
+for each instance. Errors are emitted on demand in use order.

@@ -387,6 +387,23 @@ fn main() {
                             add(v);
                         }
                         optional_expr(&mut add, Some(&t.expr));
+                        if let contract_syntax::Expr::Ident(name, _) = &t.expr {
+                            word(&mut add, name);
+                        }
+                        if let contract_syntax::Expr::Let { name, value, body, .. } = &t.expr {
+                            use contract_syntax::Expr;
+                            word(&mut add, name);
+                            if let Expr::Ident(init, _) = value.as_ref() {
+                                word(&mut add, init);
+                            }
+                            if let Expr::Binary(_, left, right, _) = body.as_ref() {
+                                for read in [left, right] {
+                                    if let Expr::Ident(name, _) = read.as_ref() {
+                                        word(&mut add, name);
+                                    }
+                                }
+                            }
+                        }
                     }
                     assert_eq!(exp.root.states.len(), exp.state_instances.len());
                     assert_eq!(exp.root.states.len(), exp.owners.len());

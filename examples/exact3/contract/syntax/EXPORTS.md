@@ -12,7 +12,7 @@ marked partial can still refuse work with status 4.
 | Consumer | Lines waiting | Stable K entry and vendor files | State |
 |---|---:|---|---|
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
-| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | Tables published, automatic population partial |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | State and derive lifting available, population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
 | contract/types checked expansion and hygiene | 1497 | cs_expand_checked_tables in expand_views.lsrk as for lower, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
@@ -587,6 +587,31 @@ preserves the original document IDs.
   and substitution under local binders remain open. Use the draft operations
   above when supplying expanded rows directly.
 
+### Preparing derives
+
+From this crate run `python3 -B shared/action-vendor.py DEST`. Take
+derive.lsrk and action_kernel.lsrk with expand_views.lsrk, calls.lsrk,
+expanded.lsrk and document.lsrk from DEST. Before cs_expanded_begin,
+run cs_prepare_derives with the normalized lease, entry and link
+arenas, an empty edit Arena[CsDerived], the six writable pools and
+independent u32 scratch. Its scratch holds the dependency matrix and
+the substitution stack. Reserve at least n*n + 6*n words before
+stack space for a component with n derives. The operation appends
+reachable bindings in declaration order. It retains the original
+File and authored components. Status 2 requests fresh storage and 3
+rejects invalid input. Discard a failed attempt.
+
+Keep the resulting plan with the lease. Each CsDerived has u32
+generation, revision, component, bindings and error fields. Bindings
+is an edge range of Binding rows. Error is a SyntaxError row or
+4294967295. Pass this same plan as the last argument to
+cs_expand_prepared_tables after the cs_expand_checked_tables
+arguments. Each inlined use adds its derive thunks after its argument
+thunks. A failed component contributes a diagnostic at each expanded
+use and substitutes absent values. Retained or unreachable uses
+produce no derive errors. The simpler entry without a plan returns
+4 on an inlined use that needs derive resolution.
+
 ### Checked and hygienic roots
 
 Run `python3 -B shared/action-vendor.py DEST` from this crate. Take
@@ -594,7 +619,7 @@ action_roots.lsrk, action_kernel.lsrk, expanded.lsrk and document.lsrk
 from DEST alongside the view expander and calls.lsrk. The kernel
 includes the K substitution pass and needs no Rust callback.
 
-After cs_expand_checked_tables seals the view, call
+After cs_expand_checked_tables or cs_expand_prepared_tables seals the view, call
 cs_expand_action_roots once with the same view, lease, entry, link,
 owner and error arenas, the six writable document pools, independent
 writable u32 scratch and a hygienic flag. CsActionRoots returns

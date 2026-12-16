@@ -569,6 +569,12 @@ for(const line of [
 ]) cases.push("routes nav:\n  "+line+"\n")
 // Select the full pinned Contract directory independently of the parser result.
 const path=require("node:path")
+// A guard expression error must survive a later missing redirect.
+for(const expr of ['+','when','false +','==','-','@','foo(,','(x','(x +','x |>','"a" +','1 ..','true ==','x ?','', '()','not', 'flag &&', 'flag && )']) {
+  for(const suffix of ['',' else redirect login',' xyz',' else',' else redirect']) {
+    cases.push('routes nav:\n  home "/" Home\n    when '+expr+suffix+'\n  login "/login"\n')
+  }
+}
 const contract=path.join(process.env.RUST_TREE,"contract")
 const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
   .map(p=>path.join(contract,p)).sort()
@@ -798,6 +804,47 @@ for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_table
 console.log(tables,"instance and thunk tables matched Rust")
 assert.equal(retries,2)
 console.log(retries,"small expansion loans retried")
+const derived=[]
+const deriveHead='component App:\n  view:\n    Card(x=a)\n'
+const deriveChild='component Card(x: number):\n'
+const deriveTail='  view:\n    text label\n'
+for (const body of ['  derive label = x\n', '  derive label = x+1\n',
+  '  derive label = a\n  derive a = x\n', '  derive a = 1\n  derive label = x\n',
+  '  derive unused = x\n  derive label = 5\n', '  derive unused = x\n',
+  '  derive a = x\n  derive label = a + a\n',
+  '  state y = x\n  derive label = y\n', '  state y = label\n  derive label = x\n',
+  '  derive label = x\n  derive other = x+1\n'])
+  derived.push(deriveHead+deriveChild+body+deriveTail)
+derived.push(deriveHead+'    Card(x=b)\n'+deriveChild+'  derive label = x\n'+deriveTail,
+  'component App:\n  view:\n    if gate:\n      Card(x=v+1)\n    else:\n      Card(x=3)\n'+deriveChild+'  derive label = x\n'+deriveTail)
+for(const arg of ['v','1','a+1','a.member','v+a']) {
+  derived.push('component App:\n  view:\n    Card(x='+arg+')\n'+deriveChild+'  derive a = x\n  derive label = a + a\n'+deriveTail)
+}
+let dt=0
+for(const [mode,kind] of [[66,"tables"],[67,"typed_tables"],[68,"selective_tables"]]) {
+  const values=execFileSync("./oracle",[kind],{input:derived.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,derived.length)
+  for(const [i,input] of derived.entries()) {
+    assert.match(values[i],/^\d+ \d+ \d+$/,input)
+    assert.equal(run(input,mode,true),values[i],input)
+    dt++
+  }
+}
+assert.match(run(derived[0],76),/^2 /)
+console.log(dt,"prepared derive tables matched Rust, 1 short scratch check passed")
+const loop=deriveChild+'  derive label = second\n  derive second = label\n'+deriveTail
+const badDerives=[deriveHead+loop,deriveHead+'    Missing()\n'+loop, deriveHead+'    Card(x=b)\n'+loop]
+const refusalsD=execFileSync("./oracle",["errors"],{input:badDerives.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(refusalsD.length,badDerives.length)
+let de=0
+for(const [i,input] of badDerives.entries()) {
+  assert.match(refusalsD[i],/type-derive-cycle/)
+  for(const [j,message] of refusalsD[i].split("|").entries()) {
+    assert.equal(run(input,69+j,true),message,input)
+    de++
+  }
+}
+console.log(de,"ordered derive refusals matched Rust")
 let resolved=0
 for(const [mode,kind] of [[41,"actions"],[42,"hygienic"]]) {
   const values=execFileSync("./oracle",[kind],{input:programs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")

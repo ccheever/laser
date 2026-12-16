@@ -2796,3 +2796,32 @@ tests passed. A row loan ending exactly at the live prefix now checks
 the difference between invalid input and insufficient expansion space.
 The native section suite matched all 2044 Wasm responses byte for
 byte. The preceding state suite matched all 2021 responses.
+
+## Derive preparation and sharing
+
+Run cs_resolved_derives on private component clones, before substituting
+caller expressions. The resulting plan stores an ordinary edge range
+of live binding rows and a possible SyntaxError for each declaring
+component. Reuse across instances preserves authored declaration
+order. A bad plan entry produces its error when used and substitutes
+the absent identifier. The caller's props and lifted states form one
+fixed scope while substituting the entire resolved list.
+
+The first draft aliased x.span with edit x (LSR1003). Saving the site
+before the mutable loan fixed that error. Two shared-derive cases
+then refused a generated Let. The scoped walker now keeps the
+initializer in the outer scope and checks free names in the supplied
+values before entering the body. A first private visit constructor
+used the wrong field order (LSR0109). After correction the probes
+compared binder spelling, initializer and both binary reads as well
+as owner, site and expression shape. All 51 full, typed and selective
+tables and five ordered refusals matched Rust. Zero scratch returned
+2. Other binder forms still have explicit refusal paths.
+
+The guard mutation replay now includes a malformed expression with
+no redirect. Without the immediate return in cs_source_routes, a
+later route diagnostic overwrites the expression error. All 95
+focused guard combinations matched Rust on the unmodified reader
+and 68 differed when the check was removed.
+The 42 three-arm tests passed and 2196 native responses matched
+Wasm byte for byte.
