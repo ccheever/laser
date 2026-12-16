@@ -83,3 +83,10 @@ values. In particular props::literal first lowers an expression, so
 web_view_literal alone cannot replace it for nonliteral image sources.
 The row needs web_expr_constant and web_expr_finite with scope and
 the lowered string result, plus projected style and census facts.
+
+list_window_lazy.rs now uses shared handler events, binding queries
+and the view's arm and region columns. The missing facts are the page
+view for a subject, the four scoped active-access sets, slot owners
+and the form, drawing and world admission bits. Slot owners are
+currently a separate one-based slice. The shared Code struct gives
+initializers but does not expose a slot's owning arm.

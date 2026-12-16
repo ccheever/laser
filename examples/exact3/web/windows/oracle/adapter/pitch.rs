@@ -62,6 +62,6 @@
     let events=k::web_window_view_events(&v.nodes,&v.handlers,&v.actions,&index.inputs,id.0,tag,a,b,measured).unwrap();
     assert!(events>=0);
     k::observed("view_events");
-    let lazy=lazy::classify(plan,arm,root as u32,&region,&index.regions,&walk,mask as u32);
+    let lazy=lazy::classify(plan,arm,root as u32,&region,index,&walk,mask as u32);
     Some((root as u32,[result[0],result[1],result[2],mask as u64,events as u64,lazy as u64],tag,a,b))
 }

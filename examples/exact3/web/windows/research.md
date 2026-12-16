@@ -452,3 +452,12 @@ siblings, tied authored orders, When, Match and Each with two arms.
 The expression provider and projected styles remain Rust. Exact
 Str/Return image bindings are read directly. A nonliteral image
 binding may still lower to a string and needs props::literal.
+
+## Published plan view, list_window_lazy.rs
+
+The same view and child walk that admitted a window now feed lazy
+classification. K converts arm parents and checks event counts, route
+input remapping and both disqualifying property bindings. This removes
+the adapter's handler and binding loops and its per-node event vectors.
+The Rust provider still owns typed page, active-access and host
+admission facts. The slot-owner column is a raw plan projection.

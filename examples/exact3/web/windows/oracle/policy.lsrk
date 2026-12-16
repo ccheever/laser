@@ -563,3 +563,25 @@ pub fn test_web_windows_card_view() -> bool:
 		if i==0 and (words!=9 or dst[0]!=1 or dst[1]!=6 or dst[3]!=4 or dst[6]!=0 or dst[7]!=1): return false
 		if i==1 and (words!=3 or dst[0]!=0 or dst[1]!=1): return false
 	return true
+
+pub fn test_web_windows_lazy_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	var states: FixedArray[u32,1]=fixed_new()
+	let empty=a.as_slice().take(0)
+	n[0]=6
+	n[7]=1
+	r[2]=0xffffffff
+	h[0]=12
+	for i in 0..<4:
+		let value=web_window_view_lazy(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: a.as_slice().take(i%2),compact: empty,walk: empty,facts: a.as_slice(),owners: empty,access: h.as_slice(),root: 0,site: 0,mask: 32768,pages: true,key: b"\x0a\x00\x00\x28",edit parents: p.as_mut_slice(),edit states: states.as_mut_slice())
+		if (value==7)!=(i==1) or p[0]!=0: return false
+		if i==1:
+			n[5]=1
+			b[1]=112
+	return true

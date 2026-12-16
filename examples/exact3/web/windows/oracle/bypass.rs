@@ -8,6 +8,11 @@ fn main() {
     let binds=[0,37,0,6,1];
     let event=[19,0,0,0];
     let body=[2,3,0,0,0,40];
+    let mut owner=[0;10];
+    owner[2]=x;
+    let lazy=[6,x,0,0,0,0,0,1];
+    assert_eq!(web_window_view_lazy(&lazy,&owner,&[0],&[],&event,&[0],&[],&[],&[0],&[],&[0;4],
+        0,0,32768,true,&[10,0,0,40],&mut [0],&mut [0]).unwrap(),7);
     let list=[0,225,0,6,1];
     assert!(web_grouped_view_selected(&list).unwrap());
     assert_eq!(web_grouped_view(&site,&[],&[],&list,&[0,7],&[2,0,0,0,0,40],b"grouped",&[1],&[1,2,3,225,4],&mut [Default::default()],&mut []).unwrap(),1);
