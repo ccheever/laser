@@ -420,3 +420,20 @@ focused tests reject each mutation, including both possible changes
 of the coordinate disjunction. They cover aliases at different byte
 offsets, an empty unquoted string, malformed name loans, partial
 attribute rows and trailing dots in the application path.
+
+## Recorded edits
+
+The direct Rust adapter runs apply and replay_at against both trees.
+K filters the ordered candidate list to its admitted literals, keeps
+duplicates ambiguous, and maps byte starts to authored element spans.
+Mapped points use the same search with source line and byte column.
+A caller can select the second of two identically labelled nodes by
+place. The source prefix must end at a UTF-8 boundary. The syntax
+provider supplies the preorder walk and parser error, if any.
+
+The 33 added answers include five literal decisions, one parse error
+and 27 positions. The adapter compares the complete edit or refusal.
+The standalone cases check the selected node, each span word, literal
+admission and refusal text. Earlier apply cases exercise the edit
+writer independently. The 776 answers matched and all 839 standalone
+tests passed on the three native arms and wasm32.

@@ -132,3 +132,9 @@ or row[10]!=row[11] or row[12]!=row[13]	or row[10]==row[11] or row[12]!=row[13]
 if row[12]!=row[15]: return -4	if row[12]==row[15]: return -4
 if row[19]!=0:	if row[19]==0:
 if n== -4: return -5	if n== -4: return -4
+kinds: kinds.take(n),edit names: names	kinds: kinds,edit names: names
+as_u64(nodes[at+1])==column	as_u64(nodes[at+1])!=column
+as_u64(nodes[at])==line	as_u64(nodes[at])!=line
+if not ses_edit_at(text:,pos: first): return 0	if not ses_edit_at(text:,pos: first): return -1
+The recorded declaration moved before replay.	The recorded declaration moved after replay.
+the source does not parse:	the source cannot parse:

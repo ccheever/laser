@@ -873,3 +873,14 @@ call within a case still needs the individual ABI fault checks.
 The new candidate tests also distinguish the end of a valid expression
 from a truncated alias. Checking the name span before eq_at lets the
 entry reject a bad byte loan before comparing a single byte.
+
+### Recorded edit admission
+
+The application can replay an admitted edit when the same file also
+contains a computed test ID. This is different from fresh admission,
+where the computed site can still veto a single literal. The replay
+selector consumes the ordered candidate projection and clears every
+unused name request. The position selector reuses the writer's
+preorder spans and distinguishes a byte start from a mapped line
+and column. Duplicate literal IDs remain accessible by source place.
+The linked Rust syntax tree still supplies parse results.

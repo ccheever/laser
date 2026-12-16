@@ -17,6 +17,36 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="record_at":
+            _,text,nodes,start,slot,span,_,_,_,out=row
+            assert bool(slot)==("Ok" in out)
+            pack=lambda seq: lit(b"".join(x.to_bytes(4,"little") for x in seq))
+            s+=f"""
+pub fn test_ses_edit_record_at_{i}() -> bool:
+	return ses_edit_test_record_at(text: {lit(text)},nodes: {pack(nodes)},expected: {pack(span or [])},message: {lit(out.get("Err"))},start: {start},slot: {slot})
+"""
+            continue
+        if row[0]=="record_parse":
+            _,_,reason,expected,out=row
+            assert out["Err"]==expected
+            s+=f"""
+pub fn test_ses_edit_record_parse_{i}() -> bool:
+	return ses_edit_test_record_note(moved: false,reason: {lit(reason)},expected: {lit(expected)})
+"""
+            continue
+        if row[0]=="record_choice":
+            _,_,_,kinds,result,_,_,out=row
+            if "Ok" in result:
+                assert "Ok" in out
+                code=1
+            else:
+                assert result==out
+                code=-1 if "ambiguous" in result["Err"] else 0
+            s+=f"""
+pub fn test_ses_edit_record_choice_{i}() -> bool:
+	return ses_edit_test_record_choice(kinds: {lit(kinds)},expected: {code})
+"""
+            continue
         if row[0]=="site":
             _,index,fields,failed,error,label,(success,text,detail)=row
             pack=lambda seq: lit(b"".join(int(x).to_bytes(4,"little") for x in seq))

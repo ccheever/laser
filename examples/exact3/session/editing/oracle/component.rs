@@ -20,6 +20,7 @@ include!("target_cases.rs");
 include!("arg_cases.rs");
 include!("value_cases.rs");
 include!("apply_cases.rs");
+include!("recorded_cases.rs");
 #[cfg(not(adapted))]
 include!("derives.rs");
 include!("literal_input.rs");

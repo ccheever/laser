@@ -42,6 +42,7 @@ def compare(run,tree,target,dest):
     body+=calls+failure+choice+proof+publish
     body+=Path("oracle/adapter/notice.rs").read_text()
     body+=Path("oracle/adapter/site.rs").read_text()
+    body+=Path("oracle/adapter/recorded.rs").read_text()
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

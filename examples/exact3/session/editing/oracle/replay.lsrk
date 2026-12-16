@@ -1180,3 +1180,57 @@ pub fn test_ses_edit_arg_edges_attribute() -> bool:
 	a[2]=1
 	a[3]=1
 	return ses_edit_argument_attribute(attrs: a.as_slice(),names: b"x",property: b"x",root: b"/app",path:,line: 2,col: 3)== -1
+
+fn ses_edit_test_record_note(moved: bool, reason, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if expected.len==0 or expected.len>256: return false
+	if ses_edit_recorded_failure(moved:,reason:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let n=ses_edit_recorded_failure(moved:,reason:,edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn ses_edit_test_record_at(text, nodes, expected, message: Slice[u8], start: u32, slot: i64) -> bool:
+	var rows: FixedArray[u32,64]=fixed_new()
+	if not ses_edit_unpack(src: nodes,edit dst: rows.as_mut_slice()): return false
+	let all=rows.as_slice().take(nodes.len/4)
+	let got=ses_edit_authored_node(nodes: all,text:,recorded: true,first: start,col: 0)
+	if got!=slot: return false
+	if got==0: return ses_edit_test_record_note(moved: true,reason: b"",expected: message)
+	let i=5*(as_u32(got)-1)
+	if expected.len!=16: return false
+	for j in 0..<4:
+		if all[i+j]!=expected.read_u32_le(j*4): return false
+	return ses_edit_authored_node(nodes: all,text: b"",recorded: false,first: all[i],col: all[i+1])==got
+
+fn ses_edit_test_record_choice(kinds: Slice[u8], expected: i64) -> bool:
+	var rows: FixedArray[u32,8]=fixed_new()
+	var names: FixedArray[u32,8]=fixed_new()
+	if kinds.len==0 or kinds.len>8: return false
+	for i in 0..<kinds.len:
+		rows[i]=as_u32(kinds[i])
+		names[i]=123
+	let list=rows.as_slice().take(kinds.len)
+	if ses_edit_recorded(kinds: list,edit names: names.as_mut_slice().take_mut(kinds.len-1))!= -3: return false
+	if ses_edit_recorded(kinds: list,edit names: names.as_mut_slice().take_mut(kinds.len))!=expected: return false
+	for i in 0..<kinds.len:
+		if expected== -1 and kinds[i]==1:
+			if names[i]!=i+1: return false
+		else if names[i]!=0:
+			return false
+	return true
+
+pub fn test_ses_edit_record_invalid() -> bool:
+	var data: FixedArray[u32,10]=fixed_new()
+	data[0]=1
+	data[1]=1
+	data[5]=1
+	data[6]=1
+	data[9]=1
+	if ses_edit_authored_node(nodes: data.as_slice(),text: b"",recorded: true,first: 0,col: 0)!=2: return false
+	if ses_edit_authored_node(nodes: data.as_slice().take(9),text: b"",recorded: false,first: 1,col: 1)!= -1: return false
+	if ses_edit_authored_node(nodes: data.as_slice(),text: b"",recorded: false,first: 1,col: 2)!=0: return false
+	if ses_edit_authored_node(nodes: data.as_slice(),text: b"",recorded: false,first: 2,col: 1)!=0: return false
+	var picks: FixedArray[u32,2]=fixed_new()
+	data[0]=0
+	if ses_edit_recorded(kinds: data.as_slice().take(2),edit names: picks.as_mut_slice())!= -3: return false
+	data[0]=2
+	return ses_edit_recorded(kinds: data.as_slice().take(1),edit names: picks.as_mut_slice())== -3

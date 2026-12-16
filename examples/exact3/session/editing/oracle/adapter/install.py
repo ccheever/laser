@@ -17,6 +17,8 @@ def install(tree):
     edited=edited[:edited.index("impl Refusal {")]+Path("oracle/adapter/notice.rs").read_text()+edited[edited.index("pub(crate) struct SelectedSite"): ]
     site=Path("oracle/adapter/site_input.rs").read_text()+Path("oracle/adapter/site.rs").read_text()
     edited=edited[:edited.index("pub(crate) fn selected_site(")]+site+edited[edited.index("/// A checked edit of one source file"):]
+    edited=edited[:edited.index("fn declaration_at(")]+edited[edited.index("impl Edit {"):]
+    edited=edited[:edited.index("/// Replay an already admitted edit")]+Path("oracle/adapter/recorded.rs").read_text()+edited[edited.index("fn nodes("):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
@@ -146,6 +148,12 @@ def prepare_calls(tree):
     code=Path("oracle/adapter/apply.rs").read_text()
     (examples/"apply_inputs.rs").write_text(code[:code.index("fn edit_apply_text(")]+code[code.index("fn edit_node_words("):code.index("fn apply_to(")])
     (examples/"apply_adapter.rs").write_text(code[code.index("fn edit_apply_text("):code.index("fn edit_node_words(")]+code[code.index("fn apply_to("):])
+    stock=parent[parent.index("pub fn apply<'"):parent.index("fn nodes(")]
+    stock+=parent[parent.index("impl Targets {"):parent.index("fn may_name(")]
+    stock+=parent[parent.index("fn declaration_at("):parent.index("impl Edit {")]
+    (examples/"stock_recorded.rs").write_text(stock)
+    (examples/"recorded_adapter.rs").write_text(Path("oracle/adapter/recorded.rs").read_text())
+    (examples/"recorded_cases.rs").write_text(Path("oracle/recorded_cases.rs").read_text())
     cases=Path("oracle/apply_cases.rs").read_text()
     cases+="fn apply_cases(){\n"
     section=tests[tests.index("fn seeded_two_literal_inverses_restore_each_saved_preimage()"):]
@@ -153,6 +161,9 @@ def prepare_calls(tree):
     cases+='    for v in [Some("16.00"),Some("+.5"),None]{for e in [Some("8.0"),Some("8"),None]{apply_case(original,"gap",v,e);}}\n'
     section=tests[tests.index("fn insertion_and_replacement_preserve_the_authored_header()"):]
     cases+=section[section.index("    let before ="):section.index("    let expected =")]
+    first=tests[tests.index("fn seeded_duplicate_literal_test_id_is_ambiguous()"):]
+    cases+=first[first.index("    let text ="):first.index("    let result =")]
+    cases+="    recorded_cases(text,original,before);\n"
     cases+='    for v in [Some("20px"),None]{for e in [Some(""),Some("8"),None]{apply_case(before,"font-size",v,e);}}\n'
     section=tests[tests.index("fn seeded_insertions_stay_on_the_authored_element()"):]
     cases+=section[section.index("    let cases ="):section.index("        let after = apply(&before")].replace("    let mut failures = Vec::new();","")
