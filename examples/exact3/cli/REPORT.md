@@ -50,6 +50,32 @@ for each target. The build refused all ten cases and two malformed
 trees with an absent group and a repeated group. The K sources and
 vectors did not change, so no mutation sweep was due.
 
+### Full integration clone
+
+The CLI tree at both 9103dc16d5 and 31a620780c was e2ff6a49dd.
+I reproduced exit 1 and `unknown check mode` on that tree. In a
+scratch copy of port/exact3 I merged lane commit 8cefb6e589 and
+cloned the merge result with a full checkout. The cold build took
+40.34 seconds, invoked only the native and Wasm Lean builds and
+left the checkout clean.
+
+I also removed `diagnostic.lsrk` from `process/join.list` in a scratch
+copy. The other 248 sources still built. The host calls
+`xcli_dev_diagnostic` directly, leaving no unresolved K reference.
+Commit 67f9dab960 checks each group's top-level K exports against
+the assembled source list. The same omission now exits 1 before
+compilation with `CLI export missing from join: process/diagnostic.lsrk`.
+All twelve earlier refusal cases still passed.
+
+I merged the guard into the scratch integration branch and made a
+second full clone. With a fresh compiler cache, `./check.sh build`
+took 45.69 seconds and exited 0. It joined 249 sources from ten
+groups, including all 123 top-level files. Of those, 116 declare
+287 exports. Both targets approved 11,905 sites with 6,244 residual
+checks. The launcher recorded exactly two Laser builds and the full
+checkout remained clean. The shared integration branch still awaits
+the coordinator's merge.
+
 The scope check matched all 64 files to their nearest Cargo package,
 excluding the separate op and governs packages. All 43 seams remain
 in descending order of affected lines. Twenty-four have consumers
@@ -59,9 +85,11 @@ and nineteen are published. The current import decisions are in
 ## Current checks
 
 Compiler 3214567e49a7 and Exact3 fa6a2bcc0b30 on macOS arm64.
-The December 16 group replay with `./check.sh k` passed in 500.72
-seconds. I reran `./check.sh join` on the final driver in the clean
-scratch clone in 78.57 seconds. The target evidence stayed identical.
+The two December 16 group replays with `./check.sh k` passed in
+500.72 and 540.33 seconds. Each group produced the counts below.
+The earlier clean clone ran `./check.sh join` in 78.57 seconds.
+The final scratch integration merge ran it in 136.48 seconds and
+reproduced `joined-targets.json` byte for byte.
 The columns count test executions in each of optimized native, sanitized native and
 Pilot, and calls in the release Wasm checks. Some groups exercise
 common code. These are not distinct Rust cases.
@@ -122,12 +150,12 @@ full sweep.
   manifest error forms and the formatter. Release still requires
   typed receipt and session operations, provider builds and toolchain
   replies. See [NEEDS.md](NEEDS.md) for the consumer requests.
-* **Repository gate.** The December 16 `npm run check` passed the
-  seven budget categories and timed out during cap tests. It ended
-  with “4 check(s) failed in 60.03s.” The independent runs passed all
-  22 cap tests, issue format and 337 LLP documents with 2,475
-  references in 74,642 files. The two earlier gate timeouts are
-  recorded in the December 15 notes.
+* **Repository gate.** The first December 16 `npm run check` timed out
+  during cap tests with “4 check(s) failed in 60.03s.” The retry
+  passed seven budget categories, all 22 cap tests and issue format,
+  then timed out on the LLP scan with “2 check(s) failed in 60.01s.”
+  The separate scan passed 337 LLP documents with 2,475 references
+  in 74,642 files. The December 15 notes record the earlier attempts.
 * **Adoption.** Device ranking, simulated runner plans and HTTP
   response writes regressed. Watch timings are inconclusive.
   [Research](research.md) and [dev measurements](dev/research.md)
