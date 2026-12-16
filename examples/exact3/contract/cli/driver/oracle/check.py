@@ -18,7 +18,7 @@ evidence = dict(host=platform.platform(), compiler_pin=os.environ['K_PIN'], exac
                 rustc=subprocess.check_output(['rustc','--version'], text=True).strip(), rungs=rungs)
 
 def clean(s):
-    for name, path in [('LASER',laser),('DRIVER',root),('RUST_TREE',rust),('WORK',work)]:
+    for name, path in [('LASER',laser),('DRIVER',root),('RUST_TREE',rust),('WORK',work),('PYTHON',sys.executable)]:
         s = s.replace(str(path), '$'+name)
     return s
 
@@ -95,8 +95,13 @@ def replay(vectors):
     rungs['2'][-1]['passed']=n
 
 def main():
+    if sys.argv[1:] not in ([],['bench'],['replay']): raise SystemExit('usage: ./check.sh [bench|replay]')
     stage()
     run(1,'native',[laser,'build','driver.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libdriver.a'])
+    abi=(work/'abi/driver.rs').read_text()
+    revision=re.search(r'laserc \(git ([0-9a-f]+)\)',abi)[1]
+    assert evidence['compiler_pin'].startswith(revision)
+    evidence['compiler_build']=revision
     run(1,'wasm',[laser,'build','driver.lsrk','--release','--lean','--target=wasm32','-o','driver.wasm'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--message-format=json'],rust)
     if sys.argv[1:]==['bench']:
@@ -118,6 +123,9 @@ def main():
     rungs['2'][-1]['cases']=n
     from audit import audit
     rungs['2'].extend(audit(vectors))
+    if len(sys.argv)==1:
+        from integration import integration
+        integration(rungs['3'],run)
 
 if __name__=='__main__':
     try:

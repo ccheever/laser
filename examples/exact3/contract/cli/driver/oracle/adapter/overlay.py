@@ -63,3 +63,12 @@ def frame(source, adapter, src):
     b=source.index('\n}',a)+2
     a=source.rindex('/// The runner',0,a)
     return source[:a]+source[b:]+'\nmod bake_loan;\nmod driver_shape;\n'
+
+def display(source,adapter,src):
+    for name in ('display.rs','display_rows.rs'):
+        (src/name).write_bytes((adapter/name).read_bytes())
+    source=source.replace('self.pass == "warning"','cli_k::cli_compile_error_is_warning(self.pass.as_bytes()).unwrap()')
+    source=replace(source,'format_compile_errors','display::display(errors)')
+    a=source.index('        if let Some(file) = &self.file {',source.index('impl std::fmt::Display for CompileError'))
+    b=source.index('\n    }',a)
+    return source[:a]+'        f.write_str(&display::display(std::slice::from_ref(self)))'+source[b:]+'\nmod display;\nmod display_rows;\n'

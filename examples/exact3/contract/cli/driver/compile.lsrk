@@ -84,11 +84,15 @@ pub fn cli_driver_compile(mode, path, source: u32, mapped, verification_edit: bo
 @export_abi
 pub fn cli_driver_warning_order(ranks: Slice[u32], edit order: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	return cli_driver_order(ranks:, limit: order.len, edit order:)
+
+fn cli_driver_order(ranks: Slice[u32], limit: u32, edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
 	if order.len<ranks.len: return false
 	var rows: Arena[CliRankedWarning]=arena_new(0)
 	for i in 0..<ranks.len:
 		let row=cli_diagnostic(phase: 0, id: i, message: i, span: i, file: 4294967295, related: i)
-		let added=rows.push(CliRankedWarning(row: row, rank: ranks[i]))
+		let added=rows.len<limit and rows.push(CliRankedWarning(row: row, rank: ranks[i]))
 		if not added: return added
 	var turn=cli_compile_path_all_warned(path: 0, mapped: false)
 	turn.stage=0

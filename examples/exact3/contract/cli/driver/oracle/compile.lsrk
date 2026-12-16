@@ -61,6 +61,8 @@ pub fn test_cli_driver_stable_order() -> bool:
 	ranks[0]=3
 	ranks[2]=1
 	ranks[4]=2
+	if cli_driver_order(ranks: ranks.as_slice(), limit: 5, edit order: order.as_mut_slice().take_mut(4)): return false
+	if cli_driver_order(ranks: ranks.as_slice(), limit: 4, edit order: order.as_mut_slice()): return false
 	if cli_driver_warning_order(ranks: ranks.as_slice(), edit order: order.as_mut_slice().take_mut(4)): return false
 	if not cli_driver_warning_order(ranks: ranks.as_slice(), edit order: order.as_mut_slice()): return false
 	return order[0]==1 and order[1]==3 and order[2]==2 and order[3]==4 and order[4]==0

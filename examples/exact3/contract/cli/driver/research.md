@@ -87,3 +87,32 @@ passed on each arm and Wasm. The bake sweep rejected 40 changes.
 The native fixture stores both plan digests. K selects actions only.
 The source queries, runner, lint, actual plan writes and validation are
 still Rust operations.
+
+## Diagnostic display
+
+Each row carries numeric coordinates and monotonically increasing ends.
+Paths stay as OS bytes up to display. base_validate reports both the
+valid prefix and the length of the invalid sequence to replace. An
+incomplete final scalar has skip length zero. Only display is lossy.
+Splitting cli_driver_line from the validator resolved the Lean cutpoint
+failure. Prefix-specific tests now catch a failure mistakenly returned
+as success even if a later append also fails. The Rust adapter packs
+loans and grows a destination up to the u32 binding limit. A larger
+combined loan cannot currently be submitted. JSON with fixes or a hole
+needs the edits and types producers.
+
+## Integration controls
+
+The unmodified reference and adapter ran in a scratch copy indexed by
+the lead's staging helper. Both hit a stack overflow in the it target.
+The harness compares failed test names, failed targets and the dependent
+results. It separately recompiles the unchanged vector producer against
+the adapted library and checks bytes including stored plan digests.
+The differential gate can pass with a failing stock suite. No full
+integration rung is claimed. The earlier exact-session-verify attempt
+had 34 passes and one failure before moving to exact-agent-mcp. The
+message was `path must be shorter than SUN_LEN`. A nested cargo build
+was stopped. The first driver adapter had 270 named failures including
+`called Option::unwrap() on a None value` at driver.rs:148. The empty
+refusal repair restored the stock set of 84. The discarded attempt is
+not counted as passing.

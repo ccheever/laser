@@ -27,6 +27,7 @@ fn main() {
     fixtures();
     shapes();
     frame();
+    display();
     unresolved();
     snapshot(&std::fs::read_to_string("swap.contract").unwrap());
     snapshot("component App\n  view\n    text \"ok\"\n");
@@ -158,7 +159,11 @@ fn fixtures() {
             hex(name),
             hex(&text),
             numbers(&ends),
-            if answer.is_empty() { "-".to_owned() } else {hex(&answer)}
+            if answer.is_empty() {
+                "-".to_owned()
+            } else {
+                hex(&answer)
+            }
         );
     }
     for path in std::fs::read_dir("scripts")
@@ -206,64 +211,173 @@ fn fixtures() {
 
 fn unresolved() {
     for names in ["Card", "Card, Row"] {
-        let src=format!("use {names} from \"./ui.contract\"\ncomponent App\n  view\n    Card()\n");
-        let file=contract_syntax::parse(&src).unwrap();
-        let item=&file.uses[0];
-        let mut names=String::new();
-        let mut ends=vec![];
-        for n in &item.names {names.push_str(&n.name);ends.push(names.len() as u32);}
-        let e=contract::compile(&src).unwrap_err();
-        assert_eq!(e.id,"contract-use-unresolved");
-        println!("U\t{}\t{}\t{}\t{}",hex(&names),numbers(&ends),hex(&item.path),hex(&e.message));
+        let src =
+            format!("use {names} from \"./ui.contract\"\ncomponent App\n  view\n    Card()\n");
+        let file = contract_syntax::parse(&src).unwrap();
+        let item = &file.uses[0];
+        let mut names = String::new();
+        let mut ends = vec![];
+        for n in &item.names {
+            names.push_str(&n.name);
+            ends.push(names.len() as u32);
+        }
+        let e = contract::compile(&src).unwrap_err();
+        assert_eq!(e.id, "contract-use-unresolved");
+        println!(
+            "U\t{}\t{}\t{}\t{}",
+            hex(&names),
+            numbers(&ends),
+            hex(&item.path),
+            hex(&e.message)
+        );
     }
 }
 
-#[path="../../bake/oracle/adapter/plan.rs"]
+#[path = "../../bake/oracle/adapter/plan.rs"]
 mod pack;
 
-fn shapes(){
-    for (family, valid) in [("exactMIDI","state: string"), ("exactActivities","linked: bool"),("exactDelivery","stream: string"),("exactViewport","width: number"),("exactPage","name: string"),("exactTransport","state: string")] {
-        let mut fields=vec!["", "noSuch: number",valid];
-        if family=="exactMIDI" { fields.push("inputs: number"); }
-        if family=="exactActivities" { fields.push("activities: number"); }
+fn shapes() {
+    for (family, valid) in [
+        ("exactMIDI", "state: string"),
+        ("exactActivities", "linked: bool"),
+        ("exactDelivery", "stream: string"),
+        ("exactViewport", "width: number"),
+        ("exactPage", "name: string"),
+        ("exactTransport", "state: string"),
+    ] {
+        let mut fields = vec!["", "noSuch: number", valid];
+        if family == "exactMIDI" {
+            fields.push("inputs: number");
+        }
+        if family == "exactActivities" {
+            fields.push("activities: number");
+        }
         for field in fields {
-            let (def,ty)=if field.is_empty() { (String::new(),"number") } else { (format!("type Facts = {{\n  {field},\n}}\n"),"Facts") };
-            let src=format!("{def}component App:\n  resource sample = {family}() as shape {ty}\n  view:\n    text \"x\"\n");
-            let mut builder=exact_plan::builder::PlanBuilder::from_plan(contract::compile(&src.replace(family,"fixture")).unwrap());
-            let source=builder.str(family);
-            let mut p=builder.finish().unwrap();
-            p.resources[0].source=source;
+            let (def, ty) = if field.is_empty() {
+                (String::new(), "number")
+            } else {
+                (format!("type Facts = {{\n  {field},\n}}\n"), "Facts")
+            };
+            let src = format!(
+                "{def}component App:\n  resource sample = {family}() as shape {ty}\n  view:\n    text \"x\"\n"
+            );
+            let mut builder = exact_plan::builder::PlanBuilder::from_plan(
+                contract::compile(&src.replace(family, "fixture")).unwrap(),
+            );
+            let source = builder.str(family);
+            let mut p = builder.finish().unwrap();
+            p.resources[0].source = source;
             emit_shape(&p);
         }
     }
 }
-fn emit_shape(p:&exact_plan::Plan){
-    let a=pack::pack(p);
-    let mut text=String::new();
-    for b in a { write!(text,"{b:02x}").unwrap(); }
-    let expected=match contract::check(p){
-        Err(contract::BakeError::Lint{id,message,..}) if id.ends_with("-field")=>hex(&format!("{id}\0{message}")),
-        Ok(())=>"-".to_owned(),
-        other=>panic!("{other:?}"),
+fn emit_shape(p: &exact_plan::Plan) {
+    let a = pack::pack(p);
+    let mut text = String::new();
+    for b in a {
+        write!(text, "{b:02x}").unwrap();
+    }
+    let expected = match contract::check(p) {
+        Err(contract::BakeError::Lint { id, message, .. }) if id.ends_with("-field") => {
+            hex(&format!("{id}\0{message}"))
+        }
+        Ok(()) => "-".to_owned(),
+        other => panic!("{other:?}"),
     };
     println!("F\t{text}\t{expected}");
 }
 
 struct Answer(bool);
 impl contract::DataSource for Answer {
-    fn ready(&self) -> bool {self.0}
-    fn query(&mut self, _: &str, _: &[exact_plan::Value]) -> Result<exact_plan::Value,exact_data_seam::DataError> {
+    fn ready(&self) -> bool {
+        self.0
+    }
+    fn query(
+        &mut self,
+        _: &str,
+        _: &[exact_plan::Value],
+    ) -> Result<exact_plan::Value, exact_data_seam::DataError> {
         Ok(exact_plan::Value::str("ok"))
     }
 }
 
-fn frame(){
-    let src="component App:\n  resource sample = fixture() as shape string\n  view:\n    text \"x\"\n";
-    let plan=contract::compile(src).unwrap();
-    for ready in [true,false] {
-        let baked=contract::bake(plan.clone(),Answer(ready)).unwrap();
-        let r=&baked.resources[0];
-        assert_eq!(r.initial.len!=0,r.initial_args.len!=0);
-        println!("B\t{ready}\t{}\t{}",r.initial.len!=0,contract::plan_digest(&baked.encode()));
+fn frame() {
+    let src =
+        "component App:\n  resource sample = fixture() as shape string\n  view:\n    text \"x\"\n";
+    let plan = contract::compile(src).unwrap();
+    for ready in [true, false] {
+        let baked = contract::bake(plan.clone(), Answer(ready)).unwrap();
+        let r = &baked.resources[0];
+        assert_eq!(r.initial.len != 0, r.initial_args.len != 0);
+        println!(
+            "B\t{ready}\t{}\t{}",
+            r.initial.len != 0,
+            contract::plan_digest(&baked.encode())
+        );
+    }
+}
+
+#[path = "adapter/display_rows.rs"]
+mod display_rows;
+fn display() {
+    use contract_syntax::Span;
+    use std::os::unix::ffi::OsStrExt;
+    let mut set = vec![];
+    let mut batch = display_rows::Rows::new();
+    println!("D\t\t\t{}", hex(&contract::format_compile_errors(&set)));
+    for (i, raw) in [
+        None,
+        Some(&b"dir/\xff\xe1\x80b\xf0\x90"[..]),
+        Some(&b""[..]),
+        Some(&b"path"[..]),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let e = CompileError {
+            pass: if i % 2 == 1 { "warning" } else { "syntax" },
+            id: format!("err-{i}"),
+            span: Span::at(i as u32, u32::MAX, 0, 0),
+            file: raw.map(|b| std::path::Path::new(std::ffi::OsStr::from_bytes(b)).into()),
+            related: vec![
+                contract::RelatedLocation {
+                    span: Span::default(),
+                    file: Some("δ".into()),
+                    note: "first".into(),
+                },
+                contract::RelatedLocation {
+                    span: Span::at(3, 10, 12, 0),
+                    file: None,
+                    note: String::new(),
+                },
+            ]
+            .into(),
+            message: "δ\n\"".into(),
+        };
+        batch.push(
+            e.is_warning() as u32,
+            &e.span,
+            e.file.as_deref(),
+            &e.id,
+            &e.message,
+        );
+        for r in e.related.iter() {
+            batch.push(2, &r.span, r.file.as_deref(), "", &r.note);
+        }
+        set.push(e);
+        let mut text = String::new();
+        for b in &batch.text {
+            write!(text, "{b:02x}").unwrap();
+        }
+        println!(
+            "D\t{text}\t{}\t{}",
+            batch
+                .rows
+                .iter()
+                .map(|i| i.to_string())
+                .collect::<Vec<_>>()
+                .join(","),
+            hex(&contract::format_compile_errors(&set))
+        );
     }
 }
