@@ -2541,14 +2541,28 @@ PATH guards rejected Cargo, rustc, rustup and Node. A compiler wrapper
 recorded three calls, required --lean and the same xtc.lsrk each time,
 and forwarded only verify and build to the pinned compiler. The working
 tree was clean before and after the command. A second run with the
-ordinary compiler path took 33.049 seconds and reproduced both outputs
-byte for byte. The local merge leaves the coordinator's branch untouched.
+ordinary compiler path and that same cache took 33.049 seconds and
+reproduced both outputs byte for byte. The local merge leaves the
+coordinator's branch untouched.
 
 | Output | Bytes | SHA-256 |
 |---|---:|---|
 | xtc.lsrk | 317,213 | 3ead3fe23d4c0205582a4c35a834825c4dce0251fc710f0ffda940e85c3d3306 |
-| libxtc.a | 895,864 | 5672ae0b07c47a5ec10ec012a5fe707868e556a1bf61aece21be91fdbfff9654 |
+| libxtc.a, traced, SDK 27.2 | 895,864 | 5672ae0b07c47a5ec10ec012a5fe707868e556a1bf61aece21be91fdbfff9654 |
+| libxtc.a, direct, SDK 26.5 | 895,864 | 9f013f6cca4d17de6008166e51a98c220446612b40d7b1d3cb14658d3cea9497 |
 | libxtc.wasm | 629,701 | 0e50cdd3c166d3ef6b9ff2f15cb5077e1618d105d500ef1c2bb2ec433f94e4d7 |
+
+[observed] Running directly in the clean integration clone at 6510c073c5,
+with a second empty cache and target directory, took 28.180 seconds.
+The ordinary lane build took 25.907 seconds and matched that direct
+build byte for byte. The first archive comparison against the traced
+run failed at byte 15,013. The outer Python launcher supplied the
+Xcode SDK setting, while direct invocation selected the Command Line
+Tools SDK. Across all 46 objects the only differences were the SDK
+and minimum OS fields of LC_BUILD_VERSION and the corresponding
+archive member names. The Wasm file, bindings and entry source were
+identical in all three directories. These SDKs target different OS
+versions. Use the same SDK and a fresh compiler cache for comparisons.
 
 Both targets had 6,607 Lean approvals and 3,169 residual checks. A
 separate comparison of the native names from `nm -gU` with the function
