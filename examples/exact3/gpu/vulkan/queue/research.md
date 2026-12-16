@@ -11,3 +11,22 @@ Failure at the second or third inspection publishes older completions
 and still retires eligible objects. A trace-held completion does not advance
 the serial. A fault behind a higher serial cannot jump the FIFO. A lost
 queue refuses an offscreen target before checking either dimension.
+
+## Completion baseline
+
+[observed] The original [vectors](oracle/vectors) and [evidence](evidence.json)
+cover the snapshot oracle. The named workload in README uses the same
+208-byte, three-flight row on both sides with six retirements. The
+[21 pairs](baseline.json) give a K/Rust median of 1.032 with a seeded
+95% paired bootstrap interval of 0.994–1.166. Repeat Rust/Rust gives
+1.064 (0.961–1.126). Neither loop allocates per call. Process peak RSS
+includes startup and prechecks. Both arms first compare all 26 words.
+The initial harness accidentally included the bypass variable lookup
+and an unoptimized test binding. Its 5.87 ratio measured instrumentation.
+The recorded run compiles the untouched generated binding with rustc -O.
+
+[inferred] The call boundary and residual bounds checks could matter on
+these short prefixes. Measure batching only when a caller can preserve
+inspection order. This comparator is equivalent optimized slice Rust.
+The shipping VecDeque, driver waits, release effects and integrated queue
+remain unmeasured. Keep Rust. The indexed loops need no syntax change.
