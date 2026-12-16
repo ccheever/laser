@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/web-fixture/data/rust/src/lib.rs,26,src,partial,2,port.lsrk,Letters query and count plus export policy. Callback ABI belongs to logic/abi labi_call and labi_export.
+apps/web-fixture/data/rust/src/lib.rs,26,src,complete,2,port.lsrk vendor/session/owner.lsrk vendor/session/dispatch.lsrk,Letters query and count in wf_query. logic/abi owns export! via labi_export and K session dispatch. Compared standalone cdylibs through exact_logic_call.

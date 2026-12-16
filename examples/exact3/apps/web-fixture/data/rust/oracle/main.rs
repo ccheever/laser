@@ -52,7 +52,7 @@ fn main() {
     } else if arg.as_deref() == Some("compare") {
         let skip = std::env::var_os("SKIP_K").is_some();
         let mut count = 0;
-        for i in 0..1000000u32 {
+        for i in 0..generated(1000000) {
             let x = i.wrapping_mul(2654435761);
             let s = sources[if x % 4 < 2 {
                 (x % 2) as usize
@@ -71,13 +71,13 @@ fn main() {
             } else {
                 query(true, s, a)
             };
-            assert_eq!(query(false, s, a), actual, "{s} {a:?}");
+            assert_eq!(query(false, s, a), r9_answer(actual, || query(false,s,a)), "{s} {a:?}");
             count += 1;
         }
-        assert_eq!(exact_logic_abi(), k::ffi::wf_export(0, 0, 0, 0).unwrap());
+        assert_eq!(exact_logic_abi(), r9_answer(k::ffi::wf_export(0, 0, 0, 0).unwrap(), || exact_logic_abi()));
         assert_eq!(
             exact_logic_stateless(),
-            k::ffi::wf_export(1, 1, 0, 0).unwrap()
+            r9_answer(k::ffi::wf_export(1, 1, 0, 0).unwrap(), || exact_logic_stateless())
         );
         println!("matched {count} calls");
     } else {

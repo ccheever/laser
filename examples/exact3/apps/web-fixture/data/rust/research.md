@@ -20,10 +20,21 @@ reuse and ABI overhead limit what these results establish. Keep shipping Rust.
 
 ## Verification
 
-The [run](evidence.json) matched 1,000,000 native comparisons. Its 49
-K tests passed on optimized native, forced-check sanitizer and Pilot
-builds and on Wasm. Lean approved 82 sites and left 51
-runtime checks. The sample rejected 3 kmutate faults. Separately,
-[paired witnesses](mutations.json) rejected 6 targeted changes.
-These counts include the linked K dependencies. They give no exhaustive
-mutation guarantee.
+The [run](evidence.json) matched 1,000,000 native comparisons. All 49
+tests passed on optimized native, forced-check sanitizer, Pilot and Wasm
+builds. Lean approved 82 sites and kept 51 runtime checks.
+The [sweep](sweep.json) rejected 3 sampled faults and the [targeted
+pairs](mutations.json) rejected 6 changes. Each of the 2
+native result challenges changed the observed outcome. These counts
+include linked K dependencies and exclude the foreign host.
+
+The standalone C interface matched 1,000,003 requests including 93,982
+refusals. The reference is the original lib.rs compiled as a cdylib.
+Both modules run metadata, activation, malformed messages, all tag bytes,
+Unicode, bad arity and unknown source cases. Each comparison checks
+the return code and the published bytes, including retained replies on
+failure. The check rejects a changed query through exact_logic_call.
+The exported macro now comes from the K logic/abi owner. The host lends
+foreign memory and owns opaque pointer boxes. The module's public wire
+limit is 16 MiB. The session and codec build adds 1,219 approved and 260
+residual sites, including shared code already counted in the query.

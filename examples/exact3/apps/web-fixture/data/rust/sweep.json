@@ -1,0 +1,42 @@
+{
+  "key": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "oracle/checks.lsrk": "fc0feadd5c5a3e381e31f96a63a1c83b80622c1b2fb123cf29fd3ad64b85947e",
+      "oracle/config.json": "dde4e18af0db5142d183ff418731f0682f1c9b5fde423eab90c161fdac3a685c",
+      "oracle/seeds.tsv": "27a361494892efd72a49d38f4954cf1612054603e079a4271d7bbe6454a70846",
+      "oracle/vectors.lsrk": "6de02f7ebb27d05e0415713129a5f6a91f12905c5422bb65910cb740a35b2b30",
+      "port.lsrk": "89e10f3f660851eaf0d303d5a83ca2df1c750f0549a44b0a154b14649deccfed",
+      "vendor/abi/decode.lsrk": "770946355c85ea7141bab076673e34c020bd11024478cc48d42bf76a8b177e26",
+      "vendor/abi/dispatch.lsrk": "370d671b901613b076371194b4bd9b89629f7eb7ebb1c5e9a23cc7eebe2d393e",
+      "vendor/abi/draw.lsrk": "f28dfbcd17055c99eaba6fc86c7b37dfd07c0822592d10ef4bc83513f2273047",
+      "vendor/abi/encode.lsrk": "3386129424e5fd800fd9d524d72f40c723fbb0b8394753e2e8a7ed313141244a",
+      "vendor/abi/header.lsrk": "2468f2145c47e2e62b9da3a4ec4723b3c6ab7b6918e38fa17e61ea23435f1cec",
+      "vendor/abi/owner.lsrk": "ead90070af30adff56645268ca341536b0d5dfa79b46613b34ffb8220cabbd57",
+      "vendor/abi/read.lsrk": "9d0f64596bdc20d15ffd1ccf6f2894e9b09a71a10b5f9da7f6ca632fab40e0ad",
+      "vendor/abi/seam.lsrk": "b6dc3b140374025100b3e2035620ef3fc23d3604f2ed09db822545d04ebbbd9d",
+      "vendor/abi/session.lsrk": "e049ee304ace8db06cf79f89ea34f46b7c51011c3887a268621d8ad735091309",
+      "vendor/abi/snapshot.lsrk": "899d8967f175b3d4bc5ac77d4e225b32519d6fb46ee2e3ea5923520d82207f58",
+      "vendor/abi/types.lsrk": "6b7ede14163675fd727845789728cda40ce4289d5fff44830403862d3d7b1bd0",
+      "vendor/abi/vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+      "vendor/abi/vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+      "vendor/abi/vendor/seam/request.lsrk": "853fa235e1ba2ae562df0903a142685aadaec02dce07d1fc0a249daaad406194",
+      "vendor/abi/vendor/seam/request_http.lsrk": "730ddaabaf50b5c17f79a870a756cdbd1142e70a61c517c6910e533b8a87c94c",
+      "vendor/abi/vendor/seam/request_socket.lsrk": "43279aac79a67113360419a4b54c55dd80a714cf35b7b0bfda087c51a282dd87",
+      "vendor/abi/vendor/seam/text.lsrk": "3e08d354bbc6c24346ca4117da5bee7b4e0499d4a0a90adf1d05ead853db4be9",
+      "vendor/abi/vendor/seam/types.lsrk": "bcfb0896f790a932e470cf6e4ed5f5a155ce04f6d34ed5a728527c72fd243ad9",
+      "vendor/abi/vendor/seam/vendor/grants/codec.lsrk": "285a5a0f77f73cc94abb83d3ebb4f53d5f5926517b2ae73c778ea5cd7ba1bd5d",
+      "vendor/abi/vendor/seam/vendor/grants/sha256.lsrk": "c08e6bf5de82c4ba3744e725b4993273838630200dd3f0a80345049dc11af84e",
+      "vendor/abi/vendor/seam/vendor/grants/text.lsrk": "c69cac8306047e8b822eefa05423cb148b74a1a835d398b28cbe29ad5a5cd69c",
+      "vendor/abi/vendor/seam/vendor/grants/types.lsrk": "6f5e1499a3105ea08d5942d8e7ba50f1f992d25b8cc7c23c36c54c528fa1c24a",
+      "vendor/abi/write.lsrk": "875e705b6a056140b4282c06f8b5205c75f6f87f2956581adbea8b00d9001c32",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared/seeds.py": "8123f9cae915bac67564bab07be291df0e5f35ea7d92e2eda66689aac869ecb2"
+    },
+    "run": "cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "fast": ""
+  },
+  "result": "kmutate: port.lsrk: 73 possible faults, trying 3; unchanged copy passed in 116 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+  "witnesses": "3fc4f7a5fb6a972134aabe478a898b1d2c5a94d341d2ae05b737714e8a455ae3"
+}
