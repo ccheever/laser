@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -48,7 +48,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test faults_0.lsrk --json",
+      "command": "verify cached fault report faults_0.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -177,10 +177,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f3b841cc891e94adebbe41205b125b1c57cc96b2d1ed22fffdaabb83799a3c3f",
+        "batch": "ed9b9f79c007f483e14446861862dff33d4be19af00d3d76ba9cca7196455f27",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "8b19a898432c4fb597b3655bc905f74b8acabf7fa0040385115eaa7478f0b49f"
     },
     {
-      "command": "$LASER test faults_10.lsrk --json",
+      "command": "verify cached fault report faults_10.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -305,10 +321,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f3b841cc891e94adebbe41205b125b1c57cc96b2d1ed22fffdaabb83799a3c3f",
+        "batch": "864e522effb7d6fb2f9922f1497f04015f50fdbd2ef8638e054cc39c31041e42",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "5980474759fba22fd537720e03894800bd0d5ab4cccda4612484edfc0e16241c"
     },
     {
-      "command": "$LASER test faults_20.lsrk --json",
+      "command": "verify cached fault report faults_20.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -427,10 +459,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f3b841cc891e94adebbe41205b125b1c57cc96b2d1ed22fffdaabb83799a3c3f",
+        "batch": "a11f45b2ca7241fc57b832538d3c708f956d588b2fd27c064655d3c3a7d14c82",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "0eb2ac56ed658fa3e7ccc6b74404903f7f5cba600e1a7d4bb13e413d8e223030"
     },
     {
-      "command": "$LASER test faults_30.lsrk --json",
+      "command": "verify cached fault report faults_30.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -516,7 +564,23 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f3b841cc891e94adebbe41205b125b1c57cc96b2d1ed22fffdaabb83799a3c3f",
+        "batch": "4ae8a94a150eaaf16c9278ea5da4b563145ba9d2b1dd26b04e240a304d8ecf12",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "8078b61f18257e3c3c5611e23db56167f88b536eb767fe4639b878df869455d1"
     }
   ],
   "rungs": {
@@ -543,24 +607,60 @@
           "pilot"
         ],
         "failures": [],
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_cells",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_placements",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_culling_loans",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_panes",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_pane_text",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
         "wasm": 5
       },
       "mutations_refused": 37
     }
   },
   "base_snapshots": {
-    "vendor/base/006/checksum.lsrk": [
+    "vendor/base/007/checksum.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/number.lsrk": [
-      "006"
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
     ],
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

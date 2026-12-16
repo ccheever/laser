@@ -1,0 +1,22 @@
+// A response is consumed as an engine Reply by both carrier variants.
+// K writes into its final allocation through bounded, disjoint loans.
+pub record AtBody:
+  size: u64
+  offset: u64
+
+@export_abi
+pub fn at_window_body(job: AtBody) -> u32:
+  if job.offset>=job.size: return 0
+  let left=job.size-job.offset
+  if left>1048576: return 1048576
+  return as_u32(left)
+
+@export_abi
+pub fn at_write_body(edit job: AtBody, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let n=at_window_body(job:)
+  if n==0 or src.len!=n or dst.len!=n: return false
+  for i in 0..<n:
+    dst[i]=src[i]
+  job.offset+=as_u64(n)
+  return true

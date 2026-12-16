@@ -1,0 +1,46 @@
+// Only pass a graph built by the declaration operations. The descriptor
+// and handle come from registration, never from the value being decoded.
+from "records.lsrk" import GdsGraph, GdsShape
+from "shapes.lsrk" import gds_shape_read
+from "gdr_fields.lsrk" import GdrField, GdrValue, GdrResult
+from "gdr_codec.lsrk" import gdr_decode
+
+// Find a direct field or variant in the successful layout's tag column.
+// Children inside a nested field belong to their own parent.
+pub fn gdr_find(rows: Slice[GdrField], tags: Slice[u32], parent, tag: u32) -> u32:
+	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+	for i in parent+1..<rows.len:
+		if rows[i].parent==parent and tags[i]==tag: return i
+	return 4294967295
+
+// Scratch events stay private until the caller's typed operation accepts.
+// A trusted type mismatch refuses before writing the first event.
+pub fn gdr_stage(graph: GdsGraph, words: Slice[u64], shape: u32, expected: u64, src: Slice[u8], edit events: Slice[GdrValue]) -> GdrResult:
+	let actual=gds_shape_read(graph:, words:, shape:)
+	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+		return GdrResult(code: 9, at: 0, why: 1, tag: 0, ty: expected, pos: 0, count: 0)
+	return gdr_decode(graph:, words:, shape:, src:, whole: true, edit events:)
+
+// Retain a successful event prefix. Numeric leaves, including Vec<u8>
+// elements, live in the rows already. Only text borrows the input.
+// Report the total needed before editing either output. Invalid spans
+// return u64::MAX. Derived text is already validated by the reader.
+pub fn gdr_retain(edit events: Slice[GdrValue], used: u32, src: Slice[u8], edit pool: Slice[u8]) -> u64:
+	if used>events.len: return 18446744073709551615
+	var need: u64=0
+	for i in 0..<used:
+		let event=events[i]
+		if event.op==2:
+			if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
+			need+=as_u64(event.n)
+	if need>as_u64(pool.len): return need
+	var at: u32=0
+	for i in 0..<used:
+		var event=events[i]
+		if event.op==2:
+			for j in 0..<event.n:
+				pool[at+j]=src[event.at+j]
+			event.at=at
+			events[i]=event
+			at+=event.n
+	return need

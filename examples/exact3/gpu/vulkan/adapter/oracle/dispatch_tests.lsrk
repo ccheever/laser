@@ -1,0 +1,57 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 64]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		q[17]=gv_step_word(b: data, i: p+10)
+		p+=18
+		let got=gv_dispatch_next(edit q: q.as_mut_slice().take_mut(size), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_dispatch_bounds() -> bool:
+	facets fuel
+	var q: FixedArray[u64,18]=fixed_new()
+	q[0]=1
+	if gv_dispatch_next(edit q: q.as_mut_slice().take_mut(17), status: 0, code: 0)!=0: return false
+	for i in 1..<3:
+		q[i]=2
+		if gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+		q[i]=0
+	q[5]=1
+	if gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[0]=2
+	q[5]=0
+	if gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[0]=3
+	q[3]=4294967296
+	if gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[3]=105
+	if gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[3]=104
+	if gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=90 or q[4]!=1: return false
+	return gv_dispatch_next(edit q: q.as_mut_slice(), status: 0, code: 0)==0
+
+@export_abi
+pub fn test_dispatch_size_limit() -> bool:
+	if not gv_dispatch_fits(bytes: 4294967295, words: 536870912): return false
+	if gv_dispatch_fits(bytes: 4294967296, words: 536870912): return false
+	if gv_dispatch_fits(bytes: 4294967295, words: 536870911): return false
+	return gv_dispatch_fits(bytes: 4294967288, words: 536870911)

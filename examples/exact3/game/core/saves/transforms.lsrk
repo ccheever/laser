@@ -1,0 +1,31 @@
+// Plan::row after the registered steps. Keep the saved declaration
+// separate from the destination. A request for a missing default or
+// a richer game codec leaves the original source available to its owner.
+fn gc_saves_flat_nodes(graph: GdsGraph, words: Slice[u64], shape: u32) -> bool:
+	let root=gds_shape_read(graph:, words:, shape:)
+	if root.end==0 or root.node_words>72: return false
+	for i in 0..<root.node_words/8:
+		let tag=words[root.nodes+8*i]
+		if i==0 and tag==15: continue
+		if tag>8: return false
+	return true
+
+@export_abi
+pub fn gc_saves_convert(saved, wire: Slice[u8], retired: Slice[u32], src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if saved.len>53 or wire.len>53 or retired.len>32: return 4294967295
+	var graph=gds_graph()
+	var words: FixedArray[u64, 640]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	var work: FixedArray[u32, 96]=fixed_new()
+	var placed: FixedArray[u32, 32]=fixed_new()
+	let old=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: saved)
+	if old.code!=0 or old.read!=saved.len: return 4294967295
+	if not gc_saves_flat_nodes(graph:, words: words.as_slice(), shape: old.shape): return 4294967295
+	let none=retired.take(0)
+	let now=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired:, marks: none)
+	if now.code!=0: return 4294967295
+	if not gc_saves_flat_nodes(graph:, words: words.as_slice(), shape: now.shape): return 4294967295
+	let converted=gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: old.shape, now: now.shape, src:, holes: none, steps: none, edit dst:, edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0)
+	if converted.code!=0 or converted.read!=src.len: return 4294967295
+	return converted.written

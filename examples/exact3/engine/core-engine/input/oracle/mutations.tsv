@@ -1,5 +1,5 @@
-value.len>256	value.len>=256
-if found!=0: return false	if found==0: return false
+total>256	total>=256
+if state[2]!=0: return 0	if state[2]==0: return 0
 kind!=6 or bytes<=256	kind!=6 or bytes<256
 slash<text.len and text[slash]!=47	slash<text.len and text[slash]==47
 if kind==36 and step==1	if kind==35 and step==1
@@ -20,3 +20,16 @@ if pictures[i]!=0 and row.duplicate!=0: dst[i]=0	if pictures[i]==0 and row.dupli
 if entry.key!=key: return 0	if entry.key==key: return 0
 if op==39: arg=cursor[2]	if op==39: arg=0
 if not sc_ci(a:control,b:b"range"): return 0	if sc_ci(a:control,b:b"range"): return 0
+if phase==0:	if true:
+if cursor[1]==6:	if true:
+if windows and position: return 1	if true: return 1
+if rows.len>=capacity or not rows.push(revisions[i]): return true	if rows.len>=capacity or not rows.push(revisions[i]): return false
+if tag==0: return 0.0	if false: return 0.0
+if horizontal:	if true:
+if next.len==0 or target>3 or attempt>=10000	if next.len==0 and target>3 or attempt>=10000
+if next.len==0 or target>3 or attempt>=10000	if next.len==0 or target>3 and attempt>=10000
+if recovering or not present or reported!=actual	if recovering and not present or reported!=actual
+if recovering or not present or reported!=actual	if recovering or not present and reported!=actual
+if phase==3 and router: return 34	if true: return 34
+if not live: return 4	if false: return 4
+var allow=not added	var allow=added

@@ -1,0 +1,4 @@
+file	line	was	became	reason
+resolved.lsrk	55	<	<=	base_display returns -1 or a positive byte count. base_render emits digits or a nonempty special value for every f32, including both zeros. No result is zero.
+identity.lsrk	39	96	95	The timestamp uses at most 91 bytes even at full u32 and u64 width. Reducing private capacity to 95 still fits every valid timestamp.
+identity.lsrk	39	96	97	One extra private byte is never used or exposed to the digest.

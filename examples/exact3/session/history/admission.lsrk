@@ -1,0 +1,40 @@
+from "types.lsrk" import SesDelivery
+
+// Slot 1 borrows the capability until deliver_recorded returns. An engine
+// callback can fill the independent journal slot at most once.
+pub record SesHistoryAdmission:
+	ticket: u64
+	loan: SesDelivery
+	phase: u32
+	verdict: u32
+
+pub record SesHistoryTurn:
+	ticket: u64
+	delivery: u32
+
+@export_abi
+pub fn ses_history_begin(ticket: u64) -> SesHistoryAdmission:
+	return SesHistoryAdmission(ticket:,loan: SesDelivery(capability: 1,reply: 0),phase: 0,verdict: 0)
+
+@export_abi
+pub fn ses_history_admit(edit step: SesHistoryAdmission, slot: u32) -> bool:
+	if step.phase!=0 or slot==0: return false
+	step.loan=SesDelivery(capability: step.loan.capability,reply: slot)
+	step.phase=1
+	return true
+
+@export_abi
+pub fn ses_history_finish(edit step: SesHistoryAdmission, ok: bool, verdict: u32, next, turns: u64) -> u32:
+	if step.phase==2: return 4
+	let action=ses_history_land(admitted: ok,saved: step.loan.reply!=0,next:,turns:)
+	step.phase=2
+	step.verdict=verdict
+	return action
+
+// Use the first matching delivery even if that turn has no detail.
+@export_abi
+pub fn ses_history_refusal(ticket: u64, turns: Slice[SesHistoryTurn]) -> u32:
+	for i in 0..<turns.len:
+		let t=turns[i]
+		if ses_history_match(ticket:,candidate: t.ticket,delivery: t.delivery!=0): return i+1
+	return 0

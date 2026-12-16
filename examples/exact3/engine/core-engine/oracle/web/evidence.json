@@ -1,0 +1,38 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "capture": "cargo run --offline --locked -p exact-core-engine --features development --example ce_web",
+  "counts": {
+    "cases": 16,
+    "delivered": 12,
+    "published": 8,
+    "failed": 4,
+    "missing": 4,
+    "views": 108
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "passed": 16,
+  "native64": {
+    "approved": 35,
+    "residual": 19
+  },
+  "wasm32": {
+    "approved": 35,
+    "residual": 19
+  },
+  "wasm_tests": 16,
+  "reversed_resource_failures": 12,
+  "sha256": {
+    "products.jsonl": "f8fe42166f32f572ad54750e827df2a2456bef972537b75934121abd78cb0684",
+    "products.lsrk": "d73d67e74fc974a49310fbd7ff5bf74f417e8cb7d7786bf0b5fc99f2f6af966e",
+    "types.lsrk": "9ff61b644bad74b1e7ab63a940a8d7bc86b75d24a84c3a8e4f6c4a94e10953eb",
+    "shell.lsrk": "b039ff44b35b85c6cbffd094dddbd752df653dc93cd84553da1acff5423c06e2",
+    "projection_store.lsrk": "ed7d875629757c3f69fe5af41f75cf2148b004ae08de6cff380c173760da1cbd",
+    "web.lsrk": "f45d88323c150c9a3d5fd5079aaaffbcf9670fb28afb0b6a369495f3a0f87bb2"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

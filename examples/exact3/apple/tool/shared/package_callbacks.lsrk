@@ -1,0 +1,11 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_put
+
+// Scheme names have passed schema validation. A set only needs one
+// occupied value slot. All spellings live in the package job's bytes.
+pub fn at_package_callbacks(edit rows: Arena[AtInputName], bytes: Arena[u8], schemes: Slice[AtSpan]) -> bool:
+	facets fuel
+	for i in 0..<schemes.len:
+		let entry=AtInputName(key: schemes[i], value: 0)
+		if not at_input_name_put(edit rows:, bytes:, entry:, values: 1): return false
+	return true

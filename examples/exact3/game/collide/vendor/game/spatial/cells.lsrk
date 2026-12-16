@@ -1,4 +1,5 @@
-fn game_space_same_key(a, b: SpaceGridKey) -> bool:
+@export_abi
+pub fn game_space_same_key(a, b: SpaceGridKey) -> bool:
 	facets no_gc
 	return a.x==b.x and a.y==b.y and a.z==b.z
 

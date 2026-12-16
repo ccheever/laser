@@ -161,6 +161,7 @@ run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
 assert run(2,['./sweep'])==Path('oracle/arguments.txt').read_text()
 assert run(2,['./sweep','seams'])==Path('oracle/seams.txt').read_text()
 report['seam_sweep']=run(2,['./sweep','seam-sweep']).strip()
+report['walk_sweep']=run(2,['./sweep','walk']).strip()
 report['parser_sweep']=run(2,['./sweep','sweep']).strip()
 run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])
 if shutil.which('node'):
@@ -189,6 +190,8 @@ for before,after in [('x==45','x==44'),('x>=48','x>48'),('x<=57','x<57'),('lower
     report['rungs']['2'][-1]['fault']=[before,after]
 # Re-seed the individual boundary faults that a previous sample missed.
 for file,before,after,case in [
+    ('walk', 'if not cli_import_entry(', 'if false and not cli_import_entry(', 'walk_tree'),
+    ('walk', 'if not cli_import_supply(', 'if cli_import_supply(', 'walk_tree'),
     ('admit', 'bytes<=(0xffffffff-at)/4', 'bytes<(0xffffffff-at)/4', 'at_reserve_limit'),
     ('writer', 'if n<0: return n', 'if false: return n', 'quote_refusal'),
     ('css', 'if base_validate(s)!=as_u64(s.len)', 'if false', 'invalid_css'),
@@ -209,6 +212,8 @@ cases='\n'.join(vectors.replay(root,lit,{},'seams'))+'\n'
 for before,after in [
     ('if not cli_diagnostic_push(edit rows:, batch:, row:): return false','let _=row.id'),
     ('id: at+1, message: at+2','id: at+2, message: at+2'),
+    ('if not cli_css_finish(', 'if false and not cli_css_finish('),
+    ('if op==2: route=79', 'if op==2: route=73'),
     ('if not cli_call_open(', 'if false and not cli_call_open('),
     ('let outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)',
      'var outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)\n\toutcome.status=0'),

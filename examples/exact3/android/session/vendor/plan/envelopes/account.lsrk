@@ -1,0 +1,18 @@
+fn plan_env_account(s: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let frame=plan_env_field(s:, key: b"account_origin_frame")
+	let order=plan_env_order(s:, frame:, body: b"origin_envelope:bytes32")
+	if order==PLAN_NONE: return false
+	let policies=plan_env_field(s:, key: b"account_origin_policies")
+	if plan_env_count(s:, pos: policies, kind: 123)!=1: return false
+	let at=plan_env_find(s:, pos: policies, key: b"keep_sealed")
+	let policy=plan_env_integer(s:, pos: at)
+	if policy>255: return false
+	let fields=plan_env_field(s:, key: b"account_origin_part")
+	if not plan_env_put(edit dst:, text: b"/// The digest of an account origin envelope.\npub const ACCOUNT_ORIGIN_DIGEST: u64 = "): return false
+	if not plan_env_hex(edit dst:, value: plan_env_digest(s:, mode: 5)): return false
+	if not plan_env_put(edit dst:, text: b"/// Seal an account's sole-copy rows at sign-out.\npub const ACCOUNT_POLICY_KEEP_SEALED: u8 = "): return false
+	if not plan_env_decimal(edit dst:, n: policy): return false
+	if not plan_env_put(edit dst:, text: b";\nconst ACCOUNT_BLOCK_ORDER: [usize; 2] = "): return false
+	if not plan_env_write_order(edit dst:, order:): return false
+	return plan_env_codec(edit dst:, s:, row: b"AccountPartition", fields:, tail: s.len, declaration: false)

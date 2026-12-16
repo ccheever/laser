@@ -1,313 +1,739 @@
 file	line	class	was	became	result	seconds	source
-events/contacts.lsrk	11	1	src[p+24]==0	false	refused	0	if src[p+24]==0: return 25
-events/contacts.lsrk	11	1	src[p+24]==0	true	refused	0	if src[p+24]==0: return 25
-events/contacts.lsrk	11	1	==	!=	refused	0	if src[p+24]==0: return 25
-events/contacts.lsrk	11	2	+	-	refused	1	if src[p+24]==0: return 25
-events/contacts.lsrk	11	3	24	25	refused	0	if src[p+24]==0: return 25
-events/contacts.lsrk	11	3	24	23	refused	0	if src[p+24]==0: return 25
-events/contacts.lsrk	11	3	25	26	refused	0	if src[p+24]==0: return 25
-events/contacts.lsrk	11	3	25	24	refused	1	if src[p+24]==0: return 25
-events/contacts.lsrk	11	3	0	1	refused	1	if src[p+24]==0: return 25
-events/contacts.lsrk	12	3	49	50	refused	0	return 49
-events/contacts.lsrk	12	3	49	48	refused	1	return 49
-events/contacts.lsrk	15	2	|	&	refused	0	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	2	<<	>>	refused	1	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	2	|	&	refused	1	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	2	<<	>>	refused	1	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	3	33	32	refused	0	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	3	1	0	refused	0	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	3	1	2	refused	0	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	15	3	33	34	SURVIVED	0	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
-events/contacts.lsrk	18	2	+	-	refused	1	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
-events/contacts.lsrk	18	2	+	-	refused	1	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
-events/contacts.lsrk	18	3	1	0	refused	0	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
-events/contacts.lsrk	18	3	21	22	refused	1	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
-events/contacts.lsrk	18	3	21	20	refused	1	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
-events/contacts.lsrk	18	3	1	2	refused	1	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
-events/contacts.lsrk	21	3	0	1	refused	0	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
-events/contacts.lsrk	21	3	0	1	refused	1	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
-events/contacts.lsrk	21	3	0	1	refused	0	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
-events/contacts.lsrk	21	3	0	1	refused	1	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
-events/contacts.lsrk	22	1	r.pos==src.len	true	refused	1	if r.pos==src.len: return a
-events/contacts.lsrk	22	1	==	!=	refused	0	if r.pos==src.len: return a
-events/contacts.lsrk	22	1	r.pos==src.len	false	refused	1	if r.pos==src.len: return a
+events/contacts.lsrk	11	1	src[p+24]==0	false	refused	2	if src[p+24]==0: return 25
+events/contacts.lsrk	11	1	src[p+24]==0	true	refused	2	if src[p+24]==0: return 25
+events/contacts.lsrk	11	1	==	!=	refused	3	if src[p+24]==0: return 25
+events/contacts.lsrk	11	2	+	-	refused	5	if src[p+24]==0: return 25
+events/contacts.lsrk	11	3	24	25	refused	2	if src[p+24]==0: return 25
+events/contacts.lsrk	11	3	25	26	refused	2	if src[p+24]==0: return 25
+events/contacts.lsrk	11	3	0	1	refused	4	if src[p+24]==0: return 25
+events/contacts.lsrk	11	3	24	23	refused	2	if src[p+24]==0: return 25
+events/contacts.lsrk	11	3	25	24	refused	2	if src[p+24]==0: return 25
+events/contacts.lsrk	12	3	49	48	refused	3	return 49
+events/contacts.lsrk	12	3	49	50	refused	2	return 49
+events/contacts.lsrk	15	2	|	&	refused	3	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	2	<<	>>	refused	5	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	2	<<	>>	refused	2	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	2	|	&	refused	4	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	3	33	32	refused	3	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	3	33	34	SURVIVED	4	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	3	1	2	refused	2	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	15	3	1	0	refused	4	return (as_u64(player)<<33)|(as_u64(view)<<1)|as_u64(slot)
+events/contacts.lsrk	18	2	+	-	refused	2	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
+events/contacts.lsrk	18	2	+	-	refused	2	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
+events/contacts.lsrk	18	3	21	22	refused	2	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
+events/contacts.lsrk	18	3	1	0	refused	2	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
+events/contacts.lsrk	18	3	1	2	refused	2	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
+events/contacts.lsrk	18	3	21	20	refused	2	return gc_events_key(player: src[p], view: src.read_u32_le(p+21), slot: src.read_u32_le(p+1))
+events/contacts.lsrk	21	3	0	1	SURVIVED	3	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
+events/contacts.lsrk	21	3	0	1	SURVIVED	2	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
+events/contacts.lsrk	21	3	0	1	refused	2	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
+events/contacts.lsrk	21	3	0	1	refused	5	var a=GcEventsAnchors(primary: 0, slots: 0, first: 0, end_pos: 0)
+events/contacts.lsrk	22	1	r.pos==src.len	true	refused	2	if r.pos==src.len: return a
+events/contacts.lsrk	22	1	==	!=	refused	4	if r.pos==src.len: return a
+events/contacts.lsrk	22	1	r.pos==src.len	false	refused	3	if r.pos==src.len: return a
 events/contacts.lsrk	25	1	<	<=	refused	0	for i in 0..<n:
-events/contacts.lsrk	26	1	not gc_events_take(src:, edit r:, n: 13)	true	refused	0	if not gc_events_take(src:, edit r:, n: 13): return a
-events/contacts.lsrk	26	1	not gc_events_take(src:, edit r:, n: 13)	false	refused	0	if not gc_events_take(src:, edit r:, n: 13): return a
-events/contacts.lsrk	26	1	not	(removed)	refused	1	if not gc_events_take(src:, edit r:, n: 13): return a
-events/contacts.lsrk	26	3	13	14	refused	1	if not gc_events_take(src:, edit r:, n: 13): return a
-events/contacts.lsrk	26	3	13	12	refused	1	if not gc_events_take(src:, edit r:, n: 13): return a
-events/contacts.lsrk	29	1	not slots or r.pos==src.len	true	refused	0	if not slots or r.pos==src.len: return a
-events/contacts.lsrk	29	1	not slots or r.pos==src.len	false	refused	0	if not slots or r.pos==src.len: return a
-events/contacts.lsrk	29	1	not	(removed)	refused	0	if not slots or r.pos==src.len: return a
-events/contacts.lsrk	29	1	or	and	refused	0	if not slots or r.pos==src.len: return a
-events/contacts.lsrk	29	1	==	!=	refused	1	if not slots or r.pos==src.len: return a
-events/contacts.lsrk	32	1	m==0	false	refused	0	if m==0: return a
-events/contacts.lsrk	32	1	m==0	true	refused	1	if m==0: return a
-events/contacts.lsrk	32	1	==	!=	refused	1	if m==0: return a
-events/contacts.lsrk	32	3	0	1	refused	1	if m==0: return a
-events/contacts.lsrk	35	3	0	1	SURVIVED	1	var prev: u64=0
-events/contacts.lsrk	36	1	true	false	refused	1	var valid=true
+events/contacts.lsrk	26	1	not gc_events_take(src:, edit r:, n: 13)	true	refused	2	if not gc_events_take(src:, edit r:, n: 13): return a
+events/contacts.lsrk	26	1	not gc_events_take(src:, edit r:, n: 13)	false	refused	3	if not gc_events_take(src:, edit r:, n: 13): return a
+events/contacts.lsrk	26	1	not	(removed)	refused	2	if not gc_events_take(src:, edit r:, n: 13): return a
+events/contacts.lsrk	26	3	13	14	refused	3	if not gc_events_take(src:, edit r:, n: 13): return a
+events/contacts.lsrk	26	3	13	12	refused	2	if not gc_events_take(src:, edit r:, n: 13): return a
+events/contacts.lsrk	29	1	not slots or r.pos==src.len	true	refused	1	if not slots or r.pos==src.len: return a
+events/contacts.lsrk	29	1	==	!=	refused	2	if not slots or r.pos==src.len: return a
+events/contacts.lsrk	29	1	not slots or r.pos==src.len	false	refused	2	if not slots or r.pos==src.len: return a
+events/contacts.lsrk	29	1	not	(removed)	refused	2	if not slots or r.pos==src.len: return a
+events/contacts.lsrk	29	1	or	and	refused	2	if not slots or r.pos==src.len: return a
+events/contacts.lsrk	32	1	==	!=	refused	2	if m==0: return a
+events/contacts.lsrk	32	1	m==0	false	refused	3	if m==0: return a
+events/contacts.lsrk	32	1	m==0	true	refused	2	if m==0: return a
+events/contacts.lsrk	32	3	0	1	refused	2	if m==0: return a
+events/contacts.lsrk	35	3	0	1	SURVIVED	3	var prev: u64=0
+events/contacts.lsrk	36	1	true	false	refused	2	var valid=true
 events/contacts.lsrk	37	1	<	<=	refused	0	for i in 0..<m:
-events/contacts.lsrk	39	1	not gc_events_take(src:, edit r:, n: 1)	true	refused	0	if not gc_events_take(src:, edit r:, n: 1): return a
-events/contacts.lsrk	39	1	not	(removed)	refused	0	if not gc_events_take(src:, edit r:, n: 1): return a
-events/contacts.lsrk	39	1	not gc_events_take(src:, edit r:, n: 1)	false	refused	1	if not gc_events_take(src:, edit r:, n: 1): return a
-events/contacts.lsrk	39	3	1	2	refused	0	if not gc_events_take(src:, edit r:, n: 1): return a
-events/contacts.lsrk	39	3	1	0	refused	0	if not gc_events_take(src:, edit r:, n: 1): return a
-events/contacts.lsrk	40	1	not	(removed)	refused	0	if not gc_events_slot(src:, edit r:): return a
-events/contacts.lsrk	40	1	not gc_events_slot(src:, edit r:)	false	refused	0	if not gc_events_slot(src:, edit r:): return a
-events/contacts.lsrk	40	1	not gc_events_slot(src:, edit r:)	true	refused	0	if not gc_events_slot(src:, edit r:): return a
-events/contacts.lsrk	41	1	not gc_events_pointer(src:, edit r:)	true	refused	0	if not gc_events_pointer(src:, edit r:): return a
-events/contacts.lsrk	41	1	not gc_events_pointer(src:, edit r:)	false	refused	0	if not gc_events_pointer(src:, edit r:): return a
-events/contacts.lsrk	41	1	not	(removed)	refused	0	if not gc_events_pointer(src:, edit r:): return a
-events/contacts.lsrk	42	1	not	(removed)	refused	0	if not gc_events_take(src:, edit r:, n: 8): return a
-events/contacts.lsrk	42	1	not gc_events_take(src:, edit r:, n: 8)	true	refused	0	if not gc_events_take(src:, edit r:, n: 8): return a
-events/contacts.lsrk	42	1	not gc_events_take(src:, edit r:, n: 8)	false	refused	1	if not gc_events_take(src:, edit r:, n: 8): return a
-events/contacts.lsrk	42	3	8	9	refused	1	if not gc_events_take(src:, edit r:, n: 8): return a
-events/contacts.lsrk	42	3	8	7	refused	0	if not gc_events_take(src:, edit r:, n: 8): return a
-events/contacts.lsrk	43	1	not	(removed)	refused	0	if not gc_events_flag(src:, edit r:): return a
-events/contacts.lsrk	43	1	not gc_events_flag(src:, edit r:)	true	refused	0	if not gc_events_flag(src:, edit r:): return a
-events/contacts.lsrk	43	1	not gc_events_flag(src:, edit r:)	false	refused	0	if not gc_events_flag(src:, edit r:): return a
-events/contacts.lsrk	45	1	!=	==	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	>	>=	refused	1	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	(i!=0 and k<=prev) or src[p+25]>1	true	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	<=	<	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	(i!=0 and k<=prev) or src[p+25]>1	false	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	and	or	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	or	and	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	1	false	true	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	2	+	-	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	3	1	2	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	3	1	0	refused	0	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	3	0	1	refused	1	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	3	25	26	refused	1	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	45	3	25	24	refused	1	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
-events/contacts.lsrk	47	1	not	(removed)	refused	0	if not valid:
-events/contacts.lsrk	47	1	not valid	false	refused	0	if not valid:
-events/contacts.lsrk	47	1	not valid	true	refused	0	if not valid:
-events/contacts.lsrk	48	3	0	1	refused	0	let _=gc_events_fail(edit r:, code: 10, at: 0)
-events/contacts.lsrk	48	3	10	11	refused	1	let _=gc_events_fail(edit r:, code: 10, at: 0)
-events/contacts.lsrk	48	3	10	9	refused	0	let _=gc_events_fail(edit r:, code: 10, at: 0)
-events/contacts.lsrk	53	1	and	or	refused	0	return a.primary==0 and a.slots==0
-events/contacts.lsrk	53	1	==	!=	refused	0	return a.primary==0 and a.slots==0
-events/contacts.lsrk	53	1	==	!=	refused	1	return a.primary==0 and a.slots==0
-events/contacts.lsrk	53	3	0	1	refused	0	return a.primary==0 and a.slots==0
-events/contacts.lsrk	53	3	0	1	refused	0	return a.primary==0 and a.slots==0
-events/contacts.lsrk	56	1	gc_events_empty(a)	true	refused	0	if gc_events_empty(a): return 0
-events/contacts.lsrk	56	1	gc_events_empty(a)	false	refused	1	if gc_events_empty(a): return 0
-events/contacts.lsrk	56	3	0	1	refused	0	if gc_events_empty(a): return 0
-events/contacts.lsrk	57	1	a.slots==0	true	refused	1	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-events/contacts.lsrk	57	1	==	!=	refused	1	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-events/contacts.lsrk	57	1	a.slots==0	false	SURVIVED	0	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-events/contacts.lsrk	57	3	0	1	refused	0	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-events/contacts.lsrk	57	3	0	1	refused	0	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-events/contacts.lsrk	57	3	0	1	refused	1	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-events/contacts.lsrk	58	3	0	1	refused	1	return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.end_pos)
-events/contacts.lsrk	58	3	0	1	refused	0	return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.end_pos)
-events/contacts.lsrk	64	1	or	and	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	64	1	r.error!=0 or r.pos!=src.len	true	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	64	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	64	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	64	1	r.error!=0 or r.pos!=src.len	false	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	64	3	0	1	SURVIVED	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	64	3	0	1	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	70	1	>	>=	refused	0	if slot>1: return GC_EVENTS_BAD
-events/contacts.lsrk	70	1	slot>1	false	refused	0	if slot>1: return GC_EVENTS_BAD
-events/contacts.lsrk	70	1	slot>1	true	refused	1	if slot>1: return GC_EVENTS_BAD
-events/contacts.lsrk	70	3	1	0	refused	1	if slot>1: return GC_EVENTS_BAD
-events/contacts.lsrk	70	3	1	2	refused	0	if slot>1: return GC_EVENTS_BAD
-events/contacts.lsrk	72	1	true	false	refused	0	let a=gc_events_read_anchors(src:, edit r:, slots: true)
-events/contacts.lsrk	73	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/contacts.lsrk	73	1	r.error!=0 or r.pos!=src.len	true	refused	0	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/contacts.lsrk	73	1	r.error!=0 or r.pos!=src.len	false	refused	0	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/contacts.lsrk	73	1	or	and	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/contacts.lsrk	73	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/contacts.lsrk	73	3	0	1	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/contacts.lsrk	77	1	<	<=	refused	0	for i in 0..<n:
-events/contacts.lsrk	79	2	+	-	refused	1	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	79	2	+	-	refused	1	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	79	2	+	-	refused	0	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	79	3	5	6	refused	0	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	79	3	5	4	refused	1	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	79	3	5	6	refused	1	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	79	3	5	4	refused	1	let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	80	1	key==k	true	refused	0	if key==k: return xy
-events/contacts.lsrk	80	1	key==k	false	refused	0	if key==k: return xy
-events/contacts.lsrk	80	1	==	!=	refused	1	if key==k: return xy
-events/contacts.lsrk	81	1	key>k	true	refused	0	if key>k: break
-events/contacts.lsrk	81	1	>	>=	SURVIVED	1	if key>k: break
-events/contacts.lsrk	81	1	key>k	false	SURVIVED	0	if key>k: break
-events/contacts.lsrk	82	2	+	-	refused	0	p=xy+9
-events/contacts.lsrk	82	3	9	10	refused	0	p=xy+9
-events/contacts.lsrk	82	3	9	8	refused	1	p=xy+9
-events/contacts.lsrk	87	1	not found	false	refused	0	if not found:
-events/contacts.lsrk	87	1	not found	true	refused	0	if not found:
-events/contacts.lsrk	87	1	not	(removed)	refused	1	if not found:
-events/contacts.lsrk	88	1	phase==0	false	refused	0	if phase==0: return 1
-events/contacts.lsrk	88	1	==	!=	refused	1	if phase==0: return 1
-events/contacts.lsrk	88	1	phase==0	true	refused	0	if phase==0: return 1
-events/contacts.lsrk	88	3	1	0	refused	0	if phase==0: return 1
-events/contacts.lsrk	88	3	0	1	refused	0	if phase==0: return 1
-events/contacts.lsrk	88	3	1	2	refused	1	if phase==0: return 1
-events/contacts.lsrk	89	3	0	1	refused	1	return 0
-events/contacts.lsrk	90	1	==	!=	refused	0	if phase==0: return 0
-events/contacts.lsrk	90	1	phase==0	false	refused	1	if phase==0: return 0
-events/contacts.lsrk	90	1	phase==0	true	refused	0	if phase==0: return 0
-events/contacts.lsrk	90	3	0	1	refused	1	if phase==0: return 0
-events/contacts.lsrk	90	3	0	1	refused	1	if phase==0: return 0
-events/contacts.lsrk	91	1	==	!=	refused	1	if phase==1: return 2
-events/contacts.lsrk	91	1	phase==1	true	refused	0	if phase==1: return 2
-events/contacts.lsrk	91	1	phase==1	false	refused	0	if phase==1: return 2
-events/contacts.lsrk	91	3	2	3	refused	0	if phase==1: return 2
-events/contacts.lsrk	91	3	2	1	refused	0	if phase==1: return 2
-events/contacts.lsrk	91	3	1	2	refused	0	if phase==1: return 2
-events/contacts.lsrk	91	3	1	0	refused	0	if phase==1: return 2
-events/contacts.lsrk	92	3	3	4	refused	1	return 3
-events/contacts.lsrk	92	3	3	2	refused	1	return 3
-events/contacts.lsrk	99	1	true	false	refused	0	let a=gc_events_read_anchors(src:, edit r:, slots: true)
-events/contacts.lsrk	100	1	or	and	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	100	1	r.error!=0 or r.pos!=src.len	true	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	100	1	r.error!=0 or r.pos!=src.len	false	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	100	1	!=	==	refused	1	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	100	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	100	3	0	1	SURVIVED	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	100	3	0	1	refused	0	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/contacts.lsrk	102	1	not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len	false	refused	0	if not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len:
-events/contacts.lsrk	102	1	not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len	true	refused	1	if not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len:
-events/contacts.lsrk	102	1	or	and	refused	1	if not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len:
-events/contacts.lsrk	102	1	not	(removed)	refused	0	if not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len:
-events/contacts.lsrk	102	1	!=	==	refused	0	if not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len:
-events/contacts.lsrk	103	3	0	1	SURVIVED	0	return gc_events_result(r: s, size: sample.len, written: 0)
-events/contacts.lsrk	104	1	slot>1	false	refused	1	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	1	>	>=	refused	0	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	1	slot>1	true	refused	0	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	3	0	1	refused	1	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	3	5	4	refused	1	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	3	5	6	refused	0	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	3	1	0	refused	0	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	3	0	1	refused	0	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	104	3	1	2	refused	0	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-events/contacts.lsrk	105	3	16	15	refused	0	let k=gc_events_key(player:, view: sample.read_u32_le(16), slot:)
-events/contacts.lsrk	105	3	16	17	refused	1	let k=gc_events_key(player:, view: sample.read_u32_le(16), slot:)
-events/contacts.lsrk	109	1	false	true	refused	0	var found=false
-events/contacts.lsrk	110	1	<	<=	refused	0	for i in 0..<n:
-events/contacts.lsrk	112	1	key>k	true	refused	0	if key>k: break
-events/contacts.lsrk	112	1	>	>=	refused	0	if key>k: break
-events/contacts.lsrk	112	1	key>k	false	refused	0	if key>k: break
-events/contacts.lsrk	113	2	+	-	refused	0	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	113	2	+	-	refused	0	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	113	2	+	-	refused	1	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	113	3	14	13	refused	0	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	113	3	5	6	refused	0	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	113	3	5	4	refused	0	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	113	3	14	15	refused	0	end=p+14+gc_events_pointer_size(src:, p: p+5)
-events/contacts.lsrk	114	1	==	!=	refused	0	if key==k:
-events/contacts.lsrk	114	1	key==k	false	refused	0	if key==k:
-events/contacts.lsrk	114	1	key==k	true	refused	1	if key==k:
-events/contacts.lsrk	115	1	true	false	refused	1	found=true
-events/contacts.lsrk	118	3	20	21	refused	0	let action=gc_events_transition(found:, phase: sample[20])
-events/contacts.lsrk	118	3	20	19	refused	1	let action=gc_events_transition(found:, phase: sample[20])
-events/contacts.lsrk	119	3	0	1	refused	0	var visible: u32=0
-events/contacts.lsrk	121	1	==	!=	refused	1	if action==1:
-events/contacts.lsrk	121	1	action==1	false	refused	0	if action==1:
-events/contacts.lsrk	121	1	action==1	true	refused	0	if action==1:
-events/contacts.lsrk	121	3	1	2	refused	1	if action==1:
-events/contacts.lsrk	121	3	1	0	refused	0	if action==1:
-events/contacts.lsrk	122	3	1	0	refused	0	count+=1
-events/contacts.lsrk	122	3	1	2	refused	1	count+=1
-events/contacts.lsrk	123	1	owned	false	refused	0	if owned: visible=1
-events/contacts.lsrk	123	1	owned	true	refused	1	if owned: visible=1
-events/contacts.lsrk	123	3	1	0	refused	0	if owned: visible=1
-events/contacts.lsrk	123	3	1	2	refused	0	if owned: visible=1
-events/contacts.lsrk	124	1	action>=2	true	refused	0	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	1	>=	>	refused	0	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	1	action>=2	false	refused	1	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	2	-	+	refused	1	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	3	2	1	refused	1	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	3	2	3	refused	0	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	3	1	2	refused	1	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	124	3	1	0	refused	0	if action>=2: visible=as_u32(src[end-1])
-events/contacts.lsrk	125	1	action==3	true	refused	0	if action==3: count-=1
-events/contacts.lsrk	125	1	==	!=	refused	0	if action==3: count-=1
-events/contacts.lsrk	125	1	action==3	false	refused	0	if action==3: count-=1
-events/contacts.lsrk	125	3	3	4	refused	1	if action==3: count-=1
-events/contacts.lsrk	125	3	1	0	refused	0	if action==3: count-=1
-events/contacts.lsrk	125	3	3	2	refused	0	if action==3: count-=1
-events/contacts.lsrk	125	3	1	2	refused	1	if action==3: count-=1
-events/contacts.lsrk	126	1	==	!=	refused	1	if action==0: end=p
-events/contacts.lsrk	126	1	action==0	true	refused	1	if action==0: end=p
-events/contacts.lsrk	126	1	action==0	false	refused	1	if action==0: end=p
-events/contacts.lsrk	126	3	0	1	refused	0	if action==0: end=p
-events/contacts.lsrk	128	1	count==0 and primary==0	false	refused	1	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	1	count==0 and primary==0	true	refused	1	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	1	and	or	refused	1	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	1	==	!=	refused	0	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	1	==	!=	refused	0	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	3	0	1	refused	1	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	3	0	1	refused	0	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	3	0	1	refused	0	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	128	3	0	1	refused	1	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-events/contacts.lsrk	129	3	0	1	refused	0	var pos=gc_events_word(edit dst:, at: 0, value: primary)
-events/contacts.lsrk	130	1	primary!=0	true	refused	0	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	1	!=	==	refused	0	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	1	primary!=0	false	refused	0	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	3	4	3	refused	0	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	3	13	12	refused	1	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	3	4	5	refused	0	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	3	13	14	refused	0	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	130	3	0	1	refused	1	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-events/contacts.lsrk	131	1	count!=0	true	refused	1	if count!=0:
-events/contacts.lsrk	131	1	count!=0	false	refused	0	if count!=0:
-events/contacts.lsrk	131	1	!=	==	refused	0	if count!=0:
-events/contacts.lsrk	131	3	0	1	refused	0	if count!=0:
-events/contacts.lsrk	133	2	-	+	refused	1	pos=gc_events_copy(edit dst:, at: pos, src:, first: a.first, n: p-a.first)
-events/contacts.lsrk	134	1	==	!=	refused	1	if action==1 or action==2:
-events/contacts.lsrk	134	1	==	!=	refused	0	if action==1 or action==2:
-events/contacts.lsrk	134	1	action==1 or action==2	true	refused	0	if action==1 or action==2:
-events/contacts.lsrk	134	1	action==1 or action==2	false	refused	0	if action==1 or action==2:
-events/contacts.lsrk	134	1	or	and	refused	1	if action==1 or action==2:
-events/contacts.lsrk	134	3	1	0	refused	0	if action==1 or action==2:
-events/contacts.lsrk	134	3	2	1	refused	1	if action==1 or action==2:
-events/contacts.lsrk	134	3	2	3	refused	0	if action==1 or action==2:
-events/contacts.lsrk	134	3	1	2	refused	1	if action==1 or action==2:
-events/contacts.lsrk	135	1	>=	>	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	135	1	pos>=dst.len	true	refused	1	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	135	1	pos>=dst.len	false	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	135	3	9	10	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	135	3	0	1	refused	1	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	135	3	9	8	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	135	3	0	1	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	137	2	+	-	refused	1	pos=gc_events_word(edit dst:, at: pos+1, value: slot)
-events/contacts.lsrk	137	3	1	0	refused	0	pos=gc_events_word(edit dst:, at: pos+1, value: slot)
-events/contacts.lsrk	137	3	1	2	refused	0	pos=gc_events_word(edit dst:, at: pos+1, value: slot)
-events/contacts.lsrk	139	1	==	!=	refused	1	if action==1:
-events/contacts.lsrk	139	1	action==1	false	refused	0	if action==1:
-events/contacts.lsrk	139	1	action==1	true	refused	0	if action==1:
-events/contacts.lsrk	139	3	1	2	refused	0	if action==1:
-events/contacts.lsrk	139	3	1	0	refused	1	if action==1:
-events/contacts.lsrk	140	3	0	1	refused	0	pos=gc_events_copy(edit dst:, at: pos, src: sample, first: 0, n: 8)
-events/contacts.lsrk	140	3	8	7	refused	0	pos=gc_events_copy(edit dst:, at: pos, src: sample, first: 0, n: 8)
-events/contacts.lsrk	140	3	8	9	refused	0	pos=gc_events_copy(edit dst:, at: pos, src: sample, first: 0, n: 8)
-events/contacts.lsrk	141	1	pos>=dst.len	false	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	141	1	pos>=dst.len	true	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	141	1	>=	>	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	141	3	0	1	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	141	3	9	10	refused	0	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	141	3	9	8	refused	1	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	141	3	0	1	refused	1	if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	143	3	1	2	refused	0	pos+=1
-events/contacts.lsrk	143	3	1	0	refused	0	pos+=1
-events/contacts.lsrk	145	2	-	+	refused	1	pos=gc_events_copy(edit dst:, at: pos, src:, first: end-9, n: 9)
-events/contacts.lsrk	145	3	9	8	refused	0	pos=gc_events_copy(edit dst:, at: pos, src:, first: end-9, n: 9)
-events/contacts.lsrk	145	3	9	10	refused	0	pos=gc_events_copy(edit dst:, at: pos, src:, first: end-9, n: 9)
-events/contacts.lsrk	145	3	9	10	refused	0	pos=gc_events_copy(edit dst:, at: pos, src:, first: end-9, n: 9)
-events/contacts.lsrk	145	3	9	8	refused	0	pos=gc_events_copy(edit dst:, at: pos, src:, first: end-9, n: 9)
-events/contacts.lsrk	146	2	-	+	refused	1	pos=gc_events_copy(edit dst:, at: pos, src:, first: end, n: a.end_pos-end)
-events/contacts.lsrk	147	1	pos==GC_EVENTS_BAD	false	refused	1	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	147	1	==	!=	refused	0	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	147	1	pos==GC_EVENTS_BAD	true	refused	0	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	147	3	0	1	refused	1	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	147	3	0	1	refused	0	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	147	3	9	8	refused	1	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	147	3	9	10	refused	1	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-events/contacts.lsrk	148	3	0	1	refused	0	return GcBlockResult(status: 0, at: visible, length: pos)
+events/contacts.lsrk	39	1	not	(removed)	refused	2	if not gc_events_take(src:, edit r:, n: 1): return a
+events/contacts.lsrk	39	1	not gc_events_take(src:, edit r:, n: 1)	true	refused	3	if not gc_events_take(src:, edit r:, n: 1): return a
+events/contacts.lsrk	39	1	not gc_events_take(src:, edit r:, n: 1)	false	refused	2	if not gc_events_take(src:, edit r:, n: 1): return a
+events/contacts.lsrk	39	3	1	2	refused	2	if not gc_events_take(src:, edit r:, n: 1): return a
+events/contacts.lsrk	39	3	1	0	refused	2	if not gc_events_take(src:, edit r:, n: 1): return a
+events/contacts.lsrk	40	1	not gc_events_slot(src:, edit r:)	false	refused	2	if not gc_events_slot(src:, edit r:): return a
+events/contacts.lsrk	40	1	not	(removed)	refused	2	if not gc_events_slot(src:, edit r:): return a
+events/contacts.lsrk	40	1	not gc_events_slot(src:, edit r:)	true	refused	3	if not gc_events_slot(src:, edit r:): return a
+events/contacts.lsrk	41	1	not gc_events_pointer(src:, edit r:)	true	refused	2	if not gc_events_pointer(src:, edit r:): return a
+events/contacts.lsrk	41	1	not	(removed)	refused	3	if not gc_events_pointer(src:, edit r:): return a
+events/contacts.lsrk	41	1	not gc_events_pointer(src:, edit r:)	false	refused	2	if not gc_events_pointer(src:, edit r:): return a
+events/contacts.lsrk	42	1	not	(removed)	refused	2	if not gc_events_take(src:, edit r:, n: 8): return a
+events/contacts.lsrk	42	1	not gc_events_take(src:, edit r:, n: 8)	true	refused	3	if not gc_events_take(src:, edit r:, n: 8): return a
+events/contacts.lsrk	42	1	not gc_events_take(src:, edit r:, n: 8)	false	refused	2	if not gc_events_take(src:, edit r:, n: 8): return a
+events/contacts.lsrk	42	3	8	7	refused	3	if not gc_events_take(src:, edit r:, n: 8): return a
+events/contacts.lsrk	42	3	8	9	refused	2	if not gc_events_take(src:, edit r:, n: 8): return a
+events/contacts.lsrk	43	1	not	(removed)	refused	2	if not gc_events_flag(src:, edit r:): return a
+events/contacts.lsrk	43	1	not gc_events_flag(src:, edit r:)	false	refused	4	if not gc_events_flag(src:, edit r:): return a
+events/contacts.lsrk	43	1	not gc_events_flag(src:, edit r:)	true	refused	3	if not gc_events_flag(src:, edit r:): return a
+events/contacts.lsrk	45	1	and	or	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	or	and	refused	3	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	false	true	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	<=	<	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	!=	==	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	>	>=	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	(i!=0 and k<=prev) or src[p+25]>1	true	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	1	(i!=0 and k<=prev) or src[p+25]>1	false	refused	3	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	2	+	-	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	3	0	1	refused	3	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	3	25	26	refused	3	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	3	25	24	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	3	1	2	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	45	3	1	0	refused	2	if (i!=0 and k<=prev) or src[p+25]>1: valid=false
+events/contacts.lsrk	47	1	not valid	false	refused	2	if not valid:
+events/contacts.lsrk	47	1	not valid	true	refused	2	if not valid:
+events/contacts.lsrk	47	1	not	(removed)	refused	2	if not valid:
+events/contacts.lsrk	48	3	0	1	refused	3	let _=gc_events_fail(edit r:, code: 10, at: 0)
+events/contacts.lsrk	48	3	10	9	refused	4	let _=gc_events_fail(edit r:, code: 10, at: 0)
+events/contacts.lsrk	48	3	10	11	refused	2	let _=gc_events_fail(edit r:, code: 10, at: 0)
+events/contacts.lsrk	53	1	==	!=	refused	2	return a.primary==0 and a.slots==0
+events/contacts.lsrk	53	1	and	or	refused	3	return a.primary==0 and a.slots==0
+events/contacts.lsrk	53	1	==	!=	refused	2	return a.primary==0 and a.slots==0
+events/contacts.lsrk	53	3	0	1	refused	3	return a.primary==0 and a.slots==0
+events/contacts.lsrk	53	3	0	1	refused	2	return a.primary==0 and a.slots==0
+events/contacts.lsrk	57	1	not	(removed)	refused	2	if not found:
+events/contacts.lsrk	57	1	not found	true	refused	3	if not found:
+events/contacts.lsrk	57	1	not found	false	refused	2	if not found:
+events/contacts.lsrk	58	1	phase==0	true	refused	2	if phase==0: return 1
+events/contacts.lsrk	58	1	phase==0	false	refused	2	if phase==0: return 1
+events/contacts.lsrk	58	1	==	!=	refused	3	if phase==0: return 1
+events/contacts.lsrk	58	3	1	2	refused	3	if phase==0: return 1
+events/contacts.lsrk	58	3	0	1	refused	4	if phase==0: return 1
+events/contacts.lsrk	58	3	1	0	refused	2	if phase==0: return 1
+events/contacts.lsrk	59	3	0	1	refused	2	return 0
+events/contacts.lsrk	60	1	phase==0	false	refused	2	if phase==0: return 0
+events/contacts.lsrk	60	1	==	!=	refused	3	if phase==0: return 0
+events/contacts.lsrk	60	1	phase==0	true	refused	3	if phase==0: return 0
+events/contacts.lsrk	60	3	0	1	refused	2	if phase==0: return 0
+events/contacts.lsrk	60	3	0	1	refused	2	if phase==0: return 0
+events/contacts.lsrk	61	1	phase==1	true	refused	2	if phase==1: return 2
+events/contacts.lsrk	61	1	phase==1	false	refused	2	if phase==1: return 2
+events/contacts.lsrk	61	1	==	!=	refused	3	if phase==1: return 2
+events/contacts.lsrk	61	3	2	1	refused	2	if phase==1: return 2
+events/contacts.lsrk	61	3	2	3	refused	2	if phase==1: return 2
+events/contacts.lsrk	61	3	1	0	refused	2	if phase==1: return 2
+events/contacts.lsrk	61	3	1	2	refused	2	if phase==1: return 2
+events/contacts.lsrk	62	3	3	4	refused	2	return 3
+events/contacts.lsrk	62	3	3	2	refused	2	return 3
+events/contacts.lsrk	110	2	+	-	refused	4	let ray=src[p+29]
+events/contacts.lsrk	110	3	29	28	refused	4	let ray=src[p+29]
+events/contacts.lsrk	110	3	29	30	refused	2	let ray=src[p+29]
+events/contacts.lsrk	111	2	+	-	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	2	+	-	refused	4	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	2	+	-	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	2	+	-	refused	4	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	2	+	-	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	2	+	-	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	2	+	-	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	17	16	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	13	12	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	1	2	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	SURVIVED	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	5	6	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	21	20	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	25	26	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	SURVIVED	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	9	10	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	1	0	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	9	8	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	21	22	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	13	14	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	17	18	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	refused	2	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	25	24	refused	4	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	5	4	refused	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	111	3	0	1	SURVIVED	3	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+events/contacts.lsrk	112	2	+	-	refused	3	var q=p+30
+events/contacts.lsrk	112	3	30	31	refused	2	var q=p+30
+events/contacts.lsrk	112	3	30	29	refused	2	var q=p+30
+events/contacts.lsrk	113	1	ray!=0	false	refused	2	if ray!=0:
+events/contacts.lsrk	113	1	!=	==	refused	2	if ray!=0:
+events/contacts.lsrk	113	1	ray!=0	true	refused	2	if ray!=0:
+events/contacts.lsrk	113	3	0	1	refused	3	if ray!=0:
+events/contacts.lsrk	115	2	+	-	refused	3	row.oy=gc_events_i32(src:, at: q+4)
+events/contacts.lsrk	115	3	4	3	refused	2	row.oy=gc_events_i32(src:, at: q+4)
+events/contacts.lsrk	115	3	4	5	refused	3	row.oy=gc_events_i32(src:, at: q+4)
+events/contacts.lsrk	116	2	+	-	refused	3	row.oz=gc_events_i32(src:, at: q+8)
+events/contacts.lsrk	116	3	8	9	refused	3	row.oz=gc_events_i32(src:, at: q+8)
+events/contacts.lsrk	116	3	8	7	refused	3	row.oz=gc_events_i32(src:, at: q+8)
+events/contacts.lsrk	117	2	+	-	refused	2	row.dx=gc_events_i32(src:, at: q+12)
+events/contacts.lsrk	117	3	12	11	refused	5	row.dx=gc_events_i32(src:, at: q+12)
+events/contacts.lsrk	117	3	12	13	refused	2	row.dx=gc_events_i32(src:, at: q+12)
+events/contacts.lsrk	118	2	+	-	refused	3	row.dy=gc_events_i32(src:, at: q+16)
+events/contacts.lsrk	118	3	16	15	refused	3	row.dy=gc_events_i32(src:, at: q+16)
+events/contacts.lsrk	118	3	16	17	refused	2	row.dy=gc_events_i32(src:, at: q+16)
+events/contacts.lsrk	119	2	+	-	refused	3	row.dz=gc_events_i32(src:, at: q+20)
+events/contacts.lsrk	119	3	20	21	refused	3	row.dz=gc_events_i32(src:, at: q+20)
+events/contacts.lsrk	119	3	20	19	refused	2	row.dz=gc_events_i32(src:, at: q+20)
+events/contacts.lsrk	120	2	+	-	refused	3	q=q+24
+events/contacts.lsrk	120	3	24	23	refused	2	q=q+24
+events/contacts.lsrk	120	3	24	25	refused	2	q=q+24
+events/contacts.lsrk	122	2	+	-	refused	2	row.ay=gc_events_i32(src:, at: q+4)
+events/contacts.lsrk	122	3	4	5	refused	2	row.ay=gc_events_i32(src:, at: q+4)
+events/contacts.lsrk	122	3	4	3	refused	3	row.ay=gc_events_i32(src:, at: q+4)
+events/contacts.lsrk	123	2	+	-	refused	2	row.owned=src[q+8]
+events/contacts.lsrk	123	3	8	7	refused	4	row.owned=src[q+8]
+events/contacts.lsrk	123	3	8	9	refused	4	row.owned=src[q+8]
+events/contacts.lsrk	131	1	>	>=	refused	2	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	131	1	at>src.len	false	refused	3	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	131	1	at>src.len	true	refused	2	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	131	3	1	2	refused	3	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	131	3	0	1	refused	2	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	131	3	0	1	refused	2	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	131	3	1	0	refused	3	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+events/contacts.lsrk	134	1	or	and	refused	1	let a=gc_events_read_anchors(src: tail, edit r:, slots: slots or lists)
+events/contacts.lsrk	135	1	!=	==	refused	3	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	135	1	r.error!=0	true	refused	2	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	135	1	r.error!=0	false	refused	3	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	135	2	+	-	refused	2	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	135	3	0	1	refused	3	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	135	3	0	1	refused	2	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	135	3	0	1	refused	2	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+events/contacts.lsrk	136	1	not	(removed)	refused	2	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	1	!=	==	refused	2	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	1	not lists and r.pos!=tail.len	true	refused	3	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	1	and	or	refused	2	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	1	not lists and r.pos!=tail.len	false	refused	3	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	2	+	-	refused	3	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	3	0	1	refused	2	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	3	8	9	refused	2	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	3	0	1	refused	3	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	136	3	8	7	refused	2	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	1	>	>=	refused	2	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	1	n>primary.len or m>held.len	true	refused	2	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	1	or	and	refused	3	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	1	n>primary.len or m>held.len	false	refused	2	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	1	>	>=	refused	3	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	2	+	-	refused	3	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	3	0	1	refused	3	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	3	9	10	refused	2	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	3	0	1	refused	2	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	139	3	9	8	refused	4	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
+events/contacts.lsrk	140	1	<	<=	refused	0	for i in 0..<n:
+events/contacts.lsrk	141	2	+	-	refused	2	let p=4+13*i
+events/contacts.lsrk	141	3	4	5	refused	2	let p=4+13*i
+events/contacts.lsrk	141	3	13	12	refused	3	let p=4+13*i
+events/contacts.lsrk	141	3	13	14	refused	2	let p=4+13*i
+events/contacts.lsrk	141	3	4	3	refused	3	let p=4+13*i
+events/contacts.lsrk	142	2	+	-	refused	2	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	2	+	-	refused	5	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	2	+	-	refused	2	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	3	9	8	refused	4	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	3	5	4	refused	3	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	3	9	10	refused	2	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	3	5	6	refused	2	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	3	1	0	refused	2	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	142	3	1	2	refused	2	primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+events/contacts.lsrk	144	1	<	<=	refused	0	for i in 0..<m:
+events/contacts.lsrk	146	2	+	-	refused	3	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	146	2	+	-	refused	3	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	146	2	+	-	refused	4	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	146	3	5	4	refused	3	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	146	3	14	13	refused	2	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	146	3	5	6	refused	2	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	146	3	14	15	refused	3	p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+events/contacts.lsrk	147	2	+	-	refused	4	return gc_events_rows(status: 0, at: at+r.pos, primary: n, held: m)
+events/contacts.lsrk	147	3	0	1	refused	2	return gc_events_rows(status: 0, at: at+r.pos, primary: n, held: m)
+events/contacts.lsrk	150	1	count>primary.len	false	refused	2	if count>primary.len: return GC_EVENTS_BAD
+events/contacts.lsrk	150	1	>	>=	refused	4	if count>primary.len: return GC_EVENTS_BAD
+events/contacts.lsrk	150	1	count>primary.len	true	refused	2	if count>primary.len: return GC_EVENTS_BAD
+events/contacts.lsrk	152	1	<	<=	refused	0	for i in 0..<count:
+events/contacts.lsrk	154	1	>=	>	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	154	1	pos>=dst.len	true	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	154	1	pos>=dst.len	false	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	156	2	+	-	refused	4	pos=gc_events_word(edit dst:, at: pos+1, value: a.view)
+events/contacts.lsrk	156	3	1	2	refused	2	pos=gc_events_word(edit dst:, at: pos+1, value: a.view)
+events/contacts.lsrk	156	3	1	0	refused	2	pos=gc_events_word(edit dst:, at: pos+1, value: a.view)
+events/contacts.lsrk	162	1	h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1	false	refused	3	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	>	>=	refused	1	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	>	>=	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	>	>=	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	or	and	refused	4	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	or	and	refused	3	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	>	>=	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1	true	refused	3	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	1	or	and	refused	3	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	3	4	refused	4	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	1	0	refused	4	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	1	2	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	1	2	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	1	0	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	3	2	refused	3	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	1	2	refused	4	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	162	3	1	0	refused	2	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+events/contacts.lsrk	163	1	at>=dst.len	false	refused	2	if at>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	163	1	at>=dst.len	true	refused	3	if at>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	163	1	>=	>	refused	2	if at>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	165	2	+	-	refused	2	var pos=gc_events_word(edit dst:, at: at+1, value: h.slot)
+events/contacts.lsrk	165	3	1	2	refused	3	var pos=gc_events_word(edit dst:, at: at+1, value: h.slot)
+events/contacts.lsrk	165	3	1	0	refused	2	var pos=gc_events_word(edit dst:, at: at+1, value: h.slot)
+events/contacts.lsrk	172	1	pos>=dst.len	true	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	172	1	pos>=dst.len	false	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	172	1	>=	>	refused	3	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	174	2	+	-	refused	4	pos=pos+1
+events/contacts.lsrk	174	3	1	0	refused	4	pos=pos+1
+events/contacts.lsrk	174	3	1	2	refused	2	pos=pos+1
+events/contacts.lsrk	175	1	h.ray!=0	true	refused	2	if h.ray!=0:
+events/contacts.lsrk	175	1	!=	==	refused	2	if h.ray!=0:
+events/contacts.lsrk	175	1	h.ray!=0	false	refused	2	if h.ray!=0:
+events/contacts.lsrk	175	3	0	1	refused	2	if h.ray!=0:
+events/contacts.lsrk	184	1	pos>=dst.len	true	refused	3	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	184	1	>=	>	refused	3	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	184	1	pos>=dst.len	false	refused	2	if pos>=dst.len: return GC_EVENTS_BAD
+events/contacts.lsrk	186	2	+	-	refused	3	return pos+1
+events/contacts.lsrk	186	3	1	2	refused	3	return pos+1
+events/contacts.lsrk	186	3	1	0	refused	2	return pos+1
+events/contacts.lsrk	189	1	count>held.len	true	refused	2	if count>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	189	1	count>held.len	false	refused	2	if count>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	189	1	>	>=	refused	5	if count>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	191	1	<	<=	refused	0	for i in 0..<count:
+events/contacts.lsrk	200	1	>	>=	refused	2	if mode>2: return GC_EVENTS_BAD
+events/contacts.lsrk	200	1	mode>2	false	refused	2	if mode>2: return GC_EVENTS_BAD
+events/contacts.lsrk	200	1	mode>2	true	refused	3	if mode>2: return GC_EVENTS_BAD
+events/contacts.lsrk	200	3	2	3	refused	3	if mode>2: return GC_EVENTS_BAD
+events/contacts.lsrk	200	3	2	1	refused	2	if mode>2: return GC_EVENTS_BAD
+events/contacts.lsrk	201	1	==	!=	refused	4	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	1	and	or	refused	2	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	1	and	or	refused	3	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	1	==	!=	refused	2	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	1	mode==0 and primary==0 and held==0	true	refused	2	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	1	mode==0 and primary==0 and held==0	false	refused	2	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	1	==	!=	refused	3	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	3	0	1	refused	3	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	3	0	1	refused	3	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	3	0	1	refused	4	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	201	3	0	1	refused	2	if mode==0 and primary==0 and held==0: return 0
+events/contacts.lsrk	202	3	0	1	refused	2	let pos=gc_events_anchor_wire(edit dst:, at: 0, primary: rows, count: primary)
+events/contacts.lsrk	203	1	==	!=	refused	2	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	1	or	and	refused	2	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	1	and	or	refused	3	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	1	mode==2 or (mode==0 and held==0)	false	refused	2	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	1	mode==2 or (mode==0 and held==0)	true	refused	2	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	1	==	!=	refused	4	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	1	==	!=	refused	2	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	3	2	3	refused	5	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	3	0	1	refused	3	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	3	2	1	refused	2	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	203	3	0	1	refused	5	if mode==2 or (mode==0 and held==0): return pos
+events/contacts.lsrk	210	1	>	>=	refused	3	if count>primary.len: return GC_EVENTS_BAD
+events/contacts.lsrk	210	1	count>primary.len	false	refused	2	if count>primary.len: return GC_EVENTS_BAD
+events/contacts.lsrk	210	1	count>primary.len	true	refused	3	if count>primary.len: return GC_EVENTS_BAD
+events/contacts.lsrk	211	1	<	<=	refused	0	for i in 0..<count:
+events/contacts.lsrk	213	1	a.player==player and a.view==view	false	refused	2	if a.player==player and a.view==view: return i
+events/contacts.lsrk	213	1	a.player==player and a.view==view	true	refused	2	if a.player==player and a.view==view: return i
+events/contacts.lsrk	213	1	==	!=	refused	5	if a.player==player and a.view==view: return i
+events/contacts.lsrk	213	1	==	!=	refused	4	if a.player==player and a.view==view: return i
+events/contacts.lsrk	213	1	and	or	refused	4	if a.player==player and a.view==view: return i
+events/contacts.lsrk	217	1	h.player!=player	false	refused	2	if h.player!=player: return h.player<player
+events/contacts.lsrk	217	1	h.player!=player	true	refused	3	if h.player!=player: return h.player<player
+events/contacts.lsrk	217	1	<	<=	SURVIVED	3	if h.player!=player: return h.player<player
+events/contacts.lsrk	217	1	!=	==	refused	2	if h.player!=player: return h.player<player
+events/contacts.lsrk	218	1	h.view!=view	true	refused	1	if h.view!=view: return h.view<view
+events/contacts.lsrk	218	1	<	<=	SURVIVED	2	if h.view!=view: return h.view<view
+events/contacts.lsrk	218	1	!=	==	refused	3	if h.view!=view: return h.view<view
+events/contacts.lsrk	218	1	h.view!=view	false	refused	4	if h.view!=view: return h.view<view
+events/contacts.lsrk	219	1	<	<=	refused	2	return h.slot<slot
+events/contacts.lsrk	223	3	0	1	refused	2	var lo: u32=0
+events/contacts.lsrk	225	1	lo<hi	false	refused	2	while lo<hi:
+events/contacts.lsrk	225	1	<	<=	timeout	600	while lo<hi:
+events/contacts.lsrk	226	2	-	+	refused	5	let mid=lo+(hi-lo)/2
+events/contacts.lsrk	226	2	+	-	refused	3	let mid=lo+(hi-lo)/2
+events/contacts.lsrk	226	3	2	3	SURVIVED	2	let mid=lo+(hi-lo)/2
+events/contacts.lsrk	226	3	2	1	refused	3	let mid=lo+(hi-lo)/2
+events/contacts.lsrk	227	1	gc_events_held_less(h: held[mid], player:, view:, slot:)	false	refused	3	if gc_events_held_less(h: held[mid], player:, view:, slot:): lo=mid+1
+events/contacts.lsrk	227	1	gc_events_held_less(h: held[mid], player:, view:, slot:)	true	refused	2	if gc_events_held_less(h: held[mid], player:, view:, slot:): lo=mid+1
+events/contacts.lsrk	227	2	+	-	timeout	600	if gc_events_held_less(h: held[mid], player:, view:, slot:): lo=mid+1
+events/contacts.lsrk	227	3	1	2	refused	3	if gc_events_held_less(h: held[mid], player:, view:, slot:): lo=mid+1
+events/contacts.lsrk	227	3	1	0	timeout	600	if gc_events_held_less(h: held[mid], player:, view:, slot:): lo=mid+1
+events/contacts.lsrk	232	1	i>=count	true	refused	2	if i>=count: return false
+events/contacts.lsrk	232	1	i>=count	false	refused	4	if i>=count: return false
+events/contacts.lsrk	232	1	false	true	refused	2	if i>=count: return false
+events/contacts.lsrk	232	1	>=	>	refused	3	if i>=count: return false
+events/contacts.lsrk	234	1	==	!=	refused	2	return h.player==player and h.view==view and h.slot==slot
+events/contacts.lsrk	234	1	==	!=	refused	2	return h.player==player and h.view==view and h.slot==slot
+events/contacts.lsrk	234	1	==	!=	refused	2	return h.player==player and h.view==view and h.slot==slot
+events/contacts.lsrk	234	1	and	or	refused	2	return h.player==player and h.view==view and h.slot==slot
+events/contacts.lsrk	234	1	and	or	refused	2	return h.player==player and h.view==view and h.slot==slot
+events/contacts.lsrk	240	1	>	>=	refused	2	if count>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	240	1	count>held.len	false	refused	2	if count>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	240	1	count>held.len	true	refused	2	if count>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	242	1	not gc_events_held_at(held:, count:, i:, player:, view:, slot:)	true	refused	2	if not gc_events_held_at(held:, count:, i:, player:, view:, slot:): return GC_EVENTS_BAD
+events/contacts.lsrk	242	1	not gc_events_held_at(held:, count:, i:, player:, view:, slot:)	false	refused	4	if not gc_events_held_at(held:, count:, i:, player:, view:, slot:): return GC_EVENTS_BAD
+events/contacts.lsrk	242	1	not	(removed)	refused	2	if not gc_events_held_at(held:, count:, i:, player:, view:, slot:): return GC_EVENTS_BAD
+events/contacts.lsrk	251	1	count>held.len or sample.len!=1	true	refused	2	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	1	or	and	refused	2	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	1	!=	==	refused	2	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	1	>	>=	refused	3	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	1	count>held.len or sample.len!=1	false	refused	3	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	1	0	refused	4	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	0	1	refused	2	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	0	1	refused	3	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	9	10	refused	2	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	9	8	refused	3	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	0	1	refused	3	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	251	3	1	2	refused	3	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	252	3	0	1	refused	4	let s=sample[0]
+events/contacts.lsrk	253	1	s.slot>1	true	refused	2	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	1	>	>=	refused	3	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	1	s.slot>1	false	refused	3	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	0	1	refused	5	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	0	1	refused	2	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	1	2	refused	2	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	0	1	refused	2	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	5	4	refused	4	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	5	6	refused	2	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	253	3	1	0	refused	2	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	1	>	>=	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	1	>	>=	refused	1	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	1	s.phase>3 or s.ray>1	false	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	1	or	and	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	1	s.phase>3 or s.ray>1	true	refused	5	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	0	1	refused	4	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	1	2	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	3	4	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	6	5	refused	4	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	3	2	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	1	0	refused	1	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	0	1	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	6	7	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	254	3	0	1	refused	2	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	257	3	0	1	refused	2	var i: u32=0
+events/contacts.lsrk	259	1	i<hi	false	refused	2	while i<hi:
+events/contacts.lsrk	259	1	<	<=	refused	2	while i<hi:
+events/contacts.lsrk	260	2	-	+	refused	4	let mid=i+(hi-i)/2
+events/contacts.lsrk	260	2	+	-	refused	2	let mid=i+(hi-i)/2
+events/contacts.lsrk	260	3	2	3	SURVIVED	3	let mid=i+(hi-i)/2
+events/contacts.lsrk	260	3	2	1	refused	2	let mid=i+(hi-i)/2
+events/contacts.lsrk	261	1	gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot)	true	refused	1	if gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot): i=mid+1
+events/contacts.lsrk	261	1	gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot)	false	refused	2	if gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot): i=mid+1
+events/contacts.lsrk	261	2	+	-	timeout	600	if gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot): i=mid+1
+events/contacts.lsrk	261	3	1	2	refused	2	if gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot): i=mid+1
+events/contacts.lsrk	261	3	1	0	timeout	600	if gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot): i=mid+1
+events/contacts.lsrk	263	1	false	true	refused	3	var found=false
+events/contacts.lsrk	264	1	<	<=	refused	3	if i<count:
+events/contacts.lsrk	264	1	i<count	false	refused	3	if i<count:
+events/contacts.lsrk	264	1	i<count	true	refused	3	if i<count:
+events/contacts.lsrk	266	1	==	!=	refused	1	found=h.player==s.player and h.view==s.view and h.slot==s.slot
+events/contacts.lsrk	266	1	and	or	refused	2	found=h.player==s.player and h.view==s.view and h.slot==s.slot
+events/contacts.lsrk	266	1	==	!=	refused	2	found=h.player==s.player and h.view==s.view and h.slot==s.slot
+events/contacts.lsrk	266	1	and	or	refused	2	found=h.player==s.player and h.view==s.view and h.slot==s.slot
+events/contacts.lsrk	266	1	==	!=	refused	4	found=h.player==s.player and h.view==s.view and h.slot==s.slot
+events/contacts.lsrk	268	1	==	!=	refused	2	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	268	1	action==0	false	refused	2	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	268	1	action==0	true	refused	2	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	268	3	0	1	refused	3	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	268	3	0	1	refused	2	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	268	3	0	1	refused	4	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	268	3	0	1	refused	2	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
+events/contacts.lsrk	269	1	==	!=	refused	1	if action==1:
+events/contacts.lsrk	269	1	action==1	true	refused	3	if action==1:
+events/contacts.lsrk	269	1	action==1	false	refused	3	if action==1:
+events/contacts.lsrk	269	3	1	2	refused	2	if action==1:
+events/contacts.lsrk	269	3	1	0	refused	2	if action==1:
+events/contacts.lsrk	270	1	count>=held.len	false	refused	2	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	1	count>=held.len	true	refused	3	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	1	>=	>	refused	2	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	3	9	8	refused	4	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	3	9	10	refused	2	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	3	0	1	refused	2	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	3	0	1	refused	2	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	270	3	0	1	refused	3	if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+events/contacts.lsrk	275	3	0	1	refused	2	var flag: u8=0
+events/contacts.lsrk	276	1	owned	true	refused	2	if owned: flag=1
+events/contacts.lsrk	276	1	owned	false	refused	2	if owned: flag=1
+events/contacts.lsrk	276	3	1	2	refused	2	if owned: flag=1
+events/contacts.lsrk	276	3	1	0	refused	2	if owned: flag=1
+events/contacts.lsrk	279	2	+	-	refused	4	return gc_events_rows(status: 0, at: as_u32(flag), primary: 0, held: count+1)
+events/contacts.lsrk	279	3	0	1	refused	2	return gc_events_rows(status: 0, at: as_u32(flag), primary: 0, held: count+1)
+events/contacts.lsrk	279	3	0	1	refused	2	return gc_events_rows(status: 0, at: as_u32(flag), primary: 0, held: count+1)
+events/contacts.lsrk	279	3	1	2	refused	2	return gc_events_rows(status: 0, at: as_u32(flag), primary: 0, held: count+1)
+events/contacts.lsrk	279	3	1	0	refused	2	return gc_events_rows(status: 0, at: as_u32(flag), primary: 0, held: count+1)
+events/contacts.lsrk	282	1	action==2	false	refused	2	if action==2:
+events/contacts.lsrk	282	1	==	!=	refused	2	if action==2:
+events/contacts.lsrk	282	1	action==2	true	refused	2	if action==2:
+events/contacts.lsrk	282	3	2	1	refused	3	if action==2:
+events/contacts.lsrk	282	3	2	3	refused	2	if action==2:
+events/contacts.lsrk	288	3	0	1	refused	2	return gc_events_rows(status: 0, at: seen, primary: 0, held: count)
+events/contacts.lsrk	288	3	0	1	refused	2	return gc_events_rows(status: 0, at: seen, primary: 0, held: count)
+events/contacts.lsrk	290	2	-	+	refused	3	return gc_events_rows(status: 0, at: seen, primary: 0, held: count-1)
+events/contacts.lsrk	290	3	0	1	refused	5	return gc_events_rows(status: 0, at: seen, primary: 0, held: count-1)
+events/contacts.lsrk	290	3	1	2	refused	3	return gc_events_rows(status: 0, at: seen, primary: 0, held: count-1)
+events/contacts.lsrk	290	3	0	1	refused	2	return gc_events_rows(status: 0, at: seen, primary: 0, held: count-1)
+events/contacts.lsrk	290	3	1	0	refused	2	return gc_events_rows(status: 0, at: seen, primary: 0, held: count-1)
+events/contacts.lsrk	295	1	j>from	false	refused	2	while j>from:
+events/contacts.lsrk	295	1	>	>=	refused	3	while j>from:
+events/contacts.lsrk	296	2	-	+	refused	2	held[j]=held[j-1]
+events/contacts.lsrk	296	3	1	2	refused	3	held[j]=held[j-1]
+events/contacts.lsrk	296	3	1	0	refused	3	held[j]=held[j-1]
+events/contacts.lsrk	297	3	1	2	refused	1	j-=1
+events/contacts.lsrk	297	3	1	0	timeout	600	j-=1
+events/contacts.lsrk	298	1	true	false	SURVIVED	5	return true
+events/contacts.lsrk	303	1	j+1<to	false	refused	2	while j+1<to:
+events/contacts.lsrk	303	1	<	<=	refused	2	while j+1<to:
+events/contacts.lsrk	303	2	+	-	refused	2	while j+1<to:
+events/contacts.lsrk	303	3	1	2	refused	2	while j+1<to:
+events/contacts.lsrk	303	3	1	0	refused	2	while j+1<to:
+events/contacts.lsrk	304	2	+	-	refused	3	held[j]=held[j+1]
+events/contacts.lsrk	304	3	1	0	refused	2	held[j]=held[j+1]
+events/contacts.lsrk	304	3	1	2	refused	2	held[j]=held[j+1]
+events/contacts.lsrk	305	3	1	2	refused	3	j+=1
+events/contacts.lsrk	305	3	1	0	timeout	600	j+=1
+events/contacts.lsrk	306	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	315	3	0	1	refused	4	t.pos=gc_events_copy(edit dst:, at: t.pos, src: s, first: 0, n: s.len)
+events/contacts.lsrk	316	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	320	1	<	<=	refused	0	for i in 0..<n: let _=gc_events_text_put(edit dst:, edit t:, s: b"    ")
+events/contacts.lsrk	321	1	true	false	SURVIVED	3	return true
+events/contacts.lsrk	326	3	1	0	refused	2	t.depth+=1
+events/contacts.lsrk	326	3	1	2	refused	3	t.depth+=1
+events/contacts.lsrk	327	1	t.pretty	false	refused	2	if t.pretty: let _=gc_events_text_put(edit dst:, edit t:, s: b"\n")
+events/contacts.lsrk	327	1	t.pretty	true	refused	3	if t.pretty: let _=gc_events_text_put(edit dst:, edit t:, s: b"\n")
+events/contacts.lsrk	328	1	true	false	SURVIVED	3	return true
+events/contacts.lsrk	332	1	t.pretty	false	refused	2	if t.pretty: let _=gc_events_text_indent(edit dst:, edit t:)
+events/contacts.lsrk	332	1	t.pretty	true	refused	2	if t.pretty: let _=gc_events_text_indent(edit dst:, edit t:)
+events/contacts.lsrk	333	1	not t.pretty and not first	false	refused	2	if not t.pretty and not first: let _=gc_events_text_put(edit dst:, edit t:, s: b", ")
+events/contacts.lsrk	333	1	not	(removed)	refused	1	if not t.pretty and not first: let _=gc_events_text_put(edit dst:, edit t:, s: b", ")
+events/contacts.lsrk	333	1	and	or	refused	1	if not t.pretty and not first: let _=gc_events_text_put(edit dst:, edit t:, s: b", ")
+events/contacts.lsrk	333	1	not	(removed)	refused	8	if not t.pretty and not first: let _=gc_events_text_put(edit dst:, edit t:, s: b", ")
+events/contacts.lsrk	333	1	not t.pretty and not first	true	refused	3	if not t.pretty and not first: let _=gc_events_text_put(edit dst:, edit t:, s: b", ")
+events/contacts.lsrk	334	1	not t.pretty and first and braced	true	refused	3	if not t.pretty and first and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	334	1	not t.pretty and first and braced	false	refused	3	if not t.pretty and first and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	334	1	and	or	refused	2	if not t.pretty and first and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	334	1	not	(removed)	refused	3	if not t.pretty and first and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	334	1	and	or	refused	2	if not t.pretty and first and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	338	1	t.pretty	true	refused	2	if t.pretty: let _=gc_events_text_put(edit dst:, edit t:, s: b",\n")
+events/contacts.lsrk	338	1	t.pretty	false	refused	3	if t.pretty: let _=gc_events_text_put(edit dst:, edit t:, s: b",\n")
+events/contacts.lsrk	339	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	342	1	t.depth>0	true	SURVIVED	2	if t.depth>0: t.depth-=1
+events/contacts.lsrk	342	1	>	>=	SURVIVED	2	if t.depth>0: t.depth-=1
+events/contacts.lsrk	342	1	t.depth>0	false	refused	3	if t.depth>0: t.depth-=1
+events/contacts.lsrk	342	3	1	2	refused	3	if t.depth>0: t.depth-=1
+events/contacts.lsrk	342	3	1	0	refused	4	if t.depth>0: t.depth-=1
+events/contacts.lsrk	342	3	0	1	refused	3	if t.depth>0: t.depth-=1
+events/contacts.lsrk	343	1	t.pretty	false	refused	3	if t.pretty: let _=gc_events_text_indent(edit dst:, edit t:)
+events/contacts.lsrk	343	1	t.pretty	true	refused	2	if t.pretty: let _=gc_events_text_indent(edit dst:, edit t:)
+events/contacts.lsrk	344	1	not t.pretty and braced	false	refused	2	if not t.pretty and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	344	1	and	or	refused	2	if not t.pretty and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	344	1	not	(removed)	refused	2	if not t.pretty and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	344	1	not t.pretty and braced	true	refused	4	if not t.pretty and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+events/contacts.lsrk	348	3	20	21	SURVIVED	3	var digits: FixedArray[u8, 20]=fixed_new()
+events/contacts.lsrk	348	3	20	19	SURVIVED	4	var digits: FixedArray[u8, 20]=fixed_new()
+events/contacts.lsrk	349	3	0	1	refused	4	var n: u32=0
+events/contacts.lsrk	351	1	v<0	false	refused	2	if v<0:
+events/contacts.lsrk	351	1	<	<=	refused	2	if v<0:
+events/contacts.lsrk	351	1	v<0	true	refused	2	if v<0:
+events/contacts.lsrk	351	3	0	1	refused	2	if v<0:
+events/contacts.lsrk	353	2	-	+	refused	2	m=as_u64(0-v)
+events/contacts.lsrk	353	3	0	1	refused	2	m=as_u64(0-v)
+events/contacts.lsrk	354	1	or	and	refused	2	while n==0 or m!=0:
+events/contacts.lsrk	354	1	==	!=	refused	3	while n==0 or m!=0:
+events/contacts.lsrk	354	1	n==0 or m!=0	false	refused	2	while n==0 or m!=0:
+events/contacts.lsrk	354	1	!=	==	refused	5	while n==0 or m!=0:
+events/contacts.lsrk	354	3	0	1	refused	2	while n==0 or m!=0:
+events/contacts.lsrk	354	3	0	1	refused	2	while n==0 or m!=0:
+events/contacts.lsrk	355	1	true	false	SURVIVED	3	if n>=20: return true
+events/contacts.lsrk	355	1	>=	>	SURVIVED	3	if n>=20: return true
+events/contacts.lsrk	355	1	n>=20	true	refused	4	if n>=20: return true
+events/contacts.lsrk	355	1	n>=20	false	SURVIVED	4	if n>=20: return true
+events/contacts.lsrk	355	3	20	21	SURVIVED	3	if n>=20: return true
+events/contacts.lsrk	355	3	20	19	SURVIVED	2	if n>=20: return true
+events/contacts.lsrk	356	2	+	-	refused	2	digits[n]=as_u8(m%10)+48
+events/contacts.lsrk	356	3	48	47	refused	3	digits[n]=as_u8(m%10)+48
+events/contacts.lsrk	356	3	10	9	refused	3	digits[n]=as_u8(m%10)+48
+events/contacts.lsrk	356	3	10	11	refused	3	digits[n]=as_u8(m%10)+48
+events/contacts.lsrk	356	3	48	49	refused	2	digits[n]=as_u8(m%10)+48
+events/contacts.lsrk	357	3	10	11	refused	4	m=m/10
+events/contacts.lsrk	357	3	10	9	refused	2	m=m/10
+events/contacts.lsrk	358	3	1	0	timeout	600	n+=1
+events/contacts.lsrk	358	3	1	2	refused	2	n+=1
+events/contacts.lsrk	359	1	n>0	false	refused	4	while n>0:
+events/contacts.lsrk	359	1	>	>=	refused	2	while n>0:
+events/contacts.lsrk	359	3	0	1	refused	3	while n>0:
+events/contacts.lsrk	360	3	1	2	refused	4	n-=1
+events/contacts.lsrk	360	3	1	0	refused	2	n-=1
+events/contacts.lsrk	361	1	t.pos>=dst.len	true	refused	4	if t.pos>=dst.len:
+events/contacts.lsrk	361	1	t.pos>=dst.len	false	refused	2	if t.pos>=dst.len:
+events/contacts.lsrk	361	1	>=	>	refused	3	if t.pos>=dst.len:
+events/contacts.lsrk	363	1	true	false	SURVIVED	3	return true
+events/contacts.lsrk	366	2	+	-	refused	2	t.pos=at+1
+events/contacts.lsrk	366	3	1	0	refused	3	t.pos=at+1
+events/contacts.lsrk	366	3	1	2	refused	3	t.pos=at+1
+events/contacts.lsrk	367	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	371	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first:, braced: false, name: b"")
+events/contacts.lsrk	374	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	378	1	true	false	refused	2	let _=gc_events_text_element(edit dst:, edit t:, first: true, v: as_i64(player))
+events/contacts.lsrk	379	1	false	true	refused	2	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b")")
+events/contacts.lsrk	380	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	384	1	true	false	refused	2	let _=gc_events_text_element(edit dst:, edit t:, first: true, v: x)
+events/contacts.lsrk	385	1	false	true	refused	3	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: y)
+events/contacts.lsrk	386	1	false	true	refused	2	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b"]")
+events/contacts.lsrk	387	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	391	1	true	false	refused	3	let _=gc_events_text_element(edit dst:, edit t:, first: true, v: as_i64(x))
+events/contacts.lsrk	392	1	false	true	refused	2	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: as_i64(y))
+events/contacts.lsrk	393	1	false	true	refused	3	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: as_i64(z))
+events/contacts.lsrk	394	1	false	true	refused	3	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b"]")
+events/contacts.lsrk	395	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	399	1	true	false	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: false, name: b"")
+events/contacts.lsrk	399	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: false, name: b"")
+events/contacts.lsrk	402	1	false	true	refused	3	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: as_i64(a.view))
+events/contacts.lsrk	403	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: false, name: b"")
+events/contacts.lsrk	403	1	false	true	SURVIVED	4	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: false, name: b"")
+events/contacts.lsrk	406	1	false	true	refused	3	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b")")
+events/contacts.lsrk	407	1	true	false	SURVIVED	3	return true
+events/contacts.lsrk	410	1	h.ray==0	true	refused	2	if h.ray==0:
+events/contacts.lsrk	410	1	h.ray==0	false	refused	2	if h.ray==0:
+events/contacts.lsrk	410	1	==	!=	refused	2	if h.ray==0:
+events/contacts.lsrk	410	3	0	1	refused	5	if h.ray==0:
+events/contacts.lsrk	412	1	true	false	SURVIVED	3	return true
+events/contacts.lsrk	414	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: false, name: b"")
+events/contacts.lsrk	414	1	true	false	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: false, name: b"")
+events/contacts.lsrk	416	1	true	false	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"origin: ")
+events/contacts.lsrk	416	1	true	false	refused	4	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"origin: ")
+events/contacts.lsrk	419	1	true	false	SURVIVED	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"direction: ")
+events/contacts.lsrk	419	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"direction: ")
+events/contacts.lsrk	422	1	true	false	refused	3	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+events/contacts.lsrk	424	1	false	true	refused	2	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b")")
+events/contacts.lsrk	425	1	true	false	SURVIVED	4	return true
+events/contacts.lsrk	428	1	phase==0	true	refused	3	if phase==0: return gc_events_text_put(edit dst:, edit t:, s: b"Down")
+events/contacts.lsrk	428	1	==	!=	refused	3	if phase==0: return gc_events_text_put(edit dst:, edit t:, s: b"Down")
+events/contacts.lsrk	428	1	phase==0	false	refused	4	if phase==0: return gc_events_text_put(edit dst:, edit t:, s: b"Down")
+events/contacts.lsrk	428	3	0	1	refused	2	if phase==0: return gc_events_text_put(edit dst:, edit t:, s: b"Down")
+events/contacts.lsrk	429	1	==	!=	refused	2	if phase==1: return gc_events_text_put(edit dst:, edit t:, s: b"Move")
+events/contacts.lsrk	429	1	phase==1	false	refused	2	if phase==1: return gc_events_text_put(edit dst:, edit t:, s: b"Move")
+events/contacts.lsrk	429	1	phase==1	true	refused	3	if phase==1: return gc_events_text_put(edit dst:, edit t:, s: b"Move")
+events/contacts.lsrk	429	3	1	0	refused	3	if phase==1: return gc_events_text_put(edit dst:, edit t:, s: b"Move")
+events/contacts.lsrk	429	3	1	2	refused	3	if phase==1: return gc_events_text_put(edit dst:, edit t:, s: b"Move")
+events/contacts.lsrk	430	1	phase==2	true	refused	1	if phase==2: return gc_events_text_put(edit dst:, edit t:, s: b"Up")
+events/contacts.lsrk	430	1	==	!=	refused	4	if phase==2: return gc_events_text_put(edit dst:, edit t:, s: b"Up")
+events/contacts.lsrk	430	1	phase==2	false	refused	2	if phase==2: return gc_events_text_put(edit dst:, edit t:, s: b"Up")
+events/contacts.lsrk	430	3	2	1	refused	2	if phase==2: return gc_events_text_put(edit dst:, edit t:, s: b"Up")
+events/contacts.lsrk	430	3	2	3	refused	3	if phase==2: return gc_events_text_put(edit dst:, edit t:, s: b"Up")
+events/contacts.lsrk	435	1	true	false	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"position: ")
+events/contacts.lsrk	435	1	true	false	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"position: ")
+events/contacts.lsrk	438	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"view_size: ")
+events/contacts.lsrk	438	1	true	false	SURVIVED	6	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"view_size: ")
+events/contacts.lsrk	441	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"view: ")
+events/contacts.lsrk	441	1	true	false	SURVIVED	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"view: ")
+events/contacts.lsrk	444	1	true	false	SURVIVED	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"phase: ")
+events/contacts.lsrk	444	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"phase: ")
+events/contacts.lsrk	447	1	true	false	SURVIVED	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"ray: ")
+events/contacts.lsrk	447	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"ray: ")
+events/contacts.lsrk	450	1	true	false	refused	4	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+events/contacts.lsrk	451	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	455	1	true	false	refused	4	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"player: ")
+events/contacts.lsrk	455	1	true	false	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"player: ")
+events/contacts.lsrk	458	1	true	false	SURVIVED	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"slot: ")
+events/contacts.lsrk	458	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"slot: ")
+events/contacts.lsrk	459	1	==	!=	refused	2	if h.slot==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"First")
+events/contacts.lsrk	459	1	h.slot==0	true	refused	3	if h.slot==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"First")
+events/contacts.lsrk	459	1	h.slot==0	false	refused	4	if h.slot==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"First")
+events/contacts.lsrk	459	3	0	1	refused	2	if h.slot==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"First")
+events/contacts.lsrk	462	1	true	false	SURVIVED	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"pointer: ")
+events/contacts.lsrk	462	1	false	true	refused	5	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"pointer: ")
+events/contacts.lsrk	465	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"anchor: ")
+events/contacts.lsrk	465	1	true	false	SURVIVED	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"anchor: ")
+events/contacts.lsrk	468	1	true	false	SURVIVED	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"owned: ")
+events/contacts.lsrk	468	1	false	true	refused	5	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"owned: ")
+events/contacts.lsrk	469	1	h.owned==0	false	refused	2	if h.owned==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"false")
+events/contacts.lsrk	469	1	h.owned==0	true	refused	2	if h.owned==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"false")
+events/contacts.lsrk	469	1	==	!=	refused	2	if h.owned==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"false")
+events/contacts.lsrk	469	3	0	1	refused	3	if h.owned==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"false")
+events/contacts.lsrk	472	1	true	false	refused	2	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+events/contacts.lsrk	473	1	true	false	SURVIVED	2	return true
+events/contacts.lsrk	476	1	and	or	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	1	<=	<	refused	3	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	1	and	or	refused	4	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	1	<=	<	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	1	<=	<	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	1	and	or	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	1	<=	<	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	1	2	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	3	2	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	1	0	refused	3	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	1	2	refused	4	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	1	0	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	3	4	refused	2	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	1	0	refused	3	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	476	3	1	2	refused	3	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+events/contacts.lsrk	480	1	empty	true	refused	3	if empty: return gc_events_text_put(edit dst:, edit t:, s: b"[]")
+events/contacts.lsrk	480	1	empty	false	refused	2	if empty: return gc_events_text_put(edit dst:, edit t:, s: b"[]")
+events/contacts.lsrk	484	1	empty	false	refused	3	if empty: return true
+events/contacts.lsrk	484	1	empty	true	refused	2	if empty: return true
+events/contacts.lsrk	484	1	true	false	SURVIVED	3	if empty: return true
+events/contacts.lsrk	485	1	false	true	refused	3	return gc_events_text_close(edit dst:, edit t:, braced: false, tail: b"]")
+events/contacts.lsrk	488	1	==	!=	refused	3	let _=gc_events_list_open(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	488	3	0	1	refused	3	let _=gc_events_list_open(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	489	1	<	<=	refused	0	for i in 0..<n:
+events/contacts.lsrk	490	1	==	!=	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+events/contacts.lsrk	490	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+events/contacts.lsrk	490	3	0	1	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+events/contacts.lsrk	493	1	==	!=	refused	3	return gc_events_list_close(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	493	3	0	1	refused	3	return gc_events_list_close(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	496	1	==	!=	refused	3	let _=gc_events_list_open(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	496	3	0	1	refused	2	let _=gc_events_list_open(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	497	1	<	<=	refused	0	for i in 0..<n:
+events/contacts.lsrk	498	1	false	true	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+events/contacts.lsrk	498	1	==	!=	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+events/contacts.lsrk	498	3	0	1	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+events/contacts.lsrk	501	1	==	!=	refused	2	return gc_events_list_close(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	501	3	0	1	refused	2	return gc_events_list_close(edit dst:, edit t:, empty: n==0)
+events/contacts.lsrk	510	3	0	1	refused	3	var t=GcEventsText(pos: 0, depth: 0, pretty:)
+events/contacts.lsrk	510	3	0	1	refused	3	var t=GcEventsText(pos: 0, depth: 0, pretty:)
+events/contacts.lsrk	511	1	>	>=	refused	2	if primaries>primary.len or helds>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	511	1	primaries>primary.len or helds>held.len	false	refused	2	if primaries>primary.len or helds>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	511	1	primaries>primary.len or helds>held.len	true	refused	2	if primaries>primary.len or helds>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	511	1	or	and	refused	2	if primaries>primary.len or helds>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	511	1	>	>=	refused	2	if primaries>primary.len or helds>held.len: return GC_EVENTS_BAD
+events/contacts.lsrk	512	1	==	!=	refused	2	if kind==0:
+events/contacts.lsrk	512	1	kind==0	false	refused	2	if kind==0:
+events/contacts.lsrk	512	1	kind==0	true	refused	3	if kind==0:
+events/contacts.lsrk	512	3	0	1	refused	2	if kind==0:
+events/contacts.lsrk	513	1	>=	>	refused	2	if index>=primaries: return GC_EVENTS_BAD
+events/contacts.lsrk	513	1	index>=primaries	true	refused	2	if index>=primaries: return GC_EVENTS_BAD
+events/contacts.lsrk	513	1	index>=primaries	false	refused	3	if index>=primaries: return GC_EVENTS_BAD
+events/contacts.lsrk	516	1	kind==2	true	refused	2	if kind==2:
+events/contacts.lsrk	516	1	==	!=	refused	3	if kind==2:
+events/contacts.lsrk	516	1	kind==2	false	refused	3	if kind==2:
+events/contacts.lsrk	516	3	2	1	refused	3	if kind==2:
+events/contacts.lsrk	516	3	2	3	refused	2	if kind==2:
+events/contacts.lsrk	517	1	or	and	refused	2	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	1	index>1 or (index==0 and helds!=0)	true	refused	2	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	1	and	or	refused	2	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	1	==	!=	refused	2	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	1	>	>=	refused	3	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	1	!=	==	refused	5	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	1	index>1 or (index==0 and helds!=0)	false	refused	3	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	3	1	2	refused	3	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	3	1	0	refused	2	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	3	0	1	refused	3	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	517	3	0	1	refused	2	if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+events/contacts.lsrk	518	1	<	<=	refused	1	for i in 0..<helds:
+events/contacts.lsrk	519	1	not gc_events_held_valid(h: held[i])	true	refused	2	if not gc_events_held_valid(h: held[i]): return GC_EVENTS_BAD
+events/contacts.lsrk	519	1	not	(removed)	refused	2	if not gc_events_held_valid(h: held[i]): return GC_EVENTS_BAD
+events/contacts.lsrk	519	1	not gc_events_held_valid(h: held[i])	false	refused	3	if not gc_events_held_valid(h: held[i]): return GC_EVENTS_BAD
+events/contacts.lsrk	521	1	true	false	refused	2	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"primary: ")
+events/contacts.lsrk	521	1	true	false	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"primary: ")
+events/contacts.lsrk	524	1	index==1	true	refused	3	if index==1:
+events/contacts.lsrk	524	1	==	!=	refused	4	if index==1:
+events/contacts.lsrk	524	1	index==1	false	refused	4	if index==1:
+events/contacts.lsrk	524	3	1	2	refused	2	if index==1:
+events/contacts.lsrk	524	3	1	0	refused	4	if index==1:
+events/contacts.lsrk	525	1	false	true	refused	3	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"slots: ")
+events/contacts.lsrk	525	1	true	false	SURVIVED	2	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"slots: ")
+events/contacts.lsrk	528	1	true	false	refused	2	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+events/contacts.lsrk	530	1	or	and	refused	2	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	530	1	kind!=1 or index>=helds	true	refused	3	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	530	1	kind!=1 or index>=helds	false	refused	2	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	530	1	!=	==	refused	2	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	530	1	>=	>	refused	3	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	530	3	1	2	refused	2	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	530	3	1	0	refused	3	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+events/contacts.lsrk	532	1	not	(removed)	refused	2	if not gc_events_held_valid(h:): return GC_EVENTS_BAD
+events/contacts.lsrk	532	1	not gc_events_held_valid(h:)	true	refused	2	if not gc_events_held_valid(h:): return GC_EVENTS_BAD
+events/contacts.lsrk	532	1	not gc_events_held_valid(h:)	false	refused	2	if not gc_events_held_valid(h:): return GC_EVENTS_BAD

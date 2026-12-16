@@ -30,9 +30,15 @@ distinguish direct replay from the subset invoked by the Rust adapter.
   parent on both ordinary refusal and success.
 * Retention consumes an offer at most once. K selects reuse, retention,
   stale state and scan invalidation. K keeps source paths in their original
-  order and compares Debug bytes. Shared retention operates on a
-  one-row loan of a Kept object and publishes its checked handle. Rust supplies structural comparisons,
-  parses, design scans, capture and clone operations on graph values.
+  order and compares Debug bytes. The session binds the retained cell in K
+  and offers its current row on every read. A mutable caller can replace
+  the Rust Option between calls. The shared kept_rows module validates
+  a checked loan, publishes the CliKept row and returns the payload IDs on
+  reuse. K advances a session cursor beyond the offered generation.
+  The Rust SDK exposes File identity and the checked pair at keep time.
+  K borrows one opaque root and seals a local header for that pair.
+  Rust still supplies structural comparisons, Forma parses, the full
+  syntax and checked values, scans, captures and graph clones.
 * Each ID is a borrowed or pinned reference. 0xffffffff means absent.
   A short loan leaves the old public root live. Supply more backing and
   retry. Discard unpublished work on a trap. Rust drives compiler callbacks
@@ -73,8 +79,8 @@ distinguish direct replay from the subset invoked by the Rust adapter.
 | `session` | `CompileSession::cache_stats` | `cli_compile_session_cache_stats` | Session |
 | `session` | `CompileSession::reset_cache_stats` | `cli_compile_session_reset_cache_stats` | Session |
 | `session` | `CompileSession::clear_cache` | `cli_compile_session_clear_cache` | Session |
-| `session` | `CompileSession::retained` | `cli_compile_session_retained` | Session |
-| `session` | `CompileSession::retained_mut` | `cli_compile_session_retained_mut` | Session |
+| `session` | `CompileSession::retained` | `cli_session_kept_slot` | Session |
+| `session` | `CompileSession::retained_mut` | `cli_compile_session_retained_mut`, `cli_session_kept_slot` | Session |
 | `session` | `CompileSession::compile_path` | `cli_compile_session_compile_path` | Session |
 | `session` | `CompileSession::compile_path_all` | `cli_compile_session_compile_path_all` | Session |
 | `session` | `CompileSession::compile_path_mapped` | `cli_compile_session_compile_path_mapped` | Session |
@@ -100,7 +106,7 @@ distinguish direct replay from the subset invoked by the Rust adapter.
 | cx | held_contract_text, contract_text, design_text, has_design_overlay, advance_design_text | cli_cx_ plus method name | Compilation |
 | cx | try_parse_cached, intern_cached_data_bytes | cli_cx_ plus method name | Borrowed session |
 | cx | contract_key, missing_file_key, design_key | cli_cx_key_step and cli_ plus function name | Workspace lookup |
-| retained | RetentionState, new, reuse, keep | CliRetentionState, cli_retention_new, cli_retention_reuse, cli_save_loan | Compilation |
+| retained | RetentionState, new, reuse, keep | CliRetentionState, cli_retention_new, cli_take_loan, cli_next_check, cli_save_checked | Compilation |
 | retained | verify, refused_fresh, keep_paths | cli_retention_verify_bytes, cli_retention_refused_fresh, cli_capture_paths | Compilation |
 | retained | retention_build_in, check_path_reusing_in, verifying | cli_ plus function name | Compilation |
 | session | with_cx | cli_scope_open, cli_scope_finish | Session |
@@ -118,10 +124,11 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
   byte and path comparisons. It runs the unchanged contract and
   exact-agent-mcp tests in a private copy with only the four source
   files adapted. It writes evidence.json even on integration failure.
-  The inventory checks 82 sites and the digest of each rendered source.
-  Replacing each of 72 binding results with its default must fail
+  The inventory checks 86 sites and the digest of each rendered source.
+  Replacing each of 75 binding results with its default must fail
   the linked control. The graph test runs the rendered method on both
-  graph outcomes. Some other template calls are tested directly.
+  graph outcomes. The retained probe runs the rendered cell methods and
+  checks a foreign root, disabled keep and session transfer. Some other template calls are tested directly.
   These probes cannot establish complete runtime ownership.
   The independent cache comparison runs four overlapping-load traces
   against the original Rust module, including a clear with live loads.
@@ -135,7 +142,14 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 * `./oracle/mutate.sh cache cache_paths callbacks cx observe path_order retained session`
   samples 40 faults per implementation with kmutate and replays the
   committed cases in Wasm. Repeat for `overlays overlay_rows watch
-  cache_loan cx_keys scope file_load leases storage`. The import list has no executable statements.
+  cache_loan cx_keys scope file_load leases storage kept_slot`. The import list has no executable statements.
+* After a full check, run `python3 oracle/kept.py` to compare public
+  retention calls against the Cargo release library with verification
+  off and on. The script builds the staged CLI from the same optimized
+  dependencies and writes paired timings to the scratch bench-kept.csv.
+  Use `python3 oracle/kept.py --repeat` to rerun both existing binaries
+  and write bench-kept-repeat.csv. Both runs also emit kept-trace.txt
+  with the temporary directory replaced after the comparison.
 * `./check.sh bench` prints raw nanoseconds for alternating pairs of
   10,000 nested observation turns and separate one-turn allocation counts.
   It also checks descending and mixed 20k, 40k and 80k path sets.

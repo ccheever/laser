@@ -1,0 +1,55 @@
+// plan_schema_read has sorted keys and stripped prose. Exclusions apply only to root
+// keys. The schema group supplies the digest domain and hash.
+fn plan_env_omit(s: Slice[u8], k, mode: u32) -> bool:
+	facets no_gc
+	if mode!=5 and plan_env_match(s:, pos: k, text: b"account_origin_"): return true
+	if mode!=3 and mode!=5 and plan_env_match(s:, pos: k, text: b"origin_order"): return true
+	if mode==0 or mode==3 or mode==5:
+		return plan_env_match(s:, pos: k, text: b"served")
+	if mode==1 and plan_env_match(s:, pos: k, text: b"served_extended"): return true
+	return mode<4 and plan_env_match(s:, pos: k, text: b"served_paged")
+
+fn plan_env_digest(s: Slice[u8], mode: u32) -> u64:
+	facets no_gc, fuel
+	var selected: FixedArray[u8, 8192]=fixed_new()
+	if s.len>8192: return 0
+	selected[0]=123
+	var n: u32=1
+	var k=plan_env_first(s:, pos: 0, kind: 123)
+	while k<s.len:
+		let v=plan_env_value(s:, key: k)
+		let end=plan_env_end(s:, pos: v)
+		if not plan_env_omit(s:, k: k+1, mode:):
+			if n!=1:
+				selected[n]=44
+				n+=1
+			for i in k..<end:
+				selected[n]=s[i]
+				n+=1
+		k=s.len
+		if end<s.len and s[end]==44: k=end+1
+	selected[n]=125
+	let json=selected.as_slice()
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	let digest=plan_digest(s: json.take(n+1), edit dst: bytes.as_mut_slice())
+	if not digest.ok: return 0
+	return digest.bits
+
+// Both framing schemes have exactly one settings block and one body.
+fn plan_env_order(s: Slice[u8], frame: u32, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let header=plan_env_first(s:, pos: frame, kind: 91)
+	if not plan_schema_is(s:, p: header, text: b"digest:u64"): return PLAN_NONE
+	let first=plan_env_next(s:, pos: header)
+	let second=plan_env_next(s:, pos: first)
+	if plan_env_next(s:, pos: second)!=s.len: return PLAN_NONE
+	let settings=b"settings:bytes32"
+	if plan_schema_is(s:, p: first, text: settings) and plan_schema_is(s:, p: second, text: body): return 0
+	if plan_schema_is(s:, p: first, text: body) and plan_schema_is(s:, p: second, text: settings): return 1
+	return PLAN_NONE
+
+fn plan_env_write_order(edit dst: Arena[u8], order: u32) -> bool:
+	facets no_gc, fuel
+	if order==0: return plan_env_put(edit dst:, text: b"[0, 1];\n")
+	if order==1: return plan_env_put(edit dst:, text: b"[1, 0];\n")
+	return false

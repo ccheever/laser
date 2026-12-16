@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+generations.lsrk	5	1	candidate==0	false	refused	8	if candidate==0: return 1
+generations.lsrk	22	1	i==live.len	true	refused	9	if i==live.len: return 0
+generations.lsrk	29	1	keep and i<live.len	false	refused	10	if keep and i<live.len: return true
+generations.lsrk	29	1	<	<=	refused	9	if keep and i<live.len: return true
+generations.lsrk	43	1	i==live.len	true	refused	7	if i==live.len: return retired.push(1)
+generations.lsrk	43	1	==	!=	refused	11	if i==live.len: return retired.push(1)
+generations.lsrk	81	1	result==1	true	refused	8	if result==1:
+generations.lsrk	81	1	result==1	false	refused	9	if result==1:
+generations.lsrk	92	1	==	!=	refused	7	if tag==0 and cp_windows_generation(live:, slot:)==0:
+generations.lsrk	98	1	==	!=	refused	10	if roots[2*i]==1:
+generations.lsrk	99	1	true	false	refused	10	if not cp_windows_take(edit live:, edit retired:, slot: roots[2*i+1], keep: true): return 2
+generations.lsrk	101	1	not	(removed)	refused	9	if not cp_windows_retire(edit live:, edit retired:, slot: removed[i]): return 2

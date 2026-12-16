@@ -1,0 +1,239 @@
+from "cli.lsrk" import ts_request, ts_response
+fn test_request0()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 0: return false
+  if parts[6]!=0 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=2 or not data.as_slice().eq_at(parts[0],b"\xc3\xa9"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request1()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:true,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 1: return false
+  if parts[6]!=0 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=2 or not data.as_slice().eq_at(parts[0],b"\xc3\xa9"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request2()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:true,\x22skip_typecheck\x22:true}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 2: return false
+  if parts[6]!=0 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=2 or not data.as_slice().eq_at(parts[0],b"\xc3\xa9"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request3()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:true}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -3: return false
+  if parts[6]!=0 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=2 or not data.as_slice().eq_at(parts[0],b"\xc3\xa9"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request4()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:null,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request5()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:1,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request6()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:true,\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request7()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_di\x5cu0072\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 0: return false
+  if parts[6]!=0 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=2 or not data.as_slice().eq_at(parts[0],b"\xc3\xa9"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request8()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22a\x22,\x22dep_root\x22:\x22abc\x22,\x22other\x22:[{},null],\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 0: return false
+  if parts[6]!=1 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=1 or not data.as_slice().eq_at(parts[0],b"a"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=3 or not data.as_slice().eq_at(parts[4],b"abc"): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request9()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22a\x22,\x22dep_root\x22:null,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 0: return false
+  if parts[6]!=0 or parts[7]!=3: return false
+  if parts[1]-parts[0]!=1 or not data.as_slice().eq_at(parts[0],b"a"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"\x0a"): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  if parts[11]-parts[10]!=4 or not data.as_slice().eq_at(parts[10],b"\xf0\x9f\x92\xa1"): return false
+  if parts[13]-parts[12]!=0 or not data.as_slice().eq_at(parts[12],b""): return false
+  return true
+fn test_request10()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[99,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request11()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22absent\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request12()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22app_dir\x22:\x22\xc3\xa9\x22,\x22contract_dts\x22:\x22\x5cn\x22,\x22sources\x22:[\x22x\x22,\x22\x5cuD83D\x5cuDCA1\x22,\x22\x22],\x22dev\x22:false,\x22skip_typecheck\x22:false} x"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request13()->bool:
+  facets no_gc, fuel
+  let s=b"[]"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request14()->bool:
+  facets no_gc, fuel
+  let s=b"[\x22.\x22,\x22\x22,[],null,true,true]"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 2: return false
+  if parts[6]!=0 or parts[7]!=0: return false
+  if parts[1]-parts[0]!=1 or not data.as_slice().eq_at(parts[0],b"."): return false
+  if parts[3]-parts[2]!=0 or not data.as_slice().eq_at(parts[2],b""): return false
+  if parts[5]-parts[4]!=0 or not data.as_slice().eq_at(parts[4],b""): return false
+  return true
+fn test_request15()->bool:
+  facets no_gc, fuel
+  let s=b"[\x22a\x22,\x22b\x22,[\x22x\x22],\x22foo\x22,true,false]"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= 1: return false
+  if parts[6]!=1 or parts[7]!=1: return false
+  if parts[1]-parts[0]!=1 or not data.as_slice().eq_at(parts[0],b"a"): return false
+  if parts[3]-parts[2]!=1 or not data.as_slice().eq_at(parts[2],b"b"): return false
+  if parts[5]-parts[4]!=3 or not data.as_slice().eq_at(parts[4],b"foo"): return false
+  if parts[9]-parts[8]!=1 or not data.as_slice().eq_at(parts[8],b"x"): return false
+  return true
+fn test_request16()->bool:
+  facets no_gc, fuel
+  let s=b"{\x22invalid\x22:}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_request17()->bool:
+  facets no_gc, fuel
+  let s=b"{}"
+  var scratch:FixedArray[u8,512]=fixed_new()
+  var data:FixedArray[u8,512]=fixed_new()
+  var parts:FixedArray[u32,32]=fixed_new()
+  if ts_request(s:,edit scratch:scratch.as_mut_slice(),edit data:data.as_mut_slice(),edit parts:parts.as_mut_slice())!= -2: return false
+  return true
+fn test_response0()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,39]=fixed_new()
+  if ts_response(ok:true,a:b"code\x22",b:b"one\x00\x0atwo\x5c",ibc:b"",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice().take_mut(38))!= -1: return false
+  if ts_response(ok:true,a:b"code\x22",b:b"one\x00\x0atwo\x5c",ibc:b"",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice())!=39: return false
+  return dst.as_slice().eq_at(0,b"{\x22Ok\x22:[\x22code\x5c\x22\x22,\x22one\x5cu0000\x5cntwo\x5c\x5c\x22,\x22\x22]}")
+fn test_response1()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,141]=fixed_new()
+  if ts_response(ok:true,a:b"code\x22",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./012",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice().take_mut(140))!= -1: return false
+  if ts_response(ok:true,a:b"code\x22",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./012",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice())!=141: return false
+  return dst.as_slice().eq_at(0,b"{\x22Ok\x22:[\x22code\x5c\x22\x22,\x22one\x5cu0000\x5cntwo\x5c\x5c\x22,\x22000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132\x22]}")
+fn test_response2()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,78]=fixed_new()
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcde",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice().take_mut(77))!= -1: return false
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcde",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice())!=78: return false
+  return dst.as_slice().eq_at(0,b"{\x22Err\x22:{\x22code\x22:\x22contract-ts-io\x22,\x22message\x22:\x22one\x5cu0000\x5cntwo\x5c\x5c\x22,\x22location\x22:null}}")
+fn test_response3()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,78]=fixed_new()
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcdefghijklmnopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice().take_mut(77))!= -1: return false
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcdefghijklmnopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98",located:false,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice())!=78: return false
+  return dst.as_slice().eq_at(0,b"{\x22Err\x22:{\x22code\x22:\x22contract-ts-io\x22,\x22message\x22:\x22one\x5cu0000\x5cntwo\x5c\x5c\x22,\x22location\x22:null}}")
+fn test_response4()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,110]=fixed_new()
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcdefghijklmnopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb",located:true,file:b"\xc3\xa9\x0a.ts",line:0,col:42,edit dst:dst.as_mut_slice().take_mut(109))!= -1: return false
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcdefghijklmnopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb",located:true,file:b"\xc3\xa9\x0a.ts",line:0,col:42,edit dst:dst.as_mut_slice())!=110: return false
+  return dst.as_slice().eq_at(0,b"{\x22Err\x22:{\x22code\x22:\x22contract-ts-io\x22,\x22message\x22:\x22one\x5cu0000\x5cntwo\x5c\x5c\x22,\x22location\x22:{\x22file\x22:\x22\xc3\xa9\x5cn.ts\x22,\x22line\x22:0,\x22col\x22:42}}}")
+fn test_response5()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,119]=fixed_new()
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcdefghijklmnopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd0\xd1\xd2\xd3\xd4\xd5\xd6\xd7\xd8\xd9\xda\xdb\xdc\xdd\xde\xdf\xe0\xe1\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xeb\xec\xed\xee\xef\xf0\xf1\xf2\xf3\xf4\xf5\xf6\xf7\xf8\xf9\xfa\xfb\xfc\xfd\xfe",located:true,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice().take_mut(118))!= -1: return false
+  if ts_response(ok:false,a:b"contract-ts-io",b:b"one\x00\x0atwo\x5c",ibc:b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !\x22#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\x5c]^_`abcdefghijklmnopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd0\xd1\xd2\xd3\xd4\xd5\xd6\xd7\xd8\xd9\xda\xdb\xdc\xdd\xde\xdf\xe0\xe1\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xeb\xec\xed\xee\xef\xf0\xf1\xf2\xf3\xf4\xf5\xf6\xf7\xf8\xf9\xfa\xfb\xfc\xfd\xfe",located:true,file:b"\xc3\xa9\x0a.ts",line:4294967295,col:42,edit dst:dst.as_mut_slice())!=119: return false
+  return dst.as_slice().eq_at(0,b"{\x22Err\x22:{\x22code\x22:\x22contract-ts-io\x22,\x22message\x22:\x22one\x5cu0000\x5cntwo\x5c\x5c\x22,\x22location\x22:{\x22file\x22:\x22\xc3\xa9\x5cn.ts\x22,\x22line\x22:4294967295,\x22col\x22:42}}}")

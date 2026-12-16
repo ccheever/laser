@@ -146,3 +146,23 @@ pub fn efs_entropy(complete,failed: bool,length: u32) -> u32:
 	if not complete: return length
 	if failed: return gr_NONE
 	return 0
+
+// PathPrefix components are marshalled as byte ranges. Select the
+// namespace spelling in K and keep the trailing slash for a bare root.
+pub fn efs_grant_spelling(text: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if ends.len==0 or ends[0]>text.len or not gr_utf8(text): return gr_NONE
+	let first=text.take(ends[0])
+	var n: u32=0
+	if gr_starts(s: first,p: b"win:"):
+		n=gr_put(edit dst:,p: n,s: first.tail(4))
+		n=gr_put(edit dst:,p: n,s: b":")
+	else:
+		n=gr_put(edit dst:,p: n,s: first)
+	n=gr_put(edit dst:,p: n,s: b"/")
+	for i in 1..<ends.len:
+		if ends[i]>text.len or ends[i]<ends[i-1]: return gr_NONE
+		if i>1: n=gr_put(edit dst:,p: n,s: b"/")
+		n=gr_put(edit dst:,p: n,s: text.take(ends[i]).tail(ends[i-1]))
+	if ends[ends.len-1]!=text.len: return gr_NONE
+	return n

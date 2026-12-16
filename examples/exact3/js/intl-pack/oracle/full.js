@@ -1,5 +1,20 @@
 const fs = require("node:fs")
-const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports
+const exportsK = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports
+// Only the changed call graph has new export names. Use one fresh
+// instance per edit, including the unmodified positive control.
+const w = {...exportsK}
+if (process.argv[4]) {
+  const name = "laser_" + process.argv[4]
+  let replaced = 0
+  for (const [key, fn] of Object.entries(exportsK)) {
+    if (!key.startsWith(name)) continue
+    const original = "laser_" + key.slice(name.length)
+    if (typeof w[original] !== "function") throw Error("missing original " + original)
+    w[original] = fn
+    replaced++
+  }
+  if (!replaced) throw Error("missing mutation " + name)
+}
 const ptr=w.memory.grow(1)*65536
 // Directory counts and byte lengths from the pinned provider export.
 const expectedSizes = [

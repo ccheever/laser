@@ -1,0 +1,72 @@
+// A capture and an opened history each own a claim. A restore moves
+// the displaced claim to held until every slot has been installed.
+record GcHistoryResource:
+	root: GcPayload
+	revision: u64
+	digest: u64
+
+fn gc_history_resource(kind: u64) -> GcHistoryResource:
+	return GcHistoryResource(root: gc_payload_empty(kind), revision: 0, digest: 0)
+
+fn gc_history_resource_share(edit cells: Arena[GcPayloadCell], source: GcHistoryResource, edit dst: GcHistoryResource) -> bool:
+	var root=dst.root
+	if not gc_payload_share(edit cells:, source: source.root, edit dst: root): return false
+	dst=GcHistoryResource(root:, revision: source.revision, digest: source.digest)
+	return true
+
+fn gc_history_resource_restore(edit cells: Arena[GcPayloadCell], saved: GcHistoryResource, edit slot: GcHistoryResource, edit held: GcPayload, revision: u64) -> bool:
+	var root=slot.root
+	let code=gc_payload_restore(edit cells:, capture: saved.root, edit live: root, edit held:)
+	if code==0: return false
+	if code==2: slot=GcHistoryResource(root:, revision:, digest: saved.digest)
+	return true
+
+// A snapshot stores the decoded prefix away from the live arena.
+// Take references only once the destination has room for every row.
+fn gc_history_arg_snapshot(edit pins: Slice[u64], s: GcSim, source: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit target: GcArgumentState, edit spare: Arena[GcQueuedArgs], edit cp: GcCheckpoint) -> bool:
+	facets fuel
+	requires source.count<=rows.len
+	requires target.count<=spare.len
+	if cp.live or target.count!=0: return false
+	var next=gc_args_new(value: 0, paused: false, limit: target.limit)
+	if not gc_args_copy(source:, edit rows:, edit target: next, edit spare:): return false
+	let saved=gc_sim_checkpoint(edit pins:, s:)
+	if not saved.live: return false
+	cp=GcCheckpoint(state: gc_history_copy(saved.state), presentation: saved.presentation, view_edits: saved.view_edits, trace: saved.trace, paused: saved.paused, live: true)
+	target=next
+	return true
+
+
+// A staged row borrows the old claim until the commit loop. A failed
+// suffix releases only newly acquired claims. The scratch arena itself
+// never owns a root outside this function.
+record GcHistoryReplacement:
+	next: GcHistoryResource
+	old: GcPayload
+	changed: bool
+
+fn gc_history_restore_slots(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit live: Arena[GcHistoryResource], edit saved: Arena[GcHistoryResource], edit spare: Arena[GcHistoryReplacement], revision: u64) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	if live.len!=saved.len: return false
+	var count: u32=0
+	for i in 0..<live.len:
+		var slot=live.at(i)
+		let prior=slot.root
+		var held=gc_payload_empty(prior.kind)
+		if i==spare.len:
+			if not spare.push(GcHistoryReplacement(next: slot, old: held, changed: false)): break
+		if not gc_history_resource_restore(edit cells:, saved: saved.at(i), edit slot:, edit held:, revision:): break
+		let changed=prior.slot!=slot.root.slot or prior.generation!=slot.root.generation
+		spare[i]=GcHistoryReplacement(next: slot, old: held, changed:)
+		count+=1
+	let ready=count==live.len
+	if ready:
+		for i in 0..<count: live[i]=spare.at(i).next
+	for i in 0..<count:
+		let row=spare.at(i)
+		if row.changed:
+			var release=row.old
+			if not ready: release=row.next.root
+			if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: release): return false
+	return ready

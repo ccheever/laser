@@ -113,6 +113,7 @@ def saved_image(shared=''):
     data = 'vendor/engine/core-data/'
     lib = join(data + 'lib')
     units.append(next(line for line in lib.splitlines() if line.startswith('const CD_NONE:')))
+    add(join(data + 'names'), 'fn cd_schema_names(')
     fields = join(data + 'fields')
     units.append(fields[fields.index('fn cd_eq('):fields.index('fn cd_record(')])
     kept = join(data + 'kept')
@@ -123,3 +124,27 @@ def saved_image(shared=''):
     image = join(data + 'image')
     units.append(image[:image.index('fn cd_emit_name(')])
     return '\n'.join(units) + '\n'
+
+
+def retained(c):
+    """Run the row-pair vectors and schema provider's own boundary cases."""
+    import hashlib
+    import runpy
+    pair = runpy.run_path('engine/oracle/pairs.py')
+    units = ['vendor/scene/types', 'vendor/scene/row_pairs', 'engine/pairs']
+    code = join(*units) + '\n' + pair['tests']()
+    data = 'vendor/engine/core-data/'
+    sentinel, = [line for line in join(data + 'lib').splitlines() if line.startswith('const CD_NONE:')]
+    code += '\n' + sentinel + '\n' + join(data + 'names', data + 'oracle/names')
+    src = c.scratch / 'providers_test.lsrk'
+    src.write_text(code)
+    log = c.run(c.laser, 'test', src)
+    matched, total = map(int, re.search(r'(\d+)/(\d+) passed', log).groups())
+    assert matched == total and matched > 0
+    wasm = src.with_suffix('.wasm')
+    build = c.run(c.laser, 'build', src, '--release', '--lean', '--target=wasm32', '-o', wasm)
+    counts = re.search(r'LEAN (\d+/\d+)', build)[1]
+    assert int(c.run('node', 'oracle/wasm_test.js', wasm)) == total
+    print(log.strip(), flush=True)
+    return dict(tests=total, wasm_tests=total, wasm_lean=counts,
+                sha256=hashlib.sha256(src.read_bytes()).hexdigest())

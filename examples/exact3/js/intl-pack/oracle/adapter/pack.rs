@@ -12,11 +12,10 @@ fn build(f: &PackFilter, coll: bool) -> Result<Vec<u8>, String> {
     for tag in f.locales.unwrap_or_default() {
         let code = k::jp_add(tag.as_bytes(), &mut keep).map_err(abi_error)?;
         if code != 0 {
-            let mut msg = vec![0; tag.len() + 96];
-            let len =
-                k::jp_locale_error(false, tag.as_bytes(), code, &mut msg).map_err(abi_error)?;
-            msg.truncate(len as usize);
-            return Err(String::from_utf8_lossy(&msg).into_owned());
+            return Err(
+                format_parts(tag, "", |a, _, dst| k::jp_locale_error(false, a, code, dst))
+                    .ok_or("invalid locale diagnostic")?,
+            );
         }
     }
     for name in f.calendars.unwrap_or_default() {

@@ -1,7 +1,7 @@
 // Typed fields are opaque until rustc resolves them. K drives the calls,
 // the Rust arms only borrow the corresponding member or construct Self.
 fn actions(fields:&[Field], planned:bool, variant:bool) -> (TokenStream,TokenStream) {
-    let flags:Vec<u8>=fields.iter().map(|f|u8::from(f.explicit_tag)+2*u8::from(f.default)).collect();
+    let flags:Vec<u8>=fields.iter().map(|f|f.flags).collect();
     let mut puts=Vec::new();
     let mut gets=Vec::new();
     let mut locals=Vec::new();

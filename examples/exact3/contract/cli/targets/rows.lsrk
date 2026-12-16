@@ -1,0 +1,80 @@
+// The transport loan uses the module-schema frame reader. A child cursor
+// is either a valid row offset or MS_NONE, including after exhaustion.
+fn cli_pf_tag(s: Slice[u8], p: u32) -> u8:
+	if p==MS_NONE: return 255
+	return s[p+4]
+
+fn cli_pf_field(s: Slice[u8], p, i: u32) -> u32:
+	let tag=cli_pf_tag(s,p)
+	if tag<6 or tag>13: return MS_NONE
+	return ms_at(s:,p:,i:)
+
+fn cli_pf_first(s: Slice[u8], p: u32) -> u32:
+	return cli_pf_field(s:,p:,i: 0)
+
+fn cli_pf_second(s: Slice[u8], p: u32) -> u32:
+	return cli_pf_field(s:,p:,i: 1)
+
+fn cli_pf_next(s: Slice[u8], list, item: u32) -> u32:
+	if item==MS_NONE or list==MS_NONE: return MS_NONE
+	let end=ms_next(s:,p: item)
+	if end>=ms_next(s:,p: list): return MS_NONE
+	return end
+
+fn cli_pf_key(s: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	if cli_pf_tag(s,obj)!=7: return MS_NONE
+	var p=cli_pf_first(s,obj)
+	while p!=MS_NONE:
+		if ms_is(s:,p: cli_pf_first(s,p),text: key): return cli_pf_second(s,p)
+		p=cli_pf_next(s:,list: obj,item: p)
+	return MS_NONE
+
+fn cli_pf_pair(s: Slice[u8], obj, key: u32) -> u32:
+	if cli_pf_tag(s,obj)!=7: return MS_NONE
+	return ms_find(s:,list: obj,key:,field: 0)
+
+fn cli_pf_get(s: Slice[u8], obj, key: u32) -> u32:
+	return cli_pf_second(s,cli_pf_pair(s:,obj:,key:))
+
+fn cli_pf_contains(s: Slice[u8], list, key: u32) -> bool:
+	if cli_pf_tag(s,list)!=6: return false
+	return ms_find(s:,list:,key:,field: MS_NONE)!=MS_NONE
+
+fn cli_pf_nonempty(s: Slice[u8], p: u32) -> bool:
+	if cli_pf_tag(s,p)!=1: return false
+	return not ms_blank(s.tail(p+5).take(s.read_u32_le(p)-1))
+
+fn cli_pf_true(s: Slice[u8], p: u32) -> bool:
+	return cli_pf_tag(s,p)==3 and s[p+5]==1
+
+fn cli_pf_local(s: Slice[u8], p: u32) -> bool:
+	return cli_pf_tag(s,p)==1 and s.read_u32_le(p)>=7 and s.eq_at(p+5,b"local/")
+
+fn cli_pf_use(s: Slice[u8], p: u32) -> CliPackageUse:
+	return CliPackageUse(name: cli_pf_first(s,p),metadata: cli_pf_second(s,p),operations: cli_pf_field(s:,p:,i: 2))
+
+fn cli_pf_module(s: Slice[u8], p: u32) -> CliModuleRequirements:
+	return CliModuleRequirements(operations: cli_pf_first(s,p),config: cli_pf_second(s,p),slices: cli_pf_field(s:,p:,i: 2),target_refusals: cli_pf_field(s:,p:,i: 3),target_requirements: cli_pf_field(s:,p:,i: 4))
+
+fn cli_pf_operation(s: Slice[u8], p: u32) -> CliOperation:
+	return CliOperation(name: cli_pf_first(s,p),grants: cli_pf_second(s,p),alternatives: cli_pf_field(s:,p:,i: 2))
+
+// Refuse malformed maps before a lookup. Scalar payload bytes must never
+// be interpreted as another frame. ms_rows has already checked lengths.
+fn cli_pf_valid(s: Slice[u8]) -> bool:
+	if not ms_rows(s) or cli_pf_tag(s,0)!=8: return false
+	var p: u32=0
+	while p<s.len:
+		let tag=cli_pf_tag(s,p)
+		if tag>13: return false
+		if tag==7:
+			var pair=cli_pf_first(s,p)
+			while pair!=MS_NONE:
+				if cli_pf_tag(s,pair)!=8 or cli_pf_tag(s,cli_pf_first(s,pair))!=1: return false
+				if cli_pf_second(s,pair)==MS_NONE or cli_pf_field(s:,p: pair,i: 2)!=MS_NONE: return false
+				pair=cli_pf_next(s:,list: p,item: pair)
+		if tag>=6:
+			p+=5
+		else:
+			p=ms_next(s,p)
+	return true

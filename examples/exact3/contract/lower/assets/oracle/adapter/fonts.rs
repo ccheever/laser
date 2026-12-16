@@ -279,6 +279,73 @@ fn fold(x: &mut Expr) {
 }
 
 impl Lowerer<'_> {
+    // Convert only the transaction returned by Plan. The Rust owner
+    // assigns global IDs when applying these rows to the enclosing job.
+    fn publish_font(&mut self, name: &str, data: &str, rows: &[u32], count: u32) -> DeclaredFont {
+        let mut pool = vec![0; name.len() + data.len()];
+        let mut result = vec![0; 4 + 8 * (rows.len() / 9)];
+        let n = k::cl_assets_plan_family(
+            name.as_bytes(),
+            data.as_bytes(),
+            rows,
+            &mut pool,
+            &mut result,
+        )
+        .unwrap();
+        assert_ne!(n, u32::MAX);
+        assert_eq!(n, count);
+        let get = |r: &[u32]| std::str::from_utf8(&pool[r[0] as usize..r[1] as usize]).unwrap();
+        let mut faces = Vec::with_capacity(n as usize);
+        let mut declared = Vec::with_capacity(n as usize);
+        for r in result[4..4 + n as usize * 8].chunks_exact(8) {
+            faces.push(exact_plan::builder::Face {
+                source: get(r),
+                weight: [u16::try_from(r[2]).unwrap(), u16::try_from(r[3]).unwrap()],
+                stretch: [u16::try_from(r[4]).unwrap(), u16::try_from(r[5]).unwrap()],
+                italic: r[6] != 0,
+            });
+            declared.push((u16::try_from(r[7] >> 1).unwrap(), r[7] & 1 != 0));
+        }
+        let local = [self.b.font_family(get(&result), &faces)];
+        let kind = StackMemberKind::from_wire(u8::try_from(result[2]).unwrap()).unwrap();
+        let stack = self
+            .b
+            .font_stack(&[(kind, Some(local[result[3] as usize]))]);
+        DeclaredFont {
+            stack,
+            faces: declared,
+        }
+    }
+
+    fn publish_fallback(&mut self, ids: &[u32]) -> StacksId {
+        let mut members = vec![];
+        let mut ends = vec![];
+        let plan = self.b.plan();
+        for &id in ids {
+            for index in plan.stack(StacksId(id)).members.iter() {
+                let m = plan.stack_member(index);
+                members.push(
+                    u64::from(m.kind as u8) | (u64::from(m.family.map_or(u32::MAX, |f| f.0)) << 32),
+                );
+            }
+            ends.push(u32::try_from(members.len()).unwrap());
+        }
+        let mut selected = vec![0; ids.len()];
+        let n = k::cl_assets_plan_stack(&ends, &members, &mut selected).unwrap();
+        let list: Vec<_> = selected[..n as usize]
+            .iter()
+            .map(|&v| {
+                let kind = StackMemberKind::from_wire(v as u8).unwrap();
+                let family = (v >> 32) as u32;
+                (
+                    kind,
+                    (family != u32::MAX).then_some(exact_plan::FamiliesId(family)),
+                )
+            })
+            .collect();
+        self.b.font_stack(&list)
+    }
+
     pub(super) fn declare_fonts(
         &mut self,
         file: &File,
@@ -398,29 +465,9 @@ impl Lowerer<'_> {
                 rows.extend(row);
             }
             let count = k::cl_declare_fonts(text.as_bytes(), &mut rows).unwrap();
-            let faces: Vec<_> = rows
-                .chunks_exact(9)
-                .filter(|r| r[8] != 0)
-                .map(|r| exact_plan::builder::Face {
-                    source: &text[r[0] as usize..r[1] as usize],
-                    weight: [u16::try_from(r[3]).unwrap(), u16::try_from(r[4]).unwrap()],
-                    stretch: [u16::try_from(r[5]).unwrap(), u16::try_from(r[6]).unwrap()],
-                    italic: r[2] != 0,
-                })
-                .collect();
-            assert_eq!(faces.len(), count as usize);
-            let family = self.b.font_family(&family_name, &faces);
-            let stack = self
-                .b
-                .font_stack(&[(StackMemberKind::Family, Some(family))]);
-            self.font_stacks.insert(family_name.clone(), stack);
-            self.declared_fonts.insert(
-                family_name.clone(),
-                DeclaredFont {
-                    stack,
-                    faces: faces.iter().map(|f| (f.weight[1], f.italic)).collect(),
-                },
-            );
+            let font = self.publish_font(&family_name, &text, &rows, count);
+            self.font_stacks.insert(family_name.clone(), font.stack);
+            self.declared_fonts.insert(family_name, font);
         }
         Ok(())
     }
@@ -487,7 +534,6 @@ impl Lowerer<'_> {
             let Expr::Str(name, span) = x else { continue };
             let (cached, key) = self.entry(name, true);
             let mut ids = vec![];
-            let mut list = vec![];
             let names = if cached.is_none() {
                 members(name, *span, false)?
             } else {
@@ -508,23 +554,17 @@ impl Lowerer<'_> {
                         let member = &names[arg as usize];
                         let (single, display) = self.entry(member, false);
                         let id = single.unwrap_or_else(|| {
-                            let family = self.b.font_family(&display, &[]);
-                            let id = self
-                                .b
-                                .font_stack(&[(StackMemberKind::Family, Some(family))]);
+                            let id = self.publish_font(&display, "", &[], 0).stack;
                             self.font_stacks.insert(member.clone(), id);
                             id
                         });
                         ids.push(id.0);
-                        let plan = self.b.plan();
-                        let m = plan.stack_member(plan.stack(id).members.iter().next().unwrap());
-                        list.push((m.kind, m.family));
                     }
                     3 | 4 => {
                         let id = if cmd >> 32 == 3 {
                             StacksId(arg)
                         } else {
-                            self.b.font_stack(&list)
+                            self.publish_fallback(&ids)
                         };
                         self.font_stacks.insert(key, id);
                         break Some(id);

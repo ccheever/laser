@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_resource_tables.lsrk	19	1	<	<=	refused	0	for i in 0..<input.len:
+gm_resource_tables.lsrk	25	1	not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:)	false	refused	20	if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return 0xffffffff
+gm_resource_tables.lsrk	26	1	<	<=	refused	0	for j in 0..<table.live:
+gm_resource_tables.lsrk	41	1	<	<=	refused	0	for j in 0..<64: keys[count*64+j]=query[j]
+gm_resource_tables.lsrk	43	1	<	<=	refused	0	for i in 0..<count:
+gm_resource_tables.lsrk	44	1	not rows.push(GmOrderedRow(number: 0,start: i*64,count: 64,value: as_u64(i)))	true	refused	31	if not rows.push(GmOrderedRow(number: 0,start: i*64,count: 64,value: as_u64(i))): return 0xffffffff
+gm_resource_tables.lsrk	49	1	gm_order_find(table:,rows:,keys:,key:,edit old:)	false	refused	22	if gm_order_find(table:,rows:,keys:,key:,edit old:): slot=old.slot
+gm_resource_tables.lsrk	50	1	not gm_resources_fallback(compute:,slot:,count:)	false	refused	0	if not gm_resources_fallback(compute:,slot:,count:): return slot
+gm_resource_tables.lsrk	50	1	not gm_resources_fallback(compute:,slot:,count:)	true	refused	0	if not gm_resources_fallback(compute:,slot:,count:): return slot
+gm_resource_tables.lsrk	53	1	old.slot==count	true	refused	19	if old.slot==count: return count
+gm_resource_tables.lsrk	54	1	<	<=	refused	0	for i in 0..<32:
+gm_resource_tables.lsrk	55	1	!=	==	refused	31	if keys[old.slot*64+i]!=shader[i]: return count
+gm_resource_tables.lsrk	77	1	not gm_resources_bind(keys:,edit order:)	true	refused	0	if not gm_resources_bind(keys:,edit order:): return false
+gm_resource_tables.lsrk	77	1	false	true	SURVIVED	27	if not gm_resources_bind(keys:,edit order:): return false
+gm_resource_tables.lsrk	78	1	<	<=	refused	0	for i in 0..<items.len:
+gm_resource_tables.lsrk	82	1	not	(removed)	refused	35	if not gm_bound_append(edit rows: bindings,value: dst): return false
+gm_resource_tables.lsrk	83	1	not gm_group_append(edit rows: groups,value: GmGroupEntries(start: 0,count: bindings.len))	false	refused	0	if not gm_group_append(edit rows: groups,value: GmGroupEntries(start: 0,count: bindings.len)): return false
+gm_resource_tables.lsrk	83	1	not gm_group_append(edit rows: groups,value: GmGroupEntries(start: 0,count: bindings.len))	true	refused	0	if not gm_group_append(edit rows: groups,value: GmGroupEntries(start: 0,count: bindings.len)): return false
+gm_resource_tables.lsrk	98	1	not	(removed)	refused	36	if not gm_target_key_append(edit rows: targets,value: target): return 0
+gm_resource_tables.lsrk	101	1	has_fragment	false	refused	31	if has_fragment: key.fragment=1
+gm_resource_tables.lsrk	102	1	has_depth	true	refused	36	if has_depth: key.has_depth=1
+gm_resource_tables.lsrk	102	1	has_depth	false	refused	15	if has_depth: key.has_depth=1
+gm_resource_tables.lsrk	105	1	!=	==	refused	26	return gm_collection_key(seal:,vertex:,fragment:,has_fragment: stored.fragment!=0,samples: stored.samples,has_depth: stored.has_depth!=0,depth: stored.depth,targets:,edit dst:)
+gm_resource_tables.lsrk	121	1	not gm_order_edit(edit table:,edit rows:,keys:,key: candidate,erase: false,edit old:)	false	refused	25	if not gm_order_edit(edit table:,edit rows:,keys:,key: candidate,erase: false,edit old:): return 0xffffffff
+gm_resource_tables.lsrk	122	1	old.found	true	refused	27	if old.found: return 0xffffffff
+gm_resource_tables.lsrk	133	1	not gm_archive_state_append(edit rows: archives,value: GmArchiveState(kind:,collection: 0,native: 0,backing: 0,origin: 0,saved: 0))	false	refused	0	if not gm_archive_state_append(edit rows: archives,value: GmArchiveState(kind:,collection: 0,native: 0,backing: 0,origin: 0,saved: 0)): return 0xffffffff
+gm_resource_tables.lsrk	133	1	not	(removed)	refused	19	if not gm_archive_state_append(edit rows: archives,value: GmArchiveState(kind:,collection: 0,native: 0,backing: 0,origin: 0,saved: 0)): return 0xffffffff
+gm_resource_tables.lsrk	140	1	not	(removed)	refused	20	if not gm_pipeline_work_append(edit rows: work,value: row): return 0xffffffff
+gm_resource_tables.lsrk	140	1	not gm_pipeline_work_append(edit rows: work,value: row)	false	refused	0	if not gm_pipeline_work_append(edit rows: work,value: row): return 0xffffffff
+gm_resource_tables.lsrk	149	1	==	!=	refused	21	if archive.kind==1:
+gm_resource_tables.lsrk	149	1	archive.kind==1	false	refused	17	if archive.kind==1:
+gm_resource_tables.lsrk	149	1	archive.kind==1	true	refused	21	if archive.kind==1:
+gm_resource_tables.lsrk	152	1	not gm_prepared_append(edit rows: ready,value: item)	false	refused	0	if not gm_prepared_append(edit rows: ready,value: item): return 0xffffffff
+gm_resource_tables.lsrk	167	1	collect	false	refused	22	if collect:
+gm_resource_tables.lsrk	179	1	batch.archive!=0	false	refused	29	if batch.archive!=0:
+gm_resource_tables.lsrk	179	1	!=	==	refused	19	if batch.archive!=0:
+gm_resource_tables.lsrk	206	1	not gm_view_append(edit rows:,value: row)	false	refused	0	if not gm_view_append(edit rows:,value: row): return 2
+gm_resource_tables.lsrk	206	1	not	(removed)	refused	47	if not gm_view_append(edit rows:,value: row): return 2
+gm_resource_tables.lsrk	206	1	not gm_view_append(edit rows:,value: row)	true	refused	0	if not gm_view_append(edit rows:,value: row): return 2
+gm_resource_tables.lsrk	213	1	create	true	refused	22	if create: return 1

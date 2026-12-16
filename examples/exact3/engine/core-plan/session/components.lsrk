@@ -97,3 +97,57 @@ pub fn cp_session_forward(data: Slice[u8], edit msg: Slice[u64]) -> u32:
 	msg[3]=as_u64(target.curried.start)
 	msg[4]=as_u64(target.curried.len)
 	return 0
+
+// Stack words carry the request, current argument, end, number of
+// returned Values, group count and up to sixteen group ends. Each
+// caller supplies a range in lexical order. Hold the returned loans
+// until all enclosing actions resolve, then read the groups backwards.
+pub fn cp_session_curry(op: u32, arg, value: u64, edit seq: Slice[u64]) -> u32:
+	facets no_gc
+	if seq.len!=21 or seq[0]!=as_u64(op) or seq[4]>16: return 8
+	if op==0:
+		if seq[4]==16 or arg>0xffffffff or value>0xffffffff or arg+value>0x100000000: return 8
+		if value==0: return 0
+		seq[1]=arg
+		seq[2]=arg+value
+		seq[0]=1
+		return 1
+	if op>2 or seq[1]!=arg or arg>=seq[2] or value>1: return 8
+	if value==0:
+		seq[0]=as_u64(op)+2
+		return as_u32(seq[0])
+	if op==1:
+		seq[0]=2
+		return 2
+	if seq[4]>=16 or seq[3]>=0xffffffff0: return 8
+	seq[3]+=1
+	seq[1]+=1
+	if seq[1]<seq[2]:
+		seq[0]=1
+		return 1
+	seq[5+as_u32(seq[4])]=seq[3]
+	seq[4]+=1
+	seq[0]=0
+	return 0
+
+// The provider holds typed loans in evaluation order. The original
+// payload follows the entire prefix and retains its internal order.
+// The returned one-based ordinal refers to [evaluations, payload].
+pub fn cp_session_curry_loan(index, payload: u64, seq: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if seq.len!=21 or seq[0]!=0 or seq[4]>16 or index==0xffffffffffffffff: return 0
+	if index>=seq[3]:
+		if index-seq[3]>=payload: return 0
+		return index+1
+	var group=as_u32(seq[4])
+	var end=seq[3]
+	var offset=index
+	while group!=0:
+		group-=1
+		var start: u64=0
+		if group!=0: start=seq[4+group]
+		if start>=end: return 0
+		if offset<end-start: return start+offset+1
+		offset-=end-start
+		end=start
+	return 0

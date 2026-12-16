@@ -1,0 +1,84 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new
+from "boxes.lsrk" import GcLookBox, gc_box_empty, gc_box_fill
+from "until.lsrk" import GcLookTrack, GcUntil, GcUntilRule, gc_until_new, gc_look_until
+
+fn gc_until_track(i: u32) -> GcLookTrack:
+	if i==0: return GcLookTrack(start: 0, ticks: 0, phase: 0)
+	if i==1: return GcLookTrack(start: 2, ticks: 3, phase: 0)
+	if i==2: return GcLookTrack(start: 1, ticks: 9, phase: 0)
+	if i==3: return GcLookTrack(start: 5, ticks: 0, phase: 65535)
+	if i==4: return GcLookTrack(start: 18446744073709551615, ticks: 0, phase: 0)
+	if i==5: return GcLookTrack(start: 18446744073709551615, ticks: 0, phase: 1)
+	if i==6: return GcLookTrack(start: 18446744073709551614, ticks: 1, phase: 1)
+	return GcLookTrack(start: 0, ticks: 4294967295, phase: 1)
+
+@export_abi
+pub fn gc_until_trace(edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=148: return false
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var tracks: Arena[GcLookTrack]=arena_new(0)
+	if not tracks.push(gc_until_track(0)) or not tracks.push(gc_until_track(0)): return false
+	var box=gc_box_empty(1)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 38654705677): return false
+	var rule=gc_until_new(body: 0, remaining: 0)
+	let still=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	dst[0]=as_u64(still.status)
+	dst[1]=still.tick
+	rule=gc_until_new(body: 1, remaining: 0)
+	for i in 0..<64:
+		tracks[0]=gc_until_track(i/8)
+		tracks[1]=gc_until_track(i%8)
+		let end=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 2)
+		dst[2+2*i]=as_u64(end.status)
+		dst[3+2*i]=end.tick
+	for i in 0..<3:
+		rule=gc_until_new(body: 2, remaining: i)
+		for j in 0..<3:
+			let end=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+			dst[130+6*i+2*j]=as_u64(end.status)
+			dst[131+6*i+2*j]=end.tick
+	return true
+
+pub fn test_gc_look_deadlines() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64,148]=fixed_new()
+	if not gc_until_trace(edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0 or dst[1]!=0 or dst[2]!=1 or dst[3]!=0 or dst[23]!=10 or dst[9]!=6: return false
+	if dst[10]!=1 or dst[11]!=18446744073709551615 or dst[12]!=0 or dst[13]!=0: return false
+	if dst[14]!=0 or dst[15]!=0 or dst[17]!=4294967296: return false
+	if dst[18]!=1 or dst[19]!=5 or dst[67]!=18446744073709551615: return false
+	if dst[130]!=1 or dst[131]!=13 or dst[136]!=2 or dst[137]!=0 or dst[139]!=13: return false
+	return dst[143]==13 and dst[144]==2 and dst[145]==0 and dst[146]==1 and dst[147]==13
+
+pub fn test_gc_look_until_guard() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var tracks: Arena[GcLookTrack]=arena_new(0)
+	var box=gc_box_empty(7)
+	var rule=gc_until_new(body: 2, remaining: 1)
+	let empty=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	if rule.remaining!=1 or empty.status!=0 or empty.tick!=0: return false
+	var pool=gc_buffer_new(1)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 18446744073709551615): return false
+	rule=gc_until_new(body: 3, remaining: 0)
+	let unknown=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	if unknown.status!=3 or unknown.tick!=0: return false
+	rule=gc_until_new(body: 2, remaining: 0)
+	let all=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	if all.status!=1 or all.tick!=4294967295: return false
+	if not tracks.push(gc_until_track(1)) or not tracks.push(GcLookTrack(start: 0, ticks: 0, phase: 65536)): return false
+	rule=gc_until_new(body: 1, remaining: 0)
+	let none=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	if none.status!=0 or none.tick!=0: return false
+	let one=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 1)
+	if one.status!=1 or one.tick!=5: return false
+	let invalid=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 2)
+	if invalid.status!=3 or invalid.tick!=0: return false
+	box.look=8
+	let wrong=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	if wrong.status!=3 or wrong.tick!=0: return false
+	box.token=9
+	let stale=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: 0)
+	return stale.status==3 and stale.tick==0

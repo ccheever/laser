@@ -1,5 +1,4 @@
 seam	kind	rows waiting	lines waiting	state
-TxnJournal undo log and preimages	object	engine/core/src/journal.rs,engine/core/src/demand.rs,engine/core/src/layout_seam.rs,engine/core/src/sub_arena.rs,engine/core/src/slot.rs,engine/core/src/door.rs	4649	open
 CoreSession composition	object	engine/core/src/lib.rs,engine/core/src/stepped.rs,engine/core/src/document.rs,engine/core/src/window.rs,engine/core/tests/door_schedules.rs,engine/core/tests/door_schedules/subject.rs,engine/core/tests/layout_seam/font_range.rs,engine/core/tests/layout_seam/limits.rs,engine/core/tests/shipped_ir.rs	4625	open
 ComputedStyle and the cascade's rows	payload	engine/core/src/style_ir.rs,engine/core/src/style_ir/compute.rs,engine/core/src/layout_seam.rs,engine/core/src/layout_seam/runs.rs,engine/core/src/style_ir/named.rs,engine/core/src/style_ir/border_tests.rs	4285	published
 Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	storage	engine/core/src/scene_delta.rs,engine/core/src/shared.rs,engine/core/src/directory.rs,engine/core/src/ordered.rs,engine/core/src/splices.rs,engine/core/src/codec.rs,engine/core/src/scene_delta_styles.rs	3675	open
@@ -7,6 +6,7 @@ Text: Handle<String>, keys and names over Rust strings	payload	engine/core/src/s
 Layout driver and text measurer	object	engine/core/src/layout_seam/driver.rs,engine/core/src/layout_seam/session.rs,engine/core/src/layout_seam/points.rs,engine/core/src/layout_seam/runs.rs	1710	open
 Demand boundary values: CellId, DemandValue, Expr, RootKind, Bindings<T>	payload	engine/core/src/demand.rs,engine/core/src/demand/bindings.rs,engine/core/src/demand/phases.rs	1398	open
 Order tree page accounting and the allocator	storage	engine/core/src/order_tree.rs,engine/core/src/order_tree/storage.rs	1322	open
+TxnJournal undo log and preimages	object	engine/core/src/sub_arena.rs,engine/core/src/slot.rs	1319	published
 Keyed rows, fields and session glue	storage	engine/core/src/keyed.rs,engine/core/src/keyed/children.rs,engine/core/src/keyed/text.rs	1115	open
 Keyed caller closures and generic values	callback	engine/core/src/keyed/replace.rs,engine/core/src/keyed/tree.rs,engine/core/src/keyed/instances.rs	1063	open
 Slot usage map	map	engine/core/src/sub_arena.rs	976	open
