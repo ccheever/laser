@@ -101,3 +101,12 @@ and comparison references. Please expose the token pool, track and
 placement holds and canonical row spans together with the live wire
 cursor. The row-local code cannot mint those handles. No extra copy
 of a shared declaration is needed.
+
+### CSS payloads
+
+The renderer takes KsLineHeight and KsRelativeEntry, calls the shared
+environment hooks and borrows tree pairs through ks_comparison_find.
+The text arm of a comparison still needs an immutable authored string
+view. The current public accessor copies through Comparison::css.
+Please expose a single borrow of either the text span or the tree for
+the lifetime of a render operation.

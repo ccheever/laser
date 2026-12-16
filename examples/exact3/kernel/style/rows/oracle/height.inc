@@ -22,9 +22,10 @@ impl LineHeight {
     }
     pub fn css(self) -> String {
         let (tag, bits) = self.k_height();
-        let mut out = String::new();
-        css::append(&mut out, 29 + tag, [bits as u64, 0, 0, 0], None);
-        out
+        let v=laser_style::KsLineHeight{tag,valueBits:bits};
+        let mut dst=[0;192];
+        let n=laser_style::ks_rows_line_css(&v,&mut dst).unwrap();
+        String::from_utf8(dst[..n as usize].to_vec()).unwrap()
     }
 }
 fn k_value<'a>(v: &'a StyleValue<'_>) -> (u32, f64, &'a [u8]) {

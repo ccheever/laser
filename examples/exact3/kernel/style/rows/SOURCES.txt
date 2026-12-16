@@ -9,3 +9,4 @@ values.lsrk
 dispatch.lsrk
 borrow.lsrk
 palette.lsrk
+render.lsrk
