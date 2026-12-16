@@ -23,7 +23,7 @@ builds separate reference and K-backed cdylibs.
 
 Local harness and private checks use 285 lines, generated replay
 vectors use 96 and adapter sources use 28. The seven packages
-share 425 more lines in engine/core-products/oracle. These counts
+share 439 more lines in engine/core-products/oracle. These counts
 exclude compiler bindings and vendored dependencies. None counts as ported
 Rust. The runner takes LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE from the environment.
