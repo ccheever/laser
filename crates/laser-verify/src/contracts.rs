@@ -203,8 +203,7 @@ pub(crate) fn is_octagonal_contract_expr(expr: &PureExpr) -> bool {
 pub(crate) fn unfold_when_is_for_return(
     ens: &PureExpr,
     ret_val: Option<&PureExpr>,
-    locals: &[LocalDecl],
-    record_defs: &std::collections::BTreeMap<LocalId, PureExpr>,
+    record_defs: &std::collections::BTreeMap<LocalId, std::rc::Rc<PureExpr>>,
 ) -> Option<Option<PureExpr>> {
     let PureExpr::WhenIs {
         scrutinee,
@@ -222,7 +221,7 @@ pub(crate) fn unfold_when_is_for_return(
     }
     let rv = ret_val?;
     let resolved = match rv {
-        PureExpr::Local(lid, _, _) => record_defs.get(lid)?,
+        PureExpr::Local(lid, _, _) => record_defs.get(lid)?.as_ref(),
         other => other,
     };
     let PureExpr::SumLit {
@@ -244,50 +243,30 @@ pub(crate) fn unfold_when_is_for_return(
     if bindings.len() != rfields.len() {
         return None;
     }
-    let mut env: std::collections::BTreeMap<LocalId, PureExpr> = record_defs.clone();
-    // Look up locals by name for `WhenIs` pattern bindings, handling BOTH `Local` and `ByteStr`
-    // (because `lower_contract_expr` resolves bound vars in `WhenIs` to either `Local` or `ByteStr`)!
-    let mut name_env: std::collections::BTreeMap<String, PureExpr> = std::collections::BTreeMap::new();
-    for ((bname, _), fexpr) in bindings.iter().zip(rfields.iter()) {
-        let resolved_f = match fexpr {
-            PureExpr::Local(lid, _, _) => record_defs.get(lid).cloned().unwrap_or_else(|| fexpr.clone()),
-            other => other.clone(),
-        };
-        name_env.insert(bname.clone(), resolved_f.clone());
-        for l in locals {
-            if &l.name == bname {
-                env.insert(l.id, resolved_f.clone());
-            }
-        }
+    let mut env: std::collections::BTreeMap<LocalId, PureExpr> =
+        record_defs.iter().map(|(&k, v)| (k, (**v).clone())).collect();
+    for ((id, _), field) in bindings.iter().zip(rfields) {
+        env.insert(*id, field.clone());
     }
-    subst_record_fields(body, &env, &name_env).map(Some)
+    subst_record_fields(body, &env).map(Some)
 }
 
 fn subst_record_fields(
     expr: &PureExpr,
     env: &std::collections::BTreeMap<LocalId, PureExpr>,
-    name_env: &std::collections::BTreeMap<String, PureExpr>,
 ) -> Option<PureExpr> {
     match expr {
         PureExpr::Local(lid, _, _) => {
             if let Some(sub) = env.get(lid) {
-                return subst_record_fields(sub, env, name_env);
-            }
-            Some(expr.clone())
-        }
-        PureExpr::ByteStr(bs, _) => {
-            if let Ok(s) = std::str::from_utf8(bs) {
-                if let Some(sub) = name_env.get(s) {
-                    return subst_record_fields(sub, env, name_env);
-                }
+                return subst_record_fields(sub, env);
             }
             Some(expr.clone())
         }
         PureExpr::FieldGet { base, field_idx, .. } => {
-            let b_sub = subst_record_fields(base, env, name_env)?;
+            let b_sub = subst_record_fields(base, env)?;
             if let PureExpr::RecordLit { fields, .. } = b_sub {
                 let f = fields.get(*field_idx as usize)?;
-                subst_record_fields(f, env, name_env)
+                subst_record_fields(f, env)
             } else {
                 None
             }
@@ -295,14 +274,14 @@ fn subst_record_fields(
         PureExpr::RecordLit { record, fields, span } => {
             let mut nf = Vec::with_capacity(fields.len());
             for fe in fields {
-                nf.push(subst_record_fields(fe, env, name_env)?);
+                nf.push(subst_record_fields(fe, env)?);
             }
             Some(PureExpr::RecordLit { record: *record, fields: nf, span: *span })
         }
         PureExpr::Binary { op, lhs, rhs, ty, unchecked, site_id, span } => Some(PureExpr::Binary {
             op: *op,
-            lhs: Box::new(subst_record_fields(lhs, env, name_env)?),
-            rhs: Box::new(subst_record_fields(rhs, env, name_env)?),
+            lhs: Box::new(subst_record_fields(lhs, env)?),
+            rhs: Box::new(subst_record_fields(rhs, env)?),
             ty: *ty,
             unchecked: *unchecked,
             site_id: *site_id,
@@ -310,7 +289,7 @@ fn subst_record_fields(
         }),
         PureExpr::Unary { op, expr: inner, ty, unchecked, site_id, span } => Some(PureExpr::Unary {
             op: *op,
-            expr: Box::new(subst_record_fields(inner, env, name_env)?),
+            expr: Box::new(subst_record_fields(inner, env)?),
             ty: *ty,
             unchecked: *unchecked,
             site_id: *site_id,

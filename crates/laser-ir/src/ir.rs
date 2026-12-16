@@ -110,7 +110,7 @@ pub enum PureExpr {
         scrutinee: Box<PureExpr>,
         sum: SumId,
         variant: u32,
-        bindings: Vec<(String, Ty)>,
+        bindings: Vec<(LocalId, Ty)>,
         body: Box<PureExpr>,
         span: Span,
     },

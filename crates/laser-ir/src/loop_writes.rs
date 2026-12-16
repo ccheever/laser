@@ -12,7 +12,7 @@ pub fn visit_loop_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
 // @ref LLP 0041#array-values-in-argument-order — a write through a
 // view can change an earlier array value without changing its length.
 // Include nested loans even when a conditional short-circuits.
-pub(crate) fn visit_operand_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
+pub fn visit_operand_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
     visit(stmts, true, write);
 }
 
@@ -21,7 +21,10 @@ fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
     for s in stmts {
         if contents {
             match s {
-                FieldAssign { base, .. } => write(*base),
+                FieldAssign { base, .. }
+                | ArenaSet { arena: base, .. }
+                | PoolUpdate { pool: base, .. }
+                | CageStoreBarrier { cage: base, .. } => write(*base),
                 SliceStore { slice, .. }
                 | SliceTail {
                     slice,
@@ -109,11 +112,13 @@ fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
             }
             While { body, .. } => visit(body, contents, write),
             WithLock {
+                binding,
                 init_call,
                 out_dst,
                 body,
                 ..
             } => {
+                write(*binding);
                 if let Some(init) = init_call {
                     visit(std::slice::from_ref(init), contents, write);
                 }

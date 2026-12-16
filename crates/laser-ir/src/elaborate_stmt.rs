@@ -838,7 +838,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         });
     }
 
-    fn lower_pattern(
+    pub(crate) fn lower_pattern(
         &mut self,
         pat: &Pattern,
         sid: SumId,

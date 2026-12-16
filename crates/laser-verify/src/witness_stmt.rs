@@ -771,6 +771,9 @@ impl<'a> FnWitnessBuilder<'a> {
                                 && let Some((lo, hi)) = sc.bounds()
                             {
                                 self.emit_havoc_vars(&[(v, lo, hi)], &mut ah, &mut ao, &mut ab);
+                            } else if let Some(&v) = self.vmap.len_var.get(id) {
+                                let (lo, hi) = self.local_len_range(*id);
+                                self.emit_havoc_vars(&[(v, lo, hi)], &mut ah, &mut ao, &mut ab);
                             }
                         }
                         ab.extend(self.ser_stmts_with_exits(

@@ -768,41 +768,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 span,
             } => {
                 let sc = self.lower_contract_expr(scrutinee, allow_result);
-                let sid = match sc.ty() {
-                    Ty::Sum(s) => s,
-                    _ => SumId(0),
+                // @ref LLP 0043.012.002#revision — resolve both the
+                // nominal tag and the binding IDs just as in a match.
+                let Ty::Sum(sid) = sc.ty() else {
+                    self.elab.err("LSR0105", *span, "expected a sum in when-is", None);
+                    return PureExpr::Bool(false, *span);
                 };
-                let (vtag, bindings) = match pattern {
-                    Pattern::Variant { variant, bindings, .. } => {
-                        let vdef = self.elab.sums.get(sid.0 as usize).and_then(|s| {
-                            s.variants.iter().find(|v| v.name == *variant)
-                        });
-                        let tag = vdef.map(|v| v.tag).unwrap_or(0);
-                        let bs = bindings
-                            .iter()
-                            .enumerate()
-                            .map(|(i, b)| {
-                                let t = vdef
-                                    .and_then(|v| v.fields.get(i))
-                                    .map(|(_, t)| *t)
-                                    .unwrap_or(Ty::Hole);
-                                (b.clone(), t)
-                            })
-                            .collect();
-                        (tag, bs)
-                    }
-                    _ => (0, Vec::new()),
-                };
-                self.scopes.push(BTreeMap::new());
-                for (bname, bty) in &bindings {
-                    self.alloc_local(bname.clone(), *bty, false, false, false, ParamMode::In, *span);
+                if !matches!(pattern, Pattern::Variant { .. }) {
+                    self.elab.err("LSR0106", *span, "expected a named variant in when-is", None);
+                    return PureExpr::Bool(false, *span);
                 }
+                self.scopes.push(BTreeMap::new());
+                let (vtag, ids) = self.lower_pattern(pattern, sid, *span);
+                let bindings = ids.into_iter().map(|id| (id, self.locals[id.0 as usize].ty)).collect();
                 let b = self.lower_predicate(body, allow_result);
                 self.scopes.pop();
                 PureExpr::WhenIs {
                     scrutinee: Box::new(sc),
                     sum: sid,
-                    variant: vtag,
+                    variant: vtag.unwrap_or_default(),
                     bindings,
                     body: Box::new(b),
                     span: *span,

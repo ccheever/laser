@@ -2,6 +2,16 @@
 use crate::{IrFunction, IrStmt, LocalId, PureExpr};
 use std::collections::BTreeSet;
 
+impl PureExpr {
+    /// @ref LLP 0043.012.002#path-rule — a constructor may depend on a
+    /// mutable local even if that local has no numeric proof slot.
+    pub fn read_locals(&self) -> BTreeSet<LocalId> {
+        let mut out = BTreeSet::new();
+        collect_read_locals_expr(self, &mut out);
+        out
+    }
+}
+
 impl IrFunction {
     /// Locals used by emitted statements or entry checks.
     pub fn runtime_reads(&self) -> BTreeSet<LocalId> {

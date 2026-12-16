@@ -340,12 +340,8 @@ pub(crate) fn eval_pure_expr_with_site(
             if let Val::Sum(_, tag, fields) = sv {
                 if tag == *variant {
                     let mut env2 = env.to_vec();
-                    for (i, (bname, _)) in bindings.iter().enumerate() {
-                        if let Some(l) = f.locals.iter().rev().find(|l| l.name == *bname) {
-                            if let Some(fv) = fields.get(i) {
-                                env2[l.id.0 as usize] = fv.clone();
-                            }
-                        }
+                    for ((id, _), value) in bindings.iter().zip(fields) {
+                        env2[id.0 as usize] = value;
                     }
                     return eval_pure_expr_with_site(
                         module, body, f, &env2, result_val, trap_site,

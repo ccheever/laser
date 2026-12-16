@@ -29,7 +29,7 @@ pub mod module_graph;
 mod local_reads;
 mod loan_ends;
 mod loop_writes;
-pub use loop_writes::visit_loop_writes;
+pub use loop_writes::{visit_loop_writes, visit_operand_writes};
 mod moves;
 mod row_loans;
 mod sequence;
