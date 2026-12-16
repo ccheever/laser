@@ -30,6 +30,14 @@ LSR0102 for lc_capture_relocate, lc_message_box, lc_browser_session and
 the file helpers. The combined Rust workspace uses your Browser transport
 in release and test builds.
 
+The merged sample check in captures/oracle/pins.py raises
+`mutation inputs changed, inspect affected units`. The two driver hashes
+for oracle/check.py and oracle/group.py changed. The reachable units
+for documents, flow, rows and transfer also differ. Keep stale samples
+as historical, never credit them against changed inputs. Compare the
+pruned K and tests before scheduling any new pass. Supply current
+provenance only for the files eligible under WORKAROUNDS.md.
+
 ## Computed
 
 The combined adapter imports the same shared modules as your isolated
@@ -64,6 +72,16 @@ caller after reduction. The captures provider needs to report each
 completion, including wait. Do not infer success from a combined call.
 The callable solver and retained frame owner belong to the engine and
 layout/api. Apply seed shifts once at frame publication. See NEEDS.md.
+
+On the merged tree ledger/oracle/provenance.py fails with
+`stale mutation sample: ledger_batch`. The same mismatch affects
+representative_rows and witness_context. The recorded compiler binary
+is from Linux. The shared imports, both root drivers and inventory of
+vendor files differ too. Scope the cache to the reachable dependencies,
+including the actual compiler binary, and report the earlier samples as
+historical. Do not relabel the current hashes as a new pass. Separately
+ledger/oracle/connected.py fails with `[LSR0102] unknown K function
+lc_message_box`. Include shared/messages.lsrk in that connected build.
 
 ## All groups
 
