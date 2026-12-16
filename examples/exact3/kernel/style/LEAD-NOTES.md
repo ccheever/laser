@@ -607,6 +607,11 @@ across unknown-value skips. Keep the stock error carrier on failure.
 
 Use the projection import above and the relative selector for
 ks_style_props_set_resolved. Keep a source loan through each read.
+Select `hold_rows` for K-owned blocks of child handles. Use
+`ks_typed_rows_set` to detach and retain the new children and
+`ks_typed_rows_bind` to share a block or retire its last hold.
+Use separate tables for ordinary, cold, rare and animation rows.
+See [child holds](EXPORTS.md#shared-blocks-of-typed-child-handles).
 For with_rows pin the host Arc, detach the edited block, acquire all
 replacement children and stage kept colors and relative handles before
 changing either mask. Roll back the staged holds on failure. Keep

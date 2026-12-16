@@ -1186,3 +1186,27 @@ first compact position. Composite spans carry a nonzero reference count.
 The result uses the storage group's compact order. All ones is failure.
 The 20 child projections in `shared/oracle/equivalence.rs` illustrate
 the field encoding. A producer must supply the complete active arm.
+
+## Shared blocks of typed child handles
+
+Select `hold_rows`. Each table has one fixed width from `initial`.
+Pass a separate table per block class. Every column contains either
+a live child index or 0xffffffff for no child. Child records are
+KsRows spans in one stable arena. Their reference counts include
+each occupied physical column once, plus every external hold. Keep
+one hold per occupied default column for the lifetime of the table.
+
+Use `ks_typed_rows_at` to read, `ks_typed_rows_bind` to share a
+source or release an owner with source 0xffffffff, and
+`ks_typed_rows_set` to detach if needed and replace one column.
+The read returns status in the high word and the handle in the low
+word. Edits return 0 on success, 1 for exhausted capacity, 2 for
+invalid owner or column and 3 for stale references. Serialize edits
+and keep all inputs fixed through each operation. On refusal a
+retry sees the original block and child counts.
+
+Use `ks_row_child_acquire` before retaining a borrowed result past an
+edit, and `ks_row_child_release` to drop that reference. A zero count
+makes a slot unavailable for reads until its payload owner reuses it.
+Keep the comparison and color owners pinned until the payload retires.
+The block functions never observe direct mutations through a host Arc.

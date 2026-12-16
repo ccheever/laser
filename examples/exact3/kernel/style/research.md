@@ -2233,3 +2233,22 @@ callback entries. All 31 open entries concern dependencies in NEEDS.md.
 These counts describe the interface. The integrated group adapters
 still retain child values, comparisons, callbacks and direct writes.
 No file advanced in the aggregate from publication alone.
+
+## Reference counts on typed block edits
+
+The hold_rows selector composes the existing scalar block functions
+with KsRows child holds. A physical column owns one reference. Sharing
+a block leaves its children alone. A detach stages all replacement
+holds and undoes the prefix in reverse on refusal. Releasing the last
+owner checks repeated handles before dropping any of them.
+
+The reference model uses Rust Arc arrays containing optional Arc
+children. Twelve runs of 48 edits compare selected values and all
+block and child reference counts after every operation. These are
+ownership model tests. The original generated style still uses its
+host Arcs. Two additional tests cover invalid owners, stale slots,
+overflow, insufficient free blocks and repeated children. All 14
+tests passed native O3, ASan plus UBSan, Pilot and Node Wasm.
+Disabling detach failed 13. Three bounds and error priority changes
+survived the first sweep. The additional stale-slot cases refused
+all 40 changes on the fast stage.

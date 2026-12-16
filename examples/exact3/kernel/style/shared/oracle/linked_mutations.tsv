@@ -33,3 +33,4 @@ arc_ranges	same_answer	let at=calls*5	let at=calls*0
 family	lost_stack_id	pos: q,v: as_u64(id)	pos: q,v: as_u64(id)+1
 dispatch	omit_newline	if req.op==9: status=2	if req.op==8: status=2
 equivalence	compare_handle	if a.len!=b.len: return 0	if left.payload==right.payload: return 1
+hold_rows	forget_detach	if slot!=KS_NO_BLOCK and counts[slot]==1:	if slot!=KS_NO_BLOCK and counts[slot]>=1:
