@@ -113,3 +113,19 @@ inputs are in commit cdea6a9d7c. The new samples used the K and replay
 inputs in 22c45d9e45. Later tests of remaining changes are identified
 in oracle/rechecks.tsv. The check never uses cached samples to skip
 its own mutation list.
+
+## Results
+
+The full macOS check passed 176 Rust vectors and 21 private cases on
+each arm and Wasm. All 48 listed mutations were refused, including PM4.
+Each of the five generators made 1,000,000 comparisons on macOS arm64
+and again in translated x86-64 Linux user space. The Linux probe also
+checked all eight tie words against the generated K C. Its raw output,
+build details and hashes are in oracle/linux-x86_64.json. The Linux
+check used the stock workspace with the generator as an additional
+binary and the same K release C as the macOS check.
+
+Both unmodified test runs had 53 passes, one ignored browser test and
+one failure in display_lists_draw_exact2s_pixels. Both the 1x and 2x
+hidden fixtures matched unexpectedly. The full command exits zero
+on this agreement. No dependent exists for rung 3.

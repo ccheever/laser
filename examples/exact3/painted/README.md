@@ -114,13 +114,13 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 835 |
+| Rust oracle and generator, excluding bench | 844 |
 | Benchmark | 52 |
-| Rust adapter | 424 |
-| Python adapter including embedded Rust | 58 |
-| Python harness, replay and entry probe | 405 |
+| Rust adapter | 426 |
+| Python adapter including embedded Rust | 126 |
+| Python harness, replay and entry probe | 447 |
 | Wasm runners | 27 |
-| K replay and private checks | 244 |
+| K replay and private checks | 281 |
 
 ## Recorded run
 
@@ -128,11 +128,11 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 176 Rust vectors and
-17 private cases through all three test arms
-and Wasm. All 44 hand-selected faults were refused.
+21 private cases through all three test arms
+and Wasm. All 48 hand-selected faults were refused.
 The separate kmutate runs refused 235 of 240 changes initially.
-Follow-up tests caught 0 more. The remaining 5 are equivalent.
-The negative controls detected 5 adapter bypasses.
+Follow-up tests caught 3 more. The remaining 2 are equivalent.
+The negative controls detected 5 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|
@@ -150,6 +150,6 @@ The independent Wasm mutation replay also runs 2 supplemental checks in oracle/g
 
 | Children | Rust read ns | K painted_read ns |
 |---:|---:|---:|
-| 1,000 | 634,958 | 148,291 |
-| 4,000 | 3,087,000 | 528,250 |
-| 16,000 | 18,055,333 | 2,270,292 |
+| 1,000 | 761,708 | 163,292 |
+| 4,000 | 3,745,833 | 515,208 |
+| 16,000 | 100,531,417 | 5,269,375 |

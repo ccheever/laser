@@ -168,6 +168,6 @@ entry coverage only. The ordinary replay used the uninstrumented build.
 572 residual and 483 on wasm32 with
 572 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-1,066,166 ns in Rust and 2,011,583 ns in K. The separate single-sided
-processes peaked at 2,031,616 and 2,048,000 bytes of RSS
+4,894,625 ns in Rust and 4,055,916 ns in K. The separate single-sided
+processes peaked at 2,048,000 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.
