@@ -45,7 +45,10 @@ def probes(work, flags, bench):
 def omissions(work, flags):
     # Mark the generated binding only after its C status check succeeds.
     binding = (work/'abi/integration.rs').read_text()
-    entries = re.findall(r'^pub fn (gc_\w+)\(', Path('numbers.lsrk').read_text(), re.M)
+    entries = sorted(set(re.findall(r'\bgc_(?:data|integration)_\w+',adapter())))
+    exported = [name for file in ('numbers.lsrk','debug.lsrk')
+                for name in re.findall(r'^pub fn (gc_\w+)\(', Path(file).read_text(), re.M)]
+    assert entries == sorted(exported)
     def trace(m):
         if m[1] not in entries:
             return m[0]

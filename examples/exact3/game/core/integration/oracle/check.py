@@ -101,6 +101,8 @@ evidence['compiler_sha256']=digest(Path(laser))
 evidence['lean_checker_sha256']=digest(Path(os.environ['LASER_LEAN_CHECK']))
 detail, suites = accept(work,game,core,flags,prelude,laser)
 evidence['rungs']['2']['fixtures']=detail
+import formatter
+evidence['rungs']['2']['formatter']=formatter.run(work,core,flags,laser,pin)
 import flight
 evidence['rungs']['2']['drift']=flight.run(work,core,flags,prelude,laser,pin)
 from contracts import finish

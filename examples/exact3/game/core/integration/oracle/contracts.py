@@ -45,6 +45,7 @@ def altered_returns(work, flags):
     import re
     source=(work/'abi/integration.rs').read_text()
     changes={
+        'gc_integration_debug': 'out_ret=0;',
         'gc_data_encode': 'dst[0]^=1;',
         'gc_data_decode': 'out_ret.ty^=1;',
         'gc_data_shape': 'out_ret^=5;',
@@ -54,7 +55,7 @@ def altered_returns(work, flags):
     observed=[]
     def fault(m):
         name=m[1]
-        key=name.rsplit('_',1)[0]
+        key=name if name in changes else name.rsplit('_',1)[0]
         if key not in changes:
             return m[0]
         observed.append(name)

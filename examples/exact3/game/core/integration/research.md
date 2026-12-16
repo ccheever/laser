@@ -116,3 +116,18 @@ from Rust's first displacement, a zero dot product and crossing counts
 distinguished both strict tests. Only changing whether a discarded
 pure roll runs still survives. The stream version is stateful and the
 same omission changes subsequent rows.
+
+## Root formatting
+
+The number adapter delegates Debug to gc_integration_debug. K emits
+the tuple name, digits, sign, radix prefix, line breaks and padding.
+The host lends the fill character and a buffer and writes the returned
+UTF-8 to Formatter. The formatter's debug hex flags are only accessible
+through the deprecated flags method on Rust 1.100.1. Test their mapping
+against stock derives on every run. The oracle also checks a 65,535
+character width, a multibyte fill and one-byte-short output loans.
+
+The original sweep was replayed unchanged before adding debug.lsrk.
+The receipt keeps its original hash, pin and command. Individual hashes
+from that replay bind the same test and source inputs. The independent
+formatter, Drift and game fixture sweeps use Wasm first.

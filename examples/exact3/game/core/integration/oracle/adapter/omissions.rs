@@ -10,6 +10,12 @@ fn main() {
         ($name:ident, $id:literal, $n:expr) => {{
             let x = $name($n);
             let original = stock::$name($n);
+            let shown = if skip == "gc_integration_debug" {
+                format!("{original:?}")
+            } else {
+                format!("{x:?}")
+            };
+            assert_eq!(shown, format!("{original:?}"));
             let expected = data::encode(&original);
             let bytes = if skip == concat!("gc_data_encode_", $id) {
                 data::encode(&original)
