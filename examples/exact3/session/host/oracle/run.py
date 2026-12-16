@@ -229,8 +229,8 @@ def main():
     names = fast.names_in(data)
     assert len(names) == cases
     metadata = fast.manifest(version, suite)
-    proof = Path("oracle/faults.json")
-    previous = json.loads(proof.read_text()) if proof.exists() else {}
+    proof_path = Path("oracle/faults.json")
+    previous = json.loads(proof_path.read_text()) if proof_path.exists() else {}
     archive = fast.verify_samples()
     cached = previous.get("manifest") == metadata
     report[phase] = dict(cached=cached, archived_samples=archive,
