@@ -208,7 +208,7 @@ and a separate Rust control. A noisy tie is inconclusive. Keep Rust.
 
 ## Longer batches
 
-[observed] The [nine new triples](baseline.json) use the same joined
+[observed] The [nine longer triples](oracle/pre-audit-baseline.json) use the same joined
 library source digest as the differential. The stock API is the shipping
 Rust implementation. The overlay uses those same public calls with
 generated bindings and no tracing. The comparison includes parsing,
@@ -259,9 +259,9 @@ of the joined style library.
 
 [observed] The generated binding for a single Slice[u8] uses
 `u32::try_from(s.len())` on the native target. The adapter retries
-with the exact requested length. The transport cannot accept an input
-or expanded CSS result larger than u32::MAX bytes. Its unwrap would
-panic on such a binding error. A multipart grammar and text owner
+with the exact requested length if it fits. The transport cannot accept an input
+or expanded CSS result larger than u32::MAX bytes. The initial test adapter unwrapped
+the binding error. See the updated checks below. A multipart grammar and text owner
 would need to handle splits within identifiers, numbers and UTF-8.
 This remains outside the single-slice coverage claim.
 
@@ -291,3 +291,72 @@ The unchanged regression failed with lower-attr-value for that
 substitution and separately for a missing grammar link. The original
 default-result probes still run in the method and vector checks.
 Use those comparisons to detect a wrong range on success.
+
+## Pre-audit checks on December 16
+
+[observed] Update 7 was current in the lane. The command
+`laser --version` reported the full commit matching K_PIN.
+The older revision in the opening paragraph of the steering note
+was superseded by its instruction to use the current environment.
+The silent findings report lists two false alarms for kernel/style,
+no confirmed errors and no unchecked invariants. In the four production
+modules, the arithmetic literals in range.lsrk are binary64. Binary32
+inputs come from decoded bits.
+
+[observed] [The standalone build](build.json) ran with RUST_TREE,
+EXACT3_BASE and LANE_ROOT unset. Its joined source digest matches
+the full differential and the [new timing run](baseline.json).
+The tool now obtains the commit from the running compiler. The
+lead's combined diagnostic still calls git rev-parse. A scratch
+copy with Git metadata available reproduced the same
+[StyleValue failure](oracle/combined-failure.json).
+
+[observed] The ten generated comparisons now run alongside all Unicode
+scalars around the word auto, checked against the pinned Rust parser.
+The geometry comparison includes 600 named offset pairs and 400
+placements. It covers nonfinite values and changes of sign at zero.
+Each NaN result must be a NaN. Other results match on every bit.
+The fixed replay and [private checks](boundaries.json) still use
+unchanged K implementations. The latter now check grammar refusal
+before capacity retry and the exact size response for 2^32 bytes.
+Three optimized Rust tests exercise the real conversion helper with
+synthetic size responses, without allocating a 4 GiB buffer.
+
+[inferred] The coverage ledger should describe the full Rust input
+domain. The earlier complete labels assumed that the portable slice
+contract was the entire domain. A valid declaration padded with
+whitespace can exceed that length on a 64-bit Rust host. The bridge
+refuses such a parse and a too-large retry before allocating. An
+oversized manually constructed Rust value still has no way to request
+a chunked CSS write or membership test. All three files keep rung 3
+for the exercised calls and remain partial for multipart text.
+
+[observed] Rust publishes the grammar word with atomics. K determines
+the word, checks its validity and controls grammar admission. The
+optional name and clock getters now call K even on an absent value.
+The closure in AnimationRange::place may capture state. The function
+parameter form in Update 6 requires a known same-module function and
+cannot capture. The K request sequence retains call order and the
+choice of intervals. The host performs only the foreign callback.
+The bindings contain no serde decoding or serialization.
+
+### Repeat measurements
+
+[observed] The [new nine triples](baseline.json) include the checked
+size conversion in the overlay. The Rust implementation is unchanged.
+The percentage columns give medians of paired changes and their
+observed ranges.
+
+| Workload | Calls per sample | Rust ns/call | Overlay ns/call | Paired change | Observed range | Rust control |
+|---|---:|---:|---:|---:|---:|---:|
+| Parse, CSS and drop | 1,120,000 | 82.56 | 113.06 | +43.4% | +0.7% to +124.0% | +1.8% |
+| Place | 8,000,000 | 1.88 | 12.06 | +536.9% | +217.8% to +1,078.5% | −7.9% |
+
+[observed] Median process peak RSS was 2,949,120 bytes stock and
+2,637,824 bytes overlay for parsing. Placement measured 2,555,904
+and 2,572,288 bytes respectively. Rust control changes ranged from
+−21.0% to +34.5% for parsing and −60.2% to +331.9% for placement.
+
+[inferred] Retain Rust. All measured pairs favored it, with substantial
+variation on this shared machine. These samples cannot establish the
+cost of each boundary operation or an improvement over the last run.

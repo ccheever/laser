@@ -28,6 +28,10 @@ fi
 case ${1:-} in
     combined)
         # The lead's driver publishes in its own source directory.
+        # This optional upstream driver still resolves its pin through Git.
+        if repo=$(git rev-parse --absolute-git-dir 2>/dev/null); then
+            export GIT_DIR="$repo"
+        fi
         copy=$(mktemp -d "$TMPDIR/combined.XXXXXXXX")
         python3 -B -c 'import shutil,sys; shutil.copytree(".", sys.argv[1]+"/style",ignore=shutil.ignore_patterns(".git","target","__pycache__"))' "$copy"
         cd "$copy/style"

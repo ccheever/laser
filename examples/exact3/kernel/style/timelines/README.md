@@ -106,7 +106,9 @@ environment supplies none. Production and test sources remain untouched.
 - Use `./check.sh build` for the [joined library](build.json) without Rust
   sources, `./check.sh slice` for a shorter [replay](slice.json),
   or `./check.sh bench` for [timing and memory](baseline.json).
-  `./check.sh combined` delegates to the lead's cross-group check.
+  The optional `./check.sh combined` runs the lead's cross-group check
+  on a scratch copy. That separate upstream command still requires
+  a Git checkout to resolve its pin.
   Its last failure is [recorded separately](oracle/combined-failure.json).
 
 The adapter Rust in oracle/time.rs, range.rs and scroll.rs totals 261
