@@ -1,3 +1,5 @@
+from "candidate.lsrk" import CeProjectionRank
+
 // Trim the common prefix and suffix without letting them overlap.
 @export_abi
 pub fn ce_projection_structure(old,new: Slice[u32]) -> u64:
@@ -91,7 +93,7 @@ pub fn ce_projection_change(updates,starts,index,fresh: Slice[u32], count: u32, 
 	facets no_gc, fuel
 	if fresh.len%4!=0 or index.len%4!=0: return 2
 	if order.len<updates.len or order.len-updates.len<count: return 1
-	var edits: Arena[CeProjectionPlace]=arena_new(0)
+	var edits: Arena[CeProjectionRank]=arena_new(0)
 	for i in 0..<updates.len:
 		let old=updates[i]
 		let loc=ce_projection_holder(index:, i: old)
@@ -101,15 +103,11 @@ pub fn ce_projection_change(updates,starts,index,fresh: Slice[u32], count: u32, 
 			run=as_u32(loc>>32)-1
 			if run>=starts.len: return 2
 			pos=as_u64(starts[run])*2
-		let entry=CeProjectionPlace(position: pos, run:, offset: as_u32(loc), item: i)
-		if not edits.push(entry): return 1
-		var j=i
-		while j>0:
-			let prior=edits.at(j-1)
-			if not ce_projection_before(a: entry, b: prior): break
-			edits[j]=prior
-			j-=1
-		edits[j]=entry
+		// Order by the same tuple as Built::place. Keep the input
+		// ordinal as the last key for repeated updates.
+		let minor=(as_u64(run)<<32)|as_u64(as_u32(loc))
+		if not edits.push(CeProjectionRank(major: pos, minor:, ordinal: i)): return 1
+	ce_projection_rank(edit rows: edits)
 	var next: u32=0
 	var written: u32=0
 	let runs=fresh.len/4
@@ -118,11 +116,12 @@ pub fn ce_projection_change(updates,starts,index,fresh: Slice[u32], count: u32, 
 		let a=fresh[4*k+2]
 		let b=fresh[4*k+3]
 		if run>=starts.len or b<a or b>count: return 2
-		let boundary=CeProjectionPlace(position: as_u64(starts[run])*2, run:, offset: fresh[4*k+1], item: 0)
+		let position=as_u64(starts[run])*2
+		let minor=(as_u64(run)<<32)|as_u64(fresh[4*k+1])
 		while next<edits.len:
 			let item=edits.at(next)
-			if not ce_projection_before(a: item, b: boundary): break
-			order[written]=item.item
+			if item.major>position or (item.major==position and item.minor>=minor): break
+			order[written]=item.ordinal
 			written+=1
 			next+=1
 		if b-a>count-(written-next): return 2
@@ -132,7 +131,7 @@ pub fn ce_projection_change(updates,starts,index,fresh: Slice[u32], count: u32, 
 	if written-next!=count: return 2
 	while next<edits.len:
 		let item=edits.at(next)
-		order[written]=item.item
+		order[written]=item.ordinal
 		written+=1
 		next+=1
 	return 0

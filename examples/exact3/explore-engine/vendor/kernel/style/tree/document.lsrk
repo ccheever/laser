@@ -1,0 +1,40 @@
+// The settings owner lives for the lifetime of the tree. Env may be
+// replaced independently and has its own copy of the current rem basis.
+@export_abi
+fn ks_tree_settings() -> KsTreeSettings:
+	return KsTreeSettings(rootFontBits: 0x41800000,displayScaleBits: 0x3f800000)
+
+// Result 1 requests a scale-only refresh. Result 2 copies the root
+// to both typed carriers and retires the old iOS cache before refresh.
+// A refusal has no side effects. FontSize is bit 64 in this schema.
+@export_abi
+fn ks_tree_configure(edit settings: KsTreeSettings,edit mask: Slice[u64],root: bool,px: f32) -> u32:
+	let change=ks_tree_setting(root:,n: px)
+	if change==0 or mask.len!=4: return 0
+	if not root:
+		settings.displayScaleBits=f32_to_bits(px)
+		return 1
+	settings.rootFontBits=f32_to_bits(px)
+	if change==2: mask[1]=mask[1]&(~as_u64(1))
+	else: mask[1]=mask[1]|1
+	return 2
+
+// Project a single source row. Empty sources never acquire a hold.
+// This is also the mask supplied to the external typed copy routine.
+@export_abi
+fn ks_tree_transfer(id: u32,source: Slice[u64],edit selected: Slice[u64]) -> bool:
+	if id>=256 or source.len!=4 or selected.len!=4: return false
+	let at=id>>6
+	let bit=as_u64(1)<<(id&63)
+	if (source[at]&bit)==0: return false
+	for i in 0..<4: selected[i]=0
+	selected[at]=bit
+	return true
+
+// Include this result and either continue or finish. The query and the
+// property are both borrowed, so a missing string differs from empty.
+@export_abi
+fn ks_tree_match_step(first,present: bool,text,query: Slice[u8]) -> u32:
+	if not ks_tree_matches(present:,s: text,query:): return 0
+	if first: return 2
+	return 1

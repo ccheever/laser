@@ -1,0 +1,84 @@
+// Relative entries are sorted by schema bit. Each handle is a slot
+// in the old table (0..255) or a loan from the source (256..511).
+// Validate both tables before changing the destination plan.
+fn ks_relative_sorted(keys: Slice[u32]) -> bool:
+	for i in 0..<keys.len:
+		let id=keys[i]
+		if id>=256: return false
+		if i!=0 and keys[i-1]>=id: return false
+	return true
+
+fn ks_relative_has(mask: Slice[u64],id: u32) -> bool:
+	return (mask[id>>6]&(as_u64(1)<<(id&63)))!=0
+
+@export_abi
+pub fn ks_relative_copy(old,source: Slice[u32],mask: Slice[u64],edit plan: Slice[u32]) -> u32:
+	facets fuel
+	if mask.len!=4 or plan.len<256: return 0xffffffff
+	if not ks_relative_sorted(keys: old) or not ks_relative_sorted(keys: source): return 0xffffffff
+	var left: u32=0
+	var right: u32=0
+	var count: u32=0
+	// Each step consumes at least one distinct schema bit.
+	for step in 0..<256:
+		if left==old.len and right==source.len: break
+		var a: u32=256
+		var b: u32=256
+		if left<old.len: a=old[left]
+		if right<source.len: b=source[right]
+		if a<=b:
+			if not ks_relative_has(mask:,id: a):
+				plan[count]=left
+				count+=1
+			left+=1
+		if b<=a:
+			if ks_relative_has(mask:,id: b):
+				plan[count]=256+right
+				count+=1
+			right+=1
+	return count
+
+// Tags 0..7 use the frozen Rust declaration order. Tag 8 is the absent value.
+// Only two comparison expressions need an answer from their interner.
+// Ordinary factors compare by IEEE equality, including opposite zeros.
+@export_abi
+pub fn ks_relative_equal(left,right: KsRelativeEntry,sameExpression: bool) -> bool:
+	if left.row!=right.row or left.unit!=right.unit: return false
+	if left.unit==8: return true
+	if left.unit>8: return false
+	if left.unit==7:
+		if not sameExpression: return false
+	else if left.argument!=right.argument: return false
+	return f32_from_bits(left.valueBits)==f32_from_bits(right.valueBits)
+
+// Only the LineHeight codec reads explicit pixels in text form.
+// Return the required byte count, or zero to send the widened scalar.
+@export_abi
+pub fn ks_style_props_pixels(id,bits: u32,edit dst: Slice[u8]) -> u64:
+	if id!=69: return 0
+	let n=f32_to_f64(f32_from_bits(bits))
+	// Widened f32 has at most 44 leading fractional zeros and 17
+	// significant digits. Stage the entire text so a short buffer
+	// receives the exact prefix even across the two-byte suffix.
+	var line: FixedArray[u8,96]=fixed_new()
+	let p=num_float(edit dst: line.as_mut_slice(),pos: 0,bits: f64_to_bits(n),mode: 0,frac: 0)
+	let size=num_bytes(edit dst: line.as_mut_slice(),pos: p,s: b"px")
+	for i in 0..<as_u32(size):
+		if i>=dst.len: break
+		dst[i]=line[i]
+	return size
+
+// Result of the row codec is 0 refused or 1 admitted. If the row
+// already has a value, ask for its typed comparison. Resume with 2
+// for equal or 3 for different. Only action 2 publishes the copy mask.
+// Copy resolved values without touching the authored relative rows.
+@export_abi
+pub fn ks_style_props_set_resolved(id: u32,mask: Slice[u64],result: u32,edit selected: Slice[u64]) -> u32:
+	if id>=256 or mask.len!=4 or selected.len!=4: return 0
+	if result==0 or result>3: return 0
+	if ks_relative_has(mask:,id:):
+		if result==1: return 1
+		if result==2: return 0
+	for i in 0..<4: selected[i]=0
+	selected[id>>6]=as_u64(1)<<(id&63)
+	return 2

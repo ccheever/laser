@@ -1,0 +1,68 @@
+from "records.lsrk" import PlanAsm, PlanCodePatch, PlanCode, PlanText
+from "builder.lsrk" import plan_asm_new, plan_asm_call, plan_asm_bind_local, plan_asm_load_local, plan_asm_drop_local, plan_asm_record, plan_asm_finish
+from "builder.lsrk" import plan_builder_code
+
+// Append one uninterned write instruction. The low word counts
+// bytes and the high word requests a new local at the original span.
+@export_abi
+pub fn cl_col_assemble(command, conversion: u32, edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let state=plan_asm_new()
+  var bytes: Arena[u8]=arena_new(0)
+  var bind=false
+  if command==33:
+    if not plan_asm_call(state:, edit dst: bytes, value: conversion): return 0
+  else if command==37:
+    if not plan_asm_bind_local(state:, edit dst: bytes): return 0
+    bind=true
+  else if (command&255)==38:
+    if not plan_asm_load_local(state:, edit dst: bytes, value: command>>8): return 0
+  else if command==39:
+    if not plan_asm_drop_local(state:, edit dst: bytes): return 0
+  else:
+    return 0
+  if bytes.len>dst.len: return 0
+  for i in 0..<bytes.len:
+    dst[i]=bytes.at(i)
+  return (as_u64(as_u32(bind))<<32)|as_u64(bytes.len)
+
+// Take the live writer after the final argument, including any branch
+// fixups from the generic expression visitor. Only the complete record
+// body with one Return may enter the builder's intern table.
+@export_abi
+pub fn cl_col_record(ty: u32, prefix: Slice[u8], positions: Slice[u64], fixups: Slice[u32], pool: Slice[u8], parts: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if ty==CL_NONE or fixups.len%2!=0 or parts.len%2!=0: return 0
+  var state=plan_asm_new()
+  var body: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  for i in 0..<prefix.len:
+    if not body.push(prefix[i]): return 0
+  for i in 0..<positions.len:
+    let p=positions[i]
+    if p>as_u64(prefix.len)+1 or not labels.push(p): return 0
+  for i in 0..<fixups.len/2:
+    let at=fixups[2*i]
+    if at>prefix.len or prefix.len-at<4: return 0
+    if not patches.push(PlanCodePatch(at:, label: fixups[2*i+1])): return 0
+  state.labels=labels.len
+  state.patches=patches.len
+  if not plan_asm_record(state:, edit dst: body, value: ty): return 0
+  if not plan_asm_finish(edit state:, edit dst: body, labels:, patches:): return 0
+  if dst.len<body.len: return 0
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  for i in 0..<pool.len:
+    if not code.push(pool[i]): return 0
+  for i in 0..<parts.len/2:
+    let at=parts[2*i]
+    let n=parts[2*i+1]
+    if at>pool.len or n==0 or n>pool.len-at: return 0
+    if not index.push(PlanText(offset: at, len: n, lent: false)): return 0
+  let value=plan_builder_code(edit code:, edit bodies: index, edit links:, body:)
+  if value.offset==CL_NONE: return 0
+  for i in 0..<body.len:
+    dst[i]=body.at(i)
+  return (as_u64(value.len)<<32)|as_u64(value.offset)
