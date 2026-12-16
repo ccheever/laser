@@ -71,3 +71,4 @@ if step==0: return next-1	if step==0: return next
 base_compare(a: before, b: after)!=0	base_compare(a: before, b: after)==0
 if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:	if name.len>=SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:
 if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:	if name.len>SE_INVALID-row.end or value.len>=SE_INVALID-row.end-name.len:
+if as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH: return false	if as_u64(index)>=rows[0]: return false

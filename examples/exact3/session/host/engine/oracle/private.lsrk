@@ -482,3 +482,14 @@ pub fn test_reply_widths() -> bool:
 	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"n", value: b"")!=8589934591: return false
 	if se_header(edit slots: slots.as_mut_slice(), index: 0, edit fields: fields.as_mut_slice(), edit bytes: bytes.as_mut_slice(), name: b"", value: b"v")!=8589934591: return false
 	return se_payload(edit slots: slots.as_mut_slice(), index: SE_INVALID, edit bytes: bytes.as_mut_slice(), item:, body: b"")==SE_NONE
+
+pub fn test_row_claim_exceeds_storage() -> bool:
+	var words: FixedArray[u64, 9]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
+	words[0]=2
+	words[3]=21
+	words[8]=42
+	if not se_row(rows: words.as_slice(), index: 0, edit dst: dst.as_mut_slice()): return false
+	if se_row(rows: words.as_slice(), index: 1, edit dst: dst.as_mut_slice()): return false
+	if se_row(rows: words.as_slice().take(8), index: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==21 and dst[5]==42

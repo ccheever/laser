@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
-from observe import observe, track, negative, perturb
+from observe import observe, track, negative, perturb, verify_outputs
 from basecheck import check_base
 from replay import checked_report, test_command, joined
 
@@ -146,6 +146,7 @@ def test():
     integrate()
     actual=probe(True)
     assert expected_probe==actual,(expected_probe,actual)
+    verify_outputs(calls,section,controls["probe"],workspace,expected_probe)
     section["scroll_probe_sha256"]=sha(Path("oracle/scroll.rs").read_text())
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
