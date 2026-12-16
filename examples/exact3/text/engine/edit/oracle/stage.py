@@ -1,7 +1,7 @@
 from pathlib import Path
 folder=Path(__file__).parent
 probes={"splice":"edit/source.rs","reflow":"edit.rs"}
-bypassed=["Insertion edge depth and inherited style, source piece splice and window projection","Epoch and UTF-8 admission, checked shifts, reflow window growth and convergence interval"]
+bypassed=["Insertion edge depth and inherited style, source piece splice and window projection","Epoch and UTF-8 admission and replacement, checked shifts, reflow window growth and convergence interval"]
 mutations=[]
 release_cases=True
 
@@ -39,9 +39,14 @@ def stage(engine):
     s=s.replace("if rebuild { n } else { (suffix + 3).min(n) }","engine_k::te_edit_span(begin as u64,suffix as u64,n as u64,rebuild,false).unwrap()as usize")
     s=s.replace("if j <= begin || j >= window {","if !engine_k::te_edit_inside(begin as u64,window as u64,j as u64).unwrap() {")
     s=s.replace("(begin + 2 * (window - begin)).min(n)","engine_k::te_edit_span(begin as u64,window as u64,n as u64,false,true).unwrap()as usize")
+    s=s.replace("text.replace_range(edit.range.clone(), &edit.new_text);", """
+        let mut bytes=vec![0;text.len()-edit.range.len()+edit.new_text.len()];
+        assert!(engine_k::te_edit_replace(text.as_bytes(),edit.new_text.as_bytes(),edit.range.start.try_into().unwrap(),edit.range.end.try_into().unwrap(),&mut bytes).unwrap());
+        *text=String::from_utf8(bytes).unwrap();""")
     p.write_text(s)
 
 mutations=[
+ ("replace","dst[start+i]=insert[i]","dst[start+i]=0"),
  ("epoch","if incoming<=current","if incoming<current"),
  ("reversed","if start>end or not te_edit_edge","if start==end or not te_edit_edge"),
  ("boundary","&192)!=128","&192)==128"),

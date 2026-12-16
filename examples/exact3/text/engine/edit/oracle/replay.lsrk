@@ -50,6 +50,20 @@ fn te_check_reflow(row: Slice[u8]) -> bool:
 	let b=as_u64(row.read_u32_le(8))
 	let n=as_u64(row.read_u32_le(12))
 	let f=row.read_u32_le(16)
+	if op==3:
+		var buf: FixedArray[u8,32]=fixed_new()
+		var dst: FixedArray[u8,16]=fixed_new()
+		let size=(row.len-24)/4
+		for i in 0..<size:
+			buf[i]=as_u8(row.read_u32_le(24+i*4))
+		let len=as_u32(n)
+		let wanted=size-len-f
+		let ok=te_edit_replace(text: buf.as_slice().take(len), insert: buf.as_slice().tail(len).take(f), start: as_u32(a), stop: as_u32(b), edit dst: dst.as_mut_slice().take_mut(wanted))
+		if ok!=(row.read_u32_le(20)!=0): return false
+		if not ok: return true
+		for i in 0..<wanted:
+			if dst[i]!=buf[len+f+i]: return false
+		return true
 	if op==1:
 		var window=te_edit_span(begin: a, at: b, n:, rebuild: (f&1)!=0, grow: false)
 		if (f&2)!=0: window=te_edit_span(begin: a, at: window, n:, rebuild: false, grow: true)

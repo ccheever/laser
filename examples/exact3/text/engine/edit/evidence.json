@@ -1,23 +1,23 @@
 {
   "ok": true,
   "group": "edit",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "lean": {
         "native64": {
-          "approved": 42,
-          "residual": 68
+          "approved": 47,
+          "residual": 78
         },
         "wasm32": {
-          "approved": 42,
-          "residual": 68
+          "approved": 47,
+          "residual": 78
         }
       },
-      "wasm": 19,
+      "wasm": 20,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -31,29 +31,31 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
-        "$LASER test cases.lsrk --target=native64 --json",
-        "$LASER test epoch.lsrk --target=native64 --json",
-        "$LASER test reversed.lsrk --target=native64 --json",
-        "$LASER test boundary.lsrk --target=native64 --json",
-        "$LASER test underflow.lsrk --target=native64 --json",
-        "$LASER test overflow.lsrk --target=native64 --json",
-        "$LASER test lookahead.lsrk --target=native64 --json",
-        "$LASER test growth.lsrk --target=native64 --json",
-        "$LASER test inside.lsrk --target=native64 --json",
-        "$LASER test split.lsrk --target=native64 --json",
-        "$LASER test left.lsrk --target=native64 --json",
-        "$LASER test style.lsrk --target=native64 --json",
-        "$LASER test suffix.lsrk --target=native64 --json",
-        "$LASER test marker.lsrk --target=native64 --json",
-        "$LASER test capacity.lsrk --target=native64 --json",
-        "$LASER test close.lsrk --target=native64 --json",
-        "$LASER test open.lsrk --target=native64 --json"
+        "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test replace.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test epoch.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test reversed.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test boundary.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test underflow.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test overflow.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test lookahead.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test growth.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test inside.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test split.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test left.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test style.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test suffix.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test marker.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test capacity.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test close.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test open.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 19,
+      "passed_per_arm": 20,
       "mutations_refused": {
+        "replace": 2,
         "epoch": 3,
         "reversed": 3,
-        "boundary": 2,
+        "boundary": 4,
         "underflow": 2,
         "overflow": 2,
         "lookahead": 4,
@@ -70,11 +72,11 @@
       },
       "vectors": {
         "splice": 365,
-        "reflow": 1668
+        "reflow": 1860
       },
       "sha256": {
         "splice": "8186b07863a6f52b63dd6a97a1f9cdb7f98a1b19be23a254c10114d4fd563fe8",
-        "reflow": "49ffd2f66a2029261824af31882636659779dba6ea972cdd01c72d37cb9e2aef"
+        "reflow": "ee8b7349e9e5cdbf1e236ffaf678d63319973d6a588d0fd358d549b668355f68"
       }
     },
     "3": {
@@ -84,6 +86,7 @@
           "te_clip_piece",
           "te_edit_admit",
           "te_edit_inside",
+          "te_edit_replace",
           "te_edit_shift",
           "te_edit_span",
           "te_splice"
@@ -92,6 +95,7 @@
           "te_clip_piece",
           "te_edit_admit",
           "te_edit_inside",
+          "te_edit_replace",
           "te_edit_shift",
           "te_edit_span",
           "te_splice"
@@ -124,7 +128,7 @@
       },
       "bypassed": [
         "Insertion edge depth and inherited style, source piece splice and window projection",
-        "Epoch and UTF-8 admission, checked shifts, reflow window growth and convergence interval"
+        "Epoch and UTF-8 admission and replacement, checked shifts, reflow window growth and convergence interval"
       ]
     }
   }

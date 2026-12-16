@@ -4,3 +4,4 @@ te_edit_inside
 te_edit_shift
 te_edit_span
 te_splice
+te_edit_replace
