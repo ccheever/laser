@@ -961,3 +961,22 @@ Automatic mutation checks rejected all 43 Narrow and 61 region
 edits. The two tree modules rejected 77 of 78 node edits and 37
 of 40 hit edits. The four equivalent edits are described in
 `shared/mutation-survivors.tsv`. There were no timeouts.
+
+## Verification after handoff
+
+The first inventory run stopped with
+`AssertionError: No matching group verification for rotation`.
+The saved rotation run under 3214567e matches the current K closure
+and vector digest. It contains 45 three-arm checks, 634 vectors and
+241 approved sites with zero residuals per target. Inventory now
+also checks `shared/verification/GROUP.json` for isolated lead runs.
+The compiler pin, Exact3 revision, production digest, parity of site
+counts and all vector digests still have to match. This lets group
+owners keep their own evidence while a changed provider is checked.
+
+The first Broad overlap sweep stopped at `pair_skip` with
+`subprocess.TimeoutExpired` after 120 seconds in
+`node oracle/group.mjs mutant.wasm broad/oracle/vectors.txt p3_fault_4_probe_broad`.
+Advancing the cursor twice could skip the end of a retained list.
+The replay now compares progress with the number of delivered pairs
+and rejects a cursor past the end. The timeout earned no credit.
