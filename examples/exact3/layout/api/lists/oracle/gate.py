@@ -201,14 +201,15 @@ def main(e):
     data=generate()
     replay=OUT/'replay.lsrk'
     replay.write_text(src+tests(data))
-    result=json.loads(command(LASER,'test',replay,'--json'))
-    print(result)
-    assert result['ok'] and result['passed'] and not result['failed']
+    result=json.loads(command(LASER,'test',replay,'--json','--native-timeout-ms','3600000'))
+    print({k:v for k,v in result.items() if k!='entries'})
+    assert result['ok'] and result['passed'] and not result['failed'] and not result['entry_errors']
+    assert [x['status'] for x in result['entries']]==['complete']
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     e['rung2']=r=dict(commands=[
         'CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout --message-format=json',
         'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make',
-        './make','laser test replay.lsrk --json','node oracle/check.mjs',
+        './make','laser test replay.lsrk --json --native-timeout-ms 3600000','node oracle/check.mjs',
         'laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
         'node oracle/wasm.mjs','laser test changed.lsrk --json per control and executable mutation'],
         harvest=trace,tests=result)

@@ -2,9 +2,26 @@
 
 ## Friction
 
-* Rust passes ConstraintSpace between modules. K cannot import this nested
-  record or pass it in a cross-file function. See the lead's import probe
-  in layout/api/oracle/imports.py. The fixed source join is still required.
+* Rust passes ConstraintSpace between modules. Before update 6, K could not
+  import this nested record or pass it in a cross-file function (see the
+  lead's import probe in layout/api/oracle/imports.py). Update 6 admits
+  nested public records of fixed-width fields. Many lists functions return
+  records such as `LaChildIterItem` (with a `bool`) to callers in the same
+  join, and I did not test a split. The joined source costs nothing
+  measurable, so I kept it under update 6's rule against style-only
+  rewrites.
+* A replay of recorded ABI calls needs growable u64 memory that K functions
+  can borrow as `Slice[u64]`. `Arena[u64]` has no `as_mut_slice` (only
+  `Arena[u8]` does: `LSR0107 unknown Arena method as_mut_slice`), so the
+  replay keeps six fixed 4,096-word slots and the tracer leaves out calls on
+  larger memories. A borrowable growable scalar buffer would let the replay
+  cover every call.
+* The aliasing rule refuses `edit a:` together with a read of `a[...]` in
+  another argument of the same call (LSR1003). Each such read is hoisted to
+  a local first; the diagnostic could suggest the hoist.
+* `if z&1==0:` is refused with LSR0010 (mixing precedence classes); the
+  parentheses it asks for are fine, but the message does not name the two
+  operators.
 * The portable storage interface uses scalar slices alongside records since a
   slice cannot be a field and Arena has no wasm32 implementation. A portable
   growable buffer owned across calls would remove this transport code.
