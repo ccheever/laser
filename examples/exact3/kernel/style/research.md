@@ -2111,3 +2111,16 @@ Both stock and integrated suites passed 153 style and 30 SVG tests.
 The 235 root faults, 367 skipped calls, five changed answers and
 1,114,112 tree queries passed. The final result remains a failure
 because environment and calc still reject their local receipts.
+
+## Remaining web grammar registrations
+
+The shared CSS selector dispatches both shadow and both rotation
+grammars, corners, backdrops, palettes and strokes. Native parsers
+accept input before linking except for the backdrop grammar.
+Each client first checks refusal in an unlinked web session.
+Forty-eight stock cases check counts, angles, axis components,
+roundness, stroke width and failed parses. The extra guard case
+checks preserved session bits and invalid color spans. Native O3,
+ASan and UBSan, Pilot and Wasm passed all 49 tests. Confusing
+palette registration with stroke failed four cases. The fast stage
+refused all 40 changes without a timeout.

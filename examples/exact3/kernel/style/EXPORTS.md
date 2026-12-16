@@ -1066,3 +1066,29 @@ with 0, failure with 1 and cancellation with 2. A result of −2
 minus the required length leaves the request unchanged for a retry
 with the same completion. A result of −1 rejects an invalid key.
 Only the requested I/O goes to the host. See README.md for opcodes.
+
+## Optional CSS grammars
+
+Select `entry_parsers`. Start with the session's `KsGrammar` and
+register one family at a time using `ks_css_link`. It returns true
+only on a new registration. Family 5 needs registration on every
+target. The other five are always available on native builds.
+Each web family occupies its own bit numbered as below.
+
+| Family | Entry | Output |
+| --- | --- | --- |
+| 2 | `ks_shadow_parsers` | Box or glyph list in ten-word rows, status 22 before linking |
+| 3 | `ks_space_parsers` | Five words, axis components first and angle in slot 3 for rotate |
+| 4 | `ks_corner_linked` | Four expanded u64 values with the corner owner's status |
+| 5 | `ks_backdrop_parse` | Zero to two opcode and argument pairs, or a diagnostic above two |
+| 6 | `ks_symbols_linked` | Palette reader using fourteen scratch words |
+| 7 | `ks_stroke_parse` | Stroke reader using fourteen scratch words |
+
+Families 4 through 7 return all ones when unavailable. The two
+paint readers start with event 0. For result 1, resolve the span in
+words 11 and 12 and pass event 1 for success or 2 for failure.
+`ks_css_paint_response` recognizes the same direct colors as shadows.
+Use the full session registry for named replacements and retained
+wide identities. Result 2 publishes the stroke with width bits in
+word 7. Event 3 advances. Result 0 terminates the list and values
+above 2 are diagnostic codes.

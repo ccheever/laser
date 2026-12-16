@@ -27,3 +27,4 @@ box_controls	control_switch	key: b"switch-width",col: 0	key: b"switch-height",co
 effect_link	timeline_only	linked: (state.flags&2)!=0	linked: (state.flags&1)!=0
 font_rows	inherited_multiple	if line.payload==1: bits=f32_to_bits	if line.payload==2: bits=f32_to_bits
 build_files	path_limit	if next.key>9: return -1	if next.key>=9: return -1
+entry_parsers	missing_palette	if not ks_css_linked(group: 6,web:,state:)	if not ks_css_linked(group: 7,web:,state:)

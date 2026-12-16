@@ -454,6 +454,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
 - From `borders` import `ks_border_color_publication` for `border::color_publication`.
 - From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+- From `entry_parsers` import `ks_shadow_parsers` for `shadow::Parsers`, `ks_space_parsers` for `space::Parsers`, `ks_backdrop_parse` for `backdrop::Parse`, `ks_symbols_linked` for `symbols::LINKED`, `ks_stroke_parse` for `stroke::Parse`.
 
 ### environment
 
@@ -509,6 +510,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 ### shapes
 
 - From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+- From `entry_parsers` import `ks_corner_linked` for `corner::LINKED`.
 
 ### storage
 

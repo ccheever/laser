@@ -42,3 +42,9 @@ effects::grammar_link	effect_link	ks_effects_grammar_link
 effects::picker	effect_link	ks_effects_picker
 mono_text::FromStyleRows	font_rows	ks_mono_from_style_rows
 build::file_requests	build_files	ks_build_file_requests
+shadow::Parsers	entry_parsers	ks_shadow_parsers
+space::Parsers	entry_parsers	ks_space_parsers
+corner::LINKED	entry_parsers	ks_corner_linked
+backdrop::Parse	entry_parsers	ks_backdrop_parse
+symbols::LINKED	entry_parsers	ks_symbols_linked
+stroke::Parse	entry_parsers	ks_stroke_parse
