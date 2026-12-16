@@ -11,8 +11,10 @@ fn cli_preview_counts(s: Slice[u8],edit nodes: Slice[u32]) -> unit:
 	facets no_gc, fuel
 	var st: FixedArray[u32,135]=fixed_new()
 	var i: u32=0
+	// Cap the traversal by the validated table and by end of input.
 	while i<nodes.len:
 		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==0: break
 		if tag==2 or tag==4 or tag==5: continue
 		if tag==9:
 			nodes[i+4]=st[5]

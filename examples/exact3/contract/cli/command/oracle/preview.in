@@ -9,7 +9,8 @@ fn cli_preview_check(s,expected,records: Slice[u8],code: i64) -> bool:
 	let packed=code<<32
 	let mode=cli_preview_verify(s:,json: true,edit nodes: nodes.as_mut_slice(),edit text: text.as_mut_slice(),edit rows: rows.as_mut_slice().tail_mut(128),edit dst: dst.as_mut_slice().tail_mut(2048))
 	if mode!=packed: return false
-	let n=cli_preview_verify(s:,json: false,edit nodes: nodes.as_mut_slice(),edit text: text.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let size=(records.len/3)*2
+	let n=cli_preview_verify(s:,json: false,edit nodes: nodes.as_mut_slice(),edit text: text.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(size),edit dst: dst.as_mut_slice())
 	if n!=packed+as_i64(records.len/3): return false
 	if not dst.as_slice().eq_at(0,expected): return false
 	for i in 0..<(records.len/3):

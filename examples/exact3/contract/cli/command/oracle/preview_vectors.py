@@ -33,6 +33,8 @@ fn main(){
           {'ok':False,'previews':[{'status':'ok','name':'x','diagnostics':True}]},
           {'ok':True,'previews':[{'name':'one','status':'ok','node_count':8},
            {'name':'日','diagnostics':[{},None,{'id':'id','message':'line\n\x00two'}]}, {'name':'three'}]}]
+    docs.extend([dict(ok=True,previews=[dict(before=before,node_count=456,
+                diagnostics=[dict(id='x',message='last')])]) for before in [[],{},[1,2],{'extra':False}]])
     for v in [0,1,-1,1.3,1<<32,(1<<64)-1,None,[],{},'0']:
         docs.append(dict(ok=True,previews=[dict(status='error',name='β',node_count=v,
                   diagnostics=[dict(id='diag',message='problem')])]))

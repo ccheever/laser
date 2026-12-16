@@ -52,6 +52,21 @@ field order and widths, including IDs for optional values and leases.
 | profiles | `CliAdmission` |
 | assertions | `CliPureAssertScope` |
 
+## Command session
+
+The [command group](command/README.md) exposes the following
+boundaries. A command borrows one immutable, NUL-delimited argument
+buffer. Each argument index is relative to that buffer. Build options
+use offsets relative to the subcommand's argument tail.
+
+| Entry points | Ownership |
+|---|---|
+| `cli_dispatch`, `cli_main_begin`, `cli_main_request`, `cli_main_complete` | Keep one pending request. Reject a completion with a different session, generation or sequence. Retain the output until its write completes. |
+| `cli_build_options`, `cli_build_mode`, `cli_build_begin`, `cli_build_loan`, `cli_build_complete` | The session holds the plan, source map, optional module and warning rows while it stages the plan and all its sidecars. |
+| `cli_ts_request`, `cli_ts_advance`, `cli_ts_reply`, `cli_ts_sidecar` | A successful reply gives the three exclusive byte ends in the destination. At a store boundary use the retained string and optional payload IDs in CliBuiltTs. Keep a write error pending through child exit. |
+| `cli_report_row`, `cli_report_emit`, `cli_preview_verify`, `cli_graph_json` | Keep output in caller storage. Consume only a completed row or document, including its final newline where required. |
+| `cli_verify_begin`, `cli_verify_file`, `cli_verify_sdk`, `cli_verify_exit` | Lend file and SDK names until the job starts. The host resolves paths, executes the selected child job and returns its status. |
+
 ## Diagnostics
 
 Use [diagnostics.lsrk](shared/diagnostics.lsrk) and the frozen
