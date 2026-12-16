@@ -55,5 +55,5 @@ budget. The use query owns the value stack, local provenance, alias and slot
 closure and site order. The edit operation owns restoration until publication.
 The host performs file operations and invokes the caller's publish callback.
 
-Planned entry points are `./check.sh` for comparison and `./check.sh bench`
-for paired timing. No harness or adapter has been committed yet.
+Entry points are `./check.sh` for comparison and `./check.sh bench`
+for paired timing. The first Rust harness has 33 lines. Adapter pending.
