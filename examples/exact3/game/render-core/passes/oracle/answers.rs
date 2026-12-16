@@ -129,6 +129,21 @@ fn main() {
     check!(rc_post_retire(false, false, true, true, false, false), true);
     check!(rc_post_sweep(true, true, false, false), true);
     let hooks = k::RcPassHooks { post: 1, layers: 0 };
+    check!(rc_post_bind(&[header], 7, 0, false, false), hooks);
+    check!(rc_post_pick(&[(3u64 << 32) | 4], 3, false, true), 4);
+    check!(rc_post_finish(12), true);
+    check!(rc_post_phase(0x3f800000), true);
+    check!(
+        rc_post_intern(
+            &mut [k::RcPassTarget {
+                tag: 1,
+                ..Default::default()
+            }],
+            &[2],
+            b"id"
+        ),
+        true
+    );
     check!(rc_post_schedule(hooks, &[], &[], 0, 0, &[]), 8);
     let key = k::RcClearKey {
         format: 1,

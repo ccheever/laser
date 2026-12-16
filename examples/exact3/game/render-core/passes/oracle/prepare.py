@@ -115,10 +115,13 @@ fn pixel_raster(passes:&[ScheduledPass],n:usize,view_matrix:&[f32;16])->bool{
     return s+'\n'+(adapter/'stream.rs').read_text()
 
 def post(s):
+    s=s.replace('            renderer.slots[post]','''            let headers:Vec<_>=renderer.slots.iter().map(|s|s.registered.header).collect();
+            assert!(k::rc_phase_fit(&headers,renderer.identity,post.try_into().unwrap()).unwrap());
+            renderer.slots[post]''')
     s=s.replace('    mut id: u32,','    id: u32,')
-    s=splice(s,'    if let Some((_, linear)) = registered','\n}', '''    let pair=registered.variants.iter().find(|(encoded,_)|*encoded==id);
+    s=splice(s,'    if let Some((_, linear)) = registered','\n}', '''    let pairs:Vec<_>=registered.variants.iter().map(|&(a,b)|(u64::from(a)<<32)|u64::from(b)).collect();
     let linear=matches!(pass.target,crate::PassTarget::Linear(..));
-    let chosen=k::rc_post_variant(id,pair.map_or(0,|p|p.1),pair.is_some(),pass.encoded_only,linear).unwrap();
+    let chosen=k::rc_post_pick(&pairs,id,pass.encoded_only,linear).unwrap();
     let id=u32::try_from(chosen).ok()?;
     let pipe=registered.pipelines.get(id as usize)?;
     k::rc_pipeline_target(pipe.role!=crate::Role::DepthOnly,pipe.linear,linear).unwrap().then_some(id)''')
@@ -127,7 +130,12 @@ def post(s):
 ''')
     s=splice(s,'            if entry.owner() == change.owner()', '        }\n        if present', '''            present=k::rc_post_present(present,entry.owner()==change.owner(),entry.look()==change.look(),entry.change()==Change::Removed).unwrap();
 ''')
-    s=splice(s,'    let had_post =', '    if let Some(schedule)', '')
+    s=s.replace('if !(0.0..=1.0).contains(&phase) {','if !k::rc_post_phase(phase.to_bits()).unwrap() {')
+    s=splice(s,'    let had_post =', '    if let Some(schedule)', '''    let headers: Vec<_> = renderer.slots.iter().map(|s|s.registered.header).collect();
+    let lit=renderer.post.unwrap().1.filter.is_some();
+    let hooks=k::rc_post_bind(&headers,renderer.identity,post.try_into().unwrap(),lit,MULTI).unwrap();
+    assert_ne!(hooks.post,0);
+''')
     s=splice(s,'        let has_named =', '        seat.schedule = schedule;', (adapter/'post.rs').read_text())
     return splice(s,'    if (renderer.fault(RenderFault::PostSweepEveryFrame)', '        renderer.gpu.release_named(writer, id.0);','''    let sweep=renderer.fault(RenderFault::PostSweepEveryFrame);
     let targets=renderer.fault(RenderFault::PostTargetsEveryFrame);

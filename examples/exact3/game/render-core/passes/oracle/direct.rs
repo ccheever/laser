@@ -75,6 +75,13 @@ fn main() {
     let mut message = [0; 256];
     let n = k::rc_lit_message((64 << 32) | 177, &mut message).unwrap();
     assert!(message[..n as usize].starts_with(b"view 64 is asked lit"));
+    assert_eq!(k::rc_post_variant(3, 4, true, false, true).unwrap(), 4);
+    assert_eq!(
+        k::rc_post_pick(&[(3u64 << 32) | 4], 3, false, true).unwrap(),
+        4
+    );
+    assert!(k::rc_post_retire(false, false, true, true, false, false).unwrap());
+    assert!(k::rc_post_phase(0x3f800000).unwrap());
     assert!(k::rc_post_present(false, true, true, false).unwrap());
     assert!(!k::rc_post_present(true, true, true, true).unwrap());
 }

@@ -2,7 +2,8 @@
 
 ### Production imports
 
-Please add `contracts/passes.lsrk` to shared/sources.order and resolve
+Please add `contracts/passes.lsrk`, `contracts/reach.lsrk` and
+`contracts/writer.lsrk` to shared/sources.order and resolve
 the same imports in the passes branch of oracle/group.py. The old local
 provider copy has been removed. The group runner uses oracle/link.py to
 resolve missing providers once from the lead's source paths before the
@@ -62,6 +63,22 @@ the typed seam checks. RcProducerCalls needs counted, ordinary and
 filtered draw requests and checked plan completions. Without them
 the callbacks and borrowed spans still depend on Rust.
 
+### post.rs
+
+routes.lsrk uses rc_post_install from contracts/passes.lsrk after
+rc_phase_fit resolves the registration through rc_registration_find.
+rc_post_schedule uses rc_post_actions. SlotRoutes::contains_key in
+the sync overlay already delegates to rc_slot_find on its private
+RcSlotTable and rows. Please lend a guarded post producer to deliver
+scene and schedule requests with view, pixel size, fault and HUD flags
+and an optional returned schedule. Neither RcProducerCalls nor the
+post action bits supply that result or the draw callback. Seat must
+publish the synchronized RcSeatSlot and lend the schedule with an
+unwind guard. The direct writes on release_named are inside Gpu.
+Please expose its admitted generation and typed retirement commands
+with the frame writer. Neither post.rs nor phases.rs appends directly
+to the writer. Their device calls still own those reservations.
+
 ### Registration and inventory
 
 The aggregate manifest currently fails with
@@ -79,6 +96,9 @@ processing. rc_post_schedule consumes rc_post_actions. Keep a single
 copy of base_merge in the join. When expanding oracle/adapter/routes.py
 include the calls from passes/oracle/direct.rs for entries without a
 positive test witness, especially rc_batch_equal and rc_post_present.
+rc_batch_admit, rc_batch_formats, rc_batch_validate, rc_post_pick and
+rc_post_finish now call the previous leaf predicates inside K. Trace the
+outer calls in the overlay and keep the leaf probes in direct.rs.
 
 ## Remaining owner boundaries
 

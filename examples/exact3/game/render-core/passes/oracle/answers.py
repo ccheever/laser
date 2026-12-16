@@ -13,7 +13,7 @@ def verify(work,game,group):
         name=m[2]
         if name not in entries:
             return m[0]
-        change={'bool':'out_ret=!out_ret;', 'RcBatch':'out_ret.geometry^=1;', 'RcClearRequest':'out_ret.index^=1;'}.get(m[3],'out_ret^=1;')
+        change={'bool':'out_ret=!out_ret;', 'RcBatch':'out_ret.geometry^=1;', 'RcClearRequest':'out_ret.index^=1;', 'RcPassHooks':'out_ret.post^=1;'}.get(m[3],'out_ret^=1;')
         return m[0]+f'    if std::env::var("RC_SENTINEL").as_deref()==Ok("{name}") {{ {change} }}\n'
     pattern=r'^(pub fn (rc_\w+)\([^\n]+\) -> Result<(\w+), LaserError> \{\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;\n)'
     (work/'answers-binding.rs').write_text(re.sub(pattern,inject,binding,flags=re.M))

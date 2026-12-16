@@ -89,8 +89,8 @@ The GPU still owns the clear pipeline, groups and buffers.
 The 512 transitions cover presence, all four hook tags, the colour-only
 bit and changes in kind, name or extent. A row loan plus a logical length
 replaces a sliced record window. Calling take on the record view gave
-LSR0107. The adapter interns static names by byte equality for the loan,
-then consumes K's retirement decision before replacing the schedule.
+LSR0107. K interns static names by byte equality for the loan. The adapter
+consumes the retirement decision before replacing the schedule.
 K also folds successive changes for an unlisted effect. The registered
 slot lookup remains the shared K provider. Rust retains the active
 presentation, owner identity, external schedule callback and unwind guard.
@@ -119,8 +119,8 @@ the boundaries those changes exposed. Repeating the same sample left
 one equivalent assignment at the minimum table size. The fixed sample
 covers 40 changes per implementation file. The 35 hand-seeded refusals
 and the sweep execute against the Wasm replay. The unchanged replay
-also runs on the three native configurations. The standalone Lean run
-reports 204 approved sites and 89 residual sites on each target.
+also runs on the three native configurations. That baseline Lean run
+reported 204 approved sites and 89 residual sites on each target.
 
 The first screen HUD check required the general renderer's ADAPTER
 banner. This test reports unavailable hardware with NOT RUN and does
@@ -142,7 +142,7 @@ configuration, 35 rejected seeds and the same registration failure.
 The update was already installed at the start of this pass. The baseline
 sweep retains its compiler pin, translation unit and vectors. Each added
 module has an independent fast Wasm replay, native fallback, input hashes
-and 40 sampled faults. No previous module imports an added module.
+and up to 40 sampled faults. No baseline module imports an added module.
 
 RcDeferredKey carries the source range, producer, pipeline, geometry,
 scope, span endpoints and revision. RcMotion retains a tick and binary32
@@ -212,3 +212,21 @@ The adapter packs both layouts per ordinary draw. These temporary
 vectors and the owner's live reach cache are outside the depth timing.
 The generated run checks default and explicit ranges, u32 endpoint
 overflow and signed bases against the pinned batch expressions.
+
+### Post schedule replacement
+
+Resolve the registration before invoking scene or schedule. SlotRoutes
+in sync already executes rc_slot_find for membership. K installs the post
+tag from the producer's lit and multi options. Both schedules lend one
+byte run and end offsets, with one entry for each target. K interns names
+by exact bytes for this comparison and retains no ids. It selects the
+first matching pipeline pair, validates phase and evaluates retirement
+with the action bits. The adapter still allocates the borrowed arrays
+and keeps the original unwind guard around the live schedule. Generated
+inputs vary view and named targets, dimensions, empty and UTF-8 names,
+flags and schedule lengths. The Rust check uses post.rs at the pin.
+
+The initial route sweep accepted deletion of the per-name offset
+guard. Invalid final lengths failed independently. Keeping the final
+length valid while decreasing or overshooting an interior offset now
+catches the missing guard. All 40 sampled changes failed the rerun.

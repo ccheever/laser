@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "a2505360c46646e14e2510eccc9bb344531d162f9ddef06f104eb1695e2eb572",
+  "source_sha256": "6c7b01a93c8098fbc4cdeed77c985459c12496bb529349b5f1bd013f32e4129a",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -325,16 +325,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 98,
-        "lean_total_sites": 363,
-        "lean_approved_sites": 242,
-        "residual_sites": 121
+        "verified_fns": 102,
+        "lean_total_sites": 394,
+        "lean_approved_sites": 267,
+        "residual_sites": 127
       },
       "wasm32": {
-        "verified_fns": 98,
-        "lean_total_sites": 363,
-        "lean_approved_sites": 242,
-        "residual_sites": 121
+        "verified_fns": 102,
+        "lean_total_sites": 394,
+        "lean_approved_sites": 267,
+        "residual_sites": 127
       }
     },
     "2": {
@@ -397,6 +397,7 @@
         "indices": 1000000,
         "depth": 1000000,
         "admissions": 1000000,
+        "schedules": 1000000,
         "clears": 1000000
       },
       "mutation_sweep": {
@@ -450,6 +451,15 @@
           "refused": 21,
           "equivalent": 0,
           "command": "./check.sh sweep admission"
+        },
+        "routes": {
+          "receipt": "oracle/cases/routes.json",
+          "tests": 4,
+          "wasm": 4,
+          "sampled": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "command": "./check.sh sweep routes"
         }
       }
     }
@@ -505,11 +515,14 @@
       "rc_pixel_resize",
       "rc_pixel_scene",
       "rc_pixel_uniform",
+      "rc_post_bind",
+      "rc_post_finish",
       "rc_post_inspect",
-      "rc_post_retire",
+      "rc_post_intern",
+      "rc_post_phase",
+      "rc_post_pick",
       "rc_post_schedule",
-      "rc_post_sweep",
-      "rc_post_variant"
+      "rc_post_sweep"
     ],
     "traced_cases": 48,
     "refused_bypasses": {
@@ -523,13 +536,17 @@
       "rc_lit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_pass_draw": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_pass_reads": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_phase_fit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_pixel_fill": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_pixel_uniform": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_post_bind": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_post_finish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_post_inspect": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-      "rc_post_retire": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_post_intern": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_post_phase": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_post_pick": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_post_schedule": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_post_sweep": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-      "rc_post_variant": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
       "rc_blend_order": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
       "rc_blended_depth": "phases::depth_tests::deferred_negative_zero_precedes_positive_zero",
       "rc_batch_draws": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
@@ -538,7 +555,6 @@
       "rc_order_wrap": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
       "rc_phase_partition": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
       "rc_merge_depth": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
-      "rc_phase_fit": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
       "rc_phases_plan": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
       "rc_clear_commit": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
       "rc_clear_request": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
@@ -559,7 +575,9 @@
       "rc_lit_message": "oracle/direct.rs",
       "rc_order_expired": "oracle/direct.rs",
       "rc_pixel_epoch": "oracle/direct.rs",
-      "rc_post_present": "oracle/direct.rs"
+      "rc_post_present": "oracle/direct.rs",
+      "rc_post_retire": "oracle/direct.rs",
+      "rc_post_variant": "oracle/direct.rs"
     },
     "programs": 38,
     "cases": {
@@ -576,8 +594,8 @@
         "pixel_clear_and_sprites_draw_in_the_selected_format",
         "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
         "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
-        "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
         "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+        "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
         "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
         "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
         "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
@@ -588,17 +606,17 @@
         "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
         "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
         "seeded_a_producers_pose_written_into_both_generations_is_refused",
-        "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
+        "seeded_report_binding_validation_is_refused",
         "the_first_pipeline_fixes_the_default_format",
-        "seeded_report_binding_validation_is_refused"
+        "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
       ],
       "passes::attachments": [
         "a_changed_encoded_pass_is_asked_again_at_its_frame",
         "a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
         "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
         "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
-        "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
         "pixel_clear_clears_the_bars_once_per_colour_attachment",
+        "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
         "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
         "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
         "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
@@ -621,19 +639,19 @@
       ]
     },
     "exact_game_post_selected": 1,
-    "archive_sha256": "15235d9ca7c2653ffe176e3f5f7625571d8dd14735272ba8b5e8c2d9363ad957",
-    "joined_sha256": "1aa18dd1e0f582924dfab256675165f7e9bb58b1fa10954ca084e22e63a39929",
+    "archive_sha256": "140c236c5ee812886c4bea5022dbc28090d9f986dbd893ffa7ce3dd6a8df46ab",
+    "joined_sha256": "f131d313296c37f7f0df824bd1b3bafa0ff24f8056554cdbc1bc77dd9520506b",
     "commands": [
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
         "exit": 101
       },
       {
-        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_34059bb7596e81d8 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_34059bb7596e81d8.rlib",
+        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_f0406481c268d125 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_f0406481c268d125.rlib",
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_34059bb7596e81d8.rlib $work/constant.rs -o $work/constant",
+        "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_f0406481c268d125.rlib $work/constant.rs -o $work/constant",
         "exit": 0
       },
       {
@@ -657,155 +675,167 @@
         "exit": 0
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_admit $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_admit $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_bounds $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_bounds $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_edit $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_edit $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_extent $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_extent $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_formats $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_formats $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_new $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_new $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_validate $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_validate $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_lit $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_lit $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pass_draw $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_pass_draw $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pass_reads $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_pass_reads $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_fill $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_phase_fit $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_uniform $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_fill $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_post_inspect $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_uniform $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_post_retire $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_post_bind $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_post_schedule $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_post_finish $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_post_sweep $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_post_inspect $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_post_variant $adapter/debug/build/exact-game-2d/186dbf29f3456f2b/out/screen_hud-186dbf29f3456f2b --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
+        "command": "RC_CHECK_CALL=rc_post_intern $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_blend_order $adapter/debug/build/exact-game-render-core/94c67eb586c9d7ab/out/exact_game_render_core-94c67eb586c9d7ab --exact phases::depth_tests::deferred_negative_zero_precedes_positive_zero --show-output",
+        "command": "RC_CHECK_CALL=rc_post_phase $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_blended_depth $adapter/debug/build/exact-game-render-core/94c67eb586c9d7ab/out/exact_game_render_core-94c67eb586c9d7ab --exact phases::depth_tests::deferred_negative_zero_precedes_positive_zero --show-output",
+        "command": "RC_CHECK_CALL=rc_post_pick $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_batch_draws $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
+        "command": "RC_CHECK_CALL=rc_post_schedule $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_order_keep $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
+        "command": "RC_CHECK_CALL=rc_post_sweep $adapter/debug/build/exact-game-2d/a83f59a6ff7eca66/out/screen_hud-a83f59a6ff7eca66 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_order_matches $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
+        "command": "RC_CHECK_CALL=rc_blend_order $adapter/debug/build/exact-game-render-core/e0dd4e3bcda54619/out/exact_game_render_core-e0dd4e3bcda54619 --exact phases::depth_tests::deferred_negative_zero_precedes_positive_zero --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_order_wrap $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
+        "command": "RC_CHECK_CALL=rc_blended_depth $adapter/debug/build/exact-game-render-core/e0dd4e3bcda54619/out/exact_game_render_core-e0dd4e3bcda54619 --exact phases::depth_tests::deferred_negative_zero_precedes_positive_zero --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_phase_partition $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
+        "command": "RC_CHECK_CALL=rc_batch_draws $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_merge_depth $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle --show-output",
+        "command": "RC_CHECK_CALL=rc_order_keep $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_phase_fit $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle --show-output",
+        "command": "RC_CHECK_CALL=rc_order_matches $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_phases_plan $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle --show-output",
+        "command": "RC_CHECK_CALL=rc_order_wrap $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_clear_commit $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_phase_partition $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact frame_buffers::scheduled_ranges_follow_resize_and_retry --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_clear_request $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_merge_depth $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_bars $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_phases_plan $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_clear $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_clear_commit $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_grid $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_clear_request $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_lookup $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_bars $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_option $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_clear $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_prepare $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_grid $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_raster $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_lookup $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_resize $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_option $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
-        "command": "RC_CHECK_CALL=rc_pixel_scene $adapter/debug/build/exact-game-render-core/f473055ac8134027/out/suite-f473055ac8134027 --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "command": "RC_CHECK_CALL=rc_pixel_prepare $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "exit": 101
+      },
+      {
+        "command": "RC_CHECK_CALL=rc_pixel_raster $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "exit": 101
+      },
+      {
+        "command": "RC_CHECK_CALL=rc_pixel_resize $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
+        "exit": 101
+      },
+      {
+        "command": "RC_CHECK_CALL=rc_pixel_scene $adapter/debug/build/exact-game-render-core/5ab09ca5aa7a275d/out/suite-5ab09ca5aa7a275d --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid --show-output",
         "exit": 101
       },
       {
@@ -851,22 +881,30 @@
       {
         "command": "RC_CHECK_CALL=rc_post_present ./direct",
         "exit": 101
+      },
+      {
+        "command": "RC_CHECK_CALL=rc_post_retire ./direct",
+        "exit": 101
+      },
+      {
+        "command": "RC_CHECK_CALL=rc_post_variant ./direct",
+        "exit": 101
       }
     ],
     "adapter_opens": 140,
     "command": "./check.sh",
     "lean": {
       "native64": {
-        "verified_fns": 420,
-        "lean_approved_sites": 2403,
-        "lean_total_sites": 3259,
-        "residual_sites": 856
+        "verified_fns": 424,
+        "lean_approved_sites": 2428,
+        "lean_total_sites": 3290,
+        "residual_sites": 862
       },
       "wasm32": {
-        "verified_fns": 420,
-        "lean_approved_sites": 2403,
-        "lean_total_sites": 3259,
-        "residual_sites": 856
+        "verified_fns": 424,
+        "lean_approved_sites": 2428,
+        "lean_total_sites": 3290,
+        "residual_sites": 862
       }
     },
     "package_runs": 38,
@@ -914,7 +952,12 @@
         "rc_pixel_resize",
         "rc_pixel_scene",
         "rc_pixel_uniform",
+        "rc_post_bind",
+        "rc_post_finish",
         "rc_post_inspect",
+        "rc_post_intern",
+        "rc_post_phase",
+        "rc_post_pick",
         "rc_post_present",
         "rc_post_retire",
         "rc_post_schedule",

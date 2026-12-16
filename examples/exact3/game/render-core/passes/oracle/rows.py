@@ -86,7 +86,7 @@ def check(name):
     assert 0<len(rows)<=40 and all(r['result'] in ('refused','SURVIVED') for r in rows)
     key=lambda r:tuple(r[k] for k in ('file','line','was','became'))
     remaining=[key(r) for r in rows if r['result']=='SURVIVED']
-    with (cases/'equivalent.tsv').open() as f:
+    with (cases/'mutation-survivors.tsv').open() as f:
         reasons=[key(r) for r in csv.DictReader(f,delimiter='\t') if r['file']==name+'.lsrk' and r['reason'].strip()]
     assert sorted(remaining)==sorted(reasons),remaining
     run=seam_test.test if shared(name) else exercise

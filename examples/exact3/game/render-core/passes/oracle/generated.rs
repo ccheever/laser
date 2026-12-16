@@ -26,6 +26,7 @@ fn main() {
     let mut indices = 0;
     let mut depth = 0;
     let mut admissions = 0;
+    let mut schedules = 0;
     let mut clears = 0;
     let keys = [((0, 1, false), 0), ((0, 4, true), 1), ((1, 2, false), 2)];
     let convert = |key: (u32, u32, bool)| k::RcClearKey {
@@ -87,6 +88,72 @@ fn main() {
             "reach {i}"
         );
         admissions += 1;
+        let multi = i & 1 != 0;
+        let lit = i & 2 != 0;
+        let hooks = k::rc_post_bind(&[header], 9, 0, lit, multi).unwrap();
+        assert_eq!(hooks.post, 1 + lit as u32 + 2 * multi as u32);
+        let old = (i / 4) % 5;
+        let fresh = (i / 20) % 5;
+        let mut targets = [k::RcPassTarget::default(); 8];
+        let mut ends = [0; 8];
+        let mut names = Vec::new();
+        let mut flags = [0; 4];
+        let mut make = |j: usize| {
+            use exact_game_render_core::PassTarget::*;
+            let code = mask.rotate_left(4 * j as u32);
+            let name = ["", "a", "aa", "é"][(code as usize >> 2) & 3];
+            let size = [(code >> 4) & 3, (code >> 6) & 3];
+            let tag = code & 3;
+            let color_only = code & 256 != 0;
+            let target = match tag {
+                0 => View,
+                1 => Depth(name, size),
+                2 => Color(name, size),
+                _ => Linear(name, size),
+            };
+            if tag != 0 {
+                names.extend_from_slice(name.as_bytes());
+            }
+            ends[j] = names.len() as u32;
+            if j < old {
+                flags[j] = color_only as u8;
+            }
+            targets[j] = k::RcPassTarget {
+                tag,
+                name: 0,
+                width: size[0],
+                height: size[1],
+            };
+            retire::Row { target, color_only }
+        };
+        let seat = retire::Seat {
+            schedule: (0..old).map(&mut make).collect(),
+        };
+        let next = (old..old + fresh).map(make).collect();
+        let expected = if multi {
+            retire::check::<true>(seat, next)
+        } else {
+            retire::check::<false>(seat, next)
+        };
+        let rows = &mut targets[..old + fresh];
+        assert!(k::rc_post_intern(rows, &ends[..old + fresh], &names).unwrap());
+        let bits = k::rc_post_schedule(
+            hooks,
+            &rows[..old],
+            &rows[old..],
+            old as u32,
+            fresh as u32,
+            &flags[..old],
+        )
+        .unwrap();
+        assert_eq!(k::rc_post_finish(bits).unwrap(), expected, "retire {i}");
+        let phase = sample(i);
+        assert_eq!(
+            k::rc_post_phase(phase).unwrap(),
+            (0.0..=1.0).contains(&f32::from_bits(phase)),
+            "phase {i}"
+        );
+        schedules += 1;
         let flags: [bool; 32] = std::array::from_fn(|j| mask & (1 << j) != 0);
         let rows = flags.map(|v| k::RcCheckedBatch {
             deferred: v as u8,
@@ -213,6 +280,6 @@ fn main() {
         indices += 1;
     }
     println!(
-        r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth},"admissions":{admissions},"clears":{clears}}}"#
+        r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth},"admissions":{admissions},"schedules":{schedules},"clears":{clears}}}"#
     );
 }
