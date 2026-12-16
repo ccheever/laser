@@ -217,3 +217,12 @@ Both ignored 17. The comparison exited with
 `RuntimeError: integration diverged or incomplete: ['exact-core-cost']`.
 The original failure and the two-thread settings are retained here
 so the serialized comparison can be interpreted separately.
+
+[observed] The final [run](evidence.json) returned 0 for the
+comparison. Both dependent suites passed 35 tests, failed zero and
+ignored 17. The held-byte reading on the first revision was 149,552
+for one row and 81,677,636 for 10,000 on both sides. This is a
+dependent-specific reading. It does not replace the peak RSS
+measurements above. The plan suite returned 101 on both sides with
+457 passes and the census failure. The check records
+`integration_passed: false`.
