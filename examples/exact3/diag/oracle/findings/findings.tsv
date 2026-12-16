@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/findings.lsrk	83	1	!=	==	refused	4	else if (text[i]&192)!=128: column+=1
+shared/findings.lsrk	104	1	false	true	refused	6	if index>=rows.len: return false
+shared/findings.lsrk	104	1	index>=rows.len	false	refused	6	if index>=rows.len: return false
+shared/findings.lsrk	112	1	and	or	refused	6	if df_span(pool:,v:) and v.size==id.len and pool.eq_at(v.offset,id): return i
+shared/findings.lsrk	112	1	df_span(pool:,v:) and v.size==id.len and pool.eq_at(v.offset,id)	true	refused	4	if df_span(pool:,v:) and v.size==id.len and pool.eq_at(v.offset,id): return i
+shared/findings.lsrk	118	1	list.first>=fixes.len or list.count>=fixes.len-list.first	true	refused	16	if list.first>=fixes.len or list.count>=fixes.len-list.first: return false
+shared/findings.lsrk	133	1	or	and	refused	6	if a.start!=b.start or a.end!=b.end or a.line!=b.line or a.column!=b.column: return false
+shared/findings.lsrk	134	1	a.file.size!=b.file.size or not df_span(pool:,v: a.file) or not df_span(pool:,v: b.file)	false	refused	2	if a.file.size!=b.file.size or not df_span(pool:,v: a.file) or not df_span(pool:,v: b.file): return false
+shared/findings.lsrk	140	1	finding_same_range(pool:,a: d.range,b: range)	false	refused	18	if finding_same_range(pool:,a: d.range,b: range): return true
+shared/findings.lsrk	177	1	==	!=	refused	6	return v.offset==0xffffffff and v.size==0
+shared/findings.lsrk	182	1	not	(removed)	refused	6	if not df_span(pool:,v:): w.bad=true
+shared/findings.lsrk	182	1	not df_span(pool:,v:)	false	refused	6	if not df_span(pool:,v:): w.bad=true
+shared/findings.lsrk	189	1	<	<=	refused	2	for i in 0..<s.len:
+shared/findings.lsrk	195	1	==	!=	refused	5	else if x==8: df_put(edit w:,edit dst:,s: b"\\b")
+shared/findings.lsrk	196	1	x==9	true	refused	2	else if x==9: df_put(edit w:,edit dst:,s: b"\\t")
+shared/findings.lsrk	198	1	==	!=	refused	5	else if x==12: df_put(edit w:,edit dst:,s: b"\\f")
+shared/findings.lsrk	199	1	x==13	false	refused	5	else if x==13: df_put(edit w:,edit dst:,s: b"\\r")
+shared/findings.lsrk	200	1	x<32	true	refused	6	else if x<32:
+shared/findings.lsrk	238	1	not df_fits(list:,capacity: replacements.len)	true	refused	5	if not df_fits(list:,capacity: replacements.len): return false
+shared/findings.lsrk	263	1	f.applicability==3	true	refused	5	else if f.applicability==3: df_put(edit w:,edit dst:,s: b"none")
+shared/findings.lsrk	267	1	==	!=	refused	2	if f.kind==1:
+shared/findings.lsrk	271	1	!=	==	refused	5	if i!=0: df_byte(edit w:,edit dst:,x: 44)
+shared/findings.lsrk	273	1	f.kind==2	false	refused	3	else if f.kind==2:
+shared/findings.lsrk	286	1	false	true	refused	5	if not df_fits(list: d.related,capacity: related.len) or not df_fits(list: d.fixes,capacity: fixes.len): return false
+shared/findings.lsrk	286	1	or	and	refused	14	if not df_fits(list: d.related,capacity: related.len) or not df_fits(list: d.fixes,capacity: fixes.len): return false
+shared/findings.lsrk	290	1	d.class==1	true	refused	5	if d.class==1: df_put(edit w:,edit dst:,s: b"finding")
+shared/findings.lsrk	291	1	d.class==2	true	refused	14	else if d.class==2: df_put(edit w:,edit dst:,s: b"usage")
+shared/findings.lsrk	296	1	d.severity==1	false	refused	15	if d.severity==1: df_put(edit w:,edit dst:,s: b"error")
+shared/findings.lsrk	296	1	d.severity==1	true	refused	10	if d.severity==1: df_put(edit w:,edit dst:,s: b"error")
+shared/findings.lsrk	312	1	w.bad	false	refused	24	if w.bad: return false
+shared/findings.lsrk	314	1	i!=0	false	refused	22	if i!=0: df_byte(edit w:,edit dst:,x: 44)
+shared/findings.lsrk	314	1	i!=0	true	refused	6	if i!=0: df_byte(edit w:,edit dst:,x: 44)
+shared/findings.lsrk	322	1	not	(removed)	refused	4	if not df_absent(d.fact): return false
+shared/findings.lsrk	333	1	false	true	refused	5	if not df_fix(edit w:,edit dst:,pool:,f: fixes[d.fixes.first+i],argv:,files:,replacements:): return false
+shared/findings.lsrk	335	1	df_absent(d.doc)	false	refused	16	if df_absent(d.doc): df_string(edit w:,edit dst:,pool:,v: d.id,anchor: true)
+shared/findings.lsrk	344	1	not df_fits(list: roots,capacity: rows.len)	true	refused	12	if not df_fits(list: roots,capacity: rows.len): return -1
+shared/findings.lsrk	352	1	w.bad	false	refused	6	if w.bad: return -1
+shared/findings.lsrk	358	1	>	>=	refused	6	if depth>0: list=rows[stack[depth-1]].consequences
+shared/findings.lsrk	366	1	kids.count==0	false	refused	4	if kids.count==0:
+shared/findings.lsrk	370	1	depth>=stack.len or depth>=rows.len-1	true	refused	5	if depth>=stack.len or depth>=rows.len-1: return -1

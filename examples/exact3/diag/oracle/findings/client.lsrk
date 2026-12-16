@@ -1,0 +1,264 @@
+from "findings.lsrk" import Diagnostic, DiagText, DiagList, Range, Related, Fix, FileEdit, Replacement, finding_new, finding_fix, finding_related, finding_put, finding_find, finding_has_range, finding_same_range, finding_none, finding_no_range, range_in_text, fix_command, fix_edit, findings_json
+
+fn span(w: Slice[u32], i: u32) -> DiagText:
+	return DiagText(offset: w[i+11],size: w[i+12]-w[i+11])
+
+// Leave a guard row in each table so forgetting the base index is observable.
+@export_abi
+pub fn finding_case(pool: Slice[u8], words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,5]=fixed_new()
+	var related: FixedArray[Related,3]=fixed_new()
+	var fixes: FixedArray[Fix,3]=fixed_new()
+	var files: FixedArray[FileEdit,3]=fixed_new()
+	var replacements: FixedArray[Replacement,3]=fixed_new()
+	var argv: FixedArray[DiagText,4]=fixed_new()
+	var stack: FixedArray[u32,2]=fixed_new()
+	if words.len!=28: return -1
+	let flags=words[0]
+	let id=span(w: words,i: 0)
+	let file=span(w: words,i: 2)
+	let note=span(w: words,i: 3)
+	let other=span(w: words,i: 4)
+	let actual=span(w: words,i: 6)
+	let text=span(w: words,i: 7)
+	let fact=span(w: words,i: 14)
+	let class=words[9]
+	let severity=words[10]
+	var d=finding_new(id:,class:,severity:,message: span(w: words,i: 1))
+	let empty=DiagList(first: 1,count: 0)
+	d.related=empty
+	d.fixes=empty
+	if (flags&1)!=0:
+		d.range=range_in_text(file:,text: pool.tail(text.offset).take(text.size),start: as_u64(words[1]),end: as_u64(words[2]))
+	if (flags&2)!=0: d.lost=span(w: words,i: 8)
+	if (flags&4)!=0: d.expected=span(w: words,i: 5)
+	if (flags&8)!=0: d.actual=actual
+	if (flags&16)!=0:
+		d.host=span(w: words,i: 13)
+		d.fact=fact
+	if (flags&32)!=0: d.doc=span(w: words,i: 15)
+	for i in 0..<words[3]:
+		let r=Range(file: other,start: as_u64(i),end: 18446744073709551615,line: 2,column: 11)
+		var label=note
+		if i!=0: label=actual
+		if not finding_related(edit d:,edit related: related.as_mut_slice(),range: r,note: label): return -1
+		if not finding_has_range(d:,related: related.as_slice(),pool:,range: r): return -1
+	let applicability=words[7]
+	if (flags&64)!=0:
+		argv[1]=span(w: words,i: 10)
+		argv[2]=span(w: words,i: 11)
+		argv[3]=id
+		let command=fix_command(title: span(w: words,i: 9),applicability:,argv: DiagList(first: 1,count: words[4]))
+		if not finding_fix(edit d:,edit fixes: fixes.as_mut_slice(),value: command): return -1
+	if (flags&128)!=0:
+		let revision=span(w: words,i: 12)
+		replacements[1]=Replacement(start: 0,end: 2,text:)
+		replacements[2]=Replacement(start: 1,end: 3,text: note)
+		let changes=DiagList(first: 1,count: words[6])
+		files[1]=FileEdit(file:,revision:,replacements: changes)
+		files[2]=FileEdit(file: other,revision:,replacements: changes)
+		let patch=fix_edit(title: note,applicability:,files: DiagList(first: 1,count: words[5]))
+		if not finding_fix(edit d:,edit fixes: fixes.as_mut_slice(),value: patch): return -1
+	let kids=words[8]
+	if kids>0:
+		var child=finding_new(id:,class:,severity:,message: note)
+		d.consequences=DiagList(first: 2,count: 1)
+		if kids>=2:
+			d.consequences=DiagList(first: 2,count: 2)
+			rows[3]=finding_new(id:,class:,severity:,message: other)
+		if kids==3:
+			child.consequences=DiagList(first: 4,count: 1)
+			rows[4]=finding_new(id:,class:,severity:,message: fact)
+		rows[2]=child
+	if not finding_put(edit rows: rows.as_mut_slice(),index: 1,value: d): return -1
+	return findings_json(roots: DiagList(first: 1,count: 1),array: false,pool:,rows: rows.as_slice(),related: related.as_slice(),fixes: fixes.as_slice(),argv: argv.as_slice(),files: files.as_slice(),replacements: replacements.as_slice(),edit stack: stack.as_mut_slice(),edit dst:)
+
+fn replay(pool: Slice[u8], words: Slice[u32], want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=finding_case(pool:,words:,edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	return finding_case(pool:,words:,edit dst: dst.as_mut_slice().take_mut(want.len-1))==-1
+
+pub fn test_lookup() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,2]=fixed_new()
+	var related: FixedArray[Related,1]=fixed_new()
+	var fixes: FixedArray[Fix,1]=fixed_new()
+	let pool=b"aab"
+	let a=DiagText(offset: 0,size: 1)
+	let b=DiagText(offset: 2,size: 1)
+	var d=finding_new(id: a,class: 1,severity: 1,message: b)
+	if d.range.file.offset!=finding_none().offset: return false
+	let r=range_in_text(file: a,text: b"\n\xc3\xa9x",start: 3,end: 1)
+	if r.start!=3 or r.end!=3 or r.line!=2 or r.column!=2: return false
+	var copy=r
+	copy.file=DiagText(offset: 1,size: 1)
+	if not finding_same_range(pool:,a: r,b: copy): return false
+	d.range=r
+	if not finding_has_range(d:,related: related.as_slice(),pool:,range: copy): return false
+	d.range=finding_no_range()
+	if finding_has_range(d:,related: related.as_slice(),pool:,range: copy): return false
+	if not finding_related(edit d:,edit related: related.as_mut_slice(),range: r,note: b): return false
+	if finding_related(edit d:,edit related: related.as_mut_slice(),range: copy,note: a): return false
+	if d.related.count!=1 or related[0].note.offset!=2: return false
+	if not finding_has_range(d:,related: related.as_slice(),pool:,range: copy): return false
+	copy.file=b
+	if finding_has_range(d:,related: related.as_slice(),pool:,range: copy): return false
+	let f=fix_command(title: a,applicability: 3,argv: DiagList(first: 0,count: 0))
+	if not finding_fix(edit d:,edit fixes: fixes.as_mut_slice(),value: f): return false
+	if finding_fix(edit d:,edit fixes: fixes.as_mut_slice(),value: f): return false
+	if d.fixes.count!=1 or fixes[0].kind!=2: return false
+	rows[0]=d
+	d.id=b
+	if not finding_put(edit rows: rows.as_mut_slice(),index: 1,value: d): return false
+	if finding_put(edit rows: rows.as_mut_slice(),index: 2,value: d): return false
+	if finding_find(rows: rows.as_slice(),pool:,id: b"b")!=1: return false
+	if finding_find(rows: rows.as_slice(),pool:,id: b"a")!=0: return false
+	return finding_find(rows: rows.as_slice(),pool:,id: b"ab")==2
+
+pub fn test_ranges() -> bool:
+	facets no_gc, fuel
+	let a=DiagText(offset: 0,size: 1)
+	let text=b"\r\n\xc3\xa9\xf0\x9f\x98\xba"
+	let r=range_in_text(file: a,text:,start: 7,end: 18446744073709551615)
+	if r.start!=4 or r.end!=8 or r.line!=2 or r.column!=2: return false
+	let eof=range_in_text(file: a,text:,start: 8,end: 8)
+	if eof.start!=8 or eof.end!=8 or eof.column!=3: return false
+	let bad=range_in_text(file: a,text: b"\xc0\x80",start: 0,end: 1)
+	if bad.file.offset!=0xffffffff: return false
+	var b=r
+	b.line=1
+	if finding_same_range(pool: b"a",a: r,b:): return false
+	b=r
+	b.column=1
+	if finding_same_range(pool: b"a",a: r,b:): return false
+	b=r
+	b.end=7
+	if finding_same_range(pool: b"a",a: r,b:): return false
+	b=r
+	b.file=DiagText(offset: 1,size: 1)
+	if finding_same_range(pool: b"a",a: r,b:): return false
+	b.file=DiagText(offset: 0,size: 0)
+	return not finding_same_range(pool: b"a",a: r,b:)
+
+fn try_json(mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,2]=fixed_new()
+	var related: FixedArray[Related,1]=fixed_new()
+	var fixes: FixedArray[Fix,1]=fixed_new()
+	var files: FixedArray[FileEdit,1]=fixed_new()
+	var replacements: FixedArray[Replacement,1]=fixed_new()
+	var argv: FixedArray[DiagText,1]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	let x=DiagText(offset: 0,size: 1)
+	let missing=finding_none()
+	let bad=DiagText(offset: 3,size: 0)
+	let one=DiagList(first: 0,count: 1)
+	let two=DiagList(first: 0,count: 2)
+	let invalid=DiagList(first: 0xffffffff,count: 2)
+	var roots=one
+	var d=finding_new(id: x,class: 1,severity: 1,message: x)
+	rows[1]=d
+	var f=fix_command(title: x,applicability: 3,argv: one)
+	argv[0]=x
+	if mode==1: roots=two
+	if mode==2: roots=DiagList(first: 2,count: 0)
+	if mode==3: roots=invalid
+	if mode==4: roots=DiagList(first: 2,count: 1)
+	if mode==5: roots=two
+	if mode==6: d.id=missing
+	if mode==7: d.message=bad
+	if mode==8: d.class=5
+	if mode==9: d.severity=0
+	if mode==10: d.actual=DiagText(offset: 0xffffffff,size: 1)
+	if mode==11: d.host=x
+	if mode==12: d.fact=x
+	if mode==13: d.doc=DiagText(offset: 0,size: 2)
+	if mode==14: d.related=two
+	if mode==15:
+		d.related=one
+		related[0]=Related(range: finding_no_range(),note: x)
+	if mode==16: d.fixes=invalid
+	if mode>=17 and mode<=24:
+		d.fixes=one
+		if mode==17: f.kind=0
+		if mode==18: f.applicability=4
+		if mode==19: f.items=two
+		if mode==20: argv[0]=missing
+		if mode>=21:
+			f=fix_edit(title: x,applicability: 1,files: one)
+			if mode==21: f.items=invalid
+			var changes=one
+			if mode==22: changes=two
+			var rev=x
+			if mode==23: rev=missing
+			files[0]=FileEdit(file: x,revision: rev,replacements: changes)
+			replacements[0]=Replacement(start: 0,end: 1,text: bad)
+		fixes[0]=f
+	if mode==25: d.consequences=invalid
+	if mode==26: d.consequences=one
+	if mode==27: d.consequences=DiagList(first: 1,count: 1)
+	if mode==28: d.lost=DiagText(offset: 1,size: 1)
+	if mode==29: d.expected=DiagText(offset: 2,size: 1)
+	rows[0]=d
+	var capacity: u32=1
+	if mode==27: capacity=0
+	return findings_json(roots:,array: mode==1 or mode==2,pool: b"x\xff",rows: rows.as_slice(),related: related.as_slice(),fixes: fixes.as_slice(),argv: argv.as_slice(),files: files.as_slice(),replacements: replacements.as_slice(),edit stack: stack.as_mut_slice().take_mut(capacity),edit dst:)
+
+pub fn test_projection_refusals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	for i in 3..<30:
+		if try_json(mode: i,edit dst: dst.as_mut_slice())!=-1: return false
+	return try_json(mode: 2,edit dst: dst.as_mut_slice().take_mut(1))==-1
+
+pub fn test_list() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var one: FixedArray[u8,256]=fixed_new()
+	if try_json(mode: 2,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"[]"): return false
+	let n=try_json(mode: 0,edit dst: one.as_mut_slice())
+	if n<=0 or try_json(mode: 1,edit dst: dst.as_mut_slice())!=2*n+3: return false
+	let size=as_u32(n)
+	if dst[0]!=91 or dst[size+1]!=44 or dst[2*size+2]!=93: return false
+	return dst.as_slice().eq_at(1,one.as_slice().take(size)) and dst.as_slice().eq_at(size+2,one.as_slice().take(size))
+
+pub fn test_table_limits() -> bool:
+	facets no_gc, fuel
+	var related: FixedArray[Related,1]=fixed_new()
+	var fixes: FixedArray[Fix,1]=fixed_new()
+	let a=DiagText(offset: 0,size: 1)
+	var d=finding_new(id: a,class: 1,severity: 1,message: a)
+	let r=range_in_text(file: a,text: b"",start: 1,end: 0)
+	d.range=r
+	let f=fix_command(title: a,applicability: 3,argv: DiagList(first: 0,count: 0))
+	for i in 0..<3:
+		var list=DiagList(first: 1,count: 0)
+		if i==1: list=DiagList(first: 2,count: 0)
+		if i==2: list=DiagList(first: 0,count: 0xffffffff)
+		d.fixes=list
+		d.related=list
+		if finding_fix(edit d:,edit fixes: fixes.as_mut_slice(),value: f): return false
+		if finding_related(edit d:,edit related: related.as_mut_slice(),range: r,note: a): return false
+		if d.fixes.count!=list.count or d.related.count!=list.count: return false
+		if finding_has_range(d:,related: related.as_slice(),pool: b"x",range: r)!=(i==0): return false
+	return true
+
+// Internal stop points. When the next literal misses by one or more
+// bytes, the writer must stop before descending into another record.
+pub fn test_stop_before_next_row() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=try_json(mode: 0,edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	// The opening bracket leaves one byte for the first two-byte close.
+	let last=as_u32(n)-1
+	dst[last]=254
+	if try_json(mode: 1,edit dst: dst.as_mut_slice().take_mut(last+1))!=-1: return false
+	if dst[last]!=254: return false
+	let prefix=b"{\"id\":\"x\",\"class\":\"finding\",\"severity\":\"error\",\"message\":\"x\",\"range\":null,\"lost\":null,\"expected\":null,\"actual\":null"
+	dst[prefix.len]=253
+	if try_json(mode: 15,edit dst: dst.as_mut_slice().take_mut(prefix.len+1))!=-1: return false
+	return dst.as_slice().eq_at(0,prefix) and dst[prefix.len]==253

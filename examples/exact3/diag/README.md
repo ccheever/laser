@@ -5,6 +5,13 @@ The table maps public items to their implementation. See coverage.csv for implem
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records the audit findings and regression checks.
 [Update 7](research.md#update-7) describes the current implementation and tests.
 
+[EXPORTS.md](EXPORTS.md) lists the stable K modules for session, CLI
+and web. In `shared/findings.lsrk` the K caller owns all pooled text,
+typed rows, traversal scratch and output. K builds ranges, attaches
+ordered fixes and related locations, and checks and serializes the
+reachable findings. The separate web projection keeps its published
+layout. The exports add no Rust source rows.
+
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
 | revision | dg_revision | K hashes arbitrary borrowed bytes and publishes 71 ASCII bytes |
@@ -163,8 +170,13 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-3,419 lines of scaffolding, plus 1044 adapter lines and 397 generated
+3,440 lines of scaffolding, plus 1044 adapter lines and 397 generated
 vector lines. These counts exclude the port and do not earn coverage.
 
 The separate importing client and its checks in `oracle/shared` account
 for 346 more lines and 32 generated list cases.
+The session and CLI importer, differential and checks in
+`oracle/findings` add 549 lines of scaffolding and 32 generated
+payload cases. Run `bash oracle/findings/check.sh` for those vectors
+and six K tests without Rust. The full check runs the native Rust
+comparison and verifies the mutation sample against its recorded inputs.
