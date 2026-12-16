@@ -5,13 +5,17 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
     "lifesteps": 14,
+    "geometry": 6,
+    "freeze": 8,
+    "edits": 320,
+    "published": 30,
     "routing": 8,
     "binding": 11,
     "poisoned": 2
   },
   "tests": {
     "ok": true,
-    "passed": 4,
+    "passed": 8,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,7 +25,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1897.114,
+    "elapsed_ms": 2692.58,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -31,6 +35,22 @@
         "tests": [
           {
             "name": "test_gs_lifesteps",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_geometry",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_freeze",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_edits",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_published",
             "status": "passed"
           },
           {
@@ -53,9 +73,9 @@
     ]
   },
   "proof": {
-    "approved": 82,
-    "residual": 26,
-    "functions": 21
+    "approved": 223,
+    "residual": 97,
+    "functions": 48
   },
   "commands": {
     "setup": [

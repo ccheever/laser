@@ -1,4 +1,6 @@
 fn gs_replay_poisoned(data: Slice[u8]) -> bool:
+	if gs_column_settle(empty: false, poisoned: false) or gs_column_settle(empty: true, poisoned: true): return false
+	if not gs_column_settle(empty: true, poisoned: false): return false
 	let n=data.len/12
 	for i in 0..<n:
 		let p=i*12
@@ -64,6 +66,7 @@ fn gs_replay_lifesteps(data: Slice[u8]) -> bool:
 			floor=revision
 			a=saved
 			generation=0
+		if gs_store_len(len: a.len, free: a.free)!=1-a.free: return false
 		if since!=as_u64(data.read_u32_le(p+12)) or revision!=as_u64(data.read_u32_le(p+16)): return false
 		var stamps: FixedArray[u64, 64]=fixed_new()
 		var work: FixedArray[u64, 1]=fixed_new()
@@ -123,6 +126,11 @@ fn gs_replay_binding(data: Slice[u8]) -> bool:
 	return true
 
 fn gs_replay_routing(data: Slice[u8]) -> bool:
+	if gs_column_first(first: 4, page: 1, present: false)!=4: return false
+	if gs_column_first(first: 4, page: 5, present: true)!=4: return false
+	if gs_column_first(first: GS_NONE, page: 0, present: true)!=0: return false
+	if gs_column_erase(word: 9223372036854775811, row: 127)!=3: return false
+	if gs_column_erase(word: 15, row: 64)!=14: return false
 	for i in 0..<(data.len/16):
 		let at=i*16
 		let bound=data.read_u32_le(at)!=0
@@ -136,4 +144,111 @@ fn gs_replay_routing(data: Slice[u8]) -> bool:
 		if route==1: holds=1
 		if route==2 or route==3: holds=2
 		if value!=data.read_u32_le(at+8) or holds!=data.read_u32_le(at+12): return false
+	return true
+
+fn gs_replay_geometry(data: Slice[u8]) -> bool:
+	for i in 0..<(data.len/16):
+		let p=i*16
+		if gs_store_accepts(width: data.read_u64_le(p+4), registered: data.read_u32_le(p))!=(data.read_u32_le(p+12)!=0): return false
+	return true
+
+fn gs_replay_freeze(data: Slice[u8]) -> bool:
+	for i in 0..<(data.len/12):
+		let p=i*12
+		if gs_store_writable(mutable: data.read_u32_le(p+4)!=0, frozen: data.read_u32_le(p)!=0)!=(data.read_u32_le(p+8)!=0): return false
+	return true
+
+fn gs_replay_edits(data: Slice[u8]) -> bool:
+	var prepared=GS_NONE
+	var epochs: FixedArray[u64,2]=fixed_new()
+	var clock: u64=0
+	var marks: FixedArray[u64,512]=fixed_new()
+	var recent: FixedArray[u64,8]=fixed_new()
+	for i in 0..<(data.len/40):
+		let p=i*40
+		let rows=data.read_u32_le(p)
+		let every=data.read_u32_le(p+4)!=0
+		let step=data.read_u32_le(p+8)
+		let index=data.read_u32_le(p+12)
+		let page=index/rows
+		let row=index%rows
+		let since=as_u64(data.read_u32_le(p+20))
+		if step==0:
+			epochs[0]=1
+			epochs[1]=1
+			clock=since
+		if clock!=since: return false
+		if data.read_u32_le(p+16)!=0: prepared=GS_NONE
+		let prepare=gs_column_prepare(prepared:, page:, every:)
+		if prepare!=(data.read_u32_le(p+28)!=0): return false
+		let copied=prepare and gs_column_detach(owned_epoch: epochs[page], epoch: 2, present: true, shared: true)
+		if copied!=(data.read_u32_le(p+32)!=0): return false
+		prepared=page
+		epochs[page]=2
+		recent[row/64]=1
+		clock=gs_column_mark(edit stamps: marks.as_mut_slice().take_mut(rows), edit recent: recent.as_mut_slice(), row:, revision: clock)
+		if marks[row]!=clock or clock!=as_u64(data.read_u32_le(p+24)) or data.read_u32_le(p+36)!=1: return false
+		if recent[row/64]!=(1|(as_u64(1)<<(row%64))): return false
+	if gs_column_detach(owned_epoch: 0, epoch: 1, present: false, shared: true): return false
+	if gs_column_detach(owned_epoch: 1, epoch: 2, present: true, shared: false): return false
+	if not gs_column_detach(owned_epoch: 4, epoch: 2, present: true, shared: true): return false
+	let max: u64=18446744073709551615
+	marks[0]=37
+	if gs_column_mark(edit stamps: marks.as_mut_slice(), edit recent: recent.as_mut_slice(), row: 0, revision: max)!=0 or marks[0]!=37: return false
+	var starts: FixedArray[u64,2]=fixed_new()
+	var bits: FixedArray[u64,16]=fixed_new()
+	for w in 0..<16: bits[w]=as_u64(w+1)
+	starts[0]=43
+	starts[1]=7
+	if gs_column_turn(edit starts: starts.as_mut_slice(), edit bits: bits.as_mut_slice(), watermark: 43, revision: 81): return false
+	if gs_column_turn(edit starts: starts.as_mut_slice(), edit bits: bits.as_mut_slice(), watermark: 42, revision: 81): return false
+	if not gs_column_turn(edit starts: starts.as_mut_slice(), edit bits: bits.as_mut_slice(), watermark: 44, revision: 81): return false
+	if starts[0]!=81 or starts[1]!=43: return false
+	for w in 0..<8:
+		if bits[w]!=0 or bits[w+8]!=as_u64(w+1): return false
+	return true
+
+fn gs_replay_published(data: Slice[u8]) -> bool:
+	for i in 0..<(data.len/156):
+		let p=i*156
+		if not gs_check_dense_marks(data:, p:): return false
+	// A failed per-row advance publishes only the earlier stamps.
+	var short: FixedArray[u64,64]=fixed_new()
+	var bits: FixedArray[u64,8]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	var mask: FixedArray[u64,1]=fixed_new()
+	mask[0]=5
+	pair[0]=18446744073709551614
+	if gs_column_publish(edit stamps: short.as_mut_slice(), edit recent: bits.as_mut_slice(), words: mask.as_slice(), edit clock: pair.as_mut_slice(), revision: 3, each: true, skip: false)!=2: return false
+	return short[0]==18446744073709551615 and short[2]==0 and pair[1]==1 and bits[0]==5
+
+fn gs_check_dense_marks(data: Slice[u8], p: u32) -> bool:
+	let rows=data.read_u32_le(p)
+	let mode=data.read_u32_le(p+4)
+	let revision=as_u64(data.read_u32_le(p+8))+1
+	var words: FixedArray[u64,8]=fixed_new()
+	var stamps: FixedArray[u64,512]=fixed_new()
+	var recent: FixedArray[u64,8]=fixed_new()
+	var clock: FixedArray[u64,2]=fixed_new()
+	clock[0]=revision
+	clock[1]=19
+	for w in 0..<8:
+		words[w]=data.read_u64_le(p+28+w*16)
+		recent[w]=8
+	let kind=gs_column_publish(edit stamps: stamps.as_mut_slice().take_mut(rows), edit recent: recent.as_mut_slice(), words: words.as_slice().take(rows/64), edit clock: clock.as_mut_slice(), revision:, each: mode==1, skip: mode==2)
+	if kind!=data.read_u32_le(p+16) or kind+data.read_u32_le(p+20)!=1: return false
+	if clock[0]!=as_u64(data.read_u32_le(p+12)) or clock[1]!=as_u64(data.read_u32_le(p+24)): return false
+	var serial=revision
+	for w in 0..<(rows/64):
+		let expected=data.read_u64_le(p+36+w*16)
+		if kind==1:
+			if expected!=18446744073709551615 or recent[w]!=8: return false
+		else:
+			if recent[w]!=(words[w]|8): return false
+			for b in 0..<64:
+				let mark=stamps[w*64+b]
+				if ((expected>>b)&1)!=0:
+					if mode==1: serial+=1
+					if mark!=serial: return false
+				else if mark!=0: return false
 	return true

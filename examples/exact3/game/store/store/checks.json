@@ -4,7 +4,11 @@
     "lifesteps",
     "binding",
     "poisoned",
-    "routing"
+    "routing",
+    "geometry",
+    "freeze",
+    "edits",
+    "published"
   ],
   "owners": []
 }

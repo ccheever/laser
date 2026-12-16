@@ -65,3 +65,6 @@ def install(src, stock, replace, body):
         if route == 0 {""")
     s = s.replace('Some(if own {', 'Some(if route == 2 {')
     path.write_text(s)
+    import runpy
+    from pathlib import Path
+    runpy.run_path(str(Path(__file__).with_name('adapter')/'column.py'))['install'](src, replace, body)

@@ -1,2 +1,3 @@
 store/allocator.lsrk
 marks/words.lsrk
+base/page/table.lsrk

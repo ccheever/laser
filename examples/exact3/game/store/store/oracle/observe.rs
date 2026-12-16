@@ -91,7 +91,9 @@ pub fn observe() {
 }
 mod bindings {
     include!(env!("STORE_FALLBACK_CONTRACT"));
+    include!("pages.rs");
     pub fn observe() {
+        page_observations();
         for linked in [false, true] {
             for mask in 0..4 {
                 let mut s = if linked { bound() } else { unbound() };

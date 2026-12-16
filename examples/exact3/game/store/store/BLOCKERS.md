@@ -41,3 +41,5 @@ Bundle::insert in src/lib.rs accepts downstream component types. Column::own, in
 ## Friction
 
 The first standalone runner hit `ModuleNotFoundError: No module named 'adapter.integrate'; 'adapter' is not a package` since the group's adapter.py shadowed the root namespace package. The scratch runner uses the lead's import root. For K, I wanted a retained GsTypedGuard and generic gs_bundle_insert as above. I used the shared GsRowLoan and scalar presence and hold selection at the boundary instead.
+
+The dense replay originally put the eight-word load and stamp comparison inside `for i in 0..<(data.len/156)`. Lean reported `slice.function 38 failed Lean cutpoint check` and `slice.function 43 failed Lean cutpoint check`. I wanted to keep one counted loop over pages with nested comparisons. I used `if not gs_check_dense_marks(data:, p:): return false` in that loop. The unchanged comparisons now verify.
