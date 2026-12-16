@@ -1,0 +1,332 @@
+//! @ref LLP 0046.044#contract — decode source to typed operands once.
+//! No operand text is ever handed to a native assembler by the compiler.
+use super::{Labels, Result};
+
+pub(super) type Reg = usize;
+pub(super) const VECTOR: Reg = 16;
+pub(super) const N: Reg = 48;
+pub(super) const Z: Reg = 49;
+pub(super) const C: Reg = 50;
+pub(super) const V: Reg = 51;
+pub(super) const FLAGS: u64 = 15 << N;
+
+pub(super) fn name(r: Reg) -> String {
+    match r {
+        0..16 => format!("x{r}"),
+        16..48 => format!("v{}", r - VECTOR),
+        _ => ["N", "Z", "C", "V"][r - N].into(),
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub(super) enum Width {
+    W,
+    X,
+    Q,
+}
+use Width::*;
+
+impl Width {
+    pub fn bytes(self) -> usize {
+        match self {
+            W => 4,
+            X => 8,
+            Q => 16,
+        }
+    }
+    pub fn mask(self) -> u128 {
+        u128::MAX >> (128 - 8 * self.bytes())
+    }
+}
+
+pub(super) fn register(s: &str) -> Result<(Reg, Width)> {
+    let (prefix, digits) = s.split_at_checked(1).ok_or("expected register")?;
+    let r = digits
+        .parse::<usize>()
+        .map_err(|_| format!("invalid register {s}"))?;
+    if digits != r.to_string() {
+        return Err(format!("invalid register {s}"));
+    }
+    match (prefix, r) {
+        ("w", 0..16) => Ok((r, W)),
+        ("x", 0..16) => Ok((r, X)),
+        ("q", 0..8 | 16..32) => Ok((VECTOR + r, Q)),
+        _ => Err(format!(
+            "unsupported register {s} in private leaf convention"
+        )),
+    }
+}
+fn reg(s: &str, width: Width) -> Result<Reg> {
+    let (r, w) = register(s)?;
+    if w != width {
+        return Err(format!("expected {width:?} register, saw {s}"));
+    }
+    Ok(r)
+}
+fn gp(s: &str) -> Result<(Reg, Width)> {
+    let p = register(s)?;
+    if p.1 == Q {
+        return Err("expected W or X register".into());
+    }
+    Ok(p)
+}
+fn vec_reg(s: &str) -> Result<Reg> {
+    let n = s
+        .strip_prefix('v')
+        .and_then(|s| s.strip_suffix(".16b"))
+        .ok_or("expected vN.16b")?;
+    reg(&format!("q{n}"), Q)
+}
+fn imm(s: &str, max: u32) -> Result<u32> {
+    s.strip_prefix('#')
+        .and_then(|s| s.parse().ok())
+        .filter(|v| *v <= max)
+        .ok_or_else(|| format!("expected immediate #0..#{max}, saw {s}"))
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Test {
+    Always,
+    Bit(Reg, bool),
+    Zero(Reg, Width, bool),
+}
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Logic {
+    Or,
+    And,
+    Xor,
+    Bic,
+}
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Mode {
+    Offset,
+    Pre,
+    Post,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Access {
+    pub load: bool,
+    pub base: Reg,
+    pub a: Reg,
+    pub b: Option<Reg>,
+    pub bytes: usize,
+    pub delta: i32,
+    pub mode: Mode,
+}
+impl Access {
+    pub fn size(self) -> usize {
+        self.bytes * if self.b.is_some() { 2 } else { 1 }
+    }
+    pub fn updates(self) -> bool {
+        !matches!(self.mode, Mode::Offset)
+    }
+    pub fn offset(self) -> i32 {
+        if matches!(self.mode, Mode::Post) {
+            0
+        } else {
+            self.delta
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Op {
+    Ret,
+    Branch(Test, usize),
+    Move(Reg, u32),
+    Lsr(Reg, Reg, u32),
+    Add(Reg, Reg, Reg, u32),
+    Sub(Reg, Reg, u32, bool),
+    Cmp(Reg, Reg),
+    Cmn(Reg, u32),
+    Bits(Logic, Width, Reg, Reg, Reg),
+    Memory(Access),
+}
+
+// The graph is capped below the smallest branch span. A displacement
+// is relative to this instruction, in words, including on a back edge.
+pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
+    use Op::*;
+    let (op, rest) = s.split_once(' ').unwrap_or((s, ""));
+    let args = rest.split(',').map(str::trim).collect::<Vec<_>>();
+    let dest = |label: &str| {
+        labels
+            .get(label)
+            .copied()
+            .ok_or_else(|| format!("unknown label {label}"))
+    };
+    let rel = |to: usize| (to as u32).wrapping_sub(pc as u32);
+    let fields = |d: Reg, a: Reg, b: Reg| (d as u32) | ((a as u32) << 5) | ((b as u32) << 16);
+    Ok(match (op, args.as_slice()) {
+        ("ret", [""]) => (Ret, 0xd65f03c0),
+        ("b", [l]) => {
+            let to = dest(l)?;
+            (Branch(Test::Always, to), 0x14000000 | (rel(to) & 0x3ffffff))
+        }
+        ("b.eq" | "b.ne" | "b.hs" | "b.lo", [l]) => {
+            let (flag, bit, code) = match op {
+                "b.eq" => (Z, true, 0),
+                "b.ne" => (Z, false, 1),
+                "b.hs" => (C, true, 2),
+                _ => (C, false, 3),
+            };
+            let to = dest(l)?;
+            (
+                Branch(Test::Bit(flag, bit), to),
+                0x54000000 | ((rel(to) & 0x7ffff) << 5) | code,
+            )
+        }
+        ("cbz" | "cbnz", [a, l]) => {
+            let (r, w) = gp(a)?;
+            let to = dest(l)?;
+            let code = if w == W { 0x34000000 } else { 0xb4000000 };
+            (
+                Branch(Test::Zero(r, w, op == "cbz"), to),
+                code | ((op == "cbnz") as u32) << 24 | ((rel(to) & 0x7ffff) << 5) | r as u32,
+            )
+        }
+        ("mov", [d, k]) => {
+            let d = reg(d, X)?;
+            let k = imm(k, 65535)?;
+            (Move(d, k), 0xd2800000 | k << 5 | d as u32)
+        }
+        ("lsr", [d, a, k]) => {
+            let (d, a, k) = (reg(d, W)?, reg(a, W)?, imm(k, 31)?);
+            (Lsr(d, a, k), 0x53007c00 | k << 16 | fields(d, a, 0))
+        }
+        ("cmn", [a, k]) => {
+            let (a, k) = (reg(a, W)?, imm(k, 4095)?);
+            (Cmn(a, k), 0x3100001f | k << 10 | fields(0, a, 0))
+        }
+        ("cmp", [a, b]) => {
+            let (a, b) = (reg(a, W)?, reg(b, W)?);
+            (Cmp(a, b), 0x6b00001f | fields(0, a, b))
+        }
+        ("add", [d, a, b] | [d, a, b, _]) => {
+            let k = match args.get(3) {
+                None => 0,
+                Some(x) => imm(x.strip_prefix("lsl ").ok_or("expected lsl #shift")?, 63)?,
+            };
+            let (d, a, b) = (reg(d, X)?, reg(a, X)?, reg(b, X)?);
+            (Add(d, a, b, k), 0x8b000000 | k << 10 | fields(d, a, b))
+        }
+        ("sub" | "subs", [d, a, k]) => {
+            let (d, a, k) = (reg(d, X)?, reg(a, X)?, imm(k, 4095)?);
+            let flags = op == "subs";
+            (
+                Sub(d, a, k, flags),
+                0xd1000000 | (flags as u32) << 29 | k << 10 | fields(d, a, 0),
+            )
+        }
+        ("orr" | "and" | "bic" | "eor", [d, a, b]) => {
+            let (kind, vec, scalar) = match op {
+                "orr" => (Logic::Or, 0x4ea01c00, 0xaa000000),
+                "and" => (Logic::And, 0x4e201c00, 0x8a000000),
+                "bic" => (Logic::Bic, 0x4e601c00, 0x8a200000),
+                _ => (Logic::Xor, 0x6e201c00, 0xca000000),
+            };
+            if d.starts_with('v') {
+                let (d, a, b) = (vec_reg(d)?, vec_reg(a)?, vec_reg(b)?);
+                (
+                    Bits(kind, Q, d, a, b),
+                    vec | fields(d - VECTOR, a - VECTOR, b - VECTOR),
+                )
+            } else {
+                let (d, a, b) = (reg(d, X)?, reg(a, X)?, reg(b, X)?);
+                (Bits(kind, X, d, a, b), scalar | fields(d, a, b))
+            }
+        }
+        ("ldp" | "stp" | "ldr" | "str" | "ldrb" | "strb", _) => memory(op, &args)?,
+        _ => return Err(format!("unsupported Arm64 instruction {s}")),
+    })
+}
+
+fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
+    let load = op.starts_with("ld");
+    let (a, width) = register(args[0])?;
+    let b = if op.ends_with('p') {
+        Some(reg(args.get(1).ok_or("missing pair")?, width)?)
+    } else {
+        None
+    };
+    let address = args[1 + b.is_some() as usize..].join(",");
+    let (base, tail) = address
+        .strip_prefix('[')
+        .and_then(|s| s.split_once(']'))
+        .ok_or("expected [xN] address")?;
+    let (base, inside) = base
+        .split_once(',')
+        .map_or((base, None), |(b, k)| (b, Some(k)));
+    let base = reg(base, X)?;
+    let (mode, k) = match (inside, tail) {
+        (None, "") => (Mode::Offset, "#0"),
+        (Some(k), "!") => (Mode::Pre, k),
+        (None, s) if s.starts_with(',') => (Mode::Post, &s[1..]),
+        _ => return Err("expected [base], [base,#offset]! or [base],#offset".into()),
+    };
+    let delta = k
+        .strip_prefix('#')
+        .and_then(|s| s.parse::<i32>().ok())
+        .ok_or("invalid byte offset")?;
+    let bytes = if op.ends_with('b') && width == W {
+        1
+    } else {
+        width.bytes()
+    };
+    let m = Access {
+        load,
+        base,
+        a,
+        b,
+        bytes,
+        delta,
+        mode,
+    };
+    if (m.updates() && (a == base || b == Some(base))) || (load && b == Some(a)) {
+        return Err("overlapping load destinations or writeback base".into());
+    }
+    let field = |r: Reg| {
+        if width == Q {
+            (r - VECTOR) as u32
+        } else {
+            r as u32
+        }
+    };
+    let mut code = field(a) | (base as u32) << 5 | (load as u32) << 22;
+    if let Some(b) = b {
+        let unit = bytes as i32;
+        if delta % unit != 0 || !(-64..64).contains(&(delta / unit)) {
+            return Err("invalid scaled pair offset".into());
+        }
+        code |= match width {
+            W => 0x28000000,
+            X => 0xa8000000,
+            Q => 0xac000000,
+        };
+        code |= match mode {
+            Mode::Offset => 2,
+            Mode::Pre => 3,
+            Mode::Post => 1,
+        } << 23;
+        code |= field(b) << 10 | ((delta / unit) as u32 & 127) << 15;
+    } else {
+        if width == Q || (op.ends_with('b') && width != W) || !(-256..256).contains(&delta) {
+            return Err("expected byte, W or X access and signed 9-bit update".into());
+        }
+        code |= match bytes {
+            1 => 0x38000000,
+            4 => 0xb8000000,
+            _ => 0xf8000000,
+        };
+        code |= match mode {
+            // No scaled unsigned displacement in this source grammar.
+            Mode::Offset if delta == 0 => 0x01000000,
+            Mode::Offset => return Err("expected zero offset".into()),
+            Mode::Pre => 0xc00,
+            Mode::Post => 0x400,
+        };
+        code |= (delta as u32 & 511) << 12;
+    }
+    Ok((Op::Memory(m), code))
+}

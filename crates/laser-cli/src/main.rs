@@ -259,6 +259,7 @@ fn print_help() {
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
            laser lower-k|build <file.lsrk> --join-beam=FILE.lsr    (one flat scope, including private helpers. Use build for execution)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
+           laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json]\n\
            laser query machine <file.lsrk> <function> [--json] [--proof-input]\n\
            laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\

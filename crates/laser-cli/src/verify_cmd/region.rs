@@ -1,0 +1,235 @@
+//! @ref LLP 0046.044#evidence — a source query never selects code.
+use crate::jstr;
+use laser_pilot::region::{Region, Site};
+use laser_sunfish::blake3_hex;
+use std::fmt::Write;
+use std::io::{BufRead, BufReader};
+
+fn strings(items: &[String]) -> String {
+    format!(
+        "[{}]",
+        items.iter().map(|s| jstr(s)).collect::<Vec<_>>().join(",")
+    )
+}
+fn maybe(s: Option<&str>) -> String {
+    s.map_or_else(|| "null".into(), jstr)
+}
+fn site_json(pc: usize, s: &Site) -> String {
+    let memory=s.memory.as_ref().map_or_else(||"null".into(),|m|{
+        let update=m.update.map_or_else(||"null".into(),|d|d.to_string());
+        format!(r#"{{"view":{},"store":{},"bytes":{},"offset":{},"update":{update},"extent":"{}"}}"#,
+            maybe(m.view.as_deref()),m.store,m.bytes,m.offset,m.extent)
+    });
+    let edges = s
+        .edges
+        .iter()
+        .map(|e| {
+            let to = e.to.map_or_else(|| "null".into(), |i| (i * 4).to_string());
+            format!(
+                r#"{{"kind":"{}","to":{to},"missing":{},"nonempty":{},"visits":{}}}"#,
+                e.kind,
+                strings(&e.missing),
+                strings(&e.nonempty),
+                e.visits
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    format!(
+        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"live_in":{},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
+        pc * 4,
+        maybe(s.label.as_deref()),
+        s.line,
+        jstr(&s.text),
+        s.word,
+        strings(&s.reads),
+        strings(&s.writes),
+        strings(&s.zero_extends),
+        maybe(s.flag_origin.as_deref()),
+        strings(&s.inputs),
+        s.visits
+    )
+}
+fn inspect(
+    file: &str,
+    path: &str,
+    replay: Option<&str>,
+    budgets: (u64, u64),
+    json: bool,
+) -> Result<(String, bool), String> {
+    let source = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let graph = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let (beam, _) = laser_syntax::compact::lower_selection(&source)?;
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    if module.has_errors() {
+        return Err(module
+            .diagnostics
+            .iter()
+            .map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+            .join("\n"));
+    }
+    let mut region = Region::parse(&module, &graph)?;
+    let mut cases = 0;
+    let mut oracles = 0;
+    if let Some(path) = replay {
+        let f = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
+        for (i, line) in BufReader::new(f).lines().enumerate() {
+            let line = line.map_err(|e| e.to_string())?;
+            let line = line.split("//").next().unwrap();
+            if line.trim().is_empty() {
+                continue;
+            }
+            oracles += region
+                .compare(line, budgets.0, budgets.1)
+                .map_err(|e| format!("{path}:{}: {e}", i + 1))? as usize;
+            cases += 1;
+        }
+        if cases == 0 {
+            return Err("empty replay file".into());
+        }
+    }
+    let name = region.name();
+    let report = region.report();
+    let clean = report.diagnostics.is_empty();
+    let open = [
+        "entry domain, adapter and ABI including x30",
+        "loan extents, versions and alignment",
+        "intended flag producers",
+        "fuel and progress",
+        "portable equivalence and failure prefixes",
+        "independent decode and linked identity",
+    ];
+    let entry = &report.entry;
+    let (steps, pilot) = budgets;
+    if json {
+        let sites = report
+            .instructions
+            .iter()
+            .enumerate()
+            .map(|(i, s)| site_json(i, s))
+            .collect::<Vec<_>>()
+            .join(",");
+        return Ok((
+            format!(
+                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]}}"#,
+                jstr(name),
+                blake3_hex(source.as_bytes()),
+                blake3_hex(graph.as_bytes()),
+                strings(entry),
+                open.map(jstr).join(","),
+                strings(&report.diagnostics)
+            ),
+            clean,
+        ));
+    }
+    let mut text = format!(
+        "{name} arm64, inspection only, unproved and unlinked\nPilot comparisons {cases}, supplied expectations {oracles}\n{}\n",
+        entry.join("\n")
+    );
+    for (i, s) in report.instructions.iter().enumerate() {
+        if let Some(label) = &s.label {
+            writeln!(text, "{label}:").unwrap()
+        }
+        writeln!(
+            text,
+            "+{:04} {:08x} {}  reads {:?} writes {:?} live {:?} visits {}",
+            4 * i,
+            s.word,
+            s.text,
+            s.reads,
+            s.writes,
+            s.inputs,
+            s.visits
+        )
+        .unwrap();
+        if let Some(origin) = &s.flag_origin {
+            writeln!(text, "  flags from {origin}").unwrap()
+        }
+        if !s.zero_extends.is_empty() {
+            writeln!(text, "  zero extends {:?}", s.zero_extends).unwrap()
+        }
+        if let Some(m) = &s.memory {
+            writeln!(text, "  {m:?}").unwrap()
+        }
+        for e in &s.edges {
+            let to = e.to.map_or_else(String::new, |pc| format!(" +{}", pc * 4));
+            writeln!(
+                text,
+                "  {}{to} missing {:?} nonempty {:?} visits {}",
+                e.kind, e.missing, e.nonempty, e.visits
+            )
+            .unwrap()
+        }
+    }
+    for d in &report.diagnostics {
+        writeln!(text, "unresolved {d}").unwrap()
+    }
+    writeln!(text, "Open obligations include {}", open.join(", ")).unwrap();
+    Ok((text, clean))
+}
+pub(super) fn query(args: &[String], json: bool) -> i32 {
+    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json]";
+    let mut strict = false;
+    let mut budgets = None;
+    let mut replay = None;
+    let mut fields = vec![];
+    let mut it = args.iter().map(String::as_str);
+    let positive = |s: Option<&str>| s.and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0);
+    while let Some(a) = it.next() {
+        match a {
+            "--json" => (),
+            "--strict" if !strict => strict = true,
+            "--replay" if replay.is_none() => {
+                let Some(path) = it.next().filter(|s| !s.starts_with('-')) else {
+                    eprintln!("{usage}");
+                    return 2;
+                };
+                replay = Some(path);
+            }
+            "--budgets" if budgets.is_none() => {
+                let (Some(g), Some(p)) = (positive(it.next()), positive(it.next())) else {
+                    eprintln!("{usage}");
+                    return 2;
+                };
+                budgets = Some((g, p))
+            }
+            s if !s.starts_with('-') => fields.push(s),
+            _ => {
+                eprintln!("{usage}");
+                return 2;
+            }
+        }
+    }
+    let [file, graph] = fields.as_slice() else {
+        eprintln!("{usage}");
+        return 2;
+    };
+    if replay.is_none() && budgets.is_some() {
+        eprintln!("{usage}");
+        return 2;
+    }
+    match inspect(
+        file,
+        graph,
+        replay,
+        budgets.unwrap_or((1_000_000, 1_000_000)),
+        json,
+    ) {
+        Ok((s, clean)) => {
+            println!("{s}");
+            i32::from(strict && !clean)
+        }
+        Err(e) => {
+            if json {
+                println!(
+                    r#"{{"error":{},"selectable":false,"proved":false,"linked":false}}"#,
+                    jstr(&e)
+                )
+            } else {
+                eprintln!("region: {e}")
+            }
+            1
+        }
+    }
+}

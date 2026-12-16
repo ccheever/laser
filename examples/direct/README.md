@@ -527,3 +527,75 @@ part after the extra pair load accepts pure vector operations.
 Stores and the decrement belong in the common part.
 The [trial](../../llp/0046.043-indexed-reverse.rfc.md)
 compares two schedules and a separate assembler input.
+
+## Inspect and replay a programmable Arm64 region
+
+Use [LLP 0046.044](../../llp/0046.044-programmable-machine-regions.rfc.md)
+to try control flow outside the closed native forms. The
+[scan](../ibex3/bytecode/initial.lsrm) has two exits. The
+[join](../ibex3/bytecode/join.lsrm) reads through an edit
+and carries four vectors across a loop. Neither file is
+an input to ordinary native builds.
+
+```sh
+d=examples/ibex3/bytecode
+target/release/laser query region "$d/join.lsrk" "$d/join.lsrm"
+path=$(mktemp)
+printf '%s\n' '[1,4] [0,0] [0,0] => 5' \
+  '[1] [0] [9] => 18446744073709551615' > "$path"
+target/release/laser query region "$d/initial.lsrk" "$d/initial.lsrm" \
+  --replay "$path" --strict --json
+```
+
+Start the graph with `machine arm64 function:`. Bind registers
+to arguments with `bind` and list results in K declaration
+order with `returns`. Use one label or instruction per line.
+Branch labels are local. Fallthrough follows source order.
+The first label is the entry. There are at most 4,096 words.
+Whitespace at the start of the line is for readability.
+Use `//` for comments. No macros, assembler directives or
+native code run during the query.
+
+| Binding | Meaning at the private entry |
+| --- | --- |
+| `bind w1 = count` | Low 32 bits of a u32 argument |
+| `bind x1 = total` | All bits of a u64 argument |
+| `bind x2 = base(buf)` | Start of a u8, u32 or u64 slice |
+| `bind x2 = at(buf,i)` | Cursor at element i, up to one past the end |
+| `bind w3 = len(buf)` | Number of elements |
+| `bind w3 = len(buf,4)` | Number of whole groups of four |
+| `bind x4 = groups(lo,hi,4)` | Ordered interval with exact divisibility |
+| `bind q0 = pair(a,b)` | Two u64 arguments in low and high lanes |
+
+The supported locations are W/X0–15 and Q0–7, Q16–31.
+A W input leaves the upper bits unknown. A W write clears
+them. Use `lsr w3, w3, #0` to do that explicitly before an
+X3 read. The [source parser](../../crates/laser-pilot/src/region/isa.rs)
+lists the instruction forms. Memory offsets and writebacks
+use **bytes**. Only an edit admits stores. Scalars and flat
+records of u32 and u64 can be returned. A Q result supplies
+two consecutive u64 fields.
+
+The query reports offsets in bytes, proposed instruction
+words, register views, live inputs, flag producers, edge
+facts, memory footprints and obligations. `open` means
+that a fact remains to be established. A nonempty fact
+covers only its named slice. A byte extent for the first
+element says nothing about alignment or later loads.
+`--strict` exits unsuccessfully for graph diagnostics and
+still prints the graph. Syntax errors and replay failures
+always fail. A clean report supplies no proof or selection.
+
+For replay, write one call per line in argument order.
+Separate arguments with spaces and use unsigned decimal
+integers. Slices use brackets and commas without internal
+spaces. Each slice argument has its own backing bytes. All
+cursors bound to the same argument see its current contents.
+Optionally add `=>` followed by result fields and complete
+edited slices in parameter order. The interpreter compares
+every result and edit to Pilot and any supplied expectations.
+An invalid cursor, interval or write stops replay. There is
+no automatic portable fallback. The two budgets default to
+one million each per call. Set `--budgets 5000 10000` to
+allow 5,000 graph instructions and 10,000 Pilot fuel units.
+They measure different things. The first error names the case.

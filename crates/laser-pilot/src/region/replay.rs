@@ -1,0 +1,343 @@
+//! @ref LLP 0046.045#3-execute-the-assumptions — an isolated, bounded
+//! experiment. Never export addresses or run the requested native words.
+use super::isa::{Access, C, Logic, N, Test, V, Width, Z};
+use super::{Op, Param, Region, Result, Source};
+use crate::{ExecOutcome, PilotState, Val};
+use laser_ir::Ty;
+
+fn number(s: &str, bytes: usize) -> Result<u64> {
+    let n = s
+        .parse::<u64>()
+        .map_err(|_| format!("expected unsigned decimal, saw {s}"))?;
+    if bytes < 8 && n >= 1 << (8 * bytes) {
+        return Err(format!("{s} exceeds {} bits", bytes * 8));
+    }
+    Ok(n)
+}
+fn argument(p: &Param, s: &str) -> Result<(Val, Vec<u8>)> {
+    if !p.slice {
+        return Ok((Val::Int(number(s, p.bytes)? as i128), vec![]));
+    }
+    let body = s
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .ok_or_else(|| format!("expected slice {}", p.name))?;
+    let mut vals = vec![];
+    let mut data = vec![];
+    if !body.is_empty() {
+        for s in body.split(',') {
+            let n = number(s, p.bytes)?;
+            vals.push(Val::Int(n as i128));
+            data.extend_from_slice(&n.to_le_bytes()[..p.bytes])
+        }
+    }
+    if vals.len() > u32::MAX as usize {
+        return Err("K slice too long".into());
+    }
+    Ok((Val::Slice(vals), data))
+}
+
+fn load(bytes: &[u8]) -> u128 {
+    let mut b = [0; 16];
+    b[..bytes.len()].copy_from_slice(bytes);
+    u128::from_le_bytes(b)
+}
+
+struct Machine {
+    bits: [u128; V + 1],
+    // Pointer registers contain byte offsets into one owned argument.
+    origin: [Option<usize>; 16],
+    data: Vec<Vec<u8>>,
+    versions: Vec<u64>,
+}
+impl Machine {
+    fn start(region: &Region, args: &[Val], data: Vec<Vec<u8>>) -> Result<Self> {
+        let mut m = Self {
+            bits: [0; V + 1],
+            origin: [None; 16],
+            data,
+            versions: vec![0; args.len()],
+        };
+        let scalar = |i: usize| match args[i] {
+            Val::Int(n) => n as u128,
+            _ => unreachable!(),
+        };
+        for &(r, src) in &region.bindings {
+            m.bits[r] = match src {
+                Source::Value(i) => scalar(i),
+                Source::Pair(a, b) => scalar(a) | (scalar(b) << 64),
+                Source::Address(i, index) => {
+                    let offset = index.map_or(0, scalar) * region.params[i].bytes as u128;
+                    if offset > m.data[i].len() as u128 {
+                        return Err(format!(
+                            "entry x{r}: {} offset {offset} beyond {} bytes",
+                            region.params[i].name,
+                            m.data[i].len()
+                        ));
+                    }
+                    m.origin[r] = Some(i);
+                    offset
+                }
+                Source::Length(i, d) => {
+                    (m.data[i].len() / region.params[i].bytes) as u128 / d as u128
+                }
+                Source::Groups(lo, hi, d) => {
+                    let n = scalar(hi)
+                        .checked_sub(scalar(lo))
+                        .ok_or("reversed group interval")?;
+                    if n % d as u128 != 0 {
+                        return Err(format!("entry x{r}: incomplete group of {d}"));
+                    }
+                    n / d as u128
+                }
+            }
+        }
+        Ok(m)
+    }
+    fn write(&mut self, r: usize, n: u128) {
+        self.bits[r] = n;
+        if r < 16 {
+            self.origin[r] = None
+        }
+    }
+    fn access(&mut self, m: Access, params: &[Param], claim: Option<&str>) -> Result<()> {
+        let i = self.origin[m.base].ok_or("address has no live loan")?;
+        let p = &params[i];
+        if claim != Some(p.name.as_str()) {
+            return Err(format!("expected {claim:?}, reached {}", p.name));
+        }
+        if !m.load && !p.edit {
+            return Err(format!("{} is read-only", p.name));
+        }
+        let old = self.bits[m.base] as i128;
+        let offset = old + m.offset() as i128;
+        let end = offset + m.size() as i128;
+        let next = old + m.delta as i128;
+        let extent = self.data[i].len() as i128;
+        // Check *both* halves and writeback before the first effect.
+        if offset < 0 || end > extent || !(0..=extent).contains(&next) {
+            return Err(format!(
+                "{} version {} byte range {offset}..{end}, next {next}, extent 0..{extent}",
+                p.name, self.versions[i]
+            ));
+        }
+        for (j, r) in std::iter::once(m.a).chain(m.b).enumerate() {
+            let start = offset as usize + j * m.bytes;
+            let bytes = &mut self.data[i][start..start + m.bytes];
+            if m.load {
+                let value = load(bytes);
+                self.write(r, value);
+            } else {
+                bytes.copy_from_slice(&self.bits[r].to_le_bytes()[..m.bytes]);
+            }
+        }
+        if !m.load {
+            self.versions[i] += 1
+        }
+        if m.updates() {
+            self.bits[m.base] = next as u128
+        }
+        Ok(())
+    }
+    fn arithmetic(&mut self, a: u128, b: u128, w: Width, subtract: bool) -> u128 {
+        let sign = 1 << (w.bytes() * 8 - 1);
+        let b = if subtract { !b & w.mask() } else { b };
+        let sum = a + b + subtract as u128;
+        self.bits[N] = (sum & sign != 0) as u128;
+        self.bits[Z] = (sum & w.mask() == 0) as u128;
+        self.bits[C] = (sum > w.mask()) as u128;
+        self.bits[V] = ((a ^ sum) & (b ^ sum) & sign != 0) as u128;
+        sum & w.mask()
+    }
+
+    // Edge 0 is taken for an unconditional instruction. A conditional
+    // branch uses index 1 for fallthrough even when the targets coincide.
+    fn step(&mut self, op: Op, params: &[Param], claim: Option<&str>) -> Result<usize> {
+        use Op::*;
+        let x = Width::X.mask();
+        match op {
+            Ret => (),
+            Branch(test, _) => {
+                let taken = match test {
+                    Test::Always => true,
+                    Test::Zero(r, w, zero) => (self.bits[r] & w.mask() == 0) == zero,
+                    Test::Bit(r, value) => (self.bits[r] != 0) == value,
+                };
+                return Ok((!taken) as usize);
+            }
+            Memory(m) => self.access(m, params, claim)?,
+            Move(d, k) => self.write(d, k as u128),
+            Lsr(d, a, k) => self.write(d, ((self.bits[a] as u32) >> k) as u128),
+            Add(d, a, b, k) => {
+                let origin = self.origin[a];
+                // Scalar ADD wraps at 64 bits. For an address require
+                // exact scaling *and* addition before accepting a cursor.
+                let scaled = self.bits[b] << k;
+                let value = self.bits[a] + scaled;
+                if origin.is_some() && value > x {
+                    return Err("address computation would wrap".into());
+                }
+                if let Some(i) = origin
+                    && value > self.data[i].len() as u128
+                {
+                    return Err(format!(
+                        "{} scaled address {value} exceeds {} bytes",
+                        params[i].name,
+                        self.data[i].len()
+                    ));
+                }
+                self.bits[d] = value & x;
+                self.origin[d] = origin;
+            }
+            Sub(d, a, k, flags) => {
+                let value = if flags {
+                    self.arithmetic(self.bits[a], k as u128, Width::X, true)
+                } else {
+                    self.bits[a].wrapping_sub(k as u128) & x
+                };
+                self.write(d, value)
+            }
+            Cmp(a, b) => {
+                self.arithmetic(
+                    self.bits[a] & u32::MAX as u128,
+                    self.bits[b] & u32::MAX as u128,
+                    Width::W,
+                    true,
+                );
+            }
+            Cmn(a, k) => {
+                self.arithmetic(self.bits[a] & u32::MAX as u128, k as u128, Width::W, false);
+            }
+            Bits(f, w, d, a, b) => {
+                let (a, b) = (self.bits[a], self.bits[b]);
+                let v = match f {
+                    Logic::Or => a | b,
+                    Logic::And => a & b,
+                    Logic::Bic => a & !b,
+                    Logic::Xor => a ^ b,
+                };
+                self.write(d, v & w.mask())
+            }
+        }
+        Ok(0)
+    }
+}
+
+impl Region<'_> {
+    /// Compare a complete successful call, including every byte of every
+    /// edit. An optional independent expected result follows `=>`.
+    #[cfg(test)]
+    pub(super) fn replay(&mut self, line: &str, budget: u64) -> Result<bool> {
+        self.compare(line, budget, budget)
+    }
+    pub fn compare(&mut self, line: &str, budget: u64, pilot_budget: u64) -> Result<bool> {
+        if !self.report.diagnostics.is_empty() {
+            return Err(self.report.diagnostics.join("\n"));
+        }
+        let (input, oracle) = line
+            .split_once("=>")
+            .map_or((line, None), |(a, b)| (a, Some(b)));
+        let fields = input.split_whitespace().collect::<Vec<_>>();
+        if fields.len() != self.params.len() {
+            return Err(format!("expected {} arguments", self.params.len()));
+        }
+        let mut args = vec![];
+        let mut data = vec![];
+        for (p, s) in self.params.iter().zip(fields) {
+            let (arg, bytes) = argument(p, s)?;
+            args.push(arg);
+            data.push(bytes)
+        }
+        let mut machine = Machine::start(self, &args, data)
+            .map_err(|e| format!("outside region entry domain: {e}"))?;
+        let mut pc = 0;
+        let mut left = budget;
+        loop {
+            let site = &mut self.report.instructions[pc];
+            if left == 0 {
+                return Err(format!(
+                    "instruction budget exhausted at line {}",
+                    site.line
+                ));
+            }
+            left -= 1;
+            let index = machine
+                .step(
+                    self.code[pc].op,
+                    &self.params,
+                    site.memory.as_ref().and_then(|m| m.view.as_deref()),
+                )
+                .map_err(|e| format!("line {} (+{}): {e}", site.line, pc * 4))?;
+            site.visits += 1;
+            let edge = &mut site.edges[index];
+            edge.visits += 1;
+            for view in &edge.nonempty {
+                let index = self
+                    .params
+                    .iter()
+                    .position(|p| &p.name == view)
+                    .ok_or("unknown view")?;
+                if machine.data[index].is_empty() {
+                    return Err(format!(
+                        "line {} {}: nonempty claim for {view} failed",
+                        site.line, edge.kind
+                    ));
+                }
+            }
+            if matches!(self.code[pc].op, Op::Ret) {
+                break;
+            }
+            pc = edge.to.ok_or("missing successor")?;
+        }
+        let mut values = vec![];
+        for &(r, w) in &self.outputs {
+            let n = machine.bits[r] & w.mask();
+            values.push(Val::Int(n as u64 as i128));
+            if w == Width::Q {
+                values.push(Val::Int((n >> 64) as i128))
+            }
+        }
+        let mut expected = oracle.unwrap_or("").split_whitespace();
+        if oracle.is_some() {
+            for (i, value) in values.iter().enumerate() {
+                let n = number(expected.next().ok_or("missing oracle result")?, 8)?;
+                if *value != Val::Int(n as i128) {
+                    return Err(format!("result {i}: graph {value:?}, oracle {n}"));
+                }
+            }
+        }
+        let result = match self.function.ret_ty {
+            Ty::Record(id) => Val::Record(id, values),
+            _ => values.remove(0),
+        };
+        let pilot = PilotState::new(self.module, pilot_budget).eval_fn(self.name(), &mut args);
+        if !matches!(&pilot,ExecOutcome::Return(v) if v==&result) {
+            return Err(format!("graph returned {result:?}, Pilot {pilot:?}"));
+        }
+        for (i, p) in self.params.iter().enumerate().filter(|(_, p)| p.edit) {
+            let Val::Slice(pilot) = &args[i] else {
+                return Err(format!("Pilot lost edit {}", p.name));
+            };
+            let mut stored = machine.data[i].chunks_exact(p.bytes);
+            if stored.len() != pilot.len() {
+                return Err(format!("length differs for {}", p.name));
+            }
+            for (j, (raw, value)) in stored.by_ref().zip(pilot).enumerate() {
+                let n = load(raw);
+                if *value != Val::Int(n as i128) {
+                    return Err(format!("{}[{j}]: graph {n}, Pilot {value:?}", p.name));
+                }
+            }
+            if oracle.is_some() {
+                let (_, want) = argument(p, expected.next().ok_or("missing oracle edit")?)?;
+                if want != machine.data[i] {
+                    return Err(format!("{} differs from oracle", p.name));
+                }
+            }
+        }
+        if expected.next().is_some() {
+            return Err("extra oracle fields".into());
+        }
+        Ok(oracle.is_some())
+    }
+}

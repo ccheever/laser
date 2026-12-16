@@ -117,10 +117,16 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
     let broad = cfg!(feature = "broad");
     for pass in 1..=limit {
         let mut changes = [0; 4];
+        #[cfg(feature = "region_cases")]
+        {
+            changes[0] = first;
+        }
         let mut diff = first;
         first = 0;
         let mut previous = [0; 4];
         for i in (0..g.rows.len()).rev() {
+            #[cfg(feature = "region_cases")]
+            super::before(g, i, incoming, after, previous, changes);
             let [a, b, lo, hi] = g.rows[i];
             let get = |t: u32| {
                 if t == u32::MAX {
@@ -160,7 +166,7 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
             }
             for j in 0..4 {
                 previous[j] = bits[j] | g.uses[i][j];
-                if broad && CARRY {
+                if (broad && CARRY) || cfg!(feature = "region_cases") {
                     changes[j] |= bits[j] ^ after[i][j];
                 } else {
                     diff |= bits[j] ^ after[i][j];
@@ -168,6 +174,8 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
             }
             after[i] = bits;
             incoming[i] = previous;
+            #[cfg(feature = "region_cases")]
+            super::finish(g, i, incoming, after, previous, changes);
         }
         if diff == 0 && changes == [0; 4] {
             return pass;

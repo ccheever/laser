@@ -1,0 +1,403 @@
+//! @ref LLP 0046.045#2-bind-a-fact-to-an-edge-and-a-storage-version
+//! Definite definitions and loan facts meet across *all* incoming edges.
+//! Liveness flows backwards independently, including through back edges.
+use super::isa::{self, FLAGS, Op, Reg, Test, V, Width};
+use super::{Edge, Footprint, Region, Report, Site, Source};
+use std::collections::VecDeque;
+
+fn bit(r: Reg) -> u64 {
+    1 << r
+}
+fn registers(mask: u64) -> impl Iterator<Item = usize> {
+    (0..=V).filter(move |&r| mask & bit(r) != 0)
+}
+fn names(mask: u64) -> Vec<String> {
+    registers(mask).map(isa::name).collect()
+}
+
+// Binding W only promises 32 low bits. Writing W defines all 64.
+// The return edge consumes the result in its declared register view.
+fn low(op: Op, outputs: &[(Reg, Width)]) -> u64 {
+    match op {
+        Op::Ret => outputs
+            .iter()
+            .filter(|(_, w)| *w == Width::W)
+            .fold(0, |m, (r, _)| m | bit(*r)),
+        Op::Cmp(a, b) => bit(a) | bit(b),
+        Op::Cmn(a, _) | Op::Lsr(_, a, _) | Op::Branch(Test::Zero(a, Width::W, _), _) => bit(a),
+        Op::Memory(m) if !m.load && m.bytes <= 4 => (bit(m.a) | m.b.map_or(0, bit)) & !bit(m.base),
+        _ => 0,
+    }
+}
+fn extended(op: Op) -> u64 {
+    match op {
+        Op::Lsr(d, ..) => bit(d),
+        Op::Memory(m) if m.load && m.bytes <= 4 => bit(m.a) | m.b.map_or(0, bit),
+        _ => 0,
+    }
+}
+
+fn effects(op: Op, results: u64) -> (u64, u64) {
+    use Op::*;
+    match op {
+        Ret => (results, 0),
+        Branch(Test::Always, _) => (0, 0),
+        Branch(Test::Bit(r, _) | Test::Zero(r, ..), _) => (bit(r), 0),
+        Move(d, _) => (0, bit(d)),
+        Lsr(d, a, _) => (bit(a), bit(d)),
+        Add(d, a, b, _) | Bits(_, _, d, a, b) => (bit(a) | bit(b), bit(d)),
+        Sub(d, a, _, flag) => (bit(a), bit(d) | if flag { FLAGS } else { 0 }),
+        Cmp(a, b) => (bit(a) | bit(b), FLAGS),
+        Cmn(a, _) => (bit(a), FLAGS),
+        Memory(m) => {
+            let data = bit(m.a) | m.b.map_or(0, bit);
+            let wb = if m.updates() { bit(m.base) } else { 0 };
+            if m.load {
+                (bit(m.base), data | wb)
+            } else {
+                (bit(m.base) | data, wb)
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Cell {
+    Missing,
+    Bits,
+    Length(usize),
+    Address(usize, bool),
+    Conflict,
+}
+use Cell::*;
+
+impl Cell {
+    fn meet(self, b: Cell) -> Cell {
+        match (self, b) {
+            (a, b) if a == b => a,
+            (Missing, _) | (_, Missing) => Missing,
+            (Bits | Length(_), Bits | Length(_)) => Bits,
+            (Address(i, _), Address(j, _)) if i == j => Address(i, false),
+            _ => Conflict,
+        }
+    }
+}
+#[derive(Clone, Copy, PartialEq)]
+struct State {
+    cell: [Cell; V + 1],
+    nonempty: u64,
+    low_only: u64,
+    // All currently admitted flag writers define the entire NZCV quartet.
+    // A partial writer will need a producer per bit.
+    last_flags: Option<usize>,
+}
+impl State {
+    fn meet(mut self, other: Self) -> Self {
+        self.nonempty &= other.nonempty;
+        self.low_only |= other.low_only;
+        if self.last_flags != other.last_flags {
+            self.last_flags = None
+        }
+        for (a, b) in self.cell.iter_mut().zip(other.cell) {
+            *a = a.meet(b)
+        }
+        self
+    }
+    fn missing(self, required: u64, high: u64) -> Vec<String> {
+        registers(required)
+            .filter_map(|r| {
+                if matches!(self.cell[r], Missing | Conflict) {
+                    Some(isa::name(r))
+                } else if high & self.low_only & bit(r) != 0 {
+                    Some(format!("x{r}[63:32]"))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+    fn transfer(self, pc: usize, op: Op, writes: u64) -> Self {
+        let mut next = self;
+        next.low_only &= !writes;
+        if writes & FLAGS != 0 {
+            next.last_flags = Some(4 * pc)
+        }
+        for r in registers(writes) {
+            next.cell[r] = Bits
+        }
+        // W writes define the entire physical X. No previous address
+        // or length survives a narrow write to the same register.
+        match op {
+            Op::Add(d, a, ..) => {
+                if let Address(i, _) = self.cell[a] {
+                    next.cell[d] = Address(i, false)
+                }
+            }
+            Op::Memory(m) if m.updates() => {
+                if let Address(i, _) = self.cell[m.base] {
+                    next.cell[m.base] = Address(i, false)
+                }
+            }
+            _ => (),
+        }
+        next
+    }
+    fn along(mut self, op: Op, taken: bool) -> Self {
+        if let Op::Branch(Test::Zero(r, w, zero), _) = op
+            && (w == Width::W || self.low_only & bit(r) == 0)
+            && taken != zero
+            && let Length(i) = self.cell[r]
+        {
+            self.nonempty |= bit(i);
+        }
+        self
+    }
+}
+
+fn successors(op: Op, pc: usize) -> Vec<(&'static str, usize)> {
+    match op {
+        Op::Ret => vec![],
+        Op::Branch(Test::Always, to) => vec![("taken", to)],
+        Op::Branch(_, to) => vec![("taken", to), ("fallthrough", pc + 1)],
+        _ => vec![("fallthrough", pc + 1)],
+    }
+}
+
+struct Point {
+    reads: u64,
+    writes: u64,
+    live: u64,
+    live_high: u64,
+    low: u64,
+    incoming: Option<State>,
+    pred: Vec<usize>,
+    edges: Vec<(&'static str, usize)>,
+}
+fn solve(region: &Region) -> Vec<Point> {
+    let n = region.code.len();
+    let results = region.outputs.iter().fold(0, |m, (r, _)| m | bit(*r));
+    let mut graph = region
+        .code
+        .iter()
+        .enumerate()
+        .map(|(pc, i)| {
+            let (reads, writes) = effects(i.op, results);
+            Point {
+                reads,
+                writes,
+                live: 0,
+                live_high: 0,
+                low: low(i.op, &region.outputs),
+                incoming: None,
+                pred: vec![],
+                edges: successors(i.op, pc),
+            }
+        })
+        .collect::<Vec<_>>();
+    for pc in 0..n {
+        for (_, to) in graph[pc].edges.clone() {
+            if to < n {
+                graph[to].pred.push(pc)
+            }
+        }
+    }
+    let mut work = (0..n).rev().collect::<VecDeque<_>>();
+    while let Some(pc) = work.pop_front() {
+        let p = &graph[pc];
+        let out = p
+            .edges
+            .iter()
+            .filter(|(_, to)| *to < n)
+            .fold(0, |m, (_, to)| m | graph[*to].live);
+        let live = p.reads | (out & !p.writes);
+        let high_out = p
+            .edges
+            .iter()
+            .filter(|(_, to)| *to < n)
+            .fold(0, |m, (_, to)| m | graph[*to].live_high);
+        let high = ((p.reads & !p.low) | (high_out & !p.writes)) & 0xffff;
+        if live != p.live || high != p.live_high {
+            work.extend(p.pred.iter().copied());
+            graph[pc].live = live;
+            graph[pc].live_high = high;
+        }
+    }
+    let mut start = State {
+        cell: [Missing; V + 1],
+        nonempty: 0,
+        low_only: 0,
+        last_flags: None,
+    };
+    for &(r, src) in &region.bindings {
+        if matches!(src, Source::Length(..))
+            || matches!(src,Source::Value(i) if region.params[i].bytes==4)
+        {
+            start.low_only |= bit(r)
+        }
+        start.cell[r] = match src {
+            Source::Address(i, at) => Address(i, at.is_none()),
+            Source::Length(i, _) => Length(i),
+            _ => Bits,
+        };
+    }
+    graph[0].incoming = Some(start);
+    work.push_back(0);
+    while let Some(pc) = work.pop_front() {
+        let op = region.code[pc].op;
+        let out = graph[pc]
+            .incoming
+            .unwrap()
+            .transfer(pc, op, graph[pc].writes);
+        for (kind, to) in graph[pc].edges.clone() {
+            if to == n {
+                continue;
+            }
+            let next = out.along(op, kind == "taken");
+            let old = graph[to].incoming;
+            let joined = Some(old.map_or(next, |s| s.meet(next)));
+            if old != joined {
+                graph[to].incoming = joined;
+                work.push_back(to)
+            }
+        }
+    }
+    graph
+}
+
+pub(super) fn inspect(region: &Region) -> Report {
+    let graph = solve(region);
+    let mut report = Report::default();
+    for (pc, (i, p)) in region.code.iter().zip(&graph).enumerate() {
+        let mut fail = |msg: String| {
+            report
+                .diagnostics
+                .push(format!("line {} (+{}): {msg}", i.line, 4 * pc))
+        };
+        let mut site = Site {
+            label: i.label.clone(),
+            line: i.line,
+            text: i.text.clone(),
+            word: i.word,
+            reads: registers(p.reads)
+                .map(|r| {
+                    if p.low & bit(r) != 0 {
+                        format!("w{r}")
+                    } else {
+                        isa::name(r)
+                    }
+                })
+                .collect(),
+            zero_extends: names(extended(i.op)),
+            flag_origin: None,
+            writes: names(p.writes),
+            inputs: names(p.live),
+            edges: vec![],
+            memory: None,
+            visits: 0,
+        };
+        if p.incoming.is_none() {
+            fail("unreachable".into())
+        }
+        if matches!(i.op, Op::Ret) {
+            site.reads.push("x30".into())
+        }
+        let state = p.incoming.unwrap_or(State {
+            cell: [Missing; V + 1],
+            nonempty: 0,
+            low_only: 0,
+            last_flags: None,
+        });
+        if p.reads & FLAGS != 0 {
+            site.flag_origin = Some(if !state.missing(p.reads & FLAGS, 0).is_empty() {
+                "undefined".into()
+            } else {
+                state
+                    .last_flags
+                    .map_or_else(|| "multiple".into(), |offset| format!("+{offset}"))
+            })
+        }
+        for r in registers(p.reads) {
+            if state.low_only & !p.low & bit(r) != 0 {
+                fail(format!("undefined upper bits x{r}[63:32]"))
+            }
+            let base = matches!(i.op,Op::Memory(m) if m.base==r);
+            let cursor = matches!(i.op,Op::Add(_,a,b,_) if a==r && b!=r);
+            let why = match state.cell[r] {
+                Missing => "undefined input",
+                Conflict => "incompatible incoming values",
+                Address(..) if !(base || cursor) => "address used as data",
+                Address(..) => continue,
+                _ if base => "missing loan origin",
+                _ => continue,
+            };
+            if p.incoming.is_some() {
+                fail(format!("{why} {}", isa::name(r)))
+            }
+        }
+        if let Op::Memory(m) = i.op {
+            let mut extent = "open";
+            let mut view = None;
+            if let Address(arg, at_base) = state.cell[m.base] {
+                let v = &region.params[arg];
+                view = Some(v.name.clone());
+                if !m.load && !v.edit {
+                    fail(format!("store through read-only {}", v.name))
+                }
+                if !m.load && (m.a == m.base || m.b == Some(m.base)) {
+                    fail("store would expose a loan address".into())
+                }
+                if at_base
+                    && state.nonempty & bit(arg) != 0
+                    && m.offset() == 0
+                    && m.size() <= v.bytes
+                    && !m.updates()
+                {
+                    extent = "nonempty_first_element"
+                }
+            }
+            site.memory = Some(Footprint {
+                view,
+                store: !m.load,
+                bytes: m.size(),
+                offset: m.offset(),
+                update: m.updates().then_some(m.delta),
+                extent,
+            })
+        }
+        let out = state.transfer(pc, i.op, p.writes);
+        for &(kind, to) in &p.edges {
+            let next = out.along(i.op, kind == "taken");
+            let missing = if let Some(dest) = graph.get(to) {
+                next.missing(dest.live, dest.live_high)
+            } else {
+                fail("falloff without return".into());
+                vec![]
+            };
+            let nonempty = region
+                .params
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| next.nonempty & bit(*j) != 0)
+                .map(|(_, p)| p.name.clone())
+                .collect();
+            site.edges.push(Edge {
+                kind,
+                to: (to < graph.len()).then_some(to),
+                missing,
+                nonempty,
+                visits: 0,
+            })
+        }
+        if matches!(i.op, Op::Ret) {
+            site.edges.push(Edge {
+                kind: "return",
+                to: None,
+                missing: state.missing(p.reads, p.live_high),
+                nonempty: vec![],
+                visits: 0,
+            })
+        }
+        report.instructions.push(site)
+    }
+    report
+}

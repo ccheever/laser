@@ -1,0 +1,10 @@
+// The first scan in carry.lsrk, with the same invalid sentinel.
+fn initial(uses,incoming,after:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  let n=uses.len
+  if incoming.len!=n or after.len!=n: return 0xffffffffffffffff
+  var first:u64=0
+  for i in 0..<n:
+    first=first|uses[i]
+    if (incoming[i]|after[i])!=0: return 0xffffffffffffffff
+  return first

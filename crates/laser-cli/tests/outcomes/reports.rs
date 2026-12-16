@@ -505,3 +505,51 @@ fn version_and_generated_banners_share_the_build_revision() {
         assert!(s.lines().next().unwrap().contains(&tag), "{file}");
     }
 }
+
+// @ref LLP 0046.044#revision — source evidence stays distinct from a native choice.
+#[test]
+fn region_query_has_no_native_selection_and_keeps_the_bad_edge() {
+    let t = Trial::new("region");
+    let k = include_str!("../../../../examples/ibex3/bytecode/initial.lsrk");
+    let graph = include_str!("../../../../examples/ibex3/bytecode/initial.lsrm");
+    t.write("k.lsrk", k);
+    t.write("g.lsrm", graph);
+    t.write(
+        "cases",
+        "// high word\n[4294967296] [0] [0] => 4294967296\n",
+    );
+    let query = |extra: &[&str], ok| {
+        let mut args = vec!["query", "region", "k.lsrk", "g.lsrm", "--json"];
+        args.extend_from_slice(extra);
+        t.run(LASER, &args, ok)
+    };
+    let result = query(&["--replay", "cases", "--budgets", "100", "1000"], true);
+    for claim in [
+        r#""proved":false,"linked":false,"selectable":false"#,
+        r#""pilot_cases":1,"expected_cases":1"#,
+        r#""graph_budget":100,"pilot_budget":1000"#,
+        r#""zero_extends":["x3"]"#,
+        r#""flag_origin":"+52""#,
+        r#""diagnostics":[]"#,
+    ] {
+        assert!(result.contains(claim), "{claim}: {result}");
+    }
+    for extra in [
+        &["--proof-input"][..],
+        &["--budgets", "100", "1000"],
+        &["--replay", "cases", "--budgets", "0", "1000"],
+    ] {
+        query(extra, false);
+    }
+    let log = query(&["--replay", "cases", "--budgets", "2", "1000"], false);
+    assert!(
+        log.contains(r#""error":"cases:2: instruction budget"#),
+        "{log}"
+    );
+    t.write("g.lsrm", &graph.replace("lsr w3, w3, #0", ""));
+    let report = query(&[], true);
+    assert!(report.contains("undefined upper bits x3[63:32]"));
+    assert_eq!(query(&["--strict"], false), report);
+    query(&["--replay", "cases"], false);
+    assert!(!t.0.join("selection.json").exists());
+}

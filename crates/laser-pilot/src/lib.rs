@@ -8,6 +8,7 @@
 //!
 //! @ref LLP 0011.000#8-phase-1-hand-off-checklist — Pilot checked oracle & PBT falsifier
 
+pub mod region;
 mod eval_builtins;
 mod eval_pure;
 mod exec_containers;

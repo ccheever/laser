@@ -1,0 +1,304 @@
+//! @ref LLP 0046.044#revision — experimental source graphs for inspection
+//! and differential replay. They are deliberately absent from native selection.
+mod flow;
+mod isa;
+mod replay;
+#[cfg(test)]
+mod tests;
+
+use isa::{Op, Reg, Width, register};
+use laser_ir::{IrFunction, IrModule, RecordDef, ScalarTy, Ty};
+use laser_syntax::ParamMode;
+use std::collections::BTreeMap;
+
+type Result<T> = std::result::Result<T, String>;
+type Labels = BTreeMap<String, usize>;
+
+#[derive(Debug)]
+struct Param {
+    name: String,
+    bytes: usize,
+    slice: bool,
+    edit: bool,
+}
+#[derive(Debug, Copy, Clone)]
+enum Source {
+    Value(usize),
+    Address(usize, Option<usize>),
+    Length(usize, u32),
+    Groups(usize, usize, u32),
+    Pair(usize, usize),
+}
+struct Instruction {
+    label: Option<String>,
+    line: usize,
+    text: String,
+    op: Op,
+    word: u32,
+}
+pub struct Region<'a> {
+    module: &'a IrModule,
+    function: &'a IrFunction,
+    params: Vec<Param>,
+    bindings: Vec<(Reg, Source)>,
+    outputs: Vec<(Reg, Width)>,
+    code: Vec<Instruction>,
+    report: Report,
+}
+
+#[derive(Default, Debug)]
+pub struct Report {
+    pub entry: Vec<String>,
+    pub diagnostics: Vec<String>,
+    pub instructions: Vec<Site>,
+}
+#[derive(Debug)]
+pub struct Site {
+    pub label: Option<String>,
+    pub line: usize,
+    pub text: String,
+    pub word: u32,
+    pub reads: Vec<String>,
+    pub writes: Vec<String>,
+    pub zero_extends: Vec<String>,
+    pub flag_origin: Option<String>,
+    pub inputs: Vec<String>,
+    pub edges: Vec<Edge>,
+    pub memory: Option<Footprint>,
+    pub visits: u64,
+}
+#[derive(Debug)]
+pub struct Edge {
+    pub kind: &'static str,
+    pub to: Option<usize>,
+    pub missing: Vec<String>,
+    pub nonempty: Vec<String>,
+    pub visits: u64,
+}
+#[derive(Debug)]
+pub struct Footprint {
+    pub view: Option<String>,
+    pub store: bool,
+    pub bytes: usize,
+    pub offset: i32,
+    pub update: Option<i32>,
+    pub extent: &'static str,
+}
+
+fn identifier(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+fn params(f: &IrFunction) -> Result<Vec<Param>> {
+    if f.params.len() > 64 {
+        return Err("at most 64 region arguments".into());
+    }
+    f.params
+        .iter()
+        .map(|id| {
+            let p = &f.locals[id.0 as usize];
+            let (kind, slice, edit) = match (p.ty, p.mode) {
+                (Ty::Scalar(t), ParamMode::In) => (t, false, false),
+                (
+                    Ty::Slice {
+                        elem,
+                        writable: false,
+                    },
+                    ParamMode::In,
+                ) => (elem, true, false),
+                (
+                    Ty::Slice {
+                        elem,
+                        writable: true,
+                    },
+                    ParamMode::InOut,
+                ) => (elem, true, true),
+                _ => return Err(format!("unsupported region parameter {}", p.name)),
+            };
+            let bytes = match kind {
+                ScalarTy::U8 if slice => 1,
+                ScalarTy::U32 => 4,
+                ScalarTy::U64 => 8,
+                _ => return Err(format!("unsupported element width for {}", p.name)),
+            };
+            Ok(Param {
+                name: p.name.clone(),
+                bytes,
+                slice,
+                edit,
+            })
+        })
+        .collect()
+}
+fn binding(s: &str, params: &[Param]) -> Result<(Reg, Source)> {
+    let (r, expr) = s
+        .split_once('=')
+        .ok_or("expected bind register = expression")?;
+    let (r, w) = register(r.trim())?;
+    let arg = |n: &str, slice: bool, bytes: usize| {
+        params
+            .iter()
+            .position(|p| p.name == n && p.slice == slice && (bytes == 0 || p.bytes == bytes))
+            .ok_or_else(|| format!("missing or mistyped K argument {n}"))
+    };
+    let view = |n: &str| arg(n, true, 0);
+    let index = |n: &str| arg(n, false, 4);
+    let divisor = |s: &str| {
+        s.parse::<u32>()
+            .ok()
+            .filter(|n| *n > 0)
+            .ok_or("expected positive group size")
+    };
+    let expr = expr.trim();
+    let src = if let Some((op, tail)) = expr.split_once('(') {
+        let a = tail
+            .strip_suffix(')')
+            .ok_or("expected closing )")?
+            .split(',')
+            .map(str::trim)
+            .collect::<Vec<_>>();
+        match (op, w, a.as_slice()) {
+            ("base", Width::X, [v]) => Source::Address(view(v)?, None),
+            ("at", Width::X, [v, i]) => Source::Address(view(v)?, Some(index(i)?)),
+            ("len", Width::W, [v]) => Source::Length(view(v)?, 1),
+            ("len", Width::W, [v, d]) => Source::Length(view(v)?, divisor(d)?),
+            ("groups", Width::X, [lo, hi, d]) => {
+                Source::Groups(index(lo)?, index(hi)?, divisor(d)?)
+            }
+            ("pair", Width::Q, [a, b]) => Source::Pair(arg(a, false, 8)?, arg(b, false, 8)?),
+            _ => return Err(format!("invalid binding or width: {s}")),
+        }
+    } else {
+        Source::Value(arg(expr, false, w.bytes())?)
+    };
+    Ok((r, src))
+}
+fn returns(s: &str, module: &IrModule, f: &IrFunction) -> Result<Vec<(Reg, Width)>> {
+    let types = match f.ret_ty {
+        Ty::Record(id) => RecordDef::resolved(&module.records, id)
+            .ok_or("missing record")?
+            .fields
+            .iter()
+            .map(|f| f.ty)
+            .collect::<Vec<_>>(),
+        t => vec![t],
+    };
+    let mut flat = vec![];
+    let mut out = vec![];
+    for item in s.split(',') {
+        let (r, w) = register(item.trim())?;
+        if out.iter().any(|&(prev, _)| prev == r) {
+            return Err("duplicate return register".into());
+        }
+        out.push((r, w));
+        if w == Width::Q {
+            flat.push(Ty::Scalar(ScalarTy::U64))
+        }
+        flat.push(Ty::Scalar(if w == Width::W {
+            ScalarTy::U32
+        } else {
+            ScalarTy::U64
+        }));
+    }
+    if flat != types {
+        return Err("return registers disagree with K fields in declaration order".into());
+    }
+    Ok(out)
+}
+
+impl<'a> Region<'a> {
+    pub fn parse(module: &'a IrModule, src: &str) -> Result<Self> {
+        if module.has_errors() {
+            return Err("region requires a checked K module".into());
+        }
+        let mut lines = src.lines().enumerate().filter_map(|(i, s)| {
+            let line = s.split_once("//").map_or(s, |(code, _)| code).trim();
+            (!line.is_empty()).then_some((i + 1, line))
+        });
+        let name = lines
+            .next()
+            .and_then(|(_, s)| s.strip_prefix("machine arm64 ")?.strip_suffix(':'))
+            .filter(|s| identifier(s))
+            .ok_or("expected machine arm64 function:")?;
+        let function = module
+            .functions
+            .iter()
+            .find(|f| f.name == name)
+            .ok_or("unknown K function")?;
+        let params = params(function)?;
+        let mut entry = vec![];
+        let mut bindings = vec![];
+        let mut outputs = None;
+        let mut labels = Labels::new();
+        let mut pending = None;
+        let mut raw = vec![];
+        for (line, s) in lines {
+            if outputs.is_none() {
+                entry.push(s.to_owned());
+                if let Some(expr) = s.strip_prefix("bind ") {
+                    let b = binding(expr, &params).map_err(|e| format!("line {line}: {e}"))?;
+                    if bindings.iter().any(|&(r, _)| r == b.0) {
+                        return Err(format!("line {line}: duplicate register binding"));
+                    }
+                    bindings.push(b);
+                } else if let Some(regs) = s.strip_prefix("returns ") {
+                    outputs = Some(returns(regs, module, function)?)
+                } else {
+                    return Err(format!("line {line}: expected bind or returns"));
+                }
+            } else if let Some(label) = s.strip_suffix(':') {
+                if !identifier(label)
+                    || pending.is_some()
+                    || labels.insert(label.into(), raw.len()).is_some()
+                {
+                    return Err(format!(
+                        "line {line}: invalid, duplicate or empty label {label}"
+                    ));
+                }
+                pending = Some(label.to_string());
+            } else {
+                if labels.is_empty() {
+                    return Err(format!("line {line}: expected entry label"));
+                }
+                if raw.len() >= 4096 {
+                    return Err("region inspection limit is 4096 words".into());
+                }
+                raw.push((pending.take(), line, s));
+            }
+        }
+        let outputs = outputs.ok_or("missing returns")?;
+        if raw.is_empty() || pending.is_some() {
+            return Err("empty region or label".into());
+        }
+        let mut code = vec![];
+        for (pc, (label, line, text)) in raw.into_iter().enumerate() {
+            let (op, word) =
+                isa::parse(text, pc, &labels).map_err(|e| format!("line {line}: {e}"))?;
+            code.push(Instruction {
+                label,
+                line,
+                text: text.into(),
+                op,
+                word,
+            })
+        }
+        let mut region = Self {
+            function,
+            module,
+            params,
+            bindings,
+            outputs,
+            code,
+            report: Report::default(),
+        };
+        region.report = flow::inspect(&region);
+        region.report.entry = entry;
+        Ok(region)
+    }
+    pub fn name(&self) -> &str {
+        &self.function.name
+    }
+    pub fn report(&self) -> &Report {
+        &self.report
+    }
+}

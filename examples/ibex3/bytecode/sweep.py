@@ -372,6 +372,62 @@ def lengths(w,path,packet,root,tools,apps,indexed=False):
     summary(rows)
 
 
+def region_cases(w,root,tools,apps):
+    from words import FLAGS
+    for f in ("walk_graph.rs","region_cases.rs"):
+        shutil.copy(HERE/f,w)
+    text=(root/"crates/ibex-aot/src/analyze.rs").read_text()
+    a=text.index("pub(crate) fn op_normal_succs(")
+    (w/"succ.rs").write_text(text[a:text.index("\n}",a)+2])
+    flags=FLAGS+["-C","lto=fat","--cfg",'feature="region_cases"', "region_cases.rs",
+                 "-L",f"dependency={tools['ibex_aot'].parent}"]
+    for lib in ("ibex_bc","ibex_aot"):
+        flags+=["--extern",f"{lib}={tools[lib]}"]
+    subprocess.run(flags,cwd=w,check=True)
+    with (w/"join.cases").open("w") as out:
+        subprocess.run([w/"region_cases",*apps],cwd=w,stdout=out,check=True)
+
+
+def assembled(w,text):
+    # Resolve local labels independently, including negative displacements.
+    subprocess.run(["llvm-mc","-triple=aarch64","-filetype=obj","-o",w/"body.o"],
+                   input=text,text=True,check=True)
+    subprocess.run(["llvm-objcopy","--only-section=.text","-O","binary",w/"body.o",w/"words"],check=True)
+    data=(w/"words").read_bytes()
+    require(len(data)%4==0,"unaligned assembly")
+    return ["0x"+data[i:i+4][::-1].hex() for i in range(0,len(data),4)]
+
+
+def regions(w,root,tools,apps):
+    region_cases(w,root,tools,apps)
+    base=(HERE/"join.lsrm").read_text()
+    alternate=early((HERE/"join.lsrk").read_text())
+    ops=re.findall(r'"([^"]+)"',next(s for s in alternate.splitlines() if "unsafe asm" in s))
+    second=base[:base.index("    cbz")]+"\n".join(ops)+"\n"
+    (w/"early.lsrm").write_text(second)
+    (w/"early.lsrk").write_text(alternate)
+    for graph,k,cases,count in [(HERE/"join.lsrm",HERE/"join.lsrk","join",1095),
+                                (w/"early.lsrm",w/"early.lsrk","join",1095),
+                                (HERE/"initial.lsrm",HERE/"initial.lsrk","scan",113)]:
+        packet=json.loads(subprocess.check_output(
+            [LASER,"query","region",k,graph,"--replay",w/(cases+".cases"),"--json"]))
+        require(not packet["diagnostics"] and not packet["linked"] and not packet["proved"]
+                and not packet["selectable"],"unexpected evidence")
+        require(count==packet["pilot_cases"]==packet["expected_cases"],"incomplete replay")
+        words=[s["word"] for s in packet["code"]]
+        body=graph.read_text().split("  start:\n",1)[1]
+        require(words==assembled(w,body),"independent assembler mismatch")
+        if cases=="join":
+            old=json.loads(subprocess.check_output([LASER,"query","machine",k,"sweep","--json"]))
+            require(words==old["words"],"different from the closed schedule")
+            if graph.stem=="join":
+                require(words==assembled(w,(HERE/"join_reference.s").read_text()),"reference drift")
+        print(graph.name,count,"calls",len(words),"words",flush=True)
+        for site in packet["code"]:
+            if len(site["edges"])==2:
+                print(site["instruction"],*[e["visits"] for e in site["edges"]])
+
+
 def run(args,w):
     root=args.ibex.resolve()
     libs=engine(root)
@@ -380,6 +436,8 @@ def run(args,w):
         image=w/(app+".ibc")
         subprocess.run([libs["ibex3c"],root/f"bench/apps/{app}.tsx","-o",image],check=True)
         apps.append(image)
+    if getattr(args,"regions",False):
+        return regions(w,root,libs,apps)
     walk.check_model()
     indexed=getattr(args,"indexed",False)
     packets=build(w,args.proved,indexed)
@@ -412,12 +470,15 @@ def run(args,w):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
+    parser.add_argument("--regions",action="store_true",help="compare region replay with Pilot and Rust")
     parser.add_argument("--proved",action="store_true")
     parser.add_argument("--indexed",action="store_true")
     parser.add_argument("--csv",type=Path)
     parser.add_argument("--lengths",type=Path)
     with tempfile.TemporaryDirectory() as wd:
         args=parser.parse_args()
+        if args.regions and (args.indexed or args.proved or args.csv or args.lengths):
+            parser.error("--regions is a separate replay experiment")
         if args.indexed:
             args.proved=True
         run(args,Path(wd))

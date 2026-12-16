@@ -814,3 +814,31 @@ K with indexed grouping. All pairs record reference first
 and candidate second. The [memory run](join-memory.csv)
 captures Rust allocator calls and extra peak live bytes.
 See the preceding protocol for batch sizes and limitations.
+
+## Replay both schedules and the forward scan
+
+[LLP 0046.044](../../../llp/0046.044-programmable-machine-regions.rfc.md)
+uses the same source graph interpreter for [sweep](join.lsrm)
+and [initial](initial.lsrm). See the [syntax and case format](../../direct/README.md#inspect-and-replay-a-programmable-arm64-region).
+
+```sh
+cargo build --offline --release -p laser-cli
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX" --regions
+```
+
+Use the same Ibex3 tree at 3b2d0647 as above, Rust 1.99.1,
+LLVM `llvm-mc` and `llvm-objcopy`. This run captures every
+eligible interval on every pass of the checked Rust solver.
+The capture configuration keeps four change words and reads
+both successors from current storage. The ordinary timing
+builds omit capture. The [case writer](region_cases.rs)
+records the full buffers before and after each run. Both
+schedules receive the same cases. The forward scan also gets
+one clean input per function. The driver checks the replay
+counts, proposed words against LLVM, both closed schedules
+and the first schedule against the hand reference.
+It prints taken and fallthrough counts for each branch.
+Zero counts are missing coverage. The [focused tests](../../../crates/laser-pilot/src/region/tests.rs)
+include the empty, invalid, self-read and overlapping cases.
+This is a correctness experiment. It neither runs the graphs
+natively nor measures speed.

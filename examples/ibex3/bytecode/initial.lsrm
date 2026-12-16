@@ -1,0 +1,31 @@
+machine arm64 initial:
+  bind x0 = base(uses)
+  bind x1 = base(incoming)
+  bind x2 = base(after)
+  bind w3 = len(uses)
+  bind w4 = len(incoming)
+  bind w5 = len(after)
+  returns x6
+  start:
+    cmp w3, w4
+    b.ne invalid
+    cmp w3, w5
+    b.ne invalid
+    mov x6, #0
+    lsr w3, w3, #0
+    cbz w3, done
+  scan:
+    ldr x7, [x0], #8
+    ldr x8, [x1], #8
+    ldr x9, [x2], #8
+    orr x6, x6, x7
+    orr x8, x8, x9
+    cbnz x8, invalid
+    subs x3, x3, #1
+    b.ne scan
+  done:
+    ret
+  invalid:
+    mov x6, #1
+    sub x6, x6, #2
+    ret
