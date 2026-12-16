@@ -15,10 +15,20 @@ def enable(pkg):
     tier.write_text(tier.read_text().replace('#[no_mangle]', '#[cfg(all(feature = "tier2-text", exact_tier2_text))]\n#[no_mangle]'))
 
 def extra(pkg,oracle):
+    lookup=(oracle/"lookup.rs").read_text()
+    if "original_units" in (pkg/"src/jni.rs").read_text():
+        lookup=lookup.replace("// TRACE","crate::ah_trace::emit(tag,x,y);")
+    else:
+        lookup=lookup.replace("// TRACE", """
+        fn hex(b:&[u8])->String {b.iter().map(|v|format!("{v:02x}")).collect()}
+        let expected=format!("{} {} {}",tag,hex(x),hex(y));
+        assert!(include_str!("ah_vectors.txt").lines().any(|l|l==expected),"{expected}");
+        """)
+        (pkg/"src/ah_vectors.txt").write_bytes((oracle/"vectors.txt").read_bytes())
     with (pkg/"tests/defect_ime_composition.rs").open("a") as out:
         out.write("\n#[test] fn ah_ime_host(){check_field_host_ime_contracts(&repo_root());}\n")
     with (pkg/"src/jni.rs").open("a") as out:
-        out.write("\n#[cfg(test)] mod calls {\n"+(oracle/"calls.rs").read_text()+"\n}\n")
+        out.write("\n#[cfg(test)] mod calls {\n"+(oracle/"calls.rs").read_text()+lookup+"\n}\n")
 
 def cut(s,a,b):
     start=s.index(a)
@@ -92,6 +102,8 @@ def patch(pkg,oracle,capture):
     l=replace(l,"if !engine.is_active(id as u64, Property::Layout) || out.is_null() {","let active=engine.is_active(id as u64,Property::Layout); if super::vm::select(7,active as u64,4)==0 || out.is_null() {")
     l=replace(l,"length(env, out) != 4","super::vm::select(7,active as u64,length(env,out) as u32 as u64)==0")
     t=replace(t,cut(t,"if failed || sdk <= 0","\n}"),"super::vm::select(6,sdk as u32 as u64,failed as u64) as i32")
+    if not capture:
+        t=replace(t,cut(t,"/// Read the session-owned", "#[cfg(all(feature"),(oracle/"adapter/lookup.rs").read_text())
     j+="\npub(crate) mod vm {\n"+helper+"\n}\n"
     for p,s in zip(paths,[j,r,g,w,l,t]):
         p.write_text(s)
@@ -109,14 +121,22 @@ def prepare(pkg,oracle):
 def trace_counts(work):
     p=work/"trace.txt"
     rows=p.read_text().splitlines()
-    unique=sorted(set(rows))
+    import platform
+    from pathlib import Path
+    host="arm" if platform.machine() in ("aarch64","arm64") else "x86"
+    prior="x86" if host=="arm" else "arm"
+    def read(name):
+        return (Path(__file__).parent/f"max-{name}.txt").read_text().splitlines()
+    assert set(read(host))=={r for r in rows if r.startswith(("14 ","18 "))}
+    unique=sorted(set(rows+read(prior)))
     p.write_text("\n".join(unique)+"\n")
-    return dict(observed=len(rows),unique=len(unique))
+    return dict(observed=len(rows),unique=len(set(rows)),cross_target=len(read(prior)))
 
 def install(pkg,oracle):
     enable(pkg)
     patch(pkg,oracle,False)
     return {
+        "ah_jni_lookup":("0","exact_android","ah_vm_lookup"),
         "ah_jni_string":("0","exact_android","ah_vm_strings"),
         "ah_jni_decimal":("0","exact_android","ah_vm_numbers"),
         "ah_jni_select":("0","exact_android","ah_vm_policy"),
@@ -128,7 +148,13 @@ OP_BYPASSES={"ah_jni_string@2":("0","exact_android","ah_vm_strings")}
 for op in range(1,8):
     OP_BYPASSES["ah_jni_select@"+str(op)]=("0","exact_android","ah_vm_policy")
 
+import platform
+if platform.machine() in ("aarch64","arm64"):
+    OP_BYPASSES["ah_jni_select@8"]=OP_BYPASSES.pop("ah_jni_select@4")
+
 CHANGES=[
+    ("return a&b","return a|b"),
+    ("if step==5: return 6","if step==5: return 0"),
     ("n>dst.len or ids.len>(dst.len-n)/8","n>dst.len or ids.len>=(dst.len-n)/8"),
     ("v:as_u32(total&0xffffffff)","v:as_u32(total&0xfffffffe)"),
     ("as_u32(ids[i]>>32)","as_u32(ids[i]>>33)"),

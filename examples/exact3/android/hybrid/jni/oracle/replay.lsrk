@@ -25,6 +25,7 @@ fn ah_vm_intents(x,want: Slice[u8]) -> bool:
 
 fn ah_jni_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag==20: return ah_jni_lookup_case(x:,want:)
 	if tag>10: return ah_jni_select(op:tag-10,a:scene_wide(b:x,i:0),b:scene_wide(b:x,i:8))==scene_wide(b:want,i:0)
 	if tag==5: return ah_vm_intents(x:,want:)
 	var n: i64=0
@@ -101,4 +102,33 @@ pub fn test_ah_jni_slots() -> bool:
 	if ah_jni_window_intent(open:true,flag:false,target:false,edit dst:fields.as_mut_slice())!=4: return false
 	if fields[6]!=1 or fields[7]!=0: return false
 	if ah_jni_window_intent(open:false,flag:false,target:true,edit dst:fields.as_mut_slice())!=5: return false
-	return fields[6]==0 and fields[7]==0 and ah_jni_select(op:8,a:1,b:1)==0
+	return fields[6]==0 and fields[7]==0 and ah_jni_select(op:9,a:1,b:1)==0
+
+fn ah_jni_lookup_case(x,want: Slice[u8]) -> bool:
+	facets fuel
+	let shaper=x[0]!=0
+	let fail_at=as_u32(x[1])
+	var op=ah_jni_lookup(shaper:,step:2,yes:fail_at!=1 and (not shaper or fail_at!=2))
+	var pos:u32=0
+	var stage:u32=0
+	while op>1:
+		var code=op
+		var yes=false
+		if op==3 or op==7 or op==11:
+			stage=op
+			yes=op!=fail_at
+		else if op==4 or op==9 or op==12:
+			code=20
+			yes=stage+1==fail_at
+		else if op==5 or op==10 or op==13: code=21
+		else if op==15: code=41
+		else: code=33
+		if pos>=want.len or as_u32(want[pos])!=code: return false
+		pos+=1
+		op=ah_jni_lookup(shaper:,step:op,yes:)
+	if pos+1!=want.len: return false
+	if shaper:
+		if op==1 and fail_at!=11: return want[pos]==11
+		return want[pos]==0
+	if op==1: return want[pos]==36
+	return want[pos]==29

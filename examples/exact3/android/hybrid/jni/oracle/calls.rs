@@ -135,6 +135,7 @@ fn ah_vm_policy() {
     let v = t.as_ptr();
     let env = &v as JNIEnv;
     for (sdk, want) in [
+        (i32::MIN, 29),
         (-1, 29),
         (0, 29),
         (1, 1),

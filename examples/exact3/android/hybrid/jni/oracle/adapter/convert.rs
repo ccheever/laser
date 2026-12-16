@@ -2,6 +2,7 @@ use crate::ah_k as k;
 use exact_engine_api::WindowIntent;
 
 pub(crate) fn select(op: u32, a: u64, b: u64) -> u64 {
+    let op=if op==4 && cfg!(target_arch="aarch64") {8} else {op};
     k::ah_jni_select(op, a, b).unwrap()
 }
 

@@ -41,7 +41,9 @@ pub fn ah_jni_select(op: u32,a,b: u64) -> u64:
 		if a>=0x80000000: return 0
 		return a
 	if op==3: return a|(b<<1)
-	if op==4:
+	if op==4 or op==8:
+		// Rust on AArch64 picks positive zero for opposite signs.
+		if op==8 and (a<<1)==0 and (b<<1)==0: return a&b
 		if f64_from_bits(a)>f64_from_bits(b) or f64_from_bits(b)!=f64_from_bits(b): return a
 		return b
 	if op==5:

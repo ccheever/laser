@@ -1,0 +1,37 @@
+# JNI port study
+
+## SDK and shaper lookup
+
+The reference is the Android-only module exposed under cfg(test) in
+a disposable package. The table double records class and field lookups,
+exception sampling, clearing, releases and the returned result. A null
+field short-circuits sampling. For a shaper, delete the class before
+sampling the field exception. For an SDK read, retain it until after the
+value or failure. The caller keeps the returned shaper reference.
+
+The first three-arm run failed test_ah_jni_trace (5/6). The replacement
+also failed ah_vm_policy with left 9223372036854775808 and right 0.
+The previous Linux x86-64 vectors chose the second argument on an equal
+max. On this arm64 host Rust returns positive zero for opposite signs.
+Trace tags 14 and 18 preserve the respective captures. Each run
+checks the current host against Rust and imports the other capture.
+The first 40 dispatch mutations left one survivor at SDK i32::MIN.
+Add that input to the actual VM query.
+
+## Baseline
+
+The first cold `/usr/bin/time -l ./check.sh bench` reported 985300992
+bytes maximum RSS including build processes. That number does not
+measure conversion allocation alone. See oracle/bench.tsv for paired
+raw timings, rotated after one warmup. The bare ABI reuses 256 bytes.
+The allocating adapter lends twice the UTF-8 chunk size and grows a
+result vector. Rust collects directly into a vector. The adapter adds
+copying and calls across the ABI. Timing is exploratory.
+
+The added SDK minimum killed the surviving comparison change.
+The follow-up mechanical sample rejected all 120 edits.
+
+Median times per 200,000 inputs were 7,668,542 ns for Rust, 3,757,083 ns
+for the reused ABI loan and 8,209,542 ns through the allocating adapter.
+All produced 1,450,000 units per sample. The allocating comparison
+was slower. These observations do not establish parity.
