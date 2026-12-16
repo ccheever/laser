@@ -102,3 +102,33 @@ arguments of each native request and the distinction between a failed
 reset and possibly queued work. The 218 traces have 727 steps. The
 linked Wasm run uses exactly sized rows. The K-only tests include an
 allocation failure when spawning the worker and short output storage.
+
+## Context and model coverage
+
+`gv_lifetime_next` borrows 20 words. Start at 0 for preparation and 1
+for teardown. Words 1–7 hold the pacing flag, completion mode, saved
+byte count, instance and device identities, pending idle and boundary
+presence. Words 8–14 hold the pool, cache, semaphore, three fences and
+memory. Words 15–19 hold the refusal flag and code, returned handle,
+failure and pool flags. Only the host writes the reply handle. It lends
+the saved bytes for request 13. Request 11 checks an injected refusal,
+12 creates the optional pool, 14 retries empty, and 15–18 acquire
+completion objects. On teardown, 20 retains the owners if work is
+pending. Otherwise 21–29 mark the boundary, destroy the semaphore,
+three fences, cache and optional pool, release memory and destroy the
+device in order. Answers 90–93 report prepared, failed, retained and
+destroyed. Pass the partial row into teardown even after a failure.
+
+`gv_rules_next` applies one of eight transforms to numeric snapshots.
+Operations 1–6 narrow physical limits, features, format properties, image
+limits, API and extension availability, and matched feature overrides.
+The model IDs follow the Rust declaration order with 4 for none. For
+operations 7 and 8 the caller supplies the severity, category and
+little-endian packed message bytes. K decides whether to log the message
+or whether it is an advisory about pipeline creation feedback.
+
+The [lifetime traces](lifetime-evidence.json) compare 256 preparation
+and teardown sequences, including refusal, partial creation and retained
+work. The [rules oracle](rules-evidence.json) compares 1,050 snapshots
+and callback decisions. These partial rows still need real device
+integration and the remaining model state and violation text.

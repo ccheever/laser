@@ -16,7 +16,8 @@ for(const line of fs.readFileSync(process.argv[3],'utf8').trimEnd().split('\n'))
     mem[end]=0x45;
   } else {
     assert.equal(kind,'step');
-    const [status,code,op,args]=text.slice(0,-1).split('|');
+    const [status,code,op,args,value]=text.slice(0,-1).split('|');
+    if(value!==undefined) mem.writeBigUInt64LE(BigInt(value),p+16+8*17);
     assert.equal(call(p,+status,+code,p+8),0);
     assert.equal(mem.readUInt32LE(p+8),+op);
     assert.equal(mem.readBigUInt64LE(p+16),BigInt(op));

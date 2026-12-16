@@ -4,7 +4,7 @@ import csv,hashlib,json,os,shutil,subprocess,sys
 root=Path(__file__).resolve().parents[1]
 base=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vulkan_seam_faults'
 def campaign(name):
-    report=root/('adapter/'+name+'-sweep.json' if name in ('runtime','submit') else 'shared/sweeps.json')
+    report=root/('adapter/'+name+'-sweep.json' if name in ('runtime','submit','rules','lifetime') else 'shared/sweeps.json')
     result=json.loads(report.read_text()) if report.exists() else {}
     folder=base/name
     work=folder/'unit'
@@ -12,11 +12,12 @@ def campaign(name):
     work.mkdir(parents=True)
     shutil.copyfile(root/'shared.lsrk',work/'shared.lsrk')
     command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    if name=='submit':
-        shutil.copyfile(root/'adapter/submit.lsrk',work/'submit.lsrk')
-        shutil.copyfile(base.parent/'vulkan_submit/tests',work/'tests')
+    if name in ('submit','rules','lifetime'):
+        if name=='lifetime':shutil.copyfile(root/'shared/context.lsrk',work/'context.lsrk')
+        shutil.copyfile(root/'adapter'/(name+'.lsrk'),work/(name+'.lsrk'))
+        shutil.copyfile(base.parent/('vulkan_'+name)/'tests',work/'tests')
         shutil.copyfile(root/'oracle/wasm.cjs',work/'wasm.cjs')
-        command+='cat submit.lsrk tests > replay.lsrk && "$LASER" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm'
+        command+=f'cat {name}.lsrk tests > replay.lsrk && "$LASER" build replay.lsrk --target=wasm32 --dev --lean && node wasm.cjs replay.wasm'
     elif name=='runtime':
         for f in ('adapter/runtime.lsrk','shared/provider.lsrk','oracle/wasm.cjs'):
             shutil.copyfile(root/f,work/Path(f).name)
@@ -47,7 +48,7 @@ def campaign(name):
         (folder/'stamp').write_text(stamp)
     rows=list(csv.DictReader(table.open(),delimiter='\t'))
     bad=[(r['line'],r['was'],r['became'],r['result'],r['source']) for r in rows if r['result']!='refused']
-    allowed=root/'shared/mutation-survivors.tsv'
+    allowed=report.parent/'mutation-survivors.tsv'
     accepted=[]
     if allowed.exists():
         for r in csv.DictReader(allowed.open(),delimiter='\t'):

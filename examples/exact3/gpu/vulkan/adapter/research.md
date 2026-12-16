@@ -46,3 +46,18 @@ build line. The build succeeded and the parser raised AttributeError.
 It now reads the LEAN pair from the Wasm line. The rerun passed all 30
 tests on each build and all ten negative controls. Each of the 40
 seeded changes was refused.
+
+The original Context::prepare and Drop methods ran against a recording
+driver. Failed saved bytes are retried once with an empty cache. A
+failure halfway through the fence array leaves the preceding handles
+installed for destruction. An outstanding receiver retains the instance
+and memory without destroying the device. The reference's retained
+strong count and the exact destructor calls are observed separately.
+
+The initial rules replay padded each test row to 64 words. Six mutations
+escaped because that hid the minimum lengths. The exact and short tests
+now exercise each operation's bounds. Two equivalent changes are listed
+in mutation-survivors.tsv. The other 38 changes were refused. The first
+Rust staging attempt included a dangling doc comment from the next
+function and rustc reported that the doc comment did not document
+anything. The staging range now ends at the complete function.

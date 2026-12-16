@@ -99,6 +99,8 @@ def combine(rows):
     seams.stage(S)
     source=source.replace('from "shared.lsrk" import ', 'from "shared.lsrk" import GvSubmitError, ', 1)
     source='from "native_result.lsrk" import gv_native_error, gv_native_lost, gv_submit_error\n'+source
+    if "adapter/lifetime.lsrk" in map(str,files):
+        source='from "context.lsrk" import GvContextLease, gv_context_can_release\n'+source
     if "adapter/runtime.lsrk" in map(str,files):
         source='from "provider.lsrk" import GvProviderCall, gv_provider_accept\n'+source
     (S/"vulkan.lsrk").write_text(source)
@@ -113,9 +115,13 @@ def combine(rows):
     assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
     assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
-    submit=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm","adapter/oracle/submit-vectors","gv_submit_next"],"joined-submit"))
-    assert submit==Path("adapter/oracle/submit-vectors").read_text().count("step ")
-    return dict(wasm_lean=stats,wasm_results=actual,wasm_runtime=flow,wasm_submit=submit,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
+    requests={}
+    for name in ("submit","rules","lifetime"):
+        vectors=Path("adapter/oracle")/(name+"-vectors")
+        count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
+        assert count==vectors.read_text().count("step ")
+        requests[name]=count
+    return dict(wasm_lean=stats,wasm_results=actual,wasm_runtime=flow,wasm_requests=requests,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
                 approved=int(match[1]),sites=int(match[2]),sha256=hashlib.sha256(source.encode()).hexdigest())
 
 
