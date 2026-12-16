@@ -4,6 +4,7 @@ from pathlib import Path
 
 # Perturb a successful result, leaving the real call and trace intact.
 wrong={
+    'eo_bind':'{ let mut altered=value; altered.paging=3; altered }',
     'eo_index':'false','eo_page':'{ state.requests=99; 0 }','eo_candidate':'u32::MAX',
     'eo_source':'{ state.status=0; 0 }','eo_account':'false','eo_delivery':'u32::MAX',
     'eo_mint':'0','eo_admit':'u32::MAX','eo_settle':'u32::MAX','eo_reservation':'value+1',
@@ -18,7 +19,7 @@ def wrap(work):
     source=(work/'abi/origin.rs').read_text()
     code='''#[path="abi/origin.rs"] mod raw;
 use raw::ffi::LaserError;
-pub use raw::ffi::{EoDoor,EoIssued,EoFlight,EoPage,EoCursor};
+pub use raw::ffi::{EoDoor,EoIssued,EoFlight,EoPage,EoCursor,EoBindings};
 use std::io::Write;
 thread_local! {
     static HIT:std::cell::RefCell<std::collections::HashSet<&'static str>>=Default::default();
@@ -42,7 +43,7 @@ fn hit(entry:&'static str) {
         actual=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
         code+=f'{signature}\n if skip("{fn}") {{ eprintln!("skipped {fn}"); return Err(LaserError::ContractViolation); }}\n let answer=raw::{fn}({actual}); if answer.is_ok() {{ hit("{fn}") }}\n'
         if fn in wrong:
-            code+=f' if std::env::var("EO_WRONG").as_deref()==Ok("{fn}") {{ let value=answer?; let changed={wrong[fn]}; eprintln!("changed {fn} {{value}} -> {{changed}}"); return Ok(changed); }}\n'
+            code+=f' if std::env::var("EO_WRONG").as_deref()==Ok("{fn}") {{ let value=answer?; let changed={wrong[fn]}; eprintln!("changed {fn} {{value:?}} -> {{changed:?}}"); return Ok(changed); }}\n'
         code+=' answer\n}\n'
     (work/'origin-hits').write_text('')
     (work/'calls.rs').write_text(code)

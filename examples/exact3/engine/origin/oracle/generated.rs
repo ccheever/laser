@@ -188,6 +188,13 @@ fn fresh(i:u32, mut r:u64)->Schema {
 }
 
 fn main() {
+    for mask in 0..256 {
+        let slots=k::eo_bind(mask).unwrap();
+        assert_eq!((slots.mapped,slots.window,slots.ranked),(mask&1,mask>>1&1,mask>>2&1));
+        assert_eq!(slots.projected,match mask&40 { 8=>1,40=>2,_=>0 });
+        assert_eq!(slots.paging,match mask&80 { 16=>1,80=>2,_=>0 });
+    }
+
     wide_inputs();
     const SEED:u64=0x87a5_2103_433e_d471;
     let mut seed=SEED;
