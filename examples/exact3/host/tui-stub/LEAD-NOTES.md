@@ -55,11 +55,30 @@ frozen. Five additional imports now have live consumers in the group.
   Plan handle needs a provider generation and invalidation on swap.
   Retire old generations only after their last active lookup.
 
-The new storage runner supplies the fast command with two jobs and a
-40-fault cap. Reuse its recorded results when unchanged. The parent
-also exercises a multi-page UTF-8 string through both wire adapters.
-Plan's num_text is now the sole source of that formatter in the joined
-build. Do not copy the newer num_debug ABI over the Plan provider.
+### Surface check failure on December 16
+
+At 2eb275736a the independent `surface/oracle/mutations.py::verify`
+stops the full surface check with `AssertionError: ('stale sweep inputs', ...)`
+for signature, session, conversion and properties. All nine K input
+digests match. The four older samples set fast to false and read
+the *current* parent mutate function for a historical launcher.
+That function changed in c58d6941c6 to use the required fast stage.
+The old launcher at 594a51c4b7 hashes to
+`5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5`.
+Today's function hashes to
+`ebe1456e5df438f31b1df7a3ac82bfe1e456b7ba9853e779342957b58d51faa0`.
+
+Surface should keep the exact historical launcher text as a fixture
+for these four records and verify it against the saved digest. Keep
+the live fast runner for changed files, the K input checks and the
+existing results. Do not execute the old launcher or repeat unchanged
+sweeps. The new storage runner already supplies the fast command with
+two jobs and a 40-fault cap. The joint replay does not run this
+independent historical check.
+
+The parent exercises a multi-page UTF-8 string through both wire
+adapters. Plan's num_text is now the sole source of that formatter
+in the joined build. Keep the Plan provider's debug ABI.
 
 ## Joined build
 
