@@ -52,3 +52,4 @@ product.lsrk	job[4]=as_u64(height)	job[4]=as_u64(width)
 product.lsrk	if native: job[1]=2	if supplied: job[1]=2
 door.lsrk	target: job.written	target: job.read
 refresh.lsrk	words[4]=ticket.turn	words[4]=ticket.revision
+sign_in.lsrk	ticket.door.lo==reply.door.lo	ticket.door.lo==reply.door.hi

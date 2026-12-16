@@ -230,8 +230,11 @@ impl Refreshing {
 impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B, D> {
     pub fn take_refresh(&mut self) -> Vec<RefreshWork> {
         self.pump();
-        if !ad_bindings::ad_drain(self.stamp.busy, self.refresh.steps.len().try_into().unwrap())
-            .unwrap()
+        if !ad_bindings::ad_drain(
+            self.stamp.busy,
+            self.refresh.steps.len().try_into().unwrap(),
+        )
+        .unwrap()
         {
             return Vec::new();
         }
