@@ -350,3 +350,24 @@ of 23.803 µs Rust and 38.488 µs K. The paired median change was
 bytes for Rust, K and control. K validates, copies, sorts and hashes
 before materializing a new Rust Value. Profile these copies and the
 typed projections on the integrated path before adoption.
+
+## Begin, audit, preview, stage and clear
+
+The 47 pairs compare the result object, text, diagnostics, observed
+call order, file path and bytes. The fixture uses deterministic host
+observations and a scratch directory for clear. The first harness
+omitted the surface flag in the request declaration. Rust rejected
+the invalid request. The repaired fixture declares all queried
+arguments. The first K trace for an unsafe session ID omitted the
+rejected file operation, which precedes the host write. Both Rust
+and the adapter correctly refused that write. The trace now
+distinguishes the two events. All 954 tests passed on each backend,
+4,900 Wasm calls passed and the ten new directed changes failed.
+
+[Local measurements](oracle/local-cost.json) repeat five successful
+and incomplete calls 500 times, including outcome projection and
+the synthetic observation log. They exclude filesystem latency.
+Median times were 3.852 µs Rust and 3.736 µs K. The paired median
+was -3.57% [-13.30%, +16.96%] and the control was +6.81%
+[-12.14%, +16.19%]. Peak bytes were 3,489,792, 3,506,176 and
+3,506,176 for Rust, K and control. This does not resolve parity.

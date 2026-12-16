@@ -97,3 +97,15 @@ canonical JSON and writes the SHA-256 string. On a short destination
 discard both outputs and retry. xcli_stage_pretty uses the same
 JSON tape for the preview. The Rust adapter still projects the
 typed summary, events and surface into JSON and receives a Value.
+
+## Local actions
+
+xcli_feedback_step holds the pending operation and action number.
+The host retains at most one live session and evaluation, one staged
+payload and its path. K asks for the seal only after the file has
+been written. A seal failure does not reverse publication. K also
+checks labels and staged file names. xcli_audit_display borrows a
+flag byte and two length-prefixed fields per receipt. It returns
+text, a notice and a fix title. xcli_stage_file writes the exact
+pretty envelope. Copy a successful result before releasing the
+scratch loans. The surrounding Rust projects outcomes into CLI types.

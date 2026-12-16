@@ -1,0 +1,136 @@
+// Begin, audit, preview, stage and clear share only the observation
+// sequence. Preview is deliberately available even in Never mode.
+// Inputs are operation completions. The caller observes the result
+// only after 10 (disabled), 11 (complete), or 12 (effect failure).
+@export_abi
+pub fn xcli_feedback_step(action,op: u32,ok,disabled: bool,edit st: Slice[u32]) -> u32:
+	if st.len<2 or st[0]!=op or op>9: return 0
+	if op==0:
+		if action!=2 and action!=7 and action!=8 and action!=9 and action!=20: return 0
+		st[0]=1
+		if action==20: st[0]=8
+		st[1]=action
+		return st[0]
+	if st[1]!=action: return 0
+	var next: u32=11
+	if op==1:
+		next=3
+		if action==2: next=2
+		if disabled and action!=8: next=10
+	else if op==8:
+		if ok: next=9
+	else if op!=7:
+		if not ok: next=12
+		else if op==3: next=4
+		else if op==4 and action!=7: next=5
+		else if op==5 and action==9: next=6
+		else if op==6: next=7
+	st[0]=next
+	return next
+
+@export_abi
+pub fn xcli_local_label(cohort,present: bool,value: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not present: return -2
+	if base_validate(s: value)!=as_u64(value.len): return -3
+	var a: u32=0
+	var b=value.len
+	if cohort:
+		let span=xf_trim(s: value)
+		a=as_u32(span)
+		b=as_u32(span>>32)
+		if a==b: return -2
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: value.tail(a).take(b-a)): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_staged_filename(present: bool,s: Slice[u8],edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	if not present:
+		if not xf_put(edit d:,edit p:,s: b"session.json"): return 0
+	else if xcli_sid(s:):
+		if not xf_put(edit d:,edit p:,s:): return 0
+		if not xf_put(edit d:,edit p:,s: b".json"): return 0
+	else:
+		if not xf_put(edit d:,edit p:,s: b"invalid sessionId \x60"): return 0
+		if not xf_put(edit d:,edit p:,s:): return 0
+		if not xf_put(edit d:,edit p:,s: b"\x60 in feedback payload"): return 0
+		return -as_i64(p)
+	return as_i64(p)
+
+// One status byte per receipt followed by two length-prefixed
+// strings. Explained or acknowledged receipts have no display line.
+fn xf_local_copy(g: Slice[u8],edit at: u32,show: bool,edit d: Slice[u8],edit p: u32) -> bool:
+	if g.len-at<4: return false
+	let n=g.read_u32_le(at)
+	at+=4
+	if n>g.len-at: return false
+	if show and not xf_put(edit d:,edit p:,s: g.tail(at).take(n)): return false
+	at+=n
+	return true
+
+@export_abi
+pub fn xcli_audit_display(sid,version,g: Slice[u8],counts: Slice[u64],edit d: Slice[u8],edit notice: Slice[u8],edit result: Slice[u32]) -> i64:
+	facets fuel
+	if counts.len<6 or result.len<2: return -2
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: b"Session feedback audit (session "): return -1
+	if not xf_put(edit d:,edit p:,s: sid): return -1
+	if not xf_put(edit d:,edit p:,s: b", exact3 "): return -1
+	if not xf_put(edit d:,edit p:,s: version): return -1
+	if not xf_put(edit d:,edit p:,s: b"):"): return -1
+	var at: u32=0
+	var lines: u64=0
+	while at<g.len:
+		let show=g[at]==0
+		at+=1
+		if show:
+			lines+=1
+			if not xf_put(edit d:,edit p:,s: b"\n  "): return -1
+			if not xf_number(x: lines,width: 0,edit p:,edit d:): return -1
+			if not xf_put(edit d:,edit p:,s: b". ["): return -1
+		if not xf_local_copy(g:,edit at:,show:,edit d:,edit p:): return -1
+		if show and not xf_put(edit d:,edit p:,s: b"] "): return -1
+		if not xf_local_copy(g:,edit at:,show:,edit d:,edit p:): return -1
+	if not xf_put(edit d:,edit p:,s: b"\nNotes: "): return -1
+	for i in 0..<6:
+		if not xf_number(x: counts[i],width: 0,edit p:,edit d:): return -1
+		if i==0 and not xf_put(edit d:,edit p:,s: b" workaround, "): return -1
+		if i==1 and not xf_put(edit d:,edit p:,s: b" need, "): return -1
+		if i==2 and not xf_put(edit d:,edit p:,s: b" win. Receipts: "): return -1
+		if i==3 and not xf_put(edit d:,edit p:,s: b" explained, "): return -1
+		if i==4 and not xf_put(edit d:,edit p:,s: b" acked, "): return -1
+		if i==5 and not xf_put(edit d:,edit p:,s: b" unexplained."): return -1
+	var n: u32=0
+	if counts[5]!=0:
+		if not xf_number(x: counts[5],width: 0,edit p: n,edit d: notice): return -1
+		if not xf_put(edit d: notice,edit p: n,s: b" blocking feedback receipt(s) still unexplained"): return -1
+	result[0]=n
+	if n>0 and not xf_put(edit d: notice,edit p: n,s: b"Record a workaround note or acknowledge each receipt"): return -1
+	result[1]=n
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_stage_file(payload,hash: Slice[u8],matches,hits: u64,edit tmp: Slice[u8],edit tape: Slice[u32],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s: hash)!=as_u64(hash.len): return -2
+	let n=xcli_stage_pretty(s: payload,edit tape:,edit d: tmp)
+	if n<0: return n
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: b"{\n  \x22payload\x22: "): return -1
+	var start: u32=0
+	for i in 0..<as_u32(n):
+		if tmp[i]==10:
+			if not xf_put(edit d:,edit p:,s: tmp.tail(start).take(i+1-start)): return -1
+			if not xf_put(edit d:,edit p:,s: b"  "): return -1
+			start=i+1
+	if not xf_put(edit d:,edit p:,s: tmp.tail(start).take(as_u32(n)-start)): return -1
+	if not xf_put(edit d:,edit p:,s: b",\n  \x22secretMatches\x22: "): return -1
+	if not xf_number(x: matches,width: 0,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b",\n  \x22highEntropyHits\x22: "): return -1
+	if not xf_number(x: hits,width: 0,edit p:,edit d:): return -1
+	if not xf_put(edit d:,edit p:,s: b",\n  \x22payloadSha256\x22: "): return -1
+	if not xf_cfg_quote(s: hash,edit d:,edit p:): return -1
+	if not xf_put(edit d:,edit p:,s: b"\n}"): return -1
+	return as_i64(p)

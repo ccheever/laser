@@ -476,4 +476,24 @@ for(const [mode,want] of [['short',-2],['offset',-2],['length',-2],['missing',-2
     if(n>0)assert.equal(m.subarray(start(5),start(5)+64).toString(),payloadDigest)
     calls++
 }
+for(const [act,op,pending,owner,words] of [[9,3,4,9,2],[8,4,4,7,2],[20,8,8,20,1],[6,0,0,0,2],[9,10,10,9,2]]){
+    m.writeUInt32LE(pending,start(0))
+    m.writeUInt32LE(owner,start(0)+4)
+    assert.equal(k.laser_xcli_feedback_step(act,op,1,0,view(0,words),base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    assert.equal(m.readUInt32LE(start(0)),pending)
+    assert.equal(m.readUInt32LE(start(0)+4),owner)
+    calls++
+}
+for(const [s,n,expected] of [[Buffer.from([255]),5,-3],['hello',4,-1],['hello',5,5]]){
+    assert.equal(k.laser_xcli_local_label(0,1,put(0,s),view(1,n),base),0)
+    assert.equal(Number(m.readBigInt64LE(base)),expected)
+    calls++
+}
+for(const [s,tmp,tape,dst,expected] of [['abc',64,64,192,-2],['[]',1,64,192,-1],['{}',64,64,6,-1],['{}',64,64,192,1]]){
+    assert.equal(k.laser_xcli_stage_file(put(0,s),put(1,'α'),1n,2n,view(2,tmp),view(3,tape),view(4,dst),base),0)
+    const n=Number(m.readBigInt64LE(base))
+    assert.equal(n>0?1:n,expected)
+    calls++
+}
 console.log(calls)
