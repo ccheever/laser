@@ -247,3 +247,12 @@ pub fn test_painted_ordered_zero_both_ways() -> bool:
 	if f32_to_bits(painted_max(x: neg, y: z, ordered: true))!=0: return false
 	if f32_to_bits(painted_min(x: z, y: neg, ordered: true))!=0x80000000: return false
 	return f32_to_bits(painted_min(x: neg, y: z, ordered: true))==0x80000000
+
+pub fn test_painted_order_allocation() -> bool:
+	facets no_gc, fuel
+	// Even an empty forest has a u32 head for its root list.
+	var short: Arena[u32]=arena_new(3)
+	var exact: Arena[u32]=arena_new(4)
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if painted_project(revision: 1, full: true, rows: b"", pool: b"", colour: b"", edit order: short, edit dst: dst.as_mut_slice())!= -4294967298: return false
+	return painted_project(revision: 1, full: true, rows: b"", pool: b"", colour: b"", edit order: exact, edit dst: dst.as_mut_slice())==8
