@@ -5,7 +5,7 @@ import re
 import harness as h
 import subprocess
 
-configs = {'portable': [], 'native': ['exact_native','exact_typography','exact_canvas_images','exact_host_appkit']}
+configs = {'portable': [], 'standard': ['exact_native','exact_typography','exact_canvas_images'], 'native': ['exact_native','exact_typography','exact_canvas_images','exact_host_appkit']}
 
 
 def roster(config):
