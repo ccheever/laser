@@ -442,3 +442,71 @@ disposable unmodified workspace at the Rust pin. Run
 The final equality checks zero incorrect answers. It failed with exit
 101 here. Counts depend on the allocator. The probe is separate from
 the four assigned test files and from the two unmodified full suites.
+
+### Update 7 first comparison
+
+These samples come from the first complete Update 7 run. The current
+comparison appears in [the report](REPORT.md). Each row gives milliseconds per batch.
+The difference is the median paired K time minus Rust time. Bounds
+are the second and tenth ordered differences in eleven pairs.
+
+| Workload | Rust | K | Paired difference | Bounds |
+|---|---:|---:|---:|---:|
+| 14,000 reader resizes | 0.318 | 0.367 | +0.046 | +0.008 to +0.078 |
+| Wasm prepare, parse, size on four passes over 95 inputs | 11.719 | 10.333 | −1.447 | −2.415 to −0.038 |
+| 1,000 plain account scripts | 0.256 | 0.186 | −0.085 | −0.163 to −0.034 |
+| 1,000 paginated scripts | 4.908 | 112.905 | +106.845 | +100.151 to +112.534 |
+| Page index, 500 batches of 8 keys | 0.449 | 0.595 | +0.144 | +0.078 to +0.148 |
+| Page index, 40 batches of 256 keys | 1.054 | 5.852 | +4.879 | +4.770 to +6.426 |
+| Page index, 3 batches of 1,024 keys | 0.435 | 4.899 | +4.532 | +4.443 to +5.879 |
+
+Raw samples are in [native reader](oracle/first-check/baseline.json), [Wasm reader](oracle/first-check/wasm-baseline.json),
+[account](oracle/first-check/publication-baseline.json) and [index](oracle/first-check/store-baseline.json).
+Initial Wasm memory was 1,114,112 Rust and 17,170,432 K bytes.
+After the batch Rust used 1,441,792 bytes and K was unchanged.
+The shipped reader comparison used 174,269 bytes of module code in
+Rust and 219,846 bytes in K before base64. Isolated peak RSS at 2,048
+keys was 3,555,328 Rust and 3,342,336 K bytes. The equivalent index
+microbenchmark omits lowering and script execution. The two favorable
+results need reproduction under a quieter load. They do not establish
+parity on the other workloads or the integrated publisher. Profile the
+full publication before changing the index or script storage.
+
+### First full comparison and paint failure
+
+The [first full check](oracle/first-check/evidence.json) exited 1.
+Stock web passed 1,038, failed 46 and ignored 250. Linked web passed
+1,037, failed 47 and ignored 250. Both dependent runs passed 85,
+failed six and ignored 21. The 52 shared failures had the same panic
+locations. The previous matrix failure did not recur. In the linked
+library, seeded_short_preparation_drops_an_actual_reader_set reached
+web/tests/paint_edits/corpus.rs line 710 and got an error about
+node-style records where the test expected Ok(true). See the
+[output](oracle/first-check/integration.json) and
+[comparison](oracle/first-check/controls.json).
+
+The first comparison also reported an inventory difference. A subprocess
+printed its size and visits between the test name and the status. The
+revised parser counts the outer test listing by target and name, checks
+the ignored flag and requires the total to match Cargo's summary. It
+also handles a nested copy of the dimensions test. Replaying the logs
+retained the paint failure. The [parser tests](oracle/compare_test.py)
+exercise interleaved output and a changed test name.
+
+On direct replay [the single case](oracle/first-check/paint-case.json)
+passed 50 times on each side. The stock binary used for isolation also
+contained four filtered oracle tests. Three more [paired library runs](oracle/first-check/paired-lib.json)
+used identical original test inventories. Every run passed 455, failed
+zero and ignored 117. These replays cannot invalidate the original failure.
+
+A [second stock probe](oracle/active_paint_probe.rs) alternates the
+two colors from that test, #225588 and #a33528, under its single name
+paint.corpus-probe. It compares the returned StyleProps with both
+references. On 4,999 of 10,000 lookups Rust returned the other color.
+Each wrong plan reused the previous identity tuple and exposed the other
+value through theme_table. All 4,999 structurally equal fresh clones
+returned the expected style. The [recorded run](oracle/paint-reuse.json)
+includes the failed zero-error assertion. To repeat it, follow the
+theme probe steps with active_paint_probe as the test and file stem.
+This isolates a wrong-color path in the stock dependency. The Cargo
+failure did not capture plan identities, so its cause remains open.
