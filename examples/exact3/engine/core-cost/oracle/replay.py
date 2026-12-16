@@ -208,3 +208,4 @@ for line in Path('oracle/vectors.txt').read_text().splitlines():
     print(f'\tif cc_group(notes: false, i: {i})!=cc_row(n: 10, i: {i}): return false')
     print(f'\tif cc_subject_name(notes: false, i: {i}, edit dst: d.as_mut_slice())!={len(name)} or not d.as_slice().eq_at(0,b"{name}"): return false')
 print('\treturn true')
+print(Path('oracle/transfer.lsrk').read_text())

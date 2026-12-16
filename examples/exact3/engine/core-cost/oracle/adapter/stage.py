@@ -63,7 +63,7 @@ n=block(n,'fn settle(&mut self)','pub fn open','''fn settle(&mut self){
     }''')
 n=block(n,'fn event(', '/// Answers the oldest',frag('event'))
 save('notes',n)
-d=block(read('drive'),'pub fn rows_op_with','fn keep_setup')
+d=block(read('drive'),'pub fn rows_op_with','/// The offset the turn record')
 d=block(d,'pub fn repeat','fn finish')
 d=block(d,'pub fn notes_turn','#[derive(Clone, Copy, Debug)]')
 d=block(d,'pub fn consecutive','#[derive(Clone, Copy, Debug, PartialEq, Eq)]')
@@ -140,7 +140,7 @@ factories=[None,"driver_all_without_inline","driver_flex_without_inline",
            "driver_flex_buttons_without_inline","driver_block_with_inline"]
 for i,example in enumerate(["hello_core","hello_core_all","hello_core_flex","hello_core_flex_buttons",
                              "hello_core_inline","rows_core","notes_core"]):
-    stem,tag=recipes[i].split()
+    stem,tag=recipes[2*i].split()
     layout=factories[int(tag)]
     links=f'include!(concat!(env!("OUT_DIR"),"/{stem}.links.rs"))'
     if layout:links='exact_core_plan::Links {layout:Some(exact_core_layout::'+layout+'), ..'+links+'}'
@@ -219,14 +219,12 @@ save('classes/grid', read('classes/grid').split('/// The ledgers')[0])
 # Keep the &'static str interface. Each immutable name is interned once.
 d=read('drive')
 d=block(d,"    pub fn name(self) -> &'static str", 'use crate::k::*;', '''    pub fn name(self) -> &'static str {
-        static NAMES: std::sync::OnceLock<[String;7]>=std::sync::OnceLock::new();
-        &NAMES.get_or_init(||std::array::from_fn(|i|{
-            let mut dst=[0;64];
-            let n=crate::k::cc_subject_name(true,i as u32,&mut dst).unwrap();
-            std::str::from_utf8(&dst[..n as usize]).unwrap().strip_prefix("notes-").unwrap().into()
-        }))[self as usize]
+        const NAMES: [&str;7] = NAMES_FROM_K;
+        NAMES[self as usize]
     }
 }''')
+import json
+d=d.replace("NAMES_FROM_K",json.dumps(recipes[1::2]))
 d=d.replace('Consecutive::Type => "notes-type".into(),','''Consecutive::Type => {
         let mut d=[0;64];
         let n=cc_name(0,10,0,n.try_into().unwrap(),&mut d).unwrap();

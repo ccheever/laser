@@ -1,0 +1,59 @@
+pub fn test_cc_arguments() -> bool:
+	facets fuel
+	var r: FixedArray[CCRequest, 64]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	if cc_plan(family: 8, kind: 6, n: 10, index: 0, setup: false, iteration: 0, last: false, frames: false, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=13: return false
+	if not d.as_slice().eq_at(0,b"titleNote 1xsave" ): return false
+	if not d.as_slice().eq_at(r[4].start,b"sendPATCH/notes/1"): return false
+	if not d.as_slice().eq_at(r[6].start,b"mutation-replyGET/notes{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}"): return false
+	if r[8].cmd!=78 or r[11].cmd!=72: return false
+	if cc_plan(family: 1, kind: 0, n: 11, index: 0, setup: false, iteration: 0, last: false, frames: false, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=12: return false
+	if r[5].distance!=120.0 or r[9].distance!=24.0 or r[10].distance!=144.0 or r[8].cmd!=45: return false
+	if cc_plan(family: 0, kind: 1, n: 10, index: 4294967295, setup: false, iteration: 1, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"/GET/notesrow-4294967296press"): return false
+	if cc_plan(family: 9, kind: 0, n: 10, index: 0, setup: false, iteration: 1, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_plan(family: 0, kind: 9, n: 1, index: 0, setup: false, iteration: 0, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(r[4].path,b"relabel"): return false
+	var tiny: FixedArray[u8, 1]=fixed_new()
+	return cc_plan(family: 0, kind: 0, n: 10, index: 0, setup: false, iteration: 1, last: false, frames: true, pending: false, edit rows: r.as_mut_slice(), edit dst: tiny.as_mut_slice())==EC_SHORT
+
+pub fn test_cc_advance() -> bool:
+	facets fuel
+	var state: FixedArray[CCPresentation, 1]=fixed_new()
+	var totals: FixedArray[u64, 3]=fixed_new()
+	var name: FixedArray[u8, 19]=fixed_new()
+	for i in 0..<7:
+		let next=cc_advance(layout: false, blocked: true, frames: true, revision: i==1, checked: true, bytes: 42, changes: 0, edit state: state.as_mut_slice(), edit totals: totals.as_mut_slice(), edit name: name.as_mut_slice())
+		if i==0 or i==5:
+			if next!=2 or state[0].label!=4 or not name.as_slice().eq_at(0,b"take"): return false
+		if i==1:
+			if next!=3 or state[0].attempts!=1 or totals[0]!=42 or totals[2]!=1 or state[0].label!=5: return false
+		if i==2 and (next!=6 or state[0].label!=19 or not name.as_slice().eq_at(0,b"blocked-publication")): return false
+		if i==3 and (next!=4 or state[0].recorded!=1 or not name.as_slice().eq_at(0,b"acknowledge")): return false
+		if i==4 and next!=5: return false
+		if i==6 and (next!=0 or state[0].attempts!=2): return false
+	return totals[0]==42 and totals[2]==1
+
+fn cc_check_route(family: u32, flags: bool, want: Slice[u8]) -> bool:
+	facets fuel
+	var r: FixedArray[CCRequest, 32]=fixed_new()
+	let code=b"pyd1uwfvz02345iXWSsKBITNR"
+	if want.len!=code.len: return false
+	if not cc_route(code:,family:,kind: 2,odd: flags,frames: flags,pending: flags,edit rows: r.as_mut_slice()): return false
+	for i in 0..<code.len:
+		if r[i].cmd!=want[i]: return false
+	return true
+
+pub fn test_cc_routes() -> bool:
+	facets fuel
+	if not cc_check_route(family: 2,flags: false,want: b"gggrrrrrrOOOOOxCUEs-BTTNZ"): return false
+	if not cc_check_route(family: 4,flags: true,want: b"gggrrrrrrOOOOOxCUEJKBIIYR"): return false
+	return cc_check_route(family: 8,flags: false,want: b"gggrrrrrrOOOOOxCUEs-VIINZ")
+
+pub fn test_cc_detail_payload() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 25]=fixed_new()
+	if cc_request_payload(c: 70,index: 0,odd: false,pos: 0,edit dst: d.as_mut_slice())!=25: return false
+	if not d.as_slice().eq_at(0,b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}"): return false
+	if cc_request_payload(c: 77,index: 0,odd: true,pos: 0,edit dst: d.as_mut_slice())!=25: return false
+	return cc_request_payload(c: 77,index: 0,odd: false,pos: 0,edit dst: d.as_mut_slice())==EC_SHORT
