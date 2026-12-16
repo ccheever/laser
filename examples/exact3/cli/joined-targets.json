@@ -1,6 +1,368 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "shared": {
+    "records": [
+      "XcliBudget",
+      "XcliFlag",
+      "XcliArg",
+      "XcliBounds",
+      "XcliTarget",
+      "XcliOp",
+      "XcliGrammar",
+      "XcliLine",
+      "XcliToken",
+      "XcliCall",
+      "XcliEffect",
+      "XcliCompletion",
+      "XcliStep"
+    ],
+    "fields": 67,
+    "tests": 13,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "transfers": {
+    "records": [
+      "XcliFaultAndArchive",
+      "XcliAdmissionPlan",
+      "XcliRefusal",
+      "XcliDiagnosticEdit",
+      "XcliDiagnosticFile",
+      "XcliDiagnosticReplacement",
+      "XcliReportAccumulator",
+      "XcliParseFailure",
+      "XcliInspectionReceipt",
+      "XcliManifestError",
+      "XcliFormatCompletion",
+      "XcliProviderSuccess",
+      "XcliSessionReplays",
+      "XcliReceiptLookup",
+      "XcliBufferSet",
+      "XcliBuffer",
+      "XcliCompilation",
+      "XcliAdmissionLink",
+      "XcliMissingCount",
+      "XcliTransferPage",
+      "XcliBufferError"
+    ],
+    "fields": 86,
+    "tests": 21,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "seams": {
+    "admission_tests": {
+      "tests": 7,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 359,
+        "residual": 58
+      },
+      "wasm32": {
+        "approved": 359,
+        "residual": 58
+      }
+    },
+    "receipt_tests": {
+      "tests": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 47,
+        "residual": 18
+      },
+      "wasm32": {
+        "approved": 47,
+        "residual": 18
+      }
+    },
+    "host_pack_tests": {
+      "tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 4,
+        "residual": 19
+      },
+      "wasm32": {
+        "approved": 4,
+        "residual": 19
+      }
+    },
+    "build_options_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 24,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 24,
+        "residual": 0
+      }
+    },
+    "step_output_tests": {
+      "tests": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 15,
+        "residual": 4
+      },
+      "wasm32": {
+        "approved": 15,
+        "residual": 4
+      }
+    },
+    "sign_bundle_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 8,
+        "residual": 1
+      },
+      "wasm32": {
+        "approved": 8,
+        "residual": 1
+      }
+    },
+    "android_staging_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 7,
+        "residual": 1
+      },
+      "wasm32": {
+        "approved": 7,
+        "residual": 1
+      }
+    },
+    "builder_stderr_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 36,
+        "residual": 3
+      },
+      "wasm32": {
+        "approved": 36,
+        "residual": 3
+      }
+    },
+    "migration_files_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 18,
+        "residual": 11
+      },
+      "wasm32": {
+        "approved": 18,
+        "residual": 11
+      }
+    },
+    "admission_sites_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 55,
+        "residual": 51
+      },
+      "wasm32": {
+        "approved": 55,
+        "residual": 51
+      }
+    },
+    "admission_guidance_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 7,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 7,
+        "residual": 0
+      }
+    },
+    "fix_file_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 37,
+        "residual": 15
+      },
+      "wasm32": {
+        "approved": 37,
+        "residual": 15
+      }
+    },
+    "fix_asked_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 50,
+        "residual": 39
+      },
+      "wasm32": {
+        "approved": 50,
+        "residual": 39
+      }
+    },
+    "fix_item_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 112,
+        "residual": 53
+      },
+      "wasm32": {
+        "approved": 112,
+        "residual": 53
+      }
+    },
+    "fix_outcome_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 133,
+        "residual": 78
+      },
+      "wasm32": {
+        "approved": 133,
+        "residual": 78
+      }
+    },
+    "fix_reason_tests": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 31,
+        "residual": 10
+      },
+      "wasm32": {
+        "approved": 31,
+        "residual": 10
+      }
+    },
+    "fix_written_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 27,
+        "residual": 10
+      },
+      "wasm32": {
+        "approved": 27,
+        "residual": 10
+      }
+    },
+    "fix_rows_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 13,
+        "residual": 3
+      },
+      "wasm32": {
+        "approved": 13,
+        "residual": 3
+      }
+    },
+    "fix_controller_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 34,
+        "residual": 5
+      },
+      "wasm32": {
+        "approved": 34,
+        "residual": 5
+      }
+    }
+  },
   "joined": {
     "sources": [
       "manual/grammar.lsrk",
@@ -42,7 +404,6 @@
       "catalog/archive.lsrk",
       "catalog/explain.lsrk",
       "catalog/build.lsrk",
-      "oracle/catalog_defaults.lsrk",
       "catalog/revision.lsrk",
       "catalog/types.lsrk",
       "fix/model.lsrk",
@@ -113,10 +474,15 @@
       "admission/paths.lsrk",
       "admission/context.lsrk",
       "admission/session.lsrk",
+      "admission/capacity.lsrk",
       "admission/site_map.lsrk",
       "admission/vendor/macos/bytes.lsrk",
       "admission/vendor/macos/admit.lsrk",
       "admission/guidance.lsrk",
+      "admission/check_transfer.lsrk",
+      "admission/module_transfer.lsrk",
+      "admission/fmt_transfer.lsrk",
+      "admission/buffer_transfer.lsrk",
       "dev/vendor/contract_surface/surface.lsrk",
       "dev/vendor/location/codec.lsrk",
       "dev/vendor/location/hooks.lsrk",
@@ -217,6 +583,14 @@
       "release/android.lsrk",
       "release/stderr.lsrk",
       "release/files.lsrk",
+      "release/ios.lsrk",
+      "release/macos.lsrk",
+      "release/vendor/client/update.lsrk",
+      "release/success.lsrk",
+      "release/archive.lsrk",
+      "release/catalog_writer.lsrk",
+      "release/session_rows.lsrk",
+      "release/build_record.lsrk",
       "launch/delegate.lsrk",
       "launch/session.lsrk",
       "launch/web.lsrk",
@@ -239,6 +613,7 @@
       "shared/android_staging.lsrk",
       "shared/build_options.lsrk",
       "shared/builder_stderr.lsrk",
+      "shared/cli_transfers.lsrk",
       "shared/fix_asked.lsrk",
       "shared/fix_controller.lsrk",
       "shared/fix_file.lsrk",
@@ -255,8 +630,8 @@
     ],
     "pending": [],
     "native": {
-      "approved": 11905,
-      "residual": 6244,
+      "approved": 12684,
+      "residual": 6437,
       "command": [
         "$LASER",
         "build",
@@ -271,8 +646,8 @@
       ]
     },
     "wasm32": {
-      "approved": 11905,
-      "residual": 6244,
+      "approved": 12684,
+      "residual": 6437,
       "command": [
         "$LASER",
         "build",
