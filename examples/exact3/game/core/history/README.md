@@ -214,7 +214,7 @@ The recorder has 164 lines of Rust plus 116 for interruption fixtures,
 100 for edges, 19 for loaded Worlds, 31 for registered games and 152
 for seeded inputs. The timing and Pilot drivers use 54 and 25 lines
 of Rust. The adapter uses 355 lines of Rust, 329 of Python, 35 of
-JavaScript and 51 of shell. The other tests and drivers use 1,861
+JavaScript and 51 of shell. The other tests and drivers use 1,871
 lines of K, 589 of Python, 30 of JavaScript and 74 of shell including
 check.sh. Counts use the source file extension, including the fixture
 accessors in check.py. They exclude generated code, original Rust
