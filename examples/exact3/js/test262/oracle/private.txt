@@ -467,3 +467,26 @@ pub fn test_report_differences() -> bool:
 	let same=t262_compare(dir:b"d",want:b"1 2 3 4 5 6 7 old",got:b"1 2 3 4 5 6 7 new",has_want:true,has_got:true,edit dst:d.as_mut_slice())
 	if same==0 or not d.as_slice().eq_at(0,b"d: same counts, other files pass: ledger "): return false
 	return t262_pct(pass:1,total:3)==333 and t262_pct(pass:0,total:1)==0
+
+pub fn test_realm_profile() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=12
+	if t262_reference(global:true,name:b"Function",data:b"evalFunction",ends:ends.as_slice())!=1: return false
+	if t262_reference(global:false,name:b"Function",data:b"evalFunction",ends:ends.as_slice())!=2: return false
+	if t262_reference(global:true,name:b"eval",data:b"evalFunction",ends:ends.as_slice())!=0: return false
+	if t262_reference(global:true,name:b"Eval",data:b"evalFunction",ends:ends.as_slice())!=2: return false
+	if t262_poll(step:1,trapped:true) or t262_poll(step:2,trapped:false): return false
+	if not t262_poll(step:3,trapped:false) or not t262_poll(step:4,trapped:false): return false
+	return t262_poll(step:1,trapped:false) and t262_image_same(a:b"x",b:b"x") and not t262_image_same(a:b"x",b:b"y")
+
+pub fn test_realm_text() -> bool:
+	var short: FixedArray[u8,6]=fixed_new()
+	var d: FixedArray[u8,80]=fixed_new()
+	if t262_call_text(event:1,code:b"",text:b"",edit dst:d.as_mut_slice())!=3: return false
+	if not d.as_slice().eq_at(0,b"run"): return false
+	if t262_call_text(event:5,code:b"",text:b"",edit dst:short.as_mut_slice())!=0xffffffff: return false
+	if t262_call_text(event:10,code:b"",text:b"a",edit dst:d.as_mut_slice())!=8: return false
+	if not d.as_slice().eq_at(0,b"panic: a"): return false
+	let n=t262_call_text(event:8,code:b"code",text:b"reason",edit dst:d.as_mut_slice())
+	return n==20 and d.as_slice().eq_at(0,b"restore code: reason")

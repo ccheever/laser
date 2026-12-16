@@ -114,6 +114,7 @@ fn differential(root: &Path, paths: &[String], limit: usize) {
         diff_suite(&s, i);
         check_wire(&s, i);
         compare_engine(&s, i);
+        profile_case(i);
         count += 1;
     }
     for b in 0..=255u8 {
@@ -142,6 +143,7 @@ fn bytes(s: &str) -> String {
 fn vectors() {
     judgments();
     engine_cases();
+    profile_vectors();
     wire_cases();
     report_cases();
     suite_cases();

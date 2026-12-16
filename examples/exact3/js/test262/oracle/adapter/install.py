@@ -208,3 +208,23 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
         s,n=re.subn(pattern,f'crate::vm_api::door({event},"")',s)
         assert n>0,tag
     path.write_text(s)
+    replace('run','    let called = semantic.nodes()', '.iter().find_map(|node|', '''    let mut data=vec![];
+    let mut ends=vec![];
+    for name in names {
+        data.extend_from_slice(name.as_bytes());
+        ends.push(data.len().try_into().unwrap());
+    }
+    let called = semantic.nodes()''')
+    replace('run','        let name = names.iter().find(', '    });\n    called',
+            '''        let i=crate::ffi::t262_reference(global,id.name.as_str().as_bytes(),&data,&ends).unwrap();
+        names.get(i as usize).copied()''')
+    replace('run','    let refusal =\n        |step:', '    Ok(())\n}', '''    let refusal=|step,r:crate::vm_api::Refusal|call_text(step,&r.code,&r.message);
+    let snapshot=realm.snapshot().map_err(|r|refusal(7,r))?;
+    let image=R::encode_snapshot(&snapshot);
+    drop(snapshot);
+    let restored=realm.restore_in_session(&image,limits,None).map_err(|r|refusal(8,r))?;
+    let again=restored.snapshot().map_err(|r|refusal(9,r))?;
+    if !crate::ffi::t262_image_same(&R::encode_snapshot(&again).bytes,&image.bytes).unwrap(){
+        return Err(call_text(6,"",""));
+    }''')
+    replace('run','End::Trapped(format!("panic: {text}"))','\n    });','End::Trapped(call_text(10,"",&text))')

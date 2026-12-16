@@ -125,3 +125,57 @@ fn door_cases(limit: usize) {
         }
     }
 }
+
+// Crossing the Oxc boundary. Feed the original a complete program. K
+// receives only the identifier and scope observation for that program.
+fn profile_case(i: usize) {
+    use exact_js_test262::{meta::Meta, run::refused_call};
+    let global = i % 3 != 0;
+    let id = match i % 4 {
+        0 => "eval",
+        1 => "Function",
+        2 => "unlisted",
+        _ => "capability",
+    };
+    let names = ["eval", "Function", "capability", "eval"];
+    let source = if global {
+        format!("/*{i}*/ {id}()")
+    } else {
+        format!("function f{i}({id}) {{ {id}() }}")
+    };
+    let expected = refused_call(&Meta::default(), &source, &names);
+    let j = ffi::t262_reference(
+        global,
+        id.as_bytes(),
+        b"evalFunctioncapabilityeval",
+        &[4, 12, 22, 26],
+    )
+    .unwrap();
+    assert_eq!(names.get(j as usize).copied(), expected, "{source}");
+}
+
+fn profile_vectors() {
+    use exact_js_test262::{ibex3::Ibex3, meta::Meta, run::refused_call, Engine};
+    let names = Ibex3.profile().refused_calls;
+    for (i, (id, global)) in [
+        ("eval", true),
+        ("eval", false),
+        ("Function", true),
+        ("noop", true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let program = if global {
+            format!("{id}()")
+        } else {
+            format!("function local({id}){{{id}()}}")
+        };
+        let found = refused_call(&Meta::default(), &program, names);
+        let want = names
+            .iter()
+            .position(|&name| Some(name) == found)
+            .unwrap_or(names.len());
+        println!("pub fn test_realm_global_{i}() -> bool:\n\tvar ends: FixedArray[u32,2]=fixed_new()\n\tends[0]={}\n\tends[1]={}\n\treturn t262_reference(global:{global},name:{},data:{},ends:ends.as_slice())=={want}",names[0].len(),names.concat().len(),bytes(id),bytes(&names.concat()));
+    }
+}

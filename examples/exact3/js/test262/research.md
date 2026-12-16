@@ -292,3 +292,17 @@ single test then refused the zero digit, digest tag and percentage
 mutations that survived the first sweep. The fourth survivor cannot
 execute with a 32-byte digest output. See both receipts and
 mutation-survivors.tsv. Public mutable BTreeMaps remain in Rust.
+
+## Engine contract
+
+[Observed] K selects the continuation, whether the VM must be polled,
+the export, the image comparison and diagnostics. K resolves refused
+global identifiers against the active Profile. The host still gets
+scope observations from Oxc and invokes arbitrary Engine bodies.
+Four new vectors use the original engine's profile and original
+refused_call on whole programs. Focus passed four K tests before the
+added vectors, 4,096 generated cases and 14 realm tests. The first
+short-buffer test used take on an edit loan, which returns a read
+slice (LSR0105 and LSR1003). A dedicated six-byte buffer fixes it.
+The first sweep missed the panic suffix. A non-refusal case now
+exercises it, and the repeat refused all five mutations.

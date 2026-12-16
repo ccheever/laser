@@ -30,6 +30,7 @@ def cases(code):
         ('meta','if end==limit: return limit','end==limit','false','meta_loan_bounds'),
         ('meta','if rows[0]==4:','==','!=','meta_4'),
         ('ibex3','if step==0: return 1','return 1','return 2','engine_actions'),
+        ('lib','if not global: return ends.len','not global','global','realm_global_1'),
         ('lib','if step==1 and images: return 2','return 2','return 3','realm_requests'),
         ('main','return 256+t262_command','256','0','wire_entry'),
         ('run','if end==2: return as_u64(3)<<32','as_u64(3)','as_u64(4)','judge_66'),
