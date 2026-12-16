@@ -883,3 +883,7 @@ pub fn test_web_modules_admit_text_and_head() -> bool:
 	if web_preview_document_head(data: b"https://A", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
 	ends[0]=10
 	return web_preview_document_head(data: b"https://a/", ends: ends.as_slice(), literals: 1, bound: 0, live: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())== -6
+
+// index.mjs before index.js, from the two file probes the host makes.
+pub fn test_web_modules_entry_choice() -> bool:
+	return web_modules_entry(mjs: 1, js: 1)==1 and web_modules_entry(mjs: 1, js: 0)==1 and web_modules_entry(mjs: 0, js: 1)==2 and web_modules_entry(mjs: 0, js: 0)==0

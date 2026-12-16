@@ -49,6 +49,7 @@ mod list_maximum {
     include!("limit.rs");
 }
 include!("select.rs");
+include!("grant_lines.rs");
 // The unchanged bundle_app_web_dir body, recording the order of insertions.
 mod walk_dir {
     use std::path::Path;
@@ -685,6 +686,41 @@ fn main() {
         println!(
             "{}",
             json!({"op":"head","live":false,"bound":false,"literals":3,"entries":entries,"answer":answer})
+        );
+    }
+    // modules.rs:72, :224 and :243-255 over grant lines, loader ids and the
+    // grants local providers declare.
+    let lines = vec!["clipboard.write", "media.microphone x", "  camera  ", "", "clipboard.writex",
+                     "\u{3000}clipboard.write\u{3000}arg", "\u{85}media.microphone", "camera", "a\u{a0}b"];
+    for (lines, ids, local) in [
+        (lines.clone(), vec!["app"], vec![]),
+        (lines.clone(), vec!["local/one"], vec!["media.microphone", "camera"]),
+        (lines.clone(), vec!["keyboard", "local/one"], vec!["camera"]),
+        (lines.clone(), vec!["local/one", "local/two"], vec!["clipboard.write", "a"]),
+        (lines.clone(), vec![], vec![]),
+        (vec![], vec!["local/one"], vec!["camera"]),
+        (vec!["camera", "camera"], vec!["local/x"], vec!["camera"]),
+        (vec!["x"], vec!["loca/x", "local"], vec![]),
+    ] {
+        let manifest = json!({"grants": lines});
+        let clipboard = grant_lines(&manifest)
+            .any(|line| line.split_whitespace().next() == Some("clipboard.write"));
+        let local_runtime = ids.iter().any(|id| id.starts_with("local/"));
+        let local_grants: BTreeSet<&str> = local.iter().copied().collect();
+        let app_grants = ids.iter().any(|id| !id.starts_with("local/"));
+        let grants = grant_lines(&manifest)
+            .filter(|line| {
+                app_grants
+                    || line
+                        .split_whitespace()
+                        .next()
+                        .is_some_and(|name| local_grants.contains(name))
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        println!(
+            "{}",
+            json!({"op":"grants","lines":lines,"ids":ids,"local":local,"clipboard":clipboard,"local_runtime":local_runtime,"answer":grants})
         );
     }
     // preview.rs managed over node type, handler count, literal src and sandbox.

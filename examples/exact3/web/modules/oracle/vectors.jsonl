@@ -248,6 +248,14 @@
 {"answer":"<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src https://a https://b https://c\">","bound":false,"entries":["https://b","https://c","https://a"],"literals":3,"live":false,"op":"head"}
 {"answer":"<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src https://a https://b https://c\">","bound":false,"entries":["https://a","https://c","https://b"],"literals":3,"live":false,"op":"head"}
 {"answer":"<meta http-equiv=\"Content-Security-Policy\" content=\"frame-src https://a https://b https://c\">","bound":false,"entries":["https://c","https://a","https://b"],"literals":3,"live":false,"op":"head"}
+{"answer":"clipboard.write\nmedia.microphone x\n  camera  \n\nclipboard.writex\n　clipboard.write　arg\nmedia.microphone\ncamera\na b","clipboard":true,"ids":["app"],"lines":["clipboard.write","media.microphone x","  camera  ","","clipboard.writex","　clipboard.write　arg","media.microphone","camera","a b"],"local":[],"local_runtime":false,"op":"grants"}
+{"answer":"media.microphone x\n  camera  \nmedia.microphone\ncamera","clipboard":true,"ids":["local/one"],"lines":["clipboard.write","media.microphone x","  camera  ","","clipboard.writex","　clipboard.write　arg","media.microphone","camera","a b"],"local":["media.microphone","camera"],"local_runtime":true,"op":"grants"}
+{"answer":"clipboard.write\nmedia.microphone x\n  camera  \n\nclipboard.writex\n　clipboard.write　arg\nmedia.microphone\ncamera\na b","clipboard":true,"ids":["keyboard","local/one"],"lines":["clipboard.write","media.microphone x","  camera  ","","clipboard.writex","　clipboard.write　arg","media.microphone","camera","a b"],"local":["camera"],"local_runtime":true,"op":"grants"}
+{"answer":"clipboard.write\n　clipboard.write　arg\na b","clipboard":true,"ids":["local/one","local/two"],"lines":["clipboard.write","media.microphone x","  camera  ","","clipboard.writex","　clipboard.write　arg","media.microphone","camera","a b"],"local":["clipboard.write","a"],"local_runtime":true,"op":"grants"}
+{"answer":"","clipboard":true,"ids":[],"lines":["clipboard.write","media.microphone x","  camera  ","","clipboard.writex","　clipboard.write　arg","media.microphone","camera","a b"],"local":[],"local_runtime":false,"op":"grants"}
+{"answer":"","clipboard":false,"ids":["local/one"],"lines":[],"local":["camera"],"local_runtime":true,"op":"grants"}
+{"answer":"camera\ncamera","clipboard":false,"ids":["local/x"],"lines":["camera","camera"],"local":["camera"],"local_runtime":true,"op":"grants"}
+{"answer":"x","clipboard":false,"ids":["loca/x","local"],"lines":["x"],"local":[],"local_runtime":false,"op":"grants"}
 {"answer":false,"handlers":0,"literal":false,"op":"managed","sandbox":"","webview":0}
 {"answer":false,"handlers":0,"literal":false,"op":"managed","sandbox":"","webview":0}
 {"answer":false,"handlers":0,"literal":false,"op":"managed","sandbox":"allow-same-origin","webview":0}

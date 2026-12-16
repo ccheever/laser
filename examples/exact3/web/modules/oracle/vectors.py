@@ -7,7 +7,7 @@ from pathlib import Path
 def harvest(run, tmp, save):
     root=Path(os.environ["RUST_TREE"])
     src=root/"web/src"
-    for filename, func, name in [("modules","runtime","runtime_body"),("modules/local","shape","shape"),("world","zero_value","zero"),("world","surface_decode","decode"),("list_maximum","limit","limit"),("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select")]:
+    for filename, func, name in [("modules","runtime","runtime_body"),("modules/local","shape","shape"),("world","zero_value","zero"),("world","surface_decode","decode"),("list_maximum","limit","limit"),("preview","url_origin","origin"),("resource","quote","quote"),("routes","select_template","select"),("modules","grant_lines","grant_lines")]:
         text=(src/(filename+".rs")).read_text()
         start=text.index("fn "+func+"(")
         start=text.rfind("\n",0,start)+1
@@ -236,6 +236,18 @@ def cases():
             continue
         if op=='walk':
             yield from walk(r)
+            continue
+        if op=='grants':
+            def table(name,items):
+                yield from array(name,[len(''.join(items[:j+1]).encode()) for j in range(len(items))])
+            yield from table('ends',r['lines'])
+            yield from table('ids',r['ids'])
+            yield from table('allowed',r['local'])
+            yield '\tvar meta: FixedArray[u8, 2]=fixed_new()'
+            yield f'\tvar dst: FixedArray[u8, {max(1,len(answer.encode()))}]=fixed_new()'
+            yield (f'\tlet n=web_modules_grants(lines: {literal("".join(r["lines"]))}, ends: ends.as_slice().take({len(r["lines"])}), loaders: {literal("".join(r["ids"]))}, '
+                   f'ids: ids.as_slice().take({len(r["ids"])}), local: {literal("".join(r["local"]))}, allowed: allowed.as_slice().take({len(r["local"])}), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())')
+            yield f'\treturn n=={len(answer.encode())} and dst.as_slice().eq_at(0,{literal(answer)}) and meta[0]=={int(r["clipboard"])} and meta[1]=={int(r["local_runtime"])}\n'
             continue
         if op=='managed':
             yield f'\treturn web_preview_managed(webview: {r["webview"]}, handlers: {r["handlers"]}, literal: {int(r["literal"])}, sandbox: {literal(r["sandbox"])})=={str(answer).lower()}\n'
