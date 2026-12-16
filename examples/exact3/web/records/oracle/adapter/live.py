@@ -14,6 +14,9 @@ def add(tree):
     # Private receipt layouts are deliberately different. Run every
     # vector before projections through the live carriers unchanged.
     data=data[:data.index('    projections(&mut cases);')]+data[data.index('    std::fs::write(\n        std::env::var'):]
+    old='serde_json::to_string(&data).unwrap()'
+    assert data.count(old)==1
+    data=data.replace(old,'String::from_utf8(encode(&data)).unwrap()')
     data=data[:data.index('include!("web_records_fields.rs");')]
     (src/'web_records_live.rs').write_text(data)
     path=src/'provenance.rs'

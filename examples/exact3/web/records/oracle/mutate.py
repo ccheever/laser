@@ -12,6 +12,7 @@ src = join(files) + tests(json.loads(Path('oracle/vectors.json').read_text()))
 import re
 which=Path(sys.argv[1]).stem
 groups={
+    'table':'table',
     'fixtures':'filename inline ceiling fixture_guards',
     'build_fields':'fields',
     'sources':'sources',

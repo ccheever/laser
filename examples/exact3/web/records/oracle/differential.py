@@ -8,6 +8,7 @@ def example(tree, rust):
         i=s.index(start)
         return s[i:s.index('\n}',i)+2]+'\n'
     s=Path('oracle/differential.rs').read_text()
+    s+=Path('oracle/adapter/table.rs').read_text().replace('crate::diagnostic::bytes','via_k::bytes')
     s+=Path('oracle/fixtures.rs').read_text()
     s+=leaf(p,'#[derive(Clone, Debug')
     s+=leaf(p,'pub(crate) fn key')

@@ -430,3 +430,26 @@ pub fn test_web_records_reader_guards_duplicate() -> bool:
 	if web_records_parse(s:,edit rows:,edit cursor:)!=0: return false
 	if web_records_get(s:,t: rows,obj: 1,key: b"name")!=0: return false
 	return web_records_get(s:,t: rows,obj: 1,key: b"other")==5
+
+@export_abi
+pub fn test_web_records_table_bounds() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,12]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	let result=b"{\"version\":0,\"inputs_sha256\":\"\",\"elements\":{}}"
+	if web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice())!=as_i64(result.len): return false
+	if not buf.as_slice().eq_at(0,result): return false
+	if web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice().take_mut(result.len-1))!=-1: return false
+	if web_records_table(version: 0,hash: b"\xff",text: b"",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_table(version: 0,hash: b"",text: b"x",rows: rows.as_slice().take(0),edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(5),edit dst: buf.as_mut_slice())!=-3: return false
+	rows[1]=1
+	if web_records_table(version: 0,hash: b"",text: b"x",rows: rows.as_slice(),edit dst: buf.as_mut_slice())!=-3: return false
+	if web_records_table(version: 0,hash: b"",text: b"\xff",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())!=-2: return false
+	rows[0]=1
+	if web_records_table(version: 0,hash: b"",text: b"\xff",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())!=-2: return false
+	rows[0]=2
+	if web_records_table(version: 0,hash: b"",text: b"xx",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())!=-3: return false
+	rows[0]=0
+	rows[1]=4294967296
+	return web_records_table(version: 0,hash: b"",text: b"",rows: rows.as_slice().take(6),edit dst: buf.as_mut_slice())==-3

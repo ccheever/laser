@@ -13,7 +13,7 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [limited_reader(),typed_receipt(rows),invalid_fields(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
+    parts = [table_cases(rows),limited_reader(),typed_receipt(rows),invalid_fields(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
     parts.extend(src.read_text() for src in sorted(Path('repro').glob('*.lsrk')))
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
@@ -309,3 +309,25 @@ pub fn test_web_records_fields_invalid_{i}() -> bool:
 	var pool: FixedArray[u8,512]=fixed_new()
 	return web_records_build_fields(s: {literal(compact(doc))},edit cells: cells.as_mut_slice(),edit pool: pool.as_mut_slice()){guard}''')
     return '\n'.join(parts)
+
+def table_cases(rows):
+    # The why corpus includes the bytes written by the original derive.
+    data=next(v[1] for v in rows if v[0]=='why' and isinstance(v[3],dict))
+    doc=json.loads(data)
+    text=b''
+    words=[]
+    for key,r in doc['elements'].items():
+        text+=key.encode()
+        words.append(len(text))
+        text+=r['file'].encode()
+        words.extend([len(text),r['start'],r['end'],r['line'],r['column']])
+    sizes='\n'.join(f'\trows[{i}]={word}' for i,word in enumerate(words))
+    return f'''@export_abi
+pub fn test_web_records_table_derive() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,{len(words)}]=fixed_new()
+{sizes}
+	var buf: FixedArray[u8,{len(data.encode())}]=fixed_new()
+	let n=web_records_table(version: {doc['version']},hash: {literal(doc['inputs_sha256'])},text: {literal(text)},rows: rows.as_slice(),edit dst: buf.as_mut_slice())
+	return n=={len(data.encode())} and buf.as_slice().eq_at(0,{literal(data)})
+'''

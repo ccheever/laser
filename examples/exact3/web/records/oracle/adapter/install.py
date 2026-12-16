@@ -104,4 +104,16 @@ pub(crate) fn read_input(path:&Path,name:&str)->Result<Vec<u8>,Box<Diagnostic>>{
     if ok {Ok(data)} else {Err(input_error(1,name,std::str::from_utf8(&data).unwrap()))}
 }
 ''')
-    path.write_text(p)
+    # The unmodified provenance tests deserialize the emitted table.
+    # The publication and query paths use K in all configurations.
+    p=p.replace('use serde::{Deserialize, Serialize};','#[cfg(test)] use serde::Deserialize;')
+    p=p.replace('#[derive(Clone, Debug, Serialize, Deserialize)]',
+                '#[derive(Clone, Debug)]\n#[cfg_attr(test, derive(Deserialize))]')
+    assert 'derive(Deserialize)' in p
+    path.write_text(p+'\n'+(directory/'table.rs').read_text())
+    publisher=src/'lib.rs'
+    code=publisher.read_text()
+    old='''serde_json::to_vec(&table)
+                .map_err(|e| refusal(diagnostic::IO, e.to_string(), "Rebuild the site"))?'''
+    assert code.count(old)==1
+    publisher.write_text(code.replace(old,'provenance::encode(&table)'))

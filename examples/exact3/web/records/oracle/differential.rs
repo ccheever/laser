@@ -17,7 +17,7 @@ fn main() {
     let mut out = [0; 4096];
     let mut st = [0];
     let mut raw = [0; 80];
-    let mut counts = [0; 9];
+    let mut counts = [0; 10];
     let mut failed = [false; 6];
     let dir = tempfile::tempdir().unwrap();
     let app = dir.path().join("app");
@@ -165,6 +165,31 @@ fn main() {
             "ceiling {index} {fixture:?} {value} {limit} {found} {brotli}"
         );
         counts[8] += 1;
+        let range = Range {
+            file: fixture.clone(),
+            start: value as usize,
+            end: limit as usize,
+            line: size,
+            column: x as usize,
+        };
+        let mut elements = BTreeMap::new();
+        if found {
+            elements.insert(name.to_string(), range.clone());
+        }
+        if brotli {
+            elements.insert(fixture.clone(), range);
+        }
+        let table = Provenance {
+            version: x,
+            inputs_sha256: fixture.clone(),
+            elements,
+        };
+        assert_eq!(
+            encode(&table),
+            serde_json::to_vec(&table).unwrap(),
+            "table {index}"
+        );
+        counts[9] += 1;
         let error = || contract::CompileError {
             pass: passes[(x as usize >> 26) % passes.len()],
             id: if x & 512 == 0 {
