@@ -1031,3 +1031,81 @@ It also tests the entire joined replay on Pilot without mutation.
   chunk-size mutant. The mutation runner stopped at `AssertionError:
   stream chunk`. I scoped the edit to efs_stream and restarted from a
   clean export. No mutation or test was dropped.
+
+### Additional Pilot replay of the reviewer's N series
+
+I applied each described N1–N12 edit independently to the joined
+687-test program in scratch at 3214567e. The unmodified control passed.
+This extra pass used only Pilot. It is separate from the per-file
+sweep and the three-arm tests in the evidence.
+
+| Edit | First failure |
+|---|---|
+| N1, N2 | test_efs_private_walk_edges |
+| N3 | test_efs_private_utf16_edges |
+| N4 | test_efs_rows |
+| N5 | test_efs_private_swapped_document |
+| N6 | test_efs_private_route_limits |
+| N7 | test_efs_limit_16 |
+| N8 | test_efs_leaf_33 |
+| N9 | test_efs_transfer_0 |
+| N10 | test_efs_private_more_limits |
+| N11 | All 687 passed. The length guard already rules out overflow. |
+| N12 | test_efs_private_signed_zero trapped on 4294967296 in u32 |
+
+### Update 7 clean export
+
+A clean export of fce3d743ae on Linux passed `./check.sh k` with
+RUST_TREE absent and `./check.sh` against the pinned tree. The main
+join has SHA-256 `a21b079bd99287207a5a27e4180ece9e4ed4b4f9ceb49700bb557fcff66d83c8`.
+It has 293 symbols, no duplicates or unresolved calls and a maximum
+of 704 bytes of fixed arrays per function. All eight vector files,
+the sweep rows and the pin manifest reproduced byte for byte.
+
+The main replay passed 687 cases (614 generated vectors and
+73 K tests). The four portable Windows suites passed 190 more.
+All ran on native O3, native ASan/UBSan, Pilot and Node Wasm32.
+Lean approved 1,602 sites in the main join with 741 residual checks
+per target. Including the separate Windows decision modules gives
+1,610 approved and 744 residual per target. The runner refused all
+120 focused mutations, 142 main entry substitutions and 7 Windows
+entry substitutions. Direct calls rejected 119 individual FFI errors
+and 119 replayed scalar bypasses. The 8 selected wrong answers
+also changed the required observations or failed a test.
+
+Stock Rust and the adapter each passed 7 unchanged tests. The
+adapter matched 560 public vectors, 214 extra observations and
+9 private create cases. It passed 3 portable Windows path tests.
+The separate source assertion replay made 10 K-directed reads of
+7 files. The grammar, grant and normalization comparisons ran
+1,000,000, 1,000,000 and 1,000,000 cases respectively with no differences.
+They included 462,529 admitted operations. The public normalize calls
+also matched at 2³²−1, 2³² and 2³²+1 slashes.
+
+The nine paired samples of 950,000 operation masks gave medians of
+657,116 ns for Rust and 12,072,071 ns for K (18.37 times the Rust time).
+The shared process peaked at 3,072 KiB. Each K call crosses the ABI.
+This measures one mask lookup workload on a busy machine.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+1361163 12151561 3072
+678107 10844519 3072
+678368 12072071 3072
+648464 11277940 3072
+640501 9624898 3072
+6660077 11412151 3072
+645168 17792689 3072
+633190 18045819 3072
+657116 19226642 3072
+```
+
+The lock and guard growth samples used the same generated harness.
+Times are nanoseconds. The last column is AVL height.
+
+| Entries | Insert | Take | Drain | Guard | Height |
+|---:|---:|---:|---:|---:|---:|
+| 2000 | 36214 | 138067 | 26870 | 789686 | 11 |
+| 4000 | 43154 | 229745 | 7066437 | 2226913 | 12 |
+| 8000 | 231257 | 564086 | 89864 | 10174743 | 13 |
+| 16000 | 6506887 | 1532721 | 186000 | 26335752 | 14 |
