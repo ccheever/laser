@@ -187,3 +187,57 @@ operation guard from the later slot check. Both the differential and
 the indexed integration stage were run separately for the final
 receipt. Compare the two source digests, pins and imported module
 digests before pairing results. The private test only changes replay.
+
+## Final results
+
+The group check used K 3214567e and Rust fa6a2bcc. The differential
+passed. The joined audit exited 1. The top-level failure in
+[evidence.json](evidence.json) includes the real CLI exits and both
+diagnostics. The earlier failed run is identified separately.
+
+| Check | Observation |
+|---|---|
+| Lean, isolated | 2,734 approved and 1,359 residual runtime checks |
+| Lean, joined | 6,686 approved and 3,175 residual runtime checks |
+| Native differential | 12,000,000 generated comparisons across twelve families and 869 fixed vectors |
+| K replay | 869 vectors and one private protocol test on each of the three native/Pilot arms and Wasm |
+| Independent Wasm edits | 210 refused, including 189 pinned witnesses |
+| Native controls | 32 omitted calls and 32 changed answers detected |
+| Shared commit, deadline, origin, archive, download and transfer probes | Nine tests on three arms and Wasm, 41 invalid calls refused |
+| Cargo exact-toolchain | Stock and overlay each passed 96, failed zero and ignored zero |
+| Cargo exact-cli | Stock and overlay each passed 166, failed one and ignored zero |
+| Repository check | 22 of 22 cap tests, zero LLP errors and zero unchecked references |
+
+The lead's checker rejected the saved shared report hashes from the
+other host with `transport missing or stale shared report for commit`.
+I reran the six original probes in a scratch mirror. Only the host
+field differed from the lead's receipts (27.0.1 here, 27.2.1 there).
+All six new hashes matched the differential exactly. The unmodified
+check_receipt accepted that differential with 210 expected faults.
+
+The 12 toolchain and 21 CLI suites matched stock on test names, suite
+counts, exits, passes, ignores and failure names. Neither stock run
+logged a K binding. The overlay used one artifact fingerprint for both
+crates. The loopback test logged five K URLs, 42 transport steps and
+15 remaining-time samples. Across the 96 tests, 11,913 completed calls
+reached 29 of the 32 transport host bindings. The three missing entries
+were xtc_release_decode, xtc_release_read_reason and xtc_roots_text.
+The public decode binding is distinct from calls within the K graph.
+The other two format errors or CA paths that the integrated tests
+never sent through those host entries. The complete joined graph reached
+137 of 162 host bindings. Its audit correctly returned 1. It rejected
+162 single omissions, a complete bypass and a stale artifact.
+
+The CLI called xtc_release_time once. On both stock and overlay Cargo
+returned 101 for every_cli_id_is_produced_by_its_fixture. At
+cli/tests/fixtures.rs:237, push.evolution-refused expects “The candidate
+failed the persisted-state compatibility check” but cli/src/ops/release.rs
+produces “The candidate failed the compatibility check”. Both complete
+diagnostics agree after removing the thread ID. The supplementary web
+result in the lead's research also has missing build tools and publication
+differences. That suite was not repeated by this group.
+
+No row was promoted. The unmodified fetch test remains replayed. HTTP,
+release and fetch remain partial, covering 1,285 lines. A host binding
+audit, a clean dependent and replacement of the remaining Rust-owned
+work are still required. The shipping Rust tree is unchanged.

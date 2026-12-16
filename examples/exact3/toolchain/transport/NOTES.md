@@ -82,3 +82,11 @@ Preserving the original mtimes on the indexed copy caused Cargo to
 reuse an old CARGO_MANIFEST_DIR in the archive executable. Use fresh
 mtimes for the scratch copy and check the embedded manifest before
 testing. See transport/oracle/integration.py.
+
+The original Unix crate suite hit 29 of 32 transport host entries.
+xtc_release_decode, xtc_release_read_reason and xtc_roots_text remain
+unreached. Keep them in the contract. The separate controls caught
+one skip and one changed answer for each of the 32. Set the expected
+transport seed count to 210 when rechecking this group. Rebuild shared
+receipts on the same host as the group check. The copies tracked here
+in the parent directory record a different macOS version.

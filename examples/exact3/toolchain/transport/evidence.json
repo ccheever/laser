@@ -13,14 +13,16 @@
     "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
     "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "xtc_download.lsrk": "f4e7a38cf644db715d2c780f884a2418835148a9458c90867ecd931523115613",
     "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
     "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
+    "xtc_transfer.lsrk": "2ae93863c8a682a8ca9ec5ade9369dc5124dbb9a3284a51e9dd88e3cccbcf1b6",
     "xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1"
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "3db61dbced0b034a6946b7b10f09607440a73d76c1626d9074b82ed729022352",
+  "source_sha256": "fe02d0b766d468d1852c9c14cd5d04531796aeb5998653a9082f14a33ff8fa89",
   "rungs": {
     "1": {
       "commands": [
@@ -1054,10 +1056,45 @@
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0,
           "seed": 202
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 203
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 204
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 205
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 206
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 207
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 208
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 209
         }
       ],
-      "approved": 2632,
-      "residual": 1334
+      "approved": 2734,
+      "residual": 1359
     },
     "2": {
       "commands": [
@@ -1078,6 +1115,14 @@
           "exit": 0
         },
         {
+          "command": "./shared/download/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "./shared/transfer/check.sh",
+          "exit": 0
+        },
+        {
           "command": "rustc --version",
           "exit": 0
         },
@@ -1091,6 +1136,10 @@
         },
         {
           "command": "$CARGO_TARGET_DIR/release/xtc-transport-oracle",
+          "exit": 0
+        },
+        {
+          "command": "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B $CRATE/transport/oracle/check.py controls",
           "exit": 0
         },
         {
@@ -2500,6 +2549,55 @@
           "expected": "transport assertion 1",
           "witness": "private",
           "seed": 202
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 203
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 304",
+          "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4",
+          "seed": 204
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 205
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 206
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 207
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 208
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 209
         }
       ],
       "generated": [
@@ -2576,38 +2674,75 @@
           "seed": 8390876182755700594
         }
       ],
+      "impact_sha256": "6b97c7d458e6d76851698e9dfaebdd472b1b221bfff105d86aed6c04c9f97682",
+      "controls": 64,
       "vectors": 869,
       "private_tests": 1,
       "sha256": "da009311e513191fd54efc70ef051413710031d3b26326dd5402f9edde41c1a0",
       "three_arm": 869,
       "wasm32": 869,
-      "refused": 203,
-      "seeds_sha256": "035a3e714680d708972c0b146bb6c24e5b64aeb23855bc36ec5e5126d8ea5de6",
-      "witnesses_sha256": "bb00bb55f90601fd5f593e1af2b559ea485a4c2a805ce7e6a8fb6c5ab1a0eca0",
-      "targeted_assertions": 182,
+      "refused": 210,
+      "seeds_sha256": "2ec0ad8a7196d3fc4ab67f4dbcafa81fdb8d5517c09c25282eba372d1a79c05a",
+      "witnesses_sha256": "1884ab22676fee7acd4facff2dea31f0d5fb15b9344f36e8a486175563036088",
+      "targeted_assertions": 189,
       "passed": true
     },
     "3": {
       "commands": [
         {
-          "command": "cd $CRATE && ./check.sh integration",
+          "command": "$LASER verify xtc.lsrk --lean",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build xtc.lsrk --release --lean --emit-abi . --static-lib libxtc.a",
+          "exit": 0
+        },
+        {
+          "command": "git init -q",
+          "exit": 0
+        },
+        {
+          "command": "git add -f .",
+          "exit": 0
+        },
+        {
+          "command": "cargo test --offline --locked --no-run -p exact-toolchain --test archive --message-format=json",
+          "exit": 0
+        },
+        {
+          "command": "python3 -B $CRATE/oracle/adapter/run.py exact-cli",
           "exit": 1,
-          "output": "./check.sh integration\nLean 6561 3144 residual\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 241, in <module>\n    print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)\n  File \"$CRATE/oracle/check.py\", line 156, in check\n    rows=[json.loads(x) for x in (oracle/'vectors.jsonl').read_text().splitlines()]\n  File \"$CRATE/oracle/check.py\", line 129, in integration\n    def integration(which):\nRuntimeError: integration failed, see $CARGO_TARGET_DIR/xtc\n"
+          "adapter_sha256": "b1550ca364950b2f9207ba1a74c6e07bc7e09519c80ab2d281e2141563b63cd4"
         }
       ],
       "status": "failed",
-      "source_sha256": "19b010d304229a8e52855b70a1f0d8930047e64fbe749146233e69d3501321c4",
+      "passed": false,
+      "source_sha256": "1bec03b04ff962f475e9e583036cf0b0b07a72327a7247d05909df9ada28fdb2",
+      "approved": 6686,
+      "residual": 3175,
+      "scratch_index": true,
+      "stock_manifest_checked": true,
       "exact-toolchain": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-toolchain",
+        "exit": 0,
         "passed": 96,
         "failed": 0,
         "ignored": 0,
-        "artifacts": [
-          "86f6583ec785eba2f28c3258a07d6c48ee9a8f4f18eaf21b9f40212d59eb502f"
-        ],
+        "artifact_sha256": "af1e6a4ac694c2b09d056b816c87349a71c325e5e47f50ab84a86b0a1c1fe3c5",
+        "stock": {
+          "exit": 0,
+          "passed": 96,
+          "failed": 0,
+          "ignored": 0,
+          "suites": 12,
+          "failures": [],
+          "complete": true
+        },
+        "matches_stock": true,
+        "failed_names": [],
         "transport_calls": {
           "xtc_bundle_reason": 1,
-          "xtc_bundle_step": 79,
+          "xtc_bundle_step": 58,
           "xtc_http_attempt": 487,
           "xtc_http_error": 1,
           "xtc_http_reason": 24,
@@ -2615,7 +2750,7 @@
           "xtc_http_validate_origin_url": 146,
           "xtc_pem_certificates": 1,
           "xtc_pem_error": 1,
-          "xtc_release_archives_step": 17,
+          "xtc_release_archives_step": 20,
           "xtc_release_is_valid_semver_label": 882,
           "xtc_release_observe": 400,
           "xtc_release_parse_record": 215,
@@ -2630,12 +2765,13 @@
           "xtc_transport_ca": 176,
           "xtc_transport_name": 193,
           "xtc_transport_policy": 131,
-          "xtc_transport_remaining": 499,
+          "xtc_transport_remaining": 492,
           "xtc_transport_route": 234,
-          "xtc_transport_step": 1060,
+          "xtc_transport_step": 1507,
           "xtc_transport_timeout": 80,
           "xtc_transport_url": 62
         },
+        "stock_call_bytes": 0,
         "unreached": [
           "xtc_release_decode",
           "xtc_release_read_reason",
@@ -2652,27 +2788,76 @@
         "xtc_transport_name": 6,
         "xtc_transport_remaining": 15,
         "xtc_transport_route": 10,
-        "xtc_transport_step": 35,
+        "xtc_transport_step": 42,
         "xtc_transport_url": 5
+      },
+      "binding_controls": {
+        "build": "rustc --edition=2021 control.rs -L .. -l static=xtc -o control",
+        "stale_artifacts": 1,
+        "positive": 162,
+        "single_omissions": 162,
+        "all_skipped": 1
       },
       "exact-cli": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+        "exit": 101,
         "passed": 166,
         "failed": 1,
         "ignored": 0,
-        "artifacts": [
-          "86f6583ec785eba2f28c3258a07d6c48ee9a8f4f18eaf21b9f40212d59eb502f"
+        "artifact_sha256": "af1e6a4ac694c2b09d056b816c87349a71c325e5e47f50ab84a86b0a1c1fe3c5",
+        "stock": {
+          "exit": 101,
+          "passed": 166,
+          "failed": 1,
+          "ignored": 0,
+          "suites": 21,
+          "failures": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "complete": true
+        },
+        "matches_stock": true,
+        "failed_names": [
+          "every_cli_id_is_produced_by_its_fixture"
         ],
         "transport_calls": {
           "xtc_release_time": 1
         },
-        "failures": [
-          "test every_cli_id_is_produced_by_its_fixture ... FAILED"
-        ],
+        "stock_call_bytes": 0,
         "output": [
-          "\nthread 'every_cli_id_is_produced_by_its_fixture' (31271555) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (32945274) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+        ],
+        "output.stock": [
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (32836390) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ]
-      }
+      },
+      "unreached_all_groups": [
+        "xtc_admit_step",
+        "xtc_client_confirm",
+        "xtc_client_step",
+        "xtc_ledger_accept",
+        "xtc_ledger_line",
+        "xtc_publish_durable",
+        "xtc_publish_frame",
+        "xtc_publish_held",
+        "xtc_publish_lookup",
+        "xtc_publish_main",
+        "xtc_publish_name",
+        "xtc_publish_record_hash",
+        "xtc_publish_record_of",
+        "xtc_publish_stage",
+        "xtc_publish_staged",
+        "xtc_record_path",
+        "xtc_release_decode",
+        "xtc_release_read_reason",
+        "xtc_roots_text",
+        "xtc_signer_load",
+        "xtc_signer_name",
+        "xtc_stage_text",
+        "xtc_update_age",
+        "xtc_update_receipt",
+        "xtc_update_text"
+      ]
     }
   },
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -2680,7 +2865,33 @@
   "deadline_sha256": "bbcef17dafd45496bba00e91bf8265cc7fb5d94a26fc951a29a6184828e6a73b",
   "origin_sha256": "3cae8a23adef57ff89399a86ecc6f8c95bbd04a1f8adb2f8e823af3ad8395b97",
   "archive_sha256": "55e85659b69b71a5653a0f6e634d1cf2e1c3882c6eff6c84ce7970386f4d8d18",
+  "download_sha256": "162f431613a1159066e8e68267ad982038e89175461a4c5dfc4c698d6c1ff804",
+  "transfer_sha256": "822e1f373db1721a548a6372b97359915d16cfd66cd7c0a68d185d2d42dbbe60",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": false,
-  "error": "joined check failed, see rung 3 for the Cargo outcomes"
+  "superseded_audit": {
+    "error": "seed 182 ('if op==0 or op>7 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)') failed: node run.js\n",
+    "commands": [
+      {
+        "command": "$LASER verify xtc.lsrk --lean",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build xtc.lsrk --release --lean --emit-abi . --static-lib libxtc.a",
+        "exit": 0
+      },
+      {
+        "command": "python3 -B $CRATE/oracle/adapter/run.py exact-cli",
+        "exit": -15,
+        "adapter_sha256": "b1550ca364950b2f9207ba1a74c6e07bc7e09519c80ab2d281e2141563b63cd4"
+      }
+    ],
+    "reason": "Seed 182 survived, then an added cancellation probe rejected it. Stopped the first comparison after the unindexed stock archive failed git ls-files. Repeated both stages."
+  },
+  "error": "joined audit failed\n",
+  "checked_stages": [
+    "./check.sh differential",
+    "./check.sh integration"
+  ],
+  "comparison_scope": "Stock equality and audit, including any matching failures. See rungs.3.passed for actual suite success."
 }
