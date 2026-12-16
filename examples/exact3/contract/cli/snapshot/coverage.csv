@@ -4,8 +4,8 @@ contract/cli/src/snapshot/activities.rs,428,src,untouched,0,,snapshot
 contract/cli/src/snapshot/activity_tests.rs,467,test,untouched,0,,snapshot
 contract/cli/src/snapshot/entry.rs,1191,src,untouched,0,,snapshot
 contract/cli/src/snapshot/inline.rs,69,src,untouched,0,,snapshot
-contract/cli/src/snapshot/paragraphs.rs,148,src,untouched,0,,snapshot
+contract/cli/src/snapshot/paragraphs.rs,148,src,partial,2,tree.lsrk,Run aggregation. Rust owns expansion and diagnostics.
 contract/cli/src/snapshot/publication_tests.rs,74,test,untouched,0,,snapshot
 contract/cli/src/snapshot/refresh.rs,265,src,untouched,0,,snapshot
 contract/cli/src/snapshot/tests.rs,1486,test,untouched,0,,snapshot
-contract/cli/src/snapshot/values.rs,361,src,untouched,0,,snapshot
+contract/cli/src/snapshot/values.rs,361,src,partial,2,tree.lsrk,Link aggregation. Rust owns paint and variants.

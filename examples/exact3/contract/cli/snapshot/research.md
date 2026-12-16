@@ -16,3 +16,16 @@ tables with no allocation calls. This excludes Rust initialization and
 retained hash table capacity. The result compares direct indexing with
 hash lookup and includes the generated K call boundary. It gives no
 estimate of integrated compile speed or of a tuned Rust array lookup.
+
+## Branches and loops
+
+tree.lsrk reduces structural events with an arena of private frames.
+Both counts saturate at two. A literal empty list still doubles a nonempty
+paragraph, while its link contribution vanishes. The independent oracle
+compiles the original private count, own_run and links functions verbatim
+and uses the crate's parser on examples from tests.rs and boundary cases.
+The generated differential joins seeded forests. It does not check the
+parser or component expansion. The adapter still traverses syntax and
+allocates the event buffer. A first sweep exposed an untested invalid tag
+followed by a close. The replay now includes it. Two surviving rewrites
+preserve the result for all tags, as recorded in mutation-survivors.tsv.

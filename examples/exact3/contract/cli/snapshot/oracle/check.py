@@ -76,7 +76,11 @@ def main():
     build('admission')
     admission()
     if sys.argv[1:]==['bench']: return
+    from tree import tree
+    build('tree')
+    tree(replay,vectors)
     sweep('admission')
+    sweep('tree')
 
 if sys.argv[1:]==['bench']:
     main()

@@ -1,1 +1,3 @@
 file	line	was	became	reason
+tree.lsrk	43	>	>=	Assigning the existing link count on a tie leaves the maximum unchanged.
+tree.lsrk	60	<	<=	The added tag 16 has all four low flag bits zero. Neither conditional write fires.

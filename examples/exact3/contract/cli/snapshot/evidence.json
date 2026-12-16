@@ -27,6 +27,30 @@
         "exit": 0,
         "approved": 4,
         "residual": 0
+      },
+      {
+        "name": "verify_tree",
+        "cwd": "$WORK",
+        "command": "$LASER verify tree.lsrk --lean",
+        "exit": 0,
+        "approved": 10,
+        "residual": 7
+      },
+      {
+        "name": "build_tree",
+        "cwd": "$WORK",
+        "command": "$LASER build tree.lsrk --release --lean --emit-abi abi --static-lib libtree.a",
+        "exit": 0,
+        "approved": 10,
+        "residual": 7
+      },
+      {
+        "name": "build_tree_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build tree_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_tree_0 --wasm-export laser_test_cli_tree_1 --wasm-export laser_test_cli_tree_2 --wasm-export laser_test_cli_tree_3 --wasm-export laser_test_cli_tree_4 --wasm-export laser_test_cli_tree_5 --wasm-export laser_test_cli_tree_6 --wasm-export laser_test_cli_tree_7 --wasm-export laser_test_cli_tree_8 --wasm-export laser_test_cli_tree_9 --wasm-export laser_test_cli_tree_10 --wasm-export laser_test_cli_tree_11 --wasm-export laser_test_cli_tree_12 --wasm-export laser_test_cli_tree_13 --wasm-export laser_test_cli_tree_14 --wasm-export laser_test_cli_tree_15 --wasm-export laser_test_cli_tree_16 --wasm-export laser_test_cli_tree_17 --wasm-export laser_test_cli_tree_18 --wasm-export laser_test_cli_tree_19 --wasm-export laser_test_cli_tree_20 --wasm-export laser_test_cli_tree_21 --wasm-export laser_test_cli_tree_22 --wasm-export laser_test_cli_tree_23 --wasm-export laser_test_cli_tree_24 --wasm-export laser_test_cli_tree_25 --wasm-export laser_test_cli_tree_26 --wasm-export laser_test_cli_tree_27 --wasm-export laser_test_cli_tree_28 --wasm-export laser_test_cli_tree_29 --wasm-export laser_test_cli_tree_30 --wasm-export laser_test_cli_tree_31 --wasm-export laser_test_cli_tree_32 --wasm-export laser_test_cli_tree_33 --wasm-export laser_test_cli_tree_34 --wasm-export laser_test_cli_tree_35 --wasm-export laser_test_cli_tree_36 --wasm-export laser_test_cli_tree_37 --wasm-export laser_test_cli_tree_38 --wasm-export laser_test_cli_tree_39 --wasm-export laser_test_cli_tree_40 --wasm-export laser_test_cli_tree_41 --wasm-export laser_test_cli_tree_42 --wasm-export laser_test_cli_tree_invalid_0 --wasm-export laser_test_cli_tree_invalid_1 --wasm-export laser_test_cli_tree_invalid_2 --wasm-export laser_test_cli_tree_invalid_3 --wasm-export laser_test_cli_tree_invalid_4 --wasm-export laser_test_cli_tree_invalid_5 --wasm-export laser_test_cli_tree_invalid_6 --wasm-export laser_test_cli_tree_invalid_7 --wasm-export laser_test_cli_tree_invalid_8 --wasm-export laser_test_cli_tree_invalid_9 --wasm-export laser_test_cli_tree_invalid_10 --wasm-export laser_test_cli_tree_invalid_11 --wasm-export laser_test_cli_tree_invalid_12 --wasm-export laser_test_cli_tree_invalid_13 --wasm-export laser_test_cli_tree_invalid_14 --wasm-export laser_test_cli_tree_invalid_15 -o tree_wasm.wasm",
+        "exit": 0,
+        "approved": 10,
+        "residual": 7
       }
     ],
     "2": [
@@ -77,17 +101,94 @@
         "target": "wasm32"
       },
       {
+        "name": "compile_counts",
+        "cwd": "$WORK",
+        "command": "rustc @counts.args",
+        "exit": 0
+      },
+      {
+        "name": "counts",
+        "cwd": "$WORK",
+        "command": "./counts",
+        "exit": 0,
+        "vectors": 43
+      },
+      {
+        "name": "replay_tree",
+        "cwd": "$WORK",
+        "command": "$LASER test tree_test.lsrk --json",
+        "exit": 0,
+        "passed": 59,
+        "arms": [
+          "native",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "name": "wasm_tree_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js tree_wasm.wasm test_cli_tree_0 test_cli_tree_1 test_cli_tree_2 test_cli_tree_3 test_cli_tree_4 test_cli_tree_5 test_cli_tree_6 test_cli_tree_7 test_cli_tree_8 test_cli_tree_9 test_cli_tree_10 test_cli_tree_11 test_cli_tree_12 test_cli_tree_13 test_cli_tree_14 test_cli_tree_15 test_cli_tree_16 test_cli_tree_17 test_cli_tree_18 test_cli_tree_19 test_cli_tree_20 test_cli_tree_21 test_cli_tree_22 test_cli_tree_23 test_cli_tree_24 test_cli_tree_25 test_cli_tree_26 test_cli_tree_27 test_cli_tree_28 test_cli_tree_29 test_cli_tree_30 test_cli_tree_31 test_cli_tree_32 test_cli_tree_33 test_cli_tree_34 test_cli_tree_35 test_cli_tree_36 test_cli_tree_37 test_cli_tree_38 test_cli_tree_39 test_cli_tree_40 test_cli_tree_41 test_cli_tree_42 test_cli_tree_invalid_0 test_cli_tree_invalid_1 test_cli_tree_invalid_2 test_cli_tree_invalid_3 test_cli_tree_invalid_4 test_cli_tree_invalid_5 test_cli_tree_invalid_6 test_cli_tree_invalid_7 test_cli_tree_invalid_8 test_cli_tree_invalid_9 test_cli_tree_invalid_10 test_cli_tree_invalid_11 test_cli_tree_invalid_12 test_cli_tree_invalid_13 test_cli_tree_invalid_14 test_cli_tree_invalid_15",
+        "exit": 0,
+        "passed": 59,
+        "tests": 59,
+        "target": "wasm32"
+      },
+      {
+        "name": "generated_trees",
+        "cwd": "$WORK",
+        "command": "./counts sweep",
+        "exit": 0,
+        "seed": 1729,
+        "cases": 1000000
+      },
+      {
         "name": "audit_admission",
         "cwd": "$WORK/audit",
         "command": "kmutate admission.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/admission-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test admission_test.lsrk'",
         "exit": 0,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "e0c2951770285b71d6756eaa02be0761e20f881d7d8dd011f38d89bed8b7f473",
-        "replay_sha256": "e0c2951770285b71d6756eaa02be0761e20f881d7d8dd011f38d89bed8b7f473",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 14,
         "seeded": 14,
         "refused": 14,
         "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_tree",
+        "cwd": "$WORK/audit",
+        "command": "kmutate tree.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tree-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test tree_test.lsrk'",
+        "exit": 1,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "007a5ba6309abcfe936af15c9546c207c6e6abdf49e523459fe0554e7dead91d",
+        "replay_sha256": "007a5ba6309abcfe936af15c9546c207c6e6abdf49e523459fe0554e7dead91d",
+        "possible": 137,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "tree.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if row.left_links>row.links: row.links=row.left_links"
+          },
+          {
+            "file": "tree.lsrk",
+            "line": "60",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if tag<16:"
+          }
+        ],
         "timeouts": []
       }
     ],
