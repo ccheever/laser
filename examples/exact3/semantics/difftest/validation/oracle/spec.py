@@ -55,6 +55,11 @@ def reference(run,work,src,dest,info):
     (work/'vectors.txt').write_bytes(b'\n'.join(l.rstrip() for l in data.splitlines())+b'\n')
     info.update(comparisons=dict(hex=count,category=count,category_parts=count,verdict=count),bypasses=entries)
 
+def guards(run,wasm):
+    rejected=run('node','validation/oracle/guards.js',wasm).decode().splitlines()
+    assert rejected==['short job','short output']
+    return rejected
+
 def replay(data,literal):
     code=[Path('validation/oracle/replay.lsrk').read_text()]
     dec=lambda s:bytes.fromhex(s[1:])

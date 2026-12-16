@@ -18,4 +18,4 @@ The caller retains line storage until the borrowed Step drops. Rust
 retains property syntax, observation JSON, judgments, history, writer
 sets, suggestion formatting, suppression and predicate evaluation.
 The four adapters use 35 Rust lines, the harness 91 Rust, 88 Python,
-19 K and 12 shell lines. The shared runner and reply controls add 170 Python lines.
+19 K and 12 shell lines. The shared runner and reply controls add 172 Python lines.

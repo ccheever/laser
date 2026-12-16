@@ -22,4 +22,4 @@ from saved vectors. Run the parent check for the real command binary.
 
 There are 50 Rust adapter lines plus the route expression installed by
 the 112-line Python driver, 95 Rust probe lines, 58 K replay lines,
-170 shared runner and control lines and 12 shell lines.
+172 shared runner and control lines and 12 shell lines.

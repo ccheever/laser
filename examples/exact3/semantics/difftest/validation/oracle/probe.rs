@@ -74,7 +74,8 @@ fn main(){
     }
     let cases=["", "BOTH", "BOTH handler-c a: vm `xx` / error: `yy", "BOTH k n a`","STRUCT k n at 1: rust store 2, lean read 4",
         "STRUCT k n no colon `x`","STRUCT a-b-c n x: , , ", "REFUSED  abc  `a","REFUSED cmd x hello `foo` and `💡`",
-        "DIVERGE x x `````", "  ", "STRUCT - : a: r, l", "BOTH a b: q`", "T a-b n k``", "X  1 \r\n\0"];
+        "DIVERGE x x `````", "  ", "STRUCT - : a: r, l", "BOTH a b: q`", "T a-b n k``", "X  1 \r\n\0",
+        "STRUCT k n at 0: a,b op,tail more, side final,", "STRUCT k n at 1: "];
     for (i,s) in cases.iter().enumerate(){lower(s,&[0,1,9,10,15,16,254,255][..i.min(8)],true);}
     let pack=|v:&[&str]| v.iter().map(|s|s.to_string()).collect::<Vec<_>>();
     let choices=["","a","b","#flat","#comp","#struct ok","#struct bad","#types ok","#types ","#types mismatch",

@@ -73,3 +73,11 @@ pub fn test_dt_lower_wide_offset() -> u32:
 	if dt_lower_part(s: b"xy", last: false, edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return 4
 	if job[1]!=0xffffffff: return 5
 	return 0
+
+// The Wasm caller varies both loans independently. The selected empty
+// detail needs only job words 0 to 2, so a missing guard is observable.
+pub fn dt_lower_guard(words, size: u32) -> u32:
+	var job: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	job[0]=1
+	return dt_lower_part(s: b"", last: true, edit job: job.as_mut_slice().take_mut(words), edit dst: dst.as_mut_slice().take_mut(size))

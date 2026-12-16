@@ -92,7 +92,7 @@ and [study](research.md) for the initial group.
 | [Properties](properties/README.md) | Step fields, predicate actions and eligible frames | Formula evaluation, histories, syntax checks and printing |
 | [Semantics](semantics/README.md) | Arithmetic inputs, type edits, digest and Lean output grouping | AST edits, expected outputs, Lean process and cache |
 | [Compare](compare/README.md) | Shrinking, projections, verdicts, scheduler, corpus and gate | Compiler, observation and property providers, host operations and JSON reading |
-| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and lowering categories | Plan preparation, module generation, comparison runs and reports |
+| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and streaming lowering categories | Plan preparation, module generation, comparison runs and reports |
 | [Verification](verification/README.md) | Walk choices, sidecars, number display and receipt commands | Driver state, mapped compilation, proofs, identity and reports |
 | [Commands](commands/README.md) | Command routing, verify options, quick targets and rerun arguments | Other parsers, git, sorting, execution and diagnostics |
 
@@ -251,11 +251,11 @@ kmutate shared/strings.lsrk --root . --run 'python3 -B oracle/seams.py strings m
 kmutate generate/reads.lsrk --root . --run './generate/check.sh mutate' --max 500 --timeout 20
 ```
 
-The ten groups have 3,334 K implementation lines. The shared modules
+The ten groups have 3,406 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
-292-line schema. The unchanged vendor sources total 8,566 K lines.
+292-line schema. The unchanged vendor sources total 8,572 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 1,658 Python, 270 K, 32 JavaScript
+946 Rust lines under oracle, 1,660 Python, 270 K, 32 JavaScript
 and 32 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)

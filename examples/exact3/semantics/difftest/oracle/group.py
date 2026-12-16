@@ -93,6 +93,8 @@ def execute(root, work, mode):
     tests=spec['replay'](data,literal)
     build_wasm(code+'\n'+tests)
     info['wasm']=int(run('node','oracle/wasm.js',wasm))
+    if 'guards' in spec:
+        info['abi_guards']=spec['guards'](run,wasm)
     if mode=='mutate': return
     report=json.loads(run(laser,'test',replay,'--pilot-fuel','200000000','--json'))
     checked(report,replay)
