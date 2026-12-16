@@ -41,7 +41,7 @@ cli/src/render.rs,51,src,complete,2,process/fields.lsrk process/render.lsrk cata
 cli/src/schema.rs,123,src,partial,2,catalog/input.lsrk catalog/output.lsrk catalog/envelope.lsrk,All 52 input and output schemas matched. Invalid schema panic text partly remains in Rust. Five directed schema faults refused.
 cli/src/session.rs,51,src,complete,2,launch/session.lsrk,K chooses registration order and startup effects through join and exit. Tested with a session provider double.
 cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsrk,Closed tags and typed rows. Catalog owns input validation.
-cli/src/static_web.rs,269,src,untouched,0,,launch
+cli/src/static_web.rs,269,src,complete,2,launch/web.lsrk launch/publish.lsrk,K parses options and selects revision and build calls. K directs closure removal and writes compact JSON or verdict text. The web provider owns the build.
 cli/src/tui.rs,45,src,complete,2,launch/delegate.lsrk,K directs override and sibling search plus stub fallback and exit. Host executes the selected child.
 cli/tests/arguments.rs,233,test,untouched,0,,parse. Argument vectors exercise parsing. Installed preflight and non-UTF-8 cases still require launch and process.
 cli/tests/build_ios.rs,246,test,untouched,0,,release
@@ -55,7 +55,7 @@ cli/tests/module.rs,140,test,untouched,0,,admission
 cli/tests/output.rs,56,test,replayed,2,process/stream.lsrk process/envelope.lsrk process/render.lsrk,The three original stream tests reached K emit in the isolated CLI suite.
 cli/tests/panic.rs,48,test,replayed,2,process/panic.lsrk,The two original tests used the K location and panic projections.
 cli/tests/process.rs,913,test,replayed,2,process/invoke.lsrk process/finish.lsrk process/stream.lsrk process/arguments.lsrk,All 18 binary and link checks passed. The symbol predicate self-test remains Rust. No handler ownership inferred.
-cli/tests/render.rs,303,test,replayed,2,process/render.lsrk governs/cli.lsrk,Five tests. CLI calls replayed in the joined adapter. Direct governs calls replayed separately in governs/evidence.json under command 19.
+cli/tests/render.rs,303,test,replayed,2,process/render.lsrk governs/cli.lsrk,Five tests. CLI calls replayed in the joined adapter. All five cases also passed against the separate governs adapter in process/governs-evidence.json.
 cli/tests/static_web.rs,226,test,untouched,0,,launch
 cli/tests/studio.rs,480,test,untouched,0,,dev
 cli/tests/support/mod.rs,204,test,replayed,2,process/invoke.lsrk process/render.lsrk,Shared Rust test harness only. No standalone cases. Replayed by original CLI suites including rendering and table checks.
