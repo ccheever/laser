@@ -125,3 +125,13 @@ commands and source-plus-check hashes. The comparison uses the stock
 Rust toolchain at the pin. The K test build and native probes are
 debug-instrumented where counts require it. The original release-only
 counter omission is not independently tested.
+
+[observed] A generated dependency file repeated base_scalar, base_validate
+and PLAN_NONE. Its private copies had the same bodies as the selected
+base and plan declarations. Removing the generated file leaves the
+snapshot exports visible and the join now rejects duplicate symbols.
+The full differential and all three affected mutation samples were
+rerun. The seven final timing pairs agree on checksum. Wall times vary
+from 396,500 to 17,777,458 nanoseconds for K and from 3,972,667 to
+81,825,958 for Rust. The paired process reached 1,916,928 resident bytes.
+The clock kernel alone cannot justify a production change.

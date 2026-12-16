@@ -9,6 +9,7 @@ def source(names):
         starts=list(re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum) +(\w+)',text,re.M))
         for i,m in enumerate(starts):
             end=starts[i+1].start() if i+1<len(starts) else len(text)
+            assert m[1] not in declarations, (path,m[1])
             declarations[m[1]]=text[m.start():end]
     selected=set()
     pending=set(re.findall(r'\w+',body)) & declarations.keys()

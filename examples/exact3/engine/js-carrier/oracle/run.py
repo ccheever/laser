@@ -37,7 +37,7 @@ def call(*args):
 def check_vendor():
     exact=root.parents[1]
     paths={'base':'base/snapshot/007','js':'js/api','plan':'plan','wire':'engine/wire'}
-    special={'sources':'semantics','values':'shared'}
+    special={'sources':'semantics'}
     versions={}
     for p in sorted((root/'vendor').glob('*/*.lsrk')):
         orig=exact/paths[p.parent.name]/special.get(p.stem,'')/p.name

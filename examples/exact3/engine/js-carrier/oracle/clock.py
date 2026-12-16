@@ -17,4 +17,3 @@ def tests():
             lines.append(f'\tif jc_output(op: {op}, result: {result})!={want}: return false')
         lines.append('\treturn true')
     return '\n'.join(lines)+'\n'+(oracle/'private.lsrk').read_text()
-
