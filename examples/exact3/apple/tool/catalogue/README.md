@@ -58,7 +58,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,852 Rust reference and probe lines, 2,622 Rust adapter lines and 6,546 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,852 Rust reference and probe lines, 2,641 Rust adapter lines and 6,590 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -354,3 +354,15 @@ seven-archive snapshot the comparator checks filenames and SHA-256 values.
 The snapshots phase permits stopping after these two calls and resuming
 with publications in the same workspace. Each recorded case is run once
 per initial pass. Use a fresh AT_WORK for a cold measurement.
+
+The watch adapter uses at_watch_next for duplicate detection and event
+delivery as well as verification. The cursor borrows one list for each
+lookup. K chooses the row, decides equality or token membership, marks
+the first matching event and ends the scan. The shim lends native paths,
+keeps descriptors alive and forwards the requested kernel call.
+
+The standalone check and the joined audit each compile this adapter
+against the same scripted OS as the original Rust watcher. They compare
+all requests and responses for 20 polling, 33 kqueue and 31 inotify
+cases. The mock supplies platform errno values because its synthetic
+Rust errors contain only ErrorKind. No live Linux kernel was exercised.

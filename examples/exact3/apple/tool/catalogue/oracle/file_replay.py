@@ -196,7 +196,7 @@ def seed():
     print("Checked private archive copies",len(copied),flush=True)
 
 
-def publications(snapshots_only=False):
+def publications(stop_after=None):
     # Continue in the workspace that ran the case-by-case comparisons.
     # Leave all generated archives in an explicit private store.
     saved=json.loads((base/"results.json").read_text())
@@ -233,10 +233,11 @@ def publications(snapshots_only=False):
     for suffix,child in [("",env),*([("-device",device)] if runtime else [])]:
         probe=dict(child,EXACT_TEST_CATALOGUE_SNAPSHOT=str(store),EXACT_TEST_CATALOGUE_HASHES=str(base/("hashes"+suffix+".json")))
         invoke(binary,"tests","capture_reuse_catalogue",probe,suffix)
-    if snapshots_only:return
+    if stop_after=="snapshots":return
     invoke(hourly,"hourly","resident_host",env)
     invoke(hourly,"hourly","device_catalogue",env)
     invoke(hourly,"hourly","simulator_catalogue",env)
+    if stop_after=="simulator":return
     if runtime:invoke(hourly,"hourly","device_catalogue",device,"-device")
     for group in ["tests","publication_tests","hourly"]:
         for name,_ in cases(group):
@@ -367,4 +368,5 @@ def compare():
 
 
 if __name__=="__main__":
-    {"initial":run,"seed":seed,"snapshots":lambda:publications(True),"publications":publications,"helper":helper,"compare":compare}[sys.argv[3] if len(sys.argv)>3 else "initial"]()
+    {"initial":run,"seed":seed,"snapshots":lambda:publications("snapshots"),
+     "simulator":lambda:publications("simulator"),"publications":publications,"helper":helper,"compare":compare}[sys.argv[3] if len(sys.argv)>3 else "initial"]()

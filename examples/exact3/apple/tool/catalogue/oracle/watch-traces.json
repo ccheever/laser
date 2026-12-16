@@ -1,0 +1,22 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "cd catalogue && ./check.sh",
+  "scope": "Standalone watch trace comparison with deterministic OS observations",
+  "files": {
+    "watch_reference.rs": "7f21bf8db98684ef69ab919cf3c36e2b3f497ba7601b2f12e72efad85c22b243",
+    "watch.rs": "7e260c28f63b1f510d91eafc12d5c7926d9d9fed70704d208abdd2204a943af0",
+    "watch_vectors.jsonl": "b4279fdabb728bac95551e5b2aca5c655eae7cfb6e599fb0d4b5c80d4e2ac665",
+    "watch_tests.py": "9c1e9da22a9bf469af08ef5e4bdde906fccd6c5782ba42d553fe3b63a652d492",
+    "watch.lsrk": "5ee379901ba63de30bb8a298f80231797c66a2c6bbb3c80a9e202a070d441d02",
+    "catalogue.lsrk": "07fa475f7b22285c0f1935989a2583c974f8524a166efbba9b95cc84b8cb68ca",
+    "libcatalogue.a": "2223c00625debf7f08c53203e3270dde265b3c346bbb483685c5c05b783c47d1"
+  },
+  "watch_traces": {
+    "fallback": 20,
+    "darwin_watch": 33,
+    "linux_watch": 31
+  }
+}

@@ -217,3 +217,42 @@ def cases():
 	let link=at_watched_link_new(path: 0, dev: 1, ino: 2, ctime: 3, ctime_nsec: 4, target: 0)
 	return at_watch_target(row: link, after: link, meta: true, symlink: true, read: true, saved: b"/p", observed: b"/p/q")
 '''
+
+
+def linked_traces(work, abi, library):
+    """Compare the uninstrumented K cursor against each original request trace."""
+    work.mkdir(exist_ok=True,parents=True)
+    here=Path(__file__).resolve().parent
+    harness=(here/"watch_reference.rs").read_text()
+    bridge='#[path='+json.dumps(str(abi.resolve()))+'] mod at_bridge;\n'
+    # The scripted OS supplies ErrorKind without an errno. Give the shim
+    # the matching platform error numbers for the same scripted responses.
+    harness+="""
+fn mock_errno(e:&std::io::Error) -> Option<i32> {
+    Some(match e.kind() {
+        io::ErrorKind::Interrupted=>4,
+        io::ErrorKind::WouldBlock=>11,
+        _=>5,
+    })
+}
+"""+bridge
+    adapter=(here/"adapter/watch.rs").read_text()
+    adapter=adapter.replace('target_os = "macos"','darwin_watch').replace('target_os = "linux"','linux_watch')
+    adapter=adapter.replace('std::io::Error::last_os_error','last_error')
+    assert adapter.count('e.raw_os_error()')==1
+    (work/"watch_original.rs").write_text(adapter.replace('e.raw_os_error()','mock_errno(e)'))
+    (work/"linked_watch.rs").write_text(harness)
+    rows=[json.loads(line) for line in vectors.read_text().splitlines()]
+    counts={}
+    for platform,cfg in enumerate(["fallback","darwin_watch","linux_watch"]):
+        exe=work/("linked_"+cfg)
+        subprocess.run(["rustc","--edition=2021","--cfg",cfg,"linked_watch.rs","-C","link-arg="+str(library.resolve()),
+                        "-o",exe],cwd=work,check=True)
+        cases=[(mode,role,trace) for tag,mode,role,trace in rows if tag==platform]
+        assert [(mode,role) for mode,role,_ in cases]==list(inputs(platform))
+        for mode,role,trace in cases:
+            actual=subprocess.check_output([exe,mode,role],cwd=work,text=True,timeout=30).splitlines()
+            assert actual==trace,(cfg,mode,role,actual,trace)
+        counts[cfg]=len(cases)
+    assert sum(counts.values())==len(rows)
+    return counts

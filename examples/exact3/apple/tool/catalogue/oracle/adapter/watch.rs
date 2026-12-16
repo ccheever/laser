@@ -43,11 +43,30 @@ impl DirWatch {
         self.register(path, false)
     }
 
+    // The same K cursor stops at the first match in a borrowed list.
+    fn scan(count: usize, mut observe: impl FnMut(usize) -> bool) -> bool {
+        let mut cursor = [0];
+        let mut phase = 0;
+        let mut found = false;
+        loop {
+            phase = aw::at_watch_next(phase, count.try_into().unwrap(), 0, found, &mut cursor).unwrap();
+            match phase {
+                1 => found = observe(cursor[0] as usize),
+                3 => return true,
+                5 => return false,
+                _ => unreachable!("invalid watch lookup"),
+            }
+        }
+    }
+
     fn register(&mut self, path: &Path, link: bool) -> std::io::Result<()> {
         use std::os::unix::fs::MetadataExt;
         let same = |p: &Path| aw::at_watch_equal(at_watch_bytes(path), at_watch_bytes(p)).unwrap();
-        let seen = if link { self.symlinks.iter().any(|e| same(&e.0)) }
-                   else { self.entries.iter().any(|e| same(&e.0)) };
+        let seen = if link {
+            Self::scan(self.symlinks.len(), |i| same(&self.symlinks[i].0))
+        } else {
+            Self::scan(self.entries.len(), |i| same(&self.entries[i].0))
+        };
         let mut phase = 0;
         let mut error = None;
         let mut meta = None;
@@ -140,9 +159,9 @@ impl DirWatch {
     }
 
     fn mark(&mut self, token: u32, mask: u32) {
-        for (_, row) in &mut self.entries {
-            if aw::at_watch_event(self.owner.platform, mask, token, row).unwrap() { break; }
-        }
+        Self::scan(self.entries.len(), |i| {
+            aw::at_watch_event(self.owner.platform, mask, token, &mut self.entries[i].1).unwrap()
+        });
     }
 
     #[cfg(any(target_os = "macos", target_os = "linux"))]

@@ -714,3 +714,14 @@ fixture passed twice. The pinned library lookup failed before publication
 in both copies. Both supplemental runs used the same installed device
 runtime. See the pinned and supplemental records separately in
 catalogue/oracle/initial-cases.json.
+
+### Watch lookup ownership
+
+An earlier adapter called K for path equality and event matching but
+used Iterator::any and a Rust loop to choose which rows to lend. The
+new adapter reuses the first-change cursor on a single borrowed list
+for both operations. This keeps the list order, stopping condition and
+result in K. I linked the same scripted OS used for stock harvest to
+the standalone ABI and checked full line sequences, including descriptor
+release after registration errors. All 84 matched. These tests can
+exercise Linux responses on macOS. They do not measure kernel behavior.

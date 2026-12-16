@@ -510,6 +510,7 @@ def main():
     compiler_guard.verify(pin)
     if sys.argv[1:]:
         return
+    traces=watch_tests.linked_traces(work/"watch-traces",work/"abi/catalogue.rs",work/"libcatalogue.a")
     actual, adapter = rust(True)
     assert actual == data, "linked result does not match Rust"
     import store_overlay, store_controls
@@ -522,7 +523,7 @@ def main():
                    library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, metadata_native=metadata,metadata_wasm=metadata,cargo_rows_native=cargo_rows,cargo_rows_wasm=cargo_rows,fresh_native=fresh, fresh_wasm=fresh, audit_plans_native=plans, audit_plans_wasm=plans,
-                   audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
+                   audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, watch_traces=traces, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 
 

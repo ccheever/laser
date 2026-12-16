@@ -1735,3 +1735,21 @@ an independently checked copy. All seven names and SHA-256 values match.
 The archive digests and control results are in catalogue/oracle/initial-cases.json.
 The independent helper probe passed all four linked calls. The stock
 helper and the remaining hourly publications still need comparison.
+
+## Merge at 31a620780c and watch cursor
+
+The 519-source graph from 14 groups built on 3214567e. Both native and
+Wasm recorded 16,981 approved and 9,628 residual sites. Wasm exposed
+937 functions and passed five calls. All 97 records and 646 fields
+passed. The 98 shared suites ran 201 native and 201 Wasm cases. The
+recipe, entry and world-lock suites added 40, 65 and 36 per target.
+The targets run does not repeat their Rust references. I checked the
+current source order, graph digest, shared input hashes and pins against
+joined-31a620780c.json. All 66 base files matched their snapshots.
+Repository checks passed for 337 LLP documents and 2,475 references.
+
+I replaced the two Rust watch list searches with the existing K cursor.
+The standalone adapter matched the freshly harvested stock operations
+on 84 scripted traces, including all three platform policies. This is
+separate from the earlier 504-source publication run and its old shim.
+The new joined audit and hourly publication checks are still pending.
