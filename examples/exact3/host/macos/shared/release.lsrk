@@ -1,0 +1,102 @@
+// Stable K interface for exact_macos::build::build_artifacts.
+// Handles are caller-owned, one-based u64 slots. Zero means None, never
+// an empty string or an empty path. See EXPORTS.md for the slot domains.
+pub record MacosBuildOptions:
+	release: bool
+	unsigned: bool
+	out_dir: u64
+	bundle_id_override: u64
+	version_override: u64
+	build_number_override: u64
+	signing_identity: u64
+
+pub record ReleaseOptions:
+	dmg: bool
+	notary_profile: u64
+	host_pack: u64
+	export_host_pack: bool
+
+pub record MacosBuildRequest:
+	app_dir: u64
+	options: MacosBuildOptions
+	artifacts: ReleaseOptions
+
+pub record MacosAdmissionRefusal:
+	key: u64
+	sites: u64
+	message: u64
+	guidance: u64
+
+pub record PresentationFailure:
+	plan: u64
+	source_map: u64
+	refusals: u64
+	count: u64
+
+pub record BuildError:
+	tag: u32
+	message: u64
+	presentation: PresentationFailure
+
+pub record MacosBuildCompletion:
+	product: u64
+	package: u64
+	error: BuildError
+
+pub fn macos_build_options(release, unsigned: bool, out_dir, bundle_id_override, version_override, build_number_override, signing_identity: u64) -> MacosBuildOptions:
+	return MacosBuildOptions(release:,unsigned:,out_dir:,bundle_id_override:,version_override:,build_number_override:,signing_identity:)
+
+pub fn macos_release_options(dmg: bool, notary_profile, host_pack: u64, export_host_pack: bool) -> ReleaseOptions:
+	return ReleaseOptions(dmg:,notary_profile:,host_pack:,export_host_pack:)
+
+// Pass the request to the host or a K provider. No effect runs here.
+pub fn macos_build_artifacts(app_dir: u64, options: MacosBuildOptions, artifacts: ReleaseOptions) -> MacosBuildRequest:
+	return MacosBuildRequest(app_dir:,options:,artifacts:)
+
+// Same order as build_artifacts, before any filesystem or tool operation.
+// 0 continues, 1 requires release, 2 rejects notarization, 3 needs macOS.
+pub fn macos_build_preflight(request: MacosBuildRequest, profile_blank, developer_id, macos: bool) -> u32:
+	let o=request.options
+	let a=request.artifacts
+	let notarize=a.notary_profile!=0
+	if not o.release and (a.dmg or notarize or a.host_pack!=0 or a.export_host_pack): return 1
+	if notarize and (profile_blank or o.unsigned or o.signing_identity==0 or not developer_id): return 2
+	if not macos: return 3
+	return 0
+
+fn macos_message_error(tag: u32, message: u64) -> BuildError:
+	let empty=PresentationFailure(plan:0,source_map:0,refusals:0,count:0)
+	return BuildError(tag:,message:,presentation:empty)
+
+pub fn macos_admission_error(message: u64) -> BuildError:
+	return macos_message_error(tag:3,message:)
+
+pub fn macos_presentation_error(plan, source_map, refusals, count: u64) -> BuildError:
+	let failure=PresentationFailure(plan:,source_map:,refusals:,count:)
+	return BuildError(tag:4,message:0,presentation:failure)
+
+pub fn macos_tool_error(message: u64) -> BuildError:
+	return macos_message_error(tag:5,message:)
+
+pub fn macos_build_failed(error: BuildError) -> MacosBuildCompletion:
+	return MacosBuildCompletion(product:0,package:0,error:)
+
+pub fn macos_build_success(product, package: u64) -> MacosBuildCompletion:
+	return MacosBuildCompletion(product:,package:,error:macos_message_error(tag:0,message:0))
+
+// Align with xcli_macos phases. Reject mixed or incomplete payloads
+// before the caller dereferences a slot. 0 is never a completed phase.
+pub fn macos_build_phase(reply: MacosBuildCompletion) -> u32:
+	let e=reply.error
+	let p=e.presentation
+	if e.tag==4:
+		if reply.product!=0 or reply.package!=0 or e.message!=0: return 0
+		if p.plan==0 or p.source_map==0 or (p.count!=0 and p.refusals==0): return 0
+		return 4
+	if p.plan!=0 or p.source_map!=0 or p.refusals!=0 or p.count!=0: return 0
+	if e.tag==0:
+		if reply.product==0 or e.message!=0: return 0
+		return 2
+	if reply.product!=0 or reply.package!=0 or e.message==0: return 0
+	if e.tag==3 or e.tag==5: return e.tag
+	return 0

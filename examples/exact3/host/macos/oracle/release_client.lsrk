@@ -1,0 +1,74 @@
+from "release.lsrk" import MacosBuildOptions, ReleaseOptions, MacosBuildRequest, MacosAdmissionRefusal, PresentationFailure, BuildError, MacosBuildCompletion, macos_build_options, macos_release_options, macos_build_artifacts, macos_build_preflight, macos_build_success, macos_build_failed, macos_admission_error, macos_tool_error, macos_presentation_error, macos_build_phase
+
+pub fn test_mac_release_request() -> bool:
+	let options=macos_build_options(release:true,unsigned:false,out_dir:0x100000001,bundle_id_override:2,version_override:3,build_number_override:4,signing_identity:5)
+	let artifacts=macos_release_options(dmg:true,notary_profile:6,host_pack:7,export_host_pack:false)
+	let request=macos_build_artifacts(app_dir:8,options:,artifacts:)
+	if macos_build_preflight(request:,profile_blank:false,developer_id:true,macos:true)!=0: return false
+	let o=request.options
+	let a=request.artifacts
+	if request.app_dir!=8 or not o.release or o.unsigned or o.out_dir!=0x100000001: return false
+	if o.bundle_id_override!=2 or o.version_override!=3 or o.build_number_override!=4 or o.signing_identity!=5: return false
+	return a.dmg and a.notary_profile==6 and a.host_pack==7 and not a.export_host_pack
+
+pub fn test_mac_release_completion() -> bool:
+	let success=macos_build_success(product:0x100000000,package:2)
+	if macos_build_phase(success)!=2 or success.product!=0x100000000 or success.package!=2: return false
+	if macos_build_phase(macos_build_success(product:3,package:0))!=2: return false
+	let admission=macos_build_failed(macos_admission_error(message:13))
+	let tool=macos_build_failed(macos_tool_error(message:15))
+	if macos_build_phase(admission)!=3 or admission.error.message!=13: return false
+	if macos_build_phase(tool)!=5 or tool.error.message!=15: return false
+	let failure=macos_build_failed(macos_presentation_error(plan:20,source_map:21,refusals:22,count:0x100000001))
+	let p=failure.error.presentation
+	if macos_build_phase(failure)!=4 or p.plan!=20 or p.source_map!=21 or p.refusals!=22 or p.count!=0x100000001: return false
+	let row=MacosAdmissionRefusal(key:0,sites:8,message:10,guidance:11)
+	return row.key==0 and row.sites==8 and row.message==10 and row.guidance==11
+
+pub fn test_mac_release_invalid() -> bool:
+	if macos_build_phase(macos_build_success(product:0,package:1))!=0: return false
+	if macos_build_phase(macos_build_failed(macos_tool_error(message:0)))!=0: return false
+	if macos_build_phase(macos_build_failed(macos_presentation_error(plan:1,source_map:0,refusals:3,count:1)))!=0: return false
+	if macos_build_phase(macos_build_failed(macos_presentation_error(plan:0,source_map:2,refusals:3,count:1)))!=0: return false
+	if macos_build_phase(macos_build_failed(macos_presentation_error(plan:1,source_map:2,refusals:0,count:1)))!=0: return false
+	return macos_build_phase(macos_build_failed(macos_presentation_error(plan:1,source_map:2,refusals:0,count:0)))==4
+
+pub fn test_mac_release_gate() -> bool:
+	facets fuel
+	for i in 0..<1024:
+		let o=macos_build_options(release:(i&1)!=0,unsigned:(i&2)!=0,out_dir:0,bundle_id_override:0,version_override:0,build_number_override:0,signing_identity:as_u64(i&4))
+		let a=macos_release_options(dmg:(i&8)!=0,notary_profile:as_u64(i&16),host_pack:as_u64(i&32),export_host_pack:(i&64)!=0)
+		let r=macos_build_artifacts(app_dir:1,options:o,artifacts:a)
+		let code=macos_build_preflight(request:r,profile_blank:(i&128)!=0,developer_id:(i&256)!=0,macos:(i&512)!=0)
+		var expected: u32=0
+		if (i&512)==0: expected=3
+		if (i&16)!=0 and (i&390)!=260: expected=2
+		if (i&1)==0 and (i&120)!=0: expected=1
+		if code!=expected: return false
+	return true
+
+pub fn test_mac_release_payloads() -> bool:
+	facets fuel
+	for i in 0..<8:
+		let p=PresentationFailure(plan:as_u64(i&1),source_map:as_u64(i&2),refusals:as_u64(i&4),count:0)
+		let e=BuildError(tag:3,message:1,presentation:p)
+		let phase=macos_build_phase(macos_build_failed(e))
+		if (phase==3)!=(i==0): return false
+		if i!=0 and phase!=0: return false
+	let empty=PresentationFailure(plan:0,source_map:0,refusals:0,count:0)
+	let presentation=PresentationFailure(plan:1,source_map:2,refusals:3,count:4)
+	if macos_build_phase(macos_build_failed(BuildError(tag:6,message:1,presentation:empty)))!=0: return false
+	if macos_build_phase(macos_build_failed(BuildError(tag:4,message:1,presentation:)))!=0: return false
+	if macos_build_phase(macos_build_failed(BuildError(tag:3,message:1,presentation:PresentationFailure(plan:0,source_map:0,refusals:0,count:1))))!=0: return false
+	if macos_build_phase(MacosBuildCompletion(product:1,package:0,error:BuildError(tag:0,message:1,presentation:empty)))!=0: return false
+	for i in 0..<2:
+		let product=as_u64(i)
+		let package=as_u64(1-i)
+		if macos_build_phase(MacosBuildCompletion(product:,package:,error:macos_tool_error(message:2)))!=0: return false
+		if macos_build_phase(MacosBuildCompletion(product:,package:,error:macos_presentation_error(plan:1,source_map:2,refusals:3,count:4)))!=0: return false
+	return true
+
+@export_abi
+pub fn mac_release_client() -> bool:
+	facets fuel
+	return test_mac_release_request() and test_mac_release_completion() and test_mac_release_invalid() and test_mac_release_gate() and test_mac_release_payloads()

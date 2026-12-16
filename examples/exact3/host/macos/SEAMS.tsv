@@ -1,0 +1,4 @@
+seam	kind	rows waiting	lines waiting	state
+MacosBuildOptions	object	cli/src/ops/release.rs	1156	published
+package::ReleaseOptions	object	cli/src/ops/release.rs	1156	published
+build::BuildError	completion	cli/src/ops/release.rs	1156	published
