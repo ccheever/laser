@@ -2,4 +2,25 @@ The property double supplies the complete Android buffer. The original module an
 
 The AAudio harness compiles the original cfg-gated module with local type doubles and linked NDK symbols. It observes create, setter values, open, delete, rate, control status, disconnect notifications, close and final Arc count. The release step is inferred from that final count. No device timing, callback races or JNI calls are exercised. Host time and generic callback slots remain outside K. Compare the alternating decimal SDK workload by seven paired wall-clock samples including the generated call boundary. Process peak RSS includes startup.
 
-The separate adapter now replays the same calls with K generating each setup and teardown request. The mock records both executions and requires byte-identical traces. Its no-device symbols are test doubles only. The shim retains raw pointer conversions, Arc lifetimes, atomics, error strings and callback invocation. The projection of error text to a category can miss wording changes.
+The separate adapter now replays the same calls with K generating each setup and teardown request. The mock records both executions and requires byte-identical traces. Its no-device symbols are test doubles only. The shim retains raw pointer conversions, Arc lifetimes, atomics and callback invocation. All six error paths also compare the complete refusal text.
+
+The 14 stream traces include negative and null results, an invalid rate, zero rate, cleanup failure and separate start, pause and stop failures. The error formatter uses game/data signed decimal formatting from math/vendor/game-data. The NDK constants and exact error prefixes are local to the port. The first property sweep missed the absence of a NUL in a full buffer. The updated vector covers that case.
+
+## Measurements
+
+One million SDK parses with alternating 28 and 34. The table gives medians of seven alternating optimized pairs with matching checksums. See baseline.json for raw samples. Linux process peak RSS includes startup and can reflect the parent high-water mark. It does not isolate heap allocation.
+
+| Arm | Wall time in ms | Peak RSS in KiB |
+|---|---:|---:|
+| Rust | 15.471 | 18048 |
+| K | 14.241 | 18048 |
+
+## Fault injection
+
+The full check runs the fixed edits in oracle/mutations.json. The separate kmutate runs in oracle/sweeps.tsv sampled each implementation file. No sample timed out. Use `kmutate FILE.lsrk --root . --run "python3 oracle/sweep.py FILE.lsrk"` to replay the relevant tests for one file. The sweep selects tests that reach that file and retains their transitive calls. The original SDK and AAudio sweeps used the entire suite with `./check.sh replay`. See mutation-survivors.tsv for each equivalent edit.
+
+| Source | Seeded | Refused | Equivalent |
+|---|---:|---:|---:|
+| sdk.lsrk | 40 | 40 | 0 |
+| aaudio.lsrk | 40 | 39 | 1 |
+| errors.lsrk | 38 | 37 | 1 |

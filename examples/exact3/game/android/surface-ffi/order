@@ -1,2 +1,5 @@
+vendor/data/text.lsrk
 sdk.lsrk
 aaudio.lsrk
+errors.lsrk
+private.lsrk

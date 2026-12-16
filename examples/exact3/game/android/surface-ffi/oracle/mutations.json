@@ -1,1 +1,1 @@
-[["digit>5","digit>4"],["rc<0","rc<=0"],["frames<=0","frames<1+1"],["return 2","return 1"],["rc==0","rc!=0"]]
+[["digit>5", "digit>4"], ["rc<0", "rc<=0"], ["frames<=0", "frames<1+1"], ["return 2", "return 1"], ["rc==0", "rc!=0"], ["requestStop", "requestPause"]]

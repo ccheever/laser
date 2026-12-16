@@ -92,6 +92,12 @@ impl AudioPull for Pull {
         u32::from(out.len() == 4)
     }
 }
+fn error_vector(v:&mut String,tag:u32,rc:i32,msg:&str){
+    use std::fmt::Write;
+    writeln!(v,"\tvar message:FixedArray[u8,80]=fixed_new()").unwrap();
+    writeln!(v,"\tif as_error(tag:{tag},rc:{rc},edit dst:message.as_mut_slice())!={}: return false",msg.len()).unwrap();
+    writeln!(v,"\tif not message.as_slice().eq_at(0,b{msg:?}): return false").unwrap();
+}
 fn traces(v: &mut String) {
     use std::fmt::Write;
     for (i, (stage, code, null)) in [
@@ -106,6 +112,9 @@ fn traces(v: &mut String) {
         (4, i32::MAX, false),
         (6, -1, false),
         (9, -1, false),
+        (10, -2, false),
+        (11, 42, false),
+        (4, i32::MIN+1, false),
     ]
     .into_iter()
     .enumerate()
@@ -134,11 +143,13 @@ fn traces(v: &mut String) {
             Ok(mut s) => {
                 STATE.with_borrow_mut(|n| n.log.push(5));
                 writeln!(v, "\tlet rate:u32={}", s.sample_rate_hz()).unwrap();
-                for (id, ok) in [
-                    (9, s.request_start().is_ok()),
-                    (10, s.request_pause().is_ok()),
-                    (11, s.request_stop().is_ok()),
+                for (id, result) in [
+                    (9, s.request_start()),
+                    (10, s.request_pause()),
+                    (11, s.request_stop()),
                 ] {
+                    let ok=result.is_ok();
+                    if let Err(Refusal(msg))=result{error_vector(v,id-5,code,&msg);}
                     let rc = if stage == id { code } else { 0 };
                     writeln!(v, "\tif as_control({rc})!={ok}: return false").unwrap();
                 }
@@ -203,6 +214,7 @@ fn traces(v: &mut String) {
                 0
             }
             Err(Refusal(msg)) => {
+                error_vector(v,if stage==4{3}else{stage},code,&msg);
                 if msg.starts_with("AAudio_create") {
                     1
                 } else if msg.starts_with("AAudioStreamBuilder") {

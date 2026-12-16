@@ -1,5 +1,6 @@
 def compile_oracle():
-    if not (work/"reference").is_symlink(): (work/"reference").symlink_to(reference/"src")
+    if (work/"reference").is_symlink(): (work/"reference").unlink()
+    (work/"reference").symlink_to(reference/"src")
     shutil.copy(oracle/"host.rs",work)
     shutil.copy(oracle/"mock.rs",work)
     run('ar','rcs','libaaudio.a')

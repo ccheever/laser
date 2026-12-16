@@ -22,4 +22,13 @@ text=text.replace('if user_data.is_null() || audio_data.is_null() || num_frames 
     if samples==0 {''').replace('let samples = (num_frames as usize).saturating_mul(2);','')
 text=text.replace('if mismatch != 0 &&','if crate::k::as_wake(true,false,mismatch!=0).unwrap_or(0)==1 &&')
 text=text.replace('if user_data.is_null() {','if crate::k::as_wake(!user_data.is_null(),true,false).unwrap_or(0)!=2 {')
+for i,name in enumerate(('Start','Pause','Stop'),4):
+    text=text.replace('Refusal(format!("AAudioStream_request'+name+' failed ({rc})"))',f'message({i},rc)')
+text+="""
+fn message(tag:u32,rc:i32)->Refusal{
+    let mut dst=[0;80];
+    let len=crate::k::as_error(tag,rc,&mut dst).unwrap();
+    Refusal(String::from_utf8(dst[..len as usize].to_vec()).unwrap())
+}
+"""
 (dest/'aaudio.rs').write_text(text)

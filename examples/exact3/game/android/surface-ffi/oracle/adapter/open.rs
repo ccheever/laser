@@ -48,12 +48,7 @@
             }
             6 => unsafe { AAudioStream_close(stream); },
             7 => unsafe { drop(Arc::from_raw(raw)); },
-            8 => return Err(Refusal(match job[1] {
-                1 => format!("AAudio_createStreamBuilder failed ({rc})"),
-                2 => format!("AAudioStreamBuilder_openStream failed ({rc})"),
-                3 => format!("AAudioStream_getSampleRate returned invalid rate ({rc})"),
-                _ => unreachable!(),
-            })),
+            8 => return Err(message(job[1],rc)),
             _ => unreachable!(),
         }
     }

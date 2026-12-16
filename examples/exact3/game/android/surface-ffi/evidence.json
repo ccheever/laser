@@ -40,7 +40,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 44,
+      "passed": 48,
       "failed": 0
     },
     {
@@ -54,32 +54,38 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 43,
+      "passed": 47,
       "failed": 1
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 40,
-      "failed": 4
+      "passed": 42,
+      "failed": 6
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 43,
+      "passed": 47,
       "failed": 1
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 43,
+      "passed": 47,
       "failed": 1
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 38,
-      "failed": 6
+      "passed": 40,
+      "failed": 8
+    },
+    {
+      "command": "$LASER test fault5.lsrk --json",
+      "exit": 1,
+      "passed": 47,
+      "failed": 1
     },
     {
       "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg target_os=\"android\" host.rs -L . -lstatic=port -o adapter",
@@ -91,18 +97,18 @@
     }
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "00cf3ba683b0218c6fb572aaa8a5e87d33692c9aa267933c3087a6fadeb7c92c",
+  "source": "1399cd8e92596a76803a202ef622acb98e4d65d6b3301838f1075ded83cbf815",
   "lean": {
-    "approved": 23,
-    "residual": 2
+    "approved": 68,
+    "residual": 17
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "property_inputs": 1000000,
-  "vectors": "8b91b32fd27bd8f84b4e00d57838ebe8de9aa8d78bb1bbe5ce7a3156a493c3bb",
-  "three_arm": 44,
-  "wasm": 44,
-  "mutations": 5,
+  "vectors": "4fc6dd07ed1fa728b6790d81faf125b451cf20a389632b449de67a3d3bab988f",
+  "three_arm": 48,
+  "wasm": 48,
+  "mutations": 6,
   "android": "Mock NDK only",
-  "adapter_traces": 11
+  "adapter_traces": 14
 }
