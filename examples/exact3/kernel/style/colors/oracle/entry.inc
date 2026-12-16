@@ -37,7 +37,8 @@ fn main() {
         "ks_wide_hold" => println!("{:?}", w::Holder::new()),
         "ks_wide_stale" => println!("{:?}", w::wide(65535)),
         "ks_visit_schema" => println!("{:?}", w::coloured().words),
-        "ks_declare" | "ks_profile_parse" | "ks_profile_publish" | "ks_profile_read" => {
+        "ks_scope_open" | "ks_scope_close" | "ks_scope_current" | "ks_declare"
+        | "ks_profile_parse" | "ks_profile_publish" | "ks_profile_read" => {
             let _guard = p::declarations([("--x", "first.icc", "relative")]);
             let Some(ColorValue::Profiled(id)) = p::parse_profiled("color(--x 0.25)") else {
                 return;

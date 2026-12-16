@@ -57,6 +57,10 @@ fn candidate(mode: u32, s: &[u8], decl: &[u8]) -> Option<(Words, String)> {
 fn main() {
     let _scope = scope();
     assert!(!k::ks_declare(b"", b"", b"", &mut [0; 4], &mut [], &mut []).unwrap());
+    let mut frames = [k::KsProfileFrame::default(); 2];
+    let mut cursors = [0; 3];
+    let guard = k::ks_scope_open(7, b"", b"", &[], &mut cursors, &mut frames, &mut [], &mut []).unwrap();
+    assert_eq!((guard.previous, guard.thread, cursors), (0, 7, [1, 0, 0]));
     let holder = w::Holder::new();
     let decl = ["--Brand", "--Brand", "--b", "--dci-p3"]
         .into_iter()

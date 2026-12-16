@@ -1,4 +1,5 @@
 use laser_style as k;
+pub(super) use reclaim::thread as profile_thread;
 fn unpack(v: &[u64]) -> Wide {
     use exact_color::Space::*;
     let spaces = [

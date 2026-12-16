@@ -43,7 +43,7 @@ static NEXT: AtomicU64 = AtomicU64::new(1);
 thread_local! {
     static THREAD: ThreadGone = ThreadGone(NEXT.fetch_add(1,Ordering::Relaxed));
 }
-fn thread() -> u64 {
+pub(in crate::style) fn thread() -> u64 {
     THREAD.try_with(|t| t.0).unwrap_or(0)
 }
 impl Drop for ThreadGone {

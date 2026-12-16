@@ -345,3 +345,19 @@ as did the reduced generated workload and all 1,651 Rust vectors.
 Rust must still project private enum fields and deliver trait calls.
 The longer projection can allocate several temporary vectors per
 composite. The parser benchmark does not measure this cost.
+
+## Profile frames and paint publication
+
+[observed] The adapter now lends one thread-local set of columns.
+K chooses a free frame, appends the name and source runs, restores
+the saved index and compacts both runs and rows on guard drop. The
+previous handle survives out-of-order destruction. The reduced run
+matched 1,651 rows and 4,096 inputs per parser. The sweep missed an
+empty declaration at full row capacity. The record slice lacks a
+take method (LSR0107), so the generated Rust binding passes empty
+loans. Both possible comparison edits on that line now fail.
+
+[observed] A separate K test passed the published wire parser, paint
+fallback and border publication through the authored table. In these
+five Rust files an ordinary parse has no wire tag or border. The
+handoff is a K consumer test. It adds no Rust substitution evidence.

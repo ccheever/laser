@@ -1,0 +1,77 @@
+from "types.lsrk" import KsDeclarationScope
+from "declarations.lsrk" import KsDeclared
+
+// The guard holds a stable previous frame, even when a different
+// guard drops first. Each frame's source offsets are local to its
+// byte run. Moving a run never requires rewriting individual sources.
+pub record KsProfileFrame:
+	live: u32
+	start: u32
+	files: u32
+	end: u32
+	first: u32
+	count: u32
+
+@export_abi
+fn ks_scope_open(thread: u64,names,files: Slice[u8],entries: Slice[KsDeclared],edit cursors: Slice[u32],edit frames: Slice[KsProfileFrame],edit pool: Slice[u8],edit rows: Slice[KsDeclared]) -> KsDeclarationScope:
+	facets fuel
+	let bad=KsDeclarationScope(previous: 0xffffffff,thread: 0)
+	if cursors.len<3 or cursors[0]>=frames.len: return bad
+	let start=cursors[1]
+	let first=cursors[2]
+	if as_u64(start)+as_u64(names.len)+as_u64(files.len)>as_u64(pool.len): return bad
+	if first>rows.len or entries.len>rows.len-first: return bad
+	var slot: u32=0
+	for i in 1..<frames.len:
+		if frames[i].live==0:
+			slot=i
+			break
+	if slot==0: return bad
+	let split=num_bytes(edit dst: pool,pos: as_u64(start),s: names)
+	let end=num_bytes(edit dst: pool,pos: split,s: files)
+	for j in 0..<entries.len:
+		rows[first+j]=entries[j]
+	frames[slot]=KsProfileFrame(live: 1,start:,files: as_u32(split),end: as_u32(end),first:,count: entries.len)
+	cursors[1]=as_u32(end)
+	cursors[2]=first+entries.len
+	let previous=ks_profile_scope(next: slot,edit active: cursors)
+	return KsDeclarationScope(previous:,thread:)
+
+@export_abi
+fn ks_scope_close(thread: u64,guard: KsDeclarationScope,edit cursors: Slice[u32],edit frames: Slice[KsProfileFrame],edit pool: Slice[u8],edit rows: Slice[KsDeclared]) -> bool:
+	facets fuel
+	if thread!=guard.thread or cursors.len<3: return false
+	let slot=cursors[0]
+	let previous=guard.previous
+	if slot>=frames.len or previous>=frames.len or slot==previous: return false
+	if previous!=0 and frames[previous].live==0: return false
+	let old=frames[slot]
+	let used=cursors[1]
+	let n=cursors[2]
+	if used>pool.len or n>rows.len: return false
+	if old.start>old.end or old.end>used or old.first>n or old.count>n-old.first: return false
+	let width=old.end-old.start
+	for i in old.end..<used:
+		pool[i-width]=pool[i]
+	let stop=old.first+old.count
+	for i in stop..<n:
+		rows[i-old.count]=rows[i]
+	frames[slot].live=0
+	for i in 1..<frames.len:
+		if frames[i].live==0: continue
+		var moved=frames[i]
+		if moved.start>=old.end:
+			moved.start=moved.start-width
+			moved.files=moved.files-width
+			moved.end=moved.end-width
+		if moved.first>=stop: moved.first=moved.first-old.count
+		frames[i]=moved
+	cursors[1]=used-width
+	cursors[2]=n-old.count
+	let released=ks_profile_scope(next: previous,edit active: cursors)
+	return true
+
+@export_abi
+fn ks_scope_current(cursors: Slice[u32],frames: Slice[KsProfileFrame]) -> KsProfileFrame:
+	requires cursors.len>=3
+	return frames[cursors[0]]

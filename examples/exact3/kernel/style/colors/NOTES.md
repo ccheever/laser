@@ -35,6 +35,19 @@ projection for each open trait implementation until the source
 supplies the same typed loans as the K snapshot. The public types
 do not expose an iterator over user-defined Colors or Settle bodies.
 
+For profiled.rs, KsDeclarationScope supplies previous and thread.
+It does not describe frame occupancy or byte and entry extents.
+KsSource gives starts without an end for intent. KsDeclared stores
+that end and KsProfileFrame stores the three source boundaries and
+row range. KsSpan and KsProfiledValue need a synchronized owner for
+public Arc identity and TLS delivery of Drop during unwind.
+
+For wide.rs, ks_wide_available consumes answer bytes. It needs a
+retained platform callback token to invoke a boot-installed function.
+KsValues names a range but cannot retain Arc identity on its own.
+The APIs also need segmented byte strings and offsets for native
+loans above u32::MAX.
+
 ## Values
 
 * ks_color_parse and ks_color_parse_hex return RGBA8 in the low
@@ -90,7 +103,7 @@ indices beyond the output prefix. Supply space for 4096 indices.
 
 Use zero-initialized private buffers under one registry lock. The old
 seven-word table transition function remains the inner operation.
-Callers of ks_wide_intern lend thirteen state words. The last six
+Callers of ks_wide_intern lend fourteen state words. Word 13 selects checked counters. Words 7 through 12
 are allocated slot count, free-list head (one-based), byte cursor,
 holder count, occupied holder/batch rows and the last retirement count.
 The caller must keep the slot and text columns together, preserve
@@ -141,12 +154,12 @@ remain on the host. No new shared declaration is needed.
 The combined overlay uses ks_wide_room before lending mutable storage
 and ks_wide_publish to update the packed registry and KsWideSlot loans
 in one call. Honor release before install. KsWideSlot.value is a
-one-based handle. Zero means no root. ks_wide_reference checks the
+one-based handle. Use u32::MAX for a vacancy. ks_wide_reference checks the
 generation before returning a handle. Use ks_wide_status for live count,
 refusals and the needed predicate. ks_wide_message writes mark Debug,
 admission failure, stale journal or stale assertion text for kinds 0–3.
 
-ks_capture_add takes the packed color tag and key. Its sorted rows map
+ks_capture_add takes the packed color tag and key. Its parallel columns map
 a full key to the one-based capture ordinal. Return zero ignores a
 duplicate or a non-wide value. The two largest u32 results denote a
 stale key and insufficient backing, respectively. Other results name
@@ -156,7 +169,7 @@ and 0 to reject. The predicate itself belongs to the platform.
 
 ks_declare consumes one tuple and the exact extended name, data and
 record loans. KsDeclared stores the next name offset, source and intent
-offsets and end. The TLS guard replaces the complete loans. A new
+offsets and end. The TLS guard saves a KsDeclarationScope handle. K appends, restores and compacts frames. A new
 ks_profile_publish result carries a KsProfiledValue projection of the
 immutable profile row and its byte endpoints. Only a new admission
 requests a foreign root. A hit returns the existing ID.

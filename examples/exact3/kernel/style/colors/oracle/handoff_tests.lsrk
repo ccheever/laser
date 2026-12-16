@@ -1,0 +1,27 @@
+@export_abi
+fn test_ks_handoff() -> bool:
+	facets fuel
+	var tags: FixedArray[u32,2]=fixed_new()
+	var words: FixedArray[u64,2]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var table=ks_color_table()
+	let wide=b"color(display-p3 1 0 0)"
+	let profile=b"color(--dci-p3 1 2 3)"
+	if not ks_colors_publish_wire(tag: 4,id: 4097,at: 0,text: wide,profiles: b"",edit scratch: scratch.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()): return false
+	if not ks_colors_publish_wire(tag: 6,id: 6,at: 1,text: profile,profiles: b"",edit scratch: scratch.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()): return false
+	if ks_colors_publish_wire(tag: 6,id: 2,at: 0,text: wide,profiles: b"",edit scratch: scratch.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()): return false
+	if ks_colors_publish_wire(tag: 3,id: 2,at: 0,text: b"-exact-platform-color(web test, red)",profiles: b"",edit scratch: scratch.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()): return false
+	if ks_colors_publish_wire(tag: 4,id: 65536,at: 1,text: wide,profiles: b"",edit scratch: scratch.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()): return false
+	if table.count!=2 or tags[0]!=4 or tags[1]!=6 or words[0]!=4097 or words[1]!=6: return false
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	let clip=KsPackedColor(tag: 1,bits: 12345)
+	rows[0]=ks_paint_row(tag: 4,id: 4097,value: clip)
+	let pair=ks_colors_read_paint(table:,tags: tags.as_slice(),payloads: words.as_slice(),at: 0,rows: rows.as_slice(),neutral: false)
+	if pair.tag!=1 or pair.bits!=12345: return false
+	let missing=ks_colors_read_paint(table:,tags: tags.as_slice(),payloads: words.as_slice(),at: 2,rows: rows.as_slice(),neutral: false)
+	if missing.tag!=7: return false
+	let clear=ks_colors_read_paint(table:,tags: tags.as_slice(),payloads: words.as_slice(),at: 1,rows: rows.as_slice(),neutral: false)
+	if clear.tag!=0 or clear.bits!=0: return false
+	let paint=KsBorderPaint(status: 1,color: KsPackedColor(tag: 4,bits: 4097),size: 0)
+	if not ks_colors_publish_border(paint:,id: 0xffffffff,at: 1,edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()) or words[1]!=4097: return false
+	return ks_colors_publish_border(paint:,id: 8193,at: 1,edit table:,edit tags: tags.as_mut_slice(),edit payloads: words.as_mut_slice()) and words[1]==8193
