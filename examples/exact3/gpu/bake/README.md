@@ -44,7 +44,7 @@ buffers. Only host operations can have externally visible effects.
 | coordinate_one, owned/streaming | gb_coordinate and WordStream rewrite SPIR-V composites and the ID bound | The driver loans initialized words and truncates the result |
 | compiler, route, output, owned/libraries | Library retains pending payloads and enforces ordered completion before publication. gb_compile selects operation, retry, file index and cleanup. gb_command, gb_temp, gb_version, gb_env, gb_route, gb_output and gb_metal_abi handle tool inputs and results | The shim retains OS paths, status text and transient I/O buffers. gb_project controls publication. Rust converts output values to MetalAbi and byte vectors |
 | game, owned/census, owned/dxc | gb_lookup finds the game. gb_census checks and groups jobs. gb_key_order determines final order. The sibling K backend encodes manifests | Rust projects input fields and calls the selected platform |
-| reflect, sampling, entries, owned/reflect_table | gb_fields orders bindings, inputs and interfaces. gb_conflict resolves vertex declarations. gb_stage_kind checks dimensions. gb_override denies constants. gb_key hashes validated text. gb_effect writes the probe. gb_filter follows calls and loads. gb_vertex_kind and gb_binding classify fields | Rust parses and validates WGSL, flattens Naga nodes, lays out types, builds reflection records and checks the effect signature |
+| reflect, sampling, entries, owned/reflect_table, owned/messages | gb_fields orders bindings, inputs and interfaces. gb_conflict resolves vertex declarations. gb_stage_kind checks dimensions. gb_message renders shader and effect diagnostics, interface refusals and workgroup errors. gb_override denies constants. gb_key hashes validated text. gb_effect writes the probe. gb_filter follows calls and loads. gb_vertex_kind and gb_binding classify fields | Rust parses and validates WGSL, flattens Naga nodes, lays out types, builds reflection records and checks the effect signature. Naga supplies its diagnostic text. Rust retains binding and vertex conflict formatting |
 | metal, entries, owned/pipeline | gb_pipeline selects Naga stage and pulling. gb_slot_text formats failures. gb_admit and gb_hold select entries. gb_slots and gb_mapping allocate resource slots and check layout limits | Rust packs Naga options and calls the MSL writer. The K manifest backend constructs and verifies the artifact in Cargo |
 | rewrite, variants, owned/required | gb_key_order selects unique sources. gb_required checks both stage tables. gb_compact remaps live bytes. gb_handles resolves generations. gb_layout and gb_variants order and deduplicate jobs. gb_publish orders the temporary file effects | Rust traverses typed frames, gathers reflection and entry names and passes values to the K manifest backend. Host owns the file descriptor |
 | vulkan, owned/diagnostic, owned/dxc | gb_target and gb_key_order choose admission and layout order. gb_validator_error formats diagnostics. gb_spirv_open, gb_spirv_args, gb_spirv_bytes and gb_spirv_validate select the version, bytes, request order and first error | Rust retains the path and child handles, requests SPIR-V and assembles module fields. The K manifest backend seals and verifies the result in Cargo |
@@ -60,7 +60,8 @@ them blindly. [Research](research.md) records the remaining costs and gaps.
 
 ## Reproduction
 
-Set RUST_TREE to the pinned Exact3 tree and supply LASER, LASER_LEAN_CHECK,
+Set RUST_TREE to the pinned Exact3 tree (defaults to EXACT3_BASE).
+Supply LASER, LASER_LEAN_CHECK,
 K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR from the port
 environment. Use the pinned Rust toolchain. Run ./check.sh for evidence,
 ./check.sh build for K alone and ./check.sh bench for paired measurements.
@@ -85,12 +86,12 @@ sweep runs at most 40 faults and two jobs with fixed vectors first.
 The default check audits the saved TSVs and reruns the directed faults.
 The sweep driver writes to the target directory. See
 [the survivor log](mutation-survivors.tsv) for equivalence arguments.
-The oracle and replay scaffolding contain 4,188 lines, the bake
-adapter 1,440, and check.sh 71. The vendored manifest adapter contributes
+The oracle and replay scaffolding contain 4,297 lines, the bake
+adapter 1,479, and check.sh 72. The vendored manifest adapter contributes
 854 more lines. These counts cover K, Python, Rust, JavaScript and shell
 source including blank lines. Data files, generated code and scaffolding
 earn no implementation credit. The bake implementation and declarations
-contain 1,451 K lines outside vendor and oracle.
+contain 1,492 K lines outside vendor and oracle.
 
 ## Coordinate repair
 

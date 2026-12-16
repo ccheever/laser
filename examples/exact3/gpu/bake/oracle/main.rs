@@ -8,6 +8,7 @@
 #[path="owned/libraries.rs"] mod libraries;
 mod generated;
 mod coordinate;
+#[path="owned/messages.rs"] mod messages;
 #[path="owned/reading.rs"] mod reading;
 #[path="owned/projection.rs"] mod projection;
 #[allow(unused_imports)]
@@ -142,6 +143,8 @@ fn main() {
                 );
             }
         }
+        Some("messages_vectors") => messages::run(35, true),
+        Some("messages") => messages::run(std::env::args().nth(2).unwrap().parse().unwrap(), false),
         Some("diagnostic") => diagnostic::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("diagnostic_vectors") => diagnostic::run(42,true),
         Some("pipeline") => pipeline::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),

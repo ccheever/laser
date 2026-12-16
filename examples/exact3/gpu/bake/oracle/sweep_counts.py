@@ -15,12 +15,12 @@ def fingerprint(path, compiler):
     # Bind the commands and their real inputs, including joined helpers.
     # pre_audit_sha256 is retained separately on unchanged observations.
     files = [path, Path('oracle/sweeps.sh')]
+    files.extend(Path('vendor').rglob('*'))
     if path.stem in ('coordinate_one', 'streaming'):
         files.extend(map(Path, ['coordinate_one.lsrk', 'owned/streaming.lsrk',
             'oracle/coordinate_stage.py', 'oracle/owned_cases.py', 'oracle/replay.lsrk',
             'oracle/vectors', 'oracle/owned/streaming.lsrk', 'oracle/owned/streaming.vectors']))
     else:
-        files.extend(Path('vendor').rglob('*'))
         files.extend(map(Path, ['order','types.lsrk','owned/fields.lsrk','oracle/replay.lsrk',
             'oracle/join.py','oracle/replay.py','oracle/mutate.sh','oracle/owned_cases.py']))
         if path.parent == Path('owned'):

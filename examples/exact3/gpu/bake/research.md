@@ -526,3 +526,32 @@ coordinate 100000 Rust_ns=13644083 K_ns=9232500 words=4012796
 coordinate 100000 Rust_ns=11714042 K_ns=17660291 words=4012796
 coordinate 100000 Rust_ns=13893750 K_ns=17336542 words=4012796
 ```
+
+## Reflection diagnostics after the audit
+
+The previous overlay let Rust wrap errors from Naga. gb_message now
+requests a name followed by the diagnostic, or emits a location or
+workgroup failure. The host copies completed output windows and converts
+the completed bytes to String. It provides the Naga Display output and
+the formatted WGSL parser diagnostic. The bounded transport can split
+a UTF-8 code point because no individual loan is decoded. A full message
+can be longer than one loan. The independent Rust oracle extracts the
+seven format strings from the pinned source. Both original reflection
+tests passed in the overlay. All eight reflection entry substitutions
+were detected in a focused MIR run.
+
+The prior 23 sweep logs were retained when adding the new message case
+to the vector dispatcher. The new sweep used the isolated fixed-vector
+stage first and the complete replay for survivors. One equivalent mutant
+changed a comparison on the path after code 4 had already returned.
+See mutation-survivors.tsv. There is no claim that a differential on
+message construction replaces Naga parsing or validates a million shaders.
+
+A check from an export of the index, using empty compiler and Cargo
+caches, passed 792 K cases. The 751 recorded vectors and 41 private
+cases ran on native O3, ASan/UBSan, Pilot and Wasm. Lean approved
+774/1,207 production sites and 2,932/3,517 Wasm suite sites.
+All 43 directed mutations failed. The 24 file reports now account
+for 938 rejected faults and 18 explained equivalents out of 956.
+The 37 generated families include the earlier input projections and
+the new message comparison, each at one million iterations.

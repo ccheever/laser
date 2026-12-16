@@ -3,6 +3,7 @@ import json,os,re,subprocess
 s=Path(os.environ['S'])
 source=(s/'replay.lsrk').read_text()
 seeds=[
+    ('if code==0 or code==2: p=gm_add', 'if code==0 or code==3: p=gm_add'),
     ('if left==0: return GB_INVALID_PLAN','if false: return GB_INVALID_PLAN'),
     ('if layouts>30: return 2','if layouts>=30: return 2'),
     ('if gm_serves(s:, e:, layouts:):','if true:'),

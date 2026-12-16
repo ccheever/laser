@@ -106,3 +106,27 @@ mutations are explained in mutation-survivors.tsv.
   checks use the host's available tools. A validator process double
   cannot establish actual SPIR-V validation. No floating-point result
   or floating-point parameter crosses this port's K ABI.
+
+## Continued work on the largest partial file
+
+After the coordinate fixes, K took over seven reflection diagnostics.
+The message driver passes name and Naga error bytes in 4 KiB pieces.
+K writes each piece and decides whether to request more input. The
+test corpus includes 35 original format results, exact and one-byte
+short output windows, split names and invalid protocol states.
+The generated oracle also places a multibyte character across the
+transport boundary. Rust still supplies Naga values and assembles
+reflection records. The reflect.rs row remains partial.
+
+The new file's sweep rejected 39/40. The remaining change is equivalent
+because code 4 returns before the changed comparison. The old sweep
+results remain in place. Their additional driver hashes reflect the
+new message branch in the replay generator. No earlier vector format,
+test or verdict changed in that extension.
+
+As a separate check of the fingerprint change, an isolated copy passed
+archive verification unchanged. Appending a comment to each of six
+drivers in turn made verification fail, and restoring the original
+bytes restored success. These checks covered coordinate_stage.py,
+owned_cases.py, mutate.sh, sweeps.sh, owned-mutate.sh and join.py.
+They are integrity checks and are excluded from behavioral fault totals.

@@ -16,3 +16,4 @@ coordinate_one.lsrk	16	size==0 to false	A refused instruction changes nothing. T
 coordinate_one.lsrk	21	> to >=	A nonzero insertion starts an instruction of at least three words, strictly before count. The error sentinel exceeds count.
 coordinate_one.lsrk	22	0 to 1	The failure arm is unreachable. The insertion is nonzero and the preceding capacity check leaves at least four words.
 owned/streaming.lsrk	99	!= to ==	Mirrors the two children at every node for both insertion and lookup. The same full keys remain reachable at the same depths.
+owned/messages.lsrk	20	< to <=	Code 4 has already returned through the interface-type branch. It cannot reach this prefix selection.
