@@ -93,3 +93,14 @@ when cloning a command. The word state travels with the clone. Reset on
 stage 111. A cancellation that arrives with the reply to stage 109 drops
 the consumed temporary slot. A successful stage 112 still counts as
 published on cancellation.
+
+## Planning cases in hourly_prune
+
+The disposable integration workspace now uses the lead's unit_load
+module via units/load.lsrk and the lead's unchanged load installer.
+The two planning-only tests consume K's table entries, file selection
+and checked unit names. Disabling lo_units_load_unit breaks both.
+The six storage jobs still use the storage archive. Dispatch itself
+is outside this group. The conditional alias case has an additional
+stock and adapter fixture that supplies a symlink when the host lacks
+a case alias. The original test and its volume guard stay intact.

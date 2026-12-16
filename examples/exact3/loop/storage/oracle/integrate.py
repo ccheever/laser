@@ -54,8 +54,10 @@ def original_cases(cargo, tree, run):
 
 def adapter_cases(cargo, work, overlay, tree, run):
     dest,entries=install(work,'storage',overlay,tree)
+    import planning
+    calls=planning.install(work,dest,tree)
     results=[cases(run(cargo+profile+args,dest)) for args in groups]
-    return results, dest, entries
+    return results, dest, entries, calls
 
 def bypasses(dest,entries,cargo,run):
     artifacts=run(cargo+profile+['--lib','--no-run','--message-format=json'],dest)

@@ -124,8 +124,11 @@ def full(ev):
     ev['rung2']['generated_sets']=int(run(['./bench','generate'],work))
     assert ev['rung2']['generated_sets']==1_000_000
     ref=integrate.original_cases(cargo,tree,run)
-    actual,dest,entries=integrate.adapter_cases(cargo,work,overlay,tree,run)
+    import planning
+    ev["loader"]=planning.build(work,run)
+    actual,dest,entries,calls=integrate.adapter_cases(cargo,work,overlay,tree,run)
     rejected=integrate.bypasses(dest,entries,cargo,run)
+    ev['planning']=planning.controls(cargo,integrate.profile,dest,run,calls,tree,overlay)
     ev['rung3']=integrate.evidence(ref,actual,rejected,tree,run)
     assert ev['inputs']==sweep.fingerprint()
     ev['passed']=True
