@@ -101,3 +101,24 @@ files rejected 316 of 319 mutations. Three equivalent survivors are
 explained in mutation-survivors.tsv. The independent joined build
 checked all 49 shared records and verified the eight groups with 3,466
 approved sites and 2,357 residual checks on each target.
+
+## Comparison against the pin
+
+A clean sequential comparison had 427 passes, 16 failures and 76
+ignored in exact-session on both sides, with identical failure names.
+Both dependent runs had 14 passes. The assigned cases had 45 passes,
+one fixture mismatch and one ignored Chromium case on each side.
+Forcing the latter separately confirmed the missing playwright-core
+module in both builds. The stock fixture failure is a change in the
+actual verification advice. The output now also suggests bounding
+the state slot. No diagnostic files or test expectations were changed.
+
+An earlier simultaneous oracle harvest in a second source tree caused
+Cargo documentation tests to lose local crate artifacts. That run
+was discarded. The final proof stage restored the extra test file
+before the two integration runs. Both suites used a single scratch
+workspace and Cargo target in sequence. All diagnostics for the
+unfiltered failures are in evidence.json. The private K tests still
+cannot establish that the full sequence of engine effects, typed
+payload equality, selection queries or cleanup is correct. This is why
+coverage.csv gives the source build credit only.
