@@ -525,3 +525,137 @@ pub fn test_web_routespec_failure_guards() -> bool:
 	if web_routespec_guard_failure(d: d.as_slice().take(w.n), edit span: span.as_mut_slice())!=1: return false
 	if span[1]!=5 or not d.as_slice().eq_at(span[0],b"worse"): return false
 	return web_routespec_guards(d: d.as_slice().take(w.n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())==-3
+
+fn web_routespec_contains(s, needle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if needle.len>s.len: return false
+	for i in 0..<s.len-needle.len+1:
+		if web_routespec_same_bytes(a: s.tail(i).take(needle.len), b: needle): return true
+	return false
+
+// Without a tag 0 row a packet has no splits, so a child route prints no
+// ancestor list; with one that sets splits it does.
+pub fn test_web_routespec_default_features() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 0, y: 0, z: 0, a: b"a", b: b"/a", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 1, y: 1, z: 0, a: b"b", b: b"/b", c: b"")
+	let bare=w.n
+	var space: FixedArray[u32,1024]=fixed_new()
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var res: FixedArray[u8,16384]=fixed_new()
+	let n=web_route_codec_emit(d: d.as_slice().take(bare), edit space: space.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())
+	if n<=0 or web_routespec_contains(s: res.as_slice().take(as_u32(n)), needle: b"\"anc\""): return false
+	var e: FixedArray[u8,256]=fixed_new()
+	w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: e.as_mut_slice(), tag: 0, x: 1, y: 0, z: 0, a: b"", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: e.as_mut_slice(), tag: 1, x: 0, y: 0, z: 0, a: b"a", b: b"/a", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: e.as_mut_slice(), tag: 1, x: 1, y: 1, z: 0, a: b"b", b: b"/b", c: b"")
+	let m=web_route_codec_emit(d: e.as_slice().take(w.n), edit space: space.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())
+	return m>0 and web_routespec_contains(s: res.as_slice().take(as_u32(m)), needle: b"\"anc\":[0]")
+
+// Out-of-range cache kinds and bypass values on the completion path,
+// where lookup's own range check is not reached first.
+pub fn test_web_routespec_checked_completion_ranges() -> bool:
+	if web_routespec_check_call(c0: 3, c1: 0, c2: 2, bypass: 1, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 2, c1: 0, c2: 2, bypass: 1, observe: 0, completion: 1, cost: 0, error: b"")!=7: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 3, bypass: 2, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	return web_routespec_check_call(c0: 0, c1: 0, c2: 2, bypass: 1, observe: 0, completion: 1, cost: 0, error: b"")==7
+
+// A route whose segment is respelled ("a b" becomes "a%20b"), emitted
+// with every short location space, JSON buffer and early output size:
+// each must give the capacity refusal -1 or the full answer, never a
+// truncated or different script.
+pub fn test_web_routespec_emit_capacities() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 0, x: 0, y: 0, z: 0, a: b"", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 0, y: 0, z: 0, a: b"r", b: b"/a b/:x", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 2, x: 0, y: 0, z: 1, a: b"x", b: b"", c: b"")
+	let n=w.n
+	var space: FixedArray[u32,256]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var full: FixedArray[u8,8192]=fixed_new()
+	var res: FixedArray[u8,8192]=fixed_new()
+	let size=web_route_codec_emit(d: d.as_slice().take(n), edit space: space.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: full.as_mut_slice())
+	if size<=0 or not web_routespec_contains(s: full.as_slice().take(as_u32(size)), needle: b"\"spell\":[\"a%20b\",\":x\"]"): return false
+	if web_route_codec_emit(d: b"\x01", edit space: space.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())!=-3: return false
+	var fitted=false
+	for k in 0..<256:
+		let r=web_route_codec_emit(d: d.as_slice().take(n), edit space: space.as_mut_slice().take_mut(k), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())
+		if r==-1:
+			if fitted: return false
+			continue
+		if r!=size or not web_routespec_same_bytes(a: res.as_slice().take(as_u32(r)), b: full.as_slice().take(as_u32(size))): return false
+		fitted=true
+	if not fitted: return false
+	fitted=false
+	for k in 0..<512:
+		let r=web_route_codec_emit(d: d.as_slice().take(n), edit space: space.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(k), edit dst: res.as_mut_slice())
+		if r==-1:
+			if fitted: return false
+			continue
+		if r!=size or not web_routespec_same_bytes(a: res.as_slice().take(as_u32(r)), b: full.as_slice().take(as_u32(size))): return false
+		fitted=true
+	if not fitted: return false
+	for k in 0..<400:
+		if web_route_codec_emit(d: d.as_slice().take(n), edit space: space.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice().take_mut(k))!=-1: return false
+	return true
+
+// Expression rows decoded before a framing error are not printed; a Not
+// with no child is refused even as the only row.
+pub fn test_web_routespec_expr_framing() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var res: FixedArray[u8,256]=fixed_new()
+	let n=web_routespec_expr_rows(edit d: d.as_mut_slice(), kinds: b"\x07", counts: b"\x00", tag: 15)
+	if web_routespec_guard_expr(d: d.as_slice().take(n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())!=4: return false
+	if web_routespec_guard_expr(d: d.as_slice().take(n+1), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())!=-3: return false
+	return web_routespec_expr_result(kinds: b"\x06", counts: b"\x00", tag: 15)==-3
+
+// The hold slot comes from the tag 0 row. Without one no slot is held,
+// even when reached slot 0 is present.
+pub fn test_web_routespec_hold_default() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 0, y: 0, z: 0, a: b"a", b: b"/a", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 7, x: 0, y: 0, z: 0, a: b"", b: b"s0", c: b"\x00\x00\x00\x00")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 10, x: 0, y: 0, z: 0, a: b"", b: b"", c: b"")
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var res: FixedArray[u8,8192]=fixed_new()
+	let n=web_routespec_guards(d: d.as_slice().take(w.n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())
+	return n>0 and web_routespec_contains(s: res.as_slice().take(as_u32(n)), needle: b"routeSetHold(v){routeHolding=!!v;}")
+
+fn web_routespec_diag_is(reason, site: u32, failure, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u8,512]=fixed_new()
+	let n=web_routespec_diagnose(reason:, site:, failure:, edit dst: res.as_mut_slice())
+	return n==as_i64(text.len) and web_routespec_same_bytes(a: res.as_slice().take(text.len), b: text)
+
+// Rust's reject: "{owner} needs URL {input} binding lowering", then
+// "; {failure}" only for a node site, then the fix.
+pub fn test_web_routespec_diagnose_guards() -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u8,512]=fixed_new()
+	if web_routespec_diagnose(reason: 0, site: 1, failure: b"", edit dst: res.as_mut_slice())!=-3: return false
+	if web_routespec_diagnose(reason: 5, site: 1, failure: b"", edit dst: res.as_mut_slice())!=-3: return false
+	if web_routespec_diagnose(reason: 1, site: 1, failure: b"\xff", edit dst: res.as_mut_slice())!=-2: return false
+	if not web_routespec_diag_is(reason: 1, site: 0, failure: b"lost", text: b"A region needs URL query binding lowering\x00Remove the URL-dependent binding, or use an emitter with query and fragment lowering"): return false
+	if not web_routespec_diag_is(reason: 2, site: 1, failure: b"", text: b"Node 0 needs URL fragment binding lowering\x00Remove the URL-dependent binding, or use an emitter with query and fragment lowering"): return false
+	if not web_routespec_diag_is(reason: 3, site: 12, failure: b"lost", text: b"Node 11 needs URL url binding lowering; lost\x00Remove the URL-dependent binding, or use an emitter with query and fragment lowering"): return false
+	return web_routespec_diag_is(reason: 4, site: 4294967295, failure: b"x", text: b"Node 4294967294 needs URL query or fragment binding lowering; x\x00Remove the URL-dependent binding, or use an emitter with query and fragment lowering")
+
+pub fn test_web_routespec_admit_guards() -> bool:
+	facets no_gc, fuel
+	var site: FixedArray[u32,1]=fixed_new()
+	var res: FixedArray[u8,8]=fixed_new()
+	if web_routespec_admit(d: b"", snapshot: 0, edit site: site.as_mut_slice().take_mut(0))!=-1: return false
+	if web_routespec_admit(d: b"", snapshot: 1, edit site: site.as_mut_slice())!=0: return false
+	if web_routespec_admit(d: b"", snapshot: 2, edit site: site.as_mut_slice())!=-3: return false
+	if web_routespec_admit(d: b"\x01", snapshot: 0, edit site: site.as_mut_slice())!=-3: return false
+	if web_routespec_hrefs(d: b"\x01", edit dst: res.as_mut_slice())!=-3: return false
+	return web_routespec_hrefs(d: b"", edit dst: res.as_mut_slice())==0

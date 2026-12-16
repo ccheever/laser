@@ -1,0 +1,79 @@
+fn gc_integration_ring(events: Slice[u8], t: u32) -> u32:
+	let count=events.len/9
+	var pressed: u32=0
+	for i in 0..<count:
+		let input=events.tail(9*i)
+		let tick=gc_data_decode_tick(input)
+		let who=gc_data_decode_player(input.tail(8))
+		if tick.ty==as_u64(t) and who.ty<2: pressed=pressed|(as_u32(1)<<as_u32(who.ty))
+	return pressed
+
+// Bell receives ring presses only in slice.rs. Coalesce presses per
+// player within the admitted tick and visit Body rows in entity order.
+fn gc_integration_bell(events: Slice[u8], mode: u32, digest: u64, messages, cues, order: Slice[u8], again: u32) -> bool:
+	facets fuel
+	var m: FixedArray[u8, 256]=fixed_new()
+	var c: FixedArray[u8, 320]=fixed_new()
+	var mr: FixedArray[u32, 8]=fixed_new()
+	var cr: FixedArray[u32, 8]=fixed_new()
+	var slots: FixedArray[u32, 32]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var box_state=gc_outbox_new()
+	let kind=gc_cue_kind_named(b"drift.crossed")
+	var payload: FixedArray[u8, 8]=fixed_new()
+	for t in 0..<310:
+		let pressed=gc_integration_ring(events:, t:)
+		for p in 0..<2:
+			if (pressed&(as_u32(1)<<p))==0: continue
+			let n=gd_put(edit dst: payload.as_mut_slice(), at: 0, kind: 3, bits: as_u64(p))
+			box_state=gc_outbox_message(state: box_state, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: as_u64(t), topic: b"rang", payload: payload.as_slice())
+			if box_state.status!=0: return false
+			box_state=gc_outbox_cue(state: box_state, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: as_u64(t), kind: kind.id, present: true, index: p, generation: 0, payload: payload.as_slice().take(n), debug: false, scan: false, search: false)
+			if box_state.status!=0: return false
+	if box_state.digest!=digest: return false
+	let sent=gc_delivery_plan(state: box_state, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 310, through: 0, mode:, edit order: plan.as_mut_slice())
+	if sent.written!=order.len: return false
+	for i in 0..<order.len:
+		if as_u8(plan[i]>>32)!=order[i]: return false
+	if mode==0 and (box_state.message_end!=messages.len or not m.as_slice().eq_at(0, messages)): return false
+	if mode!=1 and (box_state.cue_end!=cues.len or not c.as_slice().eq_at(0, cues)): return false
+	let repeat=gc_delivery_plan(state: box_state, messages: m.as_slice(), cues: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), confirmed: 310, through: sent.through, mode:, edit order: plan.as_mut_slice())
+	return repeat.written==again
+
+fn gc_integration_count(edit rows: Arena[GcCapability], slot, n: u32) -> bool:
+	for i in 0..<n:
+		let prior=rows.at(slot).value
+		if not gc_capability_write(edit rows:, slot:, word: prior+1): return false
+	return true
+
+fn gc_integration_double(cost, budget, child, parent, restored, loaded: u64) -> bool:
+	var live: Arena[GcCapability]=arena_new(128)
+	var fork: Arena[GcCapability]=arena_new(128)
+	let a=gc_capability_make(edit rows: live, body: 5)
+	if not gc_integration_count(edit rows: live, slot: a, n: 5): return false
+	let saved=gc_capability_checkpoint(live.at(a))
+	let charge=as_u64(gc_capability_cost(saved.body))
+	if charge!=cost or charge<=budget: return false
+	let b=gc_capability_make(edit rows: fork, body: 5)
+	if gc_capability_restore(edit rows: fork, slot: b, saved:, interrupt: false)!=1: return false
+	if not gc_integration_count(edit rows: fork, slot: b, n: 3): return false
+	if not gc_integration_count(edit rows: live, slot: a, n: 4): return false
+	if fork.at(b).value!=child or live.at(a).value!=parent: return false
+	if gc_capability_restore(edit rows: live, slot: a, saved:, interrupt: false)!=1: return false
+	if live.at(a).value!=restored: return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if gc_capability_save(edit rows: live, slot: a, edit dst: buf.as_mut_slice(), at: 0)!=8: return false
+	let read=gc_capability_load(edit rows: fork, slot: b, src: buf.as_slice())
+	return read.status==0 and fork.at(b).value==loaded
+
+fn gc_integration_roll(seed: u64, ai, ag, bi, bg: u32, first, second, third, fourth, fifth, sixth, next_tick: u64) -> bool:
+	let a=gc_entity_words(index: ai, generation: ag)
+	let b=gc_entity_words(index: bi, generation: bg)
+	let now=GcClock(seed:, tick: 50)
+	if gc_world_roll(clock: now, key: a, purpose: b"aim")!=first: return false
+	if gc_world_roll(clock: now, key: a, purpose: b"dodge")!=second: return false
+	if gc_world_roll(clock: now, key: b, purpose: b"aim")!=third: return false
+	if gc_world_roll_n(clock: now, key: a, purpose: b"aim", index: 1)!=fourth: return false
+	if gc_world_roll(clock: now, key: gc_roll_key_words_u64(as_u64(ai)), purpose: b"aim")!=fifth: return false
+	if gc_world_roll(clock: now, key: gc_name_words(b"aim"), purpose: b"aim")!=sixth: return false
+	return gc_world_roll(clock: GcClock(seed:, tick: 51), key: a, purpose: b"aim")==next_tick

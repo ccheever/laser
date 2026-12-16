@@ -1,0 +1,4 @@
+from "replay.lsrk" import lo_replay_step
+
+pub fn request(input:Slice[u8], edit state:Slice[u64], edit bytes:Slice[u8], reply:Slice[u64])->u32:
+	return lo_replay_step(action:0,operation:2,input:,edit state:,edit bytes:,reply:)

@@ -1,0 +1,167 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape
+from "shapes.lsrk" import gds_graph, gds_shape_decode, gds_shape_declare, gds_shape_read
+from "data_shape.lsrk" import gd_fnv1a
+from "listing_ops.lsrk" import GcContentListingResult, gc_content_eligible
+from "listing.lsrk" import GcListing, GcListedType, gc_listing_empty, gc_listing_add, gc_listing_export, gc_listing_type
+
+fn gc_listing_unpack(src: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if src.len<1 or src[0]>as_u64(data.len): return 4294967295
+	let n=as_u32(src[0])
+	if as_u64(n)>as_u64(src.len-1)*8: return 4294967295
+	for i in 0..<n: data[i]=as_u8(src[1+i/8]>>((i%8)*8))
+	return n
+
+fn gc_listing_item(i, shape: u32, path: u64) -> GcListedType:
+	var item=GcListedType(role: 2, shape:, node: shape, path:, probe: 11, first: 0, keys: 0)
+	if i==1:
+		item.role=3
+		item.probe=0
+	if i==2:
+		item.role=4
+		item.probe=0
+		item.keys=64
+	return item
+
+fn gc_listing_run(mode: u32, graph: GdsGraph, words, shapes, keys: Slice[u64], text: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcListedType]=arena_new(0)
+	var check: FixedArray[u64,28]=fixed_new()
+	var tools: FixedArray[u64,405]=fixed_new()
+	var error: FixedArray[u8,256]=fixed_new()
+	var state=gc_listing_empty()
+	var count: u32=3
+	if mode==1: count=6
+	if mode==2: count=7
+	for i in 0..<count:
+		var j=i%3
+		if i==6: j=3
+		let item=gc_listing_item(i: j, shape: as_u32(shapes[2*j]), path: shapes[2*j+1])
+		if not gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words:, item:): return false
+	var item=gc_listing_item(i: 0, shape: 0, path: 0)
+	if gc_listing_type(state:, edit rows:, index: 0, edit item:): return false
+	let status=gc_listing_export(edit state:, edit rows:, check: check.as_slice(), keys:, text:, edit tools: tools.as_mut_slice())
+	if mode!=0:
+		if state.ready or status.code!=3-mode: return false
+		let n=gc_content_eligible(listing: check.as_slice().take(count*4), text:, edit dst: error.as_mut_slice())
+		if n>256: return false
+		dst[0]=as_u64(n)
+		dst[1]=gd_fnv1a(error.as_slice().take(n))
+		return true
+	if status.code!=0 or not state.ready or state.tools!=67 or state.count!=3: return false
+	dst[0]=as_u64(state.tools)
+	for i in 0..<state.tools:
+		let at=1+4*i
+		let shape=gds_shape_read(graph:, words:, shape: as_u32(tools[3*i+1]))
+		let path=tools[3*i+2]
+		dst[at]=tools[3*i]
+		dst[at+1]=shape.id
+		dst[at+2]=path>>32
+		dst[at+3]=gd_fnv1a(text.tail(as_u32(path)).take(as_u32(path>>32)))
+	for i in 0..<3:
+		if not gc_listing_type(state:, edit rows:, index: i, edit item:): return false
+		if item.role!=i+2 or item.path!=shapes[2*i+1]: return false
+		if (item.probe==11)!=(i==0): return false
+	if gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words:, item:): return false
+	return not gc_listing_type(state:, edit rows:, index: 3, edit item:)
+
+@export_abi
+pub fn gc_listing_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=154 or dst.len!=273: return false
+	var graph=gds_graph()
+	var words: FixedArray[u64,1024]=fixed_new()
+	var shapes: FixedArray[u64,8]=fixed_new()
+	var keys: FixedArray[u64,64]=fixed_new()
+	var text: FixedArray[u8,1024]=fixed_new()
+	var data: FixedArray[u8,512]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	var used: u32=0
+	var pos: u32=0
+	for i in 0..<4:
+		let size=gc_listing_unpack(src: src.tail(pos), edit data: data.as_mut_slice())
+		if size>512: return false
+		pos+=1+(size+7)/8
+		let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: data.as_slice().take(size), names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(0))
+		if s.code!=0: return false
+		let n=gc_listing_unpack(src: src.tail(pos), edit data: text.as_mut_slice().tail_mut(used))
+		if n==4294967295: return false
+		shapes[2*i]=as_u64(s.shape)
+		shapes[2*i+1]=(as_u64(n)<<32)|as_u64(used)
+		used+=n
+		pos+=1+(n+7)/8
+	if pos>=src.len or src[pos]!=64: return false
+	pos+=1
+	for i in 0..<64:
+		let n=gc_listing_unpack(src: src.tail(pos), edit data: text.as_mut_slice().tail_mut(used))
+		if n==4294967295: return false
+		keys[i]=(as_u64(n)<<32)|as_u64(used)
+		used+=n
+		pos+=1+(n+7)/8
+	if pos!=src.len: return false
+	for i in 0..<3:
+		var at: u32=0
+		if i!=0: at=267+2*i
+		if not gc_listing_run(mode: i, graph:, words: words.as_slice(), shapes: shapes.as_slice(), keys: keys.as_slice(), text: text.as_slice().take(used), edit dst: dst.tail_mut(at)): return false
+	return true
+
+@export_abi
+pub fn test_gc_listing_retries() -> bool:
+	facets no_gc, fuel
+	var graph=gds_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	let wire=b"\x0f\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(0))
+	if s.code!=0: return false
+	var normal=gc_listing_item(i: 2, shape: s.shape, path: 4294967296)
+	normal.keys=1
+	var state=gc_listing_empty()
+	var rows: Arena[GcListedType]=arena_new(0)
+	var check: FixedArray[u64,4]=fixed_new()
+	var tools: FixedArray[u64,6]=fixed_new()
+	var keys: FixedArray[u64,1]=fixed_new()
+	let decoded=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: wire)
+	if decoded.code!=0: return false
+	for i in 0..<7:
+		var item=normal
+		if i==0: item.role=1
+		if i==1: item.role=5
+		if i==2: item.role=3
+		if i==3: item.probe=1
+		if i==4: item.shape=1000
+		if i==5: item.keys=4294967295
+		if i==6: item.shape=decoded.shape
+		if gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words: words.as_slice(), item:): return false
+		if state.count!=0 or rows.len!=0 or state.tools!=0: return false
+	if gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice().take_mut(3), graph:, words: words.as_slice(), item: normal): return false
+	if not gc_listing_add(edit state:, edit rows:, edit check: check.as_mut_slice(), graph:, words: words.as_slice(), item: normal): return false
+	state.tools=1
+	keys[0]=4294967297
+	if gc_listing_export(edit state:, edit rows:, check: check.as_slice(), keys: keys.as_slice(), text: b"xk", edit tools: tools.as_mut_slice()).code!=8: return false
+	if state.ready: return false
+	state.tools=2
+	for i in 0..<5:
+		var width: u32=6
+		var n: u32=1
+		keys[0]=4294967297
+		if i==0: width=5
+		if i==1: n=0
+		if i==2: keys[0]=4294967299
+		if i==3: keys[0]=8589934593
+		let result=gc_listing_export(edit state:, edit rows:, check: check.as_slice(), keys: keys.as_slice().take(n), text: b"xk", edit tools: tools.as_mut_slice().take_mut(width))
+		if i<4 and (result.code!=8 or state.ready): return false
+	if not state.ready or tools[3]!=5 or tools[4]!=as_u64(s.shape) or tools[5]!=keys[0]: return false
+	return gc_listing_export(edit state:, edit rows:, check: check.as_slice(), keys: keys.as_slice(), text: b"xk", edit tools: tools.as_mut_slice()).code==8
+
+@export_abi
+pub fn test_gc_listing_empty() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcListedType]=arena_new(0)
+	var state=gc_listing_empty()
+	var empty: FixedArray[u64,1]=fixed_new()
+	var tools: FixedArray[u64,1]=fixed_new()
+	let result=gc_listing_export(edit state:, edit rows:, check: empty.as_slice().take(0), keys: empty.as_slice().take(0), text: b"", edit tools: tools.as_mut_slice().take_mut(0))
+	return result.code==0 and state.ready and state.count==0 and state.tools==0

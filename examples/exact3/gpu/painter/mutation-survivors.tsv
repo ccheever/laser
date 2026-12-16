@@ -6,7 +6,7 @@ blur.lsrk	39	<=	<	At equality the subtraction yields exactly zero, also the earl
 cache.lsrk	10	<	<=	A successful insertion needs at least one five-word shelf after the five-word header. The first possible entry is 10. Codes 0 through 3 are below either threshold.
 cache.lsrk	36	and	or	Both initialized bank loans have at least the five header words required by the public contract. On that domain both comparisons are true. The weaker precondition would admit invalid caller loans.
 clip.lsrk	77	>	>=	An extra same-row interval ending at or before s.x intersects no pixels and cannot advance pos past s.x. Sorted later intervals remain visible.
-clip.lsrk	143	>	>=	At equality only one stack word remains. The following size check rejects every nonempty snapshot because it also needs its length footer.
+clip.lsrk	89	c.offset==gp_solid	false	A solid clip gives 255 from gp_at. (a*255+127)/255 truncates to a for every byte, and gp_run merges consecutive solid pixels into the same span.
 color.lsrk	17	>	>=	At opacity 1 the extra assignment writes the identical positive one.
 copies.lsrk	93	>	>=	At equal unsigned y coordinates the conditional assignment is the identity.
 driver.lsrk	56	>	>=	At needed = 1048576 the rounded reservation consumes all space. The zero-mask case returned earlier, so the final comparison also rejects.

@@ -1,0 +1,39 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "files": {
+    "answers.lsrk": "06b1760d893debb1fba4fc40f37712912bcb75b64800349e8508b195e736e0c0",
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "components.lsrk": "de0291a0ae45af78e9ece935c6e78f1f19a4f93c5c7684f5453552fa4fa4c538",
+    "fault.py": "7d0178d6e2ff5796c5ca79958e6dceafa1a70a7e69daf80556c52346d0b703a8",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "index.lsrk": "1ee85cd4d1c56d85379a033ab2ce055c4d96bc8d3769ad992efeae875938b3db",
+    "levels.lsrk": "17daf834f10332169af93b12d87f95328656c04a351bb41e83ea1f1e16324436",
+    "order": "760930740fd91f1b87fd53565503f16371f58be409472a138697ddc14845b7af",
+    "queries.lsrk": "17b878c0bf4e7fa77dee5f4be08a70b4b61aac49ed5e97190887875cf014c6e5",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vectors": "4d0b1cb5448a3ab5fae9f569b7925a6f731e414f0423252a9a3c17b746ece091",
+    "wasm.js": "d6ac69ec1c0c3fd30b85564a946aa1a80ef272fe3037288b9121a7eb204977ca",
+    "words.lsrk": "9472f826ec002e95a9f10a2abe66f3af52cad9fc5c4c0c5e7bf642206122b12b"
+  },
+  "command": [
+    "kmutate",
+    "components.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py fast",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--out",
+    "$LOG"
+  ],
+  "sha256": "8ea89eb4fa319c67bb49c5e9624b556ef7e440e6b8b4f52c86b1d226ded26680",
+  "seeded": 40,
+  "refused": 40
+}

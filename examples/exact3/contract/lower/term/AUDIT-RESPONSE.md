@@ -52,7 +52,7 @@ through every exported entry point, then runs `private.lsrk`. Stage 2
 rebuilds each stage-1 survivor natively and runs `cargo test -p
 contract-lower` through the adapter. A fault both stages accept must be
 listed in `mutation-survivors.tsv` with the reason the program is the
-same, or the check fails. Totals for this run: TBD.
+same, or the check fails. In this run kmutate seeded 486 faults. Stage 1 refused 452, stage 2 refused 2 (code.lsrk 229 and 334, which act only under cfg(test) seeds), 3 timed out (two in tables.lsrk, one in graph.lsrk), 29 matched the tsv, and none was unexplained. An earlier run on the same compiler found one unexplained fault, inputs.lsrk:58. The new `tabs_style_ids` contract refuses it, and the check was run again from the start (research.md).
 
 To refuse the survivors of the earlier sweeps, the following were added:
 
@@ -82,11 +82,11 @@ To refuse the survivors of the earlier sweeps, the following were added:
 - Q1c and Q1d: the admission predicate returns Rust's answer;
 - Q1e: `coverage` returns the default.
 
-Each run must either fail a test or leave the K entry point unreached in the call trace. The unmodified run must reach all 16 K entry points (R9). `oracle/adapter_surface.rs` compares every public query with Rust's recorded answers on the plan cases. Q1a and Q1b now fail TBD tests; Q1c to Q1e are caught by the trace.
+Each run must either fail a test or leave the K entry point unreached in the call trace. The unmodified run must reach all 16 K entry points (R9). `oracle/adapter_surface.rs` compares every public query with Rust's recorded answers on the plan cases. In this run Q1a and Q1b each fail `public_queries_match_rust`, Q1c fails `render_switch_and_admission`, and Q1e fails `public_queries_match_rust` and `callback_nesting_remedy_names_the_followup_analysis`. Q1d returns exactly Rust's answer, so no test can fail; the trace shows its entry unreached, while the unmodified run reaches all 16.
 
 ### AUDIT F5 / AUDIT-2 F3: private math instead of `base/libm`
 
-`f376d388b` vendored `base/libm/integral.lsrk` and `remainder.lsrk`. `cl_term_rem` calls `base_fmod`, and `cl_term_trunc`/`cl_term_round` call `base_trunc`, `base_floor` and `base_ceil`. Today `check.sh` reports both files equal to snapshots 005, 006 and 007, the newest (R13). The `oracle/math` crate compares K's fmod, trunc, floor and ceil bit for bit with Rust linked to `libm` 0.2.16 on at least 1,000,000 inputs each. It also records differences against the platform library (R8). Counts: TBD.
+`f376d388b` vendored `base/libm/integral.lsrk` and `remainder.lsrk`. `cl_term_rem` calls `base_fmod`, and `cl_term_trunc`/`cl_term_round` call `base_trunc`, `base_floor` and `base_ceil`. Today `check.sh` reports both files equal to snapshots 005, 006 and 007, the newest (R13). The `oracle/math` crate compares K's fmod, trunc, floor and ceil bit for bit with Rust linked to `libm` 0.2.16 on at least 1,000,000 inputs each. It also records differences against the platform library (R8). In this run each function had 1,009,216 inputs, all bit-equal to `libm`, with 0 differences against the platform.
 
 ## Gaps in the evidence
 
@@ -96,11 +96,11 @@ The lead's `contract/lower/coverage.csv` no longer lists any `termination` path 
 
 ### AUDIT-2 F6: no 1M generator
 
-`check.sh` runs `plans --generated`. It builds 1,000,000 admitted plans from seed `0x9e3779b97f4a7c15` and compares Rust with K through seven entry points per plan: `check_new`, `check_warnings`, `check_with_render_bindings`, `bounds`, `plan_warnings`, `plan_warnings_mapped` and `append_warnings`. It also checks a million byte strings against `plan_utf8`. It prints the first differing input and fails. This run: TBD.
+`check.sh` runs `plans --generated`. It builds 1,000,000 admitted plans from seed `0x9e3779b97f4a7c15` and compares Rust with K through seven entry points per plan: `check_new`, `check_warnings`, `check_with_render_bindings`, `bounds`, `plan_warnings`, `plan_warnings_mapped` and `append_warnings`. It also checks a million byte strings against `plan_utf8`. It prints the first differing input and fails. This run compared 1,000,000 plans and 1,000,000 byte strings (935,006 invalid UTF-8) with no difference.
 
 ### AUDIT F6: no native `laser test` (environment)
 
-On this machine `laser test` links. The parity suite (TBD tests) and `private.lsrk` ran native -O3, ASan/UBSan and Pilot.
+On this machine `laser test` links. The parity suite ran 237 tests (142 plans, 62 admission limits and the 33 private tests) on native -O3, ASan/UBSan and Pilot, and all 237 passed.
 
 ### Inputs the auditor tried
 
@@ -112,4 +112,4 @@ The auditor's 80 targeted cases became vectors where they named a class the chec
 
 ## Coverage after this response
 
-See `coverage.csv`, whose notes name what each row's checks cover. Rows: TBD after the run.
+All nine rows are at rung 3: six sources `complete` (3,045 lines) and three test files `replayed` (644 lines). Each row's notes name what covers it. The rows that named findings (termination.rs, code.rs and values.rs, previously `partial` at rungs 2, 1 and 2) were raised only after this run passed every stage.

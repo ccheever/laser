@@ -60,6 +60,45 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+### Lifetime of a column lookup
+
+The [typed lookup](oracle/identity/columns.rs) can return the original via, term or fallback reference within a shared Store borrow. The [minimal escaping client](oracle/identity/escape.rs) tries to return the result of `root.probe(2)` from a function that drops root. Rust rejects it with E0515. The combined check compiles this control against the pinned store with `--emit=metadata` and checks the diagnostic.
+
+The current hold stack lives in a column. Retaining a borrowed view of its own store across calls still needs a lifetime that the stack can express. Rebuilding a pointer from a numeric K column ID would not supply that lifetime. The live adapter keeps the caller's original roots. The [K loan reproducer](#loan) shows the separate restriction on returning a view.
+
+### Owner imports on 3214567e
+
+The new native identity client failed with `operations.lsrk: owner dependencies must contain only public records and imports`. A normal client imports these operations directly. See the minimal [provider](oracle/repro/owner_import/offset.lsrk) and [owner](oracle/repro/owner_import/table.lsrk). Run from this crate with a scratch output directory.
+
+```sh
+"$LASER" build oracle/repro/owner_import/table.lsrk --owner Table --release --lean --static-lib "$TMPDIR/table.a" --emit-abi "$TMPDIR/table-abi" --json
+```
+
+The minimal pair fails at the import on line 1 with the same diagnostic. Putting offset in the owner file passes with 1 of 1 sites approved. The combined driver resolves the public names, joins one copy of the provider and builds the generated binding in scratch. Direct function imports for owner builds would remove this join. Public records already work.
+
+K can retain the spelling and coordinates of a source location. Returning the original Rust reference requires a [typed table](oracle/identity/witness.rs). A live column borrow also needs its owning table and guard for the full lifetime of any derived reference. The new registry supplies stable keys for the locations and component types. It cannot extend a column borrow or dispatch a foreign codec.
+
+### Native owner binding generation invokes Rust on 3214567e
+
+Save this as `owner_min.lsrk`.
+
+```k
+owner Store:
+	count: u32=0
+
+	fn read_count() -> u32:
+		facets no_gc
+		return count
+```
+
+Run `"$LASER" build owner_min.lsrk --release --lean --json --owner Store --static-lib store_min.a --emit-abi store_min_abi` with a logging wrapper for `rustc` on PATH. Laser invokes `rustc --edition=2024 --crate-name laser_owner --crate-type=lib --emit=metadata`. Refusing that call reports `native K build: Rust binding failed to compile`. Omitting `--emit-abi` reports `native K build: missing --emit-abi directory`. A native owner export mode without host binding generation would let us produce that archive in a K-only build. For now we compile all owner declarations inside the joined K program and exercise the generated bindings separately in the full suite.
+
+### Importing the complete record set on 3214567e
+
+Run the two [status and progress files](#public-nested-records-and-sums) below through `"$LASER" check progress.lsrk`. I repeated this with just Done, Absent and the status field. The provider failed with `[LSR0203] Error line 4:1 (28..50): public record GsProgress needs a nonempty Copy layout with fixed-width numbers, bool or public record fields`. Importing it failed with `public symbol status.GsProgress cannot be imported into K because this declaration is outside the supported import surface`. A private GsStatus still works inside its defining module. A public sum with the declared variant order would allow GsProgress to cross the same boundary intact. Changing status to a numeric field would break the frozen interface.
+
+Every other record now crosses the boundary, including the formerly blocked nested declarations. The joined fragment still provides the sum and its enclosing record, the host ABI entry points and private implementation helpers. The new callback operations import GsHandle, GsSpan and GsProjection directly. The [generic and callback reproducers](#group-reproductions-on-2f0700f0) and [current results](#ownership-probes-on-the-current-compiler) explain why projected operations do not dispatch arbitrary Rust methods. The first callback test also used `out` as a local name and got `[LSR0002] expected binding name`. Renaming that local fixed the test.
+
 * The first isolated audit of base/page/lifecycle.lsrk raised `AssertionError: base/page/lifecycle`. The wrapper assumed every nested page source was an owner. It now selects the normal portable inputs for this file. The rerun rejected all 16 changes.
 * Calling gs_page_next from a refused load had been incidental to the previous clone path. A trace without that marker ended with `test result: ok. 1 passed`. The page rehash test uses the real scan. The tests now check this call and the new lifetime operations separately.
 
@@ -522,7 +561,24 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | src/sparse.rs, src/staging.rs, src/prepared.rs, src/indexed.rs, src/indexed/bands.rs | Entries return references into generic storage. Sorting, removal, settle and rollback invoke arbitrary Key, Ord, Clone, Default and Drop, including callbacks on live values. The supplied data index does not transport these Rust keys and references. No u64-only map is counted as their replacement. |
 | src/paged.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
 | examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
-| Remaining Rust test files | See the one-writer assignment for each in PLAN.md. They exercise the same retained features as their source groups. Selected fixtures and a passing integration run do not establish complete differential input coverage. The three input replays are tests/hash.rs, tests/lifecycle.rs and tests/tools.rs. The last includes a separate K trace and detected call omissions for every test. |
+| tests/dense.rs, tests/derive.rs, tests/paged_sound.rs | The 16, 9 and 2 native cases respectively reached K. Four additional cases need [Miri to reject invalid references](#expected-miri-refusals-through-the-store-abi). |
+| tests/common/padded.rs | This fixture supplies the padded row to tests/paged_cursor.rs and tests/paged_sound.rs. The second paged Miri case still needs that row. See [padded rows](#padded-and-pointer-bearing-rows) and the Miri reproducer below. |
+
+### Fallback negative control
+
+The [supplemental holds replay](holds/oracle/delivery/evidence.json) now supplies both literals to K. The original Rust-only test remains useful as a negative control in the combined suite.
+
+After a root check, take the executable path from the `Running tests/fallback.rs` line of `scratch/store-joined-check/integrated.log`. In the adapted store directory run
+
+```sh
+STORE_TEST_PROBE=trace "$fallback_binary" --test-threads=1 --nocapture --exact seeded_the_replaced_sentences_are_refused
+```
+
+The result is one pass and no `K_REACHED` line. At tests/fallback.rs:557 the test calls only its own Rust helper `names_both` and inspects the errors. The dash in [the holds plan](holds/oracle/cases.tsv) requires that result. Changing the test or adding an unrelated call would defeat the purpose of the control.
+
+### Example entry points
+
+For examples/limits.rs, start with the exported `hash_limit`. Both calls to `hash_large_shared_rows` retain typed rows across the hash. The [dynamic page pool](#dynamic-page-pool-on-wasm) and the [generic row](#generic) examples isolate the storage and type requirements. The native tests of the shared limit inputs do not execute these Wasm exports. For examples/paged_bars.rs, the first read loop keeps a slice from `read_page` and the first write loop holds a `write_page` guard while mutating each element. The [guard](#guard) and [loan](#loan) snippets isolate those requirements. A host driver would still have to measure the median of 11 samples using Instant and the original Vec baseline.
 
 ## Group reproductions on 2f0700f0
 
@@ -581,19 +637,19 @@ check loan.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
 
 ### Index
 
-The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. These gaps also prevent full replay of the band and arrival tests.
+The generic and call examples block arbitrary keys, comparison and fallible rebuild callbacks. The guard and loan examples apply to typed sparse leaves and indexed references. Returning handles alone changes the Rust caller contract. The band and arrival inputs now run through K with the typed storage in Rust.
 
 ### Holds
 
-The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The shape, fallback and lending suites require those typed contracts for complete replay.
+The guard and loan examples preclude storing the Rust row loan inside a movable K guard that remains valid while another operation replaces a page. The call example applies to typed equality and the refusal delivery hooks. Rust still controls drop during unwinding. The native shape and lending tests run across that boundary. See the separate fallback control above.
 
 ### Store
 
-The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. Full fallback, soundness, poison and store replay still require these operations.
+The generic, call and guard snippets apply to heterogeneous bundle insertion, callbacks, drop and fallback row ownership. See also the retained page and typed drop reproductions above. K chooses whether a binding is legal. Rust still supplies layout, class and reference counts, finds incoming edges, owns allocation and invokes typed code during replacement. The native tests exercise the K decisions in that arrangement. The Miri test still needs interpreter support.
 
 ### Save
 
-The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The remaining span and staging tests require execution of arbitrary user codecs. The limits example and tests also require dynamic Wasm allocation. The LaserArena reproducer applies to them.
+The generic and call examples apply to type-specific codecs and staged row moves. An incoming table retains typed pages across the operation, which also needs the drop and retained loan interfaces above. The span and staging tests exercise K with Rust codecs. The limits example also requires dynamic Wasm allocation. The LaserArena reproducer applies to them.
 
 ### Shortening a writable watch loan
 
@@ -619,7 +675,7 @@ The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending
 
 ### Paged
 
-The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example and the full replay of paged tests depend on these contracts.
+The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example depends on these contracts. The two deliberate Miri violations remain unverified.
 
 ### Padded and pointer-bearing rows
 
@@ -635,3 +691,27 @@ struct Borrowed {
 ```
 
 A borrowed Slice[u8] would assert that every byte of the object representation is initialized. It also loses the reference's provenance. A target-sized integer conversion cannot restore that provenance under the strict Miri checks in game/AGENTS.md. Keep the typed allocation and borrow in Rust until the owner supplies a typed layout or safe canonical encoding. The same boundary prevents handing owned values to an untyped byte copy. tests/common/padded.rs and the padded and zero-sized case in tests/paged_cursor.rs exercise this distinction.
+
+## Expected Miri refusals through the store ABI
+
+The [store witness](store/miri.json) at the integration merge now covers the current-copy alias from sound.rs in isolation. Four other Miri-only cases still need a working path through the affected operations. The following notes describe the earlier attempt through the native binding.
+
+The native Rust suites exclude five expected undefined-behavior tests under `cfg(miri)`. They are the current-copy alias in tests/sound.rs, the premature present bit in tests/derive.rs, the shared mutable slice in tests/dense.rs and both live-reader invalidations in tests/paged_sound.rs. The project runs deliberate violations under Miri. Running those violations in an ordinary native process cannot establish the required interpreter failure. The padded Data fixture also appears in the second paged counterexample.
+
+I tried the toolchain specified by game/scripts/miri, nightly-2026-08-21, against the generated binding after the root build. The shell initially reported `command not found: miri`. Invoking the toolchain's installed bin/miri directly resolved that. Save the following as miri.rs in scratch.
+
+```rust
+include!(env!("STORE_BINDINGS"));
+fn main() {
+    let mut layout = [0; 8];
+    let _ = ffi::gs_page_layout(64, 8, 8, u64::MAX, &mut layout).unwrap();
+}
+```
+
+Set STORE_BINDINGS to the generated store-joined-check/abi/store.rs. Run the toolchain's `miri --sysroot "$MIRI_SYSROOT" --edition 2021 miri.rs` with its matching Miri sysroot. On this Mac the first page layout call gives the following result.
+
+```
+error: unsupported operation: can't call foreign function `laser_gs_page_layout` on OS `macos`
+```
+
+This occurs before any incorrect reference use. The interpreter needs a way to execute the generated K library while preserving the provenance of its loans. The ledger withholds full-file credit for those four test binaries even after successful native replays. The native omission checks and the sanitizer build cannot establish the Miri verdict.

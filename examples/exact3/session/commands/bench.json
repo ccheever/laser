@@ -1,0 +1,254 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": {
+    "rung1": [
+      "$LASER --version",
+      "rustc --version",
+      "$LASER verify commands.lsrk --lean --target=native64 --json",
+      "$LASER verify commands.lsrk --lean --target=wasm32 --json",
+      "$LASER build commands.lsrk --release --lean --emit-abi . --static-lib libcommands.a"
+    ],
+    "rung2": [
+      "cargo build --offline --locked --release -p exact-session --message-format=json",
+      "rustc -O -Cpanic=abort --edition=2021 -Ldependency=deps --extern exact_session=deps/libexact_session.rlib --extern exact_engine_api=deps/libexact_engine_api-a63508e26fa7f52a.rlib --extern serde_json=deps/libserde_json-72e35738325ab023.rlib --extern exact_op=deps/libexact_op-c73d86c0261a82da.rlib --extern exact_diag=deps/libexact_diag-c1d18361db34aae0.rlib --extern exact_session_host=deps/libexact_session_host-f8807273b330c771.rlib vectors.rs",
+      "./vectors"
+    ],
+    "bench": [
+      "rustc -O -Cpanic=abort --edition=2021 -Ldependency=deps --extern exact_session=deps/libexact_session.rlib --extern exact_engine_api=deps/libexact_engine_api-a63508e26fa7f52a.rlib --extern serde_json=deps/libserde_json-72e35738325ab023.rlib --extern exact_op=deps/libexact_op-c73d86c0261a82da.rlib --extern exact_diag=deps/libexact_diag-c1d18361db34aae0.rlib --extern exact_session_host=deps/libexact_session_host-f8807273b330c771.rlib bench.rs -Lnative=. -lstatic=commands",
+      "./bench",
+      "./bench rust",
+      "./bench k",
+      "./bench k",
+      "./bench rust",
+      "./bench rust",
+      "./bench k",
+      "./bench k",
+      "./bench rust",
+      "./bench rust",
+      "./bench k",
+      "./bench k",
+      "./bench rust",
+      "./bench rust",
+      "./bench k",
+      "./bench k",
+      "./bench rust",
+      "./bench rust",
+      "./bench k",
+      "./bench k",
+      "./bench rust"
+    ]
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "number.lsrk": "007",
+    "text.lsrk": "007",
+    "fields.lsrk": "007"
+  },
+  "rung1": {
+    "native64": {
+      "approved": 158,
+      "residual": 19
+    },
+    "wasm32": {
+      "approved": 158,
+      "residual": 19
+    }
+  },
+  "vectors": 648,
+  "bench": {
+    "workload": "captured clock walk",
+    "fields": [
+      "walks",
+      "turns",
+      "input_row_bytes",
+      "rust_ns",
+      "k_ns",
+      "control_ns",
+      "sum"
+    ],
+    "raw": [
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        8645537.0,
+        34233455.0,
+        11694203.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        12038620.0,
+        24891442.0,
+        11662245.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        10205449.0,
+        30054793.0,
+        17014219.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        13493674.0,
+        28821011.0,
+        10078618.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        7683594.0,
+        24423591.0,
+        4941197.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        7125795.0,
+        15361157.0,
+        6099745.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        18057965.0,
+        44480616.0,
+        17793087.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        14097961.0,
+        49488053.0,
+        21511880.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        16076752.0,
+        44882709.0,
+        19617627.0,
+        150000.0
+      ],
+      [
+        200000.0,
+        16.0,
+        3584.0,
+        11193382.0,
+        14751763.0,
+        6051073.0,
+        150000.0
+      ]
+    ],
+    "extra_heap_bytes_by_inspection": [
+      0,
+      0
+    ],
+    "process_peak_kib_before_after": {
+      "rust": [
+        [
+          2280,
+          2348
+        ],
+        [
+          2316,
+          2384
+        ],
+        [
+          2260,
+          2328
+        ],
+        [
+          2292,
+          2360
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2292,
+          2360
+        ],
+        [
+          2260,
+          2328
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2280,
+          2348
+        ],
+        [
+          2292,
+          2360
+        ]
+      ],
+      "k": [
+        [
+          2276,
+          2344
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2268,
+          2336
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2284,
+          2352
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2296,
+          2364
+        ],
+        [
+          2292,
+          2360
+        ],
+        [
+          2292,
+          2360
+        ]
+      ]
+    }
+  }
+}

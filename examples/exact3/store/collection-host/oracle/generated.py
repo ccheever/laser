@@ -1,7 +1,7 @@
 """Differential replay of generated frames against both stateful engines."""
 import json
 from pathlib import Path
-from bypass import reject_bypasses
+from bypass import reject_bypasses, substitute_answers
 from native import dependencies
 
 
@@ -35,7 +35,7 @@ def differential(d,run,rustc,env,root,libs):
     result=compare(d,run,rustc,env,root,libs,rounds)
     result["adapter_faults"]=adapter_faults(d,run,rustc,env,libs)
     result["rejected_bypasses"]=reject_bypasses(d,run,rustc,env,root,libs)
-    result["adapter_calls"]=adapter_calls(d,run,rustc,env,libs)
+    result["adapter_calls"],result["adapter_outputs"]=adapter_calls(d,run,rustc,env,libs)
     assert set(result["rejected_bypasses"]) <= set(result["adapter_calls"])
     release=Path(env["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release"
     for name,file in [("canonical","exact_collection_host.wasm"),("slab","examples/projected_collection.wasm")]:
@@ -99,13 +99,33 @@ def adapter_calls(d,run,rustc,env,libs):
     # The bindings put the closing brace at the indentation of the
     # signature. Restrict instrumentation to FFI and owner methods.
     wrapper=re.compile(r"^(?P<i> *)pub fn (?:r#)?(?P<name>ch_\w+|create|push|control|drive|packet|copy|ticket)\(.*?\) -> (?P<ty>Result<[^\n]+>) \{\n(?P<body>.*?)^(?P=i)\}",re.M|re.S)
+    changes={
+        "ch_record_schema":'if crate::fault("ch_record_schema") { dst[0]^=128; }',
+        "ch_schema":'if crate::fault("ch_schema") { spec[0]=0; }',
+        "ch_bare":'if crate::fault("ch_bare") { dst[0]^=1; }',
+        "ch_source":'if crate::fault("cancel") && op==6 {return Ok(41);}',
+        "ch_reply":'if crate::fault("ch_reply") { dst[0]^=128; }',
+        "ch_reason":'if crate::fault("ch_reason") {return Ok(6);}',
+        "ch_lifetime":'''if op==24 && crate::fault("open") {return Ok(51);}
+            if op==26 && crate::fault("end") {return Ok(0);}
+            if op==27 && phase==2 && crate::fault("reclaim") {return Ok(1);}''',
+        "ch_batch_result":'if crate::fault("ch_batch_result") {commit[1]^=1;}',
+        "ch_view_finish":'''if command==7 && crate::fault("receipt") {dst[0]^=128;}
+            if command==15 && crate::fault("take") {return Ok(50);}''',
+        "ch_lease":'if crate::fault("ch_lease") {return Ok(0);}',
+        "ch_price":'if crate::fault("ch_price") {dst[0]^=1;}',
+        "ticket":'if crate::fault("ticket") {return Ok(123);}',
+        "push":'if crate::fault("push") {self.control(index,0)?;}',
+        "create":'if crate::fault("create") {self.control(index,0)?;}',
+        "control":'if crate::fault("control") {self.push(index,0,123,&[42])?;}',
+    }
     def trace(m):
         name=m["name"]
         before=m[0][:m.start("body")-m.start()]
         return before+f'''    let result=(|| -> {m["ty"]} {{
 {m["body"]}
     }})();
-    if result.is_ok() {{ crate::returned("{name}"); }}
+    if result.is_ok() {{ crate::returned("{name}"); {changes.get(name,"")} }}
     result
 }}'''
     original={key:env[key] for key in ["K_SOURCE","K_QUEUE"]}
@@ -114,10 +134,35 @@ def adapter_calls(d,run,rustc,env,libs):
             copy=d/(key+".rs")
             copy.write_text(wrapper.sub(trace,Path(path).read_text()))
             env[key]=str(copy)
-        run(*rustc,"oracle/generated.rs",*dependencies(libs),'--cfg','target_arch="wasm32"',
+        # Also inject the actual call-then-encode bypass from review B1
+        # inside Source::read in a temporary build of the adapter.
+        import shutil
+        work=d/"effects"
+        work.mkdir(exist_ok=True)
+        shutil.copytree("oracle/adapter",work/"adapter",dirs_exist_ok=True)
+        for file in ("generated.rs","calls.rs"):
+            shutil.copyfile("oracle/"+file,work/file)
+        path=work/"adapter/source.rs"
+        text=path.read_text()
+        anchor="0 => frame(&SCHEMA,"
+        assert text.count(anchor)==1
+        path.write_text(text.replace(anchor,'''0 if std::env::args().nth(2).as_deref()==Some("B1") => {
+                let resume=self.0.resume(id).map_err(remedy)?;
+                let _=frame(&SCHEMA,&resume);
+                encode(&SCHEMA,&resume).map_err(|_| error(52))
+            },
+            '''+anchor))
+        substitute_answers(work/"adapter")
+        run(*rustc,work/"generated.rs",*dependencies(libs),'--cfg','target_arch="wasm32"',
             "-Aexplicit_builtin_cfgs_in_flags","--cfg","ch_calls","-L",d,"-lstatic=q","-lstatic=source","-o",d/"calls")
     finally:
         env.update(original)
     result=dict(map(json.loads,run(d/"calls","--calls").splitlines()))
-    print("traced adapter paths",len(result),flush=True)
-    return result
+    effects=dict(map(json.loads,run(d/"calls","--effects").splitlines()))
+    assert result.keys() <= effects.keys()
+    for entry in [*effects,"B1"]:
+        log=run(d/"calls","--effects",entry,reject=True)
+        method="source.read" if entry=="B1" else entry
+        assert "discarded K output in "+method in log,log
+    print("traced adapter paths",len(result),"output substitutions rejected",len(effects),"plus B1",flush=True)
+    return result,dict(entries=len(effects),refused=len(effects),changes=effects,B1="refused")

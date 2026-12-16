@@ -1,4 +1,5 @@
 """Summarize successful gates and preserve failed integration checks."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -89,4 +90,10 @@ data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER
               additional_native=read('native.log').splitlines(), refused=len(mutations),
               mutations=[m['name'] for m in mutations]),
     '3': integrated})
+mask = int(re.search(r'runtime substituted mask (\d+)', read('native.log'))[1])
+data['runtime_substituted'] = [i for i in range(64) if mask & (1 << i)]
+# Bind the gate to the current K, tests, vendored snapshot and named fault suite.
+manifest = json.loads(Path('oracle/round4/inputs.json').read_text())
+data['mutation_inputs_sha256'] = hashlib.sha256(json.dumps(
+    {k: manifest[k] for k in ('compiler_pin', 'inputs', 'named')}, sort_keys=True).encode()).hexdigest()
 (s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')

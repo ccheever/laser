@@ -12,8 +12,8 @@
     "if planar: t.z=1.0"
   ],
   [
-    "ps_min(a: a.lo.x",
-    "ps_max(a: a.lo.x"
+    "gm_min(a: a.lo.x",
+    "gm_max(a: a.lo.x"
   ],
   [
     "far+one",
@@ -342,5 +342,25 @@
   [
     "state[2]=owner",
     "state[2]=receipt+1"
+  ],
+  [
+    "pub fn gm_min(a, b: f32) -> f32:\n\tif a==b:",
+    "pub fn gm_min(a, b: f32) -> f32:\n\tif a!=a: return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))\n\tif a==b:"
+  ],
+  [
+    "pub fn gm_max(a, b: f32) -> f32:\n\tif a==b:",
+    "pub fn gm_max(a, b: f32) -> f32:\n\tif a!=a: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))\n\tif a==b:"
+  ],
+  [
+    "let advance=tag==1 and moving",
+    "let advance=tag==1 or moving"
+  ],
+  [
+    "if ids.len>=n:",
+    "if ids.len>n:"
+  ],
+  [
+    "if moving: return PS_NONE|as_u64(n)",
+    "if moving: return as_u64(n)"
   ]
 ]

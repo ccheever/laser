@@ -24,10 +24,14 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 595 lines of Rust, Python and JavaScript, including 280 Rust lines. The adapter has 175 additional lines including its installation scripts. The committed vectors and contract probes occupy 924 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 777 lines of Rust, Python and JavaScript, including 298 Rust lines. The adapter has 175 additional lines including its installation scripts. The committed vectors and contract probes occupy 924 lines. These counts exclude generated bindings. None count as ported code.
 
 CtTurn embeds the rover fields in fields.lsrk. The World adapter loans those fields to ct_turn. K merges input, advances mood and publishes the updated rover. The launcher gets its constant title from K at build time.
 
 CtDraw holds the global presentation cursor and requests solids, emission or a local lamp. The per-rover request uses its own query and can run when the engine skips the global scope.
 
 Generated terrain, exposure and lamp calculations compare exact f32 bits including signed zero. Arithmetic NaNs compare by class under WORKAROUNDS R4. Copying an emission channel preserves all bits including the payload of a NaN.
+
+## Audit checks
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the rerun and limits. The full check verifies the installed Rust bodies against oracle/entries.json and compiles one bypass per entry. After changing an adapter, review each changed body before updating its SHA-256 digest. The behavioral comparisons run independently. Use `./check.sh replay` for the committed K vectors alone. On macOS without Metal the default check announces the skipped Rust comparison and runs the K stages without replacing the integration evidence.

@@ -18,18 +18,40 @@ SimpleTree specialize to the corresponding concrete operation.
 
 Run `./check.sh` from this directory with the environment below.
 Use `./check.sh build` for just the two Lean gates and release builds,
-`./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
-for a separate kmutate pass. The audit samples two generated faults from
-each implementation file and each K file in oracle/adapter. Increase
-TREE_FAULTS for a wider sample. The audit preserves kmutate's nonzero
-exit on any survivor, including the equivalent comparisons
-listed in mutation-survivors.tsv. Compare the sampled sites and results
-with oracle/audit.tsv. A content hash avoids rerunning an identical passing replay within the
-audit. The main gate always regenerates Rust observations and compares
+`./check.sh bench` for the paired scan samples and
+`./oracle/audit.sh tree.lsrk` for a separate sweep of that file.
+Supply only changed implementation files. The audit runs kmutate
+with seed 5, at most 40 faults and two jobs. It first compiles only the
+K declarations used by the selected tests, including any harvested
+vectors they read. A passing copy then runs the full fixed-vector
+replay and limits cases. Both stages must pass on the unchanged copy.
+
+Before adding follow-up tests, collect a run with
+`python3 -B oracle/receipts.py collect "$CARGO_TARGET_DIR/tree-audit" tree.lsrk`.
+Use a fresh output directory for each run. Keep the resulting receipt.json
+outside the checkout. The combine command accepts those JSON paths
+and writes oracle/audit.tsv and oracle/audit-inputs.json. Each row
+records the original verdict. The check verifies the file hashes and
+reconstructs the mutant from its actual replacement line. It counts
+a cached refusal only with matching compiler pin, scripts, Rust answers,
+shared and vendored K, and the same executable K input. Any changed
+full suite invalidates a full-stage result. The focused stage checks the
+hash of its own complete joined declarations, including test bodies.
+The old pin-only records in oracle/audit-legacy.tsv remain historical.
+Each survivor needs a replayed witness in oracle/receipts.py or a reason
+in mutation-survivors.tsv. The main gate always regenerates Rust observations and compares
 them with the committed vectors. It writes answers.txt, reach.tsv and
 evidence.json under `$CARGO_TARGET_DIR/layout-tree`. Compare these outputs
 with the committed copies before publishing a refresh. The lead runs in
 a disposable copy without evidence.json and gets a fresh file there too.
+
+For an additional host-side cursor comparison after either build,
+keep the same CARGO_TARGET_DIR and set RUST_TREE. Run
+`python3 -B oracle/frames.py` from this directory. The probe includes
+the original children.rs and the projected cursor in separate modules
+so it can seed the private index on both. It checks out-of-range reads
+on a small tree. The K replay independently supplies successful reads
+at the same positions and checks the resulting absolute ordinals.
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
 K_PIN as in the pinned compiler environment. The build mode needs no
@@ -77,8 +99,15 @@ The parent uses the reference loops at the end of undo.lsrk to check
 the shared child operation. The module build links the implementation
 in journal.lsrk in their place. See NOTES.md for the two call forms.
 
-The typed job still assembles BoxStyle and TextStyle values, computes
-anonymous styles and runs parts of the high-level insertion, mutation,
+For raw and nested BoxChildren walks, la_tree_frame_open converts the
+absolute u64 position to one relative edge. Pass the eight-word loan to
+la_box_children_request and la_box_children_step. la_tree_frame_finish
+returns the next absolute index and any pushed frame. The initial text
+position is u64::MAX. An inline measured cursor uses Rust's u32::MAX
+end marker. The compact API remains available for packed sibling slices.
+
+K selects the display and writing of an anonymous style. The typed
+job caches the result, assembles BoxStyle and TextStyle and runs parts of the high-level insertion, mutation,
 classification and removal bodies. The linked calculation table keeps seven u32 words
 per live expression. A Rust reference view is populated from the K
 read operation. Pop removes one row per transaction charge. Each slot
@@ -129,8 +158,9 @@ The method probe separately arms a named K entry for each LayoutTree
 and TreeMutations method. The probe must fail if the expected entry is
 skipped during that one invocation. A rollback comparison replays a
 63-edge chain under one credit per poll. The bitmap comparison wraps
-the pinned Rust planner in its own module and compares pending edits
-over 200,000 seeded inputs. The Unicode test compares upper and lower
+the pinned Rust planner in its own module and compares pending edits,
+each budgeted poll and the resulting words over 500,000 seeded inputs,
+24 edge cases and 52 production-path appends. The Unicode test compares upper and lower
 case mappings and string escaping for every scalar against the pinned Rust standard library.
 
 The seeded text generator covers all six white-space rules, controls,

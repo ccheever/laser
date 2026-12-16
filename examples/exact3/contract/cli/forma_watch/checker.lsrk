@@ -1,0 +1,159 @@
+// Private session storage starts zeroed. Header: verdict count, done count,
+// worker present, sent present, sent Job ID. Then 64 (key, print, verdict)
+// triples and growable (key, verdict) pairs. Equality of IDs is structural.
+const CLI_FW_KEYS: u32=197
+const CLI_FW_UNKNOWN: u32=1
+const CLI_FW_PASSED: u32=2
+const CLI_FW_FAILED: u32=3
+
+fn cli_fw_find(s: Slice[u32], key: u32) -> u32:
+	facets fuel
+	for i in 0..<s[0]:
+		let at=CLI_FW_KEYS+2*i
+		if s[at]==key: return at
+	return 0
+
+fn cli_fw_verdict(s: Slice[u32], key: u32) -> u32:
+	let at=cli_fw_find(s:,key:)
+	if at==0: return 0
+	return s[at+1]
+
+fn cli_fw_put(edit s: Slice[u32], key, verdict: u32) -> bool:
+	var at=cli_fw_find(s:,key:)
+	if at==0:
+		at=CLI_FW_KEYS+2*s[0]
+		if s.len-at<2: return false
+		s[at]=key
+		s[0]+=1
+	s[at+1]=verdict
+	return true
+
+fn cli_checker_made(edit s: Slice[u32], key: u32) -> u32:
+	facets fuel
+	// Reserve before pruning. No structural change survives a short loan.
+	if s[0]>64:
+		var count: u32=0
+		for i in 0..<s[0]:
+			if s[CLI_FW_KEYS+2*i+1]==CLI_FW_FAILED: count+=1
+		var dst: u32=CLI_FW_KEYS
+		let n=s[0]
+		for i in 0..<n:
+			let at=CLI_FW_KEYS+2*i
+			if s[at+1]==CLI_FW_FAILED:
+				s[dst]=s[at]
+				s[dst+1]=CLI_FW_FAILED
+				dst+=2
+		s[0]=count
+	if cli_fw_verdict(s:,key:)==CLI_FW_FAILED: return 1
+	if not cli_fw_put(edit s:,key:,verdict: CLI_FW_UNKNOWN): return 4
+	return 1
+
+fn cli_fw_done(s: Slice[u32], key, fingerprint: u32) -> u32:
+	facets fuel
+	for i in 0..<s[1]:
+		let at=5+3*i
+		if s[at]==key and s[at+1]==fingerprint: return at
+	return 0
+
+fn cli_checker_poll(edit s: Slice[u32], key, fingerprint, job, outcome: u32) -> u32:
+	facets fuel
+	if outcome==0:
+		s[2]=0
+		s[3]=0
+		return 1
+	if outcome==CLI_FW_FAILED:
+		if not cli_fw_put(edit s:,key:,verdict: CLI_FW_FAILED): return 4
+	if s[3]!=0 and s[4]==job: s[3]=0
+	if outcome==1: return 1
+	// Repeated completions go to the back even when the cache is full.
+	var remove=cli_fw_done(s:,key:,fingerprint:)
+	if remove==0 and s[1]==64: remove=5
+	if remove!=0:
+		s[1]-=1
+		let end=5+3*s[1]
+		for i in remove..<end:
+			s[i]=s[i+3]
+	let at=5+3*s[1]
+	s[at]=key
+	s[at+1]=fingerprint
+	s[at+2]=outcome
+	s[1]+=1
+	return 1
+
+fn cli_checker_seen_failed(s: Slice[u32], key: u32) -> bool:
+	return cli_fw_verdict(s:,key:)==CLI_FW_FAILED
+
+fn cli_checker_seen_passed(s: Slice[u32], key: u32) -> bool:
+	return cli_fw_verdict(s:,key:)==CLI_FW_PASSED
+
+// The caller drains the receive channel before failed, busy and known.
+fn cli_checker_failed(s: Slice[u32], key: u32) -> bool:
+	return cli_checker_seen_failed(s:,key:)
+
+fn cli_checker_busy(s: Slice[u32]) -> bool:
+	return s[3]!=0
+
+fn cli_checker_known(edit s: Slice[u32], key, fingerprint, job, phase: u32) -> u32:
+	let verdict=cli_fw_verdict(s:,key:)
+	if verdict==0 or verdict==CLI_FW_PASSED: return 1
+	if phase==0: return 2
+	let at=cli_fw_done(s:,key:,fingerprint:)
+	if at!=0:
+		if s[at+2]!=CLI_FW_PASSED: return 0
+		let _=cli_fw_put(edit s:,key:,verdict: CLI_FW_PASSED)
+		return 1
+	if s[3]==0 or s[4]!=job:
+		if phase==1:
+			if s[2]==0: return 6
+			return 3
+		if phase==3:
+			s[2]=0
+			s[3]=0
+			return 0
+		s[2]=1
+		s[3]=1
+		s[4]=job
+	if verdict==CLI_FW_FAILED: return 0
+	return 1
+
+// 0/1 answer, 2 acquire job, 3 enqueue, 4 grow and retry, 5 malformed,
+// 6 start worker and enqueue. After a send resume with op 3 or 4.
+@export_abi
+pub fn cli_checker_step(edit s: Slice[u32], op, key, fingerprint, job: u32) -> u32:
+	if s.len<CLI_FW_KEYS: return 4
+	if s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+	if op==0: return cli_checker_made(edit s:,key:)
+	if op<=4: return cli_checker_known(edit s:,key:,fingerprint:,job:,phase: op-1)
+	if op<=8: return cli_checker_poll(edit s:,key:,fingerprint:,job:,outcome: op-5)
+	if op==9: return cli_fw_verdict(s:,key:)
+	if op==10:
+		if cli_checker_busy(s): return 1
+		return 0
+	if op==11:
+		if cli_checker_failed(s:,key:): return 1
+		return 0
+	if op==12:
+		if cli_checker_seen_passed(s:,key:): return 1
+		return 0
+	return 5
+
+// A panic has the same result as a build refusal. A race takes precedence.
+@export_abi
+pub fn cli_fw_build(before, after, passed: bool) -> u32:
+	if not before or not after: return 1
+	if passed: return CLI_FW_PASSED
+	return CLI_FW_FAILED
+
+// Enumerate the remaining pins when the session recycles its string IDs.
+// The worker holds its own independent clone of the submitted job.
+@export_abi
+pub fn cli_fw_pins(s: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return -2
+	if ids.len<s[0]+2*s[1]: return -1
+	for i in 0..<s[0]:
+		ids[i]=s[CLI_FW_KEYS+2*i]
+	for i in 0..<s[1]:
+		ids[s[0]+2*i]=s[5+3*i]
+		ids[s[0]+2*i+1]=s[6+3*i]
+	return as_i64(s[0]+2*s[1])

@@ -1,3 +1,4 @@
+from "types.lsrk" import IdpError, IdpTable
 // Range rows contain base, exclusive end, next, name start, byte length.
 // The caller supplies one uncommitted row at the tail.
 @export_abi

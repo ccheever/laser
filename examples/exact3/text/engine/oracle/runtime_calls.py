@@ -13,7 +13,10 @@ def instrument():
     text = binding.read_text()
     def insert(m):
         name = m[2]
-        return m[1]+"""
+        trace = ""
+        if name == "te_inline_update":
+            trace = '\n    if out_ret == -2 { println!("TE_INLINE_GROW"); }\n'
+        return m[1]+trace+"""
     static FIRST: std::sync::Once = std::sync::Once::new();
     FIRST.call_once(|| std::fs::write(concat!(env!("TMPDIR"),"/called/"""+name+""""), b"").unwrap());
 """
@@ -57,15 +60,25 @@ def extra(run,stock,staged,only_engine):
     traces=[]
     for root in [stock,staged]:
         lib=root/"text/engine/src/lib.rs"
+        linebreak = root / "text/engine/src/linebreak.rs"
+        body = linebreak.read_bytes()
         original=lib.read_bytes()
         try:
+            linebreak.write_bytes(body + (here / "oracle/token_probe.rs").read_bytes())
             lib.write_bytes(original+(here/"oracle/call_probe.rs").read_bytes())
             env=dict(os.environ,**(flags_for(only_engine) if root==staged else {}))
             log=run("cargo","test","--locked","--offline","-p","exact-text","--lib",
                     "te_witness_native","--","--nocapture",cwd=root,env=env)
             match,=re.findall(r"TE_NATIVE (\[[^\n]+\])",log)
+            assert "test linebreak::te_witness_native_tokens ... ok" in log
             traces.append(match)
+            if root == staged:
+                growth = log.count("TE_INLINE_GROW")
+                # The integrated collector now owns its stack in TeItemsOwner.
+                # The former Rust scratch buffer must never be extended.
+                assert growth == 0, growth
         finally:
             lib.write_bytes(original)
+            linebreak.write_bytes(body)
     assert traces[0]==traces[1]
-    return dict(values=len(json.loads(traces[0])),sha256=hashlib.sha256(traces[0].encode()).hexdigest())
+    return dict(values=len(json.loads(traces[0])),inline_extensions=growth,sha256=hashlib.sha256(traces[0].encode()).hexdigest())

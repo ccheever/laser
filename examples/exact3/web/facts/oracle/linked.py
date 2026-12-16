@@ -1,10 +1,11 @@
 """Rung 3 slice for facts: the pinned Rust tree with snapshot::navigation,
-address_check, address_payloads and baked_arms served by the joined K
+address_check, address_payloads, baked_arms and list_maximum served by the joined K
 archive, then the unmodified web test suite and its routes-check
 dependent, and the two baked_arrangement cases the suite ignores without
 the exact-web-bake executable. Then R9: for each address_payloads entry a
 build that skips K there must fail the routes-check suite, and for each
-baked_arms entry the web library tests or the baked_arrangement cases.
+baked_arms or list_maximum entry the web library tests (or, for
+baked_arms, the baked_arrangement cases).
 
 Usage: python3 -B oracle/linked.py JOINED_DIR WORK
 JOINED_DIR holds libwebjoined.a and webjoined.rs from `./check.sh joined`.
@@ -35,6 +36,7 @@ def patch(tree, work):
     shutil.copyfile(adapter/'address_check.rs', src/'address_check.rs')
     shutil.copyfile(adapter/'address_payloads.rs', src/'address_payloads.rs')
     shutil.copyfile(adapter/'baked_arms.rs', src/'baked_arms.rs')
+    shutil.copyfile(adapter/'list_maximum.rs', src/'list_maximum.rs')
     shutil.copyfile(adapter/'facts_k.rs', src/'facts_k.rs')
     shutil.copyfile('../shared/adapter/plan_view.rs', src/'shared_plan_view.rs')
     lib = src/'lib.rs'
@@ -125,6 +127,7 @@ def main():
     checks = [(e, ['-p', 'exact-web-routes-check'], 'exact-web-routes-check')
               for e in ('credential', 'control', 'seeds', 'attach')]
     checks += [(e, lib, 'exact-static-web') for e in ('mark', 'guard', 'branch')]
+    checks += [(e, lib, 'exact-static-web') for e in ('runtime', 'helpers', 'maximum', 'contains', 'visit')]
     checks += [(e+'-arrangement', ['-p', 'exact-static-web', '--test', 'baked_arrangement', '--', '--ignored'],
                 'baked_arrangement') for e in ('mark', 'guard', 'branch')]
     stage['bypass'] = {}

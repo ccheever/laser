@@ -1,0 +1,24 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "key": "086229f9cf5dd4cccc7c76ad9a0d9f2938d9f5998d4e88333132fd1aa05dbd3a",
+  "stage": "three arms in 4f2cac4236",
+  "rejected": [
+    "id",
+    "length",
+    "weight",
+    "range",
+    "entry",
+    "joint",
+    "clamp",
+    "search",
+    "cubic",
+    "rotation",
+    "step",
+    "mean",
+    "rest",
+    "nodes",
+    "missing",
+    "short-entry",
+    "joint-end"
+  ]
+}

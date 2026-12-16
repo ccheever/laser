@@ -1,0 +1,246 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "f03c69c8092226ef4c26438c800a2600d04e2dc589ba95932ae4ee36ee170f0a",
+  "rung1": [
+    {
+      "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
+      "approved": 224,
+      "residual": 109
+    },
+    {
+      "command": "laser build portable.lsrk --lean --release --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o products.wasm",
+      "approved": 917,
+      "residual": 145
+    }
+  ],
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+      "rustc --edition=2021 session.rs && ./session",
+      "rustc --edition=2021 --cfg test jobs.rs && ./jobs <fixture names>",
+      "rustc --edition=2021 oracle/paths.rs with exact_apple_tool",
+      "./paths",
+      "rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>",
+      "laser test replay.lsrk --json",
+      "node oracle/wasm.js products.wasm 521"
+    ],
+    "surveys": {
+      "directory.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "19d82731ee16b199255845a96139acdd084b8326e310751e858c9893e678b8c1",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "entries.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "bbef770f3d9159a35aae41f482e23136cbe3542d0ac256ab66527e1e7a3b1b14",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "build.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "15081d32c9190a1938a762e8aefd2137b0e4a4f3cbcf637379d216e22f026a2a",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "fixtures.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "b4524444fcb5fe2152e9ffd07aba8ea92d597ab31d6c89180fee800ba7eae1d3",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "identity.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "fe43b7b3cb77bbcecaf2232ec79d91c8376cc2332e6c8eb89eae53066db37a92",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "inputs.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "61f9dfa325a13d86756d6c754f730a2b18c6851d73bb09e168f6de8e7ad80e67",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "session.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "cb4a703c8ebf0e29fa51479b0c141ed369122e04c34cabd734b26405e54e1752",
+        "counts": {
+          "refused": 40
+        }
+      }
+    },
+    "build_vectors": {
+      "identity": 84,
+      "prebuild": 3,
+      "carrier": 3,
+      "target": 384,
+      "fixture": 560,
+      "archive": 256,
+      "output": 24
+    },
+    "session_vectors": 132,
+    "dispatch_vectors": 70,
+    "directory_vectors": 110,
+    "passed_per_arm": 521,
+    "arms": [
+      "optimized",
+      "sanitized",
+      "Pilot",
+      "Wasm32"
+    ],
+    "mutation_failures": {
+      "session.lsrk if styled: need+=7": 8,
+      "session.lsrk if exclusions[i]!=0": 1,
+      "inputs.lsrk if j[5]!=0": 3,
+      "build.lsrk if action==5": 2,
+      "build.lsrk or own==3": 1,
+      "build.lsrk if file==2": 1,
+      "fixtures.lsrk flags=flags|8192": 1,
+      "identity.lsrk if action==7:": 8,
+      "identity.lsrk b\"-origin\"": 52,
+      "identity.lsrk if identifier and resident:": 84,
+      "directory.lsrk present and not": 99,
+      "directory.lsrk if need>": 109,
+      "directory.lsrk name[0]==47": 44,
+      "entries.lsrk return not present or": 1,
+      "entries.lsrk action: 8,": 3,
+      "entries.lsrk if linked:": 42,
+      "entries.lsrk if failed: return 2": 24,
+      "entries.lsrk if (request&1024)!=0": 46
+    }
+  },
+  "rung3": {
+    "claimed": false,
+    "linked_library": {
+      "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
+      "approved": 1943,
+      "residual": 1204,
+      "sha256": "605f441b4900132385d42319808b603da3fa03906d02b785cd839d97db0bb070"
+    },
+    "entry_controls": {
+      "rows": 71,
+      "bypasses_refused": [
+        "build",
+        "build_app",
+        "build_app_from",
+        "build_image_field_probe",
+        "build_resident",
+        "build_resident_from",
+        "compile_app",
+        "compile_app_from",
+        "app_product",
+        "app_product_at",
+        "product_directory"
+      ],
+      "path_trials": 110,
+      "root_forbidden": 57
+    },
+    "comparison": {
+      "stock": [
+        {
+          "command": "cargo test --locked --offline -p exact-apple-tool --test origin_startup -- --test-threads=1",
+          "exit": 101,
+          "passed": 9,
+          "failed": [
+            "all_origin_seed_anchors_resolve_exactly_once"
+          ],
+          "ignored": 2,
+          "output": "---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+          "calls": {}
+        },
+        {
+          "command": "cargo test --locked --offline -p exact-apple-tool --lib -- build::origin_tests:: build::origin_product_tests:: tests::build_request_checks_the_plan_before_prebuilding --test-threads=1",
+          "exit": 0,
+          "passed": 29,
+          "failed": [],
+          "ignored": 6,
+          "output": "",
+          "calls": {}
+        },
+        {
+          "command": "cargo test --locked --offline -p exact-session-ios --lib -- resident_tests::caltrain:: --test-threads=1",
+          "exit": 0,
+          "passed": 4,
+          "failed": [],
+          "ignored": 3,
+          "output": "",
+          "calls": {}
+        }
+      ],
+      "linked": [
+        {
+          "command": "cargo test --locked --offline -p exact-apple-tool --test origin_startup -- --test-threads=1",
+          "exit": 101,
+          "passed": 9,
+          "failed": [
+            "all_origin_seed_anchors_resolve_exactly_once"
+          ],
+          "ignored": 2,
+          "output": "---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+          "calls": {
+            "at_products_need_root": 1,
+            "at_product_directory": 2
+          }
+        },
+        {
+          "command": "cargo test --locked --offline -p exact-apple-tool --lib -- build::origin_tests:: build::origin_product_tests:: tests::build_request_checks_the_plan_before_prebuilding --test-threads=1",
+          "exit": 0,
+          "passed": 29,
+          "failed": [],
+          "ignored": 6,
+          "output": "",
+          "calls": {
+            "at_build_preparing": 25,
+            "at_products_default": 50,
+            "at_app_product_at": 27,
+            "at_build_at": 28,
+            "at_products_inputs": 168,
+            "at_world_contacts": 28,
+            "at_products_finish": 28,
+            "at_build_resident_from": 1,
+            "at_build_app": 1,
+            "at_products_source": 2,
+            "at_products_source_policy": 7,
+            "at_products_admission": 10,
+            "at_recorded_canvas_check_plan": 4,
+            "at_products_bake": 3,
+            "at_products_prepare": 3
+          }
+        },
+        {
+          "command": "cargo test --locked --offline -p exact-session-ios --lib -- resident_tests::caltrain:: --test-threads=1",
+          "exit": 0,
+          "passed": 4,
+          "failed": [],
+          "ignored": 3,
+          "output": "",
+          "calls": {
+            "at_products_need_root": 2,
+            "at_product_directory": 4
+          }
+        }
+      ]
+    },
+    "prelayout_compile_only": {
+      "original": {
+        "command": "../prelayout original",
+        "exit": 0,
+        "output": ""
+      },
+      "seed": {
+        "command": "../prelayout seed",
+        "exit": 0,
+        "output": ""
+      }
+    }
+  }
+}

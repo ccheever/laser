@@ -10,15 +10,13 @@ for SCHEMA_FILE in "$@"; do
     export SCHEMA_FILE
     echo "$SCHEMA_FILE"
     trial=oracle/fault.py
-    attempts=3
+    attempts=8
+    fast="python3 -B oracle/fast.py"
     case "$SCHEMA_FILE" in
-        # Seed 1 changes the exclusive range token to invalid K once
-        # in each of these files. Keep the rejection and add a trial.
-        projection.lsrk|shared/module_schema.lsrk) attempts=4 ;;
-        shared/provider.lsrk|shared/local_build.lsrk) trial="oracle/providers.py fault"; attempts=1 ;;
+        shared/provider.lsrk|shared/local_build.lsrk) trial="oracle/providers.py fault"; attempts=1; fast="python3 -B $trial" ;;
     esac
-    kmutate "$SCHEMA_FILE" --root . --seed 1 --max "$attempts" --timeout 3600 --out "$SCHEMA_CACHE/$SCHEMA_FILE.tsv" \
-        --run "exec python3 -B $trial" || {
+    kmutate "$SCHEMA_FILE" --root . --seed 1 --jobs 2 --max "$attempts" --timeout 3600 --out "$SCHEMA_CACHE/$SCHEMA_FILE.tsv" \
+        --fast "exec $fast" --run "exec python3 -B $trial" || {
         python3 -B oracle/equivalence.py "$SCHEMA_CACHE/$SCHEMA_FILE.tsv" "$attempts"
     }
 done

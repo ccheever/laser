@@ -23,7 +23,7 @@ Reference tests drive the recording entry points in oracle/vectors.rs.
 All three builds compare bytes and refusals, including a one-byte-short
 destination before each successful write. The browser does no work here.
 
-## Documents
+## Packed documents
 
 K holds a temporary lowercase copy per HTML slice and a span arena per
 document. Map contents are opaque. The two surrounding slices validate
@@ -284,9 +284,9 @@ of the failing case and five complete suites, 95 tests each. See
 remains unexplained. No passing rerun changes its full-suite status.
 
 
-## Published diagnostic seam on compiler 3214567e
+## Earlier published diagnostic seam on compiler 3214567e
 
-The [current gate](evidence.json) passed 404 tests from 379 Rust
+The gate at 2995d1ca73 passed 404 tests from 379 Rust
 vectors and the supporting checks on each of Pilot, optimized native,
 sanitized native and Wasm. The generated differential ran one million
 cases for the ratchet, one million for each of seven policy entries,
@@ -308,17 +308,17 @@ pre-edit digests and retain the earlier compiler pin and results
 (223 of 226 refused). Each digest covers replay.lsrk and the staged
 imports in name order with zero separators after each filename and
 file body. The stored SHA-256 binds this digest to the sweep compiler
-pin. The replay_on field permits reuse only on the current pin. The
+pin. The old replay_on check allowed reuse across compiler changes. The
 combined 14-seed run failed 137 comparisons, including
 the parser prefix, helper selection and live-write changes.
 
 The pre-edit standalone build on the new compiler had 687 Lean
 approvals and 392 residual checks. The expanded build has 852 and 496.
-[The joined builds](oracle/joined.json) each expose 14 chunk functions
+The previous joined builds each exposed 14 chunk functions
 and pass all 189 embed Wasm calls. All 42 group sources assembled.
 The build measurements cover the pair and the seven selected groups.
 
-[The nine timing pairs](oracle/audit-bench.csv) have median elapsed
+The previous nine timing pairs had median elapsed
 times of 20,315,267 ns for Rust and 16,784,056 ns for K. Each checksum
 was 9,050,000. Prepacked input occupies 4,096 bytes in Rust and 2,304
 bytes plus 32 error bytes for K. These are shared-host observations.
@@ -353,3 +353,80 @@ filtered the web suite. The unfiltered evidence above predates the
 buffer adjustment. Running a separate Cargo suite while the differential
 linked the Rust oracle invalidated an artifact in the common target
 directory (E0463). Run the gate and separate Cargo suites in sequence.
+
+## Large fields on compiler 3214567e
+
+The repeated 4,097 MiB map benchmark tested an aggregate. A single
+large row still failed before reaching K. The second audit now has
+separate [single-row](oracle/wide.rs) and [full-output](oracle/large.rs)
+comparisons. The old errors and reduced-ceiling reproduction are in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). The full comparison matched all
+4,294,967,477 bytes, including deduplication and the following origin.
+
+One-shot calls remain useful up to the 16 MiB packing budget. Above it,
+the HTML pass validates each map region in full before scanning. This
+keeps the first UTF-8 error ahead of tag errors within that region.
+The map's second offset is checked only after the prefix and map event.
+A short trailing scalar is retried in the next window. Scanning retains
+24 bytes of lookahead for a literal and its delimiter. A short comment
+first trapped in a prefix comparison and two quoted attributes exposed
+an incorrect tag boundary inside quotes. Fixed replays cover all three.
+
+The window path needs 112 bytes of HTML state, 32 bytes of hash state
+and 48 bytes of header state, plus the buffers and retained results.
+K uses the unchanged SHA-256 compression function from snapshot 007.
+For connect origins, K probes a zeroed slot array with two entries per
+origin plus one. It verifies hash collisions by exact window comparison.
+When the table would exceed an ABI slice K falls back to checking prior
+rows one by one. This has quadratic worst-case time. Allocation of the
+Rust return values and retained script hashes still depends on host RAM.
+
+[The new timing pairs](oracle/audit-bench.csv) have medians of 18,309,047 ns
+for Rust and 23,506,509 ns for K. Each checksum was 9,050,000 over
+50,000 calls. The live input sizes remain 4,096 and 2,304 bytes with
+32 additional error bytes for K. This shared-host sample measures the
+ratchet, independent of the windowed policy path.
+
+## Standalone unclosed blocks
+
+The previous minimal case, `function f(){`, returned -12 without any
+labels. The new web_chunks_block_error reads the delimiter links left by
+the standalone lexer. After an opening brace, terminated statement or
+nested closed block it checks for trailing whitespace and uses the
+nearest unmatched opening brace. The primary byte range is empty at
+EOF. The secondary range covers the opening byte. The shared K formatter
+then renders the diagnostic. This path needs the source only. The
+original reproduction now compares all 420 bytes with Rust.
+
+The new negative case is `const a='`. K still has no complete parser,
+so the standalone path cannot report the Oxc unterminated-string error.
+`./check.sh unsupported` fails on this difference. The general adapter
+still uses the parser and semantic queries from Oxc. The closure file
+remains partial. A host allocation or callback change cannot supply
+the missing grammar and scope information.
+
+The additional mutation tests exercise a bad UTF-8 scalar, two bytes of
+escape space versus one and a single opening brace. The sentinel always
+exists on lexer status -12. Dropping the minimum token count check
+therefore returns the same status from the brace check. The new proof
+is in mutation-survivors.tsv. Both changed replay families were swept
+on 3214567e. The six other families matched both digests. The total is
+315 refusals of 320 sites with five equivalent mutations.
+
+[The clean gate](evidence.json) at 31de12e8fe reproduced the committed
+Rust vectors and passed 469 tests per target. The measured total of
+22 million comparisons includes a million standalone diagnostic
+comparisons against Oxc. The latter vary the opening and EOF byte
+positions, nested delimiters, comments, whitespace and multibyte string
+contents. Each call checks that the K export completed before comparing
+the returned length and all bytes. This sample covers unterminated blocks
+in the fragment. It does not establish a general JavaScript parser.
+
+The standalone build recorded 1,103 approved and 614 residual checks.
+[The pair and seven-group builds](oracle/joined.json) reported 1,572 and
+973, and 6,931 and 3,649 respectively on both native and Wasm. Each
+exposed 19 chunk exports and ran all 189 embed calls. The all-group
+assembly failed on ten declaration conflicts outside this group.
+The [focused integration results](oracle/adapter-rerun.json) are for
+the windowed adapter at 806f259a14. The new standalone diagnostic
+does not participate in those Rust calls.

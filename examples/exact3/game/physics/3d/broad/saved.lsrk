@@ -1,0 +1,54 @@
+// Pairs in the three provider maps are visited in order. Each
+// source has an even phase for all live rows and an odd phase
+// for changed keys. A smaller slot limit requires both passes.
+record P3SavedRow:
+	low: u64
+	high: u64
+	first: u32
+	second: u32
+	phase: u32
+	live: u32
+
+record P3SavedResult:
+	required: u64
+	status: u32
+	count: u32
+
+@export_abi
+fn p3_saved_scan(before, reduced: bool) -> u32:
+	if not before: return 1
+	if reduced: return 3
+	return 2
+
+fn p3_saved_invalid() -> P3SavedResult:
+	return P3SavedResult(required: 0, status: 3, count: 0)
+
+// Validate before publishing even the first incidence edit. A
+// baseline pair can refuse the refresh but never contributes edits.
+@export_abi
+fn p3_saved_refresh(before, reduced: bool, limit: u32, rows: Slice[P3SavedRow], count: u32, edit edits: Slice[P3SavedRow]) -> P3SavedResult:
+	facets fuel
+	if count>rows.len: return p3_saved_invalid()
+	let scan=p3_saved_scan(before:, reduced:)
+	var pending: Arena[P3SavedRow]=arena_new(0)
+	var phase: u32=0
+	for i in 0..<count:
+		var row=rows[i]
+		if row.phase<phase or row.phase>5 or row.live>1: return p3_saved_invalid()
+		phase=row.phase
+		let changed=(phase&1)!=0
+		if changed:
+			if (scan&2)==0: return p3_saved_invalid()
+		else if (scan&1)==0 or row.live==0: return p3_saved_invalid()
+		if row.live!=0:
+			let required=pc_check_saved_pair(low: row.low, high: row.high, slots: limit)
+			if required==0xffffffffffffffff: return P3SavedResult(required: 0, status: 1, count: 0)
+			if required!=0: return P3SavedResult(required:, status: 2, count: 0)
+		if phase>=4 or (before and not changed): continue
+		if phase<2:
+			row.first=0xffffffff
+			row.second=0
+		if not pending.push(row): return p3_saved_invalid()
+	if pending.len>edits.len: return p3_saved_invalid()
+	for j in 0..<pending.len: edits[j]=pending.at(j)
+	return P3SavedResult(required: 0, status: 0, count: pending.len)

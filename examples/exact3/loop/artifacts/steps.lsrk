@@ -1,0 +1,140 @@
+const LO_ARTIFACTS_ABSENT: u64=0xffffffffffffffff
+const LO_ARTIFACTS_GROW: u64=0xfffffffffffffffe
+
+fn lo_artifacts_span(start,n: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(n)
+
+fn lo_artifacts_is(data: Slice[u8],span: u64,word: Slice[u8]) -> bool:
+	return as_u32(span)==word.len and data.eq_at(as_u32(span>>32),word)
+
+fn lo_artifacts_letter(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+
+fn lo_artifacts_id(c: u8) -> bool:
+	return lo_artifacts_letter(c) or (c>=48 and c<=57)
+
+fn lo_artifacts_assignment(s: Slice[u8]) -> bool:
+	if s.len==0 or not lo_artifacts_letter(s[0]): return false
+	for i in 1..<s.len:
+		if s[i]==61: return true
+		if not lo_artifacts_id(s[i]): return false
+	return false
+
+fn lo_artifacts_sep(s: Slice[u8]) -> bool:
+	return lo_artifacts_eq(a: s,b: b"&&") or lo_artifacts_eq(a: s,b: b"||") or lo_artifacts_eq(a: s,b: b";") or lo_artifacts_eq(a: s,b: b"|")
+
+// A quoted empty string is one token. Hash only begins a comment
+// between words. The backslash rules change inside double quotes.
+fn lo_artifacts_lex(s: Slice[u8],offset: u32,edit data: Slice[u8],edit tokens: Arena[u64]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n=offset
+	while i<s.len:
+		let c=s[i]
+		if c==32 or c==9 or c==10:
+			i+=1
+			continue
+		if c==35:
+			while i<s.len and s[i]!=10: i+=1
+			continue
+		let start=n
+		var q: u8=0
+		while i<s.len:
+			var b=s[i]
+			i+=1
+			if q==0 and (b==32 or b==9 or b==10): break
+			if q==0 and (b==34 or b==39):
+				q=b
+				continue
+			if q!=0 and q==b:
+				q=0
+				continue
+			if b==92 and q!=39:
+				if i==s.len: return LO_ARTIFACTS_ABSENT
+				b=s[i]
+				i+=1
+				if b==10: continue
+				if q==34 and b!=36 and b!=96 and b!=34 and b!=92:
+					if n>=data.len: return LO_ARTIFACTS_GROW
+					data[n]=92
+					n+=1
+			if n>=data.len: return LO_ARTIFACTS_GROW
+			data[n]=b
+			n+=1
+		if q!=0: return LO_ARTIFACTS_ABSENT
+		if not tokens.push(lo_artifacts_span(start:,n: n-start)): return LO_ARTIFACTS_GROW
+	return as_u64(n)
+
+fn lo_artifacts_expand(s: Slice[u8],edit src: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	while src.len>0: src.pop()
+	var i: u32=0
+	while i<s.len:
+		if s.len-i>=2 and s.eq_at(i,b"&&"):
+			if not src.push(32) or not src.push(38) or not src.push(38) or not src.push(32): return false
+			i+=2
+		else:
+			if not src.push(s[i]): return false
+			i+=1
+	return true
+
+record LoArtifactsFrame:
+	start: u32
+	end: u32
+	joined: u64
+	inherited: u32
+
+// Store [separator span, assignment count, word count, spans...] per
+// step. A child frame inherits its caller's assignments and first join.
+// An explicit stack lets deeply nested sh -c commands use the same path.
+@export_abi
+pub fn lo_artifacts_steps(line: Slice[u8],edit data: Slice[u8],edit rows: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if base_validate(line)!=as_u64(line.len): return LO_ARTIFACTS_ABSENT
+	var src: Arena[u8]=arena_new(0)
+	var tokens: Arena[u64]=arena_new(0)
+	var stack: Arena[LoArtifactsFrame]=arena_new(0)
+	var assignments: Arena[u64]=arena_new(0)
+	if not lo_artifacts_expand(s: line,edit src:): return LO_ARTIFACTS_GROW
+	var n=lo_artifacts_lex(s: src.as_slice(),offset: 0,edit data:,edit tokens:)
+	if n>=LO_ARTIFACTS_GROW: return n
+	if not stack.push(LoArtifactsFrame(start: 0,end: tokens.len,joined: LO_ARTIFACTS_ABSENT,inherited: 0)): return LO_ARTIFACTS_GROW
+	var used: u32=0
+	while stack.len>0:
+		let f=stack.at(stack.len-1)
+		stack.pop()
+		while assignments.len>f.inherited: assignments.pop()
+		var stop=f.start
+		while stop<f.end:
+			let t=tokens.at(stop)
+			if lo_artifacts_sep(data.tail(as_u32(t>>32)).take(as_u32(t))): break
+			stop+=1
+		if stop<f.end:
+			if not stack.push(LoArtifactsFrame(start: stop+1,end: f.end,joined: tokens.at(stop),inherited: f.inherited)): return LO_ARTIFACTS_GROW
+		var j=f.start
+		if j<stop and lo_artifacts_is(data:,span: tokens.at(j),word: b"env"): j+=1
+		while j<stop:
+			let t=tokens.at(j)
+			if not lo_artifacts_assignment(data.tail(as_u32(t>>32)).take(as_u32(t))): break
+			if not assignments.push(t): return LO_ARTIFACTS_GROW
+			j+=1
+		if stop-j==3 and lo_artifacts_is(data:,span: tokens.at(j),word: b"sh") and lo_artifacts_is(data:,span: tokens.at(j+1),word: b"-c"):
+			let script=tokens.at(j+2)
+			if not lo_artifacts_expand(s: data.tail(as_u32(script>>32)).take(as_u32(script)),edit src:): return LO_ARTIFACTS_GROW
+			let first=tokens.len
+			n=lo_artifacts_lex(s: src.as_slice(),offset: as_u32(n),edit data:,edit tokens:)
+			if n>=LO_ARTIFACTS_GROW: return n
+			if not stack.push(LoArtifactsFrame(start: first,end: tokens.len,joined: f.joined,inherited: assignments.len)): return LO_ARTIFACTS_GROW
+			continue
+		if as_u64(rows.len-used)<3+as_u64(assignments.len)+as_u64(stop-j): return LO_ARTIFACTS_GROW
+		rows[used]=f.joined
+		rows[used+1]=as_u64(assignments.len)
+		rows[used+2]=as_u64(stop-j)
+		used+=3
+		for k in 0..<assignments.len:
+			rows[used]=assignments.at(k)
+			used+=1
+		for k in j..<stop:
+			rows[used]=tokens.at(k)
+			used+=1
+	return lo_artifacts_span(start: used,n: as_u32(n))

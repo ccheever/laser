@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+effects.lsrk	8	1	event==1	true	refused	7	if event==1:
+effects.lsrk	10	1	==	!=	refused	7	if limit==0: return 5
+effects.lsrk	14	1	event==2	false	refused	7	if event==2:
+effects.lsrk	14	1	event==2	true	refused	7	if event==2:
+effects.lsrk	15	1	not success	true	refused	9	if not success: return 0
+effects.lsrk	15	1	not	(removed)	refused	7	if not success: return 0
+effects.lsrk	15	1	not success	false	refused	7	if not success: return 0
+effects.lsrk	17	1	==	!=	refused	7	if event==3:
+effects.lsrk	21	1	==	!=	refused	7	let result=pw_lease(opened: true,viewed: v[2]==1,closed: success)
+effects.lsrk	22	1	==	!=	refused	7	if result==1: return 7
+effects.lsrk	22	1	result==1	false	refused	7	if result==1: return 7
+effects.lsrk	23	1	result==2	false	refused	7	if result==2: return 0
+effects.lsrk	23	1	==	!=	refused	7	if result==2: return 0
+effects.lsrk	35	1	==	!=	refused	7	if event==1:
+effects.lsrk	35	1	event==1	false	refused	7	if event==1:
+effects.lsrk	35	1	event==1	true	refused	7	if event==1:
+effects.lsrk	36	1	result!=0	true	refused	8	if result!=0: return 3
+effects.lsrk	36	1	result!=0	false	refused	8	if result!=0: return 3
+effects.lsrk	36	1	!=	==	refused	7	if result!=0: return 3
+effects.lsrk	39	1	==	!=	refused	8	if event==2:
+effects.lsrk	39	1	event==2	true	refused	7	if event==2:
+effects.lsrk	42	1	==	!=	refused	7	if event==3:
+effects.lsrk	43	1	b[0]==0	false	refused	7	if b[0]==0: return 0
+effects.lsrk	43	1	b[0]==0	true	refused	7	if b[0]==0: return 0
+effects.lsrk	45	1	!=	==	refused	8	let action=pw_grant(begun: b[0]!=0,repeated: b[1]==2)
+effects.lsrk	57	1	pending	false	refused	8	if pending: return 2
+effects.lsrk	62	1	==	!=	refused	7	return page==1
+effects.lsrk	68	1	initial	false	refused	7	if initial:
+effects.lsrk	71	1	pw_source(ids:,target:)	false	refused	8	if pw_source(ids:,target:):
+effects.lsrk	71	1	pw_source(ids:,target:)	true	refused	7	if pw_source(ids:,target:):
+effects.lsrk	74	1	not last	false	refused	7	if not last: return 3
+effects.lsrk	74	1	not	(removed)	refused	7	if not last: return 3
+effects.lsrk	76	1	<	<=	refused	8	if cursor[0]<count: return 1
+effects.lsrk	76	1	cursor[0]<count	true	refused	7	if cursor[0]<count: return 1
+effects.lsrk	84	1	slot==18446744073709551615	true	refused	7	if slot==18446744073709551615: return 2
+effects.lsrk	84	1	slot==18446744073709551615	false	refused	7	if slot==18446744073709551615: return 2
+effects.lsrk	86	1	not pw_rank(edit rank: cursor,unsigned_value:,position: value)	true	refused	7	if not pw_rank(edit rank: cursor,unsigned_value:,position: value): return 0
+effects.lsrk	86	1	not pw_rank(edit rank: cursor,unsigned_value:,position: value)	false	refused	7	if not pw_rank(edit rank: cursor,unsigned_value:,position: value): return 0
+effects.lsrk	88	1	cursor[2]<count	false	refused	8	if cursor[2]<count: return 1
+effects.lsrk	88	1	<	<=	refused	7	if cursor[2]<count: return 1

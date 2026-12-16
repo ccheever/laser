@@ -160,3 +160,27 @@ peaked at 2,244,608 bytes RSS. K also checks UTF-8 in this workload.
 | 29674750 | 71351334 |
 | 25864750 | 78470958 |
 | 30194041 | 73791875 |
+
+## Round 4
+
+Stable merge sorting replaces the pairwise duplicate scan and linear
+insertion into the piece list. Each pass visits each node a constant
+number of times, and the run length doubles. The cost is O(n log n)
+key comparisons per list with one index link per existing node. Growth
+pairs order by delta bits and normalized reason. The order is private.
+Pair equality and the original sequence determine retention. Missing
+paths, invalid rows and duplicate rows still fail in source order.
+Single owner queries and repeated path lookups remain separate costs.
+
+The release comparison on 3214567e measured entire calls to ceilings,
+including deserialization, the K adapter's buffer retries and returned
+map construction. Inputs had permuted keys or equal deltas with distinct
+reasons. Rust and K returned identical maps. The final duplicate in the
+growth list also produced the same full error. These are single samples
+on a shared host. The earlier audit used a different machine and load.
+
+| Input | Rust ms | K adapter ms |
+|---|---:|---:|
+| 20,000 rows | 49.31 | 41.53 |
+| 100,000 rows | 309.49 | 307.24 |
+| 20,000 growths | 7.19 | 36.07 |

@@ -1,0 +1,44 @@
+// The host retains six opaque bundle handles in request order.
+// Steps 0..5 request products, 6 builds XCTest, 7..12 install and
+// 13 runs XCTest. A failed completion ends the sequence.
+@export_abi
+pub fn at_dialog_next(step: u32, ok: bool) -> u32:
+	if not ok or step>=13: return at_devices_bad
+	return step+1
+
+@export_abi
+pub fn at_dialog_slot(step: u32) -> u32:
+	if step<6: return step
+	if step>=7 and step<=12: return step-7
+	return at_devices_bad
+
+fn at_dialog_product(step: u32, root: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if step<2: p=at_devices_put(edit d:, p:, s: b"dialog-access\x00")
+	else if step<4: p=at_devices_put(edit d:, p:, s: b"sheet-access\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"nested-sheet-access\x00")
+	if step%2==0: p=at_devices_put(edit d:, p:, s: b"true\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"false\x00")
+	p=at_devices_put(edit d:, p:, s: root)
+	p=at_devices_put(edit d:, p:, s: b"/apple/tool/tests/dialog_access/")
+	if step<2: return at_devices_put(edit d:, p:, s: b"app.contract\x00")
+	if step<4: return at_devices_put(edit d:, p:, s: b"sheet.contract\x00")
+	return at_devices_put(edit d:, p:, s: b"nested.contract\x00")
+
+@export_abi
+pub fn at_dialog_access(step: u32, root,id,bundle: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if step>13: return at_devices_bad
+	if step>6:
+		if not at_dialog_valid(id): return at_devices_bad
+		if step<13:
+			if not at_dialog_valid(bundle): return at_devices_bad
+			return at_simulator_install(id:, path: bundle, edit d:)
+	if not at_dialog_valid(root): return at_devices_bad
+	if step<6: return at_dialog_product(step:, root:, edit d:)
+	var p=at_devices_args(pattern: b"-project\x00\x01/apple/tool/tests/dialog_access/Observe.xcodeproj\x00-scheme\x00Observe\x00-derivedDataPath\x00\x01/target/dialog-xctest\x00-jobs\x008\x00-parallel-testing-enabled\x00NO\x00ARCHS=arm64\x00CODE_SIGNING_ALLOWED=NO\x00-destination\x00", a: root, b: b"", c: b"", e: b"", edit d:)
+	if step==6: return at_devices_put(edit d:, p:, s: b"generic/platform=iOS Simulator\x00-quiet\x00build-for-testing\x00")
+	p=at_devices_put(edit d:, p:, s: b"id=")
+	p=at_devices_put(edit d:, p:, s: id)
+	return at_devices_put(edit d:, p:, s: b"\x00test-without-building\x00")

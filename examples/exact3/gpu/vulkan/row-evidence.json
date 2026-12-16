@@ -1,13 +1,14 @@
 {
-  "records": 94,
-  "fields": 653,
-  "leaves": 658,
+  "records": 103,
+  "fields": 712,
+  "leaves": 717,
   "sources": {
     "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
     "shared/native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
     "shared/context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
     "shared/objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
     "shared/surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+    "shared/validation_view.lsrk": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
     "shared/encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
     "shared/flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
     "shared/pass_bindings.lsrk": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
@@ -24,6 +25,7 @@
     "shared/staging_belt.lsrk": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
     "shared/hazards.lsrk": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
     "shared/view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+    "shared/flight_loans.lsrk": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
     "shared/display_update.lsrk": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
     "shared/transient_image.lsrk": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
     "shared/generation.lsrk": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
@@ -35,25 +37,25 @@
     "shared/worker_control.lsrk": "69f252251414076223b46fa70d13b5c9e7bac8fc9c92ef22e40f69afad555ee4",
     "shared/saved_cache.lsrk": "7d7e5318d9ef200e109e18cfc868975649084db7db72f09851432cce1836962f"
   },
-  "writer": "189c46626a9565ae9f8e094d87194e042c6d79b326dc52387c7babd0d11fbbde",
-  "tests_sha256": "bca0c5fa2c6c942c7342a03a6e96165e96ce7d4d037d29d9e9170a26616ed873",
+  "writer": "73ce18fb4f69773f0a2685bdf0a79959dfdd5db4f54b71f87878d49d15748593",
+  "tests_sha256": "66d0492c71f149920b6e829aed710bb8146808b0d3ef0d0c355e9cdf3678557c",
   "native64_lean": [
-    390,
-    427
+    419,
+    461
   ],
   "wasm32_lean": [
-    390,
-    427
+    419,
+    461
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "tests": 94,
+  "tests": 103,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 94,
+  "wasm": 103,
   "commands": [
     {
       "command": "$LASER test row_tests.lsrk --json",

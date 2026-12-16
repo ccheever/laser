@@ -24,8 +24,8 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-Rust had a median of 31.41 ms (range 25.90–39.41 ms), peak RSS 9,984 KiB.
-K had a median of 23.58 ms (range 17.44–32.40 ms), peak RSS 9,984 KiB.
+Rust had a median of 15.26 ms (range 14.69–16.09 ms), peak RSS 9,216 KiB.
+K had a median of 9.94 ms (range 9.02–16.72 ms), peak RSS 9,216 KiB.
 RSS includes startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
@@ -693,7 +693,7 @@ intro diagnostic at line 564 in the closed-domain test. Both cases
 passed before the substitutions. The checks require those specific
 failures and reject an out-of-bounds panic.
 
-## Final verification of both rows
+## Verification before the second audit
 
 The [full check](evidence.json) on 3214567e and base 007 exited 1.
 The only failed steps were stock and adapted Cargo. Rust 1.100.1
@@ -728,3 +728,117 @@ K. The 382 CLI and four dependent test files matched the pinned
 tree byte for byte. The adapted build warned about unused icu_casemap.
 The two source rows remain partial at rung 2 for the dependencies in
 [the integration notes](NOTES.md).
+
+## Second audit
+
+The original component lookup allocated an output covering every
+declaration and rebuilt its arenas for each key. The current build
+sorts the names, interns by the first matching ordinal, groups the
+declaration IDs in K, and publishes two immutable arrays. The cost
+is O(N log N) comparisons and O(N) space to build. Each later lookup
+uses two binary searches plus O(k) conversion for k results. The
+adapter never allocates for the rest of the table during a lookup.
+
+The [growth check](oracle/provenance_cases.rs) uses 97 spellings,
+one provider and one injector per component. It executes both
+directions for every component and compares every name in order.
+The Rust comparison builds both original maps and converts their
+lists to borrowed names as the adapter does. Each row is a single
+sample on a shared host.
+
+| Components | Queries | Returned names | K builds | Rust ms | K with conversion ms |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 2,000 | 20,658 | 2 | 1.18 | 3.82 |
+| 4,000 | 8,000 | 329,930 | 2 | 30.03 | 51.04 |
+| 16,000 | 32,000 | 5,278,358 | 2 | 259.69 | 329.25 |
+
+The output count itself grows quadratically with a fixed key space.
+The regression check asserts two builds and equal answers at each
+size. Wall time alone would be sensitive to load and result length.
+
+### Paths and query boundaries
+
+Both reported relative-root examples failed all three K test arms
+before the fix. Further checks found that an empty prefix matches even
+an absolute path and strips only its trailing separators and current
+directory components. The new label helper preserves the leading dot
+on a nonempty relative path and handles the empty prefix explicitly.
+The shared operation still resolves ordinary paths and emits lossy
+UTF-8. One million generated inputs use relative and absolute roots,
+empty parts, non-UTF-8 bytes, dots and repeated separators, compared
+with Rust Path. Cargo itself supplies canonical roots.
+
+The 21 additional Rust vectors include bare and qualified names,
+wrong separators and credit addition near the u32 boundary. The
+four new K tests cover paths, malformed intermediate boundaries and
+failure propagation. Each faulty implementation from the review has
+an explicit control. The [audit response](AUDIT-RESPONSE.md) lists
+the cases. See [the retained runs](oracle/retained.json) for the
+compiler and input hash of each sweep.
+
+### Verification after the second audit
+
+The K-only run with RUST_TREE unset passed on 3214567e. Lean approved
+1,551 of 2,274 sites during verification, 2,141 of 3,311 in each of
+the native and Wasm release builds and 609 of 838 in the separate
+shared test Wasm build. Native optimized, ASan/UBSan and Pilot agreed
+on 1,099 of 1,099 tests. Wasm matched 1,067 vectors and passed all
+20 additional shared operation checks. The Rust oracle regenerated
+the same vectors from Exact3 fa6a2bcc with rustc 1.100.1.
+
+An initial run stopped while hashing the lowerer selection test. It
+followed an import from the original module outside the fragment
+used by the join. The checker now follows the rendered test's imports
+and hashes every vendored file in full. The 38 recorded refusals
+before the interruption were reused only after checking their hashes,
+compiler and failed test names.
+
+The million-round generator used seed 9d7587d83e5176c1 and included
+32,259 short writes. It detected each of 50 early binding returns
+and ten changed answers in separate negative runs. Every one of
+the 64 targeted edits failed a named assertion. The 17 sweeps
+refused 673 of 680 changes with zero timeouts. The seven equivalent
+edits have [individual explanations](mutation-survivors.tsv).
+
+I checked the mutation hashes again in a separate clean directory.
+The targeted runner had staged the six base files as flat imports.
+The sweep runner also staged the same bytes under vendor/base.
+After checking all six pairs against the originals I aligned the
+two layouts. Each [targeted entry](oracle/targeted.json) keeps
+the original hash for the run and the new one including the extra
+copies. The compiler, commands, tests and input bytes are unchanged.
+Both the original and expanded keys were verified in isolated stages.
+
+I also extracted the committed K, shared files, oracle and base
+snapshots into a new directory, without a Rust tree. Running the
+K phase with LANE_ROOT and RUST_TREE unset in an empty target
+produced byte-identical K evidence. That stage verified all 64
+targeted keys with the new layout.
+
+The full check exited zero, with raw Cargo exits of 101. Stock and
+adapted Contract each passed 2,275 tests, failed 116 and ignored
+four. Every failure name and panic location matched. Only the
+write-budget measurement changed in the first panic lines, from
+10.509308 ms to 11.260966 ms. The first stock panic was the
+regions.container table refusal in alert_parts.rs at line 38.
+All ten assigned cases, the inline transaction, ProductPicker and
+all 19 exact-agent-mcp cases passed on both. All 382 CLI and four
+dependent test files matched the Rust pin. The oracle emitted two
+unused helper warnings and the adapted build warned about the
+unused icu_casemap dependency.
+
+Fifteen passing tests in isolation covered all 31 bindings observed
+by the full suite. Each of the 31 omitted bindings caused its
+selected test to fail. The same test with the stock executable
+passed while failing the required K return check in all 31 cases.
+Three changed diagnostic IDs, two changed query answers and two
+changed route answers were rejected. Six of ten assigned cases
+reached K. The repository gate passed 22 of 22 caps tests, issue
+formatting and reference checks in 23.89 seconds.
+
+The [provider probes](repro/README.md) now check the lead's plan
+and lowering operations. The two wrapper and preset tests, one
+route selection test and one value test passed independently.
+The combined imports conflict on PlanArg or PlanLabel. No probe
+claims the missing typed compiler, source graph or VM. The
+[coverage ledger](coverage.csv) keeps all three source rows partial.

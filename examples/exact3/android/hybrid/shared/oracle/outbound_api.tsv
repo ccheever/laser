@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/outbound_api.lsrk	8	1	>	>=	refused	1	if st.len<2 or plan.len<6 or width==0 or width>0x33333333 or st[0]==0xffffffffffffffff: return false
+shared/outbound_api.lsrk	8	1	<	<=	refused	1	if st.len<2 or plan.len<6 or width==0 or width>0x33333333 or st[0]==0xffffffffffffffff: return false
+shared/outbound_api.lsrk	9	1	false	true	refused	1	if lengths.len<4 or lengths.len%2!=0 or lengths[2]!=(as_u64(lengths.len)-4)/2: return false
+shared/outbound_api.lsrk	9	1	lengths.len<4 or lengths.len%2!=0 or lengths[2]!=(as_u64(lengths.len)-4)/2	true	refused	1	if lengths.len<4 or lengths.len%2!=0 or lengths[2]!=(as_u64(lengths.len)-4)/2: return false
+shared/outbound_api.lsrk	9	1	or	and	refused	1	if lengths.len<4 or lengths.len%2!=0 or lengths[2]!=(as_u64(lengths.len)-4)/2: return false
+shared/outbound_api.lsrk	11	1	header>0xffffffffffffffff-st[1]	true	refused	1	if header>0xffffffffffffffff-st[1]: return false
+shared/outbound_api.lsrk	15	1	i==2	true	refused	2	if i==2: continue
+shared/outbound_api.lsrk	16	1	>	>=	refused	1	if lengths[i]>0xffffffffffffffff-end: return false
+shared/outbound_api.lsrk	30	1	offset>end	false	refused	2	if offset>end: return -1
+shared/outbound_api.lsrk	32	1	n>as_u64(dst.len)	true	refused	1	if n>as_u64(dst.len): n=as_u64(dst.len)
+shared/outbound_api.lsrk	32	1	n>as_u64(dst.len)	false	refused	1	if n>as_u64(dst.len): n=as_u64(dst.len)
+shared/outbound_api.lsrk	33	1	<	<=	refused	0	for i in 0..<as_u32(n):
+shared/outbound_api.lsrk	41	1	st[0]==0xffffffffffffffff or page!=st[0]/as_u64(width) or plan[0]!=page or plan[3]!=st[1]	false	refused	1	if st[0]==0xffffffffffffffff or page!=st[0]/as_u64(width) or plan[0]!=page or plan[3]!=st[1]: return false
+shared/outbound_api.lsrk	41	1	or	and	refused	1	if st[0]==0xffffffffffffffff or page!=st[0]/as_u64(width) or plan[0]!=page or plan[3]!=st[1]: return false
+shared/outbound_api.lsrk	41	1	!=	==	refused	2	if st[0]==0xffffffffffffffff or page!=st[0]/as_u64(width) or plan[0]!=page or plan[3]!=st[1]: return false
+shared/outbound_api.lsrk	42	1	or	and	refused	1	if plan[4]<st[1] or plan[4]-st[1]<32 or plan[5]<plan[4]: return false
+shared/outbound_api.lsrk	42	1	plan[4]<st[1] or plan[4]-st[1]<32 or plan[5]<plan[4]	true	refused	1	if plan[4]<st[1] or plan[4]-st[1]<32 or plan[5]<plan[4]: return false
+shared/outbound_api.lsrk	43	1	!=	==	refused	1	if progress[0]!=plan[5] or progress[1]!=plan[5]: return false
+shared/outbound_api.lsrk	43	1	progress[0]!=plan[5] or progress[1]!=plan[5]	true	refused	1	if progress[0]!=plan[5] or progress[1]!=plan[5]: return false
+shared/outbound_api.lsrk	45	1	plan[1]!=as_u64(at+5) or rows.len<at+5	true	refused	1	if plan[1]!=as_u64(at+5) or rows.len<at+5: return false
+shared/outbound_api.lsrk	45	1	!=	==	refused	2	if plan[1]!=as_u64(at+5) or rows.len<at+5: return false
+shared/outbound_api.lsrk	59	1	st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3	true	refused	1	if st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3: return false
+shared/outbound_api.lsrk	59	1	>	>=	refused	1	if st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3: return false
+shared/outbound_api.lsrk	59	1	or	and	refused	1	if st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3: return false
+shared/outbound_api.lsrk	59	1	>	>=	refused	1	if st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3: return false
+shared/outbound_api.lsrk	59	1	or	and	refused	4	if st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3: return false
+shared/outbound_api.lsrk	73	1	cursor.len<7 or cursor[0]>cursor[1] or cursor[3]==0 or cursor[3]>0x33333333 or cursor[4]>3	true	refused	1	if cursor.len<7 or cursor[0]>cursor[1] or cursor[3]==0 or cursor[3]>0x33333333 or cursor[4]>3: return 0
+shared/outbound_api.lsrk	73	1	or	and	refused	1	if cursor.len<7 or cursor[0]>cursor[1] or cursor[3]==0 or cursor[3]>0x33333333 or cursor[4]>3: return 0
+shared/outbound_api.lsrk	73	1	or	and	refused	1	if cursor.len<7 or cursor[0]>cursor[1] or cursor[3]==0 or cursor[3]>0x33333333 or cursor[4]>3: return 0
+shared/outbound_api.lsrk	74	1	cursor[0]==cursor[1]	true	refused	1	if cursor[0]==cursor[1]: return 1
+shared/outbound_api.lsrk	75	1	!=	==	refused	1	if cursor[0]/cursor[3]!=page or cursor[6]>cursor[0]: return 0
+shared/outbound_api.lsrk	77	1	rows.len<at+5	false	refused	1	if rows.len<at+5: return 0
+shared/outbound_api.lsrk	79	1	==	!=	refused	2	if rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5]):
+shared/outbound_api.lsrk	79	1	!=	==	refused	1	if rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5]):
+shared/outbound_api.lsrk	79	1	==	!=	refused	1	if rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5]):
+shared/outbound_api.lsrk	79	1	or	and	refused	1	if rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5]):
+shared/outbound_api.lsrk	79	1	rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5])	false	refused	2	if rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5]):
+shared/outbound_api.lsrk	82	1	>	>=	refused	1	if hit.len<4 or rows[at+1]>rows[at+2] or rows[at+2]>rows[at+3] or rows[at+3]>cursor[2]: return 0
+shared/outbound_api.lsrk	87	1	>=	>	refused	2	if mode>=2: rows[at+4]=0
+shared/outbound_api.lsrk	87	1	mode>=2	true	refused	2	if mode>=2: rows[at+4]=0

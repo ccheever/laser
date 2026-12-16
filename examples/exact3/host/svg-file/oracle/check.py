@@ -1,4 +1,5 @@
 """Rebuild K, harvest the pin, test portable results and link the native adapter."""
+from samples import verify_samples
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import sys
 from pathlib import Path
 
 from integrate import adapt
-from generated import calls, generated, trace_calls
+from generated import calls, generated, trace_calls, answer_controls
 from mutations import mutants, seeds
 from regressions import regressions
 from parts import collect, documents, joined, make_cases
@@ -201,10 +202,13 @@ results["rung3"] = {k:len(v) for k,v in adapted.items()}
 assert wide_bounds()==results['wide_bounds']
 assert calls(svg,run)==entry_tests
 results["ffi_returns"]=trace_calls(svg,run)
-results["generated"] = generated(svg,rust,run)
+results["discard_refused"]=answer_controls(svg,rust,run,entry_tests)
+results["generated"],results["paged"] = generated(svg,rust,run)
 results["bypass"] = calls(svg,run,skip=True)
 with (svg/"src/lib.rs").open("a") as out:
     out.write("\n"+Path("oracle/capacity.rs").read_text())
-results["adapter_capacity"]=passing(cargo("--lib","--","--exact","check_scan_capacity"))
+results["adapter_capacity"]=passing(cargo("--lib","--","--exact","check_scan_capacity","page_boundaries"))
+assert results["adapter_capacity"]==["check_scan_capacity","page_boundaries"]
+results["focused_samples"]=verify_samples(results["compiler"])
 (d/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 print("Evidence written to", d/"evidence.json", flush=True)

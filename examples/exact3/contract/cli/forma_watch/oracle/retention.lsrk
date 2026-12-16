@@ -1,0 +1,64 @@
+pub fn test_cli_fw_retention_bounds() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var tiny: FixedArray[u32,2]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var odd: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	ends[0]=1
+	if cli_fw_index(data: b"x",ends: ends.as_slice(),edit slots: tiny.as_mut_slice())!=-1: return false
+	if cli_fw_index(data: b"\xff",ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=-2: return false
+	if cli_fw_index(data: b"",ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=-2: return false
+	if cli_fw_index(data: b"xy",ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=-2: return false
+	if cli_fw_index(data: b"x",ends: ends.as_slice(),edit slots: odd.as_mut_slice())!=-2: return false
+	if cli_fw_index(data: b"x",ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=2: return false
+	if cli_retention_key(data: b"x",slots: slots.as_slice(),text: b"x",edit dst: tiny.as_mut_slice())!=-1: return false
+	if cli_retention_key(data: b"x",slots: slots.as_slice(),text: b"x",edit dst: odd.as_mut_slice())!=-1: return false
+	if cli_retention_key(data: b"x",slots: slots.as_slice(),text: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_retention_key(data: b"x",slots: slots.as_slice(),text: b"x",edit dst: dst.as_mut_slice())!=5: return false
+	if cli_retention_key(data: b"x",slots: odd.as_slice(),text: b"x",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_retention_key(data: b"",slots: slots.as_slice(),text: b"x",edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_retention_key(data: b"",slots: tiny.as_slice(),text: b"x",edit dst: dst.as_mut_slice())== -2
+
+pub fn test_cli_fw_verbatim_words() -> bool:
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=10
+	ends[1]=13
+	ends[2]=14
+	ends[3]=15
+	let data=b"-exact-INkAbcAB"
+	var dst: FixedArray[u32,12]=fixed_new()
+	var slots: FixedArray[u32,10]=fixed_new()
+	if cli_fw_index(data:,ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=5: return false
+	if cli_retention_key(data:,slots: slots.as_slice(),text: b"  Ink -EXACT-iNK AbC B ",edit dst: dst.as_mut_slice())!=11: return false
+	if dst[0]!=2 or dst[1]!=22 or dst[2]!=5: return false
+	if dst[3]!=2 or dst[4]!=5 or dst[5]!=6 or dst[6]!=16: return false
+	if dst[7]!=17 or dst[8]!=20 or dst[9]!=21 or dst[10]!=22: return false
+	if cli_retention_key(data:,slots: slots.as_slice(),text: b"  abc.d  ",edit dst: dst.as_mut_slice())!=3 or dst[2]!=5: return false
+	if cli_retention_key(data:,slots: slots.as_slice(),text: b"  1.0  ",edit dst: dst.as_mut_slice())!=3 or dst[2]!=2: return false
+	if cli_retention_key(data:,slots: slots.as_slice(),text: b"  ...  ",edit dst: dst.as_mut_slice())!=3 or dst[2]!=5: return false
+	if cli_retention_key(data:,slots: slots.as_slice(),text: b"  .5.  ",edit dst: dst.as_mut_slice())!=3 or dst[2]!=4: return false
+	if cli_retention_key(data:,slots: slots.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=3 or dst[2]!=4: return false
+	ends[1]=8
+	return cli_fw_index(data:,ends: ends.as_slice(),edit slots: slots.as_mut_slice())== -2
+
+pub fn test_cli_fw_literal_shapes() -> bool:
+	if not cli_fw_number(b"-INF") or not cli_fw_number(b"+infinity") or not cli_fw_number(b"nan"): return false
+	if cli_fw_number(b"e") or cli_fw_number(b".") or cli_fw_number(b"e1") or cli_fw_number(b"1e"): return false
+	if cli_fw_number(b"1e+") or cli_fw_number(b"0_") or cli_fw_number(b"1.2.3"): return false
+	if not cli_fw_number(b"-1.2e+3") or not cli_fw_number(b".9") or not cli_fw_number(b"0."): return false
+	if not cli_fw_number(b"1E-2") or cli_fw_number(b"1e2f"): return false
+	if cli_fw_digit(47) or not cli_fw_digit(48) or not cli_fw_digit(57) or cli_fw_digit(58): return false
+	if cli_fw_lower(65)!=97 or cli_fw_lower(90)!=122 or cli_fw_lower(64)!=64 or cli_fw_lower(91)!=91: return false
+	if cli_fw_class(b"#")!=1 or cli_fw_class(b"rgb")!=1 or cli_fw_class(b"hsl")!=1: return false
+	if cli_fw_class(b"oklch")!=1 or cli_fw_class(b"oklab")!=1 or cli_fw_class(b"lab(")!=1: return false
+	if cli_fw_class(b"lch(")!=1 or cli_fw_class(b"color")!=1 or cli_fw_class(b"light-dark")!=1: return false
+	if cli_fw_class(b"1")!=2 or cli_fw_class(b"1.5")!=2: return false
+	if cli_fw_class(b"-3")!=3 or cli_fw_class(b"+3")!=3 or cli_fw_class(b"1%")!=3: return false
+	return cli_fw_class(b"3aZ")==3 and cli_fw_class(b"aaa")==4
+
+pub fn test_cli_fw_empty_folded_name() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	if cli_fw_index(data: b"",ends: ends.as_slice(),edit slots: slots.as_mut_slice())!=2: return false
+	if cli_fw_prefix(b"-exact-")!=7: return false
+	return cli_fw_number(b"1e2") and not cli_fw_number(b"1eZ2")

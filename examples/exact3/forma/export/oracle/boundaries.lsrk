@@ -1,0 +1,157 @@
+fn forma_ex_batch_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var id: FixedArray[u32,64]=fixed_new()
+	var p: u32=0
+	if op==14:
+		var table: FixedArray[u32,256]=fixed_new()
+		var lines: FixedArray[u32,64]=fixed_new()
+		let n=x.read_u32_le(0)
+		let count=(x.len-n-4)/4
+		for i in 0..<count: lines[i]=x.read_u32_le(n+4+4*i)
+		let size=forma_export_blame(s:,ops: x.tail(4).take(n),lines: lines.as_slice().take(count),edit table: table.as_mut_slice(),edit ids: id.as_mut_slice())
+		for i in 0..<size: p=forma_write(edit dst:,pos: p,v: id[i])
+		return p
+	return forma_ex_trials(s:,edit dst:)
+
+fn forma_ex_trials(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var id: FixedArray[u32,64]=fixed_new()
+	var p: u32=0
+	var work: FixedArray[u64,4]=fixed_new()
+	var head: FixedArray[u32,67]=fixed_new()
+	var order: FixedArray[u32,64]=fixed_new()
+	var rejected: FixedArray[u32,64]=fixed_new()
+	let n=s.read_u32_le(0)
+	let limit=s.read_u32_le(4)
+	let begin=forma_work_begin(edit state: work.as_mut_slice(),limit: as_u64(limit))
+	var at: u32=8
+	var count: u32=0
+	var reply: u32=0
+	var cost: u64=0
+	while true:
+		let width=forma_export_judge(reply:,bytes: cost,blame: id.as_slice().take(count),edit work: work.as_mut_slice(),edit head: head.as_mut_slice(),edit order: order.as_mut_slice().take_mut(n),edit rejected: rejected.as_mut_slice())
+		p=forma_write(edit dst:,pos: p,v: width)
+		if width==0: break
+		if at==s.len or width>n: return FORMA_SHORT-1
+		for j in 0..<width: p=forma_write(edit dst:,pos: p,v: order[head[0]+j])
+		cost=as_u64(s.read_u32_le(at))
+		count=s.read_u32_le(at+4)
+		at+=8
+		at=forma_ex_replies(s:,at:,count:,edit id: id.as_mut_slice())
+		reply=2
+		if count!=0 and id[0]==0: reply=1
+	if at!=s.len: return FORMA_SHORT-1
+	p=forma_write(edit dst:,pos: p,v: limit-as_u32(work[1]))
+	for i in 0..<n:
+		if rejected[i]!=0: p=forma_write(edit dst:,pos: p,v: i)
+	return p
+
+@export_abi
+pub fn test_forma_export_rounds() -> bool:
+	var plans: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	plans[1]=1
+	plans[2]=2
+	plans[3]=18
+	plans[4]=6
+	plans[5]=9
+	if forma_export_rounds(plans: plans.as_slice(),alone: false,edit ids: ids.as_mut_slice())!=2 or ids[0]!=1 or ids[1]!=2: return false
+	if forma_export_rounds(plans: plans.as_slice(),alone: true,edit ids: ids.as_mut_slice())!=1 or ids[0]!=3: return false
+	var state: FixedArray[u32,3]=fixed_new()
+	if forma_export_settle(old: 2,answer: 2,equal: true,edit state: state.as_mut_slice())!=1 or state[2]!=0: return false
+	if forma_export_settle(old: 2,answer: 2,equal: false,edit state: state.as_mut_slice())!=1 or state[2]!=1: return false
+	if forma_export_settle(old: 3,answer: 6,equal: false,edit state: state.as_mut_slice())!=3 or state[0]!=1: return false
+	if forma_export_settle(old: 3,answer: 5,equal: false,edit state: state.as_mut_slice())!=0: return false
+	if forma_export_settle(old: 3,answer: 4,equal: false,edit state: state.as_mut_slice())!=2 or state[1]!=0: return false
+	if forma_export_settle(old: 3,answer: 0,equal: false,edit state: state.as_mut_slice())!=4 or state[1]!=1: return false
+	if forma_export_own_digest(checked: true,exported: true,errors: b"")!=1: return false
+	if forma_export_own_digest(checked: false,exported: false,errors: b"expands past")!=0: return false
+	if forma_export_own_digest(checked: true,exported: false,errors: b"x expands past")!=2: return false
+	return forma_export_own_digest(checked: true,exported: false,errors: b"expands pas")==0
+
+@export_abi
+pub fn test_forma_export_retry() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var indices: FixedArray[u32,128]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var tape: FixedArray[u8,512]=fixed_new()
+	let raw=b"{\"modifiers\":{\"mode\":{\"contexts\":{\"a\":[{\"x\":{\"$value\":0}}]}}}}"
+	let n=forma_import_json(s: raw,bounded: false,edit tape: indices.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	let s=tape.as_slice().take(n)
+	let begun=forma_work_begin(edit state: state.as_mut_slice(),limit: 32)
+	if forma_export_tokens(s:,edit budget: state.as_mut_slice().take_mut(3),edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())!=FORMA_SHORT: return false
+	for size in 0..<56:
+		if forma_export_tokens(s:,edit budget: state.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(size))!=FORMA_SHORT: return false
+		if state[1]!=32 or state[3]!=0: return false
+	if forma_export_tokens(s:,edit budget: state.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0),edit dst: buf.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_ex_error(s:,key: 12,r: 0,code: 2,budget: state.as_slice(),edit dst: buf.as_mut_slice().take_mut(4))!=FORMA_SHORT: return false
+	if state[1]!=32: return false
+	let used=forma_export_tokens(s:,edit budget: state.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())
+	if used==FORMA_SHORT or state[1]!=0 or state[3]!=0: return false
+	if forma_export_tokens(s:,edit budget: state.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(13))!=FORMA_SHORT: return false
+	return state[3]==0
+
+fn forma_ex_replies(s: Slice[u8],at,count: u32,edit id: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for j in 0..<count: id[j]=s.read_u32_le(at+j*4)
+	return at+4*count
+
+fn forma_ex_mark_probe(op: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var slots: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	if op==16: return forma_import_marks_of(s:,edit tab: slots.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==17:
+		let id=forma_export_candidate(s)
+		let p=forma_write(edit dst:,pos: 0,v: as_u32(id))
+		return forma_write(edit dst:,pos: p,v: as_u32(id>>32))
+	return forma_export_dials(s:,edit seen: slots.as_mut_slice(),edit dst:)
+
+@export_abi
+pub fn test_forma_export_movement() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=forma_export_movement(joint: false,accepted: true,unchanged: true,dial: b"",value: b"",first: b"",edit dst: buf.as_mut_slice())
+	if n!=4 or buf.as_slice().read_u32_le(0)!=2: return false
+	if forma_export_movement(joint: true,accepted: true,unchanged: false,dial: b"",value: b"",first: b"",edit dst: buf.as_mut_slice())!=4 or buf.as_slice().read_u32_le(0)!=1: return false
+	let q=forma_export_movement(joint: true,accepted: false,unchanged: false,dial: b"",value: b"",first: b"",edit dst: buf.as_mut_slice())
+	if q==FORMA_SHORT or buf.as_slice().read_u32_le(0)!=3 or not buf.as_slice().eq_at(4,b"the dials it moves are refused together"): return false
+	let p=forma_export_movement(joint: false,accepted: false,unchanged: false,dial: b"d",value: b"v",first: b"e",edit dst: buf.as_mut_slice())
+	return p!=FORMA_SHORT and buf.as_slice().eq_at(4,b"its dial `d` set to v is refused (e)")
+
+@export_abi
+pub fn test_forma_export_trial_guards() -> bool:
+	var state: FixedArray[u32,67]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var rejected: FixedArray[u32,2]=fixed_new()
+	let invalid=forma_export_judge(reply: 0,bytes: 0,blame: ids.as_slice(),edit work: work.as_mut_slice(),edit head: state.as_mut_slice().take_mut(66),edit order: order.as_mut_slice(),edit rejected: rejected.as_mut_slice())
+	if invalid!=FORMA_SHORT: return false
+	let empty=forma_export_judge(reply: 2,bytes: 0,blame: ids.as_slice().take(0),edit work: work.as_mut_slice(),edit head: state.as_mut_slice(),edit order: order.as_mut_slice(),edit rejected: rejected.as_mut_slice())
+	if empty!=FORMA_SHORT: return false
+	state[1]=2
+	if forma_export_judge(reply: 2,bytes: 0,blame: ids.as_slice(),edit work: work.as_mut_slice(),edit head: state.as_mut_slice(),edit order: order.as_mut_slice(),edit rejected: rejected.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_settle(old: 3,answer: 5,equal: false,edit state: state.as_mut_slice().take_mut(2))!=FORMA_SHORT: return false
+	let active=forma_work_begin(edit state: work.as_mut_slice(),limit: 1)
+	let over=forma_spend(edit state: work.as_mut_slice(),amount: 2)
+	order[1]=1
+	ids[0]=1
+	return forma_export_judge(reply: 2,bytes: 0,blame: ids.as_slice().take(1),edit work: work.as_mut_slice(),edit head: state.as_mut_slice(),edit order: order.as_mut_slice(),edit rejected: rejected.as_mut_slice())==0
+
+@export_abi
+pub fn test_forma_export_tolerance() -> bool:
+	var x: FixedArray[u8,40]=fixed_new()
+	var y: FixedArray[u8,40]=fixed_new()
+	let a=forma_write(edit dst: x.as_mut_slice(),pos: 0,v: 1)
+	let b=forma_write(edit dst: y.as_mut_slice(),pos: 0,v: 1)
+	for i in 0..<4:
+		let pos=8+8*i
+		let p=forma_real(edit dst: y.as_mut_slice(),pos:,x: 0.000001)
+		if forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: false): return false
+		if forma_export_alike(a: y.as_slice(),b: x.as_slice(),render: false): return false
+		let q=forma_real(edit dst: y.as_mut_slice(),pos:,x: 0.0)
+	let p=forma_real(edit dst: y.as_mut_slice(),pos: 32,x: 0.001)
+	if forma_export_alike(a: y.as_slice(),b: x.as_slice(),render: true): return false
+	if forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: true): return false
+	let q=forma_real(edit dst: y.as_mut_slice(),pos: 32,x: 0.00001)
+	return forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: true)

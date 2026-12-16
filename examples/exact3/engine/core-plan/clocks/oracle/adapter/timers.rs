@@ -91,15 +91,11 @@ pub(super) fn init<const DATA: bool>(
     }
     state.timers = slots;
     let pending = gate_step::<DATA>(p, state, &BTreeMap::new(), Some(questions), state.now_ms)
+        // The lead's install_table replaces this template block with
+        // .map_err(timer_boot_error) in both the group and session builds.
         .map_err(|e| {
-            let detail = format!("{e:?}");
-            let length = k::cp_clocks_boot_error(detail.as_bytes(), &mut []).unwrap();
-            let mut msg = vec![0; length as usize];
-            assert_eq!(
-                k::cp_clocks_boot_error(detail.as_bytes(), &mut msg),
-                Ok(length)
-            );
-            String::from_utf8(msg).unwrap()
+            let detail = format!("{}", timer_boot_error(e));
+            detail
         })?;
     apply(&mut state.timers, pending);
     Ok(())

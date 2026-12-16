@@ -1,0 +1,266 @@
+// Unix components preserve an initial dot and discard interior dots.
+// Retain offsets into the original OS byte loan, including non-UTF-8.
+record CliTargetPart:
+	first: u32
+	last: u32
+
+fn cli_targets_parts(path: Slice[u8], edit parts: Arena[CliTargetPart]) -> bool:
+	var start: u32=0
+	if path.len!=0 and path[0]==47:
+		if not parts.push(CliTargetPart(first: 0,last: 1)): return false
+		start=1
+	while start<path.len:
+		var end=start
+		while end<path.len and path[end]!=47:
+			end+=1
+		let dot=end-start==1 and path[start]==46
+		if end>start and (not dot or start==0):
+			if not parts.push(CliTargetPart(first: start,last: end)): return false
+		if end==path.len: break
+		start=end+1
+	return true
+
+@export_abi
+pub fn cli_targets_portable_path(path: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if base_validate(path)!=as_u64(path.len): return -2
+	var parts: Arena[CliTargetPart]=arena_new(0)
+	if not cli_targets_parts(path:,edit parts:): return -3
+	var n: u32=0
+	for i in 0..<parts.len:
+		let part=parts.at(i)
+		if i!=0 and not ms_put(edit dst:,edit n:,v: b"/"): return -1
+		if not ms_put(edit dst:,edit n:,v: path.tail(part.first).take(part.last-part.first)): return -1
+	return as_i64(n)
+
+// Zero bytes is None. A leading one distinguishes Some(empty).
+@export_abi
+pub fn cli_targets_relative(app,source: Slice[u8],edit dst: Slice[u8]) -> i64:
+	var a: Arena[CliTargetPart]=arena_new(0)
+	var b: Arena[CliTargetPart]=arena_new(0)
+	if not cli_targets_parts(path: app,edit parts: a): return -3
+	if not cli_targets_parts(path: source,edit parts: b): return -3
+	var shared: u32=0
+	while shared<a.len and shared<b.len:
+		let x=a.at(shared)
+		let y=b.at(shared)
+		if base_compare(a: app.tail(x.first).take(x.last-x.first),b: source.tail(y.first).take(y.last-y.first))!=0: break
+		shared+=1
+	if shared==0: return 0
+	for i in shared..<b.len:
+		// Shared is positive. Only a parent can be non-normal here.
+		let item=b.at(i)
+		if item.last-item.first==2 and source.eq_at(item.first,b".."): return 0
+	var n: u32=0
+	if not ms_put(edit dst:,edit n:,v: b"\x01"): return -1
+	for i in shared..<a.len:
+		if n>1 and not ms_put(edit dst:,edit n:,v: b"/"): return -1
+		if not ms_put(edit dst:,edit n:,v: b".."): return -1
+	for i in shared..<b.len:
+		let part=b.at(i)
+		if n>1 and not ms_put(edit dst:,edit n:,v: b"/"): return -1
+		if not ms_put(edit dst:,edit n:,v: source.tail(part.first).take(part.last-part.first)): return -1
+	return as_i64(n)
+
+fn cli_targets_same_uint(s: Slice[u8],a,b: u32,default_zero: bool) -> bool:
+	if cli_pf_tag(s,b)!=2: return false
+	if cli_pf_tag(s,a)!=2: return default_zero and ms_num(s,b)==0
+	return ms_num(s,a)==ms_num(s,b)
+
+@export_abi
+pub fn cli_targets_declares(s: Slice[u8]) -> bool:
+	if not cli_pf_valid(s): return false
+	let declaration=cli_pf_first(s,0)
+	let name=cli_pf_second(s,0)
+	let kind=cli_pf_field(s:,p: 0,i: 2)
+	if cli_pf_tag(s,name)!=1: return false
+	let event=cli_pf_tag(s,kind)==1
+	if not event and cli_pf_true(s,cli_pf_field(s:,p: 0,i: 3)): return true
+	let names=cli_pf_key(s:,obj: declaration,key: b"names")
+	if cli_pf_tag(s,names)!=6: return false
+	var p=cli_pf_first(s,names)
+	while p!=MS_NONE:
+		if event:
+			if ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b"event"),b: name) and ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b"raised"),b: kind):
+				if cli_targets_same_uint(s:,a: cli_pf_key(s:,obj: p,key: b"hold"),b: cli_pf_field(s:,p: 0,i: 3),default_zero: false):
+					if cli_targets_same_uint(s:,a: cli_pf_key(s:,obj: p,key: b"budget"),b: cli_pf_field(s:,p: 0,i: 4),default_zero: true): return true
+		else if cli_pf_true(s,kind):
+			if ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b"send"),b: name): return true
+		else if ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b"source"),b: name): return true
+		p=cli_pf_next(s:,list: names,item: p)
+	return false
+
+// Installation replies are leases. Resolve the winning lease in K so
+// that an unsuccessful later consultation cannot discard it.
+@export_abi
+pub fn cli_targets_provider_lease(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	let size=cli_targets_provider(s:,edit dst:)
+	if size<8 or dst[0]!=3: return size
+	let history=cli_pf_field(s:,p: 0,i: 5)
+	var p=cli_pf_first(s,history)
+	var index: u32=0
+	while p!=MS_NONE:
+		if cli_pf_tag(s,p)==1:
+			var n: u32=4
+			if not cli_targets_word(edit dst:,edit n:,value: index): return -1
+			return 8
+		index+=1
+		p=cli_pf_next(s:,list: history,item: p)
+	return -2
+
+fn cli_targets_saved(s: Slice[u8],p: u32) -> CliSavedPackage:
+	return CliSavedPackage(name: cli_pf_first(s,p),digest: cli_pf_second(s,p),operations: cli_pf_field(s:,p:,i: 2),events: cli_pf_field(s:,p:,i: 3),path: cli_pf_field(s:,p:,i: 4),implementations: cli_pf_field(s:,p:,i: 5),web_provider: cli_pf_field(s:,p:,i: 6),selected_provider: MS_NONE,owner_id: cli_pf_field(s:,p:,i: 7))
+
+fn cli_targets_view_matches(s: Slice[u8],name,op,tag: u32) -> bool:
+	if not cli_pf_local(s,name) or cli_pf_tag(s,tag)!=1 or cli_pf_tag(s,op)!=1: return false
+	let slug=s.tail(name+11).take(s.read_u32_le(name)-7)
+	let text=s.tail(tag+5).take(s.read_u32_le(tag)-1)
+	var prefix: FixedArray[u8,18]=fixed_new()
+	var n: u32=0
+	if not ms_put(edit dst: prefix.as_mut_slice(),edit n:,v: b"local-s"): return false
+	if not ms_dec(edit dst: prefix.as_mut_slice(),edit n:,value: as_u64(slug.len)): return false
+	if text.len<=n or text[n]!=45: return false
+	for i in 0..<n:
+		if text[i]!=prefix[i]: return false
+	let rest=text.tail(n+1)
+	if rest.len<=slug.len or rest[slug.len]!=45: return false
+	return base_compare(a: rest.take(slug.len),b: slug)==0 and ms_is(s:,p: op,text: rest.tail(slug.len+1))
+
+fn cli_targets_retained(s: Slice[u8],entry,event: u32) -> bool:
+	if cli_pf_tag(s,entry)==0: return true
+	let events=cli_pf_second(s,entry)
+	return ms_find(s:,list: events,key: event,field: MS_NONE)!=MS_NONE
+
+fn cli_targets_keep(s: Slice[u8],row: CliSavedPackage,entry,op: u32) -> bool:
+	if cli_pf_tag(s,entry)==0: return true
+	let calls=cli_pf_first(s,entry)
+	var p=cli_pf_first(s,calls)
+	while p!=MS_NONE:
+		let owner=cli_pf_field(s:,p:,i: 2)
+		let schema=cli_pf_field(s:,p:,i: 3)
+		let package=cli_pf_first(s,p)
+		let matches=ms_equal(s:,a: owner,b: row.owner_id) and cli_pf_tag(s,owner)==1
+		if matches or (cli_pf_tag(s,owner)==0 and ms_equal(s:,a: package,b: row.name)):
+			if cli_pf_tag(s,schema)==0 or ms_equal(s:,a: schema,b: row.digest):
+				if ms_equal(s:,a: cli_pf_second(s,p),b: op): return true
+		p=cli_pf_next(s:,list: calls,item: p)
+	p=cli_pf_first(s,row.events)
+	while p!=MS_NONE:
+		if ms_equal(s:,a: cli_pf_second(s,p),b: op) and cli_targets_retained(s:,entry:,event: p): return true
+		p=cli_pf_next(s:,list: row.events,item: p)
+	if cli_pf_local(s,row.name):
+		let views=cli_pf_field(s:,p: entry,i: 2)
+		p=cli_pf_first(s,views)
+		while p!=MS_NONE:
+			if ms_equal(s:,a: cli_pf_first(s,p),b: row.name) and cli_targets_view_matches(s:,name: row.name,op:,tag: cli_pf_second(s,p)): return true
+			p=cli_pf_next(s:,list: views,item: p)
+	return ms_is(s:,p: row.name,text: b"@exact/clipboard") and ms_is(s:,p: op,text: b"writeText") and cli_pf_true(s,cli_pf_field(s:,p: entry,i: 3))
+
+fn cli_targets_field(s: Slice[u8],key: Slice[u8],p: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	if not ms_put(edit dst:,edit n:,v: key): return false
+	return cli_pf_value(s:,root: p,edit dst:,edit n:)
+
+fn cli_targets_step(s: Slice[u8],p: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	var step=cli_package_step_source(specifier: cli_pf_first(s,p),empty: cli_pf_field(s:,p:,i: 3))
+	if cli_pf_true(s,cli_pf_second(s,p)): step.view=1
+	if cli_pf_true(s,cli_pf_field(s:,p:,i: 2)): step.from_app=1
+	if not cli_targets_field(s:,key: b"{\"specifier\":",p: step.specifier,edit dst:,edit n:): return false
+	if step.view==1 and not ms_put(edit dst:,edit n:,v: b",\"view\":true"): return false
+	if step.from_app==1 and not ms_put(edit dst:,edit n:,v: b",\"from_app\":true"): return false
+	if not ms_is(s:,p: step.within,text: b""):
+		if not cli_targets_field(s:,key: b",\"within\":",p: step.within,edit dst:,edit n:): return false
+	return ms_put(edit dst:,edit n:,v: b"}")
+
+fn cli_targets_package_json(s: Slice[u8],row: CliSavedPackage,entry: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	if not cli_targets_field(s:,key: b"{\"name\":",p: row.name,edit dst:,edit n:): return false
+	if not cli_targets_field(s:,key: b",\"digest\":",p: row.digest,edit dst:,edit n:): return false
+	if not ms_put(edit dst:,edit n:,v: b",\"operations\":["): return false
+	var p=cli_pf_first(s,row.operations)
+	var comma=false
+	while p!=MS_NONE:
+		if cli_targets_keep(s:,row:,entry:,op: p):
+			if comma and not ms_put(edit dst:,edit n:,v: b","): return false
+			if not cli_pf_scalar(s:,p:,edit dst:,edit n:): return false
+			comma=true
+		p=cli_pf_next(s:,list: row.operations,item: p)
+	if not ms_put(edit dst:,edit n:,v: b"]"): return false
+	p=cli_pf_first(s,row.events)
+	comma=false
+	while p!=MS_NONE:
+		if cli_targets_retained(s:,entry:,event: p):
+			if not comma and not ms_put(edit dst:,edit n:,v: b",\"events\":["): return false
+			if comma and not ms_put(edit dst:,edit n:,v: b","): return false
+			if not cli_pf_value(s:,root: p,edit dst:,edit n:): return false
+			comma=true
+		p=cli_pf_next(s:,list: row.events,item: p)
+	if comma and not ms_put(edit dst:,edit n:,v: b"]"): return false
+	if not ms_put(edit dst:,edit n:,v: b",\"path\":["): return false
+	p=cli_pf_first(s,row.path)
+	while p!=MS_NONE:
+		if not cli_targets_step(s:,p:,edit dst:,edit n:): return false
+		p=cli_pf_next(s:,list: row.path,item: p)
+		if p!=MS_NONE and not ms_put(edit dst:,edit n:,v: b","): return false
+	if not ms_put(edit dst:,edit n:,v: b"]"): return false
+	if cli_pf_first(s,row.implementations)!=MS_NONE:
+		if not cli_targets_field(s:,key: b",\"implementations\":",p: row.implementations,edit dst:,edit n:): return false
+	if cli_pf_tag(s,row.web_provider)==8:
+		let identity=CliProviderIdentity(name: cli_pf_first(s,row.web_provider),digest: cli_pf_second(s,row.web_provider))
+		if not cli_targets_field(s:,key: b",\"web_provider\":{\"name\":",p: identity.name,edit dst:,edit n:): return false
+		if not cli_targets_field(s:,key: b",\"digest\":",p: identity.digest,edit dst:,edit n:): return false
+		if not ms_put(edit dst:,edit n:,v: b"}"): return false
+	return ms_put(edit dst:,edit n:,v: b"}")
+
+fn cli_targets_roster_json(s: Slice[u8],rows: Arena[CliSavedPackage],entry: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	requires n<=dst.len
+	if not ms_put(edit dst:,edit n:,v: b",\"packages\":["): return false
+	for i in 0..<rows.len:
+		if i!=0 and not ms_put(edit dst:,edit n:,v: b","): return false
+		if not cli_targets_package_json(s:,row: rows.at(i),entry:,edit dst:,edit n:): return false
+	return ms_put(edit dst:,edit n:,v: b"]")
+
+@export_abi
+pub fn cli_targets_admission(s,plan: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let role=cli_pf_first(s,0)
+	let importer=cli_pf_second(s,0)
+	let root=cli_pf_field(s:,p: 0,i: 2)
+	let locals=cli_pf_field(s:,p: 0,i: 3)
+	let packages=cli_pf_field(s:,p: 0,i: 4)
+	let declarations=cli_pf_field(s:,p: 0,i: 5)
+	let entry=cli_pf_field(s:,p: 0,i: 6)
+	if cli_pf_tag(s,role)!=1 or cli_pf_tag(s,importer)!=1 or cli_pf_tag(s,root)!=1: return -2
+	if cli_pf_tag(s,packages)!=6 or cli_pf_tag(s,locals)!=6 or cli_pf_tag(s,declarations)>1: return -2
+	if cli_pf_tag(s,entry)!=0 and cli_pf_tag(s,entry)!=8: return -2
+	if cli_pf_tag(s,entry)==8:
+		for i in 0..<3:
+			if cli_pf_tag(s,cli_pf_field(s:,p: entry,i:))!=6: return -2
+		if cli_pf_tag(s,cli_pf_field(s:,p: entry,i: 3))!=3: return -2
+	var rows: Arena[CliSavedPackage]=arena_new(0)
+	var p=cli_pf_first(s,packages)
+	while p!=MS_NONE:
+		let row=cli_targets_saved(s,p)
+		if cli_pf_tag(s,row.operations)!=6 or cli_pf_tag(s,row.events)!=6 or cli_pf_tag(s,row.path)!=6: return -2
+		if not rows.push(row): return -3
+		p=cli_pf_next(s:,list: packages,item: p)
+	var n: u32=0
+	if not ms_put(edit dst:,edit n:,v: b"{\"digest\":\""): return -1
+	if dst.len-n<64: return -1
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: plan,edit dst: digest.as_mut_slice())!=32: return -3
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		let byte=as_u32(digest[i])
+		dst[n]=digits[byte/16]
+		dst[n+1]=digits[byte%16]
+		n+=2
+	if not cli_targets_field(s:,key: b"\",\"role\":",p: role,edit dst:,edit n:): return -1
+	if not cli_targets_field(s:,key: b",\"importer\":",p: importer,edit dst:,edit n:): return -1
+	if not ms_is(s:,p: root,text: b""):
+		if not cli_targets_field(s:,key: b",\"source_root\":",p: root,edit dst:,edit n:): return -1
+	if cli_pf_first(s,locals)!=MS_NONE:
+		if not cli_targets_field(s:,key: b",\"linked_locals\":",p: locals,edit dst:,edit n:): return -1
+	if n>dst.len: return -1
+	if not cli_targets_roster_json(s:,rows:,entry:,edit dst:,edit n:): return -1
+	if cli_pf_tag(s,declarations)==1:
+		if not cli_targets_field(s:,key: b",\"declarations\":",p: declarations,edit dst:,edit n:): return -1
+	if not ms_put(edit dst:,edit n:,v: b"}"): return -1
+	return as_i64(n)

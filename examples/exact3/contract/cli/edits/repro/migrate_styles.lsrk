@@ -1,0 +1,11 @@
+// Keep individually addressable byte blocks alive across one visit.
+// Aggregated literals and computed values can exceed one u32 slice.
+pub record CliEditorChunk:
+  bytes: Slice[u8]
+
+@export_abi
+pub fn cli_editor_total(chunks: Slice[CliEditorChunk]) -> u64:
+  var size: u64=0
+  for i in 0..<chunks.len:
+    size+=as_u64(chunks[i].bytes.len)
+  return size

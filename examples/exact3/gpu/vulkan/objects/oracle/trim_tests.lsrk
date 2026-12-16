@@ -1,0 +1,17 @@
+pub fn test_gv_objects_trim_capacity() -> bool:
+	var a: FixedArray[u64, 35]=fixed_new()
+	if gv_objects_trim(edit q: a.as_mut_slice().take_mut(0))!=3: return false
+	if gv_objects_trim(edit q: a.as_mut_slice())!=0: return false
+	return a[0]==2 and a[1]==1 and a[2]==2
+
+pub fn test_gv_objects_trim_scratch() -> bool:
+	facets fuel
+	var tiny: Arena[GvPassCacheRow]=arena_new(1)
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	var a: FixedArray[u64, 2]=fixed_new()
+	a[0]=1
+	a[1]=5
+	if gv_objects_trim_rows(edit rows: tiny, edit q: a.as_mut_slice())!=3 or a[0]!=1: return false
+	if gv_objects_trim_rows(edit rows:, edit q: a.as_mut_slice())!=0: return false
+	let row=rows.at(0)
+	return row.handle==0 and row.views==0 and row.serial==5 and row.identity==1 and row.pending==0 and row.kind==0

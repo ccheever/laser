@@ -1,0 +1,41 @@
+use std::{collections::BTreeMap,hint::black_box,time::Instant};
+#[path="abi/unit.rs"] mod bridge;
+fn main(){
+    println!("rows,lookups,rust_ns,k_ns,frames,frame_ns");
+    for n in [500usize,1000,2000,4000,8000] {
+        let map:BTreeMap<u32,u64>=(0..n as u32).map(|i|(i,i as u64*4+4)).collect();
+        let mut table=vec![0u64;9+6*n];
+        let mut frame=vec![0u64,0];
+        for (&id,&size) in &map {
+            table[1]=1;
+            table[3]=id as u64;
+            table[4]=size;
+            assert_eq!(bridge::gv_admission_table(&mut table).unwrap(),1);
+            frame.extend([0,3,id as u64,size,65536]);
+        }
+        for (&id,&size) in map.iter().rev(){
+            frame.extend([15,6,id as u64,id as u64,0,size,n as u64,size]);
+        }
+        frame[1]=frame.len() as u64;
+        table[1]=0;
+        let ids:Vec<_>=(0..100_000u32).map(|x|x.wrapping_mul(2654435761)%n as u32).collect();
+        let start=Instant::now();
+        let expected:u64=ids.iter().map(|id|*black_box(&map).get(black_box(id)).unwrap()).sum();
+        let rust=start.elapsed().as_nanos();
+        let start=Instant::now();
+        let mut actual=0;
+        for &id in &ids {
+            table[3]=black_box(id) as u64;
+            assert_eq!(bridge::gv_admission_table(black_box(&mut table)).unwrap(),1);
+            actual+=table[4];
+        }
+        let k=start.elapsed().as_nanos();
+        assert_eq!(actual,expected);
+        let start=Instant::now();
+        for _ in 0..50 {
+            assert_eq!(bridge::gv_preflight_begin(black_box(&mut frame)).unwrap(),0);
+            assert_eq!(frame[0],(n*2) as u64);
+        }
+        println!("{n},{},{rust},{k},50,{}",ids.len(),start.elapsed().as_nanos());
+    }
+}

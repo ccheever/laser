@@ -1,0 +1,7 @@
+record Row:
+	x: u32
+fn length(rows: Slice[Row]) -> u32:
+	return rows.len
+pub fn probe() -> u32:
+	var rows: Arena[Row]=arena_new(0)
+	return length(rows.as_slice())

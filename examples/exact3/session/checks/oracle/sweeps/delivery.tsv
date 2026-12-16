@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+checks/delivery.lsrk	9	1	!=	==	refused	3	if t.len<SES_FIRST or t[4]==0 or door.phase!=0: return false
+checks/delivery.lsrk	9	1	t.len<SES_FIRST or t[4]==0 or door.phase!=0	true	refused	2	if t.len<SES_FIRST or t[4]==0 or door.phase!=0: return false
+checks/delivery.lsrk	9	1	<	<=	SURVIVED	5	if t.len<SES_FIRST or t[4]==0 or door.phase!=0: return false
+checks/delivery.lsrk	18	1	<	<=	SURVIVED	4	if t.len<SES_FIRST or t[4]!=door.rule or door.rule==0: return -1
+checks/delivery.lsrk	19	1	t[door.rule+7]!=door.reply	false	refused	4	if t[door.rule+7]!=door.reply: return -1
+checks/delivery.lsrk	21	1	==	!=	refused	6	if signed==0: return -1
+checks/delivery.lsrk	45	1	observed==SES_NONE or ses_checks_count(log:)!=observed	false	refused	8	if observed==SES_NONE or ses_checks_count(log:)!=observed: return false
+checks/delivery.lsrk	46	1	!=	==	refused	9	if log.len!=0: log[0]=0

@@ -14,8 +14,7 @@
         let mut count=0;
         let mut existing=None;
         let mut _existing_pin=None;
-        let mut index=Vec::new();
-        let mut repairs=Vec::new();
+        let mut index=Vec::<delivery_k::store::DelBlob>::new();
         let mut temp=None;
         let mut before=None;
         let mut _fallback=None;
@@ -23,13 +22,14 @@
         let mut boot=None;
         let mut parent=None;
         let mut releases=None;
-        let mut stage=None;
+        let mut header=[0;384];
+        let mut header_len=0;
         let mut signed=Vec::new();
         let mut job=[0;6];
         let (mut op,mut a,mut b)=(0,0,0);
         let mut error=None;
         loop {
-            op=delivery_k::store::del_stage(&mut job,op,error.is_some(),a,b).unwrap();
+            op=delivery_k::store::del_stage(&mut job,&mut index,op,error.is_some(),a,b).unwrap();
             match op {
                 100=>return Ok(id.unwrap()),
                 101=>return Err(error.unwrap()),
@@ -75,25 +75,24 @@
                     17=>{Self::manifest_in(existing.as_ref().unwrap(),id.unwrap().manifest_sha256,verified.as_ref().unwrap().targets.manifest_bytes)?;}
                     18=>{self.compatibility_receipt(id.unwrap(),digest,envelope.len() as u64)?;}
                     19=>{
-                        index=blob_index(manifest.as_ref().unwrap().assets.entries())?.into_values().collect();
-                        a=index.len() as u64;
+                        index=blob_index(manifest.as_ref().unwrap().assets.entries())?.into_values().map(Into::into).collect();
                     },
                     20=>{
-                        let blob=index[cursor];
-                        let result=recorded_length(existing.as_ref().unwrap(),&hex(blob.sha256));
-                        a=matches!(result,Ok(Some(n)) if n==blob.bytes) as u64;
-                        b=index.len() as u64;
-                        if a==0 {repairs.push(blob);}
+                        let blob=Blob::from(index[cursor]);
+                        if let Ok(Some(length))=recorded_length(existing.as_ref().unwrap(),&hex(blob.sha256)){
+                            a=1;
+                            b=length;
+                        }
                     },
                     21=>temp=Some(Transfer::new(&self.root)?),
                     22=>{
-                        let blob=repairs[cursor];
+                        let blob=Blob::from(index[cursor]);
                         write_new(&temp.as_ref().unwrap().dir,&hex(blob.sha256),&blob.bytes.to_le_bytes())?;
                     },
                     23=>temp=Some(prepare_release(&self.root,manifest.as_ref().unwrap(),update.manifest,&envelope)?),
                     24=>{
                         let (l,r,_)=self.lock_boot(Some(schema_version))?;
-                        a=(r.selection()==ActiveRelease::Staged(id.unwrap())) as u64;
+                        a=matches!(r.selection(),ActiveRelease::Staged(active) if same_release(active,id.unwrap())) as u64;
                         before=Some(r);
                         lock=Some(l);
                     },
@@ -114,7 +113,7 @@
                         b=self.read_stage_file()?.map_or(0,|(s,_)|s.epoch);
                     },
                     31=>{
-                        let name=hex(repairs[cursor].sha256);
+                        let name=hex(Blob::from(index[cursor]).sha256);
                         temp.as_ref().unwrap().dir.rename(&name,existing.as_ref().unwrap(),&name)?;
                     },
                     32=>existing.as_ref().unwrap().sync()?,
@@ -128,19 +127,19 @@
                         drop(releases.take());
                         drop(parent.take());
                         let release=verified.as_ref().unwrap();
-                        stage=Some(Stage{
-                            epoch:job[4],id:id.unwrap(),root_version:release.next_state.root_version,
-                            manifest_bytes:release.targets.manifest_bytes,trust_sha256:self.trust_checkpoint(&release.next_state)?.digest,
-                        });
-                        signed=serde_json::to_vec(&SignedStage{
-                            timestamp:match release.root.freshness {
-                                FreshnessPolicy::Automated{..}=>update.timestamp.map(<[u8]>::to_vec),
-                                FreshnessPolicy::SignedHead{..}=>None,
-                            },
-                            targets:update.targets.to_vec(),
-                        })?;
+                        let id=id.unwrap();
+                        header_len=delivery_k::store::del_stage_header(job[4],id.sequence,release.next_state.root_version,
+                            release.targets.manifest_bytes,&id.manifest_sha256,
+                            &self.trust_checkpoint(&release.next_state)?.digest,&mut header).unwrap() as usize;
+                        let stamp=update.timestamp.unwrap_or_default();
+                        let automated=matches!(release.root.freshness,FreshnessPolicy::Automated{..});
+                        signed.resize(record::STAGE_BYTES,0);
+                        let n=delivery_k::store::del_signed_stage(automated,update.timestamp.is_some(),
+                            stamp,update.targets,&mut signed).unwrap();
+                        if n==0 || header_len==0 {return Err(Error::LaunchRecord);}
+                        signed.truncate(n as usize);
                     },
-                    40=>record::write_checkpoint(&self.root.join("stage.json"),stage.as_ref().unwrap(),&signed)?,
+                    40=>record::write_checkpoint(&self.root.join("stage.json"),&header[..header_len],&signed)?,
                     _=>panic!("invalid staging request {op}"),
                 }
                 Ok(())

@@ -5,5 +5,4 @@ snapshots.lsrk	7	>	>=	A name consuming all remaining bytes leaves no value tag. 
 payloads.lsrk	18	>=	>	At start equal to used a zero size is rejected by the next guard. A positive size exceeds the zero remaining bytes. Both return the absent span.
 leases.lsrk	29	<	<=	With exactly 16 words there is no route suffix. The next guard rejects any positive row count and any row index when the count is zero.
 seams.lsrk	77	false	true	Both branches immediately overwrite the entire temporary row with a slot or derive cell before its allowed flag or any other field can be read.
-provenance_pass.lsrk	65	mode==0	true	cli_provide prechecks the names then calls cli_link_bind on the same component and keys in order. A bad key or exhausted arena aborts before output and both temporary tables are dropped.
-provenance_pass.lsrk	65	mode==0	false	Binding keys directly omits only cli_provide's precheck. cli_link_bind rejects the same invalid key. Failure drops both unpublished arenas and success yields the identical ordered chain.
+provenance_pass.lsrk	87	==	!=	Swapping insertion paths preserves the ordered cli_link_bind calls. The provider path prechecks key bounds. Invalid keys or exhausted arenas abort both paths before the output is written.

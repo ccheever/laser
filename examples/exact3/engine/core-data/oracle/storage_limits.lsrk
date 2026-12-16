@@ -156,3 +156,59 @@ pub fn test_cd_image_refusals() -> bool:
 	dst[7]=255
 	if cd_kept_append(edit dst: dst.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"", modified: b"", value: b"\x03")!=52: return false
 	return dst[6]==255 and dst[7]==255
+
+// Sorted, permuted, adjacent and non-adjacent duplicate names. Read
+// every offset back after the scratch column is returned to the caller.
+fn cd_image_permutation(keys: Slice[u8], unique: bool) -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var rows: FixedArray[u32, 50]=fixed_new()
+	var pos=cd_kept_begin(account: b"", edit dst: dst.as_mut_slice())
+	for i in 0..<keys.len:
+		let t=keys.tail(i)
+		key[0]=as_u8(i)
+		pos=cd_kept_append(edit dst: dst.as_mut_slice(), pos:, count_at: 6, name: t.take(1), key: key.as_slice(), etag: b"", modified: b"", value: b"x")
+		if pos==0: return false
+	let n=cd_kept_decode(s: dst.as_slice().take(pos), account: b"", scoped: false, edit rows: rows.as_mut_slice())
+	if not unique: return n==CD_NONE
+	if n!=keys.len: return false
+	for i in 0..<n:
+		let p=8+44*i
+		if rows[5*i]!=p or rows[5*i+1]!=p+3 or rows[5*i+2]!=p+35 or rows[5*i+3]!=p+37 or rows[5*i+4]!=p+39: return false
+		if dst[rows[5*i+1]]!=as_u8(i): return false
+	return true
+
+pub fn test_cd_image_permutations() -> bool:
+	if not cd_image_permutation(keys: b"abcde", unique: true): return false
+	if not cd_image_permutation(keys: b"ba", unique: true): return false
+	if not cd_image_permutation(keys: b"fdaebc", unique: true): return false
+	if not cd_image_permutation(keys: b"aa", unique: false): return false
+	if not cd_image_permutation(keys: b"bacda", unique: false): return false
+	if not cd_image_permutation(keys: b"daebfcf", unique: false): return false
+	return cd_image_permutation(keys: b"abcdefgb", unique: false)
+
+pub fn test_cd_cache_scan_end() -> bool:
+	if cd_forbids_keep_limited(name: b"vary", value: b"a,b")!=0: return false
+	if cd_forbids_keep_limited(name: b"vary", value: b"a,*")!=2: return false
+	return cd_forbids_keep_limited(name: b"cache-control", value: b"a,") == 0
+
+pub fn test_cd_kept_denials() -> bool:
+	var key: FixedArray[u8, 32]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var rows: FixedArray[u32, 5]=fixed_new()
+	if cd_request_key_scoped(declaration: b"", account: b"", secret: true, edit scratch: buf.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if not cd_request_key_scoped(declaration: b"", account: b"a", secret: true, edit scratch: buf.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if not cd_request_key_scoped(declaration: b"", account: b"", secret: false, edit scratch: buf.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	var large: Arena[u8]=arena_new(0)
+	if not large.fill(65536, 97): return false
+	if cd_kept_append(edit dst: buf.as_mut_slice(), pos: 64, count_at: 6, name: large.as_slice(), key: key.as_slice(), etag: b"", modified: b"", value: b"")!=64: return false
+	if cd_kept_append(edit dst: buf.as_mut_slice(), pos: 65, count_at: 6, name: large.as_slice(), key: key.as_slice(), etag: b"", modified: b"", value: b"")!=0: return false
+	if cd_kept_begin(account: b"", edit dst: buf.as_mut_slice())!=8: return false
+	let pos=cd_kept_append(edit dst: buf.as_mut_slice(), pos: 8, count_at: 6, name: b"x", key: key.as_slice(), etag: b"a", modified: b"b", value: b"x")
+	if pos!=54: return false
+	if cd_kept_decode(s: buf.as_slice().take(pos), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=1: return false
+	buf[45]=13
+	if cd_kept_decode(s: buf.as_slice().take(pos), account: b"", scoped: false, edit rows: rows.as_mut_slice())!=CD_NONE: return false
+	buf[45]=97
+	buf[48]=127
+	return cd_kept_decode(s: buf.as_slice().take(pos), account: b"", scoped: false, edit rows: rows.as_mut_slice())==CD_NONE

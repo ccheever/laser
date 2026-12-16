@@ -7,3 +7,13 @@ fn xr_test(g,want: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,4096]=fixed_new()
 	let n=xcli_render(g:,edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit stack: stack.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(want.len))
 	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn xd_finding(g,want: Slice[u8]) -> bool:
+	facets fuel
+	var t: FixedArray[u64,32768]=fixed_new()
+	var b: FixedArray[u8,131072]=fixed_new()
+	var stack: FixedArray[u32,192]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=xcli_dev_diagnostic(g:,edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit stack: stack.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(want.len+1))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)

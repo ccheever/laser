@@ -93,7 +93,7 @@ impl Rows {
     pub fn encode(&mut self, mode: u32) -> String {
         let top = self.len();
         self[0] = top as u64;
-        let mut n = top * 8 + 128;
+        let mut n = top.saturating_mul(8).saturating_add(128).min(u32::MAX as usize);
         loop {
             self.resize(n, 0);
             let mut dst = vec![0; if mode < 22 { n } else { 0 }];
@@ -101,8 +101,7 @@ impl Rows {
             if r >> 32 == 1 {
                 self[0] = top as u64;
                 self[1] = 0;
-                assert!(n < 8_388_608, "wire loan limit");
-                n *= 2;
+                n = crate::engine::grow_loan(n);
                 continue;
             }
             dst.truncate(r as u32 as usize);
@@ -110,14 +109,13 @@ impl Rows {
         }
     }
     fn parse(data: &str, mode: u32) -> Result<Self, String> {
-        let mut n = 1024 + data.len() * 4;
+        let mut n = data.len().saturating_mul(4).saturating_add(1024).min(u32::MAX as usize);
         loop {
             let mut rows = Self(vec![0; n]);
             let mut dst = vec![0; n];
             let r = model_k::model_run(&mut rows, data.as_bytes(), &mut dst, mode, 0, 0).unwrap();
             if r >> 32 == 1 {
-                assert!(n < 8_388_608, "wire loan limit");
-                n *= 2;
+                n = crate::engine::grow_loan(n);
                 continue;
             }
             if r >> 32 != 0 {

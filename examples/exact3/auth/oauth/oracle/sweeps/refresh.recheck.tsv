@@ -1,9 +1,1 @@
 file	line	offset	was	became	failures
-refresh	10	5	oa_match(m:,d:,row: OA_LIVE,login: false)	false	1
-refresh	44	10	!=	==	1
-refresh	65	7	==	!=	1
-refresh	99	5	pc==121	false	1
-refresh	101	7	oa_eq(d:,x: m[OA_REPLY],y: m[OA_STORE])	false	1
-refresh	120	7	answer!=0	true	1
-refresh	143	7	==	!=	1
-refresh	152	5	pc==141	true	1

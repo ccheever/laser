@@ -1,0 +1,33 @@
+// Look up the current router and hold flag independently. Never read
+// the old graph after a candidate hit, even for false or non-Boolean
+// values. Slot 2^32 denotes absence. Replies are 1 missing, 2 present,
+// 3 true. Requests 1/2 read the staged/committed value at msg[1].
+// Return 3 skips guards. Return 4 or 5 evaluates without or with hold.
+pub fn cp_session_guard_view(router, hold: u64, reply: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len!=2 or router>0x100000000 or hold>0x100000000: return 8
+	let phase=msg[0]
+	if phase==0:
+		if reply!=0 or msg[1]!=0: return 8
+		if router==0x100000000:
+			msg[0]=5
+			return 3
+		msg[0]=1
+		msg[1]=router
+		return 1
+	if reply==0 or reply>3 or phase>4: return 8
+	if phase<3:
+		if router==0x100000000 or msg[1]!=router: return 8
+	else if hold==0x100000000 or msg[1]!=hold: return 8
+	if reply==1 and (phase==1 or phase==3):
+		msg[0]+=1
+		return 2
+	msg[0]=5
+	if phase<3:
+		if reply==1: return 3
+		if hold!=0x100000000:
+			msg[0]=3
+			msg[1]=hold
+			return 1
+	else if reply==3: return 5
+	return 4
