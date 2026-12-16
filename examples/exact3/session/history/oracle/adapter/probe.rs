@@ -26,6 +26,7 @@ mod probe {
                 .unwrap(),
             [640.]
         );
+        assert!(state.why("nothing-at-all").is_err());
         let source = include_str!("state_tests/reader_tests.rs")
             .split("r#\"")
             .nth(1)

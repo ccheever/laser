@@ -34,3 +34,6 @@ if r.issue==0 and f.id==ticket	if r.issue!=0 and f.id==ticket
 if header.id==1:	if header.id==0:
 else if replacement:	else if not replacement:
 if header.id!=3:	if header.id==3:
+writes[first-1].rank==rank	writes[first-1].rank!=rank
+if action==2: return SesResult	if action==1: return SesResult
+if n==picks.len:	if n>picks.len:

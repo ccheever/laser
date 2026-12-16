@@ -325,8 +325,13 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                             &t.cause,
                             &self.engine.detail(t.index).unwrap_or_default(),
                         );
-                        let cursor = k::ses_history_boundary(&entries,ix(entries.len()), (n + j) as u64, true)
-                            .unwrap() as usize;
+                        let cursor = k::ses_history_boundary(
+                            &entries,
+                            ix(entries.len()),
+                            (n + j) as u64,
+                            true,
+                        )
+                        .unwrap() as usize;
                         (
                             Cited {
                                 turn: t.index,
@@ -549,6 +554,28 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
 
     fn state(&self, all: &[Recorded], path: &str) -> Result<Why, String> {
         let declared = self.engine.declared(Declaration::Slot, path);
+        let (mut writes, mut text) = (vec![], vec![]);
+        for (rank, r) in all.iter().enumerate() {
+            for (index, w) in r.writes.iter().enumerate() {
+                writes.push(k::SesHistoryWrite {
+                    rank: ix(rank),
+                    index: ix(index),
+                    first: ix(text.len()),
+                    count: ix(w.path.len()),
+                    old: w.old.is_some().into(),
+                });
+                text.extend_from_slice(w.path.as_bytes());
+            }
+        }
+        let mut picks = vec![0; writes.len()];
+        let result = k::ses_history_state(
+            path.as_bytes(),
+            declared.is_some(),
+            &writes,
+            &text,
+            &mut picks,
+        )
+        .unwrap();
         let mut state = Stated {
             path: path.into(),
             written: None,
@@ -556,35 +583,28 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             earlier: vec![],
             declared,
         };
-        let mut prev = 0;
-        for t in all.iter().rev() {
-            for w in &t.writes {
-                match k::ses_history_write(
-                    path.as_bytes(),
-                    w.path.as_bytes(),
-                    w.old.is_some(),
-                    prev,
-                )
-                .unwrap()
-                {
-                    0 => (),
-                    1 => {
-                        state.written = Some((Cited::of(t), w.clone()));
-                        prev = 1
-                    }
-                    2 => {
-                        state.launched = Some(format!("{} at turn {}", w.new, t.turn));
-                        prev = 2
-                    }
-                    3 => state.earlier.push(Cited::of(t)),
-                    _ => unreachable!(),
+        match result.tag {
+            0 => (),
+            1 | 2 => {
+                let picked = &writes[picks[0] as usize];
+                let t = &all[picked.rank as usize];
+                let w = &t.writes[picked.index as usize];
+                if result.tag == 1 {
+                    state.written = Some((Cited::of(t), w.clone()));
+                } else {
+                    state.launched = Some(format!("{} at turn {}", w.new, t.turn));
                 }
+                state.earlier = picks[1..result.payload as usize]
+                    .iter()
+                    .map(|&i| Cited::of(&all[writes[i as usize].rank as usize]))
+                    .collect();
             }
-        }
-        if prev == 0 && state.declared.is_none() {
-            return Err(format!(
-                "`{path}` is no request, state path or test id of this session; {ANSWERS}"
-            ));
+            3 => {
+                return Err(format!(
+                    "`{path}` is no request, state path or test id of this session; {ANSWERS}"
+                ))
+            }
+            _ => unreachable!(),
         }
         Ok(Why::State(state))
     }

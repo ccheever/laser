@@ -106,6 +106,29 @@ def more(kind,xs):
         path=result.get("Ok")==9
         route=2 if foreign else 7 if tag==1 else 8 if tag==3 else result.get("Ok",10)
         yield f"return ses_history_route(q:,shown: {flag(visible)},archive: 3,current: false,issued: false,path: {flag(path)})=={route}"
+    elif kind=="writes":
+        name,rows,result=xs
+        yield f"var w: FixedArray[SesHistoryWrite,{len(rows)}]=fixed_new()"
+        yield f"var p: FixedArray[u32,{len(rows)}]=fixed_new()"
+        pool=""
+        for i,(rank,pos,path,old) in enumerate(rows):
+            yield f"w[{i}]=SesHistoryWrite(rank: {rank},index: {pos},first: {len(pool.encode())},count: {len(path.encode())},old: {int(old)})"
+            pool+=path
+        yield f"let r=ses_history_state(path: {literal(name)},declared: false,writes: w.as_slice(),text: {literal(pool)},edit picks: p.as_mut_slice())"
+        if isinstance(result,dict):
+            yield "return r.tag==3 and r.payload==0"
+            return
+        written,launched,earlier=result
+        if launched:
+            value,rank=map(int,launched.split(" at turn "))
+            assert not earlier and not written
+            yield f"return r.tag==2 and r.payload==1 and p[0]=={value} and w[p[0]].rank=={rank}"
+            return
+        rank,index=written
+        yield f"if r.tag!=1 or r.payload!={len(earlier)+1} or p[0]!={index} or w[p[0]].rank!={rank}: return false"
+        for i,prev in enumerate(earlier,1):
+            yield f"if w[p[{i}]].rank!={prev}: return false"
+        yield "return true"
     elif kind=="request":
         t,facts,result=xs
         yield f"var facts: FixedArray[SesHistoryFact,{len(facts)}]=fixed_new()"

@@ -157,6 +157,7 @@ def main():
             return
         harvest()
     tests(code)
+    (work/"portable.json").write_text(json.dumps(report,indent=2))
     if mode=="k-only": return
     if mode=="all":
         import integration
@@ -164,6 +165,7 @@ def main():
             integration.suite(work,ws,run,report.setdefault(phase,{}),phase=="rung3")
             integration.dialogs(work,ws,run,report[phase],phase=="rung3")
             integration.dialog_control(work,ws,run,report[phase],phase=="rung3")
+            (work/(phase+"-stage.json")).write_text(json.dumps(report,indent=2))
         integration.individual(work,ws,run,report["rung3"])
         integration.compare(report)
         integration.probes(work,ws,run,report["rung3"])

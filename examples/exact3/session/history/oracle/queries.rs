@@ -1,6 +1,7 @@
 fn queries(rows: &mut Vec<Value>, state: &mut State<exact_core_engine::CoreEngine>) {
     use exact_engine_api::ScrollMotion;
     let first = state.record(&Range::Last).unwrap().pop().unwrap();
+    write_queries(rows, state, &first);
     for &v in Verdict::ALL {
         let mut t = state.engine.turns(0).remove(0);
         t.verdict = v;
@@ -302,5 +303,53 @@ fn queries(rows: &mut Vec<Value>, state: &mut State<exact_core_engine::CoreEngin
             rows.push(json!(["record", tag, at, cursor, len, entries, got]));
         }
         checkpoint = state.checkpoint();
+    }
+}
+
+// Include repeated writes to a single slot in the same turn. Turn numbers
+// identify citation order. New values identify the precise write chosen.
+fn write_queries(
+    rows: &mut Vec<Value>,
+    state: &State<exact_core_engine::CoreEngine>,
+    first: &Recorded,
+) {
+    let mut seed = 37u32;
+    for case in 0..22 {
+        let mut all = Vec::new();
+        let mut facts = Vec::new();
+        let name = if case == 0 { "é" } else { "missing-slot" };
+        for rank in 0..5 {
+            let mut r = first.clone();
+            r.turn = rank;
+            r.writes.clear();
+            for pos in 0..3 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let path = if case == 1 || seed % 7 == 2 {
+                    "other"
+                } else {
+                    name
+                };
+                let old = case == 2 || seed % 3 != 0;
+                let new = facts.len().to_string();
+                r.writes.push(Written {
+                    path: path.into(),
+                    old: old.then(|| "was".into()),
+                    new,
+                    at: None,
+                });
+                facts.push(json!([rank, pos, path, old]));
+            }
+            all.push(r);
+        }
+        let result = match state.state(&all, name) {
+            Ok(Why::State(s)) => {
+                let earlier = s.earlier.iter().map(|c| c.turn).collect::<Vec<_>>();
+                let value = s.written.map(|(by, w)| (by.turn, w.new));
+                json!([value, s.launched, earlier])
+            }
+            Err(e) => json!({"error":e}),
+            _ => unreachable!(),
+        };
+        rows.push(json!(["writes", name, facts, result]));
     }
 }

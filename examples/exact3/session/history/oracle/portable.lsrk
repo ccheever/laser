@@ -116,3 +116,19 @@ pub fn test_ses_history_subject_loans() -> bool:
 	if ses_history_write(path: b"x",slot: b"x",old: true,previous: 1)!=3: return false
 	if ses_history_write(path: b"x",slot: b"x",old: false,previous: 1)!=0: return false
 	return ses_history_write(path: b"x",slot: b"x",old: true,previous: 2)==0
+
+pub fn test_ses_history_write_capacity() -> bool:
+	var w: FixedArray[SesHistoryWrite,2]=fixed_new()
+	w[0]=SesHistoryWrite(rank: 0,index: 0,first: 0,count: 1,old: 1)
+	w[1]=SesHistoryWrite(rank: 1,index: 0,first: 1,count: 1,old: 1)
+	var picks: FixedArray[u32,1]=fixed_new()
+	let short=ses_history_state(path: b"a",declared: true,writes: w.as_slice(),text: b"aa",edit picks: picks.as_mut_slice())
+	if short.tag!=4 or short.payload!=1 or picks[0]!=1: return false
+	let empty=ses_history_state(path: b"aa",declared: true,writes: w.as_slice(),text: b"aa",edit picks: picks.as_mut_slice())
+	if empty.tag!=0 or empty.payload!=0 or picks[0]!=1: return false
+	// An even-sized first record must include position zero. The launch
+	// value masks a later write in the same record.
+	w[0]=SesHistoryWrite(rank: 0,index: 0,first: 0,count: 1,old: 0)
+	w[1]=SesHistoryWrite(rank: 0,index: 1,first: 1,count: 1,old: 1)
+	let first=ses_history_state(path: b"a",declared: false,writes: w.as_slice(),text: b"aa",edit picks: picks.as_mut_slice())
+	return first.tag==2 and first.payload==1 and picks[0]==0
