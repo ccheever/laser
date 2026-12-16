@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+style.lsrk	15	1	dst.len-n<3	true	refused	3	if dst.len-n<3: return -1
+style.lsrk	20	1	next==0	true	refused	10	if next==0: break
+style.lsrk	23	1	next-at>dst.len-n	false	refused	4	if next-at>dst.len-n: return -1
+style.lsrk	23	1	>	>=	refused	11	if next-at>dst.len-n: return -1
+style.lsrk	24	1	<	<=	refused	2	for j in at..<next:
+style.lsrk	34	1	first>end or end>as_u64(text.len) or end-first!=as_u64(was.len)	false	refused	4	if first>end or end>as_u64(text.len) or end-first!=as_u64(was.len): return -2
+style.lsrk	34	1	>	>=	refused	11	if first>end or end>as_u64(text.len) or end-first!=as_u64(was.len): return -2
+style.lsrk	34	1	!=	==	refused	4	if first>end or end>as_u64(text.len) or end-first!=as_u64(was.len): return -2
+style.lsrk	34	1	first>end or end>as_u64(text.len) or end-first!=as_u64(was.len)	true	refused	4	if first>end or end>as_u64(text.len) or end-first!=as_u64(was.len): return -2
+style.lsrk	36	1	not text.eq_at(start,was)	true	refused	6	if not text.eq_at(start,was): return -2
+style.lsrk	36	1	not text.eq_at(start,was)	false	refused	11	if not text.eq_at(start,was): return -2
+style.lsrk	38	1	start<text.len and (text[start]&192)==128	false	SURVIVED	4	if start<text.len and (text[start]&192)==128: return -2
+style.lsrk	38	1	==	!=	refused	4	if start<text.len and (text[start]&192)==128: return -2
+style.lsrk	39	1	end<as_u64(text.len) and (text[as_u32(end)]&192)==128	true	refused	4	if end<as_u64(text.len) and (text[as_u32(end)]&192)==128: return -2
+style.lsrk	39	1	<	<=	refused	4	if end<as_u64(text.len) and (text[as_u32(end)]&192)==128: return -2
+style.lsrk	47	1	<	<=	refused	1	for i in start..<cursor:
+style.lsrk	48	1	entries[i]!=0	false	refused	2	if entries[i]!=0: return i+1
+style.lsrk	53	1	not	(removed)	refused	10	if not path or not kept: return false
+style.lsrk	53	1	not	(removed)	refused	3	if not path or not kept: return false
+style.lsrk	54	1	<	<=	refused	1	for i in 0..<tags.len:
+style.lsrk	55	1	tags[i]==4	false	refused	5	if tags[i]==4: return false
+style.lsrk	55	1	==	!=	refused	4	if tags[i]==4: return false
+style.lsrk	56	1	true	false	refused	7	return true
+style.lsrk	62	1	>	>=	refused	4	if step>5: return 0
+style.lsrk	62	1	step>5	false	refused	10	if step>5: return 0
+style.lsrk	63	1	not	(removed)	refused	3	if not success:
+style.lsrk	64	1	==	!=	refused	4	if step==0: return 7
+style.lsrk	64	1	step==0	false	refused	3	if step==0: return 7
+style.lsrk	65	1	==	!=	refused	4	if step==2: return 8
+style.lsrk	65	1	step==2	true	refused	4	if step==2: return 8
+style.lsrk	73	1	tracked==0	true	refused	3	if tracked==0: return 0
+style.lsrk	73	1	==	!=	refused	13	if tracked==0: return 0
+style.lsrk	74	1	tracked==1 and before.len==written.len and before.eq_at(0,written)	true	refused	3	if tracked==1 and before.len==written.len and before.eq_at(0,written): return 1
+style.lsrk	74	1	tracked==1 and before.len==written.len and before.eq_at(0,written)	false	refused	9	if tracked==1 and before.len==written.len and before.eq_at(0,written): return 1
+style.lsrk	74	1	==	!=	refused	3	if tracked==1 and before.len==written.len and before.eq_at(0,written): return 1
+style.lsrk	79	1	argument	true	refused	5	if argument: return 2
+style.lsrk	79	1	argument	false	refused	4	if argument: return 2
+style.lsrk	80	1	declaration	false	refused	3	if declaration: return 1
+style.lsrk	85	1	==	!=	refused	4	return captured and original.len==before.len and original.eq_at(0,before)
+style.lsrk	85	1	and	or	refused	4	return captured and original.len==before.len and original.eq_at(0,before)
