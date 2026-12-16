@@ -1,6 +1,7 @@
 """Rebuild each shared module with its real sibling imports."""
 import csv
 import imports
+import inventory
 from labels import labels
 import json
 import os
@@ -280,5 +281,5 @@ reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
 report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,shaper=shaper,exchanges=exchanges,sequences=sequences,scripts=scripts,continuations=continuations,active=active,hook=hook,wakebox=wakebox,appslot=appslot,haptics=haptics,commits=commits,binding=binding,drive=drive,traversal=traversal,envguard=envguard,measurer=measurer,
-            delivery=delivery,imports=cross_module,mechanical=mechanical,fresh=mode=="audit",commands=commands)
+            inventory=inventory.check(root),delivery=delivery,imports=cross_module,mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
