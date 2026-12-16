@@ -95,6 +95,10 @@ fn main() {
             );
         }
         let port = rng.draw() as u16;
+        let listener = port & 1 != 0;
+        let wake = port & 2 != 0;
+        assert_eq!(k::ls_poll(false, false, i % 2 == 0, listener, wake).unwrap(),
+                   reference::readiness(listener, wake));
         let digit = rng.pick(&[
             "", "0", "000", "+", ":", "-", "١", "\r", "\0", "65536", "\u{2000}",
         ]);
@@ -317,6 +321,18 @@ fn main() {
                 }
             }
         }
+        let mut rule = [0; 2];
+        let mut payload = [0; 4];
+        assert!(k::ls_rule(8123, b"/cb", b"n", &mut rule, &mut payload).unwrap());
+        assert_eq!(&payload, b"/cbn");
+        let mut summary = [0; 2];
+        let packed_count = k::ls_callback_params(&head, &rule, &payload, captured, &mut summary,
+                                          &mut tmp, &mut buf, &mut rows).unwrap();
+        assert_eq!(summary[1], 3);
+        let combined = if summary[0] == 0 {
+            k::ls_evaluate(&buf, &rows, packed_count, &payload[3..], &mut fields).unwrap()
+        } else { summary[0] };
+        assert_eq!(combined, status, "{head:?}");
         let code = k::ls_outcome(3, status, true).unwrap();
         let end = k::ls_reply(code, &mut buf).unwrap() as usize;
         assert_eq!(
