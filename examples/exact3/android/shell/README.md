@@ -59,7 +59,8 @@ the Exact3 checkout and JAVA_HOME pointing to a complete JDK 17 or newer.
 Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 EXACT3_PIN, K_PIN (or LASER_PIN) and RUSTUP_TOOLCHAIN through the
 environment. Keep build directories outside the checkout. The gate
-uses Python 3, Node, kmutate, the native linker and locked offline Cargo.
+uses Python 3, Node, the native linker and locked offline Cargo.
+Renewing the mutation sample also needs kmutate.
 Linux also needs pkg-config and the ALSA runtime. When the system lacks
 alsa.pc, the driver resolves the installed library and supplies local
 link metadata in scratch.
@@ -96,7 +97,9 @@ the validity flags and each of the nine reply words, as well as union,
 clock requests, launch offset, sign, wall time, nanoseconds and
 registration. Thirteen single-entry controls run the adapter and then
 substitute a stock answer. Each must fail its own result comparison.
-It checks both the timestamp and the two distinct overflow panic texts.
+A separate fixture compares timestamp and gamepad results, including panic
+texts and subsequent state, with overflow checks and debug assertions
+independently enabled and disabled.
 The clock probe compares signed Debug output, wall times and equality
 with Rust, including offsets outside the i64 range.
 The input stream compares a million mixed queue operations and a million
@@ -105,7 +108,8 @@ the original status and view-report bodies with deterministic host
 replies. It compares one million calls each to changed, insets and
 report_to, including the order of calls, failures and payloads.
 Per-caller perturbations distinguish the two users of view_reason.
-These probes supplement the real JVM tests.
+Three stock substitutions also verify that each JNI entry consumes its
+reply. These probes supplement the real JVM tests.
 The additional Darwin thermal run enables the
 original mock manager tests and supplies Darwin clock reads. It does not certify Linux signal or fd behavior.
 
@@ -128,13 +132,13 @@ original mock manager tests and supplies Darwin clock reads. It does not certify
 * `./check.sh capture` prints the scratch directory containing fresh Rust vectors.
 * `./check.sh integrate` runs the public probe and the stock and mixed suites.
 * `./check.sh bench` prints paired raw launch-clock samples.
-  [Recorded samples](oracle/bench.csv) are the initial baseline.
+  Compare the [initial baseline](oracle/bench.csv) and [audit samples](oracle/bench-r3.csv).
 * `./check.sh generated` compares one million cases per input path
   and runs the debug and release batch misuse checks.
 
-Scaffolding includes 2,297 lines of Rust oracle and benchmark code,
-1,622 lines of drivers and private K checks, 1,644 lines of handwritten
+Scaffolding includes 2,487 lines of Rust oracle and benchmark code,
+1,884 lines of drivers and private K checks, 1,681 lines of handwritten
 Rust adapters and 1,191 lines of overlay construction. These counts
 exclude vectors, ledgers, generated bindings, copied dependencies and
-the 2,022 local K implementation lines. The Rust tests stay at the pin.
+the 2,055 local K implementation lines. The Rust tests stay at the pin.
 See [research](research.md) for coverage gaps and observed failures.

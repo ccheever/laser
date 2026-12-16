@@ -8,13 +8,21 @@ independent review credit.
 
 ## Independent audit on 3214567e49
 
+The clean archive of 67c16e5ead passed K-only, the full check and
+the benchmark. The 242 shell tests and 80 dependent tests matched
+by name between stock and mixed builds. The extra Darwin fixture
+passed the 30 original thermal tests. The [research notes](research.md)
+give the current counts and timings. Subsequent sections about older
+audits describe the checks as they existed at those revisions.
+
 ### R3-1. A10 and the equivalent extent substitution
 
 Both adapters could execute K and return the Rust computation. Both
 edits passed the old public check. The new check changes the two validity
 flags in both directions. A separate successful derive changes all nine
 destination words. The caller must observe the changed flag and exact
-words. A10 now fails with `derive discarded the changed K flag` and
+words. Replacing just the flag or just the first pixel word separately
+failed the corresponding assertion. A10 now fails with `derive discarded the changed K flag` and
 the extent substitution fails with `valid_extent discarded the changed K
 result`. Each entry also has a million comparisons against the pin.
 
@@ -22,7 +30,10 @@ The public probe builds thirteen stock-answer substitutions separately,
 including A3, A10, extent, clock reads with deterministic host replies
 and registration. Every control must compile and reach its intended
 assertion. The JNI probe likewise checks changed, insets and report_to
-individually. The view_reports row now names the retained insets_entry!
+individually. The integration command refused A11 at the changed
+entry's ash_view_reason check and A13 at the status entry's ash_target
+check. In both cases the perturbation no longer affected the substituted
+answer. The view_reports row now names the retained insets_entry!
 argument packing. N1 remains covered by the signed Debug comparison.
 
 ### R3-2. An installed Metal launcher can lack its compiler
@@ -65,7 +76,23 @@ the caller's compilation settings. `oracle/profiles.rs` compares values,
 panic payloads, device lists, count and subsequent operations in all
 four combinations of overflow checks and debug assertions.
 
-## Update 7 on 3214567e49
+### Additional checks and coverage
+
+I repeated K1 through K9 from the audit against this revision. Each
+failed a vector in the fast stage. The affected groups were targets
+(K1, K9), host_calls (K2, K3, K5), activity (K4, K6), rectangles (K7)
+and clock (K8). The four base files match snapshot 007 byte for byte.
+No stale copy was listed for this crate.
+
+The input port now keeps directory occupancy, ordered scans, backing
+sizes and branch release in K. Rust keeps the Arc children alive and
+performs allocation. This row remains partial. The clock and input
+changes each invalidated only their own sample. Both new 40-fault
+samples were fully refused. The final ledger has 1,239 entries, 1,223
+refused, 16 equivalent and zero timeouts, all under the current pin.
+The older input equivalences remain documented for earlier samples.
+
+## Earlier work on Update 7
 
 Five sources are complete. Twelve have partial K implementations and
 the Rust module facade remains untouched. Rung 3 covers each path
