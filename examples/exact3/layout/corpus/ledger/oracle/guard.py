@@ -10,7 +10,7 @@ names={name for src in sources for name in re.findall(r'^pub fn (\w+)\(',read(sr
 faults={name:'dst[0]=b\'!\';' for name in 'shape_key ledger_difference ledger_write_seed_runs ledger_check_floor representatives_verify ledger_row reduce_binding reduce_verify_clusters reduce_row reduce_publish'.split()}
 faults.update(main_run='out_ret=4;',representatives_fields='offsets[1]=0;',ledger_matched_seeds='flags[0]=0;',
               ledger_strata='out_ret^=1;',ledger_index='out_ret=1;',
-              ledger_from_reading='out_ret=3; result[1]=0;',representatives_parse='nodes[1]=1;',
+              ledger_from_reading='out_ret=3; result.fill(0);',representatives_parse='nodes[1]=1;',
               representatives_declarations='keys[0]=b\'!\';',property_simpler='out_ret=0;',
               reduce_assess='score[0]+=1;',reduce_order='out_ret=0;',ledger_recoverable='out_ret=0;')
 code=(OUT/'ledger.rs').read_text()
