@@ -24,21 +24,7 @@ def run(*cmd,cwd=None,negative=False):
     elif p.returncode==0: return p.stdout
     raise RuntimeError(f"{name} returned {p.returncode}\n{clean(p.stdout[-3000:])}")
 
-def join():
-    root=P(os.environ.get("CE_ROOT",".."))
-    parts=[root/p[3:] if p.startswith("../") else P(p) for p in P("join.list").read_text().splitlines()]
-    # The standalone archive can use the full unedited plan module.
-    # Only the combined graph needs to avoid the data group's constants.
-    parts=[P("vendor/plan/sources.lsrk") if p==P("support/sources.lsrk") else p for p in parts]
-    # Follow the lead's services join, using the current state provider.
-    publication=subprocess.check_output([sys.executable,"-B","-c",
-        "import sys;sys.path.insert(0,'oracle');import publication_link;print(publication_link.source())"],
-        cwd=root,text=True)
-    bodies=[publication+"\n"+p.read_text() if p==root/"shared/services.lsrk" else p.read_text() for p in parts]
-    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",body,flags=re.M) for body in bodies)+"\n"
-
-    # Match the lead join. Borrowed arena operations remain graph-internal.
-    return re.sub(r"^pub fn (?=.*Arena\[)", "fn ",joined,flags=re.M)
+from vectors import join, tests
 
 def build():
     global stage
@@ -68,31 +54,8 @@ def build():
     assert ("git "+report["compiler"][:12]) in (abi/"origin.rs").read_text().splitlines()[0]
     stage["passed"]=True
 
-def tests():
-    lines=P("oracle/capture.tsv").read_text().splitlines()
-    stage["vectors"]=len(lines)
-    cases=[]
-    for line in lines:
-        op,*fields=line.split()
-        if op=="dark":
-            args=["true" if f=="1" else "false" for f in fields]
-            labels=["initial","dark","changed","expected"]
-        elif op=="clock":
-            args=["true" if fields[0]=="1" else "false",*fields[1:]]
-            labels=["opened","bits","expected","end","start"]
-        elif op in ("write","reply","field","reload","launch","refresh","grid","list","inspect","log","generation","queue"):
-            args=fields
-            labels={"inspect":"opened id state present listed","log":"n start turns heads","generation":"old requested expected","queue":"size drained left","grid":"chord acted prev rev opacity white","list":"rev stamp found scrollable","reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
-        else: raise ValueError(op)
-        assert len(args)==len(labels)
-        params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
-        cases.append(f"\tif not ce_origin_{op}_case({params}): return false")
-    body=P("oracle/replay.lsrk").read_text()+P("oracle/companion_tests.lsrk").read_text()+P("oracle/inspection_tests.lsrk").read_text()
-    for i in range(0,len(cases),16):
-        body+=f"\n@export_abi\npub fn test_ce_origin_replay_{i}() -> bool:\n"+"\n".join(cases[i:i+16])+"\n\treturn true\n"
-    return body
-
 def replay():
+    stage['vectors']=len(P('oracle/capture.tsv').read_text().splitlines())
     source=join()+tests()
     probe.write_text(source)
     if "sweep" in sys.argv:
@@ -119,9 +82,11 @@ def replay():
                  ("and not covered","and covered"),("if not success: return 6","if not success: return 10"),
                  ("if prior==6: return 7","if prior==6: return 8"),("if changed: return 4","if changed: return 2"),
                  ("if painted: return paint","if painted: return style"),("if prior==3: return 4\n\tif prior==4: return 5","if prior==3: return 5\n\tif prior==4: return 5"),
+                 ("if url==2: return 2","if url==1 or url==2: return 2"),
+                 ("if target and handler: return 1\n\tif fallback: return 5","if fallback: return 5\n\tif target and handler: return 1"),
                  ("if modal: return 3","if modal: return 4"),("dialog and cancel","dialog or cancel"),
                  ("if tag==11: return 10","if tag==11: return 0"),("order[count]=order[j]","order[count]=0"),
-                 ("parent.key==r.parent","parent.key!=r.parent"),("r.observed==0","r.observed!=0"),
+                 ("parent.key==r.parent","parent.key!=r.parent"),("parent.observed==0","parent.observed!=0"),
                  ("fences[i]==at","fences[i]!=at"),("return not resolved or","return resolved or"),
                  ("not plan_host_owned_source(name)","plan_host_owned_source(name)"),
                  ("if visited.at(pos)!=0","if visited.at(pos)==0"),
