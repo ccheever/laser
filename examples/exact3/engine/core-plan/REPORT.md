@@ -2048,3 +2048,17 @@ unpacked two outputs instead of three. The corrected inspection
 found eight owners and 405 spans. The ledger rejected a group-local
 vendor path. Only the session caller gets credit for the integration.
 The shared route provider remains listed in research. No rung change.
+
+## Integrated instruction tables through af4d6e281a
+
+The native session matched all 28,175 operations byte for byte,
+including the expanded marked action probe. It matched 29 live
+observations and rejected all 40 injected faults. The stock and
+adapted core-plan suites each passed 457 with the same census
+failure at census.rs:344. Their census outputs were byte-identical.
+Both core-cost runs passed 25 with six ignored. The new one-row
+measurement was 154,640 bytes and ten thousand held 81,682,724,
+8,153 per added row. Integration still exited with "2 integration
+runs failed or diverged." The executable and action step table
+interface is now adopted. The remaining typed callback loans and
+on-demand projections keep these rows partial.

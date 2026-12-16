@@ -10,7 +10,7 @@ PlanRef and IntoPlan ownership	object	engine/core-plan/src/links.rs,engine/core-
 ActionIntents batch	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4317	published
 Settlement writes callback	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4317	published
 MountedState installation and selection	object	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	4083	published
-Image executable and action step tables	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs	3798	published
+Image executable and action step tables	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs	3798	adopted
 Image exceptional value loans	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs	3714	published
 ActionHook commit_concluded	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs	3596	published
 Derived slot and alias table	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	3480	published
