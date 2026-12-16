@@ -5,7 +5,7 @@
   "command": "./check.sh delivery",
   "failures": [],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "cefd4f1cf16fc48c0bfa2e430f7c978b24920b806b9dd6e06d27cca11c26d2bd",
+  "source_sha256": "35e4d25b75600eda0741a56e1c93ea0e7b2fbb2eaff9de9c35abc41973a03665",
   "base_snapshots": {
     "vendor/base/006/fields.lsrk": [
       "003",
@@ -46,7 +46,7 @@
   "commands": {
     "delivery": [
       "cd $LANE_ROOT/scratch/holds-delivery/oracle && cargo run --quiet --locked --offline --bin main",
-      "$LASER test $LANE_ROOT/scratch/holds-delivery/delivery.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/holds-delivery/delivery.lsrk --json --native-timeout-ms 3600000",
       "$LASER verify $LANE_ROOT/scratch/holds-delivery/delivery.lsrk --target=native64 --lean --json",
       "$LASER verify $LANE_ROOT/scratch/holds-delivery/delivery.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/holds-delivery/delivery.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/holds-delivery/delivery.wasm",

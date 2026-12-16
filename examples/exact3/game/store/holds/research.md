@@ -86,3 +86,39 @@ the row and shape for probes. Unwind during a presence callback cancels
 the pending slot. A Rust allocation failure in the metadata Vec, delivery
 through an actual host trap and execution under Miri remain untested.
 See the lane BLOCKERS.md for small compiler probes.
+
+## Integrated results and scope
+
+[Observed] The independent group check on 3214567e matched 370 passing
+store tests and 887 passing core tests, with five and nineteen ignored
+respectively. The wide shape case ran separately. The stock run and
+the adapted run both returned the same eight outcome counts for each
+shape workload. Release compilation passed. The adapter's call list
+came from the three staged modules. Each of 14 entries had a successful
+trace, a failed run skipping the foreign call and a failed run replacing
+the return after the call with an error. The original Rust build passes
+each positive test without the call witness. This control checks the
+error paths and call provenance. It does not substitute a successful
+correct Rust answer after each K call.
+
+[Observed] The first six-file audit refused 200 of 204 faults, with zero
+timeouts. The four [equivalent changes](mutation-survivors.tsv) include
+two redundant checks in the refusal builder. The targeted replay also
+refused 21 portable and 11 owner mutations. The K production build
+retains 40 checks on each target after 238 Lean approvals. The separate
+native session retains 12 after 27 approvals.
+
+[Observed] The shared join changed from 504 declarations and 56 replay
+families to 534 and 58 on the aa4e82d684 merge. The lead moved the loop
+in base/component.lsrk gs_listed_slot into the listed provider. The joined
+native unit changed from 528 approved and 197 residual sites to 525 and
+195. These are different graphs. The holds-only verification counts
+remained stable. Store's shared base/006 files matched snapshot 007. All
+five data copies match game/data at 51cdc1130d, including the extracted
+gd_limit. The older pin in the shared notes predates that extraction.
+
+[Observed] The repository gate reached `LLP references and metadata:
+spawnSync python3 ETIMEDOUT` on three attempts. Its budget was 60 seconds.
+The same validator run separately passed with 2,371 references in 66,358
+files after the merge. The caps tests passed 22 of 22, the seven budget
+categories and issue format also passed.

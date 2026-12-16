@@ -17,6 +17,8 @@ The check writes build products beside CARGO_TARGET_DIR in scratch.
 The lead supplies the frozen [types](../types.lsrk), shared
 [loan provider](../shared/loan.lsrk) and unchanged vendor files. The
 check verifies base content against the newest published snapshot.
+All five shared game/data copies match commit 51cdc1130d. See
+[the handoff](NOTES.md) for the older pin in the shared notes.
 
 | Command | Evidence |
 | --- | --- |
@@ -58,8 +60,8 @@ columns still require both releases.
 
 Local oracle and benchmark Rust total 211 lines. The typed loan adapter
 adds 44 Rust lines. The overlay generator uses 62 Python lines and the
-integration runner and trace collector use 252. Other local Python
-drivers total 393 lines and K replay helpers total 131. Shared harness
+integration runner and trace collector use 278. Other local Python
+drivers total 387 lines and K replay helpers total 131. Shared harness
 sources used directly include 135 lines of hold and advice overlay
 generators, 412 Rust lines for hold, advice, session and byte comparisons,
 and 207 K replay lines in [the lead's oracle](../oracle). Generated ABI

@@ -159,12 +159,6 @@ def check():
             suite=row['rust_path'].split('/')[3].split('.')[0]
             assert report['rung3']['assigned'][suite]
     report['coverage']=coverage([dict(row,ledger='holds/coverage.csv') for row in rows])
-    audit=root/'audit.json'
-    if audit.exists():
-        data=json.loads(audit.read_text())
-        current=runpy.run_path(str(here/'sweep.py'))['inputs']()
-        if all(data.get(k)==v for k,v in current.items()):
-            report['audit']=data
     print(report['coverage'])
 
 

@@ -1,4 +1,5 @@
 """Run each assigned test separately to isolate its first-use binding trace."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -36,7 +37,32 @@ def observe(work,stock,adapted):
              rust_pin=os.environ['EXACT3_PIN'],command='HOLDS_PROBE=trace <binary> --nocapture --test-threads=1 --exact <case> [--ignored]',
              product_cases=len(trace)-len(no_calls),judge_only=no_calls,
              bindings={key:' '.join(events) for key,events in trace.items()})
-    Path('holds/oracle/adapter/traces.json').write_text(json.dumps(out,indent=2)+'\n')
+    path=Path('holds/oracle/adapter/traces.json')
+    path.write_text(json.dumps(out,indent=2)+'\n')
+    collect(work,path,out)
+
+
+def collect(work,path,traces):
+    data=json.loads((work/'latest.json').read_text())
+    delivery=json.loads(Path('holds/oracle/delivery/evidence.json').read_text())
+    assert not data['failures'] and not delivery['failures']
+    for pin in ['compiler_pin','rust_pin']:
+        assert data[pin]==delivery[pin]==traces[pin]
+    assert data['host']==delivery['host'] and data['rustc']==delivery['rustc']
+    cases=data['rung3']['assigned']
+    assert {suite+'/'+name for suite,names in cases.items() for name in names}==set(traces['bindings'])
+    data['rung3']['traces']=dict(file=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                                 product_cases=traces['product_cases'],judge_only=traces['judge_only'])
+    data['commands']['traces']=[traces['command']]
+    data['commands'].update(delivery['commands'])
+    data['delivery']={k:delivery[k] for k in ['tests','arms','wasm_tests','proof','source_sha256']}
+    audit=Path('holds/audit.json')
+    if audit.exists():
+        result=json.loads(audit.read_text())
+        current=runpy.run_path('holds/oracle/sweep.py')['inputs']()
+        if all(result.get(k)==v for k,v in current.items()):
+            data['audit']=result
+    Path('holds/evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 
 if __name__=='__main__':
