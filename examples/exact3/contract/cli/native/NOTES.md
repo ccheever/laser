@@ -27,3 +27,7 @@ For slot.rs, distinguish an absent root declaration from a missing main
 export. Keep the original package directory, installed package.json,
 canonical shim and declaration lease live through native.library and
 native.link. The directory watch case is in repro/slot.lsrk.
+
+For windows_shortcuts.rs, supply a warned path result with resolved
+primary and related locations on the same document lease. The caller
+in repro/windows_shortcuts.lsrk requires a plan even on a warning.
