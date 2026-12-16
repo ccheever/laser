@@ -10,6 +10,26 @@ fn main() {
     assert_eq!(k::rc_batch_draws(true, true, &[0, 3, 8, 11]).unwrap(), 6);
     assert!(k::rc_blend_holds(true, false, false, false, true).unwrap());
     assert!(!k::rc_blend_holds(true, true, true, false, true).unwrap());
+    let row = k::RcDeferredKey {
+        revision: 9,
+        ..Default::default()
+    };
+    let mut high = [1];
+    assert!(k::rc_order_keep(&mut high, &[row]).unwrap());
+    assert_eq!(high, [9]);
+    assert!(k::rc_order_expired(&high, &[8], &[row]).unwrap());
+    assert!(k::rc_order_wrap(&mut high, &[8], true, false, false).unwrap());
+    assert_eq!(high, [8]);
+    assert!(k::rc_order_matches(
+        &[0; 16],
+        &[0; 16],
+        &Default::default(),
+        1,
+        0,
+        &[row],
+        &[row]
+    )
+    .unwrap());
     let mut message = [0; 256];
     let n = k::rc_lit_message((64 << 32) | 177, &mut message).unwrap();
     assert!(message[..n as usize].starts_with(b"view 64 is asked lit"));

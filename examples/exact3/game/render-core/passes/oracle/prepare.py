@@ -123,8 +123,33 @@ def phases(s):
     s=s.replace('(non_tiled_fitted == 0 || non_tiled_fitted == non_tiled) && passes[scene].reads.is_empty(),','merge!=1,')
     s=splice(s,'    let mut merged = passes[..scene].to_vec();','    merged.push(passes[scene].reads(reads));',
              (adapter/'depth.rs').read_text())
-    s=splice(s,'        order.matrix == *matrix','\n    }','''        k::rc_blend_holds(order.matrix==*matrix,order.moving.is_some(),order.moving.is_some_and(|x|x.0==r.tick),
-            order.moving.is_some_and(|x|x.1==phase),now.eq(order.batches.iter().copied())).unwrap()''')
+    s=s.replace('use crate::poses::{Scope, ViewKey};','use crate::poses::ViewKey;')
+    s=s.replace('use exact_game_core::{Sim, Tick, View};','use exact_game_core::{Sim, View};')
+    s=splice(s,'type Deferred =','\n','type Deferred = k::RcDeferredKey;')
+    s=s.replace('    moving: Option<(Tick, f32)>,','    moving: k::RcMotion,')
+    s=s.replace('    high: Vec<u64>,','''    high: Vec<u64>,
+    revisions: Vec<u64>,
+    current: Vec<Deferred>,''')
+    s=splice(s,'    let (plan, batch) =','}\n\nimpl Blended for Kept',(adapter/'deferred.rs').read_text())
+    s=splice(s,'        let revision = |p:', '            #[cfg(debug_assertions)]\n            let walked', '''        self.revisions.clear();
+        self.revisions.extend(r.slots.iter().map(|slot| slot.store.revision));
+        let across = r.fault(RenderFault::BlendedKeptAcrossWrap);
+        let force = r.fault(RenderFault::BlendedWrapEachFrame);
+        if k::rc_order_wrap(&mut self.high, &self.revisions, false, across, force).unwrap() {
+            let wrapped = |o: &Order| k::rc_order_expired(&self.high, &self.revisions, &o.batches).unwrap();
+''')
+    s=splice(s,'            for (p, high) in self.high', '        if !self.orders.contains_key', '''            k::rc_order_wrap(&mut self.high, &self.revisions, true, across, force).unwrap();
+        }
+''')
+    s=splice(s,'                for d in &order.batches {','                let orders = self.orders.get_mut', '''                self.high.resize(r.slots.len(), 0);
+                assert!(k::rc_order_keep(&mut self.high, &order.batches).unwrap());
+''')
+    s=splice(s,'        let now = self.deferred.iter()', '\n    }','''        self.current.clear();
+        self.current.extend(self.deferred.iter().map(|&d| deferred(r, plans, d)));
+        k::rc_order_matches(&matrix.map(f32::to_bits), &order.matrix.map(f32::to_bits),
+            &order.moving, r.tick.0, phase.to_bits(), &order.batches, &self.current).unwrap()''')
+    s=s.replace('moving: moving.then_some((r.tick, phase)),',
+                'moving: k::RcMotion {active: moving as u8, tick:r.tick.0, phase:phase.to_bits()},')
     s=s.replace('        let (mut drawn, mut moving) = (Vec::new(), false);','''        let (mut drawn, mut moving) = (Vec::new(), false);
         let words=matrix.map(f32::to_bits);''')
     s=splice(s,'                exact_game_core::data::shared_sort_by_key_with(&mut drawn', '            }\n            #[cfg(debug_assertions)]', '''                let keys: Vec<_> = drawn.iter().map(|row|u64::from(row.0)).collect();

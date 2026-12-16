@@ -90,3 +90,15 @@ pub fn check<const MULTI:bool>(seat:Seat,schedule:Vec<Row>)->bool{
     original+=cut('post','    let had_post =','    if let Some(schedule)').replace('crate::PassTarget','PassTarget')
     original+=cut('post','        let has_named =','        seat.schedule =').replace('crate::PassTarget','PassTarget')+'retire}}\n'
     (work/'original.rs').write_text(original)
+    # Preserve the original short circuit, stamp and iterator comparison.
+    with (work/'original.rs').open('a') as f:
+        f.write('''
+mod order_trials {
+struct Saved { matrix:[f32;16], moving:Option<(u64,f32)>, batches:[u64;1] }
+struct Clock { tick:u64 }
+pub fn matches(prior:[f32;16],current:[f32;16],moving:Option<(u64,f32)>,tick:u64,phase:f32,x:u64,y:u64)->bool{
+    let order=Saved{matrix:prior,moving,batches:[x]};
+    let matrix=&current;
+    let r=Clock{tick};
+    let now=[y].into_iter();
+''' +cut('phases','        order.matrix == *matrix','\n    }')+'\n}}\n')

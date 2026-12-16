@@ -40,10 +40,10 @@ BUILD
     exit 0
 fi
 if [[ "$mode" == sweep ]]; then
-    exec python3 oracle/sweep.py sweep
+    exec python3 oracle/rows.py sweep "${@:2}"
 fi
 python3 ../oracle/group.py "$mode"
 if [[ "$mode" == check && "${RC_JOIN_CHECK:-}" != 1 ]]; then
-    python3 oracle/sweep.py verify
+    python3 oracle/rows.py check
     python3 oracle/integrate.py
 fi

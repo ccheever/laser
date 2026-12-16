@@ -91,7 +91,7 @@ extra = run(*cargo, '-p', 'exact-game-post', '--test', 'suite',
             '--', '--exact', cwd=game, label='post.log')
 assert 'test result: ok. 1 passed' in extra
 trace = run(*cargo, '-p', 'exact-game-render-core', '--lib', '--test', 'suite',
-            '--', 'passes::', 'round3::', 'phases::depth_tests::', 'lit_scheduled::',
+            '--', 'passes::', 'round3::', 'phases::depth_tests::', 'lit_scheduled::', 'frame_buffers::', 'scopes3::',
             '--show-output', '--test-threads=1', cwd=game,
             env=dict(os.environ, RC_CHECK_CALL='trace'), label='trace.log')
 hud = run(*cargo, '-p', 'exact-game-2d', '--test', 'screen_hud', '--',
@@ -138,19 +138,14 @@ for entry in sorted(observed-set(entered)):
     witnesses[entry]='oracle/direct.rs'
 evidence = group/'evidence.json'
 report = json.loads(evidence.read_text())
-receipt = json.loads((group/'oracle/sweep.json').read_text())
-assert receipt['compiler'] == report['compiler'] and receipt['unit'] == report['source_sha256']
-with (group/'oracle/kmutate.tsv').open() as f:
-    results = [r['result'] for r in csv.DictReader(f, delimiter='\t')]
-report['rungs']['2']['mutation_sweep'] = dict(command='./check.sh sweep',
-    sampled=len(results), refused=results.count('refused'), equivalent=results.count('SURVIVED'),
-    receipt='oracle/sweep.json', explanations='mutation-survivors.tsv')
 proof = dict(packages=packages, failed=failed, diagnostic=diagnostic, stock_exit=stock_exit, adapter_exit=adapter_exit,
     entered=entered, traced_cases=sum(map(len,cases.values())), refused_bypasses=witnesses, programs=programs, cases=cases, exact_game_post_selected=1,
     archive_sha256=digest, joined_sha256=joined['sha256'], commands=commands,
     adapter_opens=log.count('ADAPTER:'), command='./check.sh')
 proof['lean']={t:{k:v for k,v in joined[t].items() if k!='residuals_by_function'} for t in ('native64','wasm32')}
 proof['package_runs']=len(totals(stock))
+import answers
+proof['answer_controls']=answers.verify(work,game,group)
 if failed:
     report['integration_attempt'] = proof
 else:

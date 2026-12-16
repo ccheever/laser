@@ -1,0 +1,2 @@
+file	line	was	became	reason
+orders.lsrk	47	<	<=	The assignment stores the existing revision when equal.

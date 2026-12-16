@@ -134,3 +134,35 @@ One intermediate seeded run printed `./check.sh: line 30: ort: command
 not found` after all 35 controls because the script changed during
 execution. The saved script passed bash syntax validation and the
 complete subsequent run. No result depends on the interrupted run.
+
+## Update 7 and deferred order reuse
+
+The unedited check reproduced 1,835 vectors, 32 tests on each target
+configuration, 35 rejected seeds and the same registration failure.
+The update was already installed at the start of this pass. The baseline
+sweep retains its compiler pin, translation unit and vectors. Each added
+module has an independent fast Wasm replay, native fallback, input hashes
+and 40 sampled faults. No previous module imports an added module.
+
+RcDeferredKey carries the source range, producer, pipeline, geometry,
+scope, span endpoints and revision. RcMotion retains a tick and binary32
+phase. K compares both matrices as floats so signed zeros compare equal
+and a NaN always misses. K rejects an invalid producer before updating
+any revision. A wrap first walks affected orders and only then lowers
+the recorded highs. Scratch for current descriptors and revisions is
+retained with the frame. Rust still supplies the live view map, spatial
+owner semantics and dynamic fit and draw calls.
+
+The first cache sweep accepted one redundant assignment and two missing
+end checks when both inputs had the same length. Unequal short inputs
+now separate these checks. The batch seed initially matched two sites
+(`AssertionError: ('batch_equal', 'a.count!=b.count')`). Qualifying the
+original condition keeps the same fault in batch equality.
+
+The generated comparison extracts the Rust holds expression and depth
+calculation at the pin. It rotates the exceptional binary32 words over
+every matrix slot, both pose translations and phase. The probe in
+answers.rs uses a distinct payload after a successful native call.
+Restoring the expected fixture answer must then fail the probe. These
+are direct binding controls, separate from suppression in a positive
+Rust test. They do not establish ownership of the remaining host paths.

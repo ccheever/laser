@@ -36,3 +36,14 @@ keeps them with the issuing owners. No synthetic seat or writer is
 published. The compiler rejects a public runtime function parameter
 with LSR0105. The minimal example and attempted alternatives are in
 the lane's BLOCKERS.md.
+
+## Order cache handoff
+
+RcDeferredKey and RcMotion belong only to the passes module. They replace
+the Rust tuple and movement option. Scope bit 32 distinguishes a local
+view numbered zero from a global row. Please expose a guarded producer
+fit request with a mutable Fitted result and a canonical owner comparison
+for spatial ties. The cached path now enters rc_order_matches instead of
+rc_blend_holds. When updating oracle/adapter/required.tsv, move the old
+predicate to the direct witnesses and trace the new cache entry in
+frame_buffers. Keep the two typed producer loans with the slot owner.

@@ -24,7 +24,7 @@ atlas	n==first or clear_every	n==first and clear_every
 empty_atlas	steps[n]=i+524	steps[n]=i+520
 read_suffix	if choice==3: start=0	if choice==2: start=0
 batch_keys	row.keys_end=b	row.keys_end=a
-batch_equal	a.count!=b.count	a.count==b.count
+batch_equal	a.has_range==1 and (a.first!=b.first or a.count!=b.count)	a.has_range==1 and (a.first!=b.first or a.count==b.count)
 read_names	declared.eq_at(0,requested)	true
 plan_issuer	producer!=plan.producer	producer==plan.producer
 pixel_remove	keys[at]=0x200000000	keys[at]=0
