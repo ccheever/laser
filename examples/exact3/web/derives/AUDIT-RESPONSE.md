@@ -48,3 +48,33 @@ live finite alternatives to K. [Table tests](oracle/tables.mjs) cover
 each kind and property in both modes. A direct private helper test in
 [bounds.lsrk](oracle/bounds.lsrk) also checks ASCII Z, which is absent
 from the private keywords and therefore invisible in the public test.
+
+## F5 · Mutation checks and refusal paths
+
+The ordinary command keeps seed 1 with three edits and adds seed 11
+with 25 edits per core file. For each copy, [the driver](oracle/mutate.py)
+starts with wasm, then exercises an instrumented refusal image. Copies
+that still pass must also pass laser test on all three arms and the
+Rust harvest, including the generators. The unchanged baseline runs
+through these stages. Only that baseline can reuse a success within
+the same run. The driver checks accepted edits by SHA-256 against
+[the explanations](mutation-survivors.tsv). Repeated operators on one
+line have distinct columns and file hashes.
+
+The [refusal image](oracle/refusal.py) makes individual arena pushes
+and graph edge insertions fail before they modify state. Tests pair
+these with normal calls. [Private graph probes](oracle/private_graph.lsrk)
+check invalid edges and closure. [Hook probes](oracle/private_hooks.lsrk)
+remove the next required anchor in each prefix and check the exact
+failure number. All 64 allowed flag combinations also have to produce
+a positive helper size below 4096. These are tests of the private
+operations. Real exhaustion of host memory is outside this experiment.
+
+The [isolated replay](oracle/k-replay.json) ran with neither RUST_TREE
+nor LANE_ROOT set. It passed 692 cases on each arm, 18 negative
+controls and 65 refusal-image calls. Both standalone and joined wasm
+made 13,181 ordinary calls. All 34 individual skips in the core failed
+a check. The joined probes detected both omission and replacement of
+all six new answers. The full driver started before the last graph
+and hook probes landed. Its initial replay therefore records the
+earlier call counts. No production source changed between those runs.

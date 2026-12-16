@@ -26,15 +26,15 @@ bytes and the exact error for each missing or duplicate work and DOM
 hook. The K test repeats each successful write with one byte too little.
 The 4 KiB helper scratch holds only a fixed template with finite edits.
 Neither the supplied code nor its resource indices need to fit there.
-Shared base text snapshot 006 provides UTF-8 validation. The constant
+Shared base text snapshot 007 provides UTF-8 validation. The constant
 hooks from bindings and shapes are embedded as literal matches. The
 Rust harness reads the original hook spellings on every replay.
 
 Node and arm triples replace parent references. The caller supplies facts
 from projection, active and bindings. K walks ancestry and removes slots
 on any incompatible use. The passive-list tests compare selection on
-four real plans in both release modes. They still use Rust for access
-and the lifetime of the slot set.
+four real plans in both release modes. The linked build uses K for active access. Rust retains the slot set
+and supplies the expanded binding and drawing roots.
 
 ## Visit writes
 
@@ -50,7 +50,7 @@ locale. The new replay includes every function and all nonempty
 functions with one argument missing, in both graph modes. The graph
 fixture uses the Rust stack walker and closure verbatim. A separate
 native check compares one million deterministic text mixtures.
-The thirteen targeted mutations each run an affected case. The first attempt
+The original thirteen targeted mutations each ran an affected case. The first attempt
 at a scope mutation ran only the unscoped, unjournaled fast path,
 so that mutation escaped until the selector was corrected.
 
@@ -65,8 +65,8 @@ declaration and invocation writers share flag values for a joined scope.
 The private Rust writer fixture passes lowered syntax, slot facts and
 scope frames. Tests in the linked scratch tree cover actual Contract plans.
 
-[observed] The projection does not supply the full active walk, lexical
-scope or generation caches. Rust still owns their orchestration. In the
+[observed] The shared Code tables feed K resource expansion and the active
+walk. Rust still resolves lexical scopes and owns generation caches. In the
 first comparison with the real dependent, the same five routes tests
 failed on the adapter and a separate stock checkout. The byte records and
 the keyboard seed are not updated. See the two failure transcripts.
@@ -77,6 +77,35 @@ memory use by those temporary tables are unresolved. The remaining
 scope and address providers belong to other web groups. Keep the
 caller and shipping implementation in place. There is no proposed
 language change from this section.
+
+## Shared plan and active walk on 3214567e
+
+[observed] I took the rows in decreasing line count. The lead's Code
+view now feeds resource offsets into K. The visit path uses the same
+property, literal, handler and parameter queries as the facts group.
+The leaf path consumes active reads and finds children and regions
+through the view. The linked builds use the published plan converter.
+[Shared trials](oracle/shared.rs) compare five operations with Rust
+over one million generated projections each. The first expectation for
+children missed the arm comparison in children_all. Correcting that
+Rust expectation made the same generated inputs agree. The test
+also includes short frames and missing properties.
+
+[observed] The [linked wasm tests](oracle/linked.mjs) exercise 55
+checks and reject both omission and substitution at each of the six
+new exports. The [file sweeps](oracle/sweeps/shared.json) rejected
+43 resource, 105 visit and 97 child edits. Cases with several complete
+rows distinguish width changes which originally escaped. These checks
+cover projected values. They cannot establish ownership of the code
+which produces the projections.
+
+[inferred] The plan view avoids three host lookup loops. The conversion
+still materializes tables whose cost depends on the whole plan. Cache
+them only with an explicit publication lifetime. A borrowed scope handle
+cannot resolve a lexical body or retain storage. The diagnostic module
+does not export the raw message operation the pinned API needs. The
+[handoff](NOTES.md) lists missing operations for each row. Ownership
+and integration remain open on all three.
 
 ## Compiler and ownership audit
 
@@ -138,7 +167,7 @@ exited 143. The full suite and benchmarks started afresh on 335a4d45.
 The earlier leaf median was 2.743 times Rust. Every paired run on both pins favored Rust for that helper.
 The new graph range crosses one.
 
-## Timing and memory on 335a4d45
+## Timing and memory on 3214567e
 
 [observed] The [paired runs](baseline.csv) and [process peaks](baseline.json)
 use the protocol in README.md. Columns below give the min, median and
@@ -147,9 +176,9 @@ The final column is the median ratio for a repeat Rust run.
 
 | Section | K/Rust | K peak | Rust peak | Rust/Rust |
 |---|---|---:|---:|---:|
-| Derive cache runtime | 0.027 / 0.108 / 0.286 | 2768896 | 2867200 | 1.174 |
-| Leaf helper | 1.613 / 4.548 / 9.043 | 2752512 | 3424256 | 0.766 |
-| Two-store graph | 0.355 / 0.486 / 3.817 | 2719744 | 2850816 | 0.998 |
+| Derive cache runtime | 0.029 / 0.109 / 0.117 | 2785280 | 2883584 | 1.004 |
+| Leaf helper | 1.268 / 3.024 / 6.704 | 2785280 | 3506176 | 1.328 |
+| Two-store graph | 0.099 / 0.494 / 4.043 | 2768896 | 2834432 | 0.995 |
 
 [observed] K loses every leaf pair. The fixed helper requires a 4096-byte
 scratch array plus the output. The reference uses String replacements.
@@ -172,7 +201,7 @@ replacement or performance parity follows from these samples.
 
 [observed] Flat integer descriptors are sufficient at this boundary.
 The scratch join uses the expression group's dependency closure, with
-base_compare from snapshot 006 beside its existing validation functions.
+base_compare from snapshot 007 beside its existing validation functions.
 The standalone import of WebSpan from types.lsrk does not need source
 joining. The graph fixture's small call-arity table is local. This
 lane does not reimplement active, address_payloads, expression lowering,
@@ -193,18 +222,15 @@ and work cases on the real shop and saves plans, and 44 autofill
 classifications. Two private operations need test-only accessors.
 The original Rust sources are byte-identical prefixes before the
 test-only additions. Only this subset earns differential credit for
-the three partial sources. The other 537 inputs use isolated Rust
+the three partial sources. The other 577 inputs use isolated Rust
 functions and fixture types. Their agreement is useful for debugging
 but cannot establish full plan behavior.
 
-[observed] All 644 vectors and seven additional checks passed on
-optimized native, native with ASan and UBSan, and Pilot. Standalone
-and joined wasm each made 1,020 calls. Each of thirteen targeted source
-changes was refused. The seeded kmutate sample refused three edits per
-implementation file. All three sources remain partial.
-The added cases for alias arities and boundary conditions cover faults
-that earlier runs accepted. There are no survivors in the final sample.
-The sample does not establish exhaustive mutation coverage.
+[observed] On 3214567e, 684 vectors and eight additional checks passed on
+optimized native, native with ASan and UBSan, and Pilot. Eighteen
+targeted faults failed on the relevant entries. See the [audit
+response](AUDIT-RESPONSE.md) for the distinction between the routine
+mutation check and the separate full enumeration of source edits.
 All 34 individual wasm bypasses broke replay assertions. The linked
 check separately requires each recorded test-to-export edge. An early
 probe confused the input and inputs names. Matching complete tokens
@@ -319,10 +345,10 @@ source-line allowance. [Evidence](evidence.json) links each failing
 Cargo command to its transcript. No reference expectation was updated.
 
 [inferred] Rung 3 requires complete execution over K and passing suites.
-The plan and scope owners must supply generation-checked tables. Active
-must supply writable slots and transitive reads. The expression and
-address owners must supply alternatives, sink identities and attachment
-inputs. [The handoff](NOTES.md) describes the current boundary. Recheck
+The plan and scope owners must supply generation-checked tables. The leaf owner
+must supply control, component and expanded code facts. The expression
+and address owners must supply alternatives, captures and attachment
+application. [The handoff](NOTES.md) describes the current boundary. Recheck
 those interfaces before replacing the adapter's orchestration.
 
 [observed] The aggregate repository gate exceeded its 60-second budget.
