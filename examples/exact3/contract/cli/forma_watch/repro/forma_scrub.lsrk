@@ -1,0 +1,12 @@
+from "shared.lsrk" import CliBase
+
+// Ordering constraint at the external plan boundary. The base params
+// must remain pinned on refusal as well as on an accepted edit.
+fn cli_fw_plan_request(base: CliBase, current: u32, verify: bool) -> u32:
+	if verify and current!=base.params: return 0xffffffff
+	return base.snap
+
+pub fn test_cli_fw_missing_plan() -> bool:
+	let held=CliBase(files: 0,snap: 1,exprs: 2,retention: 3,key: 4,params: 5)
+	if cli_fw_plan_request(base: held,current: 6,verify: true)!=0xffffffff: return false
+	return cli_fw_plan_request(base: held,current: 6,verify: false)==1

@@ -1,22 +1,28 @@
 # Integration handoff
 
 Join the sources in sources.txt with all imports first. Keep one copy of
-the imports from text.lsrk, shared.lsrk and digest.lsrk. Use the shared
+each import. Stage shared.lsrk, watch_fields.lsrk and the unchanged base text, digest and table modules as siblings. Prepend the vendored KS_DEBUG_ESCAPES to the declarations. Use the shared
 CliBase and CliWalk declarations. The standalone build stages the Forma
 edit packet, ops, requests and cli_fe_window. Omit those extra copies
 when the complete producer participates.
 
 ## Checker
 
-The adapter lends zeroed u32 storage. Keep the first 197 words plus two
-per verdict. A return of 4 asks for growth and retry of the same event,
-5 rejects malformed storage. Operations on the private storage require
-the serialized owner. Use key and print IDs interned by content and a
-job ID interned by equality of all six fields. Only the last sent job
-needs a live job ID. After a transition cli_fw_pins enumerates the key
-and print holds, including duplicates. The worker owns an independent
-copy of the job. Release sent on disconnect, identical completion or
-session close. A superseded completion can still mark a failed key.
+Use cli_fw_session for mutations and cli_fw_read for queries. The
+serialized owner lends a zeroed CliFwStore, CliFwAtom rows, a byte
+pool, two u64s per hash bucket and a zeroed verdict buffer. Allow 197
+u32s plus two per verdict. Return 4 asks for more verdict words. Grow
+bytes on -1 or rows and buckets on -4. Retry with the same event.
+Never write the private header or feed copied IDs back across calls.
+A state transition can compact and renumber every live entry.
+
+K compares the structural job bytes, pins the pending job, reclaims
+unreachable values and updates the verdict and completion tables. The
+OS worker owns its independent channel message. A superseded completion
+can mark a failed key. Use path components for job equality. Each field
+has a little-endian u64 length, each path ends with a zero length, and
+both path arrays have u64 counts. Root and directory precede the key,
+then inputs, manifests and print. A completion uses the same encoding.
 
 | cli_checker_step op | Action |
 |---|---|
@@ -26,7 +32,7 @@ session close. A superseded completion can still mark a failed key.
 | 3, 4 | Complete successful or failed send |
 | 5 | Disconnect |
 | 6, 7, 8 | Lost, passed, failed completion |
-| 9 | Query verdict, 0 absent, 1 unverified, 2 passed, 3 failed |
+| 9 | Internal cli_checker_step query only |
 | 10, 11, 12 | Busy, seen failed, seen passed |
 
 ## Walk and scrub
@@ -43,12 +49,33 @@ checks accept -4 meaning every chain. Supply token and icon names for row
 checking and token names alone for slots. Keep the original snapshot
 through verification and the last reply. A forced reopen drops it first.
 
+cli_fw_render consumes parser leaves as tag and cumulative byte end.
+The reader owns the parser generation for the full call. A short result
+buffer is scratch until successful retry. Use a distinct pool per
+gesture for path, digest, token and CSS identity. Raw flags permit
+opaque path or job bytes, and text keys require valid UTF-8.
+
 ## For the lead
 
-No shared declaration change requested. Please supply the live params
-and design generations, package operation normalization, plan results,
-row and slot checker and first-refusal compile results for the final
-join. The five tests include calls into resolve and direct library builds
-outside the watch modules. They require the corresponding owners to
-complete replay. The dependent links the library and cannot execute the
-binary's private worker directly.
+* Walk needs a revisioned source_graph_base and GraphBase::tail service.
+  Supply the ordered sources, package owners, consultations, retained
+  base, design dependencies and params lease together. On a design-only
+  refresh, reuse the base and replace the tail. Invalidate slots when
+  the params lease changes. The graph group publishes frozen rows and
+  shared/app_params.lsrk indexes supplied loads. forma_params/words.lsrk
+  offers cli_bare and cli_names. This consumer needs the full load.
+* Scrub needs one planner call on the immutable CliBase.snap, parsed
+  operations, vocabulary and synthetic context. Return a generation
+  holding changed texts, class, diagnostics and either folded slot and
+  row inputs or the first refusal. Keep CliBase.params live through
+  verification. Link the producer's Forma edit packet and request code
+  exactly once.
+* Checker needs completion for the driver's cli_compile_path_all on
+  CliJob.root with mapped false. A request alone cannot determine a
+  verdict. The K job bytes and verdicts survive between calls in the
+  server's private session. Keep thread start, sends, receives, metadata,
+  directory reads and OS path conversion in the host.
+
+No new shared schema is proposed. The watch records are private to
+this group. The five library-only cases have supplemental watch-input
+coverage. Whole builds and the dependent still use the Rust library.

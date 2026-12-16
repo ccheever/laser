@@ -1,17 +1,47 @@
 # Forma watch blockers
 
-## Integration
+## Remaining source rows
 
-The K producer group forma_params and the consuming server each contain
-only coverage.csv at this integration revision. The design generation
-protocol in exact3/forma/shared/generation.lsrk stores completed design
-and folding results. It cannot yet replace exact_forma::plan on arbitrary
-gesture ops and a full synthetic context. The private Rust server
-requires live AppParams, GraphBase, retained program, slot chains, row
-checks and first-diagnostic compilation. See forma_watch/NOTES.md.
-The scratch comparison uses the Rust producers for these facts.
+The counts are the assigned lines whose files cannot be promoted.
+They include the parts already ported. All three are missing producer
+capabilities. No failure of the new record ABI is implied.
+
+| Assignment | Lines | One capability needed | Minimal case |
+|---|---:|---|---|
+| forma_walk.rs | 789 | Load the live graph and params generation from a retained Contract base after a design edit | [Two tails of one base](repro/forma_walk.lsrk) |
+| forma_scrub.rs | 596 | Execute exact_forma::plan for a pinned snapshot and synthetic gesture context through verification | [Pinned params at verification](repro/forma_scrub.lsrk) |
+| forma_check.rs | 548 | Complete contract::compile_path_all on the worker's job with an actual success or refusal | [Pending compile](repro/forma_check.lsrk) |
+
+The minimal cases exercise the consumer contract. They run successfully
+without implementing the missing providers. Stage ../shared/shared.lsrk
+and ../shared/compile_call.lsrk as siblings of the three examples in
+scratch and run laser test on all three. The checker example exercises
+the same kind-3 entry as driver/compile.lsrk. See [NOTES.md](NOTES.md)
+for payload and lease details.
+
+The host still performs OS calls, including read_dir, read_link,
+canonicalize, symlink_metadata, file reads, clock reads, thread creation
+and channel operations. Some Rust work around these calls remains in
+the original unported methods. The comparison does not cover inputs
+spanning multiple u32 slices, resource exhaustion, or unwind recovery
+across suspended calls. The 4 GiB boundary tests use counts.
 
 ## Friction
+
+* A FixedArray of records accepts fields.as_slice(). Calling take(count)
+  on that view was rejected with LSR0107. The test helper takes an
+  explicit count with a requires bound. I would prefer the byte-slice
+  prefix operation on record views too.
+* Passing an editable record slice to a read-only helper produced
+  LSR0105 (SlabView versus Slice). The reindex helper takes edit rows
+  and reads them. A scoped immutable reborrow would express its use.
+* A nested subscript assignment such as rows[s[4]].mark=1 was rejected
+  as an invalid assignment target. cli_fw_mark takes the ID separately.
+  I would prefer a checked subscript expression in that position.
+* In the first writer sweep a seeded inclusive end let the scalar cursor
+  stop advancing. That process was interrupted and its results discarded.
+  A byte-count upper bound now guarantees termination even on that
+  mutation. The new writer sweep refused all 40 faults without a timeout.
 
 * Joining modules containing imports after declarations gives
   `K line 205: place native imports before all declarations`. Minimal

@@ -1,0 +1,9 @@
+from "shared.lsrk" import CliJob
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin
+
+// Exact request issued by driver/compile.lsrk::cli_compile_path_all_in.
+// Neither a plan nor refusal is available until analysis resumes it.
+pub fn test_cli_fw_missing_build() -> bool:
+	let job=CliJob(root: 0,dir: 1,key: 2,inputs: 3,manifests: 4,print: 5)
+	let call=cli_compile_begin(kind: 3,path: job.root,source: 0xffffffff,mapped: false)
+	return call.stage>2 and call.plan==0xffffffff and call.errors==0
