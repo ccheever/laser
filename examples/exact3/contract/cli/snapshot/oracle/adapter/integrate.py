@@ -72,12 +72,14 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     if 'payload' in modules:
         replace('snapshot/activities.rs','// serde_json and Foundation','fn typescript(',
                 (here/'value.rs').read_text()+(here/'payload.rs').read_text())
-    if 'entry' in modules:
+    if 'named' in modules:
         replace('snapshot/entry.rs','    let mut reached =','    let routes =',"""
-    let (names,edges)=snapshot_graph(&file,&root.name);
-    let mut reached=vec![0;names.len()];
-    assert!(cli_k::cli_snapshot_components(names[&root.name],&edges,&mut reached).unwrap());
-    file.components.retain(|c| reached[names[&c.name] as usize]!=0);
+    let (text,ends,tags)=snapshot_names(&file,&root.name);
+    let mut kept=vec![0;file.components.len()];
+    let mut scratch=vec![0;ends.len()+2*(ends.len()-1-file.components.len())];
+    assert!(cli_k::cli_snapshot_named_components(&text,&ends,&tags,&mut scratch,&mut kept).unwrap());
+    let mut flags=kept.into_iter();
+    file.components.retain(|_|flags.next().unwrap()!=0);
 """)
         with (dest/'snapshot/entry.rs').open('a') as f:
             f.write((here/'entry.rs').read_text())

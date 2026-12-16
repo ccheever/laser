@@ -89,6 +89,8 @@ def main():
     os.environ.pop('SNAPSHOT_ITERATE',None)
     from source_rules import source_rules
     source_rules(build,replay,vectors)
+    from named import named
+    named(build,replay,vectors)
     from images import images
     build('images')
     images(replay,vectors)
@@ -105,6 +107,7 @@ def main():
     from declarations import declarations
     build('declarations')
     declarations(replay,vectors)
+    sweep('named')
     sweep('source_rules')
     sweep('declarations')
     sweep('placements')
@@ -118,7 +121,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','entry','tree','inline','refresh','payload','images','activity_schema','placements','source_rules'])
+    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules'])
 
 if sys.argv[1:]==['bench']:
     main()

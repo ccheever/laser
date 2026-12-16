@@ -6,7 +6,7 @@ def entry(replay,vectors):
     start=src.index('    let mut reached =')
     body=src[start:src.index('    file.components.retain',start)]
     (work/'reach.rs').write_text('fn reachable(file:&File,root:&contract_syntax::Component)->HashSet<String>{\n'+body+'reached\n}\n')
-    shutil.copyfile(oracle/'adapter/entry.rs',work/'entry_adapter.rs')
+    shutil.copyfile(oracle/'dense.rs',work/'entry_adapter.rs')
     shutil.copyfile(oracle/'entry.rs',work/'entry.rs')
     rustc('entry','graphs',deps=('contract_syntax',))
     data=run(2,'graphs',['./graphs'])

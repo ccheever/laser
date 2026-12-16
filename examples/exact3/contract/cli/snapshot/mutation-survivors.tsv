@@ -13,3 +13,5 @@ declarations.lsrk	9	<	<=	A successful base_quote writes at least two quote bytes
 declarations.lsrk	97	<	<=	All successful types emit a nonempty token. An empty enumeration emits string and an empty record emits both braces. Every error is negative.
 source_rules.lsrk	71	>	>=	A diagnostic from cli_member_message has a nonempty ID and suffix or a negative error. The length cannot be zero.
 source_rules.lsrk	75	>	>=	The unlisted member diagnostic always has a nonempty prefix and suffix or returns a negative capacity or input error.
+named.lsrk	14	>	>=	The private interner has exactly one caller. It always passes the full one-word local array holding the next ID.
+named.lsrk	58	false	true	The table has one slot per occurrence before interning starts. At call i at most i slots are occupied, so a full linear probe always finds a hit or a free slot. New IDs stop at len minus one.
