@@ -63,7 +63,7 @@ def main(name,seed=None):
             subprocess.run(['./audit'],cwd=d,check=True,timeout=8,stderr=subprocess.PIPE if seed else None)
             if confirm:
                 import snapshots
-                shutil.copy(Path(os.environ['CARGO_TARGET_DIR'])/'cp_rows/walk.rs',path)
+                shutil.copy('oracle/walk.rs',path)
                 snapshots.exercise(path)
             return
         (path/'test.lsrk').write_text(s+tests)
