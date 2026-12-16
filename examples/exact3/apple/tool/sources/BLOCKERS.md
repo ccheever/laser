@@ -134,3 +134,10 @@ The first probe imported the lead's replay module and reported
 now takes precedence. A test buffer named out produced
 ``[LSR0002] expected binding name; found `out` ``. Using buf avoids
 the reserved word. Neither issue required a compiler change.
+
+On the updated integration graph the wrapper again passed all seven
+budget categories before the caps tests, issue check and reference
+checker reported ETIMEDOUT. It printed `Gate exceeded its 60-second budget.`
+The same three commands run individually reported `22/22 passed`,
+`Issue format passed.` and
+`ref-check: ok — 337 LLP docs, 2475 refs in 74520 files, 0 errors, 0 unchecked`.

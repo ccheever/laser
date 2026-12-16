@@ -6,9 +6,9 @@ unchanged. Retain the shipping Rust implementation.
 
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
-| 0 | 15 test and helper files | 3,988 |
-| 1 | 0 | 0 |
-| 2 | 3 complete source files | 539 |
+| 0 | 11 test and helper files | 3,411 |
+| 1 | 3 replayed files | 377 |
+| 2 | 3 complete source files and 1 replayed file | 739 |
 | 3 or 4 | 0 | 0 |
 | Total | 18 | 4,527 |
 
@@ -20,6 +20,23 @@ file and SDK requests and returns their results. The fixture constructors,
 coverage notes and oracle refusals distinguish cases that reach K from
 cases that fail before a plan exists.
 
+## What moved on Update 7
+
+All eight cases in four original Rust modules reached K. Seven changed
+publisher replies and two changed selection replies were detected.
+One admission case exercised both builds. The tests remain Rust.
+
+| Module under tests/images | Rung | K work verified |
+| --- | ---: | --- |
+| schema.rs | 2 | K retains source and style byte ranges across 61 whole and delta revisions. It applies removals and compares both rows against Rust after every step. The original C consumer also uses the K source-slot decision. |
+| natural.rs | 1 | Three cases run the K store, take, flight and size-batch decisions. Layout stays with CoreEngine. |
+| accessibility.rs | 1 | Both reader variants use K accessibility projection, publication, acknowledgement and posted input through a session turn. |
+| admission.rs | 1 | Two tests reach K native and style selection, required inputs, invalid size reporting and the following turn. |
+
+The last three rows have native provider evidence. The end-to-end
+workloads lack separate sanitizer and Pilot comparisons. Only schema
+adds a full three-arm differential here. No production K file changed.
+
 ## Checks
 
 - Lean approved 280 of 387 production sites. 107 runtime checks remain.
@@ -27,32 +44,39 @@ cases that fail before a plan exists.
   UBSan, Pilot and Wasm. The Rust-free replay reproduced all 316.
 - 1,000,000 generated header inputs matched on both C and Swift output
   modes. The invalid UTF-8 group uses Rust's str boundary as the oracle.
-- 258 of 259 seeded mutations were refused. The one remaining comparison
-  is equivalent, documented in mutation-survivors.tsv. An additional
-  change to the scene selector was detected by 32 cases.
+- 11 boundary tests, 14 literal patch cases and two schema tests passed
+  on all four execution paths. One schema test covers the entire stream.
+  A million additional generated edits matched optimized Rust.
+- 337 of 339 seeded mutations were refused. The eight previous surveys
+  account for 258 of 259. The two new ones caught 79 of 80. Both
+  equivalences are in mutation-survivors.tsv. A separate change to the
+  scene selector was detected by 32 cases.
 - 14 of 14 adapter entries agreed with stock. All 14 independent builds
   substituting stock results after a K call were detected.
-- The 259-file provider graph built with 8,437 of 13,406 sites approved.
-  The full graph hit LSR0102 in two numeric providers. Removing sources
-  reproduced the same conflict. See NOTES.md and joined.json.
-- All four repository checks passed individually. The seven budget
-  categories, 22 caps tests, issue formatting, 337 LLP documents and
-  2,371 references passed. The wrapper exceeded its 60-second limit on three attempts.
+- The joined graph now builds all 509 files in 15 groups. Lean approved
+  16,822 of 26,393 sites. The old duplicate NumDecimal error is resolved.
+- The repository wrapper timed out after all seven budget categories
+  passed. The three remaining checks passed individually, with 22 caps
+  tests, issue formatting and 2,475 references across 337 LLP documents.
+  No reference was unchecked.
 - The four paired experiments each have 21 samples. K's median paired
   changes were +96.8% for scenes, +8.9% for recipes, −78.8% for events
   with existing columns and +6,656% for events with plan projection.
   The mixed process peaked at 27,279,360 bytes. The measurements include
   the ABI, use optimized Rust bodies with dev-built dependencies and do
   not establish integrated parity. See benchmark.json and research.md.
+- The separate seven-case publisher run had 21 pairs. Median change
+  was −24.7% with a 95% interval of −46.5% to +15.6%. The Rust repeat
+  moved +21.2%. Median process peaks were 42,352,640 bytes for Rust
+  and 42,221,568 for K. See provider-benchmark.json. Parity is unresolved.
 
 ## Integration
 
-The original control and both linked runs agreed on all three suites.
-The final run included the complete pointer and storage changes. The
-stock control was reused unchanged for that comparison. The unmodified
-loader_links helper produced the same 10,832 bytes on both paths. K
-supplied the empty event callback section. SwiftHooks owns assembly,
-so the helper has no standalone test credit.
+The whole check compared freshly run stock and linked suites. Both
+had identical passing and failing names, ignored and filtered counts.
+The unmodified loader_links helper returned the same 10,832 bytes
+on both paths. K supplied the empty image callback section. SwiftHooks
+owns assembly and the helper has no standalone test credit.
 
 | Test target | Passed | Failed | Ignored | Filtered |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,13 +88,22 @@ so the helper has no standalone test credit.
 The stock Swift ratchet reports `Swift has 23066 lines, ceiling 23000; reduce its source`.
 The argument fixture reports `fixture hook "  view\n    svg": expected one anchor, got 0`.
 The image byte-control constructor returns syntax-duplicate-attr at line 31.
-These failures and the group boundary prevent whole-crate credit. One
-library case targets PID 1 and two loopback cases appear twice. The
-lane fences excluded those five executions. Ignored acceptance cases
-depend on UIKit, devices, application builds or live services. Many active
-image cases exercise other owners' layout, selection, C consumer and
-session logic. No test file receives credit for partial projection.
+These stock failures prevent rung 3. One library case targets PID 1
+and two loopback cases appear twice. The lane fences excluded those
+five executions. The unchanged ignored cases still need their own
+platform runs.
 
-Read BLOCKERS.md for the Pilot reproducer and evidence.json in the
-sources group for the commands, pins and results. Independent review
-was excluded by the lane brief. No reviewer or substitute was used.
+## Remaining work
+
+The eleven zero-credit rows each have an executable example and an
+individual line count in [BLOCKERS.md](BLOCKERS.md). Image load,
+resident, vectors, image product and report identity require simulator
+execution. The loader, reuse and network tests need live peer responses.
+The vector argument anchor and image byte control require valid stock
+fixtures. The sessionless loader helper needs the swift group's full
+emitter. See [NOTES.md](NOTES.md) for the requested interface.
+
+The Pilot short-slice discrepancy is guarded locally. It blocks no
+row. Keep shipping Rust while the integrated cost remains unresolved.
+The lane brief excluded outside review. Astra, Fable and Neon seats
+remained open.
