@@ -70,7 +70,8 @@ only `columns.lsrk` as `route_columns.lsrk` alongside its own columns module.
    `0xffffffff` means refusal and preserves the destination. Otherwise
    lend the first four words per returned row, including zero rows for an
    empty rectangle list. CoreEngine owns the no-router or unsplit fallback.
-   It can write `(0, 0, outlet_width, true)` with
+   Its `ce_column_rects` writes `(0, 0, width, true)` on status 0, requests
+   projection on 1 and reports short storage on 2. A typed caller can use
    `route_column_write(row:, index: 0, edit words:)`.
 3. Iterate that prefix in provider order with
    `route_column_read(words:, index:, edit row:)`. Keep hidden columns
@@ -81,7 +82,7 @@ only `columns.lsrk` as `route_columns.lsrk` alongside its own columns module.
 
 Run `bash oracle/columns.sh` for the standalone and provider checks.
 With the sibling crates present, `bash oracle/mobile.sh` exercises their
-navigation and bounded copy functions in scratch.
+navigation, engine fallback, RTL projection and bounded copy functions in scratch.
 
 ## Checked Table for contract/types
 

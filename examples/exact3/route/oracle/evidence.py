@@ -99,6 +99,31 @@ for module,fixture in [("shared_import","shared_import"),("builder","shared_buil
     repeated=len(re.findall(b"^pub fn test_",shared,re.M)) if module=="builder" else 0
     assert passed==total_cases==new_cases+repeated and new_cases>0
     shared_counts[module]=new_cases
+column_manifest=Path("oracle/column-sweeps/manifest.json")
+column_sweep=json.loads(column_manifest.read_text())
+assert pin==column_sweep["compiler_pin"] and "hashes verified" in log("columns-km")
+assert sum(sum(r[k] for k in ("initial_refusals","followup_refusals","equivalent"))
+           for r in column_sweep["files"].values())==count("columns-km","seeded")==80
+column_ops={name:ops[name] for name in ("rects","project","layout")}
+matched,short,bad=map(int,re.search(r"(\d+) Rust column vectors, (\d+) short destinations and (\d+) refusals passed",log("columns")).groups())
+assert matched==sum(column_ops.values())==336 and short==314 and bad==11
+column_tests={}
+for module in ("columns_test","settled_test","column_guards"):
+    stream="column-guards" if module=="column_guards" else "columns"
+    passed,total_cases=map(int,re.search(rf"3-arm parity test {module}\.lsrk: (\d+)/(\d+) passed",log(stream)).groups())
+    fixture=Path(f"oracle/{module}.lsrk").read_bytes()
+    assert (S/f"columns/{module}.lsrk").read_bytes()==fixture
+    assert passed==total_cases==len(re.findall(b"^pub fn test_",fixture,re.M))>0
+    column_tests[module]=passed
+column_modules={}
+for module,source in [("columns",Path("shared/columns.lsrk").read_bytes()),
+                      ("route",shared+Path("shared/settled.lsrk").read_bytes())]:
+    assert (S/f"columns/{module}.lsrk").read_bytes()==source
+    verify=(S/f"columns/{module}.verify").read_text()
+    checked,total=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",verify).groups())
+    assert "LEAN CHECKED" in verify and 0<checked<=total
+    column_modules[module]={"sha256":hashlib.sha256(source).hexdigest(),"lean_approved":checked,
+                            "lean_total":total,"lean_residual":total-checked}
 original=check_tests("rust-release")
 integrated=check_tests("integrate")
 assert original=={"exact-route":40} and integrated=={"exact-route":40,"exact-core-route":22}
@@ -139,6 +164,11 @@ report={
     "rustc":rustc, "host":platform.platform(), "command":"bash check.sh",
     "coverage":{"complete_source_files":coverage["complete"],"partial_source_files":coverage["partial"],"replayed_rust_test_files":coverage["replayed"],
                 "lines":sum(int(r["rust_lines"]) for r in rows),"cumulative_rung":min(int(r["rung"]) for r in rows)},
+    "mobile_columns":{"commands":["bash oracle/columns.sh","bash oracle/column-guards.sh","python3 oracle/column-report.py"],
+                      "modules":column_modules,"three_arm_tests":column_tests,"rust_vectors":column_ops,
+                      "short_destinations":short,"refusals":bad,
+                      "manifest_sha256":hashlib.sha256(column_manifest.read_bytes()).hexdigest(),
+                      "verified_sweeps":column_sweep["files"]},
     "shared_table":{"command":"bash oracle/shared.sh --verified","three_arm_tests":shared_counts,
                     "mutations_refused":shared_mutations,
                     "module_sha256":hashlib.sha256(shared).hexdigest(),

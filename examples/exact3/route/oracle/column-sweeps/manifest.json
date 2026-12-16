@@ -1,0 +1,58 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 1,
+  "jobs": 2,
+  "max": 40,
+  "inputs_sha256": {
+    "api.lsrk": "f5bf05e3c27a9c4ba5b650b285934fe51eb6c29395df78be71b4aac60982a945",
+    "chain.lsrk": "a5493aad18f01ff5be27bf29fa234b8afa36e92ef7603552171c57a9d38d6787",
+    "codec.lsrk": "efe2eeaf2428ddaab3dd19fe250a5a8bd22c0349085bf20d638ab2b75a4b2c34",
+    "geometry.lsrk": "1ec081e682093cb76fb3061514c91dfceece0021920117b80c8711467c777c59",
+    "index.lsrk": "f2233fc308f5c62d18bb486fa9e2467600cdc8a4bb46add6eba8d43b2c122db8",
+    "location.lsrk": "c2d6c86a1e0aaaef00cda223adaca03e2cb7d5077a13bb658e82b0265f126da3",
+    "oracle/column-followup.py": "dc9e10d9425fce46d1589fd561e5b547b7933a85797879b4cf477f235082803e",
+    "oracle/column-guards.sh": "33d763a2cbef8589c599081b3be64c7799d09c55c29aca7d4d639adb5c12005c",
+    "oracle/column-report.py": "5073562b97a2350d911d5df05f7e2e6e73d0a38dada3f275466552452f3e84ec",
+    "oracle/column-sweeps/followup.txt": "44fcb257b22c0275281f428725c3aff87aa76fcb2cc8506527826679b2eecdab",
+    "oracle/column-sweeps/mutation-survivors.tsv": "5824489e3dd65f77f9a5234d6d7bb784e7e7a718b6d2ce11db88425cd3e64ad1",
+    "oracle/column_guards.lsrk": "fc47f47d1b8aec2bfcc44b39f00d54eb8aec9446c1ca1888888190439a2737b8",
+    "oracle/columns-sweep.sh": "9966d863792b41f83837f4bb9f044f81feddddddc8b0ba66f38a5891eb0a1257",
+    "oracle/columns.py": "5502f3b122432cdc3ed345521c9d210fe2c5a153be5b57fc3630fc7c9c27e0be",
+    "oracle/columns.sh": "1d0896c524e932f408f541b9393620b9d4a821770b8007a2a5817213d5d12634",
+    "oracle/columns_test.lsrk": "47868b074d856128ede1c028a5bd360829fba362d602a1febecd5ed0c4f962d3",
+    "oracle/env.sh": "86c91a3394f661909e7ec26315816f055b1fc50747bfa15e7288f81672b043a3",
+    "oracle/join.sh": "b0e8347fdcf94f6bba9269b51b2eeee3c5209747fd4ae24e23f7ca0e4f3450a2",
+    "oracle/settled_test.lsrk": "3761d9b44df2a2c2f346f1bbc643622ee1e4cc215c1cda0bd583733d7d028e61",
+    "oracle/vectors.jsonl.gz": "00b5f131cf47c072ae7cadf91f31e3a890b742a5f4f8b183d3b59d2f12eee5a1",
+    "project.lsrk": "daf93470fdf7214518708ac17993f8ff5bc316875eb80c13130ca1c9b3f6e804",
+    "router.lsrk": "44b10c396477211fb833182f01d087ba592475585187fdfb380d5202352f46eb",
+    "runner.lsrk": "b2276485112cf645259ce8afe8a30f21f748ca882b65fae94147dc54c311f428",
+    "shared/columns.lsrk": "add8080adeae8756e56b1b0ba8962e63744d3fb717f14c7f41f0357e15bd3c9e",
+    "shared/join.sh": "04bf7ef15fe95cfdac5995d22d4c0a9c1dc37f3816b3d05daeab9cfc2a1cf404",
+    "shared/join_columns.sh": "7125f7486e46e188fc540932b939deb0f0838defe5367ce27df17be7ca9818e4",
+    "shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+    "shared/settled.lsrk": "26531bd9499f71b94190bc21312ef52e57a05caeea9868d7e66af6e8aab69faf",
+    "table.lsrk": "78b26807647dbb14f4efac051606ec9bd06e671fd6665799fb5451385f3e342b",
+    "tests.lsrk": "5024af4503f78f56d6b3d647b28d7e2d5db84dd60d6917a3136016ac441e0228",
+    "values.lsrk": "b819739696ee13654a3394f93b465d20b18d6d5ff3e13be66d2a82a8e05d84ea",
+    "vendor/base/SNAPSHOT": "70be6091bfff95fcafecf103cdee441f6da5cd3c622f08a0c8e5ebfb976c7633",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/location/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+    "vendor/location/store.lsrk": "7dff1b79171cf1a5d4642cfdab012fd85cce99b17cb7fd82016b00dd71f675c0",
+    "vendor/location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3"
+  },
+  "files": {
+    "shared/columns.lsrk": {
+      "result_sha256": "3fa59909170f4e57095ec063bc1b53166dd1affbf283b8cb08f10cd4bd95c1f5",
+      "initial_refusals": 39,
+      "followup_refusals": 0,
+      "equivalent": 1
+    },
+    "shared/settled.lsrk": {
+      "result_sha256": "acf7fff634c77f415b451a1d66416c502f0ed7355293ac98008c6982e017a2b4",
+      "initial_refusals": 28,
+      "followup_refusals": 11,
+      "equivalent": 1
+    }
+  }
+}

@@ -334,3 +334,34 @@ took 63.44, 69.01 and 61.08 ms. Three K samples took 54.58, 56.42 and
 for K. K used 352,304 bytes of region storage. Each sample processed
 2,048 input bytes per trace and produced 5,474,600 output bytes in all.
 These concurrent-load samples do not establish a stable speed ranking.
+
+## Retained mobile geometry
+
+The route owner already had the settled rows in the second element of
+rtLayout. Copying that element avoids a second pass over encoded JSON and
+preserves the original column numbers, hidden leading panes and RTL x
+positions. The direct layout reader trusts nested offsets from the live
+K builder. A separate wire entry parses its own request. The engine owns
+the selected order interval and predicted Back visits. Neither can be
+recovered from rectangle positions. Retention validates all rows and both
+capacities before writing either buffer, including on a failed replacement.
+
+The optional reader verified 18 of 31 sites and the joined provider
+1,784 of 2,084 with Lean. Residual checks stay in place. All 110 rects,
+223 project and three layout results matched the recorded Rust answers.
+The 314 nonempty results also refused a one-word shortage without writing.
+Eleven additional request and workspace refusals passed. Seven K tests
+covered the reader, provider and edge guards on all three arms.
+
+The separate mobile harness uses sibling K sources only in scratch. It
+passed one Android and two Apple tests on all three arms, including
+CoreEngine fallback and a committed two-column projection. The first RTL
+column started at x=281 and the second at x=0. Apple received that order.
+The cap-one test preserved the next slot. This is an interface test.
+Integration into each shipping session remains with the consuming crate.
+
+The first mobile mutation pass rejected 67 of 80 edits. The additional
+guards exercise exact header ends, allocation failure, list shape, map
+kind and an unrelated five-step trace that has the length of a layout.
+See the [column ledger](oracle/column-sweeps/mutation-survivors.tsv)
+for the two equivalent edits. Neither module adds Rust lines to coverage.

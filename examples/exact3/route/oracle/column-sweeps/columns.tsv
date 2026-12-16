@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/columns.lsrk	21	1	>=	>	refused	7	if index>=words.len/4: return false
+shared/columns.lsrk	21	1	false	true	refused	8	if index>=words.len/4: return false
+shared/columns.lsrk	21	1	index>=words.len/4	false	refused	4	if index>=words.len/4: return false
+shared/columns.lsrk	21	1	index>=words.len/4	true	refused	5	if index>=words.len/4: return false
+shared/columns.lsrk	23	1	>	>=	refused	8	if words[i]>255 or words[i+3]>1: return false
+shared/columns.lsrk	23	1	false	true	refused	9	if words[i]>255 or words[i+3]>1: return false
+shared/columns.lsrk	23	1	>	>=	refused	8	if words[i]>255 or words[i+3]>1: return false
+shared/columns.lsrk	23	1	or	and	refused	9	if words[i]>255 or words[i+3]>1: return false
+shared/columns.lsrk	23	1	words[i]>255 or words[i+3]>1	true	refused	6	if words[i]>255 or words[i+3]>1: return false
+shared/columns.lsrk	23	1	words[i]>255 or words[i+3]>1	false	refused	7	if words[i]>255 or words[i+3]>1: return false
+shared/columns.lsrk	27	1	!=	==	refused	8	row.visible=words[i+3]!=0
+shared/columns.lsrk	28	1	true	false	refused	4	return true
+shared/columns.lsrk	32	1	index>=words.len/4	false	refused	7	if index>=words.len/4: return false
+shared/columns.lsrk	32	1	>=	>	refused	9	if index>=words.len/4: return false
+shared/columns.lsrk	32	1	index>=words.len/4	true	refused	5	if index>=words.len/4: return false
+shared/columns.lsrk	32	1	false	true	refused	9	if index>=words.len/4: return false
+shared/columns.lsrk	38	1	row.visible	true	refused	9	if row.visible: words[i+3]=1
+shared/columns.lsrk	38	1	row.visible	false	refused	7	if row.visible: words[i+3]=1
+shared/columns.lsrk	39	1	true	false	refused	6	return true
+shared/columns.lsrk	45	1	>	>=	refused	5	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	45	1	!=	==	refused	6	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	45	1	false	true	refused	7	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	45	1	words.len%4!=0 or words.len>columns.len or popped.len>visits.len	false	refused	7	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	45	1	>	>=	refused	5	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	45	1	or	and	refused	7	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	45	1	or	and	refused	6	if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+shared/columns.lsrk	46	1	false	true	SURVIVED	48	var row=ColumnRect(column: 0, x_px: 0, width_px: 0, visible: false)
+shared/columns.lsrk	47	1	<	<=	refused	2	for i in 0..<words.len/4:
+shared/columns.lsrk	48	1	not route_column_read(words:, index: i, edit row:)	false	refused	6	if not route_column_read(words:, index: i, edit row:): return false
+shared/columns.lsrk	48	1	false	true	refused	6	if not route_column_read(words:, index: i, edit row:): return false
+shared/columns.lsrk	48	1	not	(removed)	refused	8	if not route_column_read(words:, index: i, edit row:): return false
+shared/columns.lsrk	48	1	not route_column_read(words:, index: i, edit row:)	true	refused	5	if not route_column_read(words:, index: i, edit row:): return false
+shared/columns.lsrk	49	1	<	<=	refused	2	for i in 0..<words.len:
+shared/columns.lsrk	51	1	<	<=	refused	3	for i in 0..<popped.len:
+shared/columns.lsrk	58	1	true	false	refused	8	return true
+shared/columns.lsrk	62	1	not scene.ranged	true	refused	6	if not scene.ranged: return fallback
+shared/columns.lsrk	62	1	not	(removed)	refused	8	if not scene.ranged: return fallback
+shared/columns.lsrk	62	1	not scene.ranged	false	refused	7	if not scene.ranged: return fallback
+shared/columns.lsrk	63	1	and	or	refused	10	return order>=scene.first and order<scene.end
+shared/columns.lsrk	63	1	>=	>	refused	5	return order>=scene.first and order<scene.end

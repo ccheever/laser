@@ -5,6 +5,8 @@ export D="$S/mobile-loans"
 mkdir -p "$D/apple" "$D/android"
 cp shared/columns.lsrk "$D/android/columns.lsrk"
 cp shared/columns.lsrk "$D/apple/route_columns.lsrk"
+ROUTE_WORK="$D/provider" bash shared/join_columns.sh
+cp "$D/provider/route.lsrk" ../engine/core-engine/windows/bounds.lsrk "$D/apple/"
 cp ../apple/shared/columns.lsrk ../apple/types.lsrk "$D/apple/"
 (
     cd ../android/hybrid
