@@ -9,6 +9,23 @@ contains one unmodified copy of
 [shared/join.list](shared/join.list) gives production order for consumers
 that still assemble one source. Tests and oracle code stay outside it.
 
+## Engine and paint handoff
+
+The engine group can import the committed turn store from
+shared/journal_store.lsrk and the publication, receiver and data
+dispatch operations from shared/services.lsrk. Keep the CeEngine,
+CeLifecycle, CeTurnLog and CeRowPairConfig definitions in types.lsrk.
+Use shared/shell.lsrk, shared/posted.lsrk, shared/clock_source.lsrk,
+shared/hooks.lsrk and shared/dispatch.lsrk for the shell, ordered
+inputs, clock, lifecycle hook and publisher calls. The staging command
+above supplies their transitive readers.
+
+The paint group can import CeStackInput and CeVectorNodeRow from
+types.lsrk. Its ordered slots and vector parent reads use
+shared/paint_store.lsrk. Its host effect cursor and buffer loans use
+shared/build_store.lsrk. Stage the two generated readers together
+with those modules. Their operations are listed below.
+
 ## Posted input
 
 Import `CeQueuedInput` from `types.lsrk` and `CeInputRing` from

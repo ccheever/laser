@@ -10,7 +10,10 @@ from pathlib import Path
 def audit():
     lengths = {}
     partial = set()
-    for path in [Path('coverage.csv'), *sorted(Path().glob('*/coverage.csv'))]:
+    ledgers = sorted(Path().glob('*/coverage.csv'))
+    if Path('paint/coverage.csv') not in ledgers:
+        ledgers.append(Path('coverage.csv'))
+    for path in ledgers:
         with path.open(newline='') as stream:
             for row in csv.DictReader(stream):
                 key = row['rust_path']

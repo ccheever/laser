@@ -243,9 +243,12 @@ def group_result(name, code, evidence):
 def group_checks(c, groups, result):
     for group in groups:
         name = group['group']
-        if name == 'paint' or not Path(name).is_dir():
+        if not Path(name).is_dir():
             continue
         tests = Path(name) / 'check.sh'
+        if name == 'paint' and not tests.exists() and not Path('paint/coverage.csv').exists():
+            # Until the standalone handoff lands, check.py drives paint directly.
+            continue
         if not tests.is_file():
             result[name] = dict(passed=False, error='check.sh absent')
             continue

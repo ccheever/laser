@@ -1,6 +1,6 @@
 # Engine group integration
 
-The frozen types.lsrk has 68 declarations. The 2f0700f0 compiler
+The frozen types.lsrk has 70 record declarations. The 2f0700f0 compiler
 accepts every layout as a parameter and result in a sibling module,
 including builds with explicit native64 and wasm32 targets. Import the
 records directly from a single unchanged copy beside the consumers.
@@ -13,7 +13,7 @@ harness and generated drivers out of the production join. List production
 K paths in join.list if they need an order, dependencies or subdirectories.
 Use one path per line, relative to the group, prerequisites first. Keep
 one copy of the root types.lsrk in the join. The lead supplies those
-types and the paint sources. Top-level K files excluding tests are the
+types. The paint group owns its production sources. Top-level K files excluding tests are the
 default when no list is present. Use group-specific ce_ names.
 
 Put shared type requests in a section named “For the lead” in your
@@ -961,3 +961,22 @@ or the layout is required for this failure.
 * The web consumer can stage shared/web.lsrk and its three dependencies
   following EXPORTS.md. Keep the four consumer rows in their own ledger.
   The actual evaluator, session and style tree loans remain open.
+
+## Paint and engine staffing at 5f393923f2
+
+Both groups are open. Use the existing implementation and tests.
+The shared directory already supplies the engine-owned requests
+and storage listed in SEAMS.tsv. Start with the handoff index in
+EXPORTS.md and the per-file notes above. Unresolved interfaces for
+other crates remain listed in NEEDS.md.
+
+* Engine owns engine/ including its existing coverage.csv and check.sh.
+  The original root integration adapters remain with the lead. Add
+  requested overlay changes in engine/oracle and describe their
+  installation order in engine/NOTES.md.
+* Paint owns paint/. The root coverage.csv is its predecessor ledger.
+  For the first new claim put the four rows in paint/coverage.csv.
+  The aggregate will prefer that file and count the rows just once.
+  A paint/check.sh can consume the existing root paint probes and
+  should emit paint/evidence.json. Keep group-specific changes inside
+  paint/ and report integration needs in paint/NOTES.md.

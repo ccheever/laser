@@ -255,7 +255,7 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as EnvViewport` | `resize_with_sample` | `ce_resize_with_sample` | viewport · `viewport.rs` |
 | `CoreEngine as InsetViewport` | `resize_with_insets` | `ce_resize_with_insets` | viewport · `viewport.rs` |
 
-## Lead groups
+## Engine, paint and web interfaces
 
 For web, [shared/web.lsrk](shared/web.lsrk) owns the boot cursor,
 snapshot reply admission, per-batch delivery order and publication
@@ -378,7 +378,8 @@ checks without repeating each individual group check.
 
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
-order. The lead runs paint directly. Group evidence is embedded under
+order. The root runs paint directly and also checks a standalone paint
+driver when one is present. Group evidence is embedded under
 combined.groups. A zero exit still fails the aggregate when a group
 or rung explicitly reports failure or the fresh evidence is missing.
 The bridge uses the joined library. The differential
