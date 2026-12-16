@@ -13,11 +13,11 @@ file containing the replaced operation. See research.md for test limits.
 
 | File | K owns | Rust still owns |
 |---|---|---|
-| params.rs | File parameter and design order, materialized parameter edits and dial readers, checked token and icon indexes, probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, design metadata and default rewrites, written-range dependency closure and batch retries, stable finding order, first lines, unknown and duplicate messages | Design parsing and parameter layout, syntax payload conversion, package and profile integration, typed checked fold results, converting ordinals into original spans |
-| params/rewrite.rs | Expression branch classification and style edit commits, scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, naming callback, editing syntax and final errors |
-| motion.rs | Parent-local row selection and staged attribute publication, package merge, first-tuple timing ranges, design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
-| scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, kernel column names, length evaluation, box and text shadow checks, first failure, refusal text and first tuple placement | Declaration storage, typed column iteration and conversion to pairs |
-| var_tokens.rs | Package precedence and source bands, first-tuple kinds, checked handle validation, literal traversal and carried edit commits, cache transitions, original literal membership and carried selection, declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | FileTokens storage and lazy initialization, design parsing and checking, AST and span projection, role validation, row removal and publication |
+| params.rs | File parameter and design order, materialized parameter edits and dial readers, shared checked token and icon indexes, first override and written span selection, probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, design metadata and default rewrites, written-range dependency closure and batch retries, stable finding order, first lines, unknown and duplicate messages | Design parsing and parameter layout, syntax payload conversion, package and profile integration, typed checked fold results, converting ordinals into original spans |
+| params/rewrite.rs | Shared source callback order, component references and unknown-name diagnostics, expression branch classification and style edit commits, scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, editing syntax and final errors |
+| motion.rs | Parent-local row selection and staged attribute publication, package merge, first-tuple timing name table, expression edits and ordered sites for projected attributes and arguments, design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, helper expression traversal, style and keyframe walks, syntax writes and conversion of site handles |
+| scale.rs | Shared declarations and typed tuple batches, nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, kernel column names, length evaluation, box and text shadow checks, first failure, refusal text and first tuple placement | Live LowerCx name storage and standalone column iteration |
+| var_tokens.rs | File names, authored span index, physical row candidates, element attribute publication, package precedence and source bands, first-tuple kinds, checked handle validation, literal traversal and carried edit commits, cache transitions, original literal membership and carried selection, declaration zip and hiding, call names and owner scanners, whole variable, text rewrite and fallback order, template completion, warning, kind-filtered lists and refusal text | FileTokens storage and lazy initialization, design parsing and checking, AST and span projection, role validation, callback payloads, fallback filtering and checked-root publication |
 
 The synchronous projection borrows checked input and disjoint scratch.
 K validates the table, reserves offsets and selects result prefixes.
@@ -31,23 +31,32 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 36 group implementations in sources.txt total 3,324 lines.
-The six shared num files in vendor.txt add 860 lines. The lead
+The 40 group implementations in sources.txt total 3,567 lines.
+The six shared num files in vendor.txt add 941 lines. The lead
 supplies the foundation, Forma and contract modules, design,
-occurrences, expansion, classes, syntax_index, facts, source_map, cli_params and param_ranges.
+occurrences, expansion, classes, syntax_index, facts, source_map, cli_params, param_ranges, param_folded, file_tokens,
+element_attrs, param_visit, scale_batch, frame_names and timing_sites.
+The standalone join takes the reachable tag, spelling, inheritance and
+syntax operations and only the timing loader from the graphics module.
 The standalone and aggregate flat builds use vendor/kernel_flat.lsrk.
 Regenerate it with python3 -B oracle/style.py after updating
 vendor/kernel_api.lsrk from kernel/style/shared/vendor.py with the
 resolve, scale and shadows entries. The separate consumer imports that bundle
 unchanged. The full check compares the flat projection and exercises
-the actual imports in 30 sibling tests.
+the actual imports in 37 sibling tests.
 
-The four Rust drivers have 2,948 lines and the adapter Rust files
-2,609. The adapter Python scripts have 453 lines and the other Python
-scripts 890. The K tests have 2,070 lines plus the extra mutation
-guards in oracle/edge_tests.lsrk and five reproducers.
+The four Rust drivers have 2,985 lines and the adapter Rust files
+3,064. The adapter Python scripts have 475 lines and the other Python
+scripts 978. The K tests have additional mutation guards in oracle/edge_tests.lsrk and five separate reproducers.
 There are 780 fixed vector records. Generated checks, joined sources
 and ABI files go to CARGO_TARGET_DIR.
+
+The runtime manifest checks actual ABI calls. Physical row selection
+now calls cl_motion_is_row inside cl_file_token_kinds. The lower
+suite must reach cl_var_tokens_candidates. A direct test requires
+duration then easing for animation. The generated check still
+guards the separate motion row ABI and the three primitive scale
+queries in raw_scale.rs. The production tuple paths use cl_scale_tuples.
 
 ## Reproduction
 
@@ -100,10 +109,10 @@ sign of zero.
   ```
 * `./check.sh generated` compares 57 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  75 early-return faults at the generated ABI to fail. A separate
-  inventory checks all 78 forwarding sites. Each ABI entry must also
+  86 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 88 forwarding sites. Each ABI entry must also
   report a successful call before the generated run can finish.
-  Controls corrupt a token name and each of 25 shared-service
+  Controls corrupt a token name and each of 36 shared-service
   answers after the call. Ignoring a changed result fails the check.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
@@ -180,7 +189,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `params::entry_errors` | `cl_params_entries (codes 3 and 4)` | Job token rows and diagnostic map |
 | `params::escaped` | `cl_params_escaped` | Rewrite pass, style owners and use marks |
 | `params::folded` | `cl_params_folded` | Fold pass borrows checked values and owns indices |
-| `params::folded_in` | `cl_params_folded_in` | Fold pass borrows checked values and owns indices |
+| `params::folded_in` | `cl_params_sites, cl_params_checked, cl_params_pick (projection)` | Fold pass borrows checked values and owns indices |
 | `params::folds` | `cl_params_folds` | Fold pass borrows checked values and owns indices |
 | `params::full_name` | `cl_params_full_name` | Job token rows and diagnostic map |
 | `params::identities` | `cl_params_identities` | Job token rows and diagnostic map |
@@ -198,7 +207,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `var_tokens::Rewritten` | `ClRewritten` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::Rewritten.{refused, fallbacks}` | `ClRewritten.{refused, fallbacks}` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::Tokens` | `ClTokens` | Job declaration cache, refusals and fallback spans |
-| `var_tokens::Tokens::from_parsed` | `cl_var_tokens_tokens_from_parsed` | Job declaration cache, refusals and fallback spans |
+| `var_tokens::Tokens::from_parsed` | `cl_var_tokens_names and cl_var_tokens_tokens_from_parsed` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::Tokens::of` | `cl_var_tokens_tokens_of` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::fallback_warning` | `cl_var_tokens_fallback_warning` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::rewrite` | `cl_var_tokens_rewrite` | Rewrite pass, style owners and use marks |

@@ -38,12 +38,6 @@ motion_rows.lsrk	28	or -> and	An indexed Attr has its required value immediately
 material.lsrk	11	< -> <=	A four-byte loan can only contain the sentinel. The source book also needs the design header.
 material.lsrk	17	base==0 -> false	A failed first materialization publishes no design. cl_design_prepare rejects the missing parsed and merged handle 0.
 material.lsrk	19	true -> false	This probe consumes the merged handle only. The flag affects motion fold policy, which this isolated selection never reads.
-checked_values.lsrk	10	< -> <=	Neither the source book nor the checked header can fit in the four-byte sentinel alone.
-checked_values.lsrk	18	h==0 -> false	A failed begin leaves the book inactive. Every value and icon append and the final seal reject an inactive book.
-checked_values.lsrk	22	pair.end==0 -> false	Valid response pairs are length-prefixed by the adapter. Added an empty-field rejection for a missing first pair in oracle/edge_tests.lsrk after sampling.
-checked_values.lsrk	31	extra.end==0 -> false	The adapter always sends a second pair for an icon. A truncated final extra pair resets the cursor to zero, which also fails the exact payload length check.
-checked_values.lsrk	49	answers.read_u32_le(at+8)!=0 -> false	Checked values for later tuples have the same name as tuple zero. Inserting the same name again keeps the first index in cl_params_insert.
-checked_values.lsrk	60	answers.read_u32_le(h)>answers.len -> false	The caller loans a sealed untruncated buffer. A new regression in test_cl_params_checked_values takes one byte off the sealed length after the initial sweep.
 packages.lsrk	50	at==0 -> false	The next materialization receives the failed end offset. forma_materialize always refuses a zero at argument.
 packages.lsrk	84	> -> >=	An offset at the end has zero available bytes. A valid sealed header occupies at least twenty bytes.
 packages.lsrk	84	or -> and	Successful loans always have a complete header. Added a five-byte offset into a 24-byte loan in oracle/edge_tests.lsrk to reject a short header after sampling.
@@ -52,3 +46,14 @@ kernel.lsrk	25	depth==32 -> false	An extra opening block beyond level 32 already
 kernel.lsrk	30	< -> <=	With depth positive a scratch loan exactly as long as the input also fails the remaining capacity comparison. Zero depth never needs a retry.
 kernel.lsrk	55	>= -> >	Exactly the prefix cannot include a closing parenthesis. The original rejects the unclosed call, and the changed version has no replacement and returns zero.
 written.lsrk	149	< -> <=	A four-byte data loan cannot contain a Forma design. The initial merge requires a header and the resume path requires at least 40 bytes. Both refuse before returning a handle.
+checked_values.lsrk	12	< -> <=	Four bytes cannot hold either book header. The design merge and fold begin require additional space.
+checked_values.lsrk	57	< -> <=	A header alone has no lookup hit. The remaining length check also rejects h equal to the end.
+checked_values.lsrk	57	> -> >=	A header alone has no lookup hit. The remaining length check also rejects h equal to the end.
+checked_values.lsrk	70	< -> <=	A successful lookup in a sealed index points to a present entry in its sorted offset suffix. Search returns on equality before lo reaches hi.
+token_services.lsrk	44	false -> true	The preceding index insertion covered the same validated span on the same immutable lease. A repeated span finds its first insertion.
+token_services.lsrk	67	>= -> >	Status two has no replacement and supplies no fallback pairs. Accepting that empty reply or discarding it yields the same unchanged attribute.
+token_services.lsrk	75	attr.body!=row.replacement -> false	Each replacement writes its own private Attr body. Publication already validates the edit and the row is read back before any other write.
+token_services.lsrk	75	false -> true	Each replacement writes its own private Attr body. Publication already validates the edit and the row is read back before any other write.
+component_visits.lsrk	23	at.generation==0 -> false	cl_param_source_parts accepted the same immutable lease, id and non-attribute occurrence. Edge one is valid. The generation cannot change between calls.
+site_visits.lsrk	38	not cl_timing_publish(edit job:, lease:, builder: 0, plan: 0) -> false	The local job is new and unpublished. Its lease, builder zero and generation have not changed and plan zero is valid. The local plan field is not read after this point.
+site_visits.lsrk	45	>= -> >	The document validates both the occurrence name and each part handle against the same range table. The edits length must equal that table length.

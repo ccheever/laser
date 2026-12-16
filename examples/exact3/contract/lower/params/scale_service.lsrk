@@ -1,0 +1,38 @@
+from "scale_batch.lsrk" import ClScaleBatch, ClScaleInput, ClScaleValue, cl_scale_new, cl_scale_declare, cl_scale_lookup, cl_scale_input, cl_scale_by_column, cl_scale_distinct, cl_scale_location, cl_scale_message
+
+// A declaration prefix belongs to one caller generation. The storage
+// lent to cl_scale_declared is never reused across design changes.
+@export_abi
+pub fn cl_scale_declared(names, key: Slice[u8], edit data: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var batch=cl_scale_new(generation: 1)
+  var p: u32=0
+  while p<names.len:
+    let pair=cl_params_pair(data: names, pos: p)
+    if pair.end==0 or pair.end!=pair.value: return CL_NONE
+    let name=names.tail(pair.key).take(pair.end-pair.key)
+    if not cl_scale_declare(edit batch:, generation: 1, name:, edit data:): return CL_NONE
+    p=pair.end
+  return cl_scale_lookup(batch:, generation: 1, name: key, data:, edit dst:)
+
+// Values are concatenated UTF-8. A span handle is the original tuple
+// ordinal. Mode zero returns distinct ranges, one locates a column,
+// two emits a refusal for the input token named by key.
+@export_abi
+pub fn cl_scale_tuples(kind, mode: u32, key, text: Slice[u8], ends: Slice[u32], edit data: Slice[u8], edit request: Slice[u8], edit plan: Slice[u32], edit replies: Slice[u32], edit expr: Slice[u8], edit scratch: Slice[u8], edit css: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if kind>3 or mode>2: return CL_NONE
+  var batch=cl_scale_new(generation: 1)
+  var values: Arena[ClScaleValue]=arena_new(0)
+  var p: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<p or end>text.len: return CL_NONE
+    let item=cl_scale_input(generation: 1, span: i, kind:)
+    if not cl_scale_by_column(edit batch:, item:, value: text.tail(p).take(end-p), edit values:, edit data:, edit request:, edit plan:, edit replies:, edit expr:, edit scratch:, edit css:): return CL_NONE
+    p=end
+  if p!=text.len: return CL_NONE
+  if mode==0: return cl_scale_distinct(batch:, generation: 1, data:, edit rows:)
+  if mode==1: return cl_scale_location(batch:, generation: 1, data:, px: key, edit dst:)
+  if values.len!=1: return CL_NONE
+  return cl_scale_message(batch:, row: values.at(0), data:, name: key, edit paint: scratch, edit dst:)

@@ -33,6 +33,8 @@ pub fn test_cl_params_saved_names() -> bool:
   let m=cl_var_tokens_names(declarations: names, tags: b"\x00", reused: false, edit selected: rows.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
   if m!=9: return false
   if cl_var_tokens_candidates(attr: b"font", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=12: return false
+  if cl_var_tokens_candidates(attr: b"animation", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=30: return false
+  if not dst.as_slice().eq_at(8,b"duration") or not dst.as_slice().eq_at(24,b"easing"): return false
   return cl_var_tokens_candidates(attr: b"color", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())==13
 
 pub fn test_cl_params_literal_writes() -> bool:
@@ -88,11 +90,11 @@ pub fn test_cl_params_scoped_leaf() -> bool:
   for edge in 0..<4:
     let n=cl_params_component(identity: b"f#C", label: b"C", names: b"x", ends: ends.as_slice(), text:, flags: 0, edge:, edit hits: hits.as_mut_slice(), edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice(), edit rows: rows.as_mut_slice())
     if edge==1:
-      if n!=1 or not dst.as_slice().eq_at(0,b"param.f") or not dst.as_slice().eq_at(rows[0],b"`param.z`"): return false
+      if n!=1 or rows[1]<=rows[0] or not dst.as_slice().eq_at(0,b"param.f") or not dst.as_slice().eq_at(rows[0],b"`param.z`"): return false
     else:
       if rows[0]!=text.len or not dst.as_slice().eq_at(0,text): return false
       if edge==0:
-        if n!=2 or not dst.as_slice().eq_at(rows[0],b"`param.x` in a computation"): return false
+        if n!=2 or rows[2]<=rows[1] or not dst.as_slice().eq_at(rows[0],b"`param.x` in a computation"): return false
       else if n!=0: return false
   return true
 
@@ -124,7 +126,77 @@ pub fn test_cl_params_callback_paths() -> bool:
   if cl_params_parts(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, edit actions: actions.as_mut_slice())!=3: return false
   if cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice())!=2: return false
   if parts[0]!=0 or parts[1]!=1: return false
+  if cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice().take_mut(1))!=CL_NONE: return false
   actions[2]=2
   if cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice())!=2 or parts[1]!=2: return false
   actions[0]=0
   return cl_params_callbacks(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, actions: actions.as_slice(), edit parts: parts.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_motion_sites() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,84]=fixed_new()
+  var cells: FixedArray[u64,148]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  for i in 0..<4: rows[80+i]=rows[76+i]
+  rows[76]=55
+  rows[79]=119
+  rows[82]=119
+  rows[83]=148
+  for i in 0..<29: cells[147-i]=cells[143-i]
+  cells[115]=3
+  cells[116]=3
+  cells[117]=0
+  cells[118]=1
+  let text=b"fast.abcanimationinn"
+  ranges[7]=17
+  ranges[8]=17
+  ranges[11]=1
+  let tokens=b"\x08\x00\x00\x00\x03\x00\x00\x00fast.abc3ms"
+  var dst: FixedArray[u8,64]=fixed_new()
+  var edits: FixedArray[u32,22]=fixed_new()
+  var rows_out: FixedArray[u32,4]=fixed_new()
+  var names: FixedArray[u32,4]=fixed_new()
+  var sites: FixedArray[u32,4]=fixed_new()
+  for i in 0..<2:
+    var component=CL_NONE
+    if i==1: component=1
+    let n=cl_motion_sites(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, tokens:, component:, edit offsets: names.as_mut_slice(), edit dst: dst.as_mut_slice(), edit edits: edits.as_mut_slice(), edit names: rows_out.as_mut_slice(), edit sites: sites.as_mut_slice())
+    if n!=1 or sites[0]!=0 or sites[1]!=3 or sites[2]!=component or sites[3]!=0: return false
+    if rows_out[0]!=1 or rows_out[1]!=0: return false
+    if i==0:
+      if edits[4]!=0 or edits[5]!=3 or not dst.as_slice().eq_at(0,b"3ms"): return false
+    else if edits[4]!=CL_NONE: return false
+  return true
+
+pub fn test_cl_params_scale_tuples() -> bool:
+  facets fuel
+  let names=b"\x08\x00\x00\x00\x00\x00\x00\x00space.md"
+  var data: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_scale_declared(names:, key: b"space.md", edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cl_scale_declared(names: b"", key: b"space.md", edit data: data.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+  var request: FixedArray[u8,64]=fixed_new()
+  var expr: FixedArray[u8,96]=fixed_new()
+  var css: FixedArray[u8,128]=fixed_new()
+  var scratch: FixedArray[u8,256]=fixed_new()
+  var plan: FixedArray[u32,8]=fixed_new()
+  var replies: FixedArray[u32,2]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  for mode in 0..<3:
+    let values=b"calc(space.md - 12px)calc(space.md * space.lg)"
+    var start: u32=0
+    var end: u32=21
+    if mode==2:
+      start=end
+      end=values.len
+    let text=values.take(end).tail(start)
+    ends[0]=text.len
+    let n=cl_scale_tuples(kind: 1, mode:, key: b"4px", text:, ends: ends.as_slice(), edit data: data.as_mut_slice(), edit request: request.as_mut_slice(), edit plan: plan.as_mut_slice(), edit replies: replies.as_mut_slice(), edit expr: expr.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit css: css.as_mut_slice(), edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if n==0 or n==CL_NONE: return false
+    if mode==0 and (n!=3 or not data.as_slice().eq_at(rows[0],b"4px")): return false
+    if mode==1 and not dst.as_slice().eq_at(0,b"on "): return false
+  return true

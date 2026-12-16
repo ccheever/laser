@@ -2,6 +2,7 @@
 // computations keep their operands in source order as an opaque list.
 use contract_syntax::{Attr, BinOp, Expr, Node, Span, TemplatePart};
 pub(crate) struct View {
+    literals: Vec<u32>,
     pub doc: cl_ffi::Syntax,
     pub rows: Vec<u32>,
     pub spans: std::collections::BTreeMap<u32, Span>,
@@ -9,6 +10,7 @@ pub(crate) struct View {
 impl View {
     pub fn new() -> Self {
         Self {
+            literals: vec![],
             doc: cl_ffi::Syntax::new(),
             rows: vec![],
             spans: Default::default(),
@@ -21,16 +23,21 @@ impl View {
         self.spans.insert(id, s);
         id
     }
+    fn literal(&mut self, text: &str) -> u32 {
+        let id = self.doc.string(text);
+        self.literals.push(id);
+        id
+    }
     pub fn expr(&mut self, e: &Expr) -> u32 {
         let s = self.span(e.span());
         let (tag, fields) = match e {
-            Expr::Str(value, _) => (1, vec![self.doc.string(value), s]),
+            Expr::Str(value, _) => (1, vec![self.literal(value), s]),
             Expr::Template(parts, _) => {
                 let ids: Vec<_> = parts
                     .iter()
                     .map(|p| {
                         let (tag, part) = match p {
-                            TemplatePart::Text(t) => (0, self.doc.string(t)),
+                            TemplatePart::Text(t) => (0, self.literal(t)),
                             TemplatePart::Expr(x) => (1, self.expr(x)),
                         };
                         self.doc.row(59, tag, &[part])
@@ -313,7 +320,7 @@ pub(crate) fn parts(e: &Expr) -> Vec<u32> {
         &mut callbacks,
     )
     .unwrap() as usize;
-    assert_eq!(count, actions.iter().filter(|&&a|a!=3).count());
+    assert_eq!(count, actions.iter().filter(|&&a| a != 3).count());
     let mut parts = callbacks[..count].iter();
     for a in &mut actions {
         if *a != 3 {
@@ -345,4 +352,100 @@ pub(crate) fn motion_rows(attrs: &[Attr]) -> Vec<u32> {
     assert!(n <= attrs.len());
     selected.truncate(n);
     selected
+}
+
+// Convert the provider's string edits to Rust payloads. Every literal
+// consumes its original handle, even in a skipped branch or quoted hole.
+fn put_timing(e: &mut Expr, put: &mut impl FnMut(&mut String)) {
+    match e {
+        Expr::Str(s, _) => put(s),
+        Expr::Template(parts, _) => {
+            for p in parts {
+                match p {
+                    TemplatePart::Text(s) => put(s),
+                    TemplatePart::Expr(child) => put_timing(child, put),
+                }
+            }
+        }
+        _ => {
+            for child in e.operands_mut() {
+                put_timing(child, put);
+            }
+        }
+    }
+}
+pub(crate) fn timed(
+    a: &mut Attr,
+    owner: Option<&str>,
+    tokens: &[(String, String)],
+) -> Vec<(Span, Vec<String>)> {
+    let mut view = View::new();
+    let id = view.attr(a);
+    let d = &mut view.doc;
+    let component = owner.map_or(u32::MAX, |s| d.string(s));
+    let attrs = d.list(&[id]);
+    let node = d.row(54, 0, &[1, 0, attrs, 0, 0, 0]);
+    let nodes = d.list(&[node]);
+    let params = d.row(141, 0, &[u32::MAX, u32::MAX, u32::MAX, 0]);
+    let c = d.component(1, params, nodes, 0);
+    d.file(&[c], u32::MAX, &[], &[]);
+    let data = cl_ffi::pairs(tokens.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    let mut edits = vec![0; d.ranges.len()];
+    let mut sites = vec![0; d.rows.len()];
+    let mut names = vec![0; d.text.len() + d.rows.len() / 4];
+    let mut offsets = vec![0; tokens.len() + 1];
+    let mut dst = vec![0; 128 + d.text.len() * 2];
+    let limit = d
+        .text
+        .len()
+        .saturating_mul(1 + tokens.iter().map(|(_, s)| s.len()).max().unwrap_or(0));
+    let n = loop {
+        let n = cl_ffi::cl_motion_sites(
+            &d.rows,
+            &d.cells,
+            &d.ranges,
+            &d.kinds,
+            &d.edges,
+            &d.text,
+            &data,
+            component,
+            &mut offsets,
+            &mut dst,
+            &mut edits,
+            &mut names,
+            &mut sites,
+        )
+        .unwrap();
+        if n != u32::MAX {
+            break n as usize;
+        }
+        assert!(dst.len() < limit, "invalid timing document");
+        dst.resize(limit.min(dst.len() * 2), 0);
+    };
+    assert!(n <= sites.len() / 4);
+    let mut ids = view.literals.into_iter();
+    put_timing(&mut a.value, &mut |s| {
+        let i = 2 * ids.next().unwrap() as usize;
+        if edits[i] != u32::MAX {
+            *s = String::from_utf8(dst[edits[i] as usize..edits[i + 1] as usize].to_vec()).unwrap();
+        }
+    });
+    assert!(ids.next().is_none());
+    sites[..4 * n]
+        .chunks_exact(4)
+        .map(|r| {
+            assert_eq!(r[2], component);
+            assert_eq!(r[1] as u64, d.cells[d.rows[4 * id as usize + 2] as usize]);
+            let p = r[3] as usize;
+            let words = names[p + 1..p + 1 + names[p] as usize]
+                .iter()
+                .map(|&key| {
+                    let bytes = &data[key as usize..];
+                    let len = cl_ffi::FormaInput::word_at(bytes, 0) as usize;
+                    String::from_utf8(bytes[8..8 + len].to_vec()).unwrap()
+                })
+                .collect();
+            (view.spans[&r[0]], words)
+        })
+        .collect()
 }

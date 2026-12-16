@@ -67,8 +67,12 @@ for label,args in tests.items():
         result[label]['library_sha256']=hashlib.sha256((work/'libparams.a').read_bytes()).hexdigest()
         if proc.returncode==0:
             lower=json.loads((work/'integration.json').read_text())['suites']['contract-lower']
-            for entry in ['ffi::cl_motion_is_row','ffi::cl_scale_values']:
+            # The lower diagnostics now classify rows inside the K
+            # candidate query. Origin still uses the direct row ABI.
+            for entry in ['ffi::cl_var_tokens_candidates','ffi::cl_motion_folded',
+                          'ffi::cl_motion_text','ffi::cl_scale_values','ffi::cl_scale_tuples']:
                 assert lower['traced_processes'].get(entry,0)>0, entry
+            for entry in ['ffi::cl_motion_is_row','ffi::cl_motion_design','ffi::cl_scale_values']:
                 assert result[label]['traced_processes'].get(entry,0)>0, entry
     print(label,proc.returncode,Counter(results),flush=True)
     (work/output_file).write_text(json.dumps(result,indent=2)+'\n')

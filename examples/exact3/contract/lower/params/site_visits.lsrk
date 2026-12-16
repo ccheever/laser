@@ -1,0 +1,55 @@
+from "frame_names.lsrk" import ClMotionNames, cl_frame_names, cl_motion_load
+from "forma_inputs.lsrk" import FormaFoldings
+from "types.lsrk" import ClMotionSite
+from "document.lsrk" import CsAstEntry, CsAstEdge
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index
+from "timing_sites.lsrk" import ClTimingJob, ClTimingEdit, cl_timing_begin, cl_timing_visit, cl_timing_publish
+
+// One sealed header per host folding. Timing ignores later tuples.
+@export_abi
+pub fn cl_motion_names(data: Slice[u8], head: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if head!=4 or data.len<24: return CL_NONE
+  let end=data.read_u32_le(head)
+  if end<24 or end>data.len: return CL_NONE
+  let book=FormaFoldings(end:, active: 0, count: 1, errors: 0)
+  var job=cl_frame_names(generation: 1, builder: 0)
+  if not cl_motion_load(edit job:, generation: 1, book:, data:, design: 0, probe: 0, edit tokens: dst): return CL_NONE
+  return job.size
+
+// One attributed expression in the parent traversal. The output is
+// an edit range per string handle, four words per site and a variable
+// list of first-use token offsets. Component arguments are read only.
+@export_abi
+pub fn cl_motion_sites(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text, tokens: Slice[u8], component: u32, edit offsets: Slice[u32], edit dst: Slice[u8], edit edits: Slice[u32], edit names: Slice[u32], edit sites: Slice[u32]) -> u32:
+  facets fuel
+  if edits.len!=ranges.len: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  if lease.generation==0 or not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses:, generation: lease.generation, root: lease.root): return CL_NONE
+  if uses.len==0 or not uses.at(0).attr or uses.at(0).end!=uses.len: return CL_NONE
+  var job=cl_timing_begin(lease:, builder: 0, size: tokens.len)
+  var changes: Arena[ClTimingEdit]=arena_new(0)
+  var keys: Arena[u32]=arena_new(0)
+  var pending: Arena[ClMotionSite]=arena_new(0)
+  if not cl_timing_visit(edit job:, lease:, entries:, uses:, attr: 0, component:, cells:, ranges:, edges:, text:, tokens:, edit offsets:, edit dst:, edit edits: changes, edit names: keys, edit sites: pending): return CL_NONE
+  if not cl_timing_publish(edit job:, lease:, builder: 0, plan: 0): return CL_NONE
+  if job.sites>sites.len/4 or job.names>names.len: return CL_NONE
+  for i in 0..<edits.len: edits[i]=CL_NONE
+  for i in 0..<job.edits:
+    let row=changes.at(i)
+    var key=uses.at(row.occurrence).name
+    if row.part!=CL_NONE: key=as_u32(cells[entries.at(row.part).start])
+    if key>=edits.len/2: return CL_NONE
+    edits[2*key]=row.start
+    edits[2*key+1]=row.end
+  for i in 0..<job.names: names[i]=keys.at(i)
+  for i in 0..<job.sites:
+    let site=pending.at(i)
+    sites[4*i]=site.span
+    sites[4*i+1]=site.attr
+    sites[4*i+2]=site.component
+    sites[4*i+3]=site.tokens
+  return job.sites

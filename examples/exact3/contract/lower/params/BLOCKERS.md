@@ -109,6 +109,25 @@ the CLI siblings. I wanted one shared fields module in both join
 modes. oracle/join.py now stages the real module and omits its
 placeholder from the consumer.
 
+### Sibling operations on 3214567e
+
+The shared modules import their own operations from token_ops,
+rewrite_ops, timing_ops and scale_ops. The consumer also defines
+the original public functions. Importing a second copy of the same
+operation under its original name causes a collision. A small example
+is cl_motion_is_row in both the consumer and the timing operations.
+I wanted both consumers to refer to the single implementation. For
+the isolated import test the staging step gives each operations
+module private names and updates its imports. The production join
+still contains the original definitions once.
+
+An empty test input borrowed through slots.as_slice().take(0) and an
+output through slots.as_mut_slice() in the same call produced LSR1003.
+Even a zero-length loan retains its source. I used a separate empty
+metadata buffer. Directly slicing a byte literal also needed an
+intermediate binding. It would help to create an empty typed view
+without separate storage.
+
 ## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
@@ -157,7 +176,10 @@ folded_in. Rust still provides design parsing, layout and fold probes.
 K reads File and component rows, emits design and parameter order,
 and selects the synthetic namespace and replacement tables, retaining
 the original merged handle. K materializes parameter edits and dial
-readers and indexes checked token and icon responses. For written ranges K now owns transitive reads, batch selection,
+readers and uses the shared Folded buckets for checked token and
+icon responses. The first override and the written span also come
+from K. The binding and vocabulary input for forma_check_probe needs
+conditions, axes, profiles and roles absent from this projection. For written ranges K now owns transitive reads, batch selection,
 retry, filtering and diagnostic order. K also produces design token
 defaults and metadata. The 409 lines include those partially migrated
 bodies. Rust still parses DesignSource and projects payloads, calls
@@ -174,7 +196,9 @@ tree store and member lookup have landed. The syntax walk and span
 editors now support staged edits. The span editor still requires visitor
 replies. Lowering components.rs and cx.rs do not supply the expanded view
 and publication path to this group. Rust still visits the actual view,
-extracts classes and calls the scoped naming function. K keeps original class declarations and raw attributes,
+extracts classes and projects the binder context. K now owns callback
+ranges, scoped component naming, default and option edits and both
+unknown and scope messages. K keeps original class declarations and raw attributes,
 resolves first spans and sole owners, propagates expression context,
 checks occurrence scopes and rewrites literals. It also classifies
 source branches through the syntax index and commits proposed style
@@ -187,7 +211,10 @@ mutable checked syntax, callbacks or diagnostic publication.
 The same motion word produces a replacement only after a duration or
 easing token successfully folds. K merges package rows, requests
 the fold and reads timing ranges from the sealed first tuple.
-K also orders sites and commits proposed edits by parent and ordinal.
+The shared timing job emits edits for attribute literals and ordered
+sites for both attributes and read-only arguments. Rust retains the
+helper template walk, per-parent lists and final application. The
+graphics owner has the Plan and keyframe triples.
 Rust supplies the checker, projects nested expressions and publishes
 spans. The shared result writer needs a producer over the actual
 merged and laid-out design.
@@ -199,11 +226,12 @@ It handles implicit closing parentheses at EOF and preserves ordered
 diagnostics. It validates platform references with ks_theme_color
 and lends their fallback to the shadow reader. A registered profile
 still needs the live registry. The repro exercises base-name hiding. Only the caller
-knows which declarations are live. The open LowerCx.scale_declared
-and by_column seam still requires Rust to retain the declared names,
-map typed values to the proper column batches and project pairs.
-Rust also iterates K column names and carries the intermediate replies
-between substitution, validation and refusal formatting.
+knows which declarations are live. The shared scale batch now stores
+the declarations and per-column values for a query. K handles distinct
+expansion, location and refusal. LowerCx still stores the source Vec.
+It cannot lend a retained declaration batch to this group. Rust still
+drives the standalone column helpers. See NOTES.md for the individual
+column results the batch needs to expose.
 
 ### var_tokens.rs
 
@@ -218,22 +246,18 @@ the element lists and spans, owns the lazy FileTokens buffers, supplies
 the parsed design, checker and role validation and attaches rewritten rows to a Checked
 clone. The checked service cannot publish that changed root or supply
 those payloads. K now selects package contributions, bands their
-locations and reads checked kinds from first-tuple records.
+locations and reads checked kinds from first-tuple records. Shared K
+operations publish names, index first literal spans, derive candidate
+kinds and commit whole attribute replacements. The callback still
+needs the persistent file, type loan, roles and fallback span handles
+to construct replacement expressions and update the checked root.
 
 ## Crate assembly
 
-At 31a620780c the unmodified lead join included 37 params inputs
-in 638 files. It stopped with LSR0102 on plan_builder_empty,
-plan_builder_new, plan_bindings_of, ks_style_value_new,
-ks_style_value_set, ks_style_validate and ks_scale_lookup in
-collections/session.lsrk and metrics.lsrk. Applying the collections
-linker resolved those calls but duplicated ks_scale_column and
-ks_scale_evaluate (LSR0202 unused imports and LSR0203 shadowing).
-The checked projection in oracle/style.py now drops only the two
-matching imports. NOTES.md gives the sequence for the lead to wire
-in. With both helpers staged in scratch, the release archive and ABI
-built, with Lean approving 38,879 of 61,806 sites across three
-modules. The default lead script still needs the two calls.
+Resolved at 6af607bf61. The lead production_source now links the
+collections Plan helpers and checks shared scale dependencies.
+The release build with ABI emission passed on 724 inputs. Lean
+certified 45,263 of 73,620 sites across three modules.
 
 ## WebAssembly result buffer
 
