@@ -31,12 +31,12 @@ def digest_case(data, seed, digest, identity, session):
 
 def replay():
     source = Path('oracle/replay.lsrk').read_text()
-    for feature in ('startup','actor'):
+    for feature in ('startup','actor','scene'):
         source += '\n'+Path('oracle/'+feature+'-tests.lsrk').read_text()
     for i, line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
         kind, *args = json.loads(line)
         source += f'\npub fn test_ses_launch_{kind}_{i}() -> bool:\n'
-        source += {'end': end_case, 'digest': digest_case, 'launch': launch_case}[kind](*args)
+        source += {'end': end_case, 'digest': digest_case, 'launch': launch_case, 'scene': scene_case}[kind](*args)
     return source
 
 
@@ -61,3 +61,10 @@ def launch_case(name, compile, published, attached, wire):
                  f'next=row{i}.next']
     body.append('return next==2')
     return ''.join('\t'+line+'\n' for line in body)
+
+
+def scene_case(node, prop, y, h, z, result):
+    text=(result.get('Ok') or result.get('Err') or '')
+    code = len(text.encode()) * (-1 if 'Err' in result else 1)
+    return (f'\treturn ses_launch_scene_case(node:{node},property:{lit(prop)},y:{y},height:{h},z:{z},'
+            f'expected:{lit(text)},code:{code})\n')

@@ -15,29 +15,88 @@
       "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
     ],
     "native64": {
-      "approved": 48,
-      "residual": 12
+      "approved": 66,
+      "residual": 26
     },
     "wasm32": {
-      "approved": 48,
-      "residual": 12
+      "approved": 66,
+      "residual": 26
     }
   },
   "rung2": {
     "commands": [
+      "rustc --edition=2021 probe.rs -Lnative=. -lstatic=session -o probe",
+      "$BUILD/probe",
+      "$BUILD/probe ses_after_close",
+      "$BUILD/probe ses_launch_digest",
+      "$BUILD/probe ses_launch_identity",
+      "$BUILD/probe ses_launch_session_identity",
+      "$BUILD/probe ses_start_app_verifying",
+      "$BUILD/probe ses_start_app",
+      "$BUILD/probe ses_start_chosen",
+      "$BUILD/probe ses_start_app_with_data",
+      "$BUILD/probe ses_app_calls",
+      "$BUILD/probe ses_start_process",
+      "$BUILD/probe ses_launch_compile_status",
+      "$BUILD/probe ses_launch_resume",
+      "$BUILD/probe ses_launch_line",
+      "$BUILD/probe ses_launch_flush",
+      "$BUILD/probe ses_launch_shutdown",
+      "$BUILD/probe ses_launch_end",
+      "$BUILD/probe ses_close",
+      "$BUILD/probe ses_launch_copy",
+      "$BUILD/probe ses_launch_claim",
+      "$BUILD/probe ses_start_for",
+      "$BUILD/probe ses_serve",
+      "$BUILD/probe ses_launch_wait",
+      "$BUILD/probe ses_launch_probe",
+      "$BUILD/probe ses_launch_hold",
+      "$BUILD/probe ses_launch_release",
+      "$BUILD/probe ses_launch_ask",
+      "$BUILD/probe ses_launch_drain",
+      "$BUILD/probe ses_launch_resolved",
       "$LASER test $BUILD/suite.lsrk --json",
       "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
       "node oracle/wasm.js $BUILD/suite.wasm"
     ],
-    "passed": 93,
+    "binding_skips": [
+      "ses_after_close",
+      "ses_launch_digest",
+      "ses_launch_identity",
+      "ses_launch_session_identity",
+      "ses_start_app_verifying",
+      "ses_start_app",
+      "ses_start_chosen",
+      "ses_start_app_with_data",
+      "ses_app_calls",
+      "ses_start_process",
+      "ses_launch_compile_status",
+      "ses_launch_resume",
+      "ses_launch_line",
+      "ses_launch_flush",
+      "ses_launch_shutdown",
+      "ses_launch_end",
+      "ses_close",
+      "ses_launch_copy",
+      "ses_launch_claim",
+      "ses_start_for",
+      "ses_serve",
+      "ses_launch_wait",
+      "ses_launch_probe",
+      "ses_launch_hold",
+      "ses_launch_release",
+      "ses_launch_ask",
+      "ses_launch_drain",
+      "ses_launch_resolved"
+    ],
+    "passed": 109,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 93,
-    "vectors": 78,
-    "sha256": "3274b8a6316cbe8375b30491bd86ed1bc05a047177c6a91bbe51881315826550",
-    "capture": "oracle/reference.rs linked with stock exact-session and oracle/private.rs on the pinned private bodies. Full check regenerates with Cargo."
+    "wasm": 109,
+    "vectors": 93,
+    "sha256": "9a95fe5ca341fea74ba90a52ce7dd76a8d25f3379bd70fecedad40fdd1092923"
   }
 }

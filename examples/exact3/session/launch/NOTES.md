@@ -10,3 +10,13 @@ Private socket paths and response channels stay with the host adapter.
 
 No layout change requested. The live integration still needs the
 resident, hosting and origin implementations in the group table.
+
+The current lead suite renderer enumerates groups explicitly.
+Add launch to the tuple that uses oracle/render.py in
+session/oracle/suite.py::cases. No new record layout is needed.
+
+Launch consumes SesRequest, SesCompletion, SesBegun, SesAppPlan, SesMsg
+and SesAsked directly. It has no import of the carrier group's private
+process selector. The operation codes in startup.lsrk are local to a
+frame. Session/epoch pairs in the Rust harness are local to an isolated
+synchronous stack. A shared host must allocate those IDs per live frame.

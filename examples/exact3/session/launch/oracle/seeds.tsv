@@ -4,3 +4,9 @@ if seed==0:	if seed!=0:
 if q.op>=1 and q.op<=6:	if true:
 if seq!=next:	if seq==next:
 if sent: return 250	if sent: return 251
+if ix==items.len: continue	if ix==items.len: return 0
+if finish<=as_u64(dst.len):	if finish<as_u64(dst.len):
+if plan.tag>1 or plan.plan==0	if plan.tag>1 and plan.plan==0
+if plan.tag>1 or plan.plan==0 or begun.app==0	if plan.tag>1 or plan.plan==0 and begun.app==0
+or begun.app==0 or begun.mode>2	or begun.app==0 and begun.mode>2
+or begun.mode>2 or (plan.tag==0	or begun.mode>2 and (plan.tag==0

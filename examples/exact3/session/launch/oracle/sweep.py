@@ -1,7 +1,8 @@
-"""Run only this source's cases when checking a single kmutate candidate."""
+"""Run the relevant frozen cases on each kmutate candidate in isolation."""
 from pathlib import Path
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,16 +12,33 @@ from replay_result import complete
 name = sys.argv[1]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as directory:
     file = Path(directory)/'probe.lsrk'
-    if name=='identity':
-        source = Path('identity.lsrk').read_text()
+    source = Path(name+'.lsrk').read_text().replace('../types.lsrk','types.lsrk')
+    if name in ('startup','actor'):
+        shutil.copyfile(Path(os.environ['SESSION_TYPES']), file.parent/'types.lsrk')
+        source += Path('oracle/'+name+'-tests.lsrk').read_text()
+    else:
+        if name in ('close','resolved'):
+            for provider in Path('vendor/base').glob('*.lsrk'):
+                shutil.copyfile(provider,file.parent/provider.name)
+            if name=='close':
+                source += Path('oracle/replay.lsrk').read_text()
+            else:
+                close=Path('close.lsrk').read_text()
+                source+=close[close.index('fn ses_launch_write'):close.index('fn ses_launch_number')]
+                source+=Path('oracle/scene-tests.lsrk').read_text()
+        kind = {'identity':'digest','close':'end','resolved':'scene'}[name]
         for i,line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
             tag,*args = json.loads(line)
-            if tag=='digest':
-                source += f'\npub fn test_ses_launch_digest_{i}() -> bool:\n'+render.digest_case(*args)
-        file.write_text(source)
+            if tag==kind:
+                source += f'\npub fn test_ses_launch_{kind}_{i}() -> bool:\n'
+                source += {'digest':render.digest_case,'end':render.end_case,'scene':render.scene_case}[kind](*args)
+    file.write_text(source)
+    if name in ('close','resolved'):
+        wasm=file.with_suffix('.wasm')
+        subprocess.run([os.environ['LASER'],'build',file,'--release','--lean','--target=wasm32',
+                        '-o',wasm],check=True)
+        n=subprocess.check_output(['node','oracle/wasm.js',wasm],text=True)
+        assert int(n)==source.count('pub fn test_')>0
+    else:
         result = subprocess.check_output([os.environ['LASER'],'test',file,'--json'],text=True)
         assert complete(json.loads(result),file)['ok']
-    else:
-        os.environ['CARGO_TARGET_DIR']=directory
-        sys.argv[1:]=['replay']
-        import check

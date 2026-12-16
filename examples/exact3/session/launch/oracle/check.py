@@ -9,7 +9,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tempfile
 
 from render import replay
 from replay_result import complete
@@ -111,13 +110,47 @@ def main():
         Path('bench.json').write_text(json.dumps(report,indent=2)+'\n')
         return
     phase='rung2'
-    if mode not in ('k-only','slice'):
+    if mode=='all':
         prepare()
-        actual = run('cargo','run','--offline','--locked','--quiet','-p','exact-session',
-                     '--example','launch_reference',cwd=tree).stdout
-        actual += private(run,dest)
-        assert actual == frozen.read_text(), 'stock outputs differ from vectors'
-        (tree/'session/examples/launch_reference.rs').unlink()
+        assert oracle() == frozen.read_text(), 'stock outputs differ from vectors'
+    portable(source)
+    if mode=='k-only':
+        print(json.dumps(report,indent=2))
+        return
+    seeds(source)
+    from integrate import integration, compare
+    from adapter.install import install
+    phase='stock'
+    report[phase]={}
+    report[phase]['ok']=integration(run,clean,dest,report[phase])
+    save()
+    install(tree,dest)
+    phase='rung3'
+    report[phase]={}
+    report[phase]['matches']=oracle()==frozen.read_text()
+    report[phase]['ok']=integration(run,clean,dest,report[phase]) and report[phase]['matches']
+    compare(report['stock'], report[phase])
+    save()
+    if not report[phase]['ok'] or not report['stock']['ok']:
+        raise SystemExit(1)
+
+
+def oracle():
+    outputs=[]
+    for stem in ('reference','scene'):
+        example='launch_'+stem
+        shutil.copyfile('oracle/'+stem+'.rs',tree/('session/examples/'+example+'.rs'))
+        outputs.append(run('cargo','run','--offline','--locked','--quiet','-p','exact-session',
+                           '--example',example,cwd=tree).stdout)
+        (tree/('session/examples/'+example+'.rs')).unlink()
+    return ''.join(outputs)+private(run,dest)
+
+
+def save():
+    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+
+def portable(source):
     tests = replay()
     stats = test(source, tests)
     run(laser,'build',dest/'suite.lsrk','--lean','--release','--target=wasm32','-o',dest/'suite.wasm')
@@ -126,24 +159,52 @@ def main():
     report[phase].update(passed=n,arms=stats['arms'],wasm=n,vectors=len(frozen.read_text().splitlines()),
                          sha256=hashlib.sha256(frozen.read_bytes()).hexdigest())
     print(n,'passed on all four builds',flush=True)
-    if mode=='k-only':
-        print(json.dumps(report,indent=2))
-        return
-    if mode=='slice':
-        report[phase]['capture']='oracle/reference.rs linked with stock exact-session and oracle/private.rs on the pinned private bodies. Full check regenerates with Cargo.'
-        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-        return
-    refused=[]
+
+
+def seeds(source):
+    from probe import probes
+    report['rung2']['binding_skips']=probes(run,dest)
+    mutations(source)
+
+
+def mutations(source):
+    rejected=[]
+    tests=replay()
     for pair in Path('oracle/seeds.tsv').read_text().splitlines():
         old,new=pair.split('\t')
-        assert old in source
-        test(source.replace(old,new,1),tests,True)
-        refused.append(pair)
+        assert old in source,old
+        # Isolate the targeted operation. The full unmodified suite ran above.
+        if 'seed==' in old:
+            stem='digest_'
+        elif 'seq!=' in old:
+            stem='connection'
+        elif 'sent:' in old:
+            stem='closing'
+        elif 'ix==' in old:
+            stem='scene_'
+        elif 'plan.tag' in old or 'begun.' in old or 'q.op' in old:
+            stem='invalid_plan'
+        else:
+            stem='end_'
+        parts=re.split(r'(?=^(?:pub )?fn )',tests,flags=re.M)
+        subset=''.join(t for t in parts if not t.startswith('pub fn test_') or
+                       t.startswith('pub fn test_ses_launch_'+stem))
+        assert 'pub fn test_' in subset
+        stats=test(source.replace(old,new,1),subset,True)
+        rejected.append(dict(change=pair,failed=stats['failed']))
         print('Rejected',old,flush=True)
-    report[phase]['rejected']=refused
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    report['rung2']['rejected']=rejected
 
 
-with tempfile.TemporaryDirectory(dir=target.parent,prefix='') as short:
-    os.environ['TMPDIR']=short
+
+if __name__=='__main__':
+    if mode not in ('all','k-only','replay','bench'):
+        raise SystemExit('use ./check.sh [k-only|replay|bench]')
+    # The full private bind name includes the pid and subsecond suffix.
+    base=target.parent
+    if 'LANE_ROOT' in os.environ:
+        base=Path(os.environ['LANE_ROOT'])/'scratch'
+    short=base/'lc'
+    short.mkdir(exist_ok=True)
+    os.environ['TMPDIR']=str(short)
     main()

@@ -3,7 +3,7 @@ fn ses_launch_end_case(run_ok, closed_ok: bool, left: SesLaunchEnd, why: Slice[u
 	var small: FixedArray[u8,1]=fixed_new()
 	var dst: FixedArray[u8,640]=fixed_new()
 	let a=ses_after_close(run_ok:,closed_ok:,left:,why:,edit dst:small.as_mut_slice())
-	let b=ses_after_close(run_ok:,closed_ok:,left:,why:,edit dst:dst.as_mut_slice())
+	let b=ses_after_close(run_ok:,closed_ok:,left:,why:,edit dst:dst.as_mut_slice().take_mut(expected.len))
 	if a.tag!=status or a.first!=first or a.size!=as_u64(expected.len): return false
 	if b.tag!=status or b.first!=first or b.size!=as_u64(expected.len): return false
 	return dst.as_slice().eq_at(0,expected)

@@ -23,3 +23,20 @@ origin-notes contract 20,000 times each round. The reference repeat
 varied more than the median between implementations. Both kernels
 use scalar state on a borrowed slice. Peak RSS covers the combined
 driver, so these measurements cannot establish a memory or speed win.
+
+The launch state machine separates acquisition of the plan from
+construction of the process engine. A cache miss is observable before
+an ordinary plan is published. A collection never populates that cache.
+The process callback may retain an error for lazy delivery, whereas
+inline setup must fail before readiness. The Rust projection still
+holds the real OnceCell, plan, map, and native engine. This limits the
+startup source to partial coverage. Session requests use the lead's
+descriptors without redefining their fields.
+
+Scene resolution uses preorder item spans, raw f32 coordinates, a
+borrowed projection of the light colour rows and base_display from
+snapshot 007. It consumes neither journal nor revision. Frame lookup
+skips missing children and selects the first matching item. The
+projection copies all side colours, items and child indices into Rust
+loans. This may cost more than the original direct map lookup. The
+timing baseline covers only the digest.
