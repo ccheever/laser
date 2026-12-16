@@ -6,6 +6,7 @@ from check import build, game, evidence
 from integration import copy_workspace, summarize
 import project
 from native import native
+import seam_adapter
 
 def install(src):
     project.install(src)
@@ -24,13 +25,7 @@ def install(src):
     packet=Path("geometry/oracle/adapter/packet.rs").read_text()
     query.write_text(normal[:normal.index("pub(crate) fn query_parts(")]+frame+packet+
                      normal[normal.index("#[cfg(all(test, debug_assertions))]"):])
-    p=d/"source_mesh.rs"
-    text=p.read_text()
-    p.write_text(Path("terrain/oracle/adapter/source.rs").read_text()+text[text.index("#[cfg(test)]"):])
-    p=d/"mod.rs"
-    text=p.read_text()
-    p.write_text(text[:text.index("pub(crate) fn source_contact(")]
-                 +Path("terrain/oracle/adapter/contact.rs").read_text()+text[text.index("pub(crate) fn sweep_patch("):])
+    seam_adapter.apply(src)
     body=src/"body.rs"
     s=body.read_text()
     helper=Path("bodies/oracle/adapter/body.rs").read_text()
@@ -76,6 +71,8 @@ def suites():
               bindings=digest(build/"abi/geometry.rs"),object=digest(build/"group.o"),
               adapter={str(p):digest(p) for group in ("geometry","bodies","broad","terrain","mesh","convex")
                        for p in sorted(Path(group,"oracle/adapter").glob("*.rs"))})
+    for p in [Path("geometry/oracle/seam_adapter.py"),*Path("geometry/oracle/seams").glob("*.rs")]:
+        data["adapter"][str(p)]=digest(p)
     for name,pkg,targets,args in [
         ("corpus","3d",["--lib"],["--include-ignored","geometry_corpus::matrix::","geometry_corpus::rest::","edge_tests::","through_tests::"]),
         ("queries","3d",["--test","queries"],["--include-ignored"]),
@@ -94,4 +91,5 @@ def suites():
 
 if __name__=="__main__":
     native()
+    seam_adapter.audit()
     suites()

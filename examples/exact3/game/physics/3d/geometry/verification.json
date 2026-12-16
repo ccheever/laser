@@ -47,7 +47,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/group.mjs replay.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "command": "node $CRATE/oracle/group.mjs replay.wasm /home/ccheever/k-port/lanes/game-physics-3d-g-geometry/laser/examples/exact3/game/physics/3d/geometry/oracle/vectors.txt p3_probe_geometry",
       "exit": 0
     },
     {

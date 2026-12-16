@@ -297,3 +297,26 @@ The repository command timed out on reference validation at 60.04
 seconds. The four components passed separately, including 22 budget
 tests and 2,371 references without errors or unchecked entries.
 The raw output is in repository-checks.txt.
+
+## Shared mod.rs operations
+
+The narrow replay still hashes the original four-provider inputs. The
+new mesh access exports and broad dependencies changed that manifest.
+An initial replay failed its script digest. oracle/isolated.py now
+checks the old manifest in scratch and leaves every provider intact.
+The live join links the seven groups plus the mesh exchange functions
+and resolves imports against shared declarations. Arena parameters stay
+private to this unit. The final three mesh clip callers use the same
+mechanical arena specialization as the lead's convex contact functions.
+
+The first accepted-row sweep refused six of eight. A single body could
+hide a skipped store because the call had an equivalent direct fallback.
+A second generation now has to survive the first lookup. The other
+survivor changed the guard for an empty ranking. A separate check now
+supplies no offers, axes or output. The rerun rejected all eight.
+The new replay ran 1,696 Wasm observations and 1,372 three-arm tests.
+It omits schema, table and footprint inputs from the extra three-arm
+run. Those run in the original three-arm suite. Eight live result
+overrides in the observer each changed the answer or stopped execution.
+The search caller still computes per-axis grants and owns trajectory
+state. The rank and bound records alone cannot supply that operation.

@@ -1,0 +1,115 @@
+{
+  "inputs": {
+    "closure": "a96e31c38b8e1e6f96b828d6b9e01c37a97f35e659e8a9d747f9764db3df887c",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "files": {
+      "accepted.lsrk": "63fa3816b18391e344024e873120c5779c97b07cb5868be48ac42d6da0d19519",
+      "vectors.txt": "fda090b9dedc49e0cc5f8cf1dcbbc2240c5ee1cfdb44f851364ea301d11b1162",
+      "seam_check.py": "e95fa663e0ae2723116c05a9a30ca6390a55a025e20ae851f014ffe84054f0de",
+      "seam_build.py": "5beffa85168805e1c596c5f5ee4a82caed976f9ddb8c5a8b9c14ff1d321b5701",
+      "exchange.py": "9b093ffedc829524b42bd91a101543f61f03e24c9cdee52501ea2f2da2ea71c6",
+      "group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41",
+      "check.py": "e47cfd506b12e45d5adc9ccc4ec7d58bb28dbe4e5d617b2b9bdc03ec37644267",
+      "join.py": "ab4b830b44752f403b918e5347fac9abe6dc9638ef3eb9feb8cf8ce7a8d893b3",
+      "contact_arenas.py": "6b9460760748e530b2779442fdd0e19c8dbdf015f18544894dc67c9ea5a426fc",
+      "laser_tests.py": "6326b0efde08dbb76bb1f3703666baf71de3aa685a60104c57989b5994381dc6"
+    }
+  },
+  "command": [
+    "kmutate",
+    "seams/accepted.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "8",
+    "--jobs",
+    "2",
+    "--fast",
+    "P3_BUILD=\"$PWD\" python3 -B \"$GEOMETRY_ROOT/geometry/oracle/seam_check.py\" accepted fast",
+    "--run",
+    "P3_BUILD=\"$PWD\" python3 -B \"$GEOMETRY_ROOT/geometry/oracle/seam_check.py\" accepted full"
+  ],
+  "report": "kmutate: seams/accepted.lsrk: 90 possible faults, trying 8; unchanged copy passed in 40 s\nkmutate: seams/accepted.lsrk: 8 seeded, 8 refused, 0 timed out, 0 SURVIVED\nkmutate: seams/accepted.lsrk: the fast command refused 8; the whole command ran on the other 0\n",
+  "rows": [
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "not p3_proxy_store(edit rows: proxies, loan: child)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "19",
+      "source": "if not p3_proxy_store(edit rows: proxies, loan: child): return child"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "34",
+      "source": "requires frame.tag<=4"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "41",
+      "source": "requires frame.tag<=4"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "19",
+      "source": "if not p3_geometry_move(edit rows: frames, slot:, frame: placed): return p3_geo_empty()"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "23",
+      "source": "requires child.root==body.id and child.present==1"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "19",
+      "source": "requires child.root==body.id and child.present==1 and frame.tag<=4"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "112",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "36",
+      "source": "if best.count!=0xffffffff: break"
+    },
+    {
+      "file": "seams/accepted.lsrk",
+      "line": "113",
+      "class": "1",
+      "was": "not p3_scratch_grow(edit row: scratch, edit poly:, edit buffer:, edit hits: work)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "26",
+      "source": "if not p3_scratch_grow(edit row: scratch, edit poly:, edit buffer:, edit hits: work): return best"
+    }
+  ]
+}

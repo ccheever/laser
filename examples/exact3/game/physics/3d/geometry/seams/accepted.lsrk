@@ -1,0 +1,117 @@
+from "body.lsrk" import P3BodyRow, p3_body_store, p3_body_find
+from "proxy.lsrk" import P3ProxyRow, p3_proxy_store, p3_proxy_find
+from "geometry.lsrk" import P3GeometryRow, p3_geometry_create, p3_geometry_store, p3_geometry_find, p3_geometry_move
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_open, p3_mesh_incident_at, p3_mesh_cluster_root
+from "regions.lsrk" import P3RegionRank, p3_region_begin, p3_region_offer, P3RegionBound, p3_region_visit
+from "scratch.lsrk" import P3ContactScratch, p3_scratch_create, p3_scratch_grow
+from "part.lsrk" import P3PartRow, p3_part_create, p3_part_index
+from "patch.lsrk" import P3PatchRow, p3_patch_store, p3_patch_find
+
+// One accepted root per call. A borrowed view may refer to any child
+// generation, so the pose is resolved by root and the geometry by key.
+fn p3_geo_bind(edit bodies: Arena[P3BodyRow], body: P3BodyRow, id: u64) -> u32:
+	facets fuel
+	if not p3_body_store(edit rows: bodies, row: body): return bodies.len
+	return p3_body_find(rows: bodies, id:, mode: 0)
+
+fn p3_geo_root(body: P3BodyRow, id: u64) -> P3BodyRow:
+	facets fuel
+	requires body.id==id
+	var bodies: Arena[P3BodyRow]=arena_new(0)
+	let slot=p3_geo_bind(edit bodies:, body:, id:)
+	if slot==bodies.len: return body
+	return bodies.at(slot)
+
+fn p3_geo_accepted_pose(b: P3BodyRow) -> GMPose:
+	let t=GMV3(x: b.pose_t_x, y: b.pose_t_y, z: b.pose_t_z)
+	let q=GMQuat(x: b.pose_q_x, y: b.pose_q_y, z: b.pose_q_z, w: b.pose_q_w)
+	let s=GMV3(x: b.pose_s_x, y: b.pose_s_y, z: b.pose_s_z)
+	return GMPose(t:, q:, s:)
+
+fn p3_geo_child_row(child: P3ProxyRow) -> P3ProxyRow:
+	facets fuel
+	requires child.present<=1
+	var proxies: Arena[P3ProxyRow]=arena_new(0)
+	if not p3_proxy_store(edit rows: proxies, loan: child): return child
+	return proxies.at(p3_proxy_find(rows: proxies, key: child.key))
+
+fn p3_geo_resolved(row: P3GeometryRow) -> P3ConvexFrame:
+	let half=GMV3(x: row.half_x, y: row.half_y, z: row.half_z)
+	let centre=GMV3(x: row.cx, y: row.cy, z: row.cz)
+	let x=GMV3(x: row.xx, y: row.xy, z: row.xz)
+	let y=GMV3(x: row.yx, y: row.yy, z: row.yz)
+	let z=GMV3(x: row.zx, y: row.zy, z: row.zz)
+	return P3ConvexFrame(tag: row.kind, radius: row.radius, half:, centre:, x:, y:, z:)
+
+@export_abi
+fn p3_geo_accepted_len(frame: P3ConvexFrame, s: Slice[u32]) -> u32:
+	requires frame.tag<=4
+	let row=p3_walk_placed(key: 0, frame:, store: s)
+	return row.parts
+
+@export_abi
+fn p3_geo_accepted_place(frame: P3ConvexFrame, s: Slice[u32], body: P3BodyRow) -> P3ConvexFrame:
+	facets fuel
+	requires frame.tag<=4
+	let b=p3_geo_root(body:, id: body.id)
+	let local=p3_walk_placed(key: b.id, frame:, store: s)
+	var frames: Arena[P3GeometryRow]=arena_new(0)
+	let accepted=p3_geo_accepted_pose(b)
+	let q=GMQuat(x: b.rot_x, y: b.rot_y, z: b.rot_z, w: b.rot_w)
+	let moved=p3_geo_place(frame:, origin: accepted.t, q:)
+	if not p3_geometry_store(edit rows: frames, frame: local, clusters: local.parts): return moved
+	let slot=p3_geometry_find(rows: frames, key: b.id)
+	let placed=p3_walk_placed(key: b.id, frame: moved, store: s)
+	if not p3_geometry_move(edit rows: frames, slot:, frame: placed): return p3_geo_empty()
+	return p3_geo_resolved(frames.at(slot))
+
+@export_abi
+fn p3_geo_accepted_travel(frame: P3ConvexFrame, body: P3BodyRow, dt: f32) -> P3GeoTravel:
+	facets fuel
+	let b=p3_geo_root(body:, id: body.id)
+	let p=GMV3(x: b.p_x, y: b.p_y, z: b.p_z)
+	let v=GMV3(x: b.v_x, y: b.v_y, z: b.v_z)
+	let spin=GMV3(x: b.state_rate_x, y: b.state_rate_y, z: b.state_rate_z)
+	return p3_capsule_travel(frame:, p:, v:, spin:, dt:)
+
+// Relative pose and collider offset are child columns absent from P3ProxyRow.
+@export_abi
+fn p3_geo_accepted_plane(child: P3ProxyRow, body: P3BodyRow, relative: GMPose, offset, origin: GMV3, n: PcPoint) -> PcSupportAxis:
+	facets fuel
+	requires child.root==body.id and child.present==1
+	let proxy=p3_geo_child_row(child)
+	let root=p3_geo_root(body:, id: proxy.root)
+	return p3_local_plane(pose: p3_geo_accepted_pose(root), relative:, offset:, origin:, n:)
+
+@export_abi
+fn p3_geo_accepted_support(child: P3ProxyRow, body: P3BodyRow, relative: GMPose, offset, origin: GMV3, n: PcPoint, frame: P3ConvexFrame, s: Slice[u32], part: u32) -> f64:
+	facets fuel
+	requires child.root==body.id and child.present==1 and frame.tag<=4
+	let axis=p3_geo_accepted_plane(child:, body:, relative:, offset:, origin:, n:)
+	let row=p3_walk_placed(key: child.key, frame:, store: s)
+	return p3_authored_support(frame: p3_geo_resolved(row), s:, part:, axis:)
+
+// A source patch can have invisible ghost triangles outside its tree.
+// Only sealed meshes have the directory's exact-length layout.
+fn p3_geo_incident(view: P3MeshView, s: Slice[u32], m: P3Mesh, v, first, at: u32) -> u32:
+	if view.length!=0: return p3_mesh_incident_at(view:, words: s, vertex: v, position: at-first)
+	return s[m.incident.start+m.vertices.count+1+at]
+
+// Only the final ordered witnesses are lent to the consuming callback.
+// Resizing a clip arena never repeats a rank callback.
+@export_abi
+fn p3_geo_ranked(frame: P3ConvexFrame, s: Slice[u32], shape: P3ConvexFrame, points: Slice[u32], scan: P3GeoScan, request: P3GeoSweep, axes: Slice[u32], winner: P3RegionRank, edit hits: Slice[u32]) -> P3GeoBest:
+	facets fuel
+	requires winner.index==0xffffffff or winner.index<axes.len/4
+	var poly: Arena[u32]=arena_new(0)
+	var buffer: Arena[u32]=arena_new(0)
+	var work: Arena[u32]=arena_new(0)
+	var scratch=p3_scratch_create(key: 0, limit: 536870911)
+	var best=p3_geo_arena_pick(frame:, s:, shape:, points:, scan:, request:, axes:, winner:, edit poly:, edit buffer:, edit hits: work)
+	for attempt in 0..<32:
+		if best.count!=0xffffffff: break
+		if not p3_scratch_grow(edit row: scratch, edit poly:, edit buffer:, edit hits: work): return best
+		best=p3_geo_arena_pick(frame:, s:, shape:, points:, scan:, request:, axes:, winner:, edit poly:, edit buffer:, edit hits: work)
+	if best.count==0xffffffff or best.count>hits.len/8: return best
+	for i in 0..<best.count*8: hits[i]=work.at(i)
+	return best

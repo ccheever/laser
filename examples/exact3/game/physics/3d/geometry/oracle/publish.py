@@ -33,7 +33,7 @@ def publish(integrated):
     end=next(i for i,c in enumerate(commands) if c["command"].startswith("$LASER verify geometry.lsrk --target=wasm32"))
     verification.update(mode="verify",commands=commands[:end+1])
     write("verification.json",verification)
-    for key in ["exchange","packet"]+(["integration","query-controls"] if integrated else []):
+    for key in ["exchange","packet","accepted"]+(["integration","query-controls"] if integrated else []):
         path=key+".json"
         data=read(path)
         assert all(data[k]==report[k] for k in ("exact3","compiler","rustc","host"))

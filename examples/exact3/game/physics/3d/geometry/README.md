@@ -62,7 +62,10 @@ encoded again. The grouped check reuses the 215 seeded rejections only
 for matching code, compiler, vectors and replay. The separate sweep
 has its own input hashes in sweep.json. The two owner sources and
 the query delivery source have independent checks in retained-sweep.json
-and packet-sweep.json. The parent join and its vectors did not change.
+and packet-sweep.json. oracle/isolated.py reconstructs the earlier
+four-group manifest in scratch and checks its join digest. This omits
+the new mesh access exports and broad-only imports in that replay.
+The integrated run and accepted-sweep.json use the live providers.
 
 The native check verifies the test files against the pin. It runs the
 assigned cases and the dependent with ignored tests enabled, then runs
@@ -78,6 +81,15 @@ providers. The regular four-group build takes typed Rust clients at
 those boundaries. Rust still owns the World, authored shape retrieval,
 evolving field reader, visitor closures and downstream query work. The shared-record tests borrow the lead's actual
 records in a separate join. See NOTES.md for the remaining dependencies.
+
+### Shared placement and region search
+
+seams/accepted.lsrk resolves the child and root by generation. Placement
+uses the working rotation and accepted translation. The support plane
+uses the accepted pose. K stores the local frame and updates its centre
+and axes through p3_geometry_move. An immutable loan keeps the incident
+words live. Only public mesh topology and test normals need typed copies.
+The shared mesh snapshot records the pair before nearest-point lookup.
 
 ### Query delivery
 
@@ -105,9 +117,9 @@ with zero. Its ordinary finite vectors do not exercise that distinction.
 ### Line counts
 
 The 18 production sources in join have 1,501 lines. The retained
-owner, directory and query delivery add 207 K lines. The local oracle
-has 552 lines of Rust adapters, 930 lines of other Rust including
-the benchmark, 901 lines of K probes and 1,025 lines of Python. These counts exclude generated bindings, lead scripts and
+owner, directory and query delivery add 207 K lines. Shared placement adds 117. The local oracle
+has 552 lines of Rust adapters, 949 lines of other Rust including
+the benchmark, 950 lines of K probes and 1,356 lines of Python. These counts exclude generated bindings, lead scripts and
 other groups' providers. No scaffolding contributes to coverage.
 
 ## Swept regions
@@ -119,7 +131,10 @@ normal and share pairs. For each pair the motion consumer returns a gap
 and time. `p3_sweep_pick` chooses the later time, breaking ties on gap,
 and clips the triangle against the other part's faces. It returns
 admitted corners or a region with no witness. A short clip loan repeats
-selection with the saved rankings. The observer checks all callback
+selection with the saved rankings in the narrow replay. In Cargo,
+p3_region_offer keeps the first winner on a tie. p3_geo_ranked grows
+three K arenas for clipping and copies only the finished witnesses.
+p3_region_visit reduces grants at the search consumer. The observer checks all callback
 arguments in order, both orientations, ties and witness sequences.
 
 ## Owned contact storage
@@ -163,17 +178,17 @@ that implementation. The coverage table records the tested subset.
 | ConvexHull3D, TriMesh3D reexports | P3Hull, P3Mesh | Convex and mesh seal immutable words |
 | Shapes3D, seal, Data | P3ShapeBank, P3Shapes, p3_shapes_seal, p3_shapes_schema, p3_shapes_encode, p3_shapes_decode | Shape table owns the words, World retains each snapshot. Reader lends the evolving field plan |
 | Geometry, Kind, read, from_shape, profile_shape | P3ConvexFrame, P3GeoInput, p3_geo_read, p3_from_shape, p3_geo_profile | Caller lends collider, optional reference, table and motion rows. K validates before returning a frame |
-| attach, place, placed | p3_geo_attach, p3_geo_place | Caller retains local frame and replaces placed copy |
+| attach, place, placed | p3_geo_attach, p3_geo_accepted_place | Caller retains local frame and replaces placed copy |
 | child_reach, reach, turn | p3_geo_child, p3_geo_size | Core and rounded distances by value |
 | solid_radius, sweep_slop, bounds, lowest, interior | p3_geo_limit, p3_geo_bounds, p3_geo_lowest, p3_geo_inside | Sealed store loan and frame value |
-| len, part, cluster_intersects | p3_geo_len, P3PartRow, p3_geo_intersects | Ordinal borrows placement and cluster range |
-| Part capsule_travel, is_mesh, arm, clamp_normal, interior | p3_capsule_travel, frame tag, p3_part_arm, p3_clamp_normal, p3_geo_inside | Values valid for current placement |
+| len, part, cluster_intersects | p3_geo_accepted_len, P3PartRow, p3_geo_intersects | Ordinal borrows placement and cluster range |
+| Part capsule_travel, is_mesh, arm, clamp_normal, interior | p3_geo_accepted_travel, frame tag, p3_part_arm, p3_clamp_normal, p3_geo_inside | Values valid for current placement |
 | canonical, separating_axis, face_height, covers, front | p3_geo_canonical, p3_separating_axis, p3_geo_height, p3_geo_covers, p3_geo_front | Read-only part loans |
-| Proxy local_plane, support_plane, authored_support | p3_local_plane, p3_authored_support | Child offset, relative input and root pose loaned for one axis |
-| Witness, Patch, nearest | P3Witness, P3Patch, p3_geo_nearest | Patch owns up to four ordered witnesses |
+| Proxy local_plane, support_plane, authored_support | p3_geo_accepted_plane, p3_geo_accepted_support | Child offset, relative input and root pose loaned for one axis |
+| Witness, Patch, nearest | P3Witness, P3PatchRow, p3_mesh_snapshot, p3_patch_nearest | Patch owns up to four ordered witnesses |
 | GeoScratch, held_bytes | P3ContactScratch, p3_scratch_charge | Temporary arenas released by K, Rust reports retained adapter buffers |
 | contact, sweep_patch, source_contact | p3_part_contact, p3_owned_contact, p3_owned_mesh_contact, terrain p3_owned_source_contact | Per-call scratch, counters only published on success |
-| sweep_regions | p3_sweep_pair, p3_sweep_scan, p3_sweep_pick | Caller lends ranking and output buffers, consumer provides rank callbacks |
+| sweep_regions | p3_sweep_pair, p3_sweep_scan, p3_region_offer, p3_geo_ranked, p3_region_visit | Caller lends ranking and output buffers, consumer provides rank callbacks |
 | source_offset, source_patch, mesh_window | frame centre, terrain source and window providers | Source owns visible and ghost facets |
 | VolumeMoment, volume_moment | p3_volume_moment, p3_geo_mass | Optional result owns volume, centre and six inertia components |
 | PLANAR_QUERY, cast_shape | p3_query_planar, p3_cast_shape, p3_query_finite | Query caller retains validated pose and owns output loans |

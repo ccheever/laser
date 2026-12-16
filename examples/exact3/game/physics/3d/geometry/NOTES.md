@@ -15,8 +15,26 @@ along with shared/geometry.lsrk. Deduplicate shared/geometry.lsrk when
 including terrain. The existing provider closure omits all four when
 building just geometry. For the retained body and child lookup add
 shared/body.lsrk and shared/proxy.lsrk there as well, once each.
-The tests currently use a borrowed placed frame, store and accepted
-pose for one query at a time. The shared records need no field edits.
+The extended join resolves the imports against the live modules.
+For mod.rs the following data still has to cross the adapter.
+
+* P3ProxyRow needs collider.offset and inputs.relative (translation,
+  rotation and scale) keyed by child generation. It supplies root,
+  presence, material, masks and bounds today. A child's local shape
+  may have a different key from the body used by Geometry::place.
+* P3RegionRank and P3RegionBound now perform the ordered reductions.
+  Neither computes a grant. The search provider must expose the
+  captured trajectory, remaining interval, advance budget, region
+  witnesses and grant operation for each normal, gap and share.
+* P3MeshView requires nodes == 2 * triangles - clusters. A transient
+  terrain patch has ghost triangles in its incident lists. Expose a
+  separate visible count or a checked constructor for that layout.
+  K currently uses the terrain header for those incident addresses.
+* Each resolved store has local ordinal zero. For long-lived placed
+  frames provide the table identity, original wide ordinal and a
+  borrow into that table. Parts and patch snapshots also need the
+  owning collider keys to persist beyond the current pair. The local
+  snapshot keys 0 and 1 apply only for the duration of that call.
 
 The root gate writes combined.json, imports.json and shared evidence.
 Run it in a scratch copy if the group is restricted to its own directory.

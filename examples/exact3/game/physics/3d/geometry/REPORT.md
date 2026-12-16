@@ -41,16 +41,21 @@ stock comparison. Its stored rung3_passed value is false.
   NaNs. The check counts those under the R4 NaN exception. Every
   other word agreed, including the signs of zero. The six additional
   delivery controls each failed at least two original query tests.
-  Lean approved 3,701 sites and left 1,617 residual on each target
+  Lean approved 3,880 sites and left 1,752 residual on each target
   for the exact integrated source linked into Cargo.
 * With ignored cases included, the 15 library cases, four query cases
   and five physics-hulls dependent cases passed. The library cases
   include the 4,536 generated pairs. These counts overlap the general
   suite. The full 3D run passed 459, failed two and ignored 165.
+* The new shared placement replay matched 1,696 Wasm cases and
+  1,372 three-arm cases. All eight active result substitutions
+  changed the observer output or exit. The first mutation sweep
+  missed two edits. Generation and empty-rank checks brought the
+  refusal count to eight of eight for seams/accepted.lsrk.
 * The earlier 14-group build-joined gate passed on native and Wasm.
-  The combined source digest matched again in this run. The lead's
+  Those earlier results predate the new imports. The lead's
   shared checks passed 71 tests in 23 modules, five import tests and
-  104 contact limit calls. The partition check covered 111 crate files.
+  104 contact limit calls. The current partition check covered 111 crate files.
 * Baseline mixed primitive mass medians over 11 runs of 200,000 calls were
   3.46 ms Rust, 5.18 ms through K and 3.51 ms for the repeated Rust
   control. The shared process peaked at 12,492,800 bytes.
@@ -73,7 +78,11 @@ It still borrows World components, typed projected objects and the
 versioned game/data Cursor. Snapshot clones share an opaque handle.
 The ABI still accepts one u32-length span per input or result.
 The Rust Debug projection shows counts and omits the nested shape dump.
-The sweep caller still supplies the ranking and witness closures.
+The new K entry uses the working rotation for placement and resolves
+the root pose for support. K reduces ranks and bounds and owns clip
+growth. The caller still supplies the grant and witness closures.
+P3ProxyRow lacks relative pose and collider offset. Source ghost
+triangles need the transient layout. Patch keys are local to a pair.
 
 The 109-line query_shapes.rs now builds complete packed convex results
 in K in the Cargo projection. It still requires authored World lookups, access

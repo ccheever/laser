@@ -1,0 +1,49 @@
+fn p3_obs_body(pose: GMPose, rot: GMQuat) -> P3BodyRow:
+	var b=p3_obs_body_loan(4294967300)
+	b.pose_t_x=pose.t.x
+	b.pose_t_y=pose.t.y
+	b.pose_t_z=pose.t.z
+	b.pose_q_x=pose.q.x
+	b.pose_q_y=pose.q.y
+	b.pose_q_z=pose.q.z
+	b.pose_q_w=pose.q.w
+	b.pose_s_x=pose.s.x
+	b.pose_s_y=pose.s.y
+	b.pose_s_z=pose.s.z
+	b.rot_x=rot.x
+	b.rot_y=rot.y
+	b.rot_z=rot.z
+	b.rot_w=rot.w
+	return b
+
+fn p3_obs_travel(frame: P3ConvexFrame, p, v, spin: GMV3, dt: f32) -> P3GeoTravel:
+	facets fuel
+	var b=p3_obs_body_loan(4294967300)
+	b.p_x=p.x
+	b.p_y=p.y
+	b.p_z=p.z
+	b.v_x=v.x
+	b.v_y=v.y
+	b.v_z=v.z
+	b.state_rate_x=spin.x
+	b.state_rate_y=spin.y
+	b.state_rate_z=spin.z
+	return p3_geo_accepted_travel(frame:, body: b, dt:)
+
+fn p3_obs_rank(scan: P3GeoScan, ranks: Slice[f32]) -> P3RegionRank:
+	facets fuel
+	var winner=p3_region_begin()
+	for j in 0..<scan.count:
+		let offered=p3_region_offer(edit best: winner, index: j, gap: ranks[2*j], present: true, time: ranks[2*j+1])
+	return winner
+
+fn p3_obs_generations() -> bool:
+	facets fuel
+	var bodies: Arena[P3BodyRow]=arena_new(0)
+	let first=p3_obs_body_loan(4)
+	var other=p3_obs_body_loan(4294967300)
+	if p3_geo_bind(edit bodies:, body: first, id: other.id)!=1: return false
+	if p3_geo_bind(edit bodies:, body: other, id: first.id)!=0: return false
+	other.pose_t_x=8.0
+	if p3_geo_bind(edit bodies:, body: other, id: other.id)!=1: return false
+	return bodies.len==2 and bodies.at(0).pose_t_x==2.0 and bodies.at(1).pose_t_x==8.0

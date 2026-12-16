@@ -13,6 +13,14 @@ mkdir -p "$P3_BUILD"
 version=$("$LASER" --version)
 [[ "$version" =~ git=([0-9a-f]{40}) ]]
 export K_PIN="${BASH_REMATCH[1]}"
+live=$PWD
+case "${1:-integrated}" in
+    integrated|differential|mutate)
+        python3 -B geometry/oracle/isolated.py
+        export P3_BUILD="$(realpath "$P3_BUILD")"
+        narrow="$P3_BUILD/narrow"
+        cd "$narrow" ;;
+esac
 case "${1:-integrated}" in
     integrated|differential)
         python3 -B geometry/oracle/differential.py
@@ -20,6 +28,8 @@ case "${1:-integrated}" in
         python3 -B geometry/oracle/bank.py
         python3 -B geometry/oracle/retained_sweep.py verify
         python3 -B geometry/oracle/packet.py verify
+        cd "$live"
+        python3 -B geometry/oracle/seam_check.py accepted verify
         if [[ "${1:-integrated}" == integrated ]]; then
             export P3_BUILD="$P3_BUILD/native"
             mkdir -p "$P3_BUILD"
@@ -27,13 +37,15 @@ case "${1:-integrated}" in
             python3 -B geometry/oracle/query_controls.py
         fi
         if [[ -f geometry/sweep.json ]]; then
-            python3 -B geometry/oracle/mutate.py verify
+            (cd "$narrow" && python3 -B geometry/oracle/mutate.py verify)
         fi
         python3 -B geometry/oracle/publish.py "${1:-integrated}" ;;
     bench) exec python3 -B geometry/oracle/bench.py ;;
     mutate)
         python3 -B geometry/oracle/mutate.py
         python3 -B geometry/oracle/retained_sweep.py run
-        exec python3 -B geometry/oracle/packet.py mutate ;;
+        python3 -B geometry/oracle/packet.py mutate
+        cd "$live"
+        exec python3 -B geometry/oracle/seam_check.py accepted mutate ;;
     *) exec python3 -B oracle/group.py "$name" "$@" ;;
 esac
