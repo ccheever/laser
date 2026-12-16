@@ -1,9 +1,9 @@
 {
   "source": {
-    "revision": "9b6a48c5f768ca884986ef7bbd905b7cf85c9da6",
-    "looks_inputs_sha256": "e42e659288e88c0febb513aa1c1a1856fa000b4ac302bf83186c5e5bb0761f94",
-    "fixture_sha256": "3020eb4453626c70a7bb35588bf746a989207b6d68c911f018f0f2529a2bd2de",
-    "replay_sha256": "174abae887160b53ab5ba4aa3ab28aaaa3e688ad1f755987e82df567a3b95653"
+    "revision": "6b87f7257be457d666dfefebbfe2d90b8094b842",
+    "looks_inputs_sha256": "f46c52f9ec9fa9d1d5b7386b2dffdabb2e0a51bda36f633ce0b3e32f37c33bb7",
+    "fixture_sha256": "824abcf16eab5156f9b470ef303e254bdfd754d688d930c6ee92b41679e63d70",
+    "replay_sha256": "975f76e876c1a709510c169e4782206c6c777ad733406c8f2d64e21d54e72d76"
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
@@ -11,7 +11,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "ac62b66a7d92fb1749577388958baadc6a15fa65faee2e9b7f43c6d40d6d23d1",
+  "library_sha256": "24d4f2c74f6c6a8cf5237102cef340953da18ccf22368ea2da2d59ebcd891b8f",
   "rungs": {
     "3": {
       "exact-game-core": {
@@ -20,6 +20,22 @@
         "passed": 887,
         "ignored": 19,
         "bypass_refusals": {
+          "gc_looks_encode": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_decode": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_mix": [
+            "suite",
+            "track_phase::interpolation_keeps_a_fraction_finer_than_phase_units"
+          ],
+          "gc_looks_until": [
+            "suite",
+            "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
+          ],
           "gc_looks_enqueue": [
             "suite",
             "publications::seeded_reader_reports_the_publication_and_both_shapes"
@@ -135,6 +151,22 @@
           "observer_since_answer": [
             "exact_game_core",
             "restarts::tests::an_unused_observer_holds_no_history"
+          ],
+          "gc_looks_encode_answer": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_decode_answer": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_mix_answer": [
+            "suite",
+            "track_phase::interpolation_keeps_a_fraction_finer_than_phase_units"
+          ],
+          "gc_looks_until_answer": [
+            "suite",
+            "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
           ]
         }
       },
@@ -163,14 +195,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 3495,
-        "total": 6489,
-        "residual": 2994
+        "approved": 4418,
+        "total": 8451,
+        "residual": 4033
       },
       "wasm32": {
-        "approved": 3495,
-        "total": 6489,
-        "residual": 2994
+        "approved": 4418,
+        "total": 8451,
+        "residual": 4033
       }
     },
     "2": {
@@ -192,14 +224,16 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 91,
+        "cases": 97,
         "scalar_frames": 16,
         "spare_records": 84,
-        "wasm": 91,
+        "wasm": 97,
         "boundaries": [
+          "edges_codec.lsrk",
           "edges_decisions.lsrk",
           "edges_declaration.lsrk",
           "edges_directory.lsrk",
+          "edges_dispatch.lsrk",
           "edges_frame.lsrk",
           "edges_lifecycle.lsrk",
           "edges_limit.lsrk",
@@ -267,7 +301,7 @@
             "visible=row.before.token!=0"
           ],
           [
-            "born=row.born",
+            "born=mapped.version",
             "born=serial"
           ]
         ],
@@ -334,6 +368,10 @@
           "Curve::ease",
           "Track::at",
           "Track::at_fraction",
+          "gc_looks_mix u8, Quat, Pose",
+          "gc_looks_until",
+          "gc_looks_encode",
+          "gc_looks_decode",
           "gc_looks_shape_equal",
           "gc_looks_diagnostic"
         ],

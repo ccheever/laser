@@ -52,11 +52,10 @@ successor lookups for ownership, staging and rollback across scope
 handoffs, plus capacity, failure and comparison controls. GsPreparedBanks
 stores sorted key projections and slot/version. It exposes exact find,
 without the neighboring owners or a way to invoke a game comparator.
-GcInstanceKey internment works for the closed case. The live Rust
+GcInstanceKey interning works for the closed case. The live Rust
 Owner::Instance exposes shared key bytes, so it also needs key loans
 and claims spanning prepared maps, frames and retained logs.
 
-The new
 GcLooksStamp, GcLooksArrival and GcLooksLife are private to the Looks
 group. No copy of another group's type is needed. The frame bindings
 now consume these records from the generated ABI. Keep the PLAN join

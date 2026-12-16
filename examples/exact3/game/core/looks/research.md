@@ -984,3 +984,20 @@ and Data have different records and test snapshots. Running the lead's
 oracle/build.sh independently checked the current sources on both
 targets, with 8,870 of 16,124 sites approved and all 903 public
 functions exported on Wasm. That result leaves the provider check open.
+
+The clean check used 6b87f7257be457d666dfefebbfe2d90b8094b842.
+Its tracked sources were unchanged after the run. The main 138 cases
+and 97 fixtures passed on all three arms and Wasm. The import test
+also passed on all three arms. The 810 vectors, 20 private tests,
+14 panic cases and 22 million generated entry comparisons passed.
+All 83 targeted faults and 14 fixture faults were caught. The original
+Core suite passed 887 with 19 ignored. Session passed 261 with none
+ignored. The suites caught all 39 bypass and answer substitutions,
+including both directions of the codec, interpolation and deadlines.
+The ledger and offline repository checks passed.
+
+The first focused overlay failed to compile because the array method
+was spelled as_mut_flattened. It was corrected to as_flattened_mut.
+I stopped the first clean check during the fixture fault tests after
+finding the missing invalid scalar assertion. The full result above
+is the fresh run with that assertion.
