@@ -4,10 +4,9 @@ import shutil
 
 
 def vocabulary():
-    root=repo.parent/'vocabulary'
     dest=work/'vocabulary'
     dest.mkdir(exist_ok=True)
-    run(1,'stage_vocabulary',['python3',root/'oracle/prepare.py'],cwd=root,CARGO_TARGET_DIR=work)
+    run(1,'stage_vocabulary',['python3',oracle/'stage_vocabulary.py'],CARGO_TARGET_DIR=work)
     run(1,'link_vocabulary',[laser,'build','tryout.lsrk','--symbol-prefix','cmd_vocab_',
                            '--release','--lean','--static-lib','libtryout.a','--emit-abi','abi'],cwd=dest)
     shutil.copy(oracle/'vocabulary.rs',work)
