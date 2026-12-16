@@ -73611,6 +73611,33 @@
           "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
           "params/oracle/style.py": "fdd761ae597bab3a35dbf93c5887d7b4b9a1d35ce84f2240600e00279eb362c9"
         }
+      },
+      "fleet-668": {
+        "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+        "commit": "0fd1bf26a70eb548b7558cba42f751ad2ae4e802",
+        "inputs": 668,
+        "cold": true,
+        "seconds": 337.29,
+        "maximum_rss_kib": 1660824,
+        "approved": 39970,
+        "sites": 63430,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "api.lsrk": "ae2ab23656f081177017f612ba584f9cb3ba1f502e461b638504c5aab14e27b1",
+          "combined.lsrk": "f13e300103553bb7c27979e10b942b58f0820997e50c0ed4c67bd642c1569530",
+          "libcombined.a": "b9b0b0560e2e95d660f65f12f5372755e648ca8af85a864770b4e6d0e1ffe787",
+          "combined.wasm": "3ed54e169b9b7ad70558fe09d6b415c73c2d11e9769d1bad91868eff612e3789"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "5aff13111511694ab1501557405f006775f56ca5ade0798bd6410ef30b628ea6",
+          "oracle/groups.py": "0ece9c5c8831ad18e77f09d0f5ebf300267ed4ad88eaaf97b3582dd98a8137d0",
+          "oracle/join.py": "ad8a26b82e677bdb3d01edb3b130263800c56f38129d4b5e87924d8099596e92",
+          "oracle/shared.py": "67ee8467ca98c9f5a9c87ce27a8e3b2ee8444984945643afc59c0621a16423c7",
+          "assets/oracle/plan.py": "eb041ea8ffc4f460f54e6d782dfc7f76d9ea97d3a29d28d87ac7099a21f6e10b",
+          "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
+          "params/oracle/style.py": "fdd761ae597bab3a35dbf93c5887d7b4b9a1d35ce84f2240600e00279eb362c9"
+        }
       }
     },
     "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",
