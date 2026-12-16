@@ -2689,3 +2689,18 @@ modules. It does not expose the newer serialized declaration tags.
 The assembly compares every repeated syntax declaration after
 normalizing visibility and standalone comments. A differing body is
 an error. Keep one copy of each identical helper private in the join.
+
+At 6af607bf61 the entire lower tree in the integration branch still
+matched 2eb275736a. The cold build after importing the syntax producer
+used 723 inputs. Both targets certified 46,035 of 75,952 sites. The
+clean local merge took 553.44 seconds and peaked at 2,030,852 KiB.
+The subsequent independent three-call Wasm replay passed.
+
+The 720-input adapter emitted bindings using the cold build's exact
+three staged sources and cache. I checked the native archive byte for
+byte before running the Rust suites. Lower passed 205 with three ignored,
+origin 177 with two ignored, evaluation 25, CLI 110, termination 12,
+width three and sessions two. All 25 extra probes passed. The compiler,
+checker, three sources, archive and ABI retained their hashes through
+the run. See adapter_720_checked in evidence.json. This covers the
+existing adapter calls. It does not connect the new live visitor stores.

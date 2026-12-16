@@ -1866,3 +1866,14 @@ cl_scan_row with a zero-based ordinal for the corresponding ClRow index.
 Stale tickets, wrong generations, replaced scans and released handles
 return CL_NONE. Grouped rows and all transitively referenced stores must
 outlive the scan. Font checks still use the current design.
+
+## Termination finding writer
+
+[term_findings](shared/term_findings.lsrk) supplies cl_findings_write
+after cl_emit_warnings. Pass first zero for a fresh batch or the previous
+finding count for a new suffix. The output starts with the suffix count.
+Each finding adds four u32 words in order, the tag, site ID, handler ID
+(zero except for tag 3) and original span handle. Status 2 requests more
+space. Status 5 rejects a stale generation, malformed site or invalid
+message. Both leave the output untouched. Preserve the message and
+payload arenas until the matching cl_messages_write has also succeeded.

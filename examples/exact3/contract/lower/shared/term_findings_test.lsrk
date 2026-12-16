@@ -1,0 +1,63 @@
+from "types.lsrk" import ClTermSite, ClDiagnostic
+from "term_emit.lsrk" import ClTermFinding
+from "messages.lsrk" import ClMessage, cl_messages_add
+from "term_findings.lsrk" import cl_findings_write
+
+pub fn test_cl_findings_batch() -> bool:
+  facets fuel
+  var rows: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var sites: FixedArray[u32,10]=fixed_new()
+  var coords: FixedArray[u32,5]=fixed_new()
+  for i in 0..<2:
+    if cl_messages_add(edit rows: messages, edit data:, generation: 3, origin: 20+i, span: coords.as_slice(), id: b"id", message: b"text")!=i: return false
+  if not rows.push(ClTermFinding(site: ClTermSite(tag: 3, payload: 0), message: 1)): return false
+  if not rows.push(ClTermFinding(site: ClTermSite(tag: 8, payload: 2), message: 0)): return false
+  if not cells.push(7) or not cells.push(4294967295) or not cells.push(11): return false
+  for i in 0..<10: sites[i]=42
+  for i in 0..<9:
+    if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 0, edit sites: sites.as_mut_slice().take_mut(i))!=2: return false
+    if sites[0]!=42: return false
+  if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 0, edit sites: sites.as_mut_slice().take_mut(9))!=0: return false
+  if sites[0]!=2 or sites[1]!=3 or sites[2]!=7 or sites[3]!=4294967295 or sites[4]!=21: return false
+  if sites[5]!=8 or sites[6]!=11 or sites[7]!=0 or sites[8]!=20 or sites[9]!=42: return false
+  if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 1, edit sites: sites.as_mut_slice().take_mut(5))!=0: return false
+  if sites[0]!=1 or sites[1]!=8 or sites[2]!=11 or sites[3]!=0 or sites[4]!=20: return false
+  if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 2, edit sites: sites.as_mut_slice().take_mut(1))!=0: return false
+  return sites[0]==0 and sites[1]==8
+
+pub fn test_cl_findings_refusals() -> bool:
+  facets fuel
+  var rows: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var sites: FixedArray[u32,9]=fixed_new()
+  var coords: FixedArray[u32,5]=fixed_new()
+  if cl_messages_add(edit rows: messages, edit data:, generation: 3, origin: 8, span: coords.as_slice(), id: b"bad", message: b"site")!=0: return false
+  if not rows.push(ClTermFinding(site: ClTermSite(tag: 0, payload: 0), message: 0)): return false
+  if not cells.push(4294967295) or not cells.push(4294967296) or not cells.push(1): return false
+  for i in 0..<9: sites[i]=73
+  for i in 0..<7:
+    var tag: u32=3
+    var payload: u32=0
+    var message: u32=0
+    var generation: u64=3
+    var first: u32=0
+    if i==1: payload=1
+    if i==2: payload=2
+    if i==3: payload=3
+    if i>=4: tag=1
+    if i==4: message=1
+    if i==5: generation=2
+    if i==6: first=3
+    if not rows.push(ClTermFinding(site: ClTermSite(tag:, payload:), message:)): return false
+    if cl_findings_write(findings: rows, cells:, messages:, generation:, first:, edit sites: sites.as_mut_slice())!=5: return false
+    rows.pop()
+  if not rows.push(ClTermFinding(site: ClTermSite(tag: 9, payload: 0), message: 0)): return false
+  if cl_findings_write(findings: rows, cells:, messages:, generation: 3, first: 0, edit sites: sites.as_mut_slice())!=5: return false
+  for i in 0..<9:
+    if sites[i]!=73: return false
+  return true

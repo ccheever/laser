@@ -1,0 +1,27 @@
+from "types.lsrk" import ClTermSite, ClDiagnostic
+from "term_emit.lsrk" import ClTermFinding
+from "messages.lsrk" import ClMessage
+from "term_findings.lsrk" import cl_findings_write
+
+@export_abi
+pub fn cl_term_findings_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var sites: FixedArray[u32,1]=fixed_new()
+  sites[0]=1
+  if op!=0: return false
+  let status=cl_findings_write(findings: rows, cells:, messages:, generation: 1, first: value, edit sites: sites.as_mut_slice())
+  return status==0 and sites[0]==0
+
+@export_abi
+pub fn cl_term_findings_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var sites: FixedArray[u32,1]=fixed_new()
+  sites[0]=42
+  let status=cl_findings_write(findings: rows, cells:, messages:, generation: 1, first: 0, edit sites: sites.as_mut_slice().take_mut(0))
+  return status==2 and sites[0]==42

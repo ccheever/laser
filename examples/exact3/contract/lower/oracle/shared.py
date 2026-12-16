@@ -363,7 +363,7 @@ CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expan
 
 # These services can test a short output limit directly, without
 # injecting a failed push into the source in service_faults.py.
-JOB_LIMITS = {'instance_parts':2,'call_edges':3,'scan_rows':2}
+JOB_LIMITS = {'instance_parts':2,'call_edges':3,'scan_rows':2,'term_findings':1}
 
 
 def verify_sweep_inputs(src, work):

@@ -2895,3 +2895,12 @@ in place of the bare bind. cl_scan_rows_find indexes Left and the
 Read range. cl_scan_row resolves a grouped row in the same ticket
 as the current state.bound. See EXPORTS.md for retries and release.
 The group producers still own the original grouped values.
+
+### term
+
+Import cl_findings_write from [term_findings](shared/term_findings.lsrk)
+with ClTermSite, ClDiagnostic, ClMessage and ClTermFinding. Lend the
+live finding, cell and message arenas with the generation, first zero
+and the sites output. This replaces the four-word loop in
+cl_termination_emit. Keep cl_messages_write for the diagnostic words
+and bytes. The two static ID mappings stay at the Rust boundary.
