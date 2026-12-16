@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/tabs.rs,1346,src,untouched,0,,Interface only
+engine/core-plan/src/tabs/windows.rs,120,src,untouched,0,,Interface only
+engine/core-plan/src/tabs_tests.rs,1043,test,untouched,0,,Rust oracle
