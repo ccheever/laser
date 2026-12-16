@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dispatch.lsrk	5	1	not la_layout_tree_contains(m:, node:)	true	refused	11	if not la_layout_tree_contains(m:, node:):
+dispatch.lsrk	5	1	not la_layout_tree_contains(m:, node:)	false	refused	12	if not la_layout_tree_contains(m:, node:):
+dispatch.lsrk	5	1	not	(removed)	refused	13	if not la_layout_tree_contains(m:, node:):
+dispatch.lsrk	9	1	true	false	refused	13	return LaTreeAdmission(ok: true, refused: true, value: refusal)
+dispatch.lsrk	9	1	true	false	refused	10	return LaTreeAdmission(ok: true, refused: true, value: refusal)
+dispatch.lsrk	16	1	solver!=LA_SOLVER_BLOCK	false	SURVIVED	67	if solver!=LA_SOLVER_BLOCK: return solver
+dispatch.lsrk	16	1	solver!=LA_SOLVER_BLOCK	true	refused	13	if solver!=LA_SOLVER_BLOCK: return solver
+dispatch.lsrk	49	1	false	true	refused	11	var hit=LaGraphHit(present: false, fragment: 0, proof: 0)
+dispatch.lsrk	50	1	false	true	refused	11	var refused=false
+dispatch.lsrk	51	1	space.present and cache.len>=24	false	refused	9	if space.present and cache.len>=24:
+dispatch.lsrk	54	1	==	!=	refused	10	if not hit.present and kind==LA_CACHE_KIND_MEASURE and solver==LA_SOLVER_FLEX and builtin:
+dispatch.lsrk	54	1	and	or	refused	9	if not hit.present and kind==LA_CACHE_KIND_MEASURE and solver==LA_SOLVER_FLEX and builtin:
+dispatch.lsrk	56	1	hit.present and not la_fragment_arena_retain(edit slots:, id: hit.fragment)	false	refused	11	if hit.present and not la_fragment_arena_retain(edit slots:, id: hit.fragment):
+dispatch.lsrk	56	1	and	or	refused	11	if hit.present and not la_fragment_arena_retain(edit slots:, id: hit.fragment):
+dispatch.lsrk	72	1	not	(removed)	refused	8	if not la_fragment_arena_contains(slots:, id:): return la_job_none()
+dispatch.lsrk	74	1	false	true	refused	10	let plan=la_job_finish_plan(space: key.space, epoch: key.epoch, actual_space: f.key.space, actual_epoch: f.key.epoch, stamped: f.provisional.present, inherited: inherited.present, evict: false)
+dispatch.lsrk	75	1	==	!=	refused	12	if plan==0: return la_job_none()
+dispatch.lsrk	76	1	plan==1	true	refused	12	if plan==1: return LaOptionalId(present: true, id:)
+dispatch.lsrk	77	1	not reserved or not la_graph_room(fifo:, count: 1)	true	refused	11	if not reserved or not la_graph_room(fifo:, count: 1): return la_job_none()
+dispatch.lsrk	77	1	or	and	refused	12	if not reserved or not la_graph_room(fifo:, count: 1): return la_job_none()
+dispatch.lsrk	80	1	fresh==LA_GRAPH_NONE	true	refused	12	if fresh==LA_GRAPH_NONE: return la_job_none()
+dispatch.lsrk	82	1	true	false	refused	11	return LaOptionalId(present: true, id: fresh)
+dispatch.lsrk	87	1	!=	==	refused	8	let evict=not txn and not inline_recording and frame.epoch!=0
+dispatch.lsrk	87	1	and	or	refused	11	let evict=not txn and not inline_recording and frame.epoch!=0
+dispatch.lsrk	87	1	and	or	refused	9	let evict=not txn and not inline_recording and frame.epoch!=0
+dispatch.lsrk	92	1	provisional.present	false	refused	12	if provisional.present: return true
+dispatch.lsrk	103	1	inline	true	refused	11	if inline:
+dispatch.lsrk	104	1	false	true	refused	12	if not la_budget_charge(edit budget:, units: 1): return LaJobLeafAnswer(ready: false, output: la_leaf_empty_output())
+dispatch.lsrk	105	1	true	false	refused	11	return LaJobLeafAnswer(ready: true, output: la_leaf_answer_inline(f:, edit r: reads))
+dispatch.lsrk	106	1	true	false	refused	12	return LaJobLeafAnswer(ready: true, output: la_leaf_frame_step(f:, edit r: reads))
+dispatch.lsrk	121	1	not	(removed)	refused	9	if not any_patched or not descendant: return 0
+dispatch.lsrk	121	1	or	and	refused	14	if not any_patched or not descendant: return 0
+dispatch.lsrk	121	1	not any_patched or not descendant	true	refused	13	if not any_patched or not descendant: return 0
+dispatch.lsrk	121	1	not any_patched or not descendant	false	refused	11	if not any_patched or not descendant: return 0
+dispatch.lsrk	121	1	not	(removed)	refused	12	if not any_patched or not descendant: return 0
+dispatch.lsrk	123	1	!=	==	refused	10	if epoch!=turn:
+dispatch.lsrk	123	1	epoch!=turn	false	refused	12	if epoch!=turn:
+dispatch.lsrk	123	1	epoch!=turn	true	refused	10	if epoch!=turn:
+dispatch.lsrk	124	1	txn	false	refused	10	if txn: actions=actions|LA_JOB_SAVE_EPOCH
+dispatch.lsrk	124	1	txn	true	refused	14	if txn: actions=actions|LA_JOB_SAVE_EPOCH

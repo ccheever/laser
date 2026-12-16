@@ -51,6 +51,27 @@ mod jobs_audit {
     }
 
     #[test]
+    fn stack_across_pages() {
+        let (_, node) = sample();
+        let mut w = Work::default();
+        for limit in [4097u64, 8193] {
+            for i in 1..=limit {
+                w.stack.push(ActiveFrame {
+                    solver_id: Solver::Block, node,
+                    caller: Some((node, Solver::Grid, Epoch(i), i << 32)),
+                    run_serial: i, input: CacheInput::Box(CacheKind::Layout, SpaceId(0), Epoch(i)),
+                    solver: Box::new(Frame), shaping: Vec::new(), provisional: None,
+                });
+            }
+            for i in (1..=limit).rev() {
+                assert_eq!(w.stack.last().unwrap().run_serial, i);
+                assert_eq!(w.stack.pop().unwrap().caller.unwrap().3, i << 32);
+            }
+            assert!(w.stack.pop().is_none());
+        }
+    }
+
+    #[test]
     fn frame_loan() {
         let (mut j,n)=sample();
         j.start(n, Default::default(), Solver::Block).unwrap();
@@ -123,6 +144,75 @@ mod jobs_audit {
     }
 
     #[test]
+    fn captured_writes_wrap_grow_and_reuse() {
+        let (mut j, _) = sample();
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0usize));
+        let mut issued = 0;
+        for (push, pop) in [(4097, 4096), (8193, 8194), (4097, 4097)] {
+            for _ in 0..push {
+                let position = issued;
+                let calls = calls.clone();
+                j.writes.push_back(Box::new(move |_| {
+                    assert_eq!(calls.get(), position);
+                    calls.set(position + 1);
+                }));
+                issued += 1;
+            }
+            for _ in 0..pop {
+                j.writes.pop_front().unwrap()(&mut j.tree);
+            }
+            assert_eq!(j.queued_writes(), issued - calls.get());
+        }
+        assert_eq!(calls.get(), issued);
+    }
+
+    #[test]
+    fn release_unsealed_post() {
+        let (mut j, n) = sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut w = j.state.current.take().unwrap();
+        j.start_post(&mut w, vec![]);
+        assert!(w.posting.is_some());
+        assert!(!w.retire_one(&j.state.arena));
+        assert!(w.posting.is_none());
+    }
+
+    #[test]
+    fn empty_cold_drain() {
+        let (mut j, _) = sample();
+        j.state.pass_serial = u64::MAX;
+        let mut w = Work::default();
+        assert_eq!(j.drain_cold_observations(&mut w, CacheKind::Measure), 0);
+        assert_eq!(j.drain_cold_observations(&mut w, CacheKind::Layout), 1);
+        assert_eq!(j.state.pass_serial, 1);
+    }
+
+    #[test]
+    fn retire_patch_with_live_tree() {
+        let (mut j, n) = sample();
+        j.state.caches.cache_for(&j.state.arena, n).observed =
+            Some(Box::new(crate::incremental::ObservedNode {
+                has_patched_descendant: true, ..Default::default()
+            }));
+        let epoch = j.retire_patched_slow(n);
+        assert_eq!(epoch, j.tree.epoch(n));
+        assert!(!j.state.caches.observation(&n).unwrap().has_patched_descendant);
+    }
+
+    #[test]
+    fn reuse_cleared_marks() {
+        let (j, n) = sample();
+        let mut marks = NodeMarks::default();
+        assert!(marks.insert(n));
+        marks.clear();
+        assert!(marks.is_empty());
+        assert!(marks.insert(n));
+        marks.reclaim(&j.state.arena);
+        assert!(!marks.contains(&n));
+        assert!(marks.insert(n));
+    }
+
+    #[test]
     fn deferred_turn_and_shaper() {
         let (mut j, n) = sample();
         for _ in 0..65 {
@@ -152,6 +242,7 @@ mod jobs_audit {
         let frame = w.stack.last().unwrap();
         assert!(frame.shaping[0].is_ok());
         assert!(matches!(frame.shaping[1], Err(ShapeFailure::InvalidReply)));
+        assert_eq!(frame.provisional, Some(EstimateRevision(j.state.serial)));
         j.set_shaper(None);
         let mut lookup = LineIntern::of(vec![LineRecord::default()]);
         let id = j
@@ -249,9 +340,90 @@ mod jobs_audit {
             .is_none()
         );
         assert!(cold.is_declined(n));
+        assert_eq!(cold.pool[0].len(), 1);
         assert_eq!(cold.obs_mark(), (0, 0));
         j.state.bookmarks.clear(&j.state.arena);
         j.state.arena.release(id);
+    }
+
+    #[test]
+    fn cold_selection() {
+        let (mut j, n) = sample();
+        let mut w = Work::default();
+        w.recycle_frame(Solver::Block, Box::new(Frame));
+        assert_eq!(w.frame_pool[0].len(), 1);
+        assert!(w.cold_declined.is_empty());
+        w.cold_declined.insert(n);
+        assert_eq!(w.cold_declined.len(), 1);
+        let missing = NodeKey { generation: n.generation.wrapping_add(1), ..n };
+        let other = NodeKey { index: n.index.wrapping_add(1), ..n };
+        let accepted = j.state.arena.insert(Fragment { node: n, ..Default::default() });
+        let live = j.state.arena.insert(Fragment { node: n, ..Default::default() });
+        let mut patches = Pages::default();
+        patches.insert(n, (live, Vec::new()));
+        let caches = &mut j.state.caches;
+        caches.cache_for(&j.state.arena, n).observed = Some(Box::new(crate::incremental::ObservedNode {
+            accepted: Some(accepted), run_serial: u64::MAX, ..Default::default()
+        }));
+        caches.cache_for(&j.state.arena, other).observed = Some(Default::default());
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos, None, &mut w.cold_declined, &mut w.frame_pool,
+            &mut w.builtin_solvers, &j.registry, Some(caches), None, true, None, None,
+        );
+        assert!(cold.has_builtin(Solver::Block));
+        assert_eq!(cold.prev_serial(n), Some(u64::MAX));
+        assert_eq!(cold.prev_serial(other), None);
+        assert_eq!(cold.prev_serial(missing), None);
+        assert_eq!(cold.patched_fragment(missing), None);
+        assert_eq!(cold.patched_fragment(n), Some(accepted));
+        cold.patched_live = Some(&patches);
+        assert_eq!(cold.patched_fragment(n), Some(live));
+        cold.caches = None;
+        assert_eq!(cold.patched_fragment(n), Some(live));
+        assert_eq!(cold.prev_serial(n), None);
+        assert!(!cold.take_transient_decline());
+        cold.mark_transient_decline();
+        cold.mark_transient_decline();
+        assert!(cold.take_transient_decline());
+        assert!(!cold.take_transient_decline());
+        j.state.arena.release(live);
+    }
+
+    #[test]
+    fn cold_pages() {
+        let (mut j, node) = sample();
+        let mut work = Work::default();
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos, None, &mut work.cold_declined, &mut work.frame_pool,
+            &mut work.builtin_solvers, &j.registry, None, None, false, None, Some(&mut work.cold_obs),
+        );
+        for i in 1..=8193u32 {
+            let serial = u64::from(i) << 32;
+            cold.record_bookmark(node, FragmentId(i), serial);
+            cold.record_obs(ColdObs {
+                parent: node, parent_solver: Solver::Grid, parent_run: serial, child: node,
+                child_solver: Solver::Flex, child_run: Some(serial+1), fragment: FragmentId(i),
+                space: SpaceId(i), ineligible: true, measure_unconstrained_block: true,
+                intrinsic_sizes: None,
+            });
+        }
+        cold.truncate_obs((4096, 4097));
+        cold.record_bookmark(node, FragmentId(5), u64::MAX);
+        assert_eq!(cold.obs_mark(), (4096, 4098));
+        cold.truncate_obs((usize::MAX, usize::MAX));
+        let sink = &mut work.cold_obs;
+        for (i, rec) in sink.records.drain(..).enumerate() {
+            assert_eq!(rec.parent_run, (i as u64 + 1) << 32);
+            assert_eq!(rec.child_run, Some(rec.parent_run+1));
+            assert_eq!(rec.space, SpaceId(i as u32+1));
+            assert!(rec.ineligible && rec.measure_unconstrained_block);
+        }
+        let mut marks = sink.bookmarks.drain(..);
+        for i in 1..=4097u32 {
+            assert_eq!(marks.next(), Some((node, FragmentId(i), u64::from(i)<<32)));
+        }
+        assert_eq!(marks.next(), Some((node, FragmentId(5), u64::MAX)));
+        assert_eq!(marks.next(), None);
     }
 
     #[test]

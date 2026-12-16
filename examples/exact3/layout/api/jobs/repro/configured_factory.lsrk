@@ -1,0 +1,4 @@
+// The factory receives an operation from the host at run time, then
+// chooses a provider for a question using its captured configuration.
+fn select_factory(factory: fn(u32) -> u32, question: u32) -> u32:
+	return factory(question)
