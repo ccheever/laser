@@ -92,9 +92,14 @@ The staging writer now owns its original and temporary path bytes,
 preimage, replacement, lease resource names and continuation. The
 host performs lease operations and supplies permissions and byte loans.
 The Contract lexer, Plan instruction reader, mapped node lookup,
-slot domains, test-ID disambiguation and compiler input repair now run
-in K. The parser, style vocabulary, compile proof, component-use
-views and live selection still run in Rust. The edit test module does not have complete input replay.
+slot domains, test-ID disambiguation, compiler input repair, proof
+requests, public candidate coordinates and overlay ordering now run
+in K. The adapter still relies on the parser, attribute removal and
+structural equality, style vocabulary, static test-ID evaluation, full
+compilation and live selection. Whole input replay for edit_tests.rs
+remains outstanding. The borrowed ABI limits a single image or
+projection to u32::MAX elements. The host cannot split a larger image
+across calls without retaining offsets and syntax leases across pages.
 
 ## Friction
 

@@ -791,3 +791,21 @@ bodies and both sides of the 64-hop bound. The original component
 program supplies the file, node order, authored coordinates and missing
 queries for the mapped lookup. The live adapter keeps the source map
 and Plan borrowed from the same compilation.
+
+## Proof and overlay loans
+
+The proof oracle extracts both private Rust functions and their nested
+attribute removal helper from the pinned tree. The candidate must
+preserve every byte before and after the cut. Equal trees alone would
+allow comment and whitespace changes. The stock cases also exercise
+a change to a nested child. K directs parse, removal on each side and
+comparison in that order. The host still walks and modifies the AST.
+The empty literal and a cut on an empty string distinguish inclusive
+length checks from strict ones.
+
+The compiler callback receives the original path and all unmodified
+overlays in order, followed by one replacement. Per-call path tokens
+avoid retaining Rust pointers. Byte comparisons on raw Unix components
+collapse repeated separators. The path result still borrows a contiguous
+range of the original path. The before and after loans are distinct
+even when their contents compare equal.
