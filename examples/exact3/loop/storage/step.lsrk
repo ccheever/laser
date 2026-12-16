@@ -16,6 +16,10 @@ pub fn lo_storage_step(action, operation: u32, input: Slice[u8], edit state: Sli
 	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
 	if state[0]==2 and reply[2]==0: state[19]+=1
 	if state[0]==5: state[19]-=1
+	// A concurrent cancellation cannot roll back either durable write.
+	if operation==5 and reply[2]==0:
+		if state[4]==109: state[19]-=1
+		if state[4]==112: state[12]=1
 	if state[17]!=0 or state[4]==99: return lo_storage_finish(edit s: state, error: 0)
 	// Variable-size reads finish once. The host retains their answers
 	// until the requested initialized loans can receive them.

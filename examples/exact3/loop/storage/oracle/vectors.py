@@ -47,4 +47,3 @@ def stage(folder):
         shutil.copy(p,folder)
     process = Path(os.environ.get('LO_STORAGE_POLICY','../process/policy.lsrk'))
     (folder/'process.lsrk').write_text(process.read_text().split('\n',1)[1])
-

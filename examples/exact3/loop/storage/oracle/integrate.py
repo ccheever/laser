@@ -70,7 +70,23 @@ def bypasses(dest,entries,cargo,run):
         assert '1 failed' in log and contract in log and 'Fail(123)' in log,log
         rejected.append(name)
     assert rejected
-    return rejected
+    # Check the actual call sites too. The unit fixtures provide their own
+    # minimum. Only the public binary path uses the default floor.
+    unit='hourly::storage::tests::'
+    prune=unit+'pruning_lists_only_the_root_and_the_removed_directories'
+    log='hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit'
+    witnesses={
+        'step':prune, 'same_volume':prune,
+        'message':unit+'free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume',
+        'destinations':unit+'free_space_floor_refuses_before_dispatch_and_keeps_the_record',
+        'failure_log':log, 'filename':log, 'capture_row':log,
+    }
+    for name,case in witnesses.items():
+        key='lo_storage_'+name
+        assert key in rejected
+        output=run([binary,'--exact',case],dest/'loop',True,LO_STORAGE_DISABLE=key)
+        assert '1 failed' in output and case in output and 'Fail(123)' in output,output
+    return rejected,witnesses
 
 def evidence(reference,actual,rejected,tree,run):
     assert reference==actual
@@ -78,5 +94,5 @@ def evidence(reference,actual,rejected,tree,run):
     deps=[p['name'] for p in json.loads(run(cmd,tree))['packages']
           if any(d['name']=='exact-loop' for d in p['dependencies'])]
     return dict(stock=list(map(len,reference)),adapter=list(map(len,actual)),cases=actual,
-                bypasses_rejected=rejected,dependents=deps,claimed=False,
+                bypasses_rejected=rejected[0],original_bypasses=rejected[1],dependents=deps,claimed=False,
                 reason='Only storage scope. No dependent in the workspace at this pin.')

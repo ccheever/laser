@@ -110,11 +110,9 @@ fn lo_storage_publish(edit s: Slice[u64], input: Slice[u8], r: Slice[u64]) -> u3
 	if stage==107: return lo_storage_request(edit s:, op: 20, flag: 108, handle: 2)
 	if stage==108: return lo_storage_request(edit s:, op: 8, flag: 109, handle: 2)
 	if stage==109:
-		s[19]-=1
 		return lo_storage_request(edit s:, op: 20, flag: 110, handle: 0)
 	if stage==111: return lo_storage_request(edit s:, op: 20, flag: 112, handle: 0)
 	if stage==112:
-		s[12]=1
 		if s[20]==0: return lo_storage_request(edit s:, op: 20, flag: 113, handle: 0)
 	if stage==113: return lo_storage_request(edit s:, op: 20, flag: 114, handle: 0)
 	return lo_storage_finish(edit s:, error: 0)

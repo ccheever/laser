@@ -165,3 +165,46 @@ pub fn test_lo_storage_growth() -> bool:
 	r[4]=8
 	let done=lo_storage_step(action: 1, operation: 2, input: b"", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
 	return done==0 and s[15]==101 and s[11]==1
+
+pub fn test_lo_storage_cancel_commit() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	s[16]=5
+	s[19]=2
+	let rename=lo_storage_request(edit s: s.as_mut_slice(), op: 8, flag: 109, handle: 2)
+	r[0]=1
+	r[3]=2
+	r[4]=1
+	let close=lo_storage_step(action: 2, operation: 5, input: b"", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	if rename!=8 or close!=5 or s[2]!=1 or s[19]!=1: return false
+	s[17]=0
+	let record=lo_storage_request(edit s: s.as_mut_slice(), op: 20, flag: 112, handle: 0)
+	r[0]=3
+	r[3]=0
+	r[4]=3
+	let unlock=lo_storage_step(action: 2, operation: 5, input: b"", edit state: s.as_mut_slice(), edit bytes: b.as_mut_slice(), reply: r.as_slice())
+	return record==20 and unlock==5 and s[2]==1 and s[12]==1
+
+pub fn test_lo_storage_capture_row() -> bool:
+	var c: FixedArray[u64,3]=fixed_new()
+	if lo_storage_capture_row(action: 3, spool: 0, start: 0, end: 0, edit row: c.as_mut_slice())!=2: return false
+	if lo_storage_capture_row(action: 0, spool: 0, start: 0, end: 0, edit row: c.as_mut_slice())!=0: return false
+	if lo_storage_capture_row(action: 0, spool: 1, start: 0, end: 0, edit row: c.as_mut_slice())!=1: return false
+	if lo_storage_capture_row(action: 1, spool: 1, start: 5, end: 5, edit row: c.as_mut_slice())!=0: return false
+	if lo_storage_capture_row(action: 1, spool: 1, start: 9, end: 8, edit row: c.as_mut_slice())!=100: return false
+	if c[0]!=1 or c[1]!=5 or c[2]!=5: return false
+	if lo_storage_capture_row(action: 3, spool: 1, start: 0, end: 0, edit row: c.as_mut_slice())!=3: return false
+	if lo_storage_capture_row(action: 3, spool: 0, start: 0, end: 0, edit row: c.as_mut_slice())!=100: return false
+	if lo_storage_capture_row(action: 2, spool: 1, start: 3, end: 6, edit row: c.as_mut_slice())!=0: return false
+	if c[0]!=2 or c[1]!=0 or c[2]!=0: return false
+	if lo_storage_capture_row(action: 3, spool: 1, start: 0, end: 0, edit row: c.as_mut_slice())!=4: return false
+	if lo_storage_capture_row(action: 4, spool: 1, start: 1, end: 2, edit row: c.as_mut_slice())!=100: return false
+	if lo_storage_capture_row(action: 0, spool: 2, start: 0, end: 0, edit row: c.as_mut_slice())!=100: return false
+	if lo_storage_capture_row(action: 1, spool: 0, start: 0, end: 0, edit row: c.as_mut_slice())!=100: return false
+	c[0]=1
+	c[1]=7
+	if lo_storage_capture_row(action: 3, spool: 1, start: 0, end: 0, edit row: c.as_mut_slice())!=100: return false
+	c[0]=3
+	if lo_storage_capture_row(action: 3, spool: 1, start: 0, end: 0, edit row: c.as_mut_slice())!=100: return false
+	return lo_storage_capture_row(action: 1, spool: 1, start: 5, end: 7, edit row: c.as_mut_slice())==0 and c[1]==5 and c[2]==7

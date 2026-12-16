@@ -45,6 +45,7 @@ def traces():
     owned=[(120,0,1),(121,0,1)]
     listing='.exact-hourly-logs\0a.log\0'
     yield 'owned',6,word(0),owned+[(122,0,0,len(listing)),(123,0,1),124,125,126],0,0,listing
+    yield 'read_error',6,word(0),owned+[(122,0,0,7),(123,0,1),124],122,0,'a.log\0\0'
     yield 'keep',6,word(0)+'a.log\0',owned+[(122,0,0,len(listing)),(123,0,1)],0,0,listing
     yield 'foreign',6,word(0),owned+[(122,0,0,5)],0,0,'.log\0'
     records=''.join(str(i)*40+'.json\0' for i in range(9))

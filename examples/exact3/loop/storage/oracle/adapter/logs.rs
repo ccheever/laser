@@ -71,7 +71,8 @@ fn drive(
                     _ => 6,
                 };
                 errors.push((s[4], e));
-            } else if op == 7 {
+            }
+            if op == 7 && (r[2] == 0 || !pending.is_empty()) {
                 r[2] = 8;
                 r[5] = pending.len() as u64;
             }
@@ -98,7 +99,8 @@ fn drive(
 #[derive(Clone, Debug, Default)]
 pub(super) struct Capture {
     spool: Option<Arc<Mutex<fs::File>>>,
-    bytes: Option<Result<(u64, u64), String>>,
+    row: [u64; 3],
+    error: Option<String>,
 }
 
 pub(super) fn start_capture(commands: &mut [Command]) -> io::Result<()> {
@@ -136,20 +138,33 @@ fn write(file: &mut fs::File, output: &str, mode: u64) -> io::Result<(u64, u64)>
 }
 impl Capture {
     pub(super) fn save(&mut self, output: &str) {
-        if let Some(spool) = &self.spool {
-            self.bytes =
-                Some(write(&mut spool.lock().unwrap(), output, 1).map_err(|e| e.to_string()));
+        let spool = u32::from(self.spool.is_some());
+        let mode = lo_storage_capture_row(0, spool, 0, 0, &mut self.row).unwrap();
+        if mode == 0 {
+            return;
         }
+        let mut file = self.spool.as_ref().unwrap().lock().unwrap();
+        let (action, start, end, error) = match write(&mut file, output, mode as u64) {
+            Ok((a, b)) => (1, a, b, None),
+            Err(e) => (2, 0, 0, Some(e.to_string())),
+        };
+        assert_eq!(
+            lo_storage_capture_row(action, spool, start, end, &mut self.row).unwrap(),
+            0
+        );
+        self.error = error;
     }
     fn copy(&self, dst: &mut fs::File, fallback: &str) -> io::Result<()> {
-        match &self.bytes {
-            None => {
+        let mut row = self.row;
+        let spool = u32::from(self.spool.is_some());
+        match lo_storage_capture_row(3, spool, 0, 0, &mut row).unwrap() {
+            2 => {
                 write(dst, fallback, 2)?;
             }
-            Some(Err(e)) => return Err(io::Error::other(e.clone())),
-            Some(Ok((start, end))) => {
+            4 => return Err(io::Error::other(self.error.clone().unwrap())),
+            3 => {
                 let mut f = self.spool.as_ref().unwrap().lock().unwrap();
-                let input: Vec<_> = [3u64, *start, *end]
+                let input: Vec<_> = [3u64, row[1], row[2]]
                     .into_iter()
                     .flat_map(u64::to_le_bytes)
                     .collect();
@@ -164,6 +179,7 @@ impl Capture {
                     Ok(())
                 })?;
             }
+            _ => unreachable!(),
         }
         Ok(())
     }
@@ -178,7 +194,13 @@ fn retain(dir: &Path, input: &[u8]) -> io::Result<()> {
             121 => r[1] = fs::symlink_metadata(dir.join(OWNED))?.is_file() as u64,
             122 | 127 => {
                 for entry in fs::read_dir(dir)? {
-                    let entry = entry?;
+                    let entry = match entry {
+                        Ok(entry) => entry,
+                        Err(e) => {
+                            pending.push(0);
+                            return Err(e);
+                        }
+                    };
                     pending.extend(entry.file_name().as_bytes());
                     pending.push(0);
                     entries.insert(entry.file_name(), entry);

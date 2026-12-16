@@ -48,6 +48,10 @@ fn lo_storage_entry(edit s: Slice[u64], b: Slice[u8]) -> u32:
 		if as_u64(q)>=s[22]: return lo_storage_finish(edit s:, error: 100)
 		s[21]=as_u64(q)+1
 		let name=b.tail(p).take(q-p)
+		// A final empty entry represents the first failed read_dir item.
+		if q==p:
+			if s[20]==1: return lo_storage_finish(edit s:, error: 127)
+			return lo_storage_finish(edit s:, error: 122)
 		if s[20]==1:
 			if lo_storage_record(name):
 				return lo_storage_item(edit s:, op: 6, flag: 128, handle: 0, at: p, count: name.len)

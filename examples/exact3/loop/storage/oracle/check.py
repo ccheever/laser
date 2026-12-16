@@ -133,13 +133,19 @@ def full(ev):
 if __name__=='__main__':
     import integrate,measure,sweep
     if not __debug__: raise RuntimeError("Assertions required")
-    assert mode in (['bench'],['check'],['replay'],['record'])
+    assert mode in (['bench'],['walk-bench'],['check'],['replay'],['record'])
     ev=identity()
     if mode==['bench']:
         check_k(work,True)
         measure.compile_driver(tree,work,run)
         samples=measure.bench(work)
         Path('bench.json').write_text(json.dumps(dict(samples=samples,laser=ev['laser'],rustc=ev['rustc'],exact3=ev['exact3']),indent=2)+'\n')
+    elif mode==['walk-bench']:
+        import walk_bench
+        check_k(work,True)
+        binaries=walk_bench.build(work,tree,cargo,run,overlay)
+        samples=walk_bench.measure(binaries)
+        Path('walk-bench.json').write_text(json.dumps(dict(samples=samples,laser=ev['laser'],rustc=ev['rustc'],exact3=ev['exact3']),indent=2)+'\n')
     elif mode==['record']:
         harvest()
     elif mode==['replay']:

@@ -2,6 +2,7 @@
 fn storage_contract() {
     let mut buf = [0; 32000];
     let mut state = [0; 64];
+    assert_eq!(lo_storage_capture_row(3, 0, 0, 0, &mut [0; 3]).unwrap(), 2);
     assert_eq!(lo_storage_minimum().unwrap(), 32 << 30);
     assert!(!lo_storage_same_volume(1, 2).unwrap());
     let n = lo_storage_destinations(&mut buf).unwrap();
