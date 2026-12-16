@@ -1,6 +1,20 @@
 {
   "arms.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "c24ffef492c9fdcaff65b400fda9eb0d8ebf81a59e220841e61051fdebf831be",
     "sample": "bd7f112b88e7d2bd79f9bcf573eb48662630a2c446dc5fc22828e0780ae63f9f",
     "source": "5b18cb13f28ab7a8fc1d09fd949474d7505493eaee6e4e889d7afcf907c75f5e",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -8,6 +22,20 @@
   },
   "bake.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "b899289a0bacacfbbea1a0ca4716a76b0af5192d93ccb0a26a6f32829d084532",
     "sample": "d015f3bddc37b8b9500ebd774deabe3d1f72124f36c1defda90a3e33920a75f0",
     "source": "09e77dac2fb2dd813f6a4cbc437f56c48ce121e5456d96c94427f319cf729849",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -15,6 +43,20 @@
   },
   "bindings.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "a919c6cc2410d626c7e16091037914b7e94a40d9674832035245b17b393fd5f6",
     "sample": "b67bebb35cb6a10d188fe1bbb5c57d4c27d319d9b42820408f7a23e65749bf4d",
     "source": "822a000d48a129dbac9bfb207413fdf578a9ad9a3c40419bbef28cabd52e26b9",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -22,6 +64,20 @@
   },
   "cache.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "93b524fb2e1db67e3804b1948b4878b4c638f6aac50ad5f3007e3564ef59bef0",
     "sample": "855efaa6da52a2a88d5aeed1f46ec547fe07708a5ac4873940d272d09f7245aa",
     "source": "512aa35911357d6d8655412a671fd8818c52e4043227b48f82919b50a85c0fa9",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -29,6 +85,20 @@
   },
   "candidates.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "aa8316c0414d7b9e9a71163b8f97a72f7eda2bd6c83202448f8cdb23dddd485f",
     "sample": "43140a6bf9dae8a381da3bece6685aab4d012c0d943e9279b09126fef04c5853",
     "source": "a1d11aac5768ebf5a1828050f47abff1cae792989d739254d3aa91ed6e5debcb",
     "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
@@ -36,6 +106,20 @@
   },
   "column.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "b1e87cbb3dfa6bfae07b448851c6ca20f6c19c72ac0cab4d99560439fad8f79b",
     "sample": "b9e470c6e158b29cf38c1fccbfd1857241329d5462a2a97999f5b4a460a45873",
     "source": "000d0591e98afdd15915558dc52168d768a24eaffb8b5b97b0b0b48ffe5cdbba",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -43,6 +127,20 @@
   },
   "environment.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "243f3f9c30997e0533281ca0c0a492cd0ccf72903e3e279d21270e07f3f39fc4",
     "sample": "06aa47a0e498241bb204b8fc36cb6246f93a2ba4ac0e46d5b201fe49933d3af0",
     "source": "599364901c3b8eaf563e87812a03bd6d63d537600ac87ef2c4dadffdd76e7c8d",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -50,6 +148,20 @@
   },
   "factories.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "9a498f60adc34f545e5d4885516c195309e7ecdf22921e19a5d8c21eaa85ff06",
     "sample": "5afcd9e551195fa3047c9f9b0c365c4890f42e1f2554a4bd916e1615c2310eaa",
     "source": "22235225e330fcd276bb4648181e32458db1f477301e890ba52df59fbd91ccc4",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -57,6 +169,20 @@
   },
   "kept.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "561a6c09457bec5fd0b9be62ec38fec3ec5d199ed0be52f07ba76bfd3f91769e",
     "sample": "7dcad181823c2471f2e541c07577ffaa6a1c98c2bd84e6a6e1d1cb96860bd8ef",
     "source": "17bc1b4387e58ade3dd257ec366fc9c861c4908d6af91c0703bc9314e6ea5497",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -64,6 +190,20 @@
   },
   "links.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "e780b77ac5076b70ac4e1c2c1e03785e5961b37410a25f2f25c305183a4a3234",
     "sample": "c41dcfb8d3ca8b9a67666d900ea727d6c9b291e0672494e1dbf55d7964bd6009",
     "source": "c20b0f6df24ad72a9fd454596faa47c5f6b9ad43a7254d4f72e84797f9e7b197",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -71,13 +211,42 @@
   },
   "literal_data.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sample": "dfb0df2f6eb7550a6a2dcc34f466e44210233d17adcec7a9d8e614a300c05756",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "fast": "c496ca83bd351b4930dfb3b0ca34e38467147e98583a719f32e6d56de72c2c96",
+    "identity": "81ed2090d04a8dca7d0bf866a31e6086f2c982819c9509850c7cae4faa72bd88",
+    "sample": "37e4c719ad9c4a23b805f9b8ec642da329aee8885ca7f997a8bf642ea341d0a7",
     "source": "489663aed1435e1f5544fc5fe2e9d63735b6945caa9ef1c9625d11b5d275661c",
     "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
-    "vectors": "100a64ec7f522638e3214e78afb4cccaac5794d16c46172c5fd700895d255ab2"
+    "vectors": "6861f3d9ecd3cd5471f3c7b3ef0cc4c075fa2e45ca1bb7705562cb94d85d908d"
   },
   "markup.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "69f3ad31b9fa00b866db20218734f5f2e295edd3edf747308998414d6651c4a0",
     "sample": "ec2e4af3e53d20557d0ccfc7a69ad79e864b76a5600712d363853b43b59ee0fe",
     "source": "b7021e96ee8bed90563408b31a50a9596806405383ff4471b0f3408d13ea329e",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -85,6 +254,20 @@
   },
   "metrics.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "11b50f1527a08b0c6646c83be65fb6e5781cbe9f020c7e4e778bb4c9fe225933",
     "sample": "f1824b1ae55f5fcf063d4215a44100666e4a73b99d57e9dedeaf200144e7aef8",
     "source": "4cdc4c5c9213384a1753f52e1076dd237cc1f601b668728118a1c5771bdf9235",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -92,13 +275,63 @@
   },
   "rows.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "41fd294e36503fffd5ebb47d086bfd499ae3c302df2eb82a4f3fb8d323f6a7fa",
     "sample": "113653b0c7e1e6f3780244824739070f8634eb5ed7aab04d6b0b92ea016fc842",
     "source": "6cb9d5fc4243c6650a663eebec8b84022031519e2373f22dcece0fce0d8b93db",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
     "vectors": "ef103ac71297d63abf0faf7be36931f0d0298a8be1929e087d8b8e1188d5eca7"
   },
+  "segments.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "fast": "c496ca83bd351b4930dfb3b0ca34e38467147e98583a719f32e6d56de72c2c96",
+    "identity": "6db03cb00f0cd09b6c1d7fc5c653884bd40f23aa200a4792187a33bc81aaf904",
+    "sample": "07cdb3c75809d58c6135749846f2b024a6bb9a50e12d63874fcc288e6dc88f7d",
+    "source": "9d9b5211e537083b26a59638f9bd6f10ef49c2d153b4397a3cbd15094d2e5fb9",
+    "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
+    "vectors": "fe5842fc1b6b5026bc1864348fc0b59a47b20812ff18571fd32f913cded84197"
+  },
   "shapes.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "10a25b15fea46b4b78f0cd4c80cf08fd2fd49c58923e6b0e6968c3c7db664e31",
     "sample": "a07ec0ec24dd1ffb72ef0f92458fe85d854ac3eb8e1229f20eaf023d4dd2d592",
     "source": "07fef4f207ee54047d117c99a944e5d7b2455161eddd9aafc1682f2547b0965a",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -106,6 +339,20 @@
   },
   "sites.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "a1daf8ed59018b348cdf32005b3e310b1d23e64c9f944d58994f80b6ba5caa14",
     "sample": "15a0eafb3a6aec1681f92af17c0d955405fd09b5098c7d280aa61543844ad4ea",
     "source": "058a94d4e5d24f25f95e45befaf7f25297100aea4fb98c07c07e239f172d935f",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -113,6 +360,20 @@
   },
   "views.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "identity": "22c44be9e3d072ba9f4d4ebb9eb18be204ae14651ce1a3592203fa7ef5e72e27",
     "sample": "816a888ddad95ea32321605f71e40f94fb972075de4aa453e81cfe77eb1efb86",
     "source": "a76944b5db66caab672ca934b032b44f4a8b1a3feae09c67d63dd92bee589db0",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
@@ -120,9 +381,24 @@
   },
   "writer.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sample": "651f3ac41dc295cdfde999755c68f8da0fef378c3009edc2071a6f0013d0e446",
-    "source": "af51104f1b81c7a9de834d7351c670804d692dd8ecd183cece226bd789ebee39",
+    "dependencies": {
+      "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "../vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "../vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "../vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "../vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "../vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "../vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "fast": "c496ca83bd351b4930dfb3b0ca34e38467147e98583a719f32e6d56de72c2c96",
+    "identity": "bf08eebe893296c5bf5975d3372f6d0f12dcc16565a643bf18d7dd1b56b6b89d",
+    "sample": "ab0fbf23f410586cea36d883a975b11d75245463eca2bb1029ac2d71c7387430",
+    "source": "c9da60a796d0a2bd8f5ac8fdc4b8ad1ba1b052572e572b0500bebead2c277b1c",
     "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
-    "vectors": "8e56630630da5157af776e0ec0cbe623810762685093bdc2aaafa112989ec107"
+    "vectors": "8147df8d9571a5c0af89b9bcbd826027274810abad8f7a43ea50c3005ba5264e"
   }
 }

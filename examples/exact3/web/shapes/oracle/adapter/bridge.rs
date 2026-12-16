@@ -5,17 +5,109 @@ mod k {
 // A single K slice has a u32 length. For the JS writers, large fields
 // travel by index. Only the small K-authored draft crosses the ABI.
 fn indirect(op: u32, bytes: u64) -> bool {
-    matches!(op, 1 | 2 | 3 | 10 | 20..=23 | 26) && bytes >= 16 * 1024 * 1024
+    matches!(op, 1 | 2 | 3 | 10 | 20..=23 | 26 | 46 | 68..=70) && bytes >= 16 * 1024 * 1024
 }
 
 pub fn emit(op: u32, args: &[u32], fields: &[&str]) -> String {
     let bytes = fields.iter().map(|s| s.len() as u64).sum();
-    let answer = if indirect(op, bytes) {
+    let answer = if needs_pages(op, args, fields.len()) {
+        paged(op, args, fields, PAGE)
+    } else if indirect(op, bytes) {
         referenced(op, args, fields, 1024 * 1024)
     } else {
         flat(op, args, fields)
     };
     answer
+}
+
+// Only the host string grows beyond one K slice. Every page is a complete
+// sequence of text and field references. Even an empty input can expand
+// to billions of parameter names or schedule entries.
+const PAGE: u32 = 16384;
+
+fn stream(kind: u32, tail: &[u32], fields: &[&str], width: u32) -> String {
+    let mut args = vec![kind, 0, 0, width];
+    args.extend_from_slice(tail);
+    let mut text = String::new();
+    let mut index = 0u64;
+    loop {
+        args[1] = index as u32;
+        args[2] = (index >> 32) as u32;
+        let page = flat(72, &args, &[]);
+        expand(&mut text, &page[1..], fields, false, 4);
+        match page.as_bytes()[0] {
+            b'.' => return text,
+            b'+' => index += u64::from(width),
+            _ => unreachable!(),
+        }
+    }
+}
+
+// The arm layout distinguishes 0, 1, 2 and more names. Preserve those
+// cases and let K join the rest of each scope before the outer call.
+// The slot body, property list, action list and captures stay separate.
+fn grouped(op: u32, args: &[u32], fields: &[&str], width: u32) -> String {
+    let (prefix, word) = if op == 10 { (7, 15) } else { (1, 9) };
+    let mut compact = args.to_vec();
+    let mut at = prefix;
+    let mut lists = Vec::new();
+    for i in word..word + 3 {
+        let count = if i == 11 {
+            fields.len() - at
+        } else {
+            args[i] as usize
+        };
+        let group = &fields[at..at + count];
+        at += count;
+        if i != 11 {
+            compact[i] = count.min(3) as u32;
+        }
+        let rest = group.get(2..).unwrap_or_default();
+        let n = rest.len() as u64;
+        let names = if n > 0 {
+            stream(0, &[n as u32, (n >> 32) as u32], rest, width)
+        } else {
+            String::new()
+        };
+        lists.push((group, names));
+    }
+    assert_eq!(at, fields.len());
+    let mut refs = fields[..prefix].to_vec();
+    for (group, names) in &lists {
+        refs.extend(group.iter().take(2).copied());
+        if group.len() > 2 {
+            refs.push(names);
+        }
+    }
+    referenced(op, &compact, &refs, 1024 * 1024)
+}
+
+pub fn paged(op: u32, args: &[u32], fields: &[&str], width: u32) -> String {
+    match op {
+        10 | 23 => grouped(op, args, fields, width),
+        21 => stream(
+            21,
+            &[
+                (fields.len() - 1).try_into().unwrap(),
+                args[0],
+                args[1],
+                args[2],
+            ],
+            fields,
+            width,
+        ),
+        28 => stream(28, args, &[], width),
+        _ => unreachable!(),
+    }
+}
+
+fn needs_pages(op: u32, args: &[u32], fields: usize) -> bool {
+    match op {
+        10 | 23 => fields > PAGE as usize,
+        21 => fields > PAGE as usize || args[0] > PAGE,
+        28 => args[1] > PAGE || args[2] > PAGE || args[4] > PAGE,
+        _ => false,
+    }
 }
 
 fn flat(op: u32, args: &[u32], fields: &[&str]) -> String {
@@ -99,6 +191,14 @@ pub fn referenced(op: u32, args: &[u32], fields: &[&str], chunk: usize) -> Strin
         .map(|i| format!("\0{i}\0"))
         .collect::<Vec<_>>();
     let mut refs = handles.iter().map(String::as_str).collect::<Vec<_>>();
+    if matches!(op, 68 | 70) {
+        // Missing TestId and omitted key values are empty fields.
+        for (raw, token) in fields.iter().zip(&mut refs) {
+            if raw.is_empty() {
+                *token = "";
+            }
+        }
+    }
     if op == 26 {
         // K still checks the first scalar and decides whether to quote.
         refs[0] = &fields[0][..fields[0].chars().next().map_or(0, char::len_utf8)];
@@ -133,6 +233,58 @@ pub fn referenced(op: u32, args: &[u32], fields: &[&str], chunk: usize) -> Strin
 
 #[cfg(bridge_checks)]
 pub fn check_limits() {
+    assert!(!needs_pages(21, &[PAGE, 0, 0], 1));
+    assert!(needs_pages(21, &[PAGE + 1, 0, 0], 1));
+    assert!(needs_pages(28, &[0, 1, u32::MAX, 1, u32::MAX], 0));
+    assert!(needs_pages(10, &[], 1usize << 32));
+    assert!(needs_pages(23, &[], 1usize << 32));
+    let large = PAGE + 1;
+    let names = (0..large)
+        .map(|i| format!("p{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    assert_eq!(
+        emit(21, &[large, 1, 7], &[""]),
+        format!("({names})=>{{$f[7]({names});}}")
+    );
+    assert_eq!(
+        emit(28, &[0, 1, large, 1, 1, 1, 1, 1], &[]),
+        "N".to_owned() + &"P".repeat(large as usize) + "ASE"
+    );
+    let f = vec!["a\0b"; large as usize];
+    for (op, args) in [
+        (23, vec![0, 1, 1, 1, 1, 1, 1, 1, 1, 200, 200]),
+        (
+            10,
+            vec![
+                1,
+                2,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                200,
+                200,
+                large - 407,
+                0,
+                0,
+                0,
+                0,
+                0,
+            ],
+        ),
+    ] {
+        assert_eq!(emit(op, &args, &f), flat(op, &args, &f));
+    }
     for n in [
         u32::MAX as u64 - 1,
         u32::MAX as u64,

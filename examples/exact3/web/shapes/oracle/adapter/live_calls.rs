@@ -4,6 +4,10 @@
 // cannot satisfy this check.
 #[track_caller]
 fn completed(op: u32) {
+    trace(op, std::panic::Location::caller().file(), 0);
+}
+
+fn trace(op: u32, file: &str, bit: u8) {
     use std::io::Write;
     use std::sync::{Mutex, OnceLock};
     static TRACE: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
@@ -14,7 +18,7 @@ fn completed(op: u32) {
         71 => "markup-row.rs",
         _ => return,
     };
-    if !std::panic::Location::caller().file().ends_with(owner) {
+    if !file.ends_with(owner) {
         return;
     }
     let trace = TRACE.get_or_init(|| {
@@ -23,6 +27,6 @@ fn completed(op: u32) {
         })
     });
     if let Some(file) = trace {
-        file.lock().unwrap().write_all(&[op as u8]).unwrap();
+        file.lock().unwrap().write_all(&[bit | op as u8]).unwrap();
     }
 }

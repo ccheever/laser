@@ -66,6 +66,11 @@ fn shapes_extra_plan_and_json() {
                     r#"{"a":[3,"\u0000",{}]}"#].iter().enumerate() {
         shape_values(i as u32,raw,crate::observe::record);
     }
+    for size in [4095, 4096] {
+        let raw = format!("\"{}\"", "x".repeat(size-2));
+        let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        crate::observe::record(67, &[], &[&raw], &format!("S{value}"));
+    }
     crate::observe::record(69,&[],&[],"[]");
     crate::observe::record(69,&[0,0],&[],"[[],[]]");
     crate::observe::record(70,&[],&[],"[]");

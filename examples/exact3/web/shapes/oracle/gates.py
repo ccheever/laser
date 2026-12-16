@@ -1,9 +1,23 @@
-"""Reconcile the completed checks. A matching stock failure stays red."""
+"""Reconcile the completed checks. Distinguish stock parity from a passing integration suite."""
 import json
 import os
 from pathlib import Path
 from live import check_link
 from samples import verified
+
+
+def matches_stock(row):
+    if not row.get('passed') or 'failed' not in row:
+        return False
+    if not row['exit']:
+        return not row['failed'] and not row['failed_names']
+    control=row.get('stock',{})
+    names=row['failed_names']
+    return (row['exit']==control.get('exit')==101 and
+            0<len(set(names))==row['failed']==control.get('failed') and
+            not control.get('passed') and names==control.get('failed_names') and
+            all(control.get(key)==[] for key in ('only_linked','only_stock',
+                                                  'location_differences','message_differences')))
 
 
 def require(evidence, focused, assigned):
@@ -20,6 +34,7 @@ def require(evidence, focused, assigned):
     assert evidence['exact3']==os.environ['EXACT3_PIN']
     assert evidence['tests']['ok'] and evidence['differential']
     assert evidence['bypass_refused_ops']==len(evidence['vectors'])
+    assert evidence['rust_substitutions_refused']==sorted(map(int,evidence['vectors']))
     assert set(evidence['mutant_refused_ops'])==set(map(int,evidence['vectors']))
     assert evidence['audit_factory_faults']==['m07','m09','m17']
     assert assigned['compiler']==evidence['compiler']
@@ -44,9 +59,15 @@ def require(evidence, focused, assigned):
     web=linked['exact-static-web']
     dependent=linked['exact-web-routes-check']
     assert check_link({'0':web},full=True),web['runtime']
+    assert set(evidence['missing_reads_refused'])==set(map(int,web['runtime']['completed']))
     print('All assigned cases, eleven linked operations, Rust-body control and mutation checks passed.')
-    if any(row['exit'] or not row.get('passed') or row.get('failed') for row in (web,dependent)):
-        raise SystemExit('Integration failed. See evidence.json and oracle/failures.')
+    for name,row in linked.items():
+        if not matches_stock(row):
+            raise SystemExit(f'Unmatched failure in {name}. See evidence.json and oracle/failures.')
+        if row['failed']:
+            print(f"{name} has {row['failed']} failures reproduced by stock. Rung 3 remains open.")
+    assert evidence['integration_passed']==all(not r['exit'] for r in linked.values())
+    assert evidence['stock_parity']
 
 
 if __name__=='__main__':

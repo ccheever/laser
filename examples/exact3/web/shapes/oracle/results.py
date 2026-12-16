@@ -51,7 +51,7 @@ def restore_stock(work):
 
 
 def report(work, linked):
-    """A matching stock failure still fails the integration gate."""
+    """Retain raw Cargo failures even when stock matches."""
     packages=('exact-static-web','exact-web-routes-check')
     result={}
     for i,package in enumerate(packages):
@@ -62,6 +62,7 @@ def report(work, linked):
         if entry['exit'] or not entry.get('passed'):
             entry['output']=diagnostics(package,text,clean)
         failed=errors(text)
+        entry['failed_names']=sorted(failed)
         targets=sorted(set(re.findall(r'-p '+package+r' (--lib|--test [\w-]+)`',text)))
         if not targets or not failed:
             continue
@@ -77,7 +78,7 @@ def report(work, linked):
             rc=subprocess.run(cmd,env=environment(),stdout=stream,stderr=subprocess.STDOUT).returncode
         output=path.read_text()
         stock=errors(output)
-        entry['stock']=dict(totals(output),exit=rc,cmd=clean(' '.join(cmd)),
+        entry['stock']=dict(totals(output),exit=rc,failed_names=sorted(stock),cmd=clean(' '.join(cmd)),
             output=diagnostics('stock-'+package,output,clean),
             only_linked=sorted(failed-stock),only_stock=sorted(stock-failed),
             location_differences=location_differences(text,output),

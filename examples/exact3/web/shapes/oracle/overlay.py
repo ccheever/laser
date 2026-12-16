@@ -106,6 +106,9 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
     shapes(web/"src",capture)
     views(web/"src",capture)
     bindings(web/"src",capture)
+    if not capture:
+        from live import track_reads
+        track_reads(web/'src')
     if generated:
         with (web/'src/markup.rs').open('a') as f:
             f.write('\n#[cfg(test)] mod generated { use super::record_region_link;\n')

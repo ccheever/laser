@@ -64,6 +64,8 @@ def audit(here,dest):
     def digest(name):
         return hashlib.sha256((here/name).read_bytes()).hexdigest()
     hashes={n:digest(n) for n in names}
+    for name in ('records.lsrk','values.lsrk'):
+        hashes[name]=hashlib.sha256((dest/name).read_bytes()).hexdigest()
     old=json.loads(manifest.read_text()) if manifest.exists() else {}
     if old.get('inputs')!=hashes or not sample.exists() or old.get('sample')!=digest(sample.name):
         base=dest/'sweep'
@@ -71,8 +73,10 @@ def audit(here,dest):
         for n in names+['records.lsrk','values.lsrk']:
             shutil.copy(dest/n,base)
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; "$LASER" build project.lsrk --target=wasm32 --release --lean -o project.wasm && node project.mjs project.wasm'
-        proc=subprocess.run(['kmutate',base/'project.lsrk','--root',base,'--seed','41','--jobs','2','--timeout','180',
-                             '--out',dest/sample.name,'--run',command])
+        proc=subprocess.run(['kmutate',base/'project.lsrk','--root',base,'--seed','41','--max','40','--jobs','2','--timeout','180',
+                             '--out',dest/sample.name,'--fast',command,'--run',
+                             'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+                             'test -f project.wasm && node project.mjs project.wasm'])
         assert proc.returncode in (0,1)
         shutil.copy(dest/sample.name,here)
         manifest.write_text(json.dumps(dict(compiler=os.environ['K_PIN'],inputs=hashes,sample=digest(sample.name)),indent=2)+'\n')

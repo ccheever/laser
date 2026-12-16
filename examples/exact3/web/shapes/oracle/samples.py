@@ -6,7 +6,7 @@ from pathlib import Path
 # Include indirect users of shared writers. A new file, like writer.lsrk,
 # defaults to the complete corpus until its operation set is known.
 operations = {
-    'candidates': [66], 'literal_data': range(67,71),
+    'segments': [72], 'candidates': [66], 'literal_data': range(67,71),
     'arms': [10,11,23], 'bake': [45,46,47,48,49,60], 'bindings': [31,32],
     'cache': [63], 'column': [6,7,8,9], 'environment': range(53,60),
     'factories': range(20,29), 'kept': [61], 'links': [34,64],
@@ -35,8 +35,20 @@ def inputs(name,read=Path.read_bytes):
                     for file in ('private.lsrk','mutate.py','wasm.mjs'))).hexdigest())
 
 
-def record(name,pin,path):
-    return dict(compiler=pin,**inputs(name),sample=hashlib.sha256(path.read_bytes()).hexdigest())
+def dependencies():
+    paths=[Path('../types.lsrk'),Path('../shared/plan_view.lsrk'),
+           *sorted(Path('../vendor/base/006').glob('*.lsrk')),
+           *sorted(Path('vendor/base').glob('*.lsrk'))]
+    return {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+
+
+def record(name,pin,path,fast=True):
+    data=dict(compiler=pin,**inputs(name),sample=hashlib.sha256(path.read_bytes()).hexdigest(),
+              dependencies=dependencies())
+    if fast:
+        data['fast']=hashlib.sha256(Path('oracle/fast.py').read_bytes()).hexdigest()
+    data['identity']=hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+    return data
 
 
 def verified(files):
@@ -45,6 +57,6 @@ def verified(files):
     for name in files:
         sample=folder/(name+'.tsv')
         if name in saved and sample.exists():
-            if saved[name]==record(name,saved[name]['compiler'],sample):
+            if saved[name]==record(name,saved[name]['compiler'],sample,fast='fast' in saved[name]):
                 valid[name]=saved[name]
     return valid

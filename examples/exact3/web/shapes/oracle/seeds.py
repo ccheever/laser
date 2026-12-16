@@ -52,3 +52,26 @@ def review_faults(work,run,src):
         print(name,'rejected at',op,flush=True)
         refused.append(name)
     return refused
+
+
+def substitutions(work,run,ops):
+    """A shared executable selects one discarded result at a time."""
+    from live import instrument
+    import subprocess
+    src=Path('oracle/adapter')
+    unit=instrument((src/'bridge.rs').read_text())
+    trace=(src/'live_calls.rs').read_text()
+    assert unit.count(trace)==1
+    (work/'bridge.rs').write_text(unit.replace(trace,(src/'receipt.rs').read_text()))
+    for name in ('decode.rs','substitute.rs'):
+        (work/name).write_bytes((src/name).read_bytes())
+    (work/'vectors.tsv').write_bytes(Path('oracle/vectors.tsv').read_bytes())
+    run('rustc','--edition=2021',work/'substitute.rs','-L',work,'-lstatic=shapes','-o',work/'substitute',
+        env=dict(os.environ,BINDINGS=str(work/'shapes.rs')))
+    assert run(work/'substitute','0').strip()=='[]'
+    refused=[]
+    for op in sorted(map(int,ops)):
+        result=subprocess.run([work/'substitute',str(op)],capture_output=True,text=True)
+        assert result.returncode==3 and result.stdout.strip()==f'[{op}]',(op,result)
+        refused.append(op)
+    return refused

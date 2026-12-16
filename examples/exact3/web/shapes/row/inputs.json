@@ -3,7 +3,13 @@
   "inputs": {
     "project.lsrk": "d047395d682d4085451af65cb67ff34871224f70954a7756cd0f643dfb26309e",
     "cases.tsv": "baf67d013ddcb92bf290b8358c602b2fbfc2e2bbe33516409fdb88d63bd8de93",
-    "project.mjs": "96d80d085b68e34b4c2275c92f344d1f46960611d34bd192e34b53fa1f4c2449"
+    "project.mjs": "96d80d085b68e34b4c2275c92f344d1f46960611d34bd192e34b53fa1f4c2449",
+    "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "values.lsrk": "6120821b589deb057f6b665cbabdedb32edd9bc1197f0fbf104391d84013cfb0"
   },
-  "sample": "e5b794ac120fe1d60c1ab57461604490229f5f448385d9be304c5d1ccb15684c"
+  "sample": "e5b794ac120fe1d60c1ab57461604490229f5f448385d9be304c5d1ccb15684c",
+  "sample_dependencies": {
+    "records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+    "values.lsrk": "6120821b589deb057f6b665cbabdedb32edd9bc1197f0fbf104391d84013cfb0"
+  }
 }
