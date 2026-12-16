@@ -57,7 +57,10 @@ pub fn se_payload(edit slots: Slice[SeStored], index: u32, edit bytes: Slice[u8]
 	let end=first+body.len
 	if index==slots.len or end>bytes.len: return (as_u64(index+1)<<32)|as_u64(end)
 	let span=se_put_bytes(edit bytes:, first:, src: body)
-	slots[index]=SeStored(item:, body: span, headers: SesSpan(first: h, count: 0), end:)
+	// Read metadata before publishing a row. A whole-record copy can
+	// require libc memmove on freestanding wasm32 with Clang 18.
+	let saved=SeCompletion(key: item.key, tag: item.tag, detail: item.detail, operation: item.operation, attempt: item.attempt, recovery: item.recovery)
+	slots[index]=SeStored(item: saved, body: span, headers: SesSpan(first: h, count: 0), end:)
 	return 0
 
 @export_abi
