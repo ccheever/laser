@@ -3,6 +3,18 @@
 use gestures::*;
 #[cfg(adapted)]
 static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+#[cfg(replacement)]
+mod decoy {
+    include!(env!("GESTURE_BINDINGS"));
+}
+#[cfg(any(adapted, replacement))]
+static TRACE: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+#[cfg(any(adapted, replacement))]
+fn completed(name: &'static str) {
+    #[cfg(adapted)]
+    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    TRACE.lock().unwrap().push(name);
+}
 extern "C" fn port(_: *mut c_void, _: u32, _: *mut f64) -> bool {
     false
 }
@@ -18,7 +30,15 @@ fn main() {
         ($name:ident,$call:expr) => {{
             #[cfg(adapted)]
             CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
+            #[cfg(any(adapted, replacement))]
+            TRACE.lock().unwrap().clear();
             let answer = $call;
+            #[cfg(any(adapted, replacement))]
+            eprintln!(
+                "observed {} {}",
+                stringify!($name),
+                TRACE.lock().unwrap().join(" ")
+            );
             #[cfg(adapted)]
             if CALLS.load(std::sync::atomic::Ordering::Relaxed) == 0 {
                 eprintln!("missing K completion {}", stringify!($name));

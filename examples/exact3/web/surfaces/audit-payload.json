@@ -1,0 +1,46 @@
+{
+  "input_sha256": "13a7208c1adf7f7bd26aea144ad379d15e1954d4caf86f93bd878238cf9076d4",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh audit payload.lsrk",
+  "files": {
+    "payload.lsrk": {
+      "seeded": 40,
+      "refused": 37
+    }
+  },
+  "survivors": [
+    {
+      "file": "payload.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "at<0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "905",
+      "source": "if at<0: return -1"
+    },
+    {
+      "file": "payload.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "779",
+      "source": "if at<0: return -1"
+    },
+    {
+      "file": "payload.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "991",
+      "source": "if diff<0: lo=mid+1"
+    }
+  ],
+  "file_inputs": {
+    "payload.lsrk": "81c67170f09be2c1c290c3a26f9a87bcd05ac75a91a8ff259a27bf6fab4babdf"
+  }
+}

@@ -1,0 +1,340 @@
+{
+  "pieces::apple_union_input": [
+    0
+  ],
+  "pieces::policy_boundaries": [
+    19,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111
+  ],
+  "pieces::syntax_examples": [
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    61,
+    62,
+    63,
+    64
+  ],
+  "pieces::tests::a_multiline_string_cannot_hide_source_after_it": [
+    67,
+    68
+  ],
+  "pieces::tests::collapse_requires_the_combined_legacy_limits_and_a_parent": [
+    42,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74
+  ],
+  "pieces::tests::dropping_a_negative_growth_requires_a_recorded_fold": [
+    77,
+    78,
+    79,
+    80
+  ],
+  "pieces::tests::every_removed_exception_needs_a_covering_row": [
+    112,
+    113
+  ],
+  "pieces::tests::legacy_appends_and_direct_ceiling_edits": [
+    32,
+    33,
+    38,
+    39,
+    41,
+    65,
+    66,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86
+  ],
+  "pieces::tests::lowering_checks_the_source_count_of_the_longest_prefix": [
+    75,
+    76
+  ],
+  "pieces::tests::restoring_a_child_cannot_create_allowance": [
+    96,
+    97,
+    98,
+    99
+  ],
+  "pieces::tests::retiring_a_top_level_piece_requires_every_file_deleted": [
+    114,
+    115,
+    116
+  ],
+  "queue::owner_coverage::ownership_covers_every_file_in_the_declared_tree_and_nested_rows_win": [
+    43
+  ],
+  "queue::tests::growth::a_fold_alone_lands_through_the_queue": [
+    3,
+    8,
+    40,
+    46,
+    47,
+    90,
+    120,
+    124,
+    138
+  ],
+  "queue::tests::growth::a_fold_and_an_append_refuse_in_both_parent_orders": [
+    3,
+    8,
+    46,
+    120,
+    124
+  ],
+  "queue::tests::growth::a_scalar_fold_uses_the_landing_message": [
+    3,
+    8,
+    46,
+    47,
+    87,
+    88,
+    120,
+    124,
+    131
+  ],
+  "queue::tests::growth::command_edits_cannot_pick_up_readings_made_for_the_old_command": [
+    3,
+    6,
+    7,
+    46,
+    120,
+    123
+  ],
+  "queue::tests::growth::concurrent_readings_for_one_identity_are_refused_by_the_queue": [
+    12,
+    31,
+    44,
+    45,
+    128
+  ],
+  "queue::tests::growth::lane_merges_main_then_three_lanes_land_in_sequence": [
+    3,
+    8,
+    36,
+    37,
+    46,
+    47,
+    92,
+    93,
+    94,
+    120,
+    124,
+    134,
+    135,
+    136
+  ],
+  "queue::tests::growth::pieces_collapse_lands_and_an_in_flight_child_append_merges_by_hand": [
+    1,
+    2,
+    3,
+    8,
+    43,
+    46,
+    47,
+    95,
+    102,
+    117,
+    118,
+    119,
+    120,
+    124,
+    140,
+    141
+  ],
+  "queue::tests::growth::raising_the_total_on_a_split_requires_the_owner_and_a_reason": [
+    3,
+    8,
+    46,
+    47,
+    100,
+    101,
+    120,
+    124,
+    139
+  ],
+  "queue::tests::growth::recorded_timings_refuse_two_remeasurements_of_one_command": [
+    3,
+    4,
+    46,
+    120,
+    121
+  ],
+  "queue::tests::growth::removing_a_replay_bound_is_refused_even_in_a_sole_edit": [
+    3,
+    5,
+    20,
+    46,
+    120,
+    122
+  ],
+  "queue::tests::growth::seeded_old_growth_damage_is_refused_before_the_queue_gate": [
+    3,
+    8,
+    46,
+    120,
+    124
+  ],
+  "queue::tests::growth::shared_append_is_refused_before_the_queue_gate": [
+    3,
+    46,
+    120
+  ],
+  "queue::tests::growth::timing_paths_admit_byte_identical_moves": [
+    10,
+    11,
+    12,
+    14,
+    16,
+    17,
+    31,
+    44,
+    45,
+    126,
+    127,
+    128,
+    130
+  ],
+  "queue::tests::growth::timing_paths_apply_the_same_ceiling_in_both_places": [
+    10,
+    11,
+    12,
+    14,
+    15,
+    30,
+    44,
+    45,
+    126,
+    127,
+    128,
+    130
+  ],
+  "queue::tests::growth::timing_paths_audit_configured_replay_on_unrelated_edits": [
+    9,
+    44,
+    45,
+    125
+  ],
+  "queue::tests::growth::timing_paths_ignore_a_directory_at_an_alias_in_admission": [
+    10,
+    13,
+    16,
+    44,
+    45,
+    126,
+    129
+  ],
+  "queue::tests::growth::timing_paths_refuse_duplicates_and_missing_files": [
+    10,
+    11,
+    12,
+    14,
+    16,
+    44,
+    45,
+    126,
+    127,
+    128,
+    130
+  ],
+  "queue::tests::growth::timing_paths_report_missing_ceilings_with_a_dropped_line": [
+    10,
+    11,
+    12,
+    44,
+    45,
+    126,
+    127,
+    128
+  ],
+  "queue::tests::growth::timing_paths_retain_base_lines_across_moves": [
+    10,
+    11,
+    12,
+    14,
+    16,
+    31,
+    44,
+    45,
+    126,
+    127,
+    128,
+    130
+  ],
+  "queue::tests::growth::timing_paths_union_preserves_a_main_append_during_the_move": [
+    10,
+    11,
+    12,
+    14,
+    31,
+    44,
+    45,
+    126,
+    127,
+    128,
+    130
+  ],
+  "queue::tests::growth::union_deletion_cannot_return_when_a_neighbour_changes": [
+    3,
+    4,
+    5,
+    18,
+    46,
+    120,
+    121,
+    122
+  ],
+  "queue::tests::growth::union_growths_land_through_the_queue": [
+    3,
+    8,
+    34,
+    35,
+    46,
+    47,
+    89,
+    91,
+    120,
+    124,
+    132,
+    133
+  ],
+  "queue::tests::growth::union_scalar_format_seed_is_invalid_toml": [
+    137
+  ],
+  "the_public_table_transition_keeps_its_two_arguments": [
+    59,
+    60
+  ]
+}

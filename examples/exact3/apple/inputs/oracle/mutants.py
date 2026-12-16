@@ -85,17 +85,26 @@ def implementations():
     return names+owned.members()
 
 def fingerprint(root,name):
-    # Hash the replay input itself. A change to a shared constant or to a
-    # vector must also invalidate dependent modules. Compiler upgrades alone
-    # retain the measurement and its original pin (COMPILER.md, update 6).
-    import hashlib
+    # Compiler, replay driver, all vendored inputs and the exact reduced
+    # test program must match before accepting a recorded fault report.
+    import hashlib,os
     h=hashlib.sha256()
     def add(data):
         h.update(len(data).to_bytes(8,'big'))
         h.update(data)
+    add(os.environ['K_PIN'].encode())
+    add(name.encode())
     add(Path(name).read_bytes())
-    add(Path('oracle/wasm.js').read_bytes())
-    add(Path(__file__).read_bytes().split(b'def assess(')[0])
+    for path in sorted(Path('vendor').rglob('*')):
+        if path.is_file() and path.suffix in ('.lsrk','.py','.rs','.h'):
+            add(path.as_posix().encode())
+            add(path.read_bytes())
+    drivers=['seed.py','mutants.py','wasm.js','owned.py']
+    if not name.startswith('state/'):
+        drivers+=['arm.py','edge.py','worker.py','schedule.py','fixture.py','audit.py']
+    for script in drivers:
+        add(script.encode())
+        add((Path('oracle')/script).read_bytes())
     with tempfile.TemporaryDirectory(dir=root) as d:
         work=Path(d)
         if name.startswith('state/'):
@@ -113,8 +122,10 @@ def fingerprint(root,name):
                 add(f.read_bytes())
     return h.hexdigest()
 
-def seeds(root,run,refresh=False):
+def seeds(root,run):
     import json,os
+    pin=os.environ['K_PIN']
+    assert 'git='+pin in run(os.environ['LASER'],'--version')
     published=Path('oracle/mutations.json')
     saved=json.loads(published.read_text()) if published.exists() else {}
     def sample(name):
@@ -122,22 +133,32 @@ def seeds(root,run,refresh=False):
         path.parent.mkdir(exist_ok=True)
         digest=fingerprint(root,name)
         record=saved.get(name,{})
-        reused=not refresh and record.get('sha256')==digest
+        checkpoint=root/'sweeps'/(digest+'.json')
+        if record.get('sha256')!=digest and checkpoint.exists():
+            record=json.loads(checkpoint.read_text())
+        reused=record.get('sha256')==digest and record.get('compiler')==pin
         if reused:
             print('Rechecking recorded kmutate output',name,record['compiler'],flush=True)
             path.write_text(record['report'])
         else:
-            print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
-                      '--seed','1','--out',path,allow_survivors=True),flush=True)
-            record=dict(sha256=digest,compiler=os.environ['K_PIN'],report=path.read_text())
+            report=run('kmutate',name,'--root','.', '--max','40','--jobs','1',
+                       '--fast','python3 -B oracle/seed.py fast '+name,
+                       '--run','python3 -B oracle/seed.py full '+name,
+                       '--seed','1','--out',path,allow_survivors=True)
+            print(report,flush=True)
+            assert '0 timed out' in report and 'fast command refused' in report
+            record=dict(sha256=digest,compiler=pin,report=path.read_text(),
+                        fast_refused=int(re.search(r'fast command refused (\d+)',report)[1]))
+            checkpoint.parent.mkdir(exist_ok=True)
+            checkpoint.write_text(json.dumps(record))
         return name,record,reused
     # Each job mutates an independent copy. The Cargo phase runs afterwards.
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         results=list(pool.map(sample,implementations()))
     summary={}
     for name,record,reused in results:
         counts=assess(root/(name+'.tsv'),name)
-        summary[name]=dict(counts,compiler=record['compiler'],sha256=record['sha256'],recorded=reused)
+        summary[name]=dict(counts,compiler=record['compiler'],sha256=record['sha256'],recorded=reused,fast_refused=record["fast_refused"])
     records={name:record for name,record,_ in results}
     (root/'mutations.json').write_text(json.dumps(records,indent=2)+'\n')
     return summary

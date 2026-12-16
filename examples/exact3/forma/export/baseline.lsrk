@@ -1,0 +1,64 @@
+// Inputs are exchange tapes. A failed parse carries a status followed by
+// its JSON diagnostic. Headerless candidates are unique by optional digest.
+fn forma_ex_digest(s: Slice[u8]) -> u32:
+	if s.read_u32_le(0)!=0: return 0
+	let h=forma_export_header(s)
+	return forma_ex_list(s:,at: forma_dt_get(s:,at: h,key: b"digest"),tag: 6)
+
+fn forma_ex_matches(a,b: Slice[u8],x,y: u32) -> bool:
+	if x==0 or y==0: return x==y
+	let n=forma_ex_end(s: a,at: x)-x-8
+	return n==forma_ex_end(s: b,at: y)-y-8 and a.eq_at(x+8,b.tail(y+8).take(n))
+
+fn forma_ex_keys(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let left=forma_ex_contexts(a)
+	let right=forma_ex_contexts(b)
+	if left==0 or right==0: return left==right
+	var x=forma_dt_first(s: a,group: left)
+	var y=forma_dt_first(s: b,group: right)
+	while x!=0 and y!=0:
+		if not forma_ex_matches(a:,b:,x:,y:): return false
+		x=forma_dt_advance(s: a,group: left,entry: forma_ex_end(s: a,at: x))
+		y=forma_dt_advance(s: b,group: right,entry: forma_ex_end(s: b,at: y))
+	return x==y
+
+// A one-based row selects kept exports in order, then fresh. Row zero
+// carries a refusal. Continue after an ambiguity to catch later bad JSON.
+@export_abi
+pub fn forma_export_baseline(s,rows: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let digest=forma_ex_digest(s)
+	var found: u32=0
+	var prior: u32=0
+	var ambiguous=false
+	var i: u32=0
+	var index: u32=0
+	let head=forma_write(edit dst:,pos: 0,v: 0)
+	while i<rows.len:
+		index+=1
+		let n=rows.read_u32_le(i)
+		i+=4
+		let b=rows.tail(i).take(n)
+		let d=forma_ex_digest(b)
+		if digest!=0:
+			if forma_ex_matches(a: s,b:,x: digest,y: d): return forma_write(edit dst:,pos: 0,v: index)
+		else:
+			if b.read_u32_le(0)!=0:
+				let p=forma_add(edit dst:,pos: head,s: b"a baseline: ")
+				return forma_add(edit dst:,pos: p,s: b.tail(4))
+			if forma_ex_keys(a: s,b:):
+				if found==0:
+					found=index
+					prior=i
+				else:
+					let a=rows.tail(prior)
+					if not forma_ex_matches(a:,b:,x: forma_ex_digest(a),y: d): ambiguous=true
+		i+=n
+	if digest!=0:
+		var p=forma_add(edit dst:,pos: head,s: b"no baseline for this export: it came from the design at digest ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(digest+8).take(forma_ex_end(s:,at: digest)-digest-8))
+		return forma_add(edit dst:,pos: p,s: b", which no kept export here and not the design as it is has; export again, and make the edits in that file")
+	if ambiguous: return forma_add(edit dst:,pos: head,s: b"no baseline for this export: its header is gone, and more than one export it could have come from is kept (the design changed since it was written); export again, and make the edits in that file")
+	if found==0: return forma_add(edit dst:,pos: head,s: b"no baseline for this export: its header is gone and no kept export, nor the design, has its contexts; export again")
+	return forma_write(edit dst:,pos: 0,v: found)

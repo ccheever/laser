@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+trees.lsrk	13	1	y==47	true	refused	10	if y==47: return 2
+trees.lsrk	16	1	dg_len(a)<n	false	refused	11	if dg_len(a)<n: return 0
+trees.lsrk	22	1	i<s.len	false	refused	10	while i<s.len:
+trees.lsrk	24	1	==	!=	refused	95	if width==0:
+trees.lsrk	28	1	normalize and s[i]==92	true	refused	12	if normalize and s[i]==92:
+trees.lsrk	28	1	normalize and s[i]==92	false	refused	12	if normalize and s[i]==92:
+trees.lsrk	28	1	and	or	refused	12	if normalize and s[i]==92:
+trees.lsrk	28	1	==	!=	refused	10	if normalize and s[i]==92:
+trees.lsrk	29	1	not	(removed)	refused	11	if not dg_byte(edit w:, edit dst:, x: 47): return false
+trees.lsrk	29	1	not dg_byte(edit w:, edit dst:, x: 47)	true	refused	12	if not dg_byte(edit w:, edit dst:, x: 47): return false
+trees.lsrk	47	1	!=	==	refused	12	while z!=0 and left<width:
+trees.lsrk	47	1	z!=0 and left<width	false	refused	11	while z!=0 and left<width:
+trees.lsrk	51	1	left!=0 or (right!=0 and z!=0)	false	refused	9	while left!=0 or (right!=0 and z!=0):
+trees.lsrk	51	1	!=	==	refused	10	while left!=0 or (right!=0 and z!=0):
+trees.lsrk	51	1	or	and	refused	9	while left!=0 or (right!=0 and z!=0):
+trees.lsrk	53	1	and	or	refused	11	if take and right!=0 and z!=0:
+trees.lsrk	53	1	take and right!=0 and z!=0	true	refused	11	if take and right!=0 and z!=0:
+trees.lsrk	53	1	!=	==	refused	10	if take and right!=0 and z!=0:
+trees.lsrk	54	1	==	!=	refused	11	take=dg_path_cmp(s:, a: t[a+1], z: t[z+1])==0
+trees.lsrk	77	1	r.i<s.len	false	refused	9	while r.i<s.len:
+trees.lsrk	80	1	r.bad	false	refused	12	if r.bad: return false
+trees.lsrk	82	1	==	!=	refused	11	if n==0: return false
+trees.lsrk	87	1	!=	==	refused	12	while head!=0:
+trees.lsrk	90	1	and	or	refused	10	if next!=0 and dg_cmp(b: s, a: path, z: t[next+1])==1: return false
+trees.lsrk	90	1	!=	==	refused	10	if next!=0 and dg_cmp(b: s, a: path, z: t[next+1])==1: return false
+trees.lsrk	93	1	not	(removed)	refused	9	if not dg_size(edit w:, edit dst:, n: 0): return false
+trees.lsrk	93	1	not dg_size(edit w:, edit dst:, n: 0)	true	refused	11	if not dg_size(edit w:, edit dst:, n: 0): return false
+trees.lsrk	94	1	not	(removed)	refused	12	if not dg_display_path(s: rest.take(dg_len(path)), normalize: not source, edit w:, edit dst:): return false
+trees.lsrk	94	1	false	true	refused	10	if not dg_display_path(s: rest.take(dg_len(path)), normalize: not source, edit w:, edit dst:): return false
+trees.lsrk	95	1	not dg_patch(edit w:, edit dst:, pos:)	false	refused	13	if not dg_patch(edit w:, edit dst:, pos:): return false
+trees.lsrk	98	1	not	(removed)	refused	9	return not w.full
+trees.lsrk	103	1	r.i<s.len	false	refused	11	while r.i<s.len:
+trees.lsrk	108	1	==	!=	refused	11	if path.len==0 or not dg_utf(path): return false
+trees.lsrk	108	1	not	(removed)	refused	11	if path.len==0 or not dg_utf(path): return false
+trees.lsrk	109	1	path[0]==46	false	refused	13	if path[0]==46: continue
+trees.lsrk	109	1	==	!=	refused	11	if path[0]==46: continue
+trees.lsrk	112	1	or	and	refused	11	if n==0 or t[n+13]!=0: return false
+trees.lsrk	112	1	n==0 or t[n+13]!=0	false	refused	10	if n==0 or t[n+13]!=0: return false
+trees.lsrk	115	1	!=	==	refused	10	while row!=0:
+trees.lsrk	116	1	t[row+13]==0	false	refused	10	if t[row+13]==0: return false

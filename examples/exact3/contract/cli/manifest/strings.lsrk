@@ -215,6 +215,8 @@ fn cli_mf_tables(t: Arena[CliMfNode], b: Slice[u8], base: Slice[u8], files: u32,
 	while file!=0:
 		if not cli_mf_table_read(t:, b:, file:, edit u:, edit data: data.as_mut_slice(), edit tables:, edit messages:, edit request:, edit rows:, batch:, edit detail:): return CLI_MF_FULL
 		if request!=0:
+			let entry=t.at(t.at(request).parent)
+			if entry.tag==1: return cli_mf_num(x: as_u64(entry.index), p: 0, edit d:)
 			return cli_mf_quote(s: b.tail(t.at(request).k).take(t.at(request).v-t.at(request).k), p: 0, edit d:)
 		file=t.at(file).next
 	var chosen=CLI_MF_FULL
@@ -286,6 +288,8 @@ fn cli_mf_strings_errors(t: Arena[CliMfNode], b: Slice[u8], u: Arena[CliMfNode],
 				n=cli_mf_put(s: b"\"", p: n, edit d:)
 				n=cli_mf_put(s: base, p: n, edit d:)
 				n=cli_mf_put(s: b".json\"", p: n, edit d:)
+			else if t.at(t.at(file).parent).tag==1:
+				n=cli_mf_num(x: as_u64(t.at(t.at(file).parent).index), p: n, edit d:)
 			else:
 				n=cli_mf_quote(s: name, p: n, edit d:)
 			n=cli_mf_put(s: b",", p: n, edit d:)
@@ -335,3 +339,40 @@ fn cli_strings_load_with_manifest(t: Arena[CliMfNode], b: Slice[u8], structured:
 	if declared==0: return cli_mf_tables(t:, b:, base: b"en", files:, structured:, edit d:)
 	return cli_mf_tables(t:, b:, base: b.tail(t.at(declared).v).take(t.at(declared).size), files:, structured:, edit d:)
 
+
+// A directory ordered by cli_manifest_directory can have two paths
+// with identical displays. Consume [display, reply] pairs in order,
+// retaining the tuple index as the path handle. Decoding stores the
+// display and value contiguously, as for object keys. Only the local
+// index is edited. No new key lookup uses the projected list.
+@export_abi
+pub fn cli_manifest_tables(s: Slice[u8], edit b: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var t: Arena[CliMfNode]=arena_new(0)
+	let parsed=cli_mf_parse(s:, edit t:, edit b:, edit d:)
+	if parsed!=0: return parsed
+	let files=cli_mf_get(t:, b:, obj: 1, key: b"files")
+	var list=t.at(files)
+	if list.tag==1:
+		var pair=list.first
+		var previous: u32=0
+		while pair!=0:
+			let entry=t.at(pair)
+			if entry.tag!=1 or entry.count!=2: return -2
+			let label=t.at(entry.first)
+			if label.tag!=6: return -2
+			var item=t.at(entry.last)
+			item.k=label.v
+			t[entry.last]=item
+			if previous==0:
+				list.first=entry.last
+			else:
+				var prior=t.at(previous)
+				prior.next=entry.last
+				t[previous]=prior
+			previous=entry.last
+			pair=entry.next
+		t[files]=list
+	let n=cli_strings_load_with_manifest(t:, b:, structured: true, edit d:)
+	if n==CLI_MF_FULL: return -1
+	return as_i64(n)

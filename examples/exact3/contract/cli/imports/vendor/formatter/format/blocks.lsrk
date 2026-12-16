@@ -1,0 +1,300 @@
+const CS_FMT_BODIES: Slice[u8]=b"style\x00theme\x00provide\x00chrome\x00decoration\x00keyframes\x00routes\x00when\x00if\x00elif\x00else\x00action\x00match\x00case\x00for\x00empty\x00component\x00source\x00api\x00test\x00always\x00after\x00never\x00task\x00sequence\x00collection\x00preview\x00assert\x00"
+const CS_FMT_CLAUSES: Slice[u8]=b"mutation\x00resource\x00tool\x00query\x00state\x00derive\x00atom\x00"
+const CS_FMT_MOTION: Slice[u8]=b"prefers-reduced-motion:reduce"
+
+fn cs_fmt_head(src: Slice[u8], a, b: u32) -> u32:
+  facets no_gc, fuel
+  var i=a
+  while i<b and cs_ident_byte(src[i]):
+    i+=1
+  return i
+
+fn cs_fmt_assignment(src: Slice[u8], l: CsFmtLine) -> bool:
+  facets no_gc, fuel
+  let a=l.a
+  let b=l.b
+  if a==b: return false
+  if src[a]==45:
+    let data=src.take(b)
+    return cs_vendor_attr_dashes(src: data, pos: a)>0
+  if not cs_alpha(src[a]) and src[a]!=95: return false
+  var i=a
+  while i<b and (cs_ident_byte(src[i]) or src[i]==46):
+    i+=1
+  if cs_fmt_in(src:, a:, b: i, words: b"let\x00state\x00derive\x00resource\x00send\x00write\x00"): return false
+  i=cs_fmt_left(src:, a: i, b:)
+  return i<b and src[i]==61 and (i+1==b or src[i+1]!=61)
+
+fn cs_fmt_clauses(src: Slice[u8], lines: Slice[u32], start, stop: u32) -> bool:
+  let first=cs_fmt_line(lines:, i: start)
+  let a=first.a
+  let b=cs_fmt_head(src:, a:, b: first.b)
+  let rest=cs_fmt_left(src:, a: b, b: first.b)
+  if cs_fmt_in(src:, a:, b:, words: CS_FMT_CLAUSES):
+    return rest<first.b and (cs_alpha(src[rest]) or src[rest]==95)
+  if cs_fmt_word(src:, a:, b:, word: b"next") and (rest==first.b or src[rest]!=34):
+    for j in start..<stop:
+      let l=cs_fmt_line(lines:, i: j)
+      if cs_fmt_find(src:, a: l.a, b: l.b, word: b"=>")<l.b: return true
+  return false
+
+fn cs_fmt_continued(src: Slice[u8], l, next: CsFmtLine) -> bool:
+  let a=l.a
+  let b=cs_fmt_head(src:, a:, b: l.b)
+  if cs_fmt_in(src:, a:, b:, words: CS_FMT_BODIES): return false
+  let end=cs_fmt_right(src:, a:, b: l.end)
+  if cs_fmt_in(src:, a:, b: end, words: b"view\x00view:\x00view {\x00") or src[a]==58 or cs_fmt_starts(src:, a:, b: end, word: b"&:"): return false
+  return cs_fmt_assignment(src:, l: next)
+
+fn cs_fmt_colon(src: Slice[u8], a, b: u32) -> bool:
+  if a==b or cs_fmt_starts(src:, a:, b:, word: b"/-"): return false
+  let c=src[b-1]
+  if c==58 or c==61 or c==123 or c==40 or c==91: return false
+  let ops=CS_CONTINUATION_OPERATORS
+  var p: u32=0
+  for j in 0..<ops.len:
+    if ops[j]==0:
+      let tail=ops.tail(p)
+      let op=tail.take(j-p)
+      if cs_fmt_ends(src:, a:, b:, word: op): return false
+      p=j+1
+  return true
+
+fn cs_fmt_update(src: Slice[u8], a, b: u32) -> bool:
+  if src[b-1]!=123: return false
+  let end=cs_fmt_right(src:, a:, b: b-1)
+  if not cs_fmt_ends(src:, a:, b: end, word: b"with"): return false
+  return end-a==4 or not cs_ident_byte(src[end-5])
+
+fn cs_fmt_motion(src: Slice[u8], a, b: u32) -> u32:
+  if not cs_fmt_starts(src:, a:, b:, word: b"@media"): return b
+  var i=cs_fmt_left(src:, a: a+6, b:)
+  if i==b or src[i]!=40: return b
+  let name=CS_FMT_MOTION
+  for j in 0..<name.len:
+    i=cs_fmt_left(src:, a: i+1, b:)
+    if i==b or name[j]!=src[i]: return b
+  i=cs_fmt_left(src:, a: i+1, b:)
+  if i==b or src[i]!=41: return b
+  return cs_fmt_left(src:, a: i+1, b:)
+
+fn cs_fmt_lead(edit dst: Slice[u8], n: u32, src: Slice[u8], a, b: u32, block: bool) -> u32:
+  var pos=n
+  var first=a
+  var last=b
+  if cs_fmt_starts(src:, a:, b:, word: b"else if "):
+    pos=cs_bytes(edit dst:, pos:, src: b"elif ")
+    first+=8
+  else if block and cs_fmt_starts(src:, a:, b:, word: b"case ") and cs_fmt_find(src:, a:, b:, word: b"=>")==b:
+    first=cs_fmt_left(src:, a: a+5, b:)
+    last=cs_fmt_strip(src:, a: first, b:, ch: 58)
+  return cs_fmt_write(edit dst:, n: pos, src:, a: first, b: last)
+
+fn cs_fmt_header(src: Slice[u8], l: CsFmtLine, a: u32, add, deeper: bool, scan: CsFmtScan, edit dst: Slice[u8], n: u32, edit stack: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let b=l.b
+  var pos=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: l.a)
+  let media=cs_fmt_motion(src:, a:, b:)
+  var open=scan.open
+  if media<b and src[media]==123 and src[b-1]==125: open=media
+  if open<b and open>a:
+    let head=cs_fmt_right(src:, a:, b: open)
+    let x=cs_fmt_left(src:, a: open+1, b: b-1)
+    let y=cs_fmt_right(src:, a: x, b: b-1)
+    if x<y and cs_fmt_find(src:, a:, b: head, word: b"match ")==head and not cs_fmt_starts(src:, a:, b: head, word: b"fn ") and not cs_fmt_ends(src:, a:, b: head, word: b" with") and not cs_fmt_word(src:, a:, b: head, word: b"with"):
+      if media==open:
+        pos=cs_bytes(edit dst:, pos:, src: b"when env.reducedMotion:")
+      else:
+        pos=cs_fmt_lead(edit dst:, n: pos, src:, a:, b: head, block: true)
+        pos=cs_bytes(edit dst:, pos:, src: b":")
+      pos=cs_fmt_comment(edit dst:, n: pos, src:, l:)
+      var i=x
+      while i<y:
+        var end=y
+        if media!=open:
+          let part=cs_fmt_scan(src:, a: i, b: y, split: true, edit stack:)
+          end=part.end
+          if end==CS_NONE: return CsResult(status: 0, value: CS_NONE)
+        let lo=cs_fmt_left(src:, a: i, b: end)
+        let hi=cs_fmt_right(src:, a: lo, b: end)
+        if lo<hi:
+          pos=cs_bytes(edit dst:, pos:, src: b"\n")
+          pos=cs_fmt_spaces(edit dst:, n: pos, width: l.indent+2)
+          pos=cs_fmt_write(edit dst:, n: pos, src:, a: lo, b: hi)
+        i=end+1
+      return CsResult(status: 0, value: pos)
+  var push: u32=0
+  let arm=deeper and cs_fmt_starts(src:, a:, b:, word: b"case ") and cs_fmt_find(src:, a:, b:, word: b"=>")==b
+  var colon=arm or add
+  var end=b
+  if src[b-1]==123 and scan.paren==0 and scan.bracket==0:
+    push=1
+    if cs_fmt_starts(src:, a:, b:, word: b"use ") or cs_fmt_starts(src:, a:, b:, word: b"type "):
+      push=2
+      colon=false
+    else:
+      end=cs_fmt_right(src:, a:, b: b-1)
+      colon=true
+  else if not colon and src[b-1]==59: end=cs_fmt_right(src:, a:, b: b-1)
+  if media==b-1 and src[media]==123:
+    pos=cs_bytes(edit dst:, pos:, src: b"when env.reducedMotion")
+  else: pos=cs_fmt_lead(edit dst:, n: pos, src:, a:, b: end, block: colon)
+  if colon: pos=cs_bytes(edit dst:, pos:, src: b":")
+  pos=cs_fmt_comment(edit dst:, n: pos, src:, l:)
+  return CsResult(status: push, value: pos)
+
+fn cs_fmt_depth(d: i32) -> i32:
+  if d<0: return 0
+  return d
+
+fn cs_fmt_keep(src: Slice[u8], a, b: u32, arrow: bool, edit stack: Slice[u32]) -> bool:
+  if cs_fmt_starts(src:, a:, b:, word: b"use ") or cs_fmt_starts(src:, a:, b:, word: b"type ") or cs_fmt_starts(src:, a:, b:, word: b"expect ") or cs_fmt_starts(src:, a:, b:, word: b"respond "): return true
+  if cs_fmt_find(src:, a:, b:, word: b"match ")<b and cs_fmt_find(src:, a:, b:, word: b"{")<b and cs_fmt_find(src:, a:, b:, word: b"}")<b: return true
+  if src[b-1]!=123: return false
+  if cs_fmt_update(src:, a:, b:) or cs_fmt_find(src:, a:, b:, word: b"= match ")<b or cs_fmt_find(src:, a:, b:, word: b"=> match ")<b: return true
+  if arrow:
+    let data=src.take(b)
+    var j=a
+    while j<b:
+      let t=cs_raw_next(src: data, start: j, line: 1, col: 1, index: false, edit stack:)
+      if t.kind==CS_NONE: return false
+      if cs_fmt_word(src:, a: j, b: t.end, word: b"match"): return true
+      j=t.end
+  return false
+
+// Brace entries are 1 for lowered blocks and 2 for retained expressions.
+// A control line is committed only after any nested header has succeeded.
+@export_abi
+pub fn cs_fmt_blocks(src: Slice[u8], edit dst: Slice[u8], edit marks: Slice[u32], edit lines: Slice[u32], edit stack: Slice[u32], edit braces: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let bad=CsResult(status: CS_NONE, value: 0)
+  if cs_invalid_utf8(src)!=CS_NONE: return bad
+  let total=cs_fmt_lines(src:, edit lines:, edit stack:)
+  if total==CS_NONE: return bad
+  var w=CsFmtWriter(used: 0, count: 0)
+  var depth: u32=0
+  var dp: i32=0
+  var db: i32=0
+  var start: u32=0
+  var i: u32=0
+  while i<total:
+    let l=cs_fmt_line(lines:, i:)
+    if w.used==CS_NONE or not cs_fmt_log(edit w:, edit marks:, old: l.start): return bad
+    var n=w.used
+    var a=l.a
+    let b=l.b
+    if a==b:
+      n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: l.end)
+      w.used=cs_bytes(edit dst:, pos: n, src: b"\n")
+      i+=1
+      continue
+    let keep=depth>0 and braces[depth-1]==2
+    let multi=(dp>0 or db>0) and not keep
+    if not multi:
+      start=i
+      if l.indent==0:
+        let shape=cs_fmt_starts(src:, a:, b:, word: b"shape ")
+        if shape or (cs_fmt_starts(src:, a:, b:, word: b"enum ") and cs_fmt_find(src:, a:, b:, word: b"=")==b):
+          let after=cs_fmt_decl(src:, lines:, i:, total:, shape:, edit w:, edit dst:, edit marks:)
+          if after==CS_NONE: return bad
+          if after>i:
+            i=after
+            continue
+    var j=i+1
+    var next=l
+    while j<total:
+      next=cs_fmt_line(lines:, i: j)
+      if next.a!=next.b: break
+      j+=1
+    let deeper=j<total and next.indent>l.indent
+    var rest=false
+    if not multi and src[a]==125:
+      let alone=b-a==1 or (b-a==2 and src[a+1]==44)
+      if alone:
+        let lowered=depth>0 and not keep
+        if depth>0: depth-=1
+        if not lowered:
+          n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: l.end)
+        else if l.comment<l.end:
+          n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: a)
+          n=cs_fmt_write(edit dst:, n:, src:, a: l.comment, b: l.end)
+        else:
+          i+=1
+          continue
+        w.used=cs_bytes(edit dst:, pos: n, src: b"\n")
+        i+=1
+        continue
+      if depth>0 and not keep:
+        depth-=1
+        rest=true
+        a=cs_fmt_left(src:, a: a+1, b:)
+    let scan=cs_fmt_scan(src:, a:, b:, split: false, edit stack:)
+    if scan.end==CS_NONE: return bad
+    var verbatim=false
+    var push: u32=0
+    let trailing=src[b-1]==123
+    if multi:
+      dp=cs_fmt_depth(dp+scan.paren)
+      db=cs_fmt_depth(db+scan.bracket)
+      verbatim=true
+      if dp==0 and db==0:
+        var end=b
+        if trailing:
+          if cs_fmt_update(src:, a:, b:): push=2
+          else:
+            push=1
+            verbatim=false
+            end=cs_fmt_right(src:, a:, b: b-1)
+        else if deeper and src[b-1]!=58 and src[b-1]!=61 and src[b-1]!=125 and not cs_fmt_clauses(src:, lines:, start:, stop: i+1) and not cs_fmt_continued(src:, l:, next:):
+          verbatim=false
+        if not verbatim:
+          n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: end)
+          n=cs_bytes(edit dst:, pos: n, src: b":")
+          n=cs_fmt_comment(edit dst:, n:, src:, l:)
+    else if not rest and (keep or cs_fmt_keep(src:, a:, b:, arrow: deeper and cs_fmt_find(src:, a: next.a, b: next.b, word: b"=>")<next.b, edit stack:)):
+      verbatim=true
+      let data=src.take(l.comment)
+      var k=l.start
+      while k<l.comment:
+        let t=cs_raw_next(src: data, start: k, line: 1, col: 1, index: false, edit stack:)
+        if t.kind==CS_NONE: return bad
+        let ch=src[k]
+        if ch==123:
+          if depth==braces.len: return bad
+          braces[depth]=2
+          depth+=1
+        if ch==125 and depth>0 and braces[depth-1]==2: depth-=1
+        if ch==40: dp+=1
+        if ch==41 and dp>0: dp-=1
+        if ch==91: db+=1
+        if ch==93 and db>0: db-=1
+        k=t.end
+    else if not rest and (scan.paren>0 or scan.bracket>0):
+      dp=cs_fmt_depth(dp+scan.paren)
+      db=cs_fmt_depth(db+scan.bracket)
+      n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: a)
+      n=cs_fmt_lead(edit dst:, n:, src:, a:, b:, block: false)
+      n=cs_fmt_comment(edit dst:, n:, src:, l:)
+    else if deeper and not trailing and cs_fmt_assignment(src:, l:):
+      verbatim=true
+    else:
+      let add=deeper and cs_fmt_colon(src:, a:, b:) and not cs_fmt_clauses(src:, lines:, start: i, stop: i+1) and not cs_fmt_continued(src:, l:, next:)
+      let r=cs_fmt_header(src:, l:, a:, add:, deeper:, scan:, edit dst:, n:, edit stack:)
+      push=r.status
+      n=r.value
+      if rest:
+        dp=cs_fmt_depth(dp+scan.paren)
+        db=cs_fmt_depth(db+scan.bracket)
+    if push!=0:
+      if depth==braces.len: return bad
+      braces[depth]=push
+      depth+=1
+    if verbatim: n=cs_fmt_write(edit dst:, n:, src:, a: l.start, b: l.end)
+    w.used=cs_bytes(edit dst:, pos: n, src: b"\n")
+    i+=1
+  return cs_fmt_finish(w:, end: src.len, edit marks:)
+
+@export_abi
+pub fn cs_fmt_authored_errors(src, middle, dst: Slice[u8], tokens, blocks: Slice[u32], edit spans: Slice[u32]) -> bool:
+  if not cs_fmt_restore(src: middle, dst:, marks: blocks, n: blocks.len/2, edit spans:): return false
+  return cs_fmt_restore(src:, dst: middle, marks: tokens, n: tokens.len/2, edit spans:)

@@ -63,9 +63,39 @@ consumer in one scratch workspace. Run both visitor tests and the image
 ABI test, then suppress each side of the session handoff separately.
 LEAD-NOTES.md describes archive discovery and pending group questions.
 
+### Fleet build
+
+Use `./check.sh build` from the Apple root. For each archive use the
+same staged K source as the native build. The fleet path takes the
+source assemblers for snapshot, gestures, motion, text and Canvas
+directly. [The archive inventory](oracle/group_stage.py) identifies all
+20 archives by group and relative path. Each build clears the previous
+archives and checks the complete manifest before joining. Update the
+inventory with any change to a group's outputs. The archives include
+eight owners. Compile the
+owners as K without requesting Rust bindings. Verify the published
+provider hashes in [provider-pins.json](oracle/provider-pins.json)
+when a dependency has moved since a group copied it. Mirror just
+that release in scratch. An unrecognized copy fails the build. The regular check
+builds and exercises those bindings.
+
+[The join](oracle/fleet.py) stages one root for native64 and wasm32.
+It preserves the public exports from motion and Tier-2 text, checks
+repeated provider bodies for equality, and rejects lost ABI exports or conflicting
+sibling contents. The frozen record module remains an import. Shared
+arena helpers stay private to the joined unit because Wasm cannot
+export arena loans. The 17 shared modules enter through the gesture
+owner, direct imports and the remaining staged definitions. The
+settings and Markdown providers supply implementation source only.
+Compile the root twice with `--release --lean`. The archive link checks
+native symbols without executing the result. Run the combined suite
+without arguments for smoke calls, test clients and Cargo comparisons.
+
 ## Ownership and interfaces in build order
 
-Needs in the TSV describes integration order. All writers can start now.
+Needs in the TSV describes integration order. The lead finished its seven
+paths. All eight open groups are ready. The staffed snapshot group
+superseded the lead’s earlier claim at the 9103dc16d5 merge.
 Use recorded dependency replies in isolated tests until a provider lands.
 A missing production operation needs a named local K implementation and
 a research note. Replace it on integration. Group boundaries below use
@@ -75,7 +105,7 @@ owns physical pointer conversion and individual platform calls.
 | Group | Rust lines | K entry points and startable work | Publisher and release |
 |---|---:|---|---|
 | lead | 805 | apple_links_create(deferred), apple_links_select(flags, action), apple_links_grid(bits), apple_revision_rows(array, last), apple_revision_loan(request, catalogue, edit loan), apple_identifier_visit and finish. Start with registry and reader vectors. | A constructor transfers one registry to session boot. Bits 0–9 select open, accessible, requests, account requests, lists, seek, router, transport, settings and row pairs. Grid bits zero mean absent. A cursor owns sorted slot records, name bytes and since. Emit removals before advancing the epoch. Its caller frees it. A revision transferred by take outlives the session and is released once by its reader. |
-| snapshot | 1,619 | apple_snapshot_apply(edit held, revision), apple_snapshot_visit_reorders, apple_snapshot_observe. Start with whole/change fixtures and the scene consumer. | AppleHeld owns scene, grid, roots, lazy order and all-node caches (ready bits 0 and 1), modals, entries and name/error storage. Publish after base validation. Invalidate derived caches on apply. Views expire on the next corresponding edit or free. |
+| snapshot | 1,619 | apple_snapshot_apply, apple_snapshot_install, apple_snapshot_list, apple_snapshot_visit, apple_snapshot_visit_reorders, apple_snapshot_render, apple_snapshot_observe, apple_snapshot_publish. Import AppleHeld and apple_shared_held_install from the staged declarations and revisions module. | AppleHeld owns scene, grid, roots, lazy order and all-node caches (ready bits 0 and 1), modals, entries and name/error storage. Publish after base validation. Invalidate derived caches on apply. Views expire on the next corresponding edit or free. |
 | gestures | 1,500 | apple_gesture_register_dsl, apple_gesture_step_pointer, apple_gesture_advance, apple_gesture_reorder_sync_snapshot. Begin with pointer and foreign visitor traces. | AppleGesture owns the motion engine, runtime, last events and two drain queues. Snapshot lends AppleReorderRow plus ID bytes during a visit. Detach cancels node work. Draining commits leaves haptics alone. Drop releases both and the runtime. |
 | text | 1,709 | apple_measure(edit request, runs), apple_boot_styled_inputs, apple_session_font_ref. Begin with offer conversion and label cache. | The window owns its cache and callback loan. AppleMeasure indexes runs and paragraph data. Width/height tags 0, 1, 2 mean definite, min, max. Publish finite AppleMetrics to cache only for eligible runs. Release font holds, stress corpus and cache with the window. |
 | canvas | 1,274 | apple_canvas_validate, apple_canvas_lower, apple_canvas_take, apple_canvas_apply_drawing. Start with command and word vectors. | AppleDrawing owns worker, replies, ordered retirements and pending acknowledgement. Keep the head on backpressure. Transfer a frame's scene, rows, commands and errors together. Free drops frame storage. Worker teardown releases wake exactly once. |
@@ -129,8 +159,11 @@ All 33 records in types.lsrk keep their original layouts. The added
 AppleMailbox record contains booleans and crosses modules by value or edit.
 The session controller and nested completion helpers specialize a named
 predicate and dispatch a stored choice with a private tagged sum.
-An adopted interface has a checked consumer. For the first two, both
-controller entry points now use the shared session request. The ledger
+An adopted interface has a checked consumer. Both controller entry
+points use the shared session request. Stage shared/revisions.lsrk, shared/hooks.lsrk and
+shared/reorder.lsrk beside types.lsrk and row.lsrk for snapshot. The production entry imports the
+installer directly. It commits the root prefix and clears both order
+caches only after scene acceptance. A refused delta keeps both views. The ledger
 retains only the remaining consumers, so adoption can coexist with waiting
 paths. Each root creates and budgets its own arenas and lends
 them to the imported operations. Keep data and row arenas paired.

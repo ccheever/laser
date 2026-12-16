@@ -46,22 +46,71 @@ fn ah_media_published(tag: u32,x,want: Slice[u8],edit store: Slice[u8]) -> bool:
 		if store[i]!=want[start+i]: return false
 	return true
 
+fn ah_media_href(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var bank: FixedArray[u64,6]=fixed_new()
+	let n=as_u32(want[0])
+	let session=x.read_u64_le(0)
+	let ticket=x.read_u64_le(8)
+	let node=x.read_u32_le(16)
+	let generation=x.read_u32_le(24)
+	let dialogs=x[40]!=0
+	var op: u32=0
+	var reply: u64=0
+	for i in 0..<n+1:
+		op=ah_transforms_press_or_external_href(edit bank:bank.as_mut_slice(),session:,ticket:,node:,generation:,op:,dialogs:,status:0,reply:,epoch:x.read_u64_le(64))
+		if op!=as_u32(want[i+1]): return false
+		if i<n:
+			if op==0 or op>5: return false
+			var offset=op+5
+			if op>2: offset+=1
+			reply=x.read_u64_le(offset*8)
+	if op==0: return want.len==n+2
+	if op!=6: return false
+	let dest=x.tail(96)
+	return want.len-n-2==dest.len and want.eq_at(n+2,dest)
+
 fn ah_media_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
-	if tag==8:
-		return ah_transforms_press_or_external_href(fenced:x[0]!=0,stale:x[1]!=0,blocked:x[2]!=0,outcome:as_u32(x[3]))==as_u32(want[0])
+	if tag==8: return ah_media_href(x:,want:)
 	if tag<=3: return ah_media_decoded(tag:,x:,want:)
 	if tag==4: return ah_media_icon(x:,want:,edit store:)
 	return ah_media_published(tag:,x:,want:,edit store:)
 
+fn ah_href_step(edit bank: Slice[u64],op: u32,answer: u64) -> u32:
+	return ah_transforms_press_or_external_href(edit bank:,session:19,ticket:31,node:9,generation:7,op:,dialogs:false,status:0,reply:answer,epoch:0xffffffffffffffff)
+
 @export_abi
 pub fn test_ah_href_actions() -> bool:
-	for i in 0..<8:
-		let action=ah_transforms_press_or_external_href(fenced:(i&1)!=0,stale:(i&2)!=0,blocked:(i&4)!=0,outcome:0)
-		if (action==1)!=(i==0): return false
-	if ah_transforms_press_or_external_href(fenced:false,stale:false,blocked:false,outcome:1)!=2: return false
-	if ah_transforms_press_or_external_href(fenced:false,stale:false,blocked:false,outcome:2)!=0: return false
-	return ah_transforms_press_or_external_href(fenced:false,stale:false,blocked:false,outcome:3)==3
+	var bank: FixedArray[u64,6]=fixed_new()
+	if ah_href_step(edit bank:bank.as_mut_slice().take_mut(5),op:0,answer:0)!=8: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:1,answer:0)!=7: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:0,answer:0)!=1: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:0,answer:0)!=7: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:1,answer:0)!=2: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:2,answer:0xffffffffffffffff)!=4: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:4,answer:3)!=5: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:5,answer:0)!=0: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:6,answer:1)!=7: return false
+	return ah_href_step(edit bank:bank.as_mut_slice(),op:5,answer:1)==7
+
+@export_abi
+pub fn test_ah_href_stale() -> bool:
+	var bank: FixedArray[u64,6]=fixed_new()
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:0,answer:0)!=1: return false
+	for i in 1..<5:
+		let saved=bank[i]
+		bank[i]=saved+1
+		if ah_href_step(edit bank:bank.as_mut_slice(),op:1,answer:0)!=7: return false
+		bank[i]=saved
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:2,answer:0)!=7: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:1,answer:1)!=0: return false
+	if ah_href_step(edit bank:bank.as_mut_slice(),op:1,answer:0)!=7: return false
+	var other: FixedArray[u64,6]=fixed_new()
+	if ah_href_step(edit bank:other.as_mut_slice(),op:0,answer:0)!=1: return false
+	let canceled=ah_transforms_press_or_external_href(edit bank:other.as_mut_slice(),session:19,ticket:31,node:9,generation:7,op:1,dialogs:false,status:5,reply:0,epoch:0)
+	if canceled!=0: return false
+	return ah_href_step(edit bank:other.as_mut_slice(),op:1,answer:0)==7
 
 @export_abi
 pub fn test_ah_tail_loans() -> bool:
@@ -259,6 +308,80 @@ pub fn test_ah_svg_site_sort() -> bool:
 	rows[9]=1
 	ah_svg_sort(x:rows.as_slice(),edit work:work.as_mut_slice(),at:0,n:5)
 	return work[0]==4 and work[1]==1 and work[2]==3 and work[3]==2 and work[4]==0
+
+@export_abi
+pub fn test_ah_media_sizes() -> bool:
+	if ah_media_reserve(tag:0,n:1,edges:0)!=0: return false
+	if ah_media_reserve(tag:1,n:0xffffffff,edges:0)!=2147483650: return false
+	if ah_media_reserve(tag:2,n:3,edges:4)!=17: return false
+	if ah_media_reserve(tag:2,n:1073741823,edges:2)!=0xffffffff: return false
+	if ah_media_reserve(tag:2,n:1073741823,edges:3)!=0: return false
+	if ah_media_reserve(tag:3,n:0,edges:0)!=128: return false
+	if ah_media_reserve(tag:4,n:0,edges:0)!=1024: return false
+	if ah_media_reserve(tag:4,n:0x7fffffff,edges:0)!=0xfffffffe: return false
+	if ah_media_reserve(tag:3,n:0x80000000,edges:0)!=0xffffffff: return false
+	if ah_media_reserve(tag:3,n:0xffffffff,edges:0)!=0: return false
+	return ah_media_reserve(tag:5,n:2,edges:0)==0
+
+@export_abi
+pub fn test_ah_media_admit() -> bool:
+	facets fuel
+	var x: FixedArray[u32,32]=fixed_new()
+	var work: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,27]=fixed_new()
+	x[6]=1
+	x[10]=1
+	x[19]=1
+	x[23]=1
+	x[31]=255
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"\xff",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=SC_NONE: return false
+	for i in 0..<5:
+		var j=i
+		if i==3: j=14
+		if i==4: j=19
+		x[j]=2
+		if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=SC_NONE: return false
+		x[j]=1
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=27: return false
+	x[31]=256
+	return ah_video_encode_video_tail(x:x.as_slice(),src:b"a",edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_ah_media_repaint() -> bool:
+	facets fuel
+	var x: FixedArray[u32,33]=fixed_new()
+	var work: FixedArray[u32,5]=fixed_new()
+	var frame: FixedArray[u8,47]=fixed_new()
+	x[6]=1
+	x[7]=1
+	x[10]=1
+	x[19]=1
+	x[32]=1
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:frame.as_mut_slice())!=0: return false
+	if work[0]!=1: return false
+	x[32]=2
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:frame.as_mut_slice())!=47: return false
+	if work[0]!=3: return false
+	if ah_video_encode_video_tail(x:x.as_slice(),src:b"",edit work:work.as_mut_slice(),edit dst:frame.as_mut_slice())!=0: return false
+	return work[0]==1
+
+@export_abi
+pub fn test_ah_media_two_roots() -> bool:
+	facets fuel
+	var x: FixedArray[u32,52]=fixed_new()
+	var work: FixedArray[u32,9]=fixed_new()
+	var frame: FixedArray[u8,81]=fixed_new()
+	x[0]=1
+	x[6]=2
+	x[10]=2
+	x[19]=1
+	x[37]=1
+	x[48]=1
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:frame.as_mut_slice())!=SC_NONE: return false
+	x[30]=1
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:frame.as_mut_slice().take_mut(46))!=SC_SHORT: return false
+	if ah_vectors_encode_vector_tail(x:x.as_slice(),edit work:work.as_mut_slice(),edit dst:frame.as_mut_slice())!=81: return false
+	return frame[9]==2 and frame[13]==0 and frame[47]==1
 
 // Symbol loan checks
 @export_abi

@@ -13,9 +13,39 @@ sys.path.insert(0, str(root / "oracle"))
 from adapter import overlay
 import compiler_guard
 import tier_overlay
+import compile_overlay
+import wrapper_overlay
+import resident_overlay
+import handover_overlay
+import cargo_rows_overlay
+import runtime_overlay
+import metadata_overlay
+import host_build_overlay
+import publisher_overlay
+import destinations_overlay
+import select_overlay
+import watch_overlay
+import home_overlay
+import chain_overlay
+import read_overlay
 
 entries = {
     **tier_overlay.entries,
+    **compile_overlay.entries,
+    **wrapper_overlay.entries,
+    **resident_overlay.entries,
+    **handover_overlay.entries,
+    **cargo_rows_overlay.entries,
+    **runtime_overlay.entries,
+    **metadata_overlay.entries,
+    **host_build_overlay.entries,
+    **publisher_overlay.entries,
+    **destinations_overlay.entries,
+    **select_overlay.entries,
+    **watch_overlay.entries,
+    **home_overlay.entries,
+    **chain_overlay.entries,
+    **read_overlay.entries,
     "configuration": ("cargo_configuration", "device_inputs_tests.rs", "cargo_configuration_records_name_discovered_files"),
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
@@ -36,8 +66,85 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=tier_overlay.install(target.read_text(),adapters,probes)
+    if set(kinds).intersection(read_overlay.entries):
+        assert set(read_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=read_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(chain_overlay.entries):
+        assert set(chain_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=chain_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(home_overlay.entries):
+        assert set(home_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=home_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(watch_overlay.entries):
+        assert set(watch_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=watch_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(select_overlay.entries):
+        assert set(select_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=select_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+        target=build/"catalogue_inputs.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=select_overlay.keys(target.read_text(),probes)
+    if set(kinds).intersection(destinations_overlay.entries):
+        assert set(destinations_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=destinations_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(publisher_overlay.entries):
+        assert set(publisher_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=publisher_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+        publisher_overlay.providers(changed,build,original,adapters)
+    if set(kinds).intersection(host_build_overlay.entries):
+        assert set(host_build_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=host_build_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(metadata_overlay.entries):
+        assert set(metadata_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=metadata_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(runtime_overlay.entries):
+        assert set(runtime_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=runtime_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(cargo_rows_overlay.entries):
+        assert set(cargo_rows_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=cargo_rows_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(handover_overlay.entries):
+        assert set(handover_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=handover_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if "resident" in kinds:
+        assert {"wrapper","configuration","fresh"} <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=resident_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(wrapper_overlay.entries):
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=wrapper_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if "host_build" in kinds or "publisher" in kinds or "select" in kinds or set(kinds).intersection(compile_overlay.entries) or set(kinds).intersection(wrapper_overlay.entries):
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in destinations_overlay.entries or kind in publisher_overlay.entries or kind in host_build_overlay.entries or kind in metadata_overlay.entries or kind in runtime_overlay.entries or kind in cargo_rows_overlay.entries or kind in handover_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
@@ -179,6 +286,25 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
     records = [json.loads(line) for line in output.stdout.splitlines()]
     binary, = [r["executable"] for r in records if r.get("executable") and r["profile"]["test"]]
     results = {}
+    device = {}
+    if "select" in kinds:
+        # The linked test binary stays on the workspace compiler. The
+        # test asks rustc to locate device libraries at run time.
+        device["binary_compiler"]=subprocess.check_output(["rustc","--version"],cwd=overlay.tool,env=env,text=True).strip()
+        toolchain=env.get("AT_CATALOGUE_DEVICE_TOOLCHAIN")
+        runtime={**env,"RUSTUP_TOOLCHAIN":toolchain} if toolchain else env
+        device["runtime_compiler"]=subprocess.check_output(["rustc","--version"],cwd=overlay.tool,env=runtime,text=True).strip()
+        if toolchain and probes:
+            for suffix, switches in [("k",{}),("stock",{"AT_RETURN_RUST_load_recipes":"1"})]:
+                child=subprocess.run([binary,"--test-threads=1","--ignored",select_overlay.case],cwd=overlay.tool,
+                                     env={**env,**switches},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                (folder/("device-pin-"+suffix+".log")).write_text(child.stdout)
+                device[suffix+"_exit"]=child.returncode
+                if child.returncode:
+                    assert child.returncode==101 and "read Rust libraries for aarch64-apple-ios" in child.stdout and "No such file or directory" in child.stdout, child.stdout[-1400:]
+                    device[suffix+"_error"]=next(x for x in child.stdout.splitlines() if "read Rust libraries for" in x)
+            assert device["k_exit"]==device["stock_exit"]
+
     for kind in kinds:
         name, test, case = entries[kind]
         original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build" / test
@@ -187,7 +313,10 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
             switches = dict(faults)
             if fallback:
                 switches["AT_RETURN_RUST_" + name] = "1"
-            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env={**env, **switches},
+            if kind=="select" and toolchain:
+                switches["RUSTUP_TOOLCHAIN"]=toolchain
+            opts = ["--ignored"] if kind=="select" else []
+            proc = subprocess.run([binary, "--test-threads=1", *opts, case], cwd=overlay.tool, env={**env, **switches},
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             (folder / (label + ".log")).write_text(proc.stdout)
             if not faults or fallback:
@@ -200,7 +329,9 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
                     for op in ("SKIP", "REPLACE")]
         baseline = run(kind, {})
         if not probes:
-            results[name] = dict(test=test,case=case,sha256=hashlib.sha256(original.read_bytes()).hexdigest(),exit=baseline)
+            result_key = "ReadFiles::read" if kind=="cfg_read" and "routing" in kinds else name
+            assert result_key not in results, (kind,result_key)
+            results[result_key] = dict(test=test,case=case,sha256=hashlib.sha256(original.read_bytes()).hexdigest(),exit=baseline)
             continue
         refused = {c: run(c, {c: "1"}) for c in controls}
         stock = run(kind + "-rust", {}, fallback=True)
@@ -208,12 +339,34 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
         assert stock == baseline and all(substitutions[c] != refused[c] for c in controls)
         results[name] = dict(test=test, case=case, sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
                              exit=baseline, controls=refused, calls_then_returns_rust=substitutions)
+    if not probes and "resident" in kinds:
+        for case in resident_overlay.more:
+            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            (folder / (case+".log")).write_text(proc.stdout)
+            assert proc.returncode == 0 and "1 passed; 0 failed" in proc.stdout and case in proc.stdout, proc.stdout[-1200:]
+            results[case] = dict(test="device_inputs_tests.rs",case=case,exit=proc.returncode,
+                                 sha256=results["compile_resident_with"]["sha256"])
+    if not probes and "compile" in kinds:
+        case = "catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp"
+        proc = subprocess.run([binary, "--test-threads=1", "--ignored", case], cwd=overlay.tool, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        (folder / "stale-mtime.log").write_text(proc.stdout)
+        assert proc.returncode == 0 and "1 passed; 0 failed" in proc.stdout and case in proc.stdout, proc.stdout[-1200:]
+        results["stale_mtime"] = dict(test="catalogue_tests.rs",case=case,exit=proc.returncode,
+                                      sha256=results["compile_archive"]["sha256"])
     compiler_guard.verify(pin)
     stats = dict(**pin, graph=info["joined"]["sha256"], results=results)
+    if device: stats["device_runtime"]=device
     if not probes:
         source = (overlay.tool / "src/build/catalogue_audit.rs").read_bytes()
         assert b"at_stock_" not in source and b"at_audit_plan(" in source
         stats["audit_adapter_sha256"] = hashlib.sha256(source).hexdigest()
+        if "handover" in kinds:
+            import catalogue_bodies
+            stats["catalogue_bodies"] = catalogue_bodies.verify(
+                (Path(os.environ["RUST_TREE"])/"apple/tool/src/build/catalogue.rs").read_text(),
+                (overlay.tool/"src/build/catalogue.rs").read_text())
     (folder / "provider-check.json").write_text(json.dumps(stats, indent=2) + "\n")
     print(results, flush=True)
 

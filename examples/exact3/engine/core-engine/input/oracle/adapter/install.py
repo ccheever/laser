@@ -118,7 +118,7 @@ def inputs(text):
         let scene=self.view.scene.snapshot();
         let item=scene.item(target.node);
         input_k::ce_live_alert_target(item.is_some(),target.generation,item.map_or(0,|i|i.node.generation)).unwrap()''')
-    return routes.commit(routes.patch(text,body,span,part),body,span,part).replace('exact_scene::parse_reorder_drop_payload(value)','ce_reorder_parse(value)')+'\n'+part('local')
+    return routes.commit(routes.patch(text,body,span,part),body,span,part).replace('exact_scene::parse_reorder_drop_payload(value)','ce_reorder_parse(value)')+'\n'+part('local')+'\n'+P('../fields/oracle/adapter/zero.rs').read_text()
 
 def install(rust,tree,abi):
     if not tree.is_dir():
@@ -208,21 +208,21 @@ def reorder(text):
 
 def scroll(text):
     text=text.replace('self.recorded()', 'self.log.next_index()')
-    text=span(text,'            let mut leaving = Vec::new();','            if !leaving.is_empty()', """
-            let key=|s:exact_core::SlotId|(u64::from(s.generation)<<32)|u64::from(s.slot);
-            let held:Vec<_>=self.view.covered_headers.iter().copied().map(key).collect();
-            let mut sorted=vec![0;3+held.len()];
-            assert!(input_k::ce_input_coverage(&[],&held,&mut sorted).unwrap());
-            let mut slots=Vec::new();
-            let mut cur=Some(id);
-            while let Some(slot)=cur{
-                slots.push(slot);
-                cur=reader.get(slot).and_then(|n|n.layout).and_then(|l|l.parent);
+    # PublicationState.covered_headers: K tests and erases each leaving header.
+    text=span(text,'        if !self.view.covered_headers.is_empty() {','        let session = self.session.as_ref().ok_or(Verdict::Ended)?;', """        if self.view.covered_headers.walk() {
+            let mut path = Vec::new();
+            let mut cur = Some(id);
+            while let Some(slot) = cur {
+                path.push(slot);
+                cur = reader.get(slot).and_then(|n| n.layout).and_then(|l| l.parent);
             }
-            let path:Vec<_>=slots.iter().copied().map(key).collect();
-            let mut found=vec![0;path.len()];
-            let n=input_k::ce_input_covered_path(&sorted[3..],&path,&mut found).unwrap();
-            let leaving:Vec<_>=found[..n as usize].iter().map(|&i|slots[i as usize]).collect();""")
+            let leaving = self.view.covered_headers.leave(&path);
+            if !leaving.is_empty() {
+                if let Some(session) = self.session.as_mut() {
+                    let _ = session.set_covered_headers(&leaving, &[]);
+                }
+            }
+        }""")
     text=body(text,'list_placement','''
         let session=self.session.as_ref();
         let id=session.and_then(|s|self.view.numbers.resolve(&s.reader(),node));

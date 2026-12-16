@@ -657,3 +657,15 @@ pub fn test_svg_xml_entity_range() -> bool:
 	// A later digit would overflow the accumulator without the early guard.
 	if svg_entity(b"#4294967361")!=SVG_NONE: return false
 	return svg_entity(b"#x100000041")==SVG_NONE
+
+// Compare the value before the style provider can round a decimal to f32.
+fn svg_audit_case(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,48]=fixed_new()
+	if svg_xml(s:,mode: 0,limit: 1048576,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	if meta[0]<18 or rows[12]!=4: return false
+	let name=s.tail(rows[14]).take(rows[15]-rows[14])
+	let value=dst.as_slice().tail(rows[16]).take(rows[17]-rows[16])
+	return svg_value_case(name:,value:,parent: 0,want:)

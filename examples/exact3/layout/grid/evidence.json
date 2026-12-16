@@ -4,6 +4,8 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
+    "$LASER build $WORK/grid.lsrk --release --lean --json --static-lib $WORK/libgrid.a",
+    "$LASER build $WORK/grid.lsrk --release --lean --json --target=wasm32 -o $WORK/grid.wasm",
     "$LASER test $WORK/records.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $WORK/records.lsrk --target=wasm32 --lean --release -o $WORK/records.wasm",
     "node oracle/imports.js $WORK/records.wasm",
@@ -99,7 +101,11 @@
       "layout/grid/src/oof.rs",
       "layout/grid/src/lib.rs"
     ],
-    "partial": {},
+    "partial": {
+      "layout/grid/src/sizing.rs": [
+        "Fourth audit F1-F6 fixed (AUDIT-RESPONSE.md); recorded partial by the coordinator. Remainder: a reversed contribution span is refused at the contribution where Rust files it and panics some calls later; panics other than integer overflow carry the adapter's message instead of Rust's; the adapter's AxisSizing has no tracks or gap field (K queries answer for them); an axis holds at most 2147483646 tracks; the place adapter's covered_line drops the coverage reply code and the sizing adapter re-encodes it; macOS arm64 not run"
+      ]
+    },
     "lanes_cases": [
       "two_column_masonry_waterfall_and_budget_1_parity",
       "flow_tolerance_and_forward_cursor_tie_breaking",
@@ -141,6 +147,28 @@
     "residual": 169,
     "owner": "GdNames",
     "source_sha256": "da4470d21da34877f1efdeda0e08c11d986438232cfaf119a6e45caf21715fd6"
+  },
+  "build_targets": {
+    "sha256": "6fc52a40ae77e2c8fe95f32200ae9f4d0b55bb840aa688789efd16e92c85cb6d",
+    "owners": [
+      "GdNames",
+      "GdTrackSession",
+      "GdPlacementCells",
+      "GdSizing",
+      "GdWaterfall",
+      "GdHolds",
+      "GdBaselineMap"
+    ],
+    "native": {
+      "approved": 4122,
+      "residual": 2205,
+      "bytes": 138336
+    },
+    "wasm32": {
+      "approved": 4122,
+      "residual": 2205,
+      "bytes": 122435
+    }
   },
   "schema": {
     "records": 30,
@@ -214,9 +242,9 @@
       "frame/control.lsrk",
       "frame/slots.lsrk"
     ],
-    "approved": 3970,
-    "residual": 2140,
-    "sha256": "88466a6ca38b0f9d1c7188beeadf0fb0b80459c8c56e684f0a92af9515cbe62f"
+    "approved": 3981,
+    "residual": 2143,
+    "sha256": "52307f3480c8d31e62e46625b093de1fb588b9527b494b2461a3b97b40258d93"
   },
   "providers": {
     "tracks": {
@@ -230,9 +258,9 @@
       "sha256": "38705bd95724f84d60c6fee1ca6811c1f4b6cfc628c939b26ac32872001379c4"
     },
     "sizing": {
-      "approved": 393,
-      "residual": 154,
-      "sha256": "2fc68a093c897c3b14029c6aab28d879756e400f9784c146fe94a99774dcadee"
+      "approved": 408,
+      "residual": 159,
+      "sha256": "8a068306a63c1bace8709bc48bcc7949975dc54b68577215353651aac1ab1775"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -784,7 +812,7 @@
         }
       },
       "rung2": {
-        "tests": 472,
+        "tests": 488,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -794,27 +822,27 @@
           [
             "v.start>=first",
             "v.start>first",
-            25
+            1
           ],
           [
             "x!=y",
             "x==y",
-            24
+            1
           ],
           [
             "axis.tracks==0",
             "axis.tracks==1",
-            15
+            1
           ],
           [
             "axis.maximum!=2147483647",
             "axis.maximum==2147483647",
-            6
+            1
           ],
           [
             "if gap<0",
             "if gap>0",
-            37
+            1
           ],
           [
             "breadth<64",
@@ -839,37 +867,37 @@
           [
             "if not valid:",
             "if valid:",
-            49
+            1
           ],
           [
             "plan.expanded/tracks",
             "plan.expanded",
-            31
+            1
           ],
           [
             "if not fit:",
             "if fit:",
-            54
+            1
           ],
           [
             "i=i-as_i64(plan.expanded)",
             "i=i",
-            29
+            1
           ],
           [
             "high-low>as_i64(maximum)",
             "high-low>=as_i64(maximum)",
-            8
+            1
           ],
           [
             "if end>high: high=end",
             "if end<high: high=end",
-            13
+            1
           ],
           [
             "if first<low: low=first",
             "if first>low: low=first",
-            3
+            1
           ],
           [
             "start>GD_COORD_MAX-span",
@@ -884,82 +912,82 @@
           [
             "if v.left or v.right: definite=1",
             "if v.left and v.right: definite=1",
-            25
+            1
           ],
           [
             "s.auto_group and s.locked",
             "s.auto_group or s.locked",
-            48
+            1
           ],
           [
             "if p.x==p.col+i:",
             "if p.x>p.col+i:",
-            14
+            1
           ],
           [
             "if group!=0: store.wide+=1",
             "if group==0: store.wide+=1",
-            144
+            1
           ],
           [
             "\t\t\tif i.tag==3: return 2",
             "\t\t\tif i.tag==3: return 1",
-            41
+            1
           ],
           [
             "\t\t\tif b.tag==3: return 2",
             "\t\t\tif b.tag==3: return 1",
-            13
+            1
           ],
           [
             "const GD_CELLS_PER_CHARGE: u32=64",
             "const GD_CELLS_PER_CHARGE: u32=63",
-            25
+            1
           ],
           [
             "a.order==b.order and a.id<b.id",
             "a.order==b.order and a.id>b.id",
-            34
+            1
           ],
           [
             "negative=top.order<0",
             "negative=top.order>0",
-            25
+            1
           ],
           [
             "if data[4]==1 or data[4]==2:",
             "if data[4]==1 and data[4]==2:",
-            44
+            1
           ],
           [
             "if b.last>as_i64(s.maximum): return 2",
             "if b.last>=as_i64(s.maximum): return 2",
-            2
+            1
           ],
           [
             "if s.head1==0 and s.head2==0:",
             "if s.head1==0 or s.head2==0:",
-            5
+            1
           ],
           [
             "if at<minor: major+=1",
             "if at<=minor: major+=1",
-            2
+            1
           ],
           [
             "s.lock_row+=1",
             "s.lock_row+=2",
-            22
+            1
           ],
           [
             "v.minor+=minor",
             "v.minor-=minor",
-            44
+            1
           ],
           [
             "minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)",
             "minor+=1",
-            2
+            1
           ],
           [
             "if s.cursors==0:",
@@ -969,7 +997,27 @@
           [
             "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false",
             "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
-            2
+            1
+          ],
+          [
+            "for n in 0..<GD_CELLS_PER_CHARGE:",
+            "for n in 0..<GD_CELLS_PER_CHARGE-1:",
+            1
+          ],
+          [
+            "for n in 0..<GD_CELLS_PER_CHARGE:",
+            "for n in 0..<GD_CELLS_PER_CHARGE+1:",
+            1
+          ],
+          [
+            "\tif high.tag==3: return 2",
+            "\tif high.tag==4: return 2",
+            1
+          ],
+          [
+            "else if not s.column and i.last>s.auto_span:",
+            "else if s.column and i.last>s.auto_span:",
+            1
           ]
         ]
       },
@@ -990,9 +1038,9 @@
         }
       },
       "wasm": 227,
-      "owner_cycles": 243,
+      "owner_cycles": 258,
       "targets": {
-        "arena_tests": 472
+        "arena_tests": 488
       },
       "fixtures": {
         "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -1007,11 +1055,11 @@
           "printenv K_PIN",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-          "rustc $CARGO_TARGET_DIR/grid-place-_tuanb1g/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+          "rustc $CARGO_TARGET_DIR/grid-place-w7aqilj2/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
           "$WORK/boundaries",
           "$LASER test $WORK/stock.lsrk --json --native-timeout-ms 3600000",
           "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-          "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+          "node oracle/stock/wasm.js $WORK/stock.wasm 594",
           "$LASER test $WORK/audit.lsrk --json --native-timeout-ms 3600000"
         ],
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -1041,7 +1089,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 6433.533,
+          "elapsed_ms": 6808.694,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1480,7 +1528,7 @@
             }
           ]
         },
-        "wasm": 578,
+        "wasm": 594,
         "audit_controls": {
           "A7": {
             "domain": "K presence flag only",
@@ -1502,10 +1550,10 @@
       },
       "adapter": {
         "cases": 59,
+        "entries": 26,
+        "refused": 26,
         "zero_delta_refused": true,
         "skipped_calls_refused": [
-          "gd_repeat_host_count",
-          "gd_repeat_oversize",
           "gd_absolute_edges",
           "gd_in_flow_pair",
           "gd_extent_after",
@@ -1518,16 +1566,18 @@
           "gd_repeat_plan_count",
           "gd_repeat_plan_fit_range",
           "gd_repeat_plan_track",
+          "gd_repeat_host_count",
+          "gd_repeat_oversize",
           "create",
           "destroy",
-          "clear_step",
-          "init",
           "advance",
+          "clear_step",
+          "coverage",
+          "init",
           "item",
           "positioned",
-          "coverage",
-          "set",
-          "scan"
+          "scan",
+          "set"
         ],
         "retirement_skips_refused": [
           "retire",
@@ -1538,8 +1588,8 @@
           "printenv K_PIN",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-          "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-_tuanb1g/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-          "rustc $CARGO_TARGET_DIR/grid-place-_tuanb1g/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+          "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-w7aqilj2/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+          "rustc $CARGO_TARGET_DIR/grid-place-w7aqilj2/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
           "$WORK/calls",
           "$WORK/calls",
           "$WORK/calls",
@@ -1586,7 +1636,7 @@
         ],
         "rung3": null,
         "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
-        "owner_cycles": 243,
+        "owner_cycles": 258,
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "prefixes": [
           "dense=false, prefixes=225, mismatches=0, max=90",
@@ -1620,8 +1670,8 @@
         ]
       },
       "supplemental": {
-        "phase_sequences": 69,
-        "steps": 5492
+        "phase_sequences": 84,
+        "steps": 9798
       },
       "command": "cd place && bash ./check.sh",
       "staged": false
@@ -1631,18 +1681,18 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 393,
-        "residual": 154,
-        "source_sha256": "756a1b55ae0804bce48820e1ed7eeca1349baa59628f3381fd498e31ddfb634e",
+        "approved": 408,
+        "residual": 159,
+        "source_sha256": "d203ec30b923ae41b9308a46adcbb3cc4f5ffee3b4b1cb70c67095729b0a2a86",
         "owner": "GdSizing",
         "layout_join": {
-          "approved": 636,
-          "residual": 192,
-          "source_sha256": "9fc32fbdd0e8c222deb174f139771ae2ac211ec1d3a74777af706a9b965b421e"
+          "approved": 647,
+          "residual": 195,
+          "source_sha256": "4c9f9923f2f4b6f7319591247a02d2a2e83bc640f3163fa8d7be9519d9892812"
         }
       },
       "rung2": {
-        "tests": 104,
+        "tests": 115,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1717,16 +1767,8 @@
             "refused_by": "axis_11"
           },
           {
-            "mutation": "min limit step",
-            "refused_by": "axis_11"
-          },
-          {
             "mutation": "single limit",
             "refused_by": "axis_11"
-          },
-          {
-            "mutation": "spread stage",
-            "refused_by": "axis_56"
           },
           {
             "mutation": "commit",
@@ -1751,14 +1793,6 @@
           {
             "mutation": "intrinsic fraction",
             "refused_by": "axis_13"
-          },
-          {
-            "mutation": "carry",
-            "refused_by": "fraction_0"
-          },
-          {
-            "mutation": "minimum equality",
-            "refused_by": "fraction_4"
           },
           {
             "mutation": "growth repeat",
@@ -1831,10 +1865,6 @@
           {
             "mutation": "clear frozen",
             "refused_by": "overlap"
-          },
-          {
-            "mutation": "wide denominator",
-            "refused_by": "axis_14"
           },
           {
             "mutation": "candidate refusal",
@@ -2022,15 +2052,15 @@
           },
           {
             "mutation": "freeze subtraction guard",
-            "refused_by": "checked_search"
+            "refused_by": "resume_freeze"
           },
           {
             "mutation": "weight addition mode",
-            "refused_by": "checked_search"
+            "refused_by": "resume_sum"
           },
           {
             "mutation": "weight addition overflow",
-            "refused_by": "checked_search"
+            "refused_by": "resume_sum"
           },
           {
             "mutation": "fit range first line",
@@ -2069,12 +2099,40 @@
             "refused_by": "last_target"
           },
           {
-            "mutation": "refuse empty span",
+            "mutation": "refuse reversed span",
             "refused_by": "empty_span"
           },
           {
             "mutation": "limit scan refusal",
             "refused_by": "scan_refusal"
+          },
+          {
+            "mutation": "coverage sign test",
+            "refused_by": "resume_coverage"
+          },
+          {
+            "mutation": "empty span merge",
+            "refused_by": "exact_boundary"
+          },
+          {
+            "mutation": "max auto stage",
+            "refused_by": "stage_flags"
+          },
+          {
+            "mutation": "last overflow kind",
+            "refused_by": "first_kind"
+          },
+          {
+            "mutation": "search kind overwrite",
+            "refused_by": "first_kind"
+          },
+          {
+            "mutation": "search kind cleared",
+            "refused_by": "first_kind"
+          },
+          {
+            "mutation": "empty group without singles",
+            "refused_by": "group_order"
           }
         ]
       },
@@ -2092,9 +2150,11 @@
           "failed": 0,
           "ignored": 21
         },
-        "placement_cells": {
-          "approved": 220,
-          "residual": 117
+        "placement_libraries_sha256": {
+          "cells.rs": "6e4eeba243e17f1e4611acadb109a7df05e455aa8b3f8ec882bd827076d0d66d",
+          "libcells.a": "f9bb04c9a7e9c1da725096d63d4a6bd0ee2c3b8988ca23badfcc8780208fc75e",
+          "place.rs": "2728cbc8485d5e268a085d818872e057c76eb8c4afb3db5f1ea503e661861bd3",
+          "libplace.a": "8042957de0c25ac60991d779b7115b53d0d4e9b5d73d7df39b3f7cb582088ed0"
         },
         "coverage_loan": {
           "skipped_lookup": [
@@ -2116,13 +2176,21 @@
       "owner_cycles": 96,
       "edge_probes": {
         "modes": {
-          "debug": {
-            "rows": 91,
-            "sha256": "c9ce8c52a6fada15c4b65923f39858ceadbd9b460391176aa82d9e2950b82945"
-          },
           "release": {
-            "rows": 91,
-            "sha256": "21c43aba18724d726699d8bb92275ea39a4d09548abd4a7428d938f498b352c7"
+            "rows": 108,
+            "sha256": "a28f40eb2bd0a5c84611bce81f77c2ea16d3b04f19527a68b7c0978e9d4c5556"
+          },
+          "debug": {
+            "rows": 108,
+            "sha256": "d9910f3a65b3d378fa8e353666fe1e0e1b0c521cd53307c367ddf9ca97285c12"
+          },
+          "debug_wrapping": {
+            "rows": 108,
+            "sha256": "a28f40eb2bd0a5c84611bce81f77c2ea16d3b04f19527a68b7c0978e9d4c5556"
+          },
+          "release_checked": {
+            "rows": 108,
+            "sha256": "d9910f3a65b3d378fa8e353666fe1e0e1b0c521cd53307c367ddf9ca97285c12"
           }
         },
         "checked_methods": [
@@ -2151,8 +2219,10 @@
         ],
         "finalizer_only_refused": true,
         "altered_k_outputs": [
+          "release",
           "debug",
-          "release"
+          "debug_wrapping",
+          "release_checked"
         ],
         "discarded_finalizer_refused": true
       },
@@ -2165,11 +2235,12 @@
           "min_weights": 175500,
           "frozen": 2106779,
           "panics": 0,
+          "overflow_panics": 0,
           "axes": 1000000,
-          "axis_collects": 3790288,
-          "axes_done": 881671,
+          "axis_collects": 9801095,
+          "axes_done": 881426,
           "axes_with_saturated_factors": 226291,
-          "axis_panics": 59563,
+          "axis_panics": 59748,
           "axis_refusals": 58766,
           "exported_cases": 25
         },
@@ -2181,14 +2252,47 @@
           "min_weights": 175500,
           "frozen": 544188,
           "panics": 563327,
+          "overflow_panics": 563327,
           "axes": 1000000,
-          "axis_collects": 3790288,
-          "axes_done": 881671,
+          "axis_collects": 9579905,
+          "axes_done": 859931,
           "axes_with_saturated_factors": 226291,
-          "axis_panics": 59563,
+          "axis_panics": 82296,
+          "axis_refusals": 57714
+        },
+        "debug_wrapping": {
+          "seed": "6a09e667f3bcc909",
+          "cases": 1000000,
+          "tracks": 4499086,
+          "max_weights": 1060820,
+          "min_weights": 175500,
+          "frozen": 2106779,
+          "panics": 0,
+          "overflow_panics": 0,
+          "axes": 1000000,
+          "axis_collects": 9801095,
+          "axes_done": 881426,
+          "axes_with_saturated_factors": 226291,
+          "axis_panics": 59748,
           "axis_refusals": 58766
         },
-        "generator_sha256": "22bea4dfed427c1b4c7f90d8373de7d35377fca330a4688f3f66da64191bd0ca"
+        "release_checked": {
+          "seed": "6a09e667f3bcc909",
+          "cases": 1000000,
+          "tracks": 1908754,
+          "max_weights": 1060820,
+          "min_weights": 175500,
+          "frozen": 544188,
+          "panics": 563327,
+          "overflow_panics": 563327,
+          "axes": 1000000,
+          "axis_collects": 9579905,
+          "axes_done": 859931,
+          "axes_with_saturated_factors": 226291,
+          "axis_panics": 82296,
+          "axis_refusals": 57714
+        },
+        "generator_sha256": "c6cb8d1b7c10c03dbe5d3645352d43e4c7411c66b3a40deb434918d4bb4fac21"
       },
       "owner_cases": 25,
       "owner_allocation_refusal": true,
@@ -3025,7 +3129,7 @@
       "oracle/adapter/named_lines.rs": "37aee28af227e9750afbefd6fcd305c88d2bf2a771ab052b48231a13451185f0",
       "oracle/adapter/walk.rs": "c72f862c89b1cddb3a843a3a5869e59037b09f6b4e6446302265a08115490c7f",
       "oracle/baseline_probe.rs": "37a7ff052c28250d62dd4e6389805ccd2e0a60cf792d8d0147f2535ae525591c",
-      "oracle/seams.py": "bc4726106894886c897debda7c4af4e0b750c4a7977ed8f15d1e1fbefed6f507",
+      "oracle/seams.py": "915567c3a270654f324177c4a7df2e60013fe3a56d98e9904f250c306b8af257",
       "oracle/walk_probe.rs": "a121f68ae30827613155e002542f22f4739128766de8c7fa60a30645f7751ab2",
       "shared/baseline.lsrk": "91d1c7b06d0a9e887145163eb7c94d2ec53bd9e0a0fc896f37cfa481db3322a1",
       "shared/baseline_owner.lsrk": "59bfed628e170ce98f7e336c9d91a6094ac12de9d2406fcdfd991d593a020375",
@@ -3047,7 +3151,7 @@
       "owner": 124
     },
     "sizing": {
-      "replay": 119,
+      "replay": 130,
       "owner": 96
     }
   },
@@ -3093,12 +3197,46 @@
       "seed_0\tif name.kind==3 and name.value>0\tif name.kind==3 and name.value>=4294967295"
     ]
   },
+  "fixed_fast": [
+    "place",
+    "sizing"
+  ],
+  "fixed_pending": {
+    "sizing": {
+      "faa4bb63c135db1d8550bb283327650dc3d99ca34ecaa2c6b18ae08b18375cb4": {
+        "target": "sizing/spread.lsrk",
+        "corpus": "sizing/oracle/traces.tsv",
+        "case": "axis_11"
+      },
+      "180bb3ad04b9ad9199b5266e69b418435ee2e574e69b116e69954a8b62bb0990": {
+        "target": "sizing/spread.lsrk",
+        "corpus": "sizing/oracle/traces.tsv",
+        "case": "axis_56"
+      },
+      "a2fb0b2b3a4f160a5c8bb01b9bffd74a9106662ea0915230078563e7c9ea849b": {
+        "target": "tracks/math.lsrk",
+        "corpus": "sizing/oracle/fractional.tsv",
+        "case": "fraction_0"
+      },
+      "a42ae78eb24e179d0860876ee9fb74ed6d0710151ea0686dd21a13ace657997a": {
+        "target": "tracks/math.lsrk",
+        "corpus": "sizing/oracle/fractional.tsv",
+        "case": "fraction_4"
+      },
+      "8b706b1f9f9c4d9288f9be4aada587cfa2258189c32050e7dd4dd2c30f3d694c": {
+        "target": "tracks/math.lsrk",
+        "corpus": "sizing/oracle/traces.tsv",
+        "case": "axis_14"
+      }
+    }
+  },
+  "fixed_controls_reused": {
+    "place": 9
+  },
   "fixed_reused": {
     "names": 14,
     "geometry": 68,
     "tracks": 76,
-    "place": 45,
-    "sizing": 105,
     "position": 21,
     "lanes": 14,
     "support": 48,

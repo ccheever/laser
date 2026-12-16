@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-exec.lsrk	21	1	true	false	refused	5	if h[name]>0 and h[name+1]==64: return true
-exec.lsrk	41	1	cc_constant(h:, expr: e)	true	refused	5	else if cc_constant(h:, expr: e):
+exec.lsrk	21	1	true	false	refused	6	if h[name]>0 and h[name+1]==64: return true
+exec.lsrk	41	1	cc_constant(h:, expr: e)	true	refused	7	else if cc_constant(h:, expr: e):
 exec.lsrk	48	1	<	<=	refused	0	for i in 0..<limit38:
-exec.lsrk	54	1	ty>1 and not cc_is(h:, a: ty, t: b"number")	false	refused	6	else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
-exec.lsrk	54	1	not	(removed)	refused	5	else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
-exec.lsrk	54	1	>	>=	refused	5	else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
-exec.lsrk	57	1	not	(removed)	refused	5	if ty!=0 and not cc_capture(h:, name: n): finite=1
-exec.lsrk	57	1	!=	==	refused	5	if ty!=0 and not cc_capture(h:, name: n): finite=1
-exec.lsrk	67	1	or	and	refused	4	if action==0 or not cc_eq(h:, a: h[action], b: h[s+1]): return 1
-exec.lsrk	70	1	!=	==	refused	5	if h[2]!=0: return 0
-exec.lsrk	75	1	i>=h[args]	false	refused	5	if i>=h[args]: break
-exec.lsrk	77	1	v==0	true	refused	4	if v==0: return 0
-exec.lsrk	88	1	!=	==	refused	4	if h[2]!=0: return 0
-exec.lsrk	107	1	f==0	true	refused	5	if f==0: return result_states
-exec.lsrk	109	1	!=	==	refused	5	while it!=0 and h[2]==0:
-exec.lsrk	122	1	cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0	true	refused	4	if cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0: return 0
-exec.lsrk	122	1	==	!=	refused	5	if cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0: return 0
-exec.lsrk	126	1	it==0	true	refused	5	if it==0:
-exec.lsrk	126	1	==	!=	refused	5	if it==0:
-exec.lsrk	137	1	==	!=	refused	5	if k==3:
-exec.lsrk	139	1	h[2]!=0	false	SURVIVED	9	if h[2]!=0: return 0
-exec.lsrk	139	1	h[2]!=0	true	refused	6	if h[2]!=0: return 0
-exec.lsrk	140	1	cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0	true	refused	4	if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
-exec.lsrk	140	1	==	!=	refused	6	if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
-exec.lsrk	140	1	cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0	false	refused	6	if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
-exec.lsrk	143	1	==	!=	refused	5	if k==5:
-exec.lsrk	143	1	k==5	false	refused	5	if k==5:
-exec.lsrk	145	1	or	and	refused	5	if k==4 or k==7:
-exec.lsrk	150	1	==	!=	refused	5	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
-exec.lsrk	150	1	==	!=	refused	5	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
-exec.lsrk	150	1	k==8 or k==9	false	refused	7	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
-exec.lsrk	150	1	k==8 or k==9	true	refused	5	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
+exec.lsrk	54	1	ty>1 and not cc_is(h:, a: ty, t: b"number")	false	refused	7	else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
+exec.lsrk	54	1	not	(removed)	refused	7	else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
+exec.lsrk	54	1	>	>=	refused	6	else if ty>1 and not cc_is(h:, a: ty, t: b"number"): v=cc_symbol(edit h:, name: n)
+exec.lsrk	57	1	not	(removed)	refused	7	if ty!=0 and not cc_capture(h:, name: n): finite=1
+exec.lsrk	57	1	!=	==	refused	9	if ty!=0 and not cc_capture(h:, name: n): finite=1
+exec.lsrk	67	1	or	and	refused	8	if action==0 or not cc_eq(h:, a: h[action], b: h[s+1]): return 1
+exec.lsrk	70	1	!=	==	refused	9	if h[2]!=0: return 0
+exec.lsrk	75	1	i>=h[args]	false	refused	9	if i>=h[args]: break
+exec.lsrk	77	1	v==0	true	refused	6	if v==0: return 0
+exec.lsrk	88	1	!=	==	refused	10	if h[2]!=0: return 0
+exec.lsrk	107	1	f==0	true	refused	8	if f==0: return result_states
+exec.lsrk	109	1	!=	==	refused	8	while it!=0 and h[2]==0:
+exec.lsrk	122	1	cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0	true	refused	8	if cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0: return 0
+exec.lsrk	122	1	==	!=	refused	7	if cc_assume(edit h:, st: b, expr: h[s+2], negated: 1)==0: return 0
+exec.lsrk	126	1	it==0	true	refused	7	if it==0:
+exec.lsrk	126	1	==	!=	refused	9	if it==0:
+exec.lsrk	137	1	==	!=	refused	7	if k==3:
+exec.lsrk	139	1	h[2]!=0	false	SURVIVED	14	if h[2]!=0: return 0
+exec.lsrk	139	1	h[2]!=0	true	refused	11	if h[2]!=0: return 0
+exec.lsrk	140	1	cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0	true	refused	7	if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
+exec.lsrk	140	1	==	!=	refused	7	if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
+exec.lsrk	140	1	cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0	false	refused	8	if cc_assume(edit h:, st:, expr: h[s+2], negated: 0)==0: return 0
+exec.lsrk	143	1	==	!=	refused	8	if k==5:
+exec.lsrk	143	1	k==5	false	refused	7	if k==5:
+exec.lsrk	145	1	or	and	refused	6	if k==4 or k==7:
+exec.lsrk	150	1	==	!=	refused	11	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
+exec.lsrk	150	1	==	!=	refused	7	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
+exec.lsrk	150	1	k==8 or k==9	false	refused	8	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
+exec.lsrk	150	1	k==8 or k==9	true	refused	9	if k==8 or k==9: return cc_error(edit h:, t: b"match outside linear fragment")
 exec.lsrk	170	1	expr	false	refused	6	if expr:
-exec.lsrk	174	1	or	and	refused	4	if (k==4 or k==7) and cc_eq(h:, a: h[a+1], b: name): return true
-exec.lsrk	176	1	k==3	false	refused	5	if k==3: stack=cc_push_all(edit h:, xs: h[a+4], tail: stack)
+exec.lsrk	174	1	or	and	refused	7	if (k==4 or k==7) and cc_eq(h:, a: h[a+1], b: name): return true
+exec.lsrk	176	1	k==3	false	refused	6	if k==3: stack=cc_push_all(edit h:, xs: h[a+4], tail: stack)
 exec.lsrk	177	1	==	!=	refused	6	if k==8 or k==9:
-exec.lsrk	186	1	==	!=	refused	5	if h[h[action+3]]==0: return 1
-exec.lsrk	189	1	cc_member(h:, rows: h[comp+6], name:)	false	refused	5	if cc_member(h:, rows: h[comp+6], name:): return 0
-exec.lsrk	214	1	cc_calls(edit h:, body:, name:, expr: false)	true	refused	4	if cc_calls(edit h:, body:, name:, expr: false):
-exec.lsrk	217	1	==	!=	refused	5	if cc_exec(edit h:, edit check:, edit tmp:, edit errors:, body:, initial: st)==0: return 0
+exec.lsrk	186	1	==	!=	refused	8	if h[h[action+3]]==0: return 1
+exec.lsrk	189	1	cc_member(h:, rows: h[comp+6], name:)	false	refused	12	if cc_member(h:, rows: h[comp+6], name:): return 0
+exec.lsrk	214	1	cc_calls(edit h:, body:, name:, expr: false)	true	refused	6	if cc_calls(edit h:, body:, name:, expr: false):
+exec.lsrk	217	1	==	!=	refused	9	if cc_exec(edit h:, edit check:, edit tmp:, edit errors:, body:, initial: st)==0: return 0

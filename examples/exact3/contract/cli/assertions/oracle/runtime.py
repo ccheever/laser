@@ -57,8 +57,8 @@ def link_source(work,bindings):
     }'''
         if name=='cli_component_links':
             body+='''
-    if out_ret && mode==0 && dst[0]>0 && std::env::var("CLI_CHANGE_QUERY").as_deref()==Ok("providers") {
-        dst[0]=0;
+    if out_ret && mode==0 && !dst.is_empty() && ends.len()>1 && std::env::var("CLI_CHANGE_QUERY").as_deref()==Ok("providers") {
+        for id in dst { *id=if *id==0 {1}else{0}; }
         eprintln!("changed query providers");
     }'''
         if name=='cli_pages_step':
@@ -98,7 +98,26 @@ def fresh(work,name):
 def observed(directory):
     return sorted(p.name for p in directory.iterdir() if p.is_dir())
 
-def controls(work,env,report,run,results):
+def executables(tree,lines,target):
+    pattern=r'^\s*Running '+re.escape(target)+r' \((.*)\)$'
+    return [tree/m[1] for line in lines if (m:=re.match(pattern,line))
+            and 'exact-agent-mcp' not in line and 'exact_agent_mcp' not in line]
+
+def save_stock(work,log):
+    # Cargo can overwrite the test executables on the next build. Keep
+    # one real Rust-only executable per target to exercise the return gate.
+    saved={}
+    for target in sorted({rule[0] for rule in CASES.values()}):
+        paths=executables(work/'tree',log.splitlines(),target)
+        if len(paths)==1 and paths[0].is_file():
+            saved[target]=work/('stock_case_'+str(len(saved)))
+            shutil.copy2(paths[0],saved[target])
+    return saved
+
+def returned(case_output,required,hit):
+    return 'test result: ok. 1 passed' in case_output and set(required)<=set(hit)
+
+def controls(work,env,report,run,results,originals):
     tree=work/'tree'
     lines=(work/'adapted.log').read_text().splitlines()
     stock=(work/'stock.log').read_text()
@@ -126,8 +145,7 @@ def controls(work,env,report,run,results):
         }.get(name,[])
         cases['assigned_'+name]=('tests/it/main.rs',case,required)
     for label,(target,case,required) in cases.items():
-        pattern=r'^\s*Running '+re.escape(target)+r' \((.*)\)$'
-        paths=[tree/m[1] for line in lines if (m:=re.match(pattern,line)) and 'exact-agent-mcp' not in line and 'exact_agent_mcp' not in line]
+        paths=executables(tree,lines,target)
         if len(paths)!=1 or not paths[0].is_file():
             report['failed_steps'].append('missing test executable '+label)
             continue
@@ -139,13 +157,13 @@ def controls(work,env,report,run,results):
         entry['returned_from_k']=hit
         if case in assigned and hit: reached.append(case)
         entry['required']=required
-        if not (set(required)<=set(hit)<=set(actual)) or 'test result: ok. 1 passed' not in out:
+        if not returned(out,required,hit) or not set(hit)<=set(actual):
             report['failed_steps'].append('missing K returns '+label)
         ok='test '+case+' ... ok'
         if ok not in stock or ok not in lines:
             report['failed_steps'].append('missing stock or adapted pass '+case)
         for name in hit:
-            tested.setdefault(name,args)
+            tested.setdefault(name,(args,target))
         if label=='pages' or label=='assigned_seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':
             field='owner' if label=='pages' else 'slug'
             directory=fresh(work,'change_route_'+field)
@@ -161,7 +179,21 @@ def controls(work,env,report,run,results):
             run(3,'change_id_'+label,args,tree/'contract/cli',
                 env=dict(env,CLI_CHANGE_ID=label,CLI_RETURN_DIR=str(directory)))
             if report['rungs']['3'][-1]['refused']: altered.append(label)
-    for name,args in sorted(tested.items()):
+    bypasses=[]
+    for name,(args,target) in sorted(tested.items()):
+        if target not in originals:
+            report['failed_steps'].append('missing Rust-only binary '+target)
+        else:
+            directory=fresh(work,'bypass_'+name)
+            out=run(3,'bypass_'+name,[originals[target],*args[1:]],tree/'contract/cli',
+                    env=dict(env,CLI_RETURN_DIR=str(directory)))
+            # The stock Rust answer passes the original test. It must
+            # fail the same K return requirement as the adapted binary.
+            hit=observed(directory)
+            refused='test result: ok. 1 passed' in out and not returned(out,[name],hit)
+            report['rungs']['3'][-1].update(refused=refused,required=[name],returned_from_k=hit)
+            if not refused: report['failed_steps'].append('accepted Rust-only answer '+name)
+            else: bypasses.append(name)
         directory=fresh(work,'omit_'+name)
         run(3,'omit_'+name,args,tree/'contract/cli',
             env=dict(env,CLI_OMIT_BINDING=name,CLI_RETURN_DIR=str(directory)))
@@ -170,7 +202,7 @@ def controls(work,env,report,run,results):
         if name in observed(directory):
             report['failed_steps'].append('unexpected return '+name)
     report['suite_control_counts']=dict(changed_ids=sorted(altered),assigned=len(assigned),assigned_with_k=len(reached),
-        assigned_without_k=sorted(set(assigned)-set(reached)),observed=len(actual),omissions=len(tested),
+        assigned_without_k=sorted(set(assigned)-set(reached)),observed=len(actual),omissions=len(tested),rust_bypasses=len(bypasses),
         outside_focused_tests=sorted(set(actual)-set(tested)))
 
     if set(actual)-set(tested):

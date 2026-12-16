@@ -1,0 +1,88 @@
+{
+  "failed_steps": [
+    "The unchanged sweep build timed out after 240 seconds before seeding.",
+    "The expanded adapter stopped progressing after 40 tests.",
+    "Stopped the expanded adapter, npm run check and a separate compiler version probe after startup stalled. Each received SIGTERM.",
+    "Unit retry produced no output before its 90 s timeout.",
+    "git diff --check reports a trailing blank line in the unmodified emitter arguments copy."
+  ],
+  "historical_sweeps": {
+    "command": {
+      "hash": "29a95b787a468146940af4240815d822b039f7d38be2721500cdf09c9b336234",
+      "command": "kmutate command.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py --run python3 -B oracle/fast.py --out oracle/mutations/command.tsv",
+      "exit": 1,
+      "output": "kmutate: command.lsrk: 335 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: command.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\nkmutate: command.lsrk: the fast command refused 38; the whole command ran on the other 2\n  SURVIVED command.lsrk:22  `>` -> `>=`   if n>1 and cli_fs_arg(s:, i: 1, want: b\"css\"): return 7\n  SURVIVED command.lsrk:55  `path==n` -> `false`   if path==n: return 3\n"
+    },
+    "protocol": {
+      "hash": "29a95b787a468146940af4240815d822b039f7d38be2721500cdf09c9b336234",
+      "command": "kmutate protocol.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py --run python3 -B oracle/fast.py --out oracle/mutations/protocol.tsv",
+      "exit": 1,
+      "output": "kmutate: protocol.lsrk: 252 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: protocol.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: protocol.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED protocol.lsrk:79  `tag==7` -> `false`   if tag==7: kind=0\n"
+    },
+    "framing": {
+      "hash": "29a95b787a468146940af4240815d822b039f7d38be2721500cdf09c9b336234",
+      "command": "kmutate framing.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py --run python3 -B oracle/fast.py --out oracle/mutations/framing.tsv",
+      "exit": 0,
+      "output": "kmutate: framing.lsrk: 102 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: framing.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: framing.lsrk: the fast command refused 40; the whole command ran on the other 0\n"
+    }
+  },
+  "note": "Prior sources only. One nonterminating protocol mutant was stopped by signal and cannot count as a refusal.",
+  "interrupted_sweep": [
+    "kmutate journal.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py journal --run python3 -B oracle/fast.py --out oracle/mutations/journal.tsv",
+    " kmutate: the command does not pass on the unchanged copy (exit 1 after 240 s); nothing was seeded"
+  ],
+  "interrupted_adapter": {
+    "label": "expanded_adapter",
+    "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- --test-threads=2 forma_cli:: forma_serve:: forma_serve_base:: forma_serve_contract:: forma_serve_rows:: forma_serve_shadow_columns:: forma_serve_slots::",
+    "exit": 143,
+    "passed": 40,
+    "completed": [
+      "forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+      "forma_cli::a_manifest_names_its_design_file",
+      "forma_cli::a_shadcn_import_with_every_offer_accepted_compiles",
+      "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
+      "forma_cli::an_icon_alias_reads_without_params",
+      "forma_cli::a_refusal_names_its_line_and_a_mode_is_axis_equals_value",
+      "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
+      "forma_cli::check_eval_and_ir_read_the_apps_design",
+      "forma_cli::fmt_writes_the_layout_and_check_writes_nothing",
+      "forma_cli::usage_lists_every_binding_language",
+      "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
+      "forma_serve::a_second_server_for_the_app_refuses_to_start",
+      "forma_serve::a_synthetic_token_that_comes_to_fold_is_rebuild_then_live",
+      "forma_serve::a_journal_that_leaves_the_app_or_lost_its_text_is_kept_and_refused",
+      "forma_serve::a_transaction_writes_a_line_its_inverse_undoes_and_a_stale_digest_conflicts",
+      "forma_serve::a_write_that_makes_a_base_name_a_colour_is_refused",
+      "forma_serve::a_write_that_makes_a_role_vary_by_an_axis_is_refused_as_the_build_would",
+      "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
+      "forma_serve::describe_and_resolve_read_an_icon",
+      "forma_serve::compare_revert_plan_and_import_plan",
+      "forma_serve::describe_names_each_tokens_pairs_and_the_contrast_warnings",
+      "forma_serve::export_gives_the_dtcg_text_and_keeps_its_baseline_for_import",
+      "forma_serve::history_plans_param_reverts_as_writable_operations",
+      "forma_serve::propose_classes_by_the_plans_retained_shape",
+      "forma_serve::reads_answer_on_the_clones_design",
+      "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
+      "forma_serve::reads_name_the_chain_the_checker_resolved_and_a_residuals_fallback",
+      "forma_serve::transaction_conflict_reports_stale_requires_in_sorted_order",
+      "forma_serve::requests_are_typed_bounded_and_attributed",
+      "forma_serve::uses_follows_locals_and_role_spellings",
+      "forma_serve::uses_follows_stores_and_skips_comparisons_and_ids",
+      "forma_serve::uses_names_every_site_through_aliases_and_synthetic_tokens",
+      "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
+      "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
+      "forma_serve_base::a_length_over_base_names_answers_each_column",
+      "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves",
+      "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override",
+      "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
+      "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
+      "forma_serve_contract::history_holds_its_edges"
+    ],
+    "unfinished": 39,
+    "tail": [
+      "test forma_serve_contract::set_state_holds_its_edges has been running for over 60 seconds",
+      "test forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package has been running for over 60 seconds"
+    ]
+  },
+  "repository_check": "LLP references and metadata: spawnSync python3 ETIMEDOUT\nGate exceeded its 60-second budget.\n2 check(s) failed in 60.16s."
+}

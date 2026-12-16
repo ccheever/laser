@@ -29,7 +29,7 @@ lends storage and materializes the typed results. A one-word count,
 two directory words per ID and five words per track stay live.
 ABI words for authored percents use the original basis points. Frozen layout/api tags are joined unchanged.
 
-[observed] On 335a4d45, oracle/bench.csv gives 18.03 ns Rust and
+[observed] On 335a4d45, the earlier run gave 18.03 ns Rust and
 41.80 ns K per call. The paired median change was +130.0% with middle
 half +128.7% to +132.3%. Rust against itself gave −5.0% with middle
 half −6.7% to −3.9%.
@@ -272,9 +272,58 @@ The current record and owner features suffice for these algorithms.
 No language change or adoption is proposed. The brief prohibits a panel,
 so Astra, Fable and Neon seats remain open.
 
+## Update 7 review
+
+[observed] The repeated branch fault passed all 36 reservation tests
+before adding the corrupt path. The new case uses bits 4, 5 and 6 under
+bit 5. Lookups and removals on both invalid trees refuse without
+unlinking the leaf. The neighbouring split comparison is equivalent
+for K-built trees. The reached key agrees on every tested bit. A
+differing branch at the split is impossible.
+
+[observed] The old bridge accepted a Rust width calculation after
+calling K. Perturbing the success word on the cache-store arm alone
+changes all eight measurement rows. Switching the adapter back to
+Rust still calls K but loses that difference. The revised test fails
+on this variant. Private field observations include actual loan sizes,
+the byte string after materialization, and chronological and LIFO undo
+payloads. The control compares typed values and never credits an
+invalid return status for a successful-data challenge.
+
+[observed] The live reservation map no longer has one global u32
+index. K returns a sparse page address. High bits partition the keys
+into pages that can each hold at most 2^28 distinct keys. Each page
+has at most 2^29 three-word nodes including the header. A snapshot
+still clones the loan directory, tree words and typed holds on K's
+request. Rust lends pages through four 9-bit indexes. The reference
+sample includes both sides of the first boundary and the maximum key.
+
+[observed] A matching prefix at the end of a caption needs one byte of
+lookahead to rule out a longer current option. The generator uses
+seven-byte windows for labels and five-byte windows for reservations.
+The driver uses 4,096 bytes, including a fixture split inside a
+three-byte character. K owns the decision to retain a mismatch,
+append a newline, select a title, or emit the unmatched current
+value. The byte loans come from valid strings. An isolated fragment
+may be invalid UTF-8.
+
+[observed] The table context protocol borrows a node's flags and can
+request its parent's context. K decides which nodes need that request
+and whether the result is table, block, items or absent. A replay
+checks all eight flag combinations at each of five parent states for
+nine kinds. The Rust traversal and job remain outside this decision.
+
+[inferred] Four sparse directory levels remove a binding ceiling but
+add physical lookups and allocations for short maps. Measure that
+cost with reserve and all three insert workloads. A future integrated
+profile should compare owner-backed pages with caller-supplied pages.
+The new decisions are expressible with the existing owner, slice and
+scalar syntax. No language change is proposed. The lane excludes
+reviewers and the original Rust implementation remains in use.
+
 ## Evidence and limits
 
-[observed] At compiler 335a4d45 the production join builds without the
+[observed] At compiler 3214567e the production join builds without the
 Rust workspace. The harness requires LSR0102 for a deliberate missing
 call and rejects duplicate joined symbols. Production uses typed arenas in both owner modules.
 Terminal zero now has an explicit f32 binding. The new code uses dynamic
@@ -282,20 +331,19 @@ needles after length checks. Same-length mismatches in options,
 reservations and short text distinguish a false positive. WebAssembly
 uses a 1 MiB stack for the largest validation fixtures.
 
-[observed] Lean certified 468 of 927 sites per target. The other 459
+[observed] Lean certified 481 of 946 sites per target. The other 465
 retain runtime checks. Native optimized, ASan/UBSan, Pilot and Wasm
-agree on 895 vectors, 29 original guards and 35 new ownership and order tests. Of the vectors, 883 came from this
+agree on 895 vectors and 71 guard and ownership tests. Of the vectors, 883 came from this
 host's Rust recorder and 12 exercise the alternate signed-zero rule.
 Only typed floating NaN results ignore sign and payload. A second Rust
 recorder substituted the adapter, matched all native answers, then
-failed when each of 41 adapter bindings and the standalone track
-resolver was individually skipped. Changing successful answers also
-changed output on 16 entries and triggered a checked failure on 26. The normal integrated build uses
+failed when each of 46 adapter bindings and the standalone track
+resolver was individually skipped. A changed data result must alter an observed value while still exiting successfully. The normal integrated build uses
 the original generated bindings.
 
 [observed] Seed d05f134c27a89eb1 generated a million comparisons each
 for copy, compare, poll, labels, packed reservation lookup and write,
-the live change decision and the three window entries. The five UTF-8 validators also received
+the live change decision, chunked reservation and label handling and the three text window entries. The generator also checks the page split on a million keys. The five UTF-8 validators also received
 716,928 malformed strings. Byte comparison accepts arbitrary buffers.
 Rust's text edit and label APIs require valid strings. The generator
 checks invalid raw bytes against Rust UTF-8 validation before the
@@ -345,7 +393,8 @@ with the middle half in parentheses. The control column uses the
 median paired control/stock change. RSS is median process high water
 in KiB from Darwin time -l, stock then mixed. It includes startup and
 libraries, so a small difference cannot establish allocation parity.
-The machine was shared. The release measurements ran after the sweep.
+The machine was shared. The driver measurements ran after the
+sweep. The template sample overlapped a previous integration check.
 Raw samples are in oracle/paired.csv and oracle/bench.csv. The template
 row uses the separate same-process protocol described above. Quartiles
 are the fifth and thirteenth sorted ratios of 17. They describe spread
@@ -353,19 +402,19 @@ and are not confidence intervals.
 
 | Workload | Calls per batch | Stock ns | Mixed ns | Paired change | Control | RSS KiB |
 |---|---:|---:|---:|---:|---:|---:|
-| templates | 100,000 | 18.03 | 41.80 | +130.0% (+128.7 to +132.3) | -5.0% | same process |
-| sections | 250 | 12,057.84 | 13,939.50 | +20.7% (-6.3 to +30.5) | -13.9% | 3,664 / 3,744 |
-| sizes | 1,000 | 9,458.75 | 10,322.12 | +26.0% (+4.2 to +45.0) | +3.6% | 3,232 / 3,280 |
-| lines | 200,000 | 64.98 | 62.48 | -5.5% (-24.6 to +15.1) | -0.5% | 2,976 / 2,880 |
-| undo | 2,000 | 510.46 | 2,607.44 | +418.3% (+403.2 to +687.7) | +3.0% | 2,736 / 2,720 |
-| grid | 400 | 16,865.94 | 17,652.60 | +1.8% (-16.3 to +9.7) | +5.7% | 2,736 / 2,752 |
-| interior | 200,000 | 2.41 | 9.67 | +277.6% (+227.5 to +446.6) | +13.5% | 2,560 / 2,624 |
-| reserve | 20,000 | 27.94 | 48.18 | +88.1% (+33.3 to +131.5) | +4.3% | 2,992 / 3,040 |
-| select | 20,000 | 117.70 | 420.95 | +267.1% (+245.2 to +290.6) | +1.5% | 3,040 / 3,152 |
-| rollback | 1,000 | 1,269.00 | 1,495.42 | +13.7% (-1.9 to +48.0) | -2.7% | 3,168 / 3,248 |
-| insert128 | 640 | 9,175.78 | 12,014.65 | +34.0% (+9.7 to +52.9) | +3.7% | 3,392 / 3,552 |
-| insert2048 | 40 | 383,482.28 | 301,035.42 | -14.3% (-47.1 to +30.1) | -1.2% | 7,776 / 8,384 |
-| insert8192 | 10 | 1,633,520.80 | 948,429.10 | -27.5% (-53.5 to -14.7) | -13.2% | 21,696 / 22,752 |
+| templates | 100,000 | 18.50 | 43.17 | +133.1% (+130.8 to +134.3) | -4.5% | same process |
+| sections | 250 | 11,166.00 | 11,932.67 | +7.4% (-4.2 to +20.0) | -1.2% | 3,632 / 3,696 |
+| sizes | 1,000 | 8,869.00 | 9,351.00 | +4.5% (+2.5 to +6.8) | -1.1% | 3,232 / 3,216 |
+| lines | 200,000 | 55.04 | 57.40 | +6.7% (+2.0 to +12.8) | -0.7% | 2,944 / 2,880 |
+| undo | 2,000 | 477.27 | 2,586.52 | +447.4% (+394.8 to +481.4) | +4.6% | 2,736 / 2,704 |
+| grid | 400 | 16,464.38 | 15,564.79 | -0.5% (-12.7 to +5.0) | +0.3% | 2,720 / 2,752 |
+| interior | 200,000 | 2.41 | 8.91 | +293.5% (+232.0 to +347.2) | -1.3% | 2,560 / 2,624 |
+| reserve | 20,000 | 22.01 | 56.16 | +153.2% (+107.1 to +168.8) | -12.6% | 2,992 / 3,008 |
+| select | 20,000 | 116.40 | 419.29 | +257.8% (+227.9 to +284.2) | -0.2% | 3,072 / 3,136 |
+| rollback | 1,000 | 1,226.38 | 1,542.04 | +19.6% (+12.6 to +48.1) | -0.4% | 3,184 / 3,248 |
+| insert128 | 640 | 7,614.84 | 11,592.25 | +48.4% (+24.3 to +59.7) | -1.0% | 3,360 / 3,584 |
+| insert2048 | 40 | 266,965.62 | 228,332.30 | -13.8% (-29.6 to -1.7) | -1.0% | 7,760 / 8,240 |
+| insert8192 | 10 | 1,240,004.20 | 1,004,970.80 | -17.6% (-27.8 to -14.5) | +1.5% | 21,696 / 22,944 |
 
 A sections call constructs a table with repeated header and footer
 groups, direct rows and a caption, observes the private formation result
@@ -392,17 +441,22 @@ It omits full document flush.
 Each insert call starts a turn with N mounted captions, sets and reads
 each reservation once and rolls back to the empty map. Mounting occurs
 before timing. Each batch handles 81,920 reservations. The mixed driver used
-1,056 KiB more peak RSS on the largest batch. It keeps a parallel
+1,248 KiB more peak RSS on the largest batch. It keeps a parallel
 sparse hold table and a word buffer. These timings include lookup and
 rollback and cannot isolate the cost of a tree operation.
 
-[inferred] The 8,192-caption batch improved by a paired median 27.5%.
-The second Rust control also ran 13.2% faster, which indicates substantial
-variation on the shared machine. The 2,048-caption batch, lines,
-section ordering, grid and integrated rollback all have middle halves
-that cross zero. None establishes parity. The remaining workloads
-regressed, including a median 26.0% on the 32-leaf intrinsic-size turn
-and 418.3% on undo. Keep shipping Rust. A separate integrated profile
-should distinguish ABI transfer, snapshot copying, arena shifts and
-typed host allocation before testing changes and repeating the affected
-comparisons. These results do not support adoption.
+[inferred] At 2,048 and 8,192 captions, the paired medians favor the
+mixed driver by 13.8% and 17.6%. The corresponding Rust control shifts
+were −1.0% and +1.5%. The direction reverses for 128 captions and for
+single-caption updates. The middle halves for table sections and grid
+text cross zero. These results leave parity unresolved for both.
+
+[inferred] Integrated rollback took 19.6% longer at the paired median
+with a 64 KiB higher median peak RSS. The undo workload had the largest
+slowdown at 447.4%. It measures repeated transfers across the ABI as
+well as the underlying data structure. Time spent in the ABI, snapshot
+copying, arena shifts and typed allocation still needs a separate
+integrated profile. A useful first experiment would batch transfers
+across a whole undo chunk while checking the existing settlement order
+and rollback results. Rerun the affected comparisons after profiling.
+Keep shipping Rust. The adoption threshold is unmet.

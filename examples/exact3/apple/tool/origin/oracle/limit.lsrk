@@ -1,0 +1,8 @@
+
+pub fn test_origin_foreign_credit() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let objects=b"[1] libexact_apple_account_origin.a(x)"
+	let symbols=b"_exact_origin_view_read"
+	if at_origin_unit_checked(objects:, symbols:, credit: 0, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	return at_origin_unit_checked(objects:, symbols:, credit: 1, edit dst: dst.as_mut_slice())>0

@@ -1,6 +1,6 @@
 # bench experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation must make a replay group fail. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -83,6 +83,12 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+[Input hashes](oracle/samples.json) record each sample's revision, compiler,
+source, raw TSV and complete set of replay inputs. The check validates
+the current checkout digest and distinguishes earlier inputs. The targeted
+edits run with two workers. A clean control must return zero. A mutant
+must return the index of a failing group or fail a named three-arm test.
+A compiler error alone cannot count as a targeted refusal.
 
 ## Typed journal and float comparisons
 
@@ -121,7 +127,7 @@ early-return experiment, after the original suite has been counted.
 The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 794 comparison units including fields, records and calls.
-All 31 targeted parity edits caused replay failures.
+All 31 targeted edits caused replay failures.
 Lean reported 107 approved and 66 residual sites on native64,
 and 107 approved and 66 residual sites on wasm32.
 Runtime checks remain at residual sites.
@@ -131,8 +137,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 472,395.5 | 1,982,464 |
-| K | 1,040,833.0 | 1,982,464 |
+| Rust | 499,416.5 | 1,974,272 |
+| K | 1,449,958.5 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

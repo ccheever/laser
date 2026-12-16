@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+key.lsrk	2	1	at>dst.len or s.len>dst.len-at	false	refused	4	if at>dst.len or s.len>dst.len-at: return LO_ARTIFACTS_NONE
+key.lsrk	3	1	<	<=	refused	1	for i in 0..<s.len: dst[at+i]=s[i]
+key.lsrk	16	1	!=	==	refused	3	if j!=0:
+key.lsrk	17	1	>=	>	refused	4	if n>=dst.len: return LO_ARTIFACTS_NONE
+key.lsrk	19	1	env and j%2==1	false	refused	4	if env and j%2==1: dst[n]=58
+key.lsrk	19	1	and	or	refused	4	if env and j%2==1: dst[n]=58
+key.lsrk	56	1	or	and	refused	4	var undeclared=not key or (prepare and not shell) or (not alternate and build)
+key.lsrk	61	1	or	and	refused	3	if builds and exclusive and (not key or prepare or opaque_build_prepare): flags+=2

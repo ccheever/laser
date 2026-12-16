@@ -14,6 +14,7 @@ fn harvest_web_census() {
     entries(&mut vectors);
     diagnostic_controls();
     generated_diagnostics();
+    generated_quoted();
     generated_names();
     let mut counts: Vec<u32> = feed.nodes.iter().map(|n| n.handlers.len).collect();
     counts.extend([0, 1, 2, u32::MAX]);
@@ -400,7 +401,7 @@ fn refusal_vectors(file: &mut std::fs::File) {
 struct Comparisons {
     data:u32, record:u32, site:u32, line:u32, source_index:u32, compile_refusal:u32,
     warning:u32, delta:u32, entries:u32, events:u32, issue:u32, change:u32, apply:u32,
-    unmapped:u32, active_message:u32, hatch_message:u32, compiler:u32, account_location:u32,
+    unmapped:u32, active_message:u32, hatch_message:u32, compiler:u32, account_location:u32, quoted:u32, heads:u32,
 }
 
 macro_rules! checked_eq {
@@ -474,7 +475,7 @@ fn generated_names() {
             assert_eq!(native::web_census_data(&bytes, &mut dst).unwrap(), -2);
         }
     }
-    report_checks!(checks,data,record,site,line,source_index,compile_refusal,warning,delta,entries,events);
+    report_checks!(checks,data,record,site,line,source_index,compile_refusal,warning,delta,entries,events,heads);
 }
 
 // A child test module can observe even the private expected set.
@@ -646,4 +647,23 @@ fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census, checks:&mut 
     let len=k::web_census_events(&wire,dest,&mut out).unwrap();
     assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
     checked_eq!(checks.events,out,expected,"{i}: {word:?}");
+    // Reuse the actual record method and compare the group boundaries
+    // against the map, including a class duplicate and a key prefix.
+    original.record(word.to_owned(),"markup");
+    original.record(word.to_owned(),if i%2==0 {"markup"} else {"build"});
+    let mut larger=word.to_owned();
+    larger.push('\0');
+    original.record(larger.clone(),"build");
+    let keys=larger.as_bytes();
+    let mut spans=Vec::new();
+    let mut want=Vec::new();
+    for (key,classes) in &original.emitted {
+        for (ordinal,_) in classes.iter().enumerate() {
+            spans.extend([0,key.len() as u32]);
+            want.push(u8::from(ordinal==0));
+        }
+    }
+    let mut heads=vec![7;want.len()];
+    let count=k::web_census_heads(keys,&spans,&mut heads).unwrap();
+    checked_eq!(checks.heads,(count,heads),(original.emitted.len() as i64,want),"{i}: {word:?}");
 }

@@ -12,8 +12,10 @@ def install(root,integrated):
     if integrated:
         source=source.replace('Entry::Tree(n.clone())', 'Entry::Tree(super::bridge::Held::new(n.clone()))')
         source=source.replace('use super::text::number as decimal;', '')
+        source+='pub fn input_len(n:usize)->Option<u32>{super::bridge::input_len(n)}\n'
         source+='fn raw(r:&mut Reader)->Option<Node>{super::bridge::scan(r)}\n'
     else:
+        source+='pub fn input_len(n:usize)->Option<u32>{u32::try_from(n).ok()}\n'
         source+='const REM:u8=128;\n'+item('wire.rs','node')
         source+='fn raw(r:&mut Reader)->Option<Node>{node(r,0,&mut 0)}\n'
     (home/'ks_observe.rs').write_text(source)

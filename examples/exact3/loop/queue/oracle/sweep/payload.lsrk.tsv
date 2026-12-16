@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+payload.lsrk	13	1	false	true	refused	1	if rows[0]>as_u64((rows.len-10)/2): return false
+payload.lsrk	14	1	and	or	refused	1	return rows[3]<=rows[0] and rows[2]<=63 and rows[4]<=31
+payload.lsrk	36	1	==	!=	refused	1	if rows[10+2*i]==2: denied+=1
+payload.lsrk	36	1	rows[10+2*i]==2	false	refused	1	if rows[10+2*i]==2: denied+=1
+payload.lsrk	38	1	<	<=	refused	0	for i in 0..<n:
+payload.lsrk	50	1	action==4	true	refused	1	if action==4:
+payload.lsrk	50	1	action==4	false	refused	1	if action==4:
+payload.lsrk	51	1	overridden	false	refused	1	if overridden: return 0
+payload.lsrk	53	1	or	and	refused	1	if action>3 or base_validate(value)!=as_u64(value.len): return 3
+payload.lsrk	61	1	>	>=	refused	1	if p.start>pool.len or p.count>pool.len-p.start: return 3
+payload.lsrk	62	1	p.count==value.len and pool.eq_at(p.start,value)	false	refused	1	if p.count==value.len and pool.eq_at(p.start,value): return 0
+payload.lsrk	63	1	rows[0]==as_u64((rows.len-10)/2)	false	refused	1	if rows[0]==as_u64((rows.len-10)/2): return 1
+payload.lsrk	69	1	tag==0	true	refused	1	if tag==0:
+payload.lsrk	73	1	tag==2	true	refused	1	if tag==2: rows[3]+=1
+payload.lsrk	80	1	<	<=	refused	1	if phase<90 or phase>94 or nanos>=1000000000 or rows.len<10: return false
+payload.lsrk	80	1	false	true	refused	1	if phase<90 or phase>94 or nanos>=1000000000 or rows.len<10: return false
+payload.lsrk	96	1	<	<=	refused	0	for i in cursor[0]..<count:
+payload.lsrk	103	1	row.kind==3	false	refused	1	if row.kind==3: code=68
+payload.lsrk	104	1	row.kind==0 and lo_queue_kind(value)==0	true	refused	1	if row.kind==0 and lo_queue_kind(value)==0: code=80
+payload.lsrk	106	1	code==0	false	refused	1	if code==0: n=lo_queue_put(edit dst:, at: 0, s: value)
+payload.lsrk	108	1	n<=as_u64(dst.len)	false	refused	1	if n<=as_u64(dst.len): cursor[0]=i+1
+payload.lsrk	114	1	>=	>	refused	1	requires keys.len>=5
+payload.lsrk	124	1	>=	>	refused	1	requires rows.len>=10
+payload.lsrk	136	1	n>as_u64(dst.len)	false	refused	1	if n>as_u64(dst.len): return 0x100000000
+payload.lsrk	138	1	(bits&0x7ff0000000000000)==0x7ff0000000000000	false	refused	1	if (bits&0x7ff0000000000000)==0x7ff0000000000000:
+payload.lsrk	142	1	written<0	false	refused	1	if written<0: return 0x100000000
+payload.lsrk	142	1	<	<=	SURVIVED	1	if written<0: return 0x100000000
+payload.lsrk	150	1	not lo_queue_header(rows:, size: pool.len)	false	refused	1	if not lo_queue_header(rows:, size: pool.len): return 0xffffffffffffffff
+payload.lsrk	151	1	code==5	true	refused	1	if code==5: return lo_queue_put(edit dst:, at: 0, s: b"null")
+payload.lsrk	157	1	code==3	true	refused	1	if code==3: return lo_queue_times(rows:, edit dst:)
+payload.lsrk	162	1	row.kind!=code	false	refused	1	if row.kind!=code: continue
+payload.lsrk	164	1	p.start>pool.len or p.count>pool.len-p.start	false	refused	1	if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffffffffffff
+payload.lsrk	164	1	>	>=	refused	1	if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffffffffffff
+payload.lsrk	164	1	p.start>pool.len or p.count>pool.len-p.start	true	refused	1	if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffffffffffff
+payload.lsrk	165	1	>	>=	refused	1	if n>1: n=lo_queue_byte(edit dst:, at: n, c: 44)
+payload.lsrk	168	1	==	!=	refused	1	if quoted==-1: return 0x100000000
+payload.lsrk	169	1	quoted<0	true	refused	1	if quoted<0: return 0xffffffffffffffff
+payload.lsrk	184	1	trimmed.start>log.len or trimmed.count>log.len-trimmed.start	false	refused	1	if trimmed.start>log.len or trimmed.count>log.len-trimmed.start: return 0xffffffffffffffff
+payload.lsrk	189	1	size>0xffffffff	false	refused	1	if size>0xffffffff: return 0xffffffffffffffff
+payload.lsrk	189	1	>	>=	refused	1	if size>0xffffffff: return 0xffffffffffffffff

@@ -1,0 +1,2 @@
+te_block_ellipsis
+te_hidden

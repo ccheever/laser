@@ -41,13 +41,14 @@ fn cs_in_visit_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     let result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
     if a[0]==0: return CS_NONE
     return cs_in_first(a:, x: result)
-  if op==62:
+  if op==62 or op==91:
     let plan=cs_in_bodies(edit a:, file: x, compiled: y)
     let requests=cs_norm_get(a:, x: plan, i: 2)
     if cs_norm_len(a:, x: requests)!=0:
       let _=cs_in_body_reply(edit a:, plan:, index: cs_in_first(a:, x: cs_in_first(a:, x: requests)), reply: z)
     let _=cs_in_body_done(edit a:, plan:)
     if a[0]==0: return CS_NONE
+    if op==91: return cs_norm_get(a:, x: plan, i: 4)
     return cs_norm_get(a:, x: cs_in_second(a:, x: cs_in_first(a:, x: plan)), i: 16)
   return CS_NONE
 
@@ -68,9 +69,11 @@ fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
   if op==52:
     let pairs=cs_component_actions(edit a:, expanded: x)
     let items=cs_norm_ls0(edit a:)
+    let instances=cs_norm_get(a:, x:, i: 3)
+    let actions=cs_norm_get(a:, x: cs_in_first(a:, x:), i: 10)
     for i in 0..<cs_norm_len(a:, x: pairs):
       let pair=cs_norm_get(a:, x: pairs, i:)
-      cs_norm_push(edit a:, x: items, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: cs_in_first(a:, x: pair)), f1: cs_in_second(a:, x: pair)))
+      cs_norm_push(edit a:, x: items, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: cs_norm_get(a:, x: instances, i: cs_in_first(a:, x: pair))), f1: cs_in_first(a:, x: cs_norm_get(a:, x: actions, i: cs_in_second(a:, x: pair)))))
     if a[0]==0: return CS_NONE
     return items
   if op==53:
@@ -86,10 +89,122 @@ fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     return cs_norm_get(a:, x: result, i: 2)
   return CS_NONE
 
+// Validate both refusal and successful child-first publication. Typed
+// field values are checked by the ordinary Rust differential trace.
+fn cs_in_publish_probe(edit a: Slice[u64], root: u32) -> bool:
+  var counts: FixedArray[u32, 5]=fixed_new()
+  var rows: FixedArray[u32, 2048]=fixed_new()
+  var cells: FixedArray[u64, 2048]=fixed_new()
+  var ranges: FixedArray[u32, 2048]=fixed_new()
+  var kinds: FixedArray[u8, 1024]=fixed_new()
+  var edges: FixedArray[u32, 2048]=fixed_new()
+  var buf: FixedArray[u8, 2048]=fixed_new()
+  let saved=a[0]
+  if cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice().take_mut(4), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=saved: return false
+  if cs_in_publish(root: cs_in_first(a:, x: root), edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=saved: return false
+  if cs_in_publish(root: CS_NONE, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=saved: return false
+  a[0]=1
+  if cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=1: return false
+  a[0]=as_u64(a.len)+1
+  if cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())!=CS_NONE or a[0]!=as_u64(a.len)+1: return false
+  a[0]=saved
+  let refused=cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(0), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  if refused!=CS_NONE or counts[0]!=0 or a[0]==0: return false
+  a[0]=saved
+  let id=cs_in_publish(root:, edit a:, edit counts: counts.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  if id==CS_NONE or id>=512: return false
+  return counts[0]==id+1 and rows[id*4]==115 and rows[id*4+3]==counts[1]
+
+// The Counted use inside the wrapper's fill sees App's providers. The
+// next sibling uses the wrapper's providers. Compare the real argument
+// thunks and parent IDs with expansion of the syntax test's source.
+fn cs_in_frame_probe(edit a: Slice[u64], file, name, op: u32) -> u32:
+  let components=cs_norm_get(a:, x: file, i: 26)
+  let app=cs_in_first(a:, x: components)
+  let wrapper=cs_in_second(a:, x: components)
+  let counted=cs_norm_get(a:, x: components, i: 2)
+  let node=cs_in_first(a:, x: cs_norm_get(a:, x: app, i: 16))
+  let children=cs_norm_get(a:, x: node, i: 2)
+  let slot=cs_in_split_slot_children(edit a:, children:)
+  if name!=0:
+    cs_norm_push(edit a:, x: cs_in_second(a:, x: slot), value: cs_norm_row2(edit a:, k: 185, t: 0, f0: name, f1: children))
+    cs_norm_set(edit a:, x: slot, i: 0, v: cs_norm_ls0(edit a:))
+  let frames=cs_in_frames(edit a:, name: cs_in_first(a:, x: app), provides: cs_norm_get(a:, x: app, i: 3))
+  let empty=cs_norm_ls0(edit a:)
+  let child=cs_in_row7(edit a:, k: 0, t: 0, f0: cs_in_first(a:, x: wrapper), f1: 1, f2: cs_norm_get(a:, x: wrapper, i: 3), f3: slot, f4: empty, f5: empty, f6: empty)
+  let callee=cs_in_enter(edit a:, frames:, child:)
+  let errors=cs_norm_ls0(edit a:)
+  let site=cs_norm_ls2(edit a:, f0: name, f1: cs_norm_last(a:, x: node))
+  let body=cs_in_enter_fill(edit a:, frames:, site:, errors:)
+  let items=cs_norm_ls0(edit a:)
+  let column=cs_in_first(a:, x: cs_norm_get(a:, x: wrapper, i: 16))
+  for i in 0..<2:
+    let current=cs_norm_last(a:, x: frames)
+    var call=cs_in_first(a:, x: body)
+    if i==1: call=cs_in_second(a:, x: cs_norm_get(a:, x: column, i: 3))
+    let input=cs_norm_new(edit a:, kind: 0, tag: 0, n: 11)
+    cs_norm_set(edit a:, x: input, i: 1, v: cs_norm_get(a:, x: current, i: 3))
+    cs_norm_set(edit a:, x: input, i: 3, v: errors)
+    cs_norm_set(edit a:, x: input, i: 4, v: i+1)
+    cs_norm_set(edit a:, x: input, i: 6, v: i+2)
+    cs_norm_set(edit a:, x: input, i: 7, v: cs_norm_get(a:, x: current, i: 2))
+    cs_norm_set(edit a:, x: input, i: 8, v: 1)
+    cs_norm_set(edit a:, x: input, i: 9, v: file)
+    let result=cs_in_prepared(edit a:, c: counted, node: call, frame: input)
+    if op==89: cs_norm_extend(edit a:, x: items, y: cs_norm_get(a:, x: result, i: 2))
+    else: cs_norm_push(edit a:, x: items, value: cs_norm_get(a:, x: cs_norm_get(a:, x: result, i: 6), i: 3))
+    let restored=cs_in_leave(edit a:, frames:)
+    if i==0 and restored!=callee and a[0]!=0: return 0
+  if a[0]==0: return CS_NONE
+  let root=cs_norm_last(a:, x: frames)
+  if root==0 or cs_in_leave(edit a:, frames:)!=root: return 0
+  return items
+
+fn cs_in_cache_probe(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  let plan=cs_in_initialize(edit a:, file: x)
+  let stage=cs_in_stage(edit a:, plan:, bodies: cs_norm_ls0(edit a:), excluded: 0)
+  if a[0]==0: return CS_NONE
+  if op==95:
+    let clock=cs_in_apply(op: 93, x: stage, y: x, z: 0, edit a:)
+    if clock==CS_NONE: return CS_NONE
+    let prior=cs_in_apply(op: 93, x: stage, y: 0, z: 0, edit a:)
+    if prior!=clock: return 0
+    return prior
+  let name=cs_in_first(a:, x: y)
+  let other=cs_in_second(a:, x: y)
+  let miss=cs_in_apply(op: 92, x: stage, y: name, z: 0, edit a:)
+  if miss!=0: return 0
+  let added=cs_in_apply(op: 92, x: stage, y: name, z:, edit a:)
+  if added==CS_NONE: return CS_NONE
+  let empty=cs_norm_ls0(edit a:)
+  let second=cs_in_apply(op: 92, x: stage, y: other, z: empty, edit a:)
+  if second==CS_NONE: return CS_NONE
+  if second!=empty or added!=z: return 0
+  let same=cs_norm_copy(edit a:, x: name)
+  if a[0]==0: return CS_NONE
+  let first=cs_in_apply(op: 92, x: stage, y: same, z: empty, edit a:)
+  if first!=z: return 0
+  return cs_in_apply(op: 92, x: stage, y: name, z: 0, edit a:)
+
 @export_abi
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
-  if op==61 or op==62 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
+  if op==94 or op==95: return cs_in_cache_probe(op:, x:, y:, z:, edit a:)
+  if op==61 or op==62 or op==91 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
   if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
+  if op==89 or op==90: return cs_in_frame_probe(edit a:, file: x, name: y, op:)
+  if op==84:
+    let stage=cs_in_stage(edit a:, plan: x, bodies: cs_in_second(a:, x:), excluded: cs_norm_get(a:, x:, i: 2))
+    for i in 0..<cs_norm_len(a:, x: y):
+      let _=cs_in_record(edit a:, stage:, event: cs_norm_get(a:, x: y, i:))
+    let decls=cs_in_first(a:, x: stage)
+    cs_norm_set(edit a:, x: decls, i: 0, v: z)
+    let pass=cs_in_finish_root(edit a:, root: cs_in_first(a:, x:), staged: decls)
+    let ex=cs_in_expansion(edit a:, pass:, traversal: cs_in_second(a:, x: stage), errors: cs_norm_ls0(edit a:))
+    if a[0]==0: return CS_NONE
+    let success=cs_in_publish_probe(edit a:, root: ex)
+    if a[0]==0: return CS_NONE
+    if not success: return 0
+    return ex
   if op==77:
     let _=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
     if a[0]==0: return CS_NONE

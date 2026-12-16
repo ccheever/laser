@@ -17,7 +17,59 @@ impl Random {
         self.0 as usize % limit
     }
 }
+mod shared_bindings;
+
+fn check_shared() {
+    let mut checked = 0;
+    for n in [1, 2, 3, 5] {
+        let p = shared_bindings::plan(n);
+        let expected = r::plan_tier2_text_promotions(&p);
+        assert_eq!(expected.len(), n);
+        assert_eq!(expected, k::plan_tier2_text_promotions(&p));
+        assert_eq!(r::plan_needs_tier2_text(&p), k::plan_needs_tier2_text(&p));
+        for skip in [None, Some(BTreeSet::new()), Some(BTreeSet::from([0]))] {
+            assert_eq!(
+                r::tier2::promotions_skipping(&p, skip.as_ref()),
+                k::tier2::promotions_skipping(&p, skip.as_ref())
+            );
+        }
+        checked += 1;
+    }
+    println!("shared_plans={checked}");
+}
+// The optimizer may resolve signed-zero ties differently across hosts.
+// Inversion makes the sign observable before the final narrowing to points.
+fn host_limits() {
+    use exact_core_layout::math::{
+        MathOp::{Invert, Viewport, ViewportF64},
+        ViewportAxis::{Max, Min},
+    };
+    let mut probes = 0;
+    for x in [0f32, -0.] {
+        for y in [0f32, -0.] {
+            let [a, b] = std::hint::black_box([x, y]);
+            for (axis, zero) in [(Min, a.min(b)), (Max, a.max(b))] {
+                for op in [Viewport(axis, 100.), ViewportF64(axis, 100.)] {
+                    let calc = k::eval_font_ops(&[op, Invert(0)], 1, [a, b], 16., 16.).unwrap();
+                    assert_eq!(
+                        calc.points > 0.,
+                        zero.is_sign_positive(),
+                        "{a:?} {b:?} {axis:?}"
+                    );
+                    probes += 1;
+                }
+            }
+        }
+    }
+    let max = u32::MAX as usize;
+    for (n, next) in [(1 << 30, 1 << 31), (1 << 31, max), (max - 1, max)] {
+        assert_eq!(k::loan_size(n), next);
+    }
+    println!("signed_zero={probes} loan_growth=3");
+}
 fn main() {
+    host_limits();
+    check_shared();
     store_checks();
     border_checks(&mut Random(0x36981));
     easing_checks(&mut Random(0xaa3328));
@@ -78,15 +130,19 @@ fn main() {
     node.arm = None;
     node.handlers = Default::default();
     node.bindings.start = 0;
-    *p.nodes.to_mut() = vec![node];
+    let mut shared = 0;
     for i in 0..1_000_000 {
         let n = 1 + random.n(4);
-        p.nodes.to_mut()[0].bindings.len = n as u32;
-        p.nodes.to_mut()[0].node_type = if i % 3 == 0 {
+        let copies = [1, 2, 3, 5][i % 4];
+        shared += usize::from(copies > 1);
+        node.bindings.len = n as u32;
+        node.node_type = if i % 3 == 0 {
             i as u8
         } else {
             [1, 2, 3, 4, 5, 7, 8, 12][random.n(8)]
         };
+        p.nodes.to_mut().clear();
+        p.nodes.to_mut().resize(copies, node.clone());
         p.bindings.to_mut().clear();
         p.code.to_mut().clear();
         for _ in 0..n {
@@ -210,6 +266,8 @@ fn main() {
         active += usize::from(r::plan_uses_press_feedback(&p));
         plans += 1;
     }
+    assert!(shared > 0);
+    println!("shared_ranges={shared}");
     assert_eq!(challenged, 3 * plans);
     println!("tier_challenges={challenged} plans={plans} comparisons={checks} press_hits={active}");
 }

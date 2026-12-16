@@ -1,0 +1,47 @@
+from "shared.lsrk" import GvImage, GvAcquireSlot
+
+// Marshal the results of color_view, binary and fence into the caller's
+// reserved rows. The present owner supplies each native result exactly once,
+// in image order followed by its three acquire pairs. No handle is published
+// if either loan is short. Input: n, color attachable, present fences,
+// supplied words, output credit, then native words. Output follows the input.
+@export_abi
+pub fn gv_windows_parts(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<5: return 3
+	if q[1]>1 or q[2]>1 or q[0]>4294967295: return 4
+	let supplied=q[0]*(2+q[1]+q[2])+6
+	let needed=q[0]*5+12
+	if q[3]!=supplied or q[4]<needed or supplied+needed>as_u64(q.len-5): return 3
+	var p: u32=5
+	var w=5+as_u32(supplied)
+	for i in 0..<as_u32(q[0]):
+		let image=q[p]
+		p+=1
+		var view: u64=0
+		if q[1]!=0:
+			view=q[p]
+			p+=1
+		let finished=q[p]
+		p+=1
+		var fence: u64=0
+		if q[2]!=0:
+			fence=q[p]
+			p+=1
+		let row=GvImage(native: image, view:, finished:, fence:, fence_pending: 0)
+		q[w]=row.native
+		q[w+1]=row.view
+		q[w+2]=row.finished
+		q[w+3]=row.fence
+		q[w+4]=as_u64(row.fence_pending)
+		w+=5
+	for i in 0..<3:
+		let slot=GvAcquireSlot(semaphore: q[p], fence: q[p+1], acquired: 0, last: 0)
+		q[w]=slot.semaphore
+		q[w+1]=slot.fence
+		q[w+2]=as_u64(slot.acquired)
+		q[w+3]=slot.last
+		p+=2
+		w+=4
+	q[4]-=needed
+	return 0

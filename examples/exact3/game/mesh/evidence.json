@@ -89,12 +89,14 @@
       "exact-game-mesh": {
         "passed": 13,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "exact-game-easel": {
         "passed": 71,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       }
     }
   },
@@ -168,251 +170,19 @@
       "code": 0
     },
     {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "cargo test --offline --locked -p exact-game-mesh",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-mesh",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-easel",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-easel",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-mesh",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-mesh",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-easel",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-easel",
       "code": 0
     },
     {
@@ -420,71 +190,215 @@
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/cd09b02174c6d931/out/port_extra-cd09b02174c6d931 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/967ae09e19aa23f4/out/port_extra-967ae09e19aa23f4 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/6fc55860f93c9ad2/out/meshes-6fc55860f93c9ad2 --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-run --offline --locked -p exact-game-mesh --test port_answer --message-format=json",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/4085d4e14e997bdd/out/port_answer-4085d4e14e997bdd --exact uses_answer --nocapture",
       "code": 101
     },
     {
@@ -515,21 +429,121 @@
   },
   "renderer_frames": 512,
   "owner_stress_ns": {
-    "64": 40882,
-    "256": 194371,
-    "512": 367862,
-    "1024": 811428,
-    "2048": 8200507
+    "64": 37407,
+    "256": 172568,
+    "512": 374161,
+    "1024": 750036,
+    "2048": 2017669
+  },
+  "sweeps": {
+    "model.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "240b805b304dbaeff08eeb71aa85b61d84fb5b8c2f47a420aef4643f2804c5e4",
+      "rows": 40,
+      "current": false
+    },
+    "owners.lsrk": {
+      "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "key": "359b8c047d9290d1dc1f72cbf3b74b650d6f3ec13a1ed039ece2fe30749031c3",
+      "rows": 40,
+      "current": false
+    },
+    "report.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "240b805b304dbaeff08eeb71aa85b61d84fb5b8c2f47a420aef4643f2804c5e4",
+      "rows": 40,
+      "current": false
+    },
+    "shader.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "240b805b304dbaeff08eeb71aa85b61d84fb5b8c2f47a420aef4643f2804c5e4",
+      "rows": 4,
+      "current": false
+    },
+    "sync.lsrk": {
+      "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "key": "359b8c047d9290d1dc1f72cbf3b74b650d6f3ec13a1ed039ece2fe30749031c3",
+      "rows": 40,
+      "current": false
+    }
+  },
+  "fixed": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "de899690700b76d71dffc4a80947c66b86aebf56de0a3016bb9c70a5b60b17e2",
+    "stage": "three arms in a33cf50c75",
+    "rejected": [
+      "limit",
+      "code",
+      "args",
+      "vertex",
+      "triangles",
+      "parts",
+      "payload",
+      "packing",
+      "interval",
+      "offset",
+      "material",
+      "colour",
+      "transform",
+      "register",
+      "default",
+      "scope",
+      "rank",
+      "relocate",
+      "write",
+      "wgsl",
+      "linear",
+      "registered",
+      "depth",
+      "inject",
+      "drop",
+      "reserve-code",
+      "reserve-size",
+      "rollover",
+      "shader-short",
+      "shader-exact",
+      "world-w",
+      "behind",
+      "midpoint",
+      "corner",
+      "eye-y",
+      "eye-z",
+      "eye-offset",
+      "prior-claim",
+      "release-pass",
+      "late-failure",
+      "early-failure",
+      "transfer",
+      "leaving-model",
+      "leaving-part",
+      "vertex-byte-maximum",
+      "vertex-window",
+      "skip-first-extreme",
+      "first-colour",
+      "tint-divisor",
+      "merge-tail",
+      "merge-exhausted",
+      "empty-keys",
+      "late-conflict",
+      "bound-result",
+      "model-end",
+      "release-empty",
+      "sync-empty",
+      "repeat-link"
+    ],
+    "cached": true
   },
   "stock": {
     "passed": 13,
     "failed": 0,
-    "ignored": 0
+    "ignored": 0,
+    "failures": []
   },
   "stock_dependent": {
     "passed": 71,
     "failed": 0,
-    "ignored": 0
+    "ignored": 0,
+    "failures": []
   },
   "integration_calls": [
     "gmsh_append",
@@ -621,5 +635,24 @@
       "test": "tests/meshes.rs",
       "exit": 101
     }
+  },
+  "refused_stock_answers": {
+    "gmsh_append": 101,
+    "gmsh_bound": 101,
+    "gmsh_change": 101,
+    "gmsh_collect": 101,
+    "gmsh_draw": 101,
+    "gmsh_init": 101,
+    "gmsh_inject": 101,
+    "gmsh_linear": 101,
+    "gmsh_material": 101,
+    "gmsh_pack": 101,
+    "gmsh_record": 101,
+    "gmsh_register": 101,
+    "gmsh_report": 101,
+    "gmsh_reserve": 101,
+    "gmsh_shader": 101,
+    "gmsh_sync": 101,
+    "gmsh_tokens": 101
   }
 }

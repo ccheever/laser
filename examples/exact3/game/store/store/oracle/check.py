@@ -28,7 +28,7 @@ if mode not in (['audit'],['all'],['slice'],['vectors'],['bench'],['bytes'],['mi
 if mode==['audit']:
     import sweep
     env.setdefault('LANE_ROOT',str(scratch))
-    sweep.check(here,scratch.parent,pin,True)
+    sweep.check(here,scratch.parent,pin)
     sys.exit()
 if mode in (['bytes'],['miri']):
     name = 'bytecheck' if mode==['bytes'] else 'miri'
@@ -38,6 +38,7 @@ if mode==['all']:
     import cases
     import sweep
     from finish import finish
+    import seeded
     env.setdefault('LANE_ROOT',str(scratch))
     audit=sweep.check(here,scratch.parent,pin)
     cases.stock(rust, Path(env['CARGO_TARGET_DIR']).resolve(), scratch.parent/'stock.log')
@@ -91,5 +92,6 @@ if mode in (['vectors'], ['slice']):
 elif mode == ['all']:
     target = Path('store/evidence.json')
     target.unlink(missing_ok=True)
-    subprocess.run(['./check.sh'], check=True)
+    subprocess.run(['./check.sh','providers'], check=True)
+    seeded.joined(run,here)
     finish(here, rust, scratch, audit)

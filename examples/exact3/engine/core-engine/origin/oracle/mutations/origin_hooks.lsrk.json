@@ -1,0 +1,30 @@
+{
+  "archive": "57cc2ae74d",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "../engine/queue.lsrk": "683d53ed0dc8c21a6d7d96c09d46af61d0b1f58d47ad2454247e0d4f1b11baea",
+    "../oracle/wasm_test.js": "2f65fa162af65fb240b021061ade3d2d1ada132f2f506cbacf24b36f3ca80087",
+    "../shared/journal_store.lsrk": "d51e043f7870b1071fb33b178a559ecf735894edf310ec17d9d2125994596b9f",
+    "../shared/shell.lsrk": "b039ff44b35b85c6cbffd094dddbd752df653dc93cd84553da1acff5423c06e2",
+    "../types.lsrk": "ba516272adb6c28f46370ea609a702c1154e0496ef9b725e1182fddd507c0118",
+    "access.lsrk": "d838c9105035478ad2ad88562de1a73b7f828affaa5dfae3886ed82959ee0e9e",
+    "inspection.lsrk": "820bae3af0f980f3eec75a710d26387b9e6983dd596d825da114acd037012d81",
+    "join.list": "a242edb298aef4e664ffaa7fa5dd6ddf8e34da16048e190eff343480bb554da0",
+    "oracle/capture.tsv": "2bf989a041c5b395c5a3af0ec5c091d9580b36aea7206a2ab9d9ae29cffdf8b2",
+    "oracle/check.py": "4a29287152635622f6841e32dd5cf310624c3369472cd36addbb8e33b1784399",
+    "oracle/companion_tests.lsrk": "abf3775151be4fec3854aadcc5c9b67981b9cb9b18c47bb032c788324e3f0785",
+    "oracle/inspection_tests.lsrk": "a1733f169fd1339969a6546e5ea89ebf42ca9916b14000b73371b9733351d5de",
+    "oracle/replay.lsrk": "011cc9e85b1df916b7c1e90e9c0b25db4a279b68c1821f7df1c2591e49c82463",
+    "oracle/sweep.py": "8b4cfd975512a43b06f6b795145828fbcd5db0cb7f845b561e9e477bc562160f",
+    "origin_hooks.lsrk": "6a8c0e5d41b45b3d40bc92e84ccdd03e895a01112a8d9bc92b77cbd1397cff78",
+    "support/sources.lsrk": "957ae4999e6daf42125af3c6e952c965d1f3a8f166fe6152e3391ba61716b23c",
+    "terminal_companion.lsrk": "9ab9a09862d6f2aec560351a7e80103211c9e644842bd612909dd68503d64e45",
+    "terminal_reload.lsrk": "b64c9760764926595af1e813fbf7a3f4821f2b90c6255f4cee0c712e87ac1234",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/plan/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6"
+  },
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "provenance": "Reconstructed from the result commit. Original temporary tree unavailable.",
+  "table_sha256": "2fa80ca598c9292ef25492cb437f2ce9cb41283cd37f1bd252211392076b32dc"
+}

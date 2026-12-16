@@ -1,0 +1,38 @@
+// Fixture-local game IDs follow catalog.rs. They are not shared call
+// tags. Each run owns a new declaration arena until the check returns.
+record GcIntegrationList:
+	list: GcRegisteredList
+	cues: u32
+
+fn gc_integration_declare(edit rows: Arena[GcIntegrationList], name: Slice[u8], columns, looks, resources, cues: u32) -> bool:
+	let list=GcRegisteredList(id: gd_fnv1a(name), columns:, looks:, resources:)
+	return rows.push(GcIntegrationList(list:, cues:))
+
+fn gc_integration_register(edit rows: Arena[GcIntegrationList], game: u32) -> bool:
+	if game>11: return false
+	if not gc_integration_declare(edit rows:, name: b"exact-game-core::exact_game_core::pose", columns: 5, looks: 0, resources: 0, cues: 0): return false
+	// Orbit registers only pose. The four schema versions have distinct
+	// list identities even where both declarations name Hull.
+	if game==11: return true
+	if game==5: return gc_integration_declare(edit rows:, name: b"exact-game-core::suite::games::first", columns: 1, looks: 0, resources: 0, cues: 0)
+	if game==6: return gc_integration_declare(edit rows:, name: b"exact-game-core::suite::games::second", columns: 1, looks: 0, resources: 0, cues: 0)
+	if game==7: return gc_integration_declare(edit rows:, name: b"exact-game-core::suite::games::strict", columns: 1, looks: 0, resources: 0, cues: 0)
+	if game==8: return gc_integration_declare(edit rows:, name: b"exact-game-core::suite::games::other", columns: 1, looks: 0, resources: 0, cues: 0)
+	// Counted and Opened add capabilities without a list. Leaky,
+	// Narrow, Bell and both Tuned games also retain Drift's list order.
+	if not gc_integration_declare(edit rows:, name: b"exact-game-drift::exact_game_drift", columns: 3, looks: 2, resources: 1, cues: 1): return false
+	if not gc_integration_declare(edit rows:, name: b"exact-game-2d::exact_game_2d", columns: 0, looks: 4, resources: 0, cues: 0): return false
+	if not gc_integration_declare(edit rows:, name: b"exact-game-mesh::exact_game_mesh", columns: 0, looks: 2, resources: 0, cues: 0): return false
+	return gc_integration_declare(edit rows:, name: b"exact-game-render-core::exact_game_render_core::looks", columns: 0, looks: 1, resources: 0, cues: 0)
+
+fn gc_integration_catalog(game, hz: u32, expected: Slice[u8]) -> bool:
+	var rows: Arena[GcIntegrationList]=arena_new(0)
+	if not gc_integration_register(edit rows:, game:): return false
+	if hz!=60 or expected.len!=rows.len*12: return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let p=i*12
+		if row.list.id!=expected.read_u64_le(p): return false
+		if row.list.columns!=as_u32(expected[p+8]) or row.list.looks!=as_u32(expected[p+9]): return false
+		if row.list.resources!=as_u32(expected[p+10]) or row.cues!=as_u32(expected[p+11]): return false
+	return true

@@ -1,0 +1,88 @@
+// Fixed-width Data values with a lossless little-endian word representation.
+// Zero bytes is the unit type. A save without content omits the setup word.
+fn gc_saves_word(src: Slice[u8]) -> u64:
+	requires src.len<=8
+	var value: u64=0
+	for i in 0..<src.len:
+		value=value|(as_u64(src[i])<<(8*i))
+	return value
+
+fn gc_saves_emit_word(value: u64, edit dst: Slice[u8]) -> bool:
+	requires dst.len<=8
+	for i in 0..<dst.len: dst[i]=as_u8(value>>(8*i))
+	return true
+
+@export_abi
+pub fn gc_saves_words(current, setup: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if current.len>8 or setup.len>8 or dst.len!=current.len+setup.len: return false
+	var state=gc_args_new(value: gc_saves_word(setup), paused: false, limit: 0)
+	state.current.value=gc_saves_word(current)
+	if not gc_saves_emit_word(value: state.current.value, edit dst: dst.take_mut(current.len)): return false
+	if not gc_saves_emit_word(value: state.setup.value, edit dst: dst.tail_mut(current.len)): return false
+	return true
+
+// The pending stream is already in delivery order. Decode each event before
+// insertion and refuse a different rank. No output is exposed on bad input.
+// A pause offset outside the word means the game has no pause field.
+@export_abi
+pub fn gc_saves_queue(now: u64, width, pause: u32, ticks: Slice[u64], src: Slice[u8], edit due: Slice[u64], edit values: Slice[u8], edit flags: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if width>8 or as_u64(width)*as_u64(ticks.len)!=as_u64(src.len): return false
+	if due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len: return false
+	var state=gc_args_new(value: 0, paused: false, limit: ticks.len)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	for i in 0..<ticks.len:
+		let raw=src.tail(i*width).take(width)
+		let value=gc_saves_word(raw)
+		if pause<width and raw[pause]>1: return false
+		let paused=pause<width and raw[pause]==1
+		if gc_args_insert(edit state:, edit rows:, now:, tick: ticks[i], value:, paused:)!=i: return false
+	var row=state.current
+	for i in 0..<state.count:
+		if not gc_args_at(state:, edit rows:, index: i, edit result: row): return false
+		due[i]=row.tick
+		flags[i]=0
+		if row.paused: flags[i]=1
+		if not gc_saves_emit_word(value: row.value, edit dst: values.tail_mut(i*width).take_mut(width)): return false
+	return true
+
+// Concrete Data for a fixed byte record or a byte sequence. A live empty
+// value still owns a claim. The marker is independent of the body length.
+@export_abi
+pub fn gc_saves_value(kind: u64, present, sequence: bool, value: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=1
+	if sequence and present: start=5
+	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+	var pool=gc_payload_pool(dst.len-start)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var root=gc_payload_empty(kind)
+	if present:
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+	let cell=gc_payload_find(edit cells:, root:)
+	if cell.claims==0:
+		dst[0]=0
+		return true
+	if not gc_payload_read(edit cells:, edit bytes:, root:, edit dst: dst.tail_mut(start)): return false
+	dst[0]=1
+	if sequence:
+		for i in 0..<4: dst[1+i]=as_u8(cell.size>>(i*8))
+	return true
+
+// Stage a fresh claim before the caller materializes a typed slot. Preserve
+// the marker in the reader loan so nested decoder offsets stay absolute.
+// 0 absent, 1 live, 2 truncated, 3 bad bool, 4 trailing absent bytes,
+// 5 noncanonical sequence (typed decoder supplies the precise error), 6 loan.
+@export_abi
+pub fn gc_saves_unpack(kind: u64, sequence: bool, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if src.len==0: return 2
+	if src[0]>1: return 3
+	if src[0]==0 and src.len!=1: return 4
+	var start: u32=1
+	if sequence and src[0]==1:
+		if src.len<5 or gc_saves_word(src.tail(1).take(4))!=as_u64(src.len-5): return 5
+		start=5
+	if not gc_saves_value(kind:, present: src[0]==1, sequence:, value: src.tail(start), edit dst:): return 6
+	return as_u32(dst[0])

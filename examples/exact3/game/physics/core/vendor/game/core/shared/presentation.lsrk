@@ -1,0 +1,96 @@
+from "calls.lsrk" import GcGameCalls
+
+// Field spawns a fixed dense prefix. Entity i has exactly one Seen
+// declaration in slot i. There are no removals or reused entities.
+pub record GcFieldSeen:
+	value: u64
+	before: u64
+	changed: bool
+
+pub record GcFieldFrame:
+	count: u32
+	added: u32
+	changed: u32
+	reads: u32
+
+pub fn gc_field_empty() -> GcFieldFrame:
+	return GcFieldFrame(count: 0, added: 0, changed: 0, reads: 0)
+
+sum GcPresentBody:
+	Absent
+	Field
+	Resize
+	Unknown
+
+fn gc_present_select(tag: u32) -> GcPresentBody:
+	if tag==1: return GcPresentBody.Field
+	if tag==4: return GcPresentBody.Resize
+	if tag<4: return GcPresentBody.Absent
+	return GcPresentBody.Unknown
+
+fn gc_present_reserve(edit seen: Arena[GcFieldSeen], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in seen.len..<n:
+		if not seen.push(GcFieldSeen(value: 0, before: 0, changed: false)): return false
+	return true
+
+fn gc_present_field(edit rows: Arena[u64], edit frame: GcFieldFrame, edit seen: Arena[GcFieldSeen], n: u32) -> unit:
+	facets no_gc, fuel
+	requires n<=rows.len
+	requires n<=seen.len
+	frame.added=0
+	frame.changed=0
+	frame.reads=0
+	for i in 0..<n:
+		let value=rows.at(i)
+		if frame.count==0:
+			seen[i]=GcFieldSeen(value:, before: 0, changed: false)
+			frame.added+=1
+			continue
+		let old=seen.at(i)
+		frame.reads+=1
+		var next=GcFieldSeen(value:, before: 0, changed: old.value!=value)
+		if next.changed:
+			next.before=old.value
+			frame.changed+=1
+		seen[i]=next
+	frame.count=n
+
+pub fn gc_calls_present(state: GcGameCalls, edit rows: Arena[u64], edit frame: GcFieldFrame, edit seen: Arena[GcFieldSeen]) -> u32:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	requires frame.count<=seen.len
+	if not state.ready: return 3
+	match gc_present_select(state.game):
+		GcPresentBody.Unknown: return 3
+		GcPresentBody.Absent: return 1
+		GcPresentBody.Resize: return 1
+		GcPresentBody.Field:
+			if frame.count!=0 and frame.count!=state.count: return 3
+			if not gc_present_reserve(edit seen:, n: state.count): return 4
+			gc_present_field(edit rows:, edit frame:, edit seen:, n: state.count)
+			return 1
+
+// Scene from view_resize.rs has one numeric overlay and always
+// declares the identity camera with an orthographic lens.
+pub record GcResizeView:
+	ready: bool
+	overlay: u32
+	height: f32
+	kept: bool
+
+pub fn gc_resize_empty() -> GcResizeView:
+	return GcResizeView(ready: false, overlay: 0, height: 0.0, kept: false)
+
+pub fn gc_calls_view(game: u32, anchor: bool, edge, top: f32, edit view: GcResizeView) -> u32:
+	match gc_present_select(game):
+		GcPresentBody.Unknown: return 3
+		GcPresentBody.Absent: return 1
+		GcPresentBody.Field: return 1
+		GcPresentBody.Resize:
+			if not anchor or edge!=3.0 or top!=4.0: return 2
+			view.kept=view.ready
+			view.overlay=7
+			view.height=12.0
+			view.ready=true
+			return 1

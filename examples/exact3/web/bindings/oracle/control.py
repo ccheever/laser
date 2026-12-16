@@ -89,3 +89,31 @@ def compare():
 
 if __name__=='__main__':
     compare()
+
+def compare_suites(linked,stock):
+    """A passing comparison still records the two unmodified suite exits."""
+    def values(path):
+        parts=re.split(r'(?m)^---- (\S+) stdout ----$',Path(path).read_text())
+        return {case:re.findall(r'(?m)^ +(?:left|right): .*$',body)
+                for case,body in zip(parts[1::2],parts[2::2])}
+    if linked['isolated_pair']['exit'] or linked['isolated_pair']['passed']!=100:
+        raise RuntimeError('incomplete linked publication pair')
+    for package in ('exact-static-web','exact-web-routes-check'):
+        result=linked[package]
+        if not result['passed']: raise RuntimeError('empty suite: '+package)
+        if not result['exit'] and not result['failed']: continue
+        if not result['failed'] or package not in stock:
+            raise RuntimeError('unexplained suite failure: '+package)
+        control=stock[package]
+        if (result['exit']!=control['exit'] or result['failed']!=control['failed']
+            or result['failed']!=control['linked'] or control['linked']!=control['stock']
+            or control['only_stock'] or control['only_linked'] or control['location_differences']):
+            raise RuntimeError('stock and linked failures differ: '+package)
+        a,b=values(result['output']),values(control['output'])
+        if len(a)!=result['failed'] or a!=b:
+            raise RuntimeError('different failure names or assertion values: '+package)
+        if package=='exact-static-web':
+            pair=control['isolated_pair']
+            if pair['exit'] or pair['passed']!=100:
+                raise RuntimeError('incomplete stock publication pair')
+    return 'matched_stock'

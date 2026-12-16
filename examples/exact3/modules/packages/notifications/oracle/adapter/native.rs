@@ -399,7 +399,7 @@ impl WakeQueue {
                 1 => return,
                 -1 => self
                     .0
-                    .resize(self.0.len().checked_mul(2).unwrap().max(8), 0),
+                    .resize(crate::store::grow(self.0.len()).max(8), 0),
                 _ => unreachable!("invalid wake queue"),
             }
         }

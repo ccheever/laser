@@ -1,0 +1,35 @@
+pub fn test_lo_cli_decoration() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64, 3]=fixed_new()
+	var plan: FixedArray[u32, 4]=fixed_new()
+	if lo_cli_path(id: b"f#ab.[+12].z", file: b"f", start: 0, edit part: p.as_mut_slice())!=4 or p[0]!=0x200000002 or p[1]!=0: return false
+	if lo_cli_path(id: b"f#ab.[+12].z", file: b"f", start: 4, edit part: p.as_mut_slice())!=9 or p[0]!=0x600000003 or p[1]!=1 or p[2]!=12: return false
+	if lo_cli_path(id: b"x", file: b"f", start: 2, edit part: p.as_mut_slice())!=0xffffffff: return false
+	if lo_cli_path(id: b"x", file: b"f", start: 0, edit part: p.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if lo_cli_path(id: b"f#..", file: b"f", start: 0, edit part: p.as_mut_slice())!=0: return false
+	if lo_cli_edit(file: b"loop/tables/units/.toml", has_prepare: true, edit plan: plan.as_mut_slice())!=3 or plan[0]!=2 or plan[1]!=3 or plan[2]!=4 or plan[3]!=0: return false
+	if lo_cli_edit(file: b"loop/tables/units/x.toml", has_prepare: false, edit plan: plan.as_mut_slice())!=3 or plan[3]!=1: return false
+	if lo_cli_edit(file: b"loop/tables/units/x/y.toml", has_prepare: true, edit plan: plan.as_mut_slice())!=2: return false
+	if lo_cli_edit(file: b"loop/tables/units/x.tom", has_prepare: true, edit plan: plan.as_mut_slice())!=2: return false
+	if lo_cli_edit(file: b"loop/tables/units/x.toml", has_prepare: true, edit plan: plan.as_mut_slice().take_mut(3))!=0: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if lo_cli_problem(code: 20, id: b"", log: b"", edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"margin must be within 1..30000"): return false
+	if lo_cli_problem(code: 21, id: b"a", log: b"", edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"a: row cannot be edited"): return false
+	if lo_cli_problem(code: 22, id: b"a", log: b"b", edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"a: unit-failed: b"): return false
+	return lo_cli_prefix(b"\n\n\r\n")==2
+
+pub fn test_lo_cli_path_and_tail_limits() -> bool:
+	facets no_gc, fuel
+	var part: FixedArray[u64, 3]=fixed_new()
+	if lo_cli_path(id: b"f#-1", file: b"f", start: 0, edit part: part.as_mut_slice())!=4 or part[1]!=0: return false
+	if lo_cli_path(id: b"f.xyz", file: b"f", start: 0, edit part: part.as_mut_slice())!=0: return false
+	if lo_cli_path(id: b"f#x", file: b"g", start: 0, edit part: part.as_mut_slice())!=0: return false
+	if lo_cli_path(id: b"f", file: b"f", start: 0, edit part: part.as_mut_slice())!=0: return false
+	var log: FixedArray[u8, 2002]=fixed_new()
+	log[0]=120
+	log[1]=195
+	log[2]=169
+	var dst: FixedArray[u8, 2032]=fixed_new()
+	let n=lo_cli_problem(code: 22, id: b"x", log: log.as_slice(), edit dst: dst.as_mut_slice())
+	let prefix=b"x: unit-failed: "
+	return n==prefix.len+2001 and dst.as_slice().eq_at(prefix.len,b"\xc3\xa9")

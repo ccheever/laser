@@ -64,6 +64,9 @@ evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.l
 evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
 evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
+evidence['catalog_import'] = imports(root,'catalog',['kind.lsrk','page_layout.lsrk','columnkind.lsrk','payload.lsrk','resourcewire.lsrk','records.lsrk','shapes.lsrk','resourceinfo.lsrk'],'wire_provider.py')
+evidence['observations_import'] = imports(root,'observations',['recording.lsrk'],'recording_provider.py')
+evidence['sections_import'] = imports(root,'sections',['parsed.lsrk'],'save_provider.py')
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']
@@ -88,6 +91,8 @@ env['SCHEMA_ABI']=str(work/'abi/schema.rs')
 evidence['closed_registration'] = compare_games(root, rust, game)
 evidence["sessions"] = sessions(root, rust, game)
 evidence["declarations"] = declarations(root, rust, game)
+from providers import catalog
+evidence['catalog'] = catalog(root, rust, game)
 for name in ['stock','compare']:
     flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []
     run(*rust,*flags,here/'limits.rs','-o',work/name,cwd=game,log=name+'-build.log')

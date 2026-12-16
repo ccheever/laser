@@ -1,6 +1,8 @@
+mod bound_map;
 use exact_plan::{ActionsId, SlotsId};
 
 fn modal_bounds(trace: &str, p: &Plan) {
+    if trace=="bounds" { bound_map::cases(); }
     let mut s = launch(trace, p, 0., true).unwrap();
     for (group, dimensions, refuse) in [
         (0, Some((0., 1.)), false),

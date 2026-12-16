@@ -1,7 +1,7 @@
 # exact-apple-tool in Laser K
 
 This is the interface plan for the pinned Apple SDK tool. The [writer
-plan](PLAN.md) assigns publication and release. The [aggregate ledger](aggregate.csv) combines the [control rows](coverage.csv)
+plan](PLAN.md) assigns publication and release. The [aggregate ledger](aggregate.csv) combines the [control rows](controls/coverage.csv)
 with each writer's coverage and marks unclaimed paths untouched. An entry in the table
 reserves a name. Shipping code, host calls, application compilation and
 simulator operation stay with the Rust reference until the corresponding
@@ -80,10 +80,11 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 
 | Command | What it checks |
 | --- | --- |
+| ./check.sh catalogue-tests | Runs all catalogue library, publication and hourly tests on stock Rust and the joined library in separate private macOS workspaces. |
 | ./check.sh targets | Verifies the shared record and recipe cases and builds and exercises the native and Wasm graph without launching the separate group suites. Writes joined-targets.json under AT_WORK. |
 | ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs the controls, selection and catalogue native and Wasm replays with Lean. |
 | ./check.sh joined | Rebuilds the native archive and shared records, reruns the controls, selection and catalogue replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
-| ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
+| ./check.sh | Runs the landed checkers, including [controls](controls/evidence.json) and the bounded [selection](selection/evidence.json) verify suite in private copies. It retains the supplemental [hook comparison](evidence.json), verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
 
@@ -111,11 +112,11 @@ For typed calls the caller retains its plan. K emits the exact opener,
 link, argument and style spellings. The adapter interns these bytes for
 the Rust reference lifetimes.
 
-The controls and shared harness has 238 Rust lines, 69 Rust adapter
-lines and 1,743 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 3,660 Rust lines, 1,589 Rust adapter
-lines and 4,015 Python lines including adapter tools. Counts cover both
-oracle directories and exclude generated bindings, evidence and vectors.
+The top-level oracle has 301 Rust reference lines, 69 Rust adapter lines
+and 3,088 Python, shell and JavaScript lines. The controls oracle has
+668, 42 and 952 respectively. The selection oracle has 3,856, 1,602 and
+4,714. Catalogue has 1,859, 2,662 and 6,786. These counts include adapter
+tools and exclude vectors, evidence and generated bindings.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See
 [research.md](research.md) and [selection observations](selection/research.md)
@@ -219,7 +220,7 @@ outstanding handles once. The binary has no public API.
 
 | Rust | K | State owner |
 | --- | --- | --- |
-| `prepare_host` | `at_prebuild_host` | catalogue |
+| `prepare_host` | `at_host_build_next` | catalogue |
 
 ### src/build/catalogue_recipe.rs
 
@@ -231,7 +232,7 @@ outstanding handles once. The binary has no public API.
 
 | Rust | K | State owner |
 | --- | --- | --- |
-| `prepare_host` | `at_prebuild_host` | catalogue |
+| `prepare_host` | `at_catalogue_remote` | catalogue |
 
 ### src/build/clipboard.rs
 

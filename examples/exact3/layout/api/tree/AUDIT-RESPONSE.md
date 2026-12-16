@@ -1,9 +1,126 @@
 # Layout API tree audit response
 
-The current findings and their reproduction steps appear under
-[Third audit](#third-audit). Earlier sections cover the preceding
-Darwin and Linux reviews using their original report numbers.
-The reference is Exact3 fa6a2bcc with Rust 1.100.1.
+## Independent review of aa4e82d684
+
+The review confirmed five complete files at rung 3 and the replayed
+test file. The three partial rows remain partial. Earlier reviews
+below keep their original finding numbers. Their small sweep samples
+are now in oracle/audit-legacy.tsv and carry no new evidentiary weight.
+
+### Finding 1, missing packed NaN refusal
+
+The Rust trait overlay calls la_tree_check_request. It could not
+detect M7 in the packed caller used by the transaction group. The new
+nan_subtree test in oracle/trace.lsrk uses an actual insertion and
+style changes. It checks the child and its parent after each edit.
+
+| Width | Writing mode | Code |
+|---|---|---|
+| 1 px | Horizontal | 0 |
+| NaN | Horizontal | 2, InvalidLength(NanInput) |
+| NaN | Sideways | 1, unsupported writing mode |
+| NaN | Horizontal | 2 |
+| 1 px | Horizontal | 0 |
+
+All three arms accepted the original and rejected the copy that returned
+zero on the NaN branch. The gate repeats this fault on every run.
+borrowed_views checks the separate anonymous admission, stale keys and
+refusing versus valid hosts. check_lengths_request guards the no-NaN
+case in the public selector independently.
+
+### Finding 2, audit machine provisioning
+
+The reviewer rebuilt the missing workspace. This finding required no
+port change. The group builds from an archive with output outside the
+source tree and with no Rust tree for the K-only step.
+
+### Independent faults and observations
+
+| Fault | Check |
+|---|---|
+| M1, count two on removal | bitmap_polls checks the shift and its credit schedule with two flags and again with one. |
+| M2, marked rotation extension | rotate_span checks a marked source crossing into a third word. |
+| M3, spilled insert | wire_bits checks the new word over two polls. |
+| M4, group limit 128 lowered to 127 | insert_limit checks two writes for insertion before the last of 127 children. At 128 it checks the 64 and 65 split and all 129 writes. Both the focused test and the integrated Rust suite now guard this boundary. |
+| M5, short detach | append_detach checks the last sibling after a middle deletion. |
+| M6, second keyword counter | keyword_owner checks each counter separately and the anonymous view. |
+| M7, missing NaN result | nan_subtree and the permanent fault described above. |
+| M8, read past bitmap | audited_edges reads indices 63 and 64 with one word. |
+| M9, child_index computed by Rust | methods.rs requires la_tree_project_index during that exact method. The negative driver also skips each binding. |
+
+The focused M4 test and bitmap_append both passed clean and failed on
+copies with the group boundary lowered and the append shortcut removed.
+Both faults are permanent. oracle/bitmap.rs retains the original
+200,000 decisions and adds 300,000 seeded dense and sparse cases, all
+24 reported edge shapes and 52 real appends through la_tree_project_siblings.
+The Rust planner comes from the pinned admission.rs. For an append
+the reference is BitmapEdit::setting, as in order.rs. Each poll
+compares completion, remaining words, count, writes and credit use.
+All 680,331 polls matched.
+
+### Size limits and partial work
+
+The old raw frame confused index 0xffffffff with a text request.
+windows.lsrk now translates a u64 position into one relative edge and
+returns zero, one or two replacement frames. The adapter lends the top
+frame and stores K's replies. Only the inline measured walk stops at
+the Rust DONE_INDEX. frame_limits exercises 0xfffffffe, 0xffffffff and
+0x100000000 on both raw and nested walks, including a contents push,
+text suspension and pop. These are synthetic positions. No giant
+sibling array was allocated. A separate host run of oracle/frames.py
+compared 19 traces and 95 steps with the original Rust cursor. They all
+agreed, including exhaustion and traversal of a nested contents walk.
+
+SimpleTree insertion converts each new slot index to u32 in Rust.
+One distinct parent leaves at most 2^32 minus one live children.
+The count guard therefore admits every such sibling count. Retirement
+now passes the existence of a tail slot to the action selector before
+popping, so a table with all 2^32 slots no longer needs to narrow its
+length there. State text and the flat removal journal retain the
+separate limits documented in BLOCKERS.md.
+
+The style.rs overlay also delegates the anonymous box's display and
+writing to la_tree_anonymous_fields. A method probe forces that lazy
+read and the fixture checks every writing mode and direction. The Rust
+OnceCell still holds the typed value. See coverage.csv for the rest
+of style.rs, style/state.rs and style/undo.rs.
+
+### Sweep evidence
+
+The earlier two-sample runs are retained with their original pins in
+oracle/audit-legacy.tsv. They lack input hashes, so they contribute
+nothing to the verified sweep count. The current review used
+`oracle/audit.sh tree.lsrk order.lsrk bitmap.lsrk` on the K and vectors
+from 65b8b23923 and `oracle/audit.sh windows.lsrk` on 96634c0052.
+Each ran with seed 5, --fast, --max 40 and --jobs 2. The two stages
+use committed Rust answers and the unchanged K tests in a scratch copy.
+
+| File | Fast refusals retained | Isolated test failures | Equivalent | Total |
+|---|---:|---:|---:|---:|
+| tree.lsrk | 38 | 1 | 1 | 40 |
+| order.lsrk | 27 | 9 | 4 | 40 |
+| bitmap.lsrk | 36 | 3 | 1 | 40 |
+| windows.lsrk | 38 | 2 | 0 | 40 |
+
+The sweep commands returned 1 for the original 16 survivors, recorded
+as such in oracle/audit.tsv. Ten now fail a focused test. The six
+equivalent changes have a reason each in mutation-survivors.tsv.
+Five order changes at lines 53, 131, 175, 209 and 225 stalled longer
+traces. I terminated the affected native drivers. kmutate classified
+those exits as refusals. The table excludes those five exits and
+uses only their completed isolated tests. The main gate repeats all
+15 isolated comparisons. It requires a passing original and a failed
+test on the changed copy, with no entry errors or invalidated tests.
+
+The input manifest covers the compiler pin and binary, the source,
+the scripts, Rust answers, tests, shared and vendored K, and hashes
+of the actual focused and full entries. The ledger records the changed
+line, complete mutant hash and compiled test input hash for each fault.
+The check reconstructs each changed file. A cached refusal counts only
+when its stage still matches. Neither previous pins nor new tests
+silently extend an earlier result to a different input.
+
+## Prior reviews
 
 ## Bitmap edits and rollback timing
 
@@ -111,7 +228,7 @@ The state coverage row stays partial for that reason.
 The audit script uses two seeded changes per file. It joins the copy
 of the changed source with the committed vectors and private boundary
 tests. The 15 production files and three K adapter files are listed in
-oracle/audit.tsv. Tests added for accepted changes cover checkpoint
+oracle/audit-legacy.tsv. Tests added for accepted changes cover checkpoint
 clearing, column flags, short loans, sibling group repair, grid tracks,
 import guards, keyword ownership, shared style capacity, crossing
 reports and packed text. A stalled bitmap shift now fails a progress
@@ -178,7 +295,7 @@ unverified. The test gate now also checks report version 2, the exact
 entry path, complete status, no entry errors and every test status.
 
 The additional sweep has 42 sampled changes across 21 files. Each
-line in oracle/audit.tsv carries the compiler that ran it. The two
+line in oracle/audit-legacy.tsv carries the compiler that ran it. The two
 survivors in mutation-survivors.tsv are equal-value assignments or an
 unreachable free-list equality. The three newly exposed behavioral
 changes were refused after adding the float, orphan-walk and formatter

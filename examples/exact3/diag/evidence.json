@@ -15,30 +15,30 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 1983,
-          "total": 3849,
-          "residual": 1866
+          "approved": 2002,
+          "total": 3890,
+          "residual": 1888
         },
         "wasm32": {
-          "approved": 1983,
-          "total": 3849,
-          "residual": 1866
+          "approved": 2002,
+          "total": 3890,
+          "residual": 1888
         }
       },
       "native_port": {
-        "approved": 1983,
-        "total": 3849,
-        "residual": 1866
+        "approved": 2002,
+        "total": 3890,
+        "residual": 1888
       },
       "wasm_port": {
-        "approved": 1983,
-        "total": 3849,
-        "residual": 1866
+        "approved": 2002,
+        "total": 3890,
+        "residual": 1888
       },
       "wasm_replay": {
-        "approved": 2772,
-        "total": 4676,
-        "residual": 1904
+        "approved": 2819,
+        "total": 4746,
+        "residual": 1927
       }
     },
     "2": {
@@ -70,17 +70,18 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 387,
-      "passed": 432,
+      "vectors": 397,
+      "passed": 444,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 432,
+      "wasm_passed": 444,
       "additional_native": [
         "K catalogue matches the pinned diagnostic table",
         "1000000 generated diagnostic table acceptance and error text comparisons matched",
+        "1000000 raw fixture orders and directory replies matched",
         "427 diagnostic JSON outcomes matched",
         "1000000 queue comparisons matched",
         "1000000 typed transport comparisons matched",
@@ -109,7 +110,7 @@
         "1000000 generated catalog::find comparisons matched",
         "1000 revisions matched"
       ],
-      "refused": 38,
+      "refused": 42,
       "mutations": [
         "sha256",
         "argv",
@@ -148,7 +149,11 @@
         "file_crlf",
         "typed_class",
         "typed_labels",
-        "typed_class_out"
+        "typed_class_out",
+        "component_order",
+        "lossy_file",
+        "raw_list",
+        "component_reverse"
       ]
     },
     "3": {
@@ -178,6 +183,62 @@
       "exit_code": 0
     }
   },
+  "controls": {
+    "operations": [
+      21,
+      24,
+      25,
+      26,
+      27,
+      28,
+      41,
+      42,
+      43,
+      44,
+      45
+    ],
+    "substituted": 11,
+    "stock_overwrite_refused": true,
+    "fixture_names": [
+      "a/b.rs",
+      "a.rs",
+      "src/lib.rs",
+      "src-old.txt",
+      "x/y",
+      "x-y",
+      "x.y",
+      "x0",
+      "z/k"
+    ],
+    "invalid_name": "filesystem rejected byte name (92)",
+    "runtime_substituted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      8,
+      9,
+      12,
+      13,
+      17,
+      18,
+      19,
+      20,
+      23,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ]
+  },
   "shared": {
     "commands": [
       "bash oracle/shared/check.sh",
@@ -186,5 +247,6 @@
     "tests": 36,
     "lists": 1000000,
     "targets_verified": 2
-  }
+  },
+  "mutation_inputs_sha256": "d9e354c74321cce1b0eed1ed0e94c833c9a5c78b4a7c025ab2f65f2f2c9fece6"
 }
