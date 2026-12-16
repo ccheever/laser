@@ -89,6 +89,21 @@ after the main, edge and control checks agree.
   The public map conversions and native Windows gaps remain listed
   in coverage.csv and BLOCKERS.md.
 
+## Repeatability on a warm target
+
+After the first clean run, a second run reused the supplemental Rust
+test binary because copying the pinned tree preserved its earlier
+timestamps. The stock toolchain leg had 96 passes and an extra failure
+in storage_audit_settle_without_archive. The fixture called
+`Option::unwrap()` on the missing XTC_SETTLE variable. The checker
+now refreshes the modification time of the disposable stock lib.rs
+before Cargo runs. Its bytes stay identical. A separate assertion
+rejects the supplemental test name in either unmodified inventory.
+With the same Cargo target, the final run rebuilt the stock binary
+and matched the initial clean run on all four test inventories.
+Both toolchain legs passed 96 tests. Both CLI legs passed 166 and
+failed the same fixture with identical diagnostics.
+
 ## Reproduction
 
 Run `./check.sh audit` for the new native comparisons,
