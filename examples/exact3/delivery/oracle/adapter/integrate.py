@@ -98,9 +98,9 @@ def tests(run,work,rust,modules):
     counts,rejected,dependent,external=compare(work,rust,baseline,result)
     from dependence import challenge
     bins=sites.binaries(run,dst,env)
-    probes=challenge(run,work,env,workspace_wrapper,bins)
-    interventions=sites.challenge_sites(work,env,bins,rows)
-    return dict(tests_by_file=counts,site_controls=interventions,reply_controls=probes,external_tests=external,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+    probes,seeks=challenge(run,work,env,workspace_wrapper,bins)
+    interventions,bypasses=sites.challenge_sites(work,env,bins,rows)
+    return dict(tests_by_file=counts,site_controls=interventions,adapter_seeks=seeks,site_bypasses=bypasses,reply_controls=probes,external_tests=external,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 generated=generated,accepted=accepted,unicode_scalars=scalars,index_timings_ns=indexes,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 

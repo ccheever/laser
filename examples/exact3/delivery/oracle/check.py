@@ -266,6 +266,8 @@ else:
         with multiprocessing.get_context("fork").Pool(2) as pool:
             checked=dict(pool.imap_unordered(verify_module, sorted(modules,key=lambda m:m!="trust")))
         evidence["modules"]={name:checked[name] for name in modules}
+        from mutation_inputs import verify
+        evidence["historical_samples"]=verify(modules,suite_tests)
         stage.write_text(json.dumps(dict(fingerprint=fingerprint(), evidence=evidence)))
     elif entry==["resume"]:
         saved=json.loads(stage.read_text())
@@ -273,6 +275,8 @@ else:
         for k in ("compiler_pin","rust_pin","rustc","host"):
             assert evidence[k]==saved["evidence"][k]
         evidence=saved["evidence"]
+        from mutation_inputs import verify
+        assert evidence["historical_samples"]==verify(modules,suite_tests)
         entry=[]
     elif entry!=["integrate"]:
         for name in entry:

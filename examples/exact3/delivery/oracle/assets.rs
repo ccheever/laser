@@ -31,7 +31,9 @@ pub fn replay() {
         println!("del_expect_zero(mode: {mode},expected: {value})");
     }
     for (start,seek) in [(0,Start(0)),(1,Current(-2)),(2,Current(-1)),(2,End(-2)),(0,End(8)),
-                         (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0))] {
+                         (0,Start(u64::MAX)),(u64::MAX,Current(1)),(3,End(i64::MIN)),(6,Current(0)),
+                         (2,End(-6)),(2,End(-7)),(5,End(0)),(u64::MAX,End(i64::MAX)),
+                         (1,End(-1)),(2,Current(i64::MIN)),(1,Start(4))] {
         let mut asset=g.open_asset("plan").unwrap();
         asset.seek(Start(start)).unwrap();
         let ok=asset.seek(seek).is_ok();
