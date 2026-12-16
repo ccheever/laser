@@ -1,5 +1,9 @@
 ## For the lead
 
+The full join at 03cc742837 fails with `CeProjection declared in
+types.lsrk and snapshot/mount.lsrk`. Please rename the snapshot
+owner and update its consumers. Input imports the shared record.
+
 Use input/join.list in order. input_records.lsrk declares the private
 group's public row types once. CeReceiver, CeExternalHrefOutcome and
 CeRevealPosition still come from the parent types.lsrk. Shared providers are linked once from ../shared/. All three

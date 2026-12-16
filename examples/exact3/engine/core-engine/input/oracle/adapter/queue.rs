@@ -121,7 +121,7 @@ pub(super) mod command_wire {
                     11=>HostCommand::OpenUrl(String::get(b)),
                     _=>unreachable!(),
                 };
-                assert!(b.is_empty());
+                assert!(b.is_empty(),"ready={ready} i={i} packet={key} trailing={b:?}");
                 value
             }).collect()
         }

@@ -76,6 +76,9 @@ owner CeInputCommands:
 
 	fn drain(ordinary,refused:bool,session:u64,generation:u32,revision:u64) -> u32:
 		var q=queues.at(0)
+		// The preceding loan expires here even if no add intervened.
+		// A mismatched receipt may have drained only the tail.
+		for i in used..<payloads.len: payloads.pop()
 		let prior=q.flight
 		var stamp=generation
 		// A command-only drain never consumes an unclaimed flight.

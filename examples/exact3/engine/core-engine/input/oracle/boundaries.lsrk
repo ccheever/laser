@@ -872,3 +872,58 @@ pub fn test_ce_input_covered_path() -> bool:
 	if ce_input_covered_path(nodes:nodes.as_slice(),path:path.as_slice(),edit matches:indices.as_mut_slice())!=3: return false
 	if indices[0]!=0 or indices[1]!=2 or indices[2]!=3: return false
 	return ce_input_covered_path(nodes:nodes.as_slice().take(0),path:path.as_slice(),edit matches:indices.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_input_window_boundaries() -> bool:
+	let negative_zero=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(ce_input_clamp(x:negative_zero,limit:10.0))!=0x8000000000000000: return false
+	if ce_input_motion(tag:1,amount:2.0,old:3.0,limit:7.0)!=7.0: return false
+	var words:FixedArray[u64,1]=fixed_new()
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if ce_input_window(at:inf,maximum:5.0,limit:8.0,end:false,native:true,actions:true,appkit:true,completed:true,edges:false,remeasures:false,edit dst:words.as_mut_slice())!=0: return false
+	return ce_input_window(at:0.0,maximum:0.0,limit:0.0,end:false,native:true,actions:true,appkit:true,completed:true,edges:false,remeasures:false,edit dst:words.as_mut_slice())==515
+
+@export_abi
+pub fn test_ce_input_tail_then_prefix() -> bool:
+	var q:CeInputCommands=CeInputCommands()
+	if not q.init() or not q.add(ready:true,tag:1,target:3,data:b"old"): return false
+	if not q.bind(session:4,generation:2,revision:7): return false
+	if not q.add(ready:true,tag:11,target:0,data:b"tail"): return false
+	if q.drain(ordinary:false,refused:false,session:4,generation:1,revision:7)!=1 or q.width(ready:true,index:0)!=4: return false
+	if q.drain(ordinary:false,refused:true,session:4,generation:1,revision:7)!=0: return false
+	if q.drain(ordinary:false,refused:false,session:4,generation:2,revision:7)!=1 or q.width(ready:true,index:0)!=3: return false
+	var bytes:FixedArray[u8,3]=fixed_new()
+	return q.packet(ready:true,index:0,edit dst:bytes.as_mut_slice())==12884901890 and bytes.as_slice().eq_at(0,b"old")
+
+@export_abi
+pub fn test_ce_input_walk_capacity() -> bool:
+	if ce_collect_host_commands(name:b"setScheme",arity:0,ios:false,appkit:false,reveals:false)!=255: return false
+	var delta:FixedArray[u32,2]=fixed_new()
+	if not ce_input_delta(id:b"x",x:1.0,y:0.0,edit dst:delta.as_mut_slice()): return false
+	var stack:Arena[u64]=arena_new(8)
+	var ids:FixedArray[u64,3]=fixed_new()
+	ids[1]=1
+	ids[2]=2
+	var stops:FixedArray[u32,3]=fixed_new()
+	var ends:FixedArray[u32,3]=fixed_new()
+	for i in 0..<3: stops[i]=2
+	return not ce_input_walk_commands(ids:ids.as_slice(),roots:ids.as_slice().take(1),children:ids.as_slice().tail(1),stops:stops.as_slice(),live:b"111",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:delta.as_mut_slice(),edit stack:)
+
+@export_abi
+pub fn test_ce_input_packet_capacity() -> bool:
+	var rows:Arena[CeHostCommand]=arena_new(16)
+	var pool:Arena[u8]=arena_new(1)
+	var state=ce_commands_new()
+	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:0,limit:8,resolved:true,tag:1,target:0,data:b"ab"): return false
+	if state.resolved!=0 or rows.len!=0: return false
+	if not ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:0,limit:1,resolved:true,tag:1,target:1,data:b"x"): return false
+	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:1,limit:2,resolved:true,tag:2,target:1,data:b""): return false
+	return state.resolved==1 and rows.at(0).target==1 and pool.len==1 and pool.at(0)==120
+
+@export_abi
+pub fn test_ce_input_refuse_entire_batch() -> bool:
+	var q:CeInputCommands=CeInputCommands()
+	if not q.init() or not q.add(ready:true,tag:11,target:0,data:b"url"): return false
+	if not q.bind(session:4,generation:2,revision:7): return false
+	if q.drain(ordinary:false,refused:true,session:4,generation:2,revision:7)!=0: return false
+	return q.retained_bytes()==0 and q.drain(ordinary:true,refused:false,session:0,generation:0,revision:0)==0

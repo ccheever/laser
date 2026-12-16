@@ -14,7 +14,7 @@ report=dict(host=platform.platform(),exact3=os.environ['EXACT3_PIN'],compiler=os
 stage={}
 def run(*cmd,cwd=None,negative=False,env=None):
     command=' '.join(map(str,cmd)).replace(str(work)+'/','').replace(laser,'laser').replace(str(tree),'$RUST_TREE')
-    if cmd[0]=='rustc' and '-L' in cmd: command=command.split(' -L')[0]+' -L abi -lstatic=input [Cargo artifact paths]'
+    if cmd[0]=='rustc' and '-L' in cmd: command=command.split(' -L dependency=')[0]+(' [Cargo artifact paths]' if 'dependency=' in command else '')
     print(command,flush=True)
     stage.setdefault('commands',[]).append(command)
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -87,6 +87,8 @@ def oracle(cargo):
     for name in ['exact_core_engine','exact_plan','exact_scene','exact_engine_api']:
         args+=['--extern',name+'='+str(libs[name])]
     run('rustc','--edition=2021','-O','--cfg','exact_host_appkit','gesture.rs','-L','abi','-lstatic=input',*args,cwd=work)
+    import command_probe
+    stage["command_packets"]=command_probe.exercise(tree,work,libs,run)
     return work/'gesture'
 
 def scroll_bits():
