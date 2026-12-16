@@ -1,5 +1,5 @@
 use format_ffi as k;
-pub const WIDTH:usize=100;
+pub const WIDTH:usize=K_WIDTH;
 pub fn format(src:&str)->Result<String,SyntaxError>{
     drive(src,k::cs_format().unwrap(),|_|Ok(()),|_|Ok(()))
 }

@@ -306,9 +306,13 @@ pub fn cs_fmt_same_tokens(src: Slice[u8], raw, tokens: Slice[u32], dst: Slice[u8
     if i==tokens.len or j==after.len: break
     let x=cs_raw_at(raw:, idx: tokens[i+5])
     let y=cs_raw_at(raw: other, idx: after[j+5])
-    if x.end-x.start!=y.end-y.start: return false
-    for k in x.start..<x.end:
-      if src[k]!=dst[y.start+(k-x.start)]: return false
+    // A touching #name can split one raw token into two logical tokens.
+    let size=tokens[i+3]-tokens[i+2]
+    if size!=after[j+3]-after[j+2]: return false
+    let a=x.start+(tokens[i+2]-x.col)
+    let b=y.start+(after[j+2]-y.col)
+    for k in 0..<size:
+      if src[a+k]!=dst[b+k]: return false
     i+=11
     j+=11
   return i==tokens.len and j==after.len
