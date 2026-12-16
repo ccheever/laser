@@ -445,3 +445,15 @@ When running independent mutation samples set CE_MUTATION_RUN to a
 distinct directory name for each sample. The default is mutations
 under the core-engine target directory. Only letters, digits,
 underscores and hyphens are accepted. Start with a letter or digit.
+
+### Standalone group checks and unchanged sweeps
+
+The aggregate runs each group in a disposable copy. In the Windows
+copy it selects the existing sampling.sample verifier with rerun=False
+after comparing the sources with [the input hashes](oracle/windows-sweep.json).
+At replay it checks the compiler, Rust inputs, joined programs, regenerated
+vectors, sampled mutations and survivor list. The report labels the earlier
+sweep and the current verification separately. For native, the runner
+calls the group's oracle, k, join, generated and integrated modes and
+the fixed semantic tests. The native group's separate sampling command
+remains with its writer. Neither path changes the group's checkout.

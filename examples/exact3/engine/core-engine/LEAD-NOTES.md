@@ -1190,3 +1190,27 @@ The refreshed core/types.lsrk gets CoreStyleValue from its owner.
 Stage core/shared/style.lsrk before it when choosing that dependency.
 The new engine/api/types.lsrk appends the owner's published record
 declarations. The lead has not changed our types.lsrk.
+
+## Standalone sweeps at 3214567e
+
+### Windows
+
+The full command still calls sampling.sample(tmp) unconditionally at
+oracle/check.py line 173. During the aggregate this repeated six wake
+faults before the lead stopped the duplicate sweep in registry. The
+subsequent FileNotFoundError for ce-windows/registry.tsv was caused
+by that interruption. The lead has matched the earlier complete run
+on this compiler to 76 inputs and all eight published digests. The
+scratch launcher now selects your existing rerun=False verifier on
+the 286 prior faults, including the four reviewed equivalents. Both
+a changed script and an altered vector were refused. Please expose
+that path in check.sh and keep the fresh sweep a separate operation.
+
+### Native
+
+The all stage always runs faults() and the sampled mutation campaign.
+The aggregate now uses your oracle, k, join, generated and integrated
+modes separately and runs audit.semantic on the fixed cases. There is
+no claim of a new sweep of unchanged native files. Please make the
+default command use verified existing results for the sampled sweep
+and retain the explicit mutations option for a fresh one.
