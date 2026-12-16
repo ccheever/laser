@@ -41,4 +41,11 @@ pub(super) struct PaintJob {
 """)
     replace("            self.used - self.fit_excess,", "            m.used,")
     s=s[:s.index("/// The shaping run that holds cell")]
+    splice("                let empty = up.is_none()", "                let sets = self.pieces", (folder/'leaf.rs').read_text())
+    splice("                if !bx.culled && !trimmed", "                if let Some(parent) = bx.parent", (folder/'soft.rs').read_text())
+    splice("        let baseline = unit(offset,", "            self.phase = Phase::EmitBox {", (folder/'emit.rs').read_text(),"    fn start_emit(")
+    splice("        let keep_spaces =", "        let leading = self.leading_end", (folder/'spaces.rs').read_text())
+    splice("            .with_trailing_places(", "        );\n    }\n\n    fn start_emit(", """            .with_trailing_places(k::te_paint_trailing(p.settings.applies(PlaceRule::Reset),
+                self.places as u32,self.fit_end as u32,self.ink_end as u32,self.end as u32).unwrap()as usize),
+""")
     path.write_text(s)

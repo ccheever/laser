@@ -340,3 +340,118 @@ pub fn te_paint_glyph(x: f64, advance: f32, expansion, edge: f64, snap, last: bo
 		if snap: end=edge
 		dx=f64_to_f32(lu_pixels(lu_sub(a: te_paint_unit(px: end, mode: LU_TRUNC), b: origin)))
 	return TePaintGlyphStep(origin:, advance: dx, next:)
+
+pub record TePaintPlacement:
+	baseline: i32
+	top: i32
+	inline_pos: i32
+	gap: i32
+	advance: i32
+	width: i32
+	origin: f64
+	left: f64
+	right: f64
+	pen: f64
+	x: f64
+	hang: u32
+	lo: f64
+	hi: f64
+
+@export_abi
+pub fn te_paint_emit(row: TeFlowSlot, fit, ink: u32, tab, range, glyphs: bool, offset, x, before, after, advance, expansion, start_edge, end_edge, edge: f64, snap: bool, gap, extra: f64, atomic_base: i32, hanging: bool, min_x, max_x: f64) -> TePaintPlacement:
+	let baseline=te_paint_unit(px: offset, mode: LU_TRUNC)
+	let origin=x+before
+	let content=advance+expansion-start_edge-end_edge
+	var end=origin+content
+	if snap: end=edge
+	var lo=min_x
+	var hi=max_x
+	var hang: u32=0
+	if hanging: hang=1
+	if row.index>=fit and row.index<ink and (te_slot_scalar(row)==32 or ((row.packed>>24)==2 and tab)):
+		if not hanging or origin<lo: lo=origin
+		if not hanging or end>hi: hi=end
+		hang=1
+	let inline_pos=te_paint_unit(px: origin, mode: LU_TRUNC)
+	var width: i32=0
+	var delta: i32=0
+	var size: i32=0
+	var pen=gap
+	if range:
+		width=lu_sub(a: te_paint_unit(px: end, mode: LU_TRUNC), b: inline_pos)
+		delta=te_paint_unit(px: gap+before, mode: LU_NEAREST)
+		size=te_paint_unit(px: content, mode: LU_NEAREST)
+		pen=after
+	else if not glyphs: pen=pen+(before+content+after)
+	var left=origin
+	var right=end
+	if extra<0.0: left=left+extra
+	if extra>0.0: right=right+extra
+	return TePaintPlacement(baseline:, top: lu_sub(a: baseline, b: atomic_base), inline_pos:, gap: delta, advance: size, width:, origin:, left:, right:, pen:, x: end+after, hang:, lo:, hi:)
+
+pub record TePaintLeafPlan:
+	kind: u32
+	split: u32
+	before: u32
+	after: u32
+	owned: u32
+	emit: u32
+	level: u32
+	discretionary: u32
+
+@export_abi
+pub fn te_paint_leaf_plan(row: TeFlowSlot, first, ink, box_id, opening, visual, level, inherited: u32, fresh, culled, discretionary, taken: bool, kind: u32) -> TePaintLeafPlan:
+	let tag=row.packed>>24
+	let trimmed=row.index<first or row.index>=ink
+	let blank=tag==4 or tag==5
+	let empty=fresh and blank
+	var leaf=inherited
+	if fresh:
+		leaf=TE_PAINT_NONE
+		if tag==1: leaf=2
+		else if not trimmed:
+			if tag==7 or tag==8: leaf=4
+			else if tag==2: leaf=2
+			else if tag!=6 and not blank: leaf=0
+	var split: u32=0
+	var before: u32=0
+	var after: u32=0
+	let rtl=visual<256 and (visual&1)==1
+	if not culled and not trimmed and tag!=6 and tag!=1:
+		split=1
+		if opening<box_id:
+			if rtl: after=1
+			else: before=1
+	var own: u32=0
+	var emit: u32=0
+	var soft: u32=0
+	var resolved=level
+	if empty or not culled: own=1
+	else:
+		emit=1
+		if tag==3 and leaf==0 and discretionary:
+			resolved=visual
+			if taken:
+				soft=1
+				if rtl: soft=2
+			else if kind==0: soft=3
+	return TePaintLeafPlan(kind: leaf, split:, before:, after:, owned: own, emit:, level: resolved, discretionary: soft)
+
+@export_abi
+pub fn te_paint_space_probe(row: TeFlowSlot, kind, mode: u32, rule: bool) -> bool:
+	return (kind==0 or kind==2) and (row.packed>>24)==0 and te_slot_scalar(row)==32 and mode==5 and rule
+
+@export_abi
+pub fn te_paint_keep(first, index, start, end: u32, used, available, prefix, after, limit, hyphen: f64) -> bool:
+	if end<=index+1 or lu_fits(used: used+(limit-after), offer: available): return false
+	if start<=first or lu_fits(used:, offer: available): return true
+	return not lu_fits(used: used-(after-prefix)+hyphen, offer: available)
+
+@export_abi
+pub fn te_paint_continuation(kind, start, fit, first, last, ink: u32, forced, applies, next, same: bool, cp: u32, width, available: f64) -> bool:
+	return kind==0 and start>0 and not forced and applies and lu_fits(used: width, offer: available) and fit<=first and last<ink and cp==32 and next and same
+
+@export_abi
+pub fn te_paint_trailing(reset: bool, places, fit, ink, end: u32) -> u32:
+	if reset and (places<fit or ink>fit): return places
+	return end

@@ -266,3 +266,145 @@ fn te_check_trace(row: Slice[u8]) -> bool:
 		if cursor!=TE_PAINT_NONE and cursor!=job.cursor: return false
 		pos+=20
 	return job.phase==17 and job.result==0
+
+@export_abi
+fn test_te_paint_piece_retry() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[TePaintPiece,1]=fixed_new()
+	var runs: FixedArray[TePaintRun,1]=fixed_new()
+	var parts: FixedArray[TePaintFragment,1]=fixed_new()
+	var atoms: FixedArray[TePlacedAtomic,1]=fixed_new()
+	var dst: FixedArray[TePlacedInline,1]=fixed_new()
+	let edge=TeInlineEdge(decoration: 0, margin: 0)
+	let box=TePaintBox(id: 11, node: 1, generation: 0, style: 0, start: 1, end: 3, flags: 11, left: edge, right: edge)
+	var s=TePaintPieces(count: 0, fragments: 0, runs: 0, piece: 0, cursor: 0)
+	if not te_piece_observe(edit state: s, edit members: rows.as_mut_slice(), info: box, cell: 1, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	var p=rows[0]
+	if p.removed!=1: return false
+	if te_piece_split(edit state: s, edit p:, edit parts: parts.as_mut_slice(), cell: 1, visual: 0, before: false, after: false, l: 0.0, r: 1.0): return false
+	if s.fragments!=0 or p.part!=0: return false
+	let leaf=TeLeaf(tag: 0, index: 11, detail: 0)
+	if not te_piece_leaf(edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 255, l: 2.0, r: 3.0, visual: 1, baseline: 0, style: 0): return false
+	if te_piece_leaf(edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 256, l: 0.0, r: 7.0, visual: 2, baseline: 0, style: 0): return false
+	if p.visual!=1 or s.runs!=1: return false
+	if not te_piece_leaf(edit state: s, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 255, l: 1.0, r: 4.0, visual: 2, baseline: 0, style: 0): return false
+	if runs[0].right!=4.0 or runs[0].left!=1.0: return false
+	rows[0]=p
+	for i in 0..<3:
+		var bad=s
+		if i==0: bad.fragments=2
+		if i==1: bad.runs=2
+		if i==2: bad.count=2
+		if te_pieces_step(edit state: bad, members: rows.as_slice(), parts: parts.as_slice(), edit runs: runs.as_mut_slice(), atoms: atoms.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+		if bad.piece!=0 or bad.cursor!=0: return false
+	if te_pieces_step(edit state: s, members: rows.as_slice(), parts: parts.as_slice(), edit runs: runs.as_mut_slice(), atoms: atoms.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	return dst[0].width==192 and s.piece==1
+
+@export_abi
+fn test_te_paint_alignment_capacity() -> bool:
+	facets no_gc, fuel
+	var groups: FixedArray[TePaintGroup,1]=fixed_new()
+	var opening: FixedArray[u32,1]=fixed_new()
+	var m=TePaintMeasure(above: 4.0, below: 3.0, align: 0, value: 0.0, height: 7.0)
+	let root=TePaintGroupInput(metrics: m, ascent: 4.0, descent: 3.0, x_height: 2.0, size: 16.0, end: 2)
+	var at=te_paint_attachment(group: 0, side: 0, value: 0.0)
+	var s=te_alignment_open(edit groups: groups.as_mut_slice(), root:, first: 0, end: 2)
+	for i in 0..<4:
+		var bad=s
+		if i==0: bad.count=2
+		if i==1: bad.active=1
+		if i==2: bad.depth=2
+		if i==3: bad.cell=3
+		if te_alignment_step(edit s: bad, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=4: return false
+	if te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=2: return false
+	if s.shifted!=0: return false
+	m.align=1
+	if te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=2: return false
+	if s.shifted!=1 or s.cell!=2: return false
+	s.phase=2
+	s.depth=1
+	if te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: false, slot: m, edit result: at)!=3: return false
+	return s.depth==1 and s.active==0 and s.count==1
+
+@export_abi
+fn test_te_paint_cache_refusals() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[TePaintCell,2]=fixed_new()
+	var spans: FixedArray[TePaintSpan,1]=fixed_new()
+	var c=TePaintCell(byte: 0, packed: 65, source_start: 0, source_end: 1, level: 0)
+	cells[0]=c
+	c.byte=1
+	c.packed=0x0100000a
+	c.source_start=1
+	cells[1]=c
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 1, fit: 1, base: 0, mode: 0, terminal: true, newline: false): return false
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 3, base: 0, mode: 0, terminal: true, newline: false): return false
+	if not te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 1, base: 0, mode: 3, terminal: true, newline: true): return false
+	c.source_end=2
+	cells[1]=c
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 1, base: 0, mode: 3, terminal: true, newline: true): return false
+	c.packed=32
+	cells[1]=c
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 1, base: 0, mode: 3, terminal: true, newline: true): return false
+	if not te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 1, base: 0, mode: 0, terminal: true, newline: true): return false
+	for i in 0..<3:
+		let ok=te_simple_admit(length: 127+i, sync: false, styles: 1, base: 1, features: 0, mode: 0, align: 5, kind: 1, letter: 0, word: 0)
+		if ok!=(i<=1): return false
+	let seg=te_simple_segment(lo: 0, hi: 4, covered: 1, first: 1, last: 3, base: 1, level: 1, previous: 0x621, head: 0x622, tail: 0x623, following: 32, joining: true)
+	if seg.edges!=1 or seg.start!=1 or seg.end!=3 or seg.valid!=1: return false
+	var cache=TePaintCache(covered: 1, last: 4, count: 0, ascent: 9.0, descent: 1.0, glyphs: 0, pen: 0.0)
+	if not te_simple_accept(edit cache:, edit spans: spans.as_mut_slice(), run: 0, first: 3, end: 5, seg:, above: 8.0, below: 2.0): return false
+	if cache.ascent!=9.0 or cache.descent!=2.0 or cache.glyphs!=2: return false
+	if te_simple_seal(cache:, fit: 4, base: 1).runs!=0: return false
+	return not te_simple_accept(edit cache:, edit spans: spans.as_mut_slice(), run: 1, first: 3, end: 5, seg:, above: 8.0, below: 2.0)
+
+@export_abi
+fn test_te_paint_cell_rules() -> bool:
+	facets no_gc, fuel
+	let blank=te_slot(index: 2, byte: 2, packed: 0x0500fffc)
+	if te_paint_shape(row: blank, stop: 3, lo: 2, hi: 5, hyphen: 0)!=0: return false
+	if te_paint_shape(row: blank, stop: 4, lo: 2, hi: 6, hyphen: 5)!=5: return false
+	let space=te_slot(index: 1, byte: 1, packed: 32)
+	for i in 0..<6:
+		let v=te_paint_level(row: space, owner_end: 2, end: 2, fit: 2, ink: 2, first: 0, leading_end: 0, prefix_start: 0, prefix_end: 0, mode: i, kind: 0, visual: 1, level: 0, same: false, after_place: true, break_level: false, fits: true, owner_fits: true, snapped: false, extension: false)
+		if (v==1)!=(i==3): return false
+	for i in 0..<5:
+		var row=space
+		if i==1: row.packed=0x0600200e
+		if i==2: row.packed=0x0600200f
+		if i==3: row.packed=0x0600061c
+		if i==4: row.packed=0x0600202a
+		let mark=i>0 and i<4
+		if te_paint_range(row:, source: false, newline: true, tab: true, mark: true): return false
+		if te_paint_range(row:, source: true, newline: true, tab: true, mark: true)!=mark: return false
+		let m=te_paint_measure(row:, glyphs: false, source: true, cluster: 3, advance: 2.0, ascent: 3.0, descent: 2.0, above: 4.0, below: 1.0, letter: 32, word: 64, width: 0, height: 0, baseline: 0)
+		if (m.cluster_end==1)!=mark or (m.advance==3.5)!=(i==0): return false
+		if m.ascent!=4.0 or m.descent!=2.0: return false
+	if te_paint_charge(false)!=0 or te_paint_charge(true)!=128: return false
+	var job=te_paint_open(start: 1, end: 3, scratch: 12)
+	job.phase=3
+	if te_paint_step(edit job:, reply: 1, index: 0)!=18 or job.phase!=3: return false
+	if te_paint_step(edit job:, reply: 0, index: 0)!=3: return false
+	if te_paint_step(edit job:, reply: 3, index: 0)!=5: return false
+	job.phase=17
+	return te_paint_step(edit job:, reply: 0, index: 0)==19
+
+@export_abi
+fn test_te_paint_tail_rules() -> bool:
+	facets no_gc, fuel
+	let space=te_slot(index: 1, byte: 1, packed: 32)
+	var w=TePaintWidth(x: 2.0, used: 2.0, leading_width: 0.0, excess: 0.0, leading_end: 0, spaces: 0, prefix_start: 0, prefix_end: 0, text_start: 0, text_end: 0, breaks: 0, advance: 0.0, fits: 0)
+	if not te_paint_width(edit w:, row: space, first: 0, fit: 1, skipped: 0, mode: 0, kind: 0, prefix: false, same_style: true, same_run: true, boxes: true, advance: 4.0, left: 1.0, right: 2.0, origin: 0.0, available: 9.0): return false
+	if w.excess!=3.0 or w.used!=5.0 or w.x!=9.0 or w.fits!=1: return false
+	let line=te_slot(index: 1, byte: 1, packed: 0x0100000a)
+	if te_paint_observe(row: line, first: 0, ink: 1, start: 0, lo: 0, hi: 2, culled: true, advance: 1.0)!=1: return false
+	let tab=te_slot(index: 1, byte: 1, packed: 0x02000009)
+	let leaf=te_paint_leaf_plan(row: tab, first: 0, ink: 2, box_id: 1, opening: 0, visual: 1, level: 0, inherited: 0, fresh: true, culled: false, discretionary: false, taken: false, kind: 0)
+	if leaf.kind!=2 or leaf.before!=0 or leaf.after!=1 or leaf.split!=1: return false
+	let soft=te_slot(index: 1, byte: 1, packed: 0x030000ad)
+	for i in 0..<3:
+		let plan=te_paint_leaf_plan(row: soft, first: 0, ink: 2, box_id: 0, opening: 0, visual: 0, level: 1, inherited: 0, fresh: true, culled: true, discretionary: true, taken: false, kind: i)
+		if plan.kind!=0 or plan.level!=0 or plan.emit!=1 or (plan.discretionary==3)!=(i==0): return false
+		let resume=te_paint_continuation(kind: i, start: 1, fit: 1, first: 1, last: 2, ink: 3, forced: false, applies: true, next: true, same: true, cp: 32, width: 2.0, available: 2.0)
+		if resume!=(i==0): return false
+	return not te_paint_continuation(kind: 0, start: 1, fit: 1, first: 1, last: 2, ink: 3, forced: true, applies: true, next: true, same: true, cp: 32, width: 2.0, available: 2.0)

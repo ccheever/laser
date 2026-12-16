@@ -3,7 +3,14 @@ import struct
 folder=Path(__file__).parent
 support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
 probes={"trace":"lines/paint.rs","cached":"lines/paint/fast.rs","rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
-bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
+release_cases=True
+bypassed=[
+    "Piece index, order, deduplication, intervals and rectangle geometry",
+    "Group traversal, resolved shifts, extents and attachment",
+    "Phase and charge driver, cell metrics, width, levels and emission decisions",
+    "Content, place and hyphen end walks",
+    "Cache admission, span selection, logical advance, range and glyph placement",
+]
 mutations=[]
 def observe(engine):
     manifest=engine.parent/"Cargo.toml"
@@ -139,4 +146,11 @@ mutations.extend([
     ("cleanup", "job.phase=17", "job.phase=15"),
     ("cursor", "job.cursor>index", "job.cursor>=index"),
     ("release", "if reply==0: job.phase=15", "if reply!=0: job.phase=15"),
+])
+mutations.extend([
+    ("excess", "w.excess=w.excess+edges", "w.excess=w.excess-edges"),
+    ("observed_newline", "if i+1==hi and advance", "if i+1!=hi and advance"),
+    ("leaf_boundary", "else if tag==2: leaf=2", "else if tag==2: leaf=0"),
+    ("soft_level", "else if kind==0: soft=3", "else if kind!=0: soft=3"),
+    ("continuation", "and not forced and applies", "and forced and applies"),
 ])

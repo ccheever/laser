@@ -1,4 +1,6 @@
 """Force a skipped dispatch and replace a successful cost in the exact same test."""
+import json
+from pathlib import Path
 import os
 import re
 from assemble import scratch
@@ -24,6 +26,26 @@ def check(run, commands, staged, flags):
         return Ok(0);
     }
 """ + binding[end:]
+    names = (Path(__file__).parent / "native.txt").read_text().split()
+    events = target/"events"
+    events.mkdir(exist_ok=True)
+    for entry in names:
+        (events/entry).unlink(missing_ok=True)
+        pos=binding.index("\n",binding.index("pub fn "+entry+"("))
+        binding=binding[:pos]+"""
+    static ENTRY_CHECK: std::sync::Once = std::sync::Once::new();
+    let mut refuse = false;
+    ENTRY_CHECK.call_once(|| {
+        if std::env::var("TE_SKIP").as_deref()==Ok("NAME") {
+            refuse=true;
+            eprintln!("TE_SKIP NAME");
+        } else if std::env::var_os("TE_OBSERVE").is_some() {
+            std::fs::write(concat!(env!("TMPDIR"),"/end_faults/events/NAME"),
+                std::thread::current().name().unwrap_or_default()).unwrap();
+        }
+    });
+    if refuse { return Err(LaserError::Fail(417)); }
+""".replace("NAME",entry)+binding[pos:]
     (target/"engine.rs").write_text(binding)
     run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
         "-L","native=.","-l","static=engine","end_faults/engine.rs","-o","end_faults/libengine_k.rlib")
@@ -44,4 +66,32 @@ def check(run, commands, staged, flags):
         if not ok:
             raise RuntimeError(mode+": "+attempt.stdout[-1600:])
         result[mode]=re.search("test result: [^\n]+", attempt.stdout)[0].split(" finished")[0]
-    return dict(test=name,results=result)
+    env=dict(os.environ,**overrides)
+    env["RUST_TEST_THREADS"]="1"
+    logs=run("cargo","test","--offline","--locked","-p","exact-text","--no-run",
+             "--target-dir",target/"build","--message-format=json",cwd=staged,env=env)
+    root=staged/"text/engine"
+    found={}
+    for line in logs.splitlines():
+        if not line.startswith("{"): continue
+        item=json.loads(line)
+        if not item.get("executable") or not item.get("profile",{}).get("test"): continue
+        exe=Path(item["executable"])
+        out=run(exe,cwd=root,env=dict(env,TE_OBSERVE="1"))
+        commands[-1]=commands[-1].replace("&& ","&& TE_OBSERVE=1 RUST_TEST_THREADS=1 ")
+        assert "test result: ok." in out
+        for entry in names:
+            path=events/entry
+            if not path.exists() or entry in found: continue
+            witness=path.read_text()
+            if "test "+witness+" ... ok" in out:
+                found[entry]=(exe,witness)
+        if len(found)==len(names): break
+    assert set(found)==set(names),set(names)-set(found)
+    refused={}
+    for entry,(exe,witness) in sorted(found.items()):
+        out=run(exe,"--exact",witness,cwd=root,env=dict(env,TE_SKIP=entry),probe=True)
+        commands[-1]=commands[-1].replace("&& ",f"&& TE_SKIP={entry} RUST_TEST_THREADS=1 ")
+        assert out.returncode and "TE_SKIP "+entry in out.stdout and "test result: FAILED" in out.stdout,(entry,witness,out.stdout[-800:])
+        refused[entry]=witness
+    return dict(test=name,results=result,dispatch_refused=refused)

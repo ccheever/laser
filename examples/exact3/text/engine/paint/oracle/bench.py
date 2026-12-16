@@ -39,4 +39,6 @@ for key,flag in [('ltr','false'),('rtl','true')]:
         values=[r[a]/r[b] for r in rows]
         ratios[name]=[min(values),statistics.median(values),max(values)]
     report[key]=dict(ns=rows,min_median_max=ratios)
+from layout import measure
+report["layouts"]=measure(root,work)
 print(json.dumps(report,indent=2))

@@ -73,3 +73,16 @@ tabs, a newline and a directional mark. Replies for phases that call
 other owners are reconstructed from the original transitions. This
 checks scheduling and cursor progress independently of final output.
 It does not prove that those owners are themselves in K.
+
+## Integrated timing plan
+
+Measure 64 complete layouts of one prepared paragraph per sample.
+Use one left-aligned, cached Latin line workload and one mixed-script
+break-spaces workload with justification and a tab. Each executable
+first computes a reference and checks every timed layout for equality.
+Compare that reference across builds outside the timer. Run stock
+twice for a control and the staged adapter once per pair, alternating
+order for nine pairs after warmup. Count process high-water RSS
+including allocator slack, the executable and format buffer. Record
+raw nanoseconds and the median and full range of ratios. Shared-host
+noise and any observed regressions rule out adoption.
