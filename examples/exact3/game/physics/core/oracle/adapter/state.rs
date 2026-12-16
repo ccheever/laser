@@ -36,10 +36,10 @@ fn pc_project_events(words:&[u32])->Vec<Impact>{
 fn pc_read_impacts(r:&mut Reader)->Result<Vec<Impact>,DecodeError>{
     let base=r.position();
     let (mut words,mut rows,mut tmp)=(vec![],vec![],vec![]);
-    let mut answer=crate::ffi::pc_impact_read(r.rest(),&mut words,&mut rows,&mut tmp).unwrap();
+    let mut answer=crate::ffi::pc_impact_read(&r.rest()[..r.rest().len().min(u32::MAX as usize)],&mut words,&mut rows,&mut tmp).unwrap();
     if answer.code==5{
         for buf in [&mut words,&mut rows,&mut tmp]{buf.resize(answer.written as usize,0);}
-        answer=crate::ffi::pc_impact_read(r.rest(),&mut words,&mut rows,&mut tmp).unwrap();
+        answer=crate::ffi::pc_impact_read(&r.rest()[..r.rest().len().min(u32::MAX as usize)],&mut words,&mut rows,&mut tmp).unwrap();
     }
     r.take(answer.pos as usize)?;
     let at=base+answer.at as usize;

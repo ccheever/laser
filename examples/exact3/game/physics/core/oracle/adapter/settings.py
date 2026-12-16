@@ -106,7 +106,7 @@ impl Data for Limits {
     fn decode(reader:&mut Reader)->Result<Self,DecodeError>{
         let base=reader.position();
         let mut f=[0;16];
-        let r=crate::ffi::pc_row_decode(17,reader.rest(),&mut f).unwrap();
+        let r=crate::ffi::pc_row_decode(17,&reader.rest()[..reader.rest().len().min(64)],&mut f).unwrap();
         reader.take(r.pos as usize)?;
         if r.code==1{return Err(DecodeError::End{at:base+r.at as usize})}
         assert_eq!(r.code,0);

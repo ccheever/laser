@@ -20,18 +20,19 @@ impl Batches{
     pub fn colour(&mut self,bodies:usize,rows:impl ExactSizeIterator<Item=(usize,[Option<usize>;2])>+Clone){
         let n=u32::try_from(rows.len()).unwrap();
         let bodies=u32::try_from(bodies).unwrap();
-        self.rows.clear();
         #[cfg(test)] let seed=self.seed_extra_traversal;
         #[cfg(not(test))] let seed=false;
-        self.rows.reserve(ffi::pc_batch_input(n).unwrap() as usize);
+        self.rows.resize(ffi::pc_batch_input(n).unwrap() as usize,0);
+        let mut packed=self.rows.chunks_exact_mut(3);
         for (r,[a,b]) in rows{
             let endpoint=|id:Option<usize>|id.map_or(u32::MAX,|v|{
                 let id=u32::try_from(v).unwrap();
                 assert_ne!(id,u32::MAX,"body index out of bounds");
                 id
             });
-            self.rows.extend([u32::try_from(r).unwrap(),endpoint(a),endpoint(b)]);
+            packed.next().unwrap().copy_from_slice(&[u32::try_from(r).unwrap(),endpoint(a),endpoint(b)]);
         }
+        assert!(packed.next().is_none() && packed.into_remainder().is_empty());
         let size=u32::try_from(ffi::pc_batch_scratch(bodies,n).unwrap()).unwrap();
         self.scratch.resize(size as usize,0);
         self.result.resize(ffi::pc_batch_storage(n).unwrap() as usize,0);

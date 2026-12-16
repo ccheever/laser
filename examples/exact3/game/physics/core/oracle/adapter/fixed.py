@@ -65,7 +65,7 @@ impl Data for %s {
     fn decode(r:&mut Reader)->Result<Self,DecodeError>{
         let base=r.position();
         let mut x=[0;20];
-        let s=crate::ffi::pc_row_decode(%d,r.rest(),&mut x).unwrap();
+        let s=crate::ffi::pc_row_decode(%d,&r.rest()[..r.rest().len().min(96)],&mut x).unwrap();
         r.take(s.pos as usize)?;
         match s.code{
             0=>Ok(%s),

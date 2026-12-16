@@ -12,6 +12,9 @@ def runtime(e):
     e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
     e['observed']['bypasses']=len(observed['bypasses'])
     e['observed']['flipped']=sorted(observed['flipped'])
+    e['observed']['flip_failures']=sum(bool(v['exit']) for v in observed['flipped'].values())
+    e['observed']['flip_downstream']=len(observed['flipped'])-e['observed']['flip_failures']
+    e['observed']['substitution']=observed['substitution']
 
 def collect():
     def load(path):return json.loads(Path(path).read_text())

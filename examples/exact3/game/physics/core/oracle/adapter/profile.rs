@@ -46,6 +46,12 @@ impl Profile{
             }
         }
     }
+    #[cfg(test)]
+    pub fn check_readings(&self) {
+        assert_eq!(self.profile.stages,0);
+        let t=pc_accounted(self.profile,&self.data).unwrap();
+        assert_eq!((t.lo,t.hi),(0,0));
+    }
     pub fn print(&self,names:&[&str],tick_ns:u128){
         let t=pc_accounted(self.profile,&self.data).unwrap();
         let mut cursor=0;

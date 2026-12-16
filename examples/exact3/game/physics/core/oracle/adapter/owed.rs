@@ -55,12 +55,12 @@ impl Data for Owed {
         if pc_plan(r, false) {
             return d::step(r, OWED_ID, OWED_FIELDS);
         }
-        let v = crate::ffi::pc_owed_decode(r.rest(), &mut []).unwrap();
+        let v = crate::ffi::pc_owed_decode(&r.rest()[..r.rest().len().min(u32::MAX as usize)], &mut []).unwrap();
         pc_advance(r, &v)
     }
 }
 fn pc_plan(r: &Reader, saved: bool) -> bool {
-    crate::ffi::pc_owed_evolved(r.saved_fields(OWED_ID).is_some(), saved, r.rest()).unwrap()
+    crate::ffi::pc_owed_evolved(r.saved_fields(OWED_ID).is_some(), saved, &r.rest()[..r.rest().len().min(u32::MAX as usize)]).unwrap()
 }
 fn pc_record(r: &mut Reader, saved: bool) -> Result<Owed, DecodeError> {
     if pc_plan(r, saved) {
@@ -72,10 +72,10 @@ fn pc_record(r: &mut Reader, saved: bool) -> Result<Owed, DecodeError> {
     }
     let read = if saved { crate::ffi::pc_read_saved } else { crate::ffi::pc_owed_decode };
     let mut edited = vec![];
-    let mut v = read(r.rest(), &mut edited).unwrap();
+    let mut v = read(&r.rest()[..r.rest().len().min(u32::MAX as usize)], &mut edited).unwrap();
     if v.code == 5 {
         edited.resize((v.edited + v.targeted) as usize, 0);
-        v = read(r.rest(), &mut edited).unwrap();
+        v = read(&r.rest()[..r.rest().len().min(u32::MAX as usize)], &mut edited).unwrap();
         assert_ne!(v.code, 5);
     }
     pc_advance(r, &v)?;
