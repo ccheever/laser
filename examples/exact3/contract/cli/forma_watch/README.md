@@ -72,3 +72,28 @@ read from forma_edit at build time. Generated FFI and test files are
 build output. The standalone private-method probes use verbatim source
 ranges because the CLI methods are private to a binary. The Cargo suites
 are the crate-level oracle. The reference and adapters run sequentially.
+
+## How to read the comparisons
+
+The probe in oracle/observations.rs supplies controlled canonical targets,
+stamp observations, graph presence, manifest reads and module values
+to the original private freshness method. It records both the decision
+and the retained stamp. The slot probe uses the original change filter
+and deletion logic on absent, valid and failed parse results. The K
+replay reads their committed observations from oracle/observations.tsv.
+The filesystem comparison in oracle/fingerprint.rs uses real directories.
+
+A separate native control exercises each scalar or slice watch binding
+referenced by the adapter. For each one the control first calls K, then
+has the binding return the same scalar from Rust without entering K.
+The call witness must reject the second run. This tests the witness at
+the binding boundary. It cannot prove that a caller uses the answer.
+The integration trace records successful entries per test in separate
+processes. Treat these as evidence about which inputs reached K. They
+do not establish ownership of a whole module.
+
+The fixed-vector sweeps record the actual command and the hash of the
+staged files. A survivor is an error unless the exact file, line, source
+and operator substitution appear in mutation-survivors.tsv along with
+an equivalence argument. Read oracle/initial-evidence.json for prior
+runs and their invalidations.

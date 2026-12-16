@@ -45,7 +45,7 @@ the original assertions and stack sizes.
 Around 20:09 Pacific new native processes including a dependent test,
 two K test arms and clang all stopped advancing concurrently. A separate
 `node --version` was also pending. No evidence of a K source failure
-from that stall. Any timed out sweep needs a fresh run.
+from that stall. The later native and Wasm runs resumed on the same compiler.
 
 The subsequent replay exited 1 with test statuses `invalidated` after the
 300-second native timeout. The optimized Rust suite reached the dependent
@@ -53,8 +53,8 @@ eval test and printed `test seeded_eval_harness_verifies_workflow_and_byte_budge
 Its manifest subprocess, the second native test compile and npm still
 showed no progress after several minutes. The lane stopped those runs by
 PID. Fresh `laser --version` and `rustc --version` probes also timed out.
-The interrupted scrub sweep has no valid result. Do not count the stalled
-executables as rejected mutations. The updated walk needs a new sweep.
+The interrupted scrub sweep has no valid result. The lane discarded
+it before retrying. The revised walk refused all 40 seeded mutations.
 
 ## Friction with capacity proofs
 
@@ -63,3 +63,25 @@ u32::MAX and the next byte testable without a 4 GiB fixture. Lean totals
 went from 665/1052 to 662/1049. Both builds retained 387 runtime sites.
 The three-site difference accompanied a source change. No proof bypass
 was used. Preserve the checked conversion and runtime checks.
+
+
+## Hand-off boundaries by file
+
+* forma_check.rs still needs the Contract worker entry and the owning
+  server. Job mailbox draining, thread creation, filesystem calls, paths,
+  panic capture and the actual compile run in Rust. The K verdict state
+  can drive them. CliJob stores handles, so payload lifetimes across a
+  real worker need a shared owner before replacing the host interner.
+* forma_walk.rs needs graph base and tail, design fact extraction,
+  package ownership and app params loads. The caller still owns Rc
+  identities and serializes parsed design structures including their
+  debug strings. Exact byte-for-byte keys depend on these producers.
+* forma_scrub.rs needs files and params pinned by the session, the
+  planning API, role and parameter folds, slot and row checks and the
+  compiler's original diagnostic coordinates. Forma edit supplies
+  operation parsing and request packets. Reply assembly remains in Rust.
+* forma_limits.rs and forma_retention_reuse.rs include builds outside
+  the three private modules. The resolve, scrub and walk tests require
+  the original server and compiler even when all their cases reach K.
+  The selected dependent links the library only. It cannot establish
+  integration of a private binary entry point by itself.

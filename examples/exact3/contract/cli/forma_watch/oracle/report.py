@@ -1,16 +1,23 @@
 """Report the stock comparison without conflating suite failures with K hits."""
 from pathlib import Path
-import json, os, re, collections
+import json, os, re, collections, integration
 
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'forma-watch'
 def summary(side):
     data=json.loads((work/(side+'.json')).read_text())
     text=(work/(side+'-full.log')).read_text(errors='replace')
+    # Recompute from the raw logs, including libtest's " - should panic" suffix.
+    full=data['full']
+    data['full']=integration.parse_suite(side+'-full',work/(side+'-full.log'),full['command'].split(),full['exit'])
     summaries=collections.defaultdict(collections.Counter)
     for part in text.split('     Running ')[1:]:
         package='exact-agent-mcp' if '/exact-agent-mcp/' in part.splitlines()[0] else 'contract'
-        for status in re.findall(r'^test \S+ \.\.\. (ok|FAILED|ignored)',part,re.M):
-            summaries[package][status]+=1
+        expected=re.search(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored',part,re.M)
+        statuses=re.findall(r'^test \S+(?: - should panic)? \.\.\. (ok|FAILED|ignored)',part,re.M)
+        if not expected and not statuses and 'running 0 tests' not in part: raise ValueError(part[:180])
+        if expected:
+            assert tuple(map(int,expected.groups()))==tuple(statuses.count(s) for s in ['ok','FAILED','ignored']),part[:180]
+        summaries[package].update(statuses)
     data['full']['packages']=dict(summaries)
     data['full']['failed_targets']=re.findall(r'^error: .*?to rerun pass `(.*?)`',text,re.M)
     # Normalize generated fixture locations in assertion excerpts.
@@ -22,6 +29,7 @@ def record():
     port=summary('adapted')
     traces=json.loads((work/'trace.json').read_text())
     for side in [stock,port]:
+        assert side['full']['exit'] in (0,101)
         assert side['focus']['exit']==0 and side['focus']['passed']==stock['focus']['passed']>0
         assert side['full']['packages']['exact-agent-mcp']['ok']>0
     hits=collections.Counter()

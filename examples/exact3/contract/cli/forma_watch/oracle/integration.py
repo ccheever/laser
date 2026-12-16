@@ -48,14 +48,17 @@ def suite(name,args,where):
     e=dict(os.environ,WATCH_LIB=str(work),RUST_MIN_STACK='16777216')
     with log.open('w') as f:
         r=subprocess.run(cmd,cwd=where,env=e,stdout=f,stderr=subprocess.STDOUT)
+    return parse_suite(name,log,cmd,r.returncode)
+
+def parse_suite(name,log,cmd,exit_code):
     text=log.read_text(errors='replace')
-    cases=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',text,re.M)
+    cases=re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)',text,re.M)
     failed=sorted(n for n,status in cases if status=='FAILED')
     msgs=re.findall(r"^thread .*?panicked at .*\n(?:.*\n){0,3}",text,re.M)
-    info=dict(command=' '.join(cmd),exit=r.returncode,passed=sum(s=='ok' for _,s in cases),ignored=sum(s=='ignored' for _,s in cases),failed=failed,
+    info=dict(command=' '.join(cmd),exit=exit_code,passed=sum(s=='ok' for _,s in cases),ignored=sum(s=='ignored' for _,s in cases),failed=failed,
               output=[m[:500].replace(str(tree),'$TREE').replace(str(rust),'$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'],'$TARGET') for m in msgs])
     print(name,info['exit'],info['passed'],len(failed),flush=True)
-    if not cases or (r.returncode and not failed): raise RuntimeError(text[-2400:])
+    if not cases or (exit_code and not failed): raise RuntimeError(text[-2400:])
     return info
 def reset():
     if not tree.exists():
@@ -179,7 +182,7 @@ def trace():
         if name.startswith('forma_serve::'): continue
         success=work/'success.log'
         success.unlink(missing_ok=True)
-        e=dict(os.environ,FW_SUCCESS_LOG=str(success),RUST_MIN_STACK='16777216')
+        e=dict(os.environ,EXACT_ROOT=str(tree),FW_SUCCESS_LOG=str(success),RUST_MIN_STACK='16777216')
         r=subprocess.run([path,'--exact',name],cwd=cli,env=e,capture_output=True,text=True)
         if r.returncode or '1 passed' not in r.stdout: raise RuntimeError(r.stdout[-900:]+r.stderr[-400:])
         hits=success.read_text().splitlines() if success.exists() else []
