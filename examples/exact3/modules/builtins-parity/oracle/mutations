@@ -12,10 +12,11 @@ state[1]=1|state[1]=0
 apple-idle-timer|apple-idle-times
 v>255|v>254
 if (seen&bit)!=0|if (seen&bit)==32
-bit=4|bit=1
+idx+2|idx+1
 state[1]==0 and state[3]|state[1]!=0 and state[3]
 png.len<8|png.len<9
 (c>=48 and c<=57)|(c>=48 and c<=56)
 i-start>dst.len|i-start>=dst.len
 home<=hole or home>i|home<=hole and home>i
 if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295
+if index>=4: return|if index>4: return
