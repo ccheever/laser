@@ -61,11 +61,11 @@ mod ffi {
     }
 }
 include!("state.rs");
-fn run(pass: &[Command]) {
+fn run(pass: &[Command], synthetic:bool) {
     let pipelines:Vec<_>=(0..16).map(|i|Pipeline{
         raw:Raw{raw:vk::Pipeline::from_raw((1<<40)+i)},
-        layout:Layout{raw:Raw{raw:vk::PipelineLayout::from_raw((1<<36)+i/2)}},
-        constant:i>=2, slots:if i>=4 {1}else{2}
+        layout:Layout{raw:Raw{raw:vk::PipelineLayout::from_raw((1<<36)+if synthetic {i/2}else{0})}},
+        constant:synthetic && i>=2, slots:if synthetic && i>=4 {1}else{2}
     }).collect();
     let r=Resources(&pipelines);
     let held:Vec<_>=(0..8).map(|i|Rc::new(resources::Group{set:vk::DescriptorSet::from_raw(u64::MAX-i)})).collect();
@@ -106,14 +106,14 @@ fn run(pass: &[Command]) {
 }
 #[test]
 fn draw_states(){
-    for f in [fixtures::changes(false),fixtures::changes(true),fixtures::launch(2),fixtures::launch_in(7,4)] {
+    for f in [fixtures::changes(false),fixtures::changes(true),fixtures::launch_in(7,4)].into_iter().chain((1..=fixtures::WIDTH).map(fixtures::launch)) {
         let start=f.commands.iter().position(|c|matches!(c,BeginRenderPass(_))).unwrap()+1;
-        run(&f.commands[start..f.commands.len()-2]);
+        run(&f.commands[start..f.commands.len()-2],false);
     }
     for strict in [true,false] { for wide in [true,false] { for indirect in [true,false] {
         for case in fixtures::invalid(strict,wide,indirect) {
             // The final draw is rejected by preflight, outside the encoder.
-            run(&case.pass[..case.pass.len()-1]);
+            run(&case.pass[..case.pass.len()-1],false);
         }
     }}}
 }
@@ -128,5 +128,72 @@ fn transitions(){
         k.clone(),pipeline(2),indirect(),pipeline(3),DrawIndexedIndirect(Handle::new(5,1),1<<40),
         pipeline(1),pipeline(2),indexed(3),k,DrawIndexed(Span{start:1,end:3},-2,Span{start:2,end:6}),
         pipeline(4),group(1,1),draw(1,0..1),pipeline(0),draw(2,0..1)]);
-    run(&pass);
+    run(&pass,true);
+}
+
+fn event(q:&mut Vec<u64>,tag:u64,args:&[u64]){
+    q.extend([tag,args.len() as u64]);
+    q.extend(args);
+}
+#[test]
+fn refused_draws(){
+    for strict in [false,true] { for wide in [false,true] { for indirect in [false,true] {
+        for case in fixtures::invalid(strict,wide,indirect) {
+            let frame=fixtures::frame(case.pass.clone());
+            let mut pipelines=Vec::new();
+            let mut buffers=Vec::new();
+            let mut bindings=Vec::new();
+            for c in &frame.commands {
+                match c {
+                    CreateBuffer(_,d)=>buffers.push(d.size),
+                    CreateBindGroup(_,_,b)=>if let BindingResource::Buffer(_,_,size)=b[0].resource{bindings.push(size)},
+                    CreateRenderPipeline(_,p)=>pipelines.push(p),
+                    _=>{}
+                }
+            }
+            let mut q=vec![99,0];
+            event(&mut q,12,&[1,0,16,4,1,1,16,4]);
+            let mut pipeline=0;
+            let mut bound=[0;2];
+            for cmd in &case.pass {
+                match cmd {
+                    SetPipeline(h)=>{pipeline=h.index as usize; event(&mut q,13,&[h.index as u64]);}
+                    SetBindGroup(s,h)=>{
+                        bound[*s as usize]=bindings[h.index as usize];
+                        event(&mut q,14,&[*s as u64,h.index as u64,h.generation as u64,2]);
+                    }
+                    SetIndexBuffer(_,k,_,n)=>event(&mut q,16,&[*k as u64,*n]),
+                    SetVertexBuffer(s,h,o,n)=>event(&mut q,15,&[*s as u64,h.index as u64,*o,*n,2,buffers[h.index as usize]]),
+                    _=>{
+                        let (op,mut a)=match cmd{
+                            Draw(v,i)=>(19,vec![v.start as u64,v.end as u64,i.start as u64,i.end as u64]),
+                            DrawIndexed(v,_,i)=>(20,vec![v.start as u64,v.end as u64,i.start as u64,i.end as u64]),
+                            DrawIndirect(..)=>(21,vec![0;4]),
+                            _=>unreachable!()
+                        };
+                        let desc=pipelines[pipeline];
+                        a.extend([0,wide as u64,strict as u64,strict as u64,strict as u64,1,2,16,bound[0],16,bound[1],0,desc.vertices.len() as u64]);
+                        for v in &desc.vertices {
+                            a.extend([v.stride,v.step as u64,v.attributes.len() as u64]);
+                            for attr in &v.attributes {a.extend([attr.format as u64,attr.offset]);}
+                        }
+                        event(&mut q,op,&a);
+                    }
+                }
+            }
+            let refused=match case.refusal {
+                "shader buffer binding too small"=>42,
+                "ungranted BaseInstance"=>46,
+                "fullDrawIndexUint32"=>47,
+                "index count exceeds the bound slice"=>49,
+                "GPU-selected vertices need the whole buffer"=>50,
+                "draw exceeds a bound vertex slice"=>51,
+                s=>panic!("{s}")
+            };
+            q[1]=q.len() as u64;
+            let mut out=q.clone();
+            out[0]=case.pass.len() as u64;
+            compare!(gv_preflight_begin,q,out,refused);
+        }
+    }}}
 }

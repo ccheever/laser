@@ -20,6 +20,7 @@ def stage(crate):
         take("ffi/encode.rs","    pub fn bind_vertex")+
         take("ffi/copies.rs","impl Encoder {","    pub fn draw(")+"}\n"+take("ffi/copies.rs","fn region2"))
     (src/"encoder_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","#[test]"))
+    (src/"target_body.rs").write_text(take("ffi/borrowed.rs","pub(crate) struct Target","impl VulkanDevice {")+take("ffi/borrowed.rs","impl Target {","#[cfg(test)]"))
     mods=["use render::model; mod trace { pub use super::native::Seed; }\n"]
     for p in sorted(Path("oracle").glob("*.in")):
         (src/f"gv_{p.stem}.rs").write_text(p.read_text())

@@ -16,10 +16,11 @@ def build(source):
     code=(work/"abi/unit.rs").read_text()
     entries=[]
     def inject(m):
-        entries.append(m[1])
+        if m[1].startswith("gv_commands_") or m[1] in ("gv_record_step","gv_preflight_begin","gv_classify"):
+            entries.append(m[1])
         return m[0]+'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("'+m[1]+'"){return Ok(Default::default())}\n'
     binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",inject,code)
-    assert len(entries)==source.count("@export_abi")
+    assert entries[:3]==["gv_commands_classify","gv_commands_zero","gv_commands_viewport"]
     (work/"bridge.rs").write_text(binding)
     g.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge",work/"bridge.rs","-L",f"native={work}","-lstatic=unit","-o",work/"libbridge.rlib"],"extended-bridge")
     return dict(approved=yes,total=total,residual=total-yes,sha256=fault.digest(source.encode())),entries
@@ -40,7 +41,14 @@ def extra(data,mode):
     if mode!="record":shutil.copyfile(path,folder/"vectors")
     files=Path("join.txt").read_text().splitlines()[1:]
     prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()+"\n"
+    shutil.copyfile("../shared/view_lease.lsrk",work/"view_lease.lsrk")
+    prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'+prefix
     source=prefix+Path("commands.lsrk").read_text()+"\n"+join(files)
+    providers=["../vendor/device/types.lsrk","../core/convert.lsrk"]
+    providers+=["../admission/"+p for p in Path("../admission/join.txt").read_text().splitlines()[:5]]
+    source+="\n"+next(line for line in Path("../vendor/manifest/bytes.lsrk").read_text().splitlines() if line.startswith("const GM_SPACE:"))+"\n"
+    source+=Path("../vendor/manifest/hash.lsrk").read_text().split("// Opaque continuation",1)[0]
+    source+="\n"+join(providers)
     (folder/"guards.lsrk").write_text("\n\n// Refusal tests\n"+join(sorted(Path("oracle").glob("*_guards.lsrk"))))
     g.S=work
     data["extended_lean"],entries=build(source)
@@ -70,6 +78,9 @@ def sweep(file):
     if name in ("render","compute"):
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
+    if name=="record":
+        files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
+        prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'
     if name=="classify":prefix=Path("commands.lsrk").read_text()
     if name=="compute":
         prefix+=Path("render.lsrk").read_text().split("@export_abi")[0]

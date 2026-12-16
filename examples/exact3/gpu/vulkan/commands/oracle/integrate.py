@@ -19,6 +19,7 @@ def install():
         p.write_text(s[:i]+body+"\n"+s[j:])
     replace("encode","impl Work {","#[cfg(test)]\nmod compressed_zero",adapter("encode"))
     replace("render","    vk::Viewport {","/// What a draw reads",adapter("viewport"))
+    replace("ffi/borrowed","        if image ==", "fn check_presentation",adapter("submit"))
     replace("ffi/borrowed","fn check_presentation","impl Target {",adapter("borrowed"))
     replace("compute","    lap!(",None,adapter("compute")+adapter("compute_rows"))
     replace("ffi/compute","        // SAFETY:","impl Encoder {",adapter("pipeline"))

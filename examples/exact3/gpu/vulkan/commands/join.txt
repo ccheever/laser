@@ -7,3 +7,4 @@ upload.lsrk
 native.lsrk
 borrowed.lsrk
 encoder.lsrk
+record.lsrk

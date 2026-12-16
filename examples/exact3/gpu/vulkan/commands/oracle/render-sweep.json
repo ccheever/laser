@@ -4,7 +4,7 @@
     "prefix": "f5bbd0de85d140c6df25d6a61da1af95d48517342fe55a39ff87cfeb6d06f229",
     "render.lsrk": "9168b951fc0f62f7c00e1a57fb9dc7a40a0a36f3354b8b2d0d646fac26594635",
     "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-    "tests": "744191d4221957902d59eeb122ad06051c092a4a9999938e142e5fcfd9657676",
+    "tests": "f859655973d2e47405fe9f54e5991b1aa8eda2048901535d25d697a130d17393",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -27,7 +27,7 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "0e10ff3d6ff349fef8918878e4a4fcdbec83aca9350f8805e19e94be5ced3c02",
+  "inputs_sha256": "b35fe8d14448a6f91e666a989b17ad77334dc3068227819e637e9bf8939e92b0",
   "seeded": 40,
   "refused": 38,
   "fast_refused": 38,

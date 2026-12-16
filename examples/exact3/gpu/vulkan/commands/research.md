@@ -67,3 +67,19 @@ queue answers. Refusal bytes, unchanged serial, error precedence, empty
 drain and a stalled oldest flight are observable. The queue retains its
 own error text. K writes the retirement prefix and the host formats the
 native Debug suffix. A surviving mutation required an exactly sized text loan.
+
+## Destination retention and draw fixtures
+
+The borrowed target oracle feeds the original method a view and drawer
+sink. The view's Drop records the precise release point on failure and
+after the holding vector drains. K keeps the image separate, emits the
+barrier and draw, rejects stale tickets and consults the shared view
+lease before release. Injecting stale completion data caught a mutation
+that reused a successful draw's error word at retirement.
+
+The original draw_states fixtures supply every launch width, a recovered
+generation, both index paths and 82 invalid commands across eight option
+combinations. The refusal oracle uses the expected strings in the fixtures,
+translated to the admission group's reason codes. Its K preflight receives
+the actual layouts, sizes and buffer bindings from each generated frame.
+No setup shader text is evaluated and no raster output is inferred.
