@@ -71,21 +71,42 @@
       ]
     }
   },
+  "mutation_inputs": {
+    "stdlib": "aed44e344ae12f9c799fb3e312bff3a76d801552f7b09a9a05f83a615a2c8f79"
+  },
   "rejected_bypasses": [
-    "stdlib_round",
-    "stdlib_min",
-    "stdlib_max",
-    "stdlib_parse_number",
-    "stdlib_range_count",
     "stdlib_at_index",
+    "stdlib_calendar_diff",
+    "stdlib_case",
+    "stdlib_format_time",
     "stdlib_iso_date",
     "stdlib_iso_day",
-    "stdlib_calendar_diff",
-    "stdlib_wall_ms",
-    "stdlib_format_time",
-    "stdlib_space",
     "stdlib_length",
+    "stdlib_max",
+    "stdlib_min",
+    "stdlib_parse_number",
+    "stdlib_range_count",
+    "stdlib_round",
+    "stdlib_space",
     "stdlib_trim",
-    "stdlib_case"
-  ]
+    "stdlib_wall_ms"
+  ],
+  "rejected_discards": [
+    "stdlib_at_index",
+    "stdlib_calendar_diff",
+    "stdlib_case",
+    "stdlib_format_time",
+    "stdlib_iso_date",
+    "stdlib_iso_day",
+    "stdlib_length",
+    "stdlib_max",
+    "stdlib_min",
+    "stdlib_parse_number",
+    "stdlib_range_count",
+    "stdlib_round",
+    "stdlib_space",
+    "stdlib_trim",
+    "stdlib_wall_ms"
+  ],
+  "adapter_entries": 15
 }

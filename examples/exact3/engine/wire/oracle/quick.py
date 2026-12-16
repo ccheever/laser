@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with c.open('a') as out:
         out.write('\n#include <stdio.h>\nint main(void){bool b;int errors=0;\n')
         for test in tests:
-            out.write(f'if({test}(&b)||!b){{puts("{test}"); errors++;}}\n')
+            out.write(f'if({test}(&b)||!b){{puts("{test}"); return 1;}}\n')
         out.write('return errors!=0;}\n')
     subprocess.run(['clang','-O0','-ffp-contract=off',c.name,'-o','replay','-lm'],cwd=tmp,check=True)
     sys.exit(subprocess.run(['./replay'],cwd=tmp,timeout=10).returncode)

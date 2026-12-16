@@ -14,11 +14,11 @@
       "modules": {
         "wire": {
           "native64": {
-            "approved": 467,
+            "approved": 491,
             "residual": 97
           },
           "wasm32": {
-            "approved": 467,
+            "approved": 491,
             "residual": 97
           },
           "tests": 21,
@@ -31,20 +31,20 @@
         },
         "generator": {
           "native64": {
-            "approved": 1585,
+            "approved": 1593,
             "residual": 1048
           },
           "wasm32": {
-            "approved": 1585,
+            "approved": 1593,
             "residual": 1048
           },
-          "tests": 70,
+          "tests": 78,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 70
+          "wasm_tests": 78
         },
         "wide": {
           "native64": {
@@ -76,14 +76,20 @@
         "python3 $driver/mutate.py generator",
         "python3 $driver/mutate.py wide"
       ],
-      "vectors": 92,
-      "sha256": "7dc63d2dbd58d9fd0883a0d0eeddd3c01e1184fd1d6755b436190fe8aaa93ebb",
-      "mutations": 34,
+      "vectors": 104,
+      "sha256": "d59d6a49455a91242ebcdd1e2b1bdea7e8bdb3c6cbc1d1f092369960003a8051",
+      "mutations": 36,
       "native": [
         "1000000 generated TOML inputs matched both build outputs (569397 accepted, 430603 refused)",
+        "host matched 16383 input bytes",
+        "host matched 16384 input bytes",
+        "host matched 16385 input bytes",
+        "host matched 22600 input bytes",
+        "host matched Rust for 22600 input bytes and 11726 page bytes",
+        "host matched Rust for 37517 input bytes and 341699 page bytes",
         "30000 charge, refusal and retry snapshots matched",
         "8000000 frame results and 1024 enum results matched",
-        "10000 allocation checks matched"
+        "10012 allocation checks matched"
       ]
     },
     "3": {
@@ -108,14 +114,36 @@
       ]
     }
   },
-  "table_vectors": 54,
+  "host_input_bytes": [
+    16383,
+    16384,
+    16385,
+    22600
+  ],
+  "table_sha256": "42e949f21d912c423ceaa855369a9ec4fdf47e28b7ef1140a2c1fd394763cb71",
+  "table_vectors": 62,
+  "mutation_inputs": {
+    "wire": "909f6462d3f5f34c943e2370c51c34f139cfbc9bfd6ad0701b98dfd3ae177886",
+    "generator": "8e452befe9ecd4fd66453390fba6677b1022efa511bac21b59b0e7d404a9675b",
+    "wide": "e284461f7ed429ae14bcf15eb592c883194b014484d454ca16fc8f3a33cda0ce"
+  },
   "rejected_bypasses": [
-    "wire_defaults",
-    "wire_string_limit",
     "wire_check",
-    "wire_step",
-    "wire_encode",
     "wire_decode",
+    "wire_defaults",
+    "wire_encode",
+    "wire_step",
+    "wire_string_limit",
     "wire_variant"
-  ]
+  ],
+  "rejected_discards": [
+    "wire_check",
+    "wire_decode",
+    "wire_defaults",
+    "wire_encode",
+    "wire_step",
+    "wire_string_limit",
+    "wire_variant"
+  ],
+  "adapter_entries": 7
 }

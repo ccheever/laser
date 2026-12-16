@@ -20,7 +20,8 @@ The oracle directory contains test scaffolding only. No handler retains borrowed
 
 Run `./check.sh k` here to verify and build committed K without a Rust
 tree. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
-to absolute paths. Use clang and Node on PATH. Wasm linking and execution
+to absolute paths. Set K_PIN or LASER_PIN to the toolchain commit
+for sweep verification. Use clang and Node on PATH. Wasm linking and execution
 require wasm-ld. Both targets undergo Lean verification even if it is absent.
 
 For `./check.sh` also set RUST_TREE to the Exact3 pin and provide Rust
@@ -52,7 +53,12 @@ nothing on invalid input or insufficient storage. Use checked sizing
 within the u32 slice ABI. For n input bytes, allow 16 × (n + 2) u32
 event words, n text bytes and n u64 sort slots. Only the longest
 variant array needs sort slots. wire_generate is a convenience wrapper
-for the pinned table with 8192 event words, 16384 bytes and 512 slots.
+for small test fixtures with 8192 event words, 16384 bytes and 512 slots.
+The build host reads stdin to EOF, uses wire_generate_with and sizes its
+workspace from the input length. It can grow the output up to the u32
+slice limit. The host tests cover 16,383, 16,384, 16,385 and 22,600 bytes.
+The full comparison also builds a 3,000-field message with the pinned
+Rust build script and compares the entire page module.
 
 Snapshot 007 parses TOML and supplies sorted table links, decoded text
 and JSON quoting. K heap-sorts variant ordinals by decoded key, retaining
@@ -79,7 +85,7 @@ cannot use Rust const evaluation for those methods.
 
 ## Scaffolding
 
-The local oracle has 2,089 lines including vectors, manifests and test
+The local oracle has 2,364 lines including vectors, manifests and test
 drivers. A further 242 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

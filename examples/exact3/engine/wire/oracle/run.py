@@ -15,6 +15,8 @@ os.environ.update(TMPDIR=str(work.parent), K_WORK=str(work.parent), CARGO_TARGET
 if name=="wire":
     os.environ["CARGO_TARGET_DIR"]=str(work/"cargo-reference")
 subprocess.run([sys.executable,driver.parents[2]/"base/refresh.py","vendor/base"],check=True)
+if Path("oracle/km-cache.json").is_file():
+    subprocess.run([sys.executable,driver/"sweep.py","--verify"],check=True)
 if sys.argv[2:]==["k"]:
     sys.exit(subprocess.call(["bash","oracle/build.sh"]))
 os.environ["RUST_TREE"]=str(Path(os.environ["RUST_TREE"]).resolve())
@@ -41,7 +43,7 @@ def run(*args):
             evidence['rejected_bypasses']=re.findall(r'^Rejected bypass of (\w+)',r.stdout,re.M)
             for mode in ['adapter','control']:
                 log=work/(mode+'.log')
-                if log.exists() and 'Rust control exit' in r.stdout:
+                if log.exists():
                     evidence['failure'][mode]=[re.sub(r'; finished in [^ ]+s','',line) for line in log.read_text().splitlines() if line.startswith(('Running ','test result:','Failed tests:'))]
         publish()
         sys.exit(r.returncode)
@@ -74,7 +76,10 @@ def counts(module):
 publish()
 sub('record.sh',name)
 run('cmp','oracle/vectors.lsrk',work/'vectors.lsrk')
-run('bash','oracle/build.sh')
+build=run('bash','oracle/build.sh')
+if name=='wire':
+    evidence['host_input_bytes']=[int(x) for x in re.findall(r'host matched (\d+) input bytes',build)]
+    evidence['table_sha256']=hashlib.sha256(Path('oracle/tables.lsrk').read_bytes()).hexdigest()
 modules=[name]+(['generator','wide'] if name=='wire' else [])
 evidence['rungs']['1']=dict(commands=['bash oracle/build.sh','laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],modules={m:counts(m) for m in modules})
 if any(m["wasm_tests"] is None for m in evidence["rungs"]["1"]["modules"].values()):
@@ -98,13 +103,22 @@ for m in modules:
     log=run("python3",driver/'mutate.py',m)
     commands.append('python3 $driver/mutate.py '+m)
     mutations+=log.count(' => ')
+    evidence.setdefault('mutation_inputs',{})[m]=re.search(r'Joined input and edits ([a-f0-9]+)',log)[1]
 v=(work/'vectors.lsrk').read_bytes()
 evidence['rungs']['2']=dict(commands=commands,vectors=v.count(b'return false'),sha256=hashlib.sha256(v).hexdigest(),mutations=mutations,native=[line for line in extra.splitlines() if 'matched' in line])
 publish()
 if Path('oracle/adapter/install.py').exists() or name=='stdlib':
     result=sub('integrate.sh',name)
     evidence['rejected_bypasses']=re.findall(r'^Rejected bypass of (\w+)',result,re.M)
+    evidence['rejected_discards']=re.findall(r'^Rejected discard of (\w+)',result,re.M)
+    evidence['adapter_entries']=int(re.search(r'^Adapter entries (\d+)',result,re.M)[1])
+    assert evidence['adapter_entries']==len(evidence['rejected_bypasses'])==len(evidence['rejected_discards'])
     (work/'integrated.log').write_text(result)
+    if name=='op':
+        evidence['integration_comparison']=json.loads((work/'comparison.json').read_text())
+        evidence['integration_comparison']['command']='bash $driver/integrate.sh op'
+        publish()
+        sys.exit(0)
     suites=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',result)
     assert suites and all(int(v[1])==0 for v in suites)
     evidence['rungs']['3']=dict(commands=['bash $driver/integrate.sh '+name],passed=sum(int(v[0]) for v in suites),ignored=sum(int(v[2]) for v in suites),suites=[re.sub(r'; finished in [^ ]+s','',s.strip().replace(str(target),'$CARGO_TARGET_DIR')) for s in result.splitlines() if 'Running ' in s or 'test result:' in s or 'Doc-tests ' in s])

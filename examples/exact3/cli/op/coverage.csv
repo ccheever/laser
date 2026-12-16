@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-cli/op/src/lib.rs,376,src,partial,2,json.lsrk diag.lsrk request.lsrk envelope.lsrk records.lsrk lookup.lsrk debug.lsrk debug_data.lsrk vendor/base/text.lsrk,Open Handler pointer in Rust. K owns typed selection and panic text. Rust lends BTreeMap rows and projects ABI values and external Diagnostic records
+cli/op/src/lib.rs,376,src,partial,2,json.lsrk diag.lsrk request.lsrk envelope.lsrk records.lsrk lookup.lsrk debug.lsrk debug_data.lsrk vendor/base/text.lsrk,Open Handler pointer in Rust. K owns typed selection and panic text. Rust lends BTreeMap rows and projects ABI values and external Diagnostic and serde_json Value records

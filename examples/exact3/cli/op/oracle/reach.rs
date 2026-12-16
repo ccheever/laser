@@ -7,13 +7,18 @@ fn check_bindings() {
         host: None,
         target: None,
         flags: [("x", true)].into(),
-        args: [("n", Some(Arg::Integer(-7)))].into(),
+        args: [
+            ("n", Some(Arg::Integer(-7))),
+            ("p", Some(Arg::Path("file".into()))),
+        ]
+        .into(),
         cwd: "here".into(),
         argv: vec![],
     };
     assert!(r.flag("x"));
     assert_eq!(r.integer("n"), Some(-7));
     assert_eq!(r.input()["args"]["n"], -7);
+    assert_eq!(r.input()["args"]["p"], "file");
     assert_eq!(Verdict::of(&[], false).word(), "pass");
     assert_eq!(Verdict::Internal.exit_code(), 4);
 }

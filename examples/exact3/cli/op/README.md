@@ -4,7 +4,7 @@
 |---|---|---|
 | ENVELOPE_VERSION | OP_VERSION | Constant 1 |
 | Handler | Static calling convention only. Rust owns the function pointer | Operation implementation belongs to the calling crate |
-| Arg, Request | OpBinding, OpSelection | K stores verb, nullable host and target, flag and argument maps, argv and cwd. Arguments have string, path or integer tags |
+| Arg, Request | OpBinding, OpSelection | Rust lends request fields and ordered rows. K selects arguments by key and checks string, path and integer tags |
 | flag, arg, string, path, integer | op_select, op_lookup, op_path | K checks declaration and type and joins paths. Missing values differ from undeclared keys |
 | input | op_input | K orders maps, unwraps arguments and writes JSON |
 | Next, Artifact | op next and artifact schemas | K stores argv, why, applicability and path, revision, bytes |
@@ -32,9 +32,12 @@ subset offline and builds with --offline --locked. It rewrites evidence.json.
 Run `./check.sh bench` for paired samples. Shared drivers live under
 engine/wire/oracle relative to examples/exact3.
 
-The integration step runs governance tests in a private inventory
-and exits nonzero on failure. Its Rust control and adapter logs live
-under CARGO_TARGET_DIR/exact3-check/op. See AUDIT-RESPONSE.md.
+The integration step runs both the adapter and stock control in private
+inventories. It compares outcomes by binary and test name, including
+the failing cases. A different outcome, missing result or crash fails
+the comparison. See integration_comparison in evidence.json and the
+two logs under CARGO_TARGET_DIR/exact3-check/op. Matching failures
+keep the integration below rung 3.
 
 ## Calling convention
 
@@ -82,7 +85,7 @@ of pretty output and Rust trait implementations are outside the K ABI.
 
 ## Scaffolding
 
-The local oracle has 867 lines including vectors, manifests and test
-drivers. A further 376 lines under oracle/adapter provide integration
+The local oracle has 942 lines including vectors, manifests and test
+drivers. A further 402 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

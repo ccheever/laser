@@ -8,6 +8,8 @@ fn check_bindings() {
     let mut c = CumulativeBudget::sandboxed_widget();
     c.charge_string(1, 1).unwrap();
     assert_eq!(c.strings_used(), 1);
+    assert!(c.charge_string(65, 1).is_err());
+    assert_eq!(OwnerLife::decode(1), Ok(OwnerLife::HiddenKept));
     assert_eq!(OwnerLife::decode(0), Ok(OwnerLife::Active));
     let msg = Message::GrantCredit(GrantCredit {
         stream_id: 789,

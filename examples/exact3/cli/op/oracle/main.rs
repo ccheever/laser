@@ -62,6 +62,7 @@ fn main() {
     }) {
         return;
     }
+    outcomes();
     let mut seed = 717u64;
     let mut count = 0;
     for i in 0..1000 {
@@ -150,4 +151,73 @@ fn main() {
     }
     println!("{rows} typed path selections and lossy displays matched");
     println!("{count} seeded envelope, text, request, integer and OS path results matched");
+}
+
+// Feed the private Outcome::new tuple through the same byte entry point
+// used by the adapter. Preserve Rust's sorted Value keys in generated maps.
+fn outcomes() {
+    let mut seed = 0x91d3u32;
+    let mut accepted = 0;
+    let mut total = 0;
+    for i in 0..1_000_000u32 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let depth = ((seed >> 16) % 6) as usize;
+        let arg = match (seed >> 12) % 6 {
+            0 => r#""a\n\"é""#,
+            1 => r#""""#,
+            2 => r#""\uD83D\uDE00""#,
+            3 => r#""x\\y""#,
+            4 => r#""\u0000\u001f""#,
+            _ => r#""line\r\nend""#,
+        };
+        let mut input = format!(
+            "[{}{{\"a\":[null,true,false,{seed}],\"b\":{arg}}}{},\n{arg}]",
+            "[".repeat(depth),
+            "]".repeat(depth)
+        )
+        .into_bytes();
+        if i == 0 {
+            input = format!("[null,\"{}\"]", "x".repeat(65536)).into_bytes();
+        } else {
+            match i % 12 {
+                0 => input.truncate(seed as usize % input.len()),
+                1 => input.push((i / 12) as u8),
+                2 => input.insert(0, 0xff),
+                3 => input.insert(input.len() - 2, (seed % 32) as u8),
+                4 => input.extend_from_slice(b"\n\t "),
+                5 => input.extend_from_slice(b"[]"),
+                _ => {}
+            }
+        }
+        let want = serde_json::from_slice::<(serde_json::Value, String)>(&input)
+            .ok()
+            .map(|(v, s)| {
+                let o = Outcome::new(v, s);
+                serde_json::to_vec(&(o.result, o.text, o.findings, o.next, o.artifacts)).unwrap()
+            });
+        let mut dst = vec![0; 8 * input.len() + 256];
+        let n = ffi::op_run(
+            9,
+            false,
+            &input,
+            b"",
+            &mut vec![0; input.len()],
+            &mut vec![0; 4 * input.len() + 4],
+            &mut vec![0; input.len() + 4],
+            &mut dst,
+        )
+        .unwrap_or_else(|e| panic!("case {i} {input:?} {e:?}")) as usize;
+        assert!(n <= dst.len(), "case {i} {input:?}");
+        assert_eq!(
+            (n != 0).then_some(&dst[..n]),
+            want.as_deref(),
+            "case {i} {input:?}"
+        );
+        accepted += usize::from(n != 0);
+        total += 1;
+    }
+    println!(
+        "{total} generated outcome inputs matched ({accepted} accepted, {} refused)",
+        total - accepted
+    );
 }

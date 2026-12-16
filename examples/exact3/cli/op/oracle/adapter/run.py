@@ -20,8 +20,8 @@ for name,(package,exe) in sorted(suites.items()):
     result=subprocess.run([exe],cwd=package,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout,flush=True)
     failed.extend(name+'::'+x for x in re.findall(r'^test (.+?) \.\.\. FAILED$',result.stdout,re.M))
-    if result.returncode and not 'test result: FAILED.' in result.stdout:
-        failed.append(name+'::aborted')
+    assert result.returncode in (0, 101), (name, result.returncode)
+    assert (result.returncode == 0) == ('test result: ok.' in result.stdout), name
 if failed:
     print('Failed tests:',*failed)
     sys.exit(1)

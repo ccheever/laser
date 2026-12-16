@@ -8,6 +8,7 @@ bash "$driver/check.sh" generator oracle/generator
   ./emit <"$src/actor_v2.toml"
   cmp schema.lsrk "$src/schema.lsrk"
   cmp wire.mjs "$src/wire.mjs"
+  python3 "$src/oracle/host.py" "$src"
 )
 bash "$driver/check.sh" wire oracle/sources
 

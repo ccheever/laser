@@ -46,7 +46,7 @@ short format storage. The caller can release buffers on return. Keep
 
 ## Scaffolding
 
-The local oracle has 1,432 lines including vectors, manifests and test
+The local oracle has 1,435 lines including vectors, manifests and test
 drivers. A further 84 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.
