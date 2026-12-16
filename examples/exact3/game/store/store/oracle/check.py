@@ -13,7 +13,23 @@ env = os.environ
 rust = Path(env.get('RUST_TREE') or (Path(env['LANE_ROOT'])/'rust')).resolve(strict=True)
 scratch = Path(env['CARGO_TARGET_DIR']).resolve().parent/'store_group'
 pin = re.search(r'git=([0-9a-f]{40})', subprocess.check_output([env['LASER'], '--version'], text=True))[1]
-if sys.argv[1:] == ['bench']:
+mode = sys.argv[1:] or ['all']
+env.update(RUST_TREE=str(rust), K_PIN=pin)
+if not env.get('EXACT3_PIN'):
+    env['EXACT3_PIN'] = subprocess.check_output(['git','-C',rust,'rev-parse','HEAD'],text=True).strip()
+env['TMPDIR']=str(scratch.parent)
+scratch.parent.mkdir(parents=True,exist_ok=True)
+if mode in (['bytes'],['miri']):
+    name = 'bytecheck' if mode==['bytes'] else 'miri'
+    subprocess.run([sys.executable,'-B',f'oracle/{name}.py'],check=True)
+    sys.exit()
+if mode==['all']:
+    import cases
+    from finish import finish
+    cases.stock(rust, Path(env['CARGO_TARGET_DIR']).resolve(), scratch.parent/'stock.log')
+    for name in ['bytecheck','miri']:
+        subprocess.run([sys.executable,'-B',f'oracle/{name}.py'],check=True)
+if mode == ['bench']:
     import bench
     bench.measure(here, scratch/'bench', pin)
     sys.exit()
@@ -36,7 +52,6 @@ import run
 import local
 import extra
 
-mode = sys.argv[1:] or ['all']
 if mode in (['vectors'], ['slice']):
     extra.modules(work)
     groups = work/'groups.rs'
@@ -63,6 +78,6 @@ elif mode == ['all']:
     target = Path('store/evidence.json')
     target.unlink(missing_ok=True)
     subprocess.run(['./check.sh'], check=True)
-    shutil.copyfile(target, here/'evidence.json')
+    finish(here, rust, scratch)
 else:
-    raise SystemExit('expected slice, vectors, or no argument')
+    raise SystemExit('expected slice, vectors, bytes, miri, bench or no argument')

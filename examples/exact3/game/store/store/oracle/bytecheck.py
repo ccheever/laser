@@ -19,7 +19,7 @@ commands = []
 
 def invoke(*args, fail=False):
     commands.append(' '.join(map(str,args)).replace(str(work),'$WORK').replace(str(here),'.')
-                    .replace(laser,'$LASER'))
+                    .replace(str(here.parent),'..').replace(laser,'$LASER'))
     proc = subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if (proc.returncode != 0) != fail:
         raise RuntimeError(commands[-1]+'\n'+proc.stdout[:1800])

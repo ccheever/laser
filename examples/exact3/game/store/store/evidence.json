@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -9,14 +9,17 @@
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/006/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/006/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "group": "store",
@@ -24,8 +27,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 4,
-        "rust_lines": 2675
+        "files": 0,
+        "rust_lines": 0
       },
       "1": {
         "files": 0,
@@ -36,8 +39,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 3,
-        "rust_lines": 1829
+        "files": 7,
+        "rust_lines": 4504
       },
       "4": {
         "files": 0,
@@ -46,39 +49,42 @@
     },
     "statuses": {
       "partial": 2,
-      "untouched": 4,
-      "replayed": 1
+      "replayed": 5
     },
     "ledgers": {
       "store/coverage.csv": 7
     }
   },
   "sources": {
+    "store/access.lsrk": "5a93ab462b3332bd22ab39aa95f09654d5e3fb0332fc386d618dd722b25e4aa6",
     "store/allocator.lsrk": "b4d3dc28acf6d01906e47ff29c4f12a762c0a273e8562108faf12b3fff80faf5",
     "store/bind.lsrk": "29112fbb6b74b21b052e9114a5d808c3fe52cda66cfba7e56a7127206eb4b380",
+    "store/bytes_owner.lsrk": "5717b322f20eb9b5bae2ed66984ff097d2fdb430698ad1a4caac67a291fae7ae",
     "store/change.lsrk": "7aa2657d474ef1851d03c241f45d97479faf8bf7f26054bf215a164a09469d3a",
-    "store/oracle/replay.lsrk": "39b35433fe330176c50ee05a68a484d99f3c34047e7c0e55a2bf9f8ac14afbac"
+    "store/column.lsrk": "a111ea66a5712a4bfd3df38b465538b5daf2a80787a6ef1de9cd1a66ea986159",
+    "store/oracle/bytes_test.lsrk": "0c46cb5861157054fcf22228ff825336e94e0dd68aca30e3f07b0f29b00e6aaf",
+    "store/oracle/replay.lsrk": "f67a9ebf591aaabbb2639a2e2f0ada9eec22b6cb0105fe495a0a3d65f30dff8e"
   },
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 463,
-      "residual": 160,
-      "functions": 186
+      "approved": 487,
+      "residual": 169,
+      "functions": 198
     },
     "wasm32": {
-      "approved": 463,
-      "residual": 160,
-      "functions": 186
+      "approved": 487,
+      "residual": 169,
+      "functions": 198
     }
   },
   "joined": {
-    "declarations": 497,
-    "source_sha256": "e600e0716d8a32c9c34285810e0cbce67f738962b4bd36530e160e0bbd9594ee",
+    "declarations": 509,
+    "source_sha256": "e26e7386d50a410ef68da759d8e58faf1b8f61f040200e687359a58c2e321418",
     "native64": {
-      "approved": 523,
-      "residual": 195,
-      "functions": 218
+      "approved": 547,
+      "residual": 204,
+      "functions": 230
     },
     "imports": [
       "GsSpan",
@@ -179,7 +185,12 @@
       "alloc": 316,
       "lifesteps": 14,
       "binding": 11,
-      "poisoned": 2
+      "poisoned": 2,
+      "routing": 8,
+      "geometry": 6,
+      "freeze": 8,
+      "edits": 320,
+      "published": 30
     },
     "arms": [
       "native-o3",
@@ -190,13 +201,23 @@
       "alloc",
       "lifesteps",
       "binding",
-      "poisoned"
+      "poisoned",
+      "routing",
+      "geometry",
+      "freeze",
+      "edits",
+      "published"
     ],
     "wasm_exports": [
       "test_gs_alloc",
       "test_gs_lifesteps",
       "test_gs_binding",
-      "test_gs_poisoned"
+      "test_gs_poisoned",
+      "test_gs_routing",
+      "test_gs_geometry",
+      "test_gs_freeze",
+      "test_gs_edits",
+      "test_gs_published"
     ],
     "rejected": {
       "alloc": [
@@ -213,7 +234,8 @@
       ],
       "lifesteps": [
         "rev_limit",
-        "rev_write"
+        "rev_write",
+        "store_len"
       ],
       "binding": [
         "bind_identity",
@@ -228,7 +250,34 @@
         "change_enter",
         "change_refuse",
         "change_return",
-        "change_forget"
+        "change_forget",
+        "col_reclaim"
+      ],
+      "routing": [
+        "route_shadow",
+        "route_missing",
+        "col_first",
+        "col_remove"
+      ],
+      "geometry": [
+        "store_width"
+      ],
+      "freeze": [
+        "store_readonly"
+      ],
+      "edits": [
+        "col_prepare",
+        "col_copy",
+        "col_recent",
+        "col_stamp",
+        "col_overflow"
+      ],
+      "published": [
+        "col_floor",
+        "col_mask",
+        "col_skip",
+        "col_each",
+        "col_wrap"
       ]
     }
   },
@@ -254,7 +303,19 @@
       "store.gs_change",
       "store.gs_bind",
       "store.gs_column_absent",
-      "store.gs_allocator_despawn"
+      "store.gs_allocator_despawn",
+      "store.gs_column_publish",
+      "store.gs_store_route",
+      "store.gs_store_accepts",
+      "store.gs_column_settle",
+      "store.gs_column_erase",
+      "store.gs_column_first",
+      "store.gs_column_prepare",
+      "store.gs_column_detach",
+      "store.gs_column_turn",
+      "store.gs_column_mark",
+      "store.gs_store_writable",
+      "store.gs_store_len"
     ],
     "shared_generated": {
       "seed": 293797955,
@@ -366,10 +427,6 @@
     "rung2": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --json"
     ],
-    "wasm32": [
-      "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
-      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
-    ],
     "controls": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_address.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_advice.lsrk --json",
@@ -383,11 +440,14 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_dense.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_deriveops.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_distance.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_edits.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_entity.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_equalstats.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_fault.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_foreigncap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_freeze.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_generations.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_geometry.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_guardops.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_identity.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxdense.lsrk --json",
@@ -411,11 +471,13 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_poisoned.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_present.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_present_tags.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_published.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_query.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_registry.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_restore.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_roots.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_rounded.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_routing.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_schema.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_slotdata.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_spanruns.lsrk --json",
@@ -426,6 +488,10 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_watchops.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_wide.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/control_windows.lsrk --json"
+    ],
+    "wasm32": [
+      "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
     ],
     "page": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --json",
@@ -562,6 +628,19 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/change_forget.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/change_refuse.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/change_return.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_each.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_first.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_mask.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_prepare.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_recent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_reclaim.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_remove.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_skip.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_stamp.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/col_wrap.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_overflow.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_read.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_reset.lsrk --json",
@@ -705,6 +784,8 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/rev_write.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/round_toward_zero.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/rounding.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/route_missing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/route_shadow.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/runner_up.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/saturation.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_codec.lsrk --json",
@@ -738,6 +819,9 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_snapshot.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_word.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_write.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/store_len.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/store_readonly.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/store_width.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/table_ceiling.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/table_empty.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/table_generation.lsrk --json",
@@ -885,6 +969,7 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_dense_next $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_stats_batch $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact sparse_scans_probe_only_the_required_suffix",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_dense_piece $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b332a54a14e08729/out/fallback-b332a54a14e08729 --test-threads=1 --nocapture --exact pure_and_mixed_fallback_reads_match_across_page_sizes",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/5f6c9a5df48ed742/out/limits-5f6c9a5df48ed742 --test-threads=1 --nocapture --exact exhausted_generations_never_resolve_stale_handles",
@@ -936,75 +1021,316 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_write $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_write $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot"
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_route $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/85c6b8526956a469/out/fallback_contract-85c6b8526956a469 --test-threads=1 --nocapture --exact a_derived_or_owning_source_can_be_bound",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_accepts $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_settle $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_erase $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_first $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_prepare $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_detach $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_turn $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_column_mark $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_writable $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_store_len $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes"
+    ],
+    "sections": [
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/base && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/index && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/holds && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/store && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/save && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/marks && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/query && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json",
+      "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
     ]
   },
-  "routing_slice": {
-    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "host": "macOS-27.0.1-arm64-arm-64bit",
+  "byte_column": {
+    "commands": [
+      "cargo run --quiet --locked --offline --manifest-path $WORK/Cargo.toml --target-dir $WORK/target --bin byte-vectors",
+      "$LASER build $WORK/byte_column.lsrk --owner GsByteColumn --release --lean --emit-abi $WORK/abi --static-lib $WORK/libcolumn.a --json",
+      "rustc --edition=2021 ./oracle/byte_session.rs -L $WORK -lstatic=column -o $WORK/session",
+      "$WORK/session",
+      "$LASER test $WORK/byte_cases.lsrk --pilot-fuel 30000000 --json",
+      "$LASER build $WORK/byte_cases.lsrk --target=wasm32 --release --lean -o $WORK/bytes.wasm --json",
+      "node ../oracle/wasm.js $WORK/bytes.wasm",
+      "$LASER test $WORK/save_hole.lsrk --pilot-fuel 30000000 --json",
+      "$LASER test $WORK/restore_lost.lsrk --pilot-fuel 30000000 --json",
+      "$LASER test $WORK/share_write.lsrk --pilot-fuel 30000000 --json",
+      "$LASER test $WORK/lost_byte.lsrk --pilot-fuel 30000000 --json",
+      "$LASER test $WORK/release_busy.lsrk --pilot-fuel 30000000 --json",
+      "$LASER test $WORK/stale_presence.lsrk --pilot-fuel 30000000 --json",
+      "$LASER --version",
+      "rustc --version"
+    ],
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "vectors": {
-      "lifesteps": 14,
-      "routing": 8,
-      "binding": 11,
-      "poisoned": 2
-    },
-    "tests": {
-      "ok": true,
-      "passed": 4,
-      "failed": 0,
-      "pilot_fuel": 5000000,
-      "fuel_exhausted": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "failures": [],
-      "elapsed_ms": 1897.114,
-      "test_report_version": 2,
-      "entry_errors": 0,
-      "entries": [
-        {
-          "path": "$LANE_ROOT/scratch/slice.lsrk",
-          "status": "complete",
-          "tests": [
-            {
-              "name": "test_gs_lifesteps",
-              "status": "passed"
-            },
-            {
-              "name": "test_gs_routing",
-              "status": "passed"
-            },
-            {
-              "name": "test_gs_binding",
-              "status": "passed"
-            },
-            {
-              "name": "test_gs_poisoned",
-              "status": "passed"
-            }
-          ],
-          "imported_tests": [],
-          "fuel_exhausted": 0,
-          "error": null
-        }
-      ]
-    },
-    "proof": {
-      "approved": 82,
-      "residual": 26,
-      "functions": 21
-    },
-    "commands": {
-      "setup": [
-        "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-groups",
-        "$LASER test $LANE_ROOT/scratch/slice.lsrk --json",
-        "rustc --version",
-        "$LASER verify $LANE_ROOT/scratch/slice.lsrk --target=native64 --lean --json"
-      ]
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "owner_sha256": "6c85f6256e770e60a60553e7bfc18d7109681c1da30f56af7c834fe27477376d",
+    "vectors_sha256": "56b59858ca0fbfd94f741de02f92e4d3e779171c76ba6c000f06269734e92974",
+    "vectors": 1279,
+    "tests": 3,
+    "wasm": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      "save_hole",
+      "restore_lost",
+      "share_write",
+      "lost_byte",
+      "release_busy",
+      "stale_presence"
+    ],
+    "session": "passed",
+    "native": {
+      "approved": 45,
+      "residual": 71
     }
-  }
+  },
+  "case_replay": {
+    "paired": {
+      "fallback_contract": {
+        "pairs": 6,
+        "excluded": [],
+        "panics": 10
+      },
+      "lifecycle": {
+        "pairs": 2,
+        "excluded": [],
+        "panics": 0
+      },
+      "poison": {
+        "pairs": 12,
+        "excluded": [],
+        "panics": 377
+      },
+      "sound": {
+        "pairs": 24,
+        "excluded": [
+          "seeded_current_copy_aliases_a_live_writer"
+        ],
+        "panics": 14
+      },
+      "store": {
+        "pairs": 29,
+        "excluded": [],
+        "panics": 14
+      }
+    },
+    "stock": {
+      "core": {
+        "passed": 887,
+        "failed": 0,
+        "ignored": 19
+      },
+      "store": {
+        "passed": 370,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "commands": [
+      "cargo test --locked --offline -p exact-game-store -p exact-game-core",
+      "TEST --list --format terse",
+      "TEST --exact CASE --include-ignored --nocapture --test-threads=1",
+      "STORE_TEST_PROBE=trace TEST --exact CASE --include-ignored --nocapture --test-threads=1"
+    ],
+    "details": "cases.json",
+    "miri": {
+      "commands": [
+        "$LASER build $WORK/guards.lsrk --release --lean --static-lib $WORK/libguards.a --emit-abi $WORK/abi --json",
+        "cc -dynamiclib -Wl,-force_load,$WORK/libguards.a -o $WORK/guards.dylib",
+        "rustc +nightly-2026-08-21 --version",
+        "-Zmiri-strict-provenance cargo +nightly-2026-08-21 miri test --offline --locked --test sound lending_refuses_its_current_row -- --exact --nocapture",
+        "-Zmiri-strict-provenance cargo +nightly-2026-08-21 miri test --offline --locked --test sound seeded_current_copy_aliases_a_live_writer -- --exact --nocapture --ignored",
+        "-Zmiri-strict-provenance -Zmiri-disable-isolation cargo +nightly-2026-08-21 miri test --offline --locked --test sound lending_refuses_its_current_row -- --exact --nocapture",
+        "-Zmiri-strict-provenance -Zmiri-disable-isolation cargo +nightly-2026-08-21 miri test --offline --locked --test sound seeded_current_copy_aliases_a_live_writer -- --exact --nocapture --ignored"
+      ],
+      "toolchain": "rustc 1.100.0-nightly (8925ea358 2026-08-20)",
+      "stock_lending_refuses_its_current_row": "passed",
+      "stock_seeded_current_copy_aliases_a_live_writer": "UB detected",
+      "control_calls": [
+        [
+          "gs_advance",
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          1,
+          2
+        ],
+        [
+          "gs_advance",
+          2,
+          3
+        ],
+        [
+          "gs_advance",
+          3,
+          4
+        ],
+        [
+          "gs_column_prepare",
+          4294967295,
+          0,
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          4,
+          5
+        ],
+        [
+          "gs_column_prepare",
+          4294967295,
+          0,
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          5,
+          6
+        ],
+        [
+          "gs_column_prepare",
+          4294967295,
+          0,
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          6,
+          7
+        ],
+        [
+          "gs_allocator_matches",
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          "gs_lend_read",
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          461
+        ]
+      ],
+      "adapted_lending_refuses_its_current_row": "passed",
+      "seeded_calls": [
+        [
+          "gs_advance",
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          1,
+          2
+        ],
+        [
+          "gs_advance",
+          2,
+          3
+        ],
+        [
+          "gs_advance",
+          3,
+          4
+        ],
+        [
+          "gs_column_prepare",
+          4294967295,
+          0,
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          4,
+          5
+        ],
+        [
+          "gs_column_prepare",
+          4294967295,
+          0,
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          5,
+          6
+        ],
+        [
+          "gs_column_prepare",
+          4294967295,
+          0,
+          0,
+          1
+        ],
+        [
+          "gs_advance",
+          6,
+          7
+        ],
+        [
+          "gs_column_prepare",
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "gs_advance",
+          7,
+          8
+        ],
+        [
+          "gs_allocator_matches",
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          "gs_lend_read",
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "adapted_seeded_current_copy_aliases_a_live_writer": "UB detected"
+    }
+  },
+  "shared_totals": {
+    "portable_rows": 7180,
+    "three_arm_tests": 89,
+    "bounded_three_arm_tests": 36,
+    "wasm_tests": 125,
+    "rejected": 308
+  },
+  "production_sha256": "a00aa5b2547c1fd9ca83bfa4beffbe6d0b873d19a20b1d97c94353019453f8ca"
 }

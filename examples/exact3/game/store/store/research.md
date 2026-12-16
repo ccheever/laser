@@ -23,3 +23,9 @@
 ## Lending under Miri
 
 [observed] The only conditional test in these five files deliberately aliases a live writer. A direct foreign call failed with `fatal error: strict provenance is not compatible with calling native functions`. The adapted Miri process now sends scalar arguments over scratch files and waits for the compiled K result. It enables filesystem I/O while retaining strict provenance. All accesses to the writer and reader remain interpreted. The current-row control returned 461 and passed. The injected case returned 1 and produced the expected undefined-behavior diagnostic in sound.rs in both stock and adapted builds. See [Miri traces](miri.json). This separate graph exercises generation, preparation, revision and lending. It does not check the native slice boundary inside Miri.
+
+## Native case replay
+
+[observed] The pinned and adapted suites each passed 370 tests in store and 887 in core. The five original integration files were byte-identical in both trees. We ran the same 73 native cases individually against each build, including the ignored measurement case. The [case ledger](cases.json) records every group entry reached and the first line of every panic message in order. All 415 lines matched. Every case reached at least one group entry and every one of the twenty portable exports was reached somewhere. The joined negative controls separately refused a missing result from every linked group entry. The Miri-only witness is accounted for separately.
+
+[inferred] This shows runtime adoption of the named operations. The case ledger relies on the original Rust assertions for outcomes, including payloads and unwinds. It is stronger than a successful link, but a hit in fixture construction alone cannot attribute a whole assertion to K. Only the selected vector families are portable across all K arms. An adapter with a native typed table, registration metadata, guard destructors, panic sites and Rust bundles is still necessary.

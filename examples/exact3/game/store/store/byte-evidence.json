@@ -6,7 +6,7 @@
     "$WORK/session",
     "$LASER test $WORK/byte_cases.lsrk --pilot-fuel 30000000 --json",
     "$LASER build $WORK/byte_cases.lsrk --target=wasm32 --release --lean -o $WORK/bytes.wasm --json",
-    "node /Users/ccheever/k-port/lanes/game-store-g-store/laser/examples/exact3/game/store/oracle/wasm.js $WORK/bytes.wasm",
+    "node ../oracle/wasm.js $WORK/bytes.wasm",
     "$LASER test $WORK/save_hole.lsrk --pilot-fuel 30000000 --json",
     "$LASER test $WORK/restore_lost.lsrk --pilot-fuel 30000000 --json",
     "$LASER test $WORK/share_write.lsrk --pilot-fuel 30000000 --json",
