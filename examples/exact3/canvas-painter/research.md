@@ -13,11 +13,12 @@ The K-only build works with no Rust tree or lane variables. The
 implementation retains the source join in oracle/vectors.py for the
 shared geometry graph. Update 4 supports flat public floating-point
 records across modules. Builds set -ffp-contract=off and disable Cargo
-release LTO for the direct Rust links. On compiler 335a4d45 the engine
-has 1,581 Lean-certified sites and 1,009 residual checks. The totals
-were 1,579 and 1,007 on 9d7587d8 and 91ed8193. The new operations
-include the four-word transparent output and a helper that preserves
-the sign of a rounded zero.
+release LTO for the direct Rust links. On 3214567e the engine has
+1,601 Lean-certified sites and 1,047 residual checks. Before the
+publication change the same compiler approved 1,582 with 1,008
+residual checks, up one approval from 335a4d45. The new publication
+pass and the standalone definition added checked indexing. The
+difference between those two builds includes the new code.
 The area helper retains checked products and additions
 on the 32-bit halves. The generated C checks those operations before using
 the results. Tests include a zero side, an exact maximum and area overflow.
@@ -37,8 +38,15 @@ The compacting collector follows reference bitmaps, relocates roots and
 drops transient commands after export. One retained handle is released
 when its last K state disappears. A successful list owns its own handles.
 
-The Rust boundary reconstructs GPU painter types, deduplicates Arc paths
-and snapshots within one returned list, and dispatches trait objects.
+K relinks the command chain in paint order. While the collector is
+idle, K uses the forwarding word of each path and snapshot to number
+distinct objects, then clears the temporary marks. Publication takes
+linear time in the command count and constant additional K storage.
+Rust creates and clones Arc handles at K's request. Two vectors hold
+these opaque handles until the last command is converted. The old
+path and gradient hash maps, revision address comparison, duplicate
+Kind field and reversal of the paint list in Rust are gone.
+The Rust boundary reconstructs GPU painter types and dispatches trait objects.
 It lends decoded immutable pixels to K samplers. Counters in private Rust
 tests read K's work fields, including verb visits during materialization.
 The tests can force low credit by writing their retained field. The
@@ -108,8 +116,8 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 462 engine and solid tests cover 327 compact sessions (404 callbacks),
-34 solid vectors, 33 boundary groups and 68 private and edge checks.
+The 464 engine and solid tests cover 327 compact sessions (404 callbacks),
+34 solid vectors, 33 boundary groups and 70 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
 streams, unit exchanges and multi-list callbacks, and samples repeated
@@ -141,6 +149,15 @@ clipping and repeated callbacks. Variable payloads use representative
 lengths. The private comparison checks offsets before interpolation, colors
 before dithering and samples after it. A missing offset corresponds to the
 binding's NaN sentinel. The Rust reference uses libm 0.2.16.
+
+A separate [revision comparison](oracle/revisions.rs) includes the
+original Rust gradient module directly. It tests one million paints
+of an axis-aligned linear gradient, including duplicate keys, removals
+of present and absent keys, exact and insufficient budgets and reuse
+with no credit. K supplies the normalized key and decides whether the
+caller must materialize a new snapshot. The comparison checks the
+remaining credit, revision decision, stop ordering and every stop and
+sample channel. The private Rust tests also check Arc identity.
 
 The binding still lends its Vec to the K graph. The K allocation cursor,
 reachability walk, forwarding addresses and reuse policy govern every
