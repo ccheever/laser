@@ -66,10 +66,17 @@ impl LocalCalls {
         activation: u64,
         mutation: bool,
     ) -> Option<Reply> {
-        if let Some(reply) = call.take_reply() {
-            return Some(reply);
+        let reply = call.take_reply();
+        let mut cursor = [0; 3];
+        let op = k::ah_local_advance(&mut cursor, reply.is_some() as u64).unwrap();
+        if op == 4 {
+            return reply;
         }
-        for r in call.take_requests() {
+        assert_eq!(op, 1);
+        let requests = call.take_requests();
+        let mut op = k::ah_local_advance(&mut cursor, requests.len() as u64).unwrap();
+        while op == 2 {
+            let r = &requests[cursor[1] as usize];
             self.issue(
                 cap.clone(),
                 &r.package,
@@ -81,7 +88,9 @@ impl LocalCalls {
                 id,
                 r.id,
             );
+            op = k::ah_local_advance(&mut cursor, 0).unwrap();
         }
+        assert_eq!(op, 3);
         self.directory.resize(self.scripts.len() + 2, 0);
         let index = k::ah_local_script(&mut self.directory, id, true).unwrap();
         assert_eq!(index as usize, self.scripts.len());
@@ -135,83 +144,85 @@ impl Session {
             self.engine.sync_auth_fence();
             let _ = self.loader.pump(&mut self.engine, &mut self.transport, now);
             let calls = self.engine.released_calls();
-            progressed = false;
-            for call in calls {
-                let fenced = self.engine.sync_auth_fence();
-                let admitted = self.engine.check_reply_admitted(&call.capability).is_ok();
-                let plan = self.engine.plan();
-                let mutation = grant[0] != 0
-                    && named(
-                        plan.mutations.iter().map(|m| plan.str(m.name)),
-                        &call.target,
-                    )
-                    .is_some();
-                let row = named(
-                    plan.modules
-                        .iter()
-                        .map(|m| plan.str(plan.sources[m.source.0 as usize].name)),
-                    &call.source,
-                )
-                .map(|i| &plan.modules[i]);
-                #[cfg(feature = "ibex-carrier")]
-                let carrier = self.ibex.is_some();
-                #[cfg(not(feature = "ibex-carrier"))]
-                let carrier = false;
-                let package = row.map_or("", |r| plan.str(r.package));
-                let op = k::ah_local_route(
-                    fenced,
-                    admitted,
-                    row.is_some(),
-                    carrier,
-                    !plan.modules.is_empty(),
-                    package.as_bytes(),
-                )
-                .unwrap();
-                let reply = match op {
-                    0 => continue,
-                    1 => {
-                        let row = row.unwrap();
-                        c.issue(
-                            call.capability,
-                            package,
-                            plan.str(row.declared),
-                            &call.args,
-                            grant[0],
-                            mutation,
-                            row.live,
-                            0,
-                            0,
-                        );
-                        continue;
-                    }
-                    #[cfg(feature = "ibex-carrier")]
-                    2 => self.ibex.as_mut().unwrap().answer(&call),
-                    #[cfg(feature = "ibex-carrier")]
+            let mut batch = [0; 4];
+            let mut op = k::ah_local_batch(&mut batch, calls.len() as u64).unwrap();
+            let mut reply = None;
+            while op != 6 {
+                let call = &calls[batch[1] as usize];
+                let value = match op {
+                    1 | 4 => self.engine.sync_auth_fence() as u64,
+                    2 => self.engine.check_reply_admitted(&call.capability).is_ok() as u64,
                     3 => {
-                        let job = self
-                            .ibex
-                            .as_mut()
-                            .unwrap()
-                            .start_local_call(&call.source, &call.args);
-                        let id = c.next();
-                        let Some(r) = c.advance(id, &call.capability, job, grant[0], mutation)
-                        else {
-                            continue;
+                        let plan = self.engine.plan();
+                        let mutation = grant[0] != 0
+                            && named(
+                                plan.mutations.iter().map(|m| plan.str(m.name)),
+                                &call.target,
+                            )
+                            .is_some();
+                        let row = named(
+                            plan.modules
+                                .iter()
+                                .map(|m| plan.str(plan.sources[m.source.0 as usize].name)),
+                            &call.source,
+                        )
+                        .map(|i| &plan.modules[i]);
+                        #[cfg(feature = "ibex-carrier")]
+                        let carrier = self.ibex.is_some();
+                        #[cfg(not(feature = "ibex-carrier"))]
+                        let carrier = false;
+                        let package = row.map_or("", |r| plan.str(r.package));
+                        let op = k::ah_local_route(
+                            false,
+                            true,
+                            row.is_some(),
+                            carrier,
+                            !plan.modules.is_empty(),
+                            package.as_bytes(),
+                        )
+                        .unwrap();
+                        reply = match op {
+                            1 => {
+                                let row = row.unwrap();
+                                c.issue(
+                                    call.capability.clone(),
+                                    package,
+                                    plan.str(row.declared),
+                                    &call.args,
+                                    grant[0],
+                                    mutation,
+                                    row.live,
+                                    0,
+                                    0,
+                                );
+                                None
+                            }
+                            #[cfg(feature = "ibex-carrier")]
+                            2 => Some(self.ibex.as_mut().unwrap().answer(call)),
+                            #[cfg(feature = "ibex-carrier")]
+                            3 => {
+                                let job = self
+                                    .ibex
+                                    .as_mut()
+                                    .unwrap()
+                                    .start_local_call(&call.source, &call.args);
+                                let id = c.next();
+                                c.advance(id, &call.capability, job, grant[0], mutation)
+                            }
+                            4 => Some(unavailable()),
+                            _ => unreachable!(),
                         };
-                        r
+                        reply.is_some() as u64
                     }
-                    4 => unavailable(),
                     5 => {
-                        progressed = true;
-                        break;
+                        let _ = self.engine.deliver(&call.capability, reply.take().unwrap());
+                        0
                     }
                     _ => unreachable!(),
                 };
-                if !self.engine.sync_auth_fence() {
-                    let _ = self.engine.deliver(&call.capability, reply);
-                }
-                progressed = true;
+                op = k::ah_local_batch(&mut batch, value).unwrap();
             }
+            progressed = batch[3] != 0;
         }
     }
     pub fn take_local_calls(&mut self) -> Vec<u8> {

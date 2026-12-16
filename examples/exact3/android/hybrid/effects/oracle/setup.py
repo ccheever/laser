@@ -20,7 +20,7 @@ def prepare(pkg, oracle):
     timers(pkg,oracle)
     local(pkg,oracle)
     extra(pkg,oracle,capture=True)
-    return ["--lib","--test","apps","--test","deadlines","--test","http_transport","--test","native_views","--test","ibex_carrier"]
+    return ["--lib","--test","apps","--test","deadlines","--test","http_transport","--test","native_views","--test","ibex_carrier","--test","ah_promises"]
 
 
 def transport(pkg,oracle):
@@ -172,11 +172,14 @@ CHANGES=[
     ("if admitted[i]!=0: continue","if admitted[i]==0: continue"),
     ("released[0]=st[at+1]","released[0]=0"),
     ("if script!=0: return 3","if script==0: return 3"),
+    ("if op==4 and value==0:", "if op==4 and value==1:"),
+    ("if cursor[1]==cursor[2]: cursor[0]=3","if cursor[1]!=cursor[2]: cursor[0]=3"),
     ("scripts[n+1]=id","scripts[n+1]=0"),
     ("if n+1==scripts.len:", "if n+1!=scripts.len:"),
 ]
 
 def extra(pkg,oracle,capture=False):
+    (pkg/"tests/ah_promises.rs").write_text((oracle/"promises.rs").read_text())
     with (pkg/"src/local_calls.rs").open("a") as out:
         out.write("""
 #[test]
@@ -208,7 +211,9 @@ FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
 
 FAULTS["ah_local_result"]=("0","native_views","local_presentation_activation")
 FAULTS["ah_local_failure"]=("0","exact_android","ah_carrier_loans")
-FAULTS["ah_local_script"]=("-1","exact_android","ah_carrier_loans")
+FAULTS["ah_local_script"]=("-1","ah_promises","ah_simultaneous_requests")
+FAULTS["ah_local_batch"]=("6","native_views","local_stream_preserves")
+FAULTS["ah_local_advance"]=("0","ah_promises","ah_simultaneous_requests")
 
 
 def provider_evidence(work):

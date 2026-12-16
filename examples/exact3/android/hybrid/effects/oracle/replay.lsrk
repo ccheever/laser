@@ -602,3 +602,66 @@ pub fn test_ah_effects_invalid_local_state() -> bool:
 	if ah_local_calls_publish_local_sample(edit st: st.as_mut_slice(),id: 7,sequence: 1,phase: 2,edit slot: slot.as_mut_slice()): return false
 	if ah_local_calls_complete_local_call(edit st: st.as_mut_slice(),id: 7,edit released: released.as_mut_slice())!=-2: return false
 	return st[1]==2 and st[8]==0 and st[0]==0
+
+@export_abi
+pub fn test_ah_effects_batch() -> bool:
+	var b: FixedArray[u64,4]=fixed_new()
+	if ah_local_batch(edit batch: b.as_mut_slice().take_mut(3),value: 1)!=0: return false
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=6 or b[3]!=0: return false
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=0: return false
+	b[0]=0
+	b[1]=7
+	b[3]=9
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 5)!=1 or b[1]!=0 or b[3]!=0: return false
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 2)!=0: return false
+	for i in 0..<5:
+		if b[1]!=as_u64(i) or b[0]!=1: return false
+		if i==4:
+			if ah_local_batch(edit batch: b.as_mut_slice(),value: 1)!=6 or b[3]!=1: return false
+			continue
+		if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=2: return false
+		if i==0:
+			if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=1 or b[3]!=0: return false
+			continue
+		if ah_local_batch(edit batch: b.as_mut_slice(),value: 1)!=3: return false
+		if i==1:
+			if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=1 or b[3]!=0: return false
+			continue
+		if ah_local_batch(edit batch: b.as_mut_slice(),value: 1)!=4: return false
+		if i==2:
+			if ah_local_batch(edit batch: b.as_mut_slice(),value: 1)!=1 or b[3]!=1: return false
+			continue
+		if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=5: return false
+		if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=1: return false
+	b[0]=0
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 1)!=1: return false
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 1)!=6 or b[3]!=1: return false
+	b[0]=1
+	b[1]=1
+	if ah_local_batch(edit batch: b.as_mut_slice(),value: 0)!=0: return false
+	b[0]=5
+	b[1]=0
+	b[3]=0
+	return ah_local_batch(edit batch: b.as_mut_slice(),value: 0)==6 and b[3]==1 and b[1]==1
+
+@export_abi
+pub fn test_ah_effects_advance() -> bool:
+	var c: FixedArray[u64,3]=fixed_new()
+	if ah_local_advance(edit cursor: c.as_mut_slice().take_mut(2),value: 1)!=0: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 2)!=0: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 1)!=4: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=0: return false
+	c[0]=0
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=1: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=3: return false
+	c[0]=0
+	c[1]=3
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=1: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 2)!=2 or c[1]!=0: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=2 or c[1]!=1: return false
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=3 or c[1]!=2: return false
+	c[0]=2
+	if ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)!=0: return false
+	c[0]=3
+	c[1]=0
+	return ah_local_advance(edit cursor: c.as_mut_slice(),value: 0)==0
