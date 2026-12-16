@@ -483,6 +483,18 @@ def check():
         native()
         integrate()
         return
+    if sys.argv[1:] == ["oversize"]:
+        # R12 probe at 2^32-byte public inputs. It fails today: see BLOCKERS.md.
+        native()
+        bridge = s/"libadapter.rlib"
+        compile_rs("oracle/adapter/lib.rs",bridge,"--crate-type=rlib","--crate-name","efs_adapter",
+                   deps=("exact_grants","libc","getrandom"))
+        compile_rs("oracle/oversize.rs","oversize","--extern","adapter="+str(bridge),
+                   "-Lnative="+str(s),"-lstatic=efs",deps=("exact_fs","exact_grants","libc","tempfile"))
+        result = sp.run([s/"oversize"], text=True, capture_output=True)
+        print(result.stdout, result.stderr, flush=True)
+        assert result.returncode == 0, "oversize inputs differ from Rust"
+        return
     if sys.argv[1:] == ["bench"]:
         native()
         compile_rs("oracle/bench.rs", "bench", "--cfg", "bench", "-Lnative="+str(s), "-lstatic=efs",deps=("exact_fs","libc"))
@@ -589,7 +601,7 @@ def check():
     integrate()
 
 
-if sys.argv[1:] in (["windows"],["generated"],["bench"],["adapter"],["k"],["quick"]):
+if sys.argv[1:] in (["windows"],["generated"],["bench"],["adapter"],["k"],["quick"],["oversize"]):
     check()
 else:
     try:

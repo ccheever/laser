@@ -120,3 +120,6 @@ private_doc_notdir	D2 lost directory kind	kind>=7 and kind<=9	kind>=8 and kind<=
 private_directory_charge	D4 directory equality	n>left: return efs_MAX	n>=left: return efs_MAX
 private_exhausted_prefix	X3 path exhausted	if right==0: return false	if right==0: return true
 private_descending_guard	X5 left balance	left<=right+1	left<=right+2
+private_root_reason	R1 native root name	if namespace==0: return 33	if namespace==0: return 9
+private_app_flock_root	R2 app flock leaf first	if op==17 and (context&16)==0: return efs_app_flock(path)	if op==17 and (context&16)==0: return 7
+private_app_flock_root	R3 app flock leafless text	if status==9 and op==17: return efs_unix_detail(reason: 9,edit dst:)	if false: return efs_unix_detail(reason: 9,edit dst:)

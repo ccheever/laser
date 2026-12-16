@@ -119,46 +119,46 @@ app_fs_publish.lsrk	85	event==1	true	refused	if event==1: return gr_put(edit dst
 app_fs_publish.lsrk	85	==	!=	refused	if event==1: return gr_put(edit dst:,p: 0,s: b"filesystem: write needs a regular file")
 app_fs_publish.lsrk	86	==	!=	refused	if event==3: return gr_put(edit dst:,p: 0,s: b"filesystem: source needs a regular file")
 app_fs_publish.lsrk	87	reason==1	false	refused	if reason==1: return gr_put(edit dst:,p: 0,s: b"filesystem: missing source parent")
-app_fs_unix.lsrk	8	==	!=	refused	while p<s.len and s[p]==47: p+=1
+app_fs_unix.lsrk	8	and	or	refused	while p<s.len and s[p]==47: p+=1
+app_fs_unix.lsrk	14	or	and	refused	if gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return efs_MAX
 app_fs_unix.lsrk	17	==	!=	refused	while p<s.len and s[p]==47: p+=1
-app_fs_unix.lsrk	34	or	and	refused	if kind!=1 or other!=1 or (dev==to_dev and ino==to_ino): return 9
-app_fs_unix.lsrk	52	event==0	false	refused	else if event==0:
-app_fs_unix.lsrk	52	event==0	true	refused	else if event==0:
-app_fs_unix.lsrk	55	kind!=1	false	refused	if kind!=1:
-app_fs_unix.lsrk	120	op==15	true	refused	if op==15: return 25
-app_fs_unix.lsrk	126	op==10	true	refused	if op==10: return 21
-app_fs_unix.lsrk	128	op==16	true	refused	if op==16: return 8
-app_fs_unix.lsrk	130	==	!=	refused	if event==2 or event==3: return 4
-app_fs_unix.lsrk	134	kind!=1	false	refused	if kind!=1: return 109
-app_fs_unix.lsrk	158	(first==224 and next<160) or (first==237 and next>=160)	true	refused	if (first==224 and next<160) or (first==237 and next>=160): return 257
-app_fs_unix.lsrk	158	>=	>	refused	if (first==224 and next<160) or (first==237 and next>=160): return 257
+app_fs_unix.lsrk	17	and	or	refused	while p<s.len and s[p]==47: p+=1
+app_fs_unix.lsrk	48	!=	==	refused	if state.len!=4 or state[0]!=as_u64(event) or event>3: return 6
+app_fs_unix.lsrk	62	count!=0	true	refused	if count!=0:
+app_fs_unix.lsrk	94	not dir	false	refused	if not dir: n+=1
+app_fs_unix.lsrk	109	or	and	refused	if op==0 or op==7 or op==9 or op==10 or op==14 or op==16 or op==19: return 1
+app_fs_unix.lsrk	124	event==1	true	refused	if event==1:
+app_fs_unix.lsrk	130	event==2 or event==3	true	refused	if event==2 or event==3: return 4
+app_fs_unix.lsrk	136	op==19	true	refused	if op==19: return 26
+app_fs_unix.lsrk	137	op==1	false	refused	if op==1: return 5
+app_fs_unix.lsrk	140	op==9	true	refused	if op==9: return 16
+app_fs_unix.lsrk	155	or	and	refused	if first<194 or first>244 or s.len<2: return 257
+app_fs_unix.lsrk	155	<	<=	refused	if first<194 or first>244 or s.len<2: return 257
+app_fs_unix.lsrk	157	<	<=	refused	if next<128 or next>191: return 257
+app_fs_unix.lsrk	159	or	and	refused	if (first==240 and next<144) or (first==244 and next>143): return 257
 app_fs_unix.lsrk	159	==	!=	refused	if (first==240 and next<144) or (first==244 and next>143): return 257
-app_fs_unix.lsrk	161	s.len<3 or s[2]<128 or s[2]>191	true	refused	if s.len<3 or s[2]<128 or s[2]>191: return 258
-app_fs_unix.lsrk	163	>	>=	refused	if s.len<4 or s[3]<128 or s[3]>191: return 259
-app_fs_unix.lsrk	226	<	<=	refused	if starts[i+1]<starts[i] or starts[i+1]>data.len: return false
-app_fs_unix.lsrk	227	not gr_utf8(data.take(starts[i+1]).tail(starts[i]))	true	refused	if not gr_utf8(data.take(starts[i+1]).tail(starts[i])): return false
-app_fs_unix.lsrk	227	not gr_utf8(data.take(starts[i+1]).tail(starts[i]))	false	refused	if not gr_utf8(data.take(starts[i+1]).tail(starts[i])): return false
-app_fs_unix.lsrk	231	root>0	false	refused	while root>0:
-app_fs_unix.lsrk	293	count==0	true	refused	if count==0: next=4
-app_fs_unix.lsrk	300	frame[3]==0	true	refused	if frame[3]==0: next=6
+app_fs_unix.lsrk	161	<	<=	refused	if s.len<3 or s[2]<128 or s[2]>191: return 258
+app_fs_unix.lsrk	172	i<s.len	false	refused	while i<s.len:
+app_fs_unix.lsrk	266	kind==0	false	refused	if kind==0: return 0
+app_fs_unix.lsrk	287	event==2	true	refused	else if event==2:
+app_fs_unix.lsrk	295	changed	true	refused	if changed: frame[3]=1
 app_fs_unix.lsrk	303	==	!=	refused	if count==0:
+app_fs_unix.lsrk	303	count==0	true	refused	if count==0:
+app_fs_unix.lsrk	307	event!=4 and event!=5	true	refused	else if event!=4 and event!=5:
+app_fs_unix.lsrk	318	>=	>	refused	if stack.len<7 or stack[1]!=event or stack[0]>=(stack.len-3)/4: return 10
+app_fs_unix.lsrk	322	depth+1>=(stack.len-3)/4	true	refused	if depth+1>=(stack.len-3)/4: return 10
 app_fs_unix.lsrk	339	==	!=	refused	if (next==7 or next==8) and depth!=0:
-app_fs_unix.lsrk	353	event==1 and err==9	true	refused	if event==1 and err==9: return 2
-app_fs_unix.lsrk	360	or	and	refused	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
-app_fs_unix.lsrk	360	==	!=	refused	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
-app_fs_unix.lsrk	360	==	!=	refused	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
-app_fs_unix.lsrk	380	doc	true	refused	if doc: return 438
-app_fs_unix.lsrk	387	and	or	refused	while p<path.len and path[p]==47: p+=1
-app_fs_unix.lsrk	398	==	!=	refused	if i==gr_NONE or i+1>=starts.len: return efs_MAX
-app_fs_unix.lsrk	398	>=	>	refused	if i==gr_NONE or i+1>=starts.len: return efs_MAX
-app_fs_unix.lsrk	400	<	<=	refused	if pos>data.len or data.len-pos<name.len: return efs_MAX
-app_fs_unix.lsrk	421	reason==9	false	refused	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
-app_fs_unix.lsrk	421	reason==9	true	refused	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
-app_fs_unix.lsrk	424	==	!=	refused	if reason==19: return gr_put(edit dst:,p: 0,s: b"filesystem: read needs a regular file")
-app_fs_unix.lsrk	429	reason==25	false	refused	if reason==25: return gr_put(edit dst:,p: 0,s: b"filesystem: staged file already published")
-app_fs_unix.lsrk	430	==	!=	refused	if reason==26: return gr_put(edit dst:,p: 0,s: b"filesystem: write needs a regular file")
-app_fs_unix.lsrk	431	reason==27	true	refused	if reason==27: return gr_put(edit dst:,p: 0,s: b"filesystem: app directories are not configured")
-app_fs_unix.lsrk	432	==	!=	refused	if reason==28: return gr_put(edit dst:,p: 0,s: b"filesystem: app directory was replaced")
+app_fs_unix.lsrk	360	not	(removed)	refused	if not leaf and (op==1 or op==2 or op==3 or op==6 or op==8 or op==11 or op==12 or op==13 or op==14 or op==15 or op==17): return 9
+app_fs_unix.lsrk	362	==	!=	refused	if op==14 and efs_mode(data)==gr_NONE: return 8
+app_fs_unix.lsrk	362	and	or	refused	if op==14 and efs_mode(data)==gr_NONE: return 8
+app_fs_unix.lsrk	416	efs_reach_next(to.tail(efs_offset(to)))==0	true	refused	if efs_reach_next(to.tail(efs_offset(to)))==0: return 9
+app_fs_unix.lsrk	429	namespace==0	true	refused	if namespace==0: return 33
+app_fs_unix.lsrk	435	reason==9	false	refused	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
+app_fs_unix.lsrk	435	==	!=	refused	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
+app_fs_unix.lsrk	443	reason==25	false	refused	if reason==25: return gr_put(edit dst:,p: 0,s: b"filesystem: staged file already published")
+app_fs_unix.lsrk	449	==	!=	refused	if reason==31: return gr_put(edit dst:,p: 0,s: b"NotSupportedError: well-known folders are unavailable on this host")
+app_fs_unix.lsrk	450	==	!=	refused	if reason==32: return gr_put(edit dst:,p: 0,s: b"folder path is relative")
+app_fs_unix.lsrk	451	reason==21	false	refused	if reason==21: return gr_put(edit dst:,p: 0,s: b"invalid entries")
 documents.lsrk	7	or	and	refused	if target==1: return relative.len==0 or efs_parts(s: relative,strict: true)
 documents.lsrk	8	not efs_parts(s: relative,strict: true) or gr_find(s: relative,c: 47)!=relative.len	true	refused	if not efs_parts(s: relative,strict: true) or gr_find(s: relative,c: 47)!=relative.len: return false
 documents.lsrk	16	kind==3	true	refused	if kind==3: return 1
@@ -199,46 +199,46 @@ documents.lsrk	202	gr_starts(s: base,p: b"\\\\?\\UNC\\")	true	refused	if gr_star
 documents.lsrk	205	gr_starts(s: base,p: b"\\\\?\\")	true	refused	if gr_starts(s: base,p: b"\\\\?\\"): return gr_put(edit dst:,p: 0,s: base.tail(4))
 documents.lsrk	210	dev!=held_dev or ino!=held_ino	false	refused	if dev!=held_dev or ino!=held_ino: return 0
 documents.lsrk	216	==	!=	refused	if n==dst.len: return gr_NONE
-fs.lsrk	5	op==8 or op==9	true	refused	if op==8 or op==9: return 3
-fs.lsrk	7	op<18	false	refused	if op<18: return 2
-fs.lsrk	28	dst.len<s.len	false	refused	if dst.len<s.len: return as_u64(12)<<32
-fs.lsrk	40	n>1 and dst[n-1]!=47	false	refused	while n>1 and dst[n-1]!=47: n-=1
-fs.lsrk	51	efs_second(op)	false	refused	if efs_second(op):
-fs.lsrk	71	has	false	refused	if has: b=efs_namespace(to)
-fs.lsrk	77	and	or	refused	if op==9 and a==1 and b==5:
-fs.lsrk	85	and	or	refused	let copy=op==9 and has and (direct or (a==2 and b==1))
-fs.lsrk	86	not	(removed)	refused	if has and not copy: return 7
-fs.lsrk	90	!=	==	refused	if op==10 and (context&64)!=0: return 7
+fs.lsrk	12	or	and	refused	return op==8 or op==9
+fs.lsrk	38	gr_eq(a: part,b: b"..")	false	refused	if gr_eq(a: part,b: b".."):
+fs.lsrk	71	has	true	refused	if has: b=efs_namespace(to)
+fs.lsrk	72	a==255 or b==255	true	refused	if a==255 or b==255: return 8
+fs.lsrk	88	not	(removed)	refused	if not copy and (required&2)!=0 and (rights&2)==0: return 10
 fs.lsrk	90	and	or	refused	if op==10 and (context&64)!=0: return 7
-fs.lsrk	91	copy and (context&1)==0	true	refused	if copy and (context&1)==0: return 7
-fs.lsrk	92	and	or	refused	if (context&8)==0 or (not copy and efs_second(op)): return 103
-fs.lsrk	92	(context&8)==0 or (not copy and efs_second(op))	false	refused	if (context&8)==0 or (not copy and efs_second(op)): return 103
-fs.lsrk	105	(other&2)==0	true	refused	if (other&2)==0: return 10
-fs.lsrk	111	route==4	true	refused	if route==4:
-fs.lsrk	142	n>rows.len-p	true	refused	if n>rows.len-p: return 0
-fs.lsrk	159	<	<=	invalid range syntax	for i in 0..<pairs:
-fs.lsrk	169	and	or	refused	if event==3 and owner!=user: return 0
-fs.lsrk	169	!=	==	refused	if event==3 and owner!=user: return 0
-fs.lsrk	182	<	<=	refused	while p<todo.len and todo[p]!=47: p+=1
-fs.lsrk	208	n>0	false	refused	if n>0:
-fs.lsrk	235	(op==3 or op==6) and (not parent or not leaf)	true	refused	if (op==3 or op==6) and (not parent or not leaf): return 109
-fs.lsrk	252	parent	true	refused	if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: atomic write needs a filename")
-fs.lsrk	264	a==1 or b==1	false	refused	if a==1 or b==1: return 3
-fs.lsrk	279	==	!=	refused	else if event==2:
-fs.lsrk	314	==	!=	refused	if target.len==0:
-fs.lsrk	314	target.len==0	true	refused	if target.len==0:
-fs.lsrk	328	code==12	false	refused	if code==12: return gr_put(edit dst:,p: 0,s: b"storage result limit must be between 16 bytes and 16 MiB")
-fs.lsrk	333	code==6	false	refused	if code==6:
-fs.lsrk	333	==	!=	refused	if code==6:
-fs.lsrk	388	==	!=	refused	if status==1 or status==10: return 0
-fs.lsrk	390	status==4	false	refused	if status==4: return efs_path_error(code: 4,path:,edit dst:)
-fs.lsrk	396	and	or	refused	if has and op==9 and (direct or (efs_namespace(path)==2 and efs_namespace(to)==1)): return efs_path_error(code: 7,path:,edit dst:)
-fs.lsrk	396	and	or	refused	if has and op==9 and (direct or (efs_namespace(path)==2 and efs_namespace(to)==1)): return efs_path_error(code: 7,path:,edit dst:)
-fs.lsrk	402	(context&1)==0	true	refused	if (context&1)==0: return efs_path_error(code: 7,path:,edit dst:)
-fs.lsrk	407	route==5	false	refused	if route==5:
-fs.lsrk	410	and	or	refused	if a<3 or (has and b<3):
-fs.lsrk	418	==	!=	refused	if (first and a==3) or (not first and b==3): return gr_put(edit dst:,p: 0,s: b"unsupported: no home: directory here")
-fs.lsrk	453	>=	>	refused	if n>=dst.len: return gr_NONE
+fs.lsrk	99	(context&1)==0	false	refused	if (context&1)==0: return 7
+fs.lsrk	100	efs_app_root(s: path,win: false)==0	false	refused	if efs_app_root(s: path,win: false)==0: return 6
+fs.lsrk	104	false	true	refused	if efs_app_root(s: to,win: false)==0: return 6
+fs.lsrk	107	and	or	refused	if (required&2)!=0 and op!=9 and (rights&2)==0: return 10
+fs.lsrk	112	route==4	false	refused	if route==4:
+fs.lsrk	116	a<3 or (has and b<3)	true	refused	if a<3 or (has and b<3): return 7
+fs.lsrk	138	p<rows.len	false	refused	while p<rows.len:
+fs.lsrk	161	ids[2*i]==dev and ids[2*i+1]==ino	false	refused	if ids[2*i]==dev and ids[2*i+1]==ino: return true
+fs.lsrk	196	or	and	refused	if not gr_utf8(s) or dst.len<s.len: return gr_NONE
+fs.lsrk	199	<	<=	SURVIVED	while pos<s.len:
+fs.lsrk	205	n==0	true	refused	if n==0: return gr_NONE
+fs.lsrk	206	and	or	refused	while n>0 and dst[n-1]!=47: n-=1
+fs.lsrk	209	n>0	true	refused	if n>0:
+fs.lsrk	217	efs_stopped(ids:,dev:,ino:)	false	refused	if efs_stopped(ids:,dev:,ino:): return 1
+fs.lsrk	236	(op==3 or op==6) and (not parent or not leaf)	true	refused	if (op==3 or op==6) and (not parent or not leaf): return 109
+fs.lsrk	238	op==9	false	refused	if op==9: return 16
+fs.lsrk	241	op==16	true	refused	if op==16: return 8
+fs.lsrk	253	parent	false	refused	if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: atomic write needs a filename")
+fs.lsrk	255	parent	true	refused	if parent: return gr_put(edit dst:,p: 0,s: b"filesystem: remove needs a filename")
+fs.lsrk	265	==	!=	refused	if a==1 or b==1: return 3
+fs.lsrk	266	op==18	false	refused	if op==18: return 4
+fs.lsrk	277	==	!=	refused	if efs_limit(limit)==efs_MAX or n+1>=stack.len: return efs_MAX
+fs.lsrk	280	==	!=	refused	else if event==2:
+fs.lsrk	286	n==0	true	refused	if n==0: return efs_RESULT_BYTES
+fs.lsrk	296	n>efs_READ_BYTES	true	refused	if n>efs_READ_BYTES: return 12
+fs.lsrk	334	==	!=	refused	if code==6:
+fs.lsrk	342	as_u64(dst.len)<256+as_u64(path.len)+12*(as_u64(line.len)+as_u64(file.len))	false	refused	if as_u64(dst.len)<256+as_u64(path.len)+12*(as_u64(line.len)+as_u64(file.len)): return gr_NONE
+fs.lsrk	397	==	!=	refused	if has and op==9 and (direct or (efs_namespace(path)==2 and efs_namespace(to)==1)): return efs_path_error(code: 7,path:,edit dst:)
+fs.lsrk	399	route==3	true	refused	if route==3:
+fs.lsrk	404	status==9 and op==17	true	refused	if status==9 and op==17: return efs_unix_detail(reason: 9,edit dst:)
+fs.lsrk	409	route==5	false	refused	if route==5:
+fs.lsrk	414	status==4	true	refused	if status==4:
+fs.lsrk	416	==	!=	refused	if b==4: return gr_put(edit dst:,p:,s: to)
+fs.lsrk	420	or	and	refused	if (first and a==3) or (not first and b==3): return gr_put(edit dst:,p: 0,s: b"unsupported: no home: directory here")
 fs_more.lsrk	7	gr_ci(a: s,b: b"sha256") or gr_ci(a: s,b: b"sha-256")	true	refused	if gr_ci(a: s,b: b"sha256") or gr_ci(a: s,b: b"sha-256"): return 32
 fs_more.lsrk	8	gr_ci(a: s,b: b"sha384") or gr_ci(a: s,b: b"sha-384")	false	refused	if gr_ci(a: s,b: b"sha384") or gr_ci(a: s,b: b"sha-384"): return 48
 fs_more.lsrk	54	small.len!=26 or wide.len!=25 or (size!=32 and size!=48 and size!=64)	true	refused	if small.len!=26 or wide.len!=25 or (size!=32 and size!=48 and size!=64): return false

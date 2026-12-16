@@ -7,3 +7,4 @@ fs_more.lsrk	96	or	and	base_integer rejects an empty destination before writing 
 fs_more.lsrk	205	false	true	efs_trim_span already stripped both ends. The guard requires a digit immediately after minus so the unsigned magnitude has no outer whitespace to trim.
 fs_more.lsrk	207	false	true	efs_trim_span already removed exactly the same leading and trailing whitespace using gr_skip and gr_trim.
 windows/windows_fs.lsrk	34	>=	>	At index equal to count the next disjunct sees count-index of 0 and refuses. The first comparison only prevents underflow when index exceeds count, which both spellings refuse.
+fs.lsrk	199	<	<=	At pos equal to s.len the tail is empty and efs_reach_next returns 0, which breaks the loop before any write. Both bounds leave the same output.

@@ -25,8 +25,8 @@
       "$LASER verify $TMPDIR/efs.lsrk --target=native64 --lean --json",
       "$LASER build $TMPDIR/efs.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libefs.a"
     ],
-    "approved": 1602,
-    "residual": 741
+    "approved": 1605,
+    "residual": 744
   },
   "rung2": {
     "commands": [
@@ -160,6 +160,9 @@
       "$LASER test $TMPDIR/mutant119.lsrk --json",
       "$LASER test $TMPDIR/mutant120.lsrk --json",
       "$LASER test $TMPDIR/mutant121.lsrk --json",
+      "$LASER test $TMPDIR/mutant122.lsrk --json",
+      "$LASER test $TMPDIR/mutant123.lsrk --json",
+      "$LASER test $TMPDIR/mutant124.lsrk --json",
       "python3 -B oracle/sweep.py all",
       "python3 -B oracle/entry.py"
     ],
@@ -167,7 +170,7 @@
     "private_module_vectors": 27,
     "vectors": 614,
     "audit": {
-      "symbols": 991,
+      "symbols": 1002,
       "max_local_array_bytes": 973,
       "unresolved": 0,
       "duplicates": 0
@@ -177,7 +180,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 689,
+    "passed": 698,
     "refused": [
       "operation mask",
       "second operand",
@@ -300,7 +303,10 @@
       "D2 lost directory kind",
       "D4 directory equality",
       "X3 path exhausted",
-      "X5 left balance"
+      "X5 left balance",
+      "R1 native root name",
+      "R2 app flock leaf first",
+      "R3 app flock leafless text"
     ],
     "kmutate": {
       "app_fs.lsrk": {
@@ -346,8 +352,8 @@
       "fs.lsrk": {
         "seeded": 40,
         "failed_tests": 39,
-        "invalid": 1,
-        "survived": 0,
+        "invalid": 0,
+        "survived": 1,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "retained": false
       },
@@ -397,7 +403,7 @@
         "invalid": 0,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": false
+        "retained": true
       },
       "windows/fs_known_windows.lsrk": {
         "seeded": 40,
@@ -405,7 +411,7 @@
         "invalid": 0,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": false
+        "retained": true
       },
       "windows/windows_directory.lsrk": {
         "seeded": 40,
@@ -413,7 +419,7 @@
         "invalid": 1,
         "survived": 0,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": false
+        "retained": true
       },
       "windows/windows_fs.lsrk": {
         "seeded": 40,
@@ -421,7 +427,7 @@
         "invalid": 0,
         "survived": 1,
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retained": false
+        "retained": true
       }
     },
     "entry_bypass": {
@@ -565,6 +571,7 @@
       "efs_app_error": "test_efs_private_dispatch_edges",
       "efs_append_name": "test_efs_private_append_exact",
       "efs_copy_detail": "test_efs_private_copy_alias",
+      "efs_below_reason": "test_efs_private_root_reason",
       "efs_unix_detail": "test_efs_private_copy_root",
       "efs_decode_part": "test_efs_private_decode_loan"
     }
@@ -576,10 +583,10 @@
       "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --lean --release --wasm-ld-arg $RUST_SYSROOT/lib/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-6f232df4797f588d.rlib --wasm-ld-arg=-zstack-size=1048576 -o $TMPDIR/efs.wasm",
       "node oracle/wasm.js $TMPDIR/efs.wasm"
     ],
-    "approved": 1602,
-    "residual": 741,
+    "approved": 1605,
+    "residual": 744,
     "linker": "wasm-ld on PATH",
-    "passed": 689
+    "passed": 698
   },
   "integration": {
     "commands": [
@@ -618,7 +625,7 @@
       "rustc --edition=2021 -O ./oracle/private.rs -Ldependency=$TMPDIR/deps --extern exact_grants=$CARGO_TARGET_DIR/release/build/exact-grants/9a0a9f3af97b9d38/out/libexact_grants-9a0a9f3af97b9d38.rlib --extern tempfile=$CARGO_TARGET_DIR/release/build/tempfile/c8ca83bed3fd3bfc/out/libtempfile-c8ca83bed3fd3bfc.rlib --cfg adapter --extern exact_fs=$TMPDIR/libfault.rlib -Lnative=$TMPDIR -lstatic=efs -o $TMPDIR/fault_private",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_win' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_open_known EFS_WRONG= '$TMPDIR/fault_win' --nocapture",
-      "EFS_REPLAY=efs_open_known EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_win' --nocapture",
+      "EFS_REPLAY=efs_open_known EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_win' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_validate_name EFS_WRONG= '$TMPDIR/fault_win' --nocapture",
       "EFS_REPLAY=efs_validate_name EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_win' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -632,6 +639,8 @@
       "EFS_REPLAY=efs_argument EFS_VALUE=0 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_atomic EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_atomic EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_below_reason EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_below_reason EFS_VALUE=9 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_budget EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_budget EFS_VALUE=16777216 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_busy EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -681,7 +690,7 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_lease_store EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_lease_store EFS_VALUE=true EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_limit EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_limit EFS_VALUE=12582900 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_limit EFS_VALUE=3 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_lock_count EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_lock_count EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_lock_error EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -693,9 +702,9 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_mode_bits EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_mode_bits EFS_VALUE=493 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_modified EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_modified EFS_VALUE=1797409626263 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_modified EFS_VALUE=1797412029501 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_namespace EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_namespace EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_namespace EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_native_operand EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_native_operand EFS_VALUE=2 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_offset EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
@@ -723,19 +732,19 @@
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_stat_bytes EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_stat_bytes EFS_VALUE=3 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_step EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_step EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_step EFS_VALUE=10 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_stream EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_stream EFS_VALUE=1 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_temp EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_temp EFS_VALUE=47 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_temp EFS_VALUE=39 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_timeout EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_timeout EFS_VALUE=0 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_unix_detail EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_unix_detail EFS_VALUE=38 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_unix_detail EFS_VALUE=37 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_unlock_error EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY=efs_unlock_error EFS_VALUE=17 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP=efs_walk EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
-      "EFS_REPLAY=efs_walk EFS_VALUE=42949672979 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
+      "EFS_REPLAY=efs_walk EFS_VALUE=42949672977 EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_seeded' --nocapture",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP= EFS_WRONG= '$TMPDIR/fault_vectors'",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP= EFS_WRONG=efs_guard_check '$TMPDIR/fault_vectors'",
       "EFS_REPLAY= EFS_VALUE= EFS_SKIP= EFS_WRONG=efs_admit_operation '$TMPDIR/fault_vectors'",
@@ -874,34 +883,34 @@
     "growth": [
       {
         "entries": 2000,
-        "insert_ns": 33300,
-        "take_ns": 143065,
-        "drain_ns": 26500,
-        "guard_ns": 769125,
+        "insert_ns": 34331,
+        "take_ns": 139780,
+        "drain_ns": 26339,
+        "guard_ns": 879410,
         "height": 11
       },
       {
         "entries": 4000,
-        "insert_ns": 55814,
-        "take_ns": 278568,
-        "drain_ns": 52569,
-        "guard_ns": 1759571,
+        "insert_ns": 54041,
+        "take_ns": 272109,
+        "drain_ns": 52298,
+        "guard_ns": 2016838,
         "height": 12
       },
       {
         "entries": 8000,
-        "insert_ns": 252188,
-        "take_ns": 617357,
-        "drain_ns": 97186,
-        "guard_ns": 6486767,
+        "insert_ns": 213000,
+        "take_ns": 547382,
+        "drain_ns": 104036,
+        "guard_ns": 4243510,
         "height": 13
       },
       {
         "entries": 16000,
-        "insert_ns": 466330,
-        "take_ns": 1180383,
-        "drain_ns": 194722,
-        "guard_ns": 17623884,
+        "insert_ns": 438218,
+        "take_ns": 1170287,
+        "drain_ns": 204998,
+        "guard_ns": 9742074,
         "height": 14
       }
     ],
@@ -946,7 +955,7 @@
     },
     "windows_path_unit": 3,
     "matched_vectors": 560,
-    "extra_observations": 214,
+    "extra_observations": 530,
     "private_creates": 9,
     "admission": {
       "seed": 2058743489,
@@ -963,7 +972,7 @@
       ]
     },
     "bypass": {
-      "entries": 142,
+      "entries": 143,
       "failed_test": "seeded_two_sessions_have_isolated_fs_roots",
       "windows_failed": [
         "tests::known_folders_admit_cloud_placeholders_and_refuse_name_surrogates",
@@ -1007,6 +1016,7 @@
         "efs_argument",
         "efs_atomic",
         "efs_below",
+        "efs_below_reason",
         "efs_budget",
         "efs_busy",
         "efs_capacity",
@@ -1152,6 +1162,7 @@
       "efs_app_root": "seeded",
       "efs_argument": "seeded",
       "efs_atomic": "seeded",
+      "efs_below_reason": "seeded",
       "efs_budget": "seeded",
       "efs_busy": "seeded",
       "efs_capacity": "seeded",
@@ -1273,6 +1284,7 @@
       "efs_app_root": "seeded",
       "efs_argument": "seeded",
       "efs_atomic": "seeded",
+      "efs_below_reason": "seeded",
       "efs_budget": "seeded",
       "efs_busy": "seeded",
       "efs_capacity": "seeded",
@@ -1391,9 +1403,9 @@
     "vendor/base/006/number.lsrk": "007",
     "vendor/base/006/text.lsrk": "007"
   },
-  "source_sha256": "a21b079bd99287207a5a27e4180ece9e4ed4b4f9ceb49700bb557fcff66d83c8",
+  "source_sha256": "6bf14848ca05f160bdc49292e3b65b7e0ee8ce70c5927203f36a084e66ff3386",
   "audit": {
-    "symbols": 293,
+    "symbols": 295,
     "max_local_array_bytes": 704,
     "unresolved": 0,
     "duplicates": 0

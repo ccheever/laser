@@ -71,7 +71,8 @@ pub(crate) fn directory_path(dir: &File) -> io::Result<PathBuf> {
 pub(crate) fn directory_path(dir: &File) -> io::Result<PathBuf> {
     file_path(dir)
 }
-pub(crate) struct Parent(pub File, pub String);
+// The third field is the K reason for a missing leaf.
+pub(crate) struct Parent(pub File, pub String, pub u32);
 pub(crate) fn c(s: &str) -> io::Result<CString> {
     Ok(CString::new(s)?)
 }
@@ -135,7 +136,7 @@ pub(crate) fn walk_mode(
         }
         let (a, b) = (span as u32 as usize, (span >> 32) as usize);
         if a >= b {
-            return Ok(Parent(dir, path[b..a].into()));
+            return Ok(Parent(dir, path[b..a].into(), 9));
         }
         let end = b as u32;
         let part = &path[a..b];
@@ -144,11 +145,23 @@ pub(crate) fn walk_mode(
     }
 }
 pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool, family: u32) -> Answer<Parent> {
-    let root = match efs_namespace(p.as_bytes()).unwrap() {
+    let ns = efs_namespace(p.as_bytes()).unwrap();
+    let mut parent = namespace_parent(ctx, p, create, family, ns)?;
+    parent.2 = efs_below_reason(ns).unwrap();
+    Ok(parent)
+}
+fn namespace_parent(
+    ctx: &FsContext,
+    p: &str,
+    create: bool,
+    family: u32,
+    ns: u32,
+) -> Answer<Parent> {
+    let root = match ns {
         1 => ctx.directories.ok_or_else(|| error(7, p))?.root(p)?,
         3 | 4 => {
             let r = ctx.roots.ok_or_else(|| error(7, p))?;
-            let path = if efs_namespace(p.as_bytes()).unwrap() == 3 {
+            let path = if ns == 3 {
                 &r.home
             } else {
                 &r.bundle
@@ -177,7 +190,7 @@ pub(crate) fn kind(m: &Metadata) -> u32 {
 impl Parent {
     pub(crate) fn leaf(&self) -> Answer<&str> {
         if self.1.is_empty() {
-            return Err(error(9, unix_detail(9)));
+            return Err(error(9, unix_detail(self.2)));
         }
         Ok(&self.1)
     }
@@ -386,7 +399,7 @@ pub(crate) fn execute(
         }
         7 => return Err(error(7, unix_detail(17))),
         8 => return Err(error(8, unix_detail(op))),
-        _ => return Err(error(9, unix_detail(9))),
+        _ => return Err(error(9, unix_detail(source.2))),
     }
     let arg = argument(if op == 15 || op == 16 { data } else { b"" });
     let failed = |e: io::Error| {
@@ -433,7 +446,7 @@ pub(crate) fn execute(
                 )
             }
             9 => result = stat(meta.as_ref().unwrap(), doc, false),
-            10 => AtomicTarget(Parent(source.0.try_clone()?, source.leaf()?.into())).write(data)?,
+            10 => AtomicTarget(Parent(source.0.try_clone()?, source.leaf()?.into(), source.2)).write(data)?,
             11 => {
                 let mode = efs_mode(&mode_input).unwrap();
                 if mode == u32::MAX {
@@ -721,6 +734,7 @@ pub fn perform(
         10 => AtomicTarget(Parent(
             File::open(parent.unwrap())?,
             leaf.unwrap().to_str().unwrap().into(),
+            9,
         ))
         .write(data)?,
         11 => {

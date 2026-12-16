@@ -1136,3 +1136,21 @@ node is balanced.
 `win_sqlite`, `win_sidecar`, `win_create`, `win_document` and
 `win_pin`. Their scripted suites replay 352 cases on all four arms.
 They still run without an NT host, so the rows stay at rung 1.
+
+[observed] Separate fresh fixtures for each library found a wrong
+answer that the vectors had missed. An operand that normalizes to the
+granted root was refused as "below the app root". Rust says "below the
+granted root". The 315-case root transcript in `oracle/extra.rs`
+showed 67 differing lines before the repair and none after. The
+vectors had always written below the root, and the one root case in
+the replay was an app root, where the two texts agree.
+
+[observed] `./check.sh oversize` at 2³² bytes: 6 entries agree and
+30 differ. Only `normalize`, which already streams through
+`wide.lsrk`, and `digest`, which never lends the algorithm name past
+its first bytes, survive the u32 loan. The rest panic in the generated
+conversion. Rust answers with an error or a value, and it builds error
+strings of several GiB to do so. Peak memory was about 30 GB. Passing
+the path in parts would need every binding on the dispatch path to
+take a window and a u64 total, and every verbatim diagnostic to be
+a K prefix followed by a host append.
