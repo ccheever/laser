@@ -100,8 +100,10 @@ def build():
                for p in paths if 'shared' in p.parts}
     text = '\n'.join(fragment(p, modules) for p in paths)
     owners = re.findall(r'^owner (\w+):', text, re.M)
-    if not {'GsSlab', 'GsSlots', 'GsHolds', 'GsWork'} <= set(owners):
-        raise ValueError(f'Incomplete owner set: {owners}')
+    required = {'GsSlab', 'GsSlots', 'GsHolds', 'GsWork', 'GsSchema', 'GsByteColumn'}
+    missing = required.difference(owners)
+    if missing:
+        raise ValueError(f'Missing store owners: {sorted(missing)}')
     with tempfile.TemporaryDirectory(prefix='store-build-') as folder:
         work = Path(folder)
         # Verify the public records agree with the frozen layout. The single
