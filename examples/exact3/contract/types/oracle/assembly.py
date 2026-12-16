@@ -62,8 +62,10 @@ def production(name):
         for p in paths:
             assert p.is_file() and p.suffix==".lsrk" and p.resolve().is_relative_to(Path.cwd()),p
         return paths
+    # The live syntax graph uses CsAstLease and CsExpandedView by
+    # import. Its own build and test stage preserves those identities.
     return [p for p in sorted(folder.rglob("*.lsrk"))
-            if not {"vendor","oracle","tests","test","fixtures"}.intersection(p.parts)
+            if p.parts[:2]!=("shared","live") and not {"vendor","oracle","tests","test","fixtures"}.intersection(p.parts)
             and not p.stem.startswith(("test_","tests_")) and p.stem not in ("tests","test")]
 
 def sources(names):

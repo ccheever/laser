@@ -5,11 +5,76 @@ its defining file. Public record layouts stay fixed. The original
 [handle schema](shared.lsrk) remains available to existing consumers.
 No handle or byte range crosses its check's lifetime.
 
-## Checked results from the running checker
+## Checked expressions from expanded K syntax
 
-| Consumer | Request | Files to vendor | Lines waiting |
+| Consumer | Operations | Files to vendor with the stores below | Lines waiting |
 |---|---|---|---:|
-| `contract/cli` | `Checked` producer | [publish.lsrk](shared/publish.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 5,542 |
+| `contract/cli` | `ct_produce_begin`, `ct_produce_bindings`, `ct_produce_expression`, `ct_produce_checked` | [producer.lsrk](shared/live/producer.lsrk) and [computed.lsrk](shared/live/computed.lsrk) | 5,542 |
+| `contract/analyze` | `ct_pattern_scope`, `ct_compute_occurrence`, `ct_pending_type`, `ct_advice_display` | The same pair plus [advice.lsrk](shared/advice.lsrk) and [component_lookup.lsrk](shared/component_lookup.lsrk) | 720 |
+
+Stage those files as siblings of [checked.lsrk](shared/checked.lsrk),
+[checked_shapes.lsrk](shared/checked_shapes.lsrk), [publish.lsrk](shared/publish.lsrk),
+[inferred.lsrk](shared/inferred.lsrk), [lexical.lsrk](shared/lexical.lsrk),
+[operands.lsrk](shared/operands.lsrk) and the syntax owner's
+[document.lsrk](vendor/contract/syntax/2eb275736a/document.lsrk) and
+[expanded.lsrk](vendor/contract/syntax/2eb275736a/expanded.lsrk).
+Use one copy of each. The new operations write the existing seven-word
+header, nine-word expression rows and seven-word refusal rows.
+
+1. Finish expansion, including action roots if needed. Keep the active
+   sealed view, document and all its arenas together. `ct_produce_begin`
+   checks the lease revision and roots and returns 1 on success. Create
+   the scope and shape stores for that generation. Use `ct_produce_name`
+   for declaration and field keys. It returns the first document text
+   range with that spelling, or 4294967295 on invalid input.
+2. Install checked field types and parameters. Lend triples of canonical
+   call name, namespace mask and checked return type for resolved calls.
+   The mask bits are listed below. `ct_produce_bindings` computes states
+   and derives in order in the newest component frame, including lifted
+   state. For recursive declarations and context-dependent results use
+   `ct_produce_expression` directly at each checker event with its type
+   ID and namespace mask. K reads the expression body, span, reference
+   and descendants and calculates purity and the external pages tag.
+3. `ct_compute_occurrence` takes a syntax expression ID and scope and
+   writes the subtree children first. Allow one order word and three
+   walk words per expression. It handles scalar literals, identifiers,
+   holes, some, primitive operators, equal-type ternaries, declared
+   call results, named record construction and field access. It uses
+   checked declarations. It does not validate general call arguments.
+   A missing call declaration gives failed inference. Nested binders
+   require explicit scopes. During the draft only `ct_pending_type`
+   reads back a type ID. Missing, failed and invalid are 4294967295,
+   4294967294 and 4294967293.
+4. Pass `ct_pattern_scope` a normalized some pair or match pattern and
+   its payload type IDs in order. Use the option item type for checking
+   and Unknown for the analyzer's conservative bindings. Variant locals
+   skip underscores. The return is a new frame, 4294967295 for short
+   storage or 4294967293 for invalid input. Compute the receiver or its
+   enclosing expression in that frame. Retain the frame ID for lookup.
+5. `ct_produce_checked` inserts expansion refusals after `before`
+   seven-word checker rows. Lend scratch and output space for both
+   streams. Expansion code and message are syntax text range IDs.
+   If the checker already merged or reprioritized diagnostics, pass
+   its final stream to `ct_publish_finish` directly. Never insert the
+   same failures twice. Only the final operation seals. Use
+   `ct_checked_lookup` or `ct_advice_display` with the same occurrence
+   and scope. Release with `ct_checked_release` after the last reader.
+
+The expression, binding and finish operations return 0 for success,
+2 for short storage and 3 for invalid inputs. Binding returns 1 for
+failed inference. Computation or binding returns 4 when general
+checker context is needed. An expression may successfully record a
+failed type. Discard an incomplete draft before rerunning bindings.
+A short finish leaves the draft open for a larger buffer. Do not
+change the view revision while the lease is in use.
+
+[The runnable example](oracle/test_live.lsrk) exercises both pattern
+bindings and the CLI's actual retention and symbol readers. Run
+`./check.sh live`. These operations cover selected inference paths
+and checker events. The full-file driver still needs
+[syntax services](NEEDS.md) and the remaining Rust checker.
+
+## Existing checked event interface and Rust bridge
 
 Use the [bridge](oracle/producer/bridge.rs) with the result of
 `check_all` or `check_all_expanded`. It borrows the actual expanded
@@ -68,7 +133,7 @@ needs the storage files for the rows it reads.
 
 | Consumer | Request | Files to vendor | Lines waiting |
 |---|---|---|---:|
-| `contract/analyze` | `Scope` and `Checked` | [advice.lsrk](shared/advice.lsrk), [component_lookup.lsrk](shared/component_lookup.lsrk), [lexical.lsrk](shared/lexical.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 721 |
+| `contract/analyze` | `Scope` and `Checked` | [advice.lsrk](shared/advice.lsrk), [component_lookup.lsrk](shared/component_lookup.lsrk), [lexical.lsrk](shared/lexical.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 720 |
 
 `ct_handler_target` resolves an action or action property in the
 active scope and writes the reference kind, index, declaration

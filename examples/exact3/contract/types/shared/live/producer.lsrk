@@ -1,0 +1,117 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileVisit, CsVisitStep, CsExprView, CsAstSpan, cs_visit_begin, cs_visit_next, cs_expr_read, cs_ast_span
+from "expanded.lsrk" import CsExpandedView, cs_expanded_live, cs_expanded_error
+from "publish.lsrk" import ct_publish_begin, ct_publish_expression, ct_publish_finish
+from "lexical.lsrk" import CtResolution, ct_scope_resolve
+
+// Names are text range IDs in the normalized document, canonicalized
+// to the earliest identical spelling. No address or hash is an ID.
+pub fn ct_produce_name(lease: CsAstLease, ranges: Slice[u32], kinds, text: Slice[u8], name: u32) -> u32:
+  if lease.generation==0 or name>=lease.ranges or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.bytes>text.len: return 4294967295
+  if kinds[name]!=0: return 4294967295
+  let lo=ranges[2*name]
+  let hi=ranges[2*name+1]
+  if lo>hi or hi>lease.bytes: return 4294967295
+  let s=text.tail(lo).take(hi-lo)
+  for i in 0..<name:
+    if kinds[i]!=0: continue
+    let a=ranges[2*i]
+    let b=ranges[2*i+1]
+    if a>b or b>lease.bytes: return 4294967295
+    if b-a==s.len and text.eq_at(a,s): return i
+  return name
+
+pub fn ct_produce_begin(lease: CsAstLease, view: CsExpandedView, edit nodes: Arena[CsAstEntry], edit file, edit types: Slice[u32], directory: u32) -> u32:
+  requires file.len>=7 and types.len>=3
+  if not cs_expanded_live(view:,lease:) or view.sealed!=1 or directory==4294967295: return 0
+  if lease.rows!=nodes.len or lease.root>=lease.rows or view.root>=lease.rows: return 0
+  if nodes.at(lease.root).kind!=20 or nodes.at(view.root).kind!=39: return 0
+  return ct_publish_begin(edit file:,edit types:,generation: lease.generation,authored: lease.root,expanded: view.root,directory:)
+
+fn ct_live_draft(lease: CsAstLease, view: CsExpandedView, file: Slice[u32]) -> bool:
+  if file.len<7 or file[0]!=lease.generation or file[1]!=1 or file[2]!=lease.root or file[3]!=view.root: return false
+  return view.sealed==1 and cs_expanded_live(view:,lease:)
+
+// The checker supplies its actual type ID and resolution mask at the
+// expression event. Build the purity walk from the resolved syntax,
+// preserving the authored occurrence and span even after substitution.
+pub fn ct_produce_expression(lease: CsAstLease, view: CsExpandedView, edit nodes: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], scopes, bindings, types: Slice[u32], edit file, edit entries, edit walk: Slice[u32], node, scope, ty, namespaces: u32) -> u32:
+  requires file.len>=7 and types.len>=3 and scopes.len>=7
+  if not ct_live_draft(lease:,view:,file:) or nodes.len!=lease.rows or cells.len<lease.cells: return 3
+  if scopes[0]!=lease.generation or scope>=scopes[1] or scopes[1]>(scopes.len-3)/4 or namespaces>63: return 3
+  let root=cs_expr_read(lease:,edit entries: nodes,cells:,node:)
+  if root.body>=lease.rows or root.span>=lease.rows: return 3
+  var meta: FixedArray[u32,8]=fixed_new()
+  meta[0]=node
+  meta[1]=scope
+  meta[2]=root.body
+  meta[3]=root.span
+  meta[4]=ty
+  meta[5]=4294967295
+  meta[6]=4294967295
+  meta[7]=namespaces
+  var stack: Arena[CsVisitStep]=arena_new(0)
+  var cursor=cs_visit_begin(lease:,edit frames: stack,node:)
+  var count: u32=0
+  while cursor.depth!=0:
+    let id=cs_visit_next(lease:,edit entries: nodes,edit links:,edit frames: stack,edit visit: cursor)
+    if id==4294967295: break
+    if id>=lease.rows: return 3
+    if nodes.at(id).kind!=58: continue
+    if count>=walk.len/3: return 2
+    let item=cs_expr_read(lease:,edit entries: nodes,cells:,node: id)
+    if item.body>=lease.rows: return 3
+    let at=3*count
+    walk[at]=0
+    walk[at+1]=0
+    walk[at+2]=0
+    if item.tag==7 or item.tag==10:
+      let name=ct_produce_name(lease:,ranges:,kinds:,text:,name: item.name)
+      if name==4294967295: return 3
+      walk[at]=1
+      if item.tag==10: walk[at]=2
+      walk[at+1]=ranges[2*name]
+      walk[at+2]=ranges[2*name+1]-ranges[2*name]
+      if count==0:
+        let binding=ct_scope_resolve(scopes:,bindings:,generation: lease.generation,scope:,name:)
+        if binding.status==3: return 3
+        if binding.status==2:
+          meta[5]=binding.kind
+          meta[6]=binding.index
+          if item.tag==7 and binding.ty!=ty and ty!=4294967294: return 3
+    count+=1
+  if cursor.failed!=0 or count==0: return 3
+  if ct_publish_expression(edit file:,edit entries:,types:,generation: lease.generation,meta: meta.as_slice(),walk: walk.take(3*count),text:)==1: return 0
+  if file[5]>=entries.len/9: return 2
+  return 3
+
+// Interleave expansion diagnostics with the checker stream at the
+// supplied phase boundary. Only the last operation seals the lease.
+pub fn ct_produce_checked(lease: CsAstLease, view: CsExpandedView, edit nodes: Arena[CsAstEntry], cells: Slice[u64], edit refused: Arena[u32], diagnostics: Slice[u32], before: u32, edit file, edit errors, edit scratch: Slice[u32]) -> u32:
+  requires file.len>=7
+  if not ct_live_draft(lease:,view:,file:) or nodes.len!=lease.rows or cells.len<lease.cells: return 3
+  if refused.len!=view.errors or diagnostics.len%7!=0 or before>diagnostics.len/7: return 3
+  if scratch.len<diagnostics.len or view.errors>(scratch.len-diagnostics.len)/7: return 2
+  let end=diagnostics.len+7*view.errors
+  if errors.len<end: return 2
+  for i in 0..<diagnostics.len:
+    var at=i
+    if i>=7*before: at+=7*view.errors
+    scratch[at]=diagnostics[i]
+  for i in 0..<view.errors:
+    let id=cs_expanded_error(view:,lease:,edit errors: refused,index: i)
+    if id>=lease.rows: return 3
+    let e=nodes.at(id)
+    if e.kind!=145 or e.start>lease.cells or lease.cells-e.start<3: return 3
+    let span=cs_ast_span(lease:,edit entries: nodes,cells:,node: id)
+    if span.source_id==4294967295: return 3
+    let at=7*(before+i)
+    scratch[at]=as_u32(cells[e.start])
+    scratch[at+1]=as_u32(cells[e.start+1])
+    scratch[at+2]=4294967295
+    if span.occurrence!=0: scratch[at+2]=span.occurrence
+    scratch[at+3]=span.line
+    scratch[at+4]=span.col
+    scratch[at+5]=span.end_col
+    scratch[at+6]=span.source_id
+  if ct_publish_finish(edit file:,edit errors:,generation: lease.generation,diagnostics: scratch.take(end))==0: return 3
+  return 0

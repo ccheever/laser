@@ -1,0 +1,275 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsExprView, CsFileVisit, CsVisitStep, cs_expr_read, cs_ast_child, cs_visit_begin, cs_visit_next
+from "expanded.lsrk" import CsExpandedView, cs_expanded_live
+from "producer.lsrk" import ct_produce_expression, ct_produce_name
+from "lexical.lsrk" import CtResolution, ct_scope_resolve, ct_scope_child, ct_scope_edit
+from "inferred.lsrk" import CtInferred, ct_ty_find, ct_ty_intern
+from "operands.lsrk" import ct_operand_rule
+
+const CT_LIVE_NONE: u32=4294967295
+const CT_LIVE_FAIL: u32=4294967294
+const CT_LIVE_BAD: u32=4294967293
+
+// The ordinary public lookup stays sealed. Only a writer can consult
+// the children it has already computed while building its own draft.
+pub fn ct_pending_type(file, entries: Slice[u32], generation, node, scope: u32) -> u32:
+  if file.len<7 or file[0]!=generation or file[1]!=1 or file[5]>entries.len/9: return CT_LIVE_BAD
+  let count=file[5]
+  for i in 0..<count:
+    let at=9*(count-1-i)
+    if entries[at]==node and entries[at+1]==scope: return entries[at+2]
+  return CT_LIVE_NONE
+
+fn ct_live_field(shapes, fields: Slice[u32], shape, field: u32) -> u32:
+  let p=3+3*shape
+  let first=shapes[p+1]
+  let n=shapes[p+2]
+  if first>shapes[2] or n>shapes[2]-first: return CT_LIVE_BAD
+  for i in 0..<n:
+    let at=2*(first+i)
+    if fields[at]==field: return fields[at+1]
+  return CT_LIVE_FAIL
+
+fn ct_live_shape(shapes: Slice[u32], name: u32) -> u32:
+  let n=shapes[1]
+  for i in 0..<n:
+    if shapes[3+3*i]==name: return i
+  return CT_LIVE_NONE
+
+// Match a checked shape declaration. Named arguments are not themselves
+// values. Inspect the child of each wrapper, preserving source order.
+fn ct_live_record(lease: CsAstLease, edit nodes: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], file, entries, shapes, fields, types: Slice[u32], scope, shape, id: u32) -> u32:
+  requires types.len>=3
+  let n=shapes[5+shape*3]
+  if n>fields.len/2: return CT_LIVE_BAD
+  var seen: Arena[u32]=arena_new(0)
+  for i in 0..<n:
+    let child=cs_ast_child(lease:,edit entries: nodes,edit links:,node: id,field: 1,index: i)
+    if child==CT_LIVE_NONE: return CT_LIVE_FAIL
+    let arg=cs_expr_read(lease:,edit entries: nodes,cells:,node: child)
+    if arg.tag!=11: return CT_LIVE_BAD
+    let name=ct_produce_name(lease:,ranges:,kinds:,text:,name: arg.name)
+    if name==CT_LIVE_NONE: return CT_LIVE_BAD
+    for j in 0..<i:
+      if seen.at(j)==name: return CT_LIVE_FAIL
+    if not seen.push(name): return CT_LIVE_NONE
+    let want=ct_live_field(shapes:,fields:,shape:,field: name)
+    if want>=CT_LIVE_BAD: return want
+    let value=cs_ast_child(lease:,edit entries: nodes,edit links:,node: child,field: 1,index: 0)
+    let have=ct_pending_type(file:,entries:,generation: lease.generation,node: value,scope:)
+    if have!=want:
+      // Advisory scopes bind pattern payloads as Unknown. The checker
+      // permits either side of this assignment to be Unknown.
+      let a=ct_ty_find(types:,generation: lease.generation,ty: have)
+      let b=ct_ty_find(types:,generation: lease.generation,ty: want)
+      if a.status!=2 or b.status!=2 or (a.tag!=12 and b.tag!=12): return CT_LIVE_BAD
+  if cs_ast_child(lease:,edit entries: nodes,edit links:,node: id,field: 1,index: n)!=CT_LIVE_NONE: return CT_LIVE_FAIL
+  return 0
+
+// Checked callers supply one declaration per name, as triples of
+// canonical name, namespace mask and declared return type. A mask of
+// zero denotes an external call. A missing call is not a declaration.
+pub fn ct_compute_occurrence(lease: CsAstLease, view: CsExpandedView, edit nodes: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], scopes, bindings, shapes, fields, declarations: Slice[u32], edit types, edit edges, edit file, edit entries, edit order, edit walk: Slice[u32], node, scope: u32) -> u32:
+  requires file.len>=7 and types.len>=3 and scopes.len>=7 and shapes.len>=3
+  let generation=lease.generation
+  if not cs_expanded_live(view:,lease:) or view.sealed!=1 or view.root!=file[3]: return 3
+  if file[0]!=generation or file[1]!=1 or file[2]!=lease.root or file[5]>entries.len/9: return 3
+  if scope>=scopes[1] or scopes[0]!=generation or shapes[0]!=generation or types[0]!=generation: return 3
+  if shapes[1]>(shapes.len-3)/3 or shapes[2]>fields.len/2 or declarations.len%3!=0: return 3
+  if nodes.len!=lease.rows or node>=lease.rows or nodes.at(node).kind!=58 or cells.len<lease.cells: return 3
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var cursor=cs_visit_begin(lease:,edit frames:,node:)
+  var used: u32=0
+  while cursor.depth!=0:
+    let id=cs_visit_next(lease:,edit entries: nodes,edit links:,edit frames:,edit visit: cursor)
+    if id==CT_LIVE_NONE: break
+    if id>=lease.rows: return 3
+    if nodes.at(id).kind!=58: continue
+    // Preflight before writing any child. In particular an inner
+    // binder must never acquire occurrences in the enclosing frame.
+    let entry=cs_expr_read(lease:,edit entries: nodes,cells:,node: id)
+    if entry.body>=lease.rows: return 3
+    let kind=entry.tag
+    if kind==2 or kind==4 or kind==5 or kind==9 or (kind>=15 and kind!=19): return 4
+    if used>=order.len: return 2
+    order[used]=id
+    used+=1
+  if cursor.failed!=0 or used==0: return 3
+  let n=used
+  for j in 0..<n:
+    let id=order[n-1-j]
+    let e=cs_expr_read(lease:,edit entries: nodes,cells:,node: id)
+    if e.body>=lease.rows: return 3
+    let tag=e.tag
+    var name=CT_LIVE_NONE
+    if tag==7 or tag==8 or tag==10:
+      name=ct_produce_name(lease:,ranges:,kinds:,text:,name: e.name)
+      if name==CT_LIVE_NONE: return 3
+    var ty=CT_LIVE_FAIL
+    var make=CT_LIVE_NONE
+    var first: u32=0
+    var mask: u32=0
+    if tag==0: make=3
+    else if tag==1: make=4
+    else if tag==3: make=5
+    else if tag==19: make=12
+    else if tag==7:
+      let resolved=ct_scope_resolve(scopes:,bindings:,generation:,scope:,name:)
+      if resolved.status==3: return 3
+      if resolved.status==2: ty=resolved.ty
+    else if tag==11:
+      ty=CT_LIVE_FAIL
+    else if tag==10:
+      let shape=ct_live_shape(shapes:,name:)
+      if shape!=CT_LIVE_NONE:
+        mask=4
+        let check=ct_live_record(lease:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,file:,entries:,shapes:,fields:,types:,scope:,shape:,id:)
+        if check==CT_LIVE_NONE: return 2
+        if check==CT_LIVE_BAD: return 4
+        if check==0:
+          make=10
+          first=name
+      else:
+        let count=declarations.len/3
+        for i in 0..<count:
+          if declarations[3*i]!=name: continue
+          mask=declarations[3*i+1]
+          ty=declarations[3*i+2]
+          break
+    else if tag==8 or tag==6 or tag==12 or tag==13 or tag==14:
+      var pos: u32=0
+      if tag>=12: pos=1
+      let left=cs_ast_child(lease:,edit entries: nodes,edit links:,node: id,field: pos,index: 0)
+      let a=ct_pending_type(file:,entries:,generation:,node: left,scope:)
+      let t=ct_ty_find(types:,generation:,ty: a)
+      if t.status==3 or t.status==0: return 3
+      if tag==8:
+        if t.tag==10:
+          let shape=ct_live_shape(shapes:,name: t.first)
+          if shape==CT_LIVE_NONE: return 4
+          ty=ct_live_field(shapes:,fields:,shape:,field: name)
+        else if t.tag==12: make=12
+        else: return 4
+      else if tag==6:
+        if t.status==2:
+          make=7
+          first=a
+      else if tag==12:
+        if t.status==2: make=ct_operand_rule(op: e.op+13,left: t.tag,right: 0)
+      else:
+        let right=cs_ast_child(lease:,edit entries: nodes,edit links:,node: id,field: 2,index: 0)
+        let b=ct_pending_type(file:,entries:,generation:,node: right,scope:)
+        let u=ct_ty_find(types:,generation:,ty: b)
+        if u.status==3 or u.status==0: return 3
+        if tag==14:
+          let cond=cs_ast_child(lease:,edit entries: nodes,edit links:,node: id,field: 0,index: 0)
+          let test=ct_ty_find(types:,generation:,ty: ct_pending_type(file:,entries:,generation:,node: cond,scope:))
+          if test.tag!=5 or a!=b: return 4
+          ty=a
+        else if t.status==2 and u.status==2:
+          make=ct_operand_rule(op: e.op,left: t.tag,right: u.tag)
+          if make==13:
+            if a!=b or t.tag<3 or t.tag>5: return 4
+            make=5
+    else:
+      // A nested binder or an unsupported call needs its own checker
+      // context. Never answer with the outer scope by accident.
+      return 4
+    if make!=CT_LIVE_NONE:
+      if make==0 or make>12: return 4
+      ty=ct_ty_intern(edit types:,edit edges:,generation:,tag: make,first:,aux: 0,items: declarations.take(0))
+    if ty==CT_LIVE_NONE: return 2
+    if ty==CT_LIVE_BAD: return 3
+    let result=ct_produce_expression(lease:,view:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,scopes:,bindings:,types:,edit file:,edit entries:,edit walk:,node: id,scope:,ty:,namespaces: mask)
+    if result!=0: return result
+  return 0
+
+// A match arm always opens a region. Variant payloads are ordinary
+// locals above it. Wildcard positions consume payload types but no slot.
+// A some pair (kind 185) receives the checked option item type directly.
+pub fn ct_pattern_scope(lease: CsAstLease, edit nodes: Arena[CsAstEntry], cells: Slice[u64], ranges, items: Slice[u32], kinds, text: Slice[u8], types, payload: Slice[u32], edit scopes, edit bindings: Slice[u32], parent, pattern: u32) -> u32:
+  requires scopes.len>=7 and types.len>=3
+  let generation=lease.generation
+  if generation==0 or nodes.len!=lease.rows or pattern>=lease.rows or cells.len<lease.cells: return CT_LIVE_BAD
+  if scopes[0]!=generation or types[0]!=generation or parent>=scopes[1] or scopes[1]>(scopes.len-3)/4: return CT_LIVE_BAD
+  if scopes[2]>bindings.len/4 or lease.ranges>ranges.len/2: return CT_LIVE_BAD
+  let row=nodes.at(pattern)
+  var lo: u32=0
+  if row.start>row.end or row.end>lease.cells: return CT_LIVE_BAD
+  if row.kind==80:
+    if row.tag>2: return CT_LIVE_BAD
+    if row.tag==0:
+      if row.end-row.start<3: return CT_LIVE_BAD
+      let list=as_u32(cells[row.start+2])
+      if list>=lease.ranges: return CT_LIVE_BAD
+      lo=ranges[2*list]
+      let hi=ranges[2*list+1]
+      if hi<lo or hi>items.len or hi-lo!=payload.len: return CT_LIVE_BAD
+    else if payload.len!=0: return CT_LIVE_BAD
+  else if row.kind!=185 or row.start==row.end or payload.len!=1: return CT_LIVE_BAD
+  var names: Arena[u32]=arena_new(0)
+  var count: u32=0
+  for i in 0..<payload.len:
+    var key=as_u32(cells[row.start])
+    if row.kind==80: key=items[lo+i]
+    let name=ct_produce_name(lease:,ranges:,kinds:,text:,name: key)
+    if name==CT_LIVE_NONE: return CT_LIVE_BAD
+    if ct_ty_find(types:,generation:,ty: payload[i]).status!=2: return CT_LIVE_BAD
+    let at=ranges[2*name]
+    if row.kind==80 and ranges[2*name+1]-at==1 and text[at]==95:
+      if not names.push(CT_LIVE_NONE): return CT_LIVE_NONE
+    else:
+      if not names.push(name): return CT_LIVE_NONE
+      count+=1
+  var need: u32=1
+  if row.kind==80 and count>0: need=2
+  if count>bindings.len/4-scopes[2] or need>(scopes.len-3)/4-scopes[1]: return CT_LIVE_NONE
+  var frame=ct_scope_child(edit scopes:,generation:,parent:,kind: 1)
+  if frame>=CT_LIVE_BAD: return frame
+  var kind: u32=9
+  if need==2:
+    kind=10
+    frame=ct_scope_child(edit scopes:,generation:,parent: frame,kind: 0)
+    if frame>=CT_LIVE_BAD: return frame
+  var slot: u32=0
+  for i in 0..<payload.len:
+    let name=names.at(i)
+    if name==CT_LIVE_NONE: continue
+    if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope: frame,position: slot,name:,kind:,index: slot,ty: payload[i]): return CT_LIVE_BAD
+    slot+=1
+  return frame
+
+// Infer a root's state and derive initializers in source order, including
+// states lifted out of children. Caller lends the newest component frame,
+// with parameters already installed. For forward references, recursive
+// derives and context-dependent callbacks use the checker event API.
+pub fn ct_produce_bindings(lease: CsAstLease, view: CsExpandedView, edit nodes: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], edit scopes, edit bindings: Slice[u32], shapes, fields, declarations: Slice[u32], edit types, edit edges, edit file, edit entries, edit order, edit walk: Slice[u32], scope: u32) -> u32:
+  requires file.len>=7 and types.len>=3 and scopes.len>=7 and shapes.len>=3
+  let generation=lease.generation
+  if not cs_expanded_live(view:,lease:) or view.sealed!=1 or view.root!=file[3] or file[2]!=lease.root: return 3
+  if file[1]!=1 or file[0]!=generation or cells.len<lease.cells or nodes.len!=lease.rows or view.root>=lease.rows: return 3
+  if scopes[0]!=generation or scopes[1]==0 or scopes[1]>(scopes.len-3)/4 or scope!=scopes[1]-1: return 3
+  if scopes[2]>bindings.len/4 or types[0]!=generation: return 3
+  let root=nodes.at(view.root)
+  if root.kind!=39 or root.first>links.len or root.count>links.len-root.first: return 3
+  let count=root.count
+  for phase in 0..<2:
+    let field=5+phase*2
+    for j in 0..<count:
+      let edge=links.at(root.first+j)
+      if edge.field!=field: continue
+      if edge.child>=lease.rows or nodes.at(edge.child).kind!=41: return 3
+      let start=nodes.at(edge.child).start
+      if start>=lease.cells: return 3
+      let key=as_u32(cells[start])
+      let name=ct_produce_name(lease:,ranges:,kinds:,text:,name: key)
+      if name==CT_LIVE_NONE: return 3
+      let expr=cs_ast_child(lease:,edit entries: nodes,edit links:,node: edge.child,field: 1,index: 0)
+      let status=ct_compute_occurrence(lease:,view:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,scopes:,bindings:,shapes:,fields:,declarations:,edit types:,edit edges:,edit file:,edit entries:,edit order:,edit walk:,node: expr,scope:)
+      if status!=0: return status
+      let ty=ct_pending_type(file:,entries:,generation:,node: expr,scope:)
+      if ty==CT_LIVE_FAIL: return 1
+      if ty>=CT_LIVE_BAD: return 3
+      if scopes[2]==bindings.len/4: return 2
+      let position=scopes[6+4*scope]
+      if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position:,name:,kind: phase,index: edge.index,ty:): return 3
+  return 0

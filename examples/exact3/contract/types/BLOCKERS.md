@@ -761,6 +761,10 @@ partial. The remaining stateful child failure below is reproducible with
 
 ### Checked expansion at 9103dc16d5
 
+**Historical probe.** The provider at 2eb275736a now lifts state
+and handles option binder hygiene. Keep this reproducer with its
+original pin. The file-wide action failure below remains current.
+
 The unknown and recursive component examples at aa4e82d684 now
 recover. Run `./check.sh expansion`. In this case the result has
 a surviving text node and two refusals in line order, with the
@@ -846,9 +850,9 @@ at source 47, line 7, column 5. App never instantiates Child.
 
 [The K probe](oracle/action_cycle.py) reads those same source bytes.
 It verifies that the second declaration has an action and the draft
-is live. On both inputs `cs_expand_actions` returns 3 on the draft.
-After `cs_expand_checked` publishes the root with one instance,
-`cs_expand_actions` returns 0 and there are no diagnostics. Native
+is live. At 2eb275736a `cs_expand_action_roots` returns 3 on both
+drafts. After `cs_expand_checked_tables` publishes one instance,
+`cs_expand_action_roots` returns 0 and there are no diagnostics. Native
 O3, ASan/UBSan, Pilot and Wasm agree. This explains why applying
 the action pass only to the published root would lose a refusal.
 The joined Cargo checker still uses Rust for the file-wide pass.

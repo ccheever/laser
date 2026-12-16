@@ -1838,3 +1838,25 @@ no new port coverage.
 diagnostic. The file-wide pass must visit every declaration in its
 authored scope before child checks. The final hygienic pass still
 needs the lifted root. Keep those operations separate.
+
+## Checked events and computed expressions at 2eb275736a
+
+[Observed] The K parser, normalizer, expansion tables and action roots
+supply document IDs and spans suitable for the existing checked store.
+A lifted state retains its instance and an option binding keeps its
+renamed spelling. The same receiver in two frames has the same result
+and different input types. Looking it up in the parent fails. The CLI
+retention reader accepts only successful sealed files.
+
+[Observed] Source coordinates survive the boundary even when the final
+checker changes an expansion diagnostic's ID. A raw expansion failure
+may report `syntax-unknown-component` while the prioritized checker
+reports `type-unknown-component`. Keep raw range IDs with their syntax
+owner. Use the final checker stream alone once the sink has chosen it.
+
+[Inferred] A document name index and a postorder purity summary could
+remove repeated string and subtree scans. The current implementation
+scans earlier spellings to avoid hash collisions and walks descendants
+for each published expression. Measure large nested files and retained
+memory before replacing either algorithm. No speed claim follows from
+these six examples.

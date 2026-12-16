@@ -22,7 +22,7 @@ mkdir -p "$TMPDIR"
 if [[ ${1:-} == audit ]]; then exec python3 -u oracle/audit.py; fi
 if [[ $# == 0 ]]; then
     # Run in fresh processes so Cargo flags from an overlay cannot leak.
-    for mode in inputs expansion providers; do
+    for mode in live inputs expansion providers; do
         python3 -u oracle/run.py "$mode"
     done
 fi
