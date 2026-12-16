@@ -1,4 +1,4 @@
-roles	role_prefix	else if start==0:	else if start!=0:
+roles	role_prefix	if not exact: return 0x100000000|as_u64(forma_edit_role_id(	if exact: return 0x100000000|as_u64(forma_edit_role_id(
 packet	unique_axis	a `when` names each axis once	a `when` names one axis
 packet	range_clause	b: b"in"	b: b"ig"
 packet	over_depth	peak>32	peak>33
