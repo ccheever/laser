@@ -1,0 +1,70 @@
+// Rust supplies the concrete type name and resizes its ABI loans.
+// K selects the wire schema and owns retry and overflow policy.
+pub record SaPlan:
+	kind: u32
+	capacity: u32
+	scratch: u32
+
+fn sa_kind(name: Slice[u8]) -> u32:
+	if name.len<19 or not name.eq_at(0, b"exact_session_api::"): return 0
+	var start: u32=19
+	for i in 19..<name.len:
+		if name[i]==58: start=i+1
+	let key=name.tail(start)
+	if base_compare(a: key, b: b"Request")==0: return 10
+	if base_compare(a: key, b: b"Op")==0: return 11
+	if base_compare(a: key, b: b"Until")==0: return 31
+	if base_compare(a: key, b: b"Code")==0: return 33
+	if base_compare(a: key, b: b"Range")==0: return 34
+	if base_compare(a: key, b: b"Reply")==0: return 35
+	if base_compare(a: key, b: b"Answer")==0: return 37
+	if base_compare(a: key, b: b"Refused")==0: return 38
+	if base_compare(a: key, b: b"DeliveryReport")==0: return 39
+	if base_compare(a: key, b: b"WorkHandle")==0: return 40
+	if base_compare(a: key, b: b"OpenVerdict")==0: return 41
+	if base_compare(a: key, b: b"Ended")==0: return 49
+	if base_compare(a: key, b: b"EditRefused")==0: return 50
+	if base_compare(a: key, b: b"EditedStyle")==0: return 51
+	if base_compare(a: key, b: b"EditPlace")==0: return 52
+	if base_compare(a: key, b: b"Called")==0: return 53
+	if base_compare(a: key, b: b"Recorded")==0: return 54
+	if base_compare(a: key, b: b"Input")==0: return 55
+	if base_compare(a: key, b: b"Handler")==0: return 56
+	if base_compare(a: key, b: b"Commit")==0: return 57
+	if base_compare(a: key, b: b"Revisions")==0: return 58
+	if base_compare(a: key, b: b"Written")==0: return 59
+	if base_compare(a: key, b: b"Issued")==0: return 69
+	if base_compare(a: key, b: b"Cited")==0: return 70
+	if base_compare(a: key, b: b"Settled")==0: return 71
+	if base_compare(a: key, b: b"How")==0: return 72
+	if base_compare(a: key, b: b"Requested")==0: return 73
+	if base_compare(a: key, b: b"Why")==0: return 74
+	if base_compare(a: key, b: b"ProvenanceExpired")==0: return 75
+	if base_compare(a: key, b: b"Stated")==0: return 76
+	if base_compare(a: key, b: b"Noded")==0: return 77
+	if base_compare(a: key, b: b"Absent")==0: return 78
+	if base_compare(a: key, b: b"Excluded")==0: return 79
+	return 0
+
+@export_abi
+pub fn sa_plan(name: Slice[u8], outbound: bool, length: u32, status: i64, edit plan: SaPlan) -> bool:
+	facets no_gc, fuel
+	if status==0:
+		plan.kind=sa_kind(name)
+		if outbound: plan.kind=plan.kind|SA_OUTBOUND
+		plan.scratch=0
+		plan.capacity=sa_room(length:, previous: 0)
+		return plan.capacity!=0
+	if status == -1 and plan.capacity!=0:
+		let next=sa_room(length:, previous: plan.capacity)
+		if next==0: return false
+		plan.capacity=next
+		return true
+	if status == -3:
+		var old=plan.scratch
+		if old<256: old=256
+		let next=sa_room(length:, previous: old)
+		if next==0: return false
+		plan.scratch=next
+		return true
+	return false

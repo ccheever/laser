@@ -1,5 +1,5 @@
 from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_writable, la_slot_insert, la_slot_take, la_slot_restore
-from "styles.lsrk" import LaStyleHold, la_style_empty, la_style_capture, la_style_exchange, la_style_retire
+from "styles.lsrk" import LaStyleHold, la_style_retire
 
 fn la_tree_ticket(m: Slice[u64], key: LaNodeKey) -> LaTreeSlot:
 	return la_slot_key(identity: m[4], turn: m[0], index: key.index, generation: key.generation)
@@ -70,14 +70,15 @@ pub fn la_tree_overflow(first,second: u32) -> u32:
 	let pair=la_tree_computed(LaIndexPair(first:, second:))
 	return 0x10000|(pair.second<<8)|pair.first
 
-// Retain all three holds together. The transaction codec uses fields
-// 4..9 of the existing log entry and owns the exclusive tree loan.
+// The transaction's 16-word log stores the flat projection. The original
+// leaf ticket remains with the leaf service.
 fn la_tree_capture_fields(m: Slice[u64], edit h: Slice[u64], key: LaNodeKey) -> LaNodeFieldsSnapshot:
 	facets fuel
-	let r=la_tree_row(key.index)
-	var held=la_style_empty()
-	let live=la_style_capture(m:, edit h:, key: la_tree_ticket(m:, key:), edit held:)
-	return LaNodeFieldsSnapshot(key:, live:, style: held.box_id, text_style: held.text_id, text: held.bytes, length: held.length, version: held.version, class: held.class, limit: as_u32(m[r+11]), epoch: m[r+3], style_epoch: m[r+4], leaf: la_layout_tree_leaf_source(m:, node: key))
+	var saved=la_fields_blank()
+	let live=la_fields_capture(m:, edit h:, key: la_tree_ticket(m:, key:), edit saved:)
+	let held=saved.styles
+	let leaf=LaTreeLeaf(member: saved.member!=0, ready: saved.member==2, source: saved.source, final_height: saved.final_height!=0)
+	return LaNodeFieldsSnapshot(key:, live:, style: held.box_id, text_style: held.text_id, text: held.bytes, length: held.length, version: held.version, class: held.class, limit: saved.limit, epoch: saved.epoch, style_epoch: saved.style_epoch, leaf:)
 
 fn la_tree_held(snap: LaNodeFieldsSnapshot, ticket: LaTreeSlot) -> LaStyleHold:
 	return LaStyleHold(key: ticket, box_id: snap.style, text_id: snap.text_style, bytes: snap.text, length: snap.length, version: snap.version, class: snap.class, retiring: 0)
@@ -103,21 +104,33 @@ fn la_tree_release_fields(edit h: Slice[u64], edit snap: LaNodeFieldsSnapshot) -
 
 fn la_tree_exchange_fields(edit m: Slice[u64], edit h: Slice[u64], snap: LaNodeFieldsSnapshot) -> bool:
 	facets fuel
-	var held=la_tree_held(snap:, ticket: la_tree_ticket(m:, key: snap.key))
-	if not la_style_exchange(edit m:, h:, edit saved: held): return false
-	return la_tree_retire_hold(edit h:, edit held:)
+	let held=la_tree_held(snap:, ticket: la_tree_ticket(m:, key: snap.key))
+	// The flat log has no refusal slot. Preserve the current reason until
+	// la_tree_refresh recomputes it from the restored full styles.
+	let reason=as_u32(m[la_tree_row(snap.key.index)+15])
+	let member=as_u32(la_tree_bit(snap.leaf.member)+la_tree_bit(snap.leaf.ready))
+	var saved=LaFieldSave(styles: held, epoch: snap.epoch, style_epoch: snap.style_epoch, limit: snap.limit, reason:, member:, source: snap.leaf.source, final_height: as_u32(la_tree_bit(snap.leaf.final_height)), live: 1)
+	if not la_fields_restore(edit m:, h:, edit saved:): return false
+	var old=saved.styles
+	return la_tree_retire_hold(edit h:, edit held: old)
 
 // A typed view stays with the host. A snapshot holds only K block IDs.
 // Prepare each immutable block once, until a write unlinks that field.
 @export_abi
-pub fn la_tree_prepare_fields(edit m: Slice[u64], edit h: Slice[u64], index,generation: u32, data: Slice[u32], text: Slice[u8], version: u64) -> bool:
+pub fn la_tree_prepare_fields(edit m: Slice[u64], edit h: Slice[u64], index,generation: u32, data: Slice[u32], text: Slice[u8], version,epoch,style_epoch: u64) -> bool:
 	facets fuel
-	if m.len<24 or h.len<2 or data.len<10: return false
+	if m.len<24 or h.len<2 or data.len<14 or data[12]>2: return false
 	let key=LaNodeKey(index:, generation:)
 	if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
 	if text.len!=0 and version==0: return false
 	if h[0]==0: h[0]=2
 	let r=la_tree_row(index)
+	m[r+3]=epoch
+	m[r+4]=style_epoch
+	m[r+11]=as_u64(data[10])
+	m[r+15]=as_u64(data[11])
+	m[r+12]=as_u64(data[12])
+	m[r+16]=as_u64(data[13])
 	if m[r+5]==0:
 		var s=la_box_style_default()
 		s.display=data[0]
@@ -168,7 +181,7 @@ pub fn la_tree_unlink_field(edit m: Slice[u64], edit h: Slice[u64], index,genera
 	return result
 
 fn la_tree_wire_hold(edit dst: Slice[u64], v: LaStyleHold) -> bool:
-	if dst.len!=9: return false
+	if dst.len!=16: return false
 	dst[0]=v.key.identity
 	dst[1]=v.key.turn
 	dst[2]=(as_u64(v.key.generation)<<32)|as_u64(v.key.index)
@@ -187,24 +200,34 @@ fn la_tree_unwire_hold(src: Slice[u64]) -> LaStyleHold:
 @export_abi
 pub fn la_tree_capture_hold(m: Slice[u64], edit h: Slice[u64], index,generation: u32, edit dst: Slice[u64]) -> bool:
 	facets fuel
-	if m.len<24 or dst.len!=9 or dst[3]!=0: return false
-	var held=la_style_empty()
+	if m.len<24 or dst.len!=16 or dst[3]!=0: return false
+	var saved=la_fields_blank()
 	let key=la_tree_ticket(m:, key: LaNodeKey(index:, generation:))
-	if not la_style_capture(m:, edit h:, key:, edit held:): return false
-	return la_tree_wire_hold(edit dst:, v: held)
+	if not la_fields_capture(m:, edit h:, key:, edit saved:): return false
+	dst[9]=saved.epoch
+	dst[10]=saved.style_epoch
+	dst[11]=as_u64(saved.limit)
+	dst[12]=as_u64(saved.reason)
+	dst[13]=as_u64(saved.member)
+	dst[14]=as_u64(saved.source)
+	dst[15]=as_u64(saved.final_height)
+	return la_tree_wire_hold(edit dst:, v: saved.styles)
 
 // Return the three view IDs to move out of the host's saved view table.
 // Equal IDs require no move. The ticket now owns the displaced blocks.
 @export_abi
 pub fn la_tree_exchange_hold(edit m: Slice[u64], h: Slice[u64], index,generation: u32, edit wire: Slice[u64], edit views: Slice[u32]) -> bool:
 	facets fuel
-	if m.len<24 or wire.len!=9 or views.len!=3: return false
-	var saved=la_tree_unwire_hold(wire)
-	if saved.key.index!=index or saved.key.generation!=generation: return false
-	if not la_style_exchange(edit m:, h:, edit saved:): return false
+	if m.len<24 or wire.len!=16 or views.len!=3: return false
+	let held=la_tree_unwire_hold(wire)
+	if held.key.index!=index or held.key.generation!=generation or held.box_id==0: return false
+	if wire[11]>0xffffffff or wire[12]>0xffffffff or wire[13]>2 or wire[14]>0xffffffff or wire[15]>1: return false
+	var saved=LaFieldSave(styles: held, epoch: wire[9], style_epoch: wire[10], limit: as_u32(wire[11]), reason: as_u32(wire[12]), member: as_u32(wire[13]), source: as_u32(wire[14]), final_height: as_u32(wire[15]), live: 1)
+	if not la_fields_restore(edit m:, h:, edit saved:): return false
 	for i in 0..<3:
 		views[i]=as_u32(wire[3+i])
-	let ok=la_tree_wire_hold(edit dst: wire, v: saved)
+	let ok=la_tree_wire_hold(edit dst: wire, v: saved.styles)
+	wire[15]=2
 	for i in 0..<3:
 		if views[i]==as_u32(wire[3+i]): views[i]=0
 		else:
@@ -214,7 +237,7 @@ pub fn la_tree_exchange_hold(edit m: Slice[u64], h: Slice[u64], index,generation
 @export_abi
 pub fn la_tree_release_hold(edit h: Slice[u64], identity: u64, edit wire: Slice[u64], edit views: Slice[u32]) -> bool:
 	facets fuel
-	if wire.len!=9 or views.len!=3 or wire[0]!=identity or wire[3]==0: return false
+	if wire.len!=16 or views.len!=3 or wire[0]!=identity or wire[3]==0: return false
 	var held=la_tree_unwire_hold(wire)
 	for i in 0..<3:
 		views[i]=0
@@ -224,3 +247,15 @@ pub fn la_tree_release_hold(edit h: Slice[u64], identity: u64, edit wire: Slice[
 			if h[id-1]==1: views[i]=id
 			let _=la_tree_drop(edit h:, id:)
 	return la_tree_wire_hold(edit dst: wire, v: held)
+
+// A journal can span a revalidation turn. Validate the original ticket
+// against its own epoch while preserving the public turn.
+@export_abi
+pub fn la_tree_restore_ticket(edit m: Slice[u64], h: Slice[u64], index,generation: u32, edit wire: Slice[u64], edit views: Slice[u32]) -> bool:
+	facets fuel
+	if m.len<24 or wire.len!=16 or wire[1]>m[0]: return false
+	let current=m[0]
+	m[0]=wire[1]
+	let ok=la_tree_exchange_hold(edit m:, h:, index:, generation:, edit wire:, edit views:)
+	m[0]=current
+	return ok

@@ -1,0 +1,55 @@
+// Roll entries are dense in solver order. Their positions are stable
+// across passes even when a row has no resistance or denotes a joint.
+pub record P3RollEntry:
+	arm: f32
+	x: f32
+	y: f32
+	z: f32
+
+pub fn p3_roll_entry(arm: f32) -> P3RollEntry:
+	return P3RollEntry(arm:, x: 0.0, y: 0.0, z: 0.0)
+
+pub fn p3_roll_append(edit rows: Arena[P3RollEntry], row: P3RollEntry) -> bool:
+	return rows.push(row)
+
+pub fn p3_roll_active(rows: Arena[P3RollEntry], slot: u32, joint: bool) -> bool:
+	if joint or slot>=rows.len: return false
+	let row=rows.at(slot)
+	return row.arm>0.0
+
+pub fn p3_roll_spent(edit rows: Arena[P3RollEntry], slot: u32, x, y, z: f32) -> bool:
+	requires slot<rows.len
+	var row=rows.at(slot)
+	let changed=row.x!=x or row.y!=y or row.z!=z
+	row.x=x
+	row.y=y
+	row.z=z
+	rows[slot]=row
+	return changed
+
+pub fn p3_roll_clear(edit rows: Arena[P3RollEntry]) -> u32:
+	let n=rows.len
+	rows.clear()
+	return n
+
+// One path is seven words. The field receiver retains the prior
+// prefix for the window sort. An inactive receiver never needs room
+// for the new batch. Return the total count or 0xffffffff on refusal.
+fn p3_paths_skip(paths: Slice[u32], keep: u32, edit dst: Slice[u32]) -> u32:
+	return keep
+
+fn p3_paths_copy(paths: Slice[u32], keep: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if paths.len>dst.len-7*keep: return 0xffffffff
+	for i in 0..<paths.len: dst[7*keep+i]=paths[i]
+	return keep+paths.len/7
+
+fn p3_paths_visit(paths: Slice[u32], keep: u32, edit dst: Slice[u32], deliver: fn(paths: Slice[u32], keep: u32, edit dst: Slice[u32]) -> u32) -> u32:
+	facets fuel
+	requires keep<=dst.len/7 and paths.len%7==0
+	return deliver(paths:, keep:, edit dst:)
+
+pub fn p3_paths_send(paths: Slice[u32], indexed: bool, keep: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if indexed: return p3_paths_visit(paths:, keep:, edit dst:, deliver: p3_paths_copy)
+	return p3_paths_visit(paths:, keep:, edit dst:, deliver: p3_paths_skip)

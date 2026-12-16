@@ -6,7 +6,7 @@ fn measure(workload: &str, arm: &str) {
     use std::hint::black_box;
     let mut inputs=Vec::new();
     harvest(|c,s,n|inputs.push((c as usize,s.to_owned(),n as usize)));
-    let entries:Vec<_>=(0..50).map(|id|Entry{id,directory:Some("target/device".into())}).collect();
+    let entries:Vec<_>=(0..50).map(|id|Entry{id,args:vec!["--target-dir".into(),"target/device".into()]}).collect();
     let execute=|e:&Entry,share|Ok(e.id+share);
     let k=arm=="k";
     let mut sum=0usize;

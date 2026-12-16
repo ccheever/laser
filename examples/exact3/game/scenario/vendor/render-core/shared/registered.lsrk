@@ -1,0 +1,35 @@
+// One row per registration. Field selectors are stable across modules.
+// 0 displayed tick, 1 external arrival, 2 pose reads, 3 empty reports,
+// 4 Y-only pose order. A new rule can clear selector 4.
+pub record RcRegistrationState:
+	renderer: u64
+	owner: u32
+	flags: u32
+
+// The writer is shared by the session. It outlives a device rebuild.
+pub record RcUniformState:
+	mode: u32
+
+@export_abi
+pub fn rc_registration_new(renderer: u64, owner: u32) -> RcRegistrationState:
+	return RcRegistrationState(renderer:, owner:, flags: 0)
+
+pub fn rc_registration_find(edit rows: Arena[RcRegistrationState], renderer: u64, owner: u32) -> bool:
+	if owner>=rows.len: return false
+	let r=rows.at(owner)
+	return r.owner==owner and r.renderer==renderer
+
+@export_abi
+pub fn rc_registration_set(edit row: RcRegistrationState, field: u32, enabled: bool) -> bool:
+	requires field<5
+	let bit=1<<field
+	if enabled:
+		row.flags=row.flags|bit
+	else:
+		row.flags=row.flags & (0xffffffff^bit)
+	return true
+
+@export_abi
+pub fn rc_registration_has(row: RcRegistrationState, field: u32) -> bool:
+	requires field<5
+	return (row.flags & (1<<field))!=0

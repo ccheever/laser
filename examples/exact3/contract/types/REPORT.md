@@ -1804,3 +1804,112 @@ calls and both substituted types changed the result. The Cargo
 suites passed 78 types, two analyzer and 205 lower cases, with
 the same three lower ignores. The replay ledger includes 29
 scope and three page cases.
+
+## Checked declarations and end-to-end measurements
+
+The [joined run](oracle/signatures-joined.json) at `128b5efba4`
+passed on `3214567e`. All 33 shared tests passed on each target
+and 50,570 vector results and 337 surface answers matched in
+Wasm. The generated comparisons covered a million inputs per
+entry for URLs, literals, surface arguments, frames and diagnostics.
+The checker matched two accepted and 16 refused refinement programs.
+All 49 skipped calls and both wrong type projections were caught.
+All 78 types, two analyzer and 205 active lower tests passed, including
+29 scope and three page cases. Three lower tests stayed ignored.
+
+The updated [paired lead run](oracle/bench-lead-update7.txt)
+showed a slowdown on every primary workload. The median changes
+were +71.29% for a prepared frame query, +184.95% for diagnostics
+and +82.26% for the 32-action checker with ten lead replacements.
+Requested bytes on that checker rose from 166,300 to 250,456.
+See [research.md](research.md) for the ten confidence intervals,
+allocation counts, measurement boundaries and reasons to keep Rust.
+
+The offline repository gate at `f36d82c248` passed all seven budget
+categories, then printed `caps tests: spawnSync node ETIMEDOUT`,
+`issues: spawnSync node ETIMEDOUT` and `LLP references and metadata:
+spawnSync python3 ETIMEDOUT`. The final output was `Gate exceeded
+its 60-second budget.` and `4 check(s) failed in 60.10s.`
+
+The individual commands in that repository gate subsequently
+passed. All seven budget categories were within cap, 22 of 22
+budget tests passed and the issue format was valid. Reference
+checking found no errors or unchecked references across 337 LLP
+documents, 2,288 references and 58,272 files.
+
+The [joined performance run](oracle/bench-joined-update7.txt)
+compared all installed groups at once. The 32-action checker was
+211.16% slower, with a paired 95% interval of +207.70% to +330.38%.
+The hole checker was 193.68% slower (+189.54% to +199.77%).
+The counts of requested allocation bytes for actions were 166,300
+in Rust and 675,061 through K. For four hole checks they were
+189,864 and 842,860. These comparisons do not support adoption.
+
+## Consumer handoff verification
+
+The [vendor table](EXPORTS.md) lists the five requests in the
+order received, with both files for lower's checked shape reader.
+The [seam inventory](SEAMS.tsv) matches the requested counts using
+the consumers' own file ledgers. The 13 distinct original paths
+account for 11,145 lines by that convention. Counting newline
+characters plus one as in the types inventory gives 11,149.
+Neither count measures adoption. Both consumers have since added
+paths to their own inventories.
+
+A fresh directory with just the five published modules and their
+six test files passed all 17 tests on O3, sanitizers, Pilot and
+Wasm. Each module hash matched the joined signature evidence.
+The three type, four lexical, three checked expression, two ordered
+shape and four ternary tests exercise the individual readers. The
+last test uses all five modules on one generation.
+
+The full run from `128b5efba4` also passed 1,715 lead vectors
+in 238 tests on each arm and Wasm, all 137 directed changes and
+the Unicode whitespace comparison over 1,112,064 scalar values.
+The lead alone and all groups joined each passed the same 285
+active Cargo cases, with three lower tests ignored. The independent
+group builds are a separate part of the full check.
+
+## Publishing actual checked files
+
+The first standalone Rust link failed with `Not an int attribute`
+when the platform linker read LLVM 23 bitcode with LLVM 21.
+Using the reference runner's `-Clto=thin` resolved it. A test
+borrowed `b` for an empty slice while editing `b`, giving LSR1003
+on lines 34 and 39. Giving the empty input its own loan fixed it.
+The producer passed three tests per native arm and Wasm. The host
+linked to shipping `check_all` and `check_all_expanded` produced
+four successes, 14 expression rows, one impure expression,
+two external calls with failed direct inference and one refusal.
+The expanded case included state lifted from a child. The adapter
+does not replace the Rust expansion and driver. `lib.rs` remains
+partial while those services are required.
+
+### Scope and advice publication
+
+The requested interfaces now have entries in [EXPORTS.md](EXPORTS.md)
+and [SEAMS.tsv](SEAMS.tsv). Their 5,542 CLI, 4,242 lower and 721
+analyzer lines are downstream inventory. They do not count toward
+the 26,723 lines here. The [CLI run](oracle/publish-joined.json)
+matched the checker and the joined projection, detected all four
+single-operation skips, passed 50,570 Wasm comparisons and 337
+surface answers, and passed 78 type, two analyzer and 205 lower
+cases. Three lower cases were ignored. A 38/40 first mutation
+run accepted a reset on invalid input and excess metadata. The
+retest rejected all 40 after checking both conditions.
+
+The extended standalone fixture checks 24 expression rows across
+four accepted files, two impure occurrences, two external calls,
+two failed direct inferences and the source site of a refusal.
+A separate expanded loop adds 13 sites. The receiver and field
+display as `ResultRow` and `number`. The first loop assertion
+reported `left (0, 1), right (2, 1)` because the raw item name
+had been renamed. Reading the expanded binder fixed the oracle.
+The first advice build reported LSR0002 on the reserved parameter
+`out`. Renaming it to `answer` fixed compilation. Three scope
+tests and two advice tests passed on native O3, ASan/UBSan,
+Pilot and Wasm. Six undersized loans failed at the expected
+operation on all three native test arms. The first component
+mutation pass caught 28 of 40. The follow-up checks include
+short loans, overflowing counts, declaration collisions,
+conflicting types, invalid names and the absence of partial edits.

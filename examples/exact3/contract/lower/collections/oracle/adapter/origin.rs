@@ -533,14 +533,20 @@ impl Lowerer<'_> {
         );
         let key_name = names.pop().unwrap();
         let ty = &self.types.shapes.map[&o.decl.shape];
-        let entities: Vec<_> = ty
-            .iter()
-            .enumerate()
-            .map(|(i, (_, t))| {
-                let held = k::cl_col_held(actions::type_tag(t), o.decl.served.is_some()).unwrap();
+        let (facts, loan) = crate::collection::collection_shape(
+            self.collection_generation,
+            &o.decl.shape,
+            ty,
+            None,
+        )
+        .unwrap();
+        let entities: Vec<_> = facts
+            .chunks_exact(3)
+            .map(|row| {
+                let held = k::cl_col_held(row[1], o.decl.served.is_some()).unwrap();
                 assert_ne!(held, NONE);
                 if held & 512 != 0 {
-                    u32::try_from(i).expect("projection exceeds u32")
+                    row[2]
                 } else {
                     NONE
                 }
@@ -562,9 +568,12 @@ impl Lowerer<'_> {
         );
         o.entities = schema[2..2 + n]
             .iter()
-            .map(|&i| match ty.get(i as usize) {
-                Some((_, Ty::Id(name, _))) => name.clone(),
-                _ => String::new(),
+            .map(|&i| {
+                if i == NONE {
+                    String::new()
+                } else {
+                    loan.text[i as usize].to_owned()
+                }
             })
             .collect();
         let draft_fields: Vec<_> = schema[2 + n..2 + n + schema[1] as usize]
@@ -769,6 +778,7 @@ impl Lowerer<'_> {
                 .collect();
             let mut visits = vec![0; 2 * n];
             let emitted = k::cl_col_write_visits(
+                self.collection_generation,
                 w,
                 0,
                 u32::try_from(input.len()).unwrap(),
@@ -793,9 +803,10 @@ impl Lowerer<'_> {
                         let mut piece = [0; 16];
                         let len = k::cl_col_instruction(
                             &leaf,
+                            self.collection_generation,
                             0,
                             locals.into(),
-                            actions::type_tag(&ty),
+                            crate::collection::TypeLoan::new(self.collection_generation).add(&ty),
                             &mut piece,
                         )
                         .unwrap();
@@ -806,11 +817,34 @@ impl Lowerer<'_> {
                         // This expression needs the external checked AST visitor.
                         expr::compile(self, &mut body, value, scope, &mut locals)?
                     };
-                    crate::tagged_enums::coerce_id(
-                        &mut body,
-                        &have,
-                        &fields[visits[2 * i + 1] as usize].1,
-                    );
+                    let want = &fields[visits[2 * i + 1] as usize].1;
+                    let mut loan = crate::collection::TypeLoan::new(self.collection_generation);
+                    let actual = loan.add(&have);
+                    let expected = loan.add(want);
+                    // Both entities share one spelling namespace for the
+                    // directional carrier conversion.
+                    let symbols = symbols(loan.text.iter().copied().map(Some));
+                    for row in loan.rows[3..].chunks_exact_mut(4) {
+                        if row[0] == 1 {
+                            row[1] = symbols[row[1] as usize];
+                        }
+                    }
+                    match k::cl_col_coerce(
+                        self.collection_generation,
+                        0,
+                        u32::try_from(i + 1).unwrap(),
+                        actual,
+                        expected,
+                        &loan.rows,
+                    )
+                    .unwrap()
+                    {
+                        1 => {}
+                        2 => {
+                            body.call(exact_plan::Stdlib::ToString);
+                        }
+                        _ => panic!("invalid checked write result"),
+                    }
                 }
                 let len = k::cl_col_locals(
                     u32::try_from(i).expect("projection exceeds u32"),

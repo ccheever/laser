@@ -1,0 +1,33 @@
+pub record AhShaperCall:
+	op: u32
+
+sum AhShaperAction:
+	Reset
+	Entries
+	Done
+
+fn ah_shaper_action(faces,present: bool) -> AhShaperAction:
+	if not present: return AhShaperAction.Done
+	if faces: return AhShaperAction.Entries
+	return AhShaperAction.Reset
+
+pub fn ah_shaper_create(faces,present: bool) -> AhShaperCall:
+	match ah_shaper_action(faces:,present:):
+		AhShaperAction.Reset: return AhShaperCall(op:1)
+		AhShaperAction.Entries: return AhShaperCall(op:3)
+		AhShaperAction.Done: return AhShaperCall(op:0)
+
+pub fn ah_shaper_find(s: AhShaperCall) -> u32:
+	return s.op
+
+// Reset must publish the new revision. Enumeration must publish
+// the face count. Neither publication requests another callback.
+fn ah_shaper_publish(op: u32) -> bool:
+	return op==1 or op==3
+
+fn ah_shaper_next(op: u32,accept: fn(u32) -> bool) -> u32:
+	if not accept(op): return 0
+	return op+1
+
+pub fn ah_shaper_edit(edit s: AhShaperCall) -> unit:
+	s.op=ah_shaper_next(op:s.op,accept:ah_shaper_publish)

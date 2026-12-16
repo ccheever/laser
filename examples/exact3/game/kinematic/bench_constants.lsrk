@@ -1,0 +1,4 @@
+// Compile-time parameters for the Grid and Limits trait bindings.
+const kin_grid_cell: f32=2.0
+const kin_grid_coarse: u32=64
+const kin_grid_pairs: u32=64

@@ -53,8 +53,9 @@ on arm64 macOS after the ordinary checks have finished.
 The frame now carries the [shared alignment registration](EXPORTS.md).
 The original table of three function pointers exists only in the
 reference. [SEAMS.tsv](SEAMS.tsv) tracks the two consumers.
-The sibling tests in shared/test.lsrk and shared/test.mjs are excluded
-from coverage.
+The sibling tests in shared/test.lsrk and shared/test.mjs add 46 lines
+of test scaffolding excluded from coverage. The runner checks the
+version 2 test report produced by compiler 3214567e.
 
 ## Public interface
 

@@ -39,40 +39,28 @@ pub fn cl_anatomy_button_decision(parts: Slice[u32], node: u32, native: bool) ->
     return (as_u64(i)<<32)|as_u64(1)
   return 0
 
-// Expression occurrences in preorder. Each row has parent (or CL_NONE),
-// kind (0 other, 1 Ident, 2 ternary or Match), name, first binding
-// and binding count. Bindings live on incoming edges. The root edge
-// carries the enclosing node's scope. All operands of choices count.
+// The caller passes the enclosing bindings separately from names
+// already published. Only a free identifier in a choice can be new.
 @export_abi
-pub fn cl_anatomy_reads(nodes, bindings: Slice[u32], inside: bool, edit names: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  if nodes.len%5!=0: return CL_NONE
+pub fn cl_anatomy_reads(nodes, bindings: Slice[u32], inside: bool, prior: Slice[u32], edit slots: Slice[u64], edit names: Slice[u32]) -> u32:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  var counts: Arena[u32]=arena_new(0)
+  if not cl_anatomy_visits(data: nodes,bindings:,generation: 0,edit visits:,edit owners:,edit slots:,edit counts:): return CL_NONE
   var used: u32=0
-  let count=nodes.len/5
-  for i in 0..<count:
-    let p=5*i
-    let parent=nodes[p]
-    if parent!=CL_NONE and parent>=i: return CL_NONE
-    if nodes[p+3]>bindings.len or nodes[p+4]>bindings.len-nodes[p+3]: return CL_NONE
-    if nodes[p+1]!=1: continue
-    let name=nodes[p+2]
+  for i in 0..<visits.len:
+    let row=visits.at(i)
+    if row.ref_kind!=0: continue
+    let name=row.ref_id
     var under=inside
-    var bound=false
-    var j=i
-    while j!=CL_NONE:
-      let q=5*j
-      if nodes[q+1]==2: under=true
-      if cl_anatomy_contains(names: bindings.tail(nodes[q+3]).take(nodes[q+4]),key: name):
-        bound=true
-        break
-      j=nodes[q]
-    if bound or not under: continue
-    var seen=false
-    for k in 0..<used:
-      if names[k]==name:
-        seen=true
-        break
-    if seen: continue
+    var parent=row.parent
+    while parent!=CL_NONE and not under:
+      let kind=nodes[5*parent+1]
+      under=kind==2 or kind==3
+      parent=visits.at(parent).parent
+    if not under or cl_anatomy_contains(names: prior,key: name): continue
+    if cl_anatomy_contains(names: names.take(used),key: name): continue
     if used>=names.len: return CL_NONE
     names[used]=name
     used+=1

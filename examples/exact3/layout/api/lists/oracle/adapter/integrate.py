@@ -81,6 +81,8 @@ def adapt(ws,command,core):
     results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
     matrix=compare(ws,command,core,work,env)
     matrix['abi_streams']=streams_trace
+    if os.environ.get('LISTS_ABI_RECORD'):
+        matrix['abi_suite']=trace_suite(ws,work,env)
     return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused,compare_edges(ws,command,core,work,env),matrix
 
 def trace_streams(ws,streams):
@@ -105,6 +107,24 @@ def trace_streams(ws,streams):
     assert data==lzma.decompress(committed.read_bytes()),'stream ABI trace differs from the committed one'
     print('Stream ABI trace',len(data),'bytes')
     return dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+
+def trace_suite(ws,work,env):
+    # The grid suite on one thread, recorded for K to replay with each entry
+    # kept to LISTS_ABI_CAP bytes per test binary. Hash map order makes the
+    # call order differ between runs, so the committed trace is recorded
+    # once (LISTS_ABI_RECORD) from a passing run and every check replays it.
+    import lzma
+    path=ws.OUT/'abi-suite'
+    path.write_bytes(b'')
+    p=subprocess.run(['cargo','test','--offline','--locked','--release','-p','exact-layout-grid','--',
+                      '--include-ignored','--test-threads=1'],cwd=work,stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT,text=True,env=dict(env,LISTS_ABI_TRACE=str(path),LISTS_ABI_CAP='6000'))
+    counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed',p.stdout)
+    assert p.returncode==0 and counts and sum(int(x) for x,_ in counts)>0, p.stdout[-2000:]
+    data=path.read_bytes()
+    (HERE.parent/'abi-suite.xz').write_bytes(lzma.compress(data,preset=9|lzma.PRESET_EXTREME))
+    print('Grid suite ABI trace recorded',len(data),'bytes')
+    return dict(bytes=len(data),passed=sum(int(x) for x,_ in counts))
 
 def compare_edges(ws,command,core,work,adapted_env):
     # A separate release build lets the comparison inspect panic payloads.

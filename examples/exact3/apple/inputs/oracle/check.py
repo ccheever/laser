@@ -1,6 +1,6 @@
 import canvas
 import owned
-from audit import audit
+from audit import audit,parity
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
 import schedule,arm, linked, edge, integration, mutants, fixture
@@ -54,12 +54,9 @@ def build():
 
 def replay(work):
     program=work/'cases.lsrk'
-    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()+owned.lease_cases()
     program.write_text(audit(owned.stage(work,source()+tests)))
-    result=run(laser,'test',program)
-    print(result,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    assert passed==total==tests.count('pub fn test_') and passed>0
+    passed=parity(run,laser,program,tests.count('pub fn test_'))
     if mode=='replay': return
     wasm=work/'cases.wasm'
     run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)

@@ -281,5 +281,80 @@ fn extra() -> Vec<File> {
         ],
     }];
     cases.push(f);
+    // Place plausible earlier and later errors in the same file.
+    for stage in 0..8 {
+        let grid = sec(
+            "grid",
+            vec![attr("columns", Expr::Number(65.0, sp(9)))],
+            vec![],
+        );
+        let mut f = file(vec![
+            elem(
+                "input",
+                vec![attr("bind", id("missing")), attr("type", id("dynamic"))],
+                vec![],
+            ),
+            elem(
+                "list",
+                if stage < 6 {
+                    vec![attr("reachend", flag())]
+                } else {
+                    vec![]
+                },
+                vec![grid],
+            ),
+        ]);
+        if stage == 7 {
+            f.components[0].view.pop();
+        }
+        if stage <= 5 {
+            f.components[0].view.insert(
+                0,
+                elem("view", vec![attr(STYLE_LIST_ATTR, id("missing"))], vec![]),
+            );
+        }
+        if stage <= 4 {
+            f.components[0].view.push(elem("F", vec![], vec![]));
+            f.names.vnext_mut().fragments.insert(
+                ("A".into(), "F".into()),
+                FragmentDecl {
+                    name: "F".into(),
+                    params: vec![param("x")],
+                    body: vec![],
+                    span: sp(5),
+                },
+            );
+        }
+        if stage <= 3 {
+            f.components[0]
+                .resources
+                .push(res("r", "unknown", TypeExpr::Infer(sp(28))));
+        }
+        if stage <= 2 {
+            let mut s = style("A", vec![]);
+            s.base = Some("missing".into());
+            if stage <= 1 {
+                s.reduced_motion.push(attr(":hover color", flag()));
+            }
+            f.styles.push(s);
+        }
+        if stage == 0 {
+            f.names.vnext_mut().app = Some(AppDecl {
+                root: "absent".into(),
+                capabilities: vec![],
+                span: sp(1),
+            });
+        }
+        cases.push(f);
+    }
+    for depth in [0, 1, 16, 64] {
+        let mut nodes = vec![Node::Empty(Span::at(u32::MAX, 0, u32::MAX - 1, 4))];
+        for _ in 0..depth {
+            nodes = vec![elem("界\n\0", vec![], nodes)];
+        }
+        let mut f = file(nodes);
+        f.components[0].span = Span::at(u32::MAX - 1, u32::MAX, 0, u32::MAX);
+        cases.push(f);
+    }
     cases
 }

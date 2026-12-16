@@ -1,0 +1,78 @@
+from "step_types.lsrk" import CpStepSpan, CpStepTable
+
+// Keep the span and word arenas private, both initially empty. A table
+// is either dense action bodies or sparse unsettled derive bodies.
+pub fn cp_steps_start(actions: bool) -> CpStepTable:
+	facets no_gc
+	return CpStepTable(actions:, sealed: false, holders: 1)
+
+// Supply the exact three-word-per-step prefix from ce_eval_lower.
+// The mount loop visits rows in plan order. A failure restores both
+// lengths before returning control to the caller.
+pub fn cp_steps_install(table: CpStepTable, edit rows: Arena[CpStepSpan], edit words: Arena[u64], id: u32, body: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if table.sealed or table.holders!=1 or body.len%3!=0: return false
+	if table.actions:
+		if id!=rows.len: return false
+	else if rows.len>0 and id<=rows.at(rows.len-1).id: return false
+	let first=words.len
+	if not rows.push(CpStepSpan(id:, first:, count: body.len/3)): return false
+	for i in 0..<body.len:
+		if not words.push(body[i]):
+			while words.len>first:
+				words.pop()
+			rows.pop()
+			return false
+	return true
+
+pub fn cp_steps_publish(edit table: CpStepTable) -> bool:
+	facets no_gc
+	if table.sealed or table.holders!=1: return false
+	table.sealed=true
+	return true
+
+// An executable can outlive the session and nested evaluation. The
+// borrower retains its table until it has finished reading the body.
+pub fn cp_steps_retain(edit table: CpStepTable) -> bool:
+	facets no_gc
+	if not table.sealed or table.holders==0 or table.holders==0xffffffffffffffff: return false
+	table.holders+=1
+	return true
+
+// Drop the mounting session's holder even if publication failed.
+pub fn cp_steps_release(edit table: CpStepTable, edit rows: Arena[CpStepSpan], edit words: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if table.holders==0: return false
+	table.holders-=1
+	if table.holders==0:
+		while rows.len>0:
+			rows.pop()
+		while words.len>0:
+			words.pop()
+	return true
+
+// Return the one-based span handle, with zero for a missing body.
+pub fn cp_steps_find(table: CpStepTable, rows: Arena[CpStepSpan], id: u32) -> u32:
+	facets no_gc, fuel
+	if not table.sealed or table.holders==0: return 0
+	if table.actions:
+		if id>=rows.len: return 0
+		return id+1
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=rows.at(mid).id
+		if key==id: return mid+1
+		if key<id: lo=mid+1
+		else: hi=mid
+	return 0
+
+pub fn cp_steps_read(table: CpStepTable, rows: Arena[CpStepSpan], words: Arena[u64], handle: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if not table.sealed or table.holders==0 or handle==0 or handle>rows.len: return false
+	let span=rows.at(handle-1)
+	if dst.len/3<span.count: return false
+	for i in 0..<span.count*3:
+		dst[i]=words.at(span.first+i)
+	return true

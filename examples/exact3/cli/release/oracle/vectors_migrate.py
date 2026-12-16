@@ -42,6 +42,21 @@ def replay(oracle):
 	var st: FixedArray[u32,8]=fixed_new()
 	var lines: FixedArray[u8,2048]=fixed_new()
 	var d: FixedArray[u8,4096]=fixed_new()""")
+        names=[row[4] for last,row in zip(trace,trace[1:]) if last[-1]==4]
+        assert len(names)==trace[-1][2]
+        parts.append("""	var files=xcli_files_begin()
+	var ends: FixedArray[u32,8]=fixed_new()
+	var names: FixedArray[u8,256]=fixed_new()""")
+        for name in names:
+            parts.append(f'\tif not xcli_files_push(edit files:,edit ends: ends.as_mut_slice(),edit store: names.as_mut_slice(),name: {lit(name)}): return false')
+        parts.append(f'\tif files.count!={len(names)}: return false')
+        at=0
+        for j,name in enumerate(names):
+            stop=at+len(name.encode())
+            parts.append(f"""	let item{j}=xcli_files_select(files:,ends: ends.as_slice(),index: {j})
+	if not item{j}.found or item{j}.first!={at} or item{j}.end!={stop}: return false
+	if not names.as_slice().eq_at(item{j}.first,{lit(name)}): return false""")
+            at=stop
         for state,reply,listed,cut,file,source,data,op in trace:
             args=f'inventory: {str(inventory).lower()},prior: {str(prior).lower()},reply: {reply},listed: {listed},truncated: {str(cut).lower()},root: {lit(root)},file: {lit(file)},source: {lit(source)},data: {lit(bytes(data))}'
             args+=',edit st: st.as_mut_slice(),edit lines: lines.as_mut_slice(),edit d: d.as_mut_slice()'
