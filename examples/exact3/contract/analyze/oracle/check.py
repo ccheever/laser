@@ -89,7 +89,7 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
-    if n<3310 or total-n>1238:
+    if n<3313 or total-n>1238:
         save()
         raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']

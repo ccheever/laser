@@ -61,3 +61,27 @@ pub fn cases() {
         emit(5, &Doc::expanded(ck.file, &ck.expanded), warnings(&ck));
     }
 }
+
+// Distinct unresolved paths must retain call order. Empty names in a
+// diagnostic are text, whereas a write chain needs a membership marker.
+pub fn cycles() {
+    let f = parse("component App\n  state n = 0\n  action go\n    n = 1\n  action next\n    n = 2\n  view\n    text n\n").unwrap();
+    let mut e = expand(&f).unwrap();
+    let span = e.root.span;
+    let call = |name: &str| Stmt::Command {
+        name: name.into(),
+        args: vec![],
+        span,
+    };
+    for name in ["go", ""] {
+        e.root.actions[0].name = name.into();
+        e.root.actions[0].body = vec![call(name), call("next")];
+        e.root.actions[1].body = vec![call(name)];
+        let fp = footprints::table(&f, &e);
+        assert_eq!(fp.actions[name].unresolved.len(), 2);
+        assert_ne!(
+            fp.actions[name].unresolved[0],
+            fp.actions[name].unresolved[1]
+        );
+    }
+}

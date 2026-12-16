@@ -48,3 +48,10 @@ faults.extend([
 # The first same-name declaration can be a source followed by a send.
 faults.append(('m=ca_next(x:, i: m)\n  return false\n\nfn ca_walk_action',
                'm=0\n  return false\n\nfn ca_walk_action'))
+
+# Keep all recursive witnesses and spell empty names as text in diagnostics.
+faults.extend([
+    ('if w[13]==0:', 'if true:'),
+    ('if cycle or ca_tag(x:, i: key)==CA_THEN:',
+     'if cycle and ca_tag(x:, i: key)==CA_THEN:'),
+])

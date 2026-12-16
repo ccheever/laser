@@ -380,6 +380,7 @@ fn main() {
     round4::scope();
     round5::cases();
     suggestions::module_commands();
+    round5::cycles();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";
