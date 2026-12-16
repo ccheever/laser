@@ -22,7 +22,8 @@ def check_faults(root, name):
                       'publication': ('publication', 3), 'admission': ('admission', 1), 'row_check': ('row_check', 4), 'equality': ('equality', 2),
                       'component_names': ('component_names', 1), 'asset_windows': ('asset_windows', 1),
                       'asset_catalog': ('asset_catalog', 2), 'asset_read': ('asset_read', 1),
-                      'route_lower': ('route_lower', 1), 'term_emit': ('term_emit', 1)}[name]
+                      'route_lower': ('route_lower', 1), 'term_emit': ('term_emit', 1),
+                      'param_ranges': ('param_ranges', 1)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
@@ -33,7 +34,7 @@ def check_faults(root, name):
                      'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops',
                      'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops', 'equality', 'equality_ops',
                      'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
-                     'route_lower', 'route_ops', 'term_emit', 'term_emit_ops'):
+                     'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -41,7 +42,11 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='term_emit':
+        if service=='param_ranges':
+            changes=[('or not values.push(ClParamValue(', 'or handle==42 or not values.push(ClParamValue('),
+                     ('if lines.push(line):','if index!=42 and lines.push(line):'),
+                     ('or not errors.push(row):','or message==42 or not errors.push(row):')]
+        elif service=='term_emit':
             changes=[('if not cells.push(m[site+2]):','if generation==41 or not cells.push(m[site+2]):'),
                      ('or not cells.push(m[site+3])):', 'or generation==42 or not cells.push(m[site+3])):'),
                      ('return findings.push(ClTermFinding(', 'return generation!=43 and findings.push(ClTermFinding(')]

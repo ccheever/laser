@@ -46,3 +46,4 @@ shared/term_emit.lsrk	34	false	true	This branch has not appended a finding. Adva
 shared/term_emit.lsrk	37	n>id.len	false	Only validated kinds 0 and 1 reach cl_termination_warning_id. Their lengths 23 and 21 both fit the 32-byte array.
 shared/term_emit.lsrk	40	false	true	This branch has not appended a finding. Even if traversal continues, the final count cannot reach m[55]. The callback rolls back the incomplete batch including the partial handler payload.
 shared/term_emit.lsrk	63	>	>=	A row at u32 maximum cannot fit seven words in a u32-length slice. cl_emit_one rejects it before any read and the cursor remains nonzero.
+shared/param_ranges.lsrk	93	>	>=	When row.first equals values.len the next clause already refuses every unsigned value, including zero.

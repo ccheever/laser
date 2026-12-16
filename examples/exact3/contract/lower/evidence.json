@@ -52959,6 +52959,44 @@
         "3 wasm tests passed",
         "term_emit 1 contract refusals and capacity test passed"
       ]
+    },
+    "param_ranges": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "0163aef07b7620ebbb445cc5e771f2e9d15c423ef8c61a8fa41778fb40359129",
+      "tests_sha256": "26045b2971448f09567594dcfb112a43ebf7781481cc2581c2b38fefdbcdf80a",
+      "seeded": 40,
+      "refused": 38,
+      "extra_refused": 1,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          23,
+          "93",
+          ">",
+          ">="
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 45,
+      "command": "kmutate param_ranges.lsrk with all direct Wasm tests in param_ranges_test.lsrk, then oracle/service_faults.py param_ranges on surviving variants",
+      "guard_refusals": [
+        [
+          5,
+          "41",
+          "<",
+          "<="
+        ]
+      ],
+      "guard_sha256": "48adf94158d4e94c3ae024934bbefdbdc90024f2b2488e1231f7f2ca5609fefb",
+      "results": [
+        "3-arm parity test param_ranges_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 5343.67 ms",
+        "built suite (wasm32 freestanding, -O3, 70109 bytes, 3586.72 ms, elided=205, emitted=262, LEAN 341/606)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "param_ranges 1 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

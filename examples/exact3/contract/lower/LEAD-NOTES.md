@@ -2167,3 +2167,12 @@ Supply your successful seed-zero warning output with the root and
 ordered original span rows. The callback owns site payloads, message
 bytes and rollback. See EXPORTS.md for the span layout. The remaining
 iteration, arithmetic and skip probes stay with the term group.
+
+### params
+
+Use shared/param_ranges.lsrk and the cli_params siblings for resolved
+ClParamToken metadata, transitive reads, written-value batches and
+ordered range diagnostics. EXPORTS.md gives the Forma probe and reply
+layouts. Folded override probes remain separate. Four native and Wasm
+tests passed. The contract check refused one more seeded change after
+38 direct refusals. The remaining boundary is equivalent.

@@ -1106,3 +1106,23 @@ original span identity. The callback preserves the term group's order
 and deduplication. On false all four outputs keep their previous lengths.
 [Tests](shared/term_emit_test.lsrk) include both warning IDs, mapped and
 fallback sites, handler pairs, invalid links and interrupted batches.
+
+## Written parameter ranges
+
+Vendor [shared/param_ranges.lsrk](shared/param_ranges.lsrk) with the
+CLI parameter siblings. ClParamLine retains the resolved ClCliFold,
+including its ClParamToken, range status and source ordinal. Seed one
+byte per canonical name with the resolver hits and authored parameter
+names. Pass (design name, word read) pairs to cl_range_reads. For each
+resolved line in order, cl_range_line takes those word IDs and triples
+of nonzero Forma design probe handle, line and column, base before whens.
+
+Start cl_range_begin with the input generation. cl_range_next returns the
+number of chosen handles and their owning line indices, zero at completion
+or u32 max on refusal. Supply that prefix to Forma and call cl_range_reply
+once with the generation, serial and fold status. Dependent lines run
+alone. Independent lines run together by value ordinal, retrying failed
+batches one at a time. Pass each finding and its original ClParamValue to
+cl_range_error. It retains kinds 1 (forma-param-range) and 2
+(forma-range-unit) in stable source order. The caller retains declaration
+errors and owns the referenced messages and probe designs.

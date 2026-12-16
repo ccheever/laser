@@ -53,7 +53,7 @@ Route guard root resources	callback	contract/lower/src/routes.rs	1327	open
 Column and scale::evaluate	callback	contract/lower/src/collection.rs,contract/lower/src/scale.rs	1121	published
 Check::warnings emit	callback	contract/lower/src/termination.rs	1106	published
 params::Resolver	map	contract/cli/src/forma_ops.rs,contract/cli/tests/it/forma_set_param.rs	1090	published
-ParamToken metadata and written ranges	payload	contract/lower/src/params.rs	1043	open
+ParamToken metadata and written ranges	payload	contract/lower/src/params.rs	1043	published
 params::Folded override probes	object	contract/lower/src/params.rs	1043	open
 FileTokens.parsed and own literals	map	contract/lower/src/var_tokens.rs	1013	open
 Tokens.names and row kind candidates	map	contract/lower/src/var_tokens.rs	1013	open
