@@ -20,7 +20,48 @@ fn sample(k: bool) -> u128 {
     assert_eq!(count, 100_000);
     time
 }
+mod reference {
+    include!("rust_probe.rs");
+}
+
+fn verify(s: &str, k: bool) -> Result<(), String> {
+    if !k {
+        return reference::scan(s);
+    }
+    let mut buf = [0; 1024];
+    let n = at_link_verify(0, s.as_bytes(), &mut buf).unwrap();
+    if n == 0 {
+        Ok(())
+    } else {
+        Err(String::from_utf8(buf[..n as usize].to_vec()).unwrap())
+    }
+}
+
+fn scan(s: &str, k: bool) -> u128 {
+    let start = Instant::now();
+    for _ in 0..250 {
+        let _ = black_box(verify(black_box(s), k));
+    }
+    start.elapsed().as_nanos()
+}
+
 fn main() {
+    let plain = "00000001002f00a0 T _ordinary_apple_component\n".repeat(128);
+    let rejected = format!("{plain}00000001002f00d0 T _KeyboardHost\n");
+    for (label, input) in [("clean", &plain), ("keyboard", &rejected)] {
+        assert_eq!(verify(input, true), verify(input, false));
+        for i in 0..22 {
+            let (a, b) = if i % 2 == 0 {
+                (scan(input, false), scan(input, true))
+            } else {
+                let b = scan(input, true);
+                (scan(input, false), b)
+            };
+            if i > 0 {
+                println!("{label} {a} {b} {}", scan(input, false));
+            }
+        }
+    }
     let check = |k| path_args("/checkout", "target path", "/iPhone.sdk", k);
     assert_eq!(check(true), check(false));
     for i in 0..22 {

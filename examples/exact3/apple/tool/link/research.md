@@ -1,7 +1,7 @@
 # Apple tool Swift link experiment
 
 **Type:** Research
-**Status:** Draft
+**Status:** Experimental, blocked on integration
 **Systems:** Exact3, Language, Compiler
 **Author:** Codex
 **Date:** 2026-12-15
@@ -26,7 +26,7 @@ from the predicate measurement. Their costs need an integrated run.
 
 ## Entitlement request
 
-[observed] The first isolated run in baseline.json measured 21 paired
+[observed] The first isolated run at 3321fcd11c measured 21 paired
 batches of 800,000 predicates. K/Rust median 1.295 (1.288 to 1.466),
 repeat Rust/Rust 1.000. Combined maximum RSS 2,506,752 bytes. Neither
 predicate allocates. Rust can inline its branch, K pays a checked FFI
@@ -53,7 +53,7 @@ six request checks, and a truncated list. The first Rust overlay failed
 E0716 at paths.rs:46 on a temporary array slice. Iterating by value
 lifetime through the loop fixed compilation.
 
-[observed] The first matched output experiment (baseline.json) used
+[observed] The first matched output experiment (initial-baseline.json) used
 10,000 mappings per batch. K plus conversion back to 14 owned strings
 took 1.412 times optimized Rust (1.261 to 1.784). Combined RSS was
 2,981,888 bytes. Rust builds its final strings directly. K adds a
@@ -112,3 +112,36 @@ group sources in this checkout. The selection predicates, package graph,
 motion effects, origin, catalogue reads and publication remain outside
 the measured K jobs. A separate integrated profiling pass needs working
 product builds. Keep Rust. No language revision or sub-RFC proposed.
+
+## Verification workload
+
+Before timing the final build, add the successful no-root scan and
+a late keyboard rejection to the two existing workloads. Each sample
+consumes 250 identical symbol tables with all switches disabled, 128
+ordinary records followed by the optional forbidden root. Compare the
+Result including owned error text to the Rust block used in sections.py.
+Use the same 21-pair rule, paired controls and combined RSS. The isolated
+predicate is an inline expression, not an end-to-end product build.
+The initial path and second isolated predicate readings remain in
+initial-baseline.json. The first predicate run is in commit 3321fcd11c.
+
+[observed] At the staged job checkpoint (03483da852), baseline.json
+records these results. Each interval resamples 21 pairs 5,000 times
+with seed 42. Combined peak RSS was 2,998,272 bytes. No per-arm resident
+memory or device footprint was measured.
+
+| Workload | K/Rust median | 95% interval | Repeat Rust/Rust |
+| --- | ---: | ---: | ---: |
+| No forbidden symbol | 17.610 | 16.625 to 23.171 | 1.000 |
+| Keyboard rejected late | 21.522 | 17.853 to 25.164 | 0.997 |
+| Source mappings | 1.379 | 1.334 to 1.546 | 1.054 |
+| Entitlement | 1.267 | 1.151 to 1.275 | 0.993 |
+
+[inferred] K validates UTF-8 and calls base_find for successive roots.
+The optimized Rust block receives a str and uses contains. Test a
+single-pass candidate filter and a validated text loan during the
+integrated profiling pass, with the same rejection order and negative
+controls. The relative cost of scanning, validation and the ABI is
+unknown. These pairs do not establish parity for any workload. Keep
+shipping Rust. The later read protocol and diagnostic fixes touch
+none of the four measured functions.

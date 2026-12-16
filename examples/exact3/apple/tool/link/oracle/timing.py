@@ -2,8 +2,14 @@ import json,random,statistics,subprocess,re,sys
 from pathlib import Path
 
 def measure(work,run):
+    import sections,os
+    code,_=sections.project(Path(os.environ["RUST_TREE"])/"apple/tool")
+    make=code[code.index("let ctx=SwiftLinkInputs"):code.index("let mut sources=")]
+    code=code[:code.index("fn main()")].replace("crate::selection::","self::selection::")
+    code+="pub fn scan(symbols:&str)->Result<()> { let f=[0u8;103]; let parts=[\"\";5]; "+make+" verify(&ctx,symbols) }"
+    (work/"rust_probe.rs").write_text(code)
     (work/"bench.rs").write_bytes(Path("oracle/bench.rs").read_bytes())
-    run("rustc","--edition=2021","-O","bench.rs","-L",".","-lstatic=link","-o","bench")
+    run("rustc","--edition=2021","-Awarnings","-O","bench.rs","-L",".","-lstatic=link","-o","bench")
     mac=sys.platform=="darwin"
     p=subprocess.run(["/usr/bin/time","-l" if mac else "-v","./bench"],cwd=work,capture_output=True,text=True,check=True)
     peak=int(re.search(r"(\d+)\s+maximum resident" if mac else r"Maximum resident set size \(kbytes\): (\d+)",p.stderr)[1])
