@@ -1,0 +1,4 @@
+line	was	became	reason
+53	<	<=	A bare iOS prefix has no digits. Parsing its empty suffix yields zero and excludes it.
+59	>=	>	A dash at offset zero has no preceding digits. Such a runtime already failed the major version check.
+59	<	<=	The second search begins strictly after the first dash and returns an absolute offset or -1. Zero cannot occur.

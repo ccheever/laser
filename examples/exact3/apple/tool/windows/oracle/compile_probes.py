@@ -48,6 +48,10 @@ mod motion {
     code+=between(scroll,'fn compile_real_session_probe','#[test]')
     code+='#[test] fn compile_scroll_fixtures() {\n'+between(scroll,'    let tmp = tempfile::tempdir().expect("tempdir");\n    let prod_host','    let sim = EphemeralSimulator')
     code+='assert!(prod_bin.is_file() && broken_bin.is_file());\n} }\n'
+    original=between(code,'    let broken_src = host_src.replacen(', '    assert_ne!(')
+    code=code.replace(original,'    let broken_src=include_str!(concat!(env!("WINDOWS_WORK"),"/host-fixtures/edge/BrokenScrollEdgeHost.swift"));\n')
+    code=code.replace(r'app_src.replacen("@main\n", "", 1)','include_bytes!(concat!(env!("WINDOWS_WORK"),"/host-fixtures/edge/AppNoMain.swift"))')
+    assert '.replacen(' not in code
     assert 'simctl' not in code and 'Simulator::' not in code
     target=tests/'windows_compile.rs'
     assert not target.exists()

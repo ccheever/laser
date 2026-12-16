@@ -155,6 +155,8 @@ def main():
     report['mutations']=counts(k)
     from probecheck import check as motion_fixtures
     report['motion_fixtures']=motion_fixtures(run,1000000)
+    from hostcheck import check as host_fixtures
+    report['host_fixtures']={'edge':host_fixtures(run,'edge',1000000)}
     report['rung2']=True
     if 'verify' in sys.argv:
         (work/'verified.json').write_text(json.dumps(report,indent=2)+'\n')
