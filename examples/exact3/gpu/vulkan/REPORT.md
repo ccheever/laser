@@ -74,8 +74,8 @@ sentinel check guard the output end.
 files and 15,880 distinct lines. Waiting lists overlap. The original
 inventory is 2a09c6093. Each [checkpoint](shared/checkpoints.tsv) records
 one publication and a joined check. The modules expose 30 records and
-100 functions. The production library imports native_result, provider,
-context and adapter from that set. The first two have a complete consumer.
+100 functions. The production build includes all 30 modules. Callers use
+native_result, provider, context and adapter. The first two have a complete consumer.
 [NEEDS.md](NEEDS.md) tracks seven dependency areas. The device texture
 descriptors have landed. Handles, shader keys, command writing and binding
 rows now cover parts of three other requests. The new device tests check
@@ -139,8 +139,8 @@ stage and the full command passed their unchanged controls.
 Compiler 3214567e corresponds to Update 7. Base 006's active radix
 formatter matches 007 byte for byte. The [core build](evidence.json)
 had 197 of 273 sites approved by Lean and the worker run had 622 of
-701. The joined library had 1,928 of 2,493 approved on both targets.
-That leaves 565 unapproved sites. The compiler separately reported 564
+701. The joined library had 1,990 of 2,585 approved on both targets.
+That leaves 595 unapproved sites. The compiler separately reported 594
 emitted checks. The result renderer had 192 of 213 approved and the
 shared test consumer had 147 of 187 on Wasm. The separate imported
 array and device checks had 390 of 427 and 528 of 662 respectively on
@@ -266,7 +266,7 @@ when the group runner parsed the targeted runner's `--staged` argument.
     AssertionError
 
 Loading the group runner only for standalone staging fixed the failure.
-The instance lifecycle is 6994c55aea. The final `./check.sh` passed in
+The instance lifecycle is 6994c55aea. That `./check.sh` passed in
 4 minutes 4 seconds across all 15 groups, the joined native and Wasm
 builds, shared contracts, targeted checks and linked archive. A separate
 scratch build reproduced the joined source digest and Lean counts.
@@ -274,10 +274,47 @@ All four mutation runner tests and 15 unmodified fast baselines passed.
 With new fault executions disabled, the unchanged inputs reproduced
 all 64 saved campaign results and 54 targeted verdicts.
 
-The latest `npm run check` passed on the first try in 33.33 seconds,
+The accompanying `npm run check` passed on the first try in 33.33 seconds,
 including 22 cap tests, issue formatting and 2,371 references across
 66,393 files and 337 LLP documents, with zero errors or unchecked
 references. A separate audit verified 120 path assignments, aggregate
 and per-group evidence, 30 published module hashes, campaign counts,
 linked and Wasm totals and 294 local links. The lane's BLOCKERS.md
 contains individual file limits and reproduction commands.
+
+## Fleet build
+
+At aa4e82d684 the coordinator's `./check.sh build` stopped in the core
+runner with the following output.
+
+    use check, record, test, mutations, integration or bench
+
+The first two attempts to include all 30 modules encountered these
+compiler diagnostics.
+
+    vulkan.lsrk: K line 1: [LSR0202] unused import `gv_native_outcome` from module `native_result` (Go/Roc hygiene rule)
+    error: vulkan.gv_compile_turn_find: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+
+Commit 1e484cc2b2 builds the shared bodies as a sibling of the production
+root. All 15 manifests, 34 group sources, 30 published modules, the frozen
+schema and the vendor providers enter the same graph on each target.
+The full check uses that graph too. The build-only path bypasses the Rust
+inventory, test generation and execution, and all mutation work.
+
+A clean local clone of port/exact3 at aa4e82d684 fast-forwarded to
+1e484cc2b2 passed in 5.08 seconds with empty caches. The original
+integration sources with only the three changed scripts passed in
+3.76 seconds. Both runs executed exactly two Laser builds with Lean.
+Neither needed the Rust tree or changed tracked files. Nine deliberately
+broken builds failed as expected. See [the build trials](research.md#production-build-without-test-inputs).
+
+The full `./check.sh` passed in 5 minutes 13 seconds. The cold build
+and full check produced byte-identical native archives and Wasm modules,
+and matching digests for all three staged K files. The root C and Rust
+bindings matched the previous build after removing the generated command
+comment. The previous mutation inputs were unchanged. The audit checked
+1,740 tests per build, 12,009 linked calls, 10,471 adapter comparisons
+per target and 295 local links. The repository's `npm run check` passed
+in 35.73 seconds with 22 of 22 cap tests, valid issues and 2,371
+references across 337 LLP documents and 66,393 files. There were zero
+errors and zero unchecked references.

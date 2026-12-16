@@ -350,9 +350,9 @@ GvError, gave the expected 658 leaf values per populated row set on
 all four arms. Both explicit targets approved 390 of 427 sites. This
 tests type interchange and adds no Rust coverage.
 
-The joined native and wasm32 libraries both approved 1,928 of 2,493
-sites. There are 565 unapproved sites and 564 emitted checks in the
-compiler output. The two counters have different meanings. The original
+The joined native and wasm32 builds including all 30 shared modules
+both approved 1,990 of 2,585 sites. There are 595 unapproved sites and
+594 emitted checks in the compiler output. The two counters have different meanings. The original
 core and worker results remain 197/273 and 622/701. Unchanged mutation
 campaigns retain their original pin and hashes. The twelve added campaigns
 on 3214567e rejected 475 of 480 changes with five proved equivalent by
@@ -457,3 +457,35 @@ run stopped in oracle/group.py because an early import parsed the
 targeted runner's --staged flag. Only standalone generation needs that
 import. The corrected path uses the existing group output and verifies
 all 39 entries without rerunning their mutations.
+
+## Production build without test inputs
+
+At aa4e82d684 the command `./check.sh build` fell through to the core
+runner. Commit 1e484cc2b2 gives it the same production builder used by
+the full check. It bypasses inventory against the Rust checkout, schema
+test generation, group checks, mutations, Rust bridges and Node replays.
+
+The earlier graph reached only four of the 30 published modules. Adding
+every public name to its imports failed the unused-import check. Joining
+the unused modules directly into the root made their arena parameters
+part of the Wasm export surface. The working graph combines the 30
+bodies in a single sibling and imports only the names used in production.
+It retains the original record definitions and the root ABI. This adds
+92 Lean sites and 62 approvals to the earlier 1,928 of 2,493 on both
+targets. A build alone earns no additional Rust coverage.
+
+A local clone of the integration branch advanced from aa4e82d684 to
+1e484cc2b2 by fast-forward. With empty output and cache directories the
+build took 5.08 seconds on Darwin arm64. The original aa4e82d684 K and
+manifests with just the three updated scripts took 3.76 seconds and
+approved 1,527 of 1,869 sites on each target. In both runs the lane and
+Rust tree variables were unset. A command recorder accepted only two
+Laser release builds with Lean. It would refuse Cargo, rustc, Node and
+Laser tests. No tracked output changed.
+
+Separate negative checks forced a compiler failure on each target,
+suppressed each output in turn with stale files present, and suppressed
+the Wasm Lean report. All five failed as required. Four further checks
+removed a manifest entry, broke a shared module listing and introduced
+syntax errors into the unused objects module and the readings group
+separately. All four failed before reporting success.

@@ -334,24 +334,9 @@
   },
   "joined": {
     "wasm_lean": [
-      1928,
-      2493
+      1990,
+      2585
     ],
-    "wasm_results": 785,
-    "wasm_runtime": 1224,
-    "wasm_requests": {
-      "submit": 727,
-      "rules": 1050,
-      "lifetime": 1590,
-      "probe": 733,
-      "model": 173,
-      "audit": 1105,
-      "note": 1280,
-      "device": 657,
-      "instance": 472,
-      "bootstrap": 558,
-      "dispatch": 117
-    },
     "shared": {
       "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
       "context": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
@@ -444,6 +429,26 @@
       "manifest/hash",
       "device/types"
     ],
+    "approved": 1990,
+    "sites": 2585,
+    "sha256": "2811b5a0aad7a178c22d6689baa9f56cfb97df02bda535c6287153b2fd513553",
+    "interfaces_sha256": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
+    "schema_sha256": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+    "wasm_results": 785,
+    "wasm_runtime": 1224,
+    "wasm_requests": {
+      "submit": 727,
+      "rules": 1050,
+      "lifetime": 1590,
+      "probe": 733,
+      "model": 173,
+      "audit": 1105,
+      "note": 1280,
+      "device": 657,
+      "instance": 472,
+      "bootstrap": 558,
+      "dispatch": 117
+    },
     "schema": {
       "records": 64,
       "fields": 407,
@@ -454,9 +459,6 @@
         "pilot"
       ]
     },
-    "approved": 1928,
-    "sites": 2493,
-    "sha256": "559d705a875cec9d645b20151786a087ee7c0e5e385ef2248f9188e7a5638834",
     "archive_tests": {
       "threads": 12,
       "android": {
@@ -563,7 +565,7 @@
     },
     {
       "directory": ".",
-      "command": "$LASER build $JOIN/vulkan.lsrk --lean --release --emit-abi $JOIN/abi --static-lib $JOIN/libvulkan.a",
+      "command": "$LASER build $JOIN/vulkan.lsrk --target=native64 --release --lean --emit-abi $JOIN/abi --static-lib $JOIN/libvulkan.a",
       "exit": 0
     },
     {

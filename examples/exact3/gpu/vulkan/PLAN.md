@@ -204,6 +204,20 @@ for use across modules. A sibling's ABI is emitted in its own bindings.
 The combined harness retains one root binding for its callers. See [the publication record](shared/checkpoints.tsv) for
 the per-module native and wasm32 checks.
 
+Run `./check.sh build` for the fleet's joined build. Both native64 and
+wasm32 compile the same production graph with `--release --lean`.
+The graph consists of the frozen `shared.lsrk` schema, a sibling
+`interfaces.lsrk` containing the 30 published modules in SEAMS.tsv order
+and the `vulkan.lsrk` root. The root brings in just the names it uses.
+Putting public arena helpers in the root would expose them as unsupported
+Wasm exports. Each published file remains independently importable by
+groups. The join occurs only under `$CARGO_TARGET_DIR/vulkan_join`.
+
+The build reads GROUPS.tsv and each group's join.txt in order. An
+empty manifest explicitly marks a group with no production K. A missing
+manifest or an omitted production source fails the build. The same
+compiler path supplies the full check's archive and Wasm replays.
+
 Run ./check.sh joined to check the shared rows and assemble the production
 archive without invoking each group's oracle. The default ./check.sh
 runs core and each landed group's check in ledger order, then builds

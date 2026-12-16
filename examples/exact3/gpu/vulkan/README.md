@@ -17,9 +17,10 @@ have value semantics, and debug-only counters stay conditional.
 waiting files. See [EXPORTS.md](EXPORTS.md) for stable names,
 [LEAD-NOTES.md](LEAD-NOTES.md) for the affected files by group and
 [NEEDS.md](NEEDS.md) for missing upstream interfaces. All 30 modules
-run in a shared consumer. The joined production library imports
-native_result, provider, context and adapter. The first two have a
-complete file using them. The other two support partial paths. Publication
+run in a shared consumer. The joined production library builds all 30
+together as one sibling module. Production callers use native_result,
+provider, context and adapter. The first two have a complete file using
+them. The other two support partial paths. Publication
 alone earns no file credit. The [adapter ABI](adapter/README.md) describes
 the request sequence, borrowed storage, numeric fields and release order.
 The [aggregate](combined-evidence.json) records the original group checks
@@ -96,15 +97,22 @@ operation and return a completion as specified in the plan.
 
 ## Reproduce
 
-Use the environment's LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
+Run `./check.sh build` for the production K graph alone. Set `LASER`,
+`LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` and use
+Python 3.10 or newer. Both release builds run Lean. The native archive
+`libvulkan.a`, bindings in `abi/`, `vulkan.wasm` and logs go under
+`$CARGO_TARGET_DIR/vulkan_join/`. This mode needs no Rust tree, Cargo,
+Node.js, test vectors or prebuilt group artifacts.
+
+For the full check also set EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
 the pinned Exact3 copy if the environment does not already provide its
-location. Use Python 3.10 or newer, Cargo with the offline registry,
+location. Use Cargo with the offline registry,
 kmutate, Node.js with WebAssembly and the native toolchain. On macOS the check prefers an installed
 SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 
 | Command | Scope |
 |---|---|
+| ./check.sh build | Compile all production K for native64 and wasm32 with Lean. Run no tests or Rust builds. |
 | ./check.sh | Run all landed checkers, validate group ledgers, test the shared records, link the combined archive and write combined-evidence.json plus lead evidence. |
 | ./check.sh joined or ./check.sh seams | Check the schema, ledgers and joined native and wasm32 library. Run all shared module tests and the joined Wasm result oracle. |
 | ./check.sh rows | Check 94 editable Vulkan record imports and two device integrations on all four builds. |
