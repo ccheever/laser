@@ -58,10 +58,12 @@ pub fn cli_fs_route(s: Slice[u8]) -> u32:
 	var baseline: u32=0
 	var object=false
 	while true:
+		let previous=cursor[0]
 		let depth=cursor[1]
 		let tag=base_pull(s:, edit state: cursor.as_mut_slice())
 		if tag>=16: return 16
 		if tag==0: break
+		if cursor[0]<=previous: return 16
 		if depth==0: object=tag==3
 		if depth!=1 or not object: continue
 		if tag==5:

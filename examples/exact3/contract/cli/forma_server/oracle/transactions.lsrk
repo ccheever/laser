@@ -1,0 +1,74 @@
+// Pair every completion with the exact pending operation and row.
+// Mutating a publication or a retry must change a checked trace.
+fn cli_fs_trace(n: u32, ops, indices, failures: Slice[u8], final: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	s[0]=42
+	s[1]=31
+	s[5]=n
+	var result: u32=0
+	for i in 0..<ops.len:
+		if cli_fs_commit(edit state: s.as_mut_slice(),session: 42,generation: 31,sequence: i,result:)!=4: return false
+		if s[3]!=as_u32(ops[i]) or s[4]!=as_u32(indices[i]): return false
+		result=0
+		for j in 0..<failures.len:
+			if ops[i]==failures[j]: result=1
+	return cli_fs_commit(edit state: s.as_mut_slice(),session: 42,generation: 31,sequence: ops.len,result:)==final
+
+pub fn test_cli_fs_tickets() -> bool:
+	var s: FixedArray[u32,8]=fixed_new()
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 0,sequence: 0,result: 0)!=7: return false
+	s[5]=1
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 1,sequence: 0,result: 0)!=6: return false
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 1,generation: 0,sequence: 0,result: 0)!=6: return false
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 0,sequence: 1,result: 0)!=6: return false
+	if cli_fs_commit(edit state: s.as_mut_slice().take_mut(7),session: 0,generation: 0,sequence: 0,result: 0)!=7: return false
+	s[2]=0xffffffff
+	s[3]=9
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 0,sequence: 0xffffffff,result: 0)!=7: return false
+	s[2]=1
+	s[3]=0
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 0,sequence: 1,result: 0)!=7: return false
+	s[3]=23
+	if cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 0,sequence: 1,result: 0)!=7: return false
+	s[3]=1
+	return cli_fs_commit(edit state: s.as_mut_slice(),session: 0,generation: 0,sequence: 1,result: 0)==7
+
+pub fn test_cli_fs_recovery() -> bool:
+	var a: FixedArray[u8,3]=fixed_new()
+	if cli_fs_recover(tmp: b"",target: b"",edit actions: a.as_mut_slice())!=0: return false
+	if cli_fs_recover(tmp: b"\x00\x01\x01",target: b"\x02\x01\x02",edit actions: a.as_mut_slice())!=0: return false
+	if a[0]!=0 or a[1]!=1 or a[2]!=1: return false
+	if cli_fs_recover(tmp: b"\x01\x01",target: b"\x01\x00",edit actions: a.as_mut_slice())!=1: return false
+	if a[0]!=1 or a[1]!=2: return false
+	if cli_fs_recover(tmp: b"\x00\x01",target: b"\x02\x00",edit actions: a.as_mut_slice())!=2: return false
+	if cli_fs_recover(tmp: b"\x02",target: b"\x01",edit actions: a.as_mut_slice())!=3: return false
+	if cli_fs_recover(tmp: b"\x00",target: b"\x01",edit actions: a.as_mut_slice())!=4: return false
+	if cli_fs_recover(tmp: b"\x00",target: b"",edit actions: a.as_mut_slice())!=5: return false
+	return cli_fs_recover(tmp: b"\x00",target: b"\x01",edit actions: a.as_mut_slice().take_mut(0))==5
+
+pub fn test_cli_fs_issued() -> bool:
+	facets fuel
+	var ids: FixedArray[u64,256]=fixed_new()
+	if cli_fs_issued(edit order: ids.as_mut_slice(), count: 0,id: 0,remove: false)!=-2: return false
+	if cli_fs_issued(edit order: ids.as_mut_slice().take_mut(255), count: 0,id: 1,remove: false)!=-2: return false
+	if cli_fs_issued(edit order: ids.as_mut_slice(), count: 257,id: 1,remove: false)!=-2: return false
+	if cli_fs_issued(edit order: ids.as_mut_slice(), count: 0,id: 1,remove: true)!=-1: return false
+	for i in 0..<256:
+		if cli_fs_issued(edit order: ids.as_mut_slice(),count: i,id: as_u64(i)+1,remove: false)!=as_i64(i): return false
+	if cli_fs_issued(edit order: ids.as_mut_slice(),count: 256,id: 256,remove: false)!=-2: return false
+	if cli_fs_issued(edit order: ids.as_mut_slice(),count: 256,id: 257,remove: false)!=0: return false
+	for i in 0..<256:
+		if ids[i]!=as_u64(i)+2: return false
+	if cli_fs_issued(edit order: ids.as_mut_slice(),count: 256,id: 3,remove: true)!=1: return false
+	if ids[0]!=2 or ids[1]!=4 or ids[254]!=257 or ids[255]!=0: return false
+	return cli_fs_issued(edit order: ids.as_mut_slice(),count: 255,id: 257,remove: true)==254 and ids[254]==0
+
+pub fn test_cli_fs_known() -> bool:
+	if cli_forma_known(known: false,hit: true,reuse: true)!=0: return false
+	if cli_forma_known(known: true,hit: true,reuse: true)!=1: return false
+	if cli_forma_known(known: true,hit: false,reuse: true)!=2: return false
+	if cli_forma_known(known: true,hit: false,reuse: false)!=3: return false
+	if cli_forma_known_under(snapshot: true,same: true,failed: true)!=2: return false
+	if cli_forma_known_under(snapshot: false,same: true,failed: false)!=1: return false
+	return cli_forma_known_under(snapshot: true,same: false,failed: true)==0

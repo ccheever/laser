@@ -4,6 +4,7 @@ include!("original.rs");
 include!("packet.rs");
 
 fn more() {
+    transactions();
     // Resolve the manifest path through the linked, unmodified library.
     let dir = std::env::current_dir().unwrap().join("fixture");
     std::fs::create_dir_all(&dir).unwrap();
@@ -20,6 +21,7 @@ fn more() {
         "{".to_owned(),r#"{"method":"hello","method":null}"#.to_owned(),
         r#"{"method":"hello","method":"\u0075ses","nested":{"method":"undo"}}"#.to_owned(),
         r#"{"method":"import-plan","marks":[]}"#.to_owned(),
+        r#"{"method":"import-plan","marks":[],"source":null,"baseline":null,"sources":null}"#.to_owned(),
         r#"{"method":"import-plan","marks":[],"source":"no"}"#.to_owned(),
         r#"{"method":"import-plan","marks":[],"sources":[]}"#.to_owned(),
         r#"{"method":"import-plan","marks":[],"baseline":1}"#.to_owned()];
@@ -43,7 +45,7 @@ fn more() {
         vec!["eval","--mode","dark-style=dim","fixture"],vec!["eval","fixture","--mode","dark-style=dim"],
         vec!["fmt","--check","fixture"],vec!["fmt","fixture"],vec!["ir","fixture"],vec!["ir","fixture","-o","a.json"],
         vec!["ir","fixture","--mode","a"],vec!["fmt","--check","--check","fixture"],vec!["check","x","y"],
-        vec!["unknown","x"],vec!["check","-h","x"],vec!["check","--mode"],vec!["serve"],vec!["serve","fixture","--stdio"],
+        vec!["unknown","x"],vec!["check","-h","x"],vec!["check","--mode"],vec!["fmt","--check"],vec!["ir","-o","out"],vec!["eval","--mode","a=b"],vec!["serve"],vec!["serve","fixture","--stdio"],
         vec!["serve","--stdio","fixture"],vec!["import-plan"],vec!["import","css"],vec!["import"],vec!["gen"],vec!["export"]] {
         let output=std::process::Command::new(std::env::var_os("CONTRACT").unwrap())
             .arg("forma").args(&args).output().unwrap();
@@ -64,5 +66,39 @@ fn more() {
             }
         };
         println!("argv {} {status} {path} {flag}",hex(&packet(0,0,&args)));
+    }
+}
+
+fn transactions() {
+    use std::collections::BTreeMap;
+    let mut seed=587u32;
+    let mut pick=|| { seed=seed.wrapping_mul(1664525).wrapping_add(1013904223); seed>>30 };
+    for _ in 0..32 {
+        let snap=vec![("b".to_owned(),"", "B".to_owned()),("a".to_owned(),"","A".to_owned())];
+        let mut ops=Vec::new();
+        let mut seen=BTreeMap::new();
+        let mut requires=BTreeMap::new();
+        for (file,d) in [("a","A"),("b","B"),("c","C")] {
+            if pick()!=0 {ops.push((file.to_owned(),()));}
+            if pick()<2 {seen.insert(file.to_string(),if pick()==1 {"0"} else {d}.to_string());}
+            if pick()<3 {requires.insert(file.to_string(),if pick()==1 {"0"} else {d}.to_string());}
+        }
+        let contract_ops:Vec<(String,())>=vec![];
+        let write=pick()<2;
+        let stale:Vec<&String>=include!("stale_expr.rs");
+        let mut fields=snap.iter().flat_map(|(p,_,d)|[p.as_str(),d.as_str()]).collect::<Vec<_>>();
+        fields.extend(ops.iter().map(|(p,_)|p.as_str()));
+        fields.extend(seen.iter().chain(requires.iter()).flat_map(|(f,d)|[f.as_str(),d.as_str()]));
+        let data=packet(snap.len(),ops.len(),&fields);
+        let result=stale.iter().map(|n|n.as_str()).collect::<String>();
+        println!("stale {} {} {write} {result}",hex(&data),seen.len());
+    }
+    for rows in [vec![],vec![["old","new","a.forma","forma-1.tmp"]],
+        vec![["", "x", "a\n\"☃", "t"],["1","x","b","t2"]]] {
+        let fields=rows.iter().flatten().copied().collect::<Vec<_>>();
+        let json=serde_json::json!({"renames":rows.iter().map(|r|serde_json::json!({
+            "tmp":r[3],"file":r[2],"digest":r[1],"before":r[0]
+        })).collect::<Vec<_>>()});
+        println!("journal {} {}",hex(&packet(0,0,&fields)),hex(json.to_string().as_bytes()));
     }
 }

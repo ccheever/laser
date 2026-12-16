@@ -8,8 +8,14 @@
       {
         "command": "$LASER build server.lsrk --release --lean --emit-abi abi --static-lib libserver.a",
         "exit": 0,
-        "approved": 866,
-        "residual": 475
+        "approved": 982,
+        "residual": 536
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32",
+        "exit": 0,
+        "approved": 1950,
+        "residual": 536
       }
     ],
     "2": [
@@ -33,11 +39,16 @@
       {
         "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 134
+        "passed": 178
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.mjs 178",
+        "exit": 0
       }
     ],
     "3": []
   },
   "base_snapshot": "007",
-  "vectors": 134
+  "vectors": 173,
+  "wasm": 178
 }

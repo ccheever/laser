@@ -5,3 +5,6 @@ vendor/forma_emit/arguments.lsrk
 framing.lsrk
 command.lsrk
 protocol.lsrk
+journal.lsrk
+revisions.lsrk
+admission.lsrk

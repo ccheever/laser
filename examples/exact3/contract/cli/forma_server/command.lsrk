@@ -19,7 +19,8 @@ pub fn cli_forma_run(s: Slice[u8], edit ids: Slice[u32]) -> u32:
 		return 5
 	if cli_fs_arg(s:, i: 0, want: b"import-plan"): return 6
 	if cli_fs_arg(s:, i: 0, want: b"import"):
-		if n>1 and cli_fs_arg(s:, i: 1, want: b"css"): return 7
+		if n==1: return 8
+		if cli_fs_arg(s:, i: 1, want: b"css"): return 7
 		return 8
 	if cli_fs_arg(s:, i: 0, want: b"gen"): return 9
 	if cli_fs_arg(s:, i: 0, want: b"export"): return 10

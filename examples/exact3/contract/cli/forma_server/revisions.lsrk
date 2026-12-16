@@ -1,0 +1,90 @@
+// Packet layout is (snapshot count, edited path count), then snapshot
+// path/digest pairs, edited paths, seen pairs and required pairs. Counts
+// of seen fields follow in a separate argument. Required pairs arrive
+// in the producer's BTreeMap order. Preserve duplicates across the two
+// passes when an edited file is also a stale prerequisite.
+fn cli_fs_find(s: Slice[u8], begin, end, key: u32) -> u32:
+	facets fuel
+	var i=begin
+	while i<end:
+		if cli_fe_same(s:,a: i,b: key): return i
+		i+=2
+	return end
+
+@export_abi
+pub fn cli_fs_stale(s: Slice[u8], seen: u32, write: bool, edit stale: Slice[u32]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s): return -2
+	let n=s.read_u32_le(0)
+	let snapshots=s.read_u32_le(4)
+	let edits=s.read_u32_le(8)
+	if snapshots>n/2: return -2
+	let stop=snapshots*2
+	if edits>n-stop: return -2
+	let start=stop+edits
+	if seen>(n-start)/2 or (n-start)%2!=0: return -2
+	let needed=start+2*seen
+	var p: u32=0
+	for j in 0..<snapshots:
+		let i=j*2
+		var touched=false
+		for k in stop..<start:
+			if cli_fe_same(s:,a: i,b: k):
+				touched=true
+				break
+		if not touched: continue
+		let at=cli_fs_find(s:,begin: start,end: n,key: i)
+		if at==n:
+			if not write: continue
+		else if cli_fe_same(s:,a: i+1,b: at+1): continue
+		if p==stale.len: return -1
+		stale[p]=i
+		p+=1
+	var k=needed
+	while k<n:
+		let at=cli_fs_find(s:,begin: 0,end: stop,key: k)
+		if at==stop or not cli_fe_same(s:,a: at+1,b: k+1):
+			if p==stale.len: return -1
+			stale[p]=k
+			p+=1
+		k+=2
+	return as_i64(p)
+
+// Sessions lend opaque issued rows. The queue owns their order. Return
+// the evicted slot, or the slot for a new hold. A successful undo removes
+// its prior hold after issuing the new one, including on a full queue.
+@export_abi
+pub fn cli_fs_issued(edit order: Slice[u64], count: u32, id: u64, remove: bool) -> i64:
+	if order.len!=256 or count>256 or id==0: return -2
+	var at=count
+	for i in 0..<count:
+		if order[i]==id:
+			at=i
+			break
+	if remove:
+		if at==count: return -1
+		for i in at+1..<count:
+			order[i-1]=order[i]
+		order[count-1]=0
+		return as_i64(at)
+	if at!=count: return -2
+	if count==256:
+		for i in 1..<256:
+			order[i-1]=order[i]
+		order[255]=id
+		return 0
+	order[count]=id
+	return as_i64(count)
+
+@export_abi
+pub fn cli_forma_known_under(snapshot: bool, same: bool, failed: bool) -> u32:
+	if snapshot and same: return 2
+	if failed: return 0
+	return 1
+
+@export_abi
+pub fn cli_forma_known(known, hit, reuse: bool) -> u32:
+	if not known: return 0
+	if hit: return 1
+	if reuse: return 2
+	return 3

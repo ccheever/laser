@@ -20,6 +20,8 @@ def tools(rust,work,report):
     report['rungs']['2'].append(dict(command=' '.join(cmd),exit=0,linked=['contract','sha2','serde_json']))
     (work/'link.rsp').write_text('\n'.join(args)+'\n')
     src=(rust/'src/forma_serve.rs').read_text()
+    stale=src.split('let stale: Vec<&String> = ',1)[1].split('.collect();',1)[0]+'.collect()'
+    (work/'stale_expr.rs').write_text(stale)
     importer=(rust/'src/forma_import.rs').read_text()
     design=(rust/'tests/it/forma_cli.rs').read_text()
     def item(s,prefix):
@@ -44,4 +46,25 @@ def replay(i,row,lit):
         v+=['var ids: FixedArray[u32,2]=fixed_new()',
             f'if cli_forma_run(s: {data}, edit ids: ids.as_mut_slice())!={tag}: return false',
             f'return ids[0]=={ids[0]} and ids[1]=={ids[1]}']
+    if kind=='stale':
+        import struct
+        packet=bytes.fromhex(x)
+        n,count,edits=struct.unpack_from('<III',packet)
+        ends=[12+4*n]+list(struct.unpack_from('<'+'I'*n,packet,12))
+        fields=[packet[a:b].decode() for a,b in zip(ends,ends[1:])]
+        assert len(fields)==n
+        write,result=ids
+        v+=['var rows: FixedArray[u32,5]=fixed_new()',
+            f'if cli_fs_stale(s: {data}, seen: {tag}, write: {write}, edit stale: rows.as_mut_slice())!={len(result)}: return false']
+        for j,c in enumerate(result):
+            indices=[str(i) for i,f in enumerate(fields) if f==c]
+            v+=['if '+' and '.join('rows[%d]!='%j+t for t in indices)+': return false']
+        v+=['return true']
+    if kind=='journal':
+        ans=bytes.fromhex(tag)
+        n=len(ans)
+        v+=[f'var dst: FixedArray[u8,{n}]=fixed_new()',
+            f'if cli_fs_journal(s: {data},edit dst: dst.as_mut_slice().take_mut({n-1}))!=-1: return false',
+            f'if cli_fs_journal(s: {data},edit dst: dst.as_mut_slice())!={n}: return false',
+            f'return dst.as_slice().eq_at(0,{lit(ans)})']
     return '\n\t'.join(v)

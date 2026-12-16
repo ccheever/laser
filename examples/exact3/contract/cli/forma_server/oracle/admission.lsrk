@@ -1,0 +1,53 @@
+fn cli_fs_ad_trace(app, overlay: bool, packages, expected: Slice[u8], fault, final: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	s[2]=packages.len
+	var status: u32=0
+	for i in 0..<expected.len:
+		let op=cli_forma_admission_with_overlay(edit state: s.as_mut_slice(),app:,overlay:,packages:,result: status)
+		if op!=as_u32(expected[i]) or s[0]!=op: return false
+		status=0
+		if op==fault: status=1
+	return cli_forma_admission_with_overlay(edit state: s.as_mut_slice(),app:,overlay:,packages:,result: status)==final
+
+pub fn test_cli_fs_admission() -> bool:
+	facets fuel
+	if cli_forma_admission(params: false,failed: false,packages: false): return false
+	if not cli_forma_admission(params: true,failed: false,packages: false): return false
+	if not cli_forma_admission(params: false,failed: true,packages: false): return false
+	if not cli_forma_admission(params: false,failed: false,packages: true): return false
+	if not cli_fs_ad_trace(app: true,overlay: true,packages: b"",expected: b"\x0a\x0b",fault: 0,final: 13): return false
+	if not cli_fs_ad_trace(app: true,overlay: false,packages: b"",expected: b"\x0b",fault: 0,final: 13): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"",expected: b"\x01\x02\x03\x04\x0b\x0c",fault: 1,final: 13): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"",expected: b"\x01\x02\x0c",fault: 2,final: 14): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"",expected: b"\x01\x02\x03\x0c",fault: 3,final: 14): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"",expected: b"\x01\x02\x03\x04\x0c",fault: 4,final: 14): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"\x00\x01",expected: b"\x01\x02\x03\x04\x06\x07\x08\x09\x05\x08\x09\x0b\x0c",fault: 0,final: 13): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"\x01",expected: b"\x01\x02\x03\x04\x05\x0b\x0c",fault: 5,final: 13): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"\x00",expected: b"\x01\x02\x03\x04\x06\x0b\x0c",fault: 6,final: 13): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"\x00",expected: b"\x01\x02\x03\x04\x06\x07\x0c",fault: 7,final: 14): return false
+	if not cli_fs_ad_trace(app: false,overlay: false,packages: b"\x01",expected: b"\x01\x02\x03\x04\x05\x08\x0c",fault: 8,final: 14): return false
+	return cli_fs_ad_trace(app: false,overlay: false,packages: b"\x01",expected: b"\x01\x02\x03\x04\x05\x08\x09\x0c",fault: 9,final: 14)
+
+pub fn test_cli_fs_svg() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,28]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	for i in 0..<4:
+		rows[7*i+1]=1
+		rows[7*i+3]=1
+	rows[0]=1
+	rows[9]=1
+	rows[16]=1
+	rows[20]=1
+	if cli_forma_svgs(data: b"ab",spans: rows.as_slice(),edit ids: ids.as_mut_slice())!=-1: return false
+	rows[23]=1
+	if cli_forma_svgs(data: b"ab",spans: rows.as_slice(),edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=1 or ids[1]!=2 or ids[2]!=0: return false
+	if cli_forma_svgs(data: b"ab",spans: rows.as_slice().take(27),edit ids: ids.as_mut_slice())!=-2: return false
+	if cli_forma_svgs(data: b"a\xff",spans: rows.as_slice(),edit ids: ids.as_mut_slice())!=-2: return false
+	rows[3]=3
+	if cli_forma_svgs(data: b"ab",spans: rows.as_slice(),edit ids: ids.as_mut_slice())!=-2: return false
+	rows[3]=1
+	rows[6]=2
+	return cli_forma_svgs(data: b"ab",spans: rows.as_slice(),edit ids: ids.as_mut_slice())==-2
