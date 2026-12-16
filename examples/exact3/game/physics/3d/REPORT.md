@@ -679,3 +679,10 @@ Wasm refused 4 invalid inputs. Coverage stays unchanged.
 The direct module passed 3 tests on all three arms. Both
 release targets approved 16 sites and retained 0.
 Wasm refused 2 invalid inputs. Coverage stays unchanged.
+
+## Derived.adjacent publication
+
+`shared/adjacent.lsrk` serves 4 paths (3,248 overlapping lines).
+The direct module passed 3 tests on all three arms. Both
+release targets approved 12 sites and retained 0.
+Wasm refused 2 invalid inputs. Coverage stays unchanged.

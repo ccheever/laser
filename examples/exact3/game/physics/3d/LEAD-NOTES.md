@@ -643,3 +643,32 @@ cursor.
 In `src/step.rs` (1,063), feed returned ids to the frontier
 predicate and apply its mark check at that revision. Captured
 World state must still come from the caller.
+
+## Derived.adjacent
+
+Import `P3IncidentRow` and its operations from
+`shared/adjacent.lsrk`. The outer directory is indexed by physical
+slot, while the inner sorted row retains full endpoint identities.
+
+### broad
+
+In `src/broadphase.rs` (1,092), use `p3_incident_row` and
+`p3_incident_edit` for both endpoint lists. Skip allocation for a
+missing delete. Use `p3_incident_find` to compare the saved pair
+with the expected liveness.
+
+### drift
+
+In `src/ccd.rs` (740), enumerate the ordered list for each
+incident body before expanding the new path.
+
+### commit
+
+In `src/commit.rs` (353), apply both endpoint edits to the staged
+snapshot. The previous publication must survive a refusal on
+either end.
+
+### step
+
+In `src/step.rs` (1,063), enumerate retained rows in order and
+check both generations before using the subshape ordinals.

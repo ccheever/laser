@@ -206,3 +206,18 @@ is a count. A full output that needed another write returns
 |---|---|
 | `p3_hit_id(other, slot, edit ids)` | Require a cursor within or at the end of the id loan. Emit the leaf id in traversal order. |
 | `p3_hit_pair(id, other, moved, kept, bound, edit pairs)` | Require room for the existing pairs. Ignore self hits and smaller moved peers. Append pairs in source order up to and including the one that crosses the bound. |
+
+## Incidence lists
+
+Import `P3IncidentRow` from `shared/adjacent.lsrk`. Each arena
+holds one index's entries in sorted order. For these comparisons,
+use the provider's EntityKey convention with index in the upper
+word and generation in the lower. Each entry retains both parts.
+
+| Operation | Contract |
+|---|---|
+| `p3_incident_row(owner, a, b, low, high)` | The owner index must name one of the two endpoints. |
+| `p3_incident_before(left, right)` | The owners must agree. Compare both full keys and then both ordinals. |
+| `p3_incident_lower(rows, row)` | Return the lower bound, including the end position. |
+| `p3_incident_find(rows, row)` | Return the first matching index or the length. |
+| `p3_incident_edit(edit rows, row, live)` | Insert once or remove the whole equal run. Roll back on allocation refusal. |
