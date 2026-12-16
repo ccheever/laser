@@ -135,6 +135,7 @@ def sample(adapter=None,skip=False):
     }
 """
             raw=raw[:left]+body+raw[right:]+"\n"+(harness/"adapter/indexed.rs").read_text()
+            raw+="\n"+(harness/"adapter/saved.rs").read_text().split("// PROJECTION")[0]
             raw=raw.replace("    fn unchanged<T:", "    pub(super) fn unchanged<T:")
             (src/"broadphase.rs").write_text(raw.replace("    fn unchanged_ancestor(", "    pub(super) fn unchanged_ancestor("))
     readers=harness/"inputs.tsv"

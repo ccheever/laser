@@ -1459,3 +1459,21 @@ cleared flag and repeats the same pair before beginning another
 revision. The survivor now fails with exit 1. Three Fields tests
 passed on all three arms and Wasm. All three invalid inputs were
 refused. Both Lean targets approved 14 sites with one residual.
+
+## Saved pairs and tree boundaries
+
+All 1,511 Broad vectors passed on the three arms, Wasm and
+native bindings. The 96 new cases exercise saved pair refresh.
+All 442 targeted mutations were rejected and 46 native bypasses
+changed results. Both Lean targets approved 3,520 sites with
+1,446 residual. The original suites passed all 11 tree, 10 refresh
+and 10 topology tests. Hulls passed four with one ignored.
+Terrain, Search and Drift verified again. Inventory passed with
+10,383 tests. Retaining live roots still requires provider support.
+
+The separate tree mutation run stopped after 60 refusals at
+`[LSR0105] integer literal 18446744073709551615 does not fit u32`.
+The replacement for the parent link needed an explicit u64 type.
+The next focused check showed that node_stop survived (`1511`).
+I added a check for 0xfffffffffffffffe, a malformed cursor that
+must be refused even though it differs from the sentinel by one.

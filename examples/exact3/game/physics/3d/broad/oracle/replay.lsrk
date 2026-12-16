@@ -272,6 +272,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==30: return p3_tb_saved(d)
 	if p3_tb_read(d:, i: 0)==29: return p3_tb_selection(d)
 	if p3_tb_read(d:, i: 0)==28: return p3_tb_unchanged(d)
 	if p3_tb_read(d:, i: 0)==27: return p3_tb_indexed(d)
@@ -1300,4 +1301,64 @@ fn p3_tb_selection(d: Slice[u8]) -> u32:
 	if size>12: return 447
 	let next=p3_tb_retry_match(d:, start: at, ids: dst.as_slice().take(size))
 	if not p3_tb_selection_live(d:, start: next): return 448
+	return 0
+
+fn p3_tb_saved_load(d: Slice[u8], n: u32, edit rows: Slice[P3SavedRow]) -> bool:
+	facets fuel
+	if n>rows.len: return false
+	for i in 0..<n:
+		let at=6+8*i
+		rows[i]=P3SavedRow(low: p3_tb_joint_key(d:, at:), high: p3_tb_joint_key(d:, at: at+2), first: p3_bt_u(d:, i: at+4), second: p3_bt_u(d:, i: at+5), phase: p3_bt_u(d:, i: at+6), live: p3_bt_u(d:, i: at+7))
+	return true
+
+fn p3_tb_saved_check(d: Slice[u8], at: u32, r: P3SavedResult, edits: Slice[P3SavedRow]) -> bool:
+	facets fuel
+	if r.status!=p3_bt_u(d:, i: at) or r.required!=d.read_u64_le(4*(at+1)): return false
+	if r.count!=p3_bt_u(d:, i: at+3) or r.count>edits.len: return false
+	if d.len!=4*(at+4+7*r.count): return false
+	for j in 0..<r.count:
+		let i=at+4+7*j
+		let row=edits[j]
+		if row.low!=p3_tb_joint_key(d:, at: i) or row.high!=p3_tb_joint_key(d:, at: i+2): return false
+		if row.first!=p3_bt_u(d:, i: i+4) or row.second!=p3_bt_u(d:, i: i+5): return false
+		if row.live!=p3_bt_u(d:, i: i+6): return false
+	return true
+
+fn p3_tb_saved_short() -> bool:
+	facets fuel
+	var src: FixedArray[P3SavedRow, 2]=fixed_new()
+	var dest: FixedArray[P3SavedRow, 1]=fixed_new()
+	let entry=P3SavedRow(low: 1, high: 2, first: 7, second: 8, phase: 0, live: 1)
+	src[0]=entry
+	src[1]=entry
+	dest[0]=entry
+	let r=p3_saved_refresh(before: false, reduced: false, limit: 1, rows: src.as_slice(), count: 2, edit edits: dest.as_mut_slice())
+	if r.status!=3 or dest[0].first!=7: return false
+	var invalid=entry
+	invalid.phase=6
+	src[0]=invalid
+	let bad=p3_saved_refresh(before: false, reduced: false, limit: 1, rows: src.as_slice(), count: 1, edit edits: dest.as_mut_slice())
+	if bad.status!=3: return false
+	src[0]=entry
+	let ok=p3_saved_refresh(before: false, reduced: false, limit: 1, rows: src.as_slice(), count: 1, edit edits: dest.as_mut_slice())
+	return ok.status==0 and ok.count==1 and dest[0].first==0xffffffff
+
+fn p3_tb_saved(d: Slice[u8]) -> u32:
+	facets fuel
+	let before=p3_bt_u(d:, i: 1)!=0
+	let reduced=p3_bt_u(d:, i: 2)!=0
+	let limit=p3_bt_u(d:, i: 3)
+	if p3_saved_scan(before:, reduced:)!=p3_bt_u(d:, i: 4): return 450
+	if not p3_tb_saved_short(): return 451
+	let count=p3_bt_u(d:, i: 5)
+	var src: FixedArray[P3SavedRow, 24]=fixed_new()
+	var dest: FixedArray[P3SavedRow, 24]=fixed_new()
+	if not p3_tb_saved_load(d:, n: count, edit rows: src.as_mut_slice()): return 452
+	let sentinel=P3SavedRow(low: 999, high: 888, first: 7, second: 8, phase: 0, live: 1)
+	for i in 0..<24: dest[i]=sentinel
+	let r=p3_saved_refresh(before:, reduced:, limit:, rows: src.as_slice(), count:, edit edits: dest.as_mut_slice())
+	if r.count>24: return 453
+	for j in r.count..<24:
+		if dest[j].low!=999 or dest[j].high!=888: return 454
+	if not p3_tb_saved_check(d:, at: 6+8*count, r:, edits: dest.as_slice()): return 455
 	return 0

@@ -714,3 +714,13 @@ The provider digest is required only for a current query of an
 accepted index. The K merge consumes the two main loans and, on
 request, a shape or retry loan. The native layer still owns the
 World iterators and lends the old and current rows.
+
+## Borrowing saved roots
+
+The local SavedView in broad/oracle/adapter/saved.rs retains the
+three provider PagedMap snapshots. It uses the provider's iter and
+changes methods and looks up changed keys in the current snapshot.
+It supplies numeric rows to broad/saved.lsrk. K chooses the passes,
+validates the rows using pc_check_saved_pair and stages all edits
+before any incidence callback. The live World and its reference
+counts remain in Rust pending the shared root loans in NEEDS.md.

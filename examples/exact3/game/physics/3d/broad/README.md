@@ -276,3 +276,16 @@ the retry list and uses its retained index for expansion. The
 merge checks capacity before writing, sorts and removes duplicates.
 The observer uses the original query and rebuild branches for
 the expected names, including duplicates and missing entities.
+
+## Saved pair refresh
+
+World lends three roots and the prior snapshot when available.
+K requests live rows, changed keys, or both. The binding supplies
+the provider iterators and the presence of each changed key.
+A reduced limit checks every surviving row even if unchanged.
+K validates live pairs in touching, metadata, baseline order before
+returning any incidence edits. Removal of a key outside the new
+slot limit is allowed. The baseline is validated but contributes
+no events. K creates the touching subshape sentinel and preserves
+both subshape ordinals on metadata events. The observer captures
+both snapshots and runs the pinned SavedPairs::refresh over them.

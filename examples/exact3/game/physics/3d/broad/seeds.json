@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "c9d5fc0a29d93fc5fd9b11d0c1fefd5f686278674f8429f013255ce057fb7c52",
+    "replay": "39a37671fd52f63eb0d9fdd0eda83dd538e0f7fd4d3f3edf76e38b72d0b064c6",
     "files": {
-      "broad/oracle/replay.lsrk": "704eca723be5c301bf2fb3f1f571c8855da024979c5bf8298c15a87b4f8a7970",
-      "broad/oracle/mutations.tsv": "d38cb6bc88d8aa1142f2d9a6e587ad633554f9f6c2a600a1e2f7c68faf03f0c7",
-      "broad/oracle/vectors.txt": "9a3f87d45e25e4573e34f9771a88c2e6b00deea77ee2e2acb38b39f31ad080f7",
+      "broad/oracle/replay.lsrk": "9f580976a6381041a462c05655cb1838ee46debc99048c0c294d037f832dac39",
+      "broad/oracle/mutations.tsv": "e740267c48413439ebd777d952395164c8a64e977cfe7d70d4aa503208cf3870",
+      "broad/oracle/vectors.txt": "b197c5fa4d7f18ede20a1250500c9e05a9bbec2c1f24c0de77f4e96300a89f15",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "0cf56005afd0335c16ba9b3a69e6cc6b8024c7f5cf4794d035453d60ae6e8567",
+  "production": "1c8a0becf6bdaae483da8ff5ae54b23c869ffb051ba86fcdb22cd277bc6e1bb4",
   "rejected": [
     "grow",
     "stale",
@@ -431,6 +431,28 @@
     "select_unique",
     "select_live",
     "select_rigid",
-    "select_collider"
+    "select_collider",
+    "saved_before",
+    "saved_reduced",
+    "saved_incremental",
+    "saved_order",
+    "saved_map",
+    "saved_available",
+    "saved_change",
+    "saved_delta",
+    "saved_complete",
+    "saved_deleted",
+    "saved_endpoints",
+    "saved_limit",
+    "saved_invalid",
+    "saved_extent",
+    "saved_baseline",
+    "saved_prior",
+    "saved_touch",
+    "saved_part",
+    "saved_feature",
+    "saved_full",
+    "saved_delivery",
+    "saved_count"
   ]
 }

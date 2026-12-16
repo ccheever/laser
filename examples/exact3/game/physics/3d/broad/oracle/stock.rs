@@ -45,3 +45,5 @@ fn apply_probe(read:&JointRead<Joint3D>,list:&mut Vec<(Entity,Joint3D)>,known:bo
         Ok(())
     })
 }
+
+type SavedProbe=SavedPairs<ManifoldMeta3D>;

@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -346,6 +346,15 @@ def install(src,skip=False):
         start=s.index(prefix+"marks\n                .entity(id)",s.index("    pub fn refresh("))+len(prefix)
         end=s.index("w.has::<Collider>(e))",start)+len("w.has::<Collider>(e))")
         s=s[:start]+"Self::live_proxy(w,&marks,id)"+s[end:]
+    saved=(adapter/"saved.rs").read_text()
+    if skip:
+        at=saved.index("{",saved.index("fn refresh("))+1
+        saved=saved[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("saved_refresh"){return Ok(());}'+saved[at:]
+        at=saved.index("{",saved.index("fn borrow_rows("))+1
+        saved=saved[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("saved_scan"){return vec![];}'+saved[at:]
+    s=s.replace("SavedPairs<ManifoldMeta3D>","SavedView").replace("SavedPairs::capture","SavedView::capture")+"\n"+saved
+    assert "SavedPairs::capture" in step.read_text()
+    step.write_text(step.read_text().replace("SavedPairs::capture","SavedView::capture"))
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

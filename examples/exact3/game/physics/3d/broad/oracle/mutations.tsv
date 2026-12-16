@@ -418,3 +418,25 @@ select_unique@selection	return p3_tree_unique(edit s: dst, n:)	return n
 select_live@selection	present and (rigid or collider)	rigid or collider
 select_rigid@selection	rigid or collider	collider
 select_collider@selection	rigid or collider	rigid
+saved_before@saved	not before: return 1	before: return 1
+saved_reduced@saved	if reduced:	if not reduced:
+saved_incremental@saved	return 2	return 1
+saved_order@saved	row.phase<phase	row.phase<=phase
+saved_map@saved	row.phase>5	row.phase>=5
+saved_available@saved	row.live>1	row.live>0
+saved_change@saved	(phase&1)!=0	(phase&1)==0
+saved_delta@saved	(scan&2)==0	(scan&1)==0
+saved_complete@saved	(scan&1)==0	(scan&2)==0
+saved_deleted@saved	if row.live!=0:	if row.live==0:
+saved_endpoints@saved	low: row.low, high: row.high	low: row.high, high: row.low
+saved_limit@saved	slots: limit	slots: 0
+saved_invalid@saved	status: 1, count: 0	status: 2, count: 0
+saved_extent@saved	required:, status: 2	required: 0, status: 2
+saved_baseline@saved	phase>=4	phase>4
+saved_prior@saved	before and not changed	not changed
+saved_touch@saved	if phase<2:	if phase<1:
+saved_part@saved	row.first=0xffffffff	row.first=0
+saved_feature@saved	row.second=0	row.second=1
+saved_full@saved	pending.len>edits.len	pending.len>=edits.len
+saved_delivery@saved	edits[j]=pending.at(j)	edits[j]=pending.at(0)
+saved_count@saved	count: pending.len	count: 0

@@ -39,6 +39,7 @@ pub(super) fn run(){
     support_cases();
     indexed_cases();
     selection_cases();
+    saved_cases();
     family_cases();
     owner_cases();
     expansion_cases();
@@ -1199,4 +1200,67 @@ fn selection_cases(){
             emit("selection",data);
         }
     });
+}
+
+fn saved_cases(){
+    let entity=|index,generation|EntityKey{index,generation};
+    let pair=|i,j|Pair{low:entity(i,1),high:entity(j,2)};
+    let key=|p:Pair,x,y|ManifoldKey{low:p.low,high:p.high,low_subshape:x,high_subshape:y};
+    for i in 0..96u32{
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            let before=i&1!=0;
+            let reduced=i&2!=0;
+            let mut limits=*w.resource::<Limits>();
+            limits.max_entity_slots=if i&4==0{16}else{8};
+            let m=ManifoldMeta3D::default();
+            let retained=pair(2,if i&8==0{6}else{10});
+            w.resource_mut::<TouchingSet>().0.insert(retained,());
+            w.resource_mut::<TouchingSet>().0.insert(pair(3,4),());
+            w.resource_mut::<ManifoldMetas3D>().0.insert(key(pair(1,5),7,8),m);
+            w.resource_mut::<ManifoldMetas3D>().0.insert(key(pair(1,7),2,1),m);
+            w.resource_mut::<BaselineTouchingSet>().0.insert(pair(1,2),());
+            let old=before.then(||SavedProbe::capture(w,&w.resource::<ManifoldMetas3D>().0));
+            let loan=before.then(||SavedView::capture(w,&w.resource::<ManifoldMetas3D>().0));
+            w.resource_mut::<TouchingSet>().0.remove(&pair(3,4));
+            w.resource_mut::<ManifoldMetas3D>().0.remove(&key(pair(1,7),2,1));
+            let mut changed=m;
+            changed.normal[1]=1.;
+            w.resource_mut::<ManifoldMetas3D>().0.insert(key(pair(1,5),7,8),changed);
+            w.resource_mut::<TouchingSet>().0.insert(pair(1,3),());
+            w.resource_mut::<ManifoldMetas3D>().0.insert(key(pair(2,5),13,14),m);
+            let invalid=Pair{low:entity(5,7),high:entity(5,2)};
+            let huge=pair(1,u32::MAX);
+            match i/16{
+                0=>{},
+                1=>{w.resource_mut::<TouchingSet>().0.insert(invalid,());},
+                2=>{w.resource_mut::<ManifoldMetas3D>().0.insert(key(huge,1,9),m);},
+                3=>{w.resource_mut::<BaselineTouchingSet>().0.insert(invalid,());},
+                4=>{w.resource_mut::<BaselineTouchingSet>().0.insert(huge,());},
+                _=>{w.resource_mut::<ManifoldMetas3D>().0.insert(key(pair(4,4),19,29),m);},
+            }
+            let current=SavedProbe::capture(w,&w.resource::<ManifoldMetas3D>().0);
+            let view=SavedView::capture(w,&w.resource::<ManifoldMetas3D>().0);
+            let scan=if !before{1}else if reduced{3}else{2};
+            let inputs=view.borrow_rows(loan.as_ref(),scan);
+            let mut data=vec![30,before as u32,reduced as u32,limits.max_entity_slots,scan,inputs.len() as u32];
+            for row in inputs{data.extend(row);}
+            let mut events=vec![];
+            let result=current.refresh(old.as_ref(),limits,reduced,|k,live|{
+                events.extend([k.low.index,k.low.generation,k.high.index,k.high.generation,k.low_subshape,k.high_subshape,live as u32]);
+            });
+            let (status,n)=match result{
+                Ok(())=>(0,0),
+                Err(StepError::Invalid("saved pair endpoints"))=>(1,0),
+                Err(StepError::Capacity{field:"max_entity_slots",required,limit})=>{
+                    assert_eq!(limit,limits.max_entity_slots as u64);
+                    (2,required)
+                }
+                other=>panic!("unexpected saved result {other:?}"),
+            };
+            data.extend([status,n as u32,(n>>32) as u32,(events.len()/7) as u32]);
+            data.extend(events);
+            emit("saved",data);
+        });
+    }
 }
