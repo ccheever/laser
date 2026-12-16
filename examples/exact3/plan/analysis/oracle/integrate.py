@@ -111,12 +111,31 @@ def generate(root,src,work,evidence):
         if name in const: defs+=rom(data,*const[name])
         if name=='delivery':
             refusal=re.search(r'b"(this is a compatibility[^"]+)"',(src/'delivery.lsrk').read_text())[1]
-            defs+='const REFUSAL:&str='+json.dumps(refusal)+';\n'
+            defs+='pub(crate) const REFUSAL:&str='+json.dumps(refusal)+';\n'
         code=defs+(adapter/path.name).read_text()
         assert 'Deserialize' not in code and 'Serialize' not in code
         code=instrument(name,code,evidence['entries'])
         if name=='lib': code+='\n'+(src/'oracle/guard.rs').read_text()
         (work/path.name).write_text(code+'\n'+tests)
+
+def overflow(root,src,libs,flags,run,evidence,rustc,deps):
+    # Set rustc and the K binding from the same switch. Exercise the
+    # non-default pairs in addition to the normal debug/release runs.
+    evidence['overflow']={}
+    for checked,debug in [('yes','no'),('no','yes')]:
+        options=['-Coverflow-checks='+checked,'-Cdebug-assertions='+debug]
+        def observe(name,path,extra):
+            target='lib'+name+'.rlib'
+            run(3,rustc,'--edition=2021','--crate-name','exact_plan_analysis',path,
+                '--crate-type=rlib',*options,*extra,*flags(libs,deps+' exact_num'),'-o',target)
+            run(3,rustc,'--edition=2021',src/'oracle/overflow.rs','-L.',*options,
+                *flags(dict(libs,exact_plan_analysis=target),'exact_plan_analysis'),'-o',name)
+            return run(3,'./'+name)
+        stock=observe('stock_grid',root/'plan/analysis/src/lib.rs',[])
+        extra=['-L.','-lstatic=integrated']+(['--cfg','pa_overflow_checks'] if checked=='yes' else [])
+        assert observe('adapted_grid','lib.rs',extra)==stock
+        evidence['overflow'][checked]=stock.splitlines()
+    assert evidence['overflow']['yes']!=evidence['overflow']['no']
 
 def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
     from wasm_exports import prepare
@@ -124,12 +143,15 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
     generate(root,src,work,evidence)
     assert (work/'delivery.rs').read_text().count('include!("authority.rs");')==1
     deps='exact_plan exact_data_seam exact_js_value serde_json'
-    args=[rustc,'--edition=2021','--crate-name','exact_plan_analysis','lib.rs','-L.','-lstatic=integrated',*flags(libs,deps)]
+    overflow(root,src,libs,flags,run,evidence,rustc,deps)
+    args=[rustc,'--edition=2021','-Coverflow-checks=yes','--cfg','pa_overflow_checks','--crate-name','exact_plan_analysis','lib.rs','-L.','-lstatic=integrated',*flags(libs,deps)]
     run(3,*args,'--test','-o','analysis_tests')
     rejected=set()
+    discards=set()
     def probe(out):
         rejected.update(re.findall(r'^REJECTED_BYPASS (\S+)$',out,re.M))
-        return re.sub(r'^REJECTED_BYPASS \S+\n','',out,flags=re.M)
+        discards.update(re.findall(r'^REJECTED_DISCARD (\S+)$',out,re.M))
+        return re.sub(r'^REJECTED_(?:BYPASS|DISCARD) \S+\n','',out,flags=re.M)
     run(3,*args,'--cfg','feature="dev-authority"','--cfg','pa_probe','--crate-type=rlib','-o','libexact_plan_analysis.rlib')
     def boundaries(name):
         run(3,rustc,'--edition=2021',src/'oracle/boundaries.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis'),'-o',name)
@@ -149,6 +171,9 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
     for target in ['analysis_tests','dependent_tests']:
         out=run(3,'./'+target)
         got=cases(out)
+        if target=='analysis_tests':
+            got.remove('capacity_reaches_binding_limit')
+            evidence['capacity_test']=True
         actual+=got
         evidence[target]=len(got)
         print(target,len(got),flush=True)
@@ -163,7 +188,7 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
     adapted=work/'adapted'
     adapted.mkdir(exist_ok=True)
     opt=[rustc,'--edition=2021','-Copt-level=3','-Cpanic=abort','-L.']
-    rlib=[*opt,'lib.rs','-lstatic=integrated','--crate-type=rlib',
+    rlib=[*opt,'-Coverflow-checks=no','lib.rs','-lstatic=integrated','--crate-type=rlib',
           '--cfg','feature="dev-authority"',*flags(release,deps)]
     run(3,*rlib,'--crate-name','adapted','--cfg','pa_probe','-o','libadapted.rlib')
     linked=dict(release,exact_plan_analysis=str(work/'libadapted.rlib'))
@@ -190,9 +215,12 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
         assert sorted(seen)==sorted('delivery::'+fn for fn in
             re.findall(r'pub const fn (\w+)',(work/'authority.rs').read_text())
             if extra or fn!='development_linked')
+        assert sorted(re.findall(r'^REJECTED_DISCARD (\S+)$',output,re.M))==sorted(seen)
         evidence.setdefault('const_probes',{})[link]=seen
         if extra: evidence['entries'].extend(seen)
         probe(output)
+    evidence['discard']=sorted(discards)
+    assert discards==set(evidence['entries']), set(evidence['entries'])^discards
     evidence['bypass']=sorted(rejected)
     assert rejected and rejected==set(evidence['entries']), set(evidence['entries'])^rejected
     run(3,rustc,'--edition=2021',src/'oracle/panics.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis'),'-o','adapted_panics')

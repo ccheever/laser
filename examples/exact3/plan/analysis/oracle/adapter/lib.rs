@@ -2,6 +2,15 @@ use exact_plan::{NodesId, Plan, ResourcesRow, TypesId, Value};
 include!("integratedabi/integrated.rs");
 
 type Kernel = fn(u32, &[u8], &mut [u8], &mut [u32]) -> Result<u32, LaserError>;
+fn next_capacity(cap: usize) -> Option<usize> {
+    (cap < u32::MAX as usize).then(|| cap.saturating_mul(2).min(u32::MAX as usize))
+}
+#[test]
+fn capacity_reaches_binding_limit() {
+    assert_eq!(next_capacity(1 << 30), Some(1 << 31));
+    assert_eq!(next_capacity(1 << 31), Some(u32::MAX as usize));
+    assert_eq!(next_capacity(u32::MAX as usize), None);
+}
 fn call(f: Kernel, op: u32, s: &[u8]) -> Vec<u8> {
     assert!(
         pa_fits(u64::try_from(s.len()).unwrap()).unwrap(),
@@ -21,12 +30,11 @@ fn call(f: Kernel, op: u32, s: &[u8]) -> Vec<u8> {
         if n != u32::MAX {
             assert!(n as usize <= cap);
             d.truncate(n as usize);
+            #[cfg(pa_probe)]
+            poison(op, &mut d);
             return d;
         }
-        cap = cap
-            .checked_mul(2)
-            .filter(|n| *n < u32::MAX as usize)
-            .expect("analysis exceeds portable capacity");
+        cap = next_capacity(cap).expect("analysis exceeds portable capacity");
     }
 }
 // The ABI returns a typed result. Rebuilding the enum directly preserves

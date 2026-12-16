@@ -49,7 +49,7 @@ impl Page {
         u32::from_le_bytes(run(1, &v).try_into().unwrap())
     }
     pub fn in_background(self) -> bool {
-        super::ffi::pa_background(self.bits()).unwrap()
+        run(2, &self.bits().to_le_bytes())[0] != 0
     }
     pub fn field(self, name: &str) -> Option<Value> {
         super::value(&run(

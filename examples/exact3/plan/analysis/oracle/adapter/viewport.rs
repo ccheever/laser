@@ -109,7 +109,7 @@ pub fn even_segments(x: f64, y: f64, c: u32, r: u32, gap: f64) -> Result<Vec<[f6
     let mut input = grid(x, y, c, r, gap);
     let mut out = Vec::new();
     loop {
-        let d = run(if cfg!(debug_assertions) { 10 } else { 3 }, &input);
+        let d = run(if cfg!(pa_overflow_checks) { 10 } else { 3 }, &input);
         if d[0] == 1 {
             return Err(String::from_utf8(d[1..].into()).unwrap());
         }
