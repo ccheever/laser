@@ -88,3 +88,25 @@ as the control and loses a required call marker. The two lifecycle
 bypasses replay job words captured in the control. The probes are
 additional tests and do not replace any original assertion. They check
 six specific routes, not every function in the joined archive.
+
+## Additional controls
+
+The separate faults command changes one input predicate or decision
+in the joined K at a time. Flipping the binding-kind guard broke the
+product screen. Asking for the next property ID broke apple-images.
+Admitting every nonempty plan lost the container refusal. Changing
+the primary checkpoint selector broke the first accessibility document.
+Treating a failed JSON parse as success lost the fourth document's
+error. All five mutants built and failed by returning a wrong result.
+The lead's source files stayed unchanged.
+
+## Host results
+
+Both runs of the original targets produced the same failure names.
+The alert Swift matrix and the framework test need the iPhone simulator
+SDK, the three world checks need Metal, and the tool source ratchet
+reports a 66-line excess. The exact-macos dependent passed all enabled
+tests. Actual host counts and commands are in evidence.json. The outside
+reader, CLI, simulator and release link paths remain unmeasured. The
+source checks alone cannot replace these paths. No production Rust was
+removed. No compiler change or independent review is claimed.

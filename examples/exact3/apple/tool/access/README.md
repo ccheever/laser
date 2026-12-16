@@ -45,6 +45,10 @@ linker or rust-lld, Git and kmutate.
   bypass probes. The exit status checks differential agreement. Individual
   platform failures retain their exit status and output in evidence.json.
   Matching failures leave rung3 false.
+* `./check.sh faults` tests five additional shared-owner mutations in
+  scratch. It compares the unchanged Wasm replay first. The committed
+  owner-mutations.json is reused only for the same graph, tests, runner,
+  shared types and compiler.
 * `./check.sh graph` audits the pinned package inventory and builds every
   landed group with the lead's join on native and Wasm. The five Wasm
   smoke calls are the lead's catalogue checks. See whole-join.json.
@@ -85,7 +89,7 @@ External observations and complete product builds remain unavailable.
 
 The five local implementation files total 236 K lines. Scaffolding includes
 292 Rust lines in the oracle and benchmark, 12 Rust lines in the adapter
-probe, 127 Python lines in the adapter, 527 other Python lines, 64 K lines
-of private tests and 8 shell lines. These counts exclude generated code,
+probe, 127 Python lines in the adapter, 579 other Python lines, 64 K lines
+of private tests and 9 shell lines. These counts exclude generated code,
 shared scripts from the lead and other groups, immutable vendor copies
 and original test sources.
