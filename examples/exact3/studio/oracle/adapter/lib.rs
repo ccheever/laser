@@ -20,6 +20,7 @@ mod slots {
 }
 use slots::*;
 mod io;
+mod loans;
 mod worker;
 use io::{refuse, revision, text};
 use worker::{interaction, launch, preview};
@@ -75,7 +76,12 @@ fn index(n: u64) -> usize {
 type ReplyData = (u64, u64, u64, u64);
 fn step(b: &mut [u64], (x, y, z, w): ReplyData, a: &str, other: &str) -> u32 {
     if !fits(a.len()) || !fits(other.len()) {
-        return ffi::studio_call(b, 2, 0, 0, 0, &[], &[]).unwrap();
+        if matches!(b[SB_PC], 11 | 14) {
+            let (left, right) = loans::compare(a.as_bytes(), other.as_bytes());
+            return ffi::studio_call(b, x, y, z, w, left, right).unwrap();
+        }
+        let n = ffi::studio_key_size(a.len() as u64).unwrap();
+        return ffi::studio_call(b, x, y, z, w, &a.as_bytes()[..n as usize], &[]).unwrap();
     }
     ffi::studio_call(b, x, y, z, w, a.as_bytes(), other.as_bytes()).unwrap()
 }
@@ -152,7 +158,7 @@ impl Board {
         let mut message = String::new();
         let mut made = None;
         let mut acquired = None;
-        let mut previous = 0;
+        let mut publication = 0;
         let mut done = None;
         let mut pc = step(&mut self.state, (tag, arg, fault, 0), "", "");
         loop {
@@ -208,14 +214,7 @@ impl Board {
                 }
                 12 => {
                     let s = &batch[at];
-                    x = if fits(s.name.len())
-                        && fits(s.host.len())
-                        && fits(s.cached.as_ref().map_or(0, |m| m.design.len()))
-                    {
-                        self.launcher.carries(&s.host).into()
-                    } else {
-                        2
-                    };
+                    x = self.launcher.carries(&s.host).into();
                 }
                 13 => {
                     let s = &batch[at];
@@ -269,7 +268,7 @@ impl Board {
                             preview(slot.copy.as_deref_mut().unwrap(), &slot.scenario)
                         }
                     };
-                    previous = pc;
+                    publication = ffi::studio_publication(pc).unwrap();
                     pc = step(
                         &mut self.state,
                         (result.is_ok() as u64, 0, 0, 0),
@@ -291,10 +290,10 @@ impl Board {
                     let slot = &mut self.slots[at];
                     slot.preview = Some(made.take().unwrap().unwrap());
                     slot.failure = None;
-                    if let Some(c) = acquired.take() {
-                        slot.copy = Some(c)
+                    if publication & 1 != 0 {
+                        slot.copy = acquired.take()
                     }
-                    x = (previous == 17).into();
+                    x = (publication >> 1).into();
                 }
                 20 => {
                     let Some(Op::Edit { token, value }) = &op else {

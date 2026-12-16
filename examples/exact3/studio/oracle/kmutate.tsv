@@ -214,3 +214,43 @@ server.lsrk	131	1	tmp.len<s.len	true	refused	22	if tmp.len<s.len: return -1
 server.lsrk	131	1	<	<=	refused	54	if tmp.len<s.len: return -1
 server.lsrk	134	1	i<s.len	false	refused	35	while i<s.len:
 server.lsrk	138	1	s[i+1]==43	true	refused	29	if s[i+1]==43: a=0
+carrier.lsrk	9	1	<	<=	refused	7	for i in 0..<names.len:
+carrier.lsrk	10	1	names[i]==124	true	refused	26	if names[i]==124:
+carrier.lsrk	10	1	names[i]==124	false	refused	19	if names[i]==124:
+carrier.lsrk	10	1	==	!=	refused	17	if names[i]==124:
+carrier.lsrk	11	1	k==tag	false	refused	49	if k==tag: return host_copy(s: names.take(i).tail(start), edit dst:)
+carrier.lsrk	11	1	k==tag	true	refused	19	if k==tag: return host_copy(s: names.take(i).tail(start), edit dst:)
+carrier.lsrk	11	1	==	!=	refused	17	if k==tag: return host_copy(s: names.take(i).tail(start), edit dst:)
+carrier.lsrk	20	1	==	!=	refused	19	if request==16: return 1
+carrier.lsrk	20	1	request==16	false	refused	22	if request==16: return 1
+carrier.lsrk	20	1	request==16	true	refused	23	if request==16: return 1
+carrier.lsrk	21	1	request==17	true	refused	13	if request==17: return 2
+carrier.lsrk	21	1	==	!=	refused	31	if request==17: return 2
+carrier.lsrk	21	1	request==17	false	refused	20	if request==17: return 2
+carrier.lsrk	30	1	not	(removed)	refused	18	if left!=right or not host_equal(a:, b:): return -1
+carrier.lsrk	30	1	left!=right or not host_equal(a:, b:)	false	refused	21	if left!=right or not host_equal(a:, b:): return -1
+carrier.lsrk	30	1	left!=right or not host_equal(a:, b:)	true	refused	15	if left!=right or not host_equal(a:, b:): return -1
+carrier.lsrk	31	1	offset>=left	true	refused	21	if offset>=left: return 0
+carrier.lsrk	33	1	remaining>16777216	false	refused	17	if remaining>16777216: return 16777216
+carrier.lsrk	33	1	remaining>16777216	true	refused	22	if remaining>16777216: return 16777216
+carrier.lsrk	33	1	>	>=	SURVIVED	56	if remaining>16777216: return 16777216
+carrier.lsrk	40	1	!=	==	refused	15	if n!=16: return 0
+carrier.lsrk	40	1	n!=16	false	refused	22	if n!=16: return 0
+carrier.lsrk	40	1	n!=16	true	refused	22	if n!=16: return 0
+carrier.lsrk	49	1	first	false	refused	20	if first: h=0xcbf29ce484222325
+carrier.lsrk	50	1	last	false	refused	19	if last: return host_digest(bytes:, seed: h)
+carrier.lsrk	50	1	last	true	refused	22	if last: return host_digest(bytes:, seed: h)
+carrier.lsrk	55	1	<	<=	refused	24	if dst.len<16: return false
+carrier.lsrk	55	1	dst.len<16	false	refused	44	if dst.len<16: return false
+carrier.lsrk	55	1	false	true	refused	20	if dst.len<16: return false
+carrier.lsrk	55	1	dst.len<16	true	refused	27	if dst.len<16: return false
+carrier.lsrk	56	1	<	<=	refused	5	for i in 0..<16:
+carrier.lsrk	59	1	true	false	refused	32	return true
+carrier.lsrk	68	1	<	<=	refused	4	for i in at..<template.len:
+carrier.lsrk	70	1	field>=1 and field<=3	false	refused	17	if field>=1 and field<=3:
+carrier.lsrk	70	1	and	or	refused	19	if field>=1 and field<=3:
+carrier.lsrk	70	1	field>=1 and field<=3	true	refused	22	if field>=1 and field<=3:
+carrier.lsrk	70	1	<=	<	refused	25	if field>=1 and field<=3:
+carrier.lsrk	71	1	i>at	true	refused	26	if i>at: return as_u64(i)
+carrier.lsrk	71	1	i>at	false	refused	27	if i>at: return as_u64(i)
+carrier.lsrk	71	1	>	>=	refused	23	if i>at: return as_u64(i)

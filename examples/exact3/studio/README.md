@@ -5,7 +5,7 @@ The board follows Exact3 LLP 1172.020 E2. See coverage.csv for the evidence reac
 | Rust public item | K counterpart | State and lifetime |
 |---|---|---|
 | api (exact_studio_api) | vendor/studio/api, st_op and st_said schema | Clients lend typed operations and receive owned results. |
-| Copy | Studio copy slot, studio_worker | Host holds the opaque trait object until K asks for Close or transfers it to the live slot. |
+| Copy | Studio copy slot, studio_worker | Host holds the opaque trait object until K asks for Close or studio_publication transfers it to the live slot. |
 | Hosts | studio_call carrier and launch requests | Caller supplies opaque launcher callbacks. K chooses when to invoke each one. |
 | Board | studio_new and private board storage | One board owns declaration order, scenarios, previews, bounds, revision, failures, generations, launch ids and pending workers. |
 | Board::new | studio_new | Request a revision before publishing an empty board or returning the failure with its fix. App and scratch paths are opaque host handles. |
@@ -52,7 +52,7 @@ session digest can produce. A different cache key remains visible and stale.
 | 40–42 | Apply the stale test fault, discard stale work or append the finished name |
 | 101–106 | Return Unknown, Declared, NoHost, LiveBound, the worker refusal or Edit |
 | 107 | Grow to the requested word count and retry before a visible effect |
-| 108 | Refuse an unrepresentable batch or byte loan before publishing a slot |
+| 108 | Refuse an unrepresentable batch before publishing a slot |
 
 Worker modes cover launch, refresh, input and borrowed preview. The
 worker requests launch, Open, Requests, a fixture comparison, a response
@@ -74,12 +74,19 @@ Lookup precedes admission. A selected copy remains usable at the bound.
 A host diagnostic or rejected verdict takes precedence over the check
 for the expected reply kind.
 
-The carrier checks each byte loan through studio_fits. The message
-writer also requires room for 128 bytes of formatting overhead. An
-oversized loan has an explicit portable refusal with a reduction hint.
-The worker closes an acquired copy on failure and leaves a borrowed
-one with its owner. The limits are tested with size queries and
-continuations, without allocating multi-gigabyte arrays. The Rust
+For a name or fixture field larger than a u32 loan, studio_compare_window
+compares lengths and requests matching ranges of at most 16 MiB. K keeps
+the running hash across design and contract ranges. A cache label other
+than 16 bytes cannot equal the digest. The public object retains the
+original label. When a diagnostic and its overhead exceed a loan,
+studio_text emits a small template and studio_piece selects the next
+literal or borrowed field. Control bytes in the data stay literal.
+
+The Session Host parser still takes app.json as one u32 slice. An
+oversized manifest gets a size error. The probes use u64 lengths above
+2^32 and allocate a pair of 16 MiB plus one byte fields. They do not
+allocate a multi-gigabyte host object or a maximum-size board.
+The Rust
 source has no explicit public panic for a valid Board operation.
 Its selected and live assertions depend on internal ownership.
 Panicking callbacks, allocation failure and forged completions are
@@ -90,9 +97,9 @@ outside this protocol.
 Rust supplies storage for K's numbered slots and borrows. It holds the
 foreign API values including immutable descriptors, Made, the original
 revision string, errors, capability values, boxed Host and Arc callbacks.
-It converts these values, formats Record, Answered and Verdict with
-Rust Debug, allocates the public return
-objects, executes the requested filesystem, channel, thread and timer
+K selects standalone Verdict labels from the vendored model table.
+Rust Debug renders foreign Record and Answered values, including
+their nested fields. Rust allocates the public return objects, executes the requested filesystem, channel, thread and timer
 operations and supplies the external Contract transaction. The native
 ABI binds each operation at run time. No original Studio implementation
 is linked into the replacement library. The root Rust workspace is a
@@ -140,7 +147,8 @@ Its test modules are loaded directly from the reference copy.
   loading any Rust sources. RUST_TREE can be unset.
 * `./check.sh replay` checks committed cases with the native runner.
   The replay-server mode selects just the K server cases.
-  Run `kmutate FILE.lsrk --root . --run './check.sh replay'` from here.
+  For the carrier alone, run `python3 -EB oracle/loan_replay.py`.
+  The [sweep records](oracle/kmutate-pins.tsv) give each command and pin.
 * `./check.sh` refreshes evidence under `$CARGO_TARGET_DIR/studio`.
   Leave that directory private to one run. The checked-in evidence and
   timing files are snapshots. The runner compares committed
@@ -167,10 +175,10 @@ clang oracle/launch-headless.c -o "$CHROME"
 
 ## Scope and test data
 
-The seven implementation files contain 766 physical lines. The handwritten
-Rust carrier is 953 lines including build.rs and the 97-line server adapter.
-Other harness code comprises 1,083 Rust lines, 623 Python lines,
-44 JavaScript lines, four shell lines, 28 C lines and 373 K lines of
+The eight implementation files contain 839 physical lines. The handwritten
+Rust carrier is 1,021 lines including build.rs and the 97-line server adapter.
+Other harness code comprises 1,142 Rust lines, 872 Python lines,
+44 JavaScript lines, four shell lines, 28 C lines and 412 K lines of
 helpers and private tests. These counts exclude
 generated bindings, vector data and unchanged vendor files. The two
 host interfaces use many different Rust variants. Their conversions make
@@ -187,20 +195,22 @@ the saved ones. The canvas vectors exercise four predicates over the
 actual static-web fixtures and observations. Those seven tests contain
 no Studio calls. Their coverage is separate from integration of Board.
 
-For the typed client the runner compares a fresh Rust transcript with
-the adapter and checks the committed fixture. It then runs the same
-client with each of constructor, call, drop, worker, revision, text
-and refusal bypassed in turn. Each bypass must change the result.
-Traces also count the operation dispatches and returned calls to the
-constructor, board, worker and writer. Private word replays test the
-carrier protocol. They do not count as additional Rust clients.
+The typed client checks the committed answers against stock Rust,
+the normal adapter and a copy that forces the windowed paths on small
+values. The nine server helpers have 91 fixed probes and one million
+generated inputs. The original five dependent tests exercise eight of
+the nine. Their POST targets omit the path parameter needed for decode.
 
-The server comparison uses 91 fixed and one million generated inputs.
-It checks each helper against the private Rust function, saves Rust
-answers and separately forces each adapter to return a stub result.
-Each stub must break the comparison. The original five server tests
-exercise eight of these functions in the replacement build. Their POST
-targets omit the path parameter needed to reach decode.
+The runner challenges eleven board paths and nine server helpers.
+For each, a stub must break comparison. In a second control the binding
+executes K and alters its actual output before Rust consumes it.
+The harness requires proof that the alteration ran and that it changed
+the answer. A separate negative control then hides the altered result
+behind the stock Rust transcript or the original private helper's reply.
+The dependence test must detect that substitution. Only these test
+executables contain both implementations. The operation counters count
+returned calls to the constructor, board, worker and writer. Private
+word replays check the protocol separately.
 
 Use one writer per target directory. For Chrome, set CHROME to a local
 executable or expose chrome-headless-shell on PATH. The runner also
@@ -209,11 +219,15 @@ leaves room for the session's temporary Unix socket suffix.
 
 ## Evidence at this pin
 
-The [evidence snapshot](evidence.json) comes from a single full run
-in a Git archive on macOS arm64. The board library and board tests
-reached rung 3. The seven independent canvas fixtures are rung 2.
-Rust and K each passed 9 board tests. The dependent server passed
-5 tests. Each of the three Laser arms and WebAssembly ran
-288 saved tests (223 suite and 65 archive). The [study](research.md) gives the scope of the
-live traces, earlier browser timeouts and Update 5 benchmark and
-[mutation sample](oracle/kmutate.tsv). Linux was not run here.
+The [full check](evidence.json) passed on macOS arm64 with compiler
+3214567e. The library and board tests account for 1,723 lines at
+rung 3. The independent canvas fixtures account for 423 at rung 2.
+Both board builds passed 9 tests. The dependent server and the
+separate helper replacement each passed 5. Canvas passed 7.
+
+Each native, sanitizer, Pilot and WebAssembly run passed 318 saved
+checks (253 suite and 65 archive). The three Laser runs each passed
+65 fresh checks too. The [study](research.md) records the generated
+cases, controls, browser failure in the baseline and the earlier
+benchmark. See the [mutation records](oracle/kmutate-pins.tsv) for
+the specific input sets. Linux was not run here.

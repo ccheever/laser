@@ -22,7 +22,7 @@ callbacks and a disconnected worker that never sends Done are untested.
 ## Dependencies and friction
 
 [observed] The vendored K files come from base snapshot 007, Engine API,
-Studio API, Session Host and the shared Contract CLI declaration. The
+Studio API, Model, Session Host and the shared Contract CLI declaration. The
 build uses the host's manifest reader, digest, comparison, UTF-8 writer,
 decimal writer and engine verdict and failure declarations. The adapter
 speaks typed Studio values so it never needs to parse or emit their JSON.
@@ -278,8 +278,7 @@ with the earlier fixtures. The scenario and the host were identical in
 its sole NoHost example. Reversing the roles of two unequal strings in
 two new calls to the pinned board makes each field observable. The
 replay failed with m7 and passed with the unchanged implementation.
-The message and fix are both checked. The adapter still uses Rust Debug
-to render opaque host Record, Answered and Verdict details.
+The message and fix are both checked. At that revision Rust Debug rendered Record, Answered and Verdict.
 
 [observed] All 18 dependency files match the integration sources.
 The final merge added Engine API records that the join does not use.
@@ -319,7 +318,7 @@ the recorded pin 91ed8193. No sampled fault survived or timed out.
 The per-file digests and commands are in oracle/kmutate-pins.tsv.
 These samples cannot rule out faults at untested sites.
 
-## Final archive run
+## Audit archive run
 
 [observed] The unedited full check passed in a Git archive of
 13cabbd899 on macOS-27.2.1-arm64-arm-64bit using rustc 1.100.1 (20ddd0171 2026-11-25)
@@ -350,3 +349,72 @@ and a shutdown error. The successful integration retry and full run
 used Playwright Chromium headless shell 1255 through the optional
 launcher documented in README.md. The original helper, assertions and
 deadlines remained unchanged. Linux was not run.
+
+## Moving host decisions into K on Update 7
+
+[observed] The three assigned rows already covered 2,146 lines. This
+pass changed the implementation of studio/src/lib.rs without raising
+any row. Studio API and the development server have separate tables.
+The supplemental server comparisons award no additional lines.
+
+[observed] The model's verdict order matches all 22 standalone labels
+used by Rust Debug. The board now delegates the transfer of a newly
+launched copy and consumption of input to studio_publication. A borrowed
+preview does neither. A named K function parameter cannot represent an
+open set of Rust Host implementations stored across calls. The opaque
+handles, external payloads and host-provided Debug for Record and
+Answered stay with the host. The board has no floating-point parameter.
+
+[observed] The comparison protocol now requests up to 16 MiB at a time.
+The oracle compares equal buffers and buffers differing at the first
+byte of the second window. It also compares 771 pairs of prefixes,
+suffixes and empty strings. For every split of bytes 0 through 255,
+seven chunk widths give 1,799 digest checks against revision_of.
+The 38 message and fix comparisons use UTF-8 and three control bytes.
+These compare the two K transports. Stock Rust supplies the independent
+script transcript. The template reader never scans a borrowed field.
+
+[inferred] Physical allocations above 4 GiB remain untested. A u64
+offset and a small borrowed slice suffice to finish a large comparison
+or hash. The imported manifest parser needs random access to a single
+input. Its u32 limit and the private board word count remain distinct
+from the chunked fields. A larger parser would need a segmented input
+protocol shared with Session Host.
+
+[observed] The new carrier file has 107 possible mutations. Of 40
+sampled with two jobs, the cheap replay rejected 39. At equality,
+returning 16,777,216 directly and returning the remaining byte count
+give identical answers. The broader replay also accepted this change.
+No sample timed out. The earlier seven samples retain their input sets
+and pins. The runner checks the source digests and the recorded counts
+on every full run. Only the carrier sample used the current joined unit.
+
+## Full check after the ownership changes
+
+[observed] Before the edits the stock web test failed at board.rs:135
+because Chrome 68502 did not exit. The other eight stock tests and
+all nine K-backed cases passed. The final unfiltered check passed
+both suites using the same Chromium headless shell 1255 launcher and
+unchanged deadlines. The stock and K failure lists were empty.
+
+[observed] On macOS arm64 with rustc 1.100.1 and K 3214567e, Lean
+approved 635 of 989 sites with 354 checks retained. The standalone
+build without RUST_TREE used identical K bytes. All 19 vendor sources
+matched the integration tree at 31a620780c, including the Session
+Host copy of diag/sha.lsrk and the six files from base 007.
+
+[observed] Both transports matched the stock transcript of 145
+operations across 26 scripts. The scripted trace contained 1,402
+distinct transitions. A million manifests selected 569,059 paths.
+Of a million revision keys, 265,685 were canonical. All matched Rust.
+The private server comparison matched 91 fixed and a million generated
+inputs. All 20 skipped entries and all 20 substitutions were detected.
+The runner rejected all 47 manual K faults and four canvas faults.
+
+[observed] The original dependent and the server helper replacement
+passed five tests each and canvas passed seven. Each board recorded
+98 operations. All 49 synchronous operations matched. Board and
+dependent tests produced 2,742 observed calls and 1,034 distinct
+transitions. Each Laser arm passed 65 fresh checks. Each also passed
+253 saved suite checks and 65 archive checks, as did WebAssembly.
+The earlier timing sample was not repeated for these changes.

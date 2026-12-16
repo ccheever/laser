@@ -28,7 +28,7 @@
     }
   },
   "compiler_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4",
-  "source_sha256": "293e77c5d001ac2629bc6164e467c9e738c6e7db62c302cc6fb54e34abde2b4d",
+  "source_sha256": "cd0674bbd94d511822d1858e7c9454894f7f9f072d84f9bf7f91bf119b281df0",
   "tools": {
     "commands": [
       "rustc --version"
@@ -40,10 +40,76 @@
       "$LASER verify $CARGO_TARGET_DIR/studio/studio.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/studio/studio.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/studio/abi --static-lib $CARGO_TARGET_DIR/studio/abi/libport.a"
     ],
-    "approved": 621,
-    "residual": 350
+    "approved": 635,
+    "residual": 354
   },
   "rung2": {
+    "sweeps": {
+      "select.lsrk": {
+        "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "inputs_sha256": "4cc7ed82758393cc05f644307734a317a6a5566ae940ab4ed24cf9919e1becfd",
+        "current": false,
+        "sampled": 10,
+        "refused": 10,
+        "equivalent": 0
+      },
+      "board.lsrk": {
+        "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "inputs_sha256": "4cc7ed82758393cc05f644307734a317a6a5566ae940ab4ed24cf9919e1becfd",
+        "current": false,
+        "sampled": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "schedule.lsrk": {
+        "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "inputs_sha256": "4cc7ed82758393cc05f644307734a317a6a5566ae940ab4ed24cf9919e1becfd",
+        "current": false,
+        "sampled": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "worker.lsrk": {
+        "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "inputs_sha256": "4cc7ed82758393cc05f644307734a317a6a5566ae940ab4ed24cf9919e1becfd",
+        "current": false,
+        "sampled": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "text.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "82bff93d2f8e902a0bdab015daf9bc4f908ecfe621447bc076861c1fb73686b6",
+        "current": false,
+        "sampled": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "dependency.lsrk": {
+        "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "inputs_sha256": "4cc7ed82758393cc05f644307734a317a6a5566ae940ab4ed24cf9919e1becfd",
+        "current": false,
+        "sampled": 5,
+        "refused": 5,
+        "equivalent": 0
+      },
+      "server.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "52641e4e80328e73a8489a90cd59a8deba00dbbb7a7db29b17b5b884b8208db4",
+        "current": false,
+        "sampled": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "carrier.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "99342ee291859550ea4293b9aea814ae298cbe956306e974cd103ccf5fa91bae",
+        "current": true,
+        "sampled": 40,
+        "refused": 39,
+        "equivalent": 1
+      }
+    },
     "commands": [
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio --example vectors --example cases",
       "$CARGO_TARGET_DIR/debug/examples/vectors",
@@ -59,6 +125,24 @@
       "STUDIO_HTTP_SKIP=allowed_origin $CARGO_TARGET_DIR/debug/examples/http_oracle",
       "STUDIO_HTTP_SKIP=reason $CARGO_TARGET_DIR/debug/examples/http_oracle",
       "STUDIO_HTTP_SKIP=decode $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=parse_content_length STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=parse_content_length STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=strip_http_crlf STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=strip_http_crlf STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=trim_http_ows STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=trim_http_ows STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=is_header_token STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=is_header_token STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=is_safe_segment STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=is_safe_segment STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=allowed_host STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=allowed_host STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=allowed_origin STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=allowed_origin STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=reason STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=reason STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_ALTER=decode STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
+      "STUDIO_MASK=1 STUDIO_ALTER=decode STUDIO_HIT=$TEMP/server.hit $CARGO_TARGET_DIR/debug/examples/http_oracle",
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio-server --example harvest",
       "$CARGO_TARGET_DIR/debug/examples/harvest",
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio --example vectors --example cases",
@@ -68,13 +152,41 @@
       "$CARGO_TARGET_DIR/debug/examples/manifests",
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 rustc --offline --locked -p exact-studio --example skips -- -L $CARGO_TARGET_DIR/studio/abi -lstatic=port",
       "$CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 $CARGO_TARGET_DIR/debug/examples/skips",
+      "$CARGO_TARGET_DIR/debug/examples/skips carrier",
       "STUDIO_SKIP=new $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=call $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=drop $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=worker $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_SKIP=verdict $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_SKIP=compare $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_SKIP=digest $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_SKIP=message $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=revision $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=text $CARGO_TARGET_DIR/debug/examples/skips",
       "STUDIO_SKIP=refuse $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=new STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=new STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=call STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=call STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=drop STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=drop STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=worker STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=worker STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=verdict STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=verdict STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_ALTER=compare STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_MASK=1 STUDIO_ALTER=compare STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_ALTER=digest STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_MASK=1 STUDIO_ALTER=digest STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_ALTER=message STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_WINDOWS=1 STUDIO_MASK=1 STUDIO_ALTER=message STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=revision STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=revision STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=text STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=text STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_ALTER=refuse STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_MASK=1 STUDIO_ALTER=refuse STUDIO_HIT=$TEMP/board.hit $CARGO_TARGET_DIR/debug/examples/skips",
       "$LASER test $CARGO_TARGET_DIR/studio/suite.lsrk --native-timeout-ms 3600000 --json",
       "$LASER test $CARGO_TARGET_DIR/studio/archive.lsrk --native-timeout-ms 3600000 --json",
       "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
@@ -142,6 +254,17 @@
         "allowed_origin",
         "reason",
         "decode"
+      ],
+      "masked_refused": [
+        "parse_content_length",
+        "strip_http_crlf",
+        "trim_http_ows",
+        "is_header_token",
+        "is_safe_segment",
+        "allowed_host",
+        "allowed_origin",
+        "reason",
+        "decode"
       ]
     },
     "server-vectors.lsrk": "913150db038150b243e1a59c23893b277a6326a20a5c30ec9cce8c0f2dfb599c",
@@ -173,17 +296,42 @@
     "selected": 569059,
     "revision_keys": 1000000,
     "canonical": 265685,
+    "forced_windows": true,
+    "carrier-vectors.lsrk": "522e71de5aa554dd7e4c4803ceaaeade204bbcb7b2bb43d0fa2162d91f475da3",
+    "verdicts": 22,
     "skip_refused": [
       "new",
       "call",
       "drop",
       "worker",
+      "verdict",
+      "compare",
+      "digest",
+      "message",
       "revision",
       "text",
       "refuse"
     ],
+    "masked_refused": [
+      "new",
+      "call",
+      "drop",
+      "worker",
+      "verdict",
+      "compare",
+      "digest",
+      "message",
+      "revision",
+      "text",
+      "refuse"
+    ],
+    "controls": {
+      "entries": 20,
+      "skips": 20,
+      "substitutions": 20
+    },
     "suite": {
-      "passed": 223,
+      "passed": 253,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -458,7 +606,8 @@
         "(value<limit)==exceeded",
         2
       ]
-    ]
+    ],
+    "manual_sha256": "ab470a1c4556622a77e4ac1ab9607847e4588285213afcba5c2d59562e55c77b"
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "browser": "launch-headless",
@@ -467,6 +616,7 @@
       "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 test --offline --locked -p exact-studio --tests --no-run --message-format=json",
       "$CARGO_TARGET_DIR/debug/build/exact-studio/6eafe2d27122e5d9/out/exact_studio-6eafe2d27122e5d9 --test-threads=1"
     ],
+    "failed_cases": {},
     "exact_studio": {
       "passed": 9,
       "cases": [
@@ -496,7 +646,7 @@
       "node oracle/wasm.js $CARGO_TARGET_DIR/studio/studio.wasm"
     ],
     "cycle_steps": 54,
-    "passed": 223
+    "passed": 253
   },
   "wasm32_archive": {
     "commands": [
@@ -520,6 +670,7 @@
       "$CARGO_TARGET_DIR/debug/build/exact-studio-server/30b02b6b748e54dd/out/http_port-30b02b6b748e54dd --test-threads=1",
       "$LASER test $CARGO_TARGET_DIR/studio/live.lsrk --native-timeout-ms 3600000 --json"
     ],
+    "failed_cases": {},
     "canvas": {
       "passed": 7,
       "cases": [
@@ -557,7 +708,7 @@
         "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
         "original::capture::tests::the_board_on_the_engine"
       ],
-      "abi_calls": 2733
+      "abi_calls": 2735
     },
     "board_operations": 98,
     "synchronous_operations": 49,
@@ -583,10 +734,10 @@
       "passed": 5
     },
     "compared": 49,
-    "distinct_abi_steps": 1039,
+    "distinct_abi_steps": 1034,
     "entries": {
       "new": 15,
-      "call": 879,
+      "call": 881,
       "worker": 1795,
       "text": 51
     },
@@ -609,5 +760,11 @@
       ],
       "status": "complete"
     }
+  },
+  "board_failures": {
+    "stock": [],
+    "port": [],
+    "new": [],
+    "both": []
   }
 }

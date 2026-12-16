@@ -4,7 +4,7 @@ pub(super) fn text(reason: u32, fix: bool, name: &str, host: &str, detail: &str,
     let capacity =
         ffi::studio_capacity(name.len() as u64, host.len() as u64, detail.len() as u64).unwrap();
     if capacity == 0 {
-        return text(19, fix, "", "", "", 0);
+        return loans::message(reason, fix, [name, host, detail], n);
     }
     let mut buf = vec![0; usize::try_from(capacity).unwrap()];
     let len = ffi::studio_text(
@@ -21,10 +21,6 @@ pub(super) fn text(reason: u32, fix: bool, name: &str, host: &str, detail: &str,
     String::from_utf8(buf).unwrap()
 }
 pub(super) fn refuse(reason: u32, name: &str, host: &str, detail: &str, n: u64) -> Refused {
-    if ffi::studio_capacity(name.len() as u64, host.len() as u64, detail.len() as u64).unwrap() == 0
-    {
-        return refuse(19, "", "", "", 0);
-    }
     let code = match ffi::studio_code(reason).unwrap() {
         1 => Code::Unknown,
         2 => Code::Declared,
@@ -73,7 +69,6 @@ pub(super) fn revision(app: &Path) -> Result<String, String> {
                     path = app.join("app.contract");
                 }
                 match std::fs::read(&path) {
-                    Ok(bytes) if !fits(bytes.len()) => return Err(text(19, false, "", "", "", 0)),
                     Ok(bytes) => {
                         if pc == 3 {
                             design = bytes
@@ -98,6 +93,9 @@ pub(super) fn revision(app: &Path) -> Result<String, String> {
                 return Err(String::from_utf8(buf).unwrap());
             }
             0 => {
+                if !fits(design.len()) || !fits(source.len()) {
+                    return Ok(loans::digest(&design, &source, 1 << 24));
+                }
                 let mut digest = [0; 16];
                 assert!(ffi::studio_digest(&design, &source, &mut digest).unwrap());
                 return Ok(String::from_utf8(digest.to_vec()).unwrap());

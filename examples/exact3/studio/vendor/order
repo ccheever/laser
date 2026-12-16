@@ -16,3 +16,4 @@ vendor/session/host/writer.lsrk
 vendor/studio/api/board.lsrk
 vendor/studio/api/codec.lsrk
 vendor/studio/api/events.lsrk
+vendor/model/tags.lsrk
