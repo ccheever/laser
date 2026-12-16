@@ -1,0 +1,86 @@
+from "shared.lsrk" import FxFrame
+from "solver.lsrk" import FxSolver, fx_register_flex, fx_flex_factory, fx_general_flex_factory, fx_solver_matches, fx_solver_step, fx_solver_init, fx_solver_ready, fx_solver_pool, fx_solver_recycle, fx_flex_paths
+
+@export_abi
+fn fx_check_solver() -> u32:
+	facets no_gc, fuel
+	let node=(as_u64(31)<<32)|99
+	let other=(as_u64(32)<<32)|99
+	if fx_register_flex()!=0: return 1
+	var reply: FixedArray[u32, 6]=fixed_new()
+	for which in 0..<5:
+		for kind in 0..<3:
+			var s=fx_flex_factory(which:, node:, kind:, input: 82)
+			let f=s.frame
+			if s.node!=node or s.input!=82 or f.state!=1 or f.question!=kind: return 2
+			if (f.measured!=0)!=(which==1 or which==3): return 3
+			if (f.whole!=0)!=(which==2 or which==3) or (f.enable_fast!=0)!=(which!=4): return 4
+			reply[0]=999
+			if fx_solver_step(s:, node: other, kind:, input: 82, remaining: 1, started: false, edit q: reply.as_mut_slice()): return 5
+			if fx_solver_matches(s:, node:, kind: kind+1, input: 82) or fx_solver_matches(s:, node:, kind:, input: 81): return 6
+			if fx_solver_step(s:, node:, kind:, input: 82, remaining: 1, started: true, edit q: reply.as_mut_slice()) or reply[0]!=999: return 7
+			if not fx_solver_step(s:, node:, kind:, input: 82, remaining: 0, started: false, edit q: reply.as_mut_slice()): return 8
+			if reply[0]!=0 or reply[1]!=0 or reply[2]!=1: return 9
+			if not fx_solver_step(s:, node:, kind:, input: 82, remaining: 1, started: false, edit q: reply.as_mut_slice()): return 10
+			if reply[0]!=1 or reply[1]!=63 or reply[2]!=1: return 11
+			fx_solver_init(s:, display: 5, scroll: 1, alignment: 7, scan: 2, edit q: reply.as_mut_slice())
+			if reply[0]!=4 or fx_solver_ready(edit s:, q: reply.as_slice()): return 12
+			fx_solver_init(s:, display: 5, scroll: 1, alignment: 7, scan: 1, edit q: reply.as_mut_slice())
+			if reply[0]!=1 or fx_solver_ready(edit s:, q: reply.as_slice()): return 13
+			let expected=2+as_u32(kind==2)
+			reply[0]=5-expected
+			if fx_solver_ready(edit s:, q: reply.as_slice()): return 14
+			fx_solver_init(s:, display: 5, scroll: 1, alignment: 7, scan: 0, edit q: reply.as_mut_slice())
+			if reply[0]!=expected or reply[1]!=as_u32(kind!=2) or reply[2]!=reply[1]: return 15
+			if not fx_solver_ready(edit s:, q: reply.as_slice()) or s.frame.state!=expected or s.frame.scratch!=0: return 16
+			if fx_solver_ready(edit s:, q: reply.as_slice()): return 17
+			for j in 0..<2:
+				if not fx_solver_step(s:, node:, kind:, input: 82, remaining: 99, started: j==1, edit q: reply.as_mut_slice()): return 18
+				if reply[0]!=expected or reply[1]!=64-j or reply[2]!=0: return 19
+			if fx_solver_pool(edit s:)!=2*as_u32(kind!=2): return 20
+			if s.node!=0 or s.input!=0 or s.frame.state!=0 or s.frame.scratch!=1 or s.frame.has_resume!=0: return 21
+			if fx_solver_matches(s:, node: 0, kind: 0, input: 0): return 22
+			if fx_solver_recycle(edit s:, node: other, kind: 1, input: 71)!=1: return 23
+			if not fx_solver_matches(s:, node: other, kind: 1, input: 71) or s.frame.generation!=2: return 24
+			if fx_solver_recycle(edit s:, node:, kind:, input: 37)!=1 or s.frame.generation!=3: return 25
+			if s.frame.measured!=f.measured or s.frame.enable_fast!=f.enable_fast or s.frame.whole!=f.whole: return 26
+	var g=fx_general_flex_factory(node:, kind: 2, input: 81)
+	if g.frame.enable_fast!=0 or not fx_solver_matches(s: g, node:, kind: 2, input: 81): return 27
+	if fx_solver_pool(edit s: g)!=1: return 28
+	var line: FixedArray[u32, 10]=fixed_new()
+	var counts: FixedArray[u32, 2]=fixed_new()
+	if fx_flex_paths(watched: node, node:, line: line.as_slice(), edit counts: counts.as_mut_slice()): return 29
+	line[9]=1
+	if fx_flex_paths(watched: other, node:, line: line.as_slice(), edit counts: counts.as_mut_slice()): return 30
+	for j in 0..<3:
+		line[4]=j
+		if fx_flex_paths(watched: node, node:, line: line.as_slice(), edit counts: counts.as_mut_slice())!=(j<2): return 31
+		if counts[0]!=as_u32(j!=0) or counts[1]!=1: return 32
+	return 0
+
+fn test_solver() -> u32:
+	facets no_gc, fuel
+	return fx_check_solver()
+
+@export_abi
+fn fx_guard_solver(which, kind: u32) -> u32:
+	facets no_gc, fuel
+	let s=fx_flex_factory(which:, node: 0, kind:, input: 71)
+	return s.frame.state
+
+@export_abi
+fn fx_guard_init(scroll, scan: u32) -> u32:
+	facets no_gc, fuel
+	let s=fx_general_flex_factory(node: 1, kind: 0, input: 0)
+	var reply: FixedArray[u32, 6]=fixed_new()
+	fx_solver_init(s:, display: 5, scroll:, alignment: 7, scan:, edit q: reply.as_mut_slice())
+	return reply[0]
+
+@export_abi
+fn fx_guard_paths(n, m: u32) -> bool:
+	facets no_gc
+	var line: FixedArray[u32, 10]=fixed_new()
+	var counts: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	if m==1: return fx_flex_paths(watched: 1, node: 2, line: line.as_slice().take(n), edit counts: short.as_mut_slice())
+	return fx_flex_paths(watched: 1, node: 2, line: line.as_slice().take(n), edit counts: counts.as_mut_slice())

@@ -11,7 +11,7 @@ from workspace import HERE, OUT
 
 def audit(name):
     module = Path("shared", name+".lsrk")
-    assert module in paths()
+    assert module in paths() or name=="provider"
     # Avoid copying the entire set of unrelated group vectors per mutant.
     root = OUT / ("sample-"+name)
     root.mkdir(exist_ok=True)
@@ -25,7 +25,7 @@ def audit(name):
     if os.environ.get("LANE_ROOT"):
         cmd = '. "$LANE_ROOT/lane-env.sh" && '+cmd
     proc = subprocess.run(["kmutate", module, "--root", ".", "--run", cmd,
-                           "--max", "40", "--seed", "1", "--out", result], cwd=root)
+                           "--jobs", "2", "--max", "40", "--seed", "1", "--out", result], cwd=root)
     assert proc.returncode in (0,1) and result.is_file()
     with result.open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))

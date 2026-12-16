@@ -11,35 +11,53 @@ def wire(src,linked,base):
     if linked:
         begin=s.index("    fn new(kind:")
         s=s[:begin]+s[s.index("    #[cold]",begin):]
-        s=change(s,"    enable_fast: bool,","    owner: flex_k::FxFrame,")
+        s=change(s,"    enable_fast: bool,","    owner: flex_k::FxSolver,")
         s=change(s,"    children: fn(NodeKey) -> BoxChildren,\n","")
         replace=simple.patch.support.replace
         def edit(name,text):
             nonlocal s
             s=replace(s,name,text)
         for j,name in enumerate(FACTORIES):
-            edit(name,"f_make("+str(j)+",kind)")
-        edit("register_flex","if f_run(0,&f_d(&[5]))[4]!=0{registry.flex=flex_factory;}")
-        edit("prepare_for_pool","self.f_reset(1,None)")
-        edit("recycle","self.f_reset(2,Some(kind))")
+            start=s.index("pub fn "+name+"(")
+            end=s.index(")",start)
+            s=s[:start]+change(s[start:end],"_: NodeKey","node: NodeKey")+s[end:]
+            edit(name,"f_make("+str(j)+",node,kind)")
+        edit("register_flex","registry.flex=match flex_k::fx_register_flex().unwrap(){0=>flex_factory,1=>measured_flex_factory,2=>row_factory,3=>measured_row_factory,4=>general_flex_factory,_=>unreachable!()};")
+        edit("prepare_for_pool","self.f_reset(None)")
+        edit("recycle","self.f_reset(Some((_node,kind)))")
         edit("finished_children","""let independent=match &self.state{State::Layout(f)=>f.independent,_=>false};
-        if f_run(3,&f_d(&[self.owner.state,independent as u32]))[0]!=0{run.keep();}""")
-        edit("resume","""let mut d=f_d(&[self.owner.state,self.owner.question]);
+        if f_run(3,&f_d(&[self.owner.frame.state,independent as u32]))[0]!=0{run.keep();}""")
+        edit("resume","""let mut d=f_d(&[self.owner.frame.state,self.owner.frame.question]);
         if f_run(4,&d)[0]==0{return false;}
         let State::Initial(QuestionKind::Layout(space),_)=&self.state else{unreachable!()};
         let draft=saved.placements().and_then(|ctx|resume::Resume::new(ctx,space));
         d[2]=draft.is_some() as u32;
         self.resume=draft.map(|r|Box::new(r) as _);
         let q=f_run(4,&d);
-        flex_k::fx_f_commit(&mut self.owner,4,0,&q).unwrap();
-        self.owner.has_resume!=0""")
-        edit("allows_cold_inline_dispatch","f_run(5,&f_d(&[self.owner.enable_fast as u32]))[0]!=0")
-        edit("try_answer_cold_inline","""if f_run(5,&f_d(&[self.owner.enable_fast as u32]))[0]==0{return None;}
+        flex_k::fx_f_commit(&mut self.owner.frame,4,0,&q).unwrap();
+        self.owner.frame.has_resume!=0""")
+        edit("allows_cold_inline_dispatch","f_run(5,&f_d(&[self.owner.frame.enable_fast as u32]))[0]!=0")
+        edit("try_answer_cold_inline","""if f_run(5,&f_d(&[self.owner.frame.enable_fast as u32]))[0]==0{return None;}
         simple_inline::try_answer_simple_flex(kind,ctx,cold,budget)""")
         edit("check_nested_scroll_break","f_run(9,&f_nested(tree,node))[0]!=0")
         for name,part in [("init_state","init"),("step","step"),("step_intrinsic","intrinsic")]:
             edit(name,(base/f"adapter/{part}.rs").read_text())
         s+="\n"+(base/"adapter/driver.rs").read_text()
+        for file in ("layout.rs", "intrinsic.rs"):
+            unit=src/file
+            body=unit.read_text()
+            assert "BoxChildren" in body
+            unit.write_text(body.replace("BoxChildren", "crate::FrameChildren"))
+        layout=src/"layout.rs"
+        # Count the actual line decision, including which node it belongs to.
+        w=change(layout.read_text(),
+            "if let Some(counts)=budget.flex_paths.as_mut().filter(|c|c.node==ctx.node){\n match resolution{Lengths::Stack(_)=>counts.stack+=1,Lengths::General(_)=>counts.general+=1}",
+            """if let Some(counts)=budget.flex_paths.as_mut(){
+ let mut paths=[counts.stack,counts.general];
+ if flex_k::fx_flex_paths(crate::f_key(counts.node),crate::f_key(ctx.node),&q,&mut paths).unwrap(){
+     [counts.stack,counts.general]=paths;
+ }""")
+        layout.write_text(w)
     else:
         s=trace(s)+"\n"+(base/"records.rs").read_text()+"\n"+(base/"samples.rs").read_text()
     path.write_text(s)

@@ -1,0 +1,35 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "command": "python3 -Bu oracle/seam_audit.py NAME",
+  "seed": 1,
+  "maximum": 40,
+  "modules": [
+    "flow",
+    "solver",
+    "provider"
+  ],
+  "sha256": {
+    "frame/state.lsrk": "5f6b4f072274cc097c4487c0670b855bb84cb9154835de4bba6bdcb03376b2d1",
+    "oracle/seam_audit.py": "00103d913feffeec3931a1f44e236b5451c40a646f8041a54548b1a0a798a0e8",
+    "oracle/seams.py": "6be0a058231958c13f7468d173d8063ddc872fd2cbc82ffd106fc266b48587ed",
+    "oracle/workspace.py": "dfc09746007846a5db6511ad14634e4c06829b66e947cdff6efde4caa99a56f8",
+    "shared/flow.lsrk": "139bf291c7cf37a72ace529db6fe5cc9362975101e3ccc6e527035b12acc5ec6",
+    "shared/flow.mjs": "a3dca98da1066360826c8edb0f83144bc0075f022d29f1a56d11e3ac10e880e8",
+    "shared/kmutate.tsv": "fc6e9083139335e4fc9354fe4cd26822300b049a8541317db86efeb976b077e7",
+    "shared/mutation-survivors.tsv": "666eff348834d7adabb0094b36da47caa10245675878c547d84ffe8f5d64d115",
+    "shared/provider.lsrk": "84363139b2f8918b41b04bea046609da3a14d267e59324131756037680601140",
+    "shared/provider.mjs": "ce4f6967b0ac7ef1166a2b7fdcbe5a99a189f86faa8ae19b082c76eeab6534cc",
+    "shared/solver.lsrk": "34a1a7526dd245f17306fefec06ff871e0a44bb1cd5baf4cd6a7cda8f6e8285f",
+    "shared/solver.mjs": "3486f73d87dbbe7672592c0016d1e79143e7c8372114ccefb031826ddca4d8e2",
+    "shared/test_flow.lsrk": "4fdc74d0d60cfcda544c42b0dc68da0206f6ca8c39c8962119a26d1166c849c7",
+    "shared/test_provider.lsrk": "67dbaafab3f7c0b47ff7b6381c6b1aee0c1ec77097e74cdec486f4ec82ee1947",
+    "shared/test_solver.lsrk": "48f75d1eb259332152f2c033d90fe700d681e1cb401d6680f8977f56e024acf1",
+    "shared.lsrk": "04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885",
+    "vendor/layout/api/core/types.lsrk": "5248773ce3b76d5ae9896d97df32e5dcfaee8987cd5d57cf050391afe4334874",
+    "vendor/layout/api/shared/factories.lsrk": "563b4b1dca8fba1899612a86d2a36dcbc125b6f03c1b555de9e55d1f474143d0",
+    "vendor/layout/api/shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
+    "vendor/layout/api/shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
+    "vendor/layout/api/shared.lsrk": "5bd3c2c521bab84278117ee6e4be8b5cfd1cd1d2c3b00f0ce844068b05243941"
+  }
+}

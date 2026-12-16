@@ -1,0 +1,29 @@
+// Join with layout/api/shared.lsrk. Read one live projection written by
+// la_session_store_flow. The writer leaves inactive words untouched.
+fn fx_flow_present(word: u64) -> bool:
+	facets no_gc
+	requires word<=1
+	return word!=0
+
+@export_abi
+fn fx_flow_read(row: Slice[u64]) -> LaOutOfFlow:
+	facets no_gc
+	requires row.len==17
+	let has_rect=fx_flow_present(row[5])
+	let has_block=fx_flow_present(row[10])
+	let node=LaNodeKey(index: as_u32(row[0]), generation: as_u32(row[0]>>32))
+	let point=LaLayoutPoint(x: as_i32(as_u32(row[1])), y: as_i32(as_u32(row[2])))
+	let writing=LaWriting(mode: as_u32(row[3]), direction: as_u32(row[4]))
+	var size=LaLayoutSize(width: 0, height: 0)
+	var align=LaIndexPair(first: 0, second: 0)
+	if has_rect:
+		size=LaLayoutSize(width: as_i32(as_u32(row[6])), height: as_i32(as_u32(row[7])))
+		align=LaIndexPair(first: as_u32(row[8]), second: as_u32(row[9]))
+	var padding=LaLayoutRect(x: 0, y: 0, width: 0, height: 0)
+	var mode=LaWriting(mode: 0, direction: 0)
+	if has_block:
+		padding=LaLayoutRect(x: as_i32(as_u32(row[11])), y: as_i32(as_u32(row[12])), width: as_i32(as_u32(row[13])), height: as_i32(as_u32(row[14])))
+		mode=LaWriting(mode: as_u32(row[15]), direction: as_u32(row[16]))
+	let rect=LaStaticPositionRect(size:, align:)
+	let container=LaPositioningContainer(padding_box: padding, writing: mode)
+	return LaOutOfFlow(node:, static_position: point, static_writing: writing, has_static_rect: has_rect, static_rect: rect, has_containing_block: has_block, containing_block: container)

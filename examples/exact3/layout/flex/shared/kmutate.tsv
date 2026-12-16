@@ -90,3 +90,123 @@ shared/factory.lsrk	17	1	0	refused
 shared/factory.lsrk	17	1	2	refused
 shared/factory.lsrk	17	5	4	refused
 shared/factory.lsrk	17	5	6	refused
+shared/flow.lsrk	5	<=	<	refused
+shared/flow.lsrk	6	!=	==	refused
+shared/flow.lsrk	6	0	1	refused
+shared/flow.lsrk	11	==	!=	refused
+shared/flow.lsrk	11	17	16	refused
+shared/flow.lsrk	11	17	18	refused
+shared/flow.lsrk	12	5	6	refused
+shared/flow.lsrk	13	10	9	refused
+shared/flow.lsrk	13	10	11	refused
+shared/flow.lsrk	14	>>	<<	refused
+shared/flow.lsrk	14	0	1	refused
+shared/flow.lsrk	14	0	1	refused
+shared/flow.lsrk	14	32	33	refused
+shared/flow.lsrk	14	32	31	refused
+shared/flow.lsrk	15	2	3	refused
+shared/flow.lsrk	15	2	1	refused
+shared/flow.lsrk	16	3	2	refused
+shared/flow.lsrk	16	4	5	refused
+shared/flow.lsrk	17	0	1	refused
+shared/flow.lsrk	17	0	1	refused
+shared/flow.lsrk	18	0	1	refused
+shared/flow.lsrk	19	has_rect	true	refused
+shared/flow.lsrk	19	has_rect	false	refused
+shared/flow.lsrk	20	6	5	refused
+shared/flow.lsrk	20	6	7	refused
+shared/flow.lsrk	21	8	9	refused
+shared/flow.lsrk	21	9	8	refused
+shared/flow.lsrk	22	0	1	refused
+shared/flow.lsrk	22	0	1	refused
+shared/flow.lsrk	22	0	1	refused
+shared/flow.lsrk	22	0	1	refused
+shared/flow.lsrk	23	0	1	refused
+shared/flow.lsrk	24	has_block	false	refused
+shared/flow.lsrk	24	has_block	true	refused
+shared/flow.lsrk	25	13	14	refused
+shared/flow.lsrk	25	11	10	refused
+shared/flow.lsrk	25	14	15	refused
+shared/flow.lsrk	25	11	12	refused
+shared/flow.lsrk	26	15	16	refused
+shared/flow.lsrk	26	16	15	refused
+shared/solver.lsrk	20	q[4]==0	false	SURVIVED
+shared/solver.lsrk	20	==	!=	refused
+shared/solver.lsrk	20	q[4]==0	true	refused
+shared/solver.lsrk	26	<	<=	SURVIVED
+shared/solver.lsrk	26	<=	<	refused
+shared/solver.lsrk	36	and	or	refused
+shared/solver.lsrk	36	==	!=	refused
+shared/solver.lsrk	36	==	!=	refused
+shared/solver.lsrk	36	and	or	refused
+shared/solver.lsrk	36	and	or	refused
+shared/solver.lsrk	44	>=	>	refused
+shared/solver.lsrk	45	false	true	refused
+shared/solver.lsrk	45	not	(removed)	refused
+shared/solver.lsrk	45	not fx_solver_matches(s:, node:, kind:, input:)	true	refused
+shared/solver.lsrk	45	not fx_solver_matches(s:, node:, kind:, input:)	false	refused
+shared/solver.lsrk	46	false	true	refused
+shared/solver.lsrk	59	==	!=	refused
+shared/solver.lsrk	59	>=	>	refused
+shared/solver.lsrk	59	<=	<	refused
+shared/solver.lsrk	59	and	or	refused
+shared/solver.lsrk	59	<=	<	refused
+shared/solver.lsrk	72	>=	>	refused
+shared/solver.lsrk	73	s.frame.state!=1	true	refused
+shared/solver.lsrk	75	s.frame.question==2	true	refused
+shared/solver.lsrk	76	!=	==	refused
+shared/solver.lsrk	76	q[0]!=next	false	refused
+shared/solver.lsrk	76	false	true	refused
+shared/solver.lsrk	81	true	false	refused
+shared/solver.lsrk	112	>=	>	refused
+shared/solver.lsrk	112	and	or	refused
+shared/solver.lsrk	112	>=	>	refused
+shared/solver.lsrk	113	watched!=node or line[9]!=1 or line[4]>1	false	refused
+shared/solver.lsrk	113	>	>=	refused
+shared/solver.lsrk	113	watched!=node or line[9]!=1 or line[4]>1	true	refused
+shared/solver.lsrk	113	!=	==	refused
+shared/solver.lsrk	113	!=	==	refused
+shared/solver.lsrk	113	or	and	refused
+shared/solver.lsrk	113	false	true	refused
+shared/solver.lsrk	113	or	and	refused
+shared/solver.lsrk	116	true	false	refused
+shared/provider.lsrk	12	frame.kind==2	true	refused
+shared/provider.lsrk	12	frame.kind==2	false	refused
+shared/provider.lsrk	18	>	>=	refused
+shared/provider.lsrk	18	or	and	refused
+shared/provider.lsrk	18	!=	==	refused
+shared/provider.lsrk	18	!=	==	refused
+shared/provider.lsrk	18	and	or	refused
+shared/provider.lsrk	18	slot>slots.len or (call.stage!=1 and call.stage!=2)	true	refused
+shared/provider.lsrk	21	or	and	refused
+shared/provider.lsrk	21	or	and	refused
+shared/provider.lsrk	21	!=	==	refused
+shared/provider.lsrk	21	!=	==	refused
+shared/provider.lsrk	21	f.solver!=1 or f.kind>2 or target.present!=1 or target.service!=service or target.operation>=5	true	refused
+shared/provider.lsrk	21	false	true	refused
+shared/provider.lsrk	24	slot==slots.len	true	refused
+shared/provider.lsrk	24	slot==slots.len	false	refused
+shared/provider.lsrk	25	false	true	refused
+shared/provider.lsrk	25	not slots.push(next)	true	refused
+shared/provider.lsrk	25	not	(removed)	refused
+shared/provider.lsrk	29	!=	==	refused
+shared/provider.lsrk	29	!=	==	refused
+shared/provider.lsrk	29	or	and	refused
+shared/provider.lsrk	29	!=	==	refused
+shared/provider.lsrk	29	old.state!=0 or old.measured!=next.frame.measured or old.whole!=next.frame.whole or old.enable_fast!=next.frame.enable_fast	false	refused
+shared/provider.lsrk	29	old.state!=0 or old.measured!=next.frame.measured or old.whole!=next.frame.whole or old.enable_fast!=next.frame.enable_fast	true	refused
+shared/provider.lsrk	37	>=	>	refused
+shared/provider.lsrk	38	!=	==	refused
+shared/provider.lsrk	38	turn.mode!=0 or turn.done!=0 or turn.left>turn.call.remaining	false	refused
+shared/provider.lsrk	38	>	>=	refused
+shared/provider.lsrk	38	!=	==	refused
+shared/provider.lsrk	38	false	true	refused
+shared/provider.lsrk	39	not la_frame_current(owner:, call: turn.call)	true	refused
+shared/provider.lsrk	39	false	true	refused
+shared/provider.lsrk	39	not	(removed)	refused
+shared/provider.lsrk	41	or	and	refused
+shared/provider.lsrk	47	>=	>	refused
+shared/provider.lsrk	47	popped.solver!=1 or popped.continuation>=slots.len	false	refused
+shared/provider.lsrk	47	popped.solver!=1 or popped.continuation>=slots.len	true	refused
+shared/provider.lsrk	47	or	and	refused
+shared/provider.lsrk	49	not fx_solver_matches(s:, node: popped.node, kind: popped.kind, input: fx_provider_input(popped))	true	refused

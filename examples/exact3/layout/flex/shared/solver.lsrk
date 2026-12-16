@@ -1,0 +1,116 @@
+from "shared.lsrk" import FxFrame
+
+// Join with frame/state.lsrk. The question handle belongs to this job.
+// Node keys retain the generation in their high half. The frame is the
+// sole owner of the scratch, payload and resume decisions.
+pub record FxSolver:
+	node: u64
+	input: u32
+	frame: FxFrame
+
+// The registered product operation is selector zero. Keep absence
+// distinct from a valid operation, including zero.
+@export_abi
+pub fn fx_register_flex() -> u32:
+	facets no_gc, fuel
+	var d: FixedArray[u32, 12]=fixed_new()
+	var q: FixedArray[u32, 6]=fixed_new()
+	d[0]=5
+	fx_f_run(op: 0, d: d.as_slice(), edit q: q.as_mut_slice())
+	if q[4]==0: return 0xffffffff
+	return 0
+
+@export_abi
+pub fn fx_flex_factory(which: u32, node: u64, kind, input: u32) -> FxSolver:
+	facets no_gc, fuel
+	requires which<5 and kind<=2
+	return FxSolver(node:, input:, frame: fx_f_open(which:, question: kind))
+
+@export_abi
+pub fn fx_general_flex_factory(node: u64, kind, input: u32) -> FxSolver:
+	facets no_gc, fuel
+	requires kind<=2
+	return fx_flex_factory(which: 4, node:, kind:, input:)
+
+pub fn fx_solver_matches(s: FxSolver, node: u64, kind, input: u32) -> bool:
+	return s.frame.state!=0 and s.node==node and s.frame.question==kind and s.input==input
+
+// One offer, before or after the initial payload is constructed.
+// Output is action, step limit and initial charge. A stale loan or
+// an impossible second initialization leaves the output untouched.
+@export_abi
+pub fn fx_solver_step(s: FxSolver, node: u64, kind, input, remaining: u32, started: bool, edit q: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires q.len>=6
+	if not fx_solver_matches(s:, node:, kind:, input:): return false
+	if started and s.frame.state==1: return false
+	var d: FixedArray[u32, 12]=fixed_new()
+	d[0]=s.frame.state
+	d[1]=remaining
+	d[2]=as_u32(started)
+	fx_f_run(op: 7, d: d.as_slice(), edit q:)
+	return true
+
+// The caller first answers any request for a nested break scan.
+// Display, scroll, alignment and scan are the parent style projection.
+@export_abi
+pub fn fx_solver_init(s: FxSolver, display, scroll, alignment, scan: u32, edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires s.frame.state==1 and scroll<=1 and scan<=2 and q.len>=6
+	var d: FixedArray[u32, 12]=fixed_new()
+	d[0]=1
+	d[1]=s.frame.question
+	d[2]=display
+	d[3]=scroll
+	d[4]=alignment
+	d[5]=scan
+	fx_f_run(op: 6, d: d.as_slice(), edit q:)
+
+@export_abi
+pub fn fx_solver_ready(edit s: FxSolver, q: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires q.len>=6
+	if s.frame.state!=1: return false
+	var next: u32=2
+	if s.frame.question==2: next=3
+	if q[0]!=next: return false
+	var f=s.frame
+	let question=f.question
+	fx_f_commit(edit f:, op: 6, question:, q:)
+	s.frame=f
+	return true
+
+// Return 0 for fresh scratch, 1 for an initial or pooled loan, or
+// 2 for scratch taken from layout. Pooling always retires the draft.
+fn fx_solver_reset(edit s: FxSolver, op: u32, node: u64, kind, input: u32) -> u32:
+	facets no_gc, fuel
+	var d: FixedArray[u32, 12]=fixed_new()
+	var q: FixedArray[u32, 6]=fixed_new()
+	d[0]=s.frame.state
+	fx_f_run(op:, d: d.as_slice(), edit q: q.as_mut_slice())
+	var f=s.frame
+	fx_f_commit(edit f:, op:, question: kind, q: q.as_slice())
+	s=FxSolver(node:, input:, frame: f)
+	return q[3]
+
+@export_abi
+pub fn fx_solver_pool(edit s: FxSolver) -> u32:
+	facets no_gc, fuel
+	return fx_solver_reset(edit s:, op: 1, node: 0, kind: 0, input: 0)
+
+@export_abi
+pub fn fx_solver_recycle(edit s: FxSolver, node: u64, kind, input: u32) -> u32:
+	facets no_gc, fuel
+	requires kind<=2
+	return fx_solver_reset(edit s:, op: 2, node:, kind:, input:)
+
+// Observe the committed line decision from fx_layout_advance(28).
+// Empty lines and decisions for another node contribute nothing.
+@export_abi
+pub fn fx_flex_paths(watched, node: u64, line: Slice[u32], edit counts: Slice[u32]) -> bool:
+	facets no_gc
+	requires line.len>=10 and counts.len>=2
+	if watched!=node or line[9]!=1 or line[4]>1: return false
+	let index=1-line[4]
+	counts[index]=counts[index]+1
+	return true

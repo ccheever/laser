@@ -1,0 +1,96 @@
+from "shared.lsrk" import FxFrame
+from "solver.lsrk" import FxSolver, fx_solver_init, fx_solver_ready
+from "frames.lsrk" import LaFrameOwner, LaFrameCall, LaFramePayload, LaChildResult, la_frame_owner, la_frame_blank, la_frame_begin, la_frame_push, la_frame_end, la_frame_unwind
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_absent, la_factory_begin, la_factory_binding
+from "solvers.lsrk" import LaSolverTurn, LaSolverReply, la_solver_open, la_solver_reply, la_solver_return
+from "provider.lsrk" import fx_provider_binding, fx_provider_create, fx_provider_step, fx_provider_pool
+
+@export_abi
+fn fx_check_provider() -> u32:
+	var owner=la_frame_owner(session: 101, generation: 1, job: 2, tree: 3, arena: 4)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var slots: Arena[FxSolver]=arena_new(0)
+	let binding=fx_provider_binding(11)
+	let empty=la_factory_absent()
+	if binding.operation!=0 or binding.service!=11 or binding.present!=1: return 1
+	var create=la_factory_begin(node: 91, solver: 1, kind: 0, ordinary: binding, configured: empty, leaf: binding, measured: true)
+	if fx_provider_create(edit slots:, slot: 0, service: 11, edit call: create): return 2
+	var tiny: Arena[FxSolver]=arena_new(1)
+	var first=la_factory_begin(node: 71, solver: 1, kind: 1, ordinary: binding, configured: empty, leaf: empty, measured: false)
+	if fx_provider_create(edit slots: tiny, slot: 0, service: 11, edit call: first) or tiny.len!=0 or first.stage!=2: return 24
+	for j in 0..<4:
+		var invalid=first
+		if j==0: invalid.frame.solver=2
+		if j==1: invalid.frame.kind=3
+		if j==2: invalid.target.present=0
+		if j==3: invalid.target.operation=5
+		if fx_provider_create(edit slots:, slot: 0, service: 11, edit call: invalid) or slots.len!=0: return 25
+	for i in 0..<3:
+		let node=(as_u64(i+1)<<32)|17
+		create=la_factory_begin(node:, solver: 1, kind: i, ordinary: binding, configured: empty, leaf: empty, measured: false)
+		create.frame.space=91
+		create.frame.intrinsic=22
+		if fx_provider_create(edit slots:, slot: 2, service: 11, edit call: create): return 3
+		if fx_provider_create(edit slots:, slot: 0, service: 12, edit call: create): return 4
+		if not fx_provider_create(edit slots:, slot: 0, service: 11, edit call: create): return 5
+		if create.stage!=4 or slots.len!=1 or slots.at(0).frame.generation!=as_u64(i+1): return 6
+		if fx_provider_create(edit slots:, slot: 0, service: 11, edit call: create): return 7
+		if i==2:
+			if slots.at(0).input!=22: return 26
+		else if slots.at(0).input!=91: return 27
+		var second=la_factory_begin(node:, solver: 1, kind: i, ordinary: binding, configured: empty, leaf: empty, measured: false)
+		if fx_provider_create(edit slots:, slot: 0, service: 11, edit call: second): return 8
+		var call=la_frame_blank()
+		if not la_frame_push(edit owner:, edit stack:, frame: create.frame): return 9
+		if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: 5, edit call:): return 10
+		var turn=la_solver_open(call:, mode: 0, allow: true, opt_in: true)
+		var q: FixedArray[u32, 6]=fixed_new()
+		q[0]=99
+		for j in 0..<10:
+			var bad=turn
+			if j==0: bad.call.frame.node=17
+			if j==1: bad.call.frame.kind=9
+			if j==2:
+				bad.call.frame.space=92
+				bad.call.frame.intrinsic=23
+			if j==3: bad.call.sequence=0
+			if j==4: bad.call.frame.solver=0
+			if j==5: bad.call.frame.continuation=1
+			if j==6: bad.call.session=102
+			if j==7: bad.mode=1
+			if j==8: bad.done=1
+			if j==9: bad.left=6
+			if fx_provider_step(slots:, owner:, turn: bad, started: false, edit q: q.as_mut_slice()) or q[0]!=99: return 11
+		if not fx_provider_step(slots:, owner:, turn:, started: false, edit q: q.as_mut_slice()) or q[0]!=1: return 12
+		var s=slots.at(0)
+		fx_solver_init(s:, display: 5, scroll: 0, alignment: 0, scan: 0, edit q: q.as_mut_slice())
+		if not fx_solver_ready(edit s:, q: q.as_slice()): return 13
+		slots[0]=s
+		if not fx_provider_step(slots:, owner:, turn:, started: true, edit q: q.as_mut_slice()): return 14
+		if q[0]!=2+as_u32(i==2) or q[1]!=63: return 15
+		let prior=turn
+		if la_solver_return(edit turn:, owner:, mode: 0, left: 4, reply: la_solver_reply(0))!=1: return 16
+		var budget: FixedArray[u32, 1]=fixed_new()
+		budget[0]=5
+		if not la_frame_end(edit owner:, call:, left: turn.left, edit budget: budget.as_mut_slice()) or budget[0]!=4: return 17
+		if fx_provider_step(slots:, owner:, turn: prior, started: false, edit q: q.as_mut_slice()): return 18
+		var popped=create.frame
+		if not la_frame_unwind(edit owner:, edit stack:, edit popped:): return 19
+		var wrong=popped
+		wrong.solver=0
+		if fx_provider_pool(edit slots:, popped: wrong)!=3: return 28
+		wrong=popped
+		wrong.continuation=1
+		if fx_provider_pool(edit slots:, popped: wrong)!=3: return 29
+		wrong=popped
+		wrong.node=17
+		if fx_provider_pool(edit slots:, popped: wrong)!=3: return 20
+		if fx_provider_pool(edit slots:, popped:)!=2*as_u32(i!=2): return 21
+		if fx_provider_pool(edit slots:, popped:)!=3: return 22
+		for j in 1..<5:
+			second.target=la_factory_binding(operation: j, service: 11)
+			if fx_provider_create(edit slots:, slot: 0, service: 11, edit call: second): return 23
+	return 0
+
+fn test_provider() -> u32:
+	return fx_check_provider()

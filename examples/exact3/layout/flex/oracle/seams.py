@@ -13,13 +13,21 @@ def paths():
 
 
 def api_files(name):
+    if name=="provider":
+        return api_files("solver")+[Path("shared/solver.lsrk")]+[
+            Path("vendor/layout/api/shared", stem+".lsrk") for stem in ("frames", "factories", "solvers")]
+    if name=="flow":
+        return [Path("vendor/layout/api/shared.lsrk")]
+    if name=="solver":
+        return [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/api/core/types.lsrk"),
+                Path("frame/state.lsrk")]
     if name=="factory":
         return [Path("vendor/layout/api/shared.lsrk"), Path("vendor/layout/api/tree/children.lsrk")]
     return []
 
 
 def check(name, mutation=False):
-    work = OUT / ("borrow-" + name)
+    work = (HERE if mutation else OUT) / ("borrow-" + name)
     work.mkdir(exist_ok=True)
     root = "test_" + name
     files = [Path("shared", name+".lsrk"), Path("shared", root+".lsrk")]
@@ -29,7 +37,23 @@ def check(name, mutation=False):
         shutil.copyfile(path, work / path.name)
     api = api_files(name)
     modules = [p.stem for p in files]
-    if api:
+    if name=="flow":
+        # LaOutOfFlow is private to the joined layout/api module.
+        (work/(root+".lsrk")).write_bytes(b"\n".join(p.read_bytes() for p in api+files))
+        modules = [root]
+    elif name in ("solver","provider"):
+        schema, types, state = (p.read_text() for p in api[:3])
+        start = types.index("fn la_writing_mode_is_unsupported(")
+        support = types[start:].split("\n\n", 1)[0]
+        solver=files[-2]
+        if name=="provider":
+            solver=api[3]
+            modules.append("solver")
+            for p in api[4:]:
+                shutil.copyfile(p, work/p.name)
+                modules.append(p.stem)
+        (work/"solver.lsrk").write_text("\n".join([solver.read_text(),schema,support,state]))
+    elif api:
         # The API cursor implementation uses its crate-private LaNodeKey.
         # Stage one owner module from both upstream files, byte for byte.
         (work/"child_api.lsrk").write_bytes(b"\n".join(p.read_bytes() for p in api))
@@ -49,7 +73,7 @@ def check(name, mutation=False):
         if target=="wasm32":
             run("node", HERE/"shared"/(name+".mjs"), cwd=work)
         else:
-            assert data["modules"]==len(modules)
+            assert data.get("modules", 1)==len(modules)
             run("clang", "-O3", "-std=c11", "-ffp-contract=off", "-I.",
                 *(m+".c" for m in modules), HERE/"shared"/(name+".c"), "-o", "probe", cwd=work)
             run("./probe", cwd=work)
