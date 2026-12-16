@@ -36,6 +36,10 @@ def compare_seeds(oracle, work, source, raw, body, single, wasm, rungs):
     ids = {sha(row): n for n, row in enumerate(raw.splitlines(), 2)}
     ids['private'] = 1
     assert set(witnesses) <= set(keys) and set(witnesses.values()) <= set(ids)
+    from seed_cache import reuse, proof
+    if reuse(oracle.parents[1], group, work, source, rungs, len(seeds)):
+        counts['refused'] = len(seeds)
+        return
     modules = mutation_modules(work, group)
     siblings = [p for p in work.glob('*.lsrk') if p.name != 'cases.lsrk']
 
@@ -77,3 +81,4 @@ def compare_seeds(oracle, work, source, raw, body, single, wasm, rungs):
                     pending.cancel()
                 raise RuntimeError(f'seed {index} ({seeds[index][0]!r}) failed: {error}') from error
             counts['refused'] += 1
+    counts['mutation_commands_sha256'] = proof(rungs, len(seeds))

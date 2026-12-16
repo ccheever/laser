@@ -95,6 +95,10 @@ def faults(wasm):
     counts=rungs['2']
     counts['mutations_refused']=0
     counts['mutations_sha256']=sha((oracle/'seeds.json').read_bytes())
+    from seed_cache import reuse, proof
+    if wasm and reuse(root, 'payload' if payload_only else 'joined', work, source, rungs, len(seeds)):
+        counts['mutations_refused']=len(seeds)
+        return
     from mutations import mutation_modules
     modules=mutation_modules(work,'payload')
     for i,(old,new) in enumerate(seeds):
@@ -108,6 +112,8 @@ def faults(wasm):
             for name,text in modules.items():
                 if old in text:
                     (work/name).write_text(text)
+
+    if wasm: counts['mutation_commands_sha256']=proof(rungs,len(seeds))
 
 def replay_fault(wasm,counts,i,old,changed):
     if wasm:
