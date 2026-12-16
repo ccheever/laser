@@ -1,0 +1,64 @@
+// Request a typed loan for each read. K owns lookup order, the
+// mutation addresses, the returned flags and the page bounds.
+// Replies are start (0), absent (1), present (2) or Bool(true) (3).
+// Cursor words hold phase, flags, cell address and page offset.
+pub fn cp_session_snapshot_step(kind: u32, data, mounted, book: bool, start: u64, index, reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=4 or kind>2 or reply>3: return 13
+	let phase=cursor[0]
+	if (phase==0)!=(reply==0): return 13
+	var next: u64=0
+	if phase==0:
+		cursor[1]=0
+		cursor[2]=0
+		cursor[3]=0
+		if mounted and (data or kind==2) and (book or kind!=0):
+			next=as_u64(kind)+1
+	else if phase<=3:
+		if phase!=as_u64(kind)+1 or reply==3: return 13
+		if reply==2:
+			if phase==1: next=4
+			if phase==2: next=8
+			if phase==3 and book: next=10
+	else if phase<=7:
+		if kind!=0: return 13
+		if phase==4:
+			if reply==3: cursor[1]=1
+			next=5
+		else if phase==5:
+			if reply==3: cursor[1]=cursor[1]|4
+			next=6
+		else if phase==6:
+			if reply!=1: next=7
+		else:
+			if reply!=1: cursor[1]=cursor[1]|2
+			next=12
+	else if phase<=9:
+		if kind!=1: return 13
+		if phase==8:
+			if reply==3: cursor[1]=1
+			next=9
+		else:
+			next=12
+			if reply==1: next=14
+	else if phase<=11:
+		if kind!=2 or reply!=2: return 13
+		if phase==10:
+			if start>0xffffffffffffffff-as_u64(CD_PAGE_CELLS-1): return 13
+			cursor[2]=start
+			next=11
+		else:
+			if cursor[3]>=as_u64(CD_PAGE_CELLS): return 13
+			cursor[3]+=1
+			next=12
+			if cursor[3]<as_u64(CD_PAGE_CELLS):
+				cursor[2]+=1
+				next=11
+	else: return 13
+	if next==8 or next==9:
+		let offset=cp_data_mutation_cell(start: 0, index:, failed: next==9)
+		if start>0xffffffffffffffff-offset: return 13
+		cursor[2]=start+offset
+	cursor[0]=next
+	if next==0: cursor[0]=15
+	return as_u32(next)

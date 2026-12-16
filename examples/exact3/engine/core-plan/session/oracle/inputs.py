@@ -838,6 +838,16 @@ use exact_core_plan::AdmissionSite;
     (work / "original_font_command.rs").write_text(
         command + "\nimpl Size {\n" + font_pin[b:c] + "}\nimpl RootFont {\n" + stage + "\n}\n")
     shutil.copy(Path(__file__).with_name("font_store.rs"), work)
+    hooks=(pin/"engine/core-plan/src/state/hooks.rs").read_text()
+    cells=(pin/"engine/core-plan/src/state/data.rs").read_text()
+    start=cells.index("pub(super) fn mutation_cell(")
+    original="mod data {\n"+cells[start:cells.index("\n}",start)+2]+"\n}\n"
+    original+="impl<const DATA:bool> Session<DATA> {\n"
+    for name in ("resource_snapshot","mutation_snapshot","resource_tail"):
+        start=hooks.index("    pub fn "+name+"(")
+        original+=hooks[start:hooks.index("\n    }",start)+6]+"\n"
+    (work/"original_snapshot_step.rs").write_text(original+"}\n")
+    shutil.copy(Path(__file__).with_name("snapshot_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

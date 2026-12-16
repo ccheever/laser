@@ -333,14 +333,14 @@ impl Session {
     # table. The graph still owns the cells and message strings.
     text = hooks.read_text()
     for method in ["resource_asked_by_name", "resource_by_name",
-                   "resource_settled_value", "resource_snapshot", "mutation_snapshot"]:
+                   "resource_settled_value"]:
         start = text.index("    pub fn " + method + "(")
         end = text.index("\n    }", start)
         body = text[start:end]
         lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
         assert body.count(lookup) == 1
         left = body.index(lookup)
-        table = "mutations" if method == "mutation_snapshot" else "resources"
+        table = "resources"
         body = body[:left] + f"""let index = self.port.named(name,
             self.plan.{table}.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
         if method == "resource_settled_value":
@@ -350,14 +350,18 @@ impl Session {
             .then_some(value)"""
         text = text[:start] + body + text[end:]
     hooks.write_text(text)
-    replace(hooks, "        let row = self\n            .plan\n            .resource_pages", "        let start =",
-            """        let index = self.port.named(name, self.plan.resource_pages.iter().map(|row|
-            (self.plan.str(self.plan.resource(row.resource).name), false)))? as usize;
-        let row = &self.plan.resource_pages[index];
-""")
-    replace(hooks, "        let failure_message = match self.failed_resource(index)", "\n        Some((\n            pending,",
-            """        let failure_message = self.failure_for_view(index, true)
-            .map(|(_, message)| message.to_owned());""")
+    shutil.copyfile(Path(__file__).with_name("snapshot_bridge.rs"), directory / "snapshot_bridge.rs")
+    text = hooks.read_text()
+    for name, body in [
+        ("resource_tail", "        Some(self.snapshot_view(2, name)?.page)"),
+        ("resource_snapshot", """        let v = self.snapshot_view(0, name)?;
+        Some((v.flags & 1 != 0, v.flags & 2 != 0, v.flags & 4 != 0, v.value, v.message))"""),
+        ("mutation_snapshot", """        let v = self.snapshot_view(1, name)?;
+        Some((v.flags & 1 != 0, v.value))"""),
+    ]:
+        start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
+        text = text[:start] + body + text[text.index("\n    }", start):]
+    hooks.write_text(text + '\ninclude!("snapshot_bridge.rs");\n')
     replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
             """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
         self.failure_for_view(index, false)

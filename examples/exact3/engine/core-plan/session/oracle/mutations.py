@@ -1354,3 +1354,16 @@ EDITS.update({
     "pane_props_suffix": ("detents.len-start==11", "detents.len-start==10"),
     "pane_props_saturate": ("if width>33554431: return 2147483647", "if width>=33554431: return 2147483647"),
 })
+
+EDITS.update({
+    "snapshot_step_gate": ("(data or kind==2) and (book or kind!=0)", "data and (book or kind!=0)"),
+    "snapshot_step_book": ("book or kind!=0", "book or kind==2"),
+    "snapshot_step_page": ("phase==3 and book: next=10", "phase==3: next=10"),
+    "snapshot_step_lookup": ("if phase==1: next=4", "if phase==1: next=5"),
+    "snapshot_step_current": ("if reply==3: cursor[1]=cursor[1]|4", "if reply!=3: cursor[1]=cursor[1]|4"),
+    "snapshot_step_message": ("if reply!=1: cursor[1]=cursor[1]|2", "if reply==1: cursor[1]=cursor[1]|2"),
+    "snapshot_step_value": ("if reply!=1: next=7", "if reply==1: next=7"),
+    "snapshot_step_failure": ("if reply==1: next=14", "if reply!=1: next=14"),
+    "snapshot_step_address": ("index:, failed: next==9", "index:, failed: next==8"),
+    "snapshot_step_length": ("if cursor[3]<as_u64(CD_PAGE_CELLS):", "if cursor[3]<as_u64(CD_PAGE_CELLS-1):"),
+})

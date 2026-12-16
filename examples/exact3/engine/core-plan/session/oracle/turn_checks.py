@@ -37,6 +37,7 @@ CASES = {
     216: ("event_step", ("event_step_invalid",)),
     217: ("region_position", ("region_position_invalid",)),
     218: ("pane_props", ("pane_props_invalid",)),
+    219: ("snapshot_step", ("snapshot_step_invalid",)),
 }
 
 

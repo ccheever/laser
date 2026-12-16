@@ -2556,3 +2556,15 @@ The same probe covers detent token boundaries and saturating
 conversion of pixel widths to units. This replaces the Rust
 property loop in the overlay. It leaves the allocation and layout
 callbacks in Rust and gives no additional rung credit.
+
+## Snapshot reads
+
+Mutation cells use the data group's offset from a zero start plus
+the full host start, with an overflow check. This preserves the
+host address width. The page case has its own gate. A mounted book
+can supply a tail even with DATA disabled. Mutation reads need no
+book. Missing failure cells return Value::NONE. The standalone
+probe borrows the three original functions, a book with shuffled
+page declarations and a graph logging every slot read. Truncated
+tables exercise mutation fallback and are excluded from the page
+case because the original takes direct indices for all five cells.

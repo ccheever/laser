@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,559 production K lines. The index handoff preserves 1,770
+with 5,623 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2637,3 +2637,20 @@ and 90 AppKit. Focused tests passed 13/13 and caught 8/8 faults.
 Both full traces passed 1,004/1,004. The native three-arm run
 took 49,795 ms. The wasm32 build took 38,129 ms with LEAN
 10,788/14,961. Rust metadata compiled with 15 warnings.
+
+## Turn checks through op 218
+
+All 25 focused units passed 315/315 tests on each target over
+24,990 observations. All 208 seeded changes failed their tests.
+The unchanged MountedRegion size test passed on the rerun.
+The overlay still failed the pinned census at line 1.
+
+## Snapshot cursor
+
+The initial probe failed with E0505 moving the plan while borrowing
+its name. The fixture now exposes its static literal lifetime.
+The stock harness added 10,240 cases, reaching 63,622 default and
+90 AppKit. Focused native passed 33/33 and rejected 10/10 mutations.
+Full traces passed 1,037/1,037 on both targets. Three-arm native
+took 78,546 ms. The wasm32 build took 56,963 ms, LEAN 10,871/15,077.
+The native bridge compiled with 15 warnings. Coverage stays partial.

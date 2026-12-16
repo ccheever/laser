@@ -1705,3 +1705,16 @@ and cp_styles_column_units from styles/splits.lsrk. The styles
 adapter supplies typed operands and applies each requested edit
 until the provider refuses. Op 218 observes the visited properties
 and the surviving saved and live operands after each refusal.
+
+## Committed snapshots
+
+cp_session_snapshot_step takes kind 0 for a resource, 1 for a
+mutation and 2 for a page tail. Cursor words hold the request,
+pending/failed/current bits, address and page offset. Start with
+reply zero, then reply 1 for absent, 2 for present and 3 for true.
+Requests 1 to 3 select the name table. Requests 4 to 7 read pending,
+current, resource value and head message. Requests 8 and 9 read
+the mutation pair. Request 10 asks for the HasMore address and
+11 copies one page cell. Results 0, 12 and 14 mean absent, present
+and present with an empty failure value. Invalid continuations
+return 13. Op 219 records the graph reads and returned values.
