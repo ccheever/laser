@@ -46,3 +46,11 @@ release queue. Preserve the reference to the old core on a replacement
 until retirement is scheduled. This serves layout/api/src/job.rs and
 layout/api/src/lines.rs (2,068 lines combined). Use the same slot for
 a session and pass absence to paths that do not support inline caching.
+
+## Device and manifest providers
+
+The two Metal requests in SEAMS.tsv rely on gpu/device for the live
+native preflight image and gpu/manifest for validation of persistent
+records. See gpu/metal/NEEDS.md for the canonical owners. The shared
+projections are for the Metal consumer only. The layout production
+join has no GPU dependency.

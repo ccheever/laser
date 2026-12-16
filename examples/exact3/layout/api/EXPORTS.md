@@ -501,3 +501,23 @@ la_chunks_last with pop false lend them. Pop and la_chunks_exchange
 transfer the removed holds once to the caller. Use indices across
 growth. la_chunks_settle returns 0 for refusal, 1 for reuse and 4
 for disposal of the empty backing arena by its owner.
+
+## Device descriptor loans for gpu/metal
+
+Vendor shared/metal_device.lsrk as a sibling of the device consumer.
+The exact-gpu-device owner supplies the decoded image and controls
+gd_step, gd_inspect, gd_commit and gd_cancel. After a successful
+native command step call la_metal_last with the same image and an
+editable LaMetalDeviceRow initialized by la_metal_blank. Kinds 1/26
+carry TextureDesc, 2/39 its view, 6 the Binding vector, 8 PipelineDesc,
+31 ComputePipelineDesc, 12 PassDesc and 16 IndexFormat and buffer
+range. Present index format zero differs from absent strip format.
+A failed projection leaves the output unchanged.
+
+Use la_metal_binding and la_metal_vertex for typed vector rows.
+la_metal_at borrows an indexed child by word offset. Zero means
+missing. Run gd_inspect op 7 with the same view handle before
+la_metal_mips to resolve default ranges. The row preserves both
+generation words for view and texture. All vector and descriptor
+offsets expire on the next step, commit or cancellation. Entry byte
+ranges refer to the current frame. No GPU table is duplicated here.

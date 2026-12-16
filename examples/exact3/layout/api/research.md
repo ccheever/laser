@@ -2088,3 +2088,20 @@ shared tests and 822 page operations passed. Both targets discharged
 3,756 of 5,553 Lean checks. After stronger checks for wrong sessions
 and truncated storage, 38 of 40 chunk mutations were detected. Two
 equivalent guards are in mutation-survivors.tsv. No timeout occurred.
+
+### Metal consumer projections
+
+The steering list routes two GPU requests here. gpu/metal/NEEDS.md
+identifies the device and manifest crates as the underlying owners.
+shared/metal_device.lsrk is an independent consumer of the existing
+device image. No device or layout type changed. Three K tests cover
+all nine supported discriminants, including present zero strip format,
+64-bit ranges, the view and texture generations, depth and sample count.
+In scratch the unmodified device schema, checksum and wire definitions
+through gd_example generated every native command example. The probe
+set the header to a post-step loan, compared the accepted command set,
+checked handle identity and read every generated binding and vertex
+row. All three K arms passed. This checks representation, not a Metal
+driver. The shared run passed 92 tests and 822 page operations on the
+first tests. Truncation checks then raised mutation detection from
+30 to 40 of 40, with no timeouts.
