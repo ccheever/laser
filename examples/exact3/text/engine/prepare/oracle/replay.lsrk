@@ -227,3 +227,61 @@ fn test_te_prepare_publication() -> bool:
 	if done.tag!=0 or done.written!=1 or done.detail!=11: return false
 	let late=te_preparation_step(edit job:, event: 4, remaining: 0, spent: 1)
 	return job.phase==3 and late.tag==3 and late.detail==0xffffffff
+
+fn te_check_glyphs(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=row.read_u32_le(0)
+	let cells=row.read_u32_le(4)
+	let start=row.read_u32_le(8)
+	let end=row.read_u32_le(12)
+	let first=row.read_u32_le(16)
+	let last=row.read_u32_le(20)
+	var data: FixedArray[u8,32]=fixed_new()
+	if n>32 or cells>32: return false
+	for i in 0..<n:
+		data[i]=as_u8(row.read_u32_le(24+4*i))
+	let text=data.as_slice().take(n)
+	var pen=TePrepareProjection(byte: 0, cell: 0)
+	let span=te_prepare_span(edit cursor: pen, text:, cells:, start:, end:)
+	if span.start!=first or span.count!=last-first or pen.byte!=end or pen.cell!=last: return false
+	var widths: FixedArray[f64,32]=fixed_new()
+	let accepted=te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice().take_mut(cells), cluster: start, advance: 1.5)
+	if accepted!=(first<cells): return false
+	if not accepted: return pen.byte==end and pen.cell==last
+	if pen.byte!=start or pen.cell!=first or widths[first]!=1.5: return false
+	if not te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice().take_mut(cells), cluster: start, advance: -0.5): return false
+	return widths[first]==1.0
+
+@export_abi
+fn test_te_prepare_cursor_errors() -> bool:
+	facets no_gc, fuel
+	var pen=TePrepareProjection(byte: 0, cell: 0)
+	let text=b"\xc3\xa9"
+	let rev=te_prepare_span(edit cursor: pen, text:, cells: 1, start: 1, end: 0)
+	if rev.start!=0xffffffff: return false
+	let too_far=te_prepare_span(edit cursor: pen, text:, cells: 1, start: 1, end: 3)
+	if too_far.start!=0xffffffff or pen.byte!=0 or pen.cell!=0: return false
+	if te_prepare_seek(edit cursor: pen, text:, cells: 0, target: 1): return false
+	pen.byte=2
+	if te_prepare_seek(edit cursor: pen, text:, cells: 1, target: 0): return false
+	pen.byte=3
+	if te_prepare_seek(edit cursor: pen, text:, cells: 1, target: 2): return false
+	pen.cell=2
+	pen.byte=2
+	return not te_prepare_seek(edit cursor: pen, text:, cells: 1, target: 1)
+
+@export_abi
+fn test_te_prepare_projection_refusal() -> bool:
+	facets no_gc, fuel
+	let text=b"\xc3\xa9a"
+	var pen=TePrepareProjection(byte: 0, cell: 0)
+	var widths: FixedArray[f64,1]=fixed_new()
+	if te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice(), cluster: 4, advance: 3.0): return false
+	if te_prepare_glyph(edit cursor: pen, text:, edit advances: widths.as_mut_slice(), cluster: 3, advance: 3.0): return false
+	if pen.byte!=0 or pen.cell!=0 or widths[0]!=0.0: return false
+	let bad=te_prepare_span(edit cursor: pen, text:, cells: 1, start: 3, end: 3)
+	if bad.start!=0xffffffff or bad.count!=0 or pen.cell!=0 or pen.byte!=0: return false
+	let span=te_prepare_span(edit cursor: pen, text:, cells: 2, start: 3, end: 3)
+	if span.start!=2 or span.count!=0: return false
+	let back=te_prepare_span(edit cursor: pen, text:, cells: 2, start: 0, end: 2)
+	return back.start==0 and back.count==1 and pen.cell==1 and pen.byte==2

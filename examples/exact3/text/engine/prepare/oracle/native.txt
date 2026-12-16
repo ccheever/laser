@@ -20,3 +20,5 @@ te_prepare_offer
 te_prepare_base
 te_prepare_allowed
 te_prepare_hang
+te_prepare_span
+te_prepare_glyph

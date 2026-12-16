@@ -129,4 +129,23 @@ def stage(engine):
             !word_segmentations.is_empty(), !vertical_calc.is_empty()
         ).unwrap() {
 ''')
+    replace('        let mut run_cell_cursor', '        let mut has_joining_runs', '''        let mut projection = engine_k::TePrepareProjection::default();
+''')
+    s=s.replace("        let is_ascii_flow = flow.text.len() == cells;\n", "")
+    replace('            let span_start = if is_ascii_flow', '            let span = span_start', '''            let range = engine_k::te_prepare_span(
+                &mut projection, flow.text.as_bytes(), cells as u32,
+                run.bytes.start.try_into().unwrap(), run.bytes.end.try_into().unwrap()
+            ).unwrap();
+            assert_ne!(range.start, u32::MAX);
+            let span_start = range.start as usize;
+            let span_end = span_start + range.count as usize;
+''')
+    replace('            if is_ascii_flow {','            run.font = shaped.font;', '''            let mut pen = projection;
+            for g in &shaped.glyphs {
+                charge!(work);
+                assert!(engine_k::te_prepare_glyph(
+                    &mut pen, flow.text.as_bytes(), &mut advances, g.cluster, f64::from(g.advance)
+                ).unwrap());
+            }
+''')
     path.write_text(s)

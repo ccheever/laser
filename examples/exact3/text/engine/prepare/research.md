@@ -61,3 +61,20 @@ rose to 2.240 (2.227–2.255). Corpus preparation measured 0.864
 (0.773–0.984) with wide Rust repeat variation (0.909–1.147).
 [inferred] The scalar boundary is a likely cost. Profile the joined K
 caller separately. This experiment cannot support adoption.
+
+## Run projection
+
+[observed] The previous Rust loops kept a running cell index for
+the next run and a separate glyph index that moved left for RTL.
+The K cursor counts leading bytes before the requested offset on
+the already validated Flow loan. It can move either way and never
+stores the loan. A failed lookup leaves the pen and advances alone.
+Shape input validation stays upstream. No libm calls are introduced.
+
+[observed] The 192 projection vectors include interior byte positions.
+The generated test compares 1,048,576 span requests and as many glyph
+updates with Flow::index across 4,096 seeded paragraphs. The stock
+and adapted traces agree, including the saturated byte estimate and
+header flags for the footprint corpus. In bench.json the corpus
+K/Rust ratio is 0.977 (0.797–1.111). Switches cost 2.267 times Rust
+(2.259–2.281). Median times include the Rust runtime bridge.

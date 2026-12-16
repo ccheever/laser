@@ -3,3 +3,4 @@ prepare.lsrk
 poll.lsrk
 analysis.lsrk
 query.lsrk
+glyphs.lsrk

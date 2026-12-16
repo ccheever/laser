@@ -2,8 +2,8 @@ from pathlib import Path
 import runpy
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/retirement.lsrk","shared/prepared_refs.lsrk","shared/shape_wait.lsrk","prepare/lifetime.lsrk"]
-probes={"facts":"lines/prepare.rs","jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
-bypassed=["Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
+probes={"glyphs":"lines/prepare.rs","facts":"lines/prepare.rs","jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
+bypassed=["Run projection and glyph advance scatter","Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
 mutations=[]
 def observe(engine):
     path=engine/"lines/prepare.rs"
@@ -122,4 +122,8 @@ mutations.extend([
     ("ticket", "request.generation!=reply.generation", "request.generation==reply.generation"),
     ("release", "slot: view.core, owner:", "slot: view.core, owner: false"),
     ("queue", "if pages.len<=8", "if pages.len<8"),
+])
+mutations.extend([
+    ("glyph_order","while i>target:", "while i>target+1:"),
+    ("glyph_sum","advances[index]+advance", "advances[index]-advance"),
 ])

@@ -84,11 +84,18 @@ def check(run, commands, staged, flags):
         originals[path]=path.read_bytes()
         for root in (stock,staged):
             add_trace(root)
+            if root==staged:
+                with (root/'text/engine/src/lines/prepared.rs').open('a') as f:
+                    f.write((folder/'generated.rs').read_text())
             log = run('cargo','test','--locked','--offline','-p','exact-text','--lib',
                       '--no-run','--message-format=json',cwd=root,
                       env=dict(os.environ,**(flags if root==staged else {})))
             exe, = [r['executable'] for r in (json.loads(s) for s in log.splitlines() if s.startswith('{'))
                     if r.get('executable') and r['target']['name']=='exact_text']
+            if root==staged:
+                output=run(exe,'te_projection_generated','--nocapture',cwd=root)
+                comparisons=int(re.search(r'projections (\d+)',output)[1])
+                assert comparisons>=1000000
             for fault in ([''] if root==stock else ['',*sorted(expected)]):
                 if root==staged:
                     for e in expected:
@@ -114,7 +121,7 @@ def check(run, commands, staged, flags):
                     if (scratch/"control_calls").exists(): shutil.rmtree(scratch/"control_calls")
                     shutil.copytree(events,scratch/"control_calls")
         assert len(set(outputs.values()))==1,outputs
-        return dict(refused=sorted(expected),trace_sha256=outputs['stock'])
+        return dict(generated_per_entry=comparisons,refused=sorted(expected),trace_sha256=outputs['stock'])
     finally:
         for path,data in originals.items():
             path.write_bytes(data)
