@@ -72,10 +72,13 @@
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
     "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
+    "$LASER test tests.lsrk --json",
     "$LASER verify store.lsrk --lean --target=native64 --json",
     "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
     "$LASER verify store.lsrk --lean --target=wasm32 --json",
     "$LASER build store.lsrk --release --lean --target=wasm32 -o store.wasm",
+    "$LASER test audit.lsrk --json",
     "$LASER test audit.lsrk --json",
     "$LASER test audit.lsrk --json",
     "$LASER test audit.lsrk --json",
@@ -92,7 +95,7 @@
     "$LASER build fixture.lsrk --release --lean --emit-abi fixture",
     "clang -std=c11 -O3 -ffp-contract=off -c fixture/fixture.c -o fixture.o",
     "cargo rustc --offline --locked --release --message-format=json -p exact-store-conformance --test lane_memory -- -C link-arg=$CARGO_TARGET_DIR/store-conformance/fixture.o",
-    "$CARGO_TARGET_DIR/release/build/exact-store-conformance/634e596149163839/out/lane_memory-634e596149163839",
+    "$CARGO_TARGET_DIR/release/build/exact-store-conformance/bd6f7b7be766c334/out/lane_memory-bd6f7b7be766c334",
     "cargo run --offline --locked --release -p exact-store-conformance --example generated",
     "cargo test --offline --locked --release -p exact-store-conformance --lib -- lane_stream:: reference_growth::",
     "$LASER build store.lsrk --release --lean --target=native64 --emit-abi abi",
@@ -104,6 +107,12 @@
     "cargo build --offline --locked --release -p exact-store-conformance --message-format=json --example defects",
     "$CARGO_TARGET_DIR/release/examples/defects"
   ],
+  "seeded_refusals": {
+    "drive.lsrk": 40,
+    "generate.lsrk": 39,
+    "reference.lsrk": 37,
+    "requests.lsrk": 38
+  },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -120,7 +129,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 343,
+    "passed": 345,
     "mutations": [
       "preview delimiter",
       "full reason",
@@ -185,18 +194,20 @@
       "preview exact",
       "reference preflight",
       "duplicate charges",
-      "growth hint"
+      "growth hint",
+      "view order",
+      "registry reserve cap"
     ]
   },
-  "wasm_tests": 343,
+  "wasm_tests": 345,
   "rung1": {
     "native64": {
-      "approved": 457,
-      "residual": 278
+      "approved": 458,
+      "residual": 279
     },
     "wasm32": {
-      "approved": 457,
-      "residual": 278
+      "approved": 458,
+      "residual": 279
     }
   },
   "boundary_checks": {
@@ -206,7 +217,8 @@
       "lookup width",
       "model space width",
       "cursor width",
-      "generator pool"
+      "generator pool",
+      "refused charge"
     ]
   },
   "defect_and_model_traces": 18,
@@ -243,7 +255,7 @@
     ]
   },
   "linked_probes": {
-    "passed": 3,
+    "passed": 4,
     "ignored": 0,
     "shift_30_to_29": "rejected"
   },
@@ -262,6 +274,7 @@
     "sc_init": "tests::generated_keys_and_values_cross_the_byte_and_page_boundaries",
     "sc_interleave": "tests::seeded_independent_get_many",
     "sc_invalid": "tests::reference_against_itself",
+    "sc_loan": "tests::reference_against_itself",
     "sc_lookup": "tests::reference_against_itself",
     "sc_maintenance": "tests::reference_against_itself",
     "sc_model_maintain": "tests::reference_against_itself",
@@ -298,6 +311,7 @@
     "sc_init": "tests::generated_keys_and_values_cross_the_byte_and_page_boundaries",
     "sc_interleave": "tests::seeded_independent_get_many",
     "sc_invalid": "tests::reference_against_itself",
+    "sc_loan": "tests::reference_against_itself",
     "sc_lookup": "tests::reference_against_itself",
     "sc_maintenance": "tests::reference_against_itself",
     "sc_model_maintain": "tests::reference_against_itself",

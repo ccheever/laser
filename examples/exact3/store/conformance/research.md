@@ -267,3 +267,17 @@ case where either branch of sc_loan returns u32::MAX. No run timed out.
 Deliberate edits to the source, committed vectors, test code, replay
 script, vendored code, check.sh and results each invalidated the cache.
 The wrong compiler pin was rejected separately.
+
+The clean archive of 5853bba5ff passed 345 tests per native arm and
+345 Wasm cases, one extra guard, 66 mutations and six guard mutations.
+On both targets Lean approved 458 sites and kept 279 checks. This
+includes a residual overflow check on the guarded sc_loan sum.
+The linked Rust runs passed 29 ordinary, three ignored, 1,007 enabled
+file-host, eight memory and four linked tests. All 18 traces and eight
+million generated inputs matched. All 35 direct bindings had both
+bypass and changed-answer witnesses. The generator shift was rejected.
+
+The new nine paired samples in oracle/paired-audit2.csv give median
+schedule generation times of 11.897 ms Rust and 12.015 ms K. Requested
+bytes were 10,754,811 and 3,715,072. The checksum matched the earlier
+runs. These timings do not cover the paged visitor.
