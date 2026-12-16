@@ -54,7 +54,7 @@ units = [
     svg[svg.index('fn svg_find('):svg.index('fn svg_ascii_space(')],
     targets[:targets.index('@export_abi\npub fn cl_icons_shipped_targets(')],
     properties[:properties.index('fn cl_assets_trim(')],
-    body[:body.index('// Node rows have four words')],
+    body[:body.index('fn cl_assets_static_path(')],
     body[body.index('// Each observation has a source kind'):],
 ]
 Path('asset_provider.lsrk').write_text('\n'.join(units).expandtabs(2))
