@@ -207,7 +207,11 @@ def replay(name):
     elif name=='instances':
         calls=instance_cases(lines)
     elif name=='readers':
-        calls=reader_cases(lines)
+        tests.append((here/'table.lsrk').read_text())
+        calls=list(reader_cases(lines))
+        for line in (here/'table.txt').read_text().splitlines():
+            n,retained,pages,live,peak,full=line.split()
+            calls.append(f'gc_frames_shrinking(n: {n}, retained: {retained}, pages: {pages}, live: {live}, peak: {peak}, full: {full})')
     elif name=='machine':
         calls=machine_cases(lines)
     elif name=='cleanup':

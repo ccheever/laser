@@ -361,6 +361,7 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
 finish(result,output,integrated)
 r=result['rungs']['2']
 r['vectors']['fixes']=len(Path('fixes.txt').read_text().splitlines())
+r['vectors']['table']=len(Path('warm/table.txt').read_text().splitlines())
 r['field_runs']=field_runs
 for name,entry in closed.items():
     r[name]=dict(tests=entry['tests'],sha256=entry['sha256'])

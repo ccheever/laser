@@ -26,6 +26,14 @@ The remaining integrated paths need these shared interfaces.
   owner and reader index that accepts the complete owner and type key.
   The private games use their fixed owner projections until then.
 
+### Joined provider check
+
+At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.
+The Game Data provider adds GdsSort and further declarations. Please
+refresh records.lsrk, shapes_test.lsrk, values_test.lsrk and
+diagnostics_test.lsrk together from game/data/shared. All four differ
+on this revision. The Store and meter copies match.
+
 ### Store and proof follow-up
 
 For src/tests/present_prepare.rs the Fragile graph holds a PreparedMap through clone
@@ -100,6 +108,14 @@ the saved member page, plus positioned row probes without prewalking
 all World pages. The supplied functions accept windows after selection.
 Please provide the directory and lower-bound reader cursors, including
 the charges for positioning and the separate entity life marks.
+
+For src/tests/present_table.rs the private Shrinking tests supply page counts,
+membership, reverse peaks and full slots. The meter now counts every
+retained live page after reset, including the seeded cases. Please
+expose the actual sparse allocation directory with retained bytes for
+the typed row, own and other lists, and spare reverse storage through
+the dark turn. A page count or a projected peak cannot show those
+bytes or the lifetime of the last reverse allocation.
 
 ### Shared Look follow-up
 

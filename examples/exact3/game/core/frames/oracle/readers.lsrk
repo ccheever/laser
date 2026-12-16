@@ -1,5 +1,5 @@
 from "effective.lsrk" import GsMarkWindow, GsMarkVisits, gs_visits_new, gs_window_empty, gs_marks_page
-from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_pass, gs_meter_present, gs_meter_add
+from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_pass, gs_meter_present, gs_meter_add, gs_meter_reset
 from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_allocate, gs_column_write, gs_column_zero
 from "fetch.lsrk" import GsFetchTerm, gs_fetch_term
 from "readers.lsrk" import GcFramesReader, GcFramesWalk, gc_frames_subscribe, gc_frames_users, gc_frames_report, gc_frames_marks, gc_frames_span
