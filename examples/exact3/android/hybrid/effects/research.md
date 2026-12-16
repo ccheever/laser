@@ -70,3 +70,22 @@ that retires the exchange but leaves its request available. The first
 abort of an already dispatched request appends its id to K's FIFO.
 Two additional private tests exercise all four states and short loans.
 The first 32 HTTP codec edits left one equivalent decimal case switch.
+
+## Local operations
+
+K now selects the mutation and module rows by name, maps a live
+sequence to its capability slot, issues the permutation for retaining
+opaque loans and owns an ordered directory for scripts. The driver
+uses that directory when a Promise issues multiple requests and when
+a completion resumes it. It lends engine capabilities and Ibex objects
+as opaque slots. The Plan value provider decodes samples in K and
+returns postorder events. The Rust glue constructs the public Value
+variants from those events. The provider sources are the loader's
+plan closure plus the value store's shape and bridge files. The VM's
+Promise execution and the enclosing pump remain host calls.
+
+The isolated test set includes slot removal, duplicate admission,
+pruning, repeated names and refusal text. No original hybrid fixture
+exercises multiple simultaneous Promise continuations. The slot
+probe is a private control and cannot establish end-to-end equivalence
+of that VM path. Name projection copies table text on each call.

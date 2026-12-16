@@ -1,0 +1,72 @@
+// Lookup on a plan projection in declaration order. A module uses its
+// source name and a mutation uses its own name. Return the first row.
+@export_abi
+pub fn ah_local_named(names: Slice[u8], ends: Slice[u32], target: Slice[u8]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -2
+		if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+		start=end
+	if start!=names.len: return -2
+	return -1
+
+// Script handles are lent by Ibex. Retain the invocation even when
+// the Promise has no tickets. Release its slot before advancing it.
+@export_abi
+pub fn ah_local_script(edit scripts: Slice[u64], id: u64, retain: bool) -> i64:
+	facets fuel
+	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or id==0: return -2
+	let n=as_u32(scripts[0])
+	for i in 0..<n:
+		if scripts[i+1]!=id: continue
+		if retain: return -2
+		for j in i+1..<n:
+			scripts[j]=scripts[j+1]
+		scripts[0]-=1
+		return as_i64(i)
+	if not retain: return -3
+	if n+1==scripts.len: return -1
+	scripts[n+1]=id
+	scripts[0]+=1
+	return as_i64(n)
+
+// A retired owner invalidates the outstanding script as well. Publish
+// the permutation of the opaque loans only after both banks fit.
+@export_abi
+pub fn ah_local_prune(edit scripts: Slice[u64], admitted: Slice[u8], edit keep: Slice[u32]) -> i64:
+	facets fuel
+	if scripts.len==0 or scripts[0]>=as_u64(scripts.len) or scripts[0]!=as_u64(admitted.len): return -2
+	if keep.len<admitted.len: return -1
+	var n: u32=0
+	for i in 0..<admitted.len:
+		if admitted[i]!=0:
+			keep[n]=i
+			scripts[n+1]=scripts[i+1]
+			n+=1
+	scripts[0]=as_u64(n)
+	return as_i64(n)
+
+// Phase 0 follows admission. Return 0 to discard, 1 to deliver a
+// success, 2 to report unavailable, 3 to resume an invocation.
+// Phase 1 follows script completion. Phase 2 follows engine delivery.
+@export_abi
+pub fn ah_local_result(phase: u32, accepted, bytes: bool, script: u64) -> u32:
+	if phase==0:
+		if not accepted: return 0
+		if script!=0: return 3
+		if bytes: return 1
+		return 2
+	if phase==1:
+		if accepted: return 3
+		return 2
+	if phase==2 and accepted: return 1
+	return 0
+
+@export_abi
+pub fn ah_local_failure(edit dst: Slice[u8]) -> i32:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
+	return as_i32(n)

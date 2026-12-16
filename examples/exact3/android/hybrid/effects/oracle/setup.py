@@ -66,6 +66,11 @@ def timers(pkg,oracle):
 def local(pkg,oracle):
     p=pkg/"src/local_calls.rs"
     s=p.read_text()
+    s=s.replace("let activated = if activation", """let modules=plan.modules.iter().map(|m|plan.str(plan.sources[m.source.0 as usize].name));
+                trace_name(modules,&call.source,plan.module_named(&call.source).map(|row|plan.modules.iter().position(|m|std::ptr::eq(m,row)).unwrap()));
+                let names=plan.mutations.iter().map(|m|plan.str(m.name));
+                trace_name(names,&call.target,plan.mutations.iter().position(|m|plan.str(m.name)==call.target));
+                let activated = if activation""")
     s=s.replace("let id = self.next();","""let mut x=crate::ah_trace::words(&[self.serial,activation,package.len() as u64,name.len() as u64]);
         x.extend(package.as_bytes()); x.extend(name.as_bytes()); x.extend(args);
         let id=self.next();""",1).replace("self.pending.push((id, frame));","crate::ah_trace::emit(40,&x,&frame); self.pending.push((id,frame));")
@@ -106,7 +111,7 @@ def install(pkg, oracle):
     p=src/"local_calls.rs"
     content=p.read_text()
     p.write_text(content[:content.index("#[derive(Default)]")]+
-                 content[content.index("fn unavailable"):content.index("impl LocalCalls")]+adapter("local_calls"))
+                 adapter("local_calls")+adapter("value"))
     return FAULTS
 
 
@@ -156,6 +161,9 @@ CHANGES=[
     ("if phase!=2: return false","if phase==2: return false"),
     ("if admitted[i]!=0: continue","if admitted[i]==0: continue"),
     ("released[0]=st[at+1]","released[0]=0"),
+    ("if script!=0: return 3","if script==0: return 3"),
+    ("scripts[n+1]=id","scripts[n+1]=0"),
+    ("if n+1==scripts.len:", "if n+1!=scripts.len:"),
 ]
 
 def extra(pkg,oracle,capture=False):
@@ -168,6 +176,9 @@ fn ah_local_script_serial() {
 }
 """)
     deadlines = pkg/"tests/deadlines.rs"
+    if not capture:
+        with (pkg/"src/local_calls.rs").open("a") as out:
+            out.write((oracle/"slots.rs").read_text())
     if capture:
         with deadlines.open("a") as out:
             out.write("\n"+(oracle/"extra.rs").read_text())
@@ -176,13 +187,18 @@ fn ah_local_script_serial() {
         (pkg/"tests/ah_probes.rs").write_text(preamble+(oracle/"extra.rs").read_text())
 
 for name,default in [
-    ("activate","false"),("route","0"),("issue","0"),("drain","false"),
+    ("named","-1"),("prune","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
     ("calls_take_local_calls","0"),("calls_publish_local_sample","false"),
 ]:
     FAULTS["ah_local_"+name]=(default,"native_views","local_stream_preserves")
 FAULTS["ah_local_calls_complete_local_call"]=("0","native_views","local_presentation_activation")
 
 FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
+
+
+FAULTS["ah_local_result"]=("0","native_views","local_presentation_activation")
+FAULTS["ah_local_failure"]=("0","exact_android","ah_carrier_loans")
+FAULTS["ah_local_script"]=("-1","exact_android","ah_carrier_loans")
 
 
 def provider_evidence(work):

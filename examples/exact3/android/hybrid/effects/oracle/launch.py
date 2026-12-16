@@ -15,14 +15,15 @@ def build():
     sys.path.insert(0, str(VENDOR / "oracle"))
     from join import join
     from provider import source
+    import values
     WORK.mkdir(exist_ok=True)
     snapshot = sorted((HERE.parents[2] / "base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
     for base in (VENDOR / "vendor/base").glob("*.lsrk"):
         assert base.read_bytes() == (snapshot/base.name).read_bytes(), base
         print("loader", base.name, "matches", snapshot.name, flush=True)
     stats = {}
-    for name, manifest in [("loader", "modules"), ("launch", "launch_modules"), ("provider", None)]:
-        body = source() if not manifest else join(Path(manifest).read_text().split()).expandtabs(2)
+    for name, manifest in [("loader", "modules"), ("launch", "launch_modules"), ("provider", None), ("values", None)]:
+        body = (values.source() if name=="values" else source()) if not manifest else join(Path(manifest).read_text().split()).expandtabs(2)
         src = WORK / (name+".lsrk")
         src.write_text(body)
         key = hashlib.sha256((os.environ["K_PIN"]+body).encode()).hexdigest()
@@ -62,7 +63,7 @@ def attach(pkg):
     install(Path(os.environ["RUST_TREE"]).resolve(),tree)
     src = pkg/"src"
     with (src/"lib.rs").open("a") as out:
-        for unit, name in [("loader","k"),("provider","provider_k"),("launch","path_k")]:
+        for unit, name in [("loader","k"),("provider","provider_k"),("launch","path_k"),("values","values_k")]:
             out.write(f'\n#[allow(unsafe_code, unused_imports)] mod {name} {{include!(concat!(env!("TMPDIR"),"/effects-providers/{unit}.rs"));}}\n')
         out.write("mod ah_launch;\n")
     with (pkg/"build.rs").open("a") as out:
@@ -70,7 +71,7 @@ def attach(pkg):
 fn ah_launch_link() {
     let path=std::env::var("TMPDIR").unwrap();
     println!("cargo:rustc-link-search=native={path}/effects-providers");
-    for name in ["provider", "loader", "launch"] {
+    for name in ["provider", "loader", "launch", "values"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed={path}/effects-providers/lib{name}.a");
     }
