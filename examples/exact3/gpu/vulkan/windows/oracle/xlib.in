@@ -72,6 +72,42 @@ mod x_calls{
     fn XCloseDisplay(d:*mut vk::Display){send([95,d as u64,0,0,0,0,0,0]);}
     // XLIB
     #[test]
+    fn owners(){
+        let mut seed=88u32;
+        for size in [0,1,77,u32::MAX,8192,27,13,101]{
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let w=Window::open(Size{width:size,height:seed});
+            let mut q=[0;24];q[0]=3;q[16]=w.display as u64;q[17]=w.window;q[23]=Rc::strong_count(&w) as u64;
+            let mut refs=vec![];
+            for _ in 0..seed%7{
+                q[15]=5;
+                refs.push(w.clone());
+                let mut e=q;e[23]=Rc::strong_count(&w) as u64;
+                compare!(gv_windows_x_owner,q,e,0);
+                q=e;
+            }
+            refs.push(w);
+            LOG.with(|log|log.take());
+            while let Some(owner)=refs.pop(){
+                q[15]=4;
+                drop(owner);
+                let mut e=q;
+                e[23]=refs.last().map_or(0,|w|Rc::strong_count(w) as u64);
+                let calls=LOG.with(|log|log.take());
+                for c in calls{
+                    if c[0]==95{e[17]=0}
+                    e[1]+=1;e[2]=2048+c[0];e[9..14].copy_from_slice(&c[1..6]);
+                    compare!(gv_windows_x_owner,q,e,1);
+                    q=e;q[3]=q[0];q[4]=q[1];e=q;
+                }
+                if refs.is_empty(){e[16]=0;e[2]=0}
+                compare!(gv_windows_x_owner,q,e,0);
+                q=e;
+            }
+        }
+    }
+
+    #[test]
     fn xlib_protocol(){
         let size=Size{width:800,height:400};
         let mut d=VulkanDevice{cx:Cx};
