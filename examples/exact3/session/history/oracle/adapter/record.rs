@@ -38,6 +38,7 @@ fn label_text(kind: u32, value: u64, a: &str) -> String {
     message(kind, value, 0, a, "", "")
 }
 
+// RECORD LOANS
 fn ix(n: usize) -> u32 {
     n.try_into().expect("history loan exceeds u32")
 }

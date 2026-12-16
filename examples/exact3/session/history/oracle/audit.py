@@ -49,6 +49,7 @@ def audit(data=None):
     portable=data["rung2"]
     import generated
     generated.verify(portable["generated"],1_000_000)
+    assert set(portable["generated"]["wrong_answers"])=={"ses_history_report","ses_record"}
     print("Generated",portable["generated"])
     raw=Path("oracle/vectors.jsonl").read_bytes()
     assert sha256(raw).hexdigest()==portable["sha256"]

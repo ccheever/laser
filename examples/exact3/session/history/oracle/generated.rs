@@ -11,10 +11,13 @@ mod k {
 mod original {
     include!(env!("HISTORY_REF"));
 }
-mod generated_replies;
 #[path = "../src/state/layout.rs"]
 mod layout;
 mod linked_layout;
+mod record_linked;
+mod record_stock;
+mod replies_linked;
+mod replies_stock;
 thread_local! { static LOG:std::cell::RefCell<Vec<u8>>=std::cell::RefCell::default(); }
 fn trace(v: u8) {
     LOG.with(|log| log.borrow_mut().push(v));
@@ -659,13 +662,22 @@ fn main() {
             invalid += 1;
         }
         if record {
+            let name = std::str::from_utf8(&raw).unwrap_or("bad");
+            assert_eq!(
+                record_linked::trace(i, name),
+                record_stock::trace(i, name),
+                "record trace {i} {raw:?}"
+            );
             record_case(i, &mut state, &raw);
         }
         if layout {
             nan += layout_case(i, &mut state, &raw);
         }
         if replies {
-            generated_replies::compare(i, &mut state);
+            let mut seed = state;
+            let stock = replies_stock::trace(i, &mut seed);
+            let linked = replies_linked::trace(i, &mut state);
+            assert_eq!(linked, stock, "reply trace {i}");
         }
         if between {
             between_case(i, &mut state, &raw);
@@ -681,6 +693,7 @@ fn main() {
             "ses_history_request",
             "ses_history_message",
             "display_f64",
+            "record_traces",
             "ses_history_restore",
         ] {
             counts.insert(name, iterations);

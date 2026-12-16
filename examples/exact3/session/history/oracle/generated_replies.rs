@@ -1,9 +1,7 @@
 //! The original replies implementation runs against a controllable engine.
-use super::{k, next, text};
+use super::{k, next};
 use exact_engine_api::Verdict;
 use std::collections::{HashMap, HashSet};
-#[path = "../src/state/replies.rs"]
-mod reference;
 
 type Ticket = u64;
 type Reply = u64;
@@ -136,7 +134,17 @@ impl Carries for Engine {
             .collect()
     }
 }
-pub fn compare(i: u32, s: &mut u64) {
+pub fn trace(
+    i: u32,
+    s: &mut u64,
+) -> (
+    u32,
+    Option<u64>,
+    bool,
+    bool,
+    Option<Option<(Ticket, Reply)>>,
+    Result<(), String>,
+) {
     let ticket = match i % 4 {
         0 => 0,
         1 => u64::MAX,
@@ -180,34 +188,18 @@ pub fn compare(i: u32, s: &mut u64) {
     };
     let reply = next(s);
     let report = state.answer_report(cap.clone(), reply);
-    let action = k::ses_history_answer(auth, verdict as u32, cap.owner).unwrap();
-    assert_eq!(action == 2, state.offered, "{i}");
-    assert_eq!(action == 1, auth, "{i}");
-    let mut step = k::ses_history_begin(ticket).unwrap();
-    if admit {
-        assert!(k::ses_history_admit(&mut step, 1).unwrap());
-    }
-    let finish = k::ses_history_finish(&mut step, admit, verdict as u32, advance, 9).unwrap();
-    let spent = action == 1 && finish == 2;
-    assert_eq!(spent, state.books.outstanding.is_empty(), "{i}");
-    let absorbed = match (action, finish) {
-        (1, 2) => Some(Some((step.ticket, reply))),
-        (1, 1) => Some(None),
-        _ => None,
-    };
-    assert_eq!(absorbed, state.absorbed, "{i}");
-    assert_eq!(step.verdict, report.verdict as u32, "{i}");
-    let rank = k::ses_history_refusal(ticket, &rows).unwrap();
-    let found = (k::ses_history_report(step.verdict).unwrap() && rank != 0).then_some(rank as u64);
-    assert_eq!(found, report.refusal, "{i}");
-    let result = state.test_delivery(ticket, reply);
-    assert_eq!(
-        result.is_ok(),
-        k::ses_test_delivery(true, step.verdict).unwrap(),
-        "{i}"
+    let effects = (
+        state.offered,
+        state.books.outstanding.is_empty(),
+        state.absorbed,
     );
-    if let Err(e) = result {
-        let name = text(32 + step.verdict, 0, 0, "", "", "");
-        assert_eq!(text(67, 0, 0, &name, "", ""), e, "{i}");
-    }
+    let door = state.test_delivery(ticket, reply).map(|_| ());
+    (
+        report.verdict as u32,
+        report.refusal,
+        effects.0,
+        effects.1,
+        effects.2,
+        door,
+    )
 }
