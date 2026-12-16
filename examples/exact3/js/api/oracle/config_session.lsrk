@@ -28,4 +28,9 @@ pub fn test_ja_config_session() -> bool:
 	var code: FixedArray[u8,3]=fixed_new()
 	if s.module(edit name: name.as_mut_slice(), edit code: code.as_mut_slice())!=2: return false
 	if not name.as_slice().eq_at(0,b"app") or not code.as_slice().eq_at(0,b"abc"): return false
-	return s.init(success: true)
+	if not s.init(success: true): return false
+	var args: FixedArray[u32,1]=fixed_new()
+	if not s.signature(name: b"ab", args: args.as_slice(), result: 3): return false
+	if s.find(name: b"a")!=4294967295: return false
+	if s.find(name: b"")!=4294967295: return false
+	return s.find(name: b"ab")==0
