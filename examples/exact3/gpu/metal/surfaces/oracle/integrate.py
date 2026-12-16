@@ -122,9 +122,9 @@ def main():
     report=dict(commands=commands,graph=graph)
     report["wasm"]=json.loads(run(["node","oracle/portable.mjs",work/"metal_joined.wasm"],"wasm.log"))
     if platform.system()=="Darwin":
-        # Keep libtest workers from contending with each other for the
-        # display link. Both builds use the same schedule and deadlines.
-        os.environ["RUST_TEST_THREADS"]="1"
+        # Limit GPU contention equally. A single worker puts the test
+        # label on the allocation sample line, breaking lifecycle.rs.
+        os.environ["RUST_TEST_THREADS"]="2"
         report["test_threads"]=os.environ["RUST_TEST_THREADS"]
         src=Path(os.environ["RUST_TREE"]).resolve()/"gpu"
         tree=work/"gpu"
