@@ -43,6 +43,16 @@ types come from the shared engine and vendor declarations.
   te_flow_edges_at for an exact range including ties. A negative
   te_flow_opening_decoration skips a close. Zero means paint only.
   The source endpoints can come from different input runs.
+* The integrated [edge cursor](edges.lsrk) requests individual rows
+  from the current shared borrow of the public edge vector. K chooses
+  both bounds of an equal range and scans tied rows for an opening.
+  The continuity query checks both styles before seeking the first
+  edge strictly after the left cell. Only phase 3 requests kind and
+  paint fields. No index is retained across calls. The 160
+  [stock queries](oracle/edges.rs) replace the vector between calls
+  and include missing keys, empty ranges, style changes and native
+  maximum offsets. The Rust caller still owns the typed rows and
+  exposes the returned range as a borrowed iterator.
 * The integrated fixture lookup for `tests/collapse_normal.rs` calls
   both original test functions with a recording hook. The typed oracle
   also compiles the private pinned items, whitespace and work modules

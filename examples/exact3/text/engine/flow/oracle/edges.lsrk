@@ -17,6 +17,8 @@ fn te_edge_replay(data: Slice[u8]) -> bool:
 			var q=te_edge_begin(count: as_u64(n), target:, last: right, left_style: a, right_style: b, mode:)
 			var requests: u32=0
 			while q.phase!=0:
+				// Only a continuity query may ask for a successor row.
+				if mode!=2 and q.phase==4: return false
 				if q.at>=as_u64(n) or requests>n+16: return false
 				let i=begin+10*as_u32(q.at)
 				if not te_edge_step(edit q:, byte: data.read_u64_le(i), kind: as_u32(data[i+8]), paint: data[i+9]!=0): return false
@@ -24,7 +26,7 @@ fn te_edge_replay(data: Slice[u8]) -> bool:
 			if te_edge_step(edit q:, byte: 0, kind: 1, paint: true): return false
 			if mode==0:
 				if q.lo<q.first or q.lo>as_u64(n) or q.lo-q.first!=as_u64(data[p+13]): return false
-				if q.lo!=q.first and q.first!=as_u64(data[p+14]): return false
+				if q.first!=as_u64(data[p+14]): return false
 				var f: u32=0
 				for j in as_u32(q.first)..<as_u32(q.lo):
 					let i=begin+10*j
@@ -52,6 +54,18 @@ fn test_te_edge_limits() -> bool:
 	if te_edge_step(edit q:, byte: 0, kind: 1, paint: false): return false
 	q.at=1
 	if te_edge_step(edit q:, byte: 0, kind: 1, paint: false): return false
+	// Isolate the outer count guard from the interior interval guard.
+	q.phase=3
+	q.at=q.count
+	if te_edge_step(edit q:, byte: 1, kind: 1, paint: false): return false
+	q.phase=1
+	q.lo=1
+	q.hi=5
+	q.at=5
+	if te_edge_step(edit q:, byte: 1, kind: 1, paint: false): return false
+	q.count=4
+	q.at=2
+	if te_edge_step(edit q:, byte: 1, kind: 1, paint: false): return false
 	q.phase=5
 	if te_edge_step(edit q:, byte: 0, kind: 2, paint: false): return false
 	return q.phase==5

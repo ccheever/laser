@@ -85,7 +85,11 @@ fn edge_cases() {
                 f.style(left) as u8,
                 f.style(right) as u8,
                 hits.len() as u8,
-                hits.first().copied().unwrap_or(0) as u8,
+                // Even a miss must produce the correct empty subrange.
+                hits.first()
+                    .copied()
+                    .unwrap_or_else(|| f.edges.partition_point(|edge| edge.bytes.start < key))
+                    as u8,
                 f.opens_inline_at(key) as u8,
                 f.resumes_outer_text_at(key) as u8,
                 f.same_text_item(left, right) as u8,

@@ -6,7 +6,13 @@
         ).unwrap();
         while q.phase != 0 {
             let edge = &self.edges[q.at as usize];
-            let (tag, _, _, _, flag) = edge.kind.te_fields();
+            // Only a scan of tied edges requests the typed payload.
+            let (tag, flag) = if q.phase == 3 {
+                let (tag, _, _, _, flag) = edge.kind.te_fields();
+                (tag, flag)
+            } else {
+                (0, false)
+            };
             assert!(engine_k::te_edge_step(&mut q, edge.bytes.start as u64, tag, flag).unwrap());
         }
         q
