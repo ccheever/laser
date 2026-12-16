@@ -58,7 +58,7 @@ Discard private storage on ordinary rollback. Retain the uncertainty
 list until closure. The trial assumes validated table rows, separate
 candidate roots and a stable generation. It does not parse commands.
 
-The root build stopped twice with the following diagnostic.
+The root build stopped repeatedly with the following diagnostic.
 
     workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
 
@@ -188,3 +188,38 @@ generation (4), submission (8), kind (1), command or generation (8),
 byte count (4) and reason. The return value is a published byte count,
 2^32 for invalid metadata or 2^33 for a short destination. Discard
 unpublished bytes. Retain the loss input with the generation.
+
+## Host-owned data in K
+
+Use owner/targets.lsrk with the surface and offscreen shared modules.
+The target call accepts limit, native view count, first lost operation
+(u64::MAX when live), native IDs and view, width and height triples.
+Supply the retained loss text separately. Successful operations emit a
+zero byte and the attached view. Errors emit a one and length-prefixed
+UTF-8. After the operations, read the map count and sorted triples. Each
+field other than the tag and text occupies four little-endian bytes.
+The result can be carried forward by feeding the sorted triples before
+new updates when reconstructing a snapshot. Ignore replayed attachments.
+
+For log delivery the first word is the surviving native context count
+after destruction. Further words are message lengths in a separate
+frozen byte loan. The published bytes hold a zero and length-prefixed
+messages, or one followed by abandonment text. Clear the native log
+only on successful handoff while the caller still has exclusive access.
+
+Use owner/catalog.lsrk with shared.lsrk and the device handle and
+shader_key siblings. Supply the exact packed records from provenance
+verification in append order and one byte length per record. The first
+32 bytes hold the seal. The next 32 hold the complete key. For each
+record K returns a pair of u32 identities, then the distinct pairs in
+key order. Tokens identify the first matching key or packed record
+by byte offset plus one. Feed these pairs into the projection before
+registration. Keep the immutable byte loan stable for the generation.
+Exact duplicates share both tokens. A changed artifact with the same
+key retains a distinct token so registration can report a conflict.
+Use the strictly sorted manifest admission path for registration.
+
+The three byte outputs use the same short-loan and malformed metadata
+results as the loss journal. Their adapters pass the input and output
+slices directly. The providers of retained native objects, dynamic
+validation callbacks and immutable frame reads are still required.

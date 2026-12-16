@@ -210,3 +210,48 @@ Totals reached 1,400 vectors, 243 K replay tests, 21 negative controls
 of each kind and 433 refusals in 440 seeded mutations. Lean approved
 2,222 of 3,777 sites across the differential builds. Pacing flush,
 native abandonment and replacement lifetimes still need live owners.
+
+## Update 7 follow-up for host.rs
+
+[observed] The host now stages a K map of offscreen extents in key
+order, backed by GvOffscreenTarget rows. The map replaces an existing
+size on resize and reports each attachment to the table owner. A
+separate GvSurfaceEntry table makes native views unavailable. The
+comparison exercises the original Rust method, including surface_live,
+and checks the whole final map and each public diagnostic byte. Another
+comparison uses actual Rc and log ownership in the Rust close method.
+The K side retains all log messages until a context release is confirmed.
+
+[observed] The catalog pairs stable byte offsets with the device's
+GdShaderKey and the shared GvSpan. It distinguishes a duplicate from a
+same-key change without truncating the key. Keys are ordered by
+gd_shader_key_order. Only a full byte comparison establishes identical
+canonical artifacts. A shorter second record, a key at either end of
+the index and a conflict with equally long bytes all have fixed tests.
+The test pool covers each of the 32 key positions. The typed input
+assumes immutable provenance-checked records. Arbitrary unverified bytes
+must first go through the manifest validator.
+
+[observed] The first catalog campaign reported 37 refusals, two
+survivors and a timeout when the progress step regressed. A bounded
+binary search and new vectors caught all 40 on rerun. The first target
+campaign left three survivors. A one-byte arena and a maximum native ID
+exposed two. The last edit is equivalent because the published table
+always needs a final count. Replaying a short output may overwrite
+scratch but cannot publish it.
+
+[inferred] Compact typed loans avoid reconstructing state between
+individual operations. A batch still reconstructs its initial tables.
+Measure the costs of the native-to-K handoff, retaining an append-only
+artifact store and reusing maps with a real queue. The catalog can
+move many rows on a reverse-ordered batch. Admission already produces
+key order. Keep the flat views at the native boundary until the device
+reader, real context callbacks and payload lifetimes can be tested.
+No independently reviewed language changes are proposed.
+
+[observed] The final queue check passed 19 differential cases plus four
+counter configurations, 1,438 fixed vectors, 285 replay tests, six
+composition tests and seven reproductions. The 24 entry points all
+rejected each negative control. Each generated stream reached a million
+comparisons, eight million total. The latest [report](REPORT.md) records
+the remaining native gates and the separate repository check.

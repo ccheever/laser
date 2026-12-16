@@ -20,6 +20,22 @@ only=sys.argv[2] if len(sys.argv)>2 else None
 trials=2048 if only else 1_000_000
 siblings={}
 
+def prepare_catalog(crate):
+    base=prepare_register(crate)
+    pre=base[base.index("const MAGIC"):base.rindex("\n}")]
+    reg=Path("oracle/register.in").read_text()
+    body=Path("oracle/catalog.in").read_text().replace("GENERATED",str(trials))
+    return Path("oracle/octets.in").read_text()+body+pre+reg[reg.index("fn artifact("):reg.index("fn row(")]
+
+def prepare_targets(crate):
+    host=(crate/"src/host.rs").read_text()
+    present=(crate/"src/present.rs").read_text()
+    live=present[present.index("    pub(super) fn surface_live"):present.index("    fn rebuild_surface")]
+    targets=host[host.index("    pub fn offscreen_target"):host.index("    /// Safe registration")]
+    close=host[host.index("    pub fn close_with_validation_messages"):host.index("    pub fn device_type")]
+    body=Path("oracle/targets.in").read_text().replace("// METHODS",live+targets+close)
+    return Path("oracle/octets.in").read_text()+body.replace("GENERATED",str(trials))
+
 def prepare_journal(crate):
     gen=(crate/"src/generation.rs").read_text()
     reply=gen[gen.index("    pub(super) fn reply"):gen.index("    /// The one path")]
@@ -370,7 +386,11 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
 
 imports={"drain":["../shared.lsrk","../shared/flight.lsrk","../shared/device_fault.lsrk"]}
 helpers=Path("../vendor/manifest/bytes.lsrk").read_text().split("fn gm_eq")[0]
-binary={"journal"}
+binary={"journal","targets","catalog"}
+imports["catalog"]=["../shared.lsrk","../vendor/device/shared/handle.lsrk","../vendor/device/shared/shader_key.lsrk"]
+owner("catalog",Path("owner/catalog.lsrk"),"",prepare_catalog)
+imports["targets"]=["../shared/offscreen.lsrk","../shared/surface.lsrk"]
+owner("targets",Path("owner/targets.lsrk"),"",prepare_targets)
 imports["journal"]=["../shared.lsrk","../shared/device_fault.lsrk"]
 owner("journal",Path("owner/journal.lsrk"),"",prepare_journal)
 owner("drain",Path("owner/drain.lsrk"),"",prepare_drain)

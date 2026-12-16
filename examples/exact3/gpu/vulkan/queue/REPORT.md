@@ -18,6 +18,25 @@ These are whole-file sizes. They give no credit for untested lines in
 partial files. See coverage.csv, NOTES.md and research.md under
 examples/exact3/gpu/vulkan/queue.
 
+## Changes after Update 7
+
+The requested pre-change run matched the prior evidence on compiler
+3214567e. No file changed rung. K now owns more of each partial file.
+
+- lib.rs gained a combined typed flight and retirement queue, ordered
+  reply and legacy-view delivery, suffix compaction and debug counter
+  behavior for each overflow setting.
+- generation.rs gained a fault arena and a byte-exact loss journal.
+  K removes obsolete recovery advice, preserves existing recovery
+  suffixes and reports the oldest unrepresented flight first.
+- host.rs gained a sorted offscreen table, attachment results, extent
+  diagnostics, validation log handoff and full shader key and artifact
+  interning. It compares immutable packed bytes in the generation loan.
+
+The lead's vendored base text differed from the latest snapshot. The
+queue uses a private copy of 007 checked byte for byte on each run.
+Staging that provider changed both the projection and bundle inputs.
+
 ## Queue checks
 
 Run ./check.sh from the group with the lane environment sourced. Rust
@@ -32,25 +51,38 @@ or dependent ran through K.
 | Manifest and adapter name | 1 | 32 | 35 |
 | Record projection | 1 | 9 | 11 |
 | Registration | 1 | 17 | 9 |
-| Launch, properties, counters and cache | 3 | 509 | 44 |
+| Launch, properties, counters and cache | 3 | 549 | 48 |
 | Submission | 1 | 40 | 10 |
 | Poll and loss | 2 | 172 | 19 |
 | Generation closure, retry and recovery | 3 | 285 | 31 |
-| Total | 15 | 1,264 | 185 |
+| Combined completion and retirement | 1 | 48 | 5 |
+| Loss journal | 1 | 48 | 49 |
+| Target map and teardown | 1 | 33 | 35 |
+| Shader catalog | 1 | 5 | 7 |
+| Total | 19 | 1,438 | 285 |
 
-The oracle refused all 19 entry bypasses and compared 1,000,000 seeded
-inputs each for the manifest and adapter name. The 185 tests plus six
-shared-owner tests run on optimized native, ASan/UBSan and Pilot. The
-six also run on wasm32. Lean approved 2,083 of 3,467 sites across the
-eight separate builds, leaving 1,384 residual checks. Some providers
-repeat. The shared-owner build approved 448 of 576 on each target,
-leaving 128 residual checks.
+Four additional Rust profile runs contributed 40 of the session vectors.
+The 285 replay tests, six composition tests and seven boundary examples
+passed on optimized native, ASan/UBSan and Pilot. The six composition
+tests also passed on wasm32. All 24 emitted queue entries refused
+a skipped call, a changed status after dispatch and a substitution of
+the Rust result under that challenge. These are test bindings. No
+shipping Rust adapter is present.
 
-Seeded mutations gave 357 refusals in 360 attempts. Two equal-bound
-writes and the empty adapter name are equivalent under the tested
-contracts. See mutation-survivors.tsv. The original 40 refusals use
-the lead's historical 2f0700f0 campaign. The other eight campaigns
-use 3214567e. The script verifies hashes before reuse.
+Eight million generated comparisons ran, one million each for the name,
+manifest, projection, combined drain, loss journal, target map, log and
+catalog. The name and manifest generator visits both per iteration.
+The inputs have integer fields and byte loans. No float parameter is
+present at these boundaries.
+
+Lean approved 2,382 of 4,088 sites across 12 differential builds with
+1,706 residual checks. Shared providers repeat. The separate composition
+build approved 448 of 576 on each target with 128 residual checks.
+
+Seeded mutations gave 512 refusals in 520 attempts. Eight equivalent
+changes are explained in mutation-survivors.tsv. The original 40
+refusals use the lead's historical 2f0700f0 campaign. The other 12
+campaigns use 3214567e. The check verifies the saved input hashes.
 
 Run ./check.sh bench for the completion baseline. The median paired
 K/Rust time ratio was 1.032 with a 95% interval of 0.994–1.166 over
@@ -88,14 +120,34 @@ The feature build stopped before test discovery.
     thread 'main' (1069011653) panicked at vulkan/tests/support/bake_corpus.rs:37:32:
     provide the pinned validator with EXACT_SPIRV_VAL
 
-The shared Vulkan ./check.sh build stopped twice at the manifest check.
+The shared Vulkan ./check.sh build stopped again at the manifest check.
 
     workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
 
 The lead has the diagnostic in NOTES.md. A scratch copy with just the
 50 listed sources from 15 manifests and 30 shared modules built for
-native64 and wasm32, each with 3,014 of 4,526 sites approved. Unlisted
+native64 and wasm32, each with 3,019 of 4,533 sites approved. Unlisted
 worker and admission files were excluded from that diagnostic build.
+
+The lane BLOCKERS.md maps every file to its outstanding capability.
+Each case under repro/ runs up to the missing provider or exercises
+a supplied response. These tests give no physical-suite credit.
+
+## Steering failures and corrections
+
+The first completion test passed a serial above u32::MAX as an encoder
+index and received 4. It now uses a distinct valid index. The first
+loss fixture failed with E0433 and E0425. After fixing imports, its
+short prefix check produced `Err(BoundsTrap)`. Guarding the byte
+window fixed it. Earlier campaigns left one survivor for the drain,
+five for the journal and three for targets. The revised tests cover a
+maximum command, trailing empty cause, storage exhaustion and a maximum
+native ID. The catalog initially reported the following outcome.
+
+    kmutate: catalog.lsrk: 40 seeded, 37 refused, 1 timed out, 2 SURVIVED
+
+The search now takes at most 32 halvings. The new cases include a short
+second record and a same-length conflict. Its rerun refused 40 of 40.
 
 ## Earlier failed experiments
 
@@ -136,6 +188,22 @@ The standalone python3 ref-check passed.
 
     ref-check: ok — 337 LLP docs, 2475 refs in 74447 files, 0 errors, 0 unchecked
 
-The final unchanged npm run check passed in 41.65 seconds, including
+The pre-steering npm run check passed in 41.65 seconds, including
 all seven budget categories, 22 caps tests, issue and reference checks.
 All seven Rust file sizes and the seven added vector hashes match.
+
+## Repository checks after steering
+
+The full queue run passed. The separate repository check passed all
+seven budget categories but ran out of shared time in its test stage.
+
+    caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+    issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    4 check(s) failed in 60.02s.
+
+Standalone validation then passed all 22 caps tests, issue format
+and 2,475 references across 74,475 files with zero errors and zero
+unchecked references. The queue hash audit verified each captured vector
+file and the line counts of all seven pinned Rust sources.
