@@ -2485,3 +2485,15 @@ pivot choice, even word counts, overwritten initialization, the
 equivalence of override presence to nonzero valid dimensions, and
 the saturated group boundary. Their source locations and reasons
 are in the session survivor ledger.
+
+## Measurement and route header batches
+
+Measurements arrive as an arbitrary IntoIterator. Collecting the
+items in the adapter would consume too many on refusal. K requests
+one at a time and waits for the edit result before advancing. The
+same cursor traverses leaving and entering headers with separate
+ordinals, so an id in both lists receives both edits. The harness
+uses the pinned public methods and a recording core turn. It counts
+iterator pulls, including the final empty reply, and verifies that
+even the empty batch opens exactly one turn. Slot generations and
+explicitly absent measurements survive the projection.

@@ -414,6 +414,8 @@ impl Session {
     install_panes(directory, replace)
     from .pane_overlay import install_geometry
     install_geometry(state, directory, replace)
+    from .pane_overlay import install_layout_batch
+    install_layout_batch(state, directory, replace)
     from .font_overlay import install_font
     install_font(directory, replace)
     # include! resolves from the declaring file, even for modules

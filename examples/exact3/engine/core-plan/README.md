@@ -193,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,216 lines and the index Rust adapter has 624. The
-session oracle has 17,769 lines and its adapter has 4,765 lines of Rust
-and 2,209 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 17,900 lines and its adapter has 4,800 lines of Rust
+and 2,221 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. The upstream host view is 72 Rust lines. The
 session receipt bridge adds 49 Rust lines and the compiler
@@ -923,10 +923,10 @@ earn no source coverage.
 | `Session::take_did_reset` | `CpSession.send` 46 | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
 | `Session::guards_allow_all_tabs` | `cp_session_guards_allow_all_tabs` | session |
-| `Session::set_intrinsic_size` | `cp_session_set_intrinsic_size` | session |
-| `Session::set_intrinsic_sizes` | `cp_session_set_intrinsic_sizes` | session |
+| `Session::set_intrinsic_size` | `cp_session_layout_step` | session |
+| `Session::set_intrinsic_sizes` | `cp_session_layout_step` | session |
 | `Session::set_split_geometry` | `CpSession.send` 210 through 214 and `cp_table_panes` | session |
-| `Session::set_covered_headers` | `cp_session_set_covered_headers` | session |
+| `Session::set_covered_headers` | `cp_session_layout_step` | session |
 | `Session::close_modal` | `CpSession.send` 7 | session |
 | `Session::observed_views` | `cp_session_observed_views` | session |
 | `Session::target` | `cp_session_target` | session |

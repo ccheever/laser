@@ -783,6 +783,12 @@ use exact_core_plan::AdmissionSite;
     end=state.index("\n    }",start)+6
     (work/"original_split_store.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
     shutil.copy(Path(__file__).with_name("split_store.rs"),work)
+    methods=[]
+    for name in ("set_intrinsic_size", "set_intrinsic_sizes", "set_covered_headers"):
+        start=state.index("    pub fn "+name+"(")
+        methods.append(state[start:state.index("\n    }",start)+6])
+    (work/"original_layout_step.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("layout_step.rs"),work)
     edits=[]
     for name in ("resize_sample_using","resize_env_sample"):
         pos=turns.index("    pub fn "+name+"(")

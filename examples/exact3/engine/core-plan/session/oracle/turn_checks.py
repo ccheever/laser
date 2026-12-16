@@ -33,6 +33,7 @@ CASES = {
     208: ("font_cmd", ("font_cmd_invalid",)),
     209: ("point_result", ("resize_reply_invalid",)),
     210: ("split_store", ("split_store_invalid",)),
+    215: ("layout_step", ("layout_step_invalid",)),
 }
 
 

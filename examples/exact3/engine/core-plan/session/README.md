@@ -1658,3 +1658,17 @@ The resize_session entry uses cp_session_points and
 cp_session_resize_reply. A failure from the core returns its original
 verdict. Other action failures return InvalidPlan. Op 209 replays
 the API against the pinned Rust method with a recording sample loan.
+
+## Layout edit batches
+
+cp_session_layout_step owns the order and stopping point of
+set_intrinsic_sizes and set_covered_headers. The single measurement
+entry offers a singleton iterator. The cursor starts with two zeros.
+Replies are start (0), item or success (1), exhausted (2) and fault
+(3). A request of 1 pulls one measurement. Request 2 applies that
+item, including an explicit clear. Requests 3 and 4 uncover and
+cover the header at the ordinal in cursor word one. The ordinal is
+relative to the corresponding slice. A return of 0 ends the turn
+and 7 propagates the provider fault. An invalid reply returns 8.
+A failed edit never requests the next measurement. Op 215 compares
+the pull count, ordered slot and generation pairs, flags and faults.

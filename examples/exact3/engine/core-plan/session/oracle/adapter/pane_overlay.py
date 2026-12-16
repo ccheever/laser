@@ -65,3 +65,13 @@ def install_geometry(state, directory, replace):
         self.port.split_finish(result.is_ok());
         if result.is_err() { state.split_saved_styles = saved; }
         result""")
+
+
+def install_layout_batch(state, directory, replace):
+    shutil.copyfile(Path(__file__).with_name("layout_bridge.rs"), directory / "layout_bridge.rs")
+    with (directory / "port.rs").open("a") as out:
+        out.write('\ninclude!("layout_bridge.rs");\n')
+    replace(state, "        self.core.turn(|turn| {\n            for (slot, size) in sizes {", "\n    }",
+            """        self.core.turn(|turn| port::layout_batch(turn, false, &[], &[], sizes.into_iter()))""")
+    replace(state, "        self.core.turn(|t| {\n            for &id in leaving {", "\n    }",
+            """        self.core.turn(|turn| port::layout_batch(turn, true, leaving, entering, core::iter::empty()))""")

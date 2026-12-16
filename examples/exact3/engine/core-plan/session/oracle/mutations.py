@@ -1308,3 +1308,15 @@ EDITS.update({
     "split_store_crease": ("s.split_next=words[1]", "s.split_next=0"),
     "split_store_whole": ("mounted: s.mounted, whole: msg[3]!=0", "mounted: s.mounted, whole: msg[3]==0"),
 })
+
+EDITS.update({
+    "layout_step_poll": ("if not headers:\n\t\tcursor[0]=1", "if headers:\n\t\tcursor[0]=1"),
+    "layout_step_eof": ("if reply==2:\n\t\t\tcursor[0]=5", "if reply!=2:\n\t\t\tcursor[0]=5"),
+    "layout_step_item": ("cursor[0]=2\n\t\treturn 2\n\telse:", "cursor[0]=2\n\t\treturn 1\n\telse:"),
+    "layout_step_fault": ("if reply==3:\n\t\t\tcursor[0]=5", "if reply!=3:\n\t\t\tcursor[0]=5"),
+    "layout_step_advance": ("if phase!=0: at=index+1", "if phase!=0: at=index+2"),
+    "layout_step_leaving": ("if at<leaving:", "if at<=leaving:"),
+    "layout_step_entering": ("if at<entering:", "if at<=entering:"),
+    "layout_step_index": ("at=0\n\tif at<entering:", "at=1\n\tif at<entering:"),
+    "layout_step_end": ("if phase>4 or (reply!=1 and reply!=3)", "if phase>5 or (reply!=1 and reply!=3)"),
+})

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,447 production K lines. The index handoff preserves 1,770
+with 5,490 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2554,3 +2554,11 @@ Both cost runs passed 25 and ignored six. The overlay retained
 154,656 bytes at one row, 81,682,740 at 10,000 rows and 8,153 per
 added row. The harness exited with "2 integration runs failed or
 diverged."
+
+## Layout edit batches
+
+The pinned Rust fixture added 308 cases, bringing the harvest to
+49,419 default and 90 AppKit observations. Focused native tests
+passed 15/15 and rejected 9/9 edits. The adapter compiled with 15
+warnings. The trace passed 905/905 on each target. LEAN approved
+10,576/14,714 wasm32 sites. Native integration is pending.
