@@ -716,3 +716,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 3 sites and retained 0.
 Wasm rejected 2 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## SolverScratch.maps, SolverScratch.observations, SolverScratch.previous publication
+
+`shared/ledger.lsrk` covers SolverScratch.maps (2,614 lines), SolverScratch.observations (2,614 lines), SolverScratch.previous (2,614 lines).
+The direct module passed 4 tests on all three arms and the Wasm replay.
+Both targets approved 26 sites and retained 4.
+Wasm rejected 7 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

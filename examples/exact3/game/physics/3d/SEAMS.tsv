@@ -17,9 +17,9 @@ SolverScratch.rows	storage	game/physics/3d/src/commit.rs,game/physics/3d/src/sol
 Narrow.narrow	callback	game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs,game/physics/3d/src/source_geometry.rs,game/physics/3d/src/step.rs	2672	published
 sweep_regions.f	callback	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs	2648	published
 sweep_regions.rank	callback	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs	2648	published
-SolverScratch.maps	map	game/physics/3d/src/commit.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2614	open
-SolverScratch.observations	storage	game/physics/3d/src/commit.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2614	open
-SolverScratch.previous	storage	game/physics/3d/src/commit.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2614	open
+SolverScratch.maps	map	game/physics/3d/src/commit.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2614	published
+SolverScratch.observations	storage	game/physics/3d/src/commit.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2614	published
+SolverScratch.previous	storage	game/physics/3d/src/commit.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2614	published
 TriMesh3D	object	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/geometry/source_mesh.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/source_geometry.rs	2576	open
 Tree.overlapping.hit	callback	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs,game/physics/3d/src/tree.rs	2514	open
 Tree.overlaps	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs,game/physics/3d/src/tree.rs	2514	open

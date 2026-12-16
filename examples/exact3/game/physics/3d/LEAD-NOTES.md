@@ -780,3 +780,31 @@ and the grant's presence. Use `p3_region_clear` once per search
 pass, then `p3_region_visit` after processing each witness. If the
 impact makes the pass blocked, set state 1 before the visit.
 Closing-face and velocity accounting remain in the caller.
+
+## SolverScratch.maps, SolverScratch.observations and SolverScratch.previous
+
+Import `P3MapSlot`, `P3ObservedPair`, `P3PriorContact` and their
+functions from `shared/ledger.lsrk`.
+
+### solver
+
+For `src/solver.rs` (1,198), keep separate arenas for the map,
+observations and previous keys. Insert via `p3_map_insert` before
+saving locators. Use `p3_observe` for pair-level observations and
+`p3_prior_insert` for the subshape keys, retaining their full
+generations. Map indices into the value columns must stay live
+through validation.
+
+### commit
+
+For `src/commit.rs` (353), write solved impulse locators before
+inserting retained faces. Then call `p3_prior_removed` and apply
+the limits to the resulting count. Use `p3_map_dirty` for old and
+new impulses and preserve the original hints on publication.
+`p3_observation_action` separates renewals from membership changes.
+
+### step
+
+For `src/step.rs` (1,063), keep the live map sorted, gather old
+keys before edits and check each insertion for refusal. Do not
+retain a row index across an insertion at a smaller position.

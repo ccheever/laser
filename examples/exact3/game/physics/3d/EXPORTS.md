@@ -280,3 +280,28 @@ core's downward rounding and pass the grant's presence and time.
 | `p3_region_offer(edit best, index, gap, present, time)` | Require an index below 0xffffffff. Prefer more time, then more gap. A missing grant ranks at negative infinity. Keep the earlier winner on a full tie. Return whether the winner changed. |
 | `p3_region_clear()` | Start a `P3RegionBound` with no constraint (state 0). |
 | `p3_region_visit(edit bound, present, time, x, y, z)` | Require state 0 through 2. Ignore positive infinity. Block for missing or nonpositive time (state 1), otherwise keep the minimum positive grant (state 2). Return whether the normal was assigned. A zero axis can be replaced even on a blocked bound. |
+
+## Solver contact maps, pending removals and observations
+
+Import these three records and their operations from
+`shared/ledger.lsrk`. The solver owns the three arenas for the
+attempt. The physics/core provider retains the values. Borrow slot
+indices only for the lifetime of the corresponding column. A missing
+optional value or hint uses 0xffffffff. Compare packed entity keys
+with the index above the generation. Store the first subshape
+above the second one.
+
+| Operation | Contract |
+|---|---|
+| `p3_prior(low, high, parts)` | Form a `P3PriorContact` in provider sort order. |
+| `p3_prior_insert(edit prior, key)` | Insert in order, coalescing equal keys. Return false on allocation refusal. |
+| `p3_prior_removed(edit prior, rows)` | Keep only keys absent from the sorted live map. Return the new length. |
+| `p3_map_row(key, meta, impulse, old_impulse, meta_hint, impulse_hint)` | Construct a `P3MapSlot`. The new impulse slot is mandatory. |
+| `p3_map_insert(edit rows, row)` | Require a new impulse slot. Return the existing or inserted position. A retained face leaves a solved entry unchanged. Failure returns the length. |
+| `p3_map_find(rows, key)` | Find the full key or return the length. |
+| `p3_map_impulse(edit rows, slot, impulse)` | Update a live locator to a valid impulse slot and report a change. |
+| `p3_map_dirty(before, after)` | Compare two loans of twelve impulse words, including the signs of zeros. |
+| `p3_observation(low, high, present)` | Form a `P3ObservedPair`. |
+| `p3_observe(edit rows, pair)` | Append in encounter order or return false. |
+| `p3_observed_find(rows, start, low, high)` | Start at or before the end. Return the next full match or the length. |
+| `p3_observation_action(pair, was, discontinuous)` | Return 0 unchanged, 1 began, 2 ended or 3 ended then began. Renewal preserves the membership count. |
