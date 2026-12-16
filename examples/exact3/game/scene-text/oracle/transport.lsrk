@@ -1170,3 +1170,20 @@ pub fn test_st_grammar_rows() -> u32:
 	if st_parse_rows(tags: quoted, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(7))!=2: return 8
 	if st_parse_rows(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(7))!=4: return 9
 	return 0
+
+pub fn test_st_empty_edits() -> u32:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,3]=fixed_new()
+	tape[0]=3
+	var place: FixedArray[u32,3]=fixed_new()
+	let nil=tape.as_slice().take(0)
+	if st_locate(path: b"T/y", pool: b"", ends: nil, rows: tape.as_slice(), spans: nil, anywhere: false, bare: false, short: false, edit place: place.as_mut_slice())!=1: return 1
+	var fields: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	fields[1]=1
+	fields[2]=1
+	fields[3]=1
+	if st_ambiguity(text: b"x", fields: fields.as_slice(), edit dst: text.as_mut_slice())!=0: return 2
+	fields[2]=0
+	if st_ambiguity(text: b"x", fields: fields.as_slice(), edit dst: text.as_mut_slice())!= -2: return 3
+	return 0

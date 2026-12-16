@@ -303,6 +303,7 @@ mutants=[
     ('grammar', '\tif tags[p.i]==ST_END: return true', '\tif tags[p.i]==ST_END: return false'),
     ('grammar', '\tif tags[h]==ST_WORD_TAG:', '\tif true:'),
     ('grammar', '\t\t\t\tif close==ST_NONE: return 2\n\t\t\tif tok!=ST_END: p.i+=1', '\t\t\t\tif false: return 2\n\t\t\tif tok!=ST_END: p.i+=1'),
+    ('edits', '\t\tif start>end or end>past or past>text.len: return -2', '\t\tif start>=end or end>past or past>text.len: return -2'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),
