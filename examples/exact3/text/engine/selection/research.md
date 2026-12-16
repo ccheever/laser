@@ -143,11 +143,11 @@ with that owner on every request, including a resumed measurement.
 
 ## Link and ownership limits
 
-All nine groups pass the path inventory at 2eb275736a. The default
+All nine groups pass the path inventory at 6af607bf61. The default
 engine join rejects the omitted itemize/buffer.lsrk. A diagnostic run
 added that existing owner to the in-memory list of native modules.
 With that single adjustment, the joined program built on native64 and
-Wasm with 2,541 approved sites and 1,279 residual sites each. The
+Wasm with 2,543 approved sites and 1,279 residual sites each. The
 ordinary selection checks require no such adjustment. See NOTES.md
 for the outstanding provider operations, release and combined span
 limit. Neither the borrowed prepared core nor a suspended paint job
@@ -158,10 +158,10 @@ has moved into this group.
 The stock recording supplied 26,501 vectors. The 17,912 driver, 672
 intrinsic, 461 offer, 6,836 choice and 620 hyphen rows ran in 216 tests
 per arm (optimized, ASan/UBSan and Pilot) and 216 in Wasm. The native
-candidate owner also replayed all choice rows. Six line-owner tests
+candidate owner also replayed all choice rows. Ten line-owner tests
 covered lifetime, transfer, malformed rows and lookup. Both portable
 targets have 257 approved sites and 73 residual. The native candidate
-owner has 137 approved and 23 residual. The line owner has 283 and 34.
+owner has 137 approved and 23 residual. The line owner has 291 and 37.
 Residual checks stay enabled.
 
 A fixed seed generated one million valid paragraph inputs and a
@@ -176,7 +176,7 @@ state. The signed-zero tie rule follows the target and is probed against
 optimized Rust. This run used macOS arm64.
 
 Each of 46 targeted changes caused a failure. Of 320 sampled edits,
-316 were rejected. The four equivalent changes are explained in
+315 were rejected. The five equivalent changes are explained in
 mutation-survivors.tsv. Replays first check a module's fixed answers
 and stop at a failure. The native queue sweep precompiles its Rust
 observer. Receipts bind the compiler, module, scripts, vectors and
@@ -197,3 +197,25 @@ and failed the sensitivity test. This detects replacement at the binding
 boundary. The check also verifies the audited source digests for the
 three staged callers. The end-to-end comparisons exercise the actual
 adapter with unchanged K.
+
+## Independent checkout audit
+
+Rust permits a collapsed space to start in one fragment and end in
+another. With sources 99 and 2 the endpoints were 100 and 3. The old
+column append rejected that pair. The intrinsic projection now uses
+te_mapped_column_push to validate the ordered byte range and preserve
+the independent source positions. The private Rust probe exercises
+both intrinsic widths and the K test covers the projection directly.
+
+The adapter checks selection indices before conversion. The private
+probe accepts u32::MAX and catches the next index. The owner checks
+all narrow words before committing a placement or line. It checks
+the break kind even when the filter discards the point. The numeric
+comparison accepts NaNs by class for arithmetic. Opaque glyph and
+discretionary widths still round-trip bit for bit. A private FIFO
+carries the framed answers between the two paragraph test processes.
+
+The current bench.json records 14 matching checksums. Across six
+alternating pairs the median times for two million offers were 1.79 ms
+for Rust and 3.25 ms for K. Peak process RSS was 1,671,168 bytes for
+both. These are macOS arm64 measurements. Linux x86-64 remains untested.

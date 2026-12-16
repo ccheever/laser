@@ -4,12 +4,12 @@
             let src=self.flow.source(i);
             let style=self.flow.style(i);
             let hang=whitespace::phase_two(self.styles[style].white_space)==whitespace::Trailing::Hang;
-            assert!(view.cell(0,cell.byte() as u32,self.flow.byte(i+1) as u32,
-                cell.selection_bits(),src.start as u32,src.end as u32,style as u32,hang).unwrap());
+            assert!(view.cell(0,selection_index(cell.byte()),selection_index(self.flow.byte(i+1)),
+                cell.selection_bits(),selection_index(src.start),selection_index(src.end),selection_index(style),hang).unwrap());
         }
         for (i,c) in self.runs.iter().enumerate() {
             let bytes=&c.run.bytes;
-            assert!(view.cache_run(0,bytes.start as u32,bytes.end as u32,i as u32).unwrap());
+            assert!(view.cache_run(0,selection_index(bytes.start),selection_index(bytes.end),selection_index(i)).unwrap());
         }
         let mut width = 0.;
         let mut start = 0;
@@ -24,7 +24,7 @@
                 !self.spaced_hyphens().is_empty(),self.flow.has_place,self.flow.has_paint_positions,
                 !self.itemization.boxes.is_empty()).unwrap();
             if action==0 { continue; }
-            let indent = engine_k::te_selection_indent(start as u32,self.settings.indent.raw()).unwrap();
+            let indent = engine_k::te_selection_indent(selection_index(start),self.settings.indent.raw()).unwrap();
             let cached = if action==1 { self.try_intrinsic_segment(start,end,&mut view,indent,caps) } else { None };
             let (used,line) = match cached {
                 Some(used) => (used,None),

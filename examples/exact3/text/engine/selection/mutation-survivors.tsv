@@ -2,4 +2,5 @@ file	line	was	became	reason
 balance.lsrk	63	>	>=	When exactly 128 remain both branches set limit to breaks. As breaks is a u32 this addition fits.
 lines.lsrk	5	start.diagnostic!=0	false	Nearest saturating conversion only diagnoses NaN. Continuing through to subtraction still returns NaN. The caller checks this class and raises NanInput before using its bits.
 driver.lsrk	25	<	<=	For end equal to start a trimmed index at or above end returns end directly and every lower index clamps to start which is the same value.
-payload.lsrk	126	and	or	The extra branch recomputes the first range ending after byte. Ordered nonoverlapping runs give the same index on a hit. On a gap the original already scans, and beyond the last run both return runs.len.
+payload.lsrk	146	<	<=	When begin equals first the assignment copies the same u32 value.
+payload.lsrk	331	>	>=	When start equals end a matching row needs cell at least end and cell plus one below end, or the terminal exception with cell strictly below end. Neither can succeed.

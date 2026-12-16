@@ -13,8 +13,8 @@
 
     fn selection_event(&mut self,p:PreparedRef<'_>,event:u32,end:usize,bands:bool,height:LayoutUnit)->u32 {
         let mut state=engine_k::TeLineJob {
-            start:self.start as u32,block:self.block.raw(),continuation:self.continuation as u8,
-            break_cursor:self.break_cursor as u32,scan:if self.scan.is_some(){0}else{u32::MAX},
+            start:selection_index(self.start),block:self.block.raw(),continuation:self.continuation as u8,
+            break_cursor:selection_index(self.break_cursor),scan:if self.scan.is_some(){0}else{u32::MAX},
             synchronous:self.synchronous as u8,render:if self.render.is_some(){0}else{u32::MAX},
             probe_height:self.probe_height.raw(),
         };

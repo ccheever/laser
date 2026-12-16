@@ -24,7 +24,7 @@ impl BalancedLines {
         }
         let synchronous = self.greedy_job.synchronous;
         let step = |state: &mut k::TeSelectionBalance, event, end, height| {
-            k::te_balanced_lines_next(state, event, policy.max_lines.min(u32::MAX as usize) as u32,
+            k::te_balanced_lines_next(state, event, u32::try_from(policy.max_lines).unwrap_or(u32::MAX),
                 p.breaks.len().try_into().unwrap(), end, height).unwrap()
         };
         let mut action = step(&mut self.state, 0, 0, 0);
@@ -69,8 +69,8 @@ impl BalancedLines {
                         (policy.select)(book.count(0).unwrap() as usize+1, &ends, p.settings.width, policy.max_lines)
                     });
                     let result = search.poll(budget, &mut |i,j,budget| {
-                        let before=book.prefix(0,i as u32).unwrap();
-                        let after=book.prefix(0,(j-1)as u32).unwrap();
+                        let before=book.prefix(0,selection_index(i)).unwrap();
+                        let after=book.prefix(0,selection_index(j-1)).unwrap();
                         let pair = |book: &mut Selection, state: &mut k::TeSelectionBalance, ready| {
                             let left=i.try_into().unwrap();
                             let right=j.try_into().unwrap();
@@ -85,7 +85,7 @@ impl BalancedLines {
                             1 => (),
                             _ => panic!("invalid balance measurement"),
                         }
-                        let indent = k::te_selection_indent(i as u32,p.settings.indent.raw()).unwrap();
+                        let indent = k::te_selection_indent(selection_index(i),p.settings.indent.raw()).unwrap();
                         let job = self.paint.get_or_insert_with(|| {
                             let start = i.checked_sub(1).map_or(0,|n| p.flow.index(point(book,n+1).byte()));
                             let mut job = PaintJob::new(p.as_ref(),start,point(book,j),

@@ -144,10 +144,10 @@ impl LineBatch {
             return None;
         }
         let unit = |v: u64| LayoutUnit::from_raw(v as i32);
-        let float = |v: u64| f32::from_bits(v as u32);
+        let float = |v: u64| f32::from_bits(v.try_into().unwrap());
         let node = |i: u64, g: u64| NodeKey {
-            index: i as u32,
-            generation: g as u32,
+            index: i.try_into().unwrap(),
+            generation: g.try_into().unwrap(),
         };
         let mut line = Line {
             bytes: h[0] as usize..h[1] as usize,
@@ -190,13 +190,13 @@ impl LineBatch {
                 0 => line.glyphs.push(PlacedGlyph {
                     source: v[0] as usize..v[1] as usize,
                     glyph: Glyph {
-                        id: v[2] as u32,
+                        id: v[2].try_into().unwrap(),
                         advance: float(v[3]),
                         x_offset: float(v[4]),
                         y_offset: float(v[5]),
-                        cluster: v[6] as u32,
+                        cluster: v[6].try_into().unwrap(),
                     },
-                    font: FontId(v[7] as u32).at_size(float(v[8])),
+                    font: FontId(v[7].try_into().unwrap()).at_size(float(v[8])),
                     inline: unit(v[9]),
                     baseline: unit(v[10]),
                 }),
@@ -229,7 +229,7 @@ impl LineBatch {
                         byte: v[2] as usize,
                         range: LineTextRange {
                             source: v[0] as usize..v[1] as usize,
-                            character: char::from_u32(v[3] as u32).unwrap(),
+                            character: char::from_u32(v[3].try_into().unwrap()).unwrap(),
                             position: LayoutPoint {
                                 x: unit(v[4]),
                                 y: unit(v[5]),
@@ -280,8 +280,8 @@ impl Discretionaries {
             assert!(session
                 .add_hyphen(
                     0,
-                    h.cell as u32,
-                    h.end as u32,
+                    selection_index(h.cell),
+                    selection_index(h.end),
                     h.width.to_bits(),
                     h.following as u32
                 )
@@ -293,14 +293,14 @@ impl Discretionaries {
         let mut fields = [0; 5];
         self.0
             .as_mut()?
-            .find_hyphen(0, start as u32, end as u32, count as u32, &mut fields)
+            .find_hyphen(0, selection_index(start), selection_index(end), selection_index(count), &mut fields)
             .unwrap()
             .then(|| engine_k::TeSpacedHyphen {
-                cell: fields[0] as u32,
-                end: fields[1] as u32,
+                cell: fields[0].try_into().unwrap(),
+                end: fields[1].try_into().unwrap(),
                 width_bits: fields[2],
-                glyphs: fields[3] as u32,
-                following: fields[4] as u32,
+                glyphs: fields[3].try_into().unwrap(),
+                following: fields[4].try_into().unwrap(),
             })
     }
 }

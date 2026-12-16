@@ -1,5 +1,6 @@
 """Run the engine section gate plus owner, bypass and sweep checks."""
 import csv
+import re
 import hashlib
 import json
 import os
@@ -26,6 +27,33 @@ def vectors(two):
         data=(scratch/(tag+".bin")).read_bytes()
         assert hashlib.sha256(data).hexdigest()==digest
         assert zlib.decompress(path.read_bytes())==data,tag
+
+def coverage(three):
+    import groups
+    from workspace import src
+    assigned=groups.inventory()["selection"]
+    with (group/"coverage.csv").open() as stream:
+        rows=list(csv.DictReader(stream))
+    assert sorted(r["rust_path"] for r in rows)==sorted(assigned)
+    for row in rows:
+        path=row["rust_path"]
+        assert int(row["rust_lines"])==(src/path).read_bytes().count(b"\n")
+        if row["kind"]=="test":
+            assert row["status"]=="replayed"
+    # The two classifiers are called inside K. Only the flat-array
+    # lookup has no integrated caller, which uses te_break_lower.
+    portable=set()
+    for file in groups.members("selection"):
+        portable.update(re.findall(r"(?m)^pub fn (te_\w+)\(",file.read_text()))
+    indirect={"te_following":"te_hyphen_step","te_balance_kind":"te_selection_candidate"}
+    direct=set(three["stock_return_refused"])
+    assert set(indirect.values())<=direct
+    assert portable-direct-set(indirect)=={"te_selection_lookup"}
+    for file,prefix in [("owner","te_selection_"),("payload","te_payload_")]:
+        methods=re.findall(r"(?m)^\tfn (\w+)\(",(group/(file+".lsrk")).read_text())
+        assert methods and {prefix+m for m in methods}<=direct
+    three["coverage"]={"paths":assigned,"internal":indirect,
+        "replay_only":["te_selection_lookup"],"owner_probe":["te_selection_switch_queue"]}
 
 def extra():
     data=json.loads(evidence.read_text())
@@ -62,6 +90,7 @@ def extra():
     assert set(refs)==set(three["early_return_refused"])
     three["stock_return_refused"]=refs
     three["entry_count"]=len(refs)
+    coverage(three)
     # The controls compile the binding boundary separately. Pin the three
     # staged Rust callers as well, so an edit that discards the result
     # after a successful binding return invalidates that audit.

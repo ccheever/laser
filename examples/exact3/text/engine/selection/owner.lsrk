@@ -52,7 +52,6 @@ owner TeSelectionOwner:
 		let at=te_selection_lower(values: greedy, key: byte)
 		let found=at<greedy.len and greedy.at(at)==byte
 		let action=te_balance_kind(kind:, allowed:, greedy: found)
-		if action==0: return true
 		return te_selection_point(edit points:, byte:, kind:, action:)
 
 	fn count() -> u32:

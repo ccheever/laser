@@ -1,6 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
-if [[ -n "${LANE_ROOT:-}" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cat support.txt store.lsrk owner.lsrk > native.lsrk
 "$LASER" build native.lsrk --owner TeSelectionOwner --lean --release --emit-abi api --static-lib libte_selection.a --json > proof.json
 rustc --edition=2021 --crate-type=rlib --crate-name te_selection -O -L native=. -l static=te_selection api/native.rs -o libte_selection.rlib
