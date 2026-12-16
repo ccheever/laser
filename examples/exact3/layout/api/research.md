@@ -2373,3 +2373,41 @@ fault checks on 7b685c7de8. Observe passed 61 K and Wasm cases, 62
 seeded faults and 37 adapter bypass checks on 2da8be5307. Its linked
 layout, grid and vectors tests passed 115, 65 and 10 respectively.
 The flat reader remains independent of the module manifest extension.
+
+### Merged tree and transaction journals
+
+The first whole-crate run at 66a5dbf4f8 failed when the focused
+session generator kept record imports but discarded the other module
+headers. The compiler reported missing LaTreeSlot and LaStyleHold.
+Restoring each complete header resulted in an unused la_slot_writable.
+The generator now keeps the used names from each published sibling
+and computes the transitive record closure for the exchange module.
+The root gate still requires the separate suites, core replay, session
+checks and every seeded rejection before a full pass.
+
+After merge 06fc225606 the tree uses shared/fields.lsrk. The lead
+moved its generated exchange to exchange.lsrk, follows the tree's
+module recipe for the two reference loops and passes the writable
+heap to la_simple_tree_restore_children. The transaction producer
+moved the style hold into LaFieldSave. The consumer now exercises
+la_txn_finish_fields and verifies an epoch above 32 bits on rollback.
+The externally visible journal and ticket layouts are unchanged.
+
+The clean joined run at cb834f73b9 checked 2,892 symbols in 132
+sources and staged thirteen unchanged shared modules. Production Lean
+approved 8,246/14,516 sites on each target, with 6,270 residual.
+The shared consumer approved 7,577/12,063 with 4,486 residual.
+It passed 127 tests, 822 page operations and 39 negative controls.
+The Wasm module had 387 exports, zero imports and 471,526 bytes.
+The three session runs each replayed all 41 controls on three arms
+and Wasm. They partitioned the 132 original seeds by position modulo
+three. All 132 failed one to seven tests each. The sources and all
+four imported modules were compared to the focused entry from this
+joined build. The earlier runs on the old journal were interrupted
+after the merge and are excluded.
+
+The first sweep of the revised node journal refused 38/40. A one-byte
+arena tests the allocation refusal before either reference is taken.
+A nonempty output field slot tests refusal before the top ticket moves.
+Both passed on three arms. The repeat sweep refused 40/40. The 1,691
+total shared seeds and the 22 equivalent survivors are unchanged.
