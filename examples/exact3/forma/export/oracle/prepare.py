@@ -21,6 +21,7 @@ def instrument(c, dst, example):
     example=tracer.instrument(c,dst,example)
     # Keep the private oracle bodies intact in a separate example crate.
     root = dst.parents[1]
+    tracer.tokens(c,dst/"export.rs")
     inputs = set()
     for stem in ("export", "export_dials", "scale"):
         text = (root / f"tests/it/{stem}.rs").read_text()
@@ -42,6 +43,7 @@ def instrument(c, dst, example):
     c.write(dst/"dial_design.rs",design)
     path=dst/"export_kinds.rs"
     c.write(path,re.sub(r"(?m)^fn (keyword_curve|bezier|members)\(", r"pub(crate) fn \1(",path.read_text()))
+    c.write(path,path.read_text()+(local/"adapter/read.rs").read_text().split("// entry")[0])
     example=example.replace("// colour codec",Path("color/oracle/colorpack.rs").read_text().split("fn cfold")[0])
     path = dst/"export/refs.rs"
     c.write(path,path.read_text().replace("pub(super) fn ","pub(crate) fn "))
@@ -59,14 +61,11 @@ def bypass(c,src,group):
     s=s[:s.index("pub fn is_own(")]+(a/"metadata.rs").read_text()+s[s.index("/// A colour object as Forma writes it"):]
     s=s[:s.index("pub(crate) fn contexts(")]+projection()+s[s.index("fn side("):s.index("/// The line of token")]
     half=Path("color/oracle/colorpack.rs").read_text().split("fn cfold")[0]
+    half+=Path("color/oracle/adapter/fold.rs").read_text().split("    fn half(")[0]+"}\n"
     s=s[:s.index("/// Within a space")]+(a/"colour.rs").read_text().replace("// half codec",half)+s[s.index("/// Put `token`"):]
     s=s[:s.index("/// Put `token`")]+(a/"tree.rs").read_text()+s[s.index("/// The export of a checked design"):]
     s=s[:s.index("    // A name another one")]+s[s.index("    let mut errors = Vec::new();"):]
-    s=s.replace("let mut tree = Map::new();","let mut rows=Vec::new();")
-    s,n=re.subn(r"insert\(\s*&mut tree,\s*&checked.name,\s*group\(&checked.name\),\s*Value::Object\(token\),\s*\);","rows.push((checked.name.as_str(),Value::Object(token)));",s)
-    assert n==2
-    s=s.replace("crate::budget::tree(tree)?","tree(rows)?")
-    s=s.replace("map.insert(c.name.clone(), json!([tree(rows)?]));","map.insert(c.name.clone(),tree(rows)?);")
+    s=s[:s.index("        let mut tree = Map::new();")]+(a/"token.rs").read_text()+s[s.index("    if !errors.is_empty() {"):]
     s=s[:s.index("    let digest = serde_json::from_str")]+"""
     let ir=crate::import::read_json(&f.ir(),false);
     let ir=if ir[..4]==[0;4]{crate::import::json_at(&ir,&mut 4)}else{Value::Null};
@@ -100,6 +99,7 @@ def bypass(c,src,group):
     s=p.read_text()
     s=s[:s.index("fn keyword_curve(")]+(a/"kinds.rs").read_text()+s[s.index("fn family_json("):]
     s=s.replace("keyword_curve(e).or_else(|| bezier(e))","curve(e)")
+    s=s[:s.index("fn read_dimension(")]+(a/"read.rs").read_text()+s[s.index("type Modes ="):]
     start=s.index("pub(crate) fn alike(a: &Json")
     c.write(p,s[:start]+s[s.index("fn canonical(",start):])
     p=src/"export/reimport.rs"
@@ -112,4 +112,4 @@ def bypass(c,src,group):
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
     body+=(a/"rounds.rs").read_text()+s[s.index("fn block<"):s.index("/// The digest of the design")]
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
-    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]
+    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (kind reads, curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]

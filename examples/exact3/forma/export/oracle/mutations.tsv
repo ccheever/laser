@@ -37,3 +37,15 @@ colour	render	if parsed.tag==2: return color_written(parsed)	if parsed.tag==2: r
 document	scheme_tag	value: b"dark"	value: b"light"
 document	resolution	b"#/sets/exact"	b"#/sets/wrong"
 document	under	p=forma_ex_string(edit dst:,pos: p,s: b"dark")	p=forma_ex_string(edit dst:,pos: p,s: b"edge")
+token	note_source	source=color_parse(text).tag==0	source=color_parse(text).tag!=0
+token	row_value	key: b"$value"	key: b"$none"
+token	complete	if count==total: return 0	if count!=total: return 0
+read	millis	x=x*1000.0	x=x*100.0
+read	dimension	t: b"rem"	t: b"em"
+read	family	var bare=s.len!=0	var bare=s.len==0
+read	control	(flags&8)!=0	(flags&8)==0
+read	bezier	b"cubic-bezier("	b"bezier("
+read	unsaid	t: key): return not forma_ex_kept	t: key): return forma_ex_kept
+read	style	if style!=0:	if style==0:
+read	spread	if text and q==3:	if text and q==2:
+read	current	if not current or not present	if current or not present

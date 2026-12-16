@@ -161,3 +161,73 @@ fn forma_ex_document_probe(s: Slice[u8],op: u32,edit dst: Slice[u8]) -> u32:
 	var ids: FixedArray[u32,256]=fixed_new()
 	if op==19: return forma_export_tree(s:,edit ids: ids.as_mut_slice(),edit frames: stack.as_mut_slice(),edit dst:)
 	return forma_export_pretty(s:,edit stack: stack.as_mut_slice(),edit dst:)
+
+@export_abi
+pub fn test_forma_export_partial() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	if forma_export_complete(name: b"x",count: 11,total: 11,edit dst: buf.as_mut_slice())!=0: return false
+	let result=b"`x` has 0 of the design's 101 tokens"
+	for i in 0..<result.len:
+		if forma_export_complete(name: b"x",count: 0,total: 101,edit dst: buf.as_mut_slice().take_mut(i))!=FORMA_SHORT: return false
+	let size=forma_export_complete(name: b"x",count: 0,total: 101,edit dst: buf.as_mut_slice().take_mut(result.len))
+	return size==result.len and buf.as_slice().eq_at(0,result)
+
+fn forma_ex_read_probe(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var scratch: FixedArray[u8,4096]=fixed_new()
+	let n=forma_export_read_kind(s:,edit dst: scratch.as_mut_slice())
+	if n==FORMA_SHORT: return n
+	return forma_add(edit dst:,pos: 0,s: scratch.as_slice().take(n))
+
+fn forma_ex_probe_input(raw: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	return forma_import_json(s: raw,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst:)
+
+fn forma_ex_token_error(raw,msg: Slice[u8],keep: u32) -> bool:
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var buffer: FixedArray[u8,512]=fixed_new()
+	let n=forma_ex_probe_input(raw:,edit dst: tape.as_mut_slice())
+	let s=tape.as_slice().take(n)
+	let used=forma_export_token(s:,edit dst: buffer.as_mut_slice())
+	if used==FORMA_SHORT or buffer.as_slice().read_u32_le(0)!=keep or buffer.as_slice().read_u32_le(4)!=msg.len: return false
+	if not buffer.as_slice().eq_at(8,msg) or (keep==0 and used!=msg.len+8): return false
+	for i in 0..<used:
+		if forma_export_token(s:,edit dst: buffer.as_mut_slice().take_mut(i))!=FORMA_SHORT: return false
+	return true
+
+@export_abi
+pub fn test_forma_export_missing() -> bool:
+	if not forma_ex_token_error(raw: b"[\"x\",\"c\",\"\",\"\",null,null,{},null,null,false,false]",msg: b"`x` has no value DTCG writes in `c`",keep: 0): return false
+	if not forma_ex_token_error(raw: b"[\"x\",\"c\",\"\",\"\",\"color\",null,{},null,null,false,false]",msg: b"`x` has no colour in `c`",keep: 0): return false
+	return forma_ex_token_error(raw: b"[\"x\",\"c\",\"red\",\"blue\",\"color\",{}, {},null,null,false,false]",msg: b"`x` in `c` would not read back as `blue`",keep: 1)
+
+@export_abi
+pub fn test_forma_export_exact_loans() -> bool:
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var buffer: FixedArray[u8,512]=fixed_new()
+	var stack: FixedArray[u32,20]=fixed_new()
+	var ids: FixedArray[u32,20]=fixed_new()
+	let n=forma_ex_probe_input(raw: b"[[\"ab\",{}],[\"a\",{}],[\"a.b\",{}]]",edit dst: tape.as_mut_slice())
+	let s=tape.as_slice().take(n)
+	if forma_export_tree(s:,edit ids: ids.as_mut_slice().take_mut(5),edit frames: stack.as_mut_slice(),edit dst: buffer.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_tree(s:,edit ids: ids.as_mut_slice(),edit frames: stack.as_mut_slice().take_mut(1),edit dst: buffer.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_export_pretty(s:,edit stack: stack.as_mut_slice().take_mut(2),edit dst: buffer.as_mut_slice())!=FORMA_SHORT: return false
+	let length=forma_export_pretty(s:,edit stack: stack.as_mut_slice(),edit dst: buffer.as_mut_slice())
+	for cut in 0..<length:
+		if forma_export_pretty(s:,edit stack: stack.as_mut_slice(),edit dst: buffer.as_mut_slice().take_mut(cut))!=FORMA_SHORT: return false
+	if forma_ex_float(edit dst: buffer.as_mut_slice().take_mut(16),pos: 0,x: 0.0)!=16: return false
+	if forma_ex_compare(a: b"a",b: b"a")!=2 or forma_ex_compare(a: b"a",b: b"ab")!=0: return false
+	if forma_ex_key(edit dst: buffer.as_mut_slice().take_mut(8),pos: 0,s: b"")!=8: return false
+	return forma_ex_role(s: b"",name: b"-exact-")
+
+@export_abi
+pub fn test_forma_export_range() -> bool:
+	let a=color_new(space: 9,c: ColorTriple(x: 0.0,y: -1.0,z: 1.0),alpha: 0.8)
+	let b=color_new(space: 10,c: ColorTriple(x: 0.0,y: 0.0,z: 1.0),alpha: 0.8)
+	if not forma_ex_range(a) or not forma_ex_range(b): return false
+	if forma_ex_range(color_new(space: 10,c: color_components(a),alpha: 1.0)): return false
+	if forma_ex_range(color_new(space: 9,c: ColorTriple(x: 101.0,y: 1.0,z: 0.0),alpha: 1.0)): return false
+	if not forma_ex_range(color_new(space: 11,c: color_components(a),alpha: 1.0)): return false
+	if forma_ex_range(color_new(space: 12,c: color_components(a),alpha: 1.0)): return false
+	if forma_ex_range(color_new(space: 3,c: color_components(b),alpha: 1.0)): return false
+	return forma_ex_range(color_new(space: 8,c: color_components(b),alpha: 1.0))

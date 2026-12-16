@@ -81,3 +81,67 @@ fn resolver(){
         record(23,&raw,&[],&expected);
     }
 }
+fn emitted(){
+    use crate::export as e;
+    e::OUT.with(|t|t.borrow_mut().clear());
+    for src in ["forma t\n\ntheme\n  a = #fff\n  b = a\n  n: number = 12\n",include!("dial_design.rs")]{
+        let vocab=crate::Vocab::default();
+        let f=crate::check(src,&vocab).unwrap();
+        e::dtcg(&f,&vocab).unwrap();
+    }
+    for (input,expected) in e::OUT.with(|t|t.take()){
+        let mut raw=vec![0;4];json_wire(&input,&mut raw);
+        let mut out=vec![];word(&mut out,1);word(&mut out,0);json_wire(&expected,&mut out);
+        record(24,&raw,&[],&out)
+    }
+}
+
+fn read_kinds(){
+    use crate::export_kinds as k;
+    use serde_json::{Value as J,json};
+    let case=|ty:&str,v:J,base:&J,exact:&J|{
+        let mut raw=vec![0;4];
+        json_wire(&k::read_packet(ty,&v,base,exact),&mut raw);
+        let mut out=vec![];
+        match k::read(ty,&v,base,exact){
+            None=>word(&mut out,0),
+            Some(text)=>{word(&mut out,1);out.extend(text.as_bytes())}
+        }
+        record(25,&raw,&[],&out)
+    };
+    for ty in ["dimension","duration","number","fontFamily","cubicBezier","typography","shadow","unknown"]{
+        for v in [J::Null,json!(1.5),json!([]),json!({"unit":"em","value":1})]{
+            case(ty,v,&J::Null,&J::Null);
+        }
+    }
+    for unit in ["px","rem","s","ms","in"]{
+        for ty in ["dimension","duration"]{
+            case(ty,json!({"unit":unit,"value":0.0025}),&J::Null,&J::Null)
+        }
+    }
+    for family in [json!(""),json!("1"),json!("AB1"),json!("_New -Test"),json!("A 7"),json!("a!"),json!("A \n"),json!("a\u{7f}"),json!("a\u{85}"),json!("a\""),json!("a\\"),json!(" 日本語"),json!("A 😀"),json!(["x",false]),json!(["中 文","1&2",""])]{
+        case("fontFamily",family,&J::Null,&J::Null)
+    }
+    for v in [json!([1,2]),json!([1,2,3,4]),json!([1,2,3,4,5]),json!([0.1,2.1,-3,4.75]),json!([1,2,null,4])]{case("cubicBezier",v,&J::Null,&J::Null)}
+    let px=json!({"unit":"px","value":14});
+    let base=json!({"fontWeight":400,"fontSize":px,"lineHeight":1.2,"fontFamily":"system-ui"});
+    for exact in [json!({}),json!({"unsaid":["fontWeight","fontFamily","lineHeight"]}),json!({"leading":"tight","lossy":"title","fontStyle":"italic","unsaid":[null,"fontFamily"]})]{
+        case("typography",base.clone(),&base,&exact);
+        for key in ["fontWeight","fontFamily","fontSize","lineHeight"]{
+            for value in [J::Null,json!(500),json!(400.0),json!("a,b")]{
+                let mut v=base.clone();v[key]=value;
+                case("typography",v,&base,&exact)
+            }
+        }
+    }
+    let one=json!({"offsetX":px,"offsetY":px,"blur":px,"spread":px,"inset":true,"color":"red"});
+    for exact in [json!({}),json!({"kind":"text-shadow","currentcolor":true})]{
+        let mut other=one.clone();other["color"]=json!("blue");other["inset"]=json!(false);
+        for v in [one.clone(),other.clone(),json!([one,other]),json!([other,one])]{
+            case("shadow",v,&one,&exact)
+        }
+        for key in ["offsetX","offsetY","blur","spread","color"]{
+            let mut v=one.clone();v[key]=J::Null;case("shadow",v,&one,&exact)
+        }
+    }
+}

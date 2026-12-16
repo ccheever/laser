@@ -74,3 +74,7 @@ pub fn forma_export_reads(s,css: Slice[u8]) -> bool:
 	if forma_export_read_css(s: css,edit dst: x.as_mut_slice())==0: return false
 	let z=forma_write_wide(w: forma_ex_rendered(s),edit dst: y.as_mut_slice(),pos: 0)
 	return forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: true)
+
+@export_abi
+pub fn forma_export_rendered(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	return forma_write_wide(w: forma_ex_rendered(s),edit dst:,pos: 0)

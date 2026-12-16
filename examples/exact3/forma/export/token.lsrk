@@ -1,0 +1,97 @@
+// Row = [name, context, source, css, type, value, exact, role, note,
+//         lossy, reads]. A note is null or [attribute, original spelling].
+// Merge the source at its lexical position before "unsaid".
+fn forma_ex_extension(s: Slice[u8],text: Slice[u8],colour: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let css=forma_ex_next(s:,at: 4,n: 3)
+	let exact=forma_ex_next(s:,at: 4,n: 6)
+	let role=forma_ex_next(s:,at: 4,n: 7)
+	let note=forma_ex_next(s:,at: 4,n: 8)
+	let loss=s.read_u32_le(forma_ex_next(s:,at: 4,n: 9))==8
+	var source=not forma_ex_is(s:,at: css,t: text)
+	if colour: source=color_parse(text).tag==0
+	if not source and not loss and s.read_u32_le(role)!=6 and s.read_u32_le(note)!=1 and forma_dt_first(s:,group: exact)==0: return pos
+	var p=forma_ex_key(edit dst:,pos:,s: b"$extensions")
+	let ext=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"exact")
+	let attrs=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	var unsaid: u32=0
+	if colour:
+		if loss: p=forma_ex_member(s:,at: css,key: b"lossy",edit dst:,pos: p)
+		if s.read_u32_le(role)==6: p=forma_ex_member(s:,at: role,key: b"overrides",edit dst:,pos: p)
+		if s.read_u32_le(note)==1:
+			let field=note+8
+			p=forma_ex_member(s:,at: forma_ex_end(s:,at: field),key: s.tail(field+8).take(forma_ex_end(s:,at: field)-field-8),edit dst:,pos: p)
+	else:
+		var key=forma_dt_first(s:,group: exact)
+		while key!=0:
+			let v=forma_ex_end(s:,at: key)
+			if v-key==14 and s.eq_at(key+8,b"unsaid"): unsaid=v
+			else:
+				p=forma_dt_dump(s:,at: key,pos: p,edit dst:)
+				p=forma_dt_dump(s:,at: v,pos: p,edit dst:)
+			key=forma_dt_advance(s:,group: exact,entry: v)
+	if source: p=forma_ex_attribute(key: b"source",value: text,edit dst:,pos: p)
+	if unsaid!=0: p=forma_ex_member(s:,at: unsaid,key: b"unsaid",edit dst:,pos: p)
+	p=forma_ex_done(edit dst:,at: attrs,pos: p)
+	return forma_ex_done(edit dst:,at: ext,pos: p)
+
+fn forma_ex_backtick(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_add(edit dst:,pos:,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: s.tail(at+8).take(forma_ex_end(s:,at:)-at-8))
+	return forma_add(edit dst:,pos: p,s: b"`")
+
+// A missing half is skipped, a bad readback still counts toward the tree
+// budget. Status plus diagnostic length precede any completed token.
+@export_abi
+pub fn forma_export_token(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let ty=forma_ex_next(s:,at: 4,n: 4)
+	let v=forma_ex_end(s:,at: ty)
+	let colour=forma_ex_is(s:,at: ty,t: b"color")
+	let missing=s.read_u32_le(ty)==7 or (colour and s.read_u32_le(v)==7)
+	let changed=colour and s.read_u32_le(forma_ex_next(s:,at: 4,n: 9))!=8 and s.read_u32_le(forma_ex_next(s:,at: 4,n: 10))!=8
+	var status: u32=1
+	if missing: status=0
+	var p=forma_write(edit dst:,pos: 0,v: status)
+	p=forma_write(edit dst:,pos: p,v: 0)
+	if missing or changed:
+		p=forma_ex_backtick(s:,at: 12,edit dst:,pos: p)
+		if not missing: p=forma_add(edit dst:,pos: p,s: b" in ")
+		else if colour: p=forma_add(edit dst:,pos: p,s: b" has no colour in ")
+		else: p=forma_add(edit dst:,pos: p,s: b" has no value DTCG writes in ")
+		p=forma_ex_backtick(s:,at: forma_ex_next(s:,at: 4,n: 1),edit dst:,pos: p)
+		if not missing:
+			p=forma_add(edit dst:,pos: p,s: b" would not read back as ")
+			p=forma_ex_backtick(s:,at: forma_ex_next(s:,at: 4,n: 3),edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+		let n=forma_write(edit dst:,pos: 4,v: p-8)
+		if missing: return p
+	let token=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	let src=forma_ex_next(s:,at: 4,n: 2)
+	let raw=s.tail(src+8).take(forma_ex_end(s:,at: src)-src-8)
+	let start=forma_skip(s: raw,start: 0,stop: raw.len)
+	let end=forma_trim(s: raw,start:,end: raw.len)
+	p=forma_ex_extension(s:,text: raw.tail(start).take(end-start),colour:,edit dst:,pos: p)
+	p=forma_ex_member(s:,at: ty,key: b"$type",edit dst:,pos: p)
+	p=forma_ex_member(s:,at: v,key: b"$value",edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: token,pos: p)
+
+fn forma_ex_total(v: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if pos>dst.len: return FORMA_SHORT
+	let n=base_digits(bits: as_u64(v),is_signed: false,edit dst: dst.tail_mut(pos))
+	if n<0: return FORMA_SHORT
+	return pos+as_u32(n)
+
+@export_abi
+pub fn forma_export_complete(name: Slice[u8],count,total: u32,edit dst: Slice[u8]) -> u32:
+	if count==total: return 0
+	var p=forma_add(edit dst:,pos: 0,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b"` has ")
+	p=forma_ex_total(v: count,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b" of the design's ")
+	p=forma_ex_total(v: total,edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b" tokens")

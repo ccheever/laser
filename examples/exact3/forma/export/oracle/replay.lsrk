@@ -1,4 +1,6 @@
 fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==25: return forma_ex_read_probe(s:,edit dst:)
+	if op==24: return forma_export_token(s:,edit dst:)
 	if op==23: return forma_export_dtcg(s:,edit dst:)
 	if op==21: return forma_export_colour(s:,edit dst:)
 	if op==22:
