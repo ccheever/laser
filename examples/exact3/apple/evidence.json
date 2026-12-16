@@ -256,6 +256,9 @@
     "residual": 20
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verified_local_sweeps": {
+    "accessibility": "42fef3e0073d09b47594a2383d3f91c330e245b6b6b6dabbea05bb507b9b1c99"
+  },
   "diagnostic_vectors": 47,
   "vectors": {
     "access": 36,
@@ -286,7 +289,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 6191.383,
+    "elapsed_ms": 6759.974,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1566,7 +1569,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 16018.105,
+    "elapsed_ms": 18420.248,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
