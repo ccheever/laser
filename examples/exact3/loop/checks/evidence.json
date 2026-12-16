@@ -6,20 +6,24 @@
   "lean": {
     "native": {
       "command": "laser build checks.lsrk --release --lean --json --static-lib libchecks.a --emit-abi abi",
-      "approved": 102,
-      "residual": 61
+      "approved": 519,
+      "residual": 234
     },
     "wasm32": {
       "command": "laser build checks.lsrk --release --lean --json --target=wasm32 -o checks.wasm",
-      "approved": 102,
-      "residual": 61
+      "approved": 519,
+      "residual": 234
     }
   },
   "differential": {
     "command": "laser test replay.lsrk --json",
-    "tests": 17,
-    "vectors": 190,
-    "oracle": "cargo test --offline --locked -p exact-loop --lib -- --exact checks::harvest"
+    "tests": 49,
+    "vectors": 399,
+    "oracle": "cargo test --offline --locked -p exact-loop --lib -- --exact checks::harvest checks::harvest_extra"
   },
-  "passed": true
+  "passed": true,
+  "wasm_replay": {
+    "command": "bash check.sh fault",
+    "passed": 49
+  }
 }

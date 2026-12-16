@@ -1,0 +1,92 @@
+{
+  "benchmark": "runtime substitute scan, 10000 calls x 128 lines",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 103381564,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "k": {
+        "ns": 60470733,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    },
+    {
+      "k": {
+        "ns": 88992215,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "rust": {
+        "ns": 146535712,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    },
+    {
+      "rust": {
+        "ns": 112448981,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "k": {
+        "ns": 80926533,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    },
+    {
+      "k": {
+        "ns": 116808582,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "rust": {
+        "ns": 114196778,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    },
+    {
+      "rust": {
+        "ns": 157210643,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "k": {
+        "ns": 101033968,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    },
+    {
+      "k": {
+        "ns": 68268652,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "rust": {
+        "ns": 118194609,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    },
+    {
+      "rust": {
+        "ns": 94007960,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      },
+      "k": {
+        "ns": 72671274,
+        "checksum": 40640000,
+        "peak_kib": 11640
+      }
+    }
+  ],
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

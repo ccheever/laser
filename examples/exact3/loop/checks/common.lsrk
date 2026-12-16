@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate, base_scalar
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
 
 fn lo_checks_at(s: Slice[u8], i: u32, token: Slice[u8]) -> bool:
 	return i<=s.len and token.len<=s.len-i and s.eq_at(i,token)

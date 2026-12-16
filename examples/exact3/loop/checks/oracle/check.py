@@ -20,20 +20,30 @@ def overlay():
     for p in tree.iterdir():
         if p.name not in [".git","target","loop"] and not (dest/p.name).is_symlink():
             (dest/p.name).symlink_to(p)
-    if (dest/"loop").exists() and (dest/"loop/src/checks.rs").read_text()==(tree/"loop/src/checks.rs").read_text()+"\n"+Path("oracle/harvest.rs").read_text(): return dest
-    if (dest/"loop").exists():
-        shutil.rmtree(dest/"loop")
-    shutil.copytree(tree/"loop",dest/"loop",symlinks=True)
+    if not (dest/"loop").exists():
+        shutil.copytree(tree/"loop",dest/"loop",symlinks=True)
     return dest
 
 def harvest():
     dest = overlay()
-    if (dest/"loop/src/checks.rs").read_bytes()==(tree/"loop/src/checks.rs").read_bytes():
-        (dest/"loop/src/checks.rs").write_text((tree/"loop/src/checks.rs").read_text()+"\n"+Path("oracle/harvest.rs").read_text())
-    cmd = cargo+["--","--exact","checks::harvest"]
-    output = run(cmd,dest,env=dict(os.environ, CHECKS_VECTOR_DIR=str(work)))
-    assert "1 passed" in output
-    for name in ["word.lsrk","substitutes.jsonl"]:
+    for stem,fixture in [("checks","harvest"),("checks/declared","paths"),("checks/format","hunks"),("checks/file_cache","names")]:
+        rel="loop/src/"+stem+".rs"
+        original=(tree/rel).read_text()
+        extra=Path("oracle/"+fixture+".rs").read_text()
+        if fixture=="harvest":
+            extra+="\n"+Path("oracle/extra.rs").read_text()
+        if fixture=="paths":
+            expr=original[original.index("let include ="):original.index("let mut findings")]
+            extra=extra.replace("// INCLUDE_EXPRESSION",expr)
+        if fixture=="hunks":
+            expr=original[original.index("let (mut changed,"):original.index("let fix =\n            format!(\"rustfmt changes")]
+            extra=extra.replace("// RUSTFMT_HUNKS",expr)
+        wanted=original+"\n"+extra
+        if (dest/rel).read_text()!=wanted: (dest/rel).write_text(wanted)
+    cmd = cargo+["--","--exact","checks::harvest","checks::harvest_extra"]
+    output = run(cmd,dest,env=dict(os.environ, CHECKS_VECTOR_DIR=str(work),CARGO_PROFILE_TEST_DEBUG="0"))
+    assert "2 passed" in output
+    for name in ["word.lsrk","substitutes.jsonl","extra.jsonl"]:
         path = Path("oracle",name) if name.endswith("jsonl") else Path(name)
         if "record" in args:
             shutil.copy(work/name,path)
@@ -72,6 +82,13 @@ def stage(d):
     source="".join(line for option in (True,False) for line in source.splitlines(True) if line.startswith("from ")==option)
     (d/"checks.lsrk").write_text(source)
     t,n=tests()
+    if Path("oracle/extra.jsonl").exists():
+        from replay import extra
+        part,m=extra(literal)
+        t+=part
+        n+=m
+    else:
+        t+=Path("oracle/state.lsrk").read_text()
     (d/"replay.lsrk").write_text(source+t)
     return n
 
