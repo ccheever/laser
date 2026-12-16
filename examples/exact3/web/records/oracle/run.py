@@ -43,7 +43,7 @@ def harvest():
 
 from replay import tests
 import laser_test
-from join import stage as write_unit, dependencies, ir_hashes
+from join import stage as write_unit, dependencies, build_hashes
 
 def join():
     from join import join as assemble
@@ -169,11 +169,21 @@ def main():
     native['joined_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     native['types_sha256']=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest()
     native['shared_sha256']=dependencies()
-    native['module_ir']=ir_hashes(work/'abi')
-    native['ir_hash']=native['module_ir'][src.name]
-    rebuilt=ir_hashes(other/'abi')
-    native['rebuilt_ir_hash']=rebuilt[src.name]
-    assert repeat['ok'] and native['module_ir']==rebuilt,repeat
+    native.update(build_hashes(work/'abi'))
+    rebuilt=native['rebuilt']=build_hashes(other/'abi')
+    assert repeat['ok'] and all(native[k]==rebuilt[k] for k in ('header_lsri','generated_c_sha256')),repeat
+    # F7. Build the auditor's one-line body change independently. A header
+    # collision must never count as a successful reproduction of the code.
+    from faults import audit_faults
+    before,after,tag=next(f for f in audit_faults if f[2]=='compiler_id')
+    mutant=work/'prefix'
+    mutant.mkdir(exist_ok=True)
+    assert join().count(before)==1
+    write_unit(mutant/src.name,join().replace(before,after))
+    run([laser,'build',mutant/src.name,'--release','--lean','--emit-abi',mutant/'abi','--static-lib',mutant/'librecords.a','--json'],capture=True)
+    changed=native['prefix_control']=build_hashes(mutant/'abi')
+    assert changed['generated_c_sha256'][src.name]!=native['generated_c_sha256'][src.name]
+    assert changed['archive_sha256']!=native['archive_sha256']
     print(native,flush=True)
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),
