@@ -65,5 +65,13 @@ const _:()=assert!(equal(include_bytes!("expected.rs"),include_bytes!("candidate
         (work/'candidate.rs').write_text(current.replace(body,original))
         log=run(3,'bypass_'+name,command,exits=(1,))
         assert 'E0080' in log and 'adapter bypass' in log
+        # Also retain the entire K implementation in a dead branch and
+        # use the stock answer. A call-presence check would accept it.
+        def inside(text):
+            return text[text.index('{')+1:text.rindex('}')]
+        mixed=body[:body.index('{')+1]+'if false {'+inside(body)+'}'+inside(original)+'}'
+        (work/'candidate.rs').write_text(current.replace(body,mixed))
+        log=run(3,'discard_'+name,command,exits=(1,))
+        assert 'E0080' in log and 'adapter bypass' in log
         refused.append(relative+'::'+name)
-    evidence['adapter_integrity']={'entries':len(group),'refused':len(refused),'restored_bodies':refused}
+    evidence['adapter_integrity']={'entries':len(group),'refused':len(refused),'restored_bodies':refused,'discarded_answers':len(refused)}

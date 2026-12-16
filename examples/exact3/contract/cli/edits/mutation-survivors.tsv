@@ -12,3 +12,9 @@ wire.lsrk	25	or	and	This private helper is reached only for a complete offset an
 wire.lsrk	30	<	<=	base_quote emits at least two quote bytes on every success. All errors are strictly negative.
 suggest.lsrk	98	start==CLI_SUGGEST_SHORT	false	A search from the missing-prefix sentinel has no match. Both delimiter searches return msg.len and the following sep==last check returns zero.
 suggest.lsrk	180	<	<=	The extra iteration at the end searches an empty suffix and breaks at begin==end before writing any bytes.
+report.lsrk	132	>=	>	After UTF-8 validation no byte can be 192 (overlong leading byte).
+report.lsrk	143	or	and	The bytes before the first difference are identical. That prefix is either complete in both strings or incomplete in both.
+report.lsrk	160	false	true	The line count is a zero-extended u32. Its u64 sign bit is always zero.
+report.lsrk	161	<	<=	base_digits returns -1 or at least one decimal digit even for zero.
+sibling.lsrk	20	<	<=	Assigning the identical end offset on equality preserves the token.
+sibling.lsrk	34	kind==0	false	Every prefix branch returns kind and the fallback returns zero. With kind zero the span is unspecified scratch and is never read.

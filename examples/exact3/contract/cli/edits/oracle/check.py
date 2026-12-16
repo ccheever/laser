@@ -59,11 +59,15 @@ def sweep(name):
         for file in files:
             h.update(file.read_bytes())
         return original(mod,directory,path/name,command+h.hexdigest(),imports=True)
+    import fast,functools
+    sample=samples.sample
+    samples.sample=functools.partial(fast.sample,sample)
     samples.inputs=inputs
     try:
         audit(name)
     finally:
         samples.inputs=original
+        samples.sample=sample
 
 def main():
     assert sys.argv[1:] in ([],["bench"],["--group"])
@@ -75,6 +79,9 @@ def main():
     migration.prepare(rust,work)
     migration.prepare_order(rust,work)
     location.prepare(rust,work)
+    import report,sibling
+    sibling.prepare(repo,work,rust)
+    report.prepare(repo,work,rust)
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
@@ -87,6 +94,8 @@ def main():
     modules["wire"]=lambda:wire.tests(answers,lit)
     modules["location"]=lambda:location.tests(answers,lit)
     modules["machine"]=lambda:machine.tests(answers,lit)
+    modules["sibling"]=lambda:sibling.tests(answers,lit)
+    modules["report"]=lambda:report.tests(answers,lit)
     if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
@@ -94,7 +103,13 @@ def main():
         body='\n'.join(generate())+'\n'
         path=name+'_test.lsrk'
         (work/path).write_text(body)
-        run(2,'test_'+name,[laser,'test',path])
+        result=json.loads(run(2,'test_'+name,[laser,'test',path,'--json']))
+        assert result['ok'] and result['entry_errors']==result['failed']==result['fuel_exhausted']==0
+        assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+        entry,=result['entries']
+        assert entry['path']==path and entry['status']=='complete'
+        assert [t['name'] for t in entry['tests'] if t['status']=='passed']==re.findall(r'^pub fn (test_cli_\w+)\(',body,re.M)
+        evidence['rungs']['2'][-1].update(tests=len(entry['tests']),passed=result['passed'])
         assert evidence['rungs']['2'][-1]['passed']==body.count('pub fn test_cli_')>0
         wasm_replay(name+'_wasm',[name])
     if sys.argv[1:]==['bench']:
@@ -115,6 +130,8 @@ def main():
         from adapter import suite
         suite.link(modules)
         generate.check()
+        report.generated()
+        sibling.generated()
         for name in modules: sweep(name)
         if not sys.argv[1:]: suite.compare(modules)
 

@@ -369,6 +369,54 @@
         "exit": 0,
         "approved": 828,
         "residual": 300
+      },
+      {
+        "name": "verify_sibling",
+        "cwd": "$WORK",
+        "command": "$LASER verify sibling.lsrk --lean",
+        "exit": 0,
+        "approved": 52,
+        "residual": 24
+      },
+      {
+        "name": "build_sibling",
+        "cwd": "$WORK",
+        "command": "$LASER build sibling.lsrk --release --lean --emit-abi abi --static-lib libsibling.a",
+        "exit": 0,
+        "approved": 363,
+        "residual": 196
+      },
+      {
+        "name": "build_sibling_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build sibling_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_sibling_paths --wasm-export laser_test_cli_retired_window --wasm-export laser_test_cli_sibling_0 --wasm-export laser_test_cli_sibling_1 --wasm-export laser_test_cli_sibling_2 --wasm-export laser_test_cli_sibling_3 --wasm-export laser_test_cli_sibling_4 --wasm-export laser_test_cli_sibling_5 --wasm-export laser_test_cli_sibling_6 --wasm-export laser_test_cli_sibling_7 --wasm-export laser_test_cli_sibling_8 --wasm-export laser_test_cli_sibling_9 --wasm-export laser_test_cli_sibling_10 --wasm-export laser_test_cli_sibling_11 --wasm-export laser_test_cli_sibling_12 --wasm-export laser_test_cli_sibling_13 --wasm-export laser_test_cli_sibling_14 --wasm-export laser_test_cli_sibling_15 --wasm-export laser_test_cli_sibling_16 --wasm-export laser_test_cli_sibling_17 --wasm-export laser_test_cli_sibling_18 --wasm-export laser_test_cli_sibling_19 --wasm-export laser_test_cli_sibling_20 --wasm-export laser_test_cli_sibling_21 --wasm-export laser_test_cli_sibling_22 --wasm-export laser_test_cli_sibling_23 --wasm-export laser_test_cli_sibling_24 --wasm-export laser_test_cli_sibling_25 --wasm-export laser_test_cli_sibling_26 --wasm-export laser_test_cli_sibling_27 --wasm-export laser_test_cli_sibling_28 --wasm-export laser_test_cli_sibling_29 --wasm-export laser_test_cli_sibling_30 --wasm-export laser_test_cli_sibling_31 --wasm-export laser_test_cli_sibling_32 --wasm-export laser_test_cli_sibling_33 --wasm-export laser_test_cli_sibling_34 --wasm-export laser_test_cli_sibling_35 --wasm-export laser_test_cli_sibling_36 --wasm-export laser_test_cli_sibling_37 --wasm-export laser_test_cli_sibling_38 --wasm-export laser_test_cli_sibling_39 --wasm-export laser_test_cli_sibling_40 --wasm-export laser_test_cli_sibling_41 --wasm-export laser_test_cli_sibling_42 --wasm-export laser_test_cli_sibling_43 --wasm-export laser_test_cli_sibling_44 --wasm-export laser_test_cli_sibling_45 --wasm-export laser_test_cli_sibling_46 --wasm-export laser_test_cli_sibling_47 -o sibling_wasm.wasm",
+        "exit": 0,
+        "approved": 2494,
+        "residual": 196
+      },
+      {
+        "name": "verify_report",
+        "cwd": "$WORK",
+        "command": "$LASER verify report.lsrk --lean",
+        "exit": 0,
+        "approved": 66,
+        "residual": 75
+      },
+      {
+        "name": "build_report",
+        "cwd": "$WORK",
+        "command": "$LASER build report.lsrk --release --lean --emit-abi abi --static-lib libreport.a",
+        "exit": 0,
+        "approved": 554,
+        "residual": 400
+      },
+      {
+        "name": "build_report_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build report_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_requests --wasm-export laser_test_cli_report_0 --wasm-export laser_test_cli_report_1 --wasm-export laser_test_cli_report_2 --wasm-export laser_test_cli_report_3 --wasm-export laser_test_cli_report_4 --wasm-export laser_test_cli_report_5 --wasm-export laser_test_cli_report_6 --wasm-export laser_test_cli_report_7 --wasm-export laser_test_cli_report_8 --wasm-export laser_test_cli_report_9 --wasm-export laser_test_cli_report_10 --wasm-export laser_test_cli_report_11 --wasm-export laser_test_cli_report_12 --wasm-export laser_test_cli_report_13 --wasm-export laser_test_cli_report_14 --wasm-export laser_test_cli_report_15 --wasm-export laser_test_cli_report_16 --wasm-export laser_test_cli_report_17 --wasm-export laser_test_cli_report_18 --wasm-export laser_test_cli_report_19 --wasm-export laser_test_cli_report_20 --wasm-export laser_test_cli_report_21 --wasm-export laser_test_cli_report_22 --wasm-export laser_test_cli_report_23 --wasm-export laser_test_cli_report_24 --wasm-export laser_test_cli_report_25 --wasm-export laser_test_cli_report_26 --wasm-export laser_test_cli_report_27 --wasm-export laser_test_cli_report_28 --wasm-export laser_test_cli_report_29 --wasm-export laser_test_cli_report_30 --wasm-export laser_test_cli_report_31 --wasm-export laser_test_cli_report_32 --wasm-export laser_test_cli_report_33 --wasm-export laser_test_cli_report_34 --wasm-export laser_test_cli_report_35 --wasm-export laser_test_cli_report_36 --wasm-export laser_test_cli_report_37 --wasm-export laser_test_cli_report_38 --wasm-export laser_test_cli_report_39 --wasm-export laser_test_cli_report_40 --wasm-export laser_test_cli_report_41 --wasm-export laser_test_cli_report_guards -o report_wasm.wasm",
+        "exit": 0,
+        "approved": 663,
+        "residual": 411
       }
     ],
     "2": [
@@ -400,10 +448,10 @@
       {
         "name": "test_span",
         "cwd": "$WORK",
-        "command": "$LASER test span_test.lsrk",
+        "command": "$LASER test span_test.lsrk --json",
         "exit": 0,
-        "passed": 9,
-        "tests": 9
+        "tests": 9,
+        "passed": 9
       },
       {
         "name": "wasm_span_wasm",
@@ -430,10 +478,10 @@
       {
         "name": "test_formatting",
         "cwd": "$WORK",
-        "command": "$LASER test formatting_test.lsrk",
+        "command": "$LASER test formatting_test.lsrk --json",
         "exit": 0,
-        "passed": 17,
-        "tests": 17
+        "tests": 17,
+        "passed": 17
       },
       {
         "name": "wasm_formatting_wasm",
@@ -460,10 +508,10 @@
       {
         "name": "test_migrate",
         "cwd": "$WORK",
-        "command": "$LASER test migrate_test.lsrk",
+        "command": "$LASER test migrate_test.lsrk --json",
         "exit": 0,
-        "passed": 16,
-        "tests": 16
+        "tests": 16,
+        "passed": 16
       },
       {
         "name": "wasm_migrate_wasm",
@@ -490,10 +538,10 @@
       {
         "name": "test_slate",
         "cwd": "$WORK",
-        "command": "$LASER test slate_test.lsrk",
+        "command": "$LASER test slate_test.lsrk --json",
         "exit": 0,
-        "passed": 110,
-        "tests": 110
+        "tests": 110,
+        "passed": 110
       },
       {
         "name": "wasm_slate_wasm",
@@ -520,10 +568,10 @@
       {
         "name": "test_replacements",
         "cwd": "$WORK",
-        "command": "$LASER test replacements_test.lsrk",
+        "command": "$LASER test replacements_test.lsrk --json",
         "exit": 0,
-        "passed": 92,
-        "tests": 92
+        "tests": 92,
+        "passed": 92
       },
       {
         "name": "wasm_replacements_wasm",
@@ -550,10 +598,10 @@
       {
         "name": "test_css_tokens",
         "cwd": "$WORK",
-        "command": "$LASER test css_tokens_test.lsrk",
+        "command": "$LASER test css_tokens_test.lsrk --json",
         "exit": 0,
-        "passed": 119,
-        "tests": 119
+        "tests": 119,
+        "passed": 119
       },
       {
         "name": "wasm_css_tokens_wasm",
@@ -580,10 +628,10 @@
       {
         "name": "test_css",
         "cwd": "$WORK",
-        "command": "$LASER test css_test.lsrk",
+        "command": "$LASER test css_test.lsrk --json",
         "exit": 0,
-        "passed": 184,
-        "tests": 184
+        "tests": 184,
+        "passed": 184
       },
       {
         "name": "wasm_css_wasm",
@@ -610,10 +658,10 @@
       {
         "name": "test_styles",
         "cwd": "$WORK",
-        "command": "$LASER test styles_test.lsrk",
+        "command": "$LASER test styles_test.lsrk --json",
         "exit": 0,
-        "passed": 56,
-        "tests": 56
+        "tests": 56,
+        "passed": 56
       },
       {
         "name": "wasm_styles_wasm",
@@ -640,10 +688,10 @@
       {
         "name": "test_order",
         "cwd": "$WORK",
-        "command": "$LASER test order_test.lsrk",
+        "command": "$LASER test order_test.lsrk --json",
         "exit": 0,
-        "passed": 50,
-        "tests": 50
+        "tests": 50,
+        "passed": 50
       },
       {
         "name": "wasm_order_wasm",
@@ -670,10 +718,10 @@
       {
         "name": "test_calls",
         "cwd": "$WORK",
-        "command": "$LASER test calls_test.lsrk",
+        "command": "$LASER test calls_test.lsrk --json",
         "exit": 0,
-        "passed": 71,
-        "tests": 71
+        "tests": 71,
+        "passed": 71
       },
       {
         "name": "wasm_calls_wasm",
@@ -700,10 +748,10 @@
       {
         "name": "test_renames",
         "cwd": "$WORK",
-        "command": "$LASER test renames_test.lsrk",
+        "command": "$LASER test renames_test.lsrk --json",
         "exit": 0,
-        "passed": 143,
-        "tests": 143
+        "tests": 143,
+        "passed": 143
       },
       {
         "name": "wasm_renames_wasm",
@@ -730,10 +778,10 @@
       {
         "name": "test_suggest",
         "cwd": "$WORK",
-        "command": "$LASER test suggest_test.lsrk",
+        "command": "$LASER test suggest_test.lsrk --json",
         "exit": 0,
-        "passed": 177,
-        "tests": 177
+        "tests": 177,
+        "passed": 177
       },
       {
         "name": "wasm_suggest_wasm",
@@ -760,10 +808,10 @@
       {
         "name": "test_wire",
         "cwd": "$WORK",
-        "command": "$LASER test wire_test.lsrk",
+        "command": "$LASER test wire_test.lsrk --json",
         "exit": 0,
-        "passed": 68,
-        "tests": 68
+        "tests": 68,
+        "passed": 68
       },
       {
         "name": "wasm_wire_wasm",
@@ -790,10 +838,10 @@
       {
         "name": "test_location",
         "cwd": "$WORK",
-        "command": "$LASER test location_test.lsrk",
+        "command": "$LASER test location_test.lsrk --json",
         "exit": 0,
-        "passed": 116,
-        "tests": 116
+        "tests": 116,
+        "passed": 116
       },
       {
         "name": "wasm_location_wasm",
@@ -820,10 +868,10 @@
       {
         "name": "test_machine",
         "cwd": "$WORK",
-        "command": "$LASER test machine_test.lsrk",
+        "command": "$LASER test machine_test.lsrk --json",
         "exit": 0,
-        "passed": 21,
-        "tests": 21
+        "tests": 21,
+        "passed": 21
       },
       {
         "name": "wasm_machine_wasm",
@@ -832,6 +880,66 @@
         "exit": 0,
         "passed": 21,
         "tests": 21,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_sibling_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @sibling_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "sibling_answers",
+        "cwd": "$WORK",
+        "command": "./sibling_vectors",
+        "exit": 0,
+        "cases": 48
+      },
+      {
+        "name": "test_sibling",
+        "cwd": "$WORK",
+        "command": "$LASER test sibling_test.lsrk --json",
+        "exit": 0,
+        "tests": 50,
+        "passed": 50
+      },
+      {
+        "name": "wasm_sibling_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js sibling_wasm.wasm test_cli_sibling_paths test_cli_retired_window test_cli_sibling_0 test_cli_sibling_1 test_cli_sibling_2 test_cli_sibling_3 test_cli_sibling_4 test_cli_sibling_5 test_cli_sibling_6 test_cli_sibling_7 test_cli_sibling_8 test_cli_sibling_9 test_cli_sibling_10 test_cli_sibling_11 test_cli_sibling_12 test_cli_sibling_13 test_cli_sibling_14 test_cli_sibling_15 test_cli_sibling_16 test_cli_sibling_17 test_cli_sibling_18 test_cli_sibling_19 test_cli_sibling_20 test_cli_sibling_21 test_cli_sibling_22 test_cli_sibling_23 test_cli_sibling_24 test_cli_sibling_25 test_cli_sibling_26 test_cli_sibling_27 test_cli_sibling_28 test_cli_sibling_29 test_cli_sibling_30 test_cli_sibling_31 test_cli_sibling_32 test_cli_sibling_33 test_cli_sibling_34 test_cli_sibling_35 test_cli_sibling_36 test_cli_sibling_37 test_cli_sibling_38 test_cli_sibling_39 test_cli_sibling_40 test_cli_sibling_41 test_cli_sibling_42 test_cli_sibling_43 test_cli_sibling_44 test_cli_sibling_45 test_cli_sibling_46 test_cli_sibling_47",
+        "exit": 0,
+        "passed": 50,
+        "tests": 50,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_report_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @report_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "report_answers",
+        "cwd": "$WORK",
+        "command": "./report_vectors",
+        "exit": 0,
+        "cases": 42
+      },
+      {
+        "name": "test_report",
+        "cwd": "$WORK",
+        "command": "$LASER test report_test.lsrk --json",
+        "exit": 0,
+        "tests": 44,
+        "passed": 44
+      },
+      {
+        "name": "wasm_report_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js report_wasm.wasm test_cli_requests test_cli_report_0 test_cli_report_1 test_cli_report_2 test_cli_report_3 test_cli_report_4 test_cli_report_5 test_cli_report_6 test_cli_report_7 test_cli_report_8 test_cli_report_9 test_cli_report_10 test_cli_report_11 test_cli_report_12 test_cli_report_13 test_cli_report_14 test_cli_report_15 test_cli_report_16 test_cli_report_17 test_cli_report_18 test_cli_report_19 test_cli_report_20 test_cli_report_21 test_cli_report_22 test_cli_report_23 test_cli_report_24 test_cli_report_25 test_cli_report_26 test_cli_report_27 test_cli_report_28 test_cli_report_29 test_cli_report_30 test_cli_report_31 test_cli_report_32 test_cli_report_33 test_cli_report_34 test_cli_report_35 test_cli_report_36 test_cli_report_37 test_cli_report_38 test_cli_report_39 test_cli_report_40 test_cli_report_41 test_cli_report_guards",
+        "exit": 0,
+        "passed": 44,
+        "tests": 44,
         "target": "wasm32"
       },
       {
@@ -859,6 +967,37 @@
           "locations": 1093275,
           "quotes": 1093275,
           "invalid": 546587
+        }
+      },
+      {
+        "name": "compile_report_generated",
+        "cwd": "$WORK",
+        "command": "rustc @report_generated.args",
+        "exit": 0
+      },
+      {
+        "name": "report_generated",
+        "cwd": "$WORK",
+        "command": "./report_generated 1000000",
+        "exit": 0,
+        "comparisons": {
+          "report": 1000000,
+          "diff": 1000000
+        }
+      },
+      {
+        "name": "compile_sibling_generated",
+        "cwd": "$WORK",
+        "command": "rustc @sibling_generated.args",
+        "exit": 0
+      },
+      {
+        "name": "sibling_generated",
+        "cwd": "$WORK",
+        "command": "./sibling_generated 1000000",
+        "exit": 0,
+        "comparisons": {
+          "siblings": 1000000
         }
       },
       {
@@ -1208,13 +1347,103 @@
         "refused": 40,
         "survivors": [],
         "timeouts": []
+      },
+      {
+        "name": "audit_sibling",
+        "cwd": "$WORK/audit",
+        "command": "kmutate sibling.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/sibling-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test sibling_test.lsrk' --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; answer=$(\"$LASER\" run sibling_fast.lsrk --entry cli_edits_fast) && [ \"$answer\" = 0 ]'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "39b439085fdf37b407ef121c2863223263e96118dbbf4b85fdac8b2bcd15005d",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 345,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "sibling.lsrk",
+            "line": "20",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if again>=0 and as_u32(again)<end: end=as_u32(again)"
+          },
+          {
+            "file": "sibling.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "kind==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if kind==0: return 0"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_report",
+        "cwd": "$WORK/audit",
+        "command": "kmutate report.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/report-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test report_test.lsrk' --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; answer=$(\"$LASER\" run report_fast.lsrk --entry cli_edits_fast) && [ \"$answer\" = 0 ]'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "404968d6488a0ed9a4f0d923ff02abfa8ba79af33f1127236fa7019aa4a2b655",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 391,
+        "seeded": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "report.lsrk",
+            "line": "132",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "return i==s.len or s[i]<128 or s[i]>=192"
+          },
+          {
+            "file": "report.lsrk",
+            "line": "143",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "while start>0 and (not cli_report_boundary(s: old,i: start) or not cli_report_boundary(s: updated,i: start)): start-=1"
+          },
+          {
+            "file": "report.lsrk",
+            "line": "160",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "let digits=base_digits(bits: as_u64(count),is_signed: false,edit dst: title.tail_mut(n))"
+          },
+          {
+            "file": "report.lsrk",
+            "line": "161",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if digits<0: return -1"
+          }
+        ],
+        "timeouts": []
       }
     ],
     "3": [
       {
         "name": "link",
         "cwd": "$WORK",
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O link.rs -L native=. -l static=span -l static=formatting -l static=migrate -l static=slate -l static=replacements -l static=css_tokens -l static=css -l static=styles -l static=order -l static=calls -l static=renames -l static=suggest -l static=wire -l static=location -l static=machine",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O link.rs -L native=. -l static=span -l static=formatting -l static=migrate -l static=slate -l static=replacements -l static=css_tokens -l static=css -l static=styles -l static=order -l static=calls -l static=renames -l static=suggest -l static=wire -l static=location -l static=machine -l static=sibling -l static=report",
         "exit": 0
       },
       {
@@ -1234,9 +1463,9 @@
         },
         "exit": 101,
         "contract": {
-          "ok": 2273,
+          "ok": 2272,
           "ignored": 2,
-          "FAILED": 118,
+          "FAILED": 119,
           "failed_names": [
             "a_ported_entry_that_keeps_no_omissions_is_refused",
             "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
@@ -1255,6 +1484,7 @@
             "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
             "compile_cost",
             "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "composed_stateful_uses_scale_linearly_curve_b2",
             "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
             "current::a_refresh_and_a_with_value_leave_it_current",
             "current::new_arguments_are_not_current_until_their_answer_lands",
@@ -1374,6 +1604,10 @@
             "ok"
           ],
           [
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "FAILED"
+          ],
+          [
             "diagnostic_edits::a_list_style_of_none_is_taken_and_writes_nothing",
             "ok"
           ],
@@ -1388,10 +1622,6 @@
           [
             "diagnostic_edits::computed_timer_refusals_recommend_a_gated_backoff_ladder",
             "ok"
-          ],
-          [
-            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-            "FAILED"
           ],
           [
             "diagnostic_edits::what_builders_wrote_is_refused_with_the_edit_leading_and_the_edit_builds",
@@ -1426,7 +1656,7 @@
             "ok"
           ],
           [
-            "migrate::migrate_resolves_nested_record_copies_in_the_named_file",
+            "migrate::press_feedback_keeps_block_children_and_trailing_attributes",
             "ok"
           ],
           [
@@ -1434,7 +1664,7 @@
             "ok"
           ],
           [
-            "migrate::press_feedback_keeps_block_children_and_trailing_attributes",
+            "migrate::migrate_resolves_nested_record_copies_in_the_named_file",
             "ok"
           ],
           [
@@ -1491,42 +1721,42 @@
           ]
         ],
         "summary": [
-          "test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
-          "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
-          "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-          "test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
-          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
-          "test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.34s",
-          "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s",
+          "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+          "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.44s",
+          "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s",
-          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s",
-          "test result: FAILED. 1819 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 18.59s",
+          "test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s",
+          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s",
+          "test result: FAILED. 1819 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 25.73s",
           "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
           "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
-          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
           "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
-          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s",
-          "test result: FAILED. 75 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s",
-          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s",
+          "test result: FAILED. 75 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
           "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
-          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s",
           "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
           "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
         ],
         "assigned_errors": [
-          "source sweep: 171 roots, 30 imported source files, 2 failures\n\nthread 'button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete' (5498154) panicked at contract/cli/tests/it/button_migration.rs:193:5:\n$WORK/tree/apps/llp/terminal.contract:236:11: styled default button needs appearance=\"none\"\n$WORK/tree/apps/llp/terminal.contract:238:11: styled default button needs appearance=\"none\""
+          "source sweep: 171 roots, 30 imported source files, 2 failures\n\nthread 'button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete' (6094924) panicked at contract/cli/tests/it/button_migration.rs:193:5:\n$WORK/tree/apps/llp/terminal.contract:236:11: styled default button needs appearance=\"none\"\n$WORK/tree/apps/llp/terminal.contract:238:11: styled default button needs appearance=\"none\""
         ]
       },
       {
@@ -1537,6 +1767,12 @@
       },
       {
         "name": "bypass_format_source_at",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_format_source_at",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1554,6 +1790,12 @@
         "exit": 1
       },
       {
+        "name": "discard_run",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_migrate_source",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1561,6 +1803,12 @@
       },
       {
         "name": "bypass_migrate_source",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_migrate_source",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1578,6 +1826,12 @@
         "exit": 1
       },
       {
+        "name": "discard_migrate_path_source",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_inline",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1585,6 +1839,12 @@
       },
       {
         "name": "bypass_inline",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_inline",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1602,6 +1862,12 @@
         "exit": 1
       },
       {
+        "name": "discard_original_location",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_remove",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1609,6 +1875,12 @@
       },
       {
         "name": "bypass_remove",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_remove",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1626,6 +1898,12 @@
         "exit": 1
       },
       {
+        "name": "discard_node",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_expression",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1633,6 +1911,12 @@
       },
       {
         "name": "bypass_expression",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_expression",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1650,6 +1934,12 @@
         "exit": 1
       },
       {
+        "name": "discard_define",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_resolve",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1657,6 +1947,12 @@
       },
       {
         "name": "bypass_resolve",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_resolve",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1674,6 +1970,12 @@
         "exit": 1
       },
       {
+        "name": "discard_as_str",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_DiagnosticFix_to_json_value",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1681,6 +1983,12 @@
       },
       {
         "name": "bypass_DiagnosticFix_to_json_value",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_DiagnosticFix_to_json_value",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1698,6 +2006,12 @@
         "exit": 1
       },
       {
+        "name": "discard_hole_info_json",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_error_count",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1705,6 +2019,12 @@
       },
       {
         "name": "bypass_error_count",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_error_count",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1722,6 +2042,12 @@
         "exit": 1
       },
       {
+        "name": "discard_CheckReport_to_json_value",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_sha256_revision",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1729,6 +2055,12 @@
       },
       {
         "name": "bypass_sha256_revision",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_sha256_revision",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1746,6 +2078,12 @@
         "exit": 1
       },
       {
+        "name": "discard_span_byte_range",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_fixes_for_error_with_hole",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1753,6 +2091,48 @@
       },
       {
         "name": "bypass_fixes_for_error_with_hole",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_fixes_for_error_with_hole",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "approve_use_fix_to_diagnostic_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 0
+      },
+      {
+        "name": "bypass_use_fix_to_diagnostic_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_use_fix_to_diagnostic_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "approve_check_path_source_in",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 0
+      },
+      {
+        "name": "bypass_check_path_source_in",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_check_path_source_in",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1770,6 +2150,12 @@
         "exit": 1
       },
       {
+        "name": "discard_apply_machine_fixes",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_apply_replacements",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1777,6 +2163,12 @@
       },
       {
         "name": "bypass_apply_replacements",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_apply_replacements",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1794,6 +2186,30 @@
         "exit": 1
       },
       {
+        "name": "discard_check_and_fix_path",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "approve_sibling_use_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 0
+      },
+      {
+        "name": "bypass_sibling_use_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_sibling_use_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_slate_legacy_fix",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1806,6 +2222,12 @@
         "exit": 1
       },
       {
+        "name": "discard_slate_legacy_fix",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
         "name": "approve_record_copy_replacement",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
@@ -1813,6 +2235,12 @@
       },
       {
         "name": "bypass_record_copy_replacement",
+        "cwd": "$WORK",
+        "command": "rustc --crate-type=lib --emit=metadata guard.rs",
+        "exit": 1
+      },
+      {
+        "name": "discard_record_copy_replacement",
         "cwd": "$WORK",
         "command": "rustc --crate-type=lib --emit=metadata guard.rs",
         "exit": 1
@@ -1963,16 +2391,16 @@
         },
         "assigned": [
           [
-            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-            "FAILED"
-          ],
-          [
             "button_migration::source_sweep_does_not_reload_completed_imports",
             "ok"
           ],
           [
             "button_migration::source_sweep_revisits_partial_import_graphs",
             "ok"
+          ],
+          [
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "FAILED"
           ],
           [
             "diagnostic_edits::a_list_style_of_none_is_taken_and_writes_nothing",
@@ -2027,11 +2455,11 @@
             "ok"
           ],
           [
-            "migrate::migrate_resolves_nested_record_copies_in_the_named_file",
+            "migrate::property_aliases_bind_at_the_declaration_and_keep_css_token_boundaries",
             "ok"
           ],
           [
-            "migrate::property_aliases_bind_at_the_declaration_and_keep_css_token_boundaries",
+            "migrate::migrate_resolves_nested_record_copies_in_the_named_file",
             "ok"
           ],
           [
@@ -2051,19 +2479,19 @@
             "ok"
           ],
           [
-            "recovery::recovery_hides_a_refused_member_only_in_its_component",
-            "ok"
-          ],
-          [
             "recovery::recovery_distinguishes_path_function_calls_from_unrelated_route_errors",
             "ok"
           ],
           [
-            "recovery::recovery_keeps_errors_that_only_mention_a_refused_name",
+            "recovery::recovery_hides_a_refused_member_only_in_its_component",
             "ok"
           ],
           [
             "recovery::recovery_keeps_call_errors_a_refused_state_did_not_cause",
+            "ok"
+          ],
+          [
+            "recovery::recovery_keeps_errors_that_only_mention_a_refused_name",
             "ok"
           ],
           [
@@ -2088,42 +2516,42 @@
           ]
         ],
         "summary": [
-          "test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s",
-          "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
-          "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s",
+          "test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+          "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
-          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-          "test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.37s",
-          "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s",
+          "test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+          "test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s",
           "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s",
-          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s",
-          "test result: FAILED. 1819 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 18.19s",
-          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s",
+          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s",
+          "test result: FAILED. 1819 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 22.14s",
+          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
           "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
-          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-          "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
-          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s",
-          "test result: FAILED. 75 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s",
-          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-          "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
-          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+          "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s",
+          "test result: FAILED. 75 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s",
-          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
         ],
         "assigned_errors": [
-          "source sweep: 171 roots, 30 imported source files, 2 failures\n\nthread 'button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete' (5529616) panicked at contract/cli/tests/it/button_migration.rs:193:5:\n$WORK/tree/apps/llp/terminal.contract:236:11: styled default button needs appearance=\"none\"\n$WORK/tree/apps/llp/terminal.contract:238:11: styled default button needs appearance=\"none\""
+          "source sweep: 171 roots, 30 imported source files, 2 failures\n\nthread 'button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete' (6145588) panicked at contract/cli/tests/it/button_migration.rs:193:5:\n$WORK/tree/apps/llp/terminal.contract:236:11: styled default button needs appearance=\"none\"\n$WORK/tree/apps/llp/terminal.contract:238:11: styled default button needs appearance=\"none\""
         ]
       }
     ]
@@ -2135,8 +2563,8 @@
   "base": "007",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "adapter_integrity": {
-    "entries": 24,
-    "refused": 24,
+    "entries": 27,
+    "refused": 27,
     "restored_bodies": [
       "formatting.rs::format_source_at",
       "migrate.rs::run",
@@ -2157,12 +2585,16 @@
       "edits.rs::sha256_revision",
       "edits.rs::span_byte_range",
       "edits.rs::fixes_for_error_with_hole",
+      "edits.rs::use_fix_to_diagnostic_fix",
+      "edits.rs::check_path_source_in",
       "edits.rs::apply_machine_fixes",
       "edits.rs::apply_replacements",
       "edits.rs::check_and_fix_path",
+      "edits.rs::sibling_use_fix",
       "edits/slate_legacy.rs::slate_legacy_fix",
       "edits/slate_legacy.rs::record_copy_replacement"
-    ]
+    ],
+    "discarded_answers": 27
   },
   "integration": {
     "rung3_passed": false,

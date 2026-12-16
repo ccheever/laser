@@ -215,3 +215,49 @@ oracle inputs. All 24 negative adapter integrity probes were refused.
 The generated comparison covered 1,000,000 nonempty CSS tokens and
 1,093,275 cases per operation listed in evidence, plus 546,587 invalid
 byte probes. This leaves the AST editor and driver integration partial.
+
+## Update 7 report assembly
+
+The pre-edit run on 3214567e had 737 approved and 493 residual standalone
+sites. It replayed 1,249 functions per mode, reused 600 mutations and
+reproduced 118 failures in each Contract run. The new tests require an
+explicit complete JSON result per file and the exact ordered test names.
+Every new mutation pass runs the file's fixed vectors in Pilot first.
+The prior 15 samples retain their original command, pin and input hash.
+
+The report uses shared/diagnostics.lsrk plus the shared error and check
+diagnostic records. cli_report owns a sorted arena of displayed file
+names, the first source for each name, pending use links, stable warning
+buckets and exact or unique fallback hole selection. The four-word span
+and the ordered error and warning lists are input loans. The six error
+handles are checked against the Rust projection on every replay.
+The adapter only collects the BTreeMap required by the return type
+after K picks its unique entries. The static applicability strings now
+use a fallible byte-to-static-string conversion without a Rust cache.
+
+The vendored lower warning rank and syntax cursor retired predicate
+are joined from their unchanged source files. The sibling query uses the
+first successful prefix in Rust's priority order. Unrelated imports do
+not veto a candidate. Reverse imports do. An alias does not suppress
+the unaliased symbol. Rust still produces the sibling AST, file and
+policy leases, use candidates, applied use text and retired edits. The
+report comparison extracts the original private selection blocks. The
+sibling comparison uses those private blocks over projected declarations.
+The compiler itself remains a separate provider.
+
+The first report audit accepted ten faults. The first sibling audit
+accepted five. Short buffers, invalid UTF-8, exact limits and an unrelated
+reverse import exposed nine of these. The remaining six have individual
+equivalence notes. Source integrity probes both restore the original body
+and put the K implementation in a dead branch before the original body.
+These probes compare source bytes and do not prove runtime reachability.
+
+The edits.rs full check verified 17 modules with 855 approved and 592
+residual sites. The 1,383 vectors produced 1,343 passing tests per mode.
+Each of report assembly, use diffs and sibling selection matched one
+million generated inputs. All 27 dual source controls rejected both
+mutants. Of 680 seeded faults, 661 were refused and 19 were equivalent.
+Stock returned 2,272 passes and 119 failures. The timing case
+composed_stateful_uses_scale_linearly_curve_b2 passed only in the
+adapted run, which returned 2,273 passes and 118 failures. Each ignored
+two cases. Both passed 19 dependent cases and 30 of 31 assigned cases.

@@ -1,0 +1,138 @@
+from "text.lsrk" import base_compare, base_find
+from "slate.lsrk" import cli_edits_append
+from "retired.lsrk" import cs_p_retired_id
+
+fn cli_sibling_eq(a,b: Slice[u8]) -> bool:
+	return base_compare(a:,b:)==0
+
+fn cli_sibling_suffix(a,b: Slice[u8]) -> bool:
+	return a.len>=b.len and cli_sibling_eq(a: a.tail(a.len-b.len),b:)
+
+fn cli_sibling_symbol(msg,prefix: Slice[u8], edit span: Slice[u32]) -> bool:
+	requires span.len>=2
+	let pos=base_find(s: msg,needle: prefix,start: 0)
+	if pos<0: return false
+	let start=as_u32(pos)+prefix.len
+	let again=base_find(s: msg,needle: prefix,start:)
+	let close=base_find(s: msg,needle: b"\x60",start:)
+	var end=msg.len
+	if close>=0: end=as_u32(close)
+	if again>=0 and as_u32(again)<end: end=as_u32(again)
+	if start==end: return false
+	span[0]=start
+	span[1]=end
+	return true
+
+@export_abi
+pub fn cli_sibling_query(id,msg: Slice[u8], edit span: Slice[u32]) -> i32:
+	if span.len<2: return -1
+	var kind: i32=0
+	if cli_sibling_eq(a: id,b: b"type-unknown-component"): kind=1
+	if cli_sibling_eq(a: id,b: b"type-unknown-type") or cli_sibling_eq(a: id,b: b"type-unknown-shape"): kind=2
+	if cli_sibling_eq(a: id,b: b"type-unknown-style") or cli_sibling_eq(a: id,b: b"lower-unknown-style"): kind=3
+	if cli_sibling_eq(a: id,b: b"type-unknown-fn") or cli_sibling_eq(a: id,b: b"type-unknown-call") or cli_sibling_eq(a: id,b: b"type-unknown-ident") or cli_sibling_eq(a: id,b: b"type-unknown-name"): kind=4
+	if kind==0: return 0
+	if cli_sibling_symbol(msg:,prefix: b"unknown component \x60",edit span:): return kind
+	if cli_sibling_symbol(msg:,prefix: b"unknown type \x60",edit span:): return kind
+	if cli_sibling_symbol(msg:,prefix: b"unknown shape \x60",edit span:): return kind
+	if cli_sibling_symbol(msg:,prefix: b"unknown style \x60",edit span:): return kind
+	if cli_sibling_symbol(msg:,prefix: b"unknown function \x60",edit span:): return kind
+	if cli_sibling_symbol(msg:,prefix: b"unknown name \x60",edit span:): return kind
+	if cli_sibling_symbol(msg:,prefix: b"\x60",edit span:): return kind
+	return 0
+
+@export_abi
+pub fn cli_sibling_read(name,entry: Slice[u8]) -> bool:
+	return not cli_sibling_eq(a: name,b: entry) and cli_sibling_suffix(a: name,b: b".contract") and not cli_sibling_suffix(a: name,b: b".test.contract")
+
+// File header, then imports, component, shape/enum, style, fn/source
+// and vnext vocabulary rows. A file can win at most once.
+@export_abi
+pub fn cli_sibling_select(kind: i32, sym,entry,buf: Slice[u8], rows: Slice[u32]) -> i64:
+	if rows.len%3!=0 or kind<1 or kind>4: return -2
+	var found: i64=0
+	var current: i64=0
+	var cycle=false
+	var declares=false
+	for i in 0..<rows.len/3:
+		let p=i*3
+		let tag=rows[p]
+		let a=rows[p+1]
+		let n=rows[p+2]
+		if tag>6 or a>buf.len or n>buf.len-a: return -2
+		let name=buf.tail(a).take(n)
+		if tag==0:
+			if declares and not cycle:
+				if found!=0: return 0
+				found=current
+			current=as_i64(i)+1
+			cycle=false
+			declares=false
+		else:
+			if current==0: return -2
+			if tag==6:
+				if cli_sibling_suffix(a: name,b: entry): cycle=true
+			else:
+				if cli_sibling_eq(a: name,b: sym):
+					if (kind==4 and tag!=5) or kind==as_i32(tag) or (kind==2 and tag==5): declares=true
+	if declares and not cycle:
+		if found!=0: return 0
+		return current
+	return found
+
+// Import header carries its line. Name rows use 0, alias rows UINT_MAX.
+@export_abi
+pub fn cli_sibling_line(sym,name,buf: Slice[u8], rows: Slice[u32], edit line: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if rows.len%3!=0: return -2
+	if line.len==0: return -1
+	line[0]=0
+	var n=cli_edits_append(pos: 0,s: b"use ",edit dst:)
+	var has=false
+	var any=false
+	for i in 0..<rows.len/3:
+		let p=i*3
+		let tag=rows[p]
+		let a=rows[p+1]
+		let size=rows[p+2]
+		if a>buf.len or size>buf.len-a: return -2
+		let s=buf.tail(a).take(size)
+		if tag!=0 and tag!=4294967295:
+			if line[0]!=0: break
+			if size>=2 and s.eq_at(0,b"./") and cli_sibling_eq(a: s.tail(2),b: name): line[0]=tag
+			continue
+		if line[0]==0: continue
+		if tag==0:
+			if any: n=cli_edits_append(pos: n,s: b", ",edit dst:)
+			any=true
+			if (p+3==rows.len or rows[p+3]!=4294967295) and cli_sibling_eq(a: s,b: sym): has=true
+		else: n=cli_edits_append(pos: n,s: b" as ",edit dst:)
+		n=cli_edits_append(pos: n,s:,edit dst:)
+	if not has:
+		if any: n=cli_edits_append(pos: n,s: b", ",edit dst:)
+		n=cli_edits_append(pos: n,s: sym,edit dst:)
+	n=cli_edits_append(pos: n,s: b" from \x22./",edit dst:)
+	n=cli_edits_append(pos: n,s: name,edit dst:)
+	n=cli_edits_append(pos: n,s: b"\x22",edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_retired(id: Slice[u8]) -> bool:
+	return cs_p_retired_id(id)
+
+@export_abi
+pub fn cli_retired_edits(id: Slice[u8], start,end: u64, starts: Slice[u64], edit indices: Slice[u32], edit title: Slice[u8]) -> i64:
+	var n: u32=0
+	for i in 0..<starts.len:
+		let x=starts[i]
+		if x<start and start-x>2: continue
+		if x>end and x-end>2: continue
+		if n==indices.len: return -1
+		indices[n]=i
+		n+=1
+	if n==0: return 0
+	var pos=cli_edits_append(pos: 0,s: b"Rewrite retired spelling (",edit dst: title)
+	pos=cli_edits_append(pos:,s: id,edit dst: title)
+	pos=cli_edits_append(pos:,s: b")",edit dst: title)
+	if pos==4294967295: return -1
+	return as_i64((as_u64(pos)<<32)|as_u64(n))

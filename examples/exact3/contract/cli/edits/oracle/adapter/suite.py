@@ -61,6 +61,17 @@ def install(modules):
     if 'machine' in modules:
         replace('edits.rs','pub fn apply_machine_fixes','/// Apply disjoint','machine.rs')
         replace('edits.rs','pub fn check_and_fix_path','/// Helper used','recheck.rs')
+    if 'sibling' in modules:
+        p=src/'edits.rs'
+        text=p.read_text().split('fn extract_backticked_after(')[0]+(adapter/'sibling.rs').read_text()
+        a=text.index('    // 2. Other retired')
+        end=text.index((adapter/'renames.rs').read_text(),a)
+        p.write_text(text[:a]+(adapter/'retired.rs').read_text()+text[end:])
+    if 'report' in modules:
+        replace('edits.rs','fn use_fix_to_diagnostic_fix(', '/// Multi-file check entrypoint','diff.rs')
+        replace('edits.rs','    if compiled.is_ok()', '    if let Some(prev) = prev_canon', 'assemble.rs')
+        p=src/'edits.rs'
+        p.write_text(p.read_text().replace('    let mut files = BTreeMap::new();\n    files.insert(display.clone(), src.to_string());',''))
     if 'styles' in modules:
         from adapter import styles
         styles.install(src,replace,modules,adapter)

@@ -56,11 +56,12 @@ provider dependencies.
   cli_edits_calls, cli_edits_renames, cli_slate_legacy_fix and
   cli_edits_suggest write the replacement and title with the original
   byte range. K writes the JSON for fixes, typed holes and the report
-  envelope. Rust still constructs the report, transports the serialized
-  diagnostics, converts K output into serde_json::Value, handles
-  missing-use and sibling discovery, selects retired syntax edits and
-  owns the driver, filesystem and policy calls. The table's check_path
-  family and diagnostic writer describe the pending interface.
+  envelope. The report arena consumes warnings, typed holes, displayed
+  file names and use candidates. K resolves collisions, consumes pending
+  fixes, selects sibling declarations, builds import lines and computes
+  minimal UTF-8 diffs. K filters the syntax provider's retired edits.
+  Rust lends compiler and parser payloads, manages workspace overlays and
+  policy access, calls the filesystem and converts diagnostic JSON values.
 * In migrate_styles.rs K decides the parse gate, classifies attributes,
   orders declarations, computes comment-safe removals and original
   source locations, quotes CSS strings and drives session retries. Rust
@@ -95,10 +96,10 @@ prints the paired span samples. The benchmark leaves evidence intact.
 The integration comparison rejects additional named failures and missing
 assigned cases. Every Cargo exit and failed test name is recorded. A
 successful comparison with a failing stock suite leaves rung 3 false.
-The integrity gate checks installed source hashes and builds one negative
-probe per replaced entry. That gate detects changed bridge text. It
+The integrity gate checks installed source hashes and builds a pair of negative
+probes per replaced entry. That gate detects changed bridge text. It
 does not establish that an individual integration case reached a bridge.
 
-There are 1,580 lines of differential scaffolding in oracle/*.py, *.rs
-and *.in, and 874 adapter lines in oracle/adapter/*.py and *.rs. These
+There are 2,007 lines of differential scaffolding in oracle/*.py, *.rs
+and *.in, and 1,074 adapter lines in oracle/adapter/*.py and *.rs. These
 counts exclude data, generated bindings and shared lead utilities.
