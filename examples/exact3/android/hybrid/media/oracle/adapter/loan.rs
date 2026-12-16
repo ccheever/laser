@@ -1,7 +1,6 @@
-use exact_scene::{
-    ColourScope, Kind, Revision, Snapshot, Table, Transform, VectorPaint, VideoMedia,
-};
-
+#[cfg(exact_vectors)]
+use exact_scene::VectorPaint;
+use exact_scene::{ColourScope, Kind, Revision, Snapshot, Table, Transform, VideoMedia};
 
 pub fn loan(
     tag: u32,
@@ -15,14 +14,17 @@ pub fn loan(
 ) -> (Vec<u32>, Vec<u8>) {
     let (kind, table) = match tag {
         1 => (Kind::Video as u32, Table::VideoMedia),
+        #[cfg(exact_vectors)]
         2 => (Kind::Svg as u32, Table::VectorPaint),
-        _ => (0, Table::Transform),
+        3 => (0, Table::Transform),
+        _ => unreachable!("media tag unavailable in this build"),
     };
     let mut changed = Vec::new();
     let mut removed = Vec::new();
     if let Some(r) = rev {
         match tag {
             1 => changed.extend(r.videos.iter().map(|x| x.node)),
+            #[cfg(exact_vectors)]
             2 => changed.extend(r.vectors.iter().map(|x| x.node)),
             _ => changed.extend(r.transforms.iter().map(|x| x.node)),
         }
@@ -34,6 +36,7 @@ pub fn loan(
     ids.extend(changed.iter().copied());
     ids.extend(removed.iter().map(|r| r[1]));
     ids.extend(entries.iter().map(|e| e.0));
+    #[cfg(exact_vectors)]
     if tag == 2 {
         ids.extend(s.all_reading_order());
         ids.extend(s.rows::<VectorPaint>().keys().map(|x| *x as u32));
@@ -53,13 +56,14 @@ pub fn loan(
         entries.len() as u32,
         0,
     ];
-    let mut edges = Vec::new();
+    let mut edges = Vec::<u32>::new();
     let mut src = Vec::new();
     for id in ids {
         let mut r = [0; 18];
         r[0] = id;
         if let Some(item) = s.item(id) {
             r[1] = item.node.kind;
+            #[cfg(exact_vectors)]
             if tag == 2 {
                 r[5] = edges.len() as u32;
                 r[6] = item.children.len() as u32;
@@ -79,11 +83,13 @@ pub fn loan(
                     src.extend(text.as_bytes());
                 }
             }
+            #[cfg(exact_vectors)]
             2 => {
                 if let Some(parent) = s.parent(id) {
                     r[2] = 1;
                     r[3] = parent;
                 }
+                #[cfg(all(exact_native, exact_scene_admission))]
                 if let Some((v, _)) = s.row::<ColourScope>(id) {
                     r[4] = v.scheme;
                 }

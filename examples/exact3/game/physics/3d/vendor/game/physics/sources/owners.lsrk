@@ -1,0 +1,303 @@
+from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid, PsPatchObservation, PsReverse, PsPolygon, PsDirection
+
+fn ps_coords(v: GMV3) -> PsCoords:
+	return PsCoords(x: v.x, y: v.y, z: v.z)
+
+fn ps_vector(v: PsCoords) -> GMV3:
+	return GMV3(x: v.x, y: v.y, z: v.z)
+
+fn ps_area(w: PsWindow) -> PsRange:
+	return PsRange(lo: ps_coords(w.lo), hi: ps_coords(w.hi))
+
+fn ps_volume(a: PsRange) -> PsWindow:
+	return PsWindow(lo: ps_vector(a.lo), hi: ps_vector(a.hi))
+
+fn ps_travel_at(rows: Slice[PsTravel], n, id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid].id<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn ps_encloses(a, b: PsWindow) -> bool:
+	return a.lo.x<=b.lo.x and a.lo.y<=b.lo.y and a.lo.z<=b.lo.z and a.hi.x>=b.hi.x and a.hi.y>=b.hi.y and a.hi.z>=b.hi.z
+
+@export_abi
+pub fn ps_travel_bound(rows: Slice[PsTravel], id: u32, base: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	requires base.len>=6 and dst.len>=6
+	let i=ps_travel_at(rows:, n: rows.len, id:)
+	var b=ps_read(a: base, i: 0)
+	if i<rows.len and rows[i].id==id: b=ps_union(a: b, b: ps_volume(rows[i].area))
+	return ps_write(edit dst:, i: 0, b:)
+
+// The caller lends one spare row and the intersection result of its live
+// broadphase query. Only an accepted extension sets the one-shot retry.
+@export_abi
+pub fn ps_travel(id: u32, base, path: Slice[u32], meets: bool, edit rows: Slice[PsTravel], edit grew: Slice[u32]) -> u32:
+	facets fuel
+	requires base.len>=6 and path.len>=6 and rows.len>0 and grew.len>0
+	let n=rows.len-1
+	var at: u32=0
+	var end=n
+	while at<end:
+		let mid=at+(end-at)/2
+		if rows[mid].id<id: at=mid+1
+		else: end=mid
+	let found=at<n and rows[at].id==id
+	var original=ps_read(a: base, i: 0)
+	var extra=ps_read(a: path, i: 0)
+	if found: original=ps_union(a: original, b: ps_volume(rows[at].area))
+	if not ps_path(contains: ps_encloses(a: original, b: extra), meets:): return n
+	var count=n
+	if found:
+		extra=ps_union(a: ps_volume(rows[at].area), b: extra)
+	else:
+		var i=n
+		while i>at:
+			rows[i]=rows[i-1]
+			i=i-1
+		count=rows.len
+	rows[at]=PsTravel(id:, area: ps_area(extra))
+	grew[0]=1
+	return count
+
+// Return the half-open range of (entity, mover) rows for one source.
+@export_abi
+pub fn ps_sweep_span(words: Slice[u64], owner: u64) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=words.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if words[2*mid]<owner: lo=mid+1
+		else: hi=mid
+	let start=lo
+	hi=words.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if words[2*mid]<=owner: lo=mid+1
+		else: hi=mid
+	return (as_u64(start)<<32)|as_u64(lo)
+
+// Invalidations sort by pair, owner, then Option<u32>. Code zero means
+// every slot, and a present slot uses 1 + its complete unsigned value.
+@export_abi
+pub fn ps_invalidate(owner, other: u64, mode: u32, slots: Slice[u64], edit dst: Slice[PsInvalid]) -> u32:
+	facets fuel
+	requires dst.len>=6 and slots.len>=6
+	if mode==0: return 0
+	var lo=owner
+	var hi=other
+	if owner>other:
+		lo=other
+		hi=owner
+	var n: u32=0
+	if mode==1:
+		dst[0]=PsInvalid(low: lo, high: hi, owner:, code: 0)
+		return 1
+	for j in 0..<6:
+		if slots[j]>=PS_NONE: continue
+		dst[n]=PsInvalid(low: lo, high: hi, owner:, code: slots[j]+1)
+		n=n+1
+	return n
+
+fn ps_older(a, b: PsInvalid) -> bool:
+	if a.low!=b.low: return a.low<b.low
+	if a.high!=b.high: return a.high<b.high
+	if a.owner!=b.owner: return a.owner<b.owner
+	return a.code<b.code
+
+fn ps_sink(start, n: u32, edit rows: Slice[PsInvalid]) -> u32:
+	facets fuel
+	var i=start
+	let item=rows[i]
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and ps_older(a: rows[j], b: rows[j+1]): j=j+1
+		if not ps_older(a: item, b: rows[j]): break
+		rows[i]=rows[j]
+		i=j
+	rows[i]=item
+	return i
+
+@export_abi
+pub fn ps_invalid_order(edit rows: Slice[PsInvalid]) -> u32:
+	facets fuel
+	var n=rows.len
+	var i=n/2
+	while i>0:
+		i=i-1
+		let _=ps_sink(start: i, n:, edit rows:)
+	while n>1:
+		n=n-1
+		let v=rows[0]
+		rows[0]=rows[n]
+		rows[n]=v
+		let _=ps_sink(start: 0, n:, edit rows:)
+	var count: u32=0
+	for j in 0..<rows.len:
+		if count==0 or ps_older(a: rows[count-1], b: rows[j]):
+			rows[count]=rows[j]
+			count=count+1
+	return count
+
+@export_abi
+pub fn ps_invalid_hit(rows: Slice[PsInvalid], low, high: u64, a, b: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows[mid]
+		if r.low<low or (r.low==low and r.high<high): lo=mid+1
+		else: hi=mid
+	for i in lo..<rows.len:
+		let row=rows[i]
+		if row.low!=low or row.high!=high: break
+		var slot: u32=0
+		if row.code!=0: slot=as_u32(row.code-1)
+		if ps_invalid(same_pair: true, low: row.owner==low, all_slots: row.code==0, slot:, a:, b:): return true
+	return false
+
+// The receipt must still be read on step six even if the next direction
+// resets the geometry. Bits 1, 2, 4 request reset, fetch and finish.
+@export_abi
+pub fn ps_walk_fan(piece, vertex: u32, present, same_part: bool, next_piece, edge: u32, ghost: Slice[u32], edit state: Slice[u32], edit points: Slice[PsCoords]) -> u32:
+	requires state.len>=5 and points.len>=12 and ghost.len>=3
+	if state[0]>=3: return 0
+	var fetch: u32=0
+	if state[0]!=0:
+		let action=ps_fan_action(present:, same_part:, same_piece: next_piece==piece)
+		if action!=0:
+			if state[2]>=12: return 0
+			points[state[2]]=ps_coords(ps_vec(a: ghost, i: 0))
+			state[2]=state[2]+1
+			if action==1:
+				state[0]=3
+				return 0
+			fetch=2
+			state[1]=state[1]+1
+			if state[1]<6:
+				state[3]=next_piece
+				state[4]=ps_fan(forward: state[0]==1, first: false, edge:)
+				return fetch
+	state[0]=state[0]+1
+	if state[0]==3: return fetch|4
+	state[1]=0
+	state[3]=piece
+	state[4]=ps_fan(forward: state[0]==1, first: true, edge: vertex)
+	return fetch|1
+
+// Both faces of a change share one snapshot. Even an unassigned patch
+// on the opposite side keeps a matching slot alive on a material edit.
+@export_abi
+pub fn ps_change_slots(wake: bool, rows: Slice[PsPatchObservation], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	requires rows.len>=12 and dst.len>=12
+	var key: FixedArray[u64, 2]=fixed_new()
+	var other: FixedArray[u64, 2]=fixed_new()
+	var count: u32=0
+	for i in 0..<12:
+		dst[i]=PS_NONE
+		let r=rows[i]
+		if r.present==0 or r.slot>=PS_NONE: continue
+		key[0]=r.x
+		key[1]=r.y
+		var offset: u32=0
+		if i<6: offset=6
+		var stale=true
+		for j in 0..<6:
+			let q=rows[offset+j]
+			if q.present==0: continue
+			other[0]=q.x
+			other[1]=q.y
+			if not ps_stale(wake:, key: key.as_slice(), other: other.as_slice()):
+				stale=false
+				break
+		if stale:
+			dst[i]=r.slot
+			count=count+1
+	return count
+
+// One spare row per insertion. Reusing a name preserves its original key.
+@export_abi
+pub fn ps_reverse(id: u32, block: Slice[u64], ordinal: u32, edit rows: Slice[PsReverse]) -> u32:
+	facets fuel
+	requires rows.len>0 and block.len>=2
+	let n=rows.len-1
+	var left: u32=0
+	var right=n
+	while left<right:
+		let mid=left+(right-left)/2
+		if rows[mid].id<id: left=mid+1
+		else: right=mid
+	if left<n and rows[left].id==id: return n
+	var pos=n
+	while pos>left:
+		rows[pos]=rows[pos-1]
+		pos=pos-1
+	rows[left]=PsReverse(id:, x: block[0], y: block[1], ordinal:)
+	return rows.len
+
+@export_abi
+pub fn ps_reverse_picks(features: Slice[u32], rows: Slice[PsReverse], side: u32, edit picks: Slice[u32]) -> u32:
+	facets fuel
+	requires side<2 and picks.len>=4
+	var count: u32=0
+	for i in 0..<features.len/2:
+		let id=features[i*2+side]
+		if as_u64(id)<=PS_FACE: continue
+		var lo: u32=0
+		var hi=rows.len
+		while lo<hi:
+			let m=lo+(hi-lo)/2
+			if rows[m].id<id: lo=m+1
+			else: hi=m
+		if lo==rows.len or rows[lo].id!=id: return 5
+		var duplicate=false
+		let used=count
+		for j in 0..<used:
+			if picks[j]==lo: duplicate=true
+		if duplicate: continue
+		if count==4: return 5
+		picks[count]=lo
+		count=count+1
+	return count
+
+@export_abi
+pub fn ps_add_polygon(count: u64, low, source: bool, a, b: u32, edit dst: Slice[PsPolygon]) -> bool:
+	requires dst.len>=1
+	var order: FixedArray[u32, 3]=fixed_new()
+	var subs: FixedArray[u32, 2]=fixed_new()
+	if not ps_polygon(count:, low:, edit data: order.as_mut_slice()): return false
+	let side=ps_meeting(low:, source:, a:, b:, edit dst: subs.as_mut_slice())
+	dst[0]=PsPolygon(key: order[0], second: 0, left: order[1], right: order[2], low: subs[0], high: subs[1], surface: side)
+	return true
+
+@export_abi
+pub fn ps_directions(i, j: u32, same_root, allows, intersects, moving: bool, edit dst: Slice[PsDirection]) -> u32:
+	requires dst.len>=2
+	if not ps_prescribed(i:, j:, same_root:, allows:, intersects:, moving:): return 0
+	dst[0]=PsDirection(primary: i, second: j)
+	dst[1]=PsDirection(primary: j, second: i)
+	return 2
+
+// The cursor and previous owner survive the individual receipt, motion
+// and slot requests. Phase 5 asks for another binding, 4 accepts the store.
+@export_abi
+pub fn ps_saved_step(length, owner, receipt: u64, ok: bool, edit state: Slice[u64]) -> u32:
+	requires state.len>=3
+	if state[0]>=length: return 4
+	let phase=ps_validate(phase: as_u32(state[1]), has_previous: state[0]!=0, previous: state[2], owner:, receipt:, ok:)
+	if phase==4:
+		state[2]=owner
+		state[0]=state[0]+1
+		state[1]=0
+		if state[0]<length: return 5
+	else:
+		state[1]=as_u64(phase)
+	return phase

@@ -1,0 +1,97 @@
+// One request has one outstanding operation. st holds the operation,
+// mode bits (delete, from disk) and the continuation after seal.
+// The adapter retains host handles and typed values until terminal.
+// code carries the observed gate, policy, prompt answer, HTTP status,
+// response field mask or receipt match. No secret enters this state.
+@export_abi
+pub fn xcli_submit(remove: bool,op: u32,ok: bool,code: u32,edit st: Slice[u32]) -> u32:
+	if st.len<3 or st[0]!=op or op>19: return 0
+	if op==0:
+		st[1]=0
+		st[2]=0
+		st[0]=1
+		if remove:
+			st[1]=1
+			st[0]=19
+		return st[0]
+	if ((st[1]&1)!=0)!=remove: return 0
+	var next: u32=25
+	if op==14: next=st[2]
+	else if not ok:
+		if op==13: next=29
+		if op==15: next=33
+		if op==18: next=34
+		if op==19: next=26
+		if op==17: next=28
+		if op==2: next=39
+	else if op==1:
+		let gate=xcli_feedback_gate(mode: code&3)
+		if gate==2: next=36
+		else if gate==3: next=37
+		else if (code&4)!=0:
+			st[1]=2
+			next=2
+		else: next=4
+	else if op==2: next=3
+	else if op==3:
+		next=7
+		if code!=0: next=40
+	else if op==4: next=5
+	else if op==5: next=6
+	else if op==6: next=7
+	else if op==7:
+		if code==1: next=9
+		else if code==9: next=8
+		else if code>=4 and code<=8: next=12
+	else if op==8:
+		next=9
+		if code==0:
+			st[2]=22
+			next=12
+	else if op==9: next=10
+	else if op==10:
+		if remove:
+			next=35
+			if code==200 or code==204: next=18
+		else if code==200 or code==201: next=11
+		else if code==429 or code>=500: next=13
+		else: next=30
+	else if op==11:
+		if (code&1)==0: next=31
+		else if (code&2)==0: next=32
+		else: next=15
+	else if op==12:
+		next=21
+		if st[2]==22: next=22
+	else if op==13: next=23
+	else if op==15: next=20
+	else if op==16:
+		next=27
+		if code!=0: next=17
+	else if op==17: next=9
+	else if op==18: next=24
+	else if op==19: next=16
+	if st[1]==0 and (next==15 or next==21 or next==23) and op!=14:
+		st[2]=next
+		next=14
+	st[0]=next
+	return next
+
+// Return the first slot (one-based) for lookup and mark every
+// equal ID for removal. The caller rereads under the update lock.
+@export_abi
+pub fn xcli_receipt_matches(id,g: Slice[u8],edit drop: Slice[u8]) -> i64:
+	var at: u32=0
+	var first: i64=0
+	for i in 0..<drop.len:
+		if g.len-at<4: return -2
+		let n=g.read_u32_le(at)
+		at+=4
+		if n>g.len-at: return -2
+		drop[i]=0
+		if n==id.len and g.eq_at(at,id):
+			drop[i]=1
+			if first==0: first=as_i64(i)+1
+		at+=n
+	if at!=g.len: return -2
+	return first

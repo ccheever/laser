@@ -299,3 +299,29 @@ The public Input byte slice still borrows from Rust storage. Callers
 supply Work updates and the generic JSON schema code. The only promoted
 row is the 32-line test helper. The platform atomics are the host seam
 and the original Rust implementation is still the differential oracle.
+
+## Audit follow-up
+
+Fixed controls and the first clean rerun are recorded in e36d5a432d.
+The new tree comparison exercises the same Rust Path::strip_prefix used
+by the public helper. On the first 10,000 generated inputs there were
+4,011 successes and 5,989 errors, all matching. Linux canonicalize
+produces a normalized absolute path. Only the original root needs a
+component scan. Non-UTF-8 bytes in the skipped prefix are legal, so
+validation runs on the suffix. The direct helper sizes output before
+the caller publishes a path or a diagnostic.
+
+The selection sample verified by the reviewer at 31a620780c remains
+unchanged. Its older harness hashes are preserved in oracle/sweeps.json.
+The live mutation program still runs every named selection fault. The
+new samples are appended to oracle/kmutate.tsv. No timeout or earlier
+sample is credited toward the named mutation total.
+
+After the link change, the full group check passed 241 tests per
+arm including 179 Rust vectors. Native and Wasm each recorded 1,661
+Lean approvals and 1,382 residual checks. Wasm replayed 133 cases.
+All 118 named mutations failed. The 28 required labels each failed both
+negative controls. The generated link comparison matched Rust on
+394,737 successful results and 605,263 errors. The partial tree
+row still includes Rust-owned Input values, stable byte loans, dirty
+and link maps and some diagnostics.

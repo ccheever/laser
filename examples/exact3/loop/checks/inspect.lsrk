@@ -1,0 +1,114 @@
+
+const LO_CHECKS_REVISION: Slice[u8]=b"loop/tables/revision.toml"
+const LO_CHECKS_EXEMPTIONS: Slice[u8]=b"loop/tables/privacy-exemptions.toml"
+
+fn lo_checks_lower(x: u8) -> u8:
+	if x>=65 and x<=90: return x+32
+	return x
+
+fn lo_checks_equal(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn lo_checks_in(s, list: Slice[u8], fold: bool) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<list.len:
+		if list[i]!=32: continue
+		if i-start==s.len:
+			var ok=true
+			for j in 0..<s.len:
+				var b=s[j]
+				if fold: b=lo_checks_lower(b)
+				if list[start+j]!=b:
+					ok=false
+					break
+			if ok: return true
+		start=i+1
+	return false
+
+fn lo_checks_basename(file: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var end=file.len
+	while end>0:
+		if file[end-1]==47:
+			end-=1
+			continue
+		if file[end-1]==46 and end>=2 and file[end-2]==47:
+			end-=2
+			continue
+		break
+	var start=end
+	while start>0 and file[start-1]!=47: start-=1
+	return (as_u64(start)<<32)|as_u64(end-start)
+
+fn lo_checks_under(path, dir: Slice[u8]) -> bool:
+	return dir.len==0 or (lo_checks_at(s: path, i: 0, token: dir) and (path.len==dir.len or path[dir.len]==47))
+
+// file flags in order: source, binary extension, known text extension,
+// source-cap, unrecognized NUL, vendor prefix, legal basename.
+@export_abi
+pub fn lo_checks_inspect(file, raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len): return 0xffffffff
+	let span=lo_checks_basename(file)
+	let name=file.tail(as_u32(span>>32)).take(as_u32(span))
+	var at=name.len
+	for i in 1..<name.len:
+		if name[i]==46: at=i+1
+	let ext=name.tail(at)
+	let source=lo_checks_at(s: raw, i: 0, token: b"#!") or lo_checks_in(s: ext, list: b"rs js mjs cjs jsx ts tsx py sh bash zsh c h cc cpp hpp m mm swift kt java go lean css html wgsl glsl contract ex sql rb ", fold: false)
+	let binary=lo_checks_in(s: ext, list: b"wav der heic heif png jpg jpeg gif webp ico avif ttf otf woff woff2 wasm pdf zip gz mp3 mp4 ", fold: true)
+	let text=lo_checks_in(s: ext, list: b"txt md toml json jsonl yaml yml xml svg csv lock ", fold: false)
+	var flags: u32=0
+	if binary: flags=flags|2
+	if text: flags=flags|4
+	if source:
+		flags=flags|1
+		var n: u32=0
+		for i in 0..<raw.len:
+			if raw[i]==10 or i==raw.len-1: n+=1
+			if n>1500:
+				flags=flags|8
+				break
+	else:
+		if not binary and not text:
+			for i in 0..<raw.len:
+				if raw[i]==0:
+					flags=flags|16
+					break
+	if lo_checks_at(s: file, i: 0, token: b"vendor/"): flags=flags|32
+	if lo_checks_at(s: name, i: 0, token: b"LICENSE") or lo_checks_at(s: name, i: 0, token: b"NOTICE") or lo_checks_at(s: name, i: 0, token: b"COPYING") or lo_checks_at(s: name, i: 0, token: b"AUTHORS"): flags=flags|64
+	return flags
+
+@export_abi
+pub fn lo_checks_reserved(domain: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var end=domain.len
+	while end>0 and domain[end-1]==46: end-=1
+	for i in 0..<end:
+		if i!=0 and domain[i-1]!=46: continue
+		if lo_checks_in(s: domain.tail(i).take(end-i), list: b"example.com example.org example.net test example invalid localhost ", fold: true): return true
+	return false
+
+@export_abi
+pub fn lo_checks_validate(name: Slice[u8], argv, outputs: u32) -> bool:
+	return name.len>0 and argv!=0 and outputs!=0
+
+@export_abi
+pub fn lo_checks_gate(allow, findings, unchecked: u32) -> bool:
+	return allow==0xffffffff or (allow==1 and findings==0 and unchecked==0)
+
+@export_abi
+pub fn lo_checks_drift(present: bool, expected, generated: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var start=generated.len
+	var end=generated.len
+	while at<generated.len:
+		let item=base_scalar(s: generated, at:)
+		if as_u32(item)==0xffffffff: return true
+		if not base_whitespace(as_u32(item)):
+			if start==generated.len: start=at
+			end=as_u32(item>>32)
+		at=as_u32(item>>32)
+	return not present or not lo_checks_equal(a: expected, b: generated.tail(start).take(end-start))

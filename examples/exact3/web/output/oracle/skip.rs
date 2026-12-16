@@ -7,6 +7,7 @@ fn main() {
     let mut whole=vec![0;65536];
     assert_eq!(web_output_delivery_map(b"",b"{}",&mut whole).unwrap(),59260);
     assert_eq!(web_output_agent_map(b"",b"", &[],false,b"{}",&mut [0;2],&mut dst).unwrap(),38);
+    assert_eq!(web_local_delivery_part(b"",true,&mut [0;20],&mut [0;15],&mut dst).unwrap(),-4);
     let mut key=[0;13];
     assert_eq!(web_build_with_agent_manifest(false,&mut dst).unwrap(),5);
     assert_eq!(web_build_recorded_with_agent_manifest(true,true,&mut dst).unwrap(),51);

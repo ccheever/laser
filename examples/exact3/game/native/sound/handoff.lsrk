@@ -1,8 +1,15 @@
 // Reader::count requires one trailing byte per advertised command.
 pub fn ns_commands(bytes:Slice[u8]) -> u64:
+	return ns_header(head:bytes,size:as_u64(bytes.len))
+
+// No packet bytes beyond the count need to cross the slice boundary.
+pub fn ns_header(head:Slice[u8],size:u64) -> u64:
+	if size<32 or head.len<32: return 0
 	var reader=gd_reader()
-	if not gd_take(edit r:reader,limit:bytes.len,size:28): return 0
-	return as_u64(gd_length(edit r:reader,src:bytes,count:true))
+	reader.pos=28
+	let count=gd_read(edit r:reader,src:head,kind:3)
+	if count>size-32: return 0
+	return count
 
 pub fn ns_done(taken,held:u64) -> u64:
 	if taken<held: return 0
@@ -25,13 +32,22 @@ pub fn ns_mix(planar:Slice[f32],edit dst:Slice[f32],channels,stride:u32,silent,s
 	let frames=dst.len/channels
 	if frames>(planar.len/2)/stride: return false
 	let width=frames*stride
+	return ns_planes(left:planar,right:planar,offset:width,edit dst:,channels:,stride:,silent:,swap:)
+
+// Long renders lend a separate window of each channel at offset zero.
+// A short render lends the whole planar block and the right channel offset.
+pub fn ns_planes(left,right:Slice[f32],offset:u32,edit dst:Slice[f32],channels,stride:u32,silent,swap:bool) -> bool:
+	facets no_gc, fuel
+	if channels==0 or stride==0 or offset>right.len: return false
+	let frames=dst.len/channels
+	if frames>left.len/stride or frames>(right.len-offset)/stride: return false
 	for i in 0..<frames:
 		let index=i*stride
-		var l=planar[index]
-		var r=planar[index+width]
+		var l=left[index]
+		var r=right[index+offset]
 		if swap:
-			l=planar[index+width]
-			r=planar[index]
+			l=right[index+offset]
+			r=left[index]
 		let base=i*channels
 		if silent:
 			for j in 0..<channels:

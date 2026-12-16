@@ -1,0 +1,10 @@
+// A09 replaces the checked subtraction in ses_wait_at with wrapping.
+// Only the table validator may see decreasing offsets.
+pub fn test_ses_wait_monotonic_offsets() -> bool:
+	let empty=b"\x08\x00\x00\x00\x08\x00\x00\x00"
+	let one=b"\x08\x00\x00\x00\x09\x00\x00\x00a"
+	let backwards=b"\x08\x00\x00\x00\x07\x00\x00\x00"
+	if ses_wait_derive(derives: empty, name: b"")!=0: return false
+	if ses_wait_derive(derives: one, name: b"a")!=0: return false
+	if ses_wait_derive(derives: backwards, name: b"")!=PLAN_CODE_BAD_ROW: return false
+	return ses_wait_table(backwards)==SES_WAIT_MISSING

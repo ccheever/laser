@@ -39,6 +39,12 @@ def canonical(shared=''):
     names = set(re.findall(r"^(?:pub )?fn (loc_\w+)\(", shared, re.M))
     parts = []
     for stem in order[:order.index('declarations')+1]:
+        if stem == 'vendor/base/007/text':
+            # core-route's 007 text is identical to our 006 copy.
+            # The full graph and URL archive already stage it.
+            if not re.search(r'^(?:pub )?fn base_validate\(', shared, re.M):
+                parts.append(join('vendor/base/006/text'))
+            continue
         body = (root / (stem + '.lsrk')).read_text()
         if stem.startswith('vendor/'):
             body = re.sub('^(from .*|@export_abi)$', '', body, flags=re.M)

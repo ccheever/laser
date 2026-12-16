@@ -1,0 +1,74 @@
+@export_abi
+pub fn lo_checks_exemption_path(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len==0 or path[0]==47: return false
+	var i: u32=0
+	while i<path.len:
+		var j=i
+		while j<path.len and path[j]!=47: j+=1
+		if j-i==2 and path.eq_at(i,b".."): return false
+		if i==0 and j==1 and path[0]==46: return false
+		if j==path.len: break
+		i=j+1
+	return true
+
+@export_abi
+pub fn lo_checks_exemption_row(category, reason: Slice[u8]) -> bool:
+	return lo_checks_space(s: category, start: 0)<category.len and lo_checks_space(s: reason, start: 0)<reason.len
+
+@export_abi
+pub fn lo_checks_eligible(file, path, category, target: Slice[u8]) -> bool:
+	return lo_checks_equal(a: category, b: target) and lo_checks_under(path: file, dir: path)
+
+@export_abi
+pub fn lo_checks_line(s: Slice[u8], number: u64) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	var line: u64=1
+	while start<s.len:
+		let eol=lo_checks_eol(s:, start:)
+		if line>=number:
+			let end=lo_checks_end(s:, start:, eol:)
+			return lo_checks_pack(start:, count: end-start)
+		if eol==s.len: break
+		start=eol+1
+		line+=1
+	return 0xffffffffffffffff
+
+// (file ID, line) pairs are stable across rows, even after removal.
+// The mask is the union. Each row counts distinct lines independently.
+@export_abi
+pub fn lo_checks_exemptions(keys: Slice[u64], matches: Slice[u8], edit removed: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if as_u64(keys.len)!=as_u64(matches.len)*2 or removed.len!=matches.len: return -1
+	var count: i64=0
+	for i in 0..<matches.len:
+		if matches[i]>1 or removed[i]>1: return -1
+	for i in 0..<matches.len:
+		if matches[i]==0: continue
+		removed[i]=1
+		var seen=false
+		for j in 0..<i:
+			if matches[j]!=0 and keys[i*2]==keys[j*2] and keys[i*2+1]==keys[j*2+1]:
+				seen=true
+				break
+		if not seen: count+=1
+	return count
+
+@export_abi
+pub fn lo_checks_header(text: Slice[u8], row: u64) -> u64:
+	facets no_gc, fuel
+	var start: u32=0
+	var line: u64=1
+	var seen: u64=0
+	while start<text.len:
+		let end=lo_checks_eol(s: text, start:)
+		let s=text.tail(start).take(end-start)
+		let i=lo_checks_space(s:, start: 0)
+		if lo_checks_at(s:, i:, token: b"[[exemption]]") and lo_checks_space(s:, start: i+13)==s.len:
+			seen+=1
+			if seen==row: return line
+		if end==text.len: break
+		start=end+1
+		line+=1
+	return 1

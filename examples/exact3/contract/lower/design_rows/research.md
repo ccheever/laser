@@ -496,3 +496,42 @@ rerun evidence. The type service uses the same support, escape and
 ids files as contract/types/algebra. A closed type tape is independent
 of both design snapshots. A shape member lookup still needs a shape
 directory belonging to the snapshot in which the type was observed.
+
+## Quiet row checks and declared identities at 9103dc16d5
+
+A row can have enclosing families, its own family list and several
+physical style IDs. The check must retain only its own use list.
+The shared ClRowCheck owns the next operation and the terminal
+decision. cl_rows_ask holds its variable fields in a fixed caller
+loan between ABI calls. It restores the same immutable row and
+typing handles, checks the generation, context, row, serial, operation
+and selected input, then consumes exactly one response. Reissuing
+the current request before accepting a reply avoids replaying any
+earlier ancestor or provider. The caller keeps the actual objects
+until publication. The complexity is linear in the number of requests
+plus the providers' own work. A separate context and verdict storage
+serve the lazy before query.
+
+The original declared lookup scans the sorted map for the first ASCII
+case-insensitive spelling. The old projection folded each name and
+rebuilt every face list in Rust for each requested family. The new
+adapter projects a borrowed Declared once on first use per preview.
+It keeps the declaration alive and uses its address solely to identify
+that loan. K interns original and folded spellings with base_map_bytes,
+builds the shared catalog and adds the ordered ClFontStack entries.
+A map can contain both Face and face. Importing the complete map
+preserves both ordinals and lets the index retain the first folded
+hit. The insertion service for new stacks would reject the alias.
+A folded hit must also resolve through its exact spelling before the
+stack is returned. A second query overwrites only the query suffix.
+The two tables use expected linear setup time and storage. Each
+lookup takes expected time proportional to the requested spelling.
+
+The native tests cross 65,535 ancestors and index 65,536 declaration
+keys with reverse-order lookups. The generated test compares the
+catalog with Rust ASCII equality on variable-length byte strings
+including control and non-UTF-8 bytes. The Rust query itself receives
+strings. The request test varies inherited rows, computed rows,
+font lists, component counts, provider errors and token responses.
+See [NOTES.md](NOTES.md#for-the-lead) for the remaining provider
+and lifetime requirements.

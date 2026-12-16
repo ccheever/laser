@@ -39,13 +39,13 @@
                     3=>{
                         let (l,r,_)=self.lock_boot(Some(schema_version))?;
                         a=(r.quarantine==count) as u64;
-                        b=(r.selection()==ActiveRelease::Staged(id)) as u64;
+                        b=matches!(r.selection(),ActiveRelease::Staged(active) if same_release(active,id)) as u64;
                         before=Some(r);
                         lock=Some(l);
                     },
                     4=>{
                         candidate=self.read_stage_for(before.as_ref().unwrap())?;
-                        a=candidate.as_ref().is_some_and(|(s,_)|s.id==id) as u64;
+                        a=candidate.as_ref().is_some_and(|(s,_)|same_release(s.id,id)) as u64;
                         drop(lock.take());
                     },
                     5=>directory=Some(self.release_directory(id.manifest_sha256)?),
@@ -92,7 +92,7 @@
                     22=>self.accept_trust(boot.as_mut().unwrap(),trust.as_ref().unwrap(),&verified.as_ref().unwrap().next_state)?,
                     23=>{
                         let t=&verified.as_ref().unwrap().targets;
-                        a=(t.sequence==id.sequence && t.manifest_sha256==id.manifest_sha256) as u64;
+                        a=same_release(ReleaseId{sequence:t.sequence,manifest_sha256:t.manifest_sha256},id) as u64;
                         b=(t.manifest_bytes==candidate.as_ref().unwrap().0.manifest_bytes) as u64;
                     },
                     24=>{

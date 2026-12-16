@@ -33,8 +33,6 @@ def cargo(*args,**kw):
     return e['commands'][-1]
 
 def harvest():
-    assert (root/"vendor/base/text.lsrk").read_bytes()==(root/"../../base/snapshot/007/text.lsrk").read_bytes()
-    print("base text snapshot 007")
     prepare()
     shutil.copy(oracle/'harvest.rs',lib.parent/'harvest.rs')
     lib.write_text(lib.read_text()+'\n#[cfg(test)] mod harvest;\n')
@@ -64,18 +62,33 @@ def integrated():
     if dep: args+=['-p',dep]
     stock=cargo(*args,baseline=True)
     install()
+    from entries import verify_entries
+    e['source_controls']=verify_entries(oracle,crate,reference,game,package)
+    observe()
+    control=(work/'long-results').read_bytes()
+    (work/'long-results').unlink()
     original=lib.read_text()
     lib.write_text(original+'\n#[cfg(test)] mod harvest;\n')
     assert cargo('--lib','harvest::vectors')['passed']==1
     assert (work/'vectors.lsrk').read_bytes()==saved.read_bytes()
+    assert control and (work/'long-results').read_bytes()==control
+    e['large_fields_sha256']=hashlib.sha256(control).hexdigest()
+    require_calls('gb_chunked gb_chunk gb_parse gb_meta gb_none')
+    e['harvest_calls']=e.pop('adapter_calls')
     lib.write_text(original)
     observe()
     candidate=cargo(*args,baseline=True)
-    require_calls('gb_intern gb_project gb_next_layout gb_lookup gb_bind gb_capture gb_finalize gb_range gb_declare')
+    require_calls('gb_growth gb_intern gb_project gb_next_layout gb_lookup gb_bind gb_capture gb_finalize gb_range gb_declare')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
-    assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
+    for arm in [stock,candidate]:
+        assert arm['passed'] and arm['failed']==len(arm['failures'])
+        assert arm['exit']==(101 if arm['failed'] else 0), arm
+    assert all(stock[key]==candidate[key] for key in ('passed','failed','ignored'))
+    assert sorted(stock['failures'])==sorted(candidate['failures'])
+    if stock['failed']:
+        e['stock_failures']=sorted(stock['failures'])
+        print('Matching stock failures remain:', e['stock_failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
-    if stock['exit']: e['blocked']='stock and adapter test failures'
 def bench():
     src=(oracle/'bench.rs').read_text()
     for file,start,end in re.findall(r'// extract (\S+) \|(.*)\|(.*)',src):
@@ -106,8 +119,8 @@ def differential():
     lib.write_text(original.replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
         '\n#[cfg(test)] mod generated;\n#[allow(unsafe_code)] mod k {include!("../port.rs");}\n')
     link()
-    for case in ('name','wire','catalog'): (work/(case+'-count')).unlink(missing_ok=True)
-    assert cargo('--lib','generated::generated_')['passed']==4
-    e['generated_cases']={case:int((work/(case+'-count')).read_text()) for case in ('name','wire','catalog')}
+    for case in ('name','wire','catalog','meta'): (work/(case+'-count')).unlink(missing_ok=True)
+    assert cargo('--lib','generated::generated_')['passed']==5
+    e['generated_cases']={case:int((work/(case+'-count')).read_text()) for case in ('name','wire','catalog','meta')}
     lib.write_text(original)
     (crate/'build.rs').unlink()

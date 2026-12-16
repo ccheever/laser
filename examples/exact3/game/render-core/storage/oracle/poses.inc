@@ -269,3 +269,41 @@ pub fn harvest_scope(){
         }
     }
 }
+
+pub fn harvest_leases() {
+    let mut p=Instances::default();
+    for (n,owner,renderer) in [(1,0,0),(4097,4,0x1234_5678_ffff_ffff),(3,u32::MAX,u64::MAX)] {
+        let generation=p.generation;
+        let r=p.take_run(n,owner,renderer);
+        super::words("leases",&[r.first & !INSTANCE,n,generation,owner,renderer as u32,(renderer>>32) as u32,
+            r.first,r.len,r.generation,r.owner,r.renderer as u32,(r.renderer>>32) as u32]);
+        assert!(p.named(r).is_some());
+        p.give_run(r);
+        assert!(p.named(r).is_none());
+    }
+}
+
+// Release and re-acquire before notification. A physical slot can occur
+// more than once in the outstanding queue and each name must survive.
+pub fn harvest_claims() {
+    let key=|i| (None,Owner::Entity(exact_game_core::Entity{index:i,generation:2}));
+    let mut p=Instances::default();
+    for (op,name) in [(1,1),(1,1),(2,1),(2,1),(1,2),(1,1),(2,2),(3,0),(3,0),
+                      (1,3),(1,2),(3,0),(2,1),(2,3),(2,2),(1,4),(2,4),(3,0)] {
+        let mut row=vec![op,name,0,0];
+        match op {
+            1=>row[2]=p.acquire(&key(name)),
+            2=>{p.release(&key(name));row[2]=p.slot(&key(name)).unwrap_or(u32::MAX);},
+            _=>{
+                let taken=p.taken();
+                row[3]=taken.len() as u32;
+                for (_,owner) in taken {
+                    let Owner::Entity(e)=owner else {unreachable!()};
+                    row.push(e.index);
+                }
+            }
+        }
+        row.resize(7,0);
+        super::words("claims",&row);
+    }
+}

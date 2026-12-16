@@ -1,0 +1,211 @@
+// Malformed projections and short workspace cannot be constructed by
+// the Rust observation type. Keep these cases outside the production order.
+pub fn lo_trace_private() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,32]=fixed_new()
+	var buf:FixedArray[u8,256]=fixed_new()
+	var dst:FixedArray[u8,128]=fixed_new()
+	if lo_trace_put(edit dst:dst.as_mut_slice(),at:128,data:b"")!=128: return false
+	if lo_trace_json(edit dst:dst.as_mut_slice(),at:127,s:b"")!=0xffffffff: return false
+	if lo_trace_json(edit dst:dst.as_mut_slice(),at:126,s:b"")!=128: return false
+	if not lo_trace_fits(s:LoSpan(start:1,count:0),size:1): return false
+	if lo_trace_fits(s:LoSpan(start:1,count:1),size:1): return false
+	if lo_trace_string(w:w.as_slice(),text:b"abc",index:32,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	w[31]=4
+	if lo_trace_string(w:w.as_slice(),text:b"abc",index:31,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	if lo_trace_list(w:w.as_slice(),text:b"",index:32,pretty:true,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	if lo_trace_option(w:w.as_slice(),text:b"",index:32,kind:7,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	w[31]=0
+	if lo_trace_recording(w:w.as_slice().take(8),text:b"",edit scratch:buf.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(64))!=64: return false
+	w[0]=4294967296
+	if lo_trace_pretty(w:w.as_slice(),text:b"",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	w[0]=0
+	w[3]=32
+	if lo_trace_pretty(w:w.as_slice(),text:b"",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_recorded_for(w:w.as_slice(),text:b"",other:b"",check:0,build:0,edit scratch:buf.as_mut_slice())!=2: return false
+	w[3]=0
+	w[1]=32
+	if lo_trace_recorded_for(w:w.as_slice(),text:b"",other:b"",check:0,build:0,edit scratch:buf.as_mut_slice())!=2: return false
+	w[1]=0
+	w[4]=2
+	if lo_trace_pretty(w:w.as_slice(),text:b"",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	let empty=LoSpan(start:0,count:0)
+	let bad=LoSpan(start:1,count:0)
+	if lo_trace_identity(text:b"",command:bad,prepare:empty,other:b"",check:empty,build:empty): return false
+	if lo_trace_identity(text:b"",command:empty,prepare:empty,other:b"",check:bad,build:empty): return false
+	let s=b"[{\"id\":\"a\",\"command\":\"b\",\"writes\":[\"x\"]}]"
+	for i in 0..<14:
+		if lo_trace_parse(s:,edit w:w.as_mut_slice().take_mut(i),edit text:buf.as_mut_slice(),edit err:dst.as_mut_slice())!= -1: return false
+	if lo_trace_parse(s:,edit w:w.as_mut_slice(),edit text:buf.as_mut_slice().take_mut(1),edit err:dst.as_mut_slice())!= -1: return false
+	if lo_trace_parse(s:,edit w:w.as_mut_slice(),edit text:buf.as_mut_slice(),edit err:dst.as_mut_slice())!=1: return false
+	w[3]=15
+	w[15]=lo_trace_span(start:3,count:64)
+	var tmp:FixedArray[u8,128]=fixed_new()
+	if lo_trace_recording(w:w.as_slice(),text:buf.as_slice(),edit scratch:dst.as_mut_slice(),edit dst:tmp.as_mut_slice())!=64: return false
+	for j in 0..<64:
+		buf[3+j]=tmp[j]
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=1: return false
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0,edit scratch:dst.as_mut_slice())!=0: return false
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"x",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=0: return false
+	w[15]=lo_trace_span(start:3,count:63)
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=0: return false
+	w[15]=lo_trace_span(start:3,count:64)
+	buf[66]=0
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=0: return false
+	w[4]=2
+	if lo_trace_recording(w:w.as_slice(),text:buf.as_slice(),edit scratch:dst.as_mut_slice(),edit dst:tmp.as_mut_slice())!=0: return false
+	w[4]=0
+	w[7]=32
+	if lo_trace_pretty(w:w.as_slice(),text:buf.as_slice(),edit dst:tmp.as_mut_slice())!=0xffffffff: return false
+	w[2]=32
+	if lo_trace_recorded_for(w:w.as_slice(),text:buf.as_slice(),other:b"b",check:1,build:0xffffffffffffffff,edit scratch:dst.as_mut_slice())!=2: return false
+	w[31]=lo_trace_span(start:33,count:0)
+	if lo_trace_list(w:w.as_slice(),text:b"",index:31,pretty:true,edit dst:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	var state:FixedArray[u32,135]=fixed_new()
+	if lo_trace_error(s:b"",st:state.as_slice(),code:35,key:0,edit dst:dst.as_mut_slice())>= -2: return false
+	if not dst.as_slice().eq_at(0,b"loop/src/hourly/apple-trace.json: recursion limit exceeded at line 1 column 0"): return false
+	if lo_trace_debug(raw:b"\"abc\"",edit dst:dst.as_mut_slice().take_mut(3),at:0)!=0xffffffff: return false
+	if lo_trace_parse(s:b"[\"\xff\"]",edit w:w.as_mut_slice(),edit text:buf.as_mut_slice(),edit err:dst.as_mut_slice())>= -2: return false
+	if not dst.as_slice().eq_at(0,b"loop/src/hourly/apple-trace.json: invalid unicode code point"): return false
+	var small:Arena[u32]=arena_new(1)
+	if lo_trace_insert(w:w.as_slice(),text:b"",edit index:small,key:0,identity:false,replace:false): return false
+	return true
+
+pub fn lo_trace_checks() -> bool:
+	facets no_gc, fuel
+	var ids:FixedArray[u64,2]=fixed_new()
+	var units:FixedArray[u64,4]=fixed_new()
+	var flags:FixedArray[u8,2]=fixed_new()
+	var result:FixedArray[u32,4]=fixed_new()
+	var err:FixedArray[u8,128]=fixed_new()
+	let text=b"ab"
+	let none=ids.as_slice().take(0)
+	if not lo_trace_mac(gate:1,platform:1): return false
+	if not lo_trace_coverage(text:,units:none,exclusive:none,ids:none,provisional:b"",edit result:result.as_mut_slice().take_mut(2)): return false
+	if lo_trace_coverage(text:,units:units.as_slice().take(1),exclusive:none,ids:none,provisional:b"",edit result:result.as_mut_slice()): return false
+	if lo_trace_coverage(text:,units:none,exclusive:none,ids:none,provisional:b"x",edit result:result.as_mut_slice()): return false
+	if lo_trace_coverage(text:,units:none,exclusive:none,ids:none,provisional:b"",edit result:result.as_mut_slice().take_mut(1)): return false
+	if lo_trace_coverage(text:,units:units.as_slice().take(3),exclusive:none,ids:none,provisional:b"",edit result:result.as_mut_slice().take_mut(2)): return false
+	units[2]=1
+	if lo_trace_coverage(text:,units:units.as_slice().take(3),exclusive:none,ids:ids.as_slice(),provisional:b"\x02\x00",edit result:result.as_mut_slice()): return false
+	units[0]=3
+	if lo_trace_coverage(text:,units:none,exclusive:units.as_slice(),ids:none,provisional:b"",edit result:result.as_mut_slice()): return false
+	if lo_trace_request(text:,ids:none,mac:none,names:none,commands:none,marked:b"",edit result:result.as_mut_slice().take_mut(1),edit err:err.as_mut_slice())!=0: return false
+	if lo_trace_request(text:,ids:none,mac:none,names:none,commands:none,marked:b"x",edit result:result.as_mut_slice(),edit err:err.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_request(text:,ids:ids.as_slice(),mac:none,names:none,commands:none,marked:b"",edit result:result.as_mut_slice().take_mut(2),edit err:err.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_request(text:,ids:ids.as_slice(),mac:ids.as_slice(),names:ids.as_slice(),commands:units.as_slice().take(2),marked:b"\x00\x00",edit result:result.as_mut_slice(),edit err:err.as_mut_slice())!=0xffffffff: return false
+	units[0]=1
+	units[1]=1
+	if lo_trace_request(text:,ids:ids.as_slice().take(1),mac:ids.as_slice(),names:ids.as_slice(),commands:units.as_slice().take(2),marked:b"\x00\x00",edit result:result.as_mut_slice(),edit err:err.as_mut_slice())!=0 or result[1]!=0: return false
+	if lo_trace_request(text:,ids:ids.as_slice(),mac:ids.as_slice(),names:ids.as_slice(),commands:units.as_slice().take(2),marked:b"\x02\x00",edit result:result.as_mut_slice(),edit err:err.as_mut_slice())!=0xffffffff: return false
+	if lo_trace_needed(requested:result.as_slice().take(1),edges:units.as_slice().take(2),parents:result.as_slice().take(0),edit selected:flags.as_mut_slice()): return false
+	return true
+
+pub fn lo_trace_ordering() -> bool:
+	facets no_gc, fuel
+	var results:FixedArray[u64,8]=fixed_new()
+	var dst:FixedArray[u8,512]=fixed_new()
+	var w:FixedArray[u64,16]=fixed_new()
+	let text=b"bac"
+	if not lo_trace_publish(edit results:results.as_mut_slice(),dst:text,start:0,end:1): return false
+	if not lo_trace_publish(edit results:results.as_mut_slice(),dst:text,start:1,end:2): return false
+	if not lo_trace_publish(edit results:results.as_mut_slice(),dst:text,start:0,end:1): return false
+	if results[0]!=2 or results[2]!=4294967297 or results[3]!=1: return false
+	if lo_trace_publish(edit results:results.as_mut_slice().take_mut(4),dst:text,start:2,end:3): return false
+	if lo_trace_refusals(w:w.as_slice().take(3),text:,units:0,current:0,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_refusals(w:w.as_slice(),text:,units:5,current:0,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_refusals(w:w.as_slice(),text:,units:3,current:2,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if lo_trace_refusals(w:w.as_slice(),text:,units:0,current:0,previous_error:b"",scan:false,edit results:results.as_mut_slice().take_mut(1),edit dst:dst.as_mut_slice()): return false
+	w[2]=4
+	if lo_trace_refusals(w:w.as_slice(),text:,units:1,current:1,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	// Duplicate identities a and b. Present b must replace a.
+	w[2]=0
+	w[0]=4294967297
+	w[4]=1
+	w[8]=1
+	w[11]=2
+	w[12]=8589934593
+	if lo_trace_refusals(w:w.as_slice(),text:,units:2,current:2,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(32)): return false
+	if not lo_trace_refusals(w:w.as_slice(),text:,units:2,current:2,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if results[0]!=1 or results[1]!=3 or not dst.as_slice().eq_at(0,b"c: move the Apple trace to b; b: Apple trace is stale"): return false
+	w[12]=4294967297
+	if not lo_trace_refusals(w:w.as_slice(),text:,units:2,current:1,previous_error:b"",scan:false,edit results:results.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	if results[0]!=1 or results[1]!=0 or not dst.as_slice().eq_at(0,b"a: Apple trace is stale"): return false
+	return true
+
+pub fn lo_trace_capture_checks() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,8]=fixed_new()
+	var parents:FixedArray[u32,2]=fixed_new()
+	var flags:FixedArray[u8,1]=fixed_new()
+	w[0]=2
+	if lo_trace_walk(budget:4,requested:parents.as_slice().take(1),edges:w.as_slice().take(1),parents:parents.as_slice(),edit selected:flags.as_mut_slice()): return false
+	var dst:FixedArray[u64,8]=fixed_new()
+	w[0]=1
+	w[4]=1
+	if lo_trace_delta(text:b"a",files:w.as_slice(),before:1,edit writes:dst.as_mut_slice())!=0: return false
+	if lo_trace_delta(text:b"a",files:w.as_slice(),before:0,edit writes:dst.as_mut_slice())!=1: return false
+	if lo_trace_delta(text:b"a",files:w.as_slice(),before:0,edit writes:dst.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if lo_trace_events(events:b"\xff",reserved:false,slots:0,edit result:dst.as_mut_slice()): return false
+	if lo_trace_events(events:b"a b",reserved:false,slots:0,edit result:dst.as_mut_slice().take_mut(3)): return false
+	if not lo_trace_events(events:b"boot a\nboot a\r",reserved:false,slots:0,edit result:dst.as_mut_slice().take_mut(4)): return false
+	return dst[1]==2 and dst[2]==1
+
+pub fn lo_trace_effects() -> bool:
+	facets no_gc, fuel
+	var state:FixedArray[u64,20]=fixed_new()
+	var reply:FixedArray[u64,6]=fixed_new()
+	var buf:FixedArray[u8,4]=fixed_new()
+	if lo_trace_step(action:0,operation:5,input:b"",edit state:state.as_mut_slice(),edit bytes:buf.as_mut_slice(),reply:reply.as_slice())!=0 or state[11]!=3: return false
+	for operation in 2..<5:
+		for cancel in 0..<2:
+			var op=lo_trace_step(action:0,operation:,input:b"",edit state:state.as_mut_slice(),edit bytes:buf.as_mut_slice(),reply:reply.as_slice())
+			if operation==2 and op!=3: return false
+			if operation==3 and op!=2: return false
+			if operation==4 and op!=7: return false
+			if state[2]!=state[4]: return false
+			if cancel==1:
+				if lo_trace_step(action:2,operation:,input:b"",edit state:state.as_mut_slice(),edit bytes:buf.as_mut_slice(),reply:reply.as_slice())!=op: return false
+			for i in 0..<2:
+				reply[0]=state[1]
+				reply[3]=state[2]
+				reply[4]=state[3]
+				if lo_trace_step(action:3,operation:,input:b"",edit state:state.as_mut_slice(),edit bytes:buf.as_mut_slice(),reply:reply.as_slice())!=op: return false
+				if lo_trace_step(action:1,operation:,input:b"",edit state:state.as_mut_slice(),edit bytes:buf.as_mut_slice(),reply:reply.as_slice().take(5))!=op: return false
+				op=lo_trace_step(action:1,operation:,input:b"",edit state:state.as_mut_slice(),edit bytes:buf.as_mut_slice(),reply:reply.as_slice())
+				if i==1 or cancel==1 or operation==2:
+					if op!=0: return false
+					break
+				if operation==4 and op!=3: return false
+				if operation==3 and op!=7: return false
+			if state[11]!=as_u64(cancel*2): return false
+	return true
+
+pub fn lo_trace_extremes() -> bool:
+	facets no_gc, fuel
+	var words:FixedArray[u64,16]=fixed_new()
+	var result:FixedArray[u64,8]=fixed_new()
+	var state:FixedArray[u32,135]=fixed_new()
+	var dst:FixedArray[u8,512]=fixed_new()
+	words[7]=8589934591
+	if lo_trace_pretty(w:words.as_slice(),text:b"",edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	words[7]=0xffffffff
+	if lo_trace_pretty(w:words.as_slice(),text:b"",edit dst:dst.as_mut_slice())==0xffffffff: return false
+	state[4]=2
+	if lo_trace_decode(s:b"\"v\"",st:state.as_slice(),edit text:dst.as_mut_slice(),at:0)!=0xffffffff: return false
+	state[4]=3
+	if lo_trace_decode(s:b"\"v\"",st:state.as_slice(),edit text:dst.as_mut_slice(),at:0)!=1: return false
+	// Only b is a command. The current rows a and b have identical
+	// command text. Both must be findable by id when checking base b.
+	words[0]=4294967297
+	words[4]=1
+	words[7]=0
+	words[8]=4294967297
+	words[11]=2
+	words[12]=4294967297
+	if not lo_trace_refusals(w:words.as_slice(),text:b"ab",units:1,current:2,previous_error:b"",scan:false,edit results:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	return result[0]==1 and dst.as_slice().eq_at(0,b"a: move the Apple trace to b; ")
+
+pub fn lo_trace_changed(path:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return lo_trace_path_change(path)

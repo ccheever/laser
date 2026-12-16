@@ -12,6 +12,21 @@ fn ce_surface_equal(part:CeDrawPart,bytes:Arena[u8],key:Slice[u8]) -> bool:
 		if bytes.at(part.first+i)!=key[i]: return false
 	return true
 
+fn ce_payload_fits(first,n:u32) -> bool:
+	return n<=4294967295-first
+
+fn ce_payload_push(edit parts:Arena[CeDrawPart], edit bytes:Arena[u8], slot,kind:u32, data:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=bytes.len
+	if not ce_payload_fits(first:,n:data.len): return false
+	for i in 0..<data.len:
+		if not bytes.push(data[i]):
+			while bytes.len>first: bytes.pop()
+			return false
+	if parts.push(CeDrawPart(slot:,kind:,first:,size:data.len)): return true
+	while bytes.len>first: bytes.pop()
+	return false
+
 // K retains the surface name and arguments (1,2), ordered argument
 // names (3) and draw lists (4). A kind 5 row records a frame request.
 owner CeDrawPayload:
@@ -52,26 +67,35 @@ owner CeDrawPayload:
 	fn append(slot, kind: u32, data: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		if slot==0 or kind==0 or kind>5: return false
-		let first=bytes.len
-		if data.len>4294967295-first: return false
-		for i in 0..<data.len:
-			if not bytes.push(data[i]):
-				while bytes.len>first: bytes.pop()
-				return false
-		if parts.push(CeDrawPart(slot:,kind:,first:,size:data.len)): return true
-		while bytes.len>first: bytes.pop()
-		return false
+		return ce_payload_push(edit parts:,edit bytes:,slot:,kind:,data:)
+
+	// Failure tags 1..3 represent UnknownSurface, Drawer and Unavailable.
+	// Tag 4 is a non-draw reply, which produces the fixed API message.
+	fn save_failure(slot,tag:u32, data:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if slot==0 or tag==0 or tag>4: return false
+		if tag==4:
+			return ce_payload_push(edit parts:,edit bytes:,slot:,kind:8,data:b"use a draw reply for a draw capability")
+		return ce_payload_push(edit parts:,edit bytes:,slot:,kind:5+tag,data:)
+
+	fn failure_kind(slot:u32) -> u32:
+		facets no_gc, fuel
+		for i in 0..<parts.len:
+			let row=parts.at(i)
+			if row.slot==slot and row.kind>5: return row.kind
+		return 0
 
 	// Compact in source order. No borrow of a returned object points
 	// inside the arena. All reads transfer into caller-owned output.
-	fn discard(slot: u32, lists_only: bool) -> u32:
+	// Mode 0 retires the slot, 1 resets a reply, 2 consumes only lists.
+	fn discard(slot, mode: u32) -> u32:
 		facets no_gc, fuel
 		var used: u32=0
 		var dst: u32=0
 		let count=parts.len
 		for i in 0..<count:
 			let row=parts.at(i)
-			if row.slot==slot and (not lists_only or row.kind>=4): continue
+			if row.slot==slot and (mode==0 or (row.kind>=4 and (mode==1 or row.kind<=5))): continue
 			if row.kind==1 and row.slot<=inputs.len:
 				let old=inputs.at(row.slot-1)
 				if old.name==i+1:
@@ -84,7 +108,7 @@ owner CeDrawPayload:
 			dst+=row.size
 		while bytes.len>dst: bytes.pop()
 		while parts.len>used: parts.pop()
-		if not lists_only and slot!=0 and slot<=inputs.len:
+		if mode==0 and slot!=0 and slot<=inputs.len:
 			inputs[slot-1]=ce_surface_descriptor(node:0,handle:0,count:0)
 		return count-used
 

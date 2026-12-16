@@ -212,3 +212,39 @@ survivors looked like a missing overflow test; a Rust probe showed the
 overflowing product unreachable, because cc_supported refuses a product
 of two non-constant factors before evaluation, as Rust's syntactic check
 does, so they are recorded as equivalent rather than tested.
+
+## Third audit response on Laser 3214567e
+
+[observed] The audit of 549c1a092f rated certify VERIFIED WITH GAPS. Its
+one finding, G1, was that four vendored analyze files no longer equal
+their owner, so the check stopped at stage 1. Re-vendoring them brought
+in the owner's new framing. In analyze's framed text a NUL in a name is
+byte 254 and an empty chain member is the lone byte 253. analyze's
+adapter decodes both in Rust.
+
+certify is the one consumer that hands analyze's output back to analyze
+inside K. It turns each footprint chain into rows of its own frame
+document, then reads the only-writes answer. So the marks reached
+certify's answers. An action named `""` gave `via go -> \xfd -> write y`
+where Rust gives `via go ->  -> write y`, and NUL gave `\xfe`. The
+adapter's from_utf8 panicked on both. No parsed program can name an
+action `""` or `a\0`, but the public API takes a Component, so a caller
+can.
+
+Vectors 414 to 431 build those names into the AST in every place the
+footprint walk reads them: callee, caller and After target, written
+slot, allowed slot, and the action of a send cycle. The fix is
+cc_unframe: decode 253 alone as empty and 254 as NUL wherever certify
+crosses that boundary. The bytes cannot occur in UTF-8, so the decoding
+is exact.
+
+What this says about vendoring [inferred]: the stage-1 check proves a
+copy is current, not that the consumer still speaks the owner's
+internal format. An owner's private encoding is part of what its
+consumers import whenever they compose its K outputs without going
+through its adapter.
+
+The re-vendored code is about 730 more joined lines, mostly analyze's
+key and value formatting that certify does not reach. Lean now
+certifies 3,106 of 6,344 sites on each target. The cost of the larger
+join was not measured. The release timings above predate it.

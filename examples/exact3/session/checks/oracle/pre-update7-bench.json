@@ -1,0 +1,325 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "fields.lsrk": "007",
+    "json.lsrk": "007",
+    "number.lsrk": "007",
+    "pull.lsrk": "007",
+    "radix.lsrk": "007",
+    "text.lsrk": "007"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "native64": {
+      "approved": 340,
+      "residual": 347
+    },
+    "wasm32": {
+      "approved": 340,
+      "residual": 347
+    }
+  },
+  "bench": {
+    "commands": [
+      "cargo rustc --offline --locked --release -p ses_bench -- -Lnative=$BUILD -lstatic=session",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/ses_bench rust reply",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/ses_bench k reply",
+      "$CARGO_TARGET_DIR/release/ses_bench paired reply",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/ses_bench rust request",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/ses_bench k request",
+      "$CARGO_TARGET_DIR/release/ses_bench paired request",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/ses_bench rust delivery",
+      "/usr/bin/time -l $CARGO_TARGET_DIR/release/ses_bench k delivery",
+      "$CARGO_TARGET_DIR/release/ses_bench paired delivery"
+    ],
+    "workload": "eight failure replies with owned messages",
+    "load": [
+      156.5419921875,
+      101.34228515625,
+      81.16455078125
+    ],
+    "rust_max_rss_bytes": 2703360,
+    "k_max_rss_bytes": 2686976,
+    "columns": [
+      "rust_ns",
+      "k_ns",
+      "control_rust_ns",
+      "bytes"
+    ],
+    "samples": [
+      [
+        4679916,
+        6168792,
+        5554667,
+        8260000
+      ],
+      [
+        15550167,
+        4850791,
+        25435083,
+        8260000
+      ],
+      [
+        35248041,
+        5907875,
+        4912375,
+        8260000
+      ],
+      [
+        3939167,
+        41084000,
+        3952541,
+        8260000
+      ],
+      [
+        5279708,
+        7417917,
+        4714791,
+        8260000
+      ],
+      [
+        4754292,
+        7456750,
+        4754250,
+        8260000
+      ],
+      [
+        4754875,
+        7452166,
+        4754042,
+        8260000
+      ],
+      [
+        4763791,
+        7444208,
+        4477125,
+        8260000
+      ],
+      [
+        4250375,
+        5816875,
+        4580833,
+        8260000
+      ],
+      [
+        4124708,
+        6935208,
+        4138083,
+        8260000
+      ],
+      [
+        4483458,
+        6184292,
+        4562375,
+        8260000
+      ]
+    ],
+    "median_ns": [
+      4754292,
+      6935208,
+      4714791
+    ],
+    "paired_percent_quartiles": [
+      34.334866167101396,
+      40.49862227229233,
+      56.78467248584095
+    ],
+    "integrated_request": {
+      "workload": "parse and match reordered nested JSON",
+      "load": [
+        156.5419921875,
+        101.34228515625,
+        81.16455078125
+      ],
+      "rust_max_rss_bytes": 2834432,
+      "k_max_rss_bytes": 3129344,
+      "columns": [
+        "rust_ns",
+        "k_ns",
+        "control_rust_ns",
+        "matches"
+      ],
+      "samples": [
+        [
+          11025000,
+          21526125,
+          10445584,
+          20000
+        ],
+        [
+          27598625,
+          17737750,
+          14044375,
+          20000
+        ],
+        [
+          9442041,
+          38629792,
+          10324125,
+          20000
+        ],
+        [
+          10568625,
+          21710500,
+          28663583,
+          20000
+        ],
+        [
+          10285625,
+          22489875,
+          35699333,
+          20000
+        ],
+        [
+          10283000,
+          19348084,
+          10289333,
+          20000
+        ],
+        [
+          13453417,
+          18508541,
+          9669416,
+          20000
+        ],
+        [
+          22786166,
+          36113292,
+          10186208,
+          20000
+        ],
+        [
+          10240750,
+          19146208,
+          10382125,
+          20000
+        ],
+        [
+          12829500,
+          17005708,
+          10333041,
+          20000
+        ],
+        [
+          14493416,
+          24170667,
+          31369875,
+          20000
+        ]
+      ],
+      "median_ns": [
+        11025000,
+        21526125,
+        10382125
+      ],
+      "paired_percent_quartiles": [
+        48.031406894438646,
+        86.9609940678173,
+        100.33618646692257
+      ]
+    },
+    "integrated_delivery": {
+      "workload": "refuse then accept a counted fetch and take outputs",
+      "load": [
+        157.21923828125,
+        102.39892578125,
+        81.65576171875
+      ],
+      "rust_max_rss_bytes": 3145728,
+      "k_max_rss_bytes": 3194880,
+      "columns": [
+        "rust_ns",
+        "k_ns",
+        "control_rust_ns",
+        "matches"
+      ],
+      "samples": [
+        [
+          33581250,
+          26599833,
+          15769833,
+          20000
+        ],
+        [
+          10693500,
+          37924417,
+          10644792,
+          20000
+        ],
+        [
+          9502625,
+          12479417,
+          9466500,
+          20000
+        ],
+        [
+          27285542,
+          56317208,
+          15669792,
+          20000
+        ],
+        [
+          25013875,
+          13034459,
+          10599584,
+          20000
+        ],
+        [
+          15414959,
+          17190708,
+          11952375,
+          20000
+        ],
+        [
+          32030125,
+          24908709,
+          10484250,
+          20000
+        ],
+        [
+          23488875,
+          23812834,
+          24713875,
+          20000
+        ],
+        [
+          26731208,
+          12981291,
+          10407208,
+          20000
+        ],
+        [
+          39937041,
+          22340375,
+          9024167,
+          20000
+        ],
+        [
+          18824750,
+          24758375,
+          10102250,
+          20000
+        ]
+      ],
+      "median_ns": [
+        25013875,
+        23812834,
+        10599584
+      ],
+      "paired_percent_quartiles": [
+        -33.14725509355723,
+        1.379201856197887,
+        31.423167839787737
+      ]
+    }
+  }
+}

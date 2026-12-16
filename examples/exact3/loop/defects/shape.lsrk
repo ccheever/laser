@@ -1,0 +1,93 @@
+// Seven packed LoSpan words per row in LoDefect order. The optional
+// awaited field uses all ones. Zero-length spans can be at the end.
+const LO_DEFECTS_ABSENT: u64=0xffffffffffffffff
+
+fn lo_defects_start(span: u64) -> u32:
+	return as_u32(span>>32)
+
+fn lo_defects_valid(text: Slice[u8],span: u64) -> bool:
+	facets no_gc, fuel
+	let start=lo_defects_start(span)
+	let n=as_u32(span)
+	if start>text.len or n>text.len-start: return false
+	return base_validate(text.tail(start).take(n))==as_u64(n)
+
+fn lo_defects_same(text: Slice[u8],a,b: u64) -> bool:
+	return as_u32(a)==as_u32(b) and text.eq_at(lo_defects_start(a),text.tail(lo_defects_start(b)).take(as_u32(b)))
+
+fn lo_defects_blank(text: Slice[u8],span: u64) -> bool:
+	facets no_gc, fuel
+	return lo_defects_field(text.tail(lo_defects_start(span)).take(as_u32(span)))==0
+
+fn lo_defects_span(edit dst: Slice[u8],pos: u64,text: Slice[u8],span: u64) -> u64:
+	facets no_gc, fuel
+	return lo_defects_put(edit dst:,pos:,s:text.tail(lo_defects_start(span)).take(as_u32(span)))
+
+fn lo_defects_at(edit dst: Slice[u8],pos: u64,text: Slice[u8],id: u64) -> u64:
+	facets no_gc, fuel
+	let p=lo_defects_put(edit dst:,pos:,s:b"defects/defects.toml: ")
+	let q=lo_defects_span(edit dst:,pos:p,text:,span:id)
+	return lo_defects_put(edit dst:,pos:q,s:b": ")
+
+// ends[0] counts the findings. Remaining words are exclusive byte ends.
+// Return all ones on a bad projection, otherwise the required byte length.
+@export_abi
+pub fn lo_defects_shape(rows: Slice[u64],text: Slice[u8],edit ends: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let count=rows.len/7
+	if rows.len%7!=0 or ends.len<1+count*3: return LO_DEFECTS_ABSENT
+	for i in 0..<rows.len:
+		if i%7==6 and rows[i]==LO_DEFECTS_ABSENT: continue
+		if not lo_defects_valid(text:,span:rows[i]): return LO_DEFECTS_ABSENT
+	var used:u64=0
+	var n:u32=0
+	for i in 0..<count:
+		let at=i*7
+		let id=rows[at]
+		let u=rows[at+3]
+		let s=rows[at+4]
+		let e=rows[at+5]
+		var r=rows[at+6]
+		let platform=rows[at+2]
+		var duplicate=lo_defects_blank(text:,span:id)
+		var first=at
+		for j in 0..<i:
+			let before=j*7
+			if lo_defects_same(text:,a:rows[before],b:id): duplicate=true
+			if first==at and lo_defects_same(text:,a:rows[before+3],b:u) and lo_defects_same(text:,a:rows[before+4],b:s):
+				first=before
+		if duplicate:
+			used=lo_defects_at(edit dst:,pos:used,text:,id:)
+			used=lo_defects_put(edit dst:,pos:used,s:b"give each row a unique nonempty id")
+			n+=1
+			ends[n]=used
+		let name=text.tail(lo_defects_start(u)).take(as_u32(u))
+		let seed=text.tail(lo_defects_start(s)).take(as_u32(s))
+		var option:u32=0
+		if r==LO_DEFECTS_ABSENT:
+			r=0
+			option=LO_DEFECTS_NONE
+		let bad=lo_defects_misshapen(unit_name:name,seed:,expect:text.tail(lo_defects_start(e)).take(as_u32(e)),awaited:option,reason:text.tail(lo_defects_start(r)).take(as_u32(r)))
+		if bad!=0:
+			used=lo_defects_at(edit dst:,pos:used,text:,id:)
+			if bad==1:
+				used=lo_defects_put(edit dst:,pos:used,s:LO_DEFECTS_ACTIVE)
+			else:
+				used=lo_defects_put(edit dst:,pos:used,s:LO_DEFECTS_AWAITED)
+			n+=1
+			ends[n]=used
+		if lo_defects_blank(text:,span:s) or lo_defects_same(text:,a:rows[first+2],b:platform): continue
+		used=lo_defects_at(edit dst:,pos:used,text:,id:)
+		used=lo_defects_put(edit dst:,pos:used,s:b"unit ")
+		used=lo_defects_quote(edit dst:,pos:used,s:name)
+		used=lo_defects_put(edit dst:,pos:used,s:b" and seed ")
+		used=lo_defects_quote(edit dst:,pos:used,s:seed)
+		used=lo_defects_put(edit dst:,pos:used,s:b" also name ")
+		used=lo_defects_span(edit dst:,pos:used,text:,span:rows[first])
+		used=lo_defects_put(edit dst:,pos:used,s:b" on ")
+		used=lo_defects_span(edit dst:,pos:used,text:,span:rows[first+2])
+		used=lo_defects_put(edit dst:,pos:used,s:b"; give each platform its own seed")
+		n+=1
+		ends[n]=used
+	ends[0]=as_u64(n)
+	return used

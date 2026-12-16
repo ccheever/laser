@@ -1,0 +1,73 @@
+from "read_ops.lsrk" import GcEntity, GcRead, GcReadState, GcReadRecorder, GcReadEffect, gc_read_observe, gc_read_wake, gc_read_apply
+
+// Apply one acquisition step with its own narrow return code. This is
+// the import form of Reads' acquire loop. Retry only the refused step.
+// 0 accepted, 1 needs spill, 2 needs active, 3 needs outside, 4 aborted,
+// 5 invalid request. For changed_subtrees issue the four steps in order.
+pub fn gc_recording_step(edit recorder: GcReadRecorder, edit spill, edit active, edit outside: Slice[u64], op: u32, x, y, z: u64, step: u32) -> u32:
+	facets no_gc, fuel
+	if recorder.aborted: return 4
+	let ctx=recorder.context
+	let owner=ctx.owner
+	let effect=gc_read_observe(recording: ctx.recording, active: ctx.active, owned: ctx.owned, owner: owner.index, generation: owner.generation, faults: ctx.faults, op:, x:, y:, z:, step:)
+	if effect.target>3: return 5
+	let earliest=gc_read_wake(op:, target: effect.target)
+	if effect.target==3:
+		var bank=recorder.outside
+		if not gc_read_apply(edit bank:, edit spill:, edit entries: outside, effect:, earliest:): return 3
+		recorder.outside=bank
+	else:
+		var bank=recorder.reads
+		if not gc_read_apply(edit bank:, edit spill:, edit entries: active, effect:, earliest:): return effect.target
+		recorder.reads=bank
+	if earliest: recorder.wake=true
+	return 0
+
+// A read-only cursor on one stopped scope. Expand inline and spilled
+// owner bits as Row(slot, index) in slot order, then yield explicit
+// dependencies in acquisition order. Frames supplies the scope key.
+pub record GcRecordingCursor:
+	slot: u64
+	entry: u32
+	tag: u32
+	a: u64
+	b: u64
+
+pub fn gc_recording_start() -> GcRecordingCursor:
+	return GcRecordingCursor(slot: 0, entry: 0, tag: 11, a: 0, b: 0)
+
+fn gc_recording_bits(edit cursor: GcRecordingCursor, base, word: u64, owner: u32) -> bool:
+	facets no_gc, fuel
+	if word==0: return false
+	for bit in 0..<64:
+		let slot=base+as_u64(bit)
+		if slot<cursor.slot or ((word>>bit)&1)==0: continue
+		cursor.slot=slot+1
+		cursor.tag=0
+		cursor.a=slot
+		cursor.b=as_u64(owner)
+		return true
+	return false
+
+// Return 1 with tag, a and b, 0 at the end, 2 for a short loan. A short
+// loan leaves the cursor untouched. Use the same bank until exhaustion.
+pub fn gc_recording_next(edit cursor: GcRecordingCursor, bank: GcReadState, spill, entries: Slice[u64], owner: u32) -> u32:
+	facets no_gc, fuel
+	if bank.words>spill.len or bank.count>entries.len/3: return 2
+	let end=(as_u64(bank.words)+1)*64
+	if cursor.slot>end or cursor.entry>bank.count: return 2
+	var first: u32=0
+	if cursor.slot<64:
+		if gc_recording_bits(edit cursor:, base: 0, word: bank.first, owner:): return 1
+	else: first=as_u32(cursor.slot/64-1)
+	for i in first..<bank.words:
+		let base=(as_u64(i)+1)*64
+		if gc_recording_bits(edit cursor:, base:, word: spill[i], owner:): return 1
+	cursor.slot=end
+	if cursor.entry==bank.count: return 0
+	let at=cursor.entry*3
+	cursor.tag=as_u32(entries[at])
+	cursor.a=entries[at+1]
+	cursor.b=entries[at+2]
+	cursor.entry+=1
+	return 1

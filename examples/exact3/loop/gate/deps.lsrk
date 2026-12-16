@@ -1,0 +1,82 @@
+// The host keeps the directory iterator, current profile and lock in
+// slots 1, 2 and 3. State 16..20 holds the maximum, profile generation,
+// terminal status, open-lock bit and pending cancellation. Effect 32
+// advances the outer directory. Effect 33 sleeps after a busy try_lock.
+fn lo_gate_request(edit s: Slice[u64], op, handle: u32) -> u32:
+	s[0]=as_u64(op)
+	s[1]+=1
+	s[2]=as_u64(handle)
+	s[3]=s[17]
+	s[4]=0
+	s[6]=0
+	s[11]=4
+	s[13]+=1
+	return op
+
+fn lo_gate_deps_end(edit s: Slice[u64], status: u64) -> u32:
+	s[18]=status
+	if s[19]!=0: return lo_gate_request(edit s:, op: 5, handle: 3)
+	s[11]=status
+	s[0]=0
+	return 0
+
+fn lo_gate_deps_count(edit s: Slice[u64], limit: u64) -> u32:
+	let op=lo_gate_request(edit s:, op: 7, handle: 2)
+	s[6]=limit
+	if limit<LO_GATE_NONE: s[6]+=1
+	return op
+
+fn lo_gate_deps_next(edit s: Slice[u64], count: u64) -> u32:
+	if count>s[16]: s[16]=count
+	if s[19]!=0: return lo_gate_request(edit s:, op: 5, handle: 3)
+	return lo_gate_request(edit s:, op: 32, handle: 1)
+
+// Only consume a completion for the outstanding request. Cancellation
+// drains it first so that a successful open always has a matching close.
+// Enumeration returns 0 at end, 1 for a profile and 2 for hourly storage.
+// A busy lock supplies the time left in ns. A sleep reports deadline
+// expiry as an error. The host normalizes NotFound on unlink to success.
+@export_abi
+pub fn lo_gate_deps(action: u32, limit: u64, edit state: Slice[u64], reply: Slice[u64]) -> u32:
+	if state.len<21: return 0
+	if action==0:
+		if state[1]!=0: return as_u32(state[0])
+		return lo_gate_request(edit s: state, op: 32, handle: 1)
+	let op=as_u32(state[0])
+	if op==0: return 0
+	if action==2:
+		state[20]=1
+		return op
+	if action!=1 or reply.len!=6: return op
+	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+	if op==2 and reply[2]==0: state[19]=1
+	if op==5: state[19]=0
+	if reply[2]!=0:
+		if state[15]==0: state[15]=reply[2]
+		return lo_gate_deps_end(edit s: state, status: 1)
+	if state[18]!=0: return lo_gate_deps_end(edit s: state, status: state[18])
+	if state[20]!=0: return lo_gate_deps_end(edit s: state, status: 2)
+	if op==32:
+		if reply[1]==0: return lo_gate_deps_end(edit s: state, status: 0)
+		if reply[1]==2: return lo_gate_deps_next(edit s: state, count: 0)
+		state[17]+=1
+		return lo_gate_deps_count(edit s: state, limit:)
+	if op==7:
+		if reply[1]<=limit: return lo_gate_deps_next(edit s: state, count: reply[1])
+		if state[19]!=0: return lo_gate_request(edit s: state, op: 9, handle: 2)
+		return lo_gate_request(edit s: state, op: 20, handle: 2)
+	if op==20: return lo_gate_request(edit s: state, op: 2, handle: 3)
+	if op==2 or op==33: return lo_gate_request(edit s: state, op: 11, handle: 3)
+	if op==11:
+		if reply[1]==0: return lo_gate_deps_count(edit s: state, limit:)
+		let wait=lo_gate_request(edit s: state, op: 33, handle: 3)
+		state[6]=reply[5]
+		if state[6]>20000000: state[6]=20000000
+		return wait
+	if op==5 or op==9: return lo_gate_deps_next(edit s: state, count: 0)
+	return lo_gate_deps_end(edit s: state, status: 1)
+
+@export_abi
+pub fn lo_gate_profile(name: Slice[u8]) -> u32:
+	if lo_gate_eq(a: name, b: b"hourly"): return 2
+	return 1

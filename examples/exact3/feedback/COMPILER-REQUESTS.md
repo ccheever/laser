@@ -1,6 +1,82 @@
 # Laser K compiler requests from the Exact3 port
 
-[Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
+[Second trial](#trial-on-compiler-5c29b7f1) · [First trial](#trial-on-compiler-ea114b5a) · [Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
+
+## Trial on compiler 5c29b7f1
+
+[observed] The [second trial](UPDATE9-TRIAL.md) runs
+`5c29b7f1bc7648521f20e47ea259720b8582a46b` against the same pin.
+
+**87. The four ports still stop before lowering.** `lower-k` on a K
+join that calls `validate_utf8_range`, `sha256_digest` or
+`sha256_compress` gives, for example,
+``crypto.lsrk: [LSR0102] unknown K function `validate_utf8_range` ``.
+The new `--join-beam=std.lsr` builds all five port joins on native64
+and wasm32. `laser test` refuses the flag with
+`--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr`.
+`lower-k --join-beam` on the port joins gives
+`formatted Beam differs from checked K. Use laser build with --join-beam directly`.
+The ports' three-arm replays have no route. The genuinely missing
+callee is still refused. See [the lowering break](UPDATE9-TRIAL.md#1-the-lowering-break-request-87).
+
+**17. Lent byte and word inputs reach a native host, and nothing
+else does.** The [color seam](repro/trial2-host/color_lent.lsrk)
+lends its text and runs from a Rust host on native64. Wasm32 gives
+`host operation: borrowed host inputs require a native target`.
+`laser test` gives `host operations need standalone check or build --host`.
+A [K caller](repro/trial2-host/caller.lsrk) importing the host unit gives
+`K line 2: expected fn or pub fn`. A borrowed [record reply](repro/trial2-host/row_reply.lsrk)
+gives `use extern fn operation(inputs) -> scalar without a body`.
+The three largest host seams free no line. See [host calls](UPDATE9-TRIAL.md#3-host-calls-with-borrowed-data-request-17).
+
+**14. Private sums carry several fixed-width integer and bool fields.**
+[The wide payload](repro/14-wide-payload.lsrk) checks. A `SlotId` split
+into two `u32` fields and an `f64` carried as `u64` bits pass three arms
+and wasm32. A [record](repro/trial2-sums/edit_record.lsrk),
+[`f64`](repro/trial2-sums/value_number.lsrk) and
+[byte view](repro/trial2-sums/value_text.lsrk) each give
+`expected a fixed-width integer or bool payload`. Public sums stay
+refused. See [sum payloads](UPDATE9-TRIAL.md#4-sum-payloads-request-14).
+
+## Trial on compiler ea114b5a
+
+[observed] The fleet remains on `3214567e`. The [trial](UPDATE8-TRIAL.md)
+compares that pin with `ea114b5aa98ba1f8df6bd15910f314c2e783712d`.
+The [command pairs](update8/requests.tsv) give both diagnostics.
+The status counts below refer to the fleet pin.
+
+**25. Both explicit targets and plain record results work.**
+[OwSnapshot](repro/25-owner-target.lsrk) and
+[OrHolder](repro/n25_owner_record_result.lsrk) build with `--owner`
+on native64 and wasm32 with `--lean`. Rust and Node callers read the
+record. A [record input](repro/25-owner-input.lsrk) still gives
+`expected a scalar or one of this owner's private messages (plain records are result-only)`.
+Split the input into scalars and reconstruct it inside the method.
+A [private message](repro/25-owner-message.lsrk) works on native64.
+Wasm gives `Wasm owner build: private owner messages require a native issuing session`.
+See the [file results and source joins](UPDATE8-TRIAL.md#owner-inputs).
+
+**17. Standalone scalar host calls work with runtime checks.**
+The [files example](repro/17-seam-files.lsrk) builds with `--host` on both targets.
+Wasm results must fit 32 bits. The [compressor](repro/17-seam-brotli.lsrk)
+gets `host operation: K line 2: host inputs must be integer or bool copies`.
+Record inputs and results, sibling imports and owners also fail.
+`laser test` and `verify` give `host operations need standalone check or build --host`.
+The [host controls](UPDATE8-TRIAL.md#host-calls) have no Pilot or Lean
+path. The port still needs tested calls on borrowed data in joined K.
+
+**15. Private functions can forward a named operation and accept a
+record argument.** [Forwarding](repro/15-forward.lsrk) and
+[record input](repro/15-input.lsrk) each pass all three test arms
+and a wasm32 call. A [public visitor](repro/15-seam-query.lsrk) still
+gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`.
+Caller-selected state, saved callbacks and returned functions remain
+outside the tested route. See the [individual cases](#15-operations-selected-at-runtime).
+
+[observed] **Compatibility risk in 87.** `lower-k` rejects unresolved
+calls on the trial. That catches the missing initializer and also
+[stops five joins](UPDATE8-TRIAL.md#what-builds) which supply standard
+functions after lowering.
 
 ## Status on compiler 3214567e
 
@@ -43,9 +119,9 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 12 | Lend initialized bytes of a local arena | **Fixed**. Both read and edit tests give `"passed":1,"failed":0`. Wasm gives `laser_test_al_view status 0 result 1` and `laser_test_mut status 0 result 1`. A borrowed parameter is outside this case and gets `[LSR1003] as_slice requires a local owner of type Arena[u8]`. |
 | 13 | Raise Pilot fuel and avoid repeated slice copies | **Fixed**. Default `"fuel_exhausted":1`. With `--pilot-fuel 200000000`, `"passed":1,"failed":0,"pilot_fuel":200000000,"fuel_exhausted":0`. Slice test `"elapsed_ms":269.675`. Both native builds pass. Wasm gives `laser_test_pf_large status 0 result 1` and, with a larger stack, `laser_test_pc_probe status 0 result 1`. |
 | 14 | Carry data in a sum | **Changed**. Private `i32` and `u32` fields work. [The unsigned case](examples/width/app.lsrk) preserves 2³¹ and 2³²−1 on all three arms and wasm32. `14-wide-payload.lsrk` gives `K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)` for `u64`. |
-| 15 | Pass a function as a parameter | **Changed**. [A named predicate](examples/pred/app.lsrk) passes all three arms and wasm32. `15-wake.lsrk` gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. |
+| 15 | Pass a function as a parameter | **Changed**. [A named predicate](examples/pred/app.lsrk) passes all three arms and wasm32. `15-wake.lsrk` gives `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target`. [Trial](#trial-on-compiler-ea114b5a) |
 | 16 | Declare a trait or generic record | **Open**. Both give `K line 2: expected fn or pub fn`. |
-| 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. |
+| 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. [Trial](#trial-on-compiler-ea114b5a) |
 | 18 | Store arrays in records and owners, use typed rows | **Changed**. Both targets build the [private record](repro/18-array-record-field.lsrk), [owner declaration](repro/18-array-owner-field.lsrk) and [nested imported row edit](examples/local/app.lsrk). `18-flag-local.lsrk` gives `[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
 | 19 | Link checked `u64` multiplication | **Fixed**. `built 19-u64-multiply-wasm32 (wasm32 freestanding, -O3, 945 bytes`. `laser_mu_product status 0 result 63n` for 7 × 9. Maximum times two returns a nonzero status. |
 | 20 | Call for effects | **Changed**. `20-unit-call.lsrk` gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
@@ -53,7 +129,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 22 | Assign `o.inner.x` | **Fixed**. `"passed":1,"failed":0` and `laser_test_ns_assign status 0 result 1`. |
 | 23 | Shift `u64` by `8*i` with `i: u32` | **Changed**. `"passed":1,"failed":0` and `laser_test_sh_byte status 0 result 1`. The masked count gives ``[LSR0105] binary operands have different integer types: `u64` and `u32` ``. |
 | 24 | Supply scalar operations on both targets | **Changed**. `laser_test_fm_mod status 0 result 1`. Floor, truncation and both population counts pass on all arms and wasm. ``[LSR0102] unknown K function `u32_to_f32` ``. |
-| 25 | Select an owner target and return a record | **Open**. Both targets with `--owner` give `--target requires check, verify, build or native test on a source file`. `native K build: only scalars and private messages may cross a persistent owner boundary`. |
+| 25 | Select an owner target and return a record | **Open**. Both targets with `--owner` give `--target requires check, verify, build or native test on a source file`. `native K build: only scalars and private messages may cross a persistent owner boundary`. [Trial](#trial-on-compiler-ea114b5a) |
 | 26 | Certify recursive traversal | **Open**. `"passed":1,"failed":0`, then `Lean cannot check this recursive call.` Wasm gives `error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)`. |
 | 27 | Share an atomic counter | **Open**. ``[LSR0101] unknown type `AtomicU64` ``. |
 | 28 | Evaluate boolean bitwise OR in Pilot | **Fixed**. `"passed":1,"failed":0` and `laser_test_bo_either status 0 result 1`. |
@@ -426,7 +502,8 @@ nothing about the returned value.
   and `33-hyphen-file-name.lsrk` with `--check-asm` give
   `native K build: expected a named .lsrk module and valid identifiers`.
   Copying the owner to `holder.lsrk` gives `built holder owner OwSnapshot`
-  by default. Both explicit targets still fail. The
+  by default. Both explicit targets fail at the pin and pass on the
+  [trial](#trial-on-compiler-ea114b5a). The
   [owner with a declaration sibling](examples/owner/app.lsrk) builds
   using `--owner Store --release --lean --emit-abi "$OUT"`. Adding
   `--paged` gets `experimental native options require a standalone native K module with --emit-abi`.
@@ -509,13 +586,13 @@ A caller selecting a local `fn stop(value: f64) -> u32` works.
 Use [a named visitor](examples/visitor/app.lsrk) for a choice made
 at the call or [a tag](examples/choice/app.lsrk) for a stored finite set.
 
-| Input to `laser check` | Diagnostic |
-|---|---|
-| [15-input.lsrk](repro/15-input.lsrk) | `K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs` |
-| [15-forward.lsrk](repro/15-forward.lsrk) | `[LSR0105] a call binding an operation requires an ordinary unshadowed caller` |
-| [15-save.lsrk](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` |
-| [15-returned.lsrk](repro/15-returned.lsrk) | ``[LSR0005] expected type; found `fn` `` |
-| [15-recur.lsrk](repro/15-recur.lsrk) | ``[LSR0105] recursive call through `__kfn_5_apply_even` `` |
+| Input to `laser check` | 3214567e | ea114b5a |
+|---|---|---|
+| [15-input.lsrk](repro/15-input.lsrk) | `K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs` | Accepted |
+| [15-forward.lsrk](repro/15-forward.lsrk) | `[LSR0105] a call binding an operation requires an ordinary unshadowed caller` | Accepted |
+| [15-save.lsrk](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` | Same diagnostic |
+| [15-returned.lsrk](repro/15-returned.lsrk) | ``[LSR0005] expected type; found `fn` `` | Same diagnostic |
+| [15-recur.lsrk](repro/15-recur.lsrk) | ``[LSR0105] recursive call through `__kfn_5_apply_even` `` | Same diagnostic |
 
 [inferred] Let a caller lend a typed callback with its context to a
 public function and let that function forward the loan. A callback that
@@ -874,6 +951,12 @@ two missing streaming digest routines and checks for undefined calls
 in [the join](../delivery/oracle/check.py). Its one directory and lane
 count only the lowered path. Direct K diagnostics are covered in 02.
 
+On `5c29b7f1` `lower-k` refuses the unresolved call, with its line on
+the joined route. It also refuses the standard functions the four
+ports join after lowering. Run a joined test with the K file and a
+Beam fragment, for example
+`laser test app.lsrk --join-beam=std.lsr --json`, on all three arms.
+
 ### 88. Match Rust float min and max on each target
 
 **Open**. For `f32` and `f64`, lower `min` and `max` to the same native
@@ -981,6 +1064,48 @@ generating a large corpus and running unrelated tests. Both commands
 must pass on the unchanged tree. Stop each fault at the first failure
 and run the full check only on survivors. Each remaining survivor
 needs a vector or a recorded equivalence.
+
+### 90. Name the trap in native test failures
+
+**Open**. When a native arm traps, name the trap in the failure row as
+Pilot does, and do not report that arm's run as a success.
+
+[observed] On `5c29b7f1` and `3214567e`,
+`laser test 90-native-trap-row.lsrk --json` fails `test_take_past_end`
+on all three arms. Pilot gives
+`Err("Trap(Bounds { detail: \"slice.take(4294967295) out of bounds (len=4)\" })")`.
+Both native arms give `test_take_past_end 1 1` beside
+`"o3_success":true,"checked_success":true`. Status 1 is
+`LASER_TRAP_BOUNDS`. Built with `@export_abi` on `count`, the
+[driver](repro/90-native-trap-driver.c) prints `status 1 out 77` for
+the call past the end and `status 0 out 4` for an accepted one.
+
+[observed] Three reviews read such rows as Pilot trapping while the
+native arms returned. They are the
+[work-slice mutant](repro/90-short-work.lsrk) of `engine/core-regions`
+(`test_short_work 1 0`), a wrapping guard in `engine/core-plan/links`
+and [eq_at](../web/design/repro/eq_at.lsrk) in `web/design`
+(`test_overrun 1 0`). In each case every arm traps. Through the C ABI
+the work-slice call returns status 1 and leaves the word after its
+window unchanged.
+
+Until then, read the native row as `NAME STATUS VALUE` and look up a
+nonzero status in `laser_rt.h`.
+
+### 91. Identify the body in build provenance
+
+**Open**. Add a hash of the checked program, not only its interface, to
+the provenance line of the generated `.c`, `.h` and `.rs`.
+
+[observed] Build [the input](repro/91-body-hash.lsrk) with
+`laser build 91-body-hash.lsrk --release --lean --emit-abi "$OUT/a"`.
+Change `40` to `41` on line 3 and build again into a new directory.
+All six generated files say
+`provenance: Lean CheckIr (no sites), lsri_hash=ff3f076eadd26ef312bd11be266655c3079a35ecb5c4a2040c4e83b3d7f78c1d`,
+also with a fresh cache. The `obj:` path printed by the build changes,
+and the second `.c` holds `41`. A mutation sweep cannot tell a mutant
+build from the original by the provenance line. Hash the staged source
+instead, as `web/split` does.
 
 ## Directory counts
 

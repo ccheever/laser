@@ -739,14 +739,14 @@
         "session_cases",
         "region_cases"
       ],
-      "sha256": "d79ceca8cea398f687b770825af322870752f4c871a6bdeebc0b1eca9bc0ac2c",
-      "error": "joined.lsrk: K line 24091: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "sha256": "23d2d19f34ea5c775d3bf8b078ca01fee42c281d0bac1f20ef41bde7b299d111",
+      "error": "joined.lsrk: K line 24143: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 2,
-      "error": "joined.lsrk: K line 24091: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "joined.lsrk: K line 24143: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "regions",
@@ -761,7 +761,7 @@
       "exit": 1,
       "source": "index/owner.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpRowsIndex",
@@ -769,7 +769,7 @@
       "exit": 1,
       "source": "rows/owner.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpRowsPayload",
@@ -777,7 +777,7 @@
       "exit": 1,
       "source": "rows/payload.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpRowsPatch",
@@ -785,7 +785,7 @@
       "exit": 1,
       "source": "rows/patch.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpWindowsMounts",
@@ -793,7 +793,7 @@
       "exit": 1,
       "source": "windows/owner.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpLiveStore",
@@ -801,7 +801,7 @@
       "exit": 1,
       "source": "session/live_owner.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpTimerStore",
@@ -809,7 +809,7 @@
       "exit": 1,
       "source": "session/timer_owner.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     },
     {
       "step": "CpSession",
@@ -817,7 +817,7 @@
       "exit": 1,
       "source": "session/owner.lsrk",
       "imported_records": 28,
-      "error": "native K build: K line 23443: mixed indentation. Use one tab or two spaces per level throughout the file"
+      "error": "native K build: K line 23495: mixed indentation. Use one tab or two spaces per level throughout the file"
     }
   ],
   "without_admission": [
@@ -1554,16 +1554,16 @@
         "session_cases",
         "region_cases"
       ],
-      "sha256": "13d91f4d7c9312674086f0385e454de865f1e14b87c5c6b37b5fa8f1bc013c51",
-      "lean_approved": 10204,
-      "lean_residual": 7517
+      "sha256": "c4b5a111eb4c22e3073787ffa9bc7beb78466a66bb6b2a38da6d18293ef269c0",
+      "lean_approved": 10218,
+      "lean_residual": 7528
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 10204,
-      "lean_residual": 7517
+      "lean_approved": 10218,
+      "lean_residual": 7528
     },
     {
       "step": "regions",
@@ -1636,8 +1636,7 @@
     {
       "step": "link_with_cohort",
       "command": "cc -ffp-contract=off link.c -Wl,--whole-archive lib/libplan.a regions_abi/libregions.a abi_0/libCpSizeIndex.a abi_1/libCpRowsIndex.a abi_2/libCpRowsPayload.a abi_3/libCpRowsPatch.a abi_4/libCpWindowsMounts.a abi_5/libCpLiveStore.a abi_6/libCpTimerStore.a abi_7/libCpSession.a libcohort.a -Wl,--no-whole-archive -lm -o linked",
-      "exit": 0,
-      "archive_sha256": "2d7c4b0839b048df7977833f66a312d442a22d085ec6f880e7b0e8634cf480ff"
+      "exit": 0
     }
   ]
 }

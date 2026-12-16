@@ -1,0 +1,152 @@
+fn cl_elements_ledger_case(mode: u32) -> bool:
+  facets fuel
+  var rows: FixedArray[ClElementsRow,6]=fixed_new()
+  var offers: FixedArray[ClElementsOffer,4]=fixed_new()
+  var pending: FixedArray[ClPending,2]=fixed_new()
+  var keys: FixedArray[u32,6]=fixed_new()
+  var winners: FixedArray[u32,6]=fixed_new()
+  var flags: FixedArray[u32,6]=fixed_new()
+  var conflicts: FixedArray[u32,2]=fixed_new()
+  var a: u32=6
+  var b: u32=6
+  var c: u32=6
+  var d: u32=2
+  if mode==1: a=5
+  if mode==2: b=5
+  if mode==3: c=5
+  if mode==4: d=1
+  for i in 0..<6:
+    var kind: u32=1
+    var id: u32=65535
+    if i==1 or i==3: id=7
+    if i==2:
+      kind=0
+      id=9
+    if i==5: id=10
+    var written=i%2
+    var tag=i%5
+    if i==0:
+      if mode==5: kind=2
+      if mode==16: kind=65536
+      if mode==6: id=65536
+      if mode==7: written=2
+      if mode==8: tag=5
+    rows[i]=ClElementsRow(kind:,id:,offset: CL_NONE-i,length: i+1,written:,origin: ClOrigin(tag:,payload: i+90))
+  var start: u32=2
+  var end: u32=4
+  if mode==9: start=1
+  if mode==10: end=1
+  if mode==11: end=7
+  var erase=CL_NONE
+  if mode==12: erase=2
+  offers[0]=ClElementsOffer(first: 0,limit: 2,folded: 17,class_choice: 19)
+  offers[1]=ClElementsOffer(first: start,limit: end,folded: erase,class_choice: CL_NONE)
+  offers[2]=ClElementsOffer(first: 4,limit: 4,folded: 23,class_choice: CL_NONE)
+  offers[3]=ClElementsOffer(first: 5,limit: 6,folded: CL_NONE,class_choice: 21)
+  var back: u32=7
+  if mode==14: back=9
+  if mode==17:
+    var short: FixedArray[ClPending,1]=fixed_new()
+    let undersized=cl_elements_resolve(edit rows: rows.as_mut_slice(),offers: offers.as_slice(),authored: mode!=13,first: mode!=15,declared: true,entry: true,nav_key: 9,nav_back: back,nav_scroll: 10,edit keys: keys.as_mut_slice().take_mut(a),edit winners: winners.as_mut_slice().take_mut(b),edit flags: flags.as_mut_slice().take_mut(c),edit conflicts: conflicts.as_mut_slice().take_mut(d),edit pending: short.as_mut_slice())
+    return undersized.count==CL_NONE and rows[0].origin.payload==90
+  let result=cl_elements_resolve(edit rows: rows.as_mut_slice(),offers: offers.as_slice(),authored: mode!=13,first: mode!=15,declared: true,entry: true,nav_key: 9,nav_back: back,nav_scroll: 10,edit keys: keys.as_mut_slice().take_mut(a),edit winners: winners.as_mut_slice().take_mut(b),edit flags: flags.as_mut_slice().take_mut(c),edit conflicts: conflicts.as_mut_slice().take_mut(d),edit pending: pending.as_mut_slice())
+  if mode==14: return result.count==4 and result.routes==0
+  if mode==15: return result.count==4 and result.routes==4
+  if mode!=0 and mode!=13:
+    return result.count==CL_NONE and result.pending==0 and rows[0].origin.payload==90
+  if result.count!=4 or result.pending!=2 or result.routes!=2: return false
+  if mode==13:
+    if result.conflicts!=0: return false
+  else:
+    if result.conflicts!=2 or conflicts[0]!=65535 or conflicts[1]!=7: return false
+  if pending[0].key!=10 or pending[0].choice!=21 or pending[1].key!=65535 or pending[1].choice!=17: return false
+  if pending[1].scope!=CL_NONE or pending[0].def!=CL_NONE or pending[1].locals!=0: return false
+  if rows[0].id!=65535 or rows[0].offset!=CL_NONE-4 or rows[0].length!=5 or rows[0].written!=0: return false
+  if rows[0].origin.tag!=4 or rows[0].origin.payload!=94 or rows[1].origin.payload!=93: return false
+  return rows[2].kind==0 and rows[2].id==9 and rows[3].id==10 and rows[3].written==1
+
+pub fn test_cl_elements_ledger() -> bool:
+  facets fuel
+  if cl_elements_count(count: CL_NONE,space: CL_NONE): return false
+  if not cl_elements_count(count: CL_NONE-1,space: CL_NONE-1): return false
+  if cl_elements_count(count: 2,space: 1): return false
+  for i in 0..<18:
+    if not cl_elements_ledger_case(i): return false
+  return true
+
+pub fn test_cl_elements_publication() -> bool:
+  facets fuel
+  var parts: FixedArray[ClElementsAddress,6]=fixed_new()
+  var library: FixedArray[ClElementsAddress,1]=fixed_new()
+  var pending: FixedArray[ClPending,2]=fixed_new()
+  let key=ClElementsAddress(source: 1,line: 2,column: 3,end: 4)
+  parts[0]=ClElementsAddress(source: 0,line: 2,column: 3,end: 4)
+  parts[1]=ClElementsAddress(source: 1,line: 0,column: 3,end: 4)
+  parts[2]=ClElementsAddress(source: 1,line: 2,column: 0,end: 4)
+  parts[3]=ClElementsAddress(source: 1,line: 2,column: 3,end: 0)
+  parts[4]=key
+  parts[5]=key
+  pending[0]=ClPending(key: 65535,choice: 12,scope: 3,locals: 1,def: 5)
+  pending[1]=ClPending(key: 0,choice: 11,scope: 3,locals: 1,def: 5)
+  let site=ClNodeSite(span: 33,end: CL_NONE,instance: 1,component_def: 71,parent: CL_NONE,slot_hosts: 3,rows: 5,omitted: 7,looks: 9,button: 11,part: CL_NONE,library: CL_NONE)
+  var zero=site
+  zero.instance=0
+  let equal=cl_elements_attach(site: zero,address: key,parts: parts.as_slice(),library: library.as_slice(),node: CL_NONE-1,base: 5,site_parent: 3,scope: 3,locals: 65535,edit pending: pending.as_mut_slice())
+  if equal.overflow!=0 or equal.site.instance!=5 or pending[0].key!=0xfffffffe0000ffff: return false
+  let missing=cl_elements_attach(site:,address: key,parts: parts.as_slice(),library: library.as_slice(),node: CL_NONE,base: 5,site_parent: 3,scope: 0,locals: 0,edit pending: pending.as_mut_slice())
+  if missing.overflow!=CL_NONE or pending[0].scope!=3: return false
+  let invalid=cl_elements_attach(site:,address: key,parts: parts.as_slice(),library: library.as_slice(),node: 4,base: 5,site_parent: 3,scope: 0,locals: 65536,edit pending: pending.as_mut_slice())
+  if invalid.overflow!=CL_NONE or pending[0].scope!=3: return false
+  let first=cl_elements_attach(site:,address: key,parts: parts.as_slice(),library: library.as_slice(),node: 9,base: CL_NONE,site_parent: 42,scope: 51,locals: 65535,edit pending: pending.as_mut_slice())
+  let info=first.site
+  if info.span!=33 or info.end!=33 or info.parent!=42 or info.part!=4 or info.library!=CL_NONE: return false
+  if info.rows!=5 or info.omitted!=7 or info.slot_hosts!=3 or info.looks!=9 or info.button!=11: return false
+  if first.overflow!=1 or info.instance!=0: return false
+  if pending[0].key!=38654771199 or pending[1].key!=38654705664 or pending[0].choice!=12: return false
+  if pending[1].scope!=51 or pending[0].locals!=65535 or pending[1].def!=71: return false
+  var next=site
+  next.parent=4
+  next.end=2
+  library[0]=key
+  let last=cl_elements_attach(site: next,address: key,parts: parts.as_slice(),library: library.as_slice(),node: 0,base: CL_NONE-1,site_parent: 42,scope: 0,locals: 0,edit pending: pending.as_mut_slice())
+  return last.site.end==2 and last.site.library==0 and last.site.parent==4 and last.overflow==0 and last.site.instance==CL_NONE and pending[0].key==65535
+
+pub fn test_cl_elements_style_rows() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,9]=fixed_new()
+  var authored: FixedArray[u32,3]=fixed_new()
+  var layout: FixedArray[u32,4]=fixed_new()
+  attrs[0]=24
+  attrs[1]=4
+  attrs[2]=30
+  attrs[3]=26
+  attrs[4]=13
+  attrs[5]=30
+  attrs[6]=31
+  attrs[7]=25
+  authored[1]=22
+  authored[2]=23
+  let a=cl_elements_style_rows(attrs: attrs.as_slice(),authored: authored.as_slice(),root: false,fixed: false,edit layout: layout.as_mut_slice())
+  if a.font!=5 or a.layout!=4 or a.swipe!=1 or a.positioned!=1 or a.class_attr!=1 or a.conditional!=1: return false
+  if layout[0]!=0 or layout[1]!=1 or layout[2]!=6 or layout[3]!=7: return false
+  attrs[7]=24
+  let b=cl_elements_style_rows(attrs: attrs.as_slice(),authored: authored.as_slice().take(2),root: false,fixed: false,edit layout: layout.as_mut_slice().take_mut(3))
+  if b.layout!=CL_NONE or b.positioned!=0 or b.conditional!=0: return false
+  let c=cl_elements_style_rows(attrs: attrs.as_slice().take(1),authored: authored.as_slice().take(1),root: false,fixed: true,edit layout: layout.as_mut_slice())
+  if c.class_attr!=CL_NONE or c.font!=CL_NONE or c.swipe!=0 or c.positioned!=1: return false
+  let d=cl_elements_style_rows(attrs: attrs.as_slice().take(0),authored: authored.as_slice(),root: true,fixed: false,edit layout: layout.as_mut_slice())
+  return d.positioned==1 and d.layout==0
+
+pub fn test_cl_elements_empty_ledger() -> bool:
+  facets fuel
+  var rows: FixedArray[ClElementsRow,1]=fixed_new()
+  var offers: FixedArray[ClElementsOffer,1]=fixed_new()
+  var pending: FixedArray[ClPending,1]=fixed_new()
+  var keys: FixedArray[u32,1]=fixed_new()
+  var winners: FixedArray[u32,1]=fixed_new()
+  var flags: FixedArray[u32,1]=fixed_new()
+  var conflicts: FixedArray[u32,1]=fixed_new()
+  rows[0]=ClElementsRow(kind: 0,id: 0,offset: 0,length: 0,written: 0,origin: ClOrigin(tag: 2,payload: 0))
+  offers[0]=ClElementsOffer(first: 0,limit: 1,folded: 2,class_choice: 3)
+  let result=cl_elements_resolve(edit rows: rows.as_mut_slice(),offers: offers.as_slice(),authored: true,first: false,declared: true,entry: true,nav_key: 1,nav_back: 2,nav_scroll: 0,edit keys: keys.as_mut_slice(),edit winners: winners.as_mut_slice(),edit flags: flags.as_mut_slice(),edit conflicts: conflicts.as_mut_slice().take_mut(0),edit pending: pending.as_mut_slice())
+  return result.count==1 and result.conflicts==0 and result.pending==0 and result.routes==1

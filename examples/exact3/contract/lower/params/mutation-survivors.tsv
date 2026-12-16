@@ -51,3 +51,4 @@ timing.lsrk	9	> -> >=	When h equals the loan length the following header-size ch
 kernel.lsrk	25	depth==32 -> false	An extra opening block beyond level 32 already causes the linked evaluator to reject nesting before retry. A retry still encounters the same nesting limit.
 kernel.lsrk	30	< -> <=	With depth positive a scratch loan exactly as long as the input also fails the remaining capacity comparison. Zero depth never needs a retry.
 kernel.lsrk	55	>= -> >	Exactly the prefix cannot include a closing parenthesis. The original rejects the unclosed call, and the changed version has no replacement and returns zero.
+written.lsrk	149	< -> <=	A four-byte data loan cannot contain a Forma design. The initial merge requires a header and the resume path requires at least 40 bytes. Both refuse before returning a handle.

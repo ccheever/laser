@@ -1,0 +1,101 @@
+{
+  "workload": "projected geometry with exact value loans",
+  "calls": 184320,
+  "checksum": 7585792,
+  "samples": [
+    {
+      "rust": {
+        "ns": 1341625,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 991709,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 1011750,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 1315000,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 1317875,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 983083,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 1052584,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 1308042,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 1340333,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 1201583,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 985500,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 1316584,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 1828208,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 1217375,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "k": {
+        "ns": 989959,
+        "peak_bytes": 1966080
+      },
+      "rust": {
+        "ns": 1293208,
+        "peak_bytes": 1966080
+      }
+    },
+    {
+      "rust": {
+        "ns": 1685708,
+        "peak_bytes": 1966080
+      },
+      "k": {
+        "ns": 1069875,
+        "peak_bytes": 1966080
+      }
+    }
+  ],
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "load": "23:23  up 4 days, 18:58, 4 users, load averages: 51.67 55.36 42.98"
+}

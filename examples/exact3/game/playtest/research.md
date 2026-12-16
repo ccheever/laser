@@ -857,3 +857,128 @@ match their published sources.
   record. Both quote bypass controls were detected. All 149 local
   functions are statically reachable from both the runtime inventory
   and the replay tests.
+
+## Follow-up to the independent audit at aa4e82d684
+
+The previous output test had a false positive. A changed count could
+trip an assertion in the adapter that decoded a buffer, even when the
+caller used none of its contents. The auditor preserved that assertion,
+called K and then answered with Rust. Identical counts and traces gave
+no evidence of who computed the public result.
+
+The new test looks at the caller's answer after a specified change
+to a successful K result. Each operation has two expected answers
+in [effects.json](oracle/effects.json). A valid call, trace, change
+marker and normal exit are all necessary. For example, the owner
+test changes the left rectangle coordinate and the x coordinate of
+the action point. Two clients inspect different parts of that payload.
+A click returns the changed action point. The observation includes
+both changes and must preserve the second row. The queue probe changes
+the initial letter of ping to K without changing its length.
+
+During development, changing the held-save status to zero allowed
+processing to continue and the first quote input never quoted a
+string. Both were useless controls. The new cases exercise a terminal
+status and a quoted budget error. The owner fallback seeded at the
+adapter itself now fails the ordinary comparison even though the call
+and unpack succeed. The per-binding discard tests also exercise the
+comparison with a stock answer at the public boundary. The latter
+share a driver and do not replace the two real owner bodies or quote
+controls. Coverage at this granularity cannot guarantee that every
+caller uses every output word.
+
+The import change exposed a separate problem. Joining by concatenation
+can attach a sibling's import to the preceding definition. Resolving
+imported records against the original sibling first keeps the two
+production and guard selections stable. I refreshed all changed game
+copies including the six unjoined ones. The comparison with sibling
+ports still rejects drift that changes selected definitions. A fresh
+check of the 243 vendored files against these sources found no mismatch.
+
+### Retention and event matching
+
+The old queue bound counted rows but did not bound their byte size.
+K now keeps a 12-byte header and up to 65,536 inline bytes per row.
+A byte that cannot start a UTF-8 string marks an external name. The
+host stores the original immutable String in the slot selected by K.
+Compaction bounds the discarded prefix and K identifies slots to
+release. Eviction reuses the oldest slot. The transient predicate
+table needs only distinct matching keys. Their eight-byte overhead
+fits within the predicate rows' sixteen-byte headers. A repeated event
+can disappear from this table without disappearing from observation.
+
+Real stock and mixed sessions exercised names of 65,535 through
+65,537 bytes. A separate K test passes a length of 2^32 with a short
+prefix to check the length decision, handle, wrap and drain. No multi-GiB
+allocation was attempted. This design does not generalize to a single
+encoded predicate table larger than a K slice. The existing very large
+gesture-plan and direct-parser workspace limits remain in the README.
+
+### Sampling and provenance
+
+The initial queue sweep accepted a stricter minimum size because the
+test supplied 40 bytes for 33 bytes of predicates. The adapter lends
+exactly 33 bytes for that example. The exact-size case refused the
+fault in the second sample. The fixed parser case now refuses the
+auditor's raw U+001F change. All 80 final sampled changes and 19
+named changes for these two modules were refused by fixed tests.
+No million-input run or Rust rebuild was needed for any of these
+faults. The named tool records the first failing test on its fast path.
+
+I reconstructed historical input hashes from the commits that record
+the other samples, checked their source hashes and rows against the
+current inventory and kept their original pins. The combined sample
+is historical. The normal check compares [the receipt](oracle/sweeps.json)
+with its current inputs, including the manifest whose per-file digests
+the vendor check verifies. In a separate scratch copy I changed the
+compiler pin, a K module, a replay test, vectors, a probe, both result
+tables and one file each from base and replay. Each change failed
+verification individually.
+
+### Verification at 81187e0304
+
+I used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 with Rust
+1.100.1 on Linux x86-64. [The command log](evidence.json) and
+[the standalone builds](oracle/standalone.json) identify the binary,
+vendor manifest and joined library by SHA-256. No live AArch64 run
+was available here.
+
+The clean check used fresh Cargo and Laser output directories.
+The standalone native and Wasm builds had both Rust tree variables
+unset. The benchmark reused Cargo output. I compared the paths,
+modes and file hashes of all 68,749 archived files after each run.
+
+- Lean approved 1,405 sites with 958 residuals on each target.
+  The native and Wasm libraries used the same 4,060-line K join.
+- The Rust oracle regenerated 1,499 rows. The committed profile set
+  also includes 72 alternate owner rows, giving 1,571 rows in 45
+  families. All 23 platform rounding inputs matched libm.
+- All 143 replay cases and two guards passed on native optimized,
+  ASan/UBSan, Pilot and Wasm. There were no invalidated runs.
+- Ten readers agreed with Rust on 1,001,000 generated calls each,
+  including 500,873 parser refusals. Additional checks covered 7,508
+  floating-point inputs, 1,296 pixel results, 256 signed-zero bounds,
+  four long strings, two capacity panics and 30 codec boundaries.
+- All 19 original playtest and 16 Drift tests passed. Every playtest
+  test and four Drift tests called K. Stock and mixed traces matched
+  on 1,048 calls and 3,046,644 bytes for the original cases. Two
+  additional cases matched on 44 calls and 351,860 bytes.
+- All 81 binding skips failed. The 82 public reply changes produced
+  the exact predictions, and the 82 stock-answer controls were
+  refused. Both original owner bodies and both quote controls were
+  caught. There are 99 binding sites. All 152 local functions are statically
+  reachable from the runtime binding inventory and replay tests.
+- The command log records 4 commands at rung 1, 19 at rung 2 and
+  358 at rung 3. The 81 forced skips are expected failures. Every
+  public reply probe exited normally. I independently checked both
+  hashes of every pair against the expected answers.
+
+### Codec baseline
+
+[Ten alternating pairs](oracle/bench.csv) of 5,000 encodes of 4,096
+bytes gave medians of 72.91 ms Rust and 64.16 ms K. Within pairs,
+the median K minus Rust difference was −7.40 ms, ranging from −43.28
+to +18.06 ms. [Both processes](oracle/memory.csv) reported 24,440
+KiB peak RSS with checksum 350,000. The variability on this shared
+machine and the limited operation measured preclude a claim about
+whole-session performance.

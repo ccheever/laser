@@ -1,0 +1,12 @@
+from "shared.lsrk" import CliManifest
+
+// Two inspections can have the same decoded root and different
+// refusal lists. The root alone cannot reconstruct an inspection.
+pub fn cli_probe_inspection(m: CliManifest,diagnostics: Slice[u32]) -> bool:
+  return m.declared==1 and diagnostics.len==0
+
+pub fn test_cli_probe_inspection() -> bool:
+  let row=CliManifest(json: 0,id: 1,name: 2,declared: 1)
+  var issues: FixedArray[u32,1]=fixed_new()
+  if not cli_probe_inspection(row,issues.as_slice().take(0)): return false
+  return not cli_probe_inspection(row,issues.as_slice())

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_check.rs,549,src,untouched,0,,forma_watch
-contract/cli/src/forma_scrub.rs,597,src,untouched,0,,forma_watch
-contract/cli/src/forma_walk.rs,790,src,untouched,0,,forma_watch
-contract/cli/tests/it/forma_limits.rs,264,test,untouched,0,,forma_watch
-contract/cli/tests/it/forma_resolve_batch.rs,207,test,untouched,0,,forma_watch
-contract/cli/tests/it/forma_retention_reuse.rs,903,test,untouched,0,,forma_watch
-contract/cli/tests/it/forma_scrub_fold.rs,261,test,untouched,0,,forma_watch
-contract/cli/tests/it/forma_walk_cache.rs,380,test,untouched,0,,forma_watch
+contract/cli/src/forma_check.rs,548,src,partial,2,checker.lsrk fingerprint.lsrk session.lsrk symbols.lsrk watch_fields.lsrk,K owns job bytes and verdict storage and compaction and path IDs. Rust still invokes compile_path_all and owns worker channels and directory and clock calls
+contract/cli/src/forma_scrub.rs,596,src,partial,2,scrub.lsrk symbols.lsrk watch_fields.lsrk,K interns file and token and CSS identities and selects checks. Rust retains snapshot and exact_forma::plan and diagnostics and reply JSON
+contract/cli/src/forma_walk.rs,789,src,partial,2,names.lsrk walk.lsrk retention.lsrk keybytes.lsrk watch_fields.lsrk ordering.lsrk,K renders full keys and sorts and deduplicates paths. Rust supplies parser leaves and source_graph_base and params_of and OS path and file observations
+contract/cli/tests/it/forma_limits.rs,263,test,replayed,1,walk.lsrk keybytes.lsrk,4 of 8 direct. Other 4 replay 5 actual input snapshots against K digests and retention rendering. Build limits still checked by Rust
+contract/cli/tests/it/forma_resolve_batch.rs,206,test,replayed,1,walk.lsrk,All five cases reached native K walk and params decisions. Rust owns actual resolution
+contract/cli/tests/it/forma_retention_reuse.rs,902,test,replayed,1,session.lsrk walk.lsrk retention.lsrk keybytes.lsrk,25 of 26 direct. Last case replays 6 before and after pairs through K digests and retention rendering. Whole builds stay Rust
+contract/cli/tests/it/forma_scrub_fold.rs,260,test,replayed,1,scrub.lsrk,Two of two cases reached native K conflict and frame and write decisions. Rust owns complete plan
+contract/cli/tests/it/forma_walk_cache.rs,379,test,replayed,1,walk.lsrk,All six cases reached native K freshness and params decisions. Rust owns graph and live cache objects

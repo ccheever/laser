@@ -1,0 +1,17 @@
+{
+  "sha256": "0bca70fa4c39410f8f861fd099ff9c6ce478ee3b65b225b923a9b1a5ad73475c",
+  "result": [
+    "required",
+    "both",
+    "deadline",
+    "build",
+    "prerequisite",
+    "edge_probe",
+    "completion",
+    "start",
+    "compilation",
+    "cancel",
+    "stalled",
+    "record"
+  ]
+}

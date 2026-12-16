@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+exm1.lsrk	8	1	and	or	refused	2	if channels!=1 and channels!=2:
+exm1.lsrk	10	1	rate==0	false	refused	2	else if rate==0:
+exm1.lsrk	12	1	bar==0	false	refused	3	else if bar==0:
+exm1.lsrk	14	1	or	and	refused	2	else if total==0 or start>=end or end>total or total>0x3fffffffc00:
+exm1.lsrk	14	1	>=	>	refused	2	else if total==0 or start>=end or end>total or total>0x3fffffffc00:
+exm1.lsrk	41	1	dst.len<40 or h.error!=0	true	refused	3	if dst.len<40 or h.error!=0: return false
+exm1.lsrk	41	1	!=	==	refused	3	if dst.len<40 or h.error!=0: return false
+exm1.lsrk	64	1	<=	<	SURVIVED	9	if total<=base: return 0
+exm1.lsrk	81	1	start+%stride>size	false	refused	2	if start+%stride>size: return 0
+exm1.lsrk	88	1	x>=one	false	refused	2	if x>=one: return 32767
+exm1.lsrk	88	1	>=	>	SURVIVED	7	if x>=one: return 32767
+exm1.lsrk	95	1	i>=src.len	false	refused	2	if i>=src.len: return 0
+exm1.lsrk	202	1	j<src.len	false	refused	2	if j<src.len:
+exm1.lsrk	205	1	<	<=	refused	0	for i in 0..<88:
+exm1.lsrk	206	1	>=	>	refused	2	if game_music_step_size(table:, index: i)>=diff: return MusicIma(predictor:, index: i, code: 0)
+exm1.lsrk	212	1	(code&4)!=0	true	refused	3	if (code&4)!=0: delta=delta+%step
+exm1.lsrk	213	1	(code&2)!=0	true	refused	3	if (code&2)!=0: delta=delta+%(shr_arith(step, 1))
+exm1.lsrk	218	1	<	<=	SURVIVED	8	if predictor< -32768: predictor=-32768
+exm1.lsrk	224	1	index>88	true	refused	6	if index>88: index=88
+exm1.lsrk	232	1	<	<=	refused	10	if diff<0:
+exm1.lsrk	238	1	>=	>	refused	2	if diff>=(shr_arith(step, 1)):
+exm1.lsrk	254	1	!=	==	refused	7	if channels!=1 and channels!=2: return 0xffffffff
+exm1.lsrk	255	1	<	<=	refused	8	if dst.len<516: return 0xffffffff
+exm1.lsrk	256	1	<	<=	refused	7	if channels==2 and dst.len<1031: return 0xffffffff
+exm1.lsrk	273	1	<	<=	refused	7	if dst.len<1031: return 0xffffffff
+exm1.lsrk	288	1	unsigned>=32768	true	refused	2	if unsigned>=32768: return as_i32(unsigned)-%65536
+exm1.lsrk	288	1	unsigned>=32768	false	refused	8	if unsigned>=32768: return as_i32(unsigned)-%65536
+exm1.lsrk	301	1	!=	==	refused	3	if src.len!=game_music_stride(channels:): return 1
+exm1.lsrk	302	1	>	>=	refused	2	if valid>1024 or dst.len<valid*%2: return 2
+exm1.lsrk	302	1	<	<=	refused	2	if valid>1024 or dst.len<valid*%2: return 2
+exm1.lsrk	303	1	src.len<4	true	refused	2	if src.len<4: return 1
+exm1.lsrk	308	1	!=	==	refused	2	if channels!=1:
+exm1.lsrk	311	1	>	>=	refused	3	if right>88: return right+%256
+exm1.lsrk	311	1	right>88	false	refused	3	if right>88: return right+%256
+exm1.lsrk	311	1	right>88	true	refused	3	if right>88: return right+%256
+exm1.lsrk	314	1	<	<=	refused	2	if dst.len<2: return 2
+exm1.lsrk	314	1	dst.len<2	false	SURVIVED	8	if dst.len<2: return 2
+exm1.lsrk	323	1	>=	>	SURVIVED	6	if offset>=src.len: return 1
+exm1.lsrk	328	1	>=	>	SURVIVED	6	if out_l>=dst.len or out_r>=dst.len: return 2
+exm1.lsrk	341	1	j>=dst.len or k>=dst.len	false	SURVIVED	8	if j>=dst.len or k>=dst.len: return 2

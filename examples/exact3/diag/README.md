@@ -2,7 +2,7 @@
 
 Experimental port of exact-diag at fa6a2bcc. Shipping Rust stays in place.
 The table maps public items to their implementation. See coverage.csv for implementation status.
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records earlier audit findings and fixes.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records the audit findings and regression checks.
 [Update 7](research.md#update-7) describes the current implementation and tests.
 
 | Rust item | K counterpart | Ownership and result |
@@ -19,7 +19,7 @@ The table maps public items to their implementation. See coverage.csv for implem
 | render, render_argv | dg_render, dg_argv | K owns depth-first layout, escaping and quote decisions |
 | RECORD_SCHEMA | DG_SCHEMA | Immutable schema bytes |
 | catalog::FixtureFile (path, bytes), Entry (id, layer, rule, input, record, repaired), ID_BUDGET, ENTRIES | file frames, catalogue slots, dg_catalog | K checks the table and joins fixture trees to ids, host supplies file bytes |
-| catalog::find, show_files, Entry::diagnostic, explain, reference | dg_find, dg_show, dg_parse, dg_explain, dg_reference | K looks up entries, validates and re-encodes records, and formats text. Rust serde constructs the returned Diagnostic |
+| catalog::find, show_files, Entry::diagnostic, explain, reference | dg_find, dg_show, dg_parse, dg_explain, dg_reference | K looks up entries, validates and re-encodes records, and formats text. Rust projects the K result into the declared return type |
 
 ## Boundary
 
@@ -91,6 +91,24 @@ three large test buffers supplied as slices by `oracle/wasm.js`. The
 optional instrumentation example below uses the native-style helpers
 with local arrays and therefore requests additional stack.
 
+## Fixture paths and output checks
+
+Operations 25 and 43–45 keep raw Unix filenames in the directory queue.
+Operation 21 merge-sorts normal relative paths by their original component
+bytes and then decodes them with replacement. An empty auxiliary slice
+selects public display names. For source emission, pass `b"source"` to
+preserve backslashes until operation 27 constructs both the public name
+and the include path. The latter keeps the filesystem spelling. File
+contents are opened by `include_bytes!` at compilation. The port uses a
+u32-length interface. The adapter retries short allocations up to that
+limit, subject to available memory.
+
+The integration wrapper checks that the published source and label files
+contain the bytes returned by K. It runs a stock overwrite as a negative
+control and substitutes replies for each build operation. The checks
+also compare the public fixture order against a stock build. The byte
+vectors run even on filesystems that reject non-UTF-8 names.
+
 ## Reproduction
 
 Set `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or `LASER_PIN`) and
@@ -107,19 +125,25 @@ bash check.sh bench
 ```
 
 The check matches the files in both vendor/base and vendor/toml against the published
-snapshots under `../base/snapshot` and requires a match to the recorded
-version. This checkout uses 006. The check rebuilds the Rust reference and compares every harvested call
+snapshots under `../base/snapshot` and requires a byte match to the newest
+snapshot, currently 007. The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
 and writes fresh evidence including the integration exit status to
 `$CARGO_TARGET_DIR/tmp/diag/evidence.json`. The committed copy is a
 snapshot. The check leaves the source tree unchanged.
-`bash oracle/fault.sh` uses only local K and committed test data. To
-repeat the fault search, run the following for each implementation file.
+The K-only replay uses `bash oracle/fault.sh`. For a changed module,
+run the focused replay before the full replay. For example,
 
 ```bash
-kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 40
+kmutate trees.lsrk --root . --fast 'bash oracle/fault.sh trees' \
+    --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80
 ```
+
+`oracle/round4/inputs.json` lists the input hashes, compiler pin and
+commands. The check verifies those and the original per-fault TSVs with
+`python3 oracle/sweep.py`. The named regressions run on every check.
+Earlier samples in the other tables remain historical.
 
 The integration suite runs the original diagnostic and exact-op tests.
 The benchmark measures paired revisions.
@@ -139,7 +163,7 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-3,057 lines of scaffolding, plus 888 adapter lines and 387 generated
+3,419 lines of scaffolding, plus 1044 adapter lines and 397 generated
 vector lines. These counts exclude the port and do not earn coverage.
 
 The separate importing client and its checks in `oracle/shared` account

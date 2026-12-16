@@ -3,6 +3,8 @@ set -euo pipefail
 out=$PWD
 script=$(cd "$(dirname "$0")" && pwd)
 python3 -B "$script/audit.py"
+python3 -B "$script/notices.py" audit
+export NOTIFICATIONS_ABI="$out/noticed.rs"
 export FRAME_CALLS="$out/calls"
 mkdir "$FRAME_CALLS"
 export FRAME_ABI="$out/observed.rs" CARGO_ENCODED_RUSTFLAGS="-Lnative=$out"

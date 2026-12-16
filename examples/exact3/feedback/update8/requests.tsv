@@ -1,0 +1,995 @@
+command from feedback	3214567e	ea114b5a
+laser build repro/n17_host_call_asm.lsrk --check-asm --emit-abi $OUT/abi	native K build: K line 3: expected a named register or shift below 64, got #0x80	native K build: K line 3: expected a named register or shift below 64, got #0x80
+laser check examples/adapter/probe.lsrk	accepted	accepted
+laser check examples/arena/app.lsrk	accepted	accepted
+laser check examples/arena/ops.lsrk	accepted	accepted
+laser check examples/choice/app.lsrk	accepted	accepted
+laser check examples/edits/app.lsrk	accepted	accepted
+laser check examples/edits/ops.lsrk	accepted	accepted
+laser check examples/edits/types.lsrk	accepted	accepted
+laser check examples/local/app.lsrk	accepted	accepted
+laser check examples/local/rows.lsrk	accepted	accepted
+laser check examples/nested/app.lsrk	accepted	accepted
+laser check examples/nested/frame.lsrk	accepted	accepted
+laser check examples/nested/point.lsrk	accepted	accepted
+laser check examples/owner/app.lsrk	accepted	accepted
+laser check examples/owner/types.lsrk	accepted	accepted
+laser check examples/pred/app.lsrk	accepted	accepted
+laser check examples/rows/app.lsrk	accepted	accepted
+laser check examples/rows/ops.lsrk	accepted	accepted
+laser check examples/rows/types.lsrk	accepted	accepted
+laser check examples/sorted/app.lsrk	accepted	accepted
+laser check examples/sorted/rows.lsrk	accepted	accepted
+laser check examples/table/app.lsrk	accepted	accepted
+laser check examples/table/rows.lsrk	accepted	accepted
+laser check examples/visitor/app.lsrk	accepted	accepted
+laser check examples/width/app.lsrk	accepted	accepted
+laser check layout-api/multi3.lsrk	accepted	accepted
+laser check repro/01-needle-forms.lsrk	[LSR0102] Error line 24:2 (858..891): unknown identifier `nd_no_such_name`	[LSR0102] Error line 24:2 (858..891): unknown identifier `nd_no_such_name`
+laser check repro/01-needle-nonliteral.lsrk	accepted	accepted
+laser check repro/02-undefined-call.lsrk	[LSR0102] Error line 4:2 (252..268): unknown K function `close`	[LSR0102] Error line 4:2 (252..268): unknown K function `close`
+laser check repro/03-f32-literal-precision.lsrk	accepted	accepted
+laser check repro/04-wasm-stack-frame.lsrk	accepted	accepted
+laser check repro/05-arena-binding.lsrk	accepted	accepted
+laser check repro/05-slice-i64-export.lsrk	accepted	accepted
+laser check repro/05-slice-i64-local.lsrk	accepted	accepted
+laser check repro/06-arena-budget.lsrk	accepted	accepted
+laser check repro/07-duplicate-const.lsrk	[LSR0102] Error line 5:1 (256..276): duplicate constant `DC_UNIT`	[LSR0102] Error line 5:1 (256..276): duplicate constant `DC_UNIT`
+laser check repro/07-duplicate-function.lsrk	[LSR0102] Error line 4:1 (168..194): duplicate function `dp_pick`	[LSR0102] Error line 4:1 (168..194): duplicate function `dp_pick`
+prlimit --as=536870912 -- laser check 08-keyword-field-hang.lsrk	08-keyword-field-hang.lsrk: K line 3: [LSR0002] expected field name; found `out`	08-keyword-field-hang.lsrk: K line 3: [LSR0002] expected field name; found `out`
+laser check repro/09-arena-wasm32.lsrk	accepted	accepted
+laser check repro/09-pool-wasm32.lsrk	accepted	accepted
+laser check repro/10-arena/app.lsrk	accepted	accepted
+laser check repro/10-arena/provider.lsrk	accepted	accepted
+laser check repro/10-borrow.lsrk	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+laser check repro/10-contour/app.lsrk	accepted	accepted
+laser check repro/10-contour/types.lsrk	accepted	accepted
+laser check repro/10-contract/app.lsrk	accepted	accepted
+laser check repro/10-contract/flat.lsrk	accepted	accepted
+laser check repro/10-contract/span.lsrk	accepted	accepted
+laser check repro/10-edit/app.lsrk	accepted	accepted
+laser check repro/10-edit/flat.lsrk	accepted	accepted
+laser check repro/10-edit/span.lsrk	accepted	accepted
+laser check repro/10-flag.lsrk	accepted	accepted
+laser check repro/10-mask/app.lsrk	app.lsrk:   [LSR0102] Error line 6:2 (165..231): unknown K function `put`	app.lsrk:   [LSR0102] Error line 6:2 (165..231): unknown K function `put`
+laser check repro/10-mask/ops.lsrk	accepted	accepted
+laser check repro/10-mask/types.lsrk	accepted	accepted
+laser check repro/10-modules/app.lsrk	accepted	accepted
+laser check repro/10-modules/provider.lsrk	accepted	accepted
+laser check repro/10-nested.lsrk	accepted	accepted
+laser check repro/10-record-call/app.lsrk	accepted	accepted
+laser check repro/10-record-call/fields.lsrk	accepted	accepted
+laser check repro/10-record-call/provider.lsrk	accepted	accepted
+laser check repro/10-records/app.lsrk	accepted	accepted
+laser check repro/10-records/fields.lsrk	accepted	accepted
+laser check repro/10-seam-cold.lsrk	[LSR0105] Error line 7:2 (211..231): unsupported K expression has no executable value	[LSR0105] Error line 7:2 (211..231): unsupported K expression has no executable value
+laser check repro/10-std-import-target.lsr --std-dir $STD	accepted	accepted
+laser check repro/10-std-import.lsrk	repro/10-std-import.lsrk: K line 2: unexpected token in K	repro/10-std-import.lsrk: K line 2: unexpected token in K
+laser check repro/10-type-only.lsrk	accepted	accepted
+laser check repro/11-lean-loop-bound-local.lsrk	accepted	accepted
+laser check repro/11-lean-loop-bound.lsrk	accepted	accepted
+laser check repro/11-lean-loop-count-plus-one.lsrk	accepted	accepted
+laser check repro/11-lean-loop-index-expression.lsrk	accepted	accepted
+laser check repro/12-arena-slice-view.lsrk	accepted	accepted
+laser check repro/12-borrowed-arena.lsrk	[LSR1003] Error line 2:2 (36..59): as_slice requires a local owner of type Arena[u8]	[LSR1003] Error line 2:2 (36..59): as_slice requires a local owner of type Arena[u8]
+laser check repro/13-pilot-fuel.lsrk	accepted	accepted
+laser check repro/13-pilot-slice-copy.lsrk	accepted	accepted
+laser check repro/14-sum-payload.lsrk	accepted	accepted
+laser check repro/14-unsigned-payload.lsrk	accepted	accepted
+laser check repro/14-wide-payload.lsrk	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)
+laser check repro/15-binding.lsrk	[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function	[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function
+laser check repro/15-forward.lsrk	[LSR0105] Error line 4:2 (121..144): a call binding an operation requires an ordinary unshadowed caller	accepted
+laser check repro/15-function-parameter.lsrk	[LSR0105] Error line 2:1 (92..138): `cb_apply` needs a concrete call with a named K function	[LSR0105] Error line 2:1 (92..138): `cb_apply` needs a concrete call with a named K function
+laser check repro/15-input.lsrk	repro/15-input.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	accepted
+laser check repro/15-recur.lsrk	[LSR0105] Error line 1:1 (0..50): recursive call through `__kfn_5_apply_even`	[LSR0105] Error line 1:1 (0..50): recursive call through `__kfn_5_apply_even`
+laser check repro/15-returned.lsrk	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`
+laser check repro/15-save.lsrk	[LSR0102] Error line 2:2 (52..68): unknown identifier `accept`	[LSR0102] Error line 2:2 (52..68): unknown identifier `accept`
+laser check repro/15-seam-query.lsrk	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target
+laser check repro/15-wake.lsrk	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target
+laser check repro/16-generic-record.lsrk	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn
+laser check repro/16-seam-receiver.lsrk	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn
+laser check repro/16-trait.lsrk	repro/16-trait.lsrk: K line 2: expected fn or pub fn	repro/16-trait.lsrk: K line 2: expected fn or pub fn
+laser check repro/17-host-call-extern.lsrk	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	accepted
+laser check repro/17-seam-brotli.lsrk	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser check repro/17-seam-files.lsrk	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	accepted
+laser check repro/18-array-length-limit.lsrk	[LSR0102] Error line 3:2 (150..195): FixedArray[T, N] requires positive integer length N <= 1048576	[LSR0102] Error line 3:2 (150..195): FixedArray[T, N] requires positive integer length N <= 1048576
+laser check repro/18-array-of-records.lsrk	accepted	accepted
+laser check repro/18-array-owner-field.lsrk	accepted	accepted
+laser check repro/18-array-record-field.lsrk	accepted	accepted
+laser check repro/18-flag-local.lsrk	[LSR1003] Error line 7:2 (90..130): RsPose.t.x needs a fixed-width numeric type or ordinary numeric record	[LSR1003] Error line 7:2 (90..130): RsPose.t.x needs a fixed-width numeric type or ordinary numeric record
+laser check repro/18-imported-array/app.lsrk	accepted	accepted
+laser check repro/18-imported-array/types.lsrk	accepted	accepted
+laser check repro/18-local-edit.lsrk	accepted	accepted
+laser check repro/18-nested-local.lsrk	accepted	accepted
+laser check repro/18-record-slice.lsrk	accepted	accepted
+laser check repro/19-u64-multiply-wasm32.lsrk	accepted	accepted
+laser check repro/20-bare-call-statement.lsrk	[LSR0105] Error line 7:2 (245..278): a call statement must return unit	[LSR0105] Error line 7:2 (245..278): a call statement must return unit
+laser check repro/20-unit-call.lsrk	accepted	accepted
+laser check repro/21-integer-match.lsrk	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):
+laser check repro/22-nested-field-assignment.lsrk	accepted	accepted
+laser check repro/23-masked-count.lsrk	[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: `u64` and `u32`	[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: `u64` and `u32`
+laser check repro/23-shift-count-expr.lsrk	[LSR0105] Error line 2:2 (34..60): binary operands have different integer types: `u64` and `u32`	[LSR0105] Error line 2:2 (34..60): binary operands have different integer types: `u64` and `u32`
+laser check repro/23-shift-count-type.lsrk	accepted	accepted
+laser check repro/24-cast.lsrk	[LSR0102] Error line 2:2 (29..49): unknown K function `u32_to_f32`	[LSR0102] Error line 2:2 (29..49): unknown K function `u32_to_f32`
+laser check repro/24-fmod-wasm32.lsrk	accepted	accepted
+laser check repro/25-owner-input.lsrk	accepted	accepted
+laser check repro/25-owner-message.lsrk	accepted	accepted
+laser check repro/25-owner-target.lsrk	accepted	accepted
+laser check repro/26-recursion-lean.lsrk	accepted	accepted
+laser check repro/27-atomic.lsrk	[LSR0101] Error line 2:1 (84..131): unknown type `AtomicU64`	[LSR0101] Error line 2:1 (84..131): unknown type `AtomicU64`
+laser check repro/28-pilot-bool-or.lsrk	accepted	accepted
+laser check repro/29-c-keyword-field.lsrk	accepted	accepted
+laser check repro/30-wasm-ld-arg-ignored.lsrk	accepted	accepted
+laser check repro/31-grouped-edit.lsrk	[LSR1003] Error line 4:2 (259..265): cannot write to read-only slice parameter `b`	[LSR1003] Error line 4:2 (259..265): cannot write to read-only slice parameter `b`
+laser check repro/32-cache-exported.lsrk	accepted	accepted
+laser check repro/32-cache-private.lsrk	accepted	accepted
+laser check repro/33-hyphen-file-name.lsrk	accepted	accepted
+laser check repro/34-slice-equality.lsrk	[LSR0105] Error line 3:2 (186..197): operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] Error line 3:2 (186..197): operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser check repro/35-float-literal.lsrk	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser check repro/36-loan-hint.lsrk	accepted	accepted
+laser check repro/36-named-view.lsrk	[LSR1003] Error line 4:2 (70..78): aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	accepted
+laser check repro/37-stored-view.lsrk	[LSR0101] Error line 5:2 (208..218): unknown type `Span`	[LSR0101] Error line 5:2 (208..218): unknown type `Span`
+laser check repro/38-panic.lsrk	[LSR0102] Error line 2:2 (26..45): unknown K function `panic_any`	[LSR0102] Error line 2:2 (26..45): unknown K function `panic_any`
+laser check repro/39-edit-and-read.lsrk	[LSR1003] Error line 9:2 (353..387): aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] Error line 9:2 (353..387): aliasing conflict on `c`. An edit needs exclusive access across arguments
+laser check repro/40-constructor-order.lsrk	[LSR0109] Error line 6:2 (235..266): expected constructor field `left`	accepted
+laser check repro/40-mixed-indentation.lsrk	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file
+laser check repro/41-static-lib-ar.lsrk	accepted	accepted
+laser check repro/42-const-call.lsrk	[LSR0114] Error line 4:1 (221..256): invalid constant CC_SIZE. expression does not match the declared constant type	[LSR0114] Error line 4:1 (221..256): invalid constant CC_SIZE. expression does not match the declared constant type
+laser check repro/42-const-fn.lsrk	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn
+laser check repro/43-test-json-names.lsrk	accepted	accepted
+laser check repro/44-dynamic-loop.lsrk	accepted	accepted
+laser check repro/46-guarded-product.lsrk	accepted	accepted
+laser check repro/46-product-high.lsrk	accepted	accepted
+laser check repro/47-storage-export.lsrk	accepted	accepted
+laser check repro/48-saved-index.lsrk	accepted	accepted
+laser check repro/49-full-queue.lsrk	accepted	accepted
+laser check repro/49-key-cache.lsrk	accepted	accepted
+laser check repro/49-nested-search.lsrk	accepted	accepted
+laser check repro/49-prefix-loops.lsrk	accepted	accepted
+laser check repro/49-scan.lsrk	accepted	accepted
+laser check repro/51-project.lsrk	repro/51-project.lsrk: K line 1: expected parameter or edit parameter	repro/51-project.lsrk: K line 1: expected parameter or edit parameter
+laser check repro/51-return-literal.lsrk	[LSR1002] Error line 1:1 (0..22): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] Error line 1:1 (0..22): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser check repro/51-return-slice.lsrk	[LSR1002] Error line 1:1 (0..34): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] Error line 1:1 (0..34): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser check repro/52-loop-arena.lsrk	[LSR1005] Error line 3:2 (56..71): cannot consume outer moved value inside a loop body	[LSR1005] Error line 3:2 (56..71): cannot consume outer moved value inside a loop body
+laser check repro/53-shift-comparison.lsrk	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`. Write `(x>>2)==y`
+laser check repro/54-divide-assign.lsrk	repro/54-divide-assign.lsrk: K line 3: invalid assignment target	repro/54-divide-assign.lsrk: K line 3: invalid assignment target
+laser check repro/54-multiply-assign.lsrk	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target
+laser check repro/55-literal-tail.lsrk	[LSR0107] Error line 2:2 (33..79): unsupported call target in K	[LSR0107] Error line 2:2 (33..79): unsupported call target in K
+laser check repro/56-negative-cast.lsrk	[LSR0105] Error line 2:2 (30..67): integer literal -2 does not fit `u32`	[LSR0105] Error line 2:2 (30..67): integer literal -2 does not fit `u32`
+laser check repro/56-wide-literal.lsrk	[LSR0105] Error line 2:2 (28..63): integer literal 18446744073709551615 does not fit `u32`	[LSR0105] Error line 2:2 (28..63): integer literal 18446744073709551615 does not fit `u32`
+laser check repro/57-rebind-view.lsrk	[LSR1013] Error line 2:2 (47..57): derived slice/view `text` must be a non-rebindable `let` binding (not `var`)	[LSR1013] Error line 2:2 (47..57): derived slice/view `text` must be a non-rebindable `let` binding (not `var`)
+laser check repro/58-saturating-cast.lsrk	[LSR0102] Error line 2:2 (25..49): unknown K function `f64_to_u32_sat`	[LSR0102] Error line 2:2 (25..49): unknown K function `f64_to_u32_sat`
+laser check repro/59-row-copy.lsrk	accepted	accepted
+laser check repro/60-wide-product.lsrk	[LSR0101] Error line 1:1 (0..30): unknown type `u128`	[LSR0101] Error line 1:1 (0..30): unknown type `u128`
+laser check repro/61-short-slice.lsrk	[LSR0101] Error line 1:1 (0..45): unknown type `u16`	[LSR0101] Error line 1:1 (0..45): unknown type `u16`
+laser check repro/62-if-expression.lsrk	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression
+laser check repro/63-signed-shift.lsrk	[LSR0117] Error line 2:2 (32..49): `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)	[LSR0117] Error line 2:2 (32..49): `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)
+laser check repro/64-nested-sum.lsrk	[LSR0105] Error line 8:1 (69..100): nested outcome has no checked foreign mirror	[LSR0105] Error line 8:1 (69..100): nested outcome has no checked foreign mirror
+laser check repro/65-weak-handle.lsrk	[LSR0101] Error line 1:1 (0..43): unknown type `Weak`	[LSR0101] Error line 1:1 (0..43): unknown type `Weak`
+laser check repro/66-format-float.lsrk	[LSR0102] Error line 2:2 (47..79): unknown K function `f64_format`	[LSR0102] Error line 2:2 (47..79): unknown K function `f64_format`
+laser check repro/67-header-contract.lsrk	[LSR0107] Error line 2:2 (37..72): contract expression cannot discard a call or checked read	[LSR0107] Error line 2:2 (37..72): contract expression cannot discard a call or checked read
+laser check repro/68-shared-counter.lsrk	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn
+laser check repro/69-element-reference.lsrk	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`
+laser check repro/70-field-value.lsrk	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	accepted
+laser check repro/70-indexed-field.lsrk	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	accepted
+laser check repro/71-edit-field.lsrk	[LSR1003] Error line 7:2 (110..132): edit argument `n` of `clear` needs a writable variable	accepted
+laser check repro/72-callable-field.lsrk	repro/72-callable-field.lsrk: K line 2: expected one typed field per line	repro/72-callable-field.lsrk: K line 2: expected one typed field per line
+laser check repro/72-seam-looks.lsrk	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line
+laser check repro/73-length-guard.lsrk	accepted	accepted
+laser check repro/74-mask.lsrk	accepted	accepted
+laser check repro/75-fixed-prefix.lsrk	[LSR0107] Error line 3:2 (66..85): unknown method `take_mut` for this receiver	[LSR0107] Error line 3:2 (66..85): unknown method `take_mut` for this receiver
+laser check repro/76-fail.lsrk	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment
+laser check repro/77-constructor.lsrk	repro/77-constructor.lsrk: K line 5: close delimiters on the same line	repro/77-constructor.lsrk: K line 5: close delimiters on the same line
+laser check repro/78-root/app.lsrk	app.lsrk:   [LSR0202] Error line 1:1 (0..36): unused import `test_one` from module `provider` (Go/Roc hygiene rule)	app.lsrk:   [LSR0202] Error line 1:1 (0..36): unused import `test_one` from module `provider` (Go/Roc hygiene rule)
+laser check repro/78-root/provider.lsrk	accepted	accepted
+laser check repro/79-elif.lsrk	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment
+laser check repro/80-widen-add.lsrk	accepted	accepted
+laser check repro/81-wide-extent.lsrk	[LSR0105] Error line 3:2 (81..105): storage index or extent: expected `u32`, found `u64`	[LSR0105] Error line 3:2 (81..105): storage index or extent: expected `u32`, found `u64`
+laser check repro/81-wide-index.lsrk	[LSR0105] Error line 4:2 (118..137): storage index or extent: expected `u32`, found `u64`	[LSR0105] Error line 4:2 (118..137): storage index or extent: expected `u32`, found `u64`
+laser check repro/82-flag-row/app.lsrk	ops.lsrk:   [LSR1003] Error line 2:1 (36..109): Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record	ops.lsrk:   [LSR1003] Error line 2:1 (36..109): Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record
+laser check repro/82-flag-row/ops.lsrk	ops.lsrk:   [LSR1003] Error line 2:1 (36..109): Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record	ops.lsrk:   [LSR1003] Error line 2:1 (36..109): Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record
+laser check repro/82-flag-row/types.lsrk	accepted	accepted
+laser check repro/83-edit.lsrk	[LSR0107] Error line 10:2 (203..250): unknown Arena method `as_mut_slice`	[LSR0107] Error line 10:2 (203..250): unknown Arena method `as_mut_slice`
+laser check repro/83-read.lsrk	[LSR0107] Error line 5:2 (112..142): unknown Arena method `as_slice`	[LSR0107] Error line 5:2 (112..142): unknown Arena method `as_slice`
+laser check repro/84-short-prefix.lsrk	[LSR0107] Error line 2:2 (46..79): unknown method `starts_with` for this receiver	[LSR0107] Error line 2:2 (46..79): unknown method `starts_with` for this receiver
+laser check repro/85-alias/app.lsrk	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
+laser check repro/85-alias/draft.lsrk	accepted	accepted
+laser check repro/85-alias/literal.lsrk	accepted	accepted
+laser check repro/86-when.lsrk	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`
+laser check repro/87-late-compress.lsrk	[LSR0102] Error line 3:2 (138..176): unknown K function `sha256_compress`	[LSR0102] Error line 3:2 (138..176): unknown K function `sha256_compress`
+laser check repro/87-late-provider.lsrk	[LSR0102] Error line 3:2 (103..146): unknown K function `sha256_digest`	[LSR0102] Error line 3:2 (103..146): unknown K function `sha256_digest`
+laser check repro/87-late-utf8.lsrk	[LSR0102] Error line 3:2 (106..172): unknown K function `validate_utf8_range`	[LSR0102] Error line 3:2 (106..172): unknown K function `validate_utf8_range`
+laser check repro/88-zero-ties.lsrk	accepted	accepted
+laser check repro/89-test-arm.lsrk	accepted	accepted
+laser check repro/delivery-undefined-call.lsrk	[LSR0102] Error line 7:3 (200..234): unknown K function `missing_initializer`	[LSR0102] Error line 7:3 (200..234): unknown K function `missing_initializer`
+laser check repro/n17_host_call_asm.lsrk	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
+laser check repro/n25_owner_record_result.lsrk	accepted	accepted
+laser check repro/n25_signed_owner.lsrk	accepted	accepted
+laser check repro/trial-host/color.lsrk	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser check repro/trial-host/graph.lsrk	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	host operation: K line 1: a host unit cannot import a sibling or define an owner
+laser check repro/trial-host/row.lsrk	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got RowValue
+laser check repro/trial-host/scalar.lsrk	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	accepted
+laser check repro/trial-host/types.lsrk	accepted	accepted
+laser check repro/trial-host/web.lsrk	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got Code
+laser check layout-api/multi3.lsrk --target=wasm32	accepted	accepted
+laser check repro/01-needle-forms.lsrk --target=wasm32	[LSR0102] Error line 24:2 (858..891): unknown identifier `nd_no_such_name`	[LSR0102] Error line 24:2 (858..891): unknown identifier `nd_no_such_name`
+laser check repro/01-needle-nonliteral.lsrk --target=wasm32	accepted	accepted
+laser check repro/02-undefined-call.lsrk --target=wasm32	[LSR0102] Error line 4:2 (252..268): unknown K function `close`	[LSR0102] Error line 4:2 (252..268): unknown K function `close`
+laser check repro/03-f32-literal-precision.lsrk --target=wasm32	accepted	accepted
+laser check repro/04-wasm-stack-frame.lsrk --target=wasm32	accepted	accepted
+laser check repro/05-arena-binding.lsrk --target=wasm32	accepted	accepted
+laser check repro/05-slice-i64-export.lsrk --target=wasm32	accepted	accepted
+laser check repro/05-slice-i64-local.lsrk --target=wasm32	accepted	accepted
+laser check repro/06-arena-budget.lsrk --target=wasm32	accepted	accepted
+laser check repro/07-duplicate-const.lsrk --target=wasm32	[LSR0102] Error line 5:1 (256..276): duplicate constant `DC_UNIT`	[LSR0102] Error line 5:1 (256..276): duplicate constant `DC_UNIT`
+laser check repro/07-duplicate-function.lsrk --target=wasm32	[LSR0102] Error line 4:1 (168..194): duplicate function `dp_pick`	[LSR0102] Error line 4:1 (168..194): duplicate function `dp_pick`
+laser check repro/09-arena-wasm32.lsrk --target=wasm32	accepted	accepted
+laser check repro/09-pool-wasm32.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-arena/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-borrow.lsrk --target=wasm32	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+laser check repro/10-contour/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-contract/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-edit/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-flag.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-mask/app.lsrk --target=wasm32	app.lsrk:   [LSR0102] Error line 6:2 (165..231): unknown K function `put`	app.lsrk:   [LSR0102] Error line 6:2 (165..231): unknown K function `put`
+laser check repro/10-modules/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-nested.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-record-call/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-records/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/10-seam-cold.lsrk --target=wasm32	[LSR0105] Error line 7:2 (211..231): unsupported K expression has no executable value	[LSR0105] Error line 7:2 (211..231): unsupported K expression has no executable value
+laser check repro/10-std-import-target.lsr --target=wasm32 --std-dir $STD	accepted	accepted
+laser check repro/10-std-import.lsrk --target=wasm32	repro/10-std-import.lsrk: K line 2: unexpected token in K	repro/10-std-import.lsrk: K line 2: unexpected token in K
+laser check repro/10-type-only.lsrk --target=wasm32	accepted	accepted
+laser check repro/11-lean-loop-bound-local.lsrk --target=wasm32	accepted	accepted
+laser check repro/11-lean-loop-bound.lsrk --target=wasm32	accepted	accepted
+laser check repro/11-lean-loop-count-plus-one.lsrk --target=wasm32	accepted	accepted
+laser check repro/11-lean-loop-index-expression.lsrk --target=wasm32	accepted	accepted
+laser check repro/12-arena-slice-view.lsrk --target=wasm32	accepted	accepted
+laser check repro/12-borrowed-arena.lsrk --target=wasm32	[LSR1003] Error line 2:2 (36..59): as_slice requires a local owner of type Arena[u8]	[LSR1003] Error line 2:2 (36..59): as_slice requires a local owner of type Arena[u8]
+laser check repro/13-pilot-fuel.lsrk --target=wasm32	accepted	accepted
+laser check repro/13-pilot-slice-copy.lsrk --target=wasm32	accepted	accepted
+laser check repro/14-sum-payload.lsrk --target=wasm32	accepted	accepted
+laser check repro/14-unsigned-payload.lsrk --target=wasm32	accepted	accepted
+laser check repro/14-wide-payload.lsrk --target=wasm32	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)
+laser check repro/15-binding.lsrk --target=wasm32	[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function	[LSR0105] Error line 1:1 (0..54): `print_stop` needs a concrete call with a named K function
+laser check repro/15-forward.lsrk --target=wasm32	[LSR0105] Error line 4:2 (121..144): a call binding an operation requires an ordinary unshadowed caller	accepted
+laser check repro/15-function-parameter.lsrk --target=wasm32	[LSR0105] Error line 2:1 (92..138): `cb_apply` needs a concrete call with a named K function	[LSR0105] Error line 2:1 (92..138): `cb_apply` needs a concrete call with a named K function
+laser check repro/15-input.lsrk --target=wasm32	repro/15-input.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	accepted
+laser check repro/15-recur.lsrk --target=wasm32	[LSR0105] Error line 1:1 (0..50): recursive call through `__kfn_5_apply_even`	[LSR0105] Error line 1:1 (0..50): recursive call through `__kfn_5_apply_even`
+laser check repro/15-returned.lsrk --target=wasm32	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`
+laser check repro/15-save.lsrk --target=wasm32	[LSR0102] Error line 2:2 (52..68): unknown identifier `accept`	[LSR0102] Error line 2:2 (52..68): unknown identifier `accept`
+laser check repro/15-seam-query.lsrk --target=wasm32	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target
+laser check repro/15-wake.lsrk --target=wasm32	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] Error line 1:1 (0..60): function parameters require a private function. Export a wrapper with a concrete target
+laser check repro/16-generic-record.lsrk --target=wasm32	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn
+laser check repro/16-seam-receiver.lsrk --target=wasm32	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn
+laser check repro/16-trait.lsrk --target=wasm32	repro/16-trait.lsrk: K line 2: expected fn or pub fn	repro/16-trait.lsrk: K line 2: expected fn or pub fn
+laser check repro/17-host-call-extern.lsrk --target=wasm32	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	accepted
+laser check repro/17-seam-brotli.lsrk --target=wasm32	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser check repro/17-seam-files.lsrk --target=wasm32	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	accepted
+laser check repro/18-array-length-limit.lsrk --target=wasm32	[LSR0102] Error line 3:2 (150..195): FixedArray[T, N] requires positive integer length N <= 1048576	[LSR0102] Error line 3:2 (150..195): FixedArray[T, N] requires positive integer length N <= 1048576
+laser check repro/18-array-of-records.lsrk --target=wasm32	accepted	accepted
+laser check repro/18-array-owner-field.lsrk --target=wasm32	accepted	accepted
+laser check repro/18-array-record-field.lsrk --target=wasm32	accepted	accepted
+laser check repro/18-flag-local.lsrk --target=wasm32	[LSR1003] Error line 7:2 (90..130): RsPose.t.x needs a fixed-width numeric type or ordinary numeric record	[LSR1003] Error line 7:2 (90..130): RsPose.t.x needs a fixed-width numeric type or ordinary numeric record
+laser check repro/18-imported-array/app.lsrk --target=wasm32	accepted	accepted
+laser check repro/18-local-edit.lsrk --target=wasm32	accepted	accepted
+laser check repro/18-nested-local.lsrk --target=wasm32	accepted	accepted
+laser check repro/18-record-slice.lsrk --target=wasm32	accepted	accepted
+laser check repro/19-u64-multiply-wasm32.lsrk --target=wasm32	accepted	accepted
+laser check repro/20-bare-call-statement.lsrk --target=wasm32	[LSR0105] Error line 7:2 (245..278): a call statement must return unit	[LSR0105] Error line 7:2 (245..278): a call statement must return unit
+laser check repro/20-unit-call.lsrk --target=wasm32	accepted	accepted
+laser check repro/21-integer-match.lsrk --target=wasm32	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):
+laser check repro/22-nested-field-assignment.lsrk --target=wasm32	accepted	accepted
+laser check repro/23-masked-count.lsrk --target=wasm32	[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: `u64` and `u32`	[LSR0105] Error line 3:2 (70..99): binary operands have different integer types: `u64` and `u32`
+laser check repro/23-shift-count-expr.lsrk --target=wasm32	[LSR0105] Error line 2:2 (34..60): binary operands have different integer types: `u64` and `u32`	[LSR0105] Error line 2:2 (34..60): binary operands have different integer types: `u64` and `u32`
+laser check repro/23-shift-count-type.lsrk --target=wasm32	accepted	accepted
+laser check repro/24-cast.lsrk --target=wasm32	[LSR0102] Error line 2:2 (29..49): unknown K function `u32_to_f32`	[LSR0102] Error line 2:2 (29..49): unknown K function `u32_to_f32`
+laser check repro/24-fmod-wasm32.lsrk --target=wasm32	accepted	accepted
+laser check repro/25-owner-input.lsrk --target=wasm32	accepted	accepted
+laser check repro/25-owner-message.lsrk --target=wasm32	accepted	accepted
+laser check repro/25-owner-target.lsrk --target=wasm32	accepted	accepted
+laser check repro/26-recursion-lean.lsrk --target=wasm32	accepted	accepted
+laser check repro/27-atomic.lsrk --target=wasm32	[LSR0101] Error line 2:1 (84..131): unknown type `AtomicU64`	[LSR0101] Error line 2:1 (84..131): unknown type `AtomicU64`
+laser check repro/28-pilot-bool-or.lsrk --target=wasm32	accepted	accepted
+laser check repro/29-c-keyword-field.lsrk --target=wasm32	accepted	accepted
+laser check repro/30-wasm-ld-arg-ignored.lsrk --target=wasm32	accepted	accepted
+laser check repro/31-grouped-edit.lsrk --target=wasm32	[LSR1003] Error line 4:2 (259..265): cannot write to read-only slice parameter `b`	[LSR1003] Error line 4:2 (259..265): cannot write to read-only slice parameter `b`
+laser check repro/32-cache-exported.lsrk --target=wasm32	accepted	accepted
+laser check repro/32-cache-private.lsrk --target=wasm32	accepted	accepted
+laser check repro/33-hyphen-file-name.lsrk --target=wasm32	accepted	accepted
+laser check repro/34-slice-equality.lsrk --target=wasm32	[LSR0105] Error line 3:2 (186..197): operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] Error line 3:2 (186..197): operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser check repro/35-float-literal.lsrk --target=wasm32	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser check repro/36-loan-hint.lsrk --target=wasm32	accepted	accepted
+laser check repro/36-named-view.lsrk --target=wasm32	[LSR1003] Error line 4:2 (70..78): aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	accepted
+laser check repro/37-stored-view.lsrk --target=wasm32	[LSR0101] Error line 5:2 (208..218): unknown type `Span`	[LSR0101] Error line 5:2 (208..218): unknown type `Span`
+laser check repro/38-panic.lsrk --target=wasm32	[LSR0102] Error line 2:2 (26..45): unknown K function `panic_any`	[LSR0102] Error line 2:2 (26..45): unknown K function `panic_any`
+laser check repro/39-edit-and-read.lsrk --target=wasm32	[LSR1003] Error line 9:2 (353..387): aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] Error line 9:2 (353..387): aliasing conflict on `c`. An edit needs exclusive access across arguments
+laser check repro/40-constructor-order.lsrk --target=wasm32	[LSR0109] Error line 6:2 (235..266): expected constructor field `left`	accepted
+laser check repro/40-mixed-indentation.lsrk --target=wasm32	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file
+laser check repro/41-static-lib-ar.lsrk --target=wasm32	accepted	accepted
+laser check repro/42-const-call.lsrk --target=wasm32	[LSR0114] Error line 4:1 (221..256): invalid constant CC_SIZE. expression does not match the declared constant type	[LSR0114] Error line 4:1 (221..256): invalid constant CC_SIZE. expression does not match the declared constant type
+laser check repro/42-const-fn.lsrk --target=wasm32	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn
+laser check repro/43-test-json-names.lsrk --target=wasm32	accepted	accepted
+laser check repro/44-dynamic-loop.lsrk --target=wasm32	accepted	accepted
+laser check repro/46-guarded-product.lsrk --target=wasm32	accepted	accepted
+laser check repro/46-product-high.lsrk --target=wasm32	accepted	accepted
+laser check repro/47-storage-export.lsrk --target=wasm32	accepted	accepted
+laser check repro/48-saved-index.lsrk --target=wasm32	accepted	accepted
+laser check repro/49-full-queue.lsrk --target=wasm32	accepted	accepted
+laser check repro/49-key-cache.lsrk --target=wasm32	accepted	accepted
+laser check repro/49-nested-search.lsrk --target=wasm32	accepted	accepted
+laser check repro/49-prefix-loops.lsrk --target=wasm32	accepted	accepted
+laser check repro/49-scan.lsrk --target=wasm32	accepted	accepted
+laser check repro/51-project.lsrk --target=wasm32	repro/51-project.lsrk: K line 1: expected parameter or edit parameter	repro/51-project.lsrk: K line 1: expected parameter or edit parameter
+laser check repro/51-return-literal.lsrk --target=wasm32	[LSR1002] Error line 1:1 (0..22): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] Error line 1:1 (0..22): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser check repro/51-return-slice.lsrk --target=wasm32	[LSR1002] Error line 1:1 (0..34): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] Error line 1:1 (0..34): function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser check repro/52-loop-arena.lsrk --target=wasm32	[LSR1005] Error line 3:2 (56..71): cannot consume outer moved value inside a loop body	[LSR1005] Error line 3:2 (56..71): cannot consume outer moved value inside a loop body
+laser check repro/53-shift-comparison.lsrk --target=wasm32	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`. Write `(x>>2)==y`
+laser check repro/54-divide-assign.lsrk --target=wasm32	repro/54-divide-assign.lsrk: K line 3: invalid assignment target	repro/54-divide-assign.lsrk: K line 3: invalid assignment target
+laser check repro/54-multiply-assign.lsrk --target=wasm32	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target
+laser check repro/55-literal-tail.lsrk --target=wasm32	[LSR0107] Error line 2:2 (33..79): unsupported call target in K	[LSR0107] Error line 2:2 (33..79): unsupported call target in K
+laser check repro/56-negative-cast.lsrk --target=wasm32	[LSR0105] Error line 2:2 (30..67): integer literal -2 does not fit `u32`	[LSR0105] Error line 2:2 (30..67): integer literal -2 does not fit `u32`
+laser check repro/56-wide-literal.lsrk --target=wasm32	[LSR0105] Error line 2:2 (28..63): integer literal 18446744073709551615 does not fit `u32`	[LSR0105] Error line 2:2 (28..63): integer literal 18446744073709551615 does not fit `u32`
+laser check repro/57-rebind-view.lsrk --target=wasm32	[LSR1013] Error line 2:2 (47..57): derived slice/view `text` must be a non-rebindable `let` binding (not `var`)	[LSR1013] Error line 2:2 (47..57): derived slice/view `text` must be a non-rebindable `let` binding (not `var`)
+laser check repro/58-saturating-cast.lsrk --target=wasm32	[LSR0102] Error line 2:2 (25..49): unknown K function `f64_to_u32_sat`	[LSR0102] Error line 2:2 (25..49): unknown K function `f64_to_u32_sat`
+laser check repro/59-row-copy.lsrk --target=wasm32	accepted	accepted
+laser check repro/60-wide-product.lsrk --target=wasm32	[LSR0101] Error line 1:1 (0..30): unknown type `u128`	[LSR0101] Error line 1:1 (0..30): unknown type `u128`
+laser check repro/61-short-slice.lsrk --target=wasm32	[LSR0101] Error line 1:1 (0..45): unknown type `u16`	[LSR0101] Error line 1:1 (0..45): unknown type `u16`
+laser check repro/62-if-expression.lsrk --target=wasm32	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression
+laser check repro/63-signed-shift.lsrk --target=wasm32	[LSR0117] Error line 2:2 (32..49): `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)	[LSR0117] Error line 2:2 (32..49): `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)
+laser check repro/64-nested-sum.lsrk --target=wasm32	[LSR0105] Error line 8:1 (69..100): nested outcome has no checked foreign mirror	[LSR0105] Error line 8:1 (69..100): nested outcome has no checked foreign mirror
+laser check repro/65-weak-handle.lsrk --target=wasm32	[LSR0101] Error line 1:1 (0..43): unknown type `Weak`	[LSR0101] Error line 1:1 (0..43): unknown type `Weak`
+laser check repro/66-format-float.lsrk --target=wasm32	[LSR0102] Error line 2:2 (47..79): unknown K function `f64_format`	[LSR0102] Error line 2:2 (47..79): unknown K function `f64_format`
+laser check repro/67-header-contract.lsrk --target=wasm32	[LSR0107] Error line 2:2 (37..72): contract expression cannot discard a call or checked read	[LSR0107] Error line 2:2 (37..72): contract expression cannot discard a call or checked read
+laser check repro/68-shared-counter.lsrk --target=wasm32	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn
+laser check repro/69-element-reference.lsrk --target=wasm32	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`
+laser check repro/70-field-value.lsrk --target=wasm32	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	accepted
+laser check repro/70-indexed-field.lsrk --target=wasm32	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	accepted
+laser check repro/71-edit-field.lsrk --target=wasm32	[LSR1003] Error line 7:2 (110..132): edit argument `n` of `clear` needs a writable variable	accepted
+laser check repro/72-callable-field.lsrk --target=wasm32	repro/72-callable-field.lsrk: K line 2: expected one typed field per line	repro/72-callable-field.lsrk: K line 2: expected one typed field per line
+laser check repro/72-seam-looks.lsrk --target=wasm32	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line
+laser check repro/73-length-guard.lsrk --target=wasm32	accepted	accepted
+laser check repro/74-mask.lsrk --target=wasm32	accepted	accepted
+laser check repro/75-fixed-prefix.lsrk --target=wasm32	[LSR0107] Error line 3:2 (66..85): unknown method `take_mut` for this receiver	[LSR0107] Error line 3:2 (66..85): unknown method `take_mut` for this receiver
+laser check repro/76-fail.lsrk --target=wasm32	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment
+laser check repro/77-constructor.lsrk --target=wasm32	repro/77-constructor.lsrk: K line 5: close delimiters on the same line	repro/77-constructor.lsrk: K line 5: close delimiters on the same line
+laser check repro/78-root/app.lsrk --target=wasm32	app.lsrk:   [LSR0202] Error line 1:1 (0..36): unused import `test_one` from module `provider` (Go/Roc hygiene rule)	app.lsrk:   [LSR0202] Error line 1:1 (0..36): unused import `test_one` from module `provider` (Go/Roc hygiene rule)
+laser check repro/79-elif.lsrk --target=wasm32	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment
+laser check repro/80-widen-add.lsrk --target=wasm32	accepted	accepted
+laser check repro/81-wide-extent.lsrk --target=wasm32	[LSR0105] Error line 3:2 (81..105): storage index or extent: expected `u32`, found `u64`	[LSR0105] Error line 3:2 (81..105): storage index or extent: expected `u32`, found `u64`
+laser check repro/81-wide-index.lsrk --target=wasm32	[LSR0105] Error line 4:2 (118..137): storage index or extent: expected `u32`, found `u64`	[LSR0105] Error line 4:2 (118..137): storage index or extent: expected `u32`, found `u64`
+laser check repro/82-flag-row/app.lsrk --target=wasm32	ops.lsrk:   [LSR1003] Error line 2:1 (36..109): Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record	ops.lsrk:   [LSR1003] Error line 2:1 (36..109): Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record
+laser check repro/83-edit.lsrk --target=wasm32	[LSR0107] Error line 10:2 (203..250): unknown Arena method `as_mut_slice`	[LSR0107] Error line 10:2 (203..250): unknown Arena method `as_mut_slice`
+laser check repro/83-read.lsrk --target=wasm32	[LSR0107] Error line 5:2 (112..142): unknown Arena method `as_slice`	[LSR0107] Error line 5:2 (112..142): unknown Arena method `as_slice`
+laser check repro/84-short-prefix.lsrk --target=wasm32	[LSR0107] Error line 2:2 (46..79): unknown method `starts_with` for this receiver	[LSR0107] Error line 2:2 (46..79): unknown method `starts_with` for this receiver
+laser check repro/85-alias/app.lsrk --target=wasm32	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
+laser check repro/86-when.lsrk --target=wasm32	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`
+laser check repro/87-late-compress.lsrk --target=wasm32	[LSR0102] Error line 3:2 (138..176): unknown K function `sha256_compress`	[LSR0102] Error line 3:2 (138..176): unknown K function `sha256_compress`
+laser check repro/87-late-provider.lsrk --target=wasm32	[LSR0102] Error line 3:2 (103..146): unknown K function `sha256_digest`	[LSR0102] Error line 3:2 (103..146): unknown K function `sha256_digest`
+laser check repro/87-late-utf8.lsrk --target=wasm32	[LSR0102] Error line 3:2 (106..172): unknown K function `validate_utf8_range`	[LSR0102] Error line 3:2 (106..172): unknown K function `validate_utf8_range`
+laser check repro/88-zero-ties.lsrk --target=wasm32	accepted	accepted
+laser check repro/89-test-arm.lsrk --target=wasm32	accepted	accepted
+laser check repro/delivery-undefined-call.lsrk --target=wasm32	[LSR0102] Error line 7:3 (200..234): unknown K function `missing_initializer`	[LSR0102] Error line 7:3 (200..234): unknown K function `missing_initializer`
+laser check repro/n17_host_call_asm.lsrk --target=wasm32	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
+laser check repro/n25_owner_record_result.lsrk --target=wasm32	accepted	accepted
+laser check repro/n25_signed_owner.lsrk --target=wasm32	accepted	accepted
+laser check repro/trial-host/color.lsrk --target=wasm32	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser check repro/trial-host/graph.lsrk --target=wasm32	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	host operation: K line 1: a host unit cannot import a sibling or define an owner
+laser check repro/trial-host/row.lsrk --target=wasm32	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got RowValue
+laser check repro/trial-host/scalar.lsrk --target=wasm32	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	accepted
+laser check repro/trial-host/types.lsrk --target=wasm32	accepted	accepted
+laser check repro/trial-host/web.lsrk --target=wasm32	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got Code
+laser test repro/13-pilot-fuel.lsrk --pilot-fuel 200000000 --json	accepted (1 passed)	accepted (1 passed)
+laser build repro/17-host-call-extern.lsrk --host --lean --emit-abi $OUT/abi	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/17-seam-brotli.lsrk --host --lean --emit-abi $OUT/abi	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/17-seam-files.lsrk --host --lean --emit-abi $OUT/abi	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/trial-host/color.lsrk --host --lean --emit-abi $OUT/abi	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/trial-host/graph.lsrk --host --lean --emit-abi $OUT/abi	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/trial-host/row.lsrk --host --lean --emit-abi $OUT/abi	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/trial-host/scalar.lsrk --host --lean --emit-abi $OUT/abi	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/trial-host/web.lsrk --host --lean --emit-abi $OUT/abi	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	host operation: unsupported host argument --lean. Use a standalone K file with runtime checks only
+laser build repro/17-host-call-extern.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	accepted
+laser build repro/17-seam-brotli.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser build repro/17-seam-files.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	accepted
+laser build repro/trial-host/color.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser build repro/trial-host/graph.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	host operation: K line 1: a host unit cannot import a sibling or define an owner
+laser build repro/trial-host/row.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got RowValue
+laser build repro/trial-host/scalar.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	accepted
+laser build repro/trial-host/web.lsrk --host --release --target=native64 --emit-abi $OUT/abi	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got Code
+laser test repro/17-host-call-extern.lsrk --json	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/17-seam-files.lsrk --json	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser test repro/trial-host/scalar.lsrk --json	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	repro/trial-host/scalar.lsrk: K line 2: host operations need standalone check or build --host
+laser build repro/17-host-call-extern.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	accepted
+laser build repro/17-seam-brotli.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser build repro/17-seam-files.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	accepted
+laser build repro/trial-host/color.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	host operation: K line 2: host inputs must be integer or bool copies
+laser build repro/trial-host/graph.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	host operation: K line 1: a host unit cannot import a sibling or define an owner
+laser build repro/trial-host/row.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got RowValue
+laser build repro/trial-host/scalar.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	accepted
+laser build repro/trial-host/web.lsrk --host --release --target=wasm32 -o $OUT/test.wasm	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	host operation: expected a fixed-width integer or bool in a host signature, got Code
+laser lower-k repro/17-host-call-extern.lsrk	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser lower-k repro/17-seam-brotli.lsrk	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
+laser lower-k repro/17-seam-files.lsrk	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser lower-k repro/87-late-compress.lsrk	accepted	repro/87-late-compress.lsrk: [LSR0102] unknown K function `sha256_compress`
+laser lower-k repro/87-late-provider.lsrk	accepted	repro/87-late-provider.lsrk: [LSR0102] unknown K function `sha256_digest`
+laser lower-k repro/87-late-utf8.lsrk	accepted	repro/87-late-utf8.lsrk: [LSR0102] unknown K function `validate_utf8_range`
+laser lower-k repro/delivery-undefined-call.lsrk	accepted	repro/delivery-undefined-call.lsrk: [LSR0102] unknown K function `missing_initializer`
+laser lower-k repro/trial-host/color.lsrk	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	repro/trial-host/color.lsrk: K line 2: host operations need standalone check or build --host
+laser lower-k repro/trial-host/graph.lsrk	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	repro/trial-host/graph.lsrk: repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn
+laser lower-k repro/trial-host/row.lsrk	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	repro/trial-host/row.lsrk: K line 2: host operations need standalone check or build --host
+laser lower-k repro/trial-host/scalar.lsrk	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	repro/trial-host/scalar.lsrk: K line 2: host operations need standalone check or build --host
+laser lower-k repro/trial-host/web.lsrk	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	repro/trial-host/web.lsrk: K line 2: host operations need standalone check or build --host
+laser build examples/adapter/probe.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/arena/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/choice/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/edits/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/local/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/nested/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/pred/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/rows/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/sorted/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/table/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/visitor/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build examples/width/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build layout-api/multi3.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/01-needle-forms.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown identifier `nd_no_such_name`	[LSR0102] unknown identifier `nd_no_such_name`
+laser build repro/01-needle-nonliteral.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/02-undefined-call.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `close`	[LSR0102] unknown K function `close`
+laser build repro/03-f32-literal-precision.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/04-wasm-stack-frame.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/05-arena-binding.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/05-slice-i64-export.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/05-slice-i64-local.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/06-arena-budget.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/07-duplicate-const.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] duplicate constant `DC_UNIT`	[LSR0102] duplicate constant `DC_UNIT`
+laser build repro/07-duplicate-function.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] duplicate function `dp_pick`	[LSR0102] duplicate function `dp_pick`
+laser build repro/09-arena-wasm32.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/09-pool-wasm32.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-arena/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-borrow.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+laser build repro/10-contour/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-contract/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-edit/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-flag.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-mask/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	app.lsrk: K line 6: [LSR0102] unknown K function `put`	app.lsrk: K line 6: [LSR0102] unknown K function `put`
+laser build repro/10-modules/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-nested.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-record-call/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-records/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-seam-cold.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] unsupported K expression has no executable value	[LSR0105] unsupported K expression has no executable value
+laser build repro/10-std-import-target.lsr --lean --std-dir $STD --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/10-std-import.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/10-std-import.lsrk: K line 2: unexpected token in K	repro/10-std-import.lsrk: K line 2: unexpected token in K
+laser build repro/10-type-only.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/11-lean-loop-bound-local.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/11-lean-loop-bound.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/11-lean-loop-count-plus-one.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/11-lean-loop-index-expression.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/12-arena-slice-view.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/12-borrowed-arena.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] as_slice requires a local owner of type Arena[u8]	[LSR1003] as_slice requires a local owner of type Arena[u8]
+laser build repro/13-pilot-fuel.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/13-pilot-slice-copy.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/14-sum-payload.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/14-unsigned-payload.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/14-wide-payload.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)
+laser build repro/15-binding.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] `print_stop` needs a concrete call with a named K function	[LSR0105] `print_stop` needs a concrete call with a named K function
+laser build repro/15-forward.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] a call binding an operation requires an ordinary unshadowed caller	accepted
+laser build repro/15-function-parameter.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] `cb_apply` needs a concrete call with a named K function	[LSR0105] `cb_apply` needs a concrete call with a named K function
+laser build repro/15-input.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/15-input.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	accepted
+laser build repro/15-recur.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] recursive call through `__kfn_5_apply_even`	[LSR0105] recursive call through `__kfn_5_apply_even`
+laser build repro/15-returned.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`
+laser build repro/15-save.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown identifier `accept`	[LSR0102] unknown identifier `accept`
+laser build repro/15-seam-query.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+laser build repro/15-wake.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+laser build repro/16-generic-record.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn
+laser build repro/16-seam-receiver.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn
+laser build repro/16-trait.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/16-trait.lsrk: K line 2: expected fn or pub fn	repro/16-trait.lsrk: K line 2: expected fn or pub fn
+laser build repro/17-host-call-extern.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser build repro/17-seam-brotli.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
+laser build repro/17-seam-files.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser build repro/18-array-length-limit.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576	[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+laser build repro/18-array-of-records.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/18-array-record-field.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/18-flag-local.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record	[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record
+laser build repro/18-imported-array/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/18-local-edit.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/18-nested-local.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/18-record-slice.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/19-u64-multiply-wasm32.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/20-bare-call-statement.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] a call statement must return unit	[LSR0105] a call statement must return unit
+laser build repro/20-unit-call.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/21-integer-match.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):
+laser build repro/22-nested-field-assignment.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/23-masked-count.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] binary operands have different integer types: `u64` and `u32`	[LSR0105] binary operands have different integer types: `u64` and `u32`
+laser build repro/23-shift-count-expr.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] binary operands have different integer types: `u64` and `u32`	[LSR0105] binary operands have different integer types: `u64` and `u32`
+laser build repro/23-shift-count-type.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/24-cast.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `u32_to_f32`	[LSR0102] unknown K function `u32_to_f32`
+laser build repro/24-fmod-wasm32.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/26-recursion-lean.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	Lean certify gate failed on `26-recursion-lean` (3 residual site(s)): 26-recursion-lean.rc_skip (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. Lean cannot check this recursive call.	Lean certify gate failed on `26-recursion-lean` (3 residual site(s)): 26-recursion-lean.rc_skip (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. Lean cannot check this recursive call.
+laser build repro/27-atomic.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0101] unknown type `AtomicU64`	[LSR0101] unknown type `AtomicU64`
+laser build repro/28-pilot-bool-or.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/29-c-keyword-field.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/30-wasm-ld-arg-ignored.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/31-grouped-edit.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] cannot write to read-only slice parameter `b`	[LSR1003] cannot write to read-only slice parameter `b`
+laser build repro/32-cache-exported.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/32-cache-private.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/33-hyphen-file-name.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/34-slice-equality.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser build repro/35-float-literal.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser build repro/36-loan-hint.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/36-named-view.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	accepted
+laser build repro/37-stored-view.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0101] unknown type `Span`	[LSR0101] unknown type `Span`
+laser build repro/38-panic.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `panic_any`	[LSR0102] unknown K function `panic_any`
+laser build repro/39-edit-and-read.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] aliasing conflict on `c`. An edit needs exclusive access across arguments
+laser build repro/40-constructor-order.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0109] expected constructor field `left`	accepted
+laser build repro/40-mixed-indentation.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file
+laser build repro/41-static-lib-ar.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/42-const-call.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type
+laser build repro/42-const-fn.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn
+laser build repro/43-test-json-names.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/44-dynamic-loop.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/46-guarded-product.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/46-product-high.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/47-storage-export.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/48-saved-index.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	Lean certify gate failed on `48-saved-index` (2 residual site(s)): 48-saved-index.write (function 0), declared on K line 1: failed certify bounds_eliminated	Lean certify gate failed on `48-saved-index` (2 residual site(s)): 48-saved-index.write (function 0), declared on K line 1: failed certify bounds_eliminated
+laser build repro/49-full-queue.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/49-key-cache.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/49-nested-search.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/49-prefix-loops.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/49-scan.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/51-project.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/51-project.lsrk: K line 1: expected parameter or edit parameter	repro/51-project.lsrk: K line 1: expected parameter or edit parameter
+laser build repro/51-return-literal.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser build repro/51-return-slice.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser build repro/52-loop-arena.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1005] cannot consume outer moved value inside a loop body	[LSR1005] cannot consume outer moved value inside a loop body
+laser build repro/53-shift-comparison.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`. Write `(x>>2)==y`
+laser build repro/54-divide-assign.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/54-divide-assign.lsrk: K line 3: invalid assignment target	repro/54-divide-assign.lsrk: K line 3: invalid assignment target
+laser build repro/54-multiply-assign.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target
+laser build repro/55-literal-tail.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0107] unsupported call target in K	[LSR0107] unsupported call target in K
+laser build repro/56-negative-cast.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] integer literal -2 does not fit `u32`	[LSR0105] integer literal -2 does not fit `u32`
+laser build repro/56-wide-literal.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] integer literal 18446744073709551615 does not fit `u32`	[LSR0105] integer literal 18446744073709551615 does not fit `u32`
+laser build repro/57-rebind-view.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)	[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)
+laser build repro/58-saturating-cast.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `f64_to_u32_sat`	[LSR0102] unknown K function `f64_to_u32_sat`
+laser build repro/59-row-copy.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/60-wide-product.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0101] unknown type `u128`	[LSR0101] unknown type `u128`
+laser build repro/61-short-slice.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0101] unknown type `u16`	[LSR0101] unknown type `u16`
+laser build repro/62-if-expression.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression
+laser build repro/63-signed-shift.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)	[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)
+laser build repro/64-nested-sum.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] nested outcome has no checked foreign mirror	[LSR0105] nested outcome has no checked foreign mirror
+laser build repro/65-weak-handle.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0101] unknown type `Weak`	[LSR0101] unknown type `Weak`
+laser build repro/66-format-float.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `f64_format`	[LSR0102] unknown K function `f64_format`
+laser build repro/67-header-contract.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0107] contract expression cannot discard a call or checked read	[LSR0107] contract expression cannot discard a call or checked read
+laser build repro/68-shared-counter.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn
+laser build repro/69-element-reference.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`
+laser build repro/70-field-value.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	accepted
+laser build repro/70-indexed-field.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	accepted
+laser build repro/71-edit-field.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR1003] edit argument `n` of `clear` needs a writable variable	accepted
+laser build repro/72-callable-field.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/72-callable-field.lsrk: K line 2: expected one typed field per line	repro/72-callable-field.lsrk: K line 2: expected one typed field per line
+laser build repro/72-seam-looks.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line
+laser build repro/73-length-guard.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	Lean certify gate failed on `73-length-guard` (1 residual site(s)): 73-length-guard.four (function 0), declared on K line 1: failed certify bounds_eliminated	accepted
+laser build repro/74-mask.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	Lean certify gate failed on `74-mask` (1 residual site(s)): 74-mask.read (function 0), declared on K line 1: failed certify bounds_eliminated	Lean certify gate failed on `74-mask` (1 residual site(s)): 74-mask.read (function 0), declared on K line 1: failed certify bounds_eliminated
+laser build repro/75-fixed-prefix.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0107] unknown method `take_mut` for this receiver	[LSR0107] unknown method `take_mut` for this receiver
+laser build repro/76-fail.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment
+laser build repro/77-constructor.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/77-constructor.lsrk: K line 5: close delimiters on the same line	repro/77-constructor.lsrk: K line 5: close delimiters on the same line
+laser build repro/78-root/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	app.lsrk: K line 1: [LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)	app.lsrk: K line 1: [LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)
+laser build repro/79-elif.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment
+laser build repro/80-widen-add.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/81-wide-extent.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] storage index or extent: expected `u32`, found `u64`	[LSR0105] storage index or extent: expected `u32`, found `u64`
+laser build repro/81-wide-index.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0105] storage index or extent: expected `u32`, found `u64`	[LSR0105] storage index or extent: expected `u32`, found `u64`
+laser build repro/82-flag-row/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	ops.lsrk: K line 2: [LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record	ops.lsrk: K line 2: [LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record
+laser build repro/83-edit.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0107] unknown Arena method `as_mut_slice`	[LSR0107] unknown Arena method `as_mut_slice`
+laser build repro/83-read.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0107] unknown Arena method `as_slice`	[LSR0107] unknown Arena method `as_slice`
+laser build repro/84-short-prefix.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0107] unknown method `starts_with` for this receiver	[LSR0107] unknown method `starts_with` for this receiver
+laser build repro/85-alias/app.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
+laser build repro/86-when.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`
+laser build repro/87-late-compress.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `sha256_compress`	[LSR0102] unknown K function `sha256_compress`
+laser build repro/87-late-provider.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `sha256_digest`	[LSR0102] unknown K function `sha256_digest`
+laser build repro/87-late-utf8.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `validate_utf8_range`	[LSR0102] unknown K function `validate_utf8_range`
+laser build repro/88-zero-ties.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/89-test-arm.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/delivery-undefined-call.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	[LSR0102] unknown K function `missing_initializer`	[LSR0102] unknown K function `missing_initializer`
+laser build repro/n17_host_call_asm.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
+laser build repro/trial-host/types.lsrk --lean --release --target=native64 --emit-abi $OUT/abi	accepted	accepted
+laser build repro/04-wasm-stack-frame.lsrk --target=wasm32 --release -o $OUT/a.wasm --lean --wasm-ld-arg --no-stack-first	wasm32 requires --stack-first to protect static data	wasm32 requires --stack-first to protect static data
+laser build repro/25-owner-target.lsrk --owner OwSnapshot --target=native64 --lean --release --emit-abi $OUT --static-lib $OUT/libowner.a	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/n25_owner_record_result.lsrk --owner OrHolder --target=native64 --lean --release --emit-abi $OUT --static-lib $OUT/libowner.a	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/25-owner-input.lsrk --owner Queue --lean --release --emit-abi $OUT/abi	native K build: expected a named .lsrk module and valid identifiers	native K build: expected a scalar or one of this owner's private messages (plain records are result-only)
+laser build repro/25-owner-message.lsrk --owner Queue --lean --release --emit-abi $OUT/abi	native K build: expected a named .lsrk module and valid identifiers	accepted
+laser build repro/25-owner-target.lsrk --owner OwSnapshot --lean --release --emit-abi $OUT/abi	native K build: expected a named .lsrk module and valid identifiers	accepted
+laser build repro/n25_owner_record_result.lsrk --owner OrHolder --lean --release --emit-abi $OUT/abi	native K build: only scalars and private messages may cross a persistent owner boundary	accepted
+laser build examples/owner/app.lsrk --owner Store --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/18-array-owner-field.lsrk --owner AfQueue --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/25-owner-input.lsrk --owner Queue --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	native K build: expected a scalar or one of this owner's private messages (plain records are result-only)
+laser build repro/25-owner-message.lsrk --owner Queue --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/25-owner-target.lsrk --owner OwSnapshot --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/n25_owner_record_result.lsrk --owner OrHolder --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/n25_signed_owner.lsrk --owner Depth --lean --release --target=native64 --emit-abi $OUT/abi	--target requires check, verify, build or native test on a source file	accepted
+laser build examples/owner/app.lsrk --owner Store --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/18-array-owner-field.lsrk --owner AfQueue --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/25-owner-input.lsrk --owner Queue --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	Wasm owner build: expected a scalar or one of this owner's private messages (plain records are result-only)
+laser build repro/25-owner-message.lsrk --owner Queue --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	Wasm owner build: private owner messages require a native issuing session
+laser build repro/25-owner-target.lsrk --owner OwSnapshot --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/n25_owner_record_result.lsrk --owner OrHolder --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/n25_signed_owner.lsrk --owner Depth --lean --release --target=wasm32 -o $OUT/test.wasm	--target requires check, verify, build or native test on a source file	accepted
+laser build repro/04-wasm-stack-frame.lsrk --release --target=wasm32 --wasm-ld-arg=-zstack-size=131072 --wasm-ld-arg=--initial-memory=196608 -o $OUT/test.wasm	accepted	accepted
+laser build repro/30-wasm-ld-arg-ignored.lsrk --release --target=wasm32 --wasm-ld-arg=-zstack-size=131072 --wasm-ld-arg=--initial-memory=196608 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-arena/app.lsrk --target=wasm32 --release -o $OUT/a.wasm --wasm-ld-arg=-zstack-size=1048576	error: Wasm arena loans between modules exclude custom shims and linker arguments	error: Wasm arena loans between modules exclude custom shims and linker arguments
+laser build repro/13-pilot-slice-copy.lsrk --target=wasm32 --release -o $OUT/a.wasm --wasm-ld-arg=-zstack-size=4194304	accepted	accepted
+laser build repro/30-wasm-ld-arg-ignored.lsrk --target=wasm32 --release -o $OUT/a.wasm --wasm-ld-arg=-zstack-size=1048576	accepted	accepted
+laser build repro/30-wasm-ld-arg-ignored.lsrk --target=wasm32 --release -o $OUT/a.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576	accepted	accepted
+laser build repro/30-wasm-ld-arg-ignored.lsrk --target=wasm32 --release -o $OUT/a.wasm --lean --wasm-ld-arg=-zstack-size=1048576 --no-such-flag	unknown or incomplete wasm32 build argument `--no-such-flag`	unknown or incomplete wasm32 build argument `--no-such-flag`
+laser check repro/10-std-import.lsrk --std-dir $STD	repro/10-std-import.lsrk: K line 2: unexpected token in K	repro/10-std-import.lsrk: K line 2: unexpected token in K
+laser test examples/arena/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/choice/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/edits/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/local/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/nested/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/pred/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/sorted/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/table/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/visitor/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test examples/width/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test layout-api/multi3.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/01-needle-forms.lsrk --json	[LSR0102] unknown identifier `nd_no_such_name`	[LSR0102] unknown identifier `nd_no_such_name`
+laser test repro/01-needle-nonliteral.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/02-undefined-call.lsrk --json	[LSR0102] unknown K function `close`	[LSR0102] unknown K function `close`
+laser test repro/03-f32-literal-precision.lsrk --json	accepted (4 passed)	accepted (4 passed)
+laser test repro/04-wasm-stack-frame.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/05-arena-binding.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/05-slice-i64-export.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/05-slice-i64-local.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/06-arena-budget.lsrk --json	{'test': 'test_ab_8', 'path': 'repro/06-arena-budget.lsrk', 'pilot': 'Ok(8)', 'native-o3': 'test_ab_8 0 8', 'native-asan-ubsan': 'test_ab_8 0 8', 'o3_success': True, 'checked_success': True}	{'test': 'test_ab_8', 'path': 'repro/06-arena-budget.lsrk', 'pilot': 'Ok(8)', 'native-o3': 'test_ab_8 0 8', 'native-asan-ubsan': 'test_ab_8 0 8', 'o3_success': True, 'checked_success': True}
+laser test repro/07-duplicate-const.lsrk --json	[LSR0102] duplicate constant `DC_UNIT`	[LSR0102] duplicate constant `DC_UNIT`
+laser test repro/07-duplicate-function.lsrk --json	[LSR0102] duplicate function `dp_pick`	[LSR0102] duplicate function `dp_pick`
+laser test repro/09-arena-wasm32.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/09-pool-wasm32.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/10-arena/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-borrow.lsrk --json	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+laser test repro/10-contour/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-contract/app.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/10-edit/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-flag.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/10-mask/app.lsrk --json	app.lsrk: K line 6: [LSR0102] unknown K function `put`	app.lsrk: K line 6: [LSR0102] unknown K function `put`
+laser test repro/10-modules/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-nested.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/10-record-call/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-records/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-seam-cold.lsrk --json	[LSR0105] unsupported K expression has no executable value	[LSR0105] unsupported K expression has no executable value
+laser test repro/10-std-import-target.lsr --json --std-dir $STD	accepted (1 passed)	accepted (1 passed)
+laser test repro/10-std-import.lsrk --json	repro/10-std-import.lsrk: K line 2: unexpected token in K	repro/10-std-import.lsrk: K line 2: unexpected token in K
+laser test repro/10-type-only.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/11-lean-loop-bound-local.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/11-lean-loop-bound.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/11-lean-loop-count-plus-one.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/11-lean-loop-index-expression.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/12-arena-slice-view.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/12-borrowed-arena.lsrk --json	[LSR1003] as_slice requires a local owner of type Arena[u8]	[LSR1003] as_slice requires a local owner of type Arena[u8]
+laser test repro/13-pilot-fuel.lsrk --json	{'test': 'test_pf_large', 'path': 'repro/13-pilot-fuel.lsrk', 'pilot': 'Err("Trap(FuelExhausted)")', 'native-o3': 'test_pf_large 0 1', 'native-asan-ubsan': 'test_pf_large 0 1', 'o3_success': True, 'checked_success': True}	{'test': 'test_pf_large', 'path': 'repro/13-pilot-fuel.lsrk', 'pilot': 'Err("Trap(FuelExhausted)")', 'native-o3': 'test_pf_large 0 1', 'native-asan-ubsan': 'test_pf_large 0 1', 'o3_success': True, 'checked_success': True}
+laser test repro/13-pilot-slice-copy.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/14-sum-payload.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/14-unsigned-payload.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/14-wide-payload.lsrk --json	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)
+laser test repro/15-binding.lsrk --json	[LSR0105] `print_stop` needs a concrete call with a named K function	[LSR0105] `print_stop` needs a concrete call with a named K function
+laser test repro/15-forward.lsrk --json	[LSR0105] a call binding an operation requires an ordinary unshadowed caller	accepted (1 passed)
+laser test repro/15-function-parameter.lsrk --json	[LSR0105] `cb_apply` needs a concrete call with a named K function	[LSR0105] `cb_apply` needs a concrete call with a named K function
+laser test repro/15-input.lsrk --json	repro/15-input.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	accepted (1 passed)
+laser test repro/15-recur.lsrk --json	[LSR0105] recursive call through `__kfn_5_apply_even`	[LSR0105] recursive call through `__kfn_5_apply_even`
+laser test repro/15-returned.lsrk --json	repro/15-returned.lsrk: K: invalid lowered Beam [LSR0005] expected type; found `fn`	repro/15-returned.lsrk: K: invalid lowered Beam [LSR0005] expected type; found `fn`
+laser test repro/15-save.lsrk --json	[LSR0102] unknown identifier `accept`	[LSR0102] unknown identifier `accept`
+laser test repro/15-seam-query.lsrk --json	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+laser test repro/15-wake.lsrk --json	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+laser test repro/16-generic-record.lsrk --json	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn
+laser test repro/16-seam-receiver.lsrk --json	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn
+laser test repro/16-trait.lsrk --json	repro/16-trait.lsrk: K line 2: expected fn or pub fn	repro/16-trait.lsrk: K line 2: expected fn or pub fn
+laser test repro/17-host-call-extern.lsrk	repro/17-host-call-extern.lsrk: repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/17-seam-brotli.lsrk	repro/17-seam-brotli.lsrk: repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/17-seam-files.lsrk	repro/17-seam-files.lsrk: repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser test repro/18-array-length-limit.lsrk --json	[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576	[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+laser test repro/18-array-of-records.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/18-array-owner-field.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/18-array-record-field.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/18-flag-local.lsrk --json	[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record	[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record
+laser test repro/18-imported-array/app.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/18-local-edit.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/18-nested-local.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/18-record-slice.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/19-u64-multiply-wasm32.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/20-bare-call-statement.lsrk --json	[LSR0105] a call statement must return unit	[LSR0105] a call statement must return unit
+laser test repro/20-unit-call.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/21-integer-match.lsrk --json	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):
+laser test repro/22-nested-field-assignment.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/23-masked-count.lsrk --json	[LSR0105] binary operands have different integer types: `u64` and `u32`	[LSR0105] binary operands have different integer types: `u64` and `u32`
+laser test repro/23-shift-count-expr.lsrk --json	[LSR0105] binary operands have different integer types: `u64` and `u32`	[LSR0105] binary operands have different integer types: `u64` and `u32`
+laser test repro/23-shift-count-type.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/24-cast.lsrk --json	[LSR0102] unknown K function `u32_to_f32`	[LSR0102] unknown K function `u32_to_f32`
+laser test repro/24-fmod-wasm32.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/25-owner-input.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/25-owner-message.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/25-owner-target.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/26-recursion-lean.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/27-atomic.lsrk --json	[LSR0101] unknown type `AtomicU64`	[LSR0101] unknown type `AtomicU64`
+laser test repro/28-pilot-bool-or.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/29-c-keyword-field.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/30-wasm-ld-arg-ignored.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/31-grouped-edit.lsrk --json	[LSR1003] cannot write to read-only slice parameter `b`	[LSR1003] cannot write to read-only slice parameter `b`
+laser test repro/32-cache-exported.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/32-cache-private.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/33-hyphen-file-name.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/34-slice-equality.lsrk --json	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser test repro/35-float-literal.lsrk --json	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser test repro/36-loan-hint.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/36-named-view.lsrk --json	[LSR1003] aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	no zero-arg `test_*` functions found
+laser test repro/37-stored-view.lsrk --json	[LSR0101] unknown type `Span`	[LSR0101] unknown type `Span`
+laser test repro/38-panic.lsrk --json	[LSR0102] unknown K function `panic_any`	[LSR0102] unknown K function `panic_any`
+laser test repro/39-edit-and-read.lsrk --json	[LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] aliasing conflict on `c`. An edit needs exclusive access across arguments
+laser test repro/40-constructor-order.lsrk --json	[LSR0109] expected constructor field `left`	accepted (1 passed)
+laser test repro/40-mixed-indentation.lsrk --json	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file
+laser test repro/41-static-lib-ar.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/42-const-call.lsrk --json	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type
+laser test repro/42-const-fn.lsrk --json	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn
+laser test repro/43-test-json-names.lsrk --json	{'test': 'test_jf_fails', 'path': 'repro/43-test-json-names.lsrk', 'pilot': 'Ok(0)', 'native-o3': 'test_jf_fails 0 0', 'native-asan-ubsan': 'test_jf_fails 0 0', 'o3_success': True, 'checked_success': True}	{'test': 'test_jf_fails', 'path': 'repro/43-test-json-names.lsrk', 'pilot': 'Ok(0)', 'native-o3': 'test_jf_fails 0 0', 'native-asan-ubsan': 'test_jf_fails 0 0', 'o3_success': True, 'checked_success': True}
+laser test repro/44-dynamic-loop.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/46-guarded-product.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/46-product-high.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/47-storage-export.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/48-saved-index.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/49-full-queue.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/49-key-cache.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/49-nested-search.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/49-prefix-loops.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/49-scan.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/51-project.lsrk --json	repro/51-project.lsrk: K line 1: expected parameter or edit parameter	repro/51-project.lsrk: K line 1: expected parameter or edit parameter
+laser test repro/51-return-literal.lsrk --json	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser test repro/51-return-slice.lsrk --json	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser test repro/52-loop-arena.lsrk --json	[LSR1005] cannot consume outer moved value inside a loop body	[LSR1005] cannot consume outer moved value inside a loop body
+laser test repro/53-shift-comparison.lsrk --json	repro/53-shift-comparison.lsrk: K: invalid lowered Beam [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`	repro/53-shift-comparison.lsrk: K: invalid lowered Beam [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`
+laser test repro/54-divide-assign.lsrk --json	repro/54-divide-assign.lsrk: K line 3: invalid assignment target	repro/54-divide-assign.lsrk: K line 3: invalid assignment target
+laser test repro/54-multiply-assign.lsrk --json	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target
+laser test repro/55-literal-tail.lsrk --json	[LSR0107] unsupported call target in K	[LSR0107] unsupported call target in K
+laser test repro/56-negative-cast.lsrk --json	[LSR0105] integer literal -2 does not fit `u32`	[LSR0105] integer literal -2 does not fit `u32`
+laser test repro/56-wide-literal.lsrk --json	[LSR0105] integer literal 18446744073709551615 does not fit `u32`	[LSR0105] integer literal 18446744073709551615 does not fit `u32`
+laser test repro/57-rebind-view.lsrk --json	[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)	[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)
+laser test repro/58-saturating-cast.lsrk --json	[LSR0102] unknown K function `f64_to_u32_sat`	[LSR0102] unknown K function `f64_to_u32_sat`
+laser test repro/59-row-copy.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/60-wide-product.lsrk --json	[LSR0101] unknown type `u128`	[LSR0101] unknown type `u128`
+laser test repro/61-short-slice.lsrk --json	[LSR0101] unknown type `u16`	[LSR0101] unknown type `u16`
+laser test repro/62-if-expression.lsrk --json	repro/62-if-expression.lsrk: K: invalid lowered Beam [LSR0013] `if` is a statement, not an expression	repro/62-if-expression.lsrk: K: invalid lowered Beam [LSR0013] `if` is a statement, not an expression
+laser test repro/63-signed-shift.lsrk --json	[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)	[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)
+laser test repro/64-nested-sum.lsrk --json	[LSR0105] nested outcome has no checked foreign mirror	[LSR0105] nested outcome has no checked foreign mirror
+laser test repro/65-weak-handle.lsrk --json	[LSR0101] unknown type `Weak`	[LSR0101] unknown type `Weak`
+laser test repro/66-format-float.lsrk --json	[LSR0102] unknown K function `f64_format`	[LSR0102] unknown K function `f64_format`
+laser test repro/67-header-contract.lsrk --json	[LSR0107] contract expression cannot discard a call or checked read	[LSR0107] contract expression cannot discard a call or checked read
+laser test repro/68-shared-counter.lsrk --json	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn
+laser test repro/69-element-reference.lsrk --json	repro/69-element-reference.lsrk: K: invalid lowered Beam [LSR0005] expected type; found `&`	repro/69-element-reference.lsrk: K: invalid lowered Beam [LSR0005] expected type; found `&`
+laser test repro/70-field-value.lsrk --json	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	no zero-arg `test_*` functions found
+laser test repro/70-indexed-field.lsrk --json	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	no zero-arg `test_*` functions found
+laser test repro/71-edit-field.lsrk --json	[LSR1003] edit argument `n` of `clear` needs a writable variable	no zero-arg `test_*` functions found
+laser test repro/72-callable-field.lsrk --json	repro/72-callable-field.lsrk: K line 2: expected one typed field per line	repro/72-callable-field.lsrk: K line 2: expected one typed field per line
+laser test repro/72-seam-looks.lsrk --json	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line
+laser test repro/73-length-guard.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/74-mask.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/75-fixed-prefix.lsrk --json	[LSR0107] unknown method `take_mut` for this receiver	[LSR0107] unknown method `take_mut` for this receiver
+laser test repro/76-fail.lsrk --json	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment
+laser test repro/77-constructor.lsrk --json	repro/77-constructor.lsrk: K line 5: close delimiters on the same line	repro/77-constructor.lsrk: K line 5: close delimiters on the same line
+laser test repro/78-root/app.lsrk --json	app.lsrk: K line 1: [LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)	app.lsrk: K line 1: [LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)
+laser test repro/78-root/provider.lsrk --json	accepted (1 passed)	accepted (1 passed)
+laser test repro/79-elif.lsrk --json	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment
+laser test repro/80-widen-add.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/81-wide-extent.lsrk --json	[LSR0105] storage index or extent: expected `u32`, found `u64`	[LSR0105] storage index or extent: expected `u32`, found `u64`
+laser test repro/81-wide-index.lsrk --json	[LSR0105] storage index or extent: expected `u32`, found `u64`	[LSR0105] storage index or extent: expected `u32`, found `u64`
+laser test repro/82-flag-row/app.lsrk --json	ops.lsrk: K line 2: [LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record	ops.lsrk: K line 2: [LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record
+laser test repro/83-edit.lsrk --json	[LSR0107] unknown Arena method `as_mut_slice`	[LSR0107] unknown Arena method `as_mut_slice`
+laser test repro/83-read.lsrk --json	[LSR0107] unknown Arena method `as_slice`	[LSR0107] unknown Arena method `as_slice`
+laser test repro/84-short-prefix.lsrk --json	[LSR0107] unknown method `starts_with` for this receiver	[LSR0107] unknown method `starts_with` for this receiver
+laser test repro/85-alias/app.lsrk --json	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
+laser test repro/86-when.lsrk --json	repro/86-when.lsrk: K: invalid lowered Beam [LSR0013] expected expression; found `}`	repro/86-when.lsrk: K: invalid lowered Beam [LSR0013] expected expression; found `}`
+laser test repro/87-late-compress.lsrk --json	[LSR0102] unknown K function `sha256_compress`	[LSR0102] unknown K function `sha256_compress`
+laser test repro/87-late-provider.lsrk --json	[LSR0102] unknown K function `sha256_digest`	[LSR0102] unknown K function `sha256_digest`
+laser test repro/87-late-utf8.lsrk --json	[LSR0102] unknown K function `validate_utf8_range`	[LSR0102] unknown K function `validate_utf8_range`
+laser test repro/88-zero-ties.lsrk --json	accepted (4 passed)	accepted (4 passed)
+laser test repro/89-test-arm.lsrk --json	accepted (3 passed)	accepted (3 passed)
+laser test repro/delivery-undefined-call.lsrk --json	[LSR0102] unknown K function `missing_initializer`	[LSR0102] unknown K function `missing_initializer`
+laser test repro/n17_host_call_asm.lsrk --json	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
+laser test repro/n25_owner_record_result.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/n25_signed_owner.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/trial-host/color.lsrk	repro/trial-host/color.lsrk: repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	repro/trial-host/color.lsrk: repro/trial-host/color.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/trial-host/graph.lsrk	repro/trial-host/graph.lsrk: repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	repro/trial-host/graph.lsrk: repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn
+laser test repro/trial-host/row.lsrk	repro/trial-host/row.lsrk: repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	repro/trial-host/row.lsrk: repro/trial-host/row.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/trial-host/scalar.lsrk	repro/trial-host/scalar.lsrk: repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	repro/trial-host/scalar.lsrk: repro/trial-host/scalar.lsrk: K line 2: host operations need standalone check or build --host
+laser test repro/trial-host/types.lsrk --json	no zero-arg `test_*` functions found	no zero-arg `test_*` functions found
+laser test repro/trial-host/web.lsrk	repro/trial-host/web.lsrk: repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	repro/trial-host/web.lsrk: repro/trial-host/web.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/17-host-call-extern.lsrk	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/17-seam-brotli.lsrk	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/17-seam-files.lsrk	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser verify repro/trial-host/color.lsrk	repro/trial-host/color.lsrk: K line 2: expected fn or pub fn	repro/trial-host/color.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/trial-host/graph.lsrk	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn	repro/trial-host/graph.lsrk: K line 2: expected fn or pub fn
+laser verify repro/trial-host/row.lsrk	repro/trial-host/row.lsrk: K line 2: expected fn or pub fn	repro/trial-host/row.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/trial-host/scalar.lsrk	repro/trial-host/scalar.lsrk: K line 2: expected fn or pub fn	repro/trial-host/scalar.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/trial-host/web.lsrk	repro/trial-host/web.lsrk: K line 2: expected fn or pub fn	repro/trial-host/web.lsrk: K line 2: host operations need standalone check or build --host
+laser verify repro/11-lean-loop-bound-local.lsrk --lean --json	accepted (7/7 Lean)	accepted (7/7 Lean)
+laser verify repro/11-lean-loop-bound.lsrk --lean --json	accepted (7/7 Lean)	accepted (7/7 Lean)
+laser verify repro/11-lean-loop-count-plus-one.lsrk --lean --json	accepted (1/4 Lean)	accepted (1/4 Lean)
+laser verify repro/11-lean-loop-index-expression.lsrk --lean --json	accepted (3/3 Lean)	accepted (3/3 Lean)
+laser verify repro/26-recursion-lean.lsrk --lean --json	26-recursion-lean.function 0 failed Lean cutpoint check	26-recursion-lean.function 0 failed Lean cutpoint check
+laser verify repro/36-named-view.lsrk --lean --json	[LSR1003] aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	accepted (0/2 Lean)
+laser verify repro/40-constructor-order.lsrk --lean --json	[LSR0109] expected constructor field `left`	accepted (0/0 Lean)
+laser verify repro/48-saved-index.lsrk --lean --json	48-saved-index.write failed certify bounds_eliminated	48-saved-index.write failed certify bounds_eliminated
+laser verify repro/49-full-queue.lsrk --lean --json	accepted (33/34 Lean)	accepted (33/34 Lean)
+laser verify repro/49-key-cache.lsrk --lean --json	accepted (8/25 Lean)	accepted (8/25 Lean)
+laser verify repro/49-nested-search.lsrk --lean --json	accepted (1/3 Lean)	accepted (1/3 Lean)
+laser verify repro/49-prefix-loops.lsrk --lean --json	accepted (7/7 Lean)	accepted (7/7 Lean)
+laser verify repro/49-scan.lsrk --lean --json	accepted (2/3 Lean)	accepted (2/3 Lean)
+laser verify repro/70-field-value.lsrk --lean --json	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	accepted (1/3 Lean)
+laser verify repro/70-indexed-field.lsrk --lean --json	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	accepted (1/2 Lean)
+laser verify repro/71-edit-field.lsrk --lean --json	[LSR1003] edit argument `n` of `clear` needs a writable variable	accepted (1/1 Lean)
+laser verify repro/73-length-guard.lsrk --lean --json	73-length-guard.four failed certify bounds_eliminated	accepted (1/1 Lean)
+laser verify repro/74-mask.lsrk --lean --json	74-mask.read failed certify bounds_eliminated	74-mask.read failed certify bounds_eliminated
+laser verify repro/80-widen-add.lsrk --lean --json	accepted (1/1 Lean)	accepted (1/1 Lean)
+prlimit --as=536870912 -- laser --version	accepted	accepted
+laser build examples/adapter/probe.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/arena/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/choice/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/edits/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/local/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/nested/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/pred/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/rows/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/sorted/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/table/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/visitor/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build examples/width/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build layout-api/multi3.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/01-needle-forms.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown identifier `nd_no_such_name`	[LSR0102] unknown identifier `nd_no_such_name`
+laser build repro/01-needle-nonliteral.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/02-undefined-call.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `close`	[LSR0102] unknown K function `close`
+laser build repro/03-f32-literal-precision.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/04-wasm-stack-frame.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	wasm32 clang failed (exit status: 1): <stdin>:1474:10: error: stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe' [-Werror,-Wframe-larger-than]	wasm32 clang failed (exit status: 1): <stdin>:1474:10: error: stack frame size (65552) exceeds limit (65536) in 'laser_sf_probe' [-Werror,-Wframe-larger-than]
+laser build repro/05-arena-binding.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	error: 05-arena-binding.ab_refresh: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.	error: 05-arena-binding.ab_refresh: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+laser build repro/05-slice-i64-export.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/05-slice-i64-local.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/06-arena-budget.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/07-duplicate-const.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] duplicate constant `DC_UNIT`	[LSR0102] duplicate constant `DC_UNIT`
+laser build repro/07-duplicate-function.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] duplicate function `dp_pick`	[LSR0102] duplicate function `dp_pick`
+laser build repro/09-arena-wasm32.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/09-pool-wasm32.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-arena/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-borrow.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record	repro/10-borrow.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+laser build repro/10-contour/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-contract/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-edit/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-flag.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-mask/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	app.lsrk: K line 6: [LSR0102] unknown K function `put`	app.lsrk: K line 6: [LSR0102] unknown K function `put`
+laser build repro/10-modules/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-nested.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-record-call/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-records/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-seam-cold.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] unsupported K expression has no executable value	[LSR0105] unsupported K expression has no executable value
+laser build repro/10-std-import-target.lsr --lean --std-dir $STD --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/10-std-import.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/10-std-import.lsrk: K line 2: unexpected token in K	repro/10-std-import.lsrk: K line 2: unexpected token in K
+laser build repro/10-type-only.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/11-lean-loop-bound-local.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/11-lean-loop-bound.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/11-lean-loop-count-plus-one.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/11-lean-loop-index-expression.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/12-arena-slice-view.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/12-borrowed-arena.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] as_slice requires a local owner of type Arena[u8]	[LSR1003] as_slice requires a local owner of type Arena[u8]
+laser build repro/13-pilot-fuel.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/13-pilot-slice-copy.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	wasm32 clang failed (exit status: 1): <stdin>:1483:10: error: stack frame size (2097152) exceeds limit (65536) in 'laser_test_pc_probe' [-Werror,-Wframe-larger-than]	wasm32 clang failed (exit status: 1): <stdin>:1483:10: error: stack frame size (2097152) exceeds limit (65536) in 'laser_test_pc_probe' [-Werror,-Wframe-larger-than]
+laser build repro/14-sum-payload.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/14-unsigned-payload.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/14-wide-payload.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)	repro/14-wide-payload.lsrk: K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)
+laser build repro/15-binding.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] `print_stop` needs a concrete call with a named K function	[LSR0105] `print_stop` needs a concrete call with a named K function
+laser build repro/15-forward.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] a call binding an operation requires an ordinary unshadowed caller	accepted
+laser build repro/15-function-parameter.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] `cb_apply` needs a concrete call with a named K function	[LSR0105] `cb_apply` needs a concrete call with a named K function
+laser build repro/15-input.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/15-input.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs	accepted
+laser build repro/15-recur.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] recursive call through `__kfn_5_apply_even`	[LSR0105] recursive call through `__kfn_5_apply_even`
+laser build repro/15-returned.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`	repro/15-returned.lsrk: K line 1: [LSR0005] expected type; found `fn`
+laser build repro/15-save.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown identifier `accept`	[LSR0102] unknown identifier `accept`
+laser build repro/15-seam-query.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+laser build repro/15-wake.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target	[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+laser build repro/16-generic-record.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn	repro/16-generic-record.lsrk: K line 2: expected fn or pub fn
+laser build repro/16-seam-receiver.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn	repro/16-seam-receiver.lsrk: K line 1: expected fn or pub fn
+laser build repro/16-trait.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/16-trait.lsrk: K line 2: expected fn or pub fn	repro/16-trait.lsrk: K line 2: expected fn or pub fn
+laser build repro/17-host-call-extern.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/17-host-call-extern.lsrk: K line 2: expected fn or pub fn	repro/17-host-call-extern.lsrk: K line 2: host operations need standalone check or build --host
+laser build repro/17-seam-brotli.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/17-seam-brotli.lsrk: K line 2: expected fn or pub fn	repro/17-seam-brotli.lsrk: K line 2: host operations need standalone check or build --host
+laser build repro/17-seam-files.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/17-seam-files.lsrk: K line 1: expected fn or pub fn	repro/17-seam-files.lsrk: K line 1: host operations need standalone check or build --host
+laser build repro/18-array-length-limit.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576	[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
+laser build repro/18-array-of-records.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/18-array-record-field.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/18-flag-local.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record	[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record
+laser build repro/18-imported-array/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/18-local-edit.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/18-nested-local.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/18-record-slice.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/19-u64-multiply-wasm32.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/20-bare-call-statement.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] a call statement must return unit	[LSR0105] a call statement must return unit
+laser build repro/20-unit-call.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/21-integer-match.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):	repro/21-integer-match.lsrk: K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):
+laser build repro/22-nested-field-assignment.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/23-masked-count.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] binary operands have different integer types: `u64` and `u32`	[LSR0105] binary operands have different integer types: `u64` and `u32`
+laser build repro/23-shift-count-expr.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] binary operands have different integer types: `u64` and `u32`	[LSR0105] binary operands have different integer types: `u64` and `u32`
+laser build repro/23-shift-count-type.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/24-cast.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `u32_to_f32`	[LSR0102] unknown K function `u32_to_f32`
+laser build repro/24-fmod-wasm32.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/26-recursion-lean.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)	error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)
+laser build repro/27-atomic.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0101] unknown type `AtomicU64`	[LSR0101] unknown type `AtomicU64`
+laser build repro/28-pilot-bool-or.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/29-c-keyword-field.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/30-wasm-ld-arg-ignored.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/31-grouped-edit.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] cannot write to read-only slice parameter `b`	[LSR1003] cannot write to read-only slice parameter `b`
+laser build repro/32-cache-exported.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/32-cache-private.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/33-hyphen-file-name.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/34-slice-equality.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`	[LSR0105] operator Eq cannot combine `Slice[u8]` and `Slice[u8]`
+laser build repro/35-float-literal.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements	repro/35-float-literal.lsrk: K line 3: a number cannot touch a name. Write a decimal point before an exponent (for example 1.0e-9), or separate the statements
+laser build repro/36-loan-hint.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/36-named-view.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] aliasing conflict on `buf`: cannot acquire Exclusive access while Shared lock (from 50..64) is active (Law 1)	accepted
+laser build repro/37-stored-view.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0101] unknown type `Span`	[LSR0101] unknown type `Span`
+laser build repro/38-panic.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `panic_any`	[LSR0102] unknown K function `panic_any`
+laser build repro/39-edit-and-read.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] aliasing conflict on `c`: cannot acquire Shared access while Exclusive lock (from 176..209) is active (Law 1)	[LSR1003] aliasing conflict on `c`. An edit needs exclusive access across arguments
+laser build repro/40-constructor-order.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0109] expected constructor field `left`	accepted
+laser build repro/40-mixed-indentation.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file	repro/40-mixed-indentation.lsrk: K line 5: mixed indentation. Use one tab or two spaces per level throughout the file
+laser build repro/41-static-lib-ar.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/42-const-call.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type	[LSR0114] invalid constant CC_SIZE. expression does not match the declared constant type
+laser build repro/42-const-fn.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn	repro/42-const-fn.lsrk: K line 2: expected fn or pub fn
+laser build repro/43-test-json-names.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/44-dynamic-loop.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/46-guarded-product.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/46-product-high.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/47-storage-export.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/48-saved-index.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	error: wasm32 Lean certify gate failed (11/13 sites Lean-certified)	error: wasm32 Lean certify gate failed (11/13 sites Lean-certified)
+laser build repro/49-full-queue.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/49-key-cache.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/49-nested-search.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/49-prefix-loops.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/49-scan.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/51-project.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/51-project.lsrk: K line 1: expected parameter or edit parameter	repro/51-project.lsrk: K line 1: expected parameter or edit parameter
+laser build repro/51-return-literal.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser build repro/51-return-slice.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)	[LSR1002] function `get` returns a second-class view without exactly one `project` root parameter (found 0; Law 1a)
+laser build repro/52-loop-arena.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1005] cannot consume outer moved value inside a loop body	[LSR1005] cannot consume outer moved value inside a loop body
+laser build repro/53-shift-comparison.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`	repro/53-shift-comparison.lsrk: K line 2: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`. Write `(x>>2)==y`
+laser build repro/54-divide-assign.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/54-divide-assign.lsrk: K line 3: invalid assignment target	repro/54-divide-assign.lsrk: K line 3: invalid assignment target
+laser build repro/54-multiply-assign.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target	repro/54-multiply-assign.lsrk: K line 3: invalid assignment target
+laser build repro/55-literal-tail.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0107] unsupported call target in K	[LSR0107] unsupported call target in K
+laser build repro/56-negative-cast.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] integer literal -2 does not fit `u32`	[LSR0105] integer literal -2 does not fit `u32`
+laser build repro/56-wide-literal.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] integer literal 18446744073709551615 does not fit `u32`	[LSR0105] integer literal 18446744073709551615 does not fit `u32`
+laser build repro/57-rebind-view.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)	[LSR1013] derived slice/view `text` must be a non-rebindable `let` binding (not `var`)
+laser build repro/58-saturating-cast.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `f64_to_u32_sat`	[LSR0102] unknown K function `f64_to_u32_sat`
+laser build repro/59-row-copy.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/60-wide-product.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0101] unknown type `u128`	[LSR0101] unknown type `u128`
+laser build repro/61-short-slice.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0101] unknown type `u16`	[LSR0101] unknown type `u16`
+laser build repro/62-if-expression.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression	repro/62-if-expression.lsrk: K line 2: [LSR0013] `if` is a statement, not an expression
+laser build repro/63-signed-shift.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)	[LSR0117] `>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)
+laser build repro/64-nested-sum.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] nested outcome has no checked foreign mirror	[LSR0105] nested outcome has no checked foreign mirror
+laser build repro/65-weak-handle.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0101] unknown type `Weak`	[LSR0101] unknown type `Weak`
+laser build repro/66-format-float.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `f64_format`	[LSR0102] unknown K function `f64_format`
+laser build repro/67-header-contract.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0107] contract expression cannot discard a call or checked read	[LSR0107] contract expression cannot discard a call or checked read
+laser build repro/68-shared-counter.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn	repro/68-shared-counter.lsrk: K line 1: expected fn or pub fn
+laser build repro/69-element-reference.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`	repro/69-element-reference.lsrk: K line 1: [LSR0005] expected type; found `&`
+laser build repro/70-field-value.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/70-field-value.lsrk: K line 7: use a simple index and bind the new field value before assignment	accepted
+laser build repro/70-indexed-field.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/70-indexed-field.lsrk: K line 6: invalid assignment target	accepted
+laser build repro/71-edit-field.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR1003] edit argument `n` of `clear` needs a writable variable	accepted
+laser build repro/72-callable-field.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/72-callable-field.lsrk: K line 2: expected one typed field per line	repro/72-callable-field.lsrk: K line 2: expected one typed field per line
+laser build repro/72-seam-looks.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line	repro/72-seam-looks.lsrk: K line 3: expected one typed field per line
+laser build repro/73-length-guard.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	error: wasm32 Lean certify gate failed (0/1 sites Lean-certified)	accepted
+laser build repro/74-mask.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	error: wasm32 Lean certify gate failed (0/1 sites Lean-certified)	error: wasm32 Lean certify gate failed (0/1 sites Lean-certified)
+laser build repro/75-fixed-prefix.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0107] unknown method `take_mut` for this receiver	[LSR0107] unknown method `take_mut` for this receiver
+laser build repro/76-fail.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment	repro/76-fail.lsrk: K line 2: use an explicit return, binding or assignment
+laser build repro/77-constructor.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/77-constructor.lsrk: K line 5: close delimiters on the same line	repro/77-constructor.lsrk: K line 5: close delimiters on the same line
+laser build repro/78-root/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	app.lsrk: K line 1: [LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)	app.lsrk: K line 1: [LSR0202] unused import `test_one` from module `provider` (Go/Roc hygiene rule)
+laser build repro/79-elif.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment	repro/79-elif.lsrk: K line 3: use an explicit return, binding or assignment
+laser build repro/80-widen-add.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/81-wide-extent.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] storage index or extent: expected `u32`, found `u64`	[LSR0105] storage index or extent: expected `u32`, found `u64`
+laser build repro/81-wide-index.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0105] storage index or extent: expected `u32`, found `u64`	[LSR0105] storage index or extent: expected `u32`, found `u64`
+laser build repro/82-flag-row/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	ops.lsrk: K line 2: [LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record	ops.lsrk: K line 2: [LSR1003] Slice[gp_Contour]: gp_Contour.closed needs a fixed-width numeric type or ordinary numeric record
+laser build repro/83-edit.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0107] unknown Arena method `as_mut_slice`	[LSR0107] unknown Arena method `as_mut_slice`
+laser build repro/83-read.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0107] unknown Arena method `as_slice`	[LSR0107] unknown Arena method `as_slice`
+laser build repro/84-short-prefix.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0107] unknown method `starts_with` for this receiver	[LSR0107] unknown method `starts_with` for this receiver
+laser build repro/85-alias/app.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`	repro/85-alias/app.lsrk: K line 2: invalid or duplicate imported name `press_targets`
+laser build repro/86-when.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`	repro/86-when.lsrk: K line 2: [LSR0013] expected expression; found `}`
+laser build repro/87-late-compress.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `sha256_compress`	[LSR0102] unknown K function `sha256_compress`
+laser build repro/87-late-provider.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `sha256_digest`	[LSR0102] unknown K function `sha256_digest`
+laser build repro/87-late-utf8.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `validate_utf8_range`	[LSR0102] unknown K function `validate_utf8_range`
+laser build repro/88-zero-ties.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/89-test-arm.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted
+laser build repro/delivery-undefined-call.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	[LSR0102] unknown K function `missing_initializer`	[LSR0102] unknown K function `missing_initializer`
+laser build repro/n17_host_call_asm.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80	repro/n17_host_call_asm.lsrk: K line 3: expected a named register or shift below 64, got #0x80
+laser build repro/trial-host/types.lsrk --lean --release --target=wasm32 -o $OUT/test.wasm	accepted	accepted

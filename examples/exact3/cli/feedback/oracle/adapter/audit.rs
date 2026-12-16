@@ -58,9 +58,9 @@ pub fn audit_tape(
 }
 pub fn evaluate_session_audit(project_dir: &Path, meta: &SessionMeta) -> AuditEvaluation {
     let dir = session_dir(project_dir, &meta.session_id);
-    let lines = read_jsonl::<CliTelemetryLine>(&dir.join("telemetry.jsonl"));
-    let notes = read_jsonl::<FeedbackNote>(&dir.join("notes.jsonl"));
-    let acks = read_jsonl::<ReceiptAck>(&dir.join("acks.jsonl"));
+    let lines = read_jsonl::<CliTelemetryLine>(&dir.join(store_name(8)));
+    let notes = read_jsonl::<FeedbackNote>(&dir.join(store_name(9)));
+    let acks = read_jsonl::<ReceiptAck>(&dir.join(store_name(10)));
     let changed = local_git_changed_file_count(project_dir, meta.base_git_head.as_deref());
     summarize(meta, lines, notes, acks, changed)
 }

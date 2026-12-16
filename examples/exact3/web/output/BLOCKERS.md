@@ -33,8 +33,12 @@
   a change at the Rust style guard. An independent emitted-style assertion
   now uses the guard alongside the actual K rendering path. The rebuilt
   lint and 11 focused web tests all pass together.
-- Both Cargo packages exit 101. The current web run has 46 failures.
-  All 46 also failed on stock, with matching normalized output for 45.
+- Both Cargo packages exit 101. In the 3214567e check from a clean clone,
+  web has 50 failures and routes has 6. The check reruns each one on
+  unmodified Rust on the same machine, and all 56 fail there too, by
+  exact name (oracle/gate.py). Four of the web failures need an esbuild
+  install this machine lacks. In the earlier archived comparison all 46
+  failed on stock, with matching normalized output for 45.
   For seeded_text_geometry the archived stock Bun hook timed out at
   60 seconds. This mixed run reached the std_site loopback bind at
   browser_fixture.rs line 288 and received PermissionDenied. The six
@@ -93,6 +97,23 @@
   Moving the unmodified adapter-only vendor trees under oracle/adapter
   separated that search from the public web imports. A five-group join
   now passes. No new shared record or language request.
+- A script of 4 GiB or more cannot cross as one `Slice[u8]`, whose length is
+  a `u32`, and its word rows can exceed what one K arena indexes. K could not
+  own those rows, so `local_parts.lsrk` (297 lines) is a resumable lexer and
+  scope walk. It keeps 20 words of state, takes 16-byte or larger loans and
+  asks for rows by index, which the host lends zero-filled. It repeats the
+  whole tokenizer of `local_delivery.lsrk` as a state machine, and the sweep
+  needed separate vectors for each copy. The K I wrote:
+
+      pub fn web_local_delivery_part(s: Slice[u8], last: bool, edit st: Slice[u64], edit row: Slice[u64], edit dst: Slice[u8]) -> i64
+
+  The K I wished for: `pub fn web_local_delivery_check(script: Slice64[u8], ...)`
+  with an `Arena` indexed by `u64`, so one body serves every size.
+- A Rust bounds panic has no K counterpart that a host can observe and
+  repeat with the same text. K returns -3 minus the word count, and the
+  adapter raises `index out of bounds: the len is N but the index is N`
+  after the call returns. I wished for a K `panic` with a message that the
+  ABI turns into a host panic.
 
 ## Update 6 cases
 

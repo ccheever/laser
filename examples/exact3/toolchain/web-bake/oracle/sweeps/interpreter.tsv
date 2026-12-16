@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-interpreter.lsrk	37	1	or	and	refused	13	if ctx.len<2 or index.len<wb_words(s.len) or index.len<WB_HDR: return 99
-interpreter.lsrk	46	1	opened!=0	false	refused	17	if opened!=0: return opened
-interpreter.lsrk	95	1	==	!=	refused	32	if mode==1: return 3
-interpreter.lsrk	112	1	not	(removed)	refused	24	if expected.len!=got.len or not expected.eq_at(0,got): return 18
-interpreter.lsrk	112	1	or	and	refused	13	if expected.len!=got.len or not expected.eq_at(0,got): return 18
-interpreter.lsrk	112	1	expected.len!=got.len or not expected.eq_at(0,got)	true	refused	18	if expected.len!=got.len or not expected.eq_at(0,got): return 18
-interpreter.lsrk	117	1	index.len<WB_HDR or index[1]>1024	false	refused	25	if index.len<WB_HDR or index[1]>1024: return 0
-interpreter.lsrk	117	1	>	>=	refused	13	if index.len<WB_HDR or index[1]>1024: return 0
+interpreter.lsrk	6	1	<	<=	refused	27	if ctx.len<2: return 99
+interpreter.lsrk	13	1	!=	==	refused	40	if err.tag!=PLAN_OK:
+interpreter.lsrk	18	1	!=	==	refused	39	if plan_value_tag(root)!=7: return 11
+interpreter.lsrk	53	1	idx[p+1]!=nr	true	refused	38	if idx[p+1]!=nr: return WX_RESULT_LEN
+interpreter.lsrk	63	1	not	(removed)	refused	22	if n>=2 and not vals.push(b&0xffffffff): return WT_STACK
+interpreter.lsrk	94	1	failed!=0	true	refused	34	if failed!=0: return wb_failed(edit ctx:, st: state, kind: failed)
+interpreter.lsrk	120	1	size>reply.len	false	SURVIVED	516	if size>reply.len: return 99
+interpreter.lsrk	153	1	==	!=	refused	355	if completed==0:

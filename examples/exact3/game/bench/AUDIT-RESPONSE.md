@@ -1,6 +1,11 @@
 # Bench audit response
 
-Both reviews verified the claimed files. The public timer takes
+The audit at aa4e82d684 verified lib.rs at rung 2. The checked multiply
+and changed first size fail existing tests. No implementation change was
+needed. The check retains the historical sweep pins and now verifies
+the recorded input hashes before counting targeted faults.
+
+Both earlier reviews verified the claimed files. The public timer takes
 nonnegative durations. The direct K slice helper can also receive
 negative zero, which exposed a signed-zero discrepancy in E5.
 

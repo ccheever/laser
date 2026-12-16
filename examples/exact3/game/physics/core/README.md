@@ -6,7 +6,7 @@ actually run. Rust remains responsible for every pending operation. A rung on a 
 
 Eight source files have complete K ownership. The remaining fourteen have
 integrated operations and Rust dependencies.
-Of 65 test files, 36 have per-case replay evidence. Three default tier
+Of 65 test files, 38 have per-case replay evidence. Three default tier
 tests and three normally ignored kept-scene tests fail identically
 on the original and adapted builds. [Research](research.md) gives the
 counts and assertion differences.
@@ -101,8 +101,10 @@ Cargo target and Laser cache directories.
   and [extra fixtures](oracle/fixtures.json). These groups overlap the
   default gate. Do not add their counts.
 
-The extended mode returns Cargo's nonzero status on a reference failure
-even when the adapter reproduces it exactly. See
+Extended mode compares the exact test names, outcomes, exit codes and
+failure text with stock. It also checks the six known failures by name,
+so an extra failure on both sides, a missing failure or a build error fails
+the comparison. The raw Cargo failures remain in the receipts. See
 [paired results](oracle/extended.json). The ordinary gate also compares
 the outcomes of both durable-save targets against stock, preserving
 their failed assertions in [evidence](evidence.json). No credential,
@@ -110,8 +112,38 @@ network request or external runtime package is needed. The default
 command produces scratch evidence for its own checks. Extended
 mode is needed to reproduce the full downstream coverage.
 
+The [shared sweep grid](oracle/grid.py) runs all 21 tests of
+sweep_families.rs in both tiers. The ignored generators and tier wrappers
+run in batches of 16 with every seed named by the pinned families.csv.
+The capture observer runs at both the ordinary tick and 64 subdivisions.
+The check compares each authored geometry file and binary flight with
+stock, then discards the temporary pair. The per-family digests, counts,
+commands and calls are under grid in [observed.json](oracle/observed.json).
+
+The same harness runs the six tests of contact_product.rs, including
+the two cross fixtures. Each tier exercises 47,215 seeds. Every batch
+must run K and match the stock assertions and product-law messages.
+For each family, up to 64 evenly spaced seeds also compare full binary
+flight and geometry files, plus prescribed paths where emitted. The
+sample includes both endpoints. Exact indices and digests are under
+products in [observed.json](oracle/observed.json).
+
+The paired joint probe compares 100,000 histories of ten proposed
+changes. It records each accepted or refused callback, then the final
+typed list. [The observer](oracle/observed.py) compares the two byte
+streams before retaining their size and digest. Marked changes use a
+K-managed sorted index. Its scratch buffer needs one u32 per initial
+joint and per requested change. Rust holds the payloads, calls the
+user-supplied closure and publishes the requested Vec edits.
+
+The path comparison supplies private placement and support samples to
+the Rust expressions and K. It exercises one million stage, bounds, pair
+and attachment inputs. Each binary32 and binary64 field sees signed
+zero, infinities, NaN and subnormals. Comparisons require identical bits
+except for NaN payloads, where both sides must produce NaN.
+
 The `modules` file lists the full K input, including the dependencies
-of optional vendor code. The manifest join resolves the decimal import
+of optional vendor code. The manifest join sets the shader tie policy per target and resolves the decimal import
 against the preceding fields file. Three direct tests of the join run
 on the native arms and Wasm. For the smaller runtime source use
 `python3 oracle/join.py` from this directory. The build takes the
@@ -136,8 +168,7 @@ IEEE signed-zero extrema. x86-64 and wasm32 choose the second
 operand on ties. The [Wasm comparison](oracle/target.mjs) runs 24
 inputs through the real K and stock Rust exports, checking the Rust
 answers against [committed bit patterns](oracle/target-vectors.json).
-The
-[edge comparisons](oracle/edges.rs) exercise 28,561 quaternion inputs,
+The [edge comparisons](oracle/edges.rs) exercise 28,561 quaternion inputs,
 a million requests and 20,000
 batch sequences, including reuse and duplicate indices. The
 [audit regressions](oracle/audit-regressions.tsv) replay specific edits in
@@ -146,10 +177,10 @@ addition to the sampled faults.
 The gate uses `kmutate` on PATH for changed modules, with up to 40
 faults per local module and seed 1. It keeps the recorded compiler
 pin and result for an unchanged module. The [input digest](oracle/audit_inputs.py)
-covers its source, replay driver, selected K tests and vector calls.
-A missing receipt or changed input causes a new sweep. To reproduce
-all sweeps independently, omit `oracle/audit.json` from an isolated
-copy before running the gate. Each copy joins the K sources and runs
+covers the active compiler pin, source, all vendors, scripts and the exact
+reachable K replay programs, including the selected tests and vectors.
+A missing receipt or changed input causes a new sweep. The fast stage uses `laser run` and the slower stage tests survivors.
+Each copy joins the K sources and runs
 the relevant committed vectors and private tests. Unexplained
 survivors fail the check. [Equivalences](mutation-survivors.tsv)
 identify the exact file, line and substitution. [The audit](oracle/audit.json)
@@ -171,8 +202,12 @@ to be reached. For the five multiplexed exports it also requires every
 opcode or layout ID from a dedicated group of public Rust calls. It then
 replays one test per observed entry and operation, returning
 an error before the K call. The replay must log that exact bypass and
-fail. Six further probes flip a sign bit after a successful K call and
-require a public assertion to fail. The ordinary build has no bypass hooks. The two private terminal
+fail. The [return probes](oracle/controls.py) also alter one successful
+result for each of the 296 entries. Each dispatch operation must fail
+its public test. Other calls must cause a test failure or a reproducible
+change in later K inputs. The report distinguishes these outcomes.
+A seeded Rust replacement of `lanes::low` must fail this gate. The
+ordinary build has no bypass hooks. The two private terminal
 clock calls have separate probe coverage. Only the filter constant and
 static registration declarations are generated ahead of time.
 
@@ -214,14 +249,20 @@ packed buffer must fit separately. The host cannot project every native
 the same restriction. Recording many distinct stages also incurs quadratic
 insertion time in the flat sorted directory. These four rows remain
 partial at rung 3 for the operations in [the ledger](coverage.csv).
+The direct records for Owed and impacts also need to fit a u32 byte
+window. A larger suffix after a short record does not enter the ABI.
+The profile comparison tests invalid indices, time and work overflow and
+the state after a caught panic in four builds. Both Cargo profiles of
+the game workspace enable overflow checks. A custom wrapping build
+also needs `--cfg pc_wrapping` when using `-Coverflow-checks=no`.
 See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
 
 ## Scaffolding
 
-The 3,548 implementation lines exclude vendor files and scaffolding.
+The 3,691 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
-programs use 1,947 lines. The adapter uses 599 Rust and 996 Python
-lines. Build, traversal and evidence scripts add 1,228 Python lines.
-The checks use 1,552 K lines including shape fixtures, 56 lines of
+programs use 2,298 lines. The adapter uses 609 Rust and 1,084 Python
+lines. Build, traversal and evidence scripts add 1,722 Python lines.
+The checks use 1,684 K lines including shape fixtures, 56 lines of
 JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

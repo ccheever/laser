@@ -10,3 +10,7 @@ pagetext	paged_value	tokens[first]=257	tokens[first]=256
 slotdata	slot_payload	bytes[at+i]=value[i]	bytes[at+i]=value[0]
 slotdata	slot_occupancy	bytes[index]=as_u8(header|(as_u32(1)<<(row&7)))	bytes[index]=as_u8(header)
 slotdata	slot_removal	bytes[index]=as_u8(header&~(as_u32(1)<<(row&7)))	bytes[index]=as_u8(header)
+pageseq	seq_check	if not checking or minimum!=0	if checking or minimum!=0
+pageseq	seq_full	if diagnostic.len<text.len	if diagnostic.len<=text.len
+pageseq	seq_text	a growing list's item must encode	a growing list's item must decode
+pageseq	seq_cap	let unlimited: u64=0xffffffff00000000	let unlimited: u64=0xfffffffe00000000

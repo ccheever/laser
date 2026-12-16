@@ -1,0 +1,2 @@
+record GsTypedGuard:
+	rows: Slice[u32]

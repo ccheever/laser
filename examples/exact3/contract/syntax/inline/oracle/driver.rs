@@ -10,6 +10,7 @@ fn check<T: Wire+PartialEq+std::fmt::Debug>(op:u32, mut doc:Doc, x:u64, y:u64, z
     let input=doc.0.clone();
     let id=doc.run(op,x,y,z);
     assert_eq!(doc.get::<T>(id),expected,"op {op}");
+    if matches!(op,80|84){publication_limits(&doc,id);}
     println!("{op} {x} {y} {z} {target} {} {:?} {:?}",doc.0.len(),input,answer.0);
 }
 fn one<T:Wire,U:Wire+PartialEq+std::fmt::Debug>(op:u32,x:&T,expected:U) {
@@ -34,13 +35,38 @@ include!("actions.rs");
 include!("view.rs");
 include!("root.rs");
 include!("prepare.rs");
+include!("adapter/probe.rs");
 fn main(){
+    std::fs::write("site-stock",site_probe()).unwrap();
+    std::fs::write("entry-stock",entry_probe()).unwrap();
+    assert_eq!(grow_loan(WORD_LIMIT/2),WORD_LIMIT-1);
+    assert_eq!(grow_loan(WORD_LIMIT/2+1),WORD_LIMIT);
+    assert_eq!(checked_count(WORD_LIMIT),u64::from(u32::MAX));
+    assert!(u32::try_from(WORD_LIMIT+1).is_err());
+    for mut bad in [vec![],vec![2],vec![0,0],vec![1,0],vec![3,0],vec![u64::MAX,0]]{
+        let before=bad.clone();
+        assert_eq!(inline_ffi::cs_in_apply(8,0,0,0,&mut bad).unwrap(),u32::MAX);
+        assert_eq!(bad,before);
+    }
+    let mut exact=[2,0];
+    assert_eq!(inline_ffi::cs_in_apply(8,0,0,0,&mut exact).unwrap(),0);
+    assert_eq!(inline_ffi::cs_in_apply(u32::MAX,0,0,0,&mut exact).unwrap(),u32::MAX);
+    number_cases();
+    depth_cases();
     fixtures();
+    frame_cases();
     requests();
     let s=Span::at(17,3,4,2);
     let id=|n:&str| Expr::Ident(n.into(),s);
     let call=|n:&str| Expr::Call(n.into(),vec![id("z"),id("a")],s);
     let file=parse(include_str!("device.txt")).unwrap();
+    let (nested,compiled)=retained_use(&file);
+    let (_,components,errors)=inline::expand_selective(&nested,&compiled,true);
+    assert!(errors.is_empty());
+    let mut doc=Doc::new();
+    let x=doc.put(&nested);
+    let y=doc.list(&Vec::from_iter(compiled));
+    check(62,doc,x,y,0,components[1].view.clone());
     let r=file.components[1].resources[0].clone();
     for mask in 0..32 {
         let mut item=r.clone();
@@ -128,4 +154,13 @@ fn main(){
         check(6,d,x,y,0,routes::guard_root_resources(&f,&e));
     }
     one(7,&f,routes::has_settled_route_guards(&f));
+    body_predicates(&parse(include_str!("device.txt")).unwrap());
+    call_targets();
+    let mut d=Doc::new();
+    let old=d.put(&id("a"));
+    let reply=d.put(&id("b"));
+    let parent=d.row(1,0,&[old,old]);
+    let task=d.row(0,0,&[parent,1,0]);
+    check(96,d,task,reply,0,id("b"));
+    body_reply();
 }
