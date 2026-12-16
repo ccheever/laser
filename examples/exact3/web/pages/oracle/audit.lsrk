@@ -1,0 +1,64 @@
+// Both sides of the refusal and precedence boundaries in audit F2.
+pub fn test_web_pages_audit_slots() -> bool:
+	var h: FixedArray[u32,10]=fixed_new()
+	var r: FixedArray[u32,1]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	h[4]=1
+	s[1]=2
+	if web_native_route_prove(headers: h.as_slice(), reads: r.as_slice(), slots: s.as_slice(), location: true)!=17: return false
+	s[1]=3
+	if web_native_route_prove(headers: h.as_slice(), reads: r.as_slice(), slots: s.as_slice(), location: true)!=16: return false
+	s[0]=7
+	if web_native_route_prove(headers: h.as_slice(), reads: r.as_slice(), slots: s.as_slice(), location: true)!=30064771074: return false
+	s[1]=8
+	return web_native_route_prove(headers: h.as_slice(), reads: r.as_slice(), slots: s.as_slice(), location: true)==0
+
+pub fn test_web_pages_audit_frontier() -> bool:
+	var s: FixedArray[u32,5]=fixed_new()
+	s[0]=1
+	s[1]=1
+	s[4]=9
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 9, documents: 1, targets: 1, cancelled: false)!= -3: return false
+	if s[0]!=1 or s[1]!=1 or s[4]!=9: return false
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 9, documents: 2, targets: 1, cancelled: false)!=2: return false
+	s[2]=1
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 10, documents: 2, targets: 1, cancelled: false)!= -3: return false
+	if s[2]!=1 or s[3]!=1 or s[4]!=10: return false
+	s[2]=0
+	s[4]=4294967295
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 4294967295, documents: 2, targets: 1, cancelled: false)!= -4: return false
+	s[4]=4294967294
+	if web_pages_frontier(edit state: s.as_mut_slice(), serial: 4294967294, documents: 2, targets: 1, cancelled: false)!=0: return false
+	return s[1]==2 and s[2]==1 and s[4]==4294967295
+
+pub fn test_web_pages_audit_removed() -> bool:
+	var dst: FixedArray[u8,120]=fixed_new()
+	let one=b"Previously published static URL `/a` was removed without a redirect"
+	let two=b"Previously published static URL `/a` (and 1 more) was removed without a redirect"
+	if web_pages_removed(first: b"/a", target: b"", count: 1, fix: false, edit dst: dst.as_mut_slice())!=as_i64(one.len) or not dst.as_slice().eq_at(0,one): return false
+	if web_pages_removed(first: b"/a", target: b"", count: 2, fix: false, edit dst: dst.as_mut_slice())!=as_i64(two.len): return false
+	return dst.as_slice().eq_at(0,two)
+
+pub fn test_web_pages_audit_segments() -> bool:
+	var spans: FixedArray[u64,1]=fixed_new()
+	let packet=b"\x06\x01\x00\x00\x00\x02\x00\x00\x00\x00"
+	if web_pages_segments(name: b"@static", data: packet.take(9), edit spans: spans.as_mut_slice().take_mut(0))!= -2: return false
+	if web_pages_segments(name: b"@static", data: packet, edit spans: spans.as_mut_slice().take_mut(0))!= -1: return false
+	if web_pages_segments(name: b"@static", data: packet, edit spans: spans.as_mut_slice())!=1: return false
+	return spans[0]==10
+
+pub fn test_web_pages_audit_query() -> bool:
+	let empty=web_pages_path(b"?x")
+	let one=web_pages_path(b"a?x")
+	let none=web_pages_path(b"ab")
+	if empty.start!=0 or empty.count!=0 or one.count!=1 or none.count!=2: return false
+	return web_pages_matches(pattern: b"?x", url: b"") and not web_pages_matches(pattern: b"?x", url: b"x")
+
+pub fn test_web_pages_audit_table() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	if not web_pages_table(s: b"", offsets: ends.as_slice()): return false
+	if web_pages_push(s: b"", offsets: ends.as_slice(), existing: 1)!=0: return false
+	if web_pages_push(s: b"", offsets: ends.as_slice(), existing: 0)!=1: return false
+	if web_pages_push(s: b"", offsets: ends.as_slice(), existing: 2)!=0: return false
+	ends[1]=1
+	return not web_pages_table(s: b"x", offsets: ends.as_slice())

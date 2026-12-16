@@ -32,7 +32,16 @@ def run(*args, fail=False, **kwargs):
                     kwargs['env']=dict(env,SDKROOT=str(sdk))
                     result['test_sdk']=sdk.name
                 break
+    testing=args[:2]==(laser,'test')
+    if testing:
+        args=(*args,'--native-timeout-ms','3600000')
+        stage['commands'][-1]=clean(shlex.join(list(map(str,args))))
     p = subprocess.run(args, capture_output=True, text=True, **kwargs)
+    if testing and p.returncode in (0,1):
+        report=json.loads(p.stdout)
+        assert not report['entry_errors'] and not report['fuel_exhausted'],clean(p.stdout[:1500])
+        assert [(Path(e['path']),e['status']) for e in report['entries']]==[(Path(args[2]),'complete')],clean(p.stdout[:1500])
+        assert report['ok']==(p.returncode==0)
     if bool(p.returncode) != fail:
         raise RuntimeError(clean(p.stdout[-3000:]+p.stderr[-3000:]))
     return p.stdout
@@ -126,7 +135,7 @@ def main():
         g=stage['grammar']
         assert g['valid']>=1000000 and g['invalid']>0
         assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
-    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text()])
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text(),Path('oracle/audit.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
@@ -150,6 +159,7 @@ def main():
         assert bad['failed'] and not bad['ok']
         stage['refused'].append(before+' -> '+after)
     import faults
+    stage['audit_faults']=faults.audit(text,tests,work,laser,run)
     stage['export_faults']=faults.check(text,tests,work,laser,run)
     print(info['passed'],'tests per arm,',stage['export_faults']['refused'],'export faults refused',flush=True)
     if mode in ('k','harvest'): return
