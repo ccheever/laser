@@ -245,3 +245,10 @@ I separately reran each assembled suite with test report v2 and
 checked every name, status, path and count against the source. The
 same validation now runs inside replay for each positive test.
 Seeded faults still require a failing named test in the text output.
+
+The adapted package still reports the existing unused previous
+argument in terminal_companion.rs. Moving boundary order into K also
+leaves the original Rust Splice.depth field unread. The adapter keeps
+the Rust type intact. All six scratch-only bypasses failed tests with
+Cargo exit 101. The unchanged full-package failure has the same source
+location and diagnostic as stock Rust. The group check exits 1.
