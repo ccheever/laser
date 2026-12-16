@@ -14,7 +14,9 @@ phase="rung1"
 
 
 def run(*args,cwd=dest,data=None,negative=False):
-    cmd=shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
+    cmd=shlex.join(map(str,args)).replace(str(Path.cwd()),"$GROUP").replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
+    if args[0]=="rustc" and "vectors.rs" in args:
+        cmd=cmd.split(" --extern")[0]+" $CARGO_ARTIFACT_FLAGS"
     report.setdefault(phase,{}).setdefault("commands",[]).append(cmd)
     print(cmd,flush=True)
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True,input=data)
@@ -25,10 +27,14 @@ def run(*args,cwd=dest,data=None,negative=False):
 
 
 def stage():
-    imports=[]
+    shutil.copyfile(env.get("SES_TYPES","../types.lsrk"),dest/"types.lsrk")
+    imports={}
     body=[]
     for name in Path("sources.order").read_text().splitlines():
         f=Path(name)
+        if name.startswith("vendor/studio/"):
+            shutil.copyfile(f,dest/f.name)
+            continue
         if name.startswith("vendor/base/"):
             if mode!="replay":
                 latest=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
@@ -38,7 +44,12 @@ def stage():
             shutil.copyfile(f,dest/f.name)
             continue
         for line in f.read_text().splitlines():
-            (imports if line.startswith("from ") else body).append(line)
+            if line.startswith("from "):
+                file,names=line.split(" import ")
+                imports.setdefault(file,[]).extend(names.split(", "))
+            else:
+                body.append(line)
+    imports=[f+" import "+", ".join(dict.fromkeys(names)) for f,names in imports.items()]
     return "\n".join(imports+body)+"\n"
 
 
@@ -118,6 +129,9 @@ def main():
         if mode=="bench":
             Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
             return
+    if mode not in ("replay","k-only","bench"):
+        from reference import linked
+        linked(run,tree,dest,report[phase],mode)
     tests=replay()
     (dest/"suite.lsrk").write_text(source+tests)
     stats=json.loads(run(laser,"test","suite.lsrk","--json"))
@@ -125,9 +139,16 @@ def main():
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert [entry["status"] for entry in stats["entries"]]==["complete"]
     print(stats["passed"],stats["arms"],flush=True)
-    if mode in ("replay","k-only","capture"): return
+    if mode=="replay": return
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
+    n=int(run("node",Path("oracle/wasm.js").resolve(),"suite.wasm"))
+    assert n==stats["passed"]
+    report[phase]["wasm"]=n
+    if mode in ("k-only","capture"): return
     report[phase].update(tests=stats["passed"],arms=stats["arms"])
-    for old,new in [("line<=4294967295","line<4294967295")]:
+    for old,new in [("line<=4294967295","line<4294967295"),
+                    ("node>4294967295","node>=4294967295"),
+                    ('b"studio tick"','b"studio tock"')]:
         assert source.count(old)==1
         (dest/"fault.lsrk").write_text(source.replace(old,new)+tests)
         fault=json.loads(run(laser,"test","fault.lsrk","--json",negative=True))
