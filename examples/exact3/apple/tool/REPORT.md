@@ -1939,3 +1939,17 @@ helper calls on the stock source also failed to find their anchors.
 K reproduced the refusals. The latest run passed 180 comparisons and
 83 boundary checks per arm. It did not run a reply server, lease a
 device or check UIKit observations.
+
+Selection verify ran its separate drawing audit with a maximum of
+1,000. It finished all 186 trials before I could stop it. This exceeded
+the current 40 per file limit. The combined checker now caps that
+invocation and the two uncapped drivers in seeds and haptics in their
+disposable copies. I applied the limits to the upcoming seeds and haptics
+stages in the existing scratch run too, retaining both original scripts
+and before and after hashes. Group source files remain unchanged.
+
+The five forms sweeps covered 200 mutations. Four equivalent results
+are listed in forms/mutation-survivors.tsv. The other 196 were rejected.
+The field input recorder compiled and ran all 17 input loops. The original
+rotation_route_selects_its_authored_publisher test passed with 41 other
+tests filtered out.

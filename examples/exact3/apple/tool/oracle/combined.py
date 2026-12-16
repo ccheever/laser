@@ -267,6 +267,10 @@ def run_copy(group, arguments, details=None):
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
         clone = Path(scratch) / "apple/tool"
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        import limits
+        limited = limits.bound(clone, group)
+        if details is not None and limited:
+            details["mutation_schedule"] = limited
         # Some group checks open the original sibling path directly.
         # Recreate that layout in the isolated tree for read-only comparisons.
         snapshots = Path(os.environ.get("AT_BASE_SNAPSHOTS", ROOT.parents[1] / "base/snapshot"))
