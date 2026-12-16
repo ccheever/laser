@@ -396,6 +396,8 @@ adapter, fixture or host parsing callback enters the module.
   ordered attributes. Type 144 values distinguish strings from
   numeric bits. Component field 18 holds Anatomy. Its first field
   lists type 14 parts with each group name and its original span.
+  Anatomy field 1 holds the type 15 marks in view order. Each mark
+  keeps the part name, attribute and node spans, and slot ownership.
   Field 7 stores type 29 styles. Before normalization fields 1 and
   2 hold the optional base and ordered parameters. Field 3 contains
   ordinary attributes. Field 4 holds the reduced-motion rows from

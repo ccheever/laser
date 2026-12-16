@@ -36,7 +36,16 @@ const invalidStatements=['let in = 1','let a 1', 'let x =', 'save', 'x += 1', 's
   'if ok:\n      let in = 1', 'if ok:\n      save', 'if ok { save() }', 'send data = get',
   'match x:\n      case some(n):\n        save(n)', 'match x:\n      case none:\n        save()',
   'match x:\n      case none:\n        save()\n      case none:\n        save()']
+const marks=[]
+for(const attr of ['part="face"', 'part=name', 'color="red" part="face" padding=8', 'part="é"', 'part=""']) {
+  for(const node of ['div '+attr,'column:\n      text label '+attr, 'div('+attr+')','Panel():\n      div '+attr,
+    'if ok:\n      div '+attr+'\n    else:\n      text "other" part="base"', 'for row in rows key=row.id:\n      div '+attr,
+    'match x:\n      case Added(y):\n        div '+attr+'\n      case _:\n        text "no" part="face"',
+    'div part="base":\n      Panel():\n        div '+attr+'\n      text part="last" "end"', '/- div '+attr+'\n    div'])
+    marks.push('component Card:\n  parts:\n    face: paint\n  view:\n    '+node+'\n')
+}
 const cases = [
+  ...marks,
   'routes nav:\n  home "/" {screen}\n',
   ...invalidNodes.map(body=>'component A:\n  view:\n    '+body+'\n'),
   ...invalidStatements.map(body=>'component A:\n  action go:\n    '+body+'\n'),

@@ -64,7 +64,6 @@ fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
     if k==CS_T_IDENT and (is_use or platform or bare or cs_ex_is(tokens:, text:, i: at+1, word: b"=")):
       let start=cs_token_at(tokens:, idx: at)
       let name=text.tail(start.text.start).take(start.text.end-start.text.start)
-      if not is_use and cs_token_word(t: start, text:, word: b"part"): return false
       var label=CS_NONE
       if platform:
         let key=cs_p_platform_attr_name(edit p:, tokens:, text:, edit dst: msg)
@@ -175,7 +174,10 @@ fn cs_source_args(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], t
   let base=x.top
   var attrs=CS_NONE
   if not cs_source_attr_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, continuation: false, edit attrs:): return false
-  if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return false
+  if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+    let n=cs_p_expected_message(tokens:, text:, word: b")", id: p.pos, option_case: false, edit dst: msg)
+    let bad=cs_ex_fail(edit x:, code: CS_VIEW_EXPECT, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+    return false
   if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
     let site=cs_ex_token_span(tokens:, i: p.pos)
     if is_use:
@@ -678,7 +680,9 @@ fn cs_source_component(block: bool, edit refused: Arena[u32], edit items: Arena[
     if view==CS_NONE: return CS_NONE
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
   let params=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 141, tag: 0, n: 4, a: CS_NONE, b: CS_NONE, c: CS_NONE, d: parameters, e: 0, g: 0)
-  let anatomy=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 13, tag: 0, n: 2, a: parts, b: empty, c: 0, d: 0, e: 0, g: 0)
+  let marks=cs_source_marks(view:, empty:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:)
+  if marks==CS_NONE: return CS_NONE
+  let anatomy=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 13, tag: 0, n: 2, a: parts, b: marks, c: 0, d: 0, e: 0, g: 0)
   for i in 0..<bindings.len:
     let binding=bindings.at(i)
     if binding.field==19 and not cs_ex_push(edit x:, edit stk: stack, id: binding.row): return CS_NONE
@@ -764,3 +768,70 @@ fn cs_source_each(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], e
   if result==CS_NONE: return cs_ex_full(edit x:)
   x.tree=t
   return result
+
+// Inspect only the completed view. A discarded subtree cannot leave
+// an anatomy row behind. A use changes ownership for all its fills.
+record CsSourceMarks:
+  next: u32
+  end: u32
+  own: u32
+
+fn cs_source_marks(view, empty: u32, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32]) -> u32:
+  if view==empty: return empty
+  let first=x.top
+  var todo: Arena[CsSourceMarks]=arena_new(0)
+  if not todo.push(CsSourceMarks(next: ranges[2*view], end: ranges[2*view+1], own: 1)): return cs_ex_full(edit x:)
+  var top: u32=1
+  while top!=0:
+    top-=1
+    var frame=todo.at(top)
+    if frame.next==frame.end: continue
+    let node=edges[frame.next]
+    frame.next+=1
+    if frame.next<frame.end:
+      todo[top]=frame
+      top+=1
+    let tag=cs_ex_tag(rows:, id: node)
+    if tag==0:
+      if not cs_source_mark_element(node:, own: frame.own, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:): return CS_NONE
+    if tag==1: frame.own=0
+    var cursor=cs_scoped_child_lists(root: node, mutable: true, rows:, cells:, ranges:)
+    while true:
+      let child=cs_walk_next(edit cur: cursor, reverse: true, rows:, cells:, ranges:, edges:)
+      if not child.present: break
+      let list=child.value
+      if list==CS_NONE or ranges[2*list]==ranges[2*list+1]: continue
+      let next=CsSourceMarks(next: ranges[2*list], end: ranges[2*list+1], own: frame.own)
+      if top==todo.len:
+        if not todo.push(next): return cs_ex_full(edit x:)
+      else:
+        todo[top]=next
+      top+=1
+  if first==x.top: return empty
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: first)
+
+fn cs_source_mark_element(node, own: u32, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32]) -> bool:
+  let start=rows[4*node+2]
+  let attrs=as_u32(cells[start+2])
+  let lo=ranges[2*attrs]
+  let hi=ranges[2*attrs+1]
+  var keep=lo
+  for i in lo..<hi:
+    let at=rows[4*edges[i]+2]
+    let name=cs_tree_range(id: as_u32(cells[at]), ranges:)
+    if name.end-name.start!=4 or not buf.eq_at(name.start,b"part"):
+      edges[keep]=edges[i]
+      keep+=1
+      continue
+    let expr=as_u32(cells[at+1])
+    var part=CS_NONE
+    if cs_ex_tag(rows:, id: expr)==1:
+      part=cs_ex_cell(rows:, cells:, id: expr, field: 0)
+    else:
+      part=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"")
+    let site=as_u32(cells[at+2])
+    let target=as_u32(cells[start+4])
+    let mark=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 15, tag: 0, n: 4, a: part, b: site, c: target, d: own, e: 0, g: 0)
+    if mark==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: mark): return false
+  if keep<hi: ranges[2*attrs+1]=keep
+  return true

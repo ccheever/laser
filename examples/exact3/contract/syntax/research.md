@@ -3109,3 +3109,10 @@ shared kernel consumed 780 cells including scratch copies of spans.
 Use the substitution group's shallow copier for mutable rows and
 borrow coordinates from the published prefix. The same fixture now
 uses 480 cells at peak. Rebase only IDs from the copied suffix.
+
+Part extraction walks the finished view before publishing a
+component. In preorder it records each marked element, its name
+and both sites. It removes the part attribute while preserving other
+attributes in order. A slot passed to another component changes
+ownership for the duration of that subtree. The differential checks
+include conditional arms, slashdash, nested slots and nonliteral names.

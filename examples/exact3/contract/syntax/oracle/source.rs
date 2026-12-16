@@ -301,6 +301,15 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
                 add(site.col);
             }
         }
+        for mark in &c.anatomy.marks {
+            add(15);
+            word(add, &mark.part);
+            add(mark.span.line);
+            add(mark.span.col);
+            add(mark.node.line);
+            add(mark.node.col);
+            add(u32::from(mark.own));
+        }
     }
     if let Some(block) = &file.members {
         add(134);
