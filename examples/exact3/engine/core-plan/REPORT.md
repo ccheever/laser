@@ -11,9 +11,9 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,801 production K lines. The index handoff preserves 1,770
+with 3,812 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,501 production lines.
+group is ready. Shared modules contain 2,551 production lines.
 Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
 499 vendored K files and three bridge files match upstream. All
@@ -1690,3 +1690,14 @@ with all 48 sites certified on wasm32. The first build reported
 `K line 9: index a named slice` on a byte literal. Naming each slice
 fixed it. The initial mutation pass refused 211/244. Expanded tests
 exercise short cursors, invalid replies and terminal states.
+
+## Regions and repeated fields
+
+Direct tests passed 3/3 per target including every u16 table id and
+128 combinations of callback flags. Session passed 428/428 on native
+three-arm and wasm32. Wasm32 LEAN certified 7,730/10,539 sites.
+The disposable adapter passed metadata checking. The second presentation
+sweep refused 243/244 with no timeout. The remaining edit zeros the
+turn word immediately before its unconditional assignment. See
+mutation-survivors.tsv. Repository checks passed 22/22 and validated
+2,308 references in 337 LLP documents across 60,960 files.

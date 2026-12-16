@@ -1080,3 +1080,10 @@ The clock adapter now drives cp_clocks_advance through cp_session_present.
 The shared presentation cursor carries the exact slot generation for
 a role query and its subsequent show. Keep both the Turn and Names
 loans until completion. Their typed storage is still supplied by core.
+
+## Links, admission and styles
+
+The shared region dispatcher consumes the links group's forest
+decision directly. It also exposes the bound edge membership check
+for inspection and the Repeated callback order for styles. Import
+the original links module beside the shared dispatcher. See EXPORTS.md.

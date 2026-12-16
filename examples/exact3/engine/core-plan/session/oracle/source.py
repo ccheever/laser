@@ -174,7 +174,7 @@ def shared_declarations():
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
                      "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
-                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
+                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk", "region_dispatch.lsrk",
                      "live_types.lsrk", "live.lsrk", "context.lsrk", "presentation.lsrk", "intent_types.lsrk", "intents.lsrk",
                      "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
         path = folder / filename
@@ -187,6 +187,7 @@ def shared_declarations():
             # The owner already joins ce_merge and base_sort64 from
             # their upstream modules in evaluator() and implementation().
             if (filename, line) in {
+                ("region_dispatch.lsrk", 'from "links.lsrk" import cp_links_forest'),
                 ("demands.lsrk", 'from "order.lsrk" import base_sort64'),
                 ("demands.lsrk", 'from "eval.lsrk" import ce_merge'),
             }:
@@ -248,6 +249,9 @@ def implementation():
     # The full join already contains the lists helpers. The session
     # fixture only needs the binding predicate and its table offsets.
     import re
+    for name in ("cp_links_forest", "cp_links_kept"):
+        block, = re.findall(r"^(?:pub )?fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", "\n".join(links), re.M)
+        chunks.append(block)
     for module, names in [
         ("keys", "CP_LISTS_VIRTUALIZED"),
         ("options", "cp_lists_node cp_lists_binding cp_lists_first cp_lists_end cp_lists_true cp_lists_enabled"),

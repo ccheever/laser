@@ -1927,3 +1927,16 @@ ActionError::argument and ActionError::write with empty, ASCII,
 multibyte and embedded-NUL names. The K replay compares tags and
 both byte spans. The remaining typed Image and evaluator loans still
 require Rust for general action execution.
+
+## Region dispatch
+
+The links provider already distinguishes an absent rows result from
+a malformed program. Reuse cp_links_forest for all four operations
+and keep zero as the default per-operation entry. The Rust adapter
+loans the downcast result and receives the operation status from K.
+Inspection checks bound edges only for width or style border sides.
+A byte loan of the u16 ids covers all 65,536 values without assuming
+alignment. For Repeated fields a semantic description precedes the
+ordinary publication. A host style instead asks for a declaration
+before requiring paint. The tests cover all combinations of those
+flags, including both absent and explicitly empty values.

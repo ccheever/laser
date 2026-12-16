@@ -754,3 +754,25 @@ Command 12 is an invalid loan. Return the operation, provider, slot
 and result to cp_present_reply. Result 0 acknowledges a write or an
 absent role, 1 reports a present role and 2 retains a fault. A stale
 answer returns 3 and leaves the original request outstanding.
+
+## Region dispatch and bound edges
+
+Import shared/region_dispatch.lsrk beside types.lsrk, links/links.lsrk
+and vendor/base/text.lsrk. cp_kept_target uses cp_links_forest with
+operations 0 render, 1 rows, 2 occurrences and 3 occurrence. The
+high word selects a provider in the operation's own table. Zero is
+the standard entry. Low words 1 and 2 mean absent rows and a malformed
+program at pc zero respectively. Keep the plan and all typed loans
+alive for the provider call.
+
+cp_edge_missing takes the CpProduct and the index and little-endian
+u16 bytes of its bound edge table. It returns 0 for covered or
+inapplicable, 1 for missing and 2 for an invalid loan. This admission
+check is independent of the Repeated field callback.
+
+Start cp_repeated_step at phase 0 and retain all loans for the call.
+Operation 1 mounts description margins, 2 reads the declaration,
+3 publishes the supplied style value, 4 publishes Option(None) and
+5 publishes an ordinary field. Supply the previous operation as
+phase, whether the declaration was found and any failure. Stop on 6
+for completion, 7 for InvalidPlan or 8 to propagate the original fault.
