@@ -1,4 +1,5 @@
 """Require positive witnesses for every ABI entry referenced by the key facade."""
+import json
 import os
 from pathlib import Path
 import re
@@ -35,7 +36,25 @@ changes = {
     'rc_bundle_append': 'out_ret=0;',
 }
 
-def witnesses(run,work,tree,log):
+def facade(run, work, tree, label, env):
+    """Use Cargo's own file list, including the external generated K rlib."""
+    game=tree/'game'
+    output=run('cargo','build','--offline','--locked','--message-format=json',
+               '-p','exact-game-render-core',cwd=game,env=env)
+    artifacts=[json.loads(line) for line in output.splitlines() if line.startswith('{')]
+    files={entry['target']['name']:p for entry in artifacts
+           for p in entry.get('filenames',[]) if p.endswith(('.rlib','.dylib','.so'))}
+    flags=['-Ldependency='+str(d) for d in sorted({Path(f).parent for f in files.values()})]
+    for name in ('exact_game_render_core','exact_game_core'):
+        flags+=['--extern',name+'='+files[name]]
+    if label=='joined':
+        flags+=['-L'+str(Path(env['CARGO_TARGET_DIR']).parent/'rc-ffi')]
+    exe=work/('facade-'+label)
+    run('rustc','--edition=2021',Path(__file__).with_name('facade.rs'),*flags,'-o',exe,cwd=game,env=env)
+    return exe,run(exe,cwd=game,env=env)
+
+
+def witnesses(run,work,tree,log,expected):
     src=tree/'game/render-core/src'
     required=set()
     for name in ('keys','keyed','snippet','shader','baked'):
@@ -60,16 +79,13 @@ def witnesses(run,work,tree,log):
             if case not in passed: continue
             for name in required.intersection(re.findall(r'ENTERED (rc_\w+)',body)):
                 entries.setdefault(name,(case,cwd,[exe,'--exact',case,'--test-threads=1']))
-    # A diagnostic source query is absent from the ordinary render suite.
-    # Use the lead's independent byte-vector consumer for this binding.
-    if 'rc_shader_origin' not in entries:
-        direct=Path(__file__).resolve().parents[2]/'oracle/adapter/direct.rs'
-        exe=work/'direct'
-        run('rustc','--edition=2021','-O',direct,'-Lnative='+str(work),'-lstatic=joined','-o',exe,
-            cwd=tree/'game',env=dict(os.environ,OUT_DIR=str(work)))
-        trace=run(exe,cwd=tree/'game',env=dict(os.environ,RC_CHECK_CALL='trace'))
-        assert 'ENTERED rc_shader_origin' in trace
-        entries['rc_shader_origin']=('direct.rs',tree/'game',[exe])
+    exe,actual=facade(run,work,tree,'joined',os.environ.copy())
+    assert actual == expected, (actual,expected)
+    trace=run(exe,cwd=tree/'game',env=dict(os.environ,RC_CHECK_CALL='trace'))
+    calls=set(re.findall(r'ENTERED (rc_\w+)',trace))
+    for name in ('rc_shader_origin','rc_scope','rc_shader_snippet_module','rc_snippet_pack','rc_snippet_blend'):
+        assert name in calls, name
+        entries.setdefault(name,('facade.rs',tree/'game',[exe]))
     assert entries.keys()==required, sorted(required-entries.keys())
     for name,(case,cwd,cmd) in sorted(entries.items()):
         run(*cmd,cwd=cwd,label='skip-'+name+'.log',fault=name,env=dict(os.environ,RC_CHECK_CALL=name))

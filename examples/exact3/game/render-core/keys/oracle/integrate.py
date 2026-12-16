@@ -14,7 +14,7 @@ import join
 import overlay
 import baked
 import bypass
-from key_routes import witnesses, changes
+from key_routes import witnesses, changes, facade
 bypass.replacements.update(changes)
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -42,7 +42,9 @@ def run(*cmd, cwd=work, label=None, env=None, fault=None):
 
 groups, _ = join.manifest()
 joined = join.join(groups)
+_, expected = facade(run, work, rust, 'original', os.environ.copy())
 tree, digest = overlay.prepare(run,work,rust,target,laser,trace=True)
+assert (tree/'game/render-core/src/baked.rs').read_bytes() == (rust/'game/render-core/src/baked.rs').read_bytes()
 os.environ['CARGO_TARGET_DIR'] = str(target/'keys-integration')
 print('Testing unmodified programs',flush=True)
 log = run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
@@ -54,7 +56,7 @@ for name,n in [('keys',8),('key_refusals',7),('track_text',7)]:
     cases[name]=re.findall(r'test '+name+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
     assert len(cases[name])==n, (name,cases)
 print('Cargo results',results,flush=True)
-bypasses,replacements=witnesses(run,work,tree,log)
+bypasses,replacements=witnesses(run,work,tree,log,expected)
 cases['baked_probe'] = baked.check(run,work,tree,laser,log)
 report = dict(commands=commands,archive_sha256=digest,source_sha256=joined['sha256'],
               packages=['exact-game-render-core','exact-game-2d'],programs=len(results),

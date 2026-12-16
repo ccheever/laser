@@ -54,7 +54,11 @@ def ledger():
         total += count
         assert count == int(row['rust_lines']), path
         assert row['kind'] == inventory[path]['kind']
-        assert row['status'] in (['replayed'] if row['kind']=='test' else ['complete', 'partial'])
+        if path == 'game/render-core/src/baked.rs':
+            assert row['status']=='untouched' and row['rung']=='0' and not row['k_paths']
+        else:
+            assert row['status'] in (['replayed'] if row['kind']=='test' else ['complete', 'partial'])
+            assert row['rung']=='3' and row['k_paths']
         assert all((root/p).is_file() for p in row['k_paths'].split())
         # The shared manifest counts the final empty line. Translate units
         # only in its input copy, after validating both counts against Rust.
