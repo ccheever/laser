@@ -1,4 +1,4 @@
-from "rows.lsrk" import PsCoords, PsRange, PsTravel
+from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid
 
 fn ps_coords(v: GMV3) -> PsCoords:
 	return PsCoords(x: v.x, y: v.y, z: v.z)
@@ -82,3 +82,83 @@ pub fn ps_sweep_span(words: Slice[u64], owner: u64) -> u64:
 		if words[2*mid]<=owner: lo=mid+1
 		else: hi=mid
 	return (as_u64(start)<<32)|as_u64(lo)
+
+// Invalidations sort by pair, owner, then Option<u32>. Code zero means
+// every slot, and a present slot uses 1 + its complete unsigned value.
+@export_abi
+pub fn ps_invalidate(owner, other: u64, mode: u32, slots: Slice[u64], edit dst: Slice[PsInvalid]) -> u32:
+	facets fuel
+	requires dst.len>=6 and slots.len>=6
+	if mode==0: return 0
+	var lo=owner
+	var hi=other
+	if owner>other:
+		lo=other
+		hi=owner
+	var n: u32=0
+	if mode==1:
+		dst[0]=PsInvalid(low: lo, high: hi, owner:, code: 0)
+		return 1
+	for j in 0..<6:
+		if slots[j]>=PS_NONE: continue
+		dst[n]=PsInvalid(low: lo, high: hi, owner:, code: slots[j]+1)
+		n=n+1
+	return n
+
+fn ps_older(a, b: PsInvalid) -> bool:
+	if a.low!=b.low: return a.low<b.low
+	if a.high!=b.high: return a.high<b.high
+	if a.owner!=b.owner: return a.owner<b.owner
+	return a.code<b.code
+
+fn ps_sink(start, n: u32, edit rows: Slice[PsInvalid]) -> u32:
+	facets fuel
+	var i=start
+	let item=rows[i]
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and ps_older(a: rows[j], b: rows[j+1]): j=j+1
+		if not ps_older(a: item, b: rows[j]): break
+		rows[i]=rows[j]
+		i=j
+	rows[i]=item
+	return i
+
+@export_abi
+pub fn ps_invalid_order(edit rows: Slice[PsInvalid]) -> u32:
+	facets fuel
+	var n=rows.len
+	var i=n/2
+	while i>0:
+		i=i-1
+		let _=ps_sink(start: i, n:, edit rows:)
+	while n>1:
+		n=n-1
+		let v=rows[0]
+		rows[0]=rows[n]
+		rows[n]=v
+		let _=ps_sink(start: 0, n:, edit rows:)
+	var count: u32=0
+	for j in 0..<rows.len:
+		if count==0 or ps_older(a: rows[count-1], b: rows[j]):
+			rows[count]=rows[j]
+			count=count+1
+	return count
+
+@export_abi
+pub fn ps_invalid_hit(rows: Slice[PsInvalid], low, high: u64, a, b: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows[mid]
+		if r.low<low or (r.low==low and r.high<high): lo=mid+1
+		else: hi=mid
+	for i in lo..<rows.len:
+		let row=rows[i]
+		if row.low!=low or row.high!=high: break
+		var slot: u32=0
+		if row.code!=0: slot=as_u32(row.code-1)
+		if ps_invalid(same_pair: true, low: row.owner==low, all_slots: row.code==0, slot:, a:, b:): return true
+	return false

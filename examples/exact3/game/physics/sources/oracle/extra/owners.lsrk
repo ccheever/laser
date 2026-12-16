@@ -44,3 +44,31 @@ pub fn test_ps_sweep_span() -> bool:
 	if ps_sweep_span(words: w.as_slice(), owner: 9)!=0x300000003: return false
 	if ps_sweep_span(words: w.as_slice(), owner: 0)!=0: return false
 	return ps_sweep_span(words: w.as_slice(), owner: 0xffffffffffffffff)==0x300000004
+
+pub fn test_ps_invalidation_batch() -> bool:
+	facets fuel
+	var rows: FixedArray[PsInvalid, 6]=fixed_new()
+	var slots: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<6: slots[i]=PS_NONE
+	if ps_invalidate(owner: 3, other: 7, mode: 0, slots: slots.as_slice(), edit dst: rows.as_mut_slice())!=0: return false
+	if ps_invalidate(owner: 3, other: 7, mode: 1, slots: slots.as_slice(), edit dst: rows.as_mut_slice())!=1: return false
+	let all=rows[0]
+	if all.low!=3 or all.high!=7 or all.code!=0: return false
+	slots[0]=0xffffffff
+	slots[2]=0
+	slots[3]=0
+	slots[5]=5
+	if ps_invalidate(owner: 7, other: 3, mode: 2, slots: slots.as_slice(), edit dst: rows.as_mut_slice())!=4: return false
+	if rows[0].code!=PS_NONE or rows[0].owner!=7 or rows[3].code!=6: return false
+	rows[4]=PsInvalid(low: 1, high: 4, owner: 1, code: 0)
+	rows[5]=PsInvalid(low: 3, high: 7, owner: 3, code: 10)
+	if ps_invalid_order(edit rows: rows.as_mut_slice())!=5: return false
+	if rows[0].low!=1 or rows[1].owner!=3 or rows[2].code!=1 or rows[3].code!=6 or rows[4].code!=PS_NONE: return false
+	var live: FixedArray[PsInvalid, 5]=fixed_new()
+	for i in 0..<5: live[i]=rows[i]
+	if not ps_invalid_hit(rows: live.as_slice(), low: 1, high: 4, a: 1, b: 2): return false
+	if not ps_invalid_hit(rows: live.as_slice(), low: 3, high: 7, a: 9, b: 3): return false
+	if not ps_invalid_hit(rows: live.as_slice(), low: 3, high: 7, a: 6, b: 0xffffffff): return false
+	if ps_invalid_hit(rows: live.as_slice(), low: 3, high: 7, a: 6, b: 9): return false
+	if ps_invalid_hit(rows: live.as_slice(), low: 3, high: 6, a: 9, b: 0): return false
+	return not ps_invalid_hit(rows: live.as_slice(), low: 0, high: 4, a: 0, b: 0)

@@ -294,5 +294,13 @@
   [
     "if words[2*mid]<=owner:",
     "if words[2*mid]<owner:"
+  ],
+  [
+    "if slots[j]>=PS_NONE:",
+    "if slots[j]>PS_NONE:"
+  ],
+  [
+    "return a.code<b.code",
+    "return a.code>b.code"
   ]
 ]

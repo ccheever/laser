@@ -49,8 +49,27 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     key.high_subshape=bits as u32;
     key
 }''')
-    body(f,'fn holds(','''ps::ps_invalid(self.pair==boundary::pair(k),self.owner==k.low,self.slot.is_none(),self.slot.unwrap_or(0),k.low_subshape,k.high_subshape).unwrap()''')
-    span(f,'if p.id.to_entity() == owner','let key = EntityKey::from_entity(owner);','''let (other_on,other_touches)=p.collider.map_or((0,0),|c|(c.on,c.touches));
+    span(f,'#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]','pub(super) struct Terrain', '''type Invalid=ps::PsInvalid;
+fn invalid(rows:&[Invalid],k:ManifoldKey)->bool {
+    ps::ps_invalid_hit(rows,encoded(k.low),encoded(k.high),k.low_subshape,k.high_subshape).unwrap()
+}
+''')
+    span(f,'let key = EntityKey::from_entity(owner);','if wake {','''let (mode,slots)=match clear{
+        Clear::None=>(0,[None;6]),
+        Clear::All=>(1,[None;6]),
+        Clear::Slots(s)=>(2,s),
+    };
+    let n=self.invalid.len();
+    self.invalid.resize(n+6,Invalid::default());
+    let written=ps::ps_invalidate(encoded(EntityKey::from_entity(owner)),encoded(p.id),mode,
+        &slots.map(|s|s.map_or(1u64<<32,u64::from)),&mut self.invalid[n..]).unwrap();
+    self.invalid.truncate(n+written as usize);
+    ''')
+    replace(f,'sort_unique(&mut self.invalid);','let live=ps::ps_invalid_order(&mut self.invalid).unwrap();self.invalid.truncate(live as usize);')
+    span(f,'let other = if v.pair.low','previous.extend(','''let other=if v.low==v.owner{v.high}else{v.low};
+        ''')
+    replace(f,'d.incident(other.index)','d.incident((other>>32) as u32)')
+    span(f,'if p.id.to_entity() == owner','let (mode,slots)=match clear','''let (other_on,other_touches)=p.collider.map_or((0,0),|c|(c.on,c.touches));
                     if !ps::ps_mark(p.id.to_entity()==owner,p.body.dynamic(),p.collider.is_some(),on,touches,
                         other_on,other_touches,b.intersects(&p.resting_bound(d.settings.unwrap().0.slop))).unwrap(){return;}
                     ''')
@@ -131,11 +150,10 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     from overlay import root
     f='contact_world.rs'
     replace(f,'fn moving(m:',(root/'adapter/pairs.rs').read_text()+'\nfn moving(m:')
-    replace(f,'entries.partition_point(|v| v.pair < pair)', 'pair_row(entries,pair,|v|v.pair)')
     body(f,'fn reopened(','''let n=required.len();
         required.resize(n+frontier.len()-before,0);
         ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
-    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')
+    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,invalid(std::slice::from_ref(v),k)).unwrap()')
     f='candidates.rs'
     replace(f,'bases: Vec<Proxy>,','''bases:Vec<Proxy>,roots:Vec<(u32,usize)>,root_ids:Vec<u32>,owners:Vec<u64>,pair_words:Vec<u64>,''')
     replace(f,'regions: Vec<Region>,','regions: Vec<Region>, slots:Vec<u32>,')

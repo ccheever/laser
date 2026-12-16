@@ -77,5 +77,44 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    invalidations();
     println!("travel comparisons {}", travel());
+}
+
+fn invalidations() {
+    let mut data = Vec::new();
+    let mut expected = std::collections::BTreeSet::new();
+    for i in (0..140u64).rev() {
+        let a = i % 11;
+        let b = 32 + (i % 7);
+        let (owner, other) = if i % 2 == 0 { (a, b) } else { (b, a) };
+        let mode = (i % 3) as u32;
+        let s = [0, i, i, 1 << 32, 0xffffffff, 1 << 32];
+        let mut dst = [k::PsInvalid::default(); 6];
+        let n = k::ps_invalidate(owner, other, mode, &s, &mut dst).unwrap() as usize;
+        data.extend_from_slice(&dst[..n]);
+        match mode {
+            1 => {
+                expected.insert((a, b, owner, None));
+            }
+            2 => {
+                for id in s {
+                    if let Ok(id) = u32::try_from(id) {
+                        expected.insert((a, b, owner, Some(id)));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let n = k::ps_invalid_order(&mut data).unwrap() as usize;
+    assert_eq!(n, expected.len());
+    for (row, &(a, b, owner, slot)) in data[..n].iter().zip(&expected) {
+        assert_eq!(
+            (row.low, row.high, row.owner, row.code),
+            (a, b, owner, slot.map_or(0, |x| u64::from(x) + 1))
+        );
+        let target = slot.unwrap_or(123);
+        assert!(k::ps_invalid_hit(&data[..n], a, b, target, target).unwrap());
+    }
 }

@@ -11,3 +11,9 @@ pub record PsRange:
 pub record PsTravel:
 	id: u32
 	area: PsRange
+
+pub record PsInvalid:
+	low: u64
+	high: u64
+	owner: u64
+	code: u64
