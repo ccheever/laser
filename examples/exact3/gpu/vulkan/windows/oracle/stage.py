@@ -29,5 +29,29 @@ def stage(crate):
         prefix="trait Mode {const PACED:bool;} mod present {use std::time::Duration; pub const "+bound+"}\n"
         methods=chain[chain.index("    pub fn acquire("):chain.index("    pub fn past_timing(")].rsplit("#[cfg",1)[0]
         body=body.replace("// ORIGINAL CHAIN",methods)
+        query=chain[chain.index("    pub fn past_timing("):chain.index("    fn next_image(")]
+        query=query.replace("ash::google::display_timing::Device","Timing")
+        timing_case=Path("oracle/timing.in").read_text().replace("// PAST TIMING",query)
+        body=body.replace("    struct Mode<const",timing_case+"    struct Mode<const")
+        support=crate/"tests/support"
+        b=(support/"surface_boundary.rs").read_text()
+        boundary=b[b.index("#[derive(Debug)]"):b.index("impl Boundary {\n    fn wait_site")]+b[b.index("impl Boundary {\n    pub fn outstanding_fences"):]
+        boundary=boundary.replace("pub(crate) fn queued(","fn rust_queued(").replace("pub fn answer(","fn rust_answer(").replace("pub fn simulated_wait(","fn rust_simulated_wait(")
+        timing=(support/"timing_script.rs").read_text()
+        boundary="mod timing {"+timing[:timing.index("#[test]")]+"} use timing::TimingScript;\n"+boundary
+        present=(src.parent/"present.rs").read_text()
+        left=present[present.index("pub(super) fn left"):present.index("/// The host call")]
+        prefix=prefix[:-2]+" use std::time::Instant; use ash::vk::Result as R; "+left+"} mod trace { pub struct Trace; }\n"
+        capacity=next(l.split("const ",1)[1] for l in (src.parent/"timing.rs").read_text().splitlines() if "const MAX_TIMING_INFOS:" in l)
+        prefix+="mod timing { pub const "+capacity+"}\n"
+        body=body.replace("// RELEASE",present[present.index("#[derive",present.index("/// The rule a swapchain")):present.index("/// How long one closure")])
+        boundary=boundary.replace("pub fn check_releases(","pub fn stock_check_releases(")
+        body=body.replace("// BOUNDARY",boundary+Path("oracle/lifetime.in").read_text())
+        host=(support/"host_window.rs").read_text()
+        body=body.replace("// HOST FAULTS",host[host.index("#[derive"):host.index("    pub fn attach_test_window")]+"}")
+        front=(src/"surface_tests.rs").read_text()
+        body=body.replace("// FRONT",front[front.index("pub(super) struct FrontImage"):front.index("/// A native window")])
+        angles=(support/"surface_rotation.rs").read_text()
+        body=body.replace("// QUADRANTS",angles[angles.index("const RED"):angles.index("fn boundary")]+angles[angles.index("fn quadrants"):angles.index("/// Uploads")])
     (crate/"src/gv_windows.rs").write_text(body)
     return prefix+'#[path="../src/native_result.rs"] mod native_result;\n#[path="../src/convert.rs"] mod convert;\n#[path="../src/gv_windows.rs"] mod windows;\n'

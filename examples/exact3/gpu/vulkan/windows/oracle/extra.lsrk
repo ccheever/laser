@@ -490,3 +490,64 @@ pub fn test_gv_windows_xlib_foreign() -> bool:
 	q[2]=2144
 	return gv_windows_xlib(edit q: q.as_mut_slice())==4
 
+pub fn test_gv_windows_retain_old() -> bool:
+	var short: FixedArray[u64,5]=fixed_new()
+	if gv_windows_live(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=6
+	q[1]=11
+	q[2]=4294967295
+	q[3]=12
+	q[4]=1
+	q[5]=11
+	if gv_windows_live(edit q: q.as_mut_slice())!=0 or q[1]!=12 or q[2]!=11 or q[4]!=0: return false
+	q[0]=5
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=1
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=2
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=4
+	if gv_windows_live(edit q: q.as_mut_slice())!=0: return false
+	q[4]=2
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=3
+	if gv_windows_live(edit q: q.as_mut_slice())!=0 or q[1]!=4294967295: return false
+	q[0]=5
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=3
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[3]=11
+	if gv_windows_live(edit q: q.as_mut_slice())!=0: return false
+	q[0]=5
+	if gv_windows_live(edit q: q.as_mut_slice())!=0: return false
+	q[0]=1
+	return gv_windows_live(edit q: q.as_mut_slice())==2
+
+pub fn test_gv_windows_invalid_identity() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=6
+	q[2]=4294967295
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[3]=4294967294
+	q[1]=4294967295
+	q[5]=4294967295
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[1]=1
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	q[1]=4294967294
+	q[5]=4294967294
+	for i in 1..<6:
+		let old=q[i]
+		q[i]=4294967296
+		if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+		q[i]=old
+	q[3]=4294967295
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[3]=4294967294
+	q[0]=7
+	return gv_windows_live(edit q: q.as_mut_slice())==4
+

@@ -1,0 +1,36 @@
+    struct Timing(vk::PFN_vkGetPastPresentationTimingGOOGLE,u64);
+    impl Timing{
+        fn fp(&self)->Functions{Functions{get_past_presentation_timing_google:self.0}}
+        fn device(&self)->vk::Device{vk::Device::from_raw(self.1)}
+    }
+    struct Functions{get_past_presentation_timing_google:vk::PFN_vkGetPastPresentationTimingGOOGLE}
+    struct Target{raw:vk::SwapchainKHR}
+    impl Target{
+        // PAST TIMING
+    }
+    thread_local!{static CAPACITY:Cell<u32>=Cell::new(0);}
+    unsafe extern "system" fn records(d:vk::Device,_:vk::SwapchainKHR,n:*mut u32,_:*mut vk::PastPresentationTimingGOOGLE)->vk::Result{
+        // The original past_timing lends count during this call.
+        unsafe{
+            CAPACITY.set(*n);
+            *n=(d.as_raw()>>32) as u32;
+        }
+        vk::Result::from_raw(d.as_raw() as i32)
+    }
+    #[test]
+    fn past(){
+        let t=Target{raw:vk::SwapchainKHR::from_raw(9)};
+        let mut output=[Default::default();crate::timing::MAX_TIMING_INFOS];
+        for (code,n) in [(0,0u64),(0,9),(0,10),(5,10),(-4,0),(-1,2)]{
+            let answer=t.past_timing(&mut output,Some(&Timing(records,(n<<32)|code as u32 as u64)));
+            let mut q=[0u64;30];q[15]=3;q[16]=9;
+            let mut e=q;e[1]=1;e[2]=2051;e[9]=9;e[13]=CAPACITY.get() as u64;
+            compare!(gv_chain_step,q,e,1);
+            q=e;q[4]=1;q[5]=code as u32 as u64;q[7]=n;e=q;e[2]=0;
+            let status=match answer{
+                Ok(count)=>{e[29]=count as u64;0}
+                Err(err)=>{e[14]=err.as_raw() as u32 as u64;2}
+            };
+            compare!(gv_chain_step,q,e,status);
+        }
+    }

@@ -94,3 +94,17 @@ and window failures, cancellation and foreign completions. The host still
 owns X11 event memory, display pointers and integration with the window
 manager. The first two invalid-operation mutations needed additional
 checks with a live display and pending ticket. All 40 are now refused.
+
+## Fixtures and lifetime
+
+The wrapper captures the selected results of the stock simulated waits,
+persistent answers, queuing decisions and two retirement traces. The ten
+unchanged boundary test functions assert the original Rust judgments.
+They contribute calls to K, but a queued result alone omits most events
+in a release history. No test row is claimed as fully replayed. The new
+live-row guard borrows the published surface schema, retaining the retired
+chain until an explicit acknowledgement. A mutant allowing destruction
+with just one reference survived until testing the retired-only interval.
+The timing callback observes the ten-record capacity and both successful
+and incomplete returns. The front-image fixture exercises the held pair
+across a failed wait. Geometry cases check extent without GPU execution.

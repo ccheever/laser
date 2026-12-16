@@ -34,6 +34,8 @@ for name in ['shared', 'shared/view_lease', 'shared/swapchain']:
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())
+imports['surface_entry.lsrk']=Path('../shared/surface.lsrk').read_bytes()
+(scratch/'surface_entry.lsrk').write_bytes(imports['surface_entry.lsrk'])
 
 def join():
     lines = b'\n'.join(files.values()).splitlines(True)
@@ -82,10 +84,10 @@ if not bench:
 g.S = scratch
 g.commands = []
 (work/'windows.lsrk').write_bytes(join())
-for name in ['stage.py','config.in']:
+for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/xlib.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
+(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/xlib.in').read_bytes()+Path('oracle/fixtures.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
 vectors = Path('oracle/extended.vectors')
 if vectors.exists():
     shutil.copyfile(vectors,oracle/'vectors')
@@ -142,7 +144,7 @@ portable.write_bytes(faults.test_exports((scratch/'replay.lsrk').read_bytes()))
 g.run([g.laser,'build',portable,'--target=wasm32','--release','--lean','-o',scratch/'portable.wasm'],'wasm')
 count = int(g.run(['node','../oracle/wasm.cjs',scratch/'portable.wasm'],'node'))
 assert count==replay['tests']
-if g.mode!='test' and not os.getenv('GV_STAGE_ONLY'):
+if g.mode!='test':
     sweeps = campaigns(old.get('extended',{}).get('mutations',{}))
     baseline['extended'] = dict(lean=lean,native=native,replay=replay,wasm=count,
                                 mutations=sweeps,commands=g.commands)
