@@ -3,7 +3,7 @@ include!("shape.rs");
 use schema_rows::schema as k;
 
 fn pascal(name: &str) -> String {
-    let mut buf = vec![0; 3 * name.len()];
+    let mut buf = vec![0; name.len().saturating_mul(3).min(u32::MAX as usize)];
     let n = k::plan_schema_pascal(name.as_bytes(), &mut buf).unwrap();
     buf.truncate(n.try_into().unwrap());
     String::from_utf8(buf).unwrap()
@@ -74,7 +74,7 @@ fn request(after: u32) -> (u32, String) {
 }
 
 fn assemble(ids: &str, source: &[u8], methods: &str) -> Vec<u8> {
-    let mut bytes = vec![0; ids.len() + source.len() + methods.len() + 64];
+    let mut bytes = vec![0; (ids.len() + source.len() + methods.len() + 64).min(u32::MAX as usize)];
     let n =
         k::plan_schema_assemble(ids.as_bytes(), source, methods.as_bytes(), &mut bytes).unwrap();
     assert!(n > 0);
@@ -95,6 +95,7 @@ fn main() {
     let mut envelope = Vec::new();
     let mut ends = [0; 3];
     let mut output = None;
+    let mut refusal: Option<(u32, String)> = None;
     let mut ids = String::new();
     let mut methods = String::new();
     loop {
@@ -102,48 +103,65 @@ fn main() {
         if op == 22 {
             break;
         }
-        let completion = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match op {
-            1..=5 | 8..=10 => println!("{path}"),
-            6 => input = std::fs::read(path).unwrap(),
-            7 => {
-                let (source, a) = generate_source(&input);
-                let schema = Schema {
-                    header: a.header,
-                    tables: a.tables,
-                };
-                output = Some((schema, source, a.digests, a.enums, a.table_names));
-            }
-            11 => collection = std::fs::read(path).unwrap(),
-            12 => kernel = std::fs::read(path).unwrap(),
-            13 => loop {
-                let size = k::plan_env_build(&collection, &input, &kernel, &mut envelope, &mut ends)
-                    .unwrap() as usize;
-                assert_ne!(size, 0);
-                if size == envelope.len() {
-                    break;
+        let completion = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if let Some((stop, reason)) = &refusal {
+                if op == *stop {
+                    panic!("{reason}");
                 }
-                envelope.resize(size, 0);
-            },
-            14..=16 => {
-                let span = k::plan_schema_section(op, &ends).unwrap();
-                assert_ne!(span, 0);
-                write_output(
-                    &path,
-                    &envelope[span as u32 as usize..(span >> 32) as usize],
-                )
             }
-            _ => {
-                let (schema, source, digests, enums, tables) = output.as_ref().unwrap();
-                match op {
-                    17 => codec::write_table_ids(&mut ids, schema, digests),
-                    18 => codec::write_encode_and_structure(&mut methods, schema),
-                    19 => codec::write_decode_and_validate(&mut methods, schema),
-                    20 => {
-                        let names: Vec<_> = tables.iter().map(String::as_str).collect();
-                        check_code::write_check_code(&mut methods, enums, &names)
+            match op {
+                1..=5 | 8..=10 => println!("{path}"),
+                6 => input = std::fs::read(path).expect("read tables/format.json"),
+                7 => {
+                    let (source, a) = match generate_source(&input) {
+                        Ok(data) => data,
+                        Err((stop, reason)) => {
+                            if stop == op {
+                                panic!("{reason}");
+                            }
+                            refusal = Some((stop, reason));
+                            return;
+                        }
+                    };
+                    let schema = Schema {
+                        header: a.header,
+                        tables: a.tables,
+                    };
+                    output = Some((schema, source, a.digests, a.enums, a.table_names));
+                }
+                11 => collection = std::fs::read(path).unwrap(),
+                12 => kernel = std::fs::read(path).unwrap(),
+                13 => loop {
+                    let size =
+                        k::plan_env_build(&collection, &input, &kernel, &mut envelope, &mut ends)
+                            .unwrap() as usize;
+                    assert_ne!(size, 0);
+                    if size == envelope.len() {
+                        break;
                     }
-                    21 => write_output(&path, &assemble(&ids, source, &methods)),
-                    _ => unreachable!(),
+                    envelope.resize(size, 0);
+                },
+                14..=16 => {
+                    let span = k::plan_schema_section(op, &ends).unwrap();
+                    assert_ne!(span, 0);
+                    write_output(
+                        &path,
+                        &envelope[span as u32 as usize..(span >> 32) as usize],
+                    )
+                }
+                _ => {
+                    let (schema, source, digests, enums, tables) = output.as_ref().unwrap();
+                    match op {
+                        17 => codec::write_table_ids(&mut ids, schema, digests),
+                        18 => codec::write_encode_and_structure(&mut methods, schema),
+                        19 => codec::write_decode_and_validate(&mut methods, schema),
+                        20 => {
+                            let names: Vec<_> = tables.iter().map(String::as_str).collect();
+                            check_code::write_check_code(&mut methods, enums, &names)
+                        }
+                        21 => write_output(&path, &assemble(&ids, source, &methods)),
+                        _ => unreachable!(),
+                    }
                 }
             }
         }));
