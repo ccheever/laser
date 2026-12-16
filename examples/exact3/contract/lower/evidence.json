@@ -85577,5 +85577,73 @@
     "abi_sha256": "df064cf55dde49c46d2347085006fd82c8fc40ea5918caf1275577386fed490a",
     "driver_sha256": "4753fc8669101643647e75d748ba67926a2204afeca07165868f59bbabeddd7e",
     "result": "3 transition, 3 gesture and 3 shadow checks passed"
+  },
+  "owner_checks_31a620780c": {
+    "base": "31a620780c",
+    "compiler": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "checker": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "driver": "Isolated K sibling imports at the pin. Three-arm laser test and release wasm32 --lean, all exported tests invoked with oracle/shared_wasm.js. Plan fixtures generated with the four owner Rust oracles. No claim that every group calls the provider.",
+    "scope": {
+      "tests": 3,
+      "approved": 272,
+      "sites": 438,
+      "wasm_sha256": "418e821a71c354a7bacde2730f8f9883c50df3c0424728625e973ab9edb21e23",
+      "k_sha256": {
+        "checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+        "component_lookup.lsrk": "7d5a7de1ea68048af531e6bcd6dca20ecf94bcfb42d0a2d59d681b4d143e76af",
+        "inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+        "lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+        "test_component_lookup.lsrk": "0b29460149fb5b7bba9561ba2e03019200c40dab01475d0afd9fef86317f5231"
+      }
+    },
+    "plans": {
+      "tests": 57,
+      "approved": 3006,
+      "sites": 4069,
+      "wasm_sha256": "d93dee6df88ac2cb23feae6c4c62d11f92dfd4887aa89d3046e54bfae22f7820",
+      "k_sha256": {
+        "plan.lsrk": "af76391651a5c45fadffeafc98e0556116d5bd21005e3cbd57972f636760ecab",
+        "plan_test.lsrk": "57820ad06c2c3c0b5039bb3bf55cd6e669ea66475b150761c6babe4a2c687acf",
+        "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+        "rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
+        "tables.lsrk": "fe44ed49fb826b8f180a6e1a922751bd9b0068fa0038d2111efe5e852cdd2fbf"
+      }
+    },
+    "forma": {
+      "tests": 32,
+      "approved": 4749,
+      "sites": 9531,
+      "wasm_sha256": "4b7c2538943a99d169b96ada199c31d502dcd1895608a4ffe6b0f50441af6384",
+      "k_sha256": {
+        "axis.lsrk": "bcd44c41cf07b2a96328b807517448537385b9b949353fd62030ab8b332873b5",
+        "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "drafts.lsrk": "bc33f1e0286d9932e1963586ee9e1fb9d7eed6e8394848b4c1293b7cfa439f00",
+        "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+        "forma_parser.lsrk": "fcb4a7132c022a8312e2499e154ada125c7dc734fbcbf40cdd15dfbe847024c5",
+        "forma_probe_kernel.lsrk": "fa215b97272dc7668354dd20f43da7c75c8a1e94b763323f8a666a8958afef77",
+        "forma_types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
+        "generation.lsrk": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+        "literal.lsrk": "9f0bf6e9d8a138c00b332a1d76addc9ebff4d9bcfdb4062ddaebd1949724f749",
+        "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+        "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+        "probe.lsrk": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
+        "sheet.lsrk": "67770de221a9528a7600ee0c3b8afddd179853f62730d4bc5187421d3049c551",
+        "test_probe.lsrk": "5c2f81f943e1d1ddfd9620bce71d019e179b6f37401941aa55cb529c27b006de",
+        "transfer.lsrk": "d22ed1d43e61d1b9e7af1cb6d64375980a07c30f81c8299a85a683e4b59f2fef"
+      }
+    },
+    "theme": {
+      "tests": 8,
+      "approved": 956,
+      "sites": 1356,
+      "wasm_sha256": "9372f38db9fec40140469aa0a159836d17b86e6132508f470a25de354fe430b7",
+      "k_sha256": {
+        "api.lsrk": "b9021549c24ce86c6053142df8e5c5649e41c9fcb67b97210cbd65f89030afd0",
+        "resolve_tests.lsrk": "bdbe46cbc8db6478c56dbf145e358e341759a1280591b7eca30904674c7bde43"
+      },
+      "collection_api_sha256": "9d58f4a99f1a58ce7188f1db489f8323ed687e72e17c317d41e7ee8f934968f4",
+      "matching_declarations": 217
+    }
   }
 }

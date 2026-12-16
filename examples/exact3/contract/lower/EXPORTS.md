@@ -1757,3 +1757,37 @@ vocabulary_ops.lsrk from the existing scanner and schema operations.
   At stage 5 consume the first and count range from the diagnostics
   arena. Keep the text backing those IDs alive until display. On false
   the owner can correct the reply or enlarge the arena and retry.
+
+## Owner operations verified at 31a620780c
+
+* Use [component_lookup.lsrk](vendor/contract/types/shared/component_lookup.lsrk)
+  beside lexical, inferred and checked. ct_component_begin reserves
+  frame zero. ct_component_scope takes six counts in prop (including
+  inject), slot, derive, resource, mutation and action order. Insert
+  two synthetic pairs just before actions. Use ct_component_find
+  and ct_component_child on that directory. ct_infer_occurrence
+  returns a type, all ones for missing, 4294967294 for failed or
+  4294967293 for invalid or conflicting data. Use the same scope
+  when publishing a missing check.
+* Stage [probe.lsrk](vendor/forma/shared/probe.lsrk) with
+  [forma_probe_kernel.lsrk](vendor/forma/shared/forma_probe_kernel.lsrk)
+  and Forma's existing design, folding, materialize, forma_parser
+  and forma_types. Use the owner's [probe recipe](../../forma/EXPORTS.md#running-the-checker-for-lower).
+  Pass the selected design and override probe IDs, materialized
+  rows, bindings and vocabulary into forma_check_probe. On zero,
+  grow storage and retry. A published error header has no fold.
+  Use the previous length of the folding arena only upon success.
+* Use the resolve entry in [api.lsrk](collections/vendor/kernel/style/api.lsrk)
+  beside the consumer. ks_theme_table takes a distinct generation
+  handle. ks_theme_put uses six words per row and borrows name and
+  value bytes. Keep the thread ID and KsThemeBinding for the matching
+  ks_theme_restore after ks_theme_bind. Use ks_theme_role_named or
+  ks_theme_color with the actual profile table. ks_theme_color_reason
+  gives the first failure. The parent stages this bundle once.
+* [plan.lsrk](vendor/plan/shared/plan.lsrk) imports the same records as
+  the builder. Keep the opened plan, declaration, sites and source
+  data alive through plan_collection_save, plan_collection_save_paged
+  or plan_collection_save_account. Supply the related text ranges,
+  paging data or account partition for the last two. Follow the
+  [owner's collection calls](../../plan/EXPORTS.md) and retain the
+  ordered origin projection. An unsuccessful save publishes no bytes.

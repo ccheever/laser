@@ -2689,3 +2689,51 @@ check_source. The stage is selected by cl_editor_grammar_check_source.
 Entry supplies the live file, checked program, analysis and lowering
 replies. See EXPORTS.md for the request order and handle lifetimes.
 Neither publication claims that the group adapter already uses it.
+
+## Owner replies verified against 31a620780c
+
+### attributes, components, design and warnings_content
+
+The component request is answered in vendor/contract/types/shared.
+Import ct_component_begin, ct_component_scope, ct_component_child,
+ct_component_find and ct_infer_occurrence from component_lookup.lsrk
+alongside checked, lexical and inferred. Replace the per-component
+Rust name map and checked type lookup. A miss for a computed operand
+requires its exact scoped check before sealing. See EXPORTS.md.
+
+### anatomy, components, design, design_rows and params
+
+Use forma_check_probe from vendor/forma/shared/probe.lsrk after
+forma_materialize for each override. It fills the admitted fold
+and refusal tables using forma_probe_kernel.lsrk. This replaces
+the handoff from Rust design results to K fold rows. Keep the
+original designs, rows, vocabulary and bindings through the call.
+The shared operation has passed the 32 Forma handoff and probe
+cases. No Rust callback supplies a precomputed fold.
+
+### design and design_rows
+
+The resolve implementation in collections/vendor/kernel/style/api.lsrk
+matches the current kernel provider. Use the existing sibling and
+the ks_theme_bind, ks_theme_color, ks_theme_color_reason and
+ks_theme_restore operations in EXPORTS.md for scoped theme values.
+Replace the Rust color and role callback. Keep the active profile
+and source ranges. A globally empty table cannot resolve local names.
+
+### collections
+
+Use plan_collection_save, plan_collection_save_paged and
+plan_collection_save_account from vendor/plan/shared/plan.lsrk
+for CollectionPlan. Retain the same generation's ordered sites,
+parts, source bytes and account classification. The parent shares
+the builder records and checks overlapping codec definitions.
+The 57 Plan cases include the origin projection and short storage.
+
+### attributes, anatomy, components, design and params
+
+Syntax has cs_in_apply operation 6 on its private normalizer graph.
+Do not pass document handles into that graph. NEEDS.md requests the
+same guard-resource lookup on the original shared IDs. Checked
+expansion still has an unsupported result for general lifting,
+slot children, injection and use under local binders. Discard such
+a draft and keep the original file and generation live.

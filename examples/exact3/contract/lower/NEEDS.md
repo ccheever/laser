@@ -7,12 +7,8 @@ Counts use the group ledgers and overlap across requests.
 
 | Type or operation | Owner | K needed | Waiting rows (lines) | Total |
 |---|---|---|---|---:|
-| `Expanded, Instance and Thunk` | contract-syntax | Populate the published expansion, caller and thunk tables for general uses, including arguments, slots, substitutions, lifted declarations and ordered errors. Lower consumes the published owners and structural expression equality. | `anatomy.rs` (796), `anatomy/library.rs` (1141), `anatomy/platform.rs` (597), `anatomy/slot.rs` (663), `components.rs` (1455), `components_frames.rs` (772), `params/rewrite.rs` (950), `sharing.rs` (806), `theme/retained.rs` (67), `theme/scan.rs` (1303), `var_tokens.rs` (1013) | 9,563 |
-| `Folding` | exact-forma | Run the checker from materialized design and probe IDs and populate the published fold tables for each override, including diagnostics. | `anatomy/slot.rs` (663), `components.rs` (1455), `motion.rs` (506), `params.rs` (1043), `theme.rs` (1227), `theme/bind.rs` (459), `theme/packages.rs` (492), `theme/rows.rs` (1211), `theme/scheme.rs` (91), `var_tokens.rs` (1013) | 8,160 |
-| `Scope component lookup and inference` | contract-types | Resolve component scopes and perform checked inference for an occurrence under the active lexical bindings. | `components.rs` (1455), `handlers.rs` (172), `match_view.rs` (831), `theme/scan.rs` (1303), `warnings/counts.rs` (481) | 4,242 |
-| `Theme role or color conversion` | exact-kernel-style | Enter a scoped theme, resolve a color or role and return its admitted value and first diagnostic. | `theme.rs` (1227), `theme/bind.rs` (459), `theme/scan.rs` (1303) | 2,989 |
-| `Route guard root resources` | contract-syntax | Expose cs_guard_root_resources on the original guard condition and file. Return the referenced names for one interned predicate, preserving the file generation. | `routes.rs` (1327) | 1327 |
-| `CollectionPlan` | exact-plan | Check the ordinary, paged or account declaration and return the first refusal or encoded table after the account callback. | `origin.rs` (781) | 781 |
+| `Expanded, Instance and Thunk` | contract-syntax | Extend cs_expand_checked_regions to slot children, lifted declarations, injections and use under local binders. Preserve the active lease, thunk captures, caller and ordered errors on the expanded path. | `anatomy.rs` (796), `anatomy/library.rs` (1141), `anatomy/platform.rs` (597), `anatomy/slot.rs` (663), `components.rs` (1455), `components_frames.rs` (772), `params/rewrite.rs` (950), `sharing.rs` (806), `theme/retained.rs` (67), `theme/scan.rs` (1303), `var_tokens.rs` (1013) | 9,563 |
+| `Route guard root resources` | contract-syntax | Expose cs_guard_root_resources on the original file and predicate IDs in the shared document. Inline operation 6 accepts only normalizer workspace IDs. Return names from the original generation. | `routes.rs` (1327) | 1327 |
 
 ## What is already available
 
@@ -30,20 +26,29 @@ admission in [shared/admission.lsrk](shared/admission.lsrk). The
 [CLI result](shared/cli_result.lsrk) admits and encodes the builder and
 publishes the [mapped sites](shared/cli_sites.lsrk) for an accepted job.
 The entry and elements groups still need the live declaration and view
-writers. The collection-specific operation remains with Plan.
+writers. The collection encoders in [plan.lsrk](vendor/plan/shared/plan.lsrk)
+now cover ordinary, paged and account declarations. See EXPORTS.md
+for the caller loans and origin ordering.
 
 [Forma](../../forma/EXPORTS.md) publishes parsing, package merge, aliases,
 override selection and materialization. Lower exercises these in the
-[design consumer](shared/design_test.lsrk). Forma also supplies the
-fold result store and the checking stages. The remaining request is
-for the connection from a materialized design to checked rows.
+[design consumer](shared/design_test.lsrk). The
+[probe checker](vendor/forma/shared/probe.lsrk) now populates the
+fold result store from materialization. Check the error count before
+reading the fold index.
+
+[Component lookup](vendor/contract/types/shared/component_lookup.lsrk)
+resolves component and child lexical frames. Use ct_infer_occurrence
+with the actual occurrence, not a byte offset. A computed expression
+without a check in that scope still needs the type checker.
 
 [Kernel style](../../kernel/style/EXPORTS.md) publishes property
 validation and CSS rendering, the scale evaluator, and both shadow
-readers. Use the linked bundle with `value scale shadows`. Lower
-still needs to route effective values and handle unsupported codecs,
-profile references and diagnostics. Keep the bundle separate from the
-flat build, which already embeds numeric and motion helpers.
+readers. The
+`resolve` entry covers scoped theme colors, role names and first
+diagnostics. The existing [collection bundle](collections/vendor/kernel/style/api.lsrk)
+contains its complete implementation. Keep numeric and motion helpers
+private to that sibling. The caller supplies the live profile table.
 
 The lower checkout already vendors the syntax document, member lookups
 and walk, the contract-types shared IDs, the Plan reader and opcode layout,

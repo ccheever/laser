@@ -24,7 +24,7 @@ Lowerer.styles and class expansion	map	contract/lower/src/anatomy/slot.rs,contra
 Lowerer.theme and tuple values	storage	contract/lower/src/collection.rs,contract/lower/src/fonts.rs,contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scheme.rs,contract/lower/src/type_tokens.rs	4748	published
 Lowerer binding publication	payload	contract/lower/src/atoms.rs,contract/lower/src/attrs.rs,contract/lower/src/collection.rs,contract/lower/src/dataset.rs,contract/lower/src/decorations.rs,contract/lower/src/handlers.rs,contract/lower/src/shorthands.rs,contract/lower/src/type_tokens.rs	4473	published
 BindingsRow	payload	contract/lower/src/atoms.rs,contract/lower/src/attrs.rs,contract/lower/src/collection.rs,contract/lower/src/dataset.rs,contract/lower/src/decorations.rs,contract/lower/src/handlers.rs,contract/lower/src/shorthands.rs,contract/lower/src/type_tokens.rs	4473	adopted
-Scope component lookup and inference	callback	contract/lower/src/components.rs,contract/lower/src/handlers.rs,contract/lower/src/match_view.rs,contract/lower/src/theme/scan.rs,contract/lower/src/warnings/counts.rs	4242	open
+Scope component lookup and inference	callback	contract/lower/src/components.rs,contract/lower/src/handlers.rs,contract/lower/src/match_view.rs,contract/lower/src/theme/scan.rs,contract/lower/src/warnings/counts.rs	4242	published
 LowerCx.measures and declared font stacks	storage	contract/lower/src/components_frames.rs,contract/lower/src/fonts.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs,contract/lower/src/type_tokens.rs	4201	published
 Lowerer::check_style and values::check_style_value	callback	contract/lower/src/anatomy/library.rs,contract/lower/src/atoms/style.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/theme/rows.rs	4049	published
 Lowerer class and inherited attribute filtering	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/components_frames.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3949	published
@@ -37,7 +37,7 @@ Lowerer.fns and expression body lookup	map	contract/lower/src/collection.rs,cont
 LowerCx role and vocabulary lookup	map	contract/lower/src/theme.rs,contract/lower/src/theme/scan.rs,contract/lower/src/vocab.rs	3068	published
 Lowerer row diagnostic and font checks	callback	contract/lower/src/fonts.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3040	published
 Lowerer shape and expression equality	callback	contract/lower/src/components.rs,contract/lower/src/components_frames.rs,contract/lower/src/sharing.rs	3033	published
-Theme role or color conversion	callback	contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/scan.rs	2989	open
+Theme role or color conversion	callback	contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/scan.rs	2989	published
 Lowerer package component naming	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/components.rs	2848	published
 Asset byte and row windows	storage	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	2395	published
 Lowerer declared icon and font identities	map	contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs	2317	published
@@ -66,7 +66,7 @@ Folded state source choices	storage	contract/lower/src/states.rs	807	published
 FinalizeAccount	callback	contract/lower/src/origin.rs	781	published
 OriginState reads writes and draft type cache	storage	contract/lower/src/origin.rs	781	published
 origin::write_bound named	callback	contract/lower/src/origin.rs	781	published
-CollectionPlan	payload	contract/lower/src/origin.rs	781	open
+CollectionPlan	payload	contract/lower/src/origin.rs	781	published
 Lowerer dataset plan writers	callback	contract/lower/src/dataset.rs	761	published
 Style property and motion parser	callback	contract/lower/src/dataset.rs	761	adopted
 params::Resolver	map	contract/cli/tests/it/forma_set_param.rs	717	published
