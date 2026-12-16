@@ -229,8 +229,8 @@ def generated():
     evidence['packet_and_window_cases']=int(run(work.parent/'debug/examples/door_generate','wide-packets'))
     assert evidence['packet_and_window_cases']>0
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
-    assert len(counts)==12 and min(counts)>=1000000
-    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter','fence_holding'],counts))
+    assert len(counts)==13 and min(counts)>=1000000
+    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter','fence_holding','viewport_bits'],counts))
     save()
 if mode==['generate']:
     generated()

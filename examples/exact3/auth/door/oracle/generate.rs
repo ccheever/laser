@@ -231,6 +231,39 @@ fn handle_expansion(size: usize) {
     println!("{}", size + 1);
 }
 
+// Product::opener copies these three f32 fields without arithmetic.
+// Exercise each bit pattern in each position, then use mixed mantissas.
+fn viewport_bits(i: u32) {
+    use exact_engine_api::Viewport;
+    const SPECIAL: [u32; 8] = [
+        0, 0x8000_0000, 0x7f80_0000, 0xff80_0000,
+        0x7fc0_3456, 0xffa0_0071, 1, 0x8000_0001,
+    ];
+    let input = |slot: u32| {
+        let bits = if i < 8 {
+            SPECIAL[((i + slot) % 8) as usize]
+        } else {
+            i.wrapping_mul(0x9e37_79b9).rotate_left(slot * 9)
+        };
+        f32::from_bits(bits)
+    };
+    let view = Viewport { width: input(0), height: input(1), font: input(2) };
+    let reference = [view.width, view.height, view.font].map(f32::to_bits);
+    let mut job = [0; 7];
+    let session = (i as u64) << 32;
+    for op in [5, 1, 2] {
+        let next = ad_opener(
+            &mut job, session, !session, view.width.to_bits(), view.height.to_bits(),
+            view.font.to_bits(), false, i & 1 != 0,
+        ).unwrap();
+        assert_eq!(next, op);
+    }
+    assert_eq!(&job[1..3], &[session, !session]);
+    let observed = [job[3], job[4], job[5]]
+        .map(|word| f32::from_bits(u32::try_from(word).unwrap()).to_bits());
+    assert_eq!(observed, reference, "viewport {i}");
+}
+
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("handle-expansion") {
         return handle_expansion(std::env::args().nth(2).unwrap().parse().unwrap());
@@ -266,7 +299,7 @@ fn main() {
             "\t",
         ][r as usize % 16]
     };
-    let mut counts = [0u32; 12];
+    let mut counts = [0u32; 13];
     for i in 0..1_000_000 {
         let mut value = String::new();
         for _ in 0..draw() % 9 {
@@ -532,6 +565,8 @@ fn main() {
         counts[10] += 1;
         holds::compare(i as u32);
         counts[11] += 1;
+        viewport_bits(i as u32);
+        counts[12] += 1;
     }
     println!("{counts:?}");
 }
