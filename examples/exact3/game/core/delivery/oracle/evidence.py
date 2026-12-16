@@ -101,6 +101,7 @@ owner = dict(zip(['clone', 'restore', 'take', 'discard', 'message', 'cue'], tota
 assert sum(owner.values()) == 1_000_000 and min(owner.values()) > 0
 assert sum(s.startswith('pending_') for s in skips) == 11
 pending = parity('pending.log')
+assert pending == 15
 assert pending == int(re.fullmatch(r'(\d+) passed', read('pending-wasm.log').splitlines()[-1])[1])
 assert read('pending/pending.lsrk').endswith(read(directory / 'pending.lsrk'))
 receipt = {
@@ -122,6 +123,7 @@ receipt = {
             'laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a',
             'laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm',
             'laser verify tests.lsrk --lean --target=native64 --json'],
+            owner=lean('pending-verify'),
             owner_source=sha('pending/pending.lsrk'), owner_fields=sha('pending/fields.lsrk'),
             native64=lean('native64'), wasm32=lean('wasm32'), tests=lean('tests')),
         '2': dict(commands=[

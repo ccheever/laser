@@ -125,3 +125,12 @@ pub fn test_gc_delivery_pending_rebuild() -> bool:
 	if not q.cue(tick: 0, kind: 0, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false, edit reply: reply.as_mut_slice()): return false
 	if reply[0]!=1 or reply[1]!=24: return false
 	return true
+
+pub fn test_gc_delivery_pending_allocation_failure() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	if not bytes.push(42): return false
+	if gc_pending_oom_copy(edit dst: bytes, start: 1, src: b"x"): return false
+	if bytes.len!=1 or bytes.at(0)!=42: return false
+	if not gc_pending_oom_copy(edit dst: bytes, start: 0, src: b"a"): return false
+	return bytes.len==1 and bytes.at(0)==97

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 here=$PWD/delivery/oracle
 full=$#
 if [[ $# == 0 ]]; then
-    set -- delivery/{kinds,state,counts,drain,values,policy,loan,cursor}.lsrk base/{chance,world_chance,lz,lz_decode,sections,roll_at}.lsrk
+    set -- delivery/{kinds,state,counts,pending,drain,values,policy,loan,cursor}.lsrk base/{chance,world_chance,lz,lz_decode,sections,roll_at}.lsrk
 fi
 # Copy only the actual inputs. A full core checkout includes unrelated
 # group fixtures and their size grows with each integration merge.
@@ -18,7 +18,7 @@ root=$(mktemp -d "$out/inputs.XXXXXXXX")
 trap 'rm -rf "$root"' EXIT
 for src in base/join $(cat base/join) delivery/join $(sed 's:^:delivery/:' delivery/join) \
            base/{chance_tests,section_tests,roll_at}.lsrk oracle/base/{blocks.lsrk,samples.txt} \
-           delivery/pending.lsrk delivery/oracle/{pending_cases.lsrk,fault.sh,fault.mjs,base_replay.py,base_cases.lsrk,edges.lsrk,garden.lsrk,garden.py,private.lsrk,replay.lsrk,vectors.lsrk}; do
+           delivery/pending.lsrk delivery/oracle/{pending_cases.lsrk,pending_replay.lsrk,fault.sh,fault.mjs,base_replay.py,base_cases.lsrk,edges.lsrk,garden.lsrk,garden.py,private.lsrk,replay.lsrk,vectors.lsrk}; do
     mkdir -p "$root/$(dirname "$src")"
     cp "$src" "$root/$src"
 done

@@ -34,6 +34,9 @@ def build(out):
         directory.mkdir(exist_ok=True)
         for name, text in inputs.items():
             (directory / name).write_text(text)
+        with (out / 'pending-verify.json').open('w') as log:
+            subprocess.run([os.environ['LASER'], 'verify', 'pending.lsrk', '--lean',
+                            '--target=native64', '--json'], cwd=directory, stdout=log, check=True)
         subprocess.run([os.environ['LASER'], 'build', 'pending.lsrk', '--owner', 'GcPending',
                         '--release', '--lean', '--emit-abi', 'abi', '--static-lib', archive],
                        cwd=directory, check=True)
