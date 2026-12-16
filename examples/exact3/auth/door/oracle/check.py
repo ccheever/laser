@@ -96,6 +96,18 @@ b=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','ab
 assert b['verification_mode']=='lean4' and b['ok']
 evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
 evidence['rung1']=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+# The host ABI promises a static loan. Materialize only the literal
+# storage, without enum tags or a cached invocation. K emits all bytes
+# at runtime. Each currently valid length has exactly one spelling.
+def label_loans(dest):
+    labels=re.findall(r'ad_copy\(text: b"([a-z-]+)",', Path('account.lsrk').read_text())
+    assert len(labels)==len(set(map(len,labels)))==4
+    slots=['']*(max(map(len,labels))+1)
+    for label in labels:
+        slots[len(label)]=label
+    (dest/'labels.rs').write_text(json.dumps(slots)+'\n')
+
+label_loans(abi)
 if mode==['build']: sys.exit()
 overlay()
 if mode==['bench']:
@@ -197,6 +209,7 @@ def generated():
     result=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi',
                           '--static-lib','abi/libdoor.a','--json',cwd=compare))
     assert result['ok'] and result['verification_mode']=='lean4'
+    label_loans(compare/'abi')
     env.update(AD_ABI=str(compare/'abi'),AD_SOURCE=str(root/'oracle/adapter'))
     shutil.copy('oracle/wide-header.tsv',door/'examples/wide-header.tsv')
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
