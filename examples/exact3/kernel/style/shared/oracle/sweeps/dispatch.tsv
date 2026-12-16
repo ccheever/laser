@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/dispatch.lsrk	3	1	not	(removed)	refused	1	if not num_utf8(text): return 0xffffffffffffffff
+shared/linked/dispatch.lsrk	3	1	not num_utf8(text)	true	refused	2	if not num_utf8(text): return 0xffffffffffffffff
+shared/linked/dispatch.lsrk	3	1	not num_utf8(text)	false	refused	2	if not num_utf8(text): return 0xffffffffffffffff
+shared/linked/dispatch.lsrk	4	1	kind==0	true	refused	1	if kind==0: return ks_roles_unbound_message(file: text,line: a,column: b,debug: false,edit dst:)
+shared/linked/dispatch.lsrk	4	1	kind==0	false	refused	1	if kind==0: return ks_roles_unbound_message(file: text,line: a,column: b,debug: false,edit dst:)
+shared/linked/dispatch.lsrk	4	1	false	true	refused	1	if kind==0: return ks_roles_unbound_message(file: text,line: a,column: b,debug: false,edit dst:)
+shared/linked/dispatch.lsrk	4	1	==	!=	refused	1	if kind==0: return ks_roles_unbound_message(file: text,line: a,column: b,debug: false,edit dst:)
+shared/linked/dispatch.lsrk	4	3	0	1	refused	1	if kind==0: return ks_roles_unbound_message(file: text,line: a,column: b,debug: false,edit dst:)
+shared/linked/dispatch.lsrk	5	1	==	!=	refused	1	if kind==1:
+shared/linked/dispatch.lsrk	5	1	kind==1	false	refused	1	if kind==1:
+shared/linked/dispatch.lsrk	5	1	kind==1	true	refused	1	if kind==1:
+shared/linked/dispatch.lsrk	11	1	and	or	refused	1	if kind==2 and a<=65535:
+shared/linked/dispatch.lsrk	11	1	kind==2 and a<=65535	true	refused	1	if kind==2 and a<=65535:
+shared/linked/dispatch.lsrk	11	1	kind==2 and a<=65535	false	refused	2	if kind==2 and a<=65535:
+shared/linked/dispatch.lsrk	11	1	<=	<	refused	1	if kind==2 and a<=65535:
+shared/linked/dispatch.lsrk	11	1	==	!=	refused	1	if kind==2 and a<=65535:
+shared/linked/dispatch.lsrk	13	1	<	<=	refused	0	for i in 0..<4:
+shared/linked/dispatch.lsrk	13	3	4	3	refused	1	for i in 0..<4:
+shared/linked/dispatch.lsrk	14	2	>>	<<	refused	1	p=num_byte(edit dst:,pos: p,c: ks_wire_hex((a>>(12-4*i))&15))
+shared/linked/dispatch.lsrk	14	2	&	|	refused	1	p=num_byte(edit dst:,pos: p,c: ks_wire_hex((a>>(12-4*i))&15))
+shared/linked/dispatch.lsrk	14	2	-	+	refused	1	p=num_byte(edit dst:,pos: p,c: ks_wire_hex((a>>(12-4*i))&15))
+shared/linked/dispatch.lsrk	14	3	15	14	refused	1	p=num_byte(edit dst:,pos: p,c: ks_wire_hex((a>>(12-4*i))&15))
+shared/linked/dispatch.lsrk	16	1	kind==3	false	refused	1	if kind==3: return num_bytes(edit dst:,pos: 0,s: text)
+shared/linked/dispatch.lsrk	16	1	kind==3	true	refused	1	if kind==3: return num_bytes(edit dst:,pos: 0,s: text)
+shared/linked/dispatch.lsrk	16	1	==	!=	refused	2	if kind==3: return num_bytes(edit dst:,pos: 0,s: text)
+shared/linked/dispatch.lsrk	16	3	3	4	refused	1	if kind==3: return num_bytes(edit dst:,pos: 0,s: text)
+shared/linked/dispatch.lsrk	20	3	0	1	refused	1	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+shared/linked/dispatch.lsrk	28	1	req.op==6	true	refused	1	if req.op==6:
+shared/linked/dispatch.lsrk	28	1	req.op==6	false	refused	1	if req.op==6:
+shared/linked/dispatch.lsrk	28	1	==	!=	refused	1	if req.op==6:
+shared/linked/dispatch.lsrk	30	1	req.op==8 or req.op==9	true	refused	1	if req.op==8 or req.op==9:
+shared/linked/dispatch.lsrk	30	1	or	and	refused	1	if req.op==8 or req.op==9:
+shared/linked/dispatch.lsrk	30	1	==	!=	refused	1	if req.op==8 or req.op==9:
+shared/linked/dispatch.lsrk	30	1	==	!=	refused	1	if req.op==8 or req.op==9:
+shared/linked/dispatch.lsrk	30	1	req.op==8 or req.op==9	false	refused	1	if req.op==8 or req.op==9:
+shared/linked/dispatch.lsrk	31	3	0	1	refused	1	var status: u32=0
+shared/linked/dispatch.lsrk	32	1	req.op==9	false	refused	1	if req.op==9: status=2
+shared/linked/dispatch.lsrk	32	1	==	!=	refused	1	if req.op==9: status=2
+shared/linked/dispatch.lsrk	32	1	req.op==9	true	refused	1	if req.op==9: status=2
+shared/linked/dispatch.lsrk	32	3	9	10	refused	1	if req.op==9: status=2

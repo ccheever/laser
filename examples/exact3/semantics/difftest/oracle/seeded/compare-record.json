@@ -4,20 +4,20 @@
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "scripts_and_vectors": {
       "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
-      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
-      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/check.py": "905112985862d2aa485fe3c56dc9d008d41bef4c9071f2d803265ef9ae4c85f2",
+      "compare/oracle/harvest.py": "bd587b0e426c8ce6ab152c771f6d1f298b2045637b4f4ec956491c35384bef0b",
       "compare/oracle/record.hex": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
-      "compare/oracle/record_replay.lsrk": "03552f2efbb7353e2550cf74c571152ff3e638a90602acef10d853bd4514482f",
+      "compare/oracle/record_replay.lsrk": "c5bb19935896a16baa2323f0b82ada86266b581a72cdb0e677623d15e9391a40",
       "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
       "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
-      "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
-      "compare/record.lsrk": "d5f330efa3728f2f36bd285ecaa6dcadec41734cbfdad582c353dd6221710cf5",
+      "compare/oracle/stage.py": "37abf0d24edb2aa00ddca2c9ef7ea703540d355a44eb742c28c22fb978cff4fd",
+      "compare/record.lsrk": "0e95eed9f5b996a34280e4cab0a75cb0e8168b70d510033dab4990900c094a1d",
       "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
       "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
       "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
     },
     "staged": {
-      "replay.lsrk": "4b272493a11514e04416b2f30e1bb897bf04db1542c01ae2ccd000bb71620e74",
+      "replay.lsrk": "34914648ad6e5d26d577bde7c864aec50cf6f8be9c1f5f06e66542b2d9d3bda1",
       "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
       "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
@@ -101,13 +101,81 @@
       [
         "version\\\":2",
         "version\\\":1"
+      ],
+      [
+        "job.len<5",
+        "job.len<=5"
+      ],
+      [
+        "request>=7",
+        "request>7"
+      ],
+      [
+        "if more or data.len!=0",
+        "if more and data.len!=0"
+      ],
+      [
+        "if continued: start=1",
+        "if continued: start=0"
+      ],
+      [
+        "if more: stop-=1",
+        "if more: stop-=0"
+      ],
+      [
+        "if size<2: return -2",
+        "if size<2: return -4"
+      ],
+      [
+        "if count==0: next=3",
+        "if count==0: next=4"
+      ],
+      [
+        "count=lines",
+        "count=as_u64(as_u32(lines))"
+      ],
+      [
+        "if row!=0: n=",
+        "if row==0: n="
+      ],
+      [
+        "if item==count: next=3",
+        "if item+1==count: next=3"
+      ],
+      [
+        "if job[4]==0:",
+        "if job[4]!=0:"
+      ],
+      [
+        "if more: job[4]=1",
+        "if more: job[4]=0"
+      ],
+      [
+        "next==6 and item==programs",
+        "next==6 and item!=programs"
+      ],
+      [
+        "row>=scripts or",
+        "row>scripts or"
+      ],
+      [
+        "row>=prepared or",
+        "row>prepared or"
+      ],
+      [
+        "row>=observed:",
+        "row>observed:"
+      ],
+      [
+        "if n<0: return n\n\tjob[0]=next",
+        "if n>0: return n\n\tjob[0]=next"
       ]
     ]
   },
   "failures": [
     "laser_test_dt_record_bad_offsets status=0 result=1",
     "laser_test_dt_record_bad_offsets status=0 result=1",
-    "laser_test_dt_record_exact_capacity status=0 result=1",
+    "laser_test_dt_record_retry status=0 result=8",
     "laser_test_dt_record_errors status=0 result=9",
     "laser_test_dt_record_errors status=0 result=10",
     "laser_test_dt_record_1 status=0 result=1",
@@ -123,7 +191,24 @@
     "laser_test_dt_record_1 status=0 result=1",
     "laser_test_dt_record_1 status=0 result=1",
     "laser_test_dt_record_exact_capacity status=0 result=1",
-    "laser_test_dt_record_0 status=0 result=2"
+    "laser_test_dt_record_0 status=0 result=2",
+    "laser_test_dt_record_retry status=0 result=4",
+    "laser_test_dt_record_retry status=0 result=13",
+    "laser_test_dt_record_retry status=0 result=2",
+    "laser_test_dt_record_retry status=0 result=12",
+    "laser_test_dt_record_retry status=0 result=8",
+    "laser_test_dt_record_retry status=0 result=6",
+    "laser_test_dt_record_3 status=0 result=5",
+    "laser_test_dt_record_large_counts status=0 result=2",
+    "laser_test_dt_record_large_counts status=0 result=1",
+    "laser_test_dt_record_large_counts status=0 result=4",
+    "laser_test_dt_record_large_counts status=0 result=3",
+    "laser_test_dt_record_retry status=0 result=9",
+    "laser_test_dt_record_retry status=0 result=10",
+    "laser_test_dt_record_large_counts status=0 result=11",
+    "laser_test_dt_record_large_counts status=0 result=8",
+    "laser_test_dt_record_retry status=0 result=4",
+    "laser_test_dt_record_retry status=0 result=5"
   ],
-  "sha256": "0a74f90c9bf9073b58134242d93fcfe515f60e608bad23a35a8fdfc99b509031"
+  "sha256": "e1f0758e783c054b035fd57800ee27b1a60b6f4b2d56a341da326cf16cc98791"
 }

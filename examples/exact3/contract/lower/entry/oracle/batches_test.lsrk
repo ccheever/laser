@@ -1,0 +1,38 @@
+pub fn test_cl_entry_batches() -> bool:
+  facets fuel
+  var order: FixedArray[u64,20]=fixed_new()
+  var rows: FixedArray[u32,18]=fixed_new()
+  var none: FixedArray[u32,1]=fixed_new()
+  let empty=none.as_slice().take(0)
+  if cl_entry_batches(built: true, assets: b"", a: empty, body: b"", b: empty, unnamed: b"", c: empty, edit order: order.as_mut_slice())!=0: return false
+  if cl_entry_batches(built: false, assets: b"", a: empty, body: b"", b: empty, unnamed: b"", c: empty, edit order: order.as_mut_slice())!=4294967296: return false
+  rows[1]=1
+  rows[2]=1
+  rows[3]=2
+  rows[10]=1
+  rows[11]=1
+  rows[12]=2
+  rows[16]=9
+  let data=rows.as_slice()
+  let first=data.take(9)
+  if cl_entry_batches(built: true, assets: b"ax", a: data, body: b"ay", b: data, unnamed: b"bz", c: data, edit order: order.as_mut_slice())!=4294967299: return false
+  if order[0]!=0 or order[1]!=4294967296 or order[2]!=8589934592: return false
+  if cl_entry_batches(built: false, assets: b"ax", a: first, body: b"ax", b: data, unnamed: b"ax", c: first, edit order: order.as_mut_slice())!=4294967297: return false
+  if cl_entry_batches(built: false, assets: b"ax", a: first, body: b"bx", b: data, unnamed: b"bx", c: first, edit order: order.as_mut_slice())!=4294967298: return false
+  if cl_entry_batches(built: true, assets: b"", a: data.take(8), body: b"", b: empty, unnamed: b"", c: empty, edit order: order.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_entry_batches(built: true, assets: b"", a: empty, body: b"\xffx", b: first, unnamed: b"", c: empty, edit order: order.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_entry_batches(built: true, assets: b"", a: empty, body: b"", b: empty, unnamed: b"x", c: first, edit order: order.as_mut_slice())!=0xffffffffffffffff: return false
+  return true
+
+pub fn test_cl_entry_batch_limit() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,189]=fixed_new()
+  var order: FixedArray[u64,20]=fixed_new()
+  for i in 0..<21:
+    rows[i*9+4]=i
+  let data=rows.as_slice()
+  let empty=data.take(0)
+  if cl_entry_batches(built: false, assets: b"", a: data, body: b"", b: empty, unnamed: b"", c: empty, edit order: order.as_mut_slice())!=4294967316: return false
+  if order[19]!=19: return false
+  var short: FixedArray[u64,19]=fixed_new()
+  return cl_entry_batches(built: true, assets: b"", a: data, body: b"", b: empty, unnamed: b"", c: empty, edit order: short.as_mut_slice())==0xffffffffffffffff

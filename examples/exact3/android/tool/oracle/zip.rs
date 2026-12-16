@@ -204,7 +204,10 @@ fn signature_length_cases() {
         assert_eq!(rust, adapted::signature(&apk, cd), "{n}");
         emit("apk", &apk, format!("return at_signature(data: s,directory: {cd})=={}", rust.unwrap_or(0)));
         // The start word agrees with the footer word, as a valid block has.
-        if let Some(start) = (cd as u64).checked_sub(n + 8) {
+        // For n = u64::MAX the sum wraps to 7, which writes the word 7 bytes
+        // below the directory, over the footer: one more refused block. The
+        // wrap is spelled out so the oracle answers alike with overflow checks.
+        if let Some(start) = (cd as u64).checked_sub(n.wrapping_add(8)) {
             let start = start as usize;
             apk[start..start + 8].copy_from_slice(&n.to_le_bytes());
             let rust = signature(&apk, cd);

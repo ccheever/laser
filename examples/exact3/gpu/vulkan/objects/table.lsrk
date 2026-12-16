@@ -1,0 +1,139 @@
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store, gv_objects_publish
+from "shared.lsrk" import GvObject, GvRetired
+
+// The device validator owns generation and handle admission. Within a
+// generation payload indexes never move. Edges run from pipeline to layout
+// and from layout to group layouts. A view stores its texture index only.
+record GvObjectsEdge:
+	owner: u32
+	target: u32
+
+fn gv_objects_get(live, staged: Arena[GvObjectEntry], kind, index: u32) -> u32:
+	facets fuel
+	let i=gv_objects_find(rows: staged, namespace: kind, id: index)
+	if i<staged.len:
+		let row=staged.at(i)
+		return row.payload
+	let j=gv_objects_find(rows: live, namespace: kind, id: index)
+	if j==live.len: return 4294967295
+	let row=live.at(j)
+	return row.payload
+
+fn gv_objects_stage(edit staged: Arena[GvObjectEntry], edit nodes: Arena[GvObject], edit links: Arena[GvObjectsEdge], generation: u32, item: GvObject, dependencies: Slice[u32]) -> u32:
+	facets fuel
+	if item.generation!=generation: return 4
+	if item.kind>=10 or item.native==0: return 2
+	if gv_objects_find(rows: staged, namespace: item.kind, id: item.index)<staged.len: return 2
+	let index=nodes.len
+	let retained=dependencies.len
+	for i in 0..<dependencies.len:
+		let target=dependencies[i]
+		if target>=index: return 4
+		let parent=nodes.at(target)
+		if parent.generation!=generation or parent.refs==0: return 4
+		if parent.refs>4294967295-dependencies.len: return 3
+	var node=item
+	node.refs=1
+	if not nodes.push(node): return 3
+	for i in 0..<dependencies.len:
+		if not links.push(GvObjectsEdge(owner: index, target: dependencies[i])):
+			for j in 0..<i: links.pop()
+			nodes.pop()
+			return 3
+	let row=GvObjectEntry(namespace: item.kind, id: item.index, generation:, native: item.native, payload: index, retained:, staged: 1)
+	if not gv_objects_store(edit rows: staged, item: row):
+		for j in 0..<dependencies.len: links.pop()
+		nodes.pop()
+		return 3
+	for i in 0..<dependencies.len:
+		let target=dependencies[i]
+		var parent=nodes.at(target)
+		parent.refs+=1
+		nodes[target]=parent
+	return 0
+
+// Append provisionally so that a short live arena can roll back without
+// losing the frame's private rows. Validated handles cannot be recreated.
+fn gv_objects_commit(edit live: Arena[GvObjectEntry], edit staged: Arena[GvObjectEntry], generation: u32) -> u32:
+	facets fuel
+	let n=staged.len
+	for i in 0..<n:
+		let row=staged.at(i)
+		if row.generation!=generation or row.staged==0: return 4
+		if gv_objects_find(rows: live, namespace: row.namespace, id: row.id)<live.len: return 2
+	for i in 0..<n:
+		var row=staged.at(i)
+		let _=gv_objects_publish(edit row:, generation:)
+		if not live.push(row):
+			for j in 0..<i: live.pop()
+			return 3
+	for i in 0..<n: staged.pop()
+	return 0
+
+// Record an uncertain submission at its serial. An unsubmitted frame
+// has serial zero and may be drained immediately.
+fn gv_objects_abort(edit staged: Arena[GvObjectEntry], edit retired: Arena[GvRetired], serial: u64) -> u32:
+	facets fuel
+	let n=staged.len
+	for i in 0..<n:
+		let row=staged.at(i)
+		if not retired.push(GvRetired(serial:, object: row.payload)):
+			for j in 0..<i: retired.pop()
+			return 3
+	for i in 0..<n: staged.pop()
+	return 0
+
+fn gv_objects_destroy(edit live: Arena[GvObjectEntry], edit retired: Arena[GvRetired], kind, index: u32, serial: u64) -> u32:
+	facets fuel
+	let i=gv_objects_find(rows: live, namespace: kind, id: index)
+	if i==live.len: return 4
+	let row=live.at(i)
+	if not retired.push(GvRetired(serial:, object: row.payload)): return 3
+	live[i]=live.at(live.len-1)
+	live.pop()
+	return 0
+
+fn gv_objects_unref(edit nodes: Arena[GvObject], index: u32) -> bool:
+	var node=nodes.at(index)
+	node.refs-=1
+	nodes[index]=node
+	return node.refs==0
+
+// Poll until absent. Hand the returned node to the resource release
+// machine before polling again. Parents cannot be returned before children.
+fn gv_objects_reap(edit retired: Arena[GvRetired], edit nodes: Arena[GvObject], edit links: Arena[GvObjectsEdge], completed: u64, edit released_node: GvObject) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<retired.len:
+		let row=retired.at(i)
+		if row.serial<=completed:
+			let _=gv_objects_unref(edit nodes:, index: row.object)
+		else:
+			retired[count]=row
+			count+=1
+	let released=retired.len-count
+	for i in 0..<released: retired.pop()
+	for k in 0..<nodes.len:
+		let index=nodes.len-1-k
+		var node=nodes.at(index)
+		if node.refs!=0 or node.native==0: continue
+		var kept: u32=0
+		for i in 0..<links.len:
+			let edge=links.at(i)
+			if edge.owner==index:
+				let _=gv_objects_unref(edit nodes:, index: edge.target)
+			else:
+				links[kept]=edge
+				kept+=1
+		let removed=links.len-kept
+		for j in 0..<removed: links.pop()
+		released_node=node
+		node.native=0
+		nodes[index]=node
+		let n=nodes.len
+		for i in 0..<n:
+			let last=nodes.at(nodes.len-1)
+			if last.native!=0: break
+			nodes.pop()
+		return index
+	return 4294967295

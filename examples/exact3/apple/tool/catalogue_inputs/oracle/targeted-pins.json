@@ -1,5 +1,82 @@
 [
   {
+    "file": "queue.lsrk",
+    "was": "if q.failed: queue[2]=1",
+    "became": "if q.failed: queue[2]=0",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_queue_dispatch_order",
+    "sha256": "b889d2429b941c80cce4e0372d35ac8c031673e6ef759f319c9d226692dcfdbb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "bf01d3b81069b4ab59fde6537b478f3dc2c4d325469cc04a9b7b16558b7ef0b9"
+  },
+  {
+    "file": "queue.lsrk",
+    "was": "capacity: saved.len",
+    "became": "capacity: count",
+    "exit": 1,
+    "failed": 2,
+    "first": "test_ci_queue_dispatch_order",
+    "sha256": "b889d2429b941c80cce4e0372d35ac8c031673e6ef759f319c9d226692dcfdbb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "bf01d3b81069b4ab59fde6537b478f3dc2c4d325469cc04a9b7b16558b7ef0b9"
+  },
+  {
+    "file": "queue.lsrk",
+    "was": "if not at_recipe_queue_idle",
+    "became": "if at_recipe_queue_idle",
+    "exit": 1,
+    "failed": 2,
+    "first": "test_ci_queue_dispatch_order",
+    "sha256": "b889d2429b941c80cce4e0372d35ac8c031673e6ef759f319c9d226692dcfdbb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "bf01d3b81069b4ab59fde6537b478f3dc2c4d325469cc04a9b7b16558b7ef0b9"
+  },
+  {
+    "file": "queue.lsrk",
+    "was": "success: task.status==1",
+    "became": "success: task.status!=1",
+    "exit": 1,
+    "failed": 2,
+    "first": "test_ci_queue_dispatch_order",
+    "sha256": "b889d2429b941c80cce4e0372d35ac8c031673e6ef759f319c9d226692dcfdbb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "bf01d3b81069b4ab59fde6537b478f3dc2c4d325469cc04a9b7b16558b7ef0b9"
+  },
+  {
+    "file": "projection.lsrk",
+    "was": "node: row.source",
+    "became": "node: row.version",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_project_documents",
+    "sha256": "5041d8d447cf56529972cfd5fa436c3a177c6b50245fb84691b8fb29d564cfba",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "7c6ba4c0331c94847b112d89a6016139553461065aefd0320799e7d7e40de6d6"
+  },
+  {
+    "file": "projection.lsrk",
+    "was": "if fields.len-pos<4",
+    "became": "if fields.len-pos<=4",
+    "exit": 1,
+    "failed": 3,
+    "first": "test_ci_project_documents",
+    "sha256": "5041d8d447cf56529972cfd5fa436c3a177c6b50245fb84691b8fb29d564cfba",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "7c6ba4c0331c94847b112d89a6016139553461065aefd0320799e7d7e40de6d6"
+  },
+  {
+    "file": "projection.lsrk",
+    "was": "child=events[child+11]",
+    "became": "child=0",
+    "exit": 1,
+    "failed": 2,
+    "first": "test_ci_project_documents",
+    "sha256": "5041d8d447cf56529972cfd5fa436c3a177c6b50245fb84691b8fb29d564cfba",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "7c6ba4c0331c94847b112d89a6016139553461065aefd0320799e7d7e40de6d6"
+  },
+  {
     "file": "watch.lsrk",
     "was": "order[0]=slot",
     "became": "order[0]=0",

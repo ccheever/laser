@@ -1,0 +1,64 @@
+// Number variables receive a kind note even if their entries
+// are missing. A string used solely for fontFamily is a family.
+fn forma_pen_note(data: Slice[u8],name: u32,rows: Slice[u32],shared,pixel,other: bool,edit tmp: Slice[u8]) -> u32:
+	var p=forma_add(edit dst: tmp,pos: 0,s: b"`")
+	p=forma_dp_add(s: data,field: name,pos: p,edit dst: tmp)
+	if pixel and not other: p=forma_add(edit dst: tmp,pos: p,s: b"` is a length (px): Pencil reads it")
+	else if other: p=forma_add(edit dst: tmp,pos: p,s: b"` is a number: Pencil reads it")
+	else: p=forma_add(edit dst: tmp,pos: p,s: b"` is a number: no frame reads it")
+	if shared: p=forma_add(edit dst: tmp,pos: p,s: b" (with the numbers it aliases or that alias it)")
+	if pixel:
+		if other: p=forma_add(edit dst: tmp,pos: p,s: b" as a pixel length (")
+		else: p=forma_add(edit dst: tmp,pos: p,s: b" as ")
+		p=forma_pen_list(s: data,rows:,pixel: 1,pos: p,edit dst: tmp)
+		if other: p=forma_add(edit dst: tmp,pos: p,s: b") and")
+	if other:
+		p=forma_add(edit dst: tmp,pos: p,s: b" as ")
+		p=forma_pen_list(s: data,rows:,pixel: 0,pos: p,edit dst: tmp)
+		if pixel: p=forma_add(edit dst: tmp,pos: p,s: b", so it is no length")
+	return p
+
+fn forma_pen_add_note(edit notes: Slice[u8],text: Slice[u8]) -> bool:
+	if notes.len<4: return false
+	let end=forma_string(edit dst: notes,pos: notes.read_u32_le(0),s: text)
+	if end==FORMA_SHORT: return false
+	return forma_write(edit dst: notes,pos: 0,v: end)==4
+
+fn forma_pen_kind(data: Slice[u8],edit tab: Slice[u32],row: u32,uses,joined: Slice[u32],edit state: Slice[u64],edit tmp: Slice[u8],edit notes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let ty=tab[row+2]
+	if forma_pen_is(data:,at: ty,key: b"color"): return 0
+	if forma_pen_is(data:,at: ty,key: b"boolean"): return 4
+	let name=tab[row]
+	if forma_pen_is(data:,at: ty,key: b"string"):
+		let i=forma_pen_uses(s: data,rows: uses,name:)
+		if i==uses.len or forma_dt_cmp(s: data,a: name,b: uses[i])!=1: return 3
+		if i+4<uses.len and forma_dt_cmp(s: data,a: name,b: uses[i+4])==1: return 3
+		if forma_pen_is(data:,at: uses[i+1],key: b"fontFamily"): return 8
+		return 3
+	if not forma_pen_is(data:,at: ty,key: b"number"): return 9
+	let root=forma_pen_root(edit tab:,start: row,edit state:)
+	if root==FORMA_SHORT: return FORMA_DT_POOL_SHORT
+	let first=forma_pen_uses(s: data,rows: joined,name: tab[root])
+	var end=first
+	var pixel=false
+	var other=false
+	while end<joined.len and forma_dt_cmp(s: data,a: joined[end],b: tab[root])==1:
+		if joined[end+2]!=0: pixel=true
+		else: other=true
+		end+=4
+	let n=forma_pen_note(data:,name:,rows: joined.take(end).tail(first),shared: tab[root+5]>1,pixel:,other:,edit tmp:)
+	if n==FORMA_SHORT: return n
+	if forma_spend(edit state:,amount: as_u64(n))!=0: return FORMA_DT_POOL_SHORT
+	if not forma_pen_add_note(edit notes:,text: tmp.take(n)): return FORMA_SHORT
+	if pixel and not other: return 1
+	return 2
+
+fn forma_pen_kind_text(edit dst: Slice[u8],kind: u32) -> u32:
+	if kind==0: return forma_dt_text(edit dst:,s: b"color",axis: false)
+	if kind==1: return forma_dt_text(edit dst:,s: b"dimension",axis: false)
+	if kind==2: return forma_dt_text(edit dst:,s: b"number",axis: false)
+	if kind==3: return forma_dt_text(edit dst:,s: b"string",axis: false)
+	if kind==4: return forma_dt_text(edit dst:,s: b"boolean",axis: false)
+	if kind==8: return forma_dt_text(edit dst:,s: b"fontFamily",axis: false)
+	return 0

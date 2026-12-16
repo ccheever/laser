@@ -52,14 +52,30 @@ afresh with `kmutate --max 80` against `./check.sh replay` under
 each one that changes behaviour: strings, block comments, template ends,
 `++` and `--`, C0 and C1 scalars, unmatched closers, and names longer
 than eleven bytes. The sweep was then rerun on both files from scratch.
-SWEEP_RESULT
+In the final sweep `local_delivery` had 76 of 80 mutants refused, 1
+timed out (an endless scope walk, which counts as refused) and 3
+survived. `local_parts` had 77 of 80 refused and 3 survived. Each of
+these six survivors has a line in `mutation-survivors.tsv` saying why
+the changed program is the same program. They are a trailing `...`, an
+unclosed pattern bracket, an allocation failure no test can reach, a
+branch reachable only on the last loan, and a tag-0 bind bit that is
+never read. Every behaviour-changing survivor of the first sweep was
+first checked against the native Rust differential (`mut.sh`, kept in
+scratch) and then refused by the replay.
 
 A recorded sweep is now reused only when the K file, every vendored base
 file and the replay cases it ran against are unchanged or extended. The
 reuse names the compiler that sweep ran under (`oracle/sweep.py`,
 archives `oracle/sweep-current` and `oracle/pre-map`). The three map
 files `publication_files`, `signed_files` and `sidecar_files` were swept
-with `--max 40` under 3214567e and are archived as well. The other files
+with `--max 40` under 3214567e and archived. The first pass left 5, 6
+and 8 survivors. Two private tests were added: an asset path after every
+prepared file, and an HTML file without `</body>` or not UTF-8 with
+exact-size and short buffers. A sidecar test was added too, with a
+28-byte non-sidecar name, a one-word metadata buffer and a stale
+`meta[0]`. The re-sweep leaves 4, 2 and 4 survivors. Each is an
+unreachable guard or a `<` against `<=` on a value that is never 0, and
+each has its reason in `mutation-survivors.tsv`. The other files
 did not change, so they keep their recorded 335a4d45 result, as
 COMPILER.md allows.
 
@@ -89,7 +105,7 @@ resident in file-backed pages.
   every published snapshot. It prints the newest snapshot, 007, and fails
   if a file differs from it. `STALE-BASE.tsv` has no row for this
   directory.
-- **R9.** `oracle/skip.py` stubs each of the 36 exports, now including
+- **R9.** `oracle/skip.py` stubs each of the 39 exports, now including
   `web_local_delivery_part`, and requires each stub to fail. The
   integrated `local_delivery.rs` is asserted to hold no Rust tokenizer,
   `literal`, `regex_after` or `mutation.js`, so no Rust answer can stand
@@ -105,4 +121,34 @@ resident in file-backed pages.
 
 ## Check run
 
-CHECK_RESULT
+`./check.sh check` ran from a fresh `git clone` of this branch at
+f681d45432. The environment held only `~/k-port/env.sh`, `RUST_TREE`,
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` (`env -i`). It exited 0 after
+33.7 minutes. Recorded in `evidence.json`:
+
+| Stage | Result |
+|---|---|
+| Rust harvest | vectors, schedules, Unicode table and the 335 local cases byte-equal to the pinned Rust |
+| `laser test` replay | 640 passed, 0 failed, 0 fuel exhausted, on native-o3, native-asan-ubsan and pilot. That is 607 Rust vectors plus private tests |
+| Lean, native64 and wasm32 | 1,559 approved and 911 residual sites on each |
+| wasm32 under node | 640 passed |
+| Native fuzz | 1,000,000 each of local, html, measurement, delivery, publication and sidecar maps, 100,000 inventory checks, and the whole 59,218-byte module |
+| Local differential (F1, F4) | 5,695 edge comparisons and 1,000,000 generated scripts, whole and in parts, with 20,007 Rust panics matched. Lengths 4294967295, 4294967296 and 4294967308 agree |
+| Bypass (R9) | each of the 39 exports stubbed, and all 39 refused |
+| Five-group join | 75 sources, 0 diagnostics |
+| Mutations | 0 unexplained. The 18 files are archived results: 5 under 3214567e, 13 under 335a4d45 |
+| exact-static-web | 1,034 passed, 50 failed, 250 ignored, exit 101. `web_local_delivery_check` was reached 77 times and no required K entry was missing. All 32 trace removals were caught |
+| exact-web-routes-check | 85 passed, 6 failed, 21 ignored, exit 101 |
+| Stock gate | all 50 web failures and all 6 routes failures also fail on unmodified Rust on this machine, by exact name. No failure appears only with K |
+
+The four web failures beyond the earlier 46 are the `--lib` cases that
+need `bin/esbuild` under `~/.cache/exact/ts-tools`, which this machine
+lacks. The auditor found the same. Rung 3 needs both suites to exit 0,
+so it stays unclaimed, and `evidence.json` records `"rung3": false`.
+
+The 13 files kept at 335a4d45 have unchanged text and vendored base.
+Their recorded replay cases all still run: a `local` vector's added
+parts check is a prefix to the earlier test, whose text is otherwise
+unchanged (see `oracle/sweep.py`). Their sweep took three mutants a file.
+That is weak, and the audit says so. COMPILER.md asks only for edited
+files to be swept again, so they were not.

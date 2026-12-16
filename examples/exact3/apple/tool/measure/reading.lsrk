@@ -1,0 +1,72 @@
+// Times are binary64 payloads throughout the transport. Use a monotone
+// integer key to preserve total_cmp's ordering of signed zero and NaNs.
+fn at_measure_key(bits: u64) -> u64:
+	if bits>=0x8000000000000000: return 0xffffffffffffffff-bits
+	return bits+0x8000000000000000
+
+@export_abi
+pub fn at_measure_mark(start, target, ms: u64) -> u32:
+	let s=f64_from_bits(start)
+	let t=f64_from_bits(target)
+	let m=f64_from_bits(ms)
+	if start==0 or start>=0x7ff0000000000000: return 1
+	if target==0 or target>=0x7ff0000000000000: return 2
+	if ms==0 or ms>=0x7ff0000000000000: return 3
+	let delta=(t-s)*1000.0-m
+	if delta>0.01 or delta< -0.01: return 4
+	return 0
+
+@export_abi
+pub fn at_measure_admit(index: u32, round: u64, arm: u32, asked, answer, product: Slice[u8], start, before: u64) -> u32:
+	facets no_gc, fuel
+	let expected=at_schedule(index)
+	if expected==4294967295 or round!=as_u64(expected/2) or arm!=(expected&1): return 1
+	if asked.len!=answer.len or not asked.eq_at(0,answer): return 2
+	if arm==0:
+		if product.len!=4 or not product.eq_at(0,b"core"): return 3
+	else:
+		if product.len!=9 or not product.eq_at(0,b"core-seed"): return 3
+	if f64_from_bits(start)<=f64_from_bits(before): return 4
+	return 0
+
+@export_abi
+pub fn at_measure_distribution(values: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if values.len!=10 or dst.len<12: return false
+	var sorted: FixedArray[u64,10]=fixed_new()
+	for i in 0..<10:
+		let x=values[i]
+		dst[i]=x
+		var j=i
+		while j>0:
+			let prev=sorted[j-1]
+			if at_measure_key(prev)<=at_measure_key(x): break
+			sorted[j]=prev
+			j-=1
+		sorted[j]=x
+	dst[10]=f64_to_bits((f64_from_bits(sorted[4])+f64_from_bits(sorted[5]))/2.0)
+	dst[11]=f64_to_bits(f64_from_bits(sorted[9])-f64_from_bits(sorted[0]))
+	return true
+
+// Only pass admitted marks in launch order. Each twelve-word block
+// publishes the original samples, then the median and range.
+@export_abi
+pub fn at_statistics(times: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if times.len!=22 or dst.len<36: return false
+	var core: FixedArray[u64,10]=fixed_new()
+	var seed: FixedArray[u64,10]=fixed_new()
+	var diff: FixedArray[u64,10]=fixed_new()
+	for i in 0..<10:
+		let first=(i+1)*2
+		let offset=at_schedule(first)&1
+		core[i]=times[first+offset]
+		seed[i]=times[first+(1-offset)]
+		diff[i]=f64_to_bits(f64_from_bits(core[i])-f64_from_bits(seed[i]))
+	if not at_measure_distribution(values: core.as_slice(),edit dst:): return false
+	if not at_measure_distribution(values: seed.as_slice(),edit dst: dst.tail_mut(12)): return false
+	return at_measure_distribution(values: diff.as_slice(),edit dst: dst.tail_mut(24))
+
+@export_abi
+pub fn at_not_slower(median, spread: u64) -> bool:
+	return f64_from_bits(median)<=f64_from_bits(spread)

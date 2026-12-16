@@ -1,0 +1,114 @@
+
+const CLI_FW_HEX: Slice[u8]=b"0123456789abcdef"
+
+@export_abi
+pub fn cli_digest_of(data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<64: return -1
+	var hash: FixedArray[u8,32]=fixed_new()
+	let _=base_sha256(s: data,edit dst: hash.as_mut_slice())
+	for i in 0..<32:
+		let b=as_u32(hash[i])
+		dst[2*i]=CLI_FW_HEX[b>>4]
+		dst[2*i+1]=CLI_FW_HEX[b&15]
+	return 64
+
+pub fn cli_recheck(edit walk: CliWalk) -> bool:
+	walk.checked=0
+	return true
+
+pub fn cli_walk_inputs(walk: CliWalk) -> u32:
+	return walk.files
+
+// 0 same, 1 refold designs, 2 full walk, 3 inspect observations.
+// The once flag only expires the walk at a new request.
+@export_abi
+pub fn cli_walk(asked, checked: u64, present, once: bool) -> u32:
+	if not present: return 2
+	if asked!=0 and checked==asked: return 0
+	if once: return 2
+	return 3
+
+// Request the expensive observation only after the preceding one changed.
+// 3 stamp, 4 digest, 5 refresh stamp. Target replacement is significant
+// even when the new file has the same bytes and inode.
+@export_abi
+pub fn cli_fw_file(stage: u32, design, equal, old_present, now_present: bool) -> u32:
+	if stage==0:
+		if equal: return 3
+		if design and (not old_present or not now_present): return 1
+		return 2
+	if stage==1:
+		if equal: return 0
+		if old_present and now_present: return 4
+	else:
+		if stage!=2: return 6
+		if equal: return 5
+	if design: return 1
+	return 2
+
+@export_abi
+pub fn cli_fw_fresh(designs, base, manifests, modules: bool) -> u32:
+	if not manifests or not modules: return 2
+	if not designs: return 0
+	if base: return 1
+	return 2
+
+@export_abi
+pub fn cli_fw_moved(seconds, nanos, start, fraction: i64) -> bool:
+	return seconds>start or (seconds==start and nanos>=fraction)
+
+@export_abi
+pub fn cli_params_design(design, app: bool, occurrences: u32) -> bool:
+	return design and (not app or occurrences>1)
+
+@export_abi
+pub fn cli_app_params(held, key: Slice[u8]) -> bool:
+	return held.len==key.len and held.eq_at(0,key)
+
+@export_abi
+pub fn cli_slot_chains(have: bool, owner, params: u32) -> bool:
+	return have and owner==params
+
+fn cli_fw_copy(edit dst: Slice[u8], pos: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<data.len:
+		dst[pos+i]=data[i]
+	return pos+data.len
+
+fn cli_fw_capacity(needed: u64, available: u32) -> i64:
+	if needed>4294967295: return -3
+	if needed>as_u64(available): return -1
+	return 0
+
+// The path field is the display projection. Keep raw paths in the walk.
+// Format 0 key, 1 fingerprint, 2 manifest, 3 module with debug target.
+@export_abi
+pub fn cli_walk_facts(kind: u32, path, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>3 or base_validate(path)!=as_u64(path.len) or base_validate(value)!=as_u64(value.len): return -2
+	var prefix: u32=0
+	if kind==2: prefix=9
+	if kind==3: prefix=7
+	let size=as_u64(prefix)+as_u64(path.len)+as_u64(value.len)+2
+	let status=cli_fw_capacity(needed: size,available: dst.len)
+	if status!=0: return status
+	if kind==2: let _=cli_fw_copy(edit dst:,pos: 0,data: b"manifest\t")
+	if kind==3: let _=cli_fw_copy(edit dst:,pos: 0,data: b"module\t")
+	let at=cli_fw_copy(edit dst:,pos: prefix,data: path)
+	dst[at]=9
+	if kind==0: dst[at]=0
+	let end=cli_fw_copy(edit dst:,pos: at+1,data: value)
+	dst[end]=10
+	return as_i64(end+1)
+
+@export_abi
+pub fn cli_sources_key(key: Slice[u8], bindable: bool, edit dst: Slice[u8]) -> i64:
+	if base_validate(key)!=as_u64(key.len): return -2
+	var extra: u32=15
+	if bindable: extra=14
+	let status=cli_fw_capacity(needed: as_u64(key.len)+as_u64(extra),available: dst.len)
+	if status!=0: return status
+	let at=cli_fw_copy(edit dst:,pos: 0,data: key)
+	if bindable: return as_i64(cli_fw_copy(edit dst:,pos: at,data: b"bindable true\n"))
+	return as_i64(cli_fw_copy(edit dst:,pos: at,data: b"bindable false\n"))

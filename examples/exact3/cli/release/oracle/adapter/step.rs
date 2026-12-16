@@ -22,8 +22,10 @@ fn emit_line(event: &StepEvent, mut writer: impl std::io::Write) {
         .unwrap();
         match size {
             -1 => {
-                tmp.resize(tmp.len() * 2, 0);
-                line.resize(line.len() * 2, 0);
+                assert!(tmp.len() < u32::MAX as usize);
+                tmp.resize(tmp.len().saturating_mul(2).min(u32::MAX as usize), 0);
+                assert!(line.len() < u32::MAX as usize);
+                line.resize(line.len().saturating_mul(2).min(u32::MAX as usize), 0);
             }
             n if n >= 0 => break n as usize,
             _ => return,

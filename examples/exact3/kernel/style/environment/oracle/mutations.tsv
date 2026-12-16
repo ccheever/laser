@@ -10,7 +10,7 @@ decode_x	x>15 or y>15	x>14 or y>15
 grid	n==1: return count==0	n==1: return count==1
 selection	index=y*cols+x	index=y*cols
 finite	(r.xBits&0x7fffffff)<	(r.xBits&0x7fffffff)<=
-wide	if v==4: return f64_to_bits	if v==3: return f64_to_bits
+wide	if v==4: return ks_env_edge_wide	if v==3: return ks_env_edge_wide
 side	if v==2: return r.yBits	if v==2: return r.xBits
 title_side	if v==0: return r.xBits	if v==0: return r.yBits
 narrow	"let v=f64_from_bits(base)+f32_to_f64(f32_from_bits(plus))
@@ -22,7 +22,7 @@ format	"word: b""calc("""	"word: b""Calc("""
 short	if n>as_u64(dst.len): return -2	if n>as_u64(dst.len)+64: return -2
 cell	scale: u32=0x41000000	scale: u32=0x41000001
 border	(side&1)==0	(side&1)!=0
-tie	a-0.5	a-0.49
+tie	a-half	a-0.49
 space	if not (n>0.0)	if not (n>1.0)
 gap	if not enabled: return px	if enabled: return px
 spaced	if tag==2: return as_u64	if tag==3: return as_u64
@@ -63,7 +63,7 @@ snap_region	if on: e.regions=0	if on: e.regions=1
 snap_title	if on: e.titlebarArea=22	if on: e.titlebarArea=21
 snap_update	e.leftBits=v[3]	e.leftBits=v[2]
 snap_axes	if axes!=3: return	if axes==3: return
-snap_offer	f32_from_bits(v[1])>=0.0	f32_from_bits(v[1])>0.0
+snap_offer	f32_from_bits(v[1])>=zero	f32_from_bits(v[1])>zero
 snap_capacity	if n>as_u64(dst.len): return n	if n>as_u64(dst.len): return 0
 snap_copy	dst[i]=old[i]	dst[i]=old[0]
 snap_base	rootFontSizeBits: 0x41800000	rootFontSizeBits: 0
@@ -73,7 +73,7 @@ snap_local	at: e.local,edge:	at: e.rootLocal,edge:
 snap_regions	edge: region*4+edge	edge: region*3+edge
 snap_finite	if bits==0 or bits>=0x7f800000	if bits==0 or bits>0x7f800000
 snap_range	words[first+i]&0x7fffffff	words[first]&0x7fffffff
-snap_negative	f32_from_bits(words[e.screen+1])<0.0	f32_from_bits(words[e.screen+1])<=0.0
+snap_negative	f32_from_bits(words[e.screen+1])<zero	f32_from_bits(words[e.screen+1])<=zero
 name_index	i<ks_segment_var_all()	i<=ks_segment_var_all()
 name_reason	pos: 0,s: KS_EN_REASON_2	pos: 0,s: KS_EN_REASON_1
 name_region	pos: 0,s: KS_EN_REGION_4	pos: 0,s: KS_EN_REGION_3
@@ -129,3 +129,27 @@ typed_enabled	ks_cells_request(enabled: e.cellSpaces==1	ks_cells_request(enabled
 typed_root	ctx[4]=as_u64(e.rootFontSizeBits)	ctx[4]=0
 typed_screen	ctx[3]=as_u64(words[e.screen])	ctx[3]=as_u64(words[e.screen+1])
 typed_length	if input.text!=0:	if input.text==0:
+project_offsets	e.local,at: 30	e.local,at: 29
+project_scale	words[34]=scale	words[34]=0
+project_buttons	1<<(i-3)	1<<(i-2)
+project_size	words[35+i]=font.sizeBits	words[35+i]=0
+project_regions	words[at+2]=row.bottom	words[at+2]=row.left
+project_screen	words[21]=screen.yBits	words[21]=screen.xBits
+project_title	words[25]=title.heightBits	words[25]=title.widthBits
+project_arena	arena.len!=source.len	arena.len<source.len
+project_grid	next.cols=a	next.cols=b
+project_copy	change=8	change=7
+project_finite	not ks_rect_is_finite(grid[i])	ks_rect_is_finite(grid[i])
+project_sample	ks_env_target_wide(v: d.kind,r: grid[index],arm:)	ks_env_target_wide(v: d.kind,r: grid[0],arm:)
+project_plus	ks_env_points(base: edge,plus: d.aBits)	ks_env_points(base: edge,plus: 0)
+project_parse	ks_env_term(value:,required:)	ks_env_term(value:,required: false)
+project_named	ks_env_named(name:,x:,y:,count:,linked:	ks_env_named(name:,x: y,y: x,count:,linked:
+project_notify	next|(n<<40)	next|(n<<39)
+nan_payload	as_u64(bits&0x7fffff)<<29	as_u64(bits&0x7fffff)<<28
+nan_quiet	return a|0x400000	return a
+nan_priority	wide and not arm and	wide and arm and
+nan_sign	return 0xffc00000	return 0x7fc00000
+snap_offer_width	f32_from_bits(v[0])>=zero	f32_from_bits(v[0])>zero
+snap_screen_width	f32_from_bits(words[e.screen])<zero	f32_from_bits(words[e.screen])<=zero
+snap_title_limit	words.len-i<4 or v>=4	words.len-i<=4 or v>=4
+snap_quad_limit	words.len-at<=edge	words.len-at<edge

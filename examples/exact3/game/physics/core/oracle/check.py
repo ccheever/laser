@@ -110,12 +110,17 @@ run('rustc','--edition=2021','-O',here/'oracle/unicode.rs','-Clink-arg=text.o','
 e['case_mappings']=int(run(s/'unicode'))
 assert e['case_mappings']==2*(0x110000-0x800)
 compile_rs('edges',True)
-sequences,panics,requests,accepted,quats=map(int,run(s/'edges').split())
+from zero import check as zero_probe
+*zero_lines,edge_counts=run(s/'edges').splitlines()
+e['runtime_zero_pairs']=zero_probe(run,s,laser,body,zero_lines)
+sequences,panics,requests,accepted,quats=map(int,edge_counts.split())
 assert sequences==20000 and requests==1000000 and 0<accepted<requests and quats==13**4
 e['edges']=dict(batch_sequences=sequences,panics=panics,requests=requests,accepted=accepted,quaternions=quats)
 print(e['case_mappings'],'case mappings',e['edges'],flush=True)
 from regressions import regressions
-e["audit_regressions"]=regressions(run,s)
+from targeted import Trials
+trials=Trials(run,s,laser,e["laser"])
+e["audit_regressions"]=regressions(trials)
 print(len(e["audit_regressions"]),"audit faults rejected",flush=True)
 compile_rs("decoder",True)
 lines=run(s/"decoder").splitlines()
@@ -162,18 +167,8 @@ print(r,flush=True)
 run(laser,"build","suite_wasm.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs")
 e["wasm_passed"]=len(vectors)
-e["mutations"]=[]
-for line in Path("oracle/mutations.tsv").read_text().splitlines():
-    before,after,ops=line.split("\t")
-    assert before in body,before
-    rows=[v for v in vectors if any(v.startswith(f"pc_vector(op: {op},") or v.startswith(f"pc_{op}(") for op in ops.split())]
-    assert rows,ops
-    prefix,own=body.split("record PcSoftCoeffs:",1)
-    assert before in own,before
-    r=test(prefix+"record PcSoftCoeffs:"+own.replace(before,after,1),rows,True)
-    assert r.get("failed",0)>0,(before,str(r)[:300])
-    e["mutations"].append([before,after,ops,r["failed"]])
-    print("rejected",before,flush=True)
+e["mutations"]=trials.mutations(body,vectors,make_suite,test)
+e["targeted"]=trials.finish()
 (s/"suite.lsrk").write_text(body+"\n"+make_suite(vectors))
 run("python3",here/"oracle/traces.py")
 Path("oracle/hashes.json").write_bytes((s/"stock.json").read_bytes())

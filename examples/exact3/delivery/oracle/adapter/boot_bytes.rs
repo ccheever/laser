@@ -7,8 +7,8 @@ pub(crate) fn encode_boot(b:&BootRecord)->Result<([u8;1024],usize)>{
     d[..32].copy_from_slice(&b.owner);
     d[32..64].copy_from_slice(&b.binary);
     if let Some(p)=&b.pending{
-        let [tag,armed,crashed,pixel,..]=pack_attempt(p);
-        v[11..16].copy_from_slice(&[if tag==0{3}else{tag},p.id.0,armed,crashed,pixel]);
+        let s=pack_attempt(p);
+        v[11..16].copy_from_slice(&[if s.stage==0{3}else{s.stage},p.id.0,s.armed,s.crashed,s.first]);
     }
     for (r,at,start) in [(b.active,16,64),(b.healthy,23,128)]{
         if let Some(r)=r{

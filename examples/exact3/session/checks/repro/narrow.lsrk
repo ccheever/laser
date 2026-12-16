@@ -1,0 +1,2 @@
+pub fn narrow(s: Slice[u8], at: u64) -> u8:
+	return s[at]

@@ -30,45 +30,48 @@ pub fn cs_scope_status(word: Slice[u8]) -> bool:
 
 @export_abi
 pub fn cs_scope_elsewhere(kind,key,unit: u32, table,ranges: Slice[u32], buf: Slice[u8]) -> u32:
-  if cs_sc_lookup(ns:kind,key:,table:,ranges:,buf:)!=CS_NONE: return CS_NONE
-  for i in 0..<table.len/4:
-    if table[4*i]==kind+7 and table[4*i+3]!=unit and cs_sc_eq(a:key,b:table[4*i+1],ranges:,buf:): return i
-  return CS_NONE
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_index(raw:table,edit table:index,ranges:,buf:): return CS_NONE
+  return cs_sc_elsewhere(kind:,key:,unit:,table:index,ranges:,buf:)
 
-fn cs_sc_has(ns,key: u32, table,ranges: Slice[u32], buf: Slice[u8]) -> bool:
+fn cs_sc_elsewhere(kind,key,unit: u32, table: Arena[CsScopeSlot],ranges: Slice[u32], buf: Slice[u8]) -> u32:
+  if cs_sc_lookup(ns:kind,key:,table:,ranges:,buf:)!=CS_NONE: return CS_NONE
+  return cs_sc_find(ns:kind+7,key:,unit:,other:true,table:,ranges:,buf:)
+
+fn cs_sc_has(ns,key: u32, table: Arena[CsScopeSlot],ranges: Slice[u32], buf: Slice[u8]) -> bool:
   return key!=CS_NONE and cs_sc_lookup(ns:,key:,table:,ranges:,buf:)!=CS_NONE
 
 @export_abi
 pub fn cs_scope_foreign_shape(key,unit: u32, table,ranges: Slice[u32], buf: Slice[u8]) -> u32:
-  facets fuel
+  var index: Arena[CsScopeSlot]=arena_new(0)
+  if not cs_sc_index(raw:table,edit table:index,ranges:,buf:): return CS_NONE
+  return cs_sc_foreign_shape(key:,unit:,table:index,ranges:,buf:)
+
+fn cs_sc_foreign_shape(key,unit: u32, table: Arena[CsScopeSlot],ranges: Slice[u32], buf: Slice[u8]) -> u32:
   let to=cs_sc_lookup(ns:1,key:,table:,ranges:,buf:)
   if cs_sc_has(ns:16,key:to,table:,ranges:,buf:): return CS_NONE
-  var i=table.len/4
-  while i>0:
-    i-=1
-    if table[4*i]==14 and table[4*i+3]!=unit and cs_sc_eq(a:key,b:table[4*i+1],ranges:,buf:): return i
-  return CS_NONE
+  return cs_sc_find(ns:14,key:,unit:,other:true,table:,ranges:,buf:)
 
-fn cs_sc_resolve(kind,key,span: u32,table,ranges: Slice[u32],buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
+fn cs_sc_resolve(kind,key,span: u32,table: Arena[CsScopeSlot],ranges: Slice[u32],buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
   let to=cs_sc_lookup(ns:kind,key:,table:,ranges:,buf:)
   if to!=CS_NONE: return to
-  if cs_scope_elsewhere(kind:,key:,unit:p.unit,table:,ranges:,buf:)!=CS_NONE:
+  if cs_sc_elsewhere(kind:,key:,unit:p.unit,table:,ranges:,buf:)!=CS_NONE:
     if not cs_sc_event(edit p:,edit log:,op:6,a:kind,b:key,c:span): p.status=CS_NONE
   return CS_NONE
 
-fn cs_sc_named(key,span: u32,table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
+fn cs_sc_named(key,span: u32,table: Arena[CsScopeSlot],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
   if cs_sc_word(id:key,ranges:,buf:,word:b"number") or cs_sc_word(id:key,ranges:,buf:,word:b"string") or cs_sc_word(id:key,ranges:,buf:,word:b"bool") or cs_sc_word(id:key,ranges:,buf:,word:b"unit"): return CS_NONE
   let to=cs_sc_lookup(ns:1,key:,table:,ranges:,buf:)
   if cs_sc_has(ns:16,key:to,table:,ranges:,buf:): return to
   if cs_sc_has(ns:15,key:,table:,ranges:,buf:) or cs_sc_word(id:key,ranges:,buf:,word:b"action"): return CS_NONE
   if to==CS_NONE: return cs_sc_resolve(kind:1,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
-  let other=cs_scope_foreign_shape(key:,unit:p.unit,table:,ranges:,buf:)
+  let other=cs_sc_foreign_shape(key:,unit:p.unit,table:,ranges:,buf:)
   if other!=CS_NONE:
-    let msg=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"`@` is a shape declared in `#`, and this file's `@` is a `fn`; rename one, then name the shape in a `use` (LLP 1091 D1)",a:key,b:table[4*other+2])
+    let msg=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"`@` is a shape declared in `#`, and this file's `@` is a `fn`; rename one, then name the shape in a `use` (LLP 1091 D1)",a:key,b:table[other].target)
     if msg==CS_NONE or not cs_sc_event(edit p:,edit log:,op:12,a:msg,b:span,c:0): p.status=CS_NONE
   return CS_NONE
 
-fn cs_sc_call(key,span: u32, roster: bool, bound: Arena[u64], table,ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
+fn cs_sc_call(key,span: u32, roster: bool, bound: Arena[u64], table: Arena[CsScopeSlot],ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
   let to=cs_sc_lookup(ns:1,key:,table:,ranges:,buf:)
   let local=cs_sc_local(key:,bound:,ranges:,buf:)
   if cs_sc_word(id:key,ranges:,buf:,word:b"path") and (to==CS_NONE or cs_sc_has(ns:16,key:to,table:,ranges:,buf:)): return CS_NONE
@@ -77,14 +80,35 @@ fn cs_sc_call(key,span: u32, roster: bool, bound: Arena[u64], table,ranges: Slic
   if local!=CS_NONE or cs_sc_word(id:key,ranges:,buf:,word:b"t") or roster: return CS_NONE
   return cs_sc_resolve(kind:1,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
 
-fn cs_sc_data(key,span: u32, bound: Arena[u64], table,ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
+fn cs_sc_data(key,span: u32, bound: Arena[u64], table: Arena[CsScopeSlot],ranges: Slice[u32], buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> u32:
   if cs_sc_local(key:,bound:,ranges:,buf:)!=CS_NONE: return CS_NONE
   let to=cs_sc_lookup(ns:1,key:,table:,ranges:,buf:)
   if to!=CS_NONE:
     if cs_sc_has(ns:18,key:to,table:,ranges:,buf:): return to
     return CS_NONE
-  let other=cs_scope_elsewhere(kind:1,key:,unit:p.unit,table:,ranges:,buf:)
+  let other=cs_sc_elsewhere(kind:1,key:,unit:p.unit,table:,ranges:,buf:)
   if other!=CS_NONE:
-    if cs_sc_has(ns:18,key:,table:,ranges:,buf:) or cs_sc_has(ns:18,key:table[other*4+2],table:,ranges:,buf:):
+    if cs_sc_has(ns:18,key:,table:,ranges:,buf:) or cs_sc_has(ns:18,key:table[other].target,table:,ranges:,buf:):
       return cs_sc_resolve(kind:1,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
+  return CS_NONE
+
+// A loader can contain more unit IDs than fit in the document. Borrow
+// one page of owners at a time, newest page first. Keep the last other
+// owner. A zero-length page asks only whether a key could be used.
+// A large loader may omit keys absent even as substrings of the original
+// text (literal animation names are substrings). Sets also see renamed
+// targets. Only the implicit action type has no source spelling.
+@export_abi
+pub fn cs_scope_page(unit: u64, owners: Slice[u64], filter: bool, key,text: Slice[u8]) -> u32:
+  if filter and key.len!=0 and not cs_scope_same(a:key,b:b"action"):
+    var found=false
+    for i in 0..<text.len:
+      if key.len<=text.len-i and text[i]==key[0] and text.eq_at(i,key):
+        found=true
+        break
+    if not found: return CS_NONE
+  if owners.len==0: return 0
+  for i in 0..<owners.len:
+    let j=owners.len-1-i
+    if owners[j]!=unit: return j
   return CS_NONE

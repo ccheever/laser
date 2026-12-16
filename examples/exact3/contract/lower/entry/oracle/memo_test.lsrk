@@ -1,0 +1,32 @@
+pub fn test_cl_entry_memo() -> bool:
+  facets fuel
+  var rows: Arena[ClEntryMemoRow]=arena_new(0)
+  var names: Arena[u8]=arena_new(0)
+  var reply: FixedArray[u64,1]=fixed_new()
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 3, key: b"", write: true, value: 9, edit result: reply.as_mut_slice())!=5: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 0, key: b"\xff", write: true, value: 9, edit result: reply.as_mut_slice())!=5: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"-0", write: false, value: 9, edit result: reply.as_mut_slice())!=3 or reply[0]!=9223372036854775808: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 0, key: b"-0", write: false, value: 9, edit result: reply.as_mut_slice())!=0: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"red", write: false, value: 9, edit result: reply.as_mut_slice())!=0: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 2, key: b"ab", write: true, value: 12, edit result: reply.as_mut_slice())!=4: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"ab", write: true, value: 4, edit result: reply.as_mut_slice())!=4: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"aa", write: true, value: 5, edit result: reply.as_mut_slice())!=4: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"ac", write: true, value: 7, edit result: reply.as_mut_slice())!=4: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"a", write: true, value: 3, edit result: reply.as_mut_slice())!=4: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"ac", write: true, value: 8, edit result: reply.as_mut_slice())!=4: return false
+  if rows.len!=5 or names.len!=9: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"ac", write: false, value: 0, edit result: reply.as_mut_slice())!=1 or reply[0]!=8: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"a", write: false, value: 0, edit result: reply.as_mut_slice())!=1 or reply[0]!=3: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"ab", write: false, value: 0, edit result: reply.as_mut_slice())!=1 or reply[0]!=4: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 2, key: b"ab", write: false, value: 0, edit result: reply.as_mut_slice())!=1 or reply[0]!=12: return false
+  if cl_entry_memo_access(edit rows:, edit names:, domain: 1, key: b"abc", write: false, value: 0, edit result: reply.as_mut_slice())!=0: return false
+  return rows.at(1).value==5 and rows.at(3).value==8
+
+pub fn test_cl_entry_memo_capacity() -> bool:
+  facets fuel
+  if not cl_entry_memo_fits(start: 4294967294, length: 1): return false
+  if cl_entry_memo_fits(start: 4294967294, length: 2): return false
+  var names: Arena[u8]=arena_new(0)
+  if not cl_entry_memo_copy(edit names:, key: b"a", limit: 1): return false
+  if cl_entry_memo_copy(edit names:, key: b"xyz", limit: 3): return false
+  return names.len==1 and names.at(0)==97

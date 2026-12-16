@@ -1,0 +1,9 @@
+{
+  "inputs": "98662e54bdbbcf37faee7dc44a29a0b3c86a47a7167e25dd41004ce463bd5097",
+  "results": "e0897b08e298a5b3cbad517341b9a7ff9283d0c30094555679d4f9ec46fa57de",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 1,
+  "summary": [
+    "  SURVIVED api.lsrk:49  `<` -> `<=`   if line.len-i<prefix.len or not line.eq_at(i,prefix): continue"
+  ]
+}

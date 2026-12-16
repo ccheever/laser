@@ -33,6 +33,10 @@ def integrated():
     assert (work/'vectors.lsrk').read_bytes()==saved.read_bytes()
     e['android']='Mock NDK only'
     e['adapter_traces']=saved.read_text().count('pub fn test_open_')
+    exec((oracle/"challenge.py").read_text(),globals())
+    challenge_returns()
+    from entries import verify_entries
+    e['source_controls']=verify_entries(oracle,work/'candidate',reference/'src',work)
     # Return the correct Rust answer while bypassing a K call. Exact
     # traces alone cannot detect this. Require the missing ABI witness.
     audio=work/'candidate/aaudio.rs'

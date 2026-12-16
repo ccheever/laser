@@ -21,7 +21,7 @@ shared = Path(env.get("WEB_TYPES", "../types.lsrk"))
 rust = Path(env.get("RUST_TREE", ".")).resolve()
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 
-if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutate","bench","repro","diagnostic"):
+if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutant-all","mutate","bench","large","repro","diagnostic","unsupported"):
     sys.exit(f"unknown chunks check: {mode}")
 if mode=="check":
     with Path("coverage.csv").open() as stream:
@@ -45,13 +45,20 @@ def source(d, selection=None):
     for path in Path("vendor/base").glob("*.lsrk"):
         shutil.copyfile(path,d/path.name)
     files = [Path(name) for name in Path("order").read_text().splitlines()]
-    if selection and selection not in ("chunk_semantic","chunk_diagnostic"):
+    if selection and selection!="chunk_stream":
+        files=[f for f in files if f.stem not in ("chunk_stream","digest")]
+    if selection=="chunk_stream":
+        files=[f for f in files if f.stem not in ("chunk_semantic","chunk_diagnostic","unicode","chunk_js","chunk_closure")]
+    elif selection and selection not in ("chunk_semantic","chunk_diagnostic"):
         files=[f for f in files if f.stem not in ("chunk_semantic","chunk_diagnostic","unicode")]
         if selection=="chunk_api":
             return ('from "types.lsrk" import WebFunctionSpan, WebChunkRatchetError\n'+Path("chunk_api.lsrk").read_text()).expandtabs(2)
         if selection in ("chunk_policy","chunk_documents"):
             files=[f for f in files if f.stem not in ("chunk_closure","chunk_js")]
-    return "\n".join(f.read_text() for f in files).expandtabs(2)
+    text="\n".join(f.read_text() for f in files).expandtabs(2)
+    if Path("vendor/base/digest.lsrk") in files:
+        text=text.replace('from "digest.lsrk" import base_sha256\n','')
+    return text
 
 def fixture(d, src, selection):
     from contextlib import redirect_stdout
@@ -62,6 +69,9 @@ def fixture(d, src, selection):
         if mode!="js-replay" and selection in (None,"chunk_policy","chunk_documents"): vectors()
         if selection in (None,"chunk_js","chunk_closure"): closures()
         if selection in (None,"chunk_semantic","chunk_diagnostic") and mode!="js-replay": semantic()
+        if selection in (None,"chunk_stream") and mode!="js-replay" and Path("oracle/stream.py").exists():
+            from stream import stream_tests
+            stream_tests()
     f.write_text(f.read_text().expandtabs(2))
     return f
 
@@ -76,14 +86,14 @@ def fingerprint(selection):
         return digest.hexdigest()
 
 def replay(d, src):
-    f=fixture(d, src, env.get("MUTATING_CHUNK") if mode=="mutant" else None)
+    f=fixture(d, src, env.get("MUTATING_CHUNK") if mode in ("mutant","mutant-all") else None)
     if mode=="mutant": return mutations.probe(d,laser,f)
     return test(f)
 
 def oracle(d):
     libs=link.libraries(rust)
     assert (rust/"web/src/chunk_api.rs").read_bytes()==bytes.fromhex(Path("oracle/ceiling.txt").read_text())
-    for name in ("ratchets","vectors","closure"):
+    for name in ("ratchets","vectors","closure","stream"):
         program=link.header(rust)+Path(f"oracle/{name}.rs").read_text()
         if name=="ratchets": program+=link.ratchet_cases(rust)
         if name=="vectors": program+=link.policy_cases(rust)
@@ -128,15 +138,15 @@ def save(evidence):
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 def main(d):
-    src = source(d,env.get("MUTATING_CHUNK") if mode=="mutant" else None)
-    if mode in ("repro","diagnostic"):
+    src = source(d,env.get("MUTATING_CHUNK") if mode in ("mutant","mutant-all") else None)
+    if mode in ("repro","diagnostic","unsupported"):
         from replay import literal
         program=Path("repro/reference.rs").read_text()
         expected=run(link.compile_rs(d,rust,link.libraries(rust),"reference",program),mode)
         print(expected,flush=True)
-        name="escaped" if mode=="repro" else "diagnostic"
+        name="escaped" if mode=="repro" else mode
         fixture=Path(f"repro/{name}.lsrk").read_text()
-        if mode=="diagnostic":
+        if mode in ("diagnostic","unsupported"):
             fixture+="pub fn test_web_chunks_parser_diagnostic() -> bool:\n"
             fixture+=f"\treturn web_chunks_diagnostic_equal({literal(expected.encode())})\n"
         file=d/(name+".lsrk")
@@ -150,7 +160,7 @@ def main(d):
         return
     if mode=="joined":
         return joined(d)
-    if mode in ("replay","js-replay","mutant"):
+    if mode in ("replay","js-replay","mutant","mutant-all"):
         print(replay(d,src))
         return
     evidence = dict(compiler=env["K_PIN"], exact3=env["EXACT3_PIN"], host=platform.platform(),
@@ -158,6 +168,12 @@ def main(d):
     print(run("python3","../../base/refresh.py","vendor/base"))
     libs=oracle(d)
     evidence["rung1"] = build(d,src)
+    if mode=="large":
+        integrate.link(d)
+        evidence["large"]=integrate.generate(d,rust,libs,"large")
+        print(json.dumps(evidence,indent=2))
+        Path("oracle/large-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
     if mode=="bench":
         core=(rust/"web/src/chunk_api.rs").read_text()
         code="mod reference {\n"+core[core.index("pub const CONTEXT"):]+"\n}\n"
@@ -167,8 +183,8 @@ def main(d):
         print(run(d/"bench"),end="")
         return
     result = replay(d,src)
-    result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs and semantic.rs",
-                  vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors","closure","semantic")))
+    result.update(command="laser test replay.lsrk --json", oracle="cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs, semantic.rs and stream.rs",
+                  vectors=sum(len(Path(f"oracle/{name}.txt").read_text().splitlines()) for name in ("ratchets","vectors","closure","semantic","stream")))
     exports = []
     for name in re.findall(r"^pub fn (test_web_\w+)",(d/"replay.lsrk").read_text(),re.M):
         exports.extend(["--wasm-export","laser_"+name])
@@ -181,12 +197,25 @@ def main(d):
      result["adapter_corrupt_results_refused"],result["adapter_discarded_results_refused"],
      result["generated_ratchets"])=integrate.adapter_probe(d,rust,libs)
     assert result["generated_ratchets"]>=1000000
+    probes=list(integrate.adapter_probe(d,rust,libs,pages=True))
+    assert len(probes)==4 and min(probes)>0
+    result["paged_adapter_refusals"]=dict(zip(("skipped","forwarded","corrupted","discarded"),probes))
+    result["wide_inputs"]=integrate.generate(d,rust,libs,"wide")
+    result["fragmented_header"]=integrate.generate(d,rust,libs,"header",pages=True)
+    result["generated_per_paged_policy_entry"]=integrate.generate(d,rust,libs,pages=True)
+    assert result["generated_per_paged_policy_entry"]>=1000000
     result["scale_us_rust_then_adapter"]=integrate.generate(d,rust,libs,"scale")
     result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
     assert result["generated_per_policy_entry"]>=1000000
     result["generated_per_closure_entry"]=integrate.generate_js(d,rust,libs)
     assert result["generated_per_closure_entry"]>=1000000
     result["generated_per_oxc_adapter_entry"]=result["generated_per_closure_entry"]
+    result["generated_standalone_block_diagnostics"]=result["generated_per_closure_entry"]
+    result["generated_comparisons"]=(
+        result["generated_ratchets"] + 7*result["generated_per_policy_entry"]
+        + 7*result["generated_per_paged_policy_entry"]
+        + result["generated_standalone_block_diagnostics"]
+        + 3*result["generated_per_closure_entry"] + 3*result["generated_per_oxc_adapter_entry"])
     evidence["rung2"] = result
     save(evidence)
     if mode in ("check","full"):

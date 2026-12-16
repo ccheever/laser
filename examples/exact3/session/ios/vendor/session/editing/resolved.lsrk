@@ -1,0 +1,44 @@
+from "compiled.lsrk" import SesCompiled, SesMappedNode, ses_compiled_new, ses_compiled_bind, ses_compiled_next
+from "source_index.lsrk" import ses_index_same
+
+// The Plan projection has five words per derive. A settled load is
+// itself the value, while at-read aliases resolve to their final body.
+@export_abi
+pub fn ses_edit_value(rows: Slice[u32], pool, body: Slice[u8], edit instruction: Slice[u64]) -> bool:
+	facets fuel
+	if rows.len%5!=0: return false
+	let index=plan_read_code(rows:,pool:,body:)
+	if index==PLAN_NONE: return ses_edit_single(code: body,edit instruction:)
+	if index==PLAN_CODE_BAD_ROW: return false
+	let base=index*5
+	return ses_edit_single(code: pool.tail(rows[base]).take(rows[base+1]),edit instruction:)
+
+// Node rows are path start and length, line and column. An absent
+// source carries an all-ones start. Rank 1 is the queried file.
+@export_abi
+pub fn ses_edit_nodes(rows: Slice[u32], text, path: Slice[u8], line, col: u32, edit nodes: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%4!=0: return -1
+	let compiled=ses_compiled_new(plan: 1,source_map: 1,nodes: rows.len/4)
+	var hits: Arena[SesMappedNode]=arena_new(0)
+	let count=rows.len/4
+	var index: u32=0
+	while index<count:
+		let i=index
+		index+=1
+		let at=i*4
+		let start=rows[at]
+		if start==4294967295: continue
+		let size=rows[at+1]
+		if start>text.len or size>text.len-start: return -1
+		if not ses_index_same(left: text.tail(start).take(size),right: path): continue
+		if not ses_compiled_bind(c: compiled,edit rows: hits,node: i,rank: 1,line: rows[at+2],col: rows[at+3]): return -1
+	var cursor: u32=0
+	var n: u32=0
+	while cursor<hits.len:
+		cursor=ses_compiled_next(edit rows: hits,start: cursor,rank: 1,line:,col:)
+		if cursor==0: break
+		if n==nodes.len: return -1
+		nodes[n]=hits.at(cursor-1).node
+		n+=1
+	return as_i64(n)

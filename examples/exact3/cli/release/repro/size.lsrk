@@ -1,0 +1,5 @@
+// The smallest representable length above the single-slice boundary.
+@export_abi
+pub fn xcli_probe_window(data: Slice[u8],offset: u64) -> u8:
+	if offset>=as_u64(data.len): return 0
+	return data[offset]

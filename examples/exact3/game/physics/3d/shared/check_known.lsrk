@@ -15,6 +15,9 @@ pub fn test_known_order() -> bool:
 	if p3_known_find(rows:, index: 1)!=0 or p3_known_find(rows:, index: 3)!=1 or p3_known_find(rows:, index: 5)!=2: return false
 	if not p3_known_store(edit rows:, link: sample(0x300000003, 7)) or rows.len!=3: return false
 	if rows.at(1).slot!=7 or rows.at(1).entity!=0x300000003: return false
+	if not p3_known_store(edit rows:, link: sample(9, 4)): return false
+	if rows.len!=4 or rows.at(1).slot!=1 or rows.at(2).slot!=7 or rows.at(3).slot!=0: return false
+	if not p3_known_drop(edit rows:, index: 0): return false
 	if not p3_known_drop(edit rows:, index: 3) or p3_known_drop(edit rows:, index: 3): return false
 	if rows.len!=2 or rows.at(0).slot!=1 or rows.at(1).slot!=0: return false
 	return p3_known_drop(edit rows:, index: 5) and p3_known_drop(edit rows:, index: 1) and rows.len==0

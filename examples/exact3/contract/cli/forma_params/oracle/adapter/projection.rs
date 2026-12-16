@@ -1,0 +1,24 @@
+    let mut b=Packet::pack(&designs);
+    let tokens: Vec<_>=folding.iter().flat_map(|f|&f.tokens).map(|t|b.string(&t.name)).collect();
+    let icons: Vec<_>=folding.iter().flat_map(|f|&f.icons).map(|i|b.string(&i.name)).collect();
+    let token_ids=b.list(&tokens);
+    let icon_ids=b.list(&icons);
+    let mut rows=vec![0;all.len()*4];
+    let mut groups=vec![0;all.len()];
+    let mut shorts=vec![0;all.len()];
+    let mut ends=vec![0;all.len()];
+    let n=cli_k::cli_fp_projection(&b.0,token_ids,icon_ids,&mut groups,&mut shorts,&mut rows,&mut ends).unwrap();
+    let (fields,order)=rows.split_at(all.len()*3);
+    let mut reach=Reach::new(folding.as_ref(),&design,app,fields);
+    let mut start=0;
+    for &end in &ends[..usize::try_from(n).unwrap()] {
+        let members=&order[start..end as usize];
+        start=end as usize;
+        let identity=&all[members[0] as usize].identity.as_str();
+        let list: Vec<Value>=members.iter().map(|&i|{
+            let i=i as usize;
+            let q=&all[i];
+            let attr=|name:&str|q.param.attr(name).map(ParamValue::text);
+            let set=design.params.get(fields[i*3] as usize);
+            let pinned=reach.pinned(app,q,set);
+            let short=buffer(|dst|cli_k::cli_fp_short(q.identity.as_bytes(),q.param.name.as_bytes(),shorts[i],dst).unwrap());

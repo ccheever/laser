@@ -27,7 +27,11 @@ python3 oracle/corpus.py
 # The published shared API against Rust, through the vendored files only.
 python3 oracle/shared_cases.py "$S/shared-cases" "$S/ref/vectors/shared.bin" | tee "$S/shared-cases.log"
 "$LASER" test "$S/shared-cases/cases_test.lsrk" --target=native64 2>&1 | tee "$S/shared-replay.log"
-(cd "$S/ref" && CE_FIELD_TRACE="$S/reference-fields" cargo test --offline --locked --tests > "$S/rust-tests.log")
+# The stock crates' own suite is the control for every other suite.
+python3 -B oracle/suite.py run stock "$S/../rust" -- \
+  cargo test -p exact-core-eval -p exact-core-data --offline --locked --no-fail-fast
+CE_FIELD_TRACE="$S/reference-fields" python3 -B oracle/suite.py run rust-tests "$S/ref" -- \
+  cargo test --offline --locked --tests --no-fail-fast
 source oracle/run.sh
 "$LASER" verify "$S/ce.lsrk" --target=native64 --lean > "$S/verify.log"
 python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps marks debug link "fmt-*"
@@ -38,4 +42,5 @@ python3 oracle/guards.py | tee "$S/guards.log"
 source oracle/adapter/control.sh
 source oracle/adapter/run.sh
 cmp "$S/reference-fields" "$S/linked-fields"
+source oracle/adapter/settings.sh
 python3 oracle/evidence.py

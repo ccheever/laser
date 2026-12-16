@@ -1,0 +1,296 @@
+pub fn test_cl_entry_defaults() -> bool:
+  let row=cl_cx_from_options(ClLowerOptions(declared_views: 13, stop: CL_NONE, keep_design_scan: 1, offered_design_scan: 9, observe_icon_paths: 0))
+  if row.icons!=0 or row.targets!=0 or row.icons_used!=0 or row.icons_computed!=0 or row.icons_refused!=0: return false
+  if row.scale_declared!=0 or row.package_sources!=0 or row.accent_ink!=CL_NONE or row.var_design!=CL_NONE: return false
+  if row.roles!=0 or row.axes!=0 or row.candidates!=0 or row.measures!=0 or row.retention!=CL_NONE: return false
+  return row.motion==0 and row.params==0 and row.shown==0 and row.rows==0 and row.left==0
+
+pub fn test_cl_entry_short() -> bool:
+  var row: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  row[0]=12
+  dst[0]=4
+  if cl_cx_open(views: 0, stop: 3, scan: 0, keep: false, observe: false, edit dst: dst.as_mut_slice())!=5: return false
+  if cl_cx_open(views: 0, stop: 2, scan: 0, keep: false, observe: false, edit dst: dst.as_mut_slice().take_mut(4))!=2: return false
+  if cl_cx_drain(edit state: row.as_mut_slice().take_mut(5), edit dst: dst.as_mut_slice())!=5: return false
+  if cl_cx_drain(edit state: row.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=2: return false
+  return row[0]==12 and dst[0]==4
+
+pub fn test_cl_entry_gate_short() -> bool:
+  var dst: FixedArray[u8,1]=fixed_new()
+  return cl_entry_gate(holes: 1, mapped: false, instances: true, edit text: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_entry_order() -> bool:
+  facets fuel
+  var order: FixedArray[u32,20]=fixed_new()
+  var rows: FixedArray[u32,198]=fixed_new()
+  for i in 0..<22:
+    rows[i*9+5]=i
+  rows[14]=0
+  let n=cl_finish_lower_result(built: true, data: b"", rows: rows.as_slice(), assets: 1, edit order: order.as_mut_slice())
+  if n!=4294967316 or order[0]!=0 or order[19]!=20: return false
+  if cl_finish_lower_result(built: true, data: b"", rows: rows.as_slice().take(0), assets: 0, edit order: order.as_mut_slice())!=0: return false
+  if cl_finish_lower_result(built: false, data: b"", rows: rows.as_slice().take(0), assets: 0, edit order: order.as_mut_slice())!=4294967296: return false
+  return cl_finish_lower_result(built: false, data: b"", rows: rows.as_slice(), assets: 23, edit order: order.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_cl_entry_packages() -> bool:
+  facets fuel
+  var decisions: FixedArray[u8,2]=fixed_new()
+  let names=b"\x04\x03\x00\x00\x00a.x"
+  if not cl_with_package_designs(band: 0, lines: 1, package: b"@p/a", title: b"a", app: b"", names:, edit decisions: decisions.as_mut_slice()): return false
+  if decisions[0]!=0 or decisions[1]!=0: return false
+  if cl_join_package_designs(band: 256, lines: 1, package: b"a", title: b"a", app: b"", names:, edit decisions: decisions.as_mut_slice())!=1: return false
+  if cl_join_package_designs(band: 0, lines: 1, package: b"a", title: b"a", app: b"", names: b"x", edit decisions: decisions.as_mut_slice())!=5: return false
+  var rows: FixedArray[u32,8]=fixed_new()
+  let flags=b"\x01\x02\x04\x08\x10\x30\x40\x80"
+  let contexts=b"\x01\x00\x01\x04\x03\x03\x00\x06"
+  if cl_package_references(contexts:, flags:, edit refused: rows.as_mut_slice())!=1 or rows[0]!=4: return false
+  if cl_package_references(contexts: b"\x06", flags: b"\x00", edit refused: rows.as_mut_slice())!=1 or rows[0]!=0: return false
+  if cl_package_references(contexts: b"\x07", flags: b"\x00", edit refused: rows.as_mut_slice())!=CL_NONE: return false
+  if cl_package_references(contexts:, flags: b"", edit refused: rows.as_mut_slice())!=CL_NONE: return false
+  return cl_package_references(contexts:, flags:, edit refused: rows.as_mut_slice().take_mut(0))==CL_NONE
+
+pub fn test_cl_entry_reference_flags() -> bool:
+  facets fuel
+  var tags: FixedArray[u8,1]=fixed_new()
+  var bits: FixedArray[u8,1]=fixed_new()
+  var indices: FixedArray[u32,1]=fixed_new()
+  for i in 0..<7:
+    tags[0]=as_u8(i)
+    for x in 0..<256:
+      bits[0]=as_u8(x)
+      let expected=cl_theme_packages_references(context: i, own: x%2==1, icon: (x/2)%2==1, shared: (x/4)%2==1, sibling: (x/8)%2==1, named: (x/16)%2==1, read_name: (x/32)%2==1, literal: (x/64)%2==1, overridden: x>=128)
+      if cl_package_references(contexts: tags.as_slice(), flags: bits.as_slice(), edit refused: indices.as_mut_slice())!=as_u32(expected): return false
+  return true
+
+pub fn test_cl_entry_modes() -> bool:
+  let single=cl_lower()
+  if single.tier!=2 or single.capture!=0 or single.profile!=0 or not single.first or single.port!=0 or single.finalize: return false
+  if cl_lower_inline().tier!=0 or cl_lower_at_tier(1).tier!=1: return false
+  let all=cl_lower_all_inline(capture: 6, profile: 1)
+  if all.tier!=0 or all.capture!=6 or all.profile!=1 or all.first: return false
+  let ordinary=cl_lower_admitted(capture: 2, profile: 0, port: false, compile_components: true, finalize: true)
+  if ordinary.tier!=2 or ordinary.finalize or ordinary.port!=0: return false
+  let admitted=cl_lower_admitted(capture: 4, profile: 1, port: true, compile_components: false, finalize: true)
+  if admitted.port!=2 or not admitted.finalize or admitted.tier!=0: return false
+  let mapped=cl_lower_with_collection_port_mapped()
+  if mapped.capture!=2 or mapped.port!=1 or mapped.tier!=2: return false
+  let account=cl_lower_with_collection_port_finalizing_account(3)
+  return account.finalize and account.capture==3 and cl_lower_with_collection_port().capture==0
+
+fn cl_entry_test_cx(stop: u32) -> ClLowerCx:
+  return cl_cx_from_options(ClLowerOptions(declared_views: 4, stop:, keep_design_scan: 0, offered_design_scan: CL_NONE, observe_icon_paths: 1))
+
+pub fn test_cl_entry_fallback() -> bool:
+  let cx=cl_entry_test_cx(CL_NONE)
+  let call=cl_lower_with_collection_port_mapped()
+  var job=cl_lower_for_port_tier(call:, cx:, generation: 5, checked: 7, origin: false, instances: true, unexpanded: true, chrome: true, a11y: true, assets: true)
+  if job.flags!=119: return false
+  if not cl_cli_plan_reply(edit state: job, generation: 5, phase: 1, ok: true, value: 0): return false
+  for i in 4..<13:
+    var value=i
+    if i==8: value=CL_NONE
+    if not cl_cli_plan_reply(edit state: job, generation: 5, phase: i, ok: true, value:): return false
+  if job.checked!=9 or job.phase!=13: return false
+  let origin=cl_lower_for_port_tier(call:, cx:, generation: 6, checked: 1, origin: true, instances: false, unexpanded: false, chrome: false, a11y: false, assets: false)
+  let port=cl_lower_admitted_with_options(capture: 0, profile: 0, port: true, tier: 2, finalize: false)
+  let keep=cl_lower_for_port_tier(call: port, cx:, generation: 6, checked: 1, origin: true, instances: false, unexpanded: false, chrome: false, a11y: false, assets: false)
+  return origin.flags==265 and keep.flags==256
+
+pub fn test_cl_entry_lease() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 8, authored: 3, expanded: 4, types: 5): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 8): return false
+  var bytes: Arena[u8]=arena_new(0)
+  var rows: FixedArray[u32,9]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  for k in 0..<5:
+    let call=cl_lower_all_inline(capture: 0, profile: 1)
+    var cx=cl_entry_test_cx(k%3)
+    let g: u64=4294967299
+    var job=cl_lower_for_port_tier(call:, cx:, generation: g, checked: 6, origin: false, instances: false, unexpanded: false, chrome: false, a11y: false, assets: false)
+    if not cl_cli_plan_reply(edit state: job, generation: g, phase: 1, ok: true, value: 0): return false
+    if not cl_cli_plan_reply(edit state: job, generation: g, phase: 4, ok: true, value: 0): return false
+    var state=cl_lower_with_sites(job:, call:, cx:, revision: 8, builder: 10, file: file.as_slice(), dst: bytes)
+    if state.app.phase!=1 or not state.terminal or state.app.stop!=1+cx.stop: return false
+    var live=cl_entry_open(job:, state:, lowerer: 44, sites: CL_NONE, options: 45)
+    if live.generation!=g or live.job.inputs!=6 or live.job.lowerer!=44 or live.job.options!=45 or live.syntax!=4 or live.shapes!=5: return false
+    if cl_lower_body(edit state:, edit job:, live:, phase: 2, ok: true, errors: false): return false
+    if k==4:
+      if cl_entry_cancel(edit job:, edit live:, generation: 3, builder: 10): return false
+      if not cl_entry_cancel(edit job:, edit live:, generation: g, builder: 10): return false
+      if cl_entry_cancel(edit job:, edit live:, generation: g, builder: 10): return false
+      if job.phase!=16 or live.job.phase!=3 or job.pending!=CL_NONE or job.refused!=1: return false
+      continue
+    var stop: u32=4
+    if k==1: stop=29
+    if k==3: stop=1
+    for phase in 1..<stop+1:
+      if not cl_lower_body(edit state:, edit job:, live:, phase:, ok: k!=3, errors: k==2): return false
+    if job.phase!=14 or state.app.phase!=0: return false
+    let cap=cl_cx_take_capture(edit cx:)
+    if cap.icon_paths!=0 or cx.icon_paths!=CL_NONE: return false
+    var width: u32=0
+    if k>=2: width=9
+    let n=cl_entry_finish(edit job:, edit live:, state:, dst: bytes, capture: 9, errors: 7, warnings: 6, data: b"", rows: rows.as_slice().take(width), assets: 0, edit order: order.as_mut_slice())
+    if n!=width/9 or live.job.phase!=3 or live.job.errors!=7 or live.job.warnings!=6 or live.builder!=CL_NONE or job.phase!=16: return false
+    if cl_entry_finish(edit job:, edit live:, state:, dst: bytes, capture: 9, errors: 7, warnings: 6, data: b"", rows: rows.as_slice(), assets: 0, edit order: order.as_mut_slice())!=CL_NONE: return false
+  return bytes.len==0
+
+pub fn test_cl_entry_bindings() -> bool:
+  facets fuel
+  var cells: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(4)
+  let expr=PlanCode(offset: 17, len: 7)
+  if cl_prop_row(edit batch:, edit cells:, generation: 4, id: 65536, expr:, written: true, limit: 8): return false
+  if cl_style_row(edit batch:, edit cells:, generation: 4, id: 65536, expr:, written: true, limit: 8): return false
+  if cl_prop_row(edit batch:, edit cells:, generation: 4, id: 65535, expr:, written: true, limit: 3): return false
+  if cells.len!=0 or batch.count!=0: return false
+  if not cl_prop_row(edit batch:, edit cells:, generation: 4, id: 65535, expr:, written: true, limit: 8): return false
+  if not cl_style_row(edit batch:, edit cells:, generation: 4, id: 65535, expr:, written: CL_IMPLIED, limit: 8): return false
+  var row: FixedArray[u32,5]=fixed_new()
+  for i in 0..<2:
+    if not cl_bind_read(batch:, cells:, generation: 4, index: i, edit row: row.as_mut_slice()): return false
+    if row[0]!=i or row[1]!=65535 or row[2]!=17 or row[3]!=7 or row[4]!=1-i: return false
+  return true
+
+pub fn test_cl_entry_restore() -> bool:
+  facets fuel
+  var stack: Arena[ClEntryParent]=arena_new(0)
+  var tiny: Arena[ClEntryParent]=arena_new(1)
+  var row=cl_entry_root()
+  if row.svg!=0 or row.positioned!=1 or row.button!=CL_NONE or row.menu!=CL_NONE or row.bounded!=0 or row.stacks!=1 or row.nav!=0 or row.axis!=0 or row.rows!=0 or row.site!=CL_NONE or row.group or row.route!=CL_NONE: return false
+  row.button=7
+  row.route=3
+  row.rows=2
+  var step=ClElementStep(id: 1, children: 4, tag: 8, enters: 1, positioned: 0, button_context: CL_NONE, menu_parent: 4, bounded: 1, stacks: 0, horizontal_flex: 1, nav_place: 8, rows: 0)
+  if cl_entry_enter(edit stack: tiny, edit current: row, step:, parent: b"", tag: b"svg")!=2 or row.site!=CL_NONE: return false
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"dl", tag: b"column")!=0: return false
+  if row.svg!=1 or row.positioned!=0 or row.button!=7 or row.menu!=4 or row.bounded!=1 or row.stacks!=0 or row.nav!=8 or row.axis!=1 or row.rows!=1 or row.site!=1 or not row.group or row.route!=CL_NONE: return false
+  step.button_context=2
+  step.id=2
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"dl", tag: b"aside")!=0 or row.button!=2 or row.group: return false
+  if cl_entry_leave(edit stack:, edit current: row, site: 1): return false
+  if not cl_entry_leave(edit stack:, edit current: row, site: 2) or row.button!=7: return false
+  if not cl_entry_leave(edit stack:, edit current: row, site: 1) or row.rows!=2 or row.route!=3: return false
+  if cl_entry_leave(edit stack:, edit current: row, site: CL_NONE): return false
+  step.enters=2
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=5: return false
+  step.enters=0
+  step.bounded=2
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=5: return false
+  step.bounded=0
+  step.stacks=2
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=5: return false
+  step.stacks=1
+  step.positioned=2
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=5: return false
+  step.positioned=1
+  step.id=CL_NONE
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=5: return false
+  step.id=2
+  row.svg=CL_NONE
+  step.enters=1
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=5: return false
+  row.svg=CL_NONE-1
+  if cl_entry_enter(edit stack:, edit current: row, step:, parent: b"", tag: b"a")!=0: return false
+  return row.svg==CL_NONE
+
+pub fn test_cl_entry_depth() -> bool:
+  facets fuel
+  if cl_entry_child(depth: 2, rows: 0, parent: b"dl", tag: b"row")!=256: return false
+  if cl_entry_child(depth: 2, rows: 0, parent: b"dl", tag: b"view")!=256: return false
+  if cl_entry_child(depth: 3, rows: 0, parent: b"p", tag: b"view")!=2: return false
+  if cl_entry_child(depth: 0, rows: 0, parent: b"", tag: b"column")!=0: return false
+  if cl_entry_child(depth: 2, rows: 1, parent: b"", tag: b"view")!=1: return false
+  if cl_entry_child(depth: 1, rows: 2, parent: b"dl", tag: b"column")!=258: return false
+  if cl_entry_child(depth: 1, rows: 0, parent: b"\xff", tag: b"p")!=CL_NONE: return false
+  return cl_entry_child(depth: 1, rows: 0, parent: b"p", tag: b"\xff")==CL_NONE
+
+// Inject corrupt owner, stale input, pending body and unsealed publication.
+// No callback can publish a result just by supplying a candidate offset.
+pub fn test_cl_entry_stale() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 0, expanded: 4, types: 5): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  var bytes: Arena[u8]=arena_new(0)
+  var rows: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  let call=cl_lower_inline()
+  let cx=cl_entry_test_cx(CL_NONE)
+  var job=cl_lower_for_port_tier(call:, cx:, generation: 11, checked: 1, origin: false, instances: false, unexpanded: false, chrome: false, a11y: false, assets: false)
+  if not cl_cli_plan_reply(edit state: job, generation: 11, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 11, phase: 4, ok: true, value: 0): return false
+  var state=cl_lower_with_sites(job:, call:, cx:, revision: 1, builder: 10, file: file.as_slice(), dst: bytes)
+  if state.app.stop!=0 or state.terminal: return false
+  let owner=cl_entry_open(job:, state:, lowerer: 44, sites: CL_NONE, options: 45)
+  for i in 0..<5:
+    var live=owner
+    var child=live.job
+    if i==0: child.inputs=2
+    if i==1: child.phase=0
+    if i==2: child.pending=0
+    if i==3: live.syntax=1
+    if i==4: live.shapes=1
+    live.job=child
+    if cl_lower_body(edit state:, edit job:, live:, phase: 1, ok: true, errors: false): return false
+    if i==0 and cl_entry_cancel(edit job:, edit live:, generation: 11, builder: 10): return false
+  job.phase=14
+  job.pending=0
+  for i in 0..<2:
+    var live=owner
+    var child=live.job
+    if i==0: child.inputs=2
+    live.job=child
+    if cl_entry_cancel(edit job:, edit live:, generation: 11, builder: 10): return false
+    job.refused=as_u32(i==0)
+    if cl_entry_finish(edit job:, edit live:, state:, dst: bytes, capture: 9, errors: 7, warnings: 6, data: b"", rows: rows.as_slice().take(0), assets: 0, edit order: order.as_mut_slice())!=CL_NONE: return false
+    if job.phase!=14 or live.job.phase!=1: return false
+  return true
+
+pub fn test_cl_entry_passes() -> bool:
+  if cl_entry_prepare(tier: 3, stop: 0, closed: false, assets: false, origin: false, verification: false)!=CL_NONE: return false
+  if cl_entry_prepare(tier: 2, stop: 1, closed: true, assets: true, origin: false, verification: false)!=30: return false
+  if cl_entry_prepare(tier: 1, stop: 0, closed: true, assets: true, origin: false, verification: true)!=4: return false
+  if cl_entry_prepare(tier: 0, stop: CL_NONE, closed: true, assets: true, origin: true, verification: true)!=3: return false
+  if cl_entry_prepare(tier: 0, stop: CL_NONE, closed: false, assets: false, origin: false, verification: false)!=8: return false
+  if cl_entry_prepare(tier: 2, stop: CL_NONE, closed: false, assets: false, origin: true, verification: false)!=24: return false
+  if cl_entry_revisit(selected: false, closed: false, carried: true, chrome: true, a11y: true)!=0: return false
+  if cl_entry_revisit(selected: false, closed: true, carried: true, chrome: true, a11y: true)!=15: return false
+  if cl_entry_revisit(selected: true, closed: true, carried: false, chrome: true, a11y: false)!=4: return false
+  return cl_entry_revisit(selected: true, closed: false, carried: true, chrome: false, a11y: true)==10
+
+// A rejected publication must not write through an expired owner
+// or consume the live builder on a malformed diagnostic.
+pub fn test_cl_entry_retry() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 0, expanded: 4, types: 5): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  var bytes: Arena[u8]=arena_new(0)
+  var rows: FixedArray[u32,9]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  let call=cl_lower_inline()
+  let cx=cl_entry_test_cx(CL_NONE)
+  var job=cl_lower_for_port_tier(call:, cx:, generation: 11, checked: 1, origin: false, instances: false, unexpanded: false, chrome: false, a11y: false, assets: false)
+  if not cl_cli_plan_reply(edit state: job, generation: 11, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 11, phase: 4, ok: true, value: 0): return false
+  var state=cl_lower_with_sites(job:, call:, cx:, revision: 1, builder: 10, file: file.as_slice(), dst: bytes)
+  if state.app.stop!=0 or state.terminal: return false
+  let owner=cl_entry_open(job:, state:, lowerer: 44, sites: CL_NONE, options: 45)
+  job.phase=14
+  job.refused=1
+  order[0]=42
+  var live=owner
+  var expired=live.job
+  expired.phase=3
+  live.job=expired
+  if cl_entry_finish(edit job:, edit live:, state:, dst: bytes, capture: 9, errors: 7, warnings: 6, data: b"", rows: rows.as_slice(), assets: 0, edit order: order.as_mut_slice())!=CL_NONE: return false
+  if order[0]!=42 or job.phase!=14: return false
+  live=owner
+  if cl_entry_finish(edit job:, edit live:, state:, dst: bytes, capture: 9, errors: 7, warnings: 6, data: b"", rows: rows.as_slice().take(1), assets: 0, edit order: order.as_mut_slice())!=CL_NONE: return false
+  if live.job.phase!=1 or live.builder!=10 or job.phase!=14: return false
+  if cl_entry_finish(edit job:, edit live:, state:, dst: bytes, capture: 9, errors: 7, warnings: 6, data: b"", rows: rows.as_slice(), assets: 0, edit order: order.as_mut_slice())!=1: return false
+  return order[0]==0 and job.phase==16 and live.job.phase==3

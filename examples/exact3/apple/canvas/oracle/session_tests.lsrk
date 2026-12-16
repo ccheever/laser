@@ -97,3 +97,32 @@ pub fn test_apple_canvas_names() -> bool:
 	if not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: false): return false
 	names[0]=AppleSpan(start: 4, len: 0)
 	return not apple_canvas_registered(names: names.as_slice(), text: text.as_slice(), name: b"", has_undrawn: false)
+
+@export_abi
+pub fn test_apple_canvas_names_in_plan() -> bool:
+	facets fuel
+	var names: FixedArray[AppleSpan,1]=fixed_new()
+	names[0]=AppleSpan(start: 0, len: 4)
+	let kinds=b"ACBC"
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 0, names: names.as_slice(), text: b"tile", name: b"", has_undrawn: false)!=2: return false
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 2, names: names.as_slice(), text: b"tile", name: b"tile", has_undrawn: false)!=4: return false
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 2, names: names.as_slice(), text: b"tile", name: b"grid", has_undrawn: false)!=-1: return false
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 4, names: names.as_slice(), text: b"tile", name: b"grid", has_undrawn: true)!=0: return false
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 4, names: names.as_slice(), text: b"tile", name: b"", has_undrawn: true)!=-1: return false
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 3, names: names.as_slice(), text: b"tile", name: b"tile", has_undrawn: false)!=-2: return false
+	if apple_canvas_surfaces(kinds:, canvas: 67, after: 5, names: names.as_slice(), text: b"tile", name: b"tile", has_undrawn: false)!=-2: return false
+	return apple_canvas_surfaces(kinds: b"", canvas: 67, after: 0, names: names.as_slice(), text: b"tile", name: b"", has_undrawn: false)==0
+
+@export_abi
+pub fn test_apple_canvas_inputs_preflight() -> bool:
+	facets fuel
+	let bytes=b"EC2D\x01\x00\x00\x00(\x00\x00\x00\x00\x00\x00\x00EC2D\x01\x00\x00\x00"
+	var lengths: FixedArray[u32,2]=fixed_new()
+	var error: FixedArray[u8,256]=fixed_new()
+	lengths[0]=16
+	lengths[1]=8
+	if apple_canvas_preflight(bytes:, lengths: lengths.as_slice(), edit error: error.as_mut_slice())!=1: return false
+	lengths[1]=9
+	if apple_canvas_preflight(bytes:, lengths: lengths.as_slice(), edit error: error.as_mut_slice())!=-258: return false
+	lengths[1]=7
+	return apple_canvas_preflight(bytes: bytes.take(23), lengths: lengths.as_slice(), edit error: error.as_mut_slice())<0

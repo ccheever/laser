@@ -32,6 +32,7 @@ fn main() {
     enter!(children,la_tree_project_node,LayoutTree::children(&t,r));
     enter!(parent,la_tree_project_node,LayoutTree::parent(&t,a));
     enter!(style,la_tree_project_node,LayoutTree::style(&t,a));
+    enter!(anonymous_style,la_tree_anonymous_fields,LayoutTree::style(&t,a.anonymous_text()));
     enter!(text_style,la_tree_project_node,LayoutTree::text_style(&t,a));
     enter!(paragraph_limit,la_tree_project_node,LayoutTree::paragraph_limit(&t,a));
     enter!(text,la_tree_project_node,LayoutTree::text(&t,a));

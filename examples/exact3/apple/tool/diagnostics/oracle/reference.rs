@@ -10,7 +10,8 @@ fn main() {
     process_vectors();
     artifact_paths();
     warning_envelope();
-    for n in [65535, 65536] {
+    // Padding boundaries of SHA-256 (55, 56, 63, 64 bytes), and above 64 KiB.
+    for n in [55, 56, 63, 64, 119, 120, 127, 128, 65535, 65536] {
         let path = exact_apple_tool::root().join("target/diagnostic-artifact");
         std::fs::write(&path, vec![b'a'; n]).unwrap();
         let a = exact_apple_tool::artifact(&path).unwrap();

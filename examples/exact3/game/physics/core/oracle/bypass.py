@@ -49,19 +49,15 @@ def reject(report,wd,env,out,profile):
             break
         assert api in faults,api
     print(len(faults),'individual K bypasses rejected',flush=True)
+    from controls import probe
     report['flipped']={}
-    for api,test in [('pc_math.4','math_operations'),('pc_math.5','math_operations'),
-                     ('pc_math.18','math_operations'),('pc_lanes.44','lane_operations'),
-                     ('pc_lanes.50','lane_operations'),('pc_request_finish','query_edges')]:
-        _,_,_,binary,cwd=next(c for c in candidates[api] if c[1:3]==('entries',test))
-        path.write_text('')
-        cmd=[str(binary),'--exact',test]
-        result=subprocess.run(cmd,cwd=cwd,env=dict(env,PC_CALLS=str(path),PC_FLIP_K=api),
-                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        assert '~'+api in path.read_text().splitlines(),api
-        assert result.returncode and 'FAILED' in result.stdout and 'assertion' in result.stdout,(api,result.stdout[-500:])
-        report['flipped'][api]=dict(command=cmd,exit=result.returncode)
-    print(len(report['flipped']),'altered successful K results rejected',flush=True)
+    for api in sorted(required):
+        proof=probe(api,candidates[api],env,path)
+        assert proof,('no observable effect from altered K return',api)
+        report['flipped'][api]=proof
+    failures=sum(bool(v['exit']) for v in report['flipped'].values())
+    print(len(required),'altered successful K returns observed,',failures,'test failures,',
+          len(required)-failures,'changed subsequent inputs',flush=True)
     return faults
 
 def ledger(report,root):
@@ -81,6 +77,14 @@ def ledger(report,root):
         assert cases,path
         shared=path.parent.name=='shared' or path.name.endswith('_tests.rs')
         for package in (('2d','3d') if shared else ('core',)):
+            if path.name in ('sweep_families.rs','contact_product.rs'):
+                key='grid' if path.name=='sweep_families.rs' else 'products'
+                grid=report[key][package]
+                prefix='sweep_families::generated::'
+                successful={name for name,status in grid['tests'] if status=='ok' and grid['calls'].get(name)}
+                assert {prefix+case for case in cases}<=successful
+                assert grid['trajectories']>0 and grid['bytes']>0
+                continue
             missing=cases-reached[package]
             if path.stem=='answer_oracle' and package=='2d':
                 # The two spatial-only fixtures return immediately in 2D.

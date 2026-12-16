@@ -3,8 +3,8 @@
 Experimental work at the pinned Exact3 revision. [PLAN.md](PLAN.md) describes
 the lifetime of every shared store. [GROUPS.tsv](GROUPS.tsv) assigns the
 47 files. Root [coverage.csv](coverage.csv) covers the seven lead files.
-The other eight directories are open for group-lane staffing under
-[GROUPS.tsv](GROUPS.tsv). Each has landed work and its own ledger. The
+The eight other groups, including the staffed [snapshot](snapshot/README.md)
+group, are ready and open. Each has landed work and its own ledger. The
 combined check stages a copy of each landed group regardless of staffing
 state. Group evidence from this run stays in the scratch workspace and
 [combined-evidence.json](combined-evidence.json). Shipping Rust stays in
@@ -12,9 +12,9 @@ place. The interface below includes planned work.
 
 ## Shared Apple state
 
-[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Nine have a
-checked consumer and 25 are published for adoption. The [path map](shared/waiting.tsv)
-has 31 distinct waiting paths and 12,622 Rust lines. A file can need several
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Eighteen have a
+checked consumer and 16 are published for adoption. The [path map](shared/waiting.tsv)
+has 26 distinct waiting paths and 11,974 Rust lines. A file can need several
 interfaces. These numbers include work outside the shared modules.
 
 [EXPORTS.md](EXPORTS.md) lists 33 frozen records, 12 additional records and
@@ -39,7 +39,8 @@ The check verifies saved sample inputs by SHA-256. Shared samples retain
 their original compiler pin. The joined gesture replay adds three tests and
 a bounded allocation check to the scratch copy. The gesture runner repeats
 the sweep if the inputs, compiler pin, seed or sample size change. Its
-fingerprint includes both added drivers.
+fingerprint includes both added drivers. The [joined samples](oracle/gesture-sweeps.json)
+include the exact input and result hashes and all six original fault tables.
 
 ## Interface
 
@@ -94,7 +95,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/snapshot` — `exact_snapshot_all`, `exact_snapshot_place`, `exact_snapshot_children`, `exact_snapshot_row` | `apple_snapshot_all`, `apple_snapshot_place`, `apple_snapshot_children`, `apple_snapshot_row` | Held scene |
 | `src/snapshot` — `exact_snapshot_node_table_mask`, `exact_snapshot_side_text`, `exact_snapshot_visit_reorders`, `exact_snapshot_title` | `apple_snapshot_node_table_mask`, `apple_snapshot_side_text`, `apple_snapshot_visit_reorders`, `apple_snapshot_title` | Held scene |
 | `src/snapshot` — `exact_snapshot_apply_measured` | `apple_snapshot_apply_measured` | Held scene |
-| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_observe` | Held scene |
+| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_render`, `apple_snapshot_observe`, `apple_snapshot_publish` | Held lends its scene. K derives the probe order and writes a complete document if it fits. |
 | `src/gestures` — `new`, `observe`, `register_dsl`, `sample_transform` | `apple_gestures_new`, `apple_gestures_observe`, `apple_gestures_register_dsl`, `apple_gestures_sample_transform` | Gesture session |
 | `src/gestures` — `handoff_bounds`, `primary_gesture_id`, `remove`, `scroll_arbitration` | `apple_gestures_handoff_bounds`, `apple_gestures_primary_gesture_id`, `apple_gestures_remove`, `apple_gestures_scroll_arbitration` | Gesture session |
 | `src/gestures` — `step_pointer`, `advance`, `next_deadline`, `detach_node` | `apple_gestures_step_pointer`, `apple_gestures_advance`, `apple_gestures_next_deadline`, `apple_gestures_detach_node` | Gesture session |
@@ -196,18 +197,30 @@ same image with the original public Rust accessors.
 
 ## Running the joined checks
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
-EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain, offline Cargo
-cache, Python 3.10 or later and Node. Keep CARGO_TARGET_DIR outside the
-reference. No installed Rust file is edited.
+Use the pinned Laser environment and Python 3.9 or later. The fleet build
+requires the compiler, Lean checker and native C toolchain. With no
+CARGO_TARGET_DIR it prints the temporary build directory it creates.
+LASER_CACHE_DIR defaults to a cache there. For the full suite also set
+CARGO_TARGET_DIR, LASER_CACHE_DIR and RUST_TREE and provide the pinned
+Rust toolchain, offline Cargo cache and Node. Keep all outputs outside
+the reference checkout.
 
-* `./check.sh build` builds the three lead libraries and snapshot library
-  with Lean, calls landed groups in dependency order and force-loads the
-  archives into one smoke executable. The lead-owned libraries need no
-  Rust source to build. All 33 shared records cross a module boundary in
-  both directions during the check. The relay checks edited records and
-  caller-owned arenas as well. A native driver exercises read-only and
-  edited slices of each shared record, including a guard row.
+* `./check.sh build` compiles all nine groups in dependency order. It
+  force-loads 20 native archives and builds the joined K for native64
+  and wasm32 with release optimization and Lean. Look under
+  `$CARGO_TARGET_DIR/apple-joined/fleet` for `libjoined.a` and
+  `joined.wasm`. The command runs no tests or Rust builds. Source or
+  link errors and either failed target return nonzero. The build removes
+  previous binary outputs and its receipt before checking the groups.
+  It checks the paths of all 20 fresh archives against the
+  [group inventory](oracle/group_stage.py). Missing, duplicate or
+  substituted archives stop the join before the native link. Run
+  `python3 -B oracle/group_stage.py` separately to check those refusals
+  against the saved group manifests. See the
+  [clean build results](build-evidence.json). Five copied dependencies
+  from aa4e82d684 differ from the current upstream tree. The runner
+  [checks their release hashes](oracle/provider-pins.json) and stages
+  matching snapshots for the affected groups in scratch.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
   all 372 lead Wasm tests in Node, seeds source faults, compares a
@@ -216,7 +229,13 @@ reference. No installed Rust file is edited.
   completion and discards that alteration by forwarding the original
   stock-matching answer. Check the vectors, exit or observed host
   operations. A completion trace alone cannot pass the comparison.
-* `./check.sh` also runs the full stock and adapted default Cargo suites
+* `./check.sh` also builds the combined K on both targets. A stock
+  failure match requires a nonempty Lean-checked output from each.
+  The suite checks the owner bindings and executes the native link
+  smoke test. All 33 shared records cross a module boundary
+  in both directions. The relay checks edits and caller-owned arenas.
+  A native driver checks read-only slices, edited slices and a guard row.
+  The command also runs the full stock and adapted default Cargo suites
   for exact-apple-session and exact-apple-origin with the available adapters in
   one image. It continues through landed group checks if a suite fails.
   [Combined evidence](combined-evidence.json) records each exit, the
@@ -250,12 +269,12 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,175 Python lines, 331 Rust vector lines,
+The root harness comprises 2,617 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
 631 shared K test lines and 46 K storage comparison lines,
-62 gesture client lines, 61 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
+88 gesture client lines, 76 Node lines and 19 shell lines. The session provider clients add 17 Rust and 32 K test lines.
 The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K
 test lines. Other groups list their own scaffolding counts. Generated bindings and scratch code earn no credit.
 
@@ -263,17 +282,25 @@ test lines. Other groups list their own scaffolding counts. Generated bindings a
 
 Each link leads to the group's commands, ownership limits and evidence.
 Run ./check.sh inside a group to compare with the pinned Rust expressions
-and run ./check.sh mutate to sample its K source. The three native and
+and pass the changed file stem to its mutation command where supported. The three native and
 interpreter arms and the separate Wasm run use the same fixed inputs.
 
 | Group | K operations | Fixed comparisons | Seeded faults | Bypasses |
 | --- | --- | ---: | ---: | ---: |
-| [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 245 | 6 | 6 |
+| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, accessible nodes and probes | 275 | 17 | 15 |
+| [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 509 | 8 | 8 |
 | [Calls](calls/README.md) | Stream admission, provider routing, worker decisions | 155 | 7 | 7 |
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
-| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 332 | 7 | 5 |
+| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 551 | 8 | 6 |
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
 | [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
+
+Snapshot runs 253 vectors plus private cases. Its result controls check
+changed and restored answers for 15 entries. The text total includes
+359 scalar, 65 portable, one bucket, 26 wire and 58 ASCII cases. Canvas
+adds 211 extended cases to 340 scalar cases. The last two columns count
+the primary seeded faults and bypasses. See the group reports for
+separate owner and substitution controls.
 
 The Window row above counts the original wire suite. Its separate
 controller client adds 65 tests per backend, 128 Rust traces and four
@@ -284,8 +311,12 @@ records the no-reference build after each change.
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
 and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md)
-compares 191 adapted observations. The joined replay exercises 212 group
+compares 191 adapted observations. The joined replay exercises 217 group
 tests and three lead boundary cases on four backends. An additional Wasm
-test checks allocation failure and a smaller retry against the same owner.
+client checks allocation failure and retry, failed cue storage and failed
+commit-row pushes. The lead limits the latter two probes to the store
+sample. The text and Canvas sample validators read the exact published
+lead driver in scratch. The regular replays run the current v2 driver.
+[Driver selection](oracle/sample_driver.py) verifies both hashes.
 The combined check copies all independently maintained sources to
 scratch before running them and preserves each writer's ledger.

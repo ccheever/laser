@@ -99,10 +99,10 @@ fn gap_and_callback_deadline() {
         )
         .unwrap();
     }));
-    assert_eq!(overflow.is_err(), cfg!(debug_assertions));
+    assert_eq!(overflow.is_err(), overflow_checked());
     assert_eq!(
         h.pending_gaps["ticks"],
-        if cfg!(debug_assertions) { u64::MAX } else { 0 }
+        if overflow_checked() { u64::MAX } else { 0 }
     );
 }
 
@@ -128,7 +128,7 @@ fn preserve_float_min() {
 fn schedule_bound_panics_at_usize_overflow() {
     let item = [0, 1, 2, 3];
     let panic = std::panic::catch_unwind(|| bounded_reorder_schedules(&item, usize::MAX));
-    assert_eq!(panic.is_err(), cfg!(debug_assertions));
+    assert_eq!(panic.is_err(), overflow_checked());
 }
 
 #[test]
@@ -188,4 +188,36 @@ fn ordered_loan_replacement() {
         vec![json!("last")]
     );
     assert_eq!(m.drain_stream_samples("a", 3, 4), vec![json!(2)]);
+}
+
+#[test]
+fn last_binding_capacity() {
+    assert_eq!(crate::store::grow(1 << 30), 1 << 31);
+    assert_eq!(crate::store::grow(1 << 31), u32::MAX as usize);
+    assert_eq!(crate::store::grow(u32::MAX as usize - 1), u32::MAX as usize);
+}
+
+fn overflow_checked() -> bool {
+    std::panic::catch_unwind(|| std::hint::black_box(usize::MAX) + 1).is_err()
+}
+
+#[test]
+fn arithmetic_build_policy() {
+    if let Ok(expect) = std::env::var("EXACT_EXPECT_CHECKS") {
+        assert_eq!(overflow_checked(), expect == "on");
+        assert_ne!(cfg!(debug_assertions), overflow_checked());
+    }
+}
+
+#[test]
+fn operation_diagnostic() {
+    let schema = sample_schema();
+    let name = "a\nλ";
+    let expected = format!("unknown operation {name:?} in {}", schema.package_id);
+    assert_eq!(
+        L0Interpreter::new(schema)
+            .evaluate_operation(name)
+            .unwrap_err(),
+        expected
+    );
 }

@@ -6,3 +6,7 @@ test_ah_9	requests, lists	lists, requests
 test_ah_flow	if android: return 1	if android: return 0
 test_ah_watch	path[i]==13	path[i]==14
 test_ah_sha_64	0123456789abcdef	0123456789abcdfe
+test_ah_lines	cargo::rerun-if-env-changed	cargo::rerun-if-path-changed
+test_ah_lines	if need>as_u64(dst.len)	if need>=as_u64(dst.len)
+test_ah_requests	target.len==7	target.len==8
+test_ah_requests	if stage==6: supplied=dir	if stage==6: supplied=file

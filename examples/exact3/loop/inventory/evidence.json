@@ -7,16 +7,34 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 235,
+  "passed_per_arm": 241,
+  "sweeps": {
+    "current": {
+      "inventory_walk": 40,
+      "links": 40
+    },
+    "historical": [
+      "build",
+      "cache",
+      "catalog",
+      "directories",
+      "lock",
+      "lockfiles",
+      "project",
+      "report",
+      "selection",
+      "work"
+    ]
+  },
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1646,
-    "residual": 1370
+    "approved": 1661,
+    "residual": 1382
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1646,
-    "residual": 1370,
+    "approved": 1661,
+    "residual": 1382,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -28,6 +46,10 @@
     "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
   },
   "locks": {
+    "links": {
+      "ok": 394737,
+      "errors": 605263
+    },
     "selection": [
       1000000,
       1000000,
@@ -49,6 +71,7 @@
     }
   },
   "overlay": {
+    "stock_adapter_refused": "lo_inventory_selection",
     "original": {
       "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: the_implementation_key_tracks_compiled_inputs --test-threads=2": [
         "tests::build_directory::the_implementation_key_tracks_compiled_inputs",
@@ -140,6 +163,9 @@
       "lo_inventory_report": [
         "report"
       ],
+      "lo_inventory_resolve_link": [
+        "links"
+      ],
       "lo_inventory_selection": [
         "selection"
       ],
@@ -184,6 +210,37 @@
     "inventory_counts": "Counts { file_content_reads: 16067, bytes_hashed: 222746995, object_id_lookups: 0, git_subprocesses: 1, revision_check_file_visits: 16067, main_history_calls: 0, changed_input_projections: 0, replay_admission_visits: 0, replay_timing_lines: 0, apple_trace_files: 0, apple_trace_rows: 0, apple_trace_rename_visits: 0 }",
     "ignored": "tests::work_law::real_repository_inventory_counts",
     "contract": "inventory_contract",
+    "required": [
+      "lo_inventory_batch_argv",
+      "lo_inventory_blob",
+      "lo_inventory_capture",
+      "lo_inventory_content",
+      "lo_inventory_digest",
+      "lo_inventory_directories",
+      "lo_inventory_find_input",
+      "lo_inventory_format_error",
+      "lo_inventory_graph",
+      "lo_inventory_input",
+      "lo_inventory_insert_input",
+      "lo_inventory_listing",
+      "lo_inventory_pending",
+      "lo_inventory_project",
+      "lo_inventory_report",
+      "lo_inventory_resolve_link",
+      "lo_inventory_selection",
+      "lo_inventory_stat",
+      "lo_inventory_step_1",
+      "lo_inventory_step_2",
+      "lo_inventory_step_4",
+      "lo_inventory_step_6",
+      "lo_inventory_store",
+      "lo_inventory_tally",
+      "lo_inventory_tracked",
+      "lo_inventory_under",
+      "lo_inventory_validate",
+      "lo_inventory_step_5"
+    ],
+    "refused_per_control": 28,
     "bypasses": [
       "lo_inventory_batch_argv",
       "lo_inventory_blob",
@@ -200,6 +257,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_resolve_link",
       "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
@@ -229,6 +287,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_resolve_link",
       "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
@@ -251,8 +310,68 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 108,
+    "refused": 118,
     "faults": [
+      [
+        "relative",
+        "root.len==0",
+        "false",
+        "link_suffix"
+      ],
+      [
+        "relative",
+        "if n==1 and root[start]==46",
+        "if n==1 or root[start]==46",
+        "link_suffix"
+      ],
+      [
+        "relative",
+        "if n>target.len-at",
+        "if n>=target.len-at",
+        "link_suffix"
+      ],
+      [
+        "relative",
+        "if target[at]!=47",
+        "if false",
+        "link_errors"
+      ],
+      [
+        "resolve_link",
+        "if failed:",
+        "if false:",
+        "link_errors"
+      ],
+      [
+        "resolve_link",
+        "if cut>as_u64(target.len)",
+        "if cut>=as_u64(target.len)",
+        "link_suffix"
+      ],
+      [
+        "resolve_link",
+        "if base_validate(path)!=as_u64(path.len)",
+        "if false",
+        "link_errors"
+      ],
+      [
+        "walk",
+        "if cut>len",
+        "if cut!=len",
+        "dot_prefix"
+      ],
+      [
+        "walk",
+        "if s[4]==12: code=15",
+        "if false: code=15",
+        "walk_failures"
+      ],
+      [
+        "index",
+        "if cmp==0",
+        "if false",
+        "walk_duplicate"
+      ],
       [
         "selection",
         "+%amount",

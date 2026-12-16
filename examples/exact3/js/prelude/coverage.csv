@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/prelude/src/lib.rs,42,src,complete,3,port.lsrk,K globals and first refusal from js/admit ja_resume.
+js/prelude/src/lib.rs,42,src,partial,3,port.lsrk,"K globals, admission and first refusal via js/admit ja_resume. Integrated tests pass. A source or report at u32::MAX hits JA_BAD. No segmented lexer."
 js/prelude/tests/seeded.rs,76,test,replayed,3,oracle/vectors.lsrk,Original seeded tests harvested and run over K. Ibex compiler test also passed.

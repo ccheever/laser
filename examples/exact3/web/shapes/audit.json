@@ -27,13 +27,13 @@
   ],
   "supplement": {
     "ok": true,
-    "passed": 16,
+    "passed": 17,
     "failed": 0,
     "test_report_version": 2,
     "entry_errors": 0,
     "path": "probes.lsrk",
     "status": "complete",
-    "names_sha256": "fffc03286cbe66f912e4ddf31c7b19eabac7334fdeb82f69a7538a64bad4ada0"
+    "names_sha256": "67f5b0428655e68b053992eb1ba1bb0fe7b5679322ee94559005cdef0d1cc6cd"
   },
   "refused_by_supplement": [
     [
@@ -97,12 +97,6 @@
       "false"
     ],
     [
-      "literal_data.lsrk",
-      "6",
-      ">",
-      ">="
-    ],
-    [
       "markup.lsrk",
       "184",
       "and",
@@ -113,6 +107,12 @@
       "90",
       "or",
       "and"
+    ],
+    [
+      "segments.lsrk",
+      "118",
+      "p<0",
+      "false"
     ],
     [
       "shapes.lsrk",
@@ -167,6 +167,7 @@
     "markup.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "metrics.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "rows.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "segments.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "shapes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "sites.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "views.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -212,8 +213,8 @@
       "refused": 40
     },
     "literal_data.lsrk": {
-      "refused": 36,
-      "SURVIVED": 4
+      "refused": 37,
+      "SURVIVED": 3
     },
     "markup.lsrk": {
       "refused": 38,
@@ -225,6 +226,10 @@
     },
     "rows.lsrk": {
       "refused": 40
+    },
+    "segments.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
     },
     "shapes.lsrk": {
       "refused": 35,
@@ -242,8 +247,8 @@
       "refused": 40
     }
   },
-  "sampled": 710,
-  "refused": 670,
+  "sampled": 750,
+  "refused": 710,
   "equivalent": 21,
   "supplemental_refusals": 19,
   "unexpected": [],

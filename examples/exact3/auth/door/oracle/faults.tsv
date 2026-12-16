@@ -31,7 +31,7 @@ refresh.lsrk	if state[3]==18446744073709551615: return 4	if state[3]>=1844674407
 headers.lsrk	if window[i]==1: return false	if window[i]==2: return false
 oracle/private.lsrk	for j in 0..<4:	for j in 0..<3:
 oracle/packed.lsrk	for i in 0..<4:	for i in 0..<3:
-door.lsrk	for j in 0..<4:	for j in 0..<3:
+oracle/source_packet.lsrk	for j in 0..<4:	for j in 0..<3:
 oracle/private.lsrk	as_u64(why.len)+128	as_u64(why.len)+12
 sign_in.lsrk	if phase!=1 and phase!=2: return false	if phase!=1 and phase!=2: return true
 sign_in.lsrk	state[0]=state[0]+%1	state[0]=state[0]+%2
@@ -57,3 +57,5 @@ shared.lsrk	if used>limit/2:	if used>=limit/2:
 fence.lsrk	if op==2: job.publish=0	if op==2: job.publish=1
 work.lsrk	if size==peer_size:	if size!=peer_size:
 work.lsrk	if job.phase==2: return 4	if job.phase==2: return 5
+door.lsrk	job.pos=as_u64(n-1)	job.pos=as_u64(n)
+door.lsrk	if job.phase>1: return 0	if job.phase>=1: return 0

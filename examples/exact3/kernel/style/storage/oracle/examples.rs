@@ -183,7 +183,79 @@ fn retained() {
     }
 }
 
+fn resolved_rows() {
+    use exact_kernel_style::{style::relative::Unit, RowValue, StyleValue};
+    fn pack(out: &mut Vec<u8>, v: RowValue<'_>) {
+        let (tag, bits) = match v {
+            RowValue::Number(n) => (29, n.to_bits()),
+            RowValue::Dimension(Dimension::Points(x)) => {
+                (28, (2u64 << 32) + u64::from(x.to_bits()))
+            }
+            RowValue::LineHeight(LineHeight::Length(x)) => {
+                (0, (2u64 << 32) + u64::from(x.to_bits()))
+            }
+            _ => (37, 0),
+        };
+        out.push(tag);
+        out.extend(bits.to_le_bytes());
+    }
+    for id in [
+        StyleId::Width,
+        StyleId::PaddingLeft,
+        StyleId::FontSize,
+        StyleId::LineHeight,
+        StyleId::LetterSpacing,
+        StyleId::Opacity,
+        StyleId::FontWeight,
+        StyleId::Order,
+        StyleId::ZIndex,
+    ] {
+        for initial in [None, Some(16.), Some(-0.)] {
+            for px in [
+                -1.0f32,
+                0.,
+                -0.,
+                0.1,
+                16.,
+                21.,
+                f32::MAX,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                f32::NAN,
+            ] {
+                let mut live = StyleProps::default();
+                if let Some(old) = initial {
+                    live.set_resolved(id, old);
+                }
+                live.written = StyleMask::ALL;
+                live.relative.put(id, Some((Unit::Em, 2.)));
+                let mut patch = StyleProps::default();
+                let input = if id == StyleId::LineHeight {
+                    StyleValue::Text(format!("{}px", exact_num::Shortest(f64::from(px))).into())
+                } else {
+                    StyleValue::Number(f64::from(px))
+                };
+                let accepted = patch.set_dynamic(id, &input).is_ok();
+                let mut out = vec![
+                    u8::try_from(id.bit()).unwrap(),
+                    live.mask.has(id) as u8,
+                    accepted as u8,
+                ];
+                pack(&mut out, live.get(id));
+                pack(&mut out, patch.get(id));
+                out.push(live.set_resolved(id, px) as u8);
+                pack(&mut out, live.get(id));
+                words(&mut out, live.mask);
+                words(&mut out, live.written);
+                out.push((live.relative.get(id) == Some((Unit::Em, 2.))) as u8);
+                emit("resolved", &out);
+            }
+        }
+    }
+}
+
 fn main() {
+    resolved_rows();
     retained();
     fields();
     projection(StyleMask::EMPTY, StyleMask::ALL);

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+holes.lsrk	11	1	<	<=	SURVIVED	4	if a.source_id!=b.source_id: return a.source_id<b.source_id
+holes.lsrk	11	1	a.source_id!=b.source_id	true	refused	1	if a.source_id!=b.source_id: return a.source_id<b.source_id
+holes.lsrk	11	1	a.source_id!=b.source_id	false	refused	1	if a.source_id!=b.source_id: return a.source_id<b.source_id
+holes.lsrk	11	1	!=	==	refused	1	if a.source_id!=b.source_id: return a.source_id<b.source_id
+holes.lsrk	12	1	<	<=	SURVIVED	4	if a.line!=b.line: return a.line<b.line
+holes.lsrk	12	1	a.line!=b.line	false	refused	1	if a.line!=b.line: return a.line<b.line
+holes.lsrk	12	1	a.line!=b.line	true	refused	1	if a.line!=b.line: return a.line<b.line
+holes.lsrk	13	1	!=	==	refused	1	if a.col!=b.col: return a.col<b.col
+holes.lsrk	13	1	<	<=	SURVIVED	3	if a.col!=b.col: return a.col<b.col
+holes.lsrk	13	1	a.col!=b.col	false	refused	1	if a.col!=b.col: return a.col<b.col
+holes.lsrk	20	1	<	<=	refused	1	while first<last:
+holes.lsrk	22	1	cli_hole_less(a: rows.at(mid).key,b: row.key)	false	refused	1	if cli_hole_less(a: rows.at(mid).key,b: row.key): first=mid+1
+holes.lsrk	22	1	cli_hole_less(a: rows.at(mid).key,b: row.key)	true	refused	1	if cli_hole_less(a: rows.at(mid).key,b: row.key): first=mid+1
+holes.lsrk	24	1	first<rows.len and not cli_hole_less(a: row.key,b: rows.at(first).key)	false	refused	1	if first<rows.len and not cli_hole_less(a: row.key,b: rows.at(first).key):
+holes.lsrk	24	1	not	(removed)	refused	1	if first<rows.len and not cli_hole_less(a: row.key,b: rows.at(first).key):
+holes.lsrk	24	1	<	<=	refused	1	if first<rows.len and not cli_hole_less(a: row.key,b: rows.at(first).key):
+holes.lsrk	24	1	and	or	refused	1	if first<rows.len and not cli_hole_less(a: row.key,b: rows.at(first).key):
+holes.lsrk	26	1	true	false	refused	1	return true
+holes.lsrk	28	1	not rows.push(row)	false	refused	1	if not rows.push(row): return false
+holes.lsrk	28	1	not rows.push(row)	true	refused	1	if not rows.push(row): return false
+holes.lsrk	29	1	>	>=	refused	1	while pos>first:
+holes.lsrk	29	1	pos>first	false	refused	1	while pos>first:
+holes.lsrk	41	1	!=	==	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	41	1	or	and	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	41	1	!=	==	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	41	1	or	and	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	41	1	lines.len!=n or columns.len!=n or ends.len!=n	true	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	46	1	not cli_hole_insert(edit rows:,row: CliHoleRow(key: span,info:))	false	refused	1	if not cli_hole_insert(edit rows:,row: CliHoleRow(key: span,info:)): return -1
+holes.lsrk	47	1	>	>=	refused	1	if rows.len>order.len: return -1
+holes.lsrk	47	1	rows.len>order.len	true	refused	1	if rows.len>order.len: return -1
+holes.lsrk	48	1	<	<=	refused	0	for i in 0..<rows.len: order[i]=rows.at(i).info.context
+holes.lsrk	56	1	or	and	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	56	1	lines.len!=n or columns.len!=n or ends.len!=n	false	refused	1	if lines.len!=n or columns.len!=n or ends.len!=n: return -2
+holes.lsrk	60	1	<	<=	refused	1	while first<last:
+holes.lsrk	63	1	>=	>	refused	1	if i>=n: return -2
+holes.lsrk	63	1	i>=n	true	refused	1	if i>=n: return -2
+holes.lsrk	65	1	cli_hole_less(a: key,b: query)	true	refused	1	if cli_hole_less(a: key,b: query): first=mid+1
+holes.lsrk	65	1	cli_hole_less(a: key,b: query)	false	refused	1	if cli_hole_less(a: key,b: query): first=mid+1
+holes.lsrk	66	1	cli_hole_less(a: query,b: key)	false	refused	1	else if cli_hole_less(a: query,b: key): last=mid
+holes.lsrk	66	1	cli_hole_less(a: query,b: key)	true	refused	1	else if cli_hole_less(a: query,b: key): last=mid

@@ -1,0 +1,15 @@
+pub fn test_cli_dispatch_storage() -> bool:
+	var job: FixedArray[u32,10]=fixed_new()
+	if cli_main(argv: b"", edit job: job.as_mut_slice().take_mut(9))!=-1: return false
+	if cli_main(argv: b"\xff\x00", edit job: job.as_mut_slice())!=-2: return false
+	if cli_build_preflight(args: b"", edit job: job.as_mut_slice().take_mut(7))!=5: return false
+	if cli_build_run(args: b"x", edit job: job.as_mut_slice())!=5: return false
+	if cli_build_preflight(args: b"x", edit job: job.as_mut_slice())!=5: return false
+	return cli_build_run(args: b"", edit job: job.as_mut_slice().take_mut(7))==5
+pub fn test_cli_dispatch_arguments() -> bool:
+	var job: FixedArray[u32,10]=fixed_new()
+	if cli_build_preflight(args: b"", edit job: job.as_mut_slice().take_mut(8))!=2: return false
+	if cli_main(argv: b"previews\x00--stdin-as\x00a\x00", edit job: job.as_mut_slice())!=0: return false
+	if job[2]!=8 or job[0]!=11 or job[3]!=11: return false
+	if cli_main(argv: b"check\x00a\x00--stdin\x00", edit job: job.as_mut_slice())!=0: return false
+	return job[0]==0 and job[2]==8 and job[3]==4294967295

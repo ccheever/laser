@@ -1,2 +1,9 @@
 paint_requests.lsrk
 handles.lsrk
+workers.lsrk
+registry.lsrk
+ingress.lsrk
+declarations.lsrk
+payloads.lsrk
+records.lsrk
+manifest.lsrk

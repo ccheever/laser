@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visitors.lsrk	24	1	true	false	refused	1	var live=true
+visitors.lsrk	25	1	i!=0	true	refused	1	if i!=0:
+visitors.lsrk	26	1	pending.len==0	true	refused	1	if pending.len==0: return -2
+visitors.lsrk	29	1	==	!=	refused	1	live=top.enabled==1 and top.skip==0
+visitors.lsrk	32	1	top.left==0	false	refused	1	if top.left==0: pending.pop()
+visitors.lsrk	34	1	row.arity!=0	false	refused	1	if row.arity!=0:
+visitors.lsrk	37	1	row.tag==5	false	refused	1	if row.tag==5: frame.enabled=1
+visitors.lsrk	37	1	==	!=	refused	1	if row.tag==5: frame.enabled=1
+visitors.lsrk	37	1	row.tag==5	true	refused	1	if row.tag==5: frame.enabled=1
+visitors.lsrk	38	1	row.tag==3 or row.tag==4	false	refused	1	if row.tag==3 or row.tag==4:
+visitors.lsrk	38	1	==	!=	refused	1	if row.tag==3 or row.tag==4:
+visitors.lsrk	38	1	row.tag==3 or row.tag==4	true	refused	1	if row.tag==3 or row.tag==4:
+visitors.lsrk	41	1	not pending.push(frame)	true	refused	1	if not pending.push(frame): return -3
+visitors.lsrk	42	1	and	or	refused	1	if row.tag!=1 and row.tag!=2: continue
+visitors.lsrk	42	1	!=	==	refused	1	if row.tag!=1 and row.tag!=2: continue
+visitors.lsrk	43	1	motion	true	refused	1	if motion:
+visitors.lsrk	44	1	==	!=	refused	1	if count==ids.len: return -1
+visitors.lsrk	44	1	count==ids.len	false	refused	1	if count==ids.len: return -1
+visitors.lsrk	47	1	not	(removed)	refused	1	if not live or row.arity!=0: continue
+visitors.lsrk	50	1	<	<=	refused	0	for j in 0..<b.read_u32_le(list):
+visitors.lsrk	56	1	pending.len!=0	true	refused	1	if pending.len!=0: return -2
+visitors.lsrk	56	1	pending.len!=0	false	refused	1	if pending.len!=0: return -2
+visitors.lsrk	56	1	!=	==	refused	1	if pending.len!=0: return -2
+visitors.lsrk	70	1	<	<=	refused	0	for i in 0..<b.read_u32_le(path):
+visitors.lsrk	73	1	<	<=	refused	0	for i in 0..<table.len:
+visitors.lsrk	75	1	file==CLI_FP_NONE or cli_fp_same(b:,x: file,y: path)	true	refused	1	if file==CLI_FP_NONE or cli_fp_same(b:,x: file,y: path): return slot
+visitors.lsrk	75	1	file==CLI_FP_NONE or cli_fp_same(b:,x: file,y: path)	false	refused	1	if file==CLI_FP_NONE or cli_fp_same(b:,x: file,y: path): return slot
+visitors.lsrk	75	1	==	!=	refused	1	if file==CLI_FP_NONE or cli_fp_same(b:,x: file,y: path): return slot
+visitors.lsrk	77	1	==	!=	refused	1	if slot==table.len: slot=0
+visitors.lsrk	77	1	slot==table.len	false	refused	1	if slot==table.len: slot=0
+visitors.lsrk	83	1	==	!=	refused	1	if compiled.len==0: return CLI_FP_NONE
+visitors.lsrk	86	1	not table.push(CliFpDigest(file: CLI_FP_NONE,digest: 0))	false	refused	1	if not table.push(CliFpDigest(file: CLI_FP_NONE,digest: 0)): return CLI_FP_NONE-1
+visitors.lsrk	86	1	not table.push(CliFpDigest(file: CLI_FP_NONE,digest: 0))	true	refused	1	if not table.push(CliFpDigest(file: CLI_FP_NONE,digest: 0)): return CLI_FP_NONE-1
+visitors.lsrk	87	1	<	<=	refused	0	for i in 0..<compiled.len:
+visitors.lsrk	92	1	slot==CLI_FP_NONE	false	refused	1	if slot==CLI_FP_NONE: continue
+visitors.lsrk	92	1	slot==CLI_FP_NONE	true	refused	1	if slot==CLI_FP_NONE: continue
+visitors.lsrk	94	1	!=	==	refused	1	if old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest): return i
+visitors.lsrk	94	1	old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest)	false	refused	1	if old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest): return i
+visitors.lsrk	94	1	old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest)	true	refused	1	if old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest): return i
+visitors.lsrk	94	1	not	(removed)	refused	1	if old.file!=CLI_FP_NONE and not cli_fp_same(b:,x: loaded[i].digest,y: old.digest): return i

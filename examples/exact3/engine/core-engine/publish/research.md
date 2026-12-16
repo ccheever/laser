@@ -467,7 +467,7 @@ allocator, lifetime rule or language syntax.
 
 [observed] The [second insertion run](header-insertion.json) added a
 permutation with odd stride 61. It used the same powers of two and
-one replacement per eight slots. The [ordered version](header-cost.json)
+one replacement per eight slots. The [ordered version](header-transient.json)
 used the same harness, including the original set reconstruction
 and the allocator meter. A ratio below one favors the bridge.
 
@@ -500,3 +500,78 @@ to input and reset. That would avoid reconstructing the Rust set each
 time. A separate integrated engine measurement must include the real
 distribution of resolved header counts, key order, session effects
 and follow-up walks. No new language syntax is proposed.
+
+## Shared covered headers at 9103dc16d5
+
+[observed] One CePublishView session per publication header store now
+keeps the ordered prefix in an Arena[u64] and uses the published
+CeCoveredSlots. Publication uses ce_headers_replace after normalizing
+resolved keys. A change of generation on the same slot produces both
+a leaving and an entering key. The bridge converts only those keys
+to typed SlotIds. Input calls ce_headers_contains and ce_headers_edit
+on the same store. Reset invalidates the live count with ce_headers_clear.
+The Rust field holds one generated session. It retains no BTreeSet,
+ordered vector or count.
+
+[observed] The two seeds in [edges.json](edges.json) each drive one
+million publications, geometry comparisons and membership checks.
+The driver checks both the aggregate's index grants and the live
+owner's packed results against ordered Rust set differences. It
+also removes a key every fourth trial and clears the store every
+113th trial. The two histories include 319577 successful removals
+and 17700 resets. The independent host guard checks zero, duplicates,
+recycling, removal of absent keys and republishing after reset.
+Returning unchanged after a real change failed that Rust guard.
+
+[observed] The compiler rejected the initialized u64 arena slice
+in [the minimal probe](repro/arena_header.lsrk) with LSR0107.
+The current owner copies the live prefix for shared operations.
+A binary search over the borrowed keys therefore still costs
+linear time end to end. An edit also copies the surviving prefix
+back. The backing arena grows as needed before a replacement and
+retains its high-water capacity across reset. Refusal leaves the
+logical prefix and both difference grants unchanged. The generated
+native ABI limits each slice to i32::MAX elements. No unbounded
+or allocation-failure parity claim follows.
+
+[inferred] A scoped mutable loan of initialized Arena[u64] elements
+or a sibling operation taking that arena would remove the copies.
+A loan may neither escape the method nor coexist with growth of
+the same arena. The isolated timing uses the original Rust
+walk_native expression and the installed adapter after identical
+slot resolution. Each starts with generation one, alternates one
+replacement per eight slots and retains its new state. The old
+[transient comparison](header-transient.json) returned a fresh
+Rust set and did not retain the new state across timed calls.
+Use the new Rust arm as the baseline for the persistent owner.
+
+[observed] On 3214567e the [persistent comparison](header-cost.json)
+used 16 alternating paired samples per cell and two orders of execution.
+Ratios use the paired median and a 95% bootstrap interval.
+
+| Keys and order | K bridge / Rust | 95% interval | Rust repeat / Rust |
+| --- | ---: | ---: | ---: |
+| 16 sorted | 0.8930 | 0.8703 to 1.0261 | 1.0290 |
+| 16 reverse | 0.6317 | 0.5840 to 0.6332 | 0.9892 |
+| 16 mixed | 1.0940 | 1.0912 to 1.0971 | 0.9934 |
+| 256 sorted | 0.5820 | 0.5491 to 0.5884 | 0.9989 |
+| 256 reverse | 0.5374 | 0.5355 to 0.5393 | 1.0021 |
+| 256 mixed | 1.3622 | 1.3485 to 1.3738 | 0.9974 |
+| 2048 sorted | 0.5582 | 0.1505 to 0.5637 | 0.9996 |
+| 2048 reverse | 0.5669 | 0.5643 to 0.5688 | 1.0027 |
+| 2048 mixed | 1.7687 | 1.7612 to 1.7848 | 1.0020 |
+
+[observed] At 2048 slots initialization used 20 allocation requests
+for 144816 cumulative bytes on the bridge and 201 for 86888 on Rust.
+Replacement used 17 for 110560 versus 214 for 78632. The Darwin
+meter included the K runtime. The [publisher cycle](publication.txt)
+without header or projection work measured 0.6097 [0.6038, 1.0512],
+control 1.0026 [0.9941, 1.4333]. [Receipts](baseline.txt) measured
+1.0948 [0.2997, 1.2128], control 0.9991 [0.2653, 1.0027].
+The [publisher memory counts](memory.txt) did not change.
+
+[inferred] The mixed-order regression and higher cumulative allocation
+volume preclude adoption. Several repeat intervals were wide enough
+to obscure the sign of a difference. Keep shipping Rust. The next
+integrated comparison should include scroll frequency and ancestor
+depth, where the copy per membership test may dominate.

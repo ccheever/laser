@@ -1,0 +1,76 @@
+fn at_capture_dialog_emit(flags, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	let commands=(flags&2)!=0
+	if part==2:
+		if (flags&16)!=0: return
+		if commands:
+			at_capture_put(edit dst:, edit pos:, s: b"_dialogs")
+		else:
+			at_capture_put(edit dst:, edit pos:, s: b"_back_guards")
+		return
+	if not commands: return
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"bool ")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"let takeDialogCommands = ")
+	if (flags&8)!=0: at_capture_put(edit dst:, edit pos:, s: b"exact_images_clock_shown_")
+	if (flags&8)==0: at_capture_put(edit dst:, edit pos:, s: at_capture_prefix)
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"acknowledge_dialogs(void *, const ExactSceneAcknowledgement *, void *, void (*)(void *, uint32_t, bool));\nvoid ")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"acknowledge_dialogs\nlet publishDialogStack = ")
+	if (flags&8)!=0: at_capture_put(edit dst:, edit pos:, s: at_capture_image)
+	if (flags&8)==0: at_capture_put(edit dst:, edit pos:, s: at_capture_prefix)
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"set_presented_dialogs(void *, const uint32_t *, size_t);\n")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"set_presented_dialogs\n")
+	return
+
+fn at_capture_editors(op, flags: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if op==8:
+		if (flags&1)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldEvents.swift\n")
+		if (flags&2)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/NativeInput.swift\n")
+	if op==9:
+		if (flags&1)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/Inspector.swift\n")
+		if (flags&2)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/HeaderSearch.swift\napple/swift/SearchFont.swift\n")
+		if (flags&4)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/SearchResults.swift\n")
+	if op==10:
+		if (flags&1)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/KeyboardHost.swift\n")
+		if (flags&2)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/InsetTextField.swift\n")
+		if (flags&4)!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/TextArea.swift\n")
+	return
+
+fn at_capture_install(name: Slice[u8], flags, part: u32, first, guarded: bool, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"bool ")
+	else:
+		if not first: at_capture_put(edit dst:, edit pos:, s: b" && ")
+		if guarded: at_capture_put(edit dst:, edit pos:, s: b"((((try? loadBundledPlan()).map { $0.withUnsafeBytes { exact_session_plan_flags($0.bindMemory(to: UInt8.self).baseAddress, $0.count) } } ?? 0) & 32) == 0 || ")
+	if (flags&32)!=0:
+		at_capture_put(edit dst:, edit pos:, s: b"exact_canvas_")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: at_capture_prefix)
+	at_capture_put(edit dst:, edit pos:, s: name)
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"(void *);\n")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"(session)")
+		if guarded: at_capture_put(edit dst:, edit pos:, s: b")")
+	return
+
+fn at_capture_installers(flags, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if (flags&31)==0:
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"@inline(__always) func installAppInputs(_ session: UnsafeMutableRawPointer) -> Bool { true }\n")
+		return
+	if part==1: at_capture_put(edit dst:, edit pos:, s: b"func installAppInputs(_ session: UnsafeMutableRawPointer) -> Bool { ")
+	if (flags&1)!=0: at_capture_install(name: b"install_field_policy", flags:, part:, first: true, guarded: false, edit dst:, edit pos:)
+	if (flags&2)!=0: at_capture_install(name: b"install_field_submit", flags:, part:, first: (flags&1)==0, guarded: (flags&64)!=0, edit dst:, edit pos:)
+	if (flags&4)!=0: at_capture_install(name: b"install_key_receiver", flags:, part:, first: (flags&3)==0, guarded: false, edit dst:, edit pos:)
+	if (flags&8)!=0: at_capture_install(name: b"install_hover_receiver", flags:, part:, first: (flags&7)==0, guarded: false, edit dst:, edit pos:)
+	if (flags&16)!=0: at_capture_install(name: b"install_gesture_receiver", flags:, part:, first: (flags&15)==0, guarded: false, edit dst:, edit pos:)
+	if part==1: at_capture_put(edit dst:, edit pos:, s: b" }\n")
+	return

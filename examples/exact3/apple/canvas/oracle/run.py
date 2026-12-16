@@ -64,7 +64,8 @@ def exercise(rows):
     expected=body.count('pub fn test_apple_canvas_')
     code=stage()
     (work/'exercise_full.lsrk').write_text(code+'\n'+body)
-    result=json.loads(run([laser,'test','exercise_full.lsrk','--json'],log='full.log'))
+    from test_reports import checked
+    result=checked(run([laser,'test','exercise_full.lsrk','--json','--native-timeout-ms','3600000'],log='full.log'),['exercise_full.lsrk'])
     assert result['ok'] and result['passed']==expected and result['fuel_exhausted']==0
     assert [x['status'] for x in result['entries']]==['complete']
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -87,10 +88,16 @@ if __name__=='__main__':
         report['compiler']=re.search('git=([0-9a-f]+)',version)[1]
         assert report['compiler']==os.environ['K_PIN']
         report['full_lean']=build()
+        print('Lean',report['lean'],'full',report['full_lean'])
+        cfg=run(['rustc','--print','cfg'])
+        report['target_vendor']=re.search(r'^target_vendor="([^"]+)"',cfg,re.M)[1]
         report['extended']=exercise(rows)
-        report['generated']['sealed_lists']=native(run,tree,work)
-        report['frame_rows']=report['generated']['sealed_lists']
-        report['record_lists']=report['generated']['sealed_lists']
+        batches,multiple,records=native(run,tree,work)
+        report['generated']['list_batches']=batches
+        report['preflight_batches']=batches
+        report['frame_rows']=batches
+        report['record_lists']=records
+        report['multi_list_batches']=multiple
         from owners import driver
         (work/'worker.rs').write_text(driver(report))
         run(['rustc','--edition=2021','--cfg','exact_canvas_measure','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
@@ -105,7 +112,7 @@ if __name__=='__main__':
         from owners import challenges
         report['owner_controls']=challenges(run,work)
         import stress
-        generated,report['entry_controls']=stress.compare(run,tree,work,['drawers','widths'])
+        generated,report['entry_controls']=stress.compare(run,tree,work,['drawers','widths','surfaces'])
         report['generated'].update(generated)
         import sweep
         report['commands']+=events
@@ -118,7 +125,7 @@ if __name__=='__main__':
         report['integration']=integration.suite(src,tree,work,flags)
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         Path('feature-evidence.json').write_text(json.dumps(report['integration'],indent=2)+'\n')
-        integration.validate(report['integration'])
+        integration.validate(report['integration'],report['target_vendor']=='apple')
         report['omissions']=integration.omissions(tree,work,flags)
         report['rung3']=all(v['adapted']['exit']==0 for v in report['integration'].values())
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

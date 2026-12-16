@@ -4,7 +4,7 @@ work=Path(os.environ['TMPDIR'])
 src=Path(os.environ['RUST_TREE'])
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent))
-import results, file_bridge
+import results, file_bridge, dispatch, build_bridge
 os.environ.update(CARGO_NET_OFFLINE='true',RUST_TEST_THREADS='2')
 os.environ['NODE_OPTIONS']='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"'
 
@@ -88,8 +88,14 @@ s=s[:a]+"""    let baked_stack=flags&128!=0;
 a=s.index('        let route_css = if page.covered')
 b=s.index('        let editable_sheet =',a)
 s=s[:a]+(here/'sheet.rs').read_text()+s[b:]
+a=s.index('        if !viewport.is_empty() {\n            page.html.insert_str')
+b=s.index('        if !options.development && options.fragment.is_none() && snapshot.is_none() {',a)
+s=s[:a]+"""        let html=embed_build::page_bytes(&plan,&page,title,lang,census.ink_order,
+            &root_css,viewport_meta,&viewport,editable_sheet,options.fragment.as_deref(),
+            scheme,&mode_css,&layout_css,census.embed.as_ref(),census.app_id.as_deref());
+"""+s[b:]
 install('lib.rs',file_bridge.install(s))
-s=(src/'web/src/build_entry.rs').read_text()
+_,s=dispatch.split((src/'web/src/build_entry.rs').read_text())
 a=s.index('    if outcome\n')
 b=s.index('    let absent',a)
 s=s[:a]+(here/'summary.rs').read_text()+s[b:]
@@ -103,7 +109,7 @@ s=s.replace('let start = Instant::now();','let start = publication_start();')
 s=s.replace('start.elapsed().as_millis() as u64','publication_end(start)')
 s=s.replace('crate::static_pages::valid_root(id)','publication::web_publication_admit(true,true,id.as_bytes()).unwrap()==0')
 s=s.replace('use std::collections::BTreeMap;', '')
-install('build_entry.rs',s+'\n'+(here/'effects.rs').read_text())
+install('build_entry.rs',build_bridge.install(s)+'\n'+(here/'effects.rs').read_text())
 lib=work/'libpublication.rlib'
 subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','publication',
                 work/'publication.rs','-L',work,'-lstatic=publication','-O','-o',lib],check=True)

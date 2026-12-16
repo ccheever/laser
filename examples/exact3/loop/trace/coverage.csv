@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/checks/tests/apple_trace.rs,278,test,replayed,2,audit.lsrk parse.lsrk codec.lsrk message.lsrk,Ten original cases plus 21 captured audits with findings and counters on all arms
+loop/src/hourly/apple_trace.rs,408,src,partial,2,message.lsrk codec.lsrk parse.lsrk audit.lsrk selection.lsrk capture.lsrk refresh.lsrk project.lsrk publish.lsrk owner/trace_store.lsrk,K retains capture state and publishes typed rows and report tokens. Rust transfers u32 windows across owner calls and invokes Guard dispatch fs tempfile clock and caller callbacks. See README
+loop/src/hourly/apple_trace_tests.rs,241,test,partial,1,codec.lsrk parse.lsrk audit.lsrk project.lsrk ../schedule/admission.lsrk,Table and reservation fixtures call K. Two cases still call artifacts::Guard in Rust for simulator command and environment policy
+loop/tests/apple_trace_refresh.rs,115,test,replayed,1,refresh.lsrk selection.lsrk capture.lsrk codec.lsrk,Native macOS dispatch and interruption via K overlay. No portable replay of the complete binary workflow

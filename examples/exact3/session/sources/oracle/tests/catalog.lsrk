@@ -1,0 +1,71 @@
+pub fn test_ses_sources_catalog() -> bool:
+	facets fuel
+	var owner=SesSources(root: 0,design: 0,files: 0,revision: 0,contract_revision: 0)
+	var index=SesSourceIndex(count: 0,used: 0)
+	var paths: FixedArray[SesSourcePath,8]=fixed_new()
+	var small: FixedArray[SesSrcImport,1]=fixed_new()
+	var raw: FixedArray[u8,180]=fixed_new()
+	var meta: FixedArray[u8,34]=fixed_new()
+	var t: FixedArray[u32,58]=fixed_new()
+	var pool: FixedArray[u8,320]=fixed_new()
+	var rows: FixedArray[SesSrcImport,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not ses_sources_open(edit snapshot: owner,edit meta: meta.as_mut_slice(),root: b"/r"): return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice().take_mut(1),edit pool: pool.as_mut_slice(),name: b"x",key: b"/r/z.contract",value: b"1",publish: true)!= -5: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice().take_mut(31),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",key: b"/r/z.contract",value: b"1",publish: true)!= -5: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice().take_mut(8),edit pool: pool.as_mut_slice(),name: b"x",key: b"/r/z.contract",value: b"1",publish: true)!= -1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice().take_mut(12),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",key: b"/r/z.contract",value: b"1",publish: true)!= -3: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(17),name: b"x",key: b"/r/z.contract",value: b"1",publish: true)!= -2: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"\xff",key: b"/r/z.contract",value: b"1",publish: true)!= -5: return false
+	if index.count!=0 or t[0]!=0 or t[1]!=0 or index.used!=0: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice().take_mut(13),edit t: t.as_mut_slice().take_mut(9),edit pool: pool.as_mut_slice().take_mut(18),name: b"x",key: b"/r/z.contract",value: b"1",publish: true)!= 1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",key: b"/r/y.contract",value: b"1",publish: true)!= -4: return false
+	if index.count!=1 or t[0]!=1 or t[1]!=18 or index.used!=13: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"x",key: b"/r/./z.contract",value: b"2",publish: false)!= 1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"app.contract",key: b"/r/app.contract",value: b"1",publish: true)!= 1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"a",key: b"/r/zz.contract",value: b"1",publish: true)!= 1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"b",key: b"/r/z.contract",value: b"3",publish: true)!= 1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"c",key: b"/rr/b.contract",value: b"1",publish: true)!= 1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"d",key: b"/r/.contract",value: b"1",publish: true)!= 1: return false
+	if ses_sources_imports(t: t.as_slice(),pool: pool.as_slice(),root: b"/r",paths: paths.as_slice(),raw: raw.as_slice(),edit rows: small.as_mut_slice(),edit diagnostic: dst.as_mut_slice().take_mut(128))!= -1: return false
+	if ses_sources_imports(t: t.as_slice(),pool: pool.as_slice(),root: b"/r",paths: paths.as_slice(),raw: raw.as_slice(),edit rows: rows.as_mut_slice(),edit diagnostic: dst.as_mut_slice().take_mut(128))!= 2: return false
+	if rows[1].rank!=0 or rows[0].rank!=5: return false
+	if not raw.as_slice().eq_at(rows[0].path.start,b"/r/./z.contract"): return false
+	if pool[rows[0].text.start]!=50 or rows[0].text.size!=1: return false
+	if ses_sources_store(edit snapshot: owner,edit meta: meta.as_mut_slice(),edit index:,edit paths: paths.as_mut_slice(),edit raw: raw.as_mut_slice(),edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"e",key: b"/r/e.contract",value: b"\xff",publish: true)!= 1: return false
+	if ses_sources_imports(t: t.as_slice(),pool: pool.as_slice(),root: b"/r",paths: paths.as_slice(),raw: raw.as_slice(),edit rows: rows.as_mut_slice(),edit diagnostic: dst.as_mut_slice().take_mut(2))!= -1: return false
+	if ses_sources_imports(t: t.as_slice(),pool: pool.as_slice(),root: b"/r",paths: paths.as_slice(),raw: raw.as_slice(),edit rows: rows.as_mut_slice(),edit diagnostic: dst.as_mut_slice().take_mut(128))!= -33: return false
+	return dst.as_slice().eq_at(0,b"e is not UTF-8; repair the source")
+
+pub fn test_ses_sources_catalog_edges() -> bool:
+	if not ses_src_suffix(path: b"/foo/b.contract///./",suffix: b".contract"): return false
+	if ses_src_suffix(path: b".contract",suffix: b".contract"): return false
+	if ses_src_suffix(path: b"app.contract/..",suffix: b".contract"): return false
+	if ses_src_order(left: b"/x",right: b"/x/a",prefix: false)>=0: return false
+	if ses_src_order(left: b"/x/a",right: b"/x",prefix: true)<=0: return false
+	if ses_src_order(left: b"/x/..",right: b"/x/!",prefix: false)>=0: return false
+	if ses_src_order(left: b"/x/!",right: b"/x/..",prefix: false)<=0: return false
+	if ses_src_order(left: b"./a",right: b"a",prefix: false)>=0: return false
+	if ses_src_order(left: b"/a",right: b"./a",prefix: false)>=0: return false
+	return ses_src_order(left: b"a/b",right: b"a//./b/.",prefix: false)==0
+
+pub fn test_ses_sources_catalog_messages() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_sources_problem(kind: 0,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_sources_problem(kind: 1,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= 33: return false
+	if not dst.as_slice().eq_at(0,b"x is not UTF-8; repair the source"): return false
+	if ses_sources_problem(kind: 1,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice().take_mut(32))!= -1: return false
+	if ses_sources_problem(kind: 2,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= 47: return false
+	if not dst.as_slice().eq_at(0,b"The selected design x is not UTF-8. Restore it."): return false
+	if ses_sources_problem(kind: 2,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice().take_mut(46))!= -1: return false
+	if ses_sources_problem(kind: 3,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= 54: return false
+	if not dst.as_slice().eq_at(0,b"The selected design x is absent from the source graph."): return false
+	if ses_sources_problem(kind: 3,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice().take_mut(53))!= -1: return false
+	if ses_sources_problem(kind: 4,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= 72: return false
+	if not dst.as_slice().eq_at(0,b"x: two sources have this public name; give their packages distinct names"): return false
+	if ses_sources_problem(kind: 4,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice().take_mut(71))!= -1: return false
+	if ses_sources_problem(kind: 5,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= 47: return false
+	if not dst.as_slice().eq_at(0,b"x: denied; restore this source before reopening"): return false
+	if ses_sources_problem(kind: 5,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice().take_mut(46))!= -1: return false
+	if ses_sources_problem(kind: 6,name: b"x",reason: b"denied",edit dst: dst.as_mut_slice())!= -1: return false
+	return true

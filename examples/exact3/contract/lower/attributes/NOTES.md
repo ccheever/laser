@@ -26,31 +26,48 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-With aa4e82d684 merged, the parent assembles 589 files.
-Lean certified 32,987 of 52,376 sites in the combined source. The reviewed color
-aliases cover the controls snapshot. The route copies named in
-SILENT-FINDINGS remain outside this group.
+With 9103dc16d5 merged, the parent assembles 636 files. Include
+shared/route_lower.lsrk and the route_sources selection in oracle/shared.py.
+The standalone route_ops sibling needs only the scalar schedule and ledger
+operations. The caller validates PlanCode before handing it to cl_guard_code.
 
-For routes the job must expose expand_path(args, span, scope, shapes)
-as ordered text, segment and query parts or the original error. For
-each nonliteral supply the authored expression and expanded visit,
-its carrier and the current assembler and locals cursor. The K
-cl_routes_fragment call emits literal loads, conversion, encoding and
-concatenation through the published PlanAsm. Append the returned
-bytes to the caller's assembler without Return. The guard ledger
-carries PlanCode offsets and lengths through deduplication. Use the
-selected ledger entry for route_guard_full. The parent builder join
-selects code and binding admission. It needs the route declarations,
-parameter and policy writers and route_guard_full with the current
-resource index to publish the complete route and redirect graph.
-A path is a fragment and cannot use cl_admit_code. A per-call occurrence is private to that part.
-ClSyntaxUse indexes a committed CsAstLease. The current caller
-passes Rust File and Expr references and has no lease or CtFileLease
-with matching authored, expanded and type store IDs. Supply these
-before trying cl_syntax_visit or cl_facts_match. The required path
-and guard service is open in SEAMS. See repro/route_path.lsrk. Keep the existing ClLowerer.b
-and ClLowerer.types handles tied to one generation. No shared layout
-request. The tab projection supplies raw
+The 636-file combined.lsrk fails verification with eight LSR0102
+errors in collections. Please include plan_builder_empty and
+plan_builder_new from vendor/plan/shared/builder.lsrk and
+plan_bindings_of from tables.lsrk for collections/session.lsrk
+lines 87, 89 and 92. For collections/metrics.lsrk lines 17, 40
+and 80–83 include ks_scale_lookup, ks_style_value_new,
+ks_style_value_set and ks_style_validate with their dependencies
+from vendor/kernel/style/linked.lsrk. The flat builder selector
+and collections are outside the attributes group. See research.md
+for the control run and cutpoint diagnostics.
+
+For routes the checked path and guard operations are now in use. Keep the
+original expression array, Shapes, Scope, string pool, assembler and locals
+live until return. cl_routes_expand drives cl_route_path and passes through
+its inference requests, diagnostics and capacity replies. The first
+argument is the route literal at zero. Keep the byte loan and the ordered
+triples from the heap together. cl_routes_fragment uses cl_route_encoding
+with the actual compiled carrier before emitting through PlanAsm. A path
+fragment cannot use cl_admit_code. A per-call occurrence is private to
+that part. The scalar adapter rebuilds the piece prefix on each reply.
+A live K caller should retain the ClRoutePiece arena across calls.
+
+cl_routes_guards drives ClRouteGuards over the entire file. The adapter
+acknowledges each route_guard_full only after the builder returns. The
+open Route guard root resources service must expose cs_guard_root_resources
+on the original file and condition in the same generation. Return all
+root names reached through derives for the current phase 2 request.
+The function in contract/syntax/inline is private and the 636-file
+join lacks it. Native File and Expr references provide no CsAstLease
+handles. Supply the original and expanded visits, CtFileLease, scope,
+inference and compilation replies for that same job. The current join
+also lacks plan_builder_route_guard_full and the navigation frame's
+declaration, parameter and policy writers. Select them and lend the live
+builder, including resource and string indices. Keep ClLowerer.b and
+ClLowerer.types tied to that generation. See repro/route_path.lsrk.
+
+The tab projection supplies raw
 node and list widths. ClViewRow now owns all parents and limits.
 K walks the sealed tree, builds tab links and selects panels. For each scheduled
 guard, return the actual interned predicate range and the resource names
@@ -65,8 +82,8 @@ A failed compile or child reply invalidates the receipt. The Rust
 lowerer discards the failed private Plan. No later arm is requested.
 The adapter appends branch-free K leaf bytes through the active Asm.
 Keep labels, patches and callbacks in one body. The parent flat join
-currently selects just plan_builder_code and plan_builder_bindings
-from the builder. Please include plan_builder_region and lend its
+selects plan_builder_code and plan_builder_bindings plus the CLI
+finalization helpers. Please include plan_builder_region and lend its
 tables, cells, capacity, site store and index mapping for the live job.
 SVG and thunk schedules belong to components, outside match_view. The let
 scan now uses ClValueScope to hold the queried capture, ClScopeWalk
@@ -97,7 +114,8 @@ window covering this batch and returns the original offsets after
 reading the admitted PlanRange. This standalone projection initializes
 only the bindings descriptor at PLAN_TABLE_BINDINGS. Other descriptor
 slots are inaccessible. The parent selector in oracle/shared.py takes
-its builder roots from shared/admission.lsrk and omits plan_builder_new.
+its builder roots from shared/admission.lsrk and shared/cli_result.lsrk.
+It omits plan_builder_new.
 Please expose that constructor and lend the live tables, cells, capacity
 and code arena through element callbacks so the range can attach once
 without a host vector. Drag Map owns its local label. K patches it at

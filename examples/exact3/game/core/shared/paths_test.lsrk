@@ -1,0 +1,100 @@
+from "loadhook.lsrk" import GcLoadHook, gc_load_accepts, gc_load_check
+from "paths.lsrk" import GcMigrations, GcMigrationPath, GcMigrationOp, GcMigrationPlan, gc_paths_new, gc_paths_commit, gc_paths_add, gc_paths_plan, gc_paths_finish
+
+@export_abi
+pub fn gc_paths_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=136 or dst.len!=378: return false
+	var m=gc_paths_new(logic: 9, content: 91, named: src[0])
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var ids: FixedArray[u64,12]=fixed_new()
+	var triples: FixedArray[u64,15]=fixed_new()
+	var chosen: FixedArray[u32,5]=fixed_new()
+	var pos: u32=1
+	for i in 0..<6:
+		let logic=src[pos]
+		let content=src[pos+1]
+		let n=as_u32(src[pos+2])
+		pos+=3
+		if n>5: return false
+		for j in 0..<n:
+			if not gc_paths_add(edit m:, edit ops:, op: as_u32(src[pos]), source: src[pos+1], target: src[pos+2]): return false
+			pos+=3
+		if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic:, content:, current_logic: 9, current_content: 91): return false
+		let at=63*i
+		dst[at]=as_u64(m.count)
+		dst[at+1]=as_u64(gc_load_accepts(hook: m.hook, paths: ids.as_slice().take(m.count*2), logic:, content:, current_logic: 9, current_content: 91))
+		dst[at+2]=m.hook.content
+		for j in 0..<6:
+			let start=at+3+10*j
+			let p=gc_paths_plan(m:, edit paths:, edit ops:, path: i+1, id: src[pos], old: as_u32(src[pos+1]), content: false, edit triples: triples.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+			pos+=2
+			for k in 0..<10: dst[start+k]=0
+			if not p.valid: continue
+			dst[start]=1
+			dst[start+1]=p.id
+			dst[start+2]=as_u64(p.count)
+			dst[start+3]=as_u64(p.removed)
+			dst[start+4]=as_u64(p.now)
+			dst[start+5]=as_u64(p.typed)
+			var offsets: u64=0
+			for k in 0..<p.count: offsets=offsets*10+as_u64(chosen[k]+1)
+			dst[start+6]=offsets
+			dst[start+7]=as_u64(gc_paths_finish(p:, target: 2, id: 0))
+			dst[start+8]=as_u64(gc_paths_finish(p:, target: 3, id: 0))
+			dst[start+9]=as_u64(gc_paths_finish(p:, target: 6, id: src[0]))
+	return pos==src.len
+
+@export_abi
+pub fn test_gc_paths_refused() -> bool:
+	facets no_gc, fuel
+	var m=gc_paths_new(logic: 9, content: 10, named: 89)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	var ids: FixedArray[u64,6]=fixed_new()
+	if gc_paths_add(edit m:, edit ops:, op: 2, source: 0, target: 0): return false
+	if gc_paths_add(edit m:, edit ops:, op: 4, source: 8, target: 0): return false
+	if gc_paths_add(edit m:, edit ops:, op: 3, source: 0, target: 1): return false
+	if gc_paths_add(edit m:, edit ops:, op: 5, source: 89, target: 88): return false
+	if gc_paths_add(edit m:, edit ops:, op: 5, source: 90, target: 89): return false
+	if m.used!=0 or ops.len!=0: return false
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 7, content: 8, current_logic: 9, current_content: 10): return false
+	if gc_load_check(hook: m.hook)!=0: return false
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 7, content: 8, current_logic: 9, current_content: 10): return false
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 4, content: 5, current_logic: 1, current_content: 2): return false
+	if gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 1, content: 2, current_logic: 9, current_content: 10): return false
+	if m.count!=3 or m.bad_logic!=7 or m.bad_content!=8 or m.target_logic!=9 or m.target_content!=10: return false
+	return gc_load_check(hook: m.hook)==138 and ids[4]==4 and ids[5]==5
+
+@export_abi
+pub fn test_gc_paths_detached() -> bool:
+	facets no_gc, fuel
+	var m=gc_paths_new(logic: 9, content: 10, named: 89)
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	var ids: FixedArray[u64,4]=fixed_new()
+	var scratch: FixedArray[u64,6]=fixed_new()
+	var chosen: FixedArray[u32,2]=fixed_new()
+	let blank=gc_paths_plan(m:, edit paths:, edit ops:, path: 0, id: 4, old: 1, content: false, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	if not blank.valid or blank.typed or blank.removed or blank.first!=0 or blank.count!=0 or blank.id!=4 or blank.origin!=4 or blank.old!=1 or blank.now!=1: return false
+	if not gc_paths_add(edit m:, edit ops:, op: 5, source: 89, target: 89): return false
+	let pending=gc_paths_plan(m:, edit paths:, edit ops:, path: 0, id: 89, old: 6, content: false, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	if pending.valid: return false
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 1, content: 0, current_logic: 9, current_content: 10): return false
+	if not gc_paths_add(edit m:, edit ops:, op: 3, source: 0, target: 0): return false
+	if not gc_paths_add(edit m:, edit ops:, op: 1, source: 0, target: 14): return false
+	if not gc_paths_commit(edit m:, edit paths:, edit ids: ids.as_mut_slice(), logic: 2, content: 0, current_logic: 9, current_content: 10): return false
+	let missing=gc_paths_plan(m:, edit paths:, edit ops:, path: 3, id: 0, old: 2, content: false, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	if missing.valid: return false
+	let sealed=gc_paths_plan(m:, edit paths:, edit ops:, path: 2, id: 0, old: 2, content: true, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	if not sealed.valid or sealed.origin!=0 or sealed.first!=1 or sealed.id!=14 or sealed.typed or sealed.now!=2 or sealed.count!=1 or chosen[0]!=1: return false
+	var small: FixedArray[u64,5]=fixed_new()
+	let short=gc_paths_plan(m:, edit paths:, edit ops:, path: 2, id: 0, old: 2, content: false, edit triples: small.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	if short.valid: return false
+	var one: FixedArray[u32,1]=fixed_new()
+	let full=gc_paths_plan(m:, edit paths:, edit ops:, path: 2, id: 0, old: 2, content: false, edit triples: scratch.as_mut_slice(), edit chosen: one.as_mut_slice())
+	if full.valid or gc_paths_finish(p: full, target: 2, id: 0): return false
+	m.hook.invalid_chain=true
+	let bad=gc_paths_plan(m:, edit paths:, edit ops:, path: 1, id: 89, old: 6, content: false, edit triples: scratch.as_mut_slice(), edit chosen: chosen.as_mut_slice())
+	return not bad.valid
