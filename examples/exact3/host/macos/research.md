@@ -362,7 +362,7 @@ unmodified dependent returns status 101. The full check exits 1.
 There is no rung 3 credit. See [integration.json](integration.json)
 and [evidence.json](evidence.json) for the diagnostic and measurements.
 
-## Update 7 on macOS arm64
+## Earlier update 7 run on macOS arm64
 
 The [pre-change control](oracle/update7-baseline.json) used 3214567e and
 the same Exact3 checkout as the new adapter. The identical K program gained
@@ -439,5 +439,4 @@ binaries passed once and failed once in paired pre-change retries.
 The dependent passed 166 and failed the same CLI fixture as stock.
 These failures keep the full command at exit 1. Neither the updated
 provider mirrors nor the later mutation ledger refresh change the
-compiled implementation. The [evidence](evidence.json) retains both
-failures and the [source ledger](coverage.csv) awards no rung 3 credit.
+compiled implementation. This was the state before the full stock comparison below.

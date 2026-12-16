@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-launch.lsrk	5	1	names.len==0	true	refused	2	if names.len==0:
-launch.lsrk	58	1	>	>=	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	58	1	or	and	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	60	1	<	<=	refused	0	for j in 0..<name.len:
-launch.lsrk	62	1	<=	<	refused	2	if c>=97 and c<=122: continue
-launch.lsrk	62	1	c>=97 and c<=122	true	refused	2	if c>=97 and c<=122: continue
-launch.lsrk	63	1	false	true	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	66	1	and	or	refused	3	if not indexed and mac_contains(names:names.take(prior),value:name): return false
-launch.lsrk	90	1	state.len!=2	false	refused	2	if state.len!=2: return 0
-launch.lsrk	92	1	pending==0	false	refused	4	if pending==0:
-launch.lsrk	93	1	reply!=0 or state[1]!=0	false	refused	2	if reply!=0 or state[1]!=0: return 0
-launch.lsrk	93	1	!=	==	refused	2	if reply!=0 or state[1]!=0: return 0
-launch.lsrk	96	1	reply==1	true	refused	2	if reply==1:
-launch.lsrk	105	1	pending==6	false	refused	2	else if pending==6:
-launch.lsrk	111	1	==	!=	refused	2	else if reply==1:
-launch.lsrk	114	1	path[i]==47	false	refused	2	if path[i]==47: leaf=i+1
-launch.lsrk	114	1	==	!=	refused	4	if path[i]==47: leaf=i+1
-launch.lsrk	115	1	path.len-leaf>6 and path.eq_at(path.len-6,b".swift")	true	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
-launch.lsrk	115	1	and	or	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
-launch.lsrk	115	1	path.len-leaf>6 and path.eq_at(path.len-6,b".swift")	false	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
-launch.lsrk	118	1	==	!=	refused	3	else if pending==7:
-launch.lsrk	118	1	pending==7	false	refused	2	else if pending==7:
-launch.lsrk	131	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len): return 0xffffffffffffffff
-launch.lsrk	144	1	!=	==	refused	3	if state.len!=5 or count>0x7fffffffffffffff: return 0
-launch.lsrk	146	1	width==0	false	refused	2	if width==0:
-launch.lsrk	146	1	width==0	true	refused	3	if width==0:
-launch.lsrk	152	1	width>=count	true	refused	2	if width>=count: return 4
-launch.lsrk	161	1	<	<=	refused	2	if a<middle and (b>=end or base_compare(a:left,b:right)<=0):
-launch.lsrk	161	1	or	and	refused	2	if a<middle and (b>=end or base_compare(a:left,b:right)<=0):
-launch.lsrk	165	1	b<end	false	refused	2	if b<end:
-launch.lsrk	165	1	b<end	true	refused	2	if b<end:
-launch.lsrk	169	1	end<count	true	refused	3	if end<count:
-launch.lsrk	186	1	!=	==	refused	2	if state.len!=3: return 0
-launch.lsrk	186	1	state.len!=3	true	refused	3	if state.len!=3: return 0
-launch.lsrk	190	1	!=	==	refused	2	if reply!=0 or state[2]!=0: return 0
-launch.lsrk	192	1	!=	==	refused	3	if reply!=1 or state[2]>=modules: return 0
-launch.lsrk	192	1	reply!=1 or state[2]>=modules	true	refused	2	if reply!=1 or state[2]>=modules: return 0
-launch.lsrk	196	1	==	!=	refused	3	if state[2]==modules: state[0]=14
-launch.lsrk	202	1	op==7 and next==6	false	refused	3	if op==7 and next==6: return 13
-launch.lsrk	202	1	==	!=	refused	2	if op==7 and next==6: return 13
+launch.lsrk	15	1	or	and	refused	2	if tag!=2 or part.len==0: return 0
+launch.lsrk	23	1	last	false	refused	2	if last: n=mac_append(edit dst:,n:,value:b"Launch.self,\n")
+launch.lsrk	23	1	last	true	refused	3	if last: n=mac_append(edit dst:,n:,value:b"Launch.self,\n")
+launch.lsrk	56	1	and	or	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	56	1	c>=97 and c<=122	false	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	57	1	or	and	refused	3	if (first and j==0) or c<48 or c>57: return false
+launch.lsrk	57	1	and	or	refused	2	if (first and j==0) or c<48 or c>57: return false
+launch.lsrk	57	1	==	!=	refused	3	if (first and j==0) or c<48 or c>57: return false
+launch.lsrk	70	1	i<end/2	false	refused	2	while i<end/2:
+launch.lsrk	72	1	child+1<end and mac_by_offset(names:,a:ids.at(child),b:ids.at(child+1))<0	false	refused	3	if child+1<end and mac_by_offset(names:,a:ids.at(child),b:ids.at(child+1))<0: child+=1
+launch.lsrk	91	1	false	true	refused	2	if names.len-at<4: return false
+launch.lsrk	91	1	names.len-at<4	false	refused	3	if names.len-at<4: return false
+launch.lsrk	111	1	false	true	refused	3	if mac_by_offset(names:,a:greatest,b:ids.at(0))==0: return false
+launch.lsrk	123	1	state.len!=2	true	refused	7	if state.len!=2: return 0
+launch.lsrk	125	1	pending==0	false	refused	3	if pending==0:
+launch.lsrk	129	1	==	!=	refused	4	if reply==1:
+launch.lsrk	138	1	==	!=	refused	3	else if pending==6:
+launch.lsrk	139	1	reply==2	false	refused	2	if reply==2:
+launch.lsrk	139	1	reply==2	true	refused	3	if reply==2:
+launch.lsrk	141	1	reply==3	false	refused	8	else if reply==3:
+launch.lsrk	143	1	state[1]==0	true	refused	4	if state[1]==0: state[0]=11
+launch.lsrk	147	1	==	!=	refused	2	if path[i]==47: leaf=i+1
+launch.lsrk	152	1	!=	==	refused	3	if reply!=1 or base_validate(path)!=as_u64(path.len):
+launch.lsrk	191	1	>	>=	refused	4	if state.len!=5 or count>0x7fffffffffffffff: return 0
+launch.lsrk	191	1	!=	==	refused	4	if state.len!=5 or count>0x7fffffffffffffff: return 0
+launch.lsrk	203	1	middle>count	false	refused	2	if middle>count: middle=count
+launch.lsrk	209	1	<	<=	refused	2	if a<middle and b<end:
+launch.lsrk	211	1	and	or	refused	3	if unique and cmp==0:
+launch.lsrk	212	1	not last_a and not last_b	true	refused	2	if not last_a and not last_b: return 5
+launch.lsrk	213	1	last_a and last_b	true	refused	2	if last_a and last_b: return 6
+launch.lsrk	215	1	a<middle and (b>=end or cmp<=0)	true	refused	2	if a<middle and (b>=end or cmp<=0):
+launch.lsrk	215	1	<	<=	refused	3	if a<middle and (b>=end or cmp<=0):
+launch.lsrk	242	1	op==0 or op==8	true	refused	3	if op==0 or op==8:
+launch.lsrk	244	1	reply!=0 or state[2]!=0	true	refused	3	if reply!=0 or state[2]!=0: return 0
+launch.lsrk	246	1	reply!=1 or state[2]>=modules	true	refused	3	if reply!=1 or state[2]>=modules: return 0
+launch.lsrk	246	1	reply!=1 or state[2]>=modules	false	refused	2	if reply!=1 or state[2]>=modules: return 0
+launch.lsrk	253	1	reply<1 or reply>2	true	refused	3	if reply<1 or reply>2:
+launch.lsrk	256	1	op==7 and next==6	false	refused	3	if op==7 and next==6: return 13
+launch.lsrk	269	1	first	false	refused	4	if first:
+launch.lsrk	281	1	not last	true	refused	2	if not last: return n

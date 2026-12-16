@@ -11,7 +11,7 @@ record, including optional fields and ordered string lists.
 | DEFAULT_MIN_OS, DEFAULT_WINDOW, WindowConfig, WindowConfig::validate | mac_defaults, MacWindow, mac_window | K holds four f64 dimensions and the retention bit, and selects the first invalid dimension |
 | MacosAppConfig, defaults_for, executable_name | MacConfig, mac_defaults, mac_executable | K owns metadata, sanitized slug and executable bytes |
 | MacosAppConfig::load, parse_json, validate | mac_load, mac_parse, mac_validate | K owns manifest decoding, defaults, ordered launch and store sources, schemes, flags and errors. Host lends file contents |
-| WorkspaceConfig, MacosAppConfig::validate_workspace | MacWorkspace, mac_workspace | K owns pane, divider, document and indicator references, their uniqueness and plan checks |
+| WorkspaceConfig, MacosAppConfig::validate_workspace | MacWorkspace, mac_workspace, mac_workspace_plan, mac_workspace_error | K owns pane, divider, document and indicator references, their uniqueness and plan checks |
 | admit::MacosAdmissionRefusal, admit_collection, admit_plan, check_macos_plan | MacRefusal, mac_collection, mac_admit, mac_check | K owns refusal order, keys, sites, messages and guidance. Caller holds immutable plan and directory |
 | admit::format_refusal_guidance | apple tool guidance | Apple tool owns the shared diagnostic mapping. Root re-exports this, MacosAdmissionRefusal and admit_plan |
 | calls::watch_inputs, compile | mac_watch, mac_calls | K owns provider assignment, probes and request order. JS builder supplies bytecode |
@@ -38,6 +38,12 @@ The session owns the pending request and any acquired handles until release
 or explicit transfer. Ordinary refusals carry progress and cleanup status.
 On a trap discard unpublished bytes and stop. Charges are unknown and any
 completed filesystem publication must be reconciled before retry.
+
+For launch, a packed list above 1 MiB switches to windowed validation
+and emission. A single name may span multiple loans. K compares equal
+prefixes across windows, rejects duplicates and selects the next handle.
+Directory sessions process bounded batches in manifest order. The host
+retains borrowed names, paths and storage between K requests.
 
 ## What runs today
 
@@ -81,7 +87,7 @@ Rust responsibilities. The table above describes the intended port.
 | calls.rs | Filtered source payload in manifest order and provider errors | Contract declarations, TypeScript resolution and Ibex |
 | admit.rs | Refusal order, motion tags, messages and guidance | Guarded styles, site projection and linking |
 | prebuilt.rs | Recipe, store and digest request order, successful field assembly without a Rust Record | Archive recipe and serde rejection diagnostics |
-| workspace.rs | Duplicate precedence, missing-node and role selection in one traversal | WorkspaceConfig visitor, debug formatting and node projection |
+| workspace.rs | Duplicate precedence, missing-node and role selection and diagnostic text | WorkspaceConfig visitor, debug formatting and node projection |
 
 The [pre-change run](oracle/update7-baseline.json) records the compiler
 comparison and paired navigation repetitions. The remaining source rows
@@ -99,16 +105,16 @@ driver uses the installed macOS 26 Command Line Tools SDK if available.
 | --- | --- |
 | `./check.sh build` | Release static library, bindings, IR hash and Lean counts |
 | `./check.sh replay` | Committed vectors and protocol tests on native optimized, sanitizer and Pilot builds |
-| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and six deliberate faults |
+| `./check.sh differential` | Reharvest from locked, offline Rust, compare fixtures, run generated inputs, replay and seven deliberate faults |
 | `./check.sh wasm` | Execute the exported K cases in Node on wasm32 |
 | `./check.sh generated` | Run seeded million-input loops and exhaustive short launch lists against pinned Rust |
 | `./check.sh native` | Compare emitters, web, publication, host packs and worker plans |
 | `./check.sh host` | Compare launch directories with the stock source walker and streaming digests with hashlib in host-evidence.json |
 | `./check.sh probe` | Compare the supplemental Rust answers and require each listed individual bypass to break an assertion |
 | `./check.sh bench` | Six alternating process pairs measuring executable names in bench.json |
-| `./check.sh integrate` | Both unmodified suites in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
+| `./check.sh integrate` | Source-order controls, both full suites on stock and in a disposable Rust copy. Refreshes integration evidence only for matching IR, pins, host and toolchain |
 | `./check.sh sweeps` | Resample each local K implementation in scratch. Equivalent survivors also cause nonzero exit |
-| `./check.sh` | Native host probes, differential, two reference failure probes and both integrated suites. Writes evidence.json and integration.json and fails if either integrated suite fails |
+| `./check.sh` | Native host probes, differential, stock and integrated suites. Writes evidence.json and integration.json. Requires matching named failure sets and totals |
 
 [Per-file sweep records](oracle/mutation-runs.json) identify the original
 compiler and fingerprint the implementation, its selected K tests, fixtures,
@@ -135,8 +141,12 @@ See [the audit response](AUDIT-RESPONSE.md) for the measured scope.
 Two link plans replay in full bytes. All 257 plans also replay both
 outputs by length and FNV-1a digest on each K arm and wasm32. The
 native harvest checks the bytes before accepting the recorded digest.
-The host check also substitutes a Rust-only sort and requires the missing
-K return to fail. A checkout with that bypass exits 2, before the dependent.
+The host check substitutes a Rust sort in the helper and again in the
+source walker itself. The source walker also has to follow a reversed K
+comparison. Re-sorting its output in Rust fails this challenge. Both host
+and integrate exit 2 on a bypass before running Cargo. The full comparison
+preserves stock failures separately and keeps rung3_passed false on any
+integrated failure, even if the two suites agree.
 The launch probe times 1,000, 10,000 and 50,000 names and paths against
 Rust, including duplicate rejection and exact PathBuf order.
 Run `python3 -B oracle/ledger.py` to verify the source inventory, coverage,
@@ -147,10 +157,10 @@ The nine small examples under [repro](repro) exercise remaining provider
 boundaries. After sourcing oracle/sdk.sh, run `python3 -B repro/check.py`.
 The examples are separate from the port result.
 
-There are 4,165 local implementation lines in 28 K files. Scaffolding
-has 1,227 Rust adapter lines, 216 lines in the shared table projector,
-1,363 Rust harness lines, 1,724 Python lines including repro/check.py,
-84 shell lines, 17 JavaScript lines, 926 K protocol test lines, 84 K
+There are 4,256 local implementation lines in 28 K files. Scaffolding
+has 1,331 Rust adapter lines, 216 lines in the shared table projector,
+1,428 Rust harness lines, 1,781 Python lines including repro/check.py,
+84 shell lines, 17 JavaScript lines, 1,049 K protocol test lines, 84 K
 mutation regression lines and 87 K reproducer lines. These counts exclude
 generated ABI files and fixtures. WebAssembly tests the K implementation.
 Native integration was measured on macOS arm64.
