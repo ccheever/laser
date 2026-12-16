@@ -49,7 +49,7 @@ fn widths()->usize {
                 assert!(slab==bytes || (slab.starts_with(&bytes)&&slab[bytes.len()..]==[45]));
                 events.push((slab.len(),parts.iter().map(|p|(p.style.weight,p.text_offset,p.text_count)).collect::<Vec<_>>()));
                 match i%101 {
-                    0=>f32::INFINITY,1=>f32::NAN,2=>-1.,3=>-0.,4=>f32::MAX,
+                    0=>f32::INFINITY,1=>f32::NAN,2=>-1.,3=>-0.,4=>f32::MAX,5=>f32::NEG_INFINITY,6=>f32::from_bits(1),7=>0.,
                     _=>parts.iter().map(|r|r.text_count as f32*0.25).sum()
                 }
             };

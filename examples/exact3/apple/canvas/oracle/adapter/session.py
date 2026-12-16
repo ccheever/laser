@@ -34,7 +34,7 @@ def session(s):
     replace('Ok(changed) => changed,','Ok(changed) => k::apple_canvas_appearance(false,changed).unwrap(),')
     replace('session.error = error;\n            true','session.error = error;\n            k::apple_canvas_appearance(true,false).unwrap()')
     replace('Some(exact_engine_api::Answered::Node(Some(node))) => node,','Some(exact_engine_api::Answered::Node(Some(node))) => k::apple_canvas_test_node(slice::from_raw_parts(bytes,len),node).unwrap(),')
-    replace('(held.scene.copied_side_rows-before) as u64','k::apple_canvas_apply_drawing(before as u64,held.scene.copied_side_rows as u64).unwrap()')
+    replace('held.scene.copied_side_rows-before','k::apple_canvas_apply_drawing(before as u64,held.scene.copied_side_rows as u64).unwrap() as usize')
     span('    if count == 0 {','        return session.record(Err(\n            "image sizes','''    let action=k::apple_canvas_image_sizes(count as u64,!snapshot.is_null(),!records.is_null(),!arena.is_null(),bytes as u64).unwrap();
     if action==0 { return true; }
     if action==2 {

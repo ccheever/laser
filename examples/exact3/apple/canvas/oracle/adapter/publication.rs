@@ -1,5 +1,6 @@
         // Lend the typed provider fields in drawing order. K computes all
         // command, metadata and error ranges before they become C views.
+        let size=|n:usize|u32::try_from(n).map_err(|_|"Canvas frame exceeds slice capacity");
         let mut rows=Vec::with_capacity(frame.drawings.len());
         let mut input=Vec::with_capacity(frame.drawings.len());
         let mut lengths=Vec::new();
@@ -23,17 +24,18 @@
             slab.extend_from_slice(name.as_bytes());
             slab.extend_from_slice(reason.as_bytes());
             message_cap+=name.len()+reason.len()+264;
-            input.push(k::AppleCanvasLoan{surface:surface.map_or(u32::MAX,|s|s.len() as u32),
-                failure,reason:reason.len() as u32,lists:drawing.list.lists.len() as u32});
+            input.push(k::AppleCanvasLoan{surface:if surface.is_some(){size(name.len())?}else{u32::MAX},
+                failure,reason:size(reason.len())?,lists:size(drawing.list.lists.len())?});
             for bytes in &drawing.list.lists {
-                lengths.push(bytes.len() as u32);
+                let bytes=&bytes[..bytes.len().min(exact_canvas::list::SEAL_BYTES+1)];
+                lengths.push(size(bytes.len())?);
                 slab.extend_from_slice(bytes);
                 command_cap+=bytes.len()/8;
             }
         }
         let mut views=vec![k::AppleCanvasView::default();rows.len()];
         let mut commands=vec![Command::default();command_cap];
-        let mut messages=vec![0;message_cap];
+        let mut messages=vec![0;message_cap.min(u32::MAX as usize)];
         let n=k::apple_canvas_publish(&rows,&input,&lengths,&slab,&mut views,&mut commands,&mut messages)
             .map_err(|_|"Canvas frame loan exceeds capacity")?;
         if n<0 {return Err("Canvas frame loan refused".into());}
@@ -50,13 +52,38 @@
             let words=[meta.node as u64,meta.generation as u64,meta.x as u64,meta.y as u64,
                 meta.width as u64,meta.height as u64,meta.scale,meta.reset as u64,view.first as u64,
                 view.count as u64,view.start as u64,view.len as u64];
-            if !loan.store(0,&words,n as u32,messages.len() as u32).unwrap() {
+            for chunk in commands[view.first as usize..][..view.count as usize].chunks(256) {
+                let packed=chunk.iter().flat_map(|c|[c.op as u64,c.a,c.b,c.c,c.d,c.e,c.f]).collect::<Vec<_>>();
+                if !loan.append(0,&packed).unwrap(){return Err("invalid command run".into())}
+            }
+            let text=&messages[view.start as usize..][..view.len as usize];
+            for part in text.chunks(65536) {
+                if !loan.stage_text(0,part).unwrap() {return Err("invalid diagnostic run".into())}
+            }
+            if !loan.store(0,&words).unwrap() {
                 return Err("invalid Canvas row".into());
             }
+        }
+        // The C ABI needs stable contiguous pointers until frame release.
+        // Project the committed owner arenas once, before exposing them.
+        let end=views.last().map_or(0,|v|v.start as usize+v.len as usize);
+        messages.truncate(end);
+        for (i,part) in messages.chunks_mut(65536).enumerate() {
+            assert!(loan.text(0,size(i*65536)?,part).unwrap());
+        }
+        for view in &views {
             if view.len!=0 {
                 let text=&messages[view.start as usize..][..view.len as usize];
                 eprintln!("{}",std::str::from_utf8(text).unwrap());
             }
         }
+        let mut packed=[0;256*7];
+        for (i,chunk) in commands.chunks_mut(256).enumerate() {
+            let words=&mut packed[..chunk.len()*7];
+            assert!(loan.project(0,size(i*256)?,words).unwrap());
+            for (dst,w) in chunk.iter_mut().zip(words.chunks_exact(7)) {
+                *dst=Command{op:w[0] as u32,a:w[1],b:w[2],c:w[3],d:w[4],e:w[5],f:w[6]};
+            }
+        }
         #[cfg(exact_canvas_measure)]
-        assert!(self.state.get_mut().charge(0,3,n as u64).unwrap());
+        self.charge(3,n as usize);

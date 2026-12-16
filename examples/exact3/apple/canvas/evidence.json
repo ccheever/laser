@@ -121,7 +121,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O worker.rs -Lnative=. -lstatic=apple_canvas_worker -o worker",
+      "command": "rustc --edition=2021 --cfg exact_canvas_measure -O worker.rs -Lnative=. -lstatic=apple_canvas_worker -o worker",
       "exit": 0
     },
     {
@@ -129,12 +129,36 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O owner_controls.rs -Lnative=. -lstatic=apple_canvas_worker -o owner_controls",
+      "command": "rustc --edition=2021 --cfg exact_canvas_measure -O -Coverflow-checks=yes -Cdebug-assertions=no worker.rs -Lnative=. -lstatic=apple_canvas_worker -o counters",
+      "exit": 0
+    },
+    {
+      "command": "./counters",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg exact_canvas_measure -O -Coverflow-checks=no -Cdebug-assertions=yes worker.rs -Lnative=. -lstatic=apple_canvas_worker -o counters",
+      "exit": 0
+    },
+    {
+      "command": "./counters",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 --cfg exact_canvas_measure -O owner_controls.rs -Lnative=. -lstatic=apple_canvas_worker -o owner_controls",
       "exit": 0
     },
     {
       "command": "./owner_controls",
       "exit": 0
+    },
+    {
+      "command": "./owner_controls skip-append",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls replace-append",
+      "exit": 101
     },
     {
       "command": "./owner_controls skip-charge",
@@ -193,6 +217,14 @@
       "exit": 101
     },
     {
+      "command": "./owner_controls skip-message",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls replace-message",
+      "exit": 101
+    },
+    {
       "command": "./owner_controls skip-open",
       "exit": 101
     },
@@ -209,11 +241,27 @@
       "exit": 101
     },
     {
+      "command": "./owner_controls skip-project",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls replace-project",
+      "exit": 101
+    },
+    {
       "command": "./owner_controls skip-publish",
       "exit": 101
     },
     {
       "command": "./owner_controls replace-publish",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls skip-pump",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls replace-pump",
       "exit": 101
     },
     {
@@ -249,6 +297,14 @@
       "exit": 101
     },
     {
+      "command": "./owner_controls skip-stage_text",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls replace-stage_text",
+      "exit": 101
+    },
+    {
       "command": "./owner_controls skip-store",
       "exit": 101
     },
@@ -257,11 +313,35 @@
       "exit": 101
     },
     {
+      "command": "./owner_controls skip-text",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls replace-text",
+      "exit": 101
+    },
+    {
       "command": "./owner_controls skip-work",
       "exit": 101
     },
     {
       "command": "./owner_controls replace-work",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls stock-pump",
+      "exit": 0
+    },
+    {
+      "command": "./owner_controls stock-pump swap",
+      "exit": 101
+    },
+    {
+      "command": "./owner_controls stock-message",
+      "exit": 0
+    },
+    {
+      "command": "./owner_controls stock-message swap",
       "exit": 101
     },
     {
@@ -527,6 +607,46 @@
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress -32",
       "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback advance 28",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback advance 28 swap",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback width 29",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback width 29 swap",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback records 1",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback records 1 swap",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback validate 5",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback validate 5 swap",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback lower 3",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/canvas_stress fallback lower 3 swap",
+      "exit": 101
     }
   ],
   "lean": {
@@ -547,7 +667,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3040.294,
+    "elapsed_ms": 3010.123,
     "test_report_version": 2,
     "entry_errors": 0
   },
@@ -563,7 +683,7 @@
   "generated": {
     "segment": 1000000,
     "validate": 1000000,
-    "sealed_lists": 1000003,
+    "sealed_lists": 1000255,
     "drawers": 1000000,
     "widths": 1000000
   },
@@ -574,8 +694,8 @@
   "full_lean": {
     "owners": {
       "worker": {
-        "approved": 68,
-        "residual": 18
+        "approved": 182,
+        "residual": 25
       }
     },
     "approved": 436,
@@ -590,11 +710,29 @@
     ],
     "wasm": 211
   },
-  "frame_rows": 1000003,
-  "record_lists": 1000003,
+  "frame_rows": 1000255,
+  "record_lists": 1000255,
   "worker_traces": 1024,
+  "pump_traces": 1024,
+  "verdict_messages": 88,
+  "counter_profiles": [
+    {
+      "overflow": "yes",
+      "debug": "no"
+    },
+    {
+      "overflow": "no",
+      "debug": "yes"
+    }
+  ],
   "owner_controls": {
+    "stock_substitutions": [
+      "pump",
+      "message"
+    ],
+    "stock_refused": 2,
     "entries": [
+      "append",
       "charge",
       "check",
       "close",
@@ -602,20 +740,33 @@
       "extend",
       "front",
       "lend",
+      "message",
       "open",
       "post",
+      "project",
       "publish",
+      "pump",
       "read",
       "release",
       "scene",
       "settle",
+      "stage_text",
       "store",
+      "text",
       "work"
     ],
-    "skipped": 16,
-    "replaced": 16
+    "skipped": 22,
+    "replaced": 22
   },
   "entry_controls": {
+    "stock_substitutions": [
+      "advance",
+      "width",
+      "records",
+      "validate",
+      "lower"
+    ],
+    "stock_refused": 5,
     "entries": [
       "records",
       "refusal",
@@ -690,6 +841,7 @@
     }
   },
   "mutation_command": "./check.sh mutate",
+  "mutation_inputs": "oracle/mutation-inputs.json",
   "integration": {
     "lib": {
       "stock": {

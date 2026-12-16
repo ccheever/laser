@@ -1,6 +1,8 @@
 from pathlib import Path
 import csv, os, shutil, subprocess, sys, json
 from run import stage, tests, work, here
+from owners import driver, owner_source
+import hashlib, inspect, re
 
 def sweep(names):
     root=work/'seeds'
@@ -31,6 +33,7 @@ subprocess.run([os.environ["LASER"],"build","test.lsrk","--target=wasm32","--rel
 subprocess.run(["node","wasm.js","test.wasm"],check=True)
 ''')
         dst=here/'oracle'/(name+'.tsv')
+        dst.unlink(missing_ok=True)
         args=['kmutate',path.name,'--root','.','--run','python3 -B test.py','--jobs','1','--seed','1','--max','16','--timeout','120','--out',str(dst)]
         check=subprocess.run(args,cwd=root)
         assert check.returncode in (0,1) and dst.exists()
@@ -38,26 +41,27 @@ subprocess.run(["node","wasm.js","test.wasm"],check=True)
         print(name,survivors,flush=True)
 
 def worker():
-    from owners import owner_source
     root=work/'worker_seeds'
-    root.mkdir(exist_ok=True)
+    if root.exists():shutil.rmtree(root)
+    root.mkdir()
     shutil.copy('../types.lsrk',root)
     shutil.copy('owner/worker.lsrk',root)
-    shutil.copy('oracle/worker.rs',root)
+    (root/'worker.rs').write_text(driver())
     (root/'shared.inc').write_text(owner_source('worker').split('// Keep the recorder')[0])
     (root/'test.py').write_text('''from pathlib import Path
 import subprocess,os
 Path("worker.lsrk").write_text(Path("shared.inc").read_text()+Path("worker.lsrk").read_text())
 subprocess.run([os.environ["LASER"],"build","worker.lsrk","--owner","AppleCanvasWorker","--release","--lean","--emit-abi","workerabi","--static-lib","libapple_canvas_worker.a"],check=True)
-subprocess.run(["rustc","--edition=2021","-O","worker.rs","-Lnative=.","-lstatic=apple_canvas_worker","-o","driver"],check=True)
+subprocess.run(["rustc","--edition=2021","--cfg","exact_canvas_measure","-O","worker.rs","-Lnative=.","-lstatic=apple_canvas_worker","-o","driver"],check=True)
 subprocess.run(["./driver"],check=True)
 ''')
     dst=here/'oracle/worker.tsv'
+    dst.unlink(missing_ok=True)
     args=['kmutate','worker.lsrk','--root','.','--run','python3 -B test.py','--jobs','1','--seed','1','--max','16','--timeout','120','--out',str(dst)]
     check=subprocess.run(args,cwd=root)
     assert check.returncode in (0,1) and dst.exists()
 
-def verify():
+def results():
     allowed=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
     totals={}
     for name in ['replay','commands','min_content','session','roster','publication','worker']:
@@ -72,11 +76,64 @@ def verify():
         totals[name]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
     return totals
 
+manifest=Path('oracle/mutation-inputs.json')
+names=['replay','commands','min_content','session','roster','publication','worker']
+
+def pins():
+    version=subprocess.check_output([os.environ['LASER'],'--version'],text=True)
+    pin=re.search('git=([0-9a-f]+)',version)[1]
+    assert pin==os.environ['K_PIN']
+    return pin
+
+def inputs():
+    # Hash what gets compiled, including the rendered test programs.
+    # Avoid coupling worker-only edits to independent Wasm sweeps.
+    pin=pins()
+    rows=list(map(json.loads,Path('oracle/stock.jsonl').read_text().splitlines()))
+    def digest(b):return hashlib.sha256(b).hexdigest()
+    def sources(files):return {str(f):digest(Path(f).read_bytes()) for f in files}
+    def rendered(**kw):return {k:digest(v.encode()) for k,v in kw.items()}
+    def group(**kw):return {'compiler':pin,**kw}
+    # group.py mutate reads provider declarations, never the Cargo installer.
+    replay=group(**rendered(unit=Path('oracle/unit.py').read_text().split('def install(')[0]),
+                 **sources(['replay.lsrk','oracle/vectors.txt','../oracle/group.py',
+                            '../oracle/wasm.js','vendor/canvas/codes.lsrk']))
+    common=group(**sources(['replay.lsrk','../types.lsrk','oracle/cases.py','oracle/assemble.py',
+                  'oracle/stock.jsonl','oracle/roster.jsonl','../oracle/wasm.js',
+                  *sorted(Path('src').glob('*.lsrk')),*sorted(Path('vendor').rglob('*.lsrk')),
+                  *sorted(Path('oracle').glob('*.lsrk')),
+                  *['../shared/'+f+'.lsrk' for f in ['hooks','labels','frames','wakes','sessions','revisions']]]),
+                 **rendered(unit=stage(),tests=tests(rows),script=inspect.getsource(sweep)))
+    native=group(**sources(['../types.lsrk','owner/worker.lsrk','oracle/worker.rs',
+                   'oracle/adapter/pump.rs','oracle/adapter/charge.rs','oracle/adapter/message.rs',
+                   'vendor/num/writer.lsrk','oracle/pump.rs',
+                   *['../shared/'+f+'.lsrk' for f in ['hooks','frames','retirements','sessions','revisions']]]),
+                 **rendered(unit=owner_source('worker'),tests=driver(),script=inspect.getsource(worker)))
+    return {'replay':replay,'portable':common,'worker':native}
+
+def record(name,hashes):
+    group=name if name in ('worker','replay') else 'portable'
+    table=Path('oracle')/('mutations.tsv' if name=='replay' else name+'.tsv')
+    return dict(group=group,sha256=hashlib.sha256(json.dumps(hashes[group],sort_keys=True).encode()).hexdigest(),
+                table=hashlib.sha256(table.read_bytes()).hexdigest() if table.exists() else None)
+
+def verify():
+    data=json.loads(manifest.read_text())
+    hashes=inputs()
+    for name in names:
+        assert record(name,hashes)==data['results'][name],name+' mutation inputs changed, run ./check.sh mutate'
+    assert hashes==data['inputs']
+    return results()
+
 if __name__=='__main__':
-    if sys.argv[1:]:
-        if sys.argv[1]=='worker':worker()
-        else:sweep(sys.argv[1:])
-    else:
-        sweep(sorted(p.stem for p in Path('src').glob('*.lsrk')))
-        worker()
-        print(verify())
+    old=json.loads(manifest.read_text())['results'] if manifest.exists() else {}
+    hashes=inputs()
+    dirty=[n for n in names if old.get(n)!=record(n,hashes)]
+    if 'replay' in dirty:subprocess.run([sys.executable,'-B','../oracle/group.py','mutate'],check=True)
+    portable=[n for n in dirty if n not in ('worker','replay')]
+    if portable:sweep(portable)
+    if 'worker' in dirty:worker()
+    print('Swept',dirty,flush=True)
+    print(results())
+    manifest.write_text(json.dumps(dict(inputs=hashes,results={n:record(n,hashes) for n in names}),indent=2,sort_keys=True)+'\n')
+    print(verify())

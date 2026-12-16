@@ -14,7 +14,7 @@ Apple tool's private replay import and generated header loop.
 
 No shared record change requested. The direct imports use frames, hooks,
 labels, retirements, revisions, sessions and wakes. The native owner
-joins the executable frame, retirement, session and revision modules. The eight
+joins the executable hook, frame, retirement, session and revision modules. The eight
 interfaces remain in use even after a coverage row leaves the waiting
 list.
 
@@ -45,6 +45,14 @@ row table survives return from take. The native owner joins the lead's
 definitions at build time because this compiler rejects executable
 owner imports. The portable publisher imports the same records and
 operations directly. The shared types file remains unchanged.
+
+The pump uses 500 for reply delivery, 501 for receive, 502 for retirement
+intake, 503 for retire posting, 504 for queue room, 505 for draw intake,
+506 for draw posting and 507 for unavailable delivery. The native ABI
+echoes operation, identity, generation and ticket in four words. The
+fifth word is the recorder or counter index. The new frame owner uses
+apple_shared_frame_append after staging each command and diagnostic run.
+The host keeps two immutable C projections of these arenas.
 
 The precise missing pieces are as follows.
 

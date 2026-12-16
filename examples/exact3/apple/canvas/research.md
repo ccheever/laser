@@ -21,7 +21,7 @@ engine assertions check the final text and four turns.
 The native generators compare one million typed records, one million
 segments, one million drawer arrays and one million styled requests.
 For the last set, each comparison also calls the original and adapted
-advance functions. The list generator checks 1,000,003 inputs through
+advance functions. The list generator checks 1,000,255 inputs through
 records, lower and frame publication on the same bytes, including a full
 1 MiB list of zero-operand commands, an exact-size variable-arity list
 and one byte over the seal. These are overlapping checks. The owner
@@ -53,7 +53,7 @@ styles. Independently inconsistent Rust arguments are outside this
 caller contract.
 
 The published Apple records are imported directly. Native owner builds
-join the lead's executable definitions from frames, sessions, revisions
+join the lead's executable definitions from hooks, frames, sessions, revisions
 and retirements because this compiler rejects imports of executable
 modules in an owner. The owner stores rows and revision loans using
 those shared records. The physical C scene, command and error buffers
@@ -67,6 +67,41 @@ Direct Session::prepared calls in the input tests bypass worker creation.
 The worker comparison is independent evidence and does not establish a
 complete live session.
 
+## Session pump and detached frames
+
+The new comparison extracts SessionDrawing::pump from the pinned file.
+Both bodies run on the same scripted provider types across 1,024 turns.
+The host retains each typed reply or draw only while the matching
+request is live. K issues the next operation, handles Full, drains replies,
+decides when to send Unavailable and selects each counter. The driver
+compares results, post order, deliveries, room notifications, pending
+retirement count and head, unread replies and all counters. This supplies
+an oracle for scheduling without emulating engine authority.
+
+The frame owner imports AppleDrawCommand and stages runs into an arena.
+The row commit checks contiguous command and diagnostic spans and calls
+the shared frame append helper. The host projects the committed contents
+into contiguous storage before exposing pointers. This duplicates storage.
+Commands cross the native binding in chunks of 256 and error bytes in
+chunks of 65,536. The portable frame input is still a single u32 slab.
+A larger aggregate, or a single diagnostic exceeding the owner binding,
+has no demonstrated end-to-end comparison. Keep this row partial.
+
+The local Verdict renderer is needed because the model and shared
+providers have no corresponding spelling table. The oracle reads the
+22 discriminants and four format strings from the pin. All 88 messages
+are checked against Rust Debug spelling. The OS renders its own errors.
+The native checks include six float patterns in each geometry and scale
+position. The list driver includes all six in each operand position
+and measurement includes both zero signs, both infinities, a subnormal
+and NaN. No target-specific f32 min or max tie occurs in these bodies.
+
+Two additional builds invert overflow-checks and debug-assertions.
+K first rejects an overflowing charge before updating storage. Rust's
+ordinary addition on the exceptional path determines whether a panic
+unwinds or K resumes with wrapping. The driver compares state after
+catching an overflow and pumps again.
+
 ## Negative controls and misses
 
 The scalar replay rejects eight named faults and six skipped entries.
@@ -77,6 +112,13 @@ calls session decisions with provider replies directly. The separate
 unmodified Cargo tests detect omissions of record decoding, width,
 posting, field lookup and turn classification. The dedicated header
 check verifies order and the zero terminator.
+
+Five command and measurement entry points and the pump and message
+adapters also run with a changed K answer, followed by substitution of
+the correct Rust result. The first run must expose the change and the
+substitution must fail that assertion. The other internal and provider
+entries have skip and default-result challenges only. These controls
+cannot establish complete live engine coverage.
 
 The sampled mutation sweep has 108 trials. It rejects 105, with zero
 timeouts and [three equivalent changes](mutation-survivors.tsv). The
@@ -93,7 +135,29 @@ preserved whitespace distinction and an empty-text workspace case.
 New vectors cover both. Only edited implementation files were resampled
 after the shared-owner handoff.
 
+The compiler 3214567e rerun kept six unchanged ledgers from c8fe69e80d.
+They had no historical hash manifest. The new SHA-256 manifest binds
+those retained results to the checked baseline, without reconstructing
+older sweep environments. The worker was resampled with its new driver.
+Its first optimized sweep after the overflow changes missed an inverted
+wrap guard. A direct check now asserts refusal, preserved value and retry.
+The normal check verifies the rendered K units and drivers, provider and
+vendor contents, scripts, vectors, result tables and compiler pin.
+
 ## Failure log
+
+* The first adapted session build reported E0308 because the
+  disconnected arm returned the delivery verdict. Discarding the
+  foreign return value matches Rust. The focused rebuild passed.
+* A reduced native probe accidentally linked the adapter as the
+  reference and failed with missing REPLAY. Restoring the original
+  commands.rs in scratch fixed it. The full check resets this file
+  before generating vectors.
+* A separate cargo rustc measurement build was stopped when it began
+  rebuilding dependencies. Reusing ordinary exact_scene metadata with
+  exact_canvas_measure only on Apple gives E0609 on copied_side_rows
+  in stock and adapted session.rs. That field is conditional in scene.
+  The independently compiled pump driver tests measured counters.
 
 * The first ambiguous mutation selector stopped with
   `AssertionError: verdict==3`. The seed now names its post branch.

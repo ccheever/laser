@@ -20,4 +20,4 @@
         if action & 4 != 0 { settle(loaded); }
         if action & 8 == 0 { return true; }
         if action & 1 != 0 { return session.record(Ok(())); }
-        session.record(Err(format!("turn {verdict:?}; inspect the engine record")))
+        session.record(Err(canvas_message(0,verdict as u32,"")))

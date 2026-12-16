@@ -149,7 +149,7 @@ def install(tree):
                 match crate::k_canvas::apple_canvas_post(code).unwrap(){
                     2=>{*queued=true;true},
                     1=>true,
-                    _=>session.record(Err(format!("shown input {verdict:?}; inspect the event record")))
+                    _=>session.record(Err(canvas_message(1,verdict as u32,"")))
                 }
             }
 '''))

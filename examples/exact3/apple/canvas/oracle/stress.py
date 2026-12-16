@@ -18,6 +18,11 @@ def compare(run,tree,work,names):
     probe.mkdir(exist_ok=True)
     (probe/'unit.rs').write_text(binding)
     for f in ['measure.rs','commands.rs']:shutil.copy(Path('oracle/adapter')/f,probe/f)
+    adapters=[]
+    for f in ['measure.rs','commands.rs']:
+        adapters+=re.findall(r'^pub(?:\(super\))? fn (\w+)\(', (probe/f).read_text(), re.M)
+    target={'width':'finish','advance':'offer','validate':'validate','records':'records','lower':'lower'}
+    assert sorted(adapters)==sorted(target)
     prefix='''#![allow(dead_code,unused_imports)]
 #[path="probe/unit.rs"] mod k_canvas;
 use std::sync::atomic::{AtomicI32,Ordering};
@@ -25,9 +30,14 @@ static FAULT:AtomicI32=AtomicI32::new(0);
 fn fault()->i32{ FAULT.load(Ordering::Relaxed) }
 '''
     entry=tree/'apple/examples/canvas_stress.rs'
-    entry.write_text(prefix+Path('oracle/entries.rs').read_text()+'\n'.join(Path('oracle/'+name+'.rs').read_text() for name in names)+
+    entry.write_text(prefix+Path('oracle/fallback.rs').read_text()+Path('oracle/entries.rs').read_text()+'\n'.join(Path('oracle/'+name+'.rs').read_text() for name in names)+
                      '''\nfn main(){
     if let Some(arg)=std::env::args().nth(1) {
+        if arg=="fallback" {
+            let mut args=std::env::args().skip(2);
+            fallback(&args.next().unwrap(),args.next().unwrap().parse().unwrap(),args.next().is_some());
+            return;
+        }
         FAULT.store(arg.parse().unwrap(),Ordering::Relaxed);
         entry_checks();
         return;
@@ -46,4 +56,8 @@ fn fault()->i32{ FAULT.load(Ordering::Relaxed) }
     for i,name in enumerate(entries,1):
         for code in [i,-i]:
             run([program,str(code)],fail=True)
-    return results,dict(entries=entries,skipped=len(entries),replaced=len(entries))
+    for name in adapters:
+        cmd=[program,'fallback',name,str(entries.index(target[name])+1)]
+        run(cmd)
+        run(cmd+['swap'],fail=True)
+    return results,dict(stock_substitutions=adapters,stock_refused=len(adapters),entries=entries,skipped=len(entries),replaced=len(entries))

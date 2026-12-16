@@ -91,9 +91,17 @@ if __name__=='__main__':
         report['generated']['sealed_lists']=native(run,tree,work)
         report['frame_rows']=report['generated']['sealed_lists']
         report['record_lists']=report['generated']['sealed_lists']
-        shutil.copy('oracle/worker.rs',work)
-        run(['rustc','--edition=2021','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
+        from owners import driver
+        (work/'worker.rs').write_text(driver(report))
+        run(['rustc','--edition=2021','--cfg','exact_canvas_measure','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
         report['worker_traces']=int(run(['./worker']).strip())
+        assert report['worker_traces']==report['pump_traces']==1024
+        report['counter_profiles']=[]
+        for overflow,debug in [('yes','no'),('no','yes')]:
+            run(['rustc','--edition=2021','--cfg','exact_canvas_measure','-O','-Coverflow-checks='+overflow,
+                 '-Cdebug-assertions='+debug,'worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','counters'])
+            assert int(run(['./counters']))==1024
+            report['counter_profiles'].append(dict(overflow=overflow,debug=debug))
         from owners import challenges
         report['owner_controls']=challenges(run,work)
         import stress
@@ -106,6 +114,7 @@ if __name__=='__main__':
         report['oracle_flags']=flags
         report['mutations']=sweep.verify()
         report['mutation_command']='./check.sh mutate'
+        report['mutation_inputs']='oracle/mutation-inputs.json'
         report['integration']=integration.suite(src,tree,work,flags)
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         Path('feature-evidence.json').write_text(json.dumps(report['integration'],indent=2)+'\n')

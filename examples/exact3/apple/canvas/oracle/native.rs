@@ -72,6 +72,18 @@ fn main(){
         }
         compared+=1;
     };
+    for &op in commands::REPLAY {
+        let n=op.arity().unwrap();
+        for pos in 0..n {
+            for v in [0.,-0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1)] {
+                let mut args=if op==Op::SetTransform {[1.,0.,0.,1.,0.,0.]}else{[1.;6]};
+                args[pos]=v;
+                let mut writer=Writer::new();
+                writer.op(op,&args[..n]);
+                check(writer.finish());
+            }
+        }
+    }
     let mut many=Writer::new();
     for _ in 1..(1<<17) {many.op(Op::BeginPath,&[]);}
     let bytes=many.finish();
