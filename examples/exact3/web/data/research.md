@@ -4,7 +4,7 @@
 
 Count reads the complete trimmed module, accepts canonical decimal u16
 units and visits the two surrogate halves of an astral scalar separately.
-Base snapshot 006 supplies UTF-8 and Unicode whitespace. Joining it in
+Base snapshot 007 supplies UTF-8 and Unicode whitespace. Joining it in
 scratch lets Lean see the no-allocation path through base_scalar.
 The unmodified private Count impl is included verbatim by the Rust oracle.
 The standalone probe can compare this logic without the web build.
@@ -321,7 +321,7 @@ runtime checks per target. The 209 cases include the 176 original
 rows and 33 private tests. The independent build with RUST_TREE unset
 passes the same replay, and all five repro files pass laser test. The
 58 binding probes include four new entries for source and answer data.
-The current seven-pair benchmark gave medians of 10.14 ms Rust and
+That seven-pair benchmark gave medians of 10.14 ms Rust and
 41.50 ms K. Both measured 29,024 KiB peak RSS. This remains a Count
 benchmark under shared load.
 
@@ -355,3 +355,31 @@ and 2,628 pairs. Its batch failed seven other tests in mode_pins.
 The final counts in REPORT.md exclude duplicate filters, nested runners
 and separate exports. The 52 failures keep the integrated check red.
 The reference comparison is limited to the three failures in scope.
+
+
+## Resource input spans and the independent review
+
+On compiler 3214567e the data adapter borrows a vector of argument code
+ranges and a table of page names, query expressions and next expressions.
+For each resource, web_active_resource_inputs walks argument, gate and
+each ranges, then appends the first matching page pair. The function is
+copied unchanged from active/walk.lsrk. The Rust version is retained in
+oracle/rows.rs solely to harvest the original inputs. A separate Rust
+iterator checks the K spans on a million generated inputs. A short buffer
+and an out-of-range span exercise the capacity and descriptor errors.
+
+The current join adds the active declaration to the 863 in the review.
+Both targets certify 2,908 sites and retain 1,626 checks. The archive from
+a Git export without RUST_TREE had the same SHA-256 as the integration
+archive. All 219 replay cases passed on all four arms in that export.
+The seven-pair Count baseline now gives 16.79 ms Rust and 66.56 ms K
+with 30,788 KiB peak process RSS on both sides. See baseline.json.
+
+I used a disposable clang driver to read the compiler's C input and
+return a nonzero exit for a native lld link on the unchanged Count test.
+The compiler returned an invalidated entry, zero passes, zero failures
+and one entry error. The runner exited 2 and recorded a build error.
+An earlier driver closed the pipe before reading and hit a broken pipe.
+The runner classified that as a build error too. Neither trial enters
+the mutation totals. The Linux tests exercise the driver arguments and
+the handling of a link failure. The reviewer's macOS SDK is unavailable.

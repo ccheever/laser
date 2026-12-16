@@ -33,7 +33,9 @@ tested on Linux. This run cannot establish macOS 27 SDK compatibility.
 
 `./check.sh k` runs a real rejected program and regression checks for
 missing and invalidated entries, link failure, a failing unchanged
-control and a completed failing test. Each per-file sweep first tests an
+control and a completed failing test. A separate Linux trial made clang fail the unchanged Count link. The
+compiler invalidated the entry and mutate.py returned 2 with build_error.
+Each per-file sweep first tests an
 unchanged copy. For each mutation, oracle/outcome.py requires a complete
 three-arm report for the same path and the expected test names. It checks
 the counts, exit status and named failures. The audit matches the changed
