@@ -90,6 +90,9 @@ def run_group(name):
         cwd=group_stage.project(root,work,name)
         # A copied report from another machine is never evidence of this run.
         if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
+        if name in ('text','canvas') and not mode:
+            import sample_driver
+            state['sample_driver']=sample_driver.stage(cwd)
         if name=='gestures' and not group_build:
             # Extend the isolated replay before fingerprinting. Keep the
             # group's own tests, Rust vectors and K implementation intact.
@@ -101,7 +104,8 @@ def run_group(name):
             with (cwd/'oracle/wasm.mjs').open('a') as f:
                 f.write((root/'oracle/gesture_memory.mjs').read_text())
             state['lead_boundaries']=guards.count('pub fn test_gesture_')
-            state['lead_wasm_controls']=['normal append','allocation failure and retry']
+            state['lead_wasm_controls']=['normal append','allocation failure and retry',
+                                        'cue allocation failure','commit row allocation failure']
             state['mutation_source']=seams.gesture_sample(cwd)
             env.setdefault('GESTURE_MUTATION_JOBS','2')
             # The wrapper supplies laser_motion via --extern outside Cargo's
@@ -170,7 +174,8 @@ def run_group(name):
                           'owner_controls','mutations','integration'),
                 'text':('wire','portable','ascii','bucket_guards','owners','negative_controls','integrated',
                         'tier','link','ascii_observations','cache_observations','styled_vectors','generated_owners',
-                        'generated_cache','generated_styled','generated_records','cargo_binding_trace')
+                        'generated_cache','generated_styled','generated_records','cargo_binding_trace',
+                        'recorded_mutation_samples')
             }
             for key in fields.get(name,()):
                 state['observations'][key]=data[key]

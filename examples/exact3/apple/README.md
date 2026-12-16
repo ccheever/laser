@@ -262,12 +262,12 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,477 Python lines, 331 Rust vector lines,
+The root harness comprises 2,547 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
 631 shared K test lines and 46 K storage comparison lines,
-62 gesture client lines, 61 Node lines and 19 shell lines. The session provider clients add 17 Rust and 32 K test lines.
+88 gesture client lines, 76 Node lines and 19 shell lines. The session provider clients add 17 Rust and 32 K test lines.
 The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K
 test lines. Other groups list their own scaffolding counts. Generated bindings and scratch code earn no credit.
 
@@ -306,6 +306,10 @@ canvas here for the opt-in Cargo comparisons. The platform configuration
 and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md)
 compares 191 adapted observations. The joined replay exercises 217 group
 tests and three lead boundary cases on four backends. An additional Wasm
-test checks allocation failure and a smaller retry against the same owner.
+client checks allocation failure and retry, failed cue storage and failed
+commit-row pushes. The lead limits the latter two probes to the store
+sample. The text and Canvas sample validators read the exact published
+lead driver in scratch. The regular replays run the current v2 driver.
+[Driver selection](oracle/sample_driver.py) verifies both hashes.
 The combined check copies all independently maintained sources to
 scratch before running them and preserves each writer's ledger.

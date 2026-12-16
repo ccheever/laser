@@ -103,6 +103,19 @@ def gesture_sample(cwd):
     script=runner.read_text()
     original="'--run','python3 -B oracle/fault.py'"
     if script.count(original)!=1: raise ValueError('Check gesture mutation command')
+    # The lead adds memory-pressure vectors just for store. Select
+    # matching sections of both drivers with the group's own parser.
+    for base,extra in [('boundary.lsrk','gesture_store.lsrk'),('wasm.mjs','gesture_store.mjs')]:
+        with (cwd/'oracle'/base).open('ab') as stream:
+            stream.write((root/'oracle'/extra).read_bytes())
+    stage='(audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))'
+    for old,new in [
+        ('def boundaries(name):','def boundaries(name,source="oracle/boundary.lsrk"):'),
+        ('Path("oracle/boundary.lsrk").read_bytes().split(marker)','Path(source).read_bytes().split(marker)'),
+        ('boundaries(name) if p=="oracle/boundary.lsrk"','boundaries(name,p) if p in ("oracle/boundary.lsrk","oracle/wasm.mjs")'),
+        (stage,stage+'\n        (audit/"oracle/wasm.mjs").write_bytes(boundaries(name,"oracle/wasm.mjs"))')]:
+        if script.count(old)!=1:raise ValueError('Check gesture section selection')
+        script=script.replace(old,new)
     runner.write_text(script.replace(original,
         "'--fast','python3 -B oracle/fault.py','--run','python3 -B oracle/fault.py native'"))
     fault=cwd/'oracle/fault.py'

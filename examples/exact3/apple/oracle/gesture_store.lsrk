@@ -1,0 +1,26 @@
+
+// Additional coverage for store.lsrk
+// The host lends a large batch with memory capped or unrestricted.
+@export_abi
+pub fn gesture_lead_cues(ids: Slice[u64]) -> u32:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	if s.save_cues(ids:, codes: ids, count: ids.len): return 1
+	if not s.save_cues(ids:, codes: ids, count: 1): return 0
+	return 2
+
+@export_abi
+pub fn gesture_lead_commits(ids: Slice[u64]) -> u32:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	var words: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	if s.transfer(ids:, ops: ids)!=0: return 0
+	for i in 0..<ids.len:
+		let ok=s.append_commit(node: ids[i], byte_limit: 0, words: words.as_slice().take(7), text: b"")
+		let result=s.read_commit(index: i, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())
+		if not ok:
+			if i==0 or result!= -1: return 0
+			return 2
+		if result!=0 or words[0]!=ids[i]: return 0
+	return 1

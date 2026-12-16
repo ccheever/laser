@@ -83,6 +83,15 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 ## Gestures
 
+The lead fixed an integration problem with the new per-file sections.
+Appending the common allocation probe to the last section caused
+`bridge.lsrk` to fail on the unchanged input. The common prefix now
+contains the probe. The first corrected sample missed false success on
+`store.lsrk` lines 33 and 79 after failed row and cue pushes. The
+store-specific client caps Wasm memory and verifies both paths. All 24
+store faults were then refused. Retain the existing operation numbers
+and keep the file-specific section markers.
+
 The group runner calls `rustc --version` and builds a Rust motion rlib.
 The native owner driver also invokes rustc for binding metadata.
 The root fleet path now uses the existing gesture join and motion
@@ -157,6 +166,14 @@ Import from [shared/reorder.lsrk](shared/reorder.lsrk). Collect synchronous UTF-
 
 ## Text
 
+In the merged check, `stamps.validated("measure")` fell through to
+`FileNotFoundError: text/lib/measure.lsrk`. The actual source is
+`text/measure.lsrk`. Its published hash includes the earlier lead
+driver. The lead now stages the recorded driver for sample validation
+and executes the current v2 checks separately. On the next change to
+the vectors, please fingerprint the rendered mutation input and handle
+a mismatch at the root source path explicitly.
+
 Keep the frozen layouts and publish all six archives in APPLE_LIBRARIES.
 Retain the shaper and CTFont loans with the host, and the hash provider
 request for RandomState. The bucket owner decides the selected slot.
@@ -197,6 +214,13 @@ Import from [shared/sessions.lsrk](shared/sessions.lsrk). One session arena owns
 - `apple/src/tier2_text.rs` (864) — `SessionState`
 
 ## Canvas
+
+The merged check reported `AssertionError: replay mutation inputs
+changed, run ./check.sh mutate`. Only the lead driver digest differed.
+The lead now stages the published copy for sample verification and
+executes the current v2 driver. Please scope the next replay receipt to
+the generated Wasm runner and inputs when the K or vectors change.
+The worker and portable input hashes already agree.
 
 Keep the current shared layouts and worker-local acknowledgement slot.
 The slot cannot replace the issued capability. Keep the live scene,
