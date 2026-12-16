@@ -350,14 +350,14 @@ GvError, gave the expected 658 leaf values per populated row set on
 all four arms. Both explicit targets approved 390 of 427 sites. This
 tests type interchange and adds no Rust coverage.
 
-The joined native and wasm32 libraries both approved 1,898 of 2,462
-sites. There are 564 unapproved sites and 563 emitted checks in the
+The joined native and wasm32 libraries both approved 1,928 of 2,493
+sites. There are 565 unapproved sites and 564 emitted checks in the
 compiler output. The two counters have different meanings. The original
 core and worker results remain 197/273 and 622/701. Unchanged mutation
-campaigns retain their original pin and hashes. The eleven added campaigns
-on 3214567e rejected 435 of 440 changes with five proved equivalent by
+campaigns retain their original pin and hashes. The twelve added campaigns
+on 3214567e rejected 475 of 480 changes with five proved equivalent by
 inspection. See [the exact edits](adapter/mutation-survivors.tsv).
-An extra skipped or replaced request was tested at 72 sites. All 144
+An extra skipped or replaced request was tested at 82 sites. All 164
 damaged executions were detected by the native comparison.
 
 ## Host requests and evidence limits
@@ -391,7 +391,7 @@ Mutable readers can borrow the existing slice directly. Calling as_slice
 on it initially failed with LSR0107. Tests now use take_mut to expose
 the precise end of the record. The final linked replay also checks the
 same rows at their real lengths against an uninstrumented native archive
-and a separate Wasm build. All 10,354 result and adapter comparisons matched
+and a separate Wasm build. All 10,471 result and adapter comparisons matched
 in both. Reusing a captured event does not increase source coverage.
 
 The instance and physical adapter still require the live loader,
@@ -429,3 +429,31 @@ even when K infers the local variable types. The first attempt omitted
 GdHandles and failed with LSR0203. The corrected imports need no join.
 The command writer supplies no immutable cursor over a finished frame.
 The outstanding reader, reflection and publication work is in [NEEDS.md](NEEDS.md).
+
+## Mutation cost and provenance
+
+The original 21 campaigns used isolated K plus a generated per-file
+vector loan. The subsequent 42 already hashed staged files. Before
+changing the runner I verified all 63 hashes, their original reports,
+and the successful refusals for 15 core and 39 group faults against the
+preceding build. The [historical index](oracle/sweep-history.json)
+binds each result to its producing compiler and the exact K, prefix,
+test and script bytes used by the command. The original generated
+tests are the packed fixed vectors. Changes to other units' generated
+tests cannot invalidate that loan. Counts from older compilers remain
+archived for the freeze. They do not count as current-pin runs.
+
+The [new runner](oracle/fault_run.py) stages a single source and its
+dependencies. It builds a development Wasm executable and checks the
+recorded expected values directly. Only survivors need the full test
+arms, or the release byte comparison for the result renderer. The two
+limits are 40 changes and two jobs. The runner rejects timeouts and
+requires a reason for every survivor. Both commands must accept the
+unchanged copy. Separate clean checks passed on 15 representative
+inputs covering core, workers, device imports, shared records and
+adapter. The [dispatch comparison](adapter/research.md#instance-creation-and-release)
+exercised both paths on a real boundary omission. The original combined
+run stopped in oracle/group.py because an early import parsed the
+targeted runner's --staged flag. Only standalone generation needs that
+import. The corrected path uses the existing group output and verifies
+all 39 entries without rerunning their mutations.

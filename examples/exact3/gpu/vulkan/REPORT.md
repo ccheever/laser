@@ -34,12 +34,15 @@ selection, feature queries and ranking landed in 9772e7dbe7. The model,
 ordered diagnostics and device plans landed in fa19754257. The model
 is the fourth complete file. The context and physical adapter remain
 partial. [The calling convention](adapter/README.md) describes the host
-requests and storage lifetime. The latest work adds instance version
+requests and storage lifetime. Further work adds instance version
 and extension negotiation, validation settings, compiler replacement,
 and the allocation and cleanup sequence for two memory pools. Physical
 driver calls were scripted. The 75 context scenarios include failed
 construction, cleanup before publication and successful preparation
-with a refused cache.
+with a refused cache. The latest 84 traces cover native and provider
+creation, null handle refusal, validation startup and ordered teardown.
+K directs the transfer of the instance and the destruction of the debug
+messenger. Real Vulkan calls and provider lifetimes remain unverified.
 
 | Additional comparison | Cases or traces | Steps or answers | Tests per build | Seeded changes refused |
 |---|---:|---:|---:|---:|
@@ -54,14 +57,15 @@ with a refused cache.
 | [Device plan and refusals](adapter/device-evidence.json) | 609 | 657 | 79 | [40 / 40](adapter/device-sweep.json) |
 | [Instance planning](adapter/instance-evidence.json) | 472 | 472 | 61 | [38 / 40](adapter/instance-sweep.json) |
 | [Context creation](adapter/bootstrap-evidence.json) | 75 | 558 | 11 | [40 / 40](adapter/bootstrap-sweep.json) |
-| Added on Update 7 | 6,243 | 9,569 | 816 | 435 / 440 |
+| [Instance dispatch](adapter/dispatch-evidence.json) | 84 | 117 | 13 | [40 / 40](adapter/dispatch-sweep.json) |
+| Added on Update 7 | 6,327 | 9,686 | 829 | 475 / 480 |
 
 The total counts comparisons. Several suites reuse inputs, especially
-when checking both a violation and its text. All 144 skipped or replaced
+when checking both a violation and its text. All 164 skipped or replaced
 calls failed the corresponding Rust comparison. The five surviving
 mutations are [equivalent](adapter/mutation-survivors.tsv). No timeout
 counts as a rejection. The joined Wasm and [native archive](oracle/adapter_replay.rs) replays
-each checked all 9,569 steps and the earlier 785 native result cases. Exact-length rows and a
+each checked all 9,686 steps and the earlier 785 native result cases. Exact-length rows and a
 sentinel check guard the output end.
 
 ## Shared types and group results
@@ -83,7 +87,7 @@ publication, cancellation and stale handles. They leave file coverage unchanged.
 | [workers](workers/coverage.csv) | 7 / 9 | 119 | — | Driver compiler, probe timing and prepared object lifetime |
 | [access](access/coverage.csv) | 5 / 9 | 44 | 494 | Submission overlay, staging belt and native queries |
 | [admission](admission/coverage.csv) | 3 / 6 | 45 | 461 | ValidationView, shader reflection and format discovery |
-| [adapter](adapter/coverage.csv) | 7 / 12 | 942 | 620 | Instance and device integration, physical qualification |
+| [adapter](adapter/coverage.csv) | 7 / 12 | 955 | 620 | Instance and device integration, physical qualification |
 | [objects](objects/coverage.csv) | 3 / 7 | 29 | 256 | Object commit and release, allocation, rendering and repair |
 | [commands](commands/coverage.csv) | 3 / 11 | 40 | 382 | Native encoder, full render and compute passes, readbacks |
 | [windows](windows/coverage.csv) | 4 / 9 | 18 | 178 | WSI queries, multi-format negotiation and actual presentation |
@@ -96,9 +100,9 @@ publication, cancellation and stale handles. They leave file coverage unchanged.
 | [readings](readings/coverage.csv) | 3 / 14 | 20 | 192 | Qualified live devices, fixtures and saved-record judge |
 
 The 653 original group tests, 67 [native result tests](adapter/native-evidence.json),
-816 new tests, 64 schema tests, 31 [shared tests](shared/evidence.json),
+829 new tests, 64 schema tests, 31 [shared tests](shared/evidence.json),
 94 [editable row tests](row-evidence.json) and two [device import tests](device-row-evidence.json)
-give **1,727 passing tests on each of native O3, native ASan/UBSan, Pilot
+give **1,740 passing tests on each of native O3, native ASan/UBSan, Pilot
 and Wasm32**. The [original Wasm replays](wasm-evidence.json) include
 the schema. The additional reports above record the new Wasm tests.
 The walk reuses present. The shared consumer also rejected 34 invalid
@@ -115,19 +119,28 @@ file stays untouched.
 The [original campaigns](oracle/previous-sweeps.json) rejected 833 of
 840 changes with seven equivalents on 2f0700f0. The [shared campaigns](shared/sweeps.json)
 rejected 843 of 844 with [one equivalent](shared/mutation-survivors.tsv)
-on 335a4d45. Those pins are retained for unchanged inputs. The 435 new
-rejections above bring the total to 2,111 of 2,124 with 13 equivalents.
+on 335a4d45. Those pins are retained for unchanged inputs. The 475 new
+rejections above bring the total to 2,151 of 2,164 with 13 equivalents.
 All 54 targeted changes were detected, including [39 original group
 changes](targeted-evidence.json). All 64 original entry bypasses and
 the two native result controls were detected separately.
+
+The [input ledger](oracle/sweep-history.json) keeps prior compiler pins,
+hashes of the exact staged K and vector inputs and the 54 hand-written
+fault results. The 52 campaigns on earlier pins are historical. The
+current pin accounts for 475 of 480 refusals across twelve files.
+Only dispatch.lsrk changed in the latest sweep. The new fast stage
+rejected all 40 after a missing boundary case was added. The original
+run rejected 39 before native fallback confirmed the gap. The fast
+stage and the full command passed their unchanged controls.
 
 ## Checks on Darwin arm64 with rustc 1.100.1
 
 Compiler 3214567e corresponds to Update 7. Base 006's active radix
 formatter matches 007 byte for byte. The [core build](evidence.json)
 had 197 of 273 sites approved by Lean and the worker run had 622 of
-701. The joined library had 1,898 of 2,462 approved on both targets.
-That leaves 564 unapproved sites. The compiler separately reported 563
+701. The joined library had 1,928 of 2,493 approved on both targets.
+That leaves 565 unapproved sites. The compiler separately reported 564
 emitted checks. The result renderer had 192 of 213 approved and the
 shared test consumer had 147 of 187 on Wasm. The separate imported
 array and device checks had 390 of 427 and 528 of 662 respectively on
@@ -237,19 +250,34 @@ both targets.
 
 ## Verification
 
-The first full check at 03cc742837 passed in 11 minutes 36 seconds.
-Merging aa4e82d684 supplied the new device modules, which were copied
-unchanged. Neither integration contained a pending Vulkan group request.
-No other Vulkan group process was visible at the final staffing check.
-The schema import change is 6a38752f64, the device refresh is ff1d4722ea
-and the instance and allocation work is 2fc72d82cd.
+Earlier checks passed at 03cc742837 in 11 minutes 36 seconds and after
+merging aa4e82d684 in 15 minutes 57 seconds. The schema import change
+is 6a38752f64, the device refresh is ff1d4722ea and the instance and
+allocation work is 2fc72d82cd. The latest merge was already up to date
+at aa4e82d684. No group had a pending request or a visible running lane.
 
-The second `./check.sh` passed in 15 minutes 57 seconds. It checked
-all 15 groups, the joined graph, native and Wasm replays, the shared
-contracts, targeted faults and the linked archive. An independent local
-audit reconciled the 120 assignments, local paths, aggregate and per-group
-evidence digests, 30 published module hashes, 63 mutation campaign counts,
-and the linked and Wasm comparison totals. A separate build in an independent
-scratch directory produced the same joined source digest. All 280
-local links checked by the audit resolve. The lane's
-BLOCKERS.md contains individual file limits and reproduction commands.
+The bounded mutation runner is cbc813bafe. The first combined run stopped
+when the group runner parsed the targeted runner's `--staged` argument.
+
+    File "oracle/targeted.py", line 4, in <module>
+      import group as g
+    File "oracle/group.py", line 12, in <module>
+      assert mode in ("check","record","test")
+    AssertionError
+
+Loading the group runner only for standalone staging fixed the failure.
+The instance lifecycle is 6994c55aea. The final `./check.sh` passed in
+4 minutes 4 seconds across all 15 groups, the joined native and Wasm
+builds, shared contracts, targeted checks and linked archive. A separate
+scratch build reproduced the joined source digest and Lean counts.
+All four mutation runner tests and 15 unmodified fast baselines passed.
+With new fault executions disabled, the unchanged inputs reproduced
+all 64 saved campaign results and 54 targeted verdicts.
+
+The latest `npm run check` passed on the first try in 33.33 seconds,
+including 22 cap tests, issue formatting and 2,371 references across
+66,393 files and 337 LLP documents, with zero errors or unchecked
+references. A separate audit verified 120 path assignments, aggregate
+and per-group evidence, 30 published module hashes, campaign counts,
+linked and Wasm totals and 294 local links. The lane's BLOCKERS.md
+contains individual file limits and reproduction commands.

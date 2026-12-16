@@ -4,7 +4,7 @@
   "groups": {
     "core": {
       "exit": 0,
-      "evidence_sha256": "046def8b1dd3a92d6fdd710012c6ae5d5eca28781fa6a5f462377ca3995ebef7",
+      "evidence_sha256": "afc671b174bab612a1cabbe50301af825704706cf9f35898b45af1a353a21398",
       "lean": {
         "owner": "GvSlots",
         "approved": 197,
@@ -179,6 +179,16 @@
           "tests": 11,
           "controls": 22,
           "comparisons": 558
+        },
+        "dispatch": {
+          "evidence_sha256": "47c716321b0c9897a6f8967f52b7278d6034b4e2355447b9afe4c2ac4d0f9a55",
+          "lean": [
+            34,
+            41
+          ],
+          "tests": 13,
+          "controls": 20,
+          "comparisons": 117
         }
       }
     },
@@ -324,8 +334,8 @@
   },
   "joined": {
     "wasm_lean": [
-      1898,
-      2462
+      1928,
+      2493
     ],
     "wasm_results": 785,
     "wasm_runtime": 1224,
@@ -339,7 +349,8 @@
       "note": 1280,
       "device": 657,
       "instance": 472,
-      "bootstrap": 558
+      "bootstrap": 558,
+      "dispatch": 117
     },
     "shared": {
       "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
@@ -416,6 +427,7 @@
       "adapter/device.lsrk",
       "adapter/instance.lsrk",
       "adapter/bootstrap.lsrk",
+      "adapter/dispatch.lsrk",
       "objects/objects.lsrk",
       "commands/commands.lsrk",
       "windows/windows.lsrk",
@@ -442,9 +454,9 @@
         "pilot"
       ]
     },
-    "approved": 1898,
-    "sites": 2462,
-    "sha256": "08fafd1452a72c69d4f822bff361f05bb179e170770a0cb0e7852b0cc8e2f14d",
+    "approved": 1928,
+    "sites": 2493,
+    "sha256": "559d705a875cec9d645b20151786a087ee7c0e5e385ef2248f9188e7a5638834",
     "archive_tests": {
       "threads": 12,
       "android": {
@@ -617,6 +629,11 @@
     {
       "directory": ".",
       "command": "node adapter/oracle/driver.cjs $JOIN/vulkan.wasm adapter/oracle/bootstrap-vectors gv_bootstrap_next",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "node adapter/oracle/driver.cjs $JOIN/vulkan.wasm adapter/oracle/dispatch-vectors gv_dispatch_next",
       "exit": 0
     },
     {
