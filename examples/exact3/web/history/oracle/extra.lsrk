@@ -330,3 +330,45 @@ pub fn test_web_split_style_9100() -> bool:
 	let first=base_find(s: result, needle: b"data-route-list=\"1\"", start: 0)
 	let last=base_find(s: result, needle: b"data-route-list=\"2\"", start: 0)
 	return first>=0 and last>first
+
+pub fn test_web_window_enabled_9200() -> bool:
+	var m: FixedArray[u32,4]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	m[3]=11
+	if web_window_enabled(m: m.as_slice(), data: b"_exact_auto", edit dst: d.as_mut_slice())!=2 or d[0]!=1 or d[1]!=0: return false
+	m[0]=1
+	if web_window_enabled(m: m.as_slice(), data: b"_exact_auto", edit dst: d.as_mut_slice())!=2 or d[1]!=1: return false
+	m[3]=10
+	if web_window_enabled(m: m.as_slice(), data: b"_exact_new", edit dst: d.as_mut_slice())!=2 or d[0]!=1 or d[1]!=1: return false
+	m[0]=0
+	m[1]=1
+	let v=m.as_slice()
+	if web_window_enabled(m: v.take(2), data: b"", edit dst: d.as_mut_slice())!=2: return false
+	return d[0]==0 and d[1]==0
+
+pub fn test_web_instance_depths_9200() -> bool:
+	var m: FixedArray[u32,7]=fixed_new()
+	var d: FixedArray[u8,5]=fixed_new()
+	m[0]=1
+	m[2]=1
+	m[3]=1
+	m[5]=1
+	if web_instance_depths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[2]=0
+	return web_instance_depths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())==5 and d[3]==49
+
+pub fn test_web_history_part_9200() -> bool:
+	var m: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	m[1]=1
+	m[4]=1
+	let piece=b"0123456789abcdefverdict='Accepte"
+	if web_history_part(m: m.as_slice(), data: piece.take(31), edit dst: d.as_mut_slice())!=-3: return false
+	if web_history_part(m: m.as_slice(), data: piece, edit dst: d.as_mut_slice())!=22 or d[0]!=14 or d[4]!=0: return false
+	m[1]=0
+	m[2]=1
+	if web_history_part(m: m.as_slice(), data: b"efverdict='Accepted';", edit dst: d.as_mut_slice())!=43 or d[4]!=1: return false
+	m[3]=1
+	if web_history_part(m: m.as_slice(), data: b"verdict='Accepted';", edit dst: d.as_mut_slice())!=27: return false
+	m[3]=2
+	return web_history_part(m: m.as_slice(), data: piece, edit dst: d.as_mut_slice())==-3

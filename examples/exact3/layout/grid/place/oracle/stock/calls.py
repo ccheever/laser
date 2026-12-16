@@ -30,13 +30,23 @@ def compare(abi):
                  gd_repeat_plan_step="2", gd_repeat_needs_geometry="false",
                  gd_auto_repeat_count="0", gd_repeat_plan_count="0",
                  gd_repeat_plan_fit_range="Default::default()", gd_repeat_plan_track="Default::default()")
-    methods = dict(create="()", destroy="()", clear_step="true", init="2", advance="2", item="false", positioned="false", delta="false",
+    methods = dict(create="()", destroy="()", clear_step="true", init="2", advance="2", item="false", positioned="false", coverage="1",
                    set="false", scan="2")
     retirement = dict(retire="false", release="false")
     flags = c.harness()
     src = c.work / 'lib.rs'
     lib = c.work / 'libgd_place.rlib'
     cells = (abi / 'cells.rs').read_text()
+    # Independently corrupt the reply after K ran, keeping its presence tag.
+    start = cells.index('pub fn r#coverage(')
+    end = cells.index('Ok(pair as u32)', start)
+    assert 'pub fn ' not in cells[start+7:end]
+    cells = cells[:end] + """
+        if std::env::var("GD_SKIP").as_deref()==Ok("zero_delta") {
+            eprintln!("replaced coverage reply");
+            arg_dst[0] = 0;
+        }
+        """ + cells[end:]
     src.write_text(instrument((abi / 'place.rs').read_text(), funcs) + "\npub mod cells;\n")
     (c.work / 'cells.rs').write_text(instrument(cells, {**methods, **retirement}))
     c.run("rustc", "--edition=2021", "-O", "-Cpanic=abort", "--crate-name=gd_place",
@@ -52,10 +62,15 @@ def compare(abi):
         os.environ["GD_SKIP"] = name
         output = c.run(exe, cwd=c.work, reject=True)
         assert "bypassed "+name in output and "panicked at" in output, (name, output)
+        if name == "coverage":
+            assert "coverage mismatch" in output, output
         rejected.append(name)
+    os.environ["GD_SKIP"] = "zero_delta"
+    output = c.run(exe, cwd=c.work, reject=True)
+    assert "replaced coverage reply" in output and "coverage mismatch" in output, output
     del os.environ["GD_SKIP"]
     print(count, "adapter comparisons, refused", len(rejected), "skipped calls", flush=True)
-    return dict(cases=count, skipped_calls_refused=[n for n in rejected if n not in retirement],
+    return dict(cases=count, zero_delta_refused=True, skipped_calls_refused=[n for n in rejected if n not in retirement],
                 retirement_skips_refused=[n for n in rejected if n in retirement])
 
 

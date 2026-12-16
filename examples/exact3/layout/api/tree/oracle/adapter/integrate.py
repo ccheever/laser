@@ -1,7 +1,7 @@
 """Use the lead's scratch-only workspace copy and stock suite runner."""
 import os, sys, shutil
 from pathlib import Path
-from run_tree import api, here, out, rust, run
+from run_tree import api, here, out, rust, run, siblings
 sys.path.append(str(api/"oracle"))
 import workspace as ws
 
@@ -16,7 +16,11 @@ def overlay():
     children.write_text((folder/"children.rs").read_text()+"\n#[test]"+tests)
     style=src/"style.rs"
     s=style.read_text()
-    s=ws.method(s,"renders_text",body="tree_k::la_rendered_text(text.as_bytes(),white_space as u32).unwrap()")
+    s=ws.method(s,"renders_text",body="""
+        let mut scan=TextScan::default();
+        loop {
+            if let Some(value)=scan.poll(text,NodeKey::default(),None,None,white_space) {return value}
+        }""")
     s=s[:s.index("#[derive(Default)]\npub struct TextScan")]+(folder/"scan.rs").read_text()+s[s.index("const TEXT_PART_BYTES"):]
     style.write_text(s)
     projected(src)
@@ -35,9 +39,14 @@ def integrate():
     wasm=out/"wasm"
     wasm.mkdir(exist_ok=True)
     target="wasm32-unknown-unknown"
-    run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
-        "-ffp-contract=off","-std=c11","-O3","-c","tree.c","-o",wasm/"tree.o")
-    run("llvm-ar","rcs",wasm/"libtree.a",wasm/"tree.o")
+    objects=[]
+    for stem in ["owner",*(Path(f).stem for f in siblings())]:
+        obj=wasm/(stem+".o")
+        run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
+            "-ffp-contract=off","-std=c11","-O3","-c",stem+".c","-o",obj)
+        objects.append(obj)
+    (wasm/"libtree.a").unlink(missing_ok=True)
+    run("llvm-ar","rcs",wasm/"libtree.a",*objects)
     def binding(path,*args):
         lib=path/"libtree_k.rlib"
         run("rustc","--edition=2024","--crate-type=rlib","--crate-name=tree_k","-Copt-level=3",
@@ -106,5 +115,9 @@ def projected(src):
     writes(src,here/"oracle/adapter",ws.method)
     from adapter.undo import install as undo
     undo(src,here/"oracle/adapter",ws.method)
+    from adapter.directory import install as directory
+    directory(src,here/"oracle/adapter",ws.method)
+    from adapter.holds import install as holds
+    holds(src,here/"oracle/adapter")
     p=src/"style/state.rs"
     p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/state.rs").read_text()))

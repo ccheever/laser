@@ -49,7 +49,8 @@ probes. The web tests also use Bun and the Rust wasm32 target.
   then installs the experimental adapter in that scratch copy and runs
   the library resource tests, four integration targets with ignored cases,
   the dependent and the full package. Inspect integration.json and the
-  logs under web_resources. When scheduling the same commands separately,
+  logs under web_resources. The last step preserves panic excerpts in
+  oracle/failures.txt. When scheduling the same commands separately,
   use `./check.sh record` after all suites finish to collect the existing
   integration and audit receipts into evidence.json. The overlay is partial even on a green run.
 * `./check.sh audit` runs kmutate serially, sampling one seed per source.
@@ -73,7 +74,7 @@ conversion. The plan retains caches and borrowed arrays. No consumer
 should treat these staged calls as a full page builder. See research.md
 for evidence boundaries and coverage.csv for the two partial files.
 
-Scaffolding currently comprises 749 lines of Rust, JS and Python oracle
-and driver code, 819 adapter lines and 290 K test lines. This excludes
+Scaffolding currently comprises 785 lines of Rust, JS and Python oracle
+and driver code, 823 adapter lines and 290 K test lines. This excludes
 vectors, generated replay and bindings, the shell launcher and vendor
 files. None of that code contributes coverage.

@@ -16,3 +16,33 @@ adapter entry is oracle/adapter.install(lower) where lower is the
 disposable contract/lower/src directory. It expects the cl_ffi crate.
 It replaces rows_of, word, holds, control_rows, knob, reads and reach.
 The optional ANATOMY_TRACE file counts successful rows_of calls.
+
+The isolated literal checker now joins design/theme and design/roles
+with the parent vendor/kernel/style/words and the schema types, ROM,
+common and build/rows fragments. Stage each once for the combined
+build. The standalone design script's path via assets/vendor is absent
+at 549c1a092f. The parent vendor path works for the anatomy join.
+The live theme and measure names still have to share a generation with
+the expression leaves being checked.
+
+### Shared consumers after 3dfd1fda9d
+
+For library.rs the three theme leaf walks now use cl_anatomy_leaves
+with shared/occurrences and shared/expansion. Each synchronous visit
+indexes an immutable Expr with its span. The expansion index addresses
+an operand by its parent and ordinal within that expression. This
+keeps equal spans distinct. It cannot recover an expanded expression's
+authored ancestor outside this call. Please supply a checked File
+visitor with (generation, component, original node, parent visit, scope,
+reference kind, target, type, span) per operand, and an ordered
+attribute stream for view, class and fill nodes. The library checks
+also need the theme measure and binding replies, authored design and
+icon names, shorthand split values and the lexical ID to label map.
+
+For anatomy.rs cl_anatomy_reads now resolves incoming scoped bindings
+in K and accepts the prior output separately. Its new arguments after
+inside are prior, edit slots and edit names. The syntax conversion still
+uses scoped_operands. The live job must relate each incoming scope and
+each control mark to the same pre-expansion component, and supply the
+ordered diagnostic and delayed button sinks. A node ordinal preserves
+the original span only for the lifetime of the borrowed expression.

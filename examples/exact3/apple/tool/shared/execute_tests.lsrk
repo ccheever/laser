@@ -1,0 +1,55 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "execute.lsrk" import AtRecipeExecution, at_recipe_execute_begin, at_recipe_execute_find, at_recipe_execute_complete, at_recipe_execute_take
+
+@export_abi
+pub fn test_at_execute_worker() -> bool:
+	facets fuel
+	var tasks: Arena[AtRecipeExecution]=arena_new(0)
+	var job=at_recipe_execute_begin(generation: 7, sequence: 8, worker: 4294967294, entry: 4294967294, jobs: 1, parallel: true)
+	let sent=job.request
+	if sent.handle!=4294967294 or sent.argument!=4294967294 or sent.offset!=0 or sent.count!=1: return false
+	if sent.generation!=7 or sent.sequence!=8 or sent.op!=19 or sent.flags!=1: return false
+	if job.status!=0 or job.payload!=4294967295 or at_recipe_execute_take(edit task: job)!=4294967295: return false
+	if not tasks.push(at_recipe_execute_begin(generation: 5, sequence: 6, worker: 0, entry: 7, jobs: 8, parallel: true)): return false
+	if not tasks.push(job): return false
+	if at_recipe_execute_find(tasks:, worker: 4294967294)!=1 or at_recipe_execute_find(tasks:, worker: 1)!=4294967295: return false
+	var done=AtCompletion(generation: 6, sequence: 8, op: 19, handle: 4294967294, result: 0, error: 0, data: 4294967294, count: 0)
+	if at_recipe_execute_complete(edit task: job, done:): return false
+	done.generation=7
+	done.sequence=9
+	if at_recipe_execute_complete(edit task: job, done:): return false
+	done.sequence=8
+	done.op=20
+	if at_recipe_execute_complete(edit task: job, done:): return false
+	done.op=19
+	done.handle=1
+	if at_recipe_execute_complete(edit task: job, done:): return false
+	done.handle=4294967294
+	done.data=4294967295
+	if at_recipe_execute_complete(edit task: job, done:): return false
+	done.data=4294967294
+	if not at_recipe_execute_complete(edit task: job, done:): return false
+	if job.request.op!=0 or job.status!=1 or job.payload!=4294967294: return false
+	if at_recipe_execute_complete(edit task: job, done:): return false
+	tasks[1]=job
+	if at_recipe_execute_find(tasks:, worker: 4294967294)!=4294967295: return false
+	if at_recipe_execute_take(edit task: job)!=4294967294: return false
+	return at_recipe_execute_take(edit task: job)==4294967295
+
+@export_abi
+pub fn test_at_execute_failure_policy() -> bool:
+	let invalid=at_recipe_execute_begin(generation: 3, sequence: 2, worker: 0, entry: 1, jobs: 0, parallel: false)
+	if invalid.status!=4 or invalid.request.op!=0: return false
+	var serial=at_recipe_execute_begin(generation: 3, sequence: 2, worker: 0, entry: 1, jobs: 4294967298, parallel: false)
+	if serial.request.count!=4294967298 or serial.request.flags!=0: return false
+	var success=serial
+	var worker=at_recipe_execute_begin(generation: 3, sequence: 2, worker: 0, entry: 1, jobs: 2, parallel: true)
+	var done=AtCompletion(generation: 3, sequence: 2, op: 19, handle: 1, result: -1, error: 1, data: 0, count: 0)
+	if not at_recipe_execute_complete(edit task: serial, done:): return false
+	if serial.status!=2 or at_recipe_execute_take(edit task: serial)!=0: return false
+	if not at_recipe_execute_complete(edit task: worker, done:): return false
+	if worker.status!=3 or at_recipe_execute_take(edit task: worker)!=0: return false
+	done.error=0
+	done.result=0
+	if not at_recipe_execute_complete(edit task: success, done:): return false
+	return success.status==1 and success.payload==0

@@ -100,6 +100,11 @@ fn axis(first: i64, gap: i32, basis: i32) {
         )
     );
     let repeat = RepeatPlan::default();
+    // No auto-fit coverage on this axis. The adapter borrows a placement.
+    #[cfg(adapter)]
+    let coverage = &crate::lend::Placement(None);
+    #[cfg(not(adapter))]
+    let coverage = None;
     let mut steps = 0;
     loop {
         steps += 1;
@@ -111,7 +116,7 @@ fn axis(first: i64, gap: i32, basis: i32) {
                 0,
                 1,
                 &repeat,
-                None,
+                coverage,
                 #[cfg(debug_assertions)]
                 &mut Budget::new(1)
             )
