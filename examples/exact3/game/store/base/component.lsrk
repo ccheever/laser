@@ -34,6 +34,15 @@ pub fn gs_entity_shape() -> u64:
 pub fn gs_listed_slot(bases: Slice[u64], list: u64, index: u32) -> u64:
 	return gs_listed_lookup(bases:, list:, index:)
 
+// Direct listed_slot callers follow the game profile. Validate the base
+// before adding so a missing list or malformed pair cannot wrap into a slot.
+@export_abi
+pub fn gs_listed_slot_mode(bases: Slice[u64], list: u64, index: u32, wrapping: bool) -> u64:
+	if not wrapping: return gs_listed_lookup(bases:, list:, index:)
+	let base=gs_listed_lookup(bases:, list:, index: 0)
+	if base>4294967295: return base
+	return (base+as_u64(index))&4294967295
+
 // A derived entity hash feeds two u32 writes in declaration order. Keep
 // these words separate at the host boundary for arbitrary Hasher types.
 @export_abi

@@ -1,0 +1,40 @@
+// Canonical ids are the first matching carried ordinal. A dynamic
+// id and an unrelated literal both leave the last matched id in
+// place. With no match on a dialog, either one triggers fallback.
+fn cp_session_modal_id(names: Slice[u8], ends: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>names.len: return CP_DATA_NONE
+		if stop-start==text.len and names.eq_at(start,text): return i
+		start=stop
+	return CP_DATA_NONE
+
+// 4 requests the literal provider. Other replies use the data
+// group's node event format, with the matched id in the high word.
+pub fn cp_session_modal_step(prop: bool, id: u32, ready, present: bool, text, names: Slice[u8], ends: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if not prop or (id!=CP_LISTS_SEMANTIC_TAG and id!=44): return 0
+	if not ready: return 4
+	if id==CP_LISTS_SEMANTIC_TAG:
+		if present and text.len==6 and text.eq_at(0,b"dialog"): return 1
+		return 0
+	if present:
+		let key=cp_session_modal_id(names:, ends:, text:)
+		if key!=CP_DATA_NONE: return (as_u64(key)<<32)|2
+	return 3
+
+pub fn cp_session_restore_modals(events: Slice[u32], names: Slice[u8], ends: Slice[u32], edit ids: Slice[u32], edit keep: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if ends.len!=ids.len or ends.len!=keep.len: return 8
+	var first: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<first or stop>names.len: return 8
+		let text=names.tail(first).take(stop-first)
+		if base_validate(text)!=as_u64(text.len): return 8
+		ids[i]=cp_session_modal_id(names:, ends:, text:)
+		first=stop
+	if first!=names.len: return 8
+	return cp_data_modals(events:, carried: ids, edit keep:)

@@ -30,3 +30,36 @@ pub fn test_ci_archive_windows() -> bool:
 	if at_catalogue_flags(name: b"",images: false,offset: 32,prior: 63)!=63: return false
 	if at_catalogue_flags(name: b"",images: true,offset: 32,prior: 64)!=4294967295: return false
 	return at_catalogue_flags(name: b"rust-native",images: false,offset: 4294967296,prior: 1)==1
+
+pub fn test_ci_archive_wide_frame() -> bool:
+	facets fuel
+	var pkg: FixedArray[u8,389]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<389: pkg[i]=112
+	// rustc, --locked and -p occupy 30 bytes including their headers.
+	for i in 0..<3:
+		var size: u32=255+i
+		if i==2: size=389
+		let n=at_catalogue_archive(i: 50,simulator: false,triple: b"t",directory: b"d",package: pkg.as_slice().take(size),edit dst: dst.as_mut_slice())
+		if n<as_i64(size)+35 or dst[30]!=3: return false
+		if dst[31]!=as_u8(size%256) or dst[32]!=as_u8(size/256): return false
+		if dst[33]!=0 or dst[34]!=0: return false
+		if not dst.as_slice().eq_at(35,pkg.as_slice().take(size)): return false
+		if not dst.as_slice().eq_at(35+size,b"\x00\x09\x00\x00\x00--release"): return false
+	return true
+
+pub fn test_ci_archive_second_window() -> bool:
+	facets fuel
+	var name: Arena[u8]=arena_new(100007)
+	for i in 0..<100000:
+		if not name.push(120): return false
+	let suffix=b"-images"
+	for i in 0..<suffix.len:
+		if not name.push(suffix[i]): return false
+	let first=at_catalogue_flags(name: name.as_slice().take(65536),images: false,offset: 0,prior: 0)
+	if first!=0: return false
+	// A non-vector name ending in -images spans two loans.
+	if at_catalogue_flags(name: name.as_slice().tail(65536),images: false,offset: 65536,prior: first)!=0: return false
+	let img=at_catalogue_flags(name: name.as_slice().take(65536),images: true,offset: 0,prior: 0)
+	if img!=18 or at_catalogue_flags(name: b"x",images: true,offset: 65536,prior: img)!=18: return false
+	return at_catalogue_flags(name: b"x",images: false,offset: 65536,prior: 1)==1

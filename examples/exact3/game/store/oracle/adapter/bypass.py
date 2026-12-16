@@ -23,7 +23,8 @@ def instrument(work, game):
     lib.write_text(lib.read_text()+HOOK)
     entries = set()
     os.environ['SCHEMA_BINDINGS'] = str(work/'schema/abi/schema_owner.rs')
-    for key in ('SCHEMA_BINDINGS','STORE_BINDINGS','SLAB_BINDINGS','SLOT_BINDINGS','HOLD_BINDINGS','TIE_BINDINGS'):
+    os.environ['HISTORY_BINDINGS'] = str(work/'history/abi/history.rs')
+    for key in ('SCHEMA_BINDINGS','HISTORY_BINDINGS','STORE_BINDINGS','SLAB_BINDINGS','SLOT_BINDINGS','HOLD_BINDINGS','TIE_BINDINGS'):
         source = Path(os.environ[key])
         target = folder/source.name
         domain = 'schema' if key == 'SCHEMA_BINDINGS' else source.stem
@@ -74,8 +75,8 @@ def instrument(work, game):
                       r'(?P<body>.*?^ *(?:let (?:pair|st) = |status\()unsafe \{ [^\n]+;)', wrap, text, flags=re.S|re.M)
         declarations = re.findall(r'^ *pub fn (?:r#)?(gs_\w+)\(', text, re.M)
         assert all(domain+'.'+f in entries for f in declarations), (domain, declarations)
-        # The schema adapter includes this scratch binding by its fixed file name.
-        if key == 'SCHEMA_BINDINGS':
+        # Both owner adapters include the scratch bindings by fixed file name.
+        if key in ('SCHEMA_BINDINGS', 'HISTORY_BINDINGS'):
             target = source
         target.write_text(code)
         os.environ[key] = str(target)

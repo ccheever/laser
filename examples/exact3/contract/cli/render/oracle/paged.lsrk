@@ -1,0 +1,145 @@
+from "wide.lsrk" import cli_wide_quote, cli_wide_cap, cli_wide_diff
+
+fn cli_page_len(n, start, width: u32) -> u32:
+	if n-start<width: return n-start
+	return width
+
+fn cli_page_quote(text: Slice[u8], direct: bool, line, col, end_col: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 15]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	for step in 0..<4096:
+		let start=as_u32(state[1])
+		let n=cli_page_len(n: text.len, start:, width: 7)
+		let answer=cli_wide_quote(edit q: state.as_mut_slice(), text: text.tail(start).take(n), total: as_u64(text.len), direct:, line:, col:, end_col:, edit dst: dst.as_mut_slice())
+		if answer!=-1: return answer==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+	return false
+
+fn cli_page_diff(path, a, b, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 46]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	var words: FixedArray[u64, 5500]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var used: u32=0
+	for step in 0..<100000:
+		let x=as_u32(s[1])
+		let y=as_u32(s[2])
+		let z=as_u32(s[3])
+		for i in 0..<4:
+			r[i]=words[as_u32(s[4+i])]
+		let nx=cli_page_len(n: a.len, start: x, width: 7)
+		let ny=cli_page_len(n: b.len, start: y, width: 7)
+		let nz=cli_page_len(n: path.len, start: z, width: 7)
+		let n=cli_wide_diff(edit s: s.as_mut_slice(), r: r.as_slice(), a: a.tail(x).take(nx), b: b.tail(y).take(ny), path: path.tail(z).take(nz), na: as_u64(a.len), nb: as_u64(b.len), np: as_u64(path.len), edit dst: dst.as_mut_slice())
+		if n==-1: return used==expected.len
+		let count=as_u32(s[9])
+		for i in 0..<count:
+			words[as_u32(s[8])+i]=s[10+i]
+		let size=as_u32(n)
+		if size>expected.len-used: return false
+		for i in 0..<size:
+			if dst[i]!=expected[used+i]: return false
+		used+=size
+	return false
+
+fn cli_page_field(edit tags: Slice[u64], packed: Slice[u8], row, field, side: u32) -> u64:
+	let at=row*36
+	let file=packed.read_u32_le(at+8)
+	for i in 0..<3:
+		tags[side+i]=as_u64(packed.read_u32_le(at+16+(i*4)))
+	tags[side+3]=0
+	if file!=4294967295: tags[side+3]=1
+	var offset=at
+	if field==1: offset+=28
+	if field==2:
+		if file==4294967295: return 0
+		offset+=8
+	let start=packed.read_u32_le(offset)
+	let length=packed.read_u32_le(offset+4)-start
+	return (as_u64(start)<<32)|as_u64(length)
+
+fn cli_page_cap(buf, packed, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 11]=fixed_new()
+	var tags: FixedArray[u64, 8]=fixed_new()
+	var slots: FixedArray[u64, 40]=fixed_new()
+	var used: u32=0
+	let count=as_u64(packed.len/36)
+	for step in 0..<4096:
+		if q[0]==count: return used==expected.len
+		let a=cli_page_field(edit tags: tags.as_mut_slice(), packed:, row: as_u32(q[0]), field: as_u32(q[4]), side: 0)
+		let b=cli_page_field(edit tags: tags.as_mut_slice(), packed:, row: as_u32(q[1]), field: as_u32(q[4]), side: 4)
+		let x=as_u32(q[2])
+		let y=as_u32(q[3])
+		let slot=slots[as_u32(q[5])]
+		let nx=cli_page_len(n: as_u32(a), start: x, width: 25)
+		let ny=cli_page_len(n: as_u32(b), start: y, width: 25)
+		let result=cli_wide_cap(edit q: q.as_mut_slice(), count:, slot:, tags: tags.as_slice(), a: buf.tail(as_u32(a>>32)+x).take(nx), b: buf.tail(as_u32(b>>32)+y).take(ny), na: as_u64(as_u32(a)), nb: as_u64(as_u32(b)))
+		if result==1:
+			if used==expected.len or expected.read_u32_le(used)!=as_u32(q[10]): return false
+			used+=4
+			slots[as_u32(q[5])]=q[10]+1
+	return false
+
+// Synthetic prefix lengths cross the real ABI boundary without a 4 GiB allocation.
+pub fn test_cli_page_quote_offset() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 15]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	q[0]=1
+	q[1]=4294967295
+	q[2]=2
+	q[3]=4294967295
+	let n=cli_wide_quote(edit q: q.as_mut_slice(), text: b"ab", total: 4294967297, direct: false, line: 2, col: 2, end_col: 3, edit dst: dst.as_mut_slice())
+	if n!=-1 or q[1]!=4294967295: return false
+	let got=cli_wide_quote(edit q: q.as_mut_slice(), text: b"ab", total: 4294967297, direct: false, line: 2, col: 2, end_col: 3, edit dst: dst.as_mut_slice())
+	let expected=b"\n 2 | ab\n   |  ^"
+	return got==as_i64(expected.len) and q[1]==4294967297 and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_page_diff_offset() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 46]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	s[0]=23
+	s[14]=1
+	s[15]=1431655765
+	let n=cli_wide_diff(edit s: s.as_mut_slice(), r: r.as_slice(), a: b"", b: b"", path: b"", na: 1, nb: 1431655765, np: 0, edit dst: dst.as_mut_slice())
+	if n!=0 or s[8]!=4294967298 or s[9]!=4: return false
+	s[0]=29
+	s[14]=0
+	s[15]=4294967297
+	let size=cli_wide_diff(edit s: s.as_mut_slice(), r: r.as_slice(), a: b"", b: b"", path: b"", na: 0, nb: 4294967297, np: 0, edit dst: dst.as_mut_slice())
+	let expected=b"@@ -0,0 +1,4294967297 @@\n"
+	return size==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_page_cap_offset() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 11]=fixed_new()
+	var tags: FixedArray[u64, 8]=fixed_new()
+	q[2]=4294967295
+	q[3]=4294967295
+	q[4]=1
+	q[6]=3
+	let n=cli_wide_cap(edit q: q.as_mut_slice(), count: 2, slot: 1, tags: tags.as_slice(), a: b"xy", b: b"xy", na: 4294967297, nb: 4294967297)
+	return n==0 and q[2]==4294967297 and q[3]==4294967297
+
+pub fn test_cli_page_invalid_prefix() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 15]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let bad=cli_wide_quote(edit q: q.as_mut_slice(), text: b"\xffabc", total: 9, direct: false, line: 1, col: 1, end_col: 2, edit dst: dst.as_mut_slice())
+	return bad==0
+
+pub fn test_cli_page_component_boundary() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 11]=fixed_new()
+	var tags: FixedArray[u64, 8]=fixed_new()
+	q[6]=3
+	q[4]=2
+	q[2]=1
+	q[3]=1
+	q[9]=1
+	let n=cli_wide_cap(edit q: q.as_mut_slice(), count: 3, slot: 1, tags: tags.as_slice(), a: b"", b: b"/", na: 1, nb: 2)
+	return n==0 and q[9]==0 and q[6]==3

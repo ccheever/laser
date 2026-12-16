@@ -8,10 +8,108 @@ Rust work.
 
 | Highest rung | Paths | Rust lines | Scope |
 |---|---:|---:|---|
-| 3 | 4 | 1,963 | Collection and origin partial, Work and row-kind tests replayed |
+| 3 | 7 | 3,580 | Two partial source files (1,693 lines) and five replayed test files or modules (1,887 lines) |
 | 2 | 0 | 0 | |
 | 1 | 0 | 0 | |
-| 0 | 3 | 1,617 | Other integration suites awaiting full replay |
+| 0 | 0 | 0 | |
+
+## Audit follow-up and integration at 31a620780c
+
+No production file is complete. All seven paths have unique rows.
+[The audit response](AUDIT-RESPONSE.md) gives the reproductions for
+G1–G3 and the additional observations. [Research notes](research.md)
+explain the depth regression and the separate 28-case comparison.
+
+* 0e2fd74be0 added the offset and signed-zero controls. Both M11
+  and M5 survived prior focused tests and now fail. M8 is equivalent
+  on interned types and fails the new malformed raw loan.
+* 172c84f0d4 replaced recursive projection after a stack overflow
+  at 4,096 negations and routed all margin verdicts through K.
+* 6d4d85a4f4 refreshed nine older samples and the changed assembler.
+  Of 400 new faults, the fast stage refused 394, five were equivalent
+  and one timed out. The timeout remains recorded. A separate empty
+  search now rejects it. The other 338 rows match the previous commit
+  at integration byte for byte. Across 738 rows there were 710 initial
+  refusals, nine later refusals, 18 equivalent changes and one timeout.
+  Six independent changes to the recorded inputs each failed pin
+  verification. All 19 files now have compiler 3214567e pins.
+* 2c8ebb7751 added the hosted syntax and type operations. All 51 cases
+  in the four original suites now exercise K. Of these, 40 reach the
+  lowerer and 11 return upstream. The formerly missing cases include
+  an action loop, recursive write, two formatter calls, refresh and
+  second read. All five tests in origin/work.rs also ran through the
+  alternate helpers, alongside three account work cases.
+* d742b964ca supplies the updated parent build hook and two remaining
+  dependency probes. 2ea49e2416 records coverage and clean evidence.
+
+### Clean verification
+
+I ran the default `./check.sh` from a fresh export of 2c8ebb7751
+with the lead and base 007, using offline locked Cargo, two workers
+and the pinned Exact3 tree. This run completed on Linux x86-64.
+The check used the compiler cache and cached reference dependencies.
+A Rust-free build produced byte-identical K source and native archive.
+The hosted services also built without Rust and matched the source
+used in the integrated run. The 73 copied upstream files matched their
+published counterparts byte for byte.
+
+| Check | Result |
+|---|---|
+| Reference harvest | 51 cases, 169 calls, 139 distinct inputs, 408 matching vectors |
+| Generated comparisons | 17,000,000 group cases and 6,000,033 theme and margin cases, zero mismatches |
+| K replay | 464/464 each on optimized native, ASan/UBSan, Pilot and wasm32 |
+| Faults in the default check | 82 named and 10 supplemental faults rejected |
+| Binding skips | 103 hosted and 6 additional style skips rejected |
+| contract-lower | 205 original and 16 additional passed, 3 ignored, 8,650 traced stage events |
+| exact-engine-origin | 177 passed including the doctest, 2 ignored, 2,145 traced stage events |
+| npm run check | 22/22, issue format passed, 337 LLP documents, 2,475 references |
+
+| Lean build | Approved | Active checks |
+|---|---:|---:|
+| Entry verification | 1,538 | 868 |
+| 30-module native library | 6,997 | 3,378 |
+| wasm32 replay | 9,105 | 3,591 |
+| Hosted upstream services | 2,966 | 3,548 |
+| Combined 636-file parent with the helper | 38,730 | 22,772 |
+
+The builds overlap. [Main evidence](evidence.json),
+[theme evidence](oracle/theme-evidence.json), [hosted services](oracle/providers.json)
+and [case traces](oracle/reach.tsv) record the runs. The latest draft
+insertion measurement was 8,856,544 ns at 64,000 rows. The paired
+timing and memory baseline below covers only the port diagnostic.
+
+### Failures and handoff
+
+The old parent helper produced LSR0202 and LSR0203 on ks_scale_column
+and ks_scale_evaluate. The params group supplies both. The new helper
+checks the definitions and excludes duplicate imports. The lead still
+needs to apply the [parent hook](NOTES.md) before import_records.
+Only the combined library build has been verified with this hook.
+
+Initially the exclusive-arms test passed when cs_p_statement_close
+was skipped. The new statement_boundary witness fails that skip on
+a missing newline. A standalone trace invocation without BUILD raised
+IndexError. Repeating it with the build directory succeeded. A separate
+height experiment initially gave rustc E0463 for contract_lower because
+only rlib directories were passed. Including the macro directories
+allowed the 28 additional comparisons to run. The old recursive syntax
+bridge aborted with a stack overflow. Its replacement passed the deep
+regression and every hosted case.
+
+Two requested producers still give LSR0102 in `python3 -B repro/probe.py`.
+Both are port dependencies. The account and paged writers are present.
+
+* **collection.rs** needs ks_style_theme_bind for active dynamic mode
+  values and callbacks. Rust supplies syntax projections, scope and
+  composite inference, folding, class partition and pairing, mixed
+  and relative codecs and remaining diagnostics.
+* **origin.rs** needs cl_lower_body to own the typed Plan generation
+  from checked expressions through admission. Rust supplies general
+  expression assembly, type state, account finalization, publication
+  and remaining diagnostics.
+
+The earlier results below are historical. The current counts and open
+dependencies are the ones above.
 
 ## Plan admission and kernel style at aa4e82d684
 

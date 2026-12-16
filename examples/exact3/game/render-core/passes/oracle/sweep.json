@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "unit": "532112da405b3a5407fe9ba58ea6b665f2fe7325645364633be1e2bf69e45c35",
+  "hashes": {
+    "passes/batch.lsrk": "0b57fcd263c1d08c72a8b7030106e19fc6ed40b605acdf93ae8f166f116991d8",
+    "passes/lit.lsrk": "f61461bf6e28b196517906566bcbde73b981cc7ef846f376ba398de2fef1d1fc",
+    "passes/pixel.lsrk": "e6a117e9dbe113b1e72d24cecf62e18429fcffdb4859258d3426c922ed64fe9c",
+    "passes/post.lsrk": "fd187f2990e2cfd20c39cb3115e79df5e573127b836dbcb3f9cd1ae1b8e32938",
+    "passes/phases.lsrk": "35e23c47818d5c5caa62cd6138d552962687a518fd88bb1bd82d2312ab251bc1",
+    "passes/sources.order": "4a3195e0451a093e64318d469c0dd02a4f666b758e35a429a09d50a06007fce2",
+    "passes/oracle/replay.lsrk": "2c691afe495ed4f30404bc5e00ee116e4bb5f238fab00044d7e90d2d8827286a",
+    "passes/oracle/vectors.txt": "954d031d1ef26d31af32dd7fa524d6a21f74e1f02d979a1de842ceaf108a55f6",
+    "passes/oracle/sweep.py": "bd937e992796cc6a8065ff5cb697f015085c2983d0d885f08ee052c9db355036",
+    "oracle/group.py": "0fb1fa4c7e1ec967ca79b4c3365b30b63bb535c53cb13bbff8d330c688497596",
+    "oracle/mutate.py": "5bd61bedd9177e1f95acb5d660bad73719bb06497648222f2b014fa54a7473c0",
+    "oracle/schedule/wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "passes/mutation-survivors.tsv": "b00757f8d2cdacd6ada878cd2aabd708f17569a71d418a8bbd7902cb0e2133d7",
+    "passes/oracle/kmutate.tsv": "7e394e30720396052c4937237e407c06cae83aaa6edc53e18ccae603283666b8"
+  }
+}

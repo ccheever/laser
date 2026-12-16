@@ -41,3 +41,8 @@
 "wide/mw.lsrk"	"1522"	"5"	"h==0"	"false"	"As in mx_embed, a host at zero starts with a directory value above ASCII and matches no provider."
 "wide/mw.lsrk"	"2486"	"14"	"<"	"<="	"A third link pass cannot call found. Its only two branches require priority 1 or 2. The face lookup is read-only, and prefix atoms are handled by the separate block pass."
 "block.lsrk"	"221"	"62"	"<"	"<="	"When nxt equals MD_END, md_line returns nxt. The empty interval has no dash or pipe so md_alignment returns false without reading a byte. The other comparison on the same line has a regression at column 52."
+"paged/program.lsrk"	"36"	"18"	"33"	"32"	"PG_GE is a declaration only. The encoder emits opcode 33 directly into PG_CODE. pg_compare handles it in the final return after testing the five other opcodes."
+"paged/runtime.lsrk"	"148"	"9"	">="	">"	"At hint 8192 the uncapped result 4096 + 8192 equals the capped result 12288."
+"paged/runtime.lsrk"	"181"	"11"	"<"	"<="	"At equality assigning minimum preserves the existing size."
+"paged/runtime.lsrk"	"183"	"26"	"<="	"<"	"At arg equal to limit the computed size is larger than limit (at least 8192 + 64 times limit). Both paths choose paging and overwrite size with the same page width."
+"paged/runtime.lsrk"	"183"	"43"	"<="	"<"	"At kinds equal to limit the computed size is larger than limit (at least 8192 + 64 times limit). Both paths choose paging and overwrite size with the same page width."

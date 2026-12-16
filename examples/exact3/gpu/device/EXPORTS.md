@@ -51,14 +51,18 @@ that is still being written. Codes:
 | `gd_handles_commit(edit t, edit rows) -> bool` | The device accepted the frame: its staged changes become permanent. |
 | `gd_handles_cancel(edit t, edit rows) -> bool` | The frame was refused or abandoned: the table returns to its state before the frame. |
 | `gd_handles_reset(edit t, edit rows, generation, first) -> bool` | Device lifetime ended (DeviceLost or a new adapter). Every old handle becomes stale (38) and every index is free again. |
-| `gd_handles_grow(edit t, rows, edit into) -> bool` | Moves every row into larger rows. |
+| `gd_handles_grow(edit t, rows, edit into) -> bool` | Moves every row into larger rows, during a frame or between frames. Rows committed before the open frame move first, so cancelling the frame afterwards leaves every committed handle findable (fixed after the third audit's B1). |
 | `gd_handle_same(a, b)`, `gd_handle_order(a, b) -> u32` | Equality, and Rust's derived order (index, then generation). The order returns 0 for less, 1 for equal, 2 for greater, and requires one kind. The probe compares both with Rust on 100,000 pairs. |
-| `gd_handle_text(edit dst, code, h, generation, later) -> u32` | Writes Rust's reason text for a code. Set `later` when a later command in the same frame creates this kind and index; Rust then reports "use before creation". |
+| `gd_handle_text(edit dst, code, h, generation, later) -> u32` | Writes Rust's reason text for a code. Set `later` when a later command in the same frame creates this kind and index; Rust then reports "use before creation". A shorter `dst` gets the bytes that fit and nothing past its end; the whole length is still returned. |
 | `gd_handle_put_wire(edit dst, pos, h) -> u32` | Writes the 8 wire bytes and returns the end, or 0 when they do not fit. |
 
 The probe drives this table and Rust's `validate` with the same random
 creations, destructions, uses, replacements, commits, cancels and device
-resets. Both give the same verdict and the same reason text at every step.
+resets, growing the rows inside open frames. Both give the same verdict
+and the same reason text at every step. It also runs 20,001 sessions of
+the shape that found B1: rows start at 2 and grow to 2n+1 on 112, 1 to 6
+committed creations, 1 to 8 staged ones, a cancel, then a use of every
+index 0 to 63, each answered as Rust's validator answers.
 
 ## ShaderKey (`shared/shader_key.lsrk`)
 

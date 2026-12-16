@@ -1,0 +1,16 @@
+from "registered.lsrk" import RcRegistrationState, rc_registration_has
+from "slots.lsrk" import RcSlotTable
+
+// The only order observers are plain and spatial. The pose rule itself
+// remains an open producer callback. Bit 2 selects the Y-only rule.
+pub record RcOrderMode:
+	spatial: u8
+
+@export_abi
+pub fn rc_order_route(slots: RcSlotTable, header: RcRegistrationState, index: u32, observer: RcOrderMode) -> u32:
+	if header.renderer!=slots.renderer or index!=header.owner: return 0
+	if as_u64(index)>=slots.slots or observer.spatial>1: return 0
+	var route: u32=1
+	if observer.spatial==1: route=2
+	if rc_registration_has(row: header,field: 4): route=route|4
+	return route

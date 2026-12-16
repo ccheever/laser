@@ -11,6 +11,24 @@ unchanged. The motion provider selects intact declarations
 from the vendored animation, transition, property and easing
 files.
 
+At 2eb275736a storage/coverage.csv contains only the header. The lead
+generator exits at oracle/groups.py:25 with AssertionError: storage.
+Populate that ledger or point the storage ledger check at the root
+ledger. Wire uses the same group manifests and production assembly
+with the lead's shared/vendor.py module export in scratch. The new
+join uses the environment overlay with writers.join_cell_tree.
+
+ks_wire_parse_color validates a spelling and returns a KsThemeColor.
+It does not intern the spelling or return a live registry lease.
+For full K ownership please expose acquisition by validated spelling
+and the corresponding release against the platform, profile and wide
+snapshots. KsPlatformColor.text and the other resource IDs also need
+a shared lookup to lend their backing bytes by ID. The codec bridge
+still calls the component owners for those live operations.
+KsReader.pos and KsWriter.pos are u32. Keep the absolute u64 when
+advancing between windows. An escaped Rust slice and a const fn
+cannot be forwarded through the generated non-const FFI binding.
+
 ## Cursor and output
 
 The absolute byte cursor can exceed 4 GiB. ks_wire_take takes
@@ -61,9 +79,23 @@ and 2 for a single timing function. Errors 13 through 18 mean
 bad animation, too many transitions, unknown transition
 property, unknown easing, unknown step position and too many
 linear stops. The second word carries any byte in the error.
-An accepted sequence has passed structural checks only. The
-integrated reader checks the exact end offset after projecting
-typed values. The evaluator still validates them in Rust.
+An accepted sequence has passed structural checks only. Word d[6] holds the required lane count. Use ks_wire_read_motion
+for decoding. Status 19 resets the consumed byte count to zero and
+returns the required lane count in d[2]. Retry with at least this
+many lanes. Discard unpublished rows on any error. Status 20 or
+21 carries the exact motion provider error in d[1]. The complete
+structural input stays consumed on semantic failure.
+
+Lane zero is the count. Each entry has eleven lanes for key or
+name offset, name length, duration, delay, iterations, direction,
+fill, paused, frame count, value lane count and curve lane count.
+The name borrows the original input. Five lanes per frame and six
+per value use the motion provider layout. Each curve starts with
+eight lanes plus two lanes per linear stop. Offsets into each
+column are local to the entry. Standalone timing payloads carry
+binary32 words as exact integer-valued doubles to preserve NaNs.
+ks_wire_write_motion measures the complete byte count, or returns
+zero for an invalid layout. Publish the result only when it fits.
 
 ## Row text
 
@@ -75,3 +107,33 @@ names for viewport and segment units and the region prefix.
 Provide an already rendered CSS string for comparison trees
 and other borrowed text. The returned count includes quotes
 and escapes. Retry with the full reported size on short output.
+
+The typed entry ks_row_json_row_json accepts the RowValue ordinal,
+subtype, kind, three words and a presence flag with borrowed text.
+Use the Dimension ordinal for subtype, including 9 for Compare.
+Color IDs refer to a retained snapshot. The calc owner holds each
+validated tree through ks_calc_hold, which calls ks_comparison_insert
+and ks_comparison_find. Its view supplies ks_calc_write and
+ks_comparison_css while the owner remains live. A detached expression
+retains the original text. The wire group never interns a second tree.
+
+For a transition or animation writer using projected raw binary32
+lanes, set bit 8 of the mode. Modes 0 and 1 also accept the provider's
+numeric f64 layout from a successful read. For a row string, set bit
+8 of the row if earlier bytes were sent and bit 9 if more follow.
+Split only at UTF-8 boundaries. Only borrowed spellings take this form.
+One motion call requires the bounded list, output and concatenated
+name bytes to fit in K slices. The pinned read limits are far smaller
+than that. No multi-gigabyte malformed model was constructed.
+
+
+## Shared interface use
+
+| Source | Imported owner and handoff |
+|---|---|
+| codec.rs | KsReader and KsWriter bound each field. Line height uses KsLineHeight. The segment branch uses ks_env_hooks and ks_env_hook_decode. ks_wire_patch_reserved_bits runs on the four committed words, including the checked all-zero reserved set at the pin. |
+| codec.rs | ks_grid_check_decode selects the text span for tracks and placement. ks_grid_check_encode writes that span atomically. KsGridTracks and KsGridPlacement carry the owner's parse status. ks_wire_grid_accept distinguishes public validation from the style read. |
+| codec.rs | ks_dimension_set and ks_dimension_read translate a valid field to the shared discriminant and active kind or edge. The local slot 1 of a Compare projection borrows the canonical tree. ks_comparison_insert and ks_calc_expression_lookup publish the view after the owner's validation. |
+| codec.rs | ks_wire_parse_color checks the requested registry. ks_color_set and ks_color_get handle packed projections. ks_color_wire_text receives the resource window, including KsPlatformColor.text. Missing resources are emitted as the fixed transparent fallback. |
+| row_json.rs | The K input is a one-row window over KsStoredProperty. ks_style_props_row_projection returns the KsRowValue with payload and bits. A global StyleId still controls maximum-size Auto. ks_color_reference_css renders Moving. Grid tracks and placements use the literal grid placeholder. |
+| animation.rs | The staged list borrows current-entry frames, values and curves. KsReader advances after a complete entry. ks_wire_motion_validation selects the first semantic error. KsWriter.needed measures every append. Its committed length is published only on success. |

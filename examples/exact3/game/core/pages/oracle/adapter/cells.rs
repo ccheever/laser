@@ -89,3 +89,82 @@ impl<T: Copy + 'static> Column<T> {
         (old.tag != 0).then(|| *field(old.tag, &old))
     }
 }
+
+pub(crate) fn tag<T: 'static>() -> u32 {
+    let id = TypeId::of::<T>();
+    if id == TypeId::of::<u32>() {
+        1
+    } else if id == TypeId::of::<i32>() {
+        2
+    } else if id == TypeId::of::<f32>() {
+        3
+    } else {
+        4
+    }
+}
+
+pub(crate) fn unpack<T: Copy + 'static>(cell: GcPagesCell, opaque: impl FnOnce(u32) -> T) -> T {
+    assert_eq!(cell.tag, tag::<T>());
+    if cell.tag == 4 {
+        opaque(cell.word)
+    } else {
+        *field(cell.tag, &cell)
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Bound {
+    pub words: Vec<u64>,
+    pub rows: Vec<GcBoundRow>,
+}
+impl Bound {
+    pub fn grow(&mut self, width: u32) {
+        let n = gc_pages_capacity(self.words.len().try_into().unwrap(), 8).unwrap();
+        let capacity = gc_pages_extent(n, width).unwrap();
+        assert_ne!(capacity, 0);
+        let prior = self.rows.len().try_into().unwrap();
+        self.words.resize(n as usize, 0);
+        self.rows.resize(capacity as usize, GcBoundRow::default());
+        assert!(gc_bound_reserve(&mut self.rows, &self.words, width, prior).unwrap());
+    }
+}
+
+// The public API lends &K and &V beyond the FFI call. A sibling root
+// may grow the shared buffer while that borrow lives. Materialize only
+// requested references, clear them on edit and never clone the cache.
+use std::cell::OnceCell;
+type Chunk<T> = OnceCell<Box<[OnceCell<T>; 256]>>;
+type Branch<T> = OnceCell<Box<[T; 256]>>;
+pub(crate) struct Views<T>(Branch<Branch<Branch<Chunk<T>>>>);
+impl<T> Default for Views<T> {
+    fn default() -> Self {
+        Self(OnceCell::new())
+    }
+}
+impl<T> Views<T> {
+    pub fn invalidate(&mut self, id: u32) {
+        let [a, b, c, d] = id.to_be_bytes().map(usize::from);
+        if let Some(page) = self
+            .0
+            .get_mut()
+            .and_then(|v| v[a].get_mut())
+            .and_then(|v| v[b].get_mut())
+            .and_then(|v| v[c].get_mut())
+        {
+            page[d].take();
+        }
+    }
+    pub fn view(&self, id: u32, value: T) -> &T {
+        fn empty<X: Default>() -> Box<[X; 256]> {
+            Vec::from_iter((0..256).map(|_| X::default()))
+                .into_boxed_slice()
+                .try_into()
+                .ok()
+                .unwrap()
+        }
+        let [a, b, c, d] = id.to_be_bytes().map(usize::from);
+        self.0.get_or_init(empty)[a].get_or_init(empty)[b].get_or_init(empty)[c].get_or_init(empty)
+            [d]
+            .get_or_init(|| value)
+    }
+}

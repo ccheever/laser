@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
-style.lsrk	76	1	r.bad or bytes>src.len-r.pos	true	refused	1	if r.bad or bytes>src.len-r.pos: return -2
-style.lsrk	137	1	==	!=	refused	1	if owner==0: ses_inspect_put(edit w:, edit dst:, s: b"  platform default")
-style.lsrk	143	1	!=	==	refused	1	while pending!=0:
-style.lsrk	165	1	==	!=	refused	1	else if value==0: ses_inspect_put(edit w:, edit dst:, s: b" = false; reads ")
-style.lsrk	169	1	i!=0	false	refused	1	if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
-style.lsrk	257	1	not pending.push(SesInspectVisit(index: i))	true	refused	1	if not pending.push(SesInspectVisit(index: i)): return -1
+style.lsrk	49	1	size<0	false	refused	2	if size<0: return size
+style.lsrk	49	1	size<0	true	refused	2	if size<0: return size
+style.lsrk	53	1	base_compare(a: name, b: b"when")==0	false	refused	2	if base_compare(a: name, b: b"when")==0:
+style.lsrk	55	1	and	or	refused	2	while bound<declaration.len and declaration[bound]!=58: bound+=1
+style.lsrk	76	1	or	and	refused	2	if r.bad or bytes>src.len-r.pos: return -2
+style.lsrk	112	1	r.bad	false	refused	2	if r.bad: return -2
+style.lsrk	113	1	tag==2	true	refused	2	if tag==2:
+style.lsrk	119	1	tag==0	true	refused	2	if tag==0:
+style.lsrk	138	1	owner==1	true	refused	2	else if owner==1: ses_inspect_put(edit w:, edit dst:, s: b"  CSS default")
+style.lsrk	138	1	==	!=	refused	2	else if owner==1: ses_inspect_put(edit w:, edit dst:, s: b"  CSS default")
+style.lsrk	146	1	!=	==	refused	2	if result!=0: return result
+style.lsrk	146	1	result!=0	false	refused	2	if result!=0: return result
+style.lsrk	158	1	==	!=	refused	3	if kind==0: ses_inspect_put(edit w:, edit dst:, s: b"  condition")
+style.lsrk	158	1	kind==0	false	refused	2	if kind==0: ses_inspect_put(edit w:, edit dst:, s: b"  condition")
+style.lsrk	164	1	value==1	false	refused	2	if value==1: ses_inspect_put(edit w:, edit dst:, s: b" = true; reads ")
+style.lsrk	166	1	false	true	refused	3	else: return false
+style.lsrk	181	1	winner>n	false	refused	2	if winner>n: return false
+style.lsrk	183	1	<	<=	refused	0	for i in 0..<n:
+style.lsrk	184	1	i+1==winner	false	refused	2	if i+1==winner:
+style.lsrk	190	1	size>src.len-r.pos	false	refused	2	if size>src.len-r.pos: return false
+style.lsrk	190	1	false	true	refused	2	if size>src.len-r.pos: return false
+style.lsrk	197	1	not ses_inspect_reason(src:, edit r:, edit w:, edit dst:)	false	refused	2	if not ses_inspect_reason(src:, edit r:, edit w:, edit dst:): return false
+style.lsrk	197	1	not	(removed)	refused	2	if not ses_inspect_reason(src:, edit r:, edit w:, edit dst:): return false
+style.lsrk	216	1	!=	==	refused	2	while rows!=0:
+style.lsrk	226	1	status!=0	false	refused	2	if status!=0: return status
+style.lsrk	226	1	!=	==	refused	2	if status!=0: return status
+style.lsrk	231	1	!=	==	refused	2	if r.bad or r.pos!=src.len: return -2
+style.lsrk	231	1	or	and	refused	2	if r.bad or r.pos!=src.len: return -2
+style.lsrk	250	1	tags.len==0	false	refused	2	if tags.len==0: return -2
+style.lsrk	254	1	tag>6	true	refused	2	if tag>6: return -2
+style.lsrk	254	1	tag>6	false	refused	2	if tag>6: return -2
+style.lsrk	256	1	==	!=	refused	2	if tag==2:
+style.lsrk	256	1	tag==2	false	refused	2	if tag==2:
+style.lsrk	266	1	selected	false	refused	2	if selected: return 1
+style.lsrk	290	1	plan.len==0	false	refused	2	if plan.len==0: return 0
+style.lsrk	299	1	or	and	refused	2	if c<64 or c>79: return -1
+style.lsrk	305	1	<	<=	refused	3	if dst.len<part.len: return -1
+style.lsrk	314	1	n<0	true	refused	2	if n<0: return n
+style.lsrk	322	1	<	<=	refused	2	while stop<declaration.len and declaration[stop]!=58: stop+=1
+style.lsrk	322	1	and	or	refused	2	while stop<declaration.len and declaration[stop]!=58: stop+=1

@@ -1,4 +1,7 @@
 file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
-codec.lsrk	40	39	0	1	1	0
-animation.lsrk	40	38	0	2	2	0
-row_json.lsrk	40	40	0	0	0	0
+codec.lsrk	40	38	0	2	2	0
+mod.lsrk	40	29	0	11	0	11
+row_json.lsrk	40	38	0	2	2	0
+motion_read.lsrk	40	38	0	2	0	2
+motion_write.lsrk	40	36	0	4	2	2
+model.lsrk	40	37	0	3	0	3

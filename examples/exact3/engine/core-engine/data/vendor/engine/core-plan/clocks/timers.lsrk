@@ -229,3 +229,23 @@ pub fn cp_clocks_invoke(edit frame: Slice[u64], begin, present: bool, old, nomin
 		frame[3]=frame[1]
 		frame[4]=frame[2]
 	return 0
+
+// ActionError belongs to the evaluator. Compose the public boot message
+// from its borrowed diagnostic. Query the required length before writing.
+@export_abi
+pub fn cp_clocks_boot_error(detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let title=b"timer boot: "
+	let n=as_u64(title.len)+as_u64(detail.len)
+	if n>as_u64(dst.len): return n
+	for i in 0..<title.len: dst[i]=title[i]
+	for i in 0..<detail.len: dst[title.len+i]=detail[i]
+	return n
+
+// Direct values arrive as an unsorted loan from the action provider.
+// A duplicate must select the first payload, just like the graph image.
+@export_abi
+pub fn cp_clocks_direct(id: u32, ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return ids.len

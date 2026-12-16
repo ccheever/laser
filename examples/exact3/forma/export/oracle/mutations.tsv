@@ -27,3 +27,77 @@ marks	omission	if lost!=0:	if lost==0:
 offers	agreement	if not forma_export_same_css(a: s.tail	if forma_export_same_css(a: s.tail
 offers	movement	if not joint and unchanged	if joint and unchanged
 offers	grouping	status=3	status=2
+pretty	object	if after_key:	if not after_key:
+pretty	sign	is_signed: tag==10	is_signed: tag!=10
+tree	root	b"$root"	b"$leaf"
+tree	split	if a[i]==46 or	if a[i]==45 or
+colour	lightness	if lab.x>1.0:	if lab.x<1.0:
+colour	alpha	if w.alpha<1.0:	if w.alpha>1.0:
+colour	render	if parsed.tag==2: return color_written(parsed)	if parsed.tag==2: return color_new(space: 0,c: color_unpack(0),alpha: 1.0)
+document	scheme_tag	value: b"dark"	value: b"light"
+document	resolution	b"#/sets/exact"	b"#/sets/wrong"
+document	under	p=forma_ex_string(edit dst:,pos: p,s: b"dark")	p=forma_ex_string(edit dst:,pos: p,s: b"edge")
+token	note_source	source=color_parse(text).tag==0	source=color_parse(text).tag!=0
+token	row_value	key: b"$value"	key: b"$none"
+token	complete	if count==total: return 0	if count!=total: return 0
+read	millis	x=x*1000.0	x=x*100.0
+read	dimension	t: b"rem"	t: b"em"
+read	family	var bare=s.len!=0	var bare=s.len==0
+read	control	(flags&8)!=0	(flags&8)==0
+read	bezier	b"cubic-bezier("	b"bezier("
+read	unsaid	t: key): return not forma_ex_kept	t: key): return forma_ex_kept
+read	style	if style!=0:	if style==0:
+read	spread	if text and q==3:	if text and q==2:
+read	current	if not current or not present	if current or not present
+reimport	explicit	ha!=0 and hb!=0	ha==0 and hb!=0
+reimport	unchanged	if not moved:	if moved:
+reimport	incomplete	if missing==cells.len:	if missing!=cells.len:
+reimport	pair_dark	if dark: rows	if not dark: rows
+blocks	line_start	if s[i]!=10: continue	if s[i]!=13: continue
+blocks	line_end	if last<starts.len:	if last==0:
+blocks	reason	if id.len!=0:	if id.len==0:
+directory	winners	if last or table[slot+2]==0:	if table[slot+2]==0:
+directory	impacts	if s[i+side]!=0:	if s[i+side]==0:
+directory	fallback	if tag==2:	if tag==1:
+written	sizes	if forma_edit_ascii(a:	if not forma_edit_ascii(a:
+written	weight	v: 400)	v: 300)
+written	leading	var leading: f64=1.2	var leading: f64=1.3
+written	font	b"system-ui"	b"sans"
+written	currentcolor	b"currentcolor"	b"currentcolour"
+written	neutral	b"#000000"	b"#000011"
+written	duration	unit: b"ms"	unit: b"us"
+edits	all_lines	var same=true	var same=false
+edits	target	if not moved: return 0	if moved: return 0
+edits	dark_shadow	if not text:	if text:
+edits	result	if unchanged: return 2	if not unchanged: return 2
+edits	canonical	b" = "	b" - "
+narrow	selector	if size==0: continue	if size==1: continue
+narrow	credit	1+forma_ex_count(s:,at: whens)	2+forma_ex_count(s:,at: whens)
+byte_colour	short_hex	if x<1.0:	if x>1.0:
+byte_colour	byte_case	dst[i]=forma_vlower(s[hex+8+i])	dst[i]=s[hex+8+i]
+proposals	partial	if old and value!=0:	if old and value==0:
+proposals	prop_light	work[4*i+3]=1	work[4*i+3]=0
+proposals	new_pin	v: work[5*n+m+i]	v: 0
+byte_colour	compact	css.len==9	css.len==8
+verify	late	if rounds>=3:	if rounds>3:
+verify	default_axis	if replace and first!=0:	if not replace and first!=0:
+verify	join_line	b" / "	b" - "
+settlement	reports	ids[p]=earlier+j	ids[p]=j
+settlement	failed	if not applied:	if applied:
+settlement	disposition	if literal and dial:	if literal and not dial:
+resolution	host_night	if night:	if not night:
+resolution	role_order	if fold: n=3	if fold: n=2
+resolution	extra	a context the export did not have	a context the export already had
+literal	literal_space	b"xyz-d50"	b"xyz-wrong"
+literal	literal_alpha	alpha*255.0	alpha*200.0
+dispatch	active_member	active[0]+1	active[0]+2
+dispatch	joint_reply	status==3	status==1
+dispatch	css_reply	if checked:	if not checked:
+workflow	readback	bits>=2	bits>2
+workflow	mode_lookup	var id: u32=1	var id: u32=2
+workflow	header_under	b"dark"	b"light"
+workflow	new_cell	base and equal	base or equal
+operands	shape	and forma_numeric_equal	or forma_numeric_equal
+reconcile	provided	provided.len==0	provided.len!=0
+reconcile	prior_place	reports+=1	reports+=2
+reconcile	not_json	b"not JSON: "	b"JSON: "

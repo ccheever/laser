@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_at_appearance_unknown_state() -> bool:
+	if at_appearance_reference(state: 3, slot: 0)!=0xffffffff: return false
+	return at_appearance_reference(state: 0, slot: 21)==0xffffffff
+
+@export_abi
+pub fn test_at_appearance_bad_report() -> bool:
+	facets fuel
+	if at_appearance_observe(mode: 0, seed: 1, comparisons: 0, failures: 1, failure: b"stage 0 alpha\xff"): return false
+	if at_appearance_observe(mode: 0, seed: 8, comparisons: 0, failures: 1, failure: b"stage 0 alpha"): return false
+	if at_appearance_observe(mode: 0, seed: 1, comparisons: 0, failures: 0, failure: b"stage 0 alpha"): return false
+	if at_appearance_observe(mode: 0, seed: 0, comparisons: 113, failures: 0, failure: b""): return false
+	return not at_appearance_observe(mode: 5, seed: 0, comparisons: 0, failures: 0, failure: b"")

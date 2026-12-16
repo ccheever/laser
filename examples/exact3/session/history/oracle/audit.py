@@ -18,11 +18,47 @@ def record_text(section):
     return ast.literal_eval(text[:-2])
 
 
-def audit():
-    data=json.loads(Path("evidence.json").read_text())
+def compare_suites(data):
+    a,b=data["stock"],data["rung3"]
+    for pkg in ("exact-session","exact-session-host-engine"):
+        stock,linked=a[pkg],b[pkg]
+        for key in ("passed","failed","ignored","cases_failed","assigned","exit"):
+            assert linked.get(key)==stock.get(key),(pkg,key)
+        assert stock["passed"] and bool(stock["exit"])==bool(stock["failed"])
+        assert len(stock["cases_failed"])==stock["failed"]
+        assert linked["matches_stock"] and linked["bindings"]
+    for key in ("exit","passed","cases"):
+        assert a["dialogs"][key]==b["dialogs"][key],key
+    for arm in (a,b):
+        dialogs=arm["dialogs"]
+        passed=all(arm[p]["exit"]==0 for p in ("exact-session","exact-session-host-engine"))
+        assert arm["ok"] is (passed and dialogs["exit"]==0 and dialogs["passed"]==2)
+        if dialogs["exit"]:
+            assert "error[E0433]: cannot find type `Interim`" in dialogs["output"]
+            control=arm["constructor_control"]
+            assert control["exit"] and all(error in control["output"] for error in
+                ("expected journal publication","expected a field publication"))
+        else:
+            assert dialogs["passed"]==2
+    assert record_text(a)==record_text(b)
+    expected={case for file,cases in a["exact-session"]["assigned"].items()
+              if not file.endswith("dialog_replay_tests.rs") for case in cases}
+    assert set(b["individual"])==expected
+
+
+def audit(data=None):
+    if data is None:
+        data=json.loads(Path("evidence.json").read_text())
+        assert data["parity"] is True
+    compare_suites(data)
+    from publication import CONTROLS
+    import sweeps
+    assert data["rung1"]["sweeps"]==sweeps.verify(data["compiler_pin"])
+    assert data["publication_controls"]==CONTROLS
     portable=data["rung2"]
     import generated
     generated.verify(portable["generated"],1_000_000)
+    assert set(portable["generated"]["wrong_answers"])=={"ses_history_report","ses_record"}
     print("Generated",portable["generated"])
     raw=Path("oracle/vectors.jsonl").read_bytes()
     assert sha256(raw).hexdigest()==portable["sha256"]
@@ -35,8 +71,6 @@ def audit():
     assert record_text(a)==record_text(b)
     if record_text(a):
         print("Identical first record in failing notes walks",len(record_text(a)),"characters")
-    for pkg in ["exact-session","exact-session-host-engine"]:
-        assert b[pkg]["matches_stock"] and b[pkg]["bindings"]
     import gates
     required=gates.required()
     assert required and set(b["bypass_rejected"])==required

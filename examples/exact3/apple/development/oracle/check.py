@@ -90,6 +90,9 @@ def build(s,tests):
     print(report['lean'],result)
 s,tests=source()
 if sample:
+    if len(sys.argv)>2:
+        from sweep import focus
+        tests=focus(sys.argv[2],tests)
     wasm(s+tests)
     sys.exit()
 report['rustc']=run('rustc','--version').strip()
@@ -174,6 +177,9 @@ def save():
     import csv
     pins=json.loads((root/'oracle/samples.json').read_text())
     assert set(pins)=={p.name for p in root.glob('*.lsrk')}
+    import sweep
+    shared=sweep.inputs()
+    report['mutation_inputs']=shared
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -186,11 +192,11 @@ def save():
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
         pin=pins[f.name]
-        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
-        extra=root/'oracle'/(f.stem+'_tests.lsrk')
-        if extra.exists(): inputs.append(extra)
-        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
-        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        assert pin['compiler']==env['K_PIN'], ('stale compiler', f)
+        hashes={**shared,str(table.relative_to(root)):hashlib.sha256(table.read_bytes()).hexdigest()}
+        assert pin['sha256']==hashes, ('stale mutation inputs', f)
+        assert pin['fingerprint']==sweep.fingerprint(env['K_PIN'], hashes),f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],fingerprint=pin['fingerprint'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -204,7 +210,11 @@ compile_rs(root/'oracle/index.rs','index_test','')
 report['index_comparisons']=int(run('./index_test'))
 assert report['index_comparisons']>=1_000_000
 probe('sha2')
-controls('dev_tickets dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+entries=sorted(name for f in root.glob('*.lsrk')
+               for name in re.findall(r'^@export_abi\npub fn (\w+)\(',f.read_text(),re.M))
+assert entries and len(entries)==len(set(entries))
+report['adapter_entries']=entries
+controls(entries,'sha2')
 integration.install(work)
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)

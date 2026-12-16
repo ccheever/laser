@@ -1,29 +1,281 @@
 file	line	class	was	became	result	seconds	source
-run.lsrk	52	1	req.op==7	true	refused	6	if req.op==7: dir=0
-run.lsrk	59	1	==	!=	refused	5	if mode==2: return 2
-run.lsrk	65	1	suite	true	refused	5	if suite: return mode+12
-run.lsrk	114	1	index-unmet<errors	false	refused	6	if index-unmet<errors: return 1
-layout.lsrk	5	1	!=	==	refused	10	if not pair and count!=1: return 2
-layout.lsrk	5	1	not pair and count!=1	true	refused	8	if not pair and count!=1: return 2
-layout.lsrk	10	1	comparison==1	false	refused	15	else if comparison==1:
-layout.lsrk	12	1	==	!=	refused	12	else if comparison==2:
-steps.lsrk	32	1	<=	<	refused	14	if tag>=9 and tag<=12: return 3
-steps.lsrk	43	1	==	!=	refused	14	if requests and (tag==SES_DRIVER_TAP or tag==SES_DRIVER_TYPE or tag==SES_DRIVER_BACK): return 11
-steps.lsrk	51	1	==	!=	refused	14	if tag==SES_DRIVER_TAP:
-steps.lsrk	69	1	tag==SES_DRIVER_BEFORE	true	refused	15	if tag==SES_DRIVER_BEFORE: return 0
-text.lsrk	17	1	not row.push(n)	false	refused	12	if not row.push(n): return 0xffffffff
-text.lsrk	17	1	not	(removed)	refused	11	if not row.push(n): return 0xffffffff
-text.lsrk	87	1	i!=0	true	refused	14	if i!=0: at=ses_driver_write(edit dst:,at:,s: sep)
-text.lsrk	132	1	<	<=	refused	1	for j in p..<finish:
-messages.lsrk	25	1	==	!=	refused	13	"if code==6: return ses_driver_format(pattern: b""the session did not return its released work"",a:,b:,c:,d:,e:,edit dst:)"
-messages.lsrk	29	1	==	!=	refused	15	"if code==10: return ses_driver_format(pattern: b""the hostless test cannot run \x01"",a:,b:,c:,d:,e:,edit dst:)"
-messages.lsrk	51	1	==	!=	refused	15	"if code==32: return ses_driver_format(pattern: b""no HTTP requests"",a:,b:,c:,d:,e:,edit dst:)"
-messages.lsrk	55	1	code==36	true	refused	9	"if code==36: return ses_driver_format(pattern: b""expected exactly one \x01 \x02, released \x03 (request carried a JSON body; include the expected body after the URL)"",a:,b:,c:,d:,e:,edit dst:)"
-schedule.lsrk	21	1	>=	>	refused	5	if cursor.phase>=3: return 0
-schedule.lsrk	62	1	answer==1	true	refused	5	if answer==1: return 0
-schedule.lsrk	64	1	op==3	true	refused	5	if op==3:
-schedule.lsrk	65	1	answer==1	false	refused	5	if answer==1: return 0
-state.lsrk	20	1	>	>=	refused	4	if event.op<3 or event.op>8: return false
+run.lsrk	14	1	hosts	false	refused	1	if hosts: return ses_driver_issue(session:,epoch:,serial: 1,op: 0,resource: 0,payload: 1)
+run.lsrk	18	1	req.session!=done.session or req.epoch!=done.epoch or req.serial!=done.serial	false	refused	2	if req.session!=done.session or req.epoch!=done.epoch or req.serial!=done.serial: return req
+run.lsrk	19	1	req.op==0 or req.op>7 or done.count>req.capacity or req.serial==0xffffffffffffffff	true	refused	2	if req.op==0 or req.op>7 or done.count>req.capacity or req.serial==0xffffffffffffffff: return req
+run.lsrk	19	1	>	>=	refused	2	if req.op==0 or req.op>7 or done.count>req.capacity or req.serial==0xffffffffffffffff: return req
+run.lsrk	24	1	done.status==0	false	refused	1	if done.status==0:
+run.lsrk	25	1	done.resource==0	true	refused	2	if done.resource==0: return req
+run.lsrk	32	1	req.op==2	true	refused	1	if req.op==2:
+run.lsrk	32	1	==	!=	refused	1	if req.op==2:
+run.lsrk	34	1	done.status!=0	false	refused	1	if done.status!=0:
+run.lsrk	37	1	done.status==2	true	refused	2	if done.status==2: err=4
+run.lsrk	38	1	req.op==3	false	refused	2	if req.op==3:
+run.lsrk	38	1	==	!=	refused	2	if req.op==3:
+run.lsrk	38	1	req.op==3	true	refused	2	if req.op==3:
+run.lsrk	40	1	done.status!=0	false	refused	1	if done.status!=0:
+run.lsrk	45	1	done.status!=0	false	refused	1	if done.status!=0: err=6
+run.lsrk	45	1	!=	==	refused	2	if done.status!=0: err=6
+run.lsrk	50	1	==	!=	refused	2	if err==0: err=7
+run.lsrk	50	1	err==0	false	refused	2	if err==0: err=7
+run.lsrk	52	1	req.op==7	true	refused	2	if req.op==7: dir=0
+run.lsrk	52	1	==	!=	refused	2	if req.op==7: dir=0
+run.lsrk	52	1	req.op==7	false	refused	1	if req.op==7: dir=0
+run.lsrk	58	1	mode==1	false	refused	2	if mode==1: return 1
+run.lsrk	59	1	==	!=	refused	2	if mode==2: return 2
+run.lsrk	64	1	replay	true	refused	2	if replay: return mode
+run.lsrk	65	1	suite	true	refused	2	if suite: return mode+12
+run.lsrk	71	1	leaf.len<name.len	true	refused	2	if leaf.len<name.len: return 0xffffffff
+run.lsrk	71	1	<	<=	refused	1	if leaf.len<name.len: return 0xffffffff
+run.lsrk	72	1	<	<=	refused	0	for i in 0..<name.len: leaf[i]=name[i]
+run.lsrk	78	1	attempt>=100	true	refused	2	if attempt>=100: return 0
+run.lsrk	79	1	dst.len<27	true	refused	2	if dst.len<27: return 1
+run.lsrk	84	1	<	<=	refused	0	for i in 0..<16:
+run.lsrk	92	1	>	>=	refused	2	if mode>2: return 2
+run.lsrk	92	1	mode>2	false	refused	2	if mode>2: return 2
+run.lsrk	98	1	base_validate(s: name)!=as_u64(name.len)	false	refused	1	if base_validate(s: name)!=as_u64(name.len): return false
+run.lsrk	100	1	<	<=	refused	0	for i in 0..<ends.len:
+run.lsrk	102	1	>	>=	refused	1	if end<start or end>names.len: return false
+run.lsrk	103	1	true	false	refused	1	if end-start==name.len and names.eq_at(start,name): return true
+run.lsrk	120	1	<	<=	refused	2	if index<unmet: return 0
+run.lsrk	120	1	index<unmet	true	refused	2	if index<unmet: return 0
+run.lsrk	121	1	index-unmet<errors	false	refused	1	if index-unmet<errors: return 1
+layout.lsrk	4	1	and	or	refused	2	if pair and count!=2: return 2
+layout.lsrk	4	1	pair and count!=2	true	refused	1	if pair and count!=2: return 2
+layout.lsrk	4	1	!=	==	refused	1	if pair and count!=2: return 2
+layout.lsrk	4	1	pair and count!=2	false	refused	1	if pair and count!=2: return 2
+layout.lsrk	5	1	!=	==	refused	1	if not pair and count!=1: return 2
+layout.lsrk	5	1	not pair and count!=1	true	refused	1	if not pair and count!=1: return 2
+layout.lsrk	5	1	and	or	refused	2	if not pair and count!=1: return 2
+layout.lsrk	5	1	not	(removed)	refused	1	if not pair and count!=1: return 2
+layout.lsrk	5	1	not pair and count!=1	false	refused	1	if not pair and count!=1: return 2
+layout.lsrk	5	3	2	1	refused	2	if not pair and count!=1: return 2
+layout.lsrk	7	1	pair	true	refused	2	if pair: actual=actual-other
+layout.lsrk	7	1	pair	false	refused	1	if pair: actual=actual-other
+layout.lsrk	7	2	-	+	refused	2	if pair: actual=actual-other
+layout.lsrk	8	1	==	!=	refused	1	if comparison==0:
+layout.lsrk	8	1	comparison==0	false	refused	1	if comparison==0:
+layout.lsrk	8	1	comparison==0	true	refused	2	if comparison==0:
+layout.lsrk	9	1	expected>=actual-within and expected<=actual+within	true	refused	2	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	9	1	<=	<	refused	1	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	9	1	>=	>	refused	2	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	9	1	expected>=actual-within and expected<=actual+within	false	refused	1	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	9	1	and	or	refused	2	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	9	2	-	+	refused	1	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	9	2	+	-	refused	2	if expected>=actual-within and expected<=actual+within: return 0
+layout.lsrk	10	1	comparison==1	false	refused	2	else if comparison==1:
+layout.lsrk	10	1	==	!=	refused	2	else if comparison==1:
+layout.lsrk	10	1	comparison==1	true	refused	1	else if comparison==1:
+layout.lsrk	10	3	1	0	refused	2	else if comparison==1:
+layout.lsrk	10	3	1	2	refused	2	else if comparison==1:
+layout.lsrk	11	1	actual+within>=expected	false	refused	1	if actual+within>=expected: return 0
+layout.lsrk	11	1	actual+within>=expected	true	refused	1	if actual+within>=expected: return 0
+layout.lsrk	11	1	>=	>	refused	1	if actual+within>=expected: return 0
+layout.lsrk	11	2	+	-	refused	2	if actual+within>=expected: return 0
+layout.lsrk	12	1	==	!=	refused	2	else if comparison==2:
+layout.lsrk	12	1	comparison==2	true	refused	1	else if comparison==2:
+layout.lsrk	12	1	comparison==2	false	refused	1	else if comparison==2:
+layout.lsrk	13	1	actual-within<=expected	true	refused	1	if actual-within<=expected: return 0
+layout.lsrk	13	1	<=	<	refused	1	if actual-within<=expected: return 0
+layout.lsrk	13	1	actual-within<=expected	false	refused	1	if actual-within<=expected: return 0
+layout.lsrk	13	2	-	+	refused	1	if actual-within<=expected: return 0
+layout.lsrk	15	3	3	4	refused	2	return 3
+steps.lsrk	25	1	or	and	refused	2	if tags[i]==SES_DRIVER_REQUEST or tags[i]==SES_DRIVER_EMPTY: return true
+steps.lsrk	32	1	tag>=9 and tag<=12	false	refused	2	if tag>=9 and tag<=12: return 3
+steps.lsrk	35	1	tag==SES_DRIVER_BEFORE	true	refused	2	if tag==SES_DRIVER_BEFORE: return 0
+steps.lsrk	39	1	==	!=	refused	2	if tag==SES_DRIVER_LAYOUT: return 6
+steps.lsrk	40	1	tag==SES_DRIVER_TEXT	false	refused	2	if tag==SES_DRIVER_TEXT: return 7
+steps.lsrk	42	1	tag==SES_DRIVER_REQUEST	false	refused	3	if tag==SES_DRIVER_REQUEST: return 9
+steps.lsrk	43	1	==	!=	refused	2	if requests and (tag==SES_DRIVER_TAP or tag==SES_DRIVER_TYPE or tag==SES_DRIVER_BACK): return 11
+steps.lsrk	54	1	not success	false	refused	2	if not success: return 12
+steps.lsrk	57	1	==	!=	refused	3	if previous==4:
+steps.lsrk	57	1	previous==4	false	refused	2	if previous==4:
+steps.lsrk	58	1	not success	true	refused	2	if not success: return 13
+steps.lsrk	58	1	not	(removed)	refused	2	if not success: return 13
+steps.lsrk	60	1	previous>=5 and previous<=8	true	refused	2	if previous>=5 and previous<=8:
+steps.lsrk	64	1	tag==SES_DRIVER_AT	false	refused	2	if tag==SES_DRIVER_AT: return 1
+steps.lsrk	69	1	tag==SES_DRIVER_BEFORE	true	refused	2	if tag==SES_DRIVER_BEFORE: return 0
+steps.lsrk	72	1	"arg.len==6 and arg.eq_at(0,b""settle"")"	true	refused	2	"if arg.len==6 and arg.eq_at(0,b""settle""): return 9"
+steps.lsrk	73	1	==	!=	refused	2	if arg.len==0 or arg[0]!=43 or bits.len==0: return 15
+steps.lsrk	73	1	arg.len==0 or arg[0]!=43 or bits.len==0	false	refused	2	if arg.len==0 or arg[0]!=43 or bits.len==0: return 15
+steps.lsrk	73	1	==	!=	refused	2	if arg.len==0 or arg[0]!=43 or bits.len==0: return 15
+steps.lsrk	77	1	(value&0x7ff0000000000000)==0x7ff0000000000000 or f64_from_bits(value)<0.0	false	refused	2	if (value&0x7ff0000000000000)==0x7ff0000000000000 or f64_from_bits(value)<0.0: return 15
+steps.lsrk	94	1	and	or	refused	2	if tag!=SES_DRIVER_TAP and tag!=SES_DRIVER_TYPE: return false
+steps.lsrk	94	1	!=	==	refused	2	if tag!=SES_DRIVER_TAP and tag!=SES_DRIVER_TYPE: return false
+steps.lsrk	116	1	==	!=	refused	2	if d.phase==0:
+steps.lsrk	116	1	d.phase==0	false	refused	2	if d.phase==0:
+steps.lsrk	124	1	d.phase==2	false	refused	2	if d.phase==2:
+steps.lsrk	128	1	==	!=	refused	2	if (c|32)==101 and d.any==1:
+steps.lsrk	131	1	c<48 or c>57	false	refused	2	if c<48 or c>57: return 0
+steps.lsrk	134	1	d.count==0 and c==48	true	refused	2	if d.count==0 and c==48:
+steps.lsrk	137	1	d.count<800	false	refused	2	if d.count<800:
+steps.lsrk	137	1	d.count<800	true	refused	2	if d.count<800:
+steps.lsrk	140	1	!=	==	refused	2	else if c!=48: d.sticky=1
+steps.lsrk	142	1	d.phase==3	false	refused	2	if d.phase==3:
+steps.lsrk	146	1	or	and	refused	2	if c<48 or c>57: return 0
+steps.lsrk	148	1	d.exponent<0x0ccccccccccccccc	false	refused	2	if d.exponent<0x0ccccccccccccccc: d.exponent=d.exponent*10+as_i64(c-48)
+steps.lsrk	150	1	d.any==0 or (d.phase!=2 and d.phase!=5)	false	refused	2	if d.any==0 or (d.phase!=2 and d.phase!=5): return 0
+steps.lsrk	153	1	!=	==	refused	2	if d.negative!=0: dst[1]=45
+steps.lsrk	158	1	d.sticky!=0	true	refused	2	if d.sticky!=0:
+steps.lsrk	165	1	>	>=	SURVIVED	10	if e>0 and d.point>0x7fffffffffffffff-e: point=10000
+steps.lsrk	165	1	e>0 and d.point>0x7fffffffffffffff-e	true	refused	3	if e>0 and d.point>0x7fffffffffffffff-e: point=10000
+steps.lsrk	169	1	point< -10000	false	refused	2	if point< -10000: point= -10000
+text.lsrk	2	1	cp>=65 and cp<=90	false	refused	2	if cp>=65 and cp<=90: return cp+32
+text.lsrk	16	1	not	(removed)	refused	2	if not row.push(n): return 0xffffffff
+text.lsrk	18	1	<	<=	refused	2	while at<a.len:
+text.lsrk	18	1	at<a.len	false	refused	2	while at<a.len:
+text.lsrk	20	1	as_u32(x)==0xffffffff	true	refused	3	if as_u32(x)==0xffffffff: return 0xffffffff
+text.lsrk	32	1	cp!=ses_driver_fold(cp: as_u32(y))	true	refused	2	if cp!=ses_driver_fold(cp: as_u32(y)): cost+=1
+text.lsrk	33	1	old<cost	false	refused	2	if old<cost: cost=old+1
+text.lsrk	34	1	row[j-1]<cost	false	refused	2	if row[j-1]<cost: cost=row[j-1]+1
+text.lsrk	45	1	<	<=	refused	2	while at<target.len:
+text.lsrk	47	1	as_u32(next)==0xffffffff	false	refused	2	if as_u32(next)==0xffffffff: return 0xffffffff
+text.lsrk	60	1	>	>=	refused	2	if end<start or end>ids.len: return 0xffffffff
+text.lsrk	60	1	<	<=	refused	2	if end<start or end>ids.len: return 0xffffffff
+text.lsrk	63	1	target.len<id.len	true	SURVIVED	9	if target.len<id.len: d=ses_driver_distance(a: id,b: target)
+text.lsrk	65	1	d==0xffffffff	true	refused	2	if d==0xffffffff: return d
+text.lsrk	66	1	!=	==	refused	1	let special=d==0 and base_compare(a: target,b: id)!=0
+text.lsrk	77	1	at<0 or at>as_i64(dst.len)-as_i64(s.len)	true	refused	2	if at<0 or at>as_i64(dst.len)-as_i64(s.len): return -1
+text.lsrk	85	1	<	<=	refused	2	if ends[i]<start or ends[i]>data.len: return -2
+text.lsrk	85	1	>	>=	refused	2	if ends[i]<start or ends[i]>data.len: return -2
+text.lsrk	96	1	and	or	refused	2	return a.len==b.len and base_validate(s: a)==as_u64(a.len) and a.eq_at(0,b)
+text.lsrk	99	1	!=	==	refused	2	return not present and count==1 and body.len!=0 and ses_driver_equal(a: method,b: issued_method) and ses_driver_equal(a: url,b: issued_url)
+text.lsrk	104	1	observed>http.len	true	refused	2	if observed>http.len: return -2
+text.lsrk	107	1	http[i]==0	false	refused	2	if http[i]==0: continue
+text.lsrk	108	1	n>=selected.len	false	refused	2	if n>=selected.len: return -1
+text.lsrk	121	1	==	!=	refused	2	if cp==0xffffffff:
+text.lsrk	148	1	>	>=	refused	2	if end>as_u64(dst.len): return -1
+text.lsrk	161	1	at>=a.len or b.len>costs.len	true	refused	2	if at>=a.len or b.len>costs.len: return 0
+text.lsrk	163	1	as_u32(x)==0xffffffff	false	refused	2	if as_u32(x)==0xffffffff: return 0
+text.lsrk	173	1	as_u32(y)==0xffffffff	false	refused	2	if as_u32(y)==0xffffffff: return 0
+text.lsrk	178	1	cp!=ses_driver_fold(cp: as_u32(y))	false	refused	3	if cp!=ses_driver_fold(cp: as_u32(y)): cost+=1
+text.lsrk	179	1	old<cost	true	refused	3	if old<cost: cost=old+1
+text.lsrk	191	1	<	<=	refused	0	for i in 0..<a.len:
+text.lsrk	198	1	<	<=	refused	2	if x<y: return -1
+text.lsrk	208	1	==	!=	refused	2	if as_u32(next)==0xffffffff: return 0xffffffffffffffff
+text.lsrk	224	1	folded and not same	false	refused	2	if folded and not same: special=1
+text.lsrk	226	1	>	>=	refused	2	if chars>columns and chars-columns>limit: return 0
+text.lsrk	227	1	columns>chars and columns-chars>limit	false	refused	2	if columns>chars and columns-chars>limit: return 0
+text.lsrk	227	1	and	or	refused	2	if columns>chars and columns-chars>limit: return 0
+text.lsrk	227	1	>	>=	refused	2	if columns>chars and columns-chars>limit: return 0
+text.lsrk	229	1	folded	false	refused	2	if folded: d=0
+text.lsrk	233	1	d>rank.distance or (d==rank.distance and not earlier)	false	refused	2	if d>rank.distance or (d==rank.distance and not earlier): return 0
+messages.lsrk	7	1	ch==1	false	refused	2	if ch==1: at=ses_driver_write(edit dst:,at:,s: a)
+messages.lsrk	9	1	ch==3	false	refused	2	else if ch==3: at=ses_driver_write(edit dst:,at:,s: c)
+messages.lsrk	11	1	==	!=	refused	2	else if ch==5: at=ses_driver_write(edit dst:,at:,s: e)
+messages.lsrk	13	1	at>=as_i64(dst.len)	false	refused	3	if at>=as_i64(dst.len): return -1
+messages.lsrk	16	1	<	<=	refused	3	if at<0: return -1
+messages.lsrk	16	1	at<0	false	refused	2	if at<0: return -1
+messages.lsrk	20	1	code==1	true	refused	2	"if code==1: return ses_driver_format(pattern: b""`\x01` asks \x02, which only an app's data module answers, and a component tested standalone has no app: give each source a `url`, or test `\x01` through the app's tests"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	20	1	code==1	false	refused	2	"if code==1: return ses_driver_format(pattern: b""`\x01` asks \x02, which only an app's data module answers, and a component tested standalone has no app: give each source a `url`, or test `\x01` through the app's tests"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	23	1	code==4	true	refused	2	"if code==4: return ses_driver_format(pattern: b""a session already answered at a fresh test directory"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	25	1	==	!=	refused	3	"if code==6: return ses_driver_format(pattern: b""the session did not return its released work"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	26	1	==	!=	refused	2	"if code==7: return ses_driver_format(pattern: b""the hostless test cannot launch with \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	27	1	==	!=	refused	2	"if code==8: return ses_driver_format(pattern: b""expected tree to have \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	28	1	code==9	false	refused	3	"if code==9: return ses_driver_format(pattern: b""expected tree to omit \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	29	1	code==10	true	refused	2	"if code==10: return ses_driver_format(pattern: b""the hostless test cannot run \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	29	1	==	!=	refused	2	"if code==10: return ses_driver_format(pattern: b""the hostless test cannot run \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	30	1	code==11	true	refused	3	"if code==11: return ses_driver_format(pattern: b""the Contract test found no control \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	31	1	==	!=	refused	2	"if code==12: return ses_driver_format(pattern: b""the Contract test found no field \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	34	1	code==15	false	refused	2	"if code==15: return ses_driver_format(pattern: b""the test needs a finite nonnegative clock advance"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	35	1	code==16	false	refused	2	"if code==16: return ses_driver_format(pattern: b""the session did not list its calls"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	35	1	==	!=	refused	2	"if code==16: return ses_driver_format(pattern: b""the session did not list its calls"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	36	1	code==17	false	refused	2	"if code==17: return ses_driver_format(pattern: b""could not read the test witness \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	37	1	code==18	true	refused	2	"if code==18: return ses_driver_format(pattern: b""the Contract test could not open \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	37	1	code==18	false	refused	3	"if code==18: return ses_driver_format(pattern: b""the Contract test could not open \x01"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	38	1	code==19	true	refused	3	"if code==19: return ses_driver_format(pattern: b""the Contract test could not open \x01: \x02"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	39	1	code==20	false	refused	3	"if code==20: return ses_driver_format(pattern: b""the session refused the \x01 by \x02 viewport"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	39	1	==	!=	refused	2	"if code==20: return ses_driver_format(pattern: b""the session refused the \x01 by \x02 viewport"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	45	1	code==26	true	refused	2	"if code==26: return ses_driver_format(pattern: b""expected \x01 \x02 \x03 within \x04 points, measured \x05"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	45	1	==	!=	refused	3	"if code==26: return ses_driver_format(pattern: b""expected \x01 \x02 \x03 within \x04 points, measured \x05"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	47	1	code==28	true	refused	2	"if code==28: return ses_driver_format(pattern: b""expected text \x01 to be \x02, got Some(\x03)"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	51	1	==	!=	refused	2	"if code==32: return ses_driver_format(pattern: b""no HTTP requests"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	55	1	code==36	false	refused	3	"if code==36: return ses_driver_format(pattern: b""expected exactly one \x01 \x02, released \x03 (request carried a JSON body; include the expected body after the URL)"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	56	1	==	!=	refused	3	"if code==37: return ses_driver_format(pattern: b""none"",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	57	1	code==38	true	refused	2	"if code==38: return ses_driver_format(pattern: b""=="",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	58	1	code==39	true	refused	2	"if code==39: return ses_driver_format(pattern: b"">="",a:,b:,c:,d:,e:,edit dst:)"
+messages.lsrk	63	1	false	true	refused	2	return base_display(bits: f64_to_bits(value),single: false,json: false,edit dst:)
+messages.lsrk	66	1	count==0	true	refused	2	if count==0: return 0
+messages.lsrk	70	1	present==found	false	refused	2	if present==found: return 0
+messages.lsrk	71	1	present	true	refused	2	if present: return 8
+messages.lsrk	80	1	count!=0	true	refused	3	if count!=0: return 0
+messages.lsrk	81	1	declared	false	refused	2	if declared: return 37
+schedule.lsrk	14	1	ses_driver_requests(tags: tags.tail(launch))	true	refused	2	if ses_driver_requests(tags: tags.tail(launch)): requests=1
+schedule.lsrk	14	1	ses_driver_requests(tags: tags.tail(launch))	false	refused	2	if ses_driver_requests(tags: tags.tail(launch)): requests=1
+schedule.lsrk	20	1	<=	<	refused	2	requires cursor.at<=tags.len and cursor.launch<=tags.len
+schedule.lsrk	22	1	cursor.phase==2	false	refused	2	if cursor.phase==2:
+schedule.lsrk	22	1	cursor.phase==2	true	refused	2	if cursor.phase==2:
+schedule.lsrk	23	1	cursor.at==0	false	refused	2	if cursor.at==0: return 0
+schedule.lsrk	26	1	cursor.at<tags.len or cursor.phase==0	false	refused	2	while cursor.at<tags.len or cursor.phase==0:
+schedule.lsrk	28	1	==	!=	refused	2	if cursor.phase==0 and i==cursor.launch:
+schedule.lsrk	31	1	i>=tags.len	false	refused	2	if i>=tags.len: break
+schedule.lsrk	33	1	!=	==	refused	2	let action=ses_driver_line(tag: tags[i],launch: i<cursor.launch,requests: cursor.requests!=0)
+schedule.lsrk	34	1	==	!=	refused	3	if action==0: continue
+schedule.lsrk	34	1	action==0	false	refused	2	if action==0: continue
+schedule.lsrk	38	1	action==4	false	refused	2	if action==4: cursor.phase=3
+schedule.lsrk	38	1	action==4	true	refused	2	if action==4: cursor.phase=3
+schedule.lsrk	39	1	action==11	false	refused	2	if action==11: cursor.phase=2
+schedule.lsrk	47	1	cursor.phase!=3	false	refused	2	while cursor.phase!=3:
+schedule.lsrk	50	1	n>=commands.len	false	refused	2	if n>=commands.len: return -1
+schedule.lsrk	50	1	n>=commands.len	true	refused	2	if n>=commands.len: return -1
+schedule.lsrk	57	1	==	!=	refused	2	if op==1:
+schedule.lsrk	57	1	op==1	false	refused	2	if op==1:
+schedule.lsrk	59	1	==	!=	refused	3	if answer==2: return 19
+schedule.lsrk	62	1	answer==1	true	refused	2	if answer==1: return 0
+schedule.lsrk	64	1	op==3	false	refused	1	if op==3:
+schedule.lsrk	64	1	==	!=	refused	3	if op==3:
+schedule.lsrk	70	1	==	!=	refused	2	if op==5:
+schedule.lsrk	74	1	answer==1	true	refused	2	if answer==1: return 0
+schedule.lsrk	74	1	answer==1	false	refused	2	if answer==1: return 0
+schedule.lsrk	86	1	count==0	false	refused	2	if count==0: return 0
+schedule.lsrk	104	1	w.launch==w.base	false	refused	2	if w.launch==w.base:
+schedule.lsrk	107	1	ses_driver_requests(tags: tags.tail(skip))	true	refused	1	if ses_driver_requests(tags: tags.tail(skip)): cursor.requests=1
+schedule.lsrk	109	1	last	false	refused	1	if last:
+schedule.lsrk	118	1	>=	>	SURVIVED	8	if w.launch>=end: cursor.launch=tags.len
+schedule.lsrk	119	1	w.launch>w.base	true	refused	2	else if w.launch>w.base: cursor.launch=as_u32(w.launch-w.base)
+schedule.lsrk	123	1	cursor.location!=0	false	refused	2	if cursor.location!=0: w.location=w.base+as_u64(cursor.location)
+schedule.lsrk	123	1	cursor.location!=0	true	refused	2	if cursor.location!=0: w.location=w.base+as_u64(cursor.location)
+schedule.lsrk	123	1	!=	==	refused	3	if cursor.location!=0: w.location=w.base+as_u64(cursor.location)
+schedule.lsrk	124	1	op==12 and w.launch<=end	false	refused	2	if op==12 and w.launch<=end:
+schedule.lsrk	124	1	==	!=	refused	3	if op==12 and w.launch<=end:
+schedule.lsrk	128	1	op==0 or op==12	false	refused	3	if op==0 or op==12:
+schedule.lsrk	129	1	last	true	refused	2	if last: return 0
+state.lsrk	13	1	modified	false	refused	3	if modified: flags+=2
+state.lsrk	20	1	>	>=	refused	3	if event.op<3 or event.op>8: return false
+state.lsrk	20	1	false	true	refused	2	if event.op<3 or event.op>8: return false
+state.lsrk	20	1	event.op<3 or event.op>8	true	refused	2	if event.op<3 or event.op>8: return false
+state.lsrk	21	1	and	or	refused	3	if event.op==3 and success: event.node=node
+state.lsrk	21	1	event.op==3 and success	true	refused	2	if event.op==3 and success: event.node=node
 state.lsrk	23	1	!=	==	refused	3	"event.op=ses_run_step(tag: event.tag,previous: event.op,press: (event.flags&1)!=0,modifiers: (event.flags&2)!=0,append: (event.flags&4)!=0,success:,arg: b"""",edit bits: bits.as_mut_slice())"
-state.lsrk	137	1	code==41	true	refused	5	if code==41:
-state.lsrk	141	1	==	!=	refused	4	else if code==43:
+state.lsrk	23	1	!=	==	SURVIVED	12	"event.op=ses_run_step(tag: event.tag,previous: event.op,press: (event.flags&1)!=0,modifiers: (event.flags&2)!=0,append: (event.flags&4)!=0,success:,arg: b"""",edit bits: bits.as_mut_slice())"
+state.lsrk	24	1	true	false	refused	2	return true
+state.lsrk	34	1	names.loaded!=0	true	refused	2	if names.loaded!=0: return false
+state.lsrk	40	1	names.used>bytes.len or word.len>bytes.len-names.used	true	refused	2	if names.used>bytes.len or word.len>bytes.len-names.used: return false
+state.lsrk	41	1	base_validate(s: word)!=as_u64(word.len)	false	refused	3	if base_validate(s: word)!=as_u64(word.len): return false
+state.lsrk	41	1	false	true	refused	3	if base_validate(s: word)!=as_u64(word.len): return false
+state.lsrk	41	1	!=	==	refused	2	if base_validate(s: word)!=as_u64(word.len): return false
+state.lsrk	49	1	names.loaded!=1 or names.used>bytes.len or names.count>ends.len	true	refused	2	if names.loaded!=1 or names.used>bytes.len or names.count>ends.len: return -2
+state.lsrk	49	1	or	and	refused	2	if names.loaded!=1 or names.used>bytes.len or names.count>ends.len: return -2
+state.lsrk	51	1	i==0	false	refused	2	if i==0: return -3
+state.lsrk	52	1	>	>=	refused	2	if i>names.count: return -2
+state.lsrk	65	1	<	<=	refused	1	for i in 0..<replies.len:
+state.lsrk	72	1	n>=selected.len	false	refused	3	if n>=selected.len: return -1
+state.lsrk	78	1	offset!=cursor.observed or offset>0xffffffffffffffff-as_u64(replies.len)	false	refused	3	if offset!=cursor.observed or offset>0xffffffffffffffff-as_u64(replies.len): return -2
+state.lsrk	78	1	!=	==	refused	2	if offset!=cursor.observed or offset>0xffffffffffffffff-as_u64(replies.len): return -2
+state.lsrk	80	1	n>=0	true	refused	2	if n>=0: cursor.observed+=as_u64(replies.len)
+state.lsrk	85	1	==	!=	refused	2	if size==0: return 1
+state.lsrk	86	1	>	>=	refused	3	if size>0x7fffffff: return 0xffffffff
+state.lsrk	100	1	not	(removed)	refused	2	if not last:
+state.lsrk	103	1	<	<=	refused	1	for i in first..<part.len:
+state.lsrk	113	1	false	true	refused	2	if at>as_u64(dst.len) or stream.total>0xffffffffffffffff-at: return false
+state.lsrk	114	1	end!=0	false	refused	2	if end!=0: stream.end=stream.total+end
+state.lsrk	114	1	!=	==	refused	2	if end!=0: stream.end=stream.total+end
+state.lsrk	122	1	>=	>	SURVIVED	11	if start>=tags.len: return 0
+state.lsrk	137	1	code==41	true	refused	2	if code==41:
+state.lsrk	139	1	code==42	false	refused	2	else if code==42:
+state.lsrk	139	1	code==42	true	refused	2	else if code==42:
+state.lsrk	139	1	==	!=	refused	2	else if code==42:
+state.lsrk	141	1	==	!=	refused	2	else if code==43:
+state.lsrk	148	1	<	<=	refused	1	for i in 0..<as_u32(n):
+state.lsrk	150	1	==	!=	refused	2	if ch==0 or ch>5: continue
+state.lsrk	151	1	i>start	false	refused	3	if i>start:
+state.lsrk	151	1	i>start	true	refused	3	if i>start:

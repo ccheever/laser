@@ -1,0 +1,41 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, cs_ast_child, cs_ast_span
+from "locations.lsrk" import CsSpanEntry, cs_span_set, cs_span_find
+
+// One sorted writes arena per document revision. A key retains its
+// first authored occurrence even if the corresponding write changes.
+pub record CsWriteMap:
+  generation: u32
+  revision: u32
+
+pub fn cs_writes_begin(lease: CsAstLease) -> CsWriteMap:
+  return CsWriteMap(generation: lease.generation, revision: lease.revision)
+
+fn cs_write_valid(map: CsWriteMap, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], key: u32) -> bool:
+  if map.generation==0 or map.generation!=lease.generation or map.revision!=lease.revision: return false
+  if key>=lease.rows or lease.rows>entries.len or cells.len<lease.cells: return false
+  let row=entries.at(key)
+  return row.kind==2
+
+fn cs_write_entry(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], key, value: u32) -> CsSpanEntry:
+  let s=cs_ast_span(lease:, edit entries:, cells:, node: key)
+  return CsSpanEntry(line: s.line, col: s.col, end_col: s.end_col, source_id: s.source_id, key:, value:)
+
+pub fn cs_writes_set(map: CsWriteMap, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], edit writes: Arena[CsSpanEntry], key, value: u32) -> bool:
+  if not cs_write_valid(map:, lease:, edit entries:, cells:, key:) or value>=lease.rows: return false
+  let row=entries.at(value)
+  if row.kind!=70: return false
+  let item=cs_write_entry(lease:, edit entries:, cells:, key:, value:)
+  return cs_span_set(edit rows: writes, item:)
+
+pub fn cs_writes_get(map: CsWriteMap, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], edit writes: Arena[CsSpanEntry], key: u32) -> u32:
+  if not cs_write_valid(map:, lease:, edit entries:, cells:, key:): return 4294967295
+  let item=cs_write_entry(lease:, edit entries:, cells:, key:, value: 0)
+  return cs_span_find(edit rows: writes, item:)
+
+pub fn cs_writes_read(map: CsWriteMap, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], edit writes: Arena[CsSpanEntry], pair: u32) -> bool:
+  if pair>=lease.rows or lease.rows>entries.len: return false
+  let row=entries.at(pair)
+  if row.kind!=186: return false
+  let key=cs_ast_child(lease:, edit entries:, edit links:, node: pair, field: 0, index: 0)
+  let value=cs_ast_child(lease:, edit entries:, edit links:, node: pair, field: 1, index: 0)
+  return cs_writes_set(map:, lease:, edit entries:, cells:, edit writes:, key:, value:)

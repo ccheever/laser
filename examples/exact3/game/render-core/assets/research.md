@@ -1,5 +1,16 @@
 # Asset transfer experiment
 
+## Current decision
+
+Keep shipping Rust. The six rows have integrated test coverage.
+Production ownership is still split for layers and geometry. See
+[the lane report](REPORT.md) for the boundary and checks. The first
+packing results below describe earlier trials. The current compiler
+is 3214567e. See [the paired results](#paired-measurements-at-3214567e)
+for the cost of both the packing kernel and a public upload.
+
+## Initial trial
+
 Preserve a two-byte index at 65535, including at odd offsets. Reject
 the original maximum before narrowing, invalidate cached reaches only
 after a successful nonempty edit and widen only when needed. K returns
@@ -45,3 +56,209 @@ starting element and widening under the existing refusal vectors.
 Measure machine code, residual checks and frame time against the
 specialized Rust path. The lane excludes reviewers. The Astra 6.3,
 Fable and Neon seats remain open.
+
+## Cache and world tracking trial
+
+The primary section workload remains the 21 rotating packing triples
+in oracle/bench.rs. Compare median paired percent changes with a seeded
+95% bootstrap interval against both Rust arms. Equal output is required.
+The frame path must also clear the same rule before adoption. A noisy
+interval across zero leaves parity unresolved. Record bytes per live
+row and spare capacity separately. Recheck stock output with the
+unmodified tests, including device readbacks and work counters.
+
+[observed] On the cache slice 1,385 cases passed 20 native and Wasm
+tests, including the end-of-buffer empty reach. All 30 seeded changes
+were detected. The ordered cache holds a 16-byte pair per entry plus
+vector capacity, borrows no index bytes on a hit and retains capacity
+when the K cursor invalidates it. It can shift every entry on a miss.
+The packing control in paired-cache.csv measured −42.0% against stock
+and +1,820.7% against checked chunks. This control excludes cache
+lookups. It gives no speed claim for a renderer. Retain Rust.
+
+## World geometry recordings
+
+[observed] The three native arms and Wasm passed 24 tests over 1,419
+vectors. The new Rust harvest uses the original WorldUsers methods
+and frame filter. Thirty-two traces have 24 operations each. Both
+draw traversals include overlay, invisible and repeated geometry.
+Private tests check capacity retry, changed membership, rebuild events
+and the all-ones ViewId. The inline header occupies 12 bytes. A
+promoted set requires four bytes per reserved id in addition to the
+host vector header, freed at demotion. A frame key takes eight bytes.
+The K storage index maps ViewIds to recorded vectors. The Rust facade
+still holds nested backing and live seats.
+[inferred] Reverse order can shift a quadratic number of keys. Sorted
+producer order appends cheaply. Check the integrated work laws before
+drawing any performance conclusion. The packing baseline is unaffected.
+
+## Queue and cache correction
+
+[observed] Rust unit/reaches.rs requires an instrumented index and
+bounds comparisons plus moves on descending ranges. The ordered
+reference in shared/contracts/reach.lsrk shifts the suffix on insert.
+The first adapter also lacked set_fault, moves and comparisons. The
+live path now uses the shipped K game-data AVL via gd_pack and gd_op.
+Only the SortedVec fault exercises rc_assets_cache in the adapter.
+Each AVL node has six u64 words and the header is 72 bytes. K counts
+rotations and inserts. The development control counts actual shifts.
+
+[observed] Ten queue traces run the original rewrite_layers and
+write_layers with a mock device and producer, including a 4 by 4
+two-layer mip chain, the last short compressed stripe and an unchanged
+epoch fault. Each trace checks all nine fields per row and every
+frame's command count, written and retained byte totals, epoch,
+queue length and next block row. An initialized loan holds 36 bytes
+per slot. Rebuild asks once per level before publishing that level.
+No queue operation stores a pixel buffer.
+
+## Integrated timing rule
+
+Use the Pool registration from tests/mips.rs. Time 2,048 warm
+write_layer_mip and upload calls with a 16-byte payload, checking
+the returned bytes, command count and completion on every iteration.
+Run three warmups and 21 rotating triples of shipping Rust, the
+combined K renderer and a second Rust control. The matched algorithm
+here is the stock public write and immediate upload. Report the paired
+median and bootstrap interval against the first Rust arm and the
+control noise. Exclude compilation, process startup, device execution
+and registration. Keep the optimized packing comparison separate.
+
+## Paired measurements at 3214567e
+
+[observed] The packing triples in packing-current.csv have medians
+of 9.160 ms stock, 5.317 ms K and 0.239 ms checked specialized Rust.
+The paired K changes are −42.3% [−62.4%, −41.9%] and +1,979.0%
+[+1,821.5%, +2,291.3%]. Both Rust arms and K received the same input
+and produced digest 4543511953642580211. The section uses a 16 KiB
+source and 16 KiB reusable destination, with no per-call buffer growth.
+
+[observed] upload-current.csv has medians of 262,750 ns stock,
+345,167 ns combined K and 263,083 ns stock control for 2,048
+operations. K took 30.3% longer [2.6%, 41.6%]. The Rust repeat
+changed by −6.5% [−22.4%, 0.4%]. All 63 timed invocations produced
+digest 8081711091366233088. Both queues held four 36-byte regions
+after warmup. Both kept 168 producer bytes and published 16 payload
+bytes and one command per iteration. These are payload and capacity
+measurements. Allocator metadata, peak RSS, temporary binding costs
+and GPU memory remain unmeasured.
+
+[inferred] The repeated call crosses multiple FFI boundaries, including
+the renderer and registration slots of other groups. This comparison
+cannot isolate the queue cost. No parity or adoption claim. In a
+separate profiling pass, measure dispatch, loan checks, row copy and
+compaction separately, then rerun the same end-to-end triples. The
+contiguous queue still shifts live rows after a partial drain. No
+performance case yet for a new queue primitive.
+
+The explicit prefix workaround and alternatives are in mutable-rows.rfc.md.
+Keep the current loan model. Shared dependencies are the lead's
+gpu/device helpers and storage's imported game-data tree. No new
+external crate, generated Rust table or local math implementation.
+
+## Integrated correctness and work
+
+[observed] The final group replay has 1,429 vectors and 26 tests on
+each of three native configurations and Wasm. Three additional tests
+compare hooks, writer reservations and reach operations with the lead's
+contracts. The join excludes these contracts. The comparisons exercise
+a subset of their inputs, including six descending reaches and a clear.
+The live reach tree comes from storage. The local writer and hook
+functions remain temporary. The controller still publishes host loans.
+
+[observed] All 47 directed faults were caught after the draw fixtures
+gave excluded and included batches different geometry keys. Sharing
+keys hid a change to the overlay predicate because deduplication still
+returned the same set. The six 40-edit sweeps found six equivalent
+survivors. See mutation-survivors.tsv. The samples do not exhaust
+possible edits. Bypassing an ABI call checks that a caller depends on
+its success. A caller may still ignore some output fields.
+
+[observed] Both positive descending runs stayed inside the Rust work
+bound. These are debug counters from tests/unit/reaches.rs.
+
+| Ranges | Comparisons in each | Rust moves | K moves |
+|---|---:|---:|---:|
+| 1,024 | 18,434 | 8,158 | 3,050 |
+| 8,192 | 196,610 | 65,496 | 24,548 |
+
+At 1,024 the injected sorted-vector fault gave 529,908 moves for Rust
+and 523,776 for K against a limit of 20,480. K counts tree inserts
+and rotations and excludes backing vector relocation. Rust includes
+slot and value growth. Treat the counters as a regression check.
+They do not measure relative speed.
+
+[inferred] Preserving the explicit initialized prefix is a workable
+way to lend queue rows. A direct checked loan would remove a length
+that can drift from its backing. Keep the compiler's view lifetime
+rules. The independent proposals are [mutable row loans](mutable-rows.rfc.md)
+and [checked chunk writes](checked-chunks.rfc.md). Both are drafts.
+The lane brief excludes external and agent reviews. The three design
+seats remain open.
+
+## Update 7 and the world table
+
+[observed] The pre-change run on 3214567e reproduced both targets'
+92 of 216 approvals, 1,429 vectors, 47 faults and 31 bypass witnesses.
+All 736 integrated cases passed with ten ignored. There was no older
+pin to migrate. The two affected sweeps now use kmutate --fast on
+the per-file Wasm replay. Only survivors reach native tests.
+
+[observed] Each recorded frame now has a 12-byte seat row pointing
+into a packed array of 8-byte keys. A 24-byte ordered owner row holds
+the key, membership offset and inline user state. The id pool reserves
+four bytes per live membership even when the user is inline. The
+56-byte world header carries the prefixes and work counters. These
+are representation costs. The adapter lends initialized slack and
+holds another eight bytes per scratch key, plus allocation overhead.
+A demotion now releases a logical range within the pool. The backing
+can remain warm. No Rust Index of nested vectors or per-owner vector
+is involved. Empty records and absent seats give distinct answers.
+
+[observed] K now merges membership changes, promotes, demotes,
+moves packed suffixes and counts work in one call. A tight loan
+preflight counts actual additions. Tests cover retry before edits,
+unchanged full tables, middle inserts, stale records, the last ViewId
+and detach. A first sweep exposed a nonterminating mutation of the
+delta loop. I stopped that worker, added a zero-progress check and
+discarded the run. After additional guard probes the fresh world
+sample rejected all 40 edits with no timeout. The views sample
+refused 39. Its equality survivor is unchanged.
+
+[observed] The comparison compiles the original GeometryViews and
+WorldUsers bodies and the original key declarations. Only the frame
+input type and counters are fixtures. A fixed seed drives one million
+updates or detachments, including empty records and fault switches,
+and checks saved draws and scope membership. An initial comparison
+found zero visits in optimized Rust because it omits debug counters.
+The separate debug driver repeats the million with counters enabled
+and overflow checking disabled. The release comparison uses the
+opposite settings. Both compare state. The debug run also compares
+all four counters. One million generated index trials remain separate.
+
+[inferred] Compact ranges remove per-geometry allocations but a
+reverse-ordered series of insertions can still move a quadratic
+number of words. The Rust work counters measure semantic visits,
+not these shifts. The new combined prefixes each cover at most
+u32::MAX rows. They do not prove parity beyond that address space.
+Use paged backing before considering extreme cases. The renderer
+still owns seat enumeration, public scope publication and Mirror.
+
+## Layer transfers and frame publication
+
+K now returns the source and destination byte windows, step size
+and rows per loan. The host borrows those slices. This keeps a u64
+offset even though a slice length is a u32. The transfer driver
+compared a million copies and a million UTF-8 equalities. Epoch
+rollovers ran with both checked and wrapping arithmetic. Upload state
+is 80 bytes, a window 40 and the close result 16 on the native ABI.
+Each retained queue slot uses 36 bytes. The original 512-byte test
+fixture failed at byte 515 and was enlarged to 640. A missing driver
+argument gave E0061 and was corrected before recording the results.
+
+The adapter still has to call the producer and publish a typed
+command. The K return probes compare each decision to the original
+Rust observation and deliberately hide a bad K answer with that
+observation. The check caught every substitution. The first combined
+run was interrupted. A fresh combined run after merging the storage
+changes passed both suites and the controls for all 30 exports.

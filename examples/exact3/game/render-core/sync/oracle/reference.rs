@@ -10,6 +10,9 @@ fn row(name: &str, v: Vec<u32>) {
 fn main() {
     for i in 0..256u32 {
         let b = |n: u32| i & (1 << n) != 0;
+        let mut v = vec![i];
+        v.extend(phase(b(0), b(1), b(2), b(3), b(4), b(5), u64::from(i)));
+        row("phase", v);
         let mut r = Renderer { seats: Seats(None) };
         let seat = Seat {
             presentation: None,
@@ -88,5 +91,48 @@ fn main() {
         }
         v.extend(packed);
         row("page", v)
+    }
+
+    for word in [0, 1, 1 << 63, 0xffaa5555, u64::MAX] {
+        for presence in [0, 1, 1 << 63, 0xaaaaaaaaaaaaaaaa, u64::MAX] {
+            for dense in [false, true] {
+                let mut v = vec![
+                    word as u32,
+                    (word >> 32) as u32,
+                    presence as u32,
+                    (presence >> 32) as u32,
+                    dense as u32,
+                ];
+                v.extend(marks(word, presence, dense));
+                row("marks", v);
+            }
+        }
+    }
+    for breaks in [
+        &[][..],
+        &[0, 1, 3, 6, 7, 8, 15, 16, 17, 30, 31, 32, 100, u32::MAX][..],
+    ] {
+        for over in [false, true] {
+            for (first, end) in [
+                (0, 32),
+                (2, 10),
+                (5, 7),
+                (8, 9),
+                (15, 17),
+                (101, 128),
+                (u32::MAX - 1, u32::MAX),
+            ] {
+                let (mut cursor, mut index) = (0, first);
+                while index < end {
+                    let out = split(breaks, cursor, index, end, over);
+                    let mut v = vec![index, end, cursor as u32, over as u32];
+                    v.extend(out);
+                    v.extend(breaks);
+                    row("split", v);
+                    cursor = out[0] as usize;
+                    index = out[1];
+                }
+            }
+        }
     }
 }

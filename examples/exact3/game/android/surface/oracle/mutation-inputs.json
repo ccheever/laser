@@ -14,15 +14,17 @@
     "game/android/surface/oracle/adapter/table.rs": "6f2da86aca8c2eac226d4e35d8bd1148b0cecbd30d7301358acb1417487d67f2",
     "game/android/surface/oracle/bench.rs": "a534c58fb675614808a2cd899a5b976117fa2821dcd334fd1ff6a8bfdf4f9867",
     "game/android/surface/oracle/config.py": "cc6c24aec06d3bcc19d6a8edda8dde0812d05b77c495ce008b1d6d5bf5c05dde",
+    "game/android/surface/oracle/entries.txt": "e2b3f762cc5bd326719990f87b69ad10ca0633e69b69ecabceaa5b5b5b03db5c",
     "game/android/surface/oracle/harvest.rs": "cd8ba8258d4f59303feb8be8c253b6a456302995ba750105176b93beb5b6b167",
     "game/android/surface/oracle/mutations.tsv": "7d3270d098da03c538b678a5a99286e4feaac8f8d59072e51fad5fb91a9c637d",
     "game/android/surface/oracle/registry.rs": "232124ba86277f325ab9dc7b2f7afe84d2c61829183cd329ce635c611c3c6572",
     "game/android/surface/oracle/vectors.lsrk": "bcb65514074e2e3ad54d4b0dec8b98c1c4d8e2ac24c2d68428829c44fe6b6277",
     "game/android/surface/surface.lsrk": "bf94a1b0fe7697373a6e2908cc129f1b2147e3d37ba887888bfa35423b4a52f9",
-    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/audit.py": "01b9987a8bb739b0fb9418e560cf2886cc0757de44e5f4b985bc3e6109a0f09a",
     "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/results.py": "f4c822379d5b36ffe8fbcc857d466f85eaa9b57d7a5a1dcae5fd3fc7c78d32e3",
     "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
     "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11"
   },
-  "fingerprint": "0022a532c2fe4747b698b4f7f06b8aa6c397b63f2da717491a217191626d4c8d"
+  "fingerprint": "30a73ca8276b1099118c25916135d461600f5946ef98f573ba33c86da7ca7482"
 }

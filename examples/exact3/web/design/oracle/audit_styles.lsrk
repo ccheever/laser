@@ -1,0 +1,52 @@
+pub fn test_web_design_short_key() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	if not s.add(tag: 2, key: b"ab", value: b""): return false
+	return s.add(tag: 2, key: b"a", value: b"")
+
+pub fn test_web_design_push_budget() -> bool:
+	var data: Arena[u8]=arena_new(1)
+	var rows: Arena[WebDesignImport]=arena_new(0)
+	if web_design_style_add(edit data:, edit rows:, tag: 2, key: b"a", value: b"", limit: 2): return false
+	return data.len==1 and rows.len==0
+
+pub fn test_web_design_second_already_paired() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	var meta: FixedArray[u32,6]=fixed_new()
+	for i in 0..<3: meta[i*2]=2
+	return s.fork(text: b"\x10b\x80a\x80b", meta: meta.as_slice(), scheme: b"x")==-10
+
+pub fn test_web_design_sheet_suffix() -> bool:
+	var data: Arena[u8]=arena_new(0)
+	let n=b"html{color-scheme:x}".len
+	if web_design_style_suffix(edit data:, scheme: b"x", limit: n-1)!=-11: return false
+	if data.len!=0: return false
+	if web_design_style_suffix(edit data:, scheme: b"x", limit: n)!=1: return false
+	return data.len==n
+
+pub fn test_web_design_style_row_budget() -> bool:
+	var data: Arena[u8]=arena_new(0)
+	var rows: Arena[WebDesignImport]=arena_new(12)
+	if not web_design_style_add(edit data:, edit rows:, tag: 1, key: b"", value: b"", limit: 2): return false
+	if web_design_style_add(edit data:, edit rows:, tag: 2, key: b"", value: b"", limit: 2): return false
+	return rows.len==1
+
+pub fn test_web_design_style_tags() -> bool:
+	var m: FixedArray[u32,2]=fixed_new()
+	m[0]=1
+	if web_design_style_valid(text: b"\x03", meta: m.as_slice()): return false
+	if web_design_style_valid(text: b"\x00", meta: m.as_slice()): return false
+	if web_design_style_valid(text: b"\x81", meta: m.as_slice()): return false
+	if not web_design_style_valid(text: b"\x01", meta: m.as_slice()): return false
+	return web_design_style_valid(text: b"\x80", meta: m.as_slice())
+
+pub fn test_web_design_dump_size() -> bool:
+	var s: WebDesignStyles=WebDesignStyles()
+	var t: FixedArray[u8, 3]=fixed_new()
+	var m: FixedArray[u32, 4]=fixed_new()
+	if not s.add(tag: 2, key: b"a", value: b""): return false
+	if s.dump(edit text: t.as_mut_slice(), edit meta: m.as_mut_slice().take_mut(2)): return false
+	if s.dump(edit text: t.as_mut_slice().take_mut(2), edit meta: m.as_mut_slice().take_mut(3)): return false
+	if s.dump(edit text: t.as_mut_slice().take_mut(2), edit meta: m.as_mut_slice()): return false
+	if s.dump(edit text: t.as_mut_slice().take_mut(2), edit meta: m.as_mut_slice().take_mut(0)): return false
+	if t[0]!=0 or m[0]!=0: return false
+	return s.dump(edit text: t.as_mut_slice().take_mut(2), edit meta: m.as_mut_slice().take_mut(2))

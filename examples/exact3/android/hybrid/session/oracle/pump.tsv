@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session/pump.lsrk	16	1	>=	>	refused	2	requires h.len>=8
+session/pump.lsrk	26	1	or	and	refused	2	if h[3]!=0 or flags>7 or h[2]>0xffffffffffffffcc: return ah_se_progress(status:2,done:0)
+session/pump.lsrk	26	1	>	>=	refused	2	if h[3]!=0 or flags>7 or h[2]>0xffffffffffffffcc: return ah_se_progress(status:2,done:0)
+session/pump.lsrk	32	1	!=	==	refused	2	if (flags&1)!=0: return ah_se_issue(edit h:,op:AH_SE_LOCAL,done:0)
+session/pump.lsrk	32	1	(flags&1)!=0	false	refused	1	if (flags&1)!=0: return ah_se_issue(edit h:,op:AH_SE_LOCAL,done:0)
+session/pump.lsrk	33	1	!=	==	refused	2	if (flags&2)!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:0)
+session/pump.lsrk	33	1	(flags&2)!=0	true	refused	4	if (flags&2)!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:0)
+session/pump.lsrk	42	1	or	and	refused	3	if h[4]>16 or h[3]==0 or h[3]>5: return ah_se_progress(status:2,done:0)
+session/pump.lsrk	42	1	>	>=	refused	4	if h[4]>16 or h[3]==0 or h[3]>5: return ah_se_progress(status:2,done:0)
+session/pump.lsrk	45	1	reply.op!=issued.op or reply.ticket!=issued.ticket or reply.session!=issued.session or reply.generation!=issued.generation	false	refused	2	if reply.op!=issued.op or reply.ticket!=issued.ticket or reply.session!=issued.session or reply.generation!=issued.generation:
+session/pump.lsrk	45	1	or	and	refused	2	if reply.op!=issued.op or reply.ticket!=issued.ticket or reply.session!=issued.session or reply.generation!=issued.generation:
+session/pump.lsrk	48	1	issued.op==AH_SE_FORGET	true	refused	4	if issued.op==AH_SE_FORGET:
+session/pump.lsrk	48	1	issued.op==AH_SE_FORGET	false	refused	2	if issued.op==AH_SE_FORGET:
+session/pump.lsrk	51	1	!=	==	refused	3	if reply.status!=0: return ah_se_progress(status:2,done:)
+session/pump.lsrk	53	1	reply.status!=0	false	refused	2	if reply.status!=0:
+session/pump.lsrk	58	1	==	!=	refused	2	if issued.op==AH_SE_PUMP and (issued.flags&2)!=0 and done<AH_SE_ROUNDS:
+session/pump.lsrk	58	1	issued.op==AH_SE_PUMP and (issued.flags&2)!=0 and done<AH_SE_ROUNDS	false	refused	2	if issued.op==AH_SE_PUMP and (issued.flags&2)!=0 and done<AH_SE_ROUNDS:
+session/pump.lsrk	58	1	<	<=	refused	1	if issued.op==AH_SE_PUMP and (issued.flags&2)!=0 and done<AH_SE_ROUNDS:
+session/pump.lsrk	59	1	(issued.flags&4)!=0	false	refused	2	if (issued.flags&4)!=0: return ah_se_issue(edit h:,op:AH_SE_DRIVE,done:)
+session/pump.lsrk	59	1	(issued.flags&4)!=0	true	refused	3	if (issued.flags&4)!=0: return ah_se_issue(edit h:,op:AH_SE_DRIVE,done:)
+session/pump.lsrk	59	1	!=	==	refused	1	if (issued.flags&4)!=0: return ah_se_issue(edit h:,op:AH_SE_DRIVE,done:)
+session/pump.lsrk	61	1	issued.op==AH_SE_DRIVE	false	refused	3	if issued.op==AH_SE_DRIVE:
+session/pump.lsrk	61	1	==	!=	refused	2	if issued.op==AH_SE_DRIVE:
+session/pump.lsrk	62	1	done>=AH_SE_ROUNDS	true	refused	5	if done>=AH_SE_ROUNDS: return ah_se_progress(status:2,done:)
+session/pump.lsrk	65	1	!=	==	refused	2	if reply.count!=0 or reply.handle!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:done+1)
+session/pump.lsrk	65	1	or	and	refused	3	if reply.count!=0 or reply.handle!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:done+1)
+session/pump.lsrk	65	1	reply.count!=0 or reply.handle!=0	true	refused	2	if reply.count!=0 or reply.handle!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:done+1)
+session/pump.lsrk	75	1	and	or	refused	2	if x.len!=4 and x.len!=7: return 2
+session/pump.lsrk	75	1	!=	==	refused	2	if x.len!=4 and x.len!=7: return 2
+session/pump.lsrk	76	1	x[1]>0xffffffff	true	refused	1	if x[1]>0xffffffff: return 2
+session/pump.lsrk	79	1	>	>=	refused	2	if x[2]>7: return 2
+session/pump.lsrk	79	1	x[2]>7	true	refused	1	if x[2]>7: return 2
+session/pump.lsrk	82	1	>	>=	refused	3	if x[3]>5 or x[4]>5 or x[6]>1: return 2
+session/pump.lsrk	82	1	or	and	refused	2	if x[3]>5 or x[4]>5 or x[6]>1: return 2
+session/pump.lsrk	82	1	>	>=	refused	4	if x[3]>5 or x[4]>5 or x[6]>1: return 2
+session/pump.lsrk	82	1	x[3]>5 or x[4]>5 or x[6]>1	false	refused	2	if x[3]>5 or x[4]>5 or x[6]>1: return 2
+session/pump.lsrk	82	1	or	and	refused	3	if x[3]>5 or x[4]>5 or x[6]>1: return 2
+session/pump.lsrk	82	1	>	>=	refused	2	if x[3]>5 or x[4]>5 or x[6]>1: return 2
+session/pump.lsrk	83	1	!=	==	refused	3	let reply=AhCompletion(session:x[0],generation:as_u32(x[1]),ticket:x[2],op:as_u32(x[3]),status:as_i32(as_u32(x[4])),handle:x[6],start:0,count:as_u32(x[5]!=0))
+session/pump.lsrk	85	1	p.status==1	false	refused	6	if p.status==1: return (p.needed_bytes<<32)|1

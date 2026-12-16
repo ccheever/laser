@@ -1109,3 +1109,30 @@ Times are nanoseconds. The last column is AVL height.
 | 4000 | 43154 | 229745 | 7066437 | 2226913 | 12 |
 | 8000 | 231257 | 564086 | 89864 | 10174743 | 13 |
 | 16000 | 6506887 | 1532721 | 186000 | 26335752 | 14 |
+
+### Round 2 audit repairs (compiler 3214567e)
+
+[observed] Before this round, the bypass control took the set of
+bindings it had to refuse from the adapter under test. A deleted call
+therefore shrank the expected set and the refused set together. The
+expected sets are now the committed files `oracle/adapter-bindings`
+(119) and `oracle/k-only-bindings` (23). The auditor's
+`is_known_folder` fault now fails before any build.
+
+[observed] The sweep cache took its pin from the stored record and
+not from the running compiler. With the fix and a wider fingerprint,
+all 15 files were swept again on 3214567e: 600 faults and 8 recorded
+equivalents. One is new, in the Target pinning request
+(`windows_fs.lsrk:34`), where a guard that prevents underflow is
+shadowed by the next disjunct.
+
+[observed] Insertion in descending order now covers the left rotation
+cases. With the auditor's relaxed balance (X5), the descending tree
+of 2,000 guards is height 12 where the ascending tree is 11. The
+generated stage asserts that the two heights are equal and that every
+node is balanced.
+
+[observed] The Windows modules gained five request machines:
+`win_sqlite`, `win_sidecar`, `win_create`, `win_document` and
+`win_pin`. Their scripted suites replay 352 cases on all four arms.
+They still run without an NT host, so the rows stay at rung 1.

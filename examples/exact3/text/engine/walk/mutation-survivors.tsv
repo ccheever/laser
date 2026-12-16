@@ -1,2 +1,8 @@
 file	line	change	reason
-walk/walk.lsrk	88	phase==5 to true	Only phases 3 and 4 can also reach this branch. Both return earlier if the probe is accepted. A rejected probe in either phase already has q[5] equal to q[7], so assigning the same lower bound again does nothing.
+walk.lsrk	88	phase==5 to true	Only a failed phase 3 or 4 can also fall through. Each already has the lower bound in q[7], so assigning q[5] again has no effect.
+walk.lsrk	110	< to <=	The target and count are identical at equality. Both return that value with more zero.
+scan.lsrk	129	false to true	This branch has a fit or a prior candidate. A fit ignores both flags and a miss with a prior candidate stops before reading either.
+scan.lsrk	180	> to >=	The extra assignment copies j.cell to j.fit only when the two are already equal.
+resolve.lsrk	81	> to >=	The extra assignment copies j.cell to j.measure only when the two are already equal.
+owner.lsrk	112	false to true	This changes soft. The end cursor enables hyphen painting only when positions and soft are both true. Positions is false.
+owner.lsrk	112	== to !=	The paragraph flag controls only the last hyphen read. This plain projection excludes places and only returns first and fit. Neither changes with the hyphen read.

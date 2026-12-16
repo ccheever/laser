@@ -14,3 +14,463 @@ pub fn te_font_extent(ascent, descent, gap: f32, specified: bool, height: f64, e
 @export_abi
 pub fn te_expand_space(first, fit, skipped, i, cp: u32) -> bool:
 	return first<=i and i<fit and i!=skipped and cp==32
+
+@export_abi
+pub fn te_paint_range(row: TeFlowSlot, source, newline, tab, mark: bool) -> bool:
+	if not source: return false
+	let tag=row.packed>>24
+	if tag==1: return newline
+	if tag==2: return tab
+	let cp=te_slot_scalar(row)
+	return tag==6 and mark and (cp==0x200e or cp==0x200f or cp==0x61c)
+
+fn te_paint_defined(raw: i32, diagnostic: u32) -> i32:
+	requires diagnostic==0
+	return raw
+
+fn te_paint_unit(px: f64, mode: u32) -> i32:
+	let q=lu_saturating(px:, mode:)
+	return te_paint_defined(raw: q.raw, diagnostic: q.diagnostic)
+
+pub record TePaintVisual:
+	used: f64
+	share: f64
+	aligned: f64
+	x: f64
+	gap: f64
+	edge1: f64
+	edge2: f64
+	snap: u32
+	fits: u32
+
+fn te_paint_origin(origin, spare: f64, base, align: u32, justified: bool) -> f64:
+	if align==4: return origin+spare/2.0
+	if align==3 or (align==1 and base==0): return origin+spare
+	if base==1 and (align==0 or (align==5 and not justified)): return origin+spare
+	return origin+0.0
+
+@export_abi
+pub fn te_paint_visual(arm: bool, origin, used, pen, available: f64, base, align, kind, spaces: u32, breaks: bool, leading: f64, count: u32) -> TePaintVisual:
+	var fit: u32=0
+	if lu_fits(used:, offer: available): fit=1
+	let hanging=te_paint_max(a: pen-origin-used, b: 0.0, arm:)
+	var retained: f64=0.0
+	if kind==1 or kind==3:
+		retained=te_paint_min(a: hanging, b: te_paint_max(a: available-used, b: 0.0, arm:), arm:)
+	var spare=available-used-retained
+	if spare< -0.015625: spare=0.0
+	var share: f64=0.0
+	var width=used
+	if align==5 and (kind==0 or kind==2) and spare>0.0 and spaces>0:
+		share=spare/u32_to_f64(spaces)
+		width=available
+	let aligned=te_paint_origin(origin:, spare:, base:, align:, justified: share!=0.0)
+	var x=aligned
+	if base==1: x=aligned-(hanging-retained)
+	var edge1: f64=0.0
+	var edge2: f64=0.0
+	var snap: u32=0
+	if share>0.0 and breaks:
+		snap=1
+		let head=leading+share*u32_to_f64(count)
+		var a=head
+		var b=available-head
+		if base==1:
+			a=b
+			b=head
+		edge1=x+lu_pixels(te_paint_unit(px: a, mode: LU_CEIL))
+		edge2=edge1+lu_pixels(te_paint_unit(px: b, mode: LU_CEIL))
+	return TePaintVisual(used: width, share:, aligned:, x:, gap: x-aligned, edge1:, edge2:, snap:, fits: fit)
+
+@export_abi
+pub fn te_paint_snap(cell, leading, next: u32, more: bool) -> u32:
+	if not more: return 2
+	if (cell<leading)!=(next<leading): return 1
+	return 0
+
+// One queue per line. A credit authorizes 128 transitions. Yielding
+// inside a shape abandons the unused portion of that credit.
+@export_abi
+pub fn te_paint_open(start, end, scratch: u32) -> TePaintJob:
+	requires start<=end
+	return TePaintJob(phase: 0, start:, end:, cursor: 0, scratch:, result: TE_PAINT_NONE)
+
+@export_abi
+pub fn te_paint_charge(granted: bool) -> u32:
+	if granted: return TE_PAINT_STEPS
+	return 0
+
+// Each step uses one answer from the current owner. A zero answer
+// means no row remains. Shape answers distinguish pending with and
+// without a yield, success and failure. No payload loan is retained.
+@export_abi
+pub fn te_paint_step(edit job: TePaintJob, reply, index: u32) -> u32:
+	let phase=job.phase
+	if phase==0:
+		if reply==0: job.phase=1
+	else if phase==1:
+		if reply==0: job.phase=2
+		else: job.cursor+=1
+	else if phase==2:
+		if reply==0 or reply==1:
+			job.cursor=0
+			job.phase=7
+			if reply==1: job.phase=6
+		else if reply==2: job.phase=2
+		else:
+			job.cursor=index
+			if reply==3: job.phase=5
+			else if reply==4: job.phase=4
+			else: job.phase=3
+	else if phase==3:
+		if reply==1: return 18
+		if reply==2: job.phase=4
+		if reply==3: job.phase=5
+	else if phase==4:
+		if reply==0: job.phase=5
+	else if phase==5:
+		if job.cursor>index: job.cursor-=1
+		else: job.phase=2
+	else if phase==6:
+		if reply!=0: job.phase=7
+	else if phase==7:
+		if job.cursor<job.end-job.start: job.cursor+=1
+		else:
+			job.phase=8
+			job.cursor=0
+	else if phase==8:
+		if reply==1: job.phase=12
+		if reply==2: job.phase=9
+	else if phase==9 or phase==12:
+		if reply==0:
+			job.cursor=0
+			job.phase=phase+2
+		else:
+			job.cursor+=1
+			if reply==2: job.phase=phase+1
+			if phase==12 and reply==3: job.phase=16
+	else if phase==10:
+		if reply==0: job.phase=9
+	else if phase==11:
+		if reply==0:
+			job.cursor=0
+			job.phase=12
+		else: job.cursor+=1
+	else if phase==13:
+		if reply==0: job.phase=12
+		if reply==2: job.phase=16
+	else if phase==14:
+		if reply==0: job.phase=15
+	else if phase==15:
+		if reply==0:
+			job.phase=17
+			job.result=index
+	else if phase==16:
+		if reply==0: job.phase=12
+	else: return 19
+	return job.phase
+
+@export_abi
+pub fn te_paint_trim_ink(row: TeFlowSlot, mode: u32, trailing: bool) -> bool:
+	return (row.packed>>24)==1 or (te_slot_place(row) and trailing) or te_phase_two(mode)!=1
+
+fn te_paint_separate(tag: u32) -> bool:
+	return tag==4 or tag==5 or tag==7 or tag==8
+
+pub record TePaintSlots:
+	ranges: u32
+	empty: u32
+	content: u32
+	text_item: u32
+	previous: u32
+	style: u32
+	context: u32
+
+@export_abi
+pub fn te_paint_slot(edit s: TePaintSlots, row: TeFlowSlot, style, context: u32, range: bool) -> u32:
+	let tag=row.packed>>24
+	if range: s.ranges+=1
+	if tag==4 or tag==5: s.empty=1
+	if tag==5: s.content=1
+	if context==TE_PAINT_NONE or context!=s.context or style!=s.style or te_paint_separate(tag) or te_paint_separate(s.previous):
+		s.text_item=row.index
+	s.previous=tag
+	s.context=context
+	s.style=style
+	return s.text_item
+
+@export_abi
+pub fn te_paint_run(lo, hi, first, last: u32) -> TePaintSegment:
+	var a=lo
+	var b=hi
+	if a<first: a=first
+	if b>last: b=last
+	var valid: u32=1
+	if a>=b: valid=0
+	return TePaintSegment(start: a, end: b, edges: 0, valid:)
+
+@export_abi
+pub fn te_paint_shape(row: TeFlowSlot, stop, lo, hi, hyphen: u32) -> u32:
+	let tag=row.packed>>24
+	if tag==7 or tag==8 or tag==1 or tag==2: return 0
+	if stop==row.index+1 and (tag==4 or tag==5): return 0
+	if lo<hyphen and hyphen<hi: return hyphen
+	return hi
+
+pub record TePaintMeasured:
+	above: f64
+	below: f64
+	ascent: f64
+	descent: f64
+	advance: f64
+	cluster_end: u32
+	content: u32
+
+@export_abi
+pub fn te_paint_measure(arm: bool, row: TeFlowSlot, glyphs, source: bool, cluster: u32, advance, ascent, descent, above, below: f64, letter, word, width, height, baseline: i32) -> TePaintMeasured:
+	let tag=row.packed>>24
+	let cp=te_slot_scalar(row)
+	var content: u32=1
+	if tag==4 or tag==5 or tag==6: content=0
+	var stop=cluster
+	let mark=tag==6 and (cp==0x200e or cp==0x200f or cp==0x61c)
+	if glyphs or (source and (tag==1 or tag==2 or mark)): stop=row.index
+	var a=above
+	var b=below
+	var dx=advance
+	if tag==7 or tag==8:
+		a=lu_pixels(baseline)
+		b=lu_pixels(height)-a
+		dx=lu_pixels(width)
+	else if tag==0:
+		dx=dx+lu_pixels(letter)
+		if cp==32: dx=dx+lu_pixels(word)
+	let top=te_paint_max(a: ascent, b: a, arm:)
+	let bottom=te_paint_max(a: descent, b: b, arm:)
+	return TePaintMeasured(above: a, below: b, ascent: top, descent: bottom, advance: dx, cluster_end: stop, content:)
+
+pub record TePaintWidth:
+	x: f64
+	used: f64
+	leading_count: u32
+	leading_width: f64
+	excess: f64
+	leading_end: u32
+	spaces: u32
+	prefix_start: u32
+	prefix_end: u32
+	text_start: u32
+	text_end: u32
+	breaks: u32
+	advance: f64
+	fits: u32
+
+@export_abi
+pub fn te_paint_width(edit w: TePaintWidth, row: TeFlowSlot, first, fit, skipped, mode, kind: u32, prefix, same_style, same_run, boxes: bool, advance, left, right, origin, available: f64) -> bool:
+	let i=row.index
+	let cp=te_slot_scalar(row)
+	let outside=te_slot_outside(row)
+	if not outside:
+		if w.text_start==TE_PAINT_NONE: w.text_start=i
+		w.text_end=i
+	if i==w.prefix_end and prefix:
+		if w.prefix_start==w.prefix_end and outside:
+			w.prefix_start=i+1
+			w.prefix_end=i+1
+		else if cp==32 and (mode==3 or mode==5) and (w.prefix_start==w.prefix_end or same_style): w.prefix_end+=1
+	if (row.packed>>24)!=0 or (i>first and i<fit and i!=w.leading_end and not same_run): w.breaks=0
+	let edges=left+right
+	w.advance=advance+edges
+	w.x=w.x+w.advance
+	w.fits=0
+	if i>=fit and boxes and lu_fits(used: w.x-origin, offer: available): w.fits=1
+	if i<fit:
+		w.used=w.x-origin
+		if te_expand_space(first:, fit:, skipped:, i:, cp:): w.spaces+=1
+		if i==w.leading_end and cp==32 and w.breaks!=0:
+			if i!=skipped: w.leading_count+=1
+			w.leading_end+=1
+			w.leading_width=w.leading_width+w.advance
+	else:
+		w.used=w.used+edges
+		if (kind==0 or kind==2) and cp==32 and te_phase_two(mode)==0: w.excess=w.excess+edges
+	return true
+
+@export_abi
+pub fn te_paint_observe(row: TeFlowSlot, first, ink, start, lo, hi: u32, culled: bool, advance: f64) -> u32:
+	let tag=row.packed>>24
+	let i=row.index
+	var flags: u32=0
+	if tag==1:
+		if i+1==hi and advance!=0.0: flags=1
+	else if first<=i and i<ink and tag!=6: flags=1
+	var open=lo
+	if start>lo: open=start
+	if not culled and open==i: flags+=2
+	return flags
+
+@export_abi
+pub fn te_paint_level(row: TeFlowSlot, owner_end, end, fit, ink, first, leading_end, prefix_start, prefix_end, mode, kind, visual, level: u32, same, after_place, break_level, fits, owner_fits, snapped, extension: bool) -> u32:
+	let i=row.index
+	let space=te_slot_scalar(row)==32
+	let continues=space and owner_end>end and same
+	let hangs=(kind==0 or kind==2) and fit<=i and i<ink and (not after_place or continues or (fits and not owner_fits))
+	if (prefix_start<=i and i<prefix_end) or (snapped and first<=i and i<leading_end): return 254
+	if hangs:
+		if extension: return visual
+		return 255
+	if space and ((mode==5 and break_level) or (mode==3 and not continues and after_place)): return visual
+	return level
+
+pub record TePaintGlyphStep:
+	origin: i32
+	advance: f32
+	next: f64
+
+@export_abi
+pub fn te_paint_glyph(x: f64, advance: f32, expansion, edge: f64, snap, last: bool) -> TePaintGlyphStep:
+	let origin=te_paint_unit(px: x, mode: LU_TRUNC)
+	let next=x+f32_to_f64(advance)
+	var dx=advance
+	if last and (expansion!=0.0 or snap):
+		var end=next+expansion
+		if snap: end=edge
+		dx=f64_to_f32(lu_pixels(lu_sub(a: te_paint_unit(px: end, mode: LU_TRUNC), b: origin)))
+	return TePaintGlyphStep(origin:, advance: dx, next:)
+
+pub record TePaintPlacement:
+	baseline: i32
+	top: i32
+	inline_pos: i32
+	gap: i32
+	advance: i32
+	width: i32
+	origin: f64
+	left: f64
+	right: f64
+	pen: f64
+	x: f64
+	hang: u32
+	lo: f64
+	hi: f64
+
+@export_abi
+pub fn te_paint_emit(arm: bool, row: TeFlowSlot, fit, ink: u32, tab, range, glyphs: bool, offset, x, before, after, advance, expansion, start_edge, end_edge, edge: f64, snap: bool, gap, extra: f64, atomic_base: i32, hanging: bool, min_x, max_x: f64) -> TePaintPlacement:
+	let baseline=te_paint_unit(px: offset, mode: LU_TRUNC)
+	let origin=x+before
+	let content=advance+expansion-start_edge-end_edge
+	var end=origin+content
+	if snap: end=edge
+	var lo=min_x
+	var hi=max_x
+	var hang: u32=0
+	if hanging: hang=1
+	if row.index>=fit and row.index<ink and (te_slot_scalar(row)==32 or ((row.packed>>24)==2 and tab)):
+		if not hanging:
+			lo=origin
+			hi=end
+		lo=te_paint_min(a: lo, b: origin, arm:)
+		hi=te_paint_max(a: hi, b: end, arm:)
+		hang=1
+	let inline_pos=te_paint_unit(px: origin, mode: LU_TRUNC)
+	var width: i32=0
+	var delta: i32=0
+	var size: i32=0
+	var pen=gap
+	if range:
+		width=lu_sub(a: te_paint_unit(px: end, mode: LU_TRUNC), b: inline_pos)
+		delta=te_paint_unit(px: gap+before, mode: LU_NEAREST)
+		size=te_paint_unit(px: content, mode: LU_NEAREST)
+		pen=after
+	else if not glyphs: pen=pen+(before+content+after)
+	let left=origin+te_paint_min(a: extra, b: 0.0, arm:)
+	let right=end+te_paint_max(a: extra, b: 0.0, arm:)
+	return TePaintPlacement(baseline:, top: lu_sub(a: baseline, b: atomic_base), inline_pos:, gap: delta, advance: size, width:, origin:, left:, right:, pen:, x: end+after, hang:, lo:, hi:)
+
+pub record TePaintLeafPlan:
+	kind: u32
+	split: u32
+	before: u32
+	after: u32
+	owned: u32
+	emit: u32
+	level: u32
+	discretionary: u32
+
+@export_abi
+pub fn te_paint_leaf_plan(row: TeFlowSlot, first, ink, box_id, opening, visual, level, inherited: u32, fresh, culled, discretionary, taken: bool, kind: u32) -> TePaintLeafPlan:
+	let tag=row.packed>>24
+	let trimmed=row.index<first or row.index>=ink
+	let blank=tag==4 or tag==5
+	let empty=fresh and blank
+	var leaf=inherited
+	if fresh:
+		leaf=TE_PAINT_NONE
+		if tag==1: leaf=2
+		else if not trimmed:
+			if tag==7 or tag==8: leaf=4
+			else if tag==2: leaf=2
+			else if tag!=6 and not blank: leaf=0
+	var split: u32=0
+	var before: u32=0
+	var after: u32=0
+	let rtl=visual<256 and (visual&1)==1
+	if not culled and not trimmed and tag!=6 and tag!=1:
+		split=1
+		if opening<box_id:
+			if rtl: after=1
+			else: before=1
+	var own: u32=0
+	var emit: u32=0
+	var soft: u32=0
+	var resolved=level
+	if empty or not culled: own=1
+	else:
+		emit=1
+		if tag==3 and leaf==0 and discretionary:
+			resolved=visual
+			if taken:
+				soft=1
+				if rtl: soft=2
+			else if kind==0: soft=3
+	return TePaintLeafPlan(kind: leaf, split:, before:, after:, owned: own, emit:, level: resolved, discretionary: soft)
+
+@export_abi
+pub fn te_paint_space_probe(row: TeFlowSlot, kind, mode: u32, rule: bool) -> bool:
+	return (kind==0 or kind==2) and (row.packed>>24)==0 and te_slot_scalar(row)==32 and mode==5 and rule
+
+@export_abi
+pub fn te_paint_keep(first, index, start, end: u32, used, available, prefix, after, limit, hyphen: f64) -> bool:
+	if end<=index+1 or lu_fits(used: used+(limit-after), offer: available): return false
+	if start<=first or lu_fits(used:, offer: available): return true
+	return not lu_fits(used: used-(after-prefix)+hyphen, offer: available)
+
+@export_abi
+pub fn te_paint_continuation(kind, start, fit, first, last, ink: u32, forced, applies, next, same: bool, cp: u32, width, available: f64) -> bool:
+	return kind==0 and start>0 and not forced and applies and lu_fits(used: width, offer: available) and fit<=first and last<ink and cp==32 and next and same
+
+@export_abi
+pub fn te_paint_trailing(reset: bool, places, fit, ink, end: u32) -> u32:
+	if reset and (places<fit or ink>fit): return places
+	return end
+
+// Rust's optimized tie rule depends on the host. Select it before
+// comparing a pair, including the case where one operand is a NaN.
+pub fn te_paint_min(a, b: f64, arm: bool) -> f64:
+	if a!=a or b<a: return b
+	if arm and a==0.0 and b==0.0: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	return a
+
+pub fn te_paint_max(a, b: f64, arm: bool) -> f64:
+	if a!=a or b>a: return b
+	if arm and a==0.0 and b==0.0: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	return a
+
+@export_abi
+pub fn te_paint_width_open(start, first, end: u32, origin: f64, line_start, breaks: bool) -> TePaintWidth:
+	requires start<=first and first<=end
+	var at=end
+	if line_start: at=start
+	var enabled: u32=0
+	if breaks: enabled=1
+	return TePaintWidth(x: origin, used: 0.0, leading_count: 0, leading_width: 0.0, excess: 0.0, leading_end: first, spaces: 0, prefix_start: at, prefix_end: at, text_start: TE_PAINT_NONE, text_end: TE_PAINT_NONE, breaks: enabled, advance: 0.0, fits: 0)

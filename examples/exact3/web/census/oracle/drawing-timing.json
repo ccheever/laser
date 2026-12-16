@@ -1,0 +1,377 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "case": "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
+  "builds": [
+    {
+      "tree": "reference",
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home --no-run --message-format=json"
+    },
+    {
+      "tree": "oracle-tree",
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home --no-run --message-format=json"
+    }
+  ],
+  "runs": [
+    {
+      "pair": 1,
+      "tree": "oracle-tree",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/oracle-tree --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "6.328383ms"
+        ],
+        [
+          "3",
+          "true",
+          "4.427617ms"
+        ],
+        [
+          "30",
+          "false",
+          "14.829091ms"
+        ],
+        [
+          "30",
+          "true",
+          "12.806646ms"
+        ]
+      ],
+      "bindings": []
+    },
+    {
+      "pair": 1,
+      "tree": "reference",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/reference --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "9.642756ms"
+        ],
+        [
+          "3",
+          "true",
+          "6.688771ms"
+        ],
+        [
+          "30",
+          "false",
+          "8.066782ms"
+        ],
+        [
+          "30",
+          "true",
+          "7.747451ms"
+        ]
+      ],
+      "bindings": [
+        "web_census_replacements"
+      ]
+    },
+    {
+      "pair": 2,
+      "tree": "reference",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/reference --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "8.73024ms"
+        ],
+        [
+          "3",
+          "true",
+          "6.664574ms"
+        ],
+        [
+          "30",
+          "false",
+          "10.896554ms"
+        ],
+        [
+          "30",
+          "true",
+          "9.572304ms"
+        ]
+      ],
+      "bindings": [
+        "web_census_replacements"
+      ]
+    },
+    {
+      "pair": 2,
+      "tree": "oracle-tree",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/oracle-tree --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "6.864029ms"
+        ],
+        [
+          "3",
+          "true",
+          "8.265075ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.475088ms"
+        ],
+        [
+          "30",
+          "true",
+          "4.905817ms"
+        ]
+      ],
+      "bindings": []
+    },
+    {
+      "pair": 3,
+      "tree": "oracle-tree",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/oracle-tree --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "7.67751ms"
+        ],
+        [
+          "3",
+          "true",
+          "5.16314ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.451944ms"
+        ],
+        [
+          "30",
+          "true",
+          "4.75334ms"
+        ]
+      ],
+      "bindings": []
+    },
+    {
+      "pair": 3,
+      "tree": "reference",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/reference --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "7.053906ms"
+        ],
+        [
+          "3",
+          "true",
+          "4.687847ms"
+        ],
+        [
+          "30",
+          "false",
+          "10.140131ms"
+        ],
+        [
+          "30",
+          "true",
+          "5.138805ms"
+        ]
+      ],
+      "bindings": [
+        "web_census_replacements"
+      ]
+    },
+    {
+      "pair": 4,
+      "tree": "reference",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/reference --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "7.272548ms"
+        ],
+        [
+          "3",
+          "true",
+          "8.847329ms"
+        ],
+        [
+          "30",
+          "false",
+          "7.293648ms"
+        ],
+        [
+          "30",
+          "true",
+          "5.336647ms"
+        ]
+      ],
+      "bindings": [
+        "web_census_replacements"
+      ]
+    },
+    {
+      "pair": 4,
+      "tree": "oracle-tree",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/oracle-tree --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "9.110304ms"
+        ],
+        [
+          "3",
+          "true",
+          "3.931935ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.708637ms"
+        ],
+        [
+          "30",
+          "true",
+          "4.740927ms"
+        ]
+      ],
+      "bindings": []
+    },
+    {
+      "pair": 5,
+      "tree": "oracle-tree",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/oracle-tree --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "6.354381ms"
+        ],
+        [
+          "3",
+          "true",
+          "3.600471ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.038706ms"
+        ],
+        [
+          "30",
+          "true",
+          "4.119137ms"
+        ]
+      ],
+      "bindings": []
+    },
+    {
+      "pair": 5,
+      "tree": "reference",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/reference --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "6.142723ms"
+        ],
+        [
+          "3",
+          "true",
+          "2.61639ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.062081ms"
+        ],
+        [
+          "30",
+          "true",
+          "3.942545ms"
+        ]
+      ],
+      "bindings": [
+        "web_census_replacements"
+      ]
+    },
+    {
+      "pair": 6,
+      "tree": "reference",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/reference --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "6.783178ms"
+        ],
+        [
+          "3",
+          "true",
+          "4.666968ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.053274ms"
+        ],
+        [
+          "30",
+          "true",
+          "3.304705ms"
+        ]
+      ],
+      "bindings": [
+        "web_census_replacements"
+      ]
+    },
+    {
+      "pair": 6,
+      "tree": "oracle-tree",
+      "exit": 0,
+      "command": "/usr/bin/python3 -B $WEB/oracle/offline.py $WORK/drawing/oracle-tree --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --nocapture --test-threads=1",
+      "passed_steps": [
+        [
+          "3",
+          "false",
+          "9.83651ms"
+        ],
+        [
+          "3",
+          "true",
+          "7.606807ms"
+        ],
+        [
+          "30",
+          "false",
+          "5.533387ms"
+        ],
+        [
+          "30",
+          "true",
+          "4.351915ms"
+        ]
+      ],
+      "bindings": []
+    }
+  ]
+}

@@ -6,7 +6,6 @@ use std::{borrow::Cow, collections::BTreeMap};
 enum Reply {
     Small(Vec<u32>),
     Large(String),
-    Refused,
 }
 fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mode: u32) -> Reply {
     let Some(mut words) = initial_words([s.len(), arg.len(), kinds.len(), faces.len()]) else {
@@ -37,14 +36,11 @@ fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mod
                 return Reply::Small(w);
             }
             1 => {
-                // A zero minimum after a fresh capacity refusal can mean
-                // that the requested word count itself exceeds u32.
-                let larger = grow(words, w[0]);
-                if w[0] == 0 || larger.is_none_or(|n| n > 400_000_000) {
+                words = pg::pg_retry(words, w[0]).unwrap();
+                if words == 0 {
                     drop(w);
                     return wide(op, r, mode, s, arg, kinds, faces);
                 }
-                words = larger.unwrap();
             }
             _ => panic!("md request {op} status {st}"),
         }
@@ -57,7 +53,6 @@ fn output(reply: Reply) -> String {
     let w = match reply {
         Reply::Small(w) => w,
         Reply::Large(text) => return text,
-        Reply::Refused => return String::new(),
     };
     let out = w[word(&w, 2)..word(&w, 0)]
         .iter()
@@ -86,8 +81,18 @@ impl Range {
         }
     }
 }
-fn num(v: &mut String, n: impl std::fmt::Display) {
-    v.push_str(&format!("{n}:"))
+fn decimal(v: &mut String, n: u64, colon: bool) {
+    let mut buf = [0u8; 21];
+    let size = pg::pg_number(n, colon as u32, &mut buf).unwrap();
+    v.push_str(std::str::from_utf8(&buf[..size as usize]).unwrap());
+}
+fn digits(n: u32) -> String {
+    let mut out = String::new();
+    decimal(&mut out, n.into(), false);
+    out
+}
+fn num(v: &mut String, n: impl TryInto<u64>) {
+    decimal(v, n.try_into().ok().unwrap(), true)
 }
 fn txt(v: &mut String, s: &str) {
     num(v, s.len());
@@ -218,42 +223,64 @@ fn append_quoted(dst: &mut String, s: &str) {
         dst.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap())
     });
 }
-fn quoted(x: &str) -> String {
-    let mut result = String::new();
-    append_quoted(&mut result, x);
-    result
+fn schema(out: &mut String, field: u32, form: u32, role: u32, first: bool) {
+    let mut buf = [0u8; 32];
+    let n = pg::pg_schema(field, form, role, first as u32, &mut buf).unwrap();
+    out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());
 }
 impl Atoms {
     fn fields(&self) -> (String, String) {
-        let kinds = self
-            .kinds
-            .iter()
-            .map(|k| {
-                let (key, value) = match &k.form {
-                    AtomForm::Relative => ("link", "relative".to_owned()),
-                    AtomForm::Scheme(s) => ("scheme", s.clone()),
-                    AtomForm::Prefix(p) => ("prefix", p.iter().collect()),
-                };
-                let role = match k.role {
-                    AtomRole::Button => "button",
-                    AtomRole::Link => "link",
-                };
-                format!(
-                    r#"{{"name":{},"{key}":{},"role":"{role}"}}"#,
-                    quoted(&k.name),
-                    quoted(&value)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(",");
-        let faces=self.faces.iter().map(|(s,f)|format!(r#"{{"source":{},"label":{},"icon":{},"title":{},"color":{},"backgroundColor":{},"direction":{},"ariaLabel":{}}}"#,quoted(s),quoted(&f.label),quoted(&f.icon),quoted(&f.title),quoted(&f.color),quoted(&f.background_color),quoted(&f.direction),quoted(&f.aria_label))).collect::<Vec<_>>().join(",");
-        (format!("[{kinds}]"), format!("[{faces}]"))
+        let mut kinds = String::new();
+        schema(&mut kinds, 0, 0, 0, true);
+        for (i, k) in self.kinds.iter().enumerate() {
+            schema(&mut kinds, 1, 0, 0, i == 0);
+            append_quoted(&mut kinds, &k.name);
+            let prefix;
+            let (tag, value) = match &k.form {
+                AtomForm::Scheme(s) => (1, Some(s.as_str())),
+                AtomForm::Relative => (2, None),
+                AtomForm::Prefix(p) => {
+                    prefix = p.iter().collect::<String>();
+                    (3, Some(prefix.as_str()))
+                }
+            };
+            schema(&mut kinds, 2, tag, 0, false);
+            if let Some(v) = value {
+                append_quoted(&mut kinds, v);
+            }
+            let role = match k.role {
+                AtomRole::Button => 0,
+                AtomRole::Link => 1,
+            };
+            schema(&mut kinds, 3, 0, role, false);
+        }
+        schema(&mut kinds, 13, 0, 0, false);
+        let mut faces = String::new();
+        schema(&mut faces, 0, 0, 0, true);
+        for (i, (s, f)) in self.faces.iter().enumerate() {
+            for (field, value) in [
+                s,
+                &f.label,
+                &f.icon,
+                &f.title,
+                &f.color,
+                &f.background_color,
+                &f.direction,
+                &f.aria_label,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                schema(&mut faces, 4 + field as u32, 0, 0, i == 0);
+                append_quoted(&mut faces, value);
+            }
+            schema(&mut faces, 12, 0, 0, false);
+        }
+        schema(&mut faces, 13, 0, 0, false);
+        (kinds, faces)
     }
     fn load(k: &str, f: &str, mode: u32) -> Self {
         let result = output(dispatch(12, "", Range::default(), "", k, f, mode));
-        if result.is_empty() {
-            return Default::default();
-        }
         let mut d = Read(&result);
         let mut a = Self::default();
         while !d.eat(";") {
@@ -312,9 +339,6 @@ pub fn style(s: &str, r: Option<Range>) -> Styled {
 pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
     use ParagraphKind as P;
     let result = configured(1 + r.is_some() as u32, s, r.unwrap_or_default(), a);
-    if result.is_empty() {
-        return Default::default();
-    }
     let mut d = Read(&result);
     let mut v = Styled::default();
     d.tag("{\"p\":[");
@@ -445,11 +469,10 @@ impl Provider {
     pub fn name(self) -> &'static str {
         let result = call(39, "", Range::caret(self as u32 + 1), "");
         let name = Read(&result).text();
-        static NAMES: [std::sync::OnceLock<String>; 4] = [const { std::sync::OnceLock::new() }; 4];
-        let slot = &NAMES[self as usize];
-        let pinned = slot.get_or_init(|| name.clone());
-        assert_eq!(*pinned, name);
-        pinned.as_str()
+        [/*provider literals*/]
+            .into_iter()
+            .find(|&s| s == name)
+            .unwrap()
     }
 }
 pub fn video(s: &str) -> bool {
@@ -467,7 +490,7 @@ pub fn segments_with_fences(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, 6)
 }
 fn segs(s: &str, n: usize, op: u32) -> Vec<Segment<'_>> {
-    if s.len() > u32::MAX as usize {
+    if s.len() > BANK {
         return read_segments(
             s,
             output(wide(
@@ -495,11 +518,8 @@ fn read_segments(s: &str, result: String) -> Vec<Segment<'_>> {
         &s[start..start + d.length()]
     };
     let target = |d: &mut Read| {
-        if d.eat(if s.len() > u32::MAX as usize {
-            "18446744073709551615:"
-        } else {
-            "4294967295:"
-        }) {
+        // A retry can promote even a single-slice document to staged K.
+        if d.eat("18446744073709551615:") || (s.len() <= BANK && d.eat("4294967295:")) {
             Cow::Owned(d.text())
         } else {
             Cow::Borrowed(borrow(d))
@@ -551,9 +571,6 @@ pub fn pieces(s: &str) -> Vec<Piece> {
 }
 pub fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
     let result = configured(7, s, Range::default(), a);
-    if result.is_empty() {
-        return Default::default();
-    }
     let mut d = Read(&result);
     let mut v = vec![];
     while !d.eat(";") {
@@ -631,9 +648,6 @@ pub fn reply_runs(s: &str) -> Option<Vec<ReplyRun>> {
 }
 pub fn selection(s: &str, r: Range) -> Selection {
     let result = call(15, s, r, "");
-    if result.is_empty() {
-        return Default::default();
-    }
     let mut d = Read(&result);
     Selection {
         formats: d.text(),
@@ -665,7 +679,7 @@ fn command_tag(c: &Command) -> (u32, String) {
     };
     let arg = match c {
         Link(t) | Figure(t) => t.clone(),
-        Heading(x) => x.to_string(),
+        Heading(x) => digits((*x).into()),
         _ => String::new(),
     };
     (n, arg)
@@ -673,9 +687,6 @@ fn command_tag(c: &Command) -> (u32, String) {
 pub fn edit(s: &str, r: Range, c: Command) -> Edit {
     let (op, arg) = command_tag(&c);
     let result = call(op + 20, s, r, &arg);
-    if result.is_empty() {
-        return Default::default();
-    }
     let mut d = Read(&result);
     let mut v = Edit::default();
     d.tag("{\"replacements\":[");
@@ -739,23 +750,29 @@ pub mod wire {
     pub fn selection_with(s: &str, r: Range, a: &Atoms) -> String {
         configured(8, s, r, a)
     }
+    fn send_edit(s: &str, r: Range, n: &str, a: &str) -> String {
+        let mut payload = String::new();
+        txt(&mut payload, n);
+        payload.push_str(a);
+        call(9, s, r, &payload)
+    }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
         if n.len() > PART || a.len() > PART {
             // Only Link and Figure carry a string. Marshal the value K decoded.
             let code = command_code(n, a);
             let level;
             let payload = match code & 255 {
-                0 => return call(9, s, r, "0:"),
+                0 => return send_edit(s, r, "", ""),
                 5 | 13 => a,
                 6 => {
-                    level = (code >> 8).to_string();
+                    level = digits(code >> 8);
                     &level
                 }
                 _ => "",
             };
-            return call(9, s, r, &format!("{}:{n}{payload}", n.len()));
+            return send_edit(s, r, n, payload);
         }
-        call(9, s, r, &format!("{}:{n}{a}", n.len()))
+        send_edit(s, r, n, a)
     }
     pub fn styled(v: &Styled) -> String {
         use ParagraphKind as P;

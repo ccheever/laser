@@ -1,0 +1,145 @@
+// Perf snapshots store enabled before running. The public count stores
+// running before enabled. Each event can disappear independently.
+@export_abi
+pub fn gv_processor_delta(edit q: Slice[u64]) -> u32:
+	if q.len!=11: return 3
+	if q[3]==0 or q[7]==0: return 0
+	q[0]=q[8]-%q[4]
+	q[1]=q[10]-%q[6]
+	q[2]=q[9]-%q[5]
+	return 1
+
+// One cpuinfo part, tokenized by the fixture reader. The first matching
+// field wins, even when its value is empty or the core is malformed.
+// Slots 1..9 follow IDENTITY, 10 is processor, 11 starts a flags list,
+// 12 denotes hypervisor. Guest evidence is independent of a core ID.
+@export_abi
+pub fn gv_processor_identity(edit q: Slice[u64]) -> u32:
+	if q.len<11 or q.len%2==0: return 3
+	var flags=false
+	var seen=false
+	for i in 0..<((q.len-11)/2):
+		let p=11+i*2
+		let tag=q[p]
+		if tag==11:
+			flags=not seen
+			seen=true
+		if tag==12 and flags: q[0]=1
+		if tag>=1 and tag<=10:
+			let k=as_u32(tag)
+			if q[k]==0: q[k]=q[p+1]
+	return 1
+
+// Header: chosen core, witness, current core, guest, class tags, allowed
+// count and current-core presence. Each allowed core has ID, optional capacity, frequency presence,
+// kHz, identity and cache tokens. The tail is the performance class list.
+@export_abi
+pub fn gv_processor_rank(edit q: Slice[u64]) -> u32:
+	if q.len<8 or q[6]>as_u64((q.len-8)/6) or q[7]>1: return 13
+	if q[6]==0: return 0
+	let n=as_u32(q[6])
+	let start=8+n*6
+	var on=q[start-6]
+	var named=false
+	var best: u64=0
+	var chosen: u64=0
+	for i in 0..<n:
+		let at=8+i*6
+		let core=q[at]
+		if q[7]==1 and core==q[2]: on=core
+		let cap=q[at+1]
+		if cap==18446744073709551615: continue
+		if not named or cap>best or (cap==best and core>chosen):
+			named=true
+			best=cap
+			chosen=core
+	if named:
+		q[0]=chosen
+		return 1
+	q[0]=on
+	if n==1: return 2
+	if q[4]==1 and q[5]==1:
+		for i in 0..<n:
+			let core=q[8+i*6]
+			for j in start..<q.len:
+				if q[j]==core: q[0]=core
+		return 3
+	if q[4]!=0 or q[5]!=0: return 4
+	if q[3]!=0: return 5
+	// Check one column at a time so a later missing frequency precedes
+	// any disagreement about identity or cache size.
+	for k in 0..<3:
+		let field=3+k
+		for i in 0..<n:
+			let at=8+i*6
+			var missing=q[at+field]==0
+			if k==0: missing=q[at+2]==0
+			if missing:
+				q[1]=q[at]
+				return 7+2*k
+			if q[at+field]!=q[8+field]:
+				q[1]=q[at]
+				return 8+2*k
+	return 6
+
+// Each group of four words holds presence, count, ran and enabled.
+// Sort in K-owned scratch. A missing reading invalidates the whole column.
+fn gv_processor_counts(edit sorted: Arena[u64], q: Slice[u64], start, n: u32, whole: bool) -> u32:
+	facets fuel
+	if n==0: return 0
+	for i in 0..<n:
+		let at=start+i*4
+		if q[at]==0: return 0
+		if whole and (q[at+2]==0 or q[at+2]!=q[at+3]): return 0
+		let x=q[at+1]
+		if not sorted.push(x): return 3
+		var j=i
+		while j>0:
+			let prev=sorted.at(j-1)
+			if prev<=x: break
+			sorted[j]=prev
+			j-=1
+		sorted[j]=x
+	return 1
+
+@export_abi
+pub fn gv_processor_exact(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<4 or q.len%4!=0: return 3
+	var sorted: Arena[u64]=arena_new(0)
+	let n=(q.len-4)/4
+	let status=gv_processor_counts(edit sorted:, q:, start: 4, n:, whole: false)
+	if status!=1: return status
+	// The exact sum may need 65 bits. Preserve its fractional bit too.
+	let a=sorted.at((n-1)/2)
+	let b=sorted.at(n/2)
+	q[0]=a+(b-a)/2
+	q[1]=(b-a)%2
+	q[2]=sorted.at(0)
+	q[3]=sorted.at(n-1)
+	return 1
+
+fn gv_processor_per_frame(sorted: Arena[u64], frames: u64) -> f64:
+	let n=sorted.len
+	let upper=gv_processor_float(sorted.at(n/2))
+	let lower=gv_processor_float(sorted.at((n-1)/2))
+	return (upper+lower)/2.0/gv_processor_float(frames)
+
+@export_abi
+pub fn gv_processor_sampling(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<6 or (q.len-6)%4!=0 or q[5]>as_u64((q.len-6)/4): return 3
+	let n=as_u32(q[5])
+	var plain: Arena[u64]=arena_new(0)
+	var more: Arena[u64]=arena_new(0)
+	let a=gv_processor_counts(edit sorted: plain, q:, start: 6, n:, whole: true)
+	if a!=1: return a
+	let b=gv_processor_counts(edit sorted: more, q:, start: 6+n*4, n: (q.len-6)/4-n, whole: true)
+	if b!=1: return b
+	let baseline=gv_processor_per_frame(sorted: plain, frames: q[4])
+	let extra=gv_processor_per_frame(sorted: more, frames: q[4])
+	let one=(extra-baseline)/gv_processor_float(q[3])
+	q[0]=f64_to_bits(one)
+	q[1]=f64_to_bits(baseline)
+	q[2]=f64_to_bits(one/baseline)
+	return 1

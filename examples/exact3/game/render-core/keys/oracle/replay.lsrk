@@ -356,6 +356,8 @@ fn rc_case_diagnostic(v: Slice[u8]) -> bool:
 	let expected=v.tail(12+query.len).take(v.read_u32_le(8+query.len))
 	var dst: FixedArray[u8,512]=fixed_new()
 	if rc_keys_diagnostic(code:,query:,edit dst: dst.as_mut_slice().take_mut(1))!=expected.len or dst[0]!=0: return false
+	if rc_keys_diagnostic(code:,query:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=expected.len or dst[0]!=0: return false
+	if rc_keys_diagnostic(code: 7,query:,edit dst: dst.as_mut_slice())!=0: return false
 	if rc_keys_diagnostic(code: 4,query:,edit dst: dst.as_mut_slice())!=0: return false
 	if rc_keys_diagnostic(code:,query:,edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
 	return dst.as_slice().eq_at(0,expected)

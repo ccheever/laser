@@ -1,0 +1,18 @@
+pub fn test_web_routing_spell_boundary() -> bool:
+	facets no_gc, fuel
+	if web_routing_spell_changed(canonical: b"x", part: b"x"): return false
+	if not web_routing_spell_changed(canonical: b"y", part: b"x"): return false
+	if not web_routing_spell_changed(canonical: b"x", part: b"xy"): return false
+	if not web_routing_spell_changed(canonical: b"xy", part: b"x"): return false
+	if not web_routing_spell_changed(canonical: b"%C3%A9", part: b"\xc3\xa9"): return false
+	return web_routing_spell_changed(canonical: b"/", part: b"")
+
+pub fn test_web_routing_verbatim_manifest() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[1]=7
+	ends[2]=11
+	ends[3]=19
+	let n=web_routing_list(text: b"[1,\"a\"]null\"\\u2028\"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())
+	return n==23 and dst.as_slice().eq_at(0,b"[[1,\"a\"],null,\"\\u2028\"]")

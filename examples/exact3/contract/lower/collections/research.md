@@ -1,6 +1,124 @@
 # Collection lowering experiment
 
-## Code admission and style evaluation
+## Rerunning the audit on 3214567e
+
+### Observing failures at the right boundary
+
+An out-of-range body span was already rejected by the Plan index.
+That protected the caller even when the local guard was deleted. An
+end-to-end failure alone could not show which layer caught it. The
+private cl_col_part predicate lets the test exercise the guard with
+a one-byte span before the index is rebuilt. Likewise a valid action
+with exclusive arms passed when the end-of-statement call was skipped.
+The statement_boundary probe now supplies two assignments on one line.
+Rust and the intact cursor both report syntax-expected-newline at
+3:11–12. The skipped call accepts both assignments.
+
+A raw negative subnormal can round to signed zero. cl_col_margin checks
+the authored number before narrowing. Rust still resolves the mixed
+and relative cases that require a live bound theme. The bridge sends
+K the outcome even on failed style requests. The whole-function margin
+comparison covers 1,000,019 inputs, including layout dependence, negative
+and signed-zero inputs, hairlines, unresolved text and overflow.
+
+### Depth and refusal
+
+The Rust projection failed on a well-formed 4,096-deep negation chain
+before K had a chance to read it. The generated bridge now schedules
+child visits on a vector, then consumes the child handles when writing
+the parent. The same schedule handles lists. A numeric loan no longer
+clones the tree to wrap it in a temporary attribute. The host still
+owns the scratch vectors and requires valid handles. No tested valid
+tree reached the CL_NONE assertion. The deepest direct case disassembles
+the chain iteratively so that recursive Rust destruction cannot mask
+the projection result.
+
+I also ran a separate scratch comparison with PRODUCTS from
+served_lowering.rs. Each run replaced the 48 in estimated-item-height
+and compared the complete emitted envelope or the debug representation
+of the error from the first rejecting stage. These are the substitutions
+in order, one per line.
+
+```text
+48
+0
+-0
++0
+-1
+1
+0.001
+-0.001
+(48)
+48.0
+1e30
+1e-30
+1e400
+0.00000000000000000001
+33554431
+33554432
+33554433
+true
+false
+"48"
+"0px"
+[48]
+48 + 1
+(1 + 2)
+48 estimated-item-height=0
+0 estimated-item-height=48
+- - 48
+```
+
+The last input repeated the string `- ` 1,000 times before `48`.
+All 28 results agreed. The 11 plans matched byte for byte, five cases
+failed parsing, eight failed type checking and four failed lowering.
+The last input stopped at syntax-expression-depth. The direct tree
+test is necessary to reach the projection at that depth. These 28
+checks are separate from the counts in evidence.json.
+
+### When a test returns upstream
+
+The first trace table left three whole suites open. The missing
+front-end operations are exposed through a cursor, a substitution
+job and a formatting session. Looking only for file-level entry names
+missed those implementations. I used the published services in a
+separate native library built from byte-identical copies of 73 files
+in the syntax and types ports, plus four of the lead's base 007 files.
+The provider assembly takes the required definitions and gives the
+library its own symbol prefix. The source copy check and the library
+hash cover different things. The first checks provenance, the second
+checks what the assembler emitted.
+
+* cs_p_statement rejects the loop. cs_su_run operation 13 finds the
+  recursive write. Rust supplies the token window and child parsers.
+* For both printing cases K lexes, builds the CST, chooses the layout,
+  formats the file and checks the output. Rust drives the requests.
+* ct_calls_statement operation 8 selects the refresh error. Probe 5 in
+  ct_resolve_name dispatches the second read and ct_collections_window
+  writes its diagnostic. Rust supplies resource names, membership,
+  type lookup and spans. The other five served refusals reach existing
+  field, shape, write or mutation checks.
+
+The original 51 cases reach lowering in 40 cases and only upstream K
+in 11. The harness independently replays all 169 source calls and
+checks the formatter result, parse error or expanded action lists and
+errors. This establishes replay of the assigned suites. General parser,
+formatter and type-checker coverage belongs to their own ports. Only
+the 19 local implementation files enter the parent lowerer.
+
+### Remaining storage and callback dependencies
+
+Borrowed rows and cross-file calls support the current isolated code
+and binding admissions. They still need a producer for the live typed
+Plan across generic expression emission, account finalization and
+publication. The paged and account writers take tables and declarations
+from that same generation. Likewise the style context carries handles
+without the bound values and recursive callbacks for dynamic modes.
+Passing a local table would lose the active binding. The two minimal
+requests in repro still fail with LSR0102. Both implementation rows
+remain partial. Earlier sections below describe prior snapshots.
+
+## Earlier code admission and style evaluation
 
 The live Rust builder can resume an existing code pool with an empty
 body index. Searching that byte prefix for a match would produce

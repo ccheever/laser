@@ -1,0 +1,29 @@
+from "types.lsrk" import RcChanges
+from "registered.lsrk" import RcRegistrationState, rc_registration_new, rc_registration_has, rc_registration_set
+from "callbacks.lsrk" import RcProducerCalls, rc_hook_install, rc_hook_pending
+from "registration.lsrk" import rc_arrival_payload, rc_arrival_changes
+
+pub fn test_rc_registration_loan() -> bool:
+	var header=rc_registration_new(renderer: 0xffffffffffffffff,owner: 0xffffffff)
+	if not rc_registration_set(edit row: header,field: 4,enabled: true): return false
+	if rc_arrival_payload(edit header:,width: 0,actual: 0): return false
+	if rc_arrival_payload(edit header:,width: 16,actual: 15): return false
+	if rc_arrival_payload(edit header:,width: 16,actual: 17): return false
+	if header.flags!=16: return false
+	if not rc_arrival_payload(edit header:,width: 16,actual: 16): return false
+	if not rc_arrival_payload(edit header:,width: 16,actual: 16): return false
+	if not rc_registration_has(row: header,field: 1) or header.flags!=18: return false
+	return header.owner==0xffffffff and header.renderer==0xffffffffffffffff
+
+pub fn test_rc_subscription_loan() -> bool:
+	var calls=RcProducerCalls(until: 1,pending: 0,next: 0x100000000)
+	var prior: FixedArray[u64,1]=fixed_new()
+	prior[0]=19
+	if rc_hook_pending(calls:,tick: 4,edit previous: prior.as_mut_slice()) or prior[0]!=19: return false
+	if not rc_hook_install(edit calls:,event: 1) or not rc_hook_install(edit calls:,event: 1): return false
+	if calls.until!=1 or calls.next!=0x100000000: return false
+	if not rc_hook_pending(calls:,tick: 0xffffffffffffffff,edit previous: prior.as_mut_slice()): return false
+	let c=rc_arrival_changes(tick: 0xffffffffffffffff,previous: prior[0])
+	if c.tick!=0xffffffffffffffff or c.previous_tick!=c.tick or c.has_previous!=1: return false
+	if c.starts_over!=0 or c.restart!=0 or c.scope!=0: return false
+	return c.first==0 and c.count==0 and c.placed==0 and c.placed_count==0

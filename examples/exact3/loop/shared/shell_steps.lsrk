@@ -1,0 +1,268 @@
+// The shell words and steps of a command line in K: shlex::split and
+// shlex::Shlex of shlex 2.0.1, and evidence::steps of
+// loop/src/hourly/artifacts/evidence.rs, which units (game_scope.rs,
+// table_checks.rs), artifacts (evidence.rs) and gate read a command
+// through.
+//
+// Words are spans (start<<32|count) into one text the call writes. A step
+// list is a run of records, one per step in Rust's order: a header word
+// joined|assignments<<8|words<<32, then the assignment spans, then the
+// word spans. joined is the separator before the step: 0 none (the
+// first), 1 "&&", 2 "||", 3 ";", 4 "|".
+
+const LO_STEPS_TOP: u64=0x8000000000000000
+const LO_STEPS_LONG: u64=0x4000000000000000
+
+fn lo_steps_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+// bytes::Shlex over text[from..from+count), every "&&" read as " && " when
+// amp (str::replace: left to right, without overlap). Word bytes go to
+// text from at, which must not precede from+count, and their spans to
+// work from wat. Returns end<<32|n after n words with the text written up
+// to end; TOP|n when shlex refuses, after the n words it yields before
+// stopping (an open quote, or a backslash ending the input); TOP|LONG
+// when text or work is short.
+fn lo_steps_split(edit text: Slice[u8], from, count: u32, amp: bool, at: u32, edit work: Slice[u64], wat: u32) -> u64:
+	facets no_gc, fuel
+	requires from<=text.len and count<=text.len-from and at<=text.len and text.len<0x40000000
+	let stop=from+count
+	var i=from
+	var phase: u32=0
+	var t=at
+	var n: u32=0
+	var start=at
+	var active=false
+	var comment=false
+	var escaped=false
+	var quote: u8=0
+	while i<stop:
+		var c: u8=32
+		if phase==1 or phase==2:
+			c=38
+			phase+=1
+		else if phase==3:
+			phase=0
+			i+=2
+		else if amp and text[i]==38 and stop-i>=2 and text[i+1]==38:
+			phase=1
+		else:
+			c=text[i]
+			i+=1
+		var keep=false
+		if comment:
+			if c==10: comment=false
+		else if escaped:
+			escaped=false
+			if quote==34 and c!=36 and c!=96 and c!=34 and c!=92 and c!=10:
+				if t==text.len: return LO_STEPS_TOP|LO_STEPS_LONG
+				text[t]=92
+				t+=1
+			keep=c!=10
+		else if quote==39:
+			if c==39:
+				quote=0
+			else:
+				keep=true
+		else if quote==34:
+			if c==92:
+				escaped=true
+			else if c==34:
+				quote=0
+			else:
+				keep=true
+		else if c==32 or c==9 or c==10:
+			if active:
+				if wat>=work.len or n>=work.len-wat: return LO_STEPS_TOP|LO_STEPS_LONG
+				work[wat+n]=lo_steps_span(start:, count: t-start)
+				n+=1
+				active=false
+		else if c==35 and not active:
+			comment=true
+		else:
+			if not active:
+				active=true
+				start=t
+			if c==34 or c==39:
+				quote=c
+			else if c==92:
+				escaped=true
+			else:
+				keep=true
+		if keep:
+			if t==text.len: return LO_STEPS_TOP|LO_STEPS_LONG
+			text[t]=c
+			t+=1
+	if quote!=0 or escaped: return LO_STEPS_TOP|as_u64(n)
+	if active:
+		if wat>=work.len or n>=work.len-wat: return LO_STEPS_TOP|LO_STEPS_LONG
+		work[wat+n]=lo_steps_span(start:, count: t-start)
+		n+=1
+	return (as_u64(t)<<32)|as_u64(n)
+
+fn lo_steps_is(text: Slice[u8], span: u64, word: Slice[u8]) -> bool:
+	facets no_gc
+	return as_u32(span&0xffffffff)==word.len and text.eq_at(as_u32(span>>32), word)
+
+// The separator code of a word, 0 when it is none.
+fn lo_steps_separator(text: Slice[u8], span: u64) -> u64:
+	facets no_gc
+	if lo_steps_is(text:, span:, word: b"&&"): return 1
+	if lo_steps_is(text:, span:, word: b"||"): return 2
+	if lo_steps_is(text:, span:, word: b";"): return 3
+	if lo_steps_is(text:, span:, word: b"|"): return 4
+	return 0
+
+// evidence::assignment: NAME=value with NAME an ASCII letter or _ then
+// letters, digits or _.
+fn lo_steps_assignment(text: Slice[u8], span: u64) -> bool:
+	facets no_gc, fuel
+	let start=as_u32(span>>32)
+	let count=as_u32(span&0xffffffff)
+	for k in 0..<count:
+		let c=text[start+k]
+		if c==61: return k>0
+		let letter=(c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+		if not letter and (k==0 or c<48 or c>57): return false
+	return false
+
+// The Lean cutpoint check refuses a while loop beside counted loops in one
+// function (WORKAROUNDS 49), so lo_steps keeps its one loop and these
+// helpers hold the counted ones.
+fn lo_steps_text(line: Slice[u8], edit text: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	requires line.len<=text.len
+	for i in 0..<line.len:
+		text[i]=line[i]
+
+// The NAME=value words from work[from] before work[end].
+fn lo_steps_own(text: Slice[u8], work: Slice[u64], from, end: u32) -> u32:
+	facets no_gc, fuel
+	requires from<=end and end<=work.len
+	for k in from..<end:
+		if not lo_steps_assignment(text:, span: work[k]): return k-from
+	return end-from
+
+// Copies count cells from from to to within work, to above from.
+fn lo_steps_move(edit work: Slice[u64], from, to, count: u32) -> unit:
+	facets no_gc, fuel
+	requires from<=work.len and count<=work.len-from and to<=work.len and count<=work.len-to
+	for k in 0..<count:
+		work[to+k]=work[from+k]
+
+// Copies count cells of work from from into list at to.
+fn lo_steps_put(work: Slice[u64], from, count: u32, edit list: Slice[u64], to: u32) -> unit:
+	facets no_gc, fuel
+	requires from<=work.len and count<=work.len-from and to<=list.len and count<=list.len-to
+	for k in 0..<count:
+		list[to+k]=work[from+k]
+
+// shlex::split of line. Copies line to text, then writes each word after
+// it and the word's span into text to words. Returns the word count n;
+// TOP|n when shlex refuses the line, with the n words shlex::Shlex yields
+// before it stops written; TOP|LONG, writing no promised result, when
+// text or words is short. text.len>=2*line.len and
+// words.len>=line.len/2+1 always suffice.
+pub fn lo_shlex_split(line: Slice[u8], edit text: Slice[u8], edit words: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	requires text.len<0x40000000
+	if line.len>text.len: return LO_STEPS_TOP|LO_STEPS_LONG
+	lo_steps_text(line:, edit text:)
+	let r=lo_steps_split(edit text:, from: 0, count: line.len, amp: false, at: line.len, edit work: words, wat: 0)
+	if (r&LO_STEPS_TOP)!=0: return r
+	return r&0xffffffff
+
+// evidence::steps of line: the line with "&&" spaced, split by shlex, cut
+// into steps at the separator words, each step after an optional env and
+// its NAME=value assignments, and each sh -c <script> step replaced by
+// the steps of its script, the first taking the step's separator and
+// every one the step's assignments before its own. Copies line to text
+// and writes the words of every split after it. Returns the step count,
+// at least 1, after writing the step list to list; TOP when Rust returns
+// None (shlex refuses the line or a script); TOP|LONG when text, list or
+// work is short. work holds, per open sh -c level, its words and the
+// assignments its steps inherit.
+pub fn lo_steps(line: Slice[u8], edit text: Slice[u8], edit list: Slice[u64], edit work: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	requires text.len<0x40000000 and list.len<0x1000000 and work.len<0x40000000
+	if line.len>text.len or work.len<4: return LO_STEPS_TOP|LO_STEPS_LONG
+	lo_steps_text(line:, edit text:)
+	// A level at base b: work[b] its parent's base, work[b+1] the word
+	// in the parent it replaces, work[b+2] p, p inherited assignment
+	// spans, the word count wc, then the wc word spans.
+	work[0]=0
+	work[1]=0
+	work[2]=0
+	let first=lo_steps_split(edit text:, from: 0, count: line.len, amp: true, at: line.len, edit work:, wat: 4)
+	if (first&LO_STEPS_TOP)!=0: return first&(LO_STEPS_TOP|LO_STEPS_LONG)
+	work[3]=first&0xffffffff
+	var used=as_u32(first>>32)
+	var b: u32=0
+	var p: u32=0
+	var wc=as_u32(first&0xffffffff)
+	var wb: u32=4
+	var joined: u64=0
+	var start: u32=0
+	var end: u32=0
+	var at: u32=0
+	var steps: u64=0
+	while true:
+		if end>wc:
+			if b==0: break
+			let resume=as_u32(work[b+1])
+			b=as_u32(work[b])
+			p=as_u32(work[b+2])
+			wc=as_u32(work[b+3+p])
+			wb=b+4+p
+			joined=0
+			if resume<wc: joined=lo_steps_separator(text:, span: work[wb+resume])
+			start=resume+1
+			end=resume+1
+			continue
+		var sep: u64=0
+		if end<wc:
+			sep=lo_steps_separator(text:, span: work[wb+end])
+			if sep==0:
+				end+=1
+				continue
+		var r=start
+		if r<end:
+			if lo_steps_is(text:, span: work[wb+r], word: b"env"): r+=1
+		let own=lo_steps_own(text:, work:, from: wb+r, end: wb+end)
+		let a=r+own
+		var shell=false
+		if end-a==3:
+			shell=lo_steps_is(text:, span: work[wb+a], word: b"sh") and lo_steps_is(text:, span: work[wb+a+1], word: b"-c")
+		if shell:
+			let nb=wb+wc
+			let np=p+own
+			if nb>work.len or 4+np>work.len-nb: return LO_STEPS_TOP|LO_STEPS_LONG
+			work[nb]=as_u64(b)
+			work[nb+1]=as_u64(end)
+			work[nb+2]=as_u64(np)
+			lo_steps_move(edit work:, from: b+3, to: nb+3, count: p)
+			lo_steps_move(edit work:, from: wb+r, to: nb+3+p, count: own)
+			let script=work[wb+a+2]
+			let got=lo_steps_split(edit text:, from: as_u32(script>>32), count: as_u32(script&0xffffffff), amp: true, at: used, edit work:, wat: nb+4+np)
+			if (got&LO_STEPS_TOP)!=0: return got&(LO_STEPS_TOP|LO_STEPS_LONG)
+			work[nb+3+np]=got&0xffffffff
+			used=as_u32(got>>32)
+			b=nb
+			p=np
+			wc=as_u32(got&0xffffffff)
+			wb=nb+4+np
+			start=0
+			end=0
+			continue
+		let na=p+own
+		let nw=end-a
+		if at>list.len or na>list.len or nw>list.len or 1+na+nw>list.len-at: return LO_STEPS_TOP|LO_STEPS_LONG
+		list[at]=joined|(as_u64(na)<<8)|(as_u64(nw)<<32)
+		lo_steps_put(work:, from: b+3, count: p, edit list:, to: at+1)
+		lo_steps_put(work:, from: wb+r, count: own+nw, edit list:, to: at+1+p)
+		at+=1+na+nw
+		steps+=1
+		joined=sep
+		start=end+1
+		end=end+1
+	return steps

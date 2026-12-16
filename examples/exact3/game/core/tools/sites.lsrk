@@ -1,0 +1,93 @@
+pub record GcToolsRead:
+	kind: u32
+	first: u64
+	second: u64
+
+pub record GcToolsIssue:
+	status: u32
+	used: u32
+	added: u32
+
+pub record GcToolsWrite:
+	written: u32
+	located: u32
+	paged: u32
+
+// Stop at the next necessary encode. If it unwinds, no later write
+// has disturbed its streak.
+@export_abi
+pub fn gc_tools_next_write(rows: Slice[GcToolsWrite], start: u32, edit streaks: Slice[u8]) -> u32:
+	requires rows.len==streaks.len
+	if start>=rows.len: return GD_NONE
+	for i in start..<rows.len:
+		let row=rows[i]
+		if gc_tools_streak(edit streaks:, slot: i, written: row.written!=0, located: row.located!=0, paged: row.paged!=0): return i
+	return GD_NONE
+
+fn gc_tools_source(file: Slice[u8], line, column: u32, edit dst: Slice[u8]) -> u32:
+	let a=gd_text(edit dst:, at: 0, part: file)
+	let b=gd_copy(edit dst:, at: a, src: b":")
+	let c=gc_tools_decimal(edit dst:, at: b, x: as_u64(line))
+	let d=gd_copy(edit dst:, at: c, src: b":")
+	return gc_tools_decimal(edit dst:, at: d, x: as_u64(column))
+
+fn gc_tools_dependency(read: GcToolsRead, edit dst: Slice[u8]) -> u32:
+	let tag=read.kind
+	if tag==5: return gd_copy(edit dst:, at: 0, src: b"Lives")
+	if tag==7: return gd_copy(edit dst:, at: 0, src: b"Tick")
+	if tag==8: return gd_copy(edit dst:, at: 0, src: b"Revision")
+	if tag==9: return gd_copy(edit dst:, at: 0, src: b"Reset")
+	var at=GD_NONE
+	if tag==0: at=gd_copy(edit dst:, at: 0, src: b"Row(")
+	if tag==1: at=gd_copy(edit dst:, at: 0, src: b"Column(")
+	if tag==2: at=gd_copy(edit dst:, at: 0, src: b"Resource(")
+	if tag==3: at=gd_copy(edit dst:, at: 0, src: b"Look(")
+	if tag==4: at=gd_copy(edit dst:, at: 0, src: b"Life(")
+	if tag==6: at=gd_copy(edit dst:, at: 0, src: b"Epoch(")
+	if tag==10: at=gd_copy(edit dst:, at: 0, src: b"Before((")
+	at=gc_tools_decimal(edit dst:, at:, x: read.first)
+	if tag==0 or tag==3 or tag==10:
+		at=gd_copy(edit dst:, at:, src: b", ")
+		at=gc_tools_decimal(edit dst:, at:, x: read.second)
+	if tag==10: at=gd_copy(edit dst:, at:, src: b")")
+	return gd_copy(edit dst:, at:, src: b")")
+
+// On scratch or storage exhaustion no part of the old prefix changes.
+// Both Rust profiles at the game pin use checked integer arithmetic.
+@export_abi
+pub fn gc_tools_issue(kind: u32, file: Slice[u8], line, column: u32, name, detail: Slice[u8], a, b: u64, seen: bool, read: GcToolsRead, used: u32, edit sites, edit location, edit payload: Slice[u8]) -> GcToolsIssue:
+	var result=GcToolsIssue(status: 0, used:, added: 0)
+	if kind>3 or used>sites.len or not gd_utf8(file) or not gd_utf8(name):
+		result.status=5
+		return result
+	if kind==1:
+		if not gc_tools_large(bytes: b): return result
+		if a==0:
+			result.status=3
+			return result
+	if kind==3:
+		if seen and b==GD_MAX:
+			result.status=4
+			return result
+		if not gc_tools_outside(seen:, previous: b, tick: a): return result
+		if read.kind>10:
+			result.status=5
+			return result
+	result.status=1
+	let len=gc_tools_source(file:, line:, column:, edit dst: location)
+	if len==GD_NONE: return result
+	var n: u32=0
+	if kind==3:
+		n=gc_tools_dependency(read:, edit dst: payload)
+	else:
+		if kind==2: n=gd_len(edit dst: payload, at: 0, size: as_u64(detail.len))
+		n=gd_copy(edit dst: payload, at: n, src: detail)
+	if n==GD_NONE: return result
+	let end=gc_tools_note(edit sites:, used:, kind:, at: location.take(len), name:, detail: payload.take(n), a:, b:)
+	if end==GD_NONE:
+		result.status=2
+		return result
+	result.status=0
+	result.used=end
+	result.added=as_u32(end>used)
+	return result

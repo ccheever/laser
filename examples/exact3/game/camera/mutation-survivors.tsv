@@ -1,18 +1,21 @@
 file	line	was	became	reason
 api.lsrk	23	>=	>	No path returns status 100 (refusals are 101-122, 150-154 and 360-377; requests are below 34), so 100 is never compared.
 api.lsrk	23	100	99	No path returns 99, so the boundary moves across an unused value.
-api.lsrk	25	150	149	cam_validate returns 149+reason only for a reason of 1-5, and no other path returns 149.
-api.lsrk	33	>=	>	Construction (op 5) starts from zeroed words, so its phase is already 0.
-api.lsrk	33	10	9	Status 9 never leaves cam_run: cam_prepare's 9 means continue and is consumed there.
-api.lsrk	33	5	6	Construction (op 5) starts from zeroed words, so its phase is already 0.
-blend.lsrk	26	ok!=0	false	cam_publish validates only leaf rigs (kind 3 or less), so for Blend it always returns 0.
-blend.lsrk	31	1	0	At this point of a step empty is always false (cam_prepare clears it after an empty view), so motion is true either way; an op 2 projection's moving is never observed.
-blend.lsrk	31	1	2	For a step empty is false here, so motion stays true; an op 2 projection's moving is never observed, since reframe returns only the camera.
+api.lsrk	33	150	149	cam_validate returns 149+reason only for a reason of 1-5, and no other path returns 149.
+api.lsrk	33	154	155	cam_validate's reasons stop at 5 (status 154), and no other path returns 155.
+api.lsrk	39	>=	>	Construction (op 5) starts from zeroed words, so its phase is already 0.
+api.lsrk	39	5	6	Construction (op 5) starts from zeroed words, so its phase is already 0.
+blend.lsrk	32	ok!=0	false	cam_publish never refuses: every rig refuses an invalid lens where it builds its camera, so ok is always 0.
+blend.lsrk	37	1	2	For a step empty is false here (cam_prepare clears it after an empty view), so motion stays true; an op 2 projection's moving is never observed, since reframe returns only the camera.
 codec.lsrk	77	!=	==	The frozen source's flags are never read: cam_fixed clears its cut and cam_mix always publishes moving.
 codec.lsrk	77	!=	==	The frozen source's flags are never read: cam_fixed clears its cut and cam_mix always publishes moving.
-codec.lsrk	151	>>	<<	The high word of the target read count is nonzero only after 2^32 reads; the low word and every result are unchanged below that, and no check reads 2^32 targets.
-codec.lsrk	165	>>	<<	The step counter's high word is nonzero only after 2^32 steps of one Shake; below that the saved words are equal.
-codec.lsrk	297	true	false	cam_save's result is discarded at every call.
+codec.lsrk	77	130	131	The frozen source's cut flag is never read (cam_fixed clears it), so decoding it from another word changes nothing.
+codec.lsrk	92	191	192	The reply is output only: no call reads it before writing it (cam_check_lens rewrites only its lens), so how its words decode does not matter.
+codec.lsrk	92	184	183	As above, the decoded reply is never read before it is written.
+codec.lsrk	92	186	187	As above, the decoded reply is never read before it is written.
+codec.lsrk	153	>>	<<	The high word of the target read count is nonzero only after 2^32 reads; the low word and every result are unchanged below that, and no check reads 2^32 targets.
+codec.lsrk	167	>>	<<	The step counter's high word is nonzero only after 2^32 steps of one Shake; below that the saved words are equal.
+codec.lsrk	299	true	false	cam_save's result is discarded at every call.
 config.lsrk	23	status!=0	true	On success the rejected lens written to reply is overwritten by cam_done before reply is read; reply is read on a refusal only.
 config.lsrk	46	s.kind==4	true	Seed, maximum and noise limits are read only by Shake.
 config.lsrk	95	ok!=0	false	cam_look has just built a finite unit rotation, which cam_rotation always accepts.
@@ -23,45 +26,52 @@ config.lsrk	212	false	true	The retained blend's first shot is only ever the prev
 config.lsrk	213	true	false	As above, the retained child's flags are overridden wherever the outer Blend publishes.
 director.lsrk	21	false	true	With a zero duration no transition ever starts, so span is 0 and the advance in the same step clears mixing again before any read.
 director.lsrk	26	s.fixed	true	frozen and old_shift are read only by cam_fixed, which runs only while fixed is true.
-director.lsrk	41	0	1	The slot of a choice read (request 15) is not read by the host, which calls the choice function.
-director.lsrk	67	false	true	A skipped source becomes first, which is used only as cam_mix's first endpoint; cam_mix always publishes moving.
-director.lsrk	69	s.mixing	true	Advancing a finished transition only increments elapsed, which is reset before the next transition and read only while mixing; mixing stays false because elapsed already reached span.
-director.lsrk	78	4	5	The completion phase is compared only with 3 here, so 4 and 5 resume the same way.
-director.lsrk	92	fixed_status!=0	false	cam_mix returns an invalid first endpoint unchanged and the next check refuses it with the same status and lens.
+director.lsrk	41	0	1	A one-tick transition ends in the step that starts it (elapsed reaches the length at once) without reading its source, and a zero-duration switch never reads one, so naming a source slot for either changes no result.
+director.lsrk	42	s.mixing and s.fault!=23	false	The extra shot captured into first is unused: a transition from a running blend reads the frozen camera through cam_fixed, never first.
+director.lsrk	44	and	or	The extra shot captured into first is unused: first is read only while mixing from a rig source, the case the original line already names.
+director.lsrk	44	s.mixing and not s.fixed	true	As above, first is read only while mixing from a rig source.
+director.lsrk	51	0	1	The slot of a choice read (request 15) is not read by the host, which calls the choice function.
+director.lsrk	77	false	true	A skipped source becomes first, which is used only as cam_mix's first endpoint; cam_mix always publishes moving.
+director.lsrk	82	s.mixing	true	Advancing a finished transition only increments elapsed, which is reset before the next transition and read only while mixing; mixing stays false because elapsed already reached span.
+director.lsrk	97	4	5	The completion phase is compared only with 3 here, so 4 and 5 resume the same way.
+director.lsrk	110	fixed_status!=0	false	cam_mix returns an invalid first endpoint unchanged and the next check refuses it with the same status and lens; a projection has already refused it before asking for the destination.
 follow.lsrk	18	-	+	Reached only when fl(hi-lo) > 2e. Rounding is monotone, so hi-lo > 2e exactly, hence lo+e < hi-e exactly and fl(lo+e) <= fl(hi-e); the test can fail only for a NaN extent, where lo+e<=hi+e fails too. Bounds guarantee lo <= hi, so lo+e<=hi+e holds for every non-NaN e.
 follow.lsrk	18	+	-	As above, fl(lo+e) <= fl(hi-e) whenever this line is reached with a non-NaN extent, and lo-e<=hi-e also holds since lo <= hi; both fail only for NaN.
 follow.lsrk	52	1	2	A position read resumes the same way from phase 1 or 2: cam_follow compares the phase only with 0 and cam_prepare only with 0, 91 and 92.
 follow.lsrk	52	0	1	The host ignores the slot of a position read (request 10); it reads the rig's own target.
+follow.lsrk	55	false	true	A projection's shots carry the caller's cut instead (cam_publish takes word 33 for any operation but a step), and a step sets pend from the pending cut on the next line.
+follow.lsrk	93	built!=0	false	This camera uses the same shifted lens the early check at the top of the step has already accepted, so the check cannot refuse here.
 frame.lsrk	21	perspective	true	The slopes ax0..ay1 are read only on the perspective path (lines 43-47 and 61-68), so computing them for an orthographic lens changes nothing.
+frame.lsrk	28	0x7f800000	0x7f800001	gm_min and gm_max return the other operand when one is NaN, so a NaN start is replaced by the first point just as infinity is; a fit has at least one point.
 frame.lsrk	43	perspective	true	For an orthographic lens the slopes stay 0, so x+0*z is x for every finite z (an infinite z makes the focus non-finite and the fit is refused as too far either way). The only remaining difference would be the sign of a zero extent when x is -0 and z is positive; no rotation and point the check generates reach it, and it was not constructed.
 frame.lsrk	88	true	false	This path runs only under FrameSkipsUnchanged (fault 9); the hook changes flags only under DropCut or DropMoving, and a rig holds one fault at a time.
-frame.lsrk	96	s.phase!=0	true	At phase 0 the sample already matches this world, revision and tick, so sampling again writes the same values; the slot it clears is reset at the next phase-0 call.
-frame.lsrk	130	moving or not fit.fits	true	When the fit holds, every point lies inside the box with the 1e-4 relative pad to spare, beyond the 1e-4 tolerance of cam_outside, so the count is 0; Rust takes the same shortcut. No difference in 400,000 generated scenarios.
-frame.lsrk	152	end>0xffffffff	false	end exceeds 2^32-1 only if the host lent a slice of at least 2^32-3 words (16 GiB); no host can lend it, so the guard is unreachable.
-frame.lsrk	152	>	>=	end reaches 2^32-1 only if the host lent a slice of at least 2^32-4 words (16 GiB); unreachable.
-frame.lsrk	152	0xffffffff	0xfffffffe	end reaches 2^32-2 only with a lent slice of at least 2^32-5 words (16 GiB); unreachable.
-frame.lsrk	156	>	>=	capacity reaches 2^32 only when end exceeds 2^31, which needs a lent slice of at least 2^31-2 words (8 GiB); unreachable.
-frame.lsrk	156	capacity>0xffffffff	false	As above, capacity exceeds 2^32-1 only for a lent slice of at least 2^31-2 words (8 GiB); unreachable.
-frame.lsrk	156	0xffffffff	0xfffffffe	The clamp applies only when end exceeds 2^31 (a lent slice of at least 8 GiB); unreachable.
-frame.lsrk	156	0xffffffff	0xfffffffe	The clamp applies only when end exceeds 2^31 (a lent slice of at least 8 GiB); unreachable.
-math.lsrk	29	<	<=	At x equal to lo the two return equal values; they differ only in the sign of a zero (x=-0 against lo=+0), and no caller keeps that sign: a pitch enters a quaternion product that adds +0 terms, frame heights have positive limits, and a clamped bound or clearance fraction is added to an admitted position, which has no -0 component.
-math.lsrk	30	>	>=	As above, x equal to hi differs only in the sign of a zero, which no caller keeps.
-math.lsrk	133	>	>=	Infinite arguments never reach cam_next: callers pass finite angles, and cam_onward is reached only from finite positions (an infinite position makes the smoothing step NaN, which returns before it).
-math.lsrk	133	or	and	cam_next never receives NaN or an infinity (see above); for those it returns a NaN either way, compared by class.
-math.lsrk	133	==	!=	cam_next never receives an infinity (see above), so the clause is never consulted.
-math.lsrk	133	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	cam_next never receives NaN or an infinity, so the whole guard is never true.
-math.lsrk	134	>	>=	Zero returned two lines earlier, so x is nonzero here and x>0 equals x>=0.
-math.lsrk	148	<=	<	At a step of exactly the snap distance the step lands between a and b (weight in (0,1] and rounding is monotone), so the second test, |b-next| <= e, returns b anyway.
-math.lsrk	163	+	-	The result differs only for r=-0, which needs b-a=-0 in cam_angle, and a==b has already returned; cam_wrap's other results feed abs or a sign test that treats both zeros alike.
-math.lsrk	166	a==b or hl<=0.0	false	Angles lie within one turn, so with a weight of 1 (half-life 0) or a zero difference the step lands within float error of b, far inside the 1e-5 snap, and returns b.
-math.lsrk	166	or	and	As above, an equal angle or a zero half-life still returns b through the snap test.
-math.lsrk	166	<=	<	A zero half-life gives weight 1; the step lands on b within float error and the snap returns b.
-math.lsrk	170	<=	<	At |d| equal to the snap the step lands between a and b, so |wrap(b-next)| is at most the snap and the second test on the same line returns b.
-math.lsrk	171	>	>=	d is nonzero here: a difference within the snap has returned b, so d>0 equals d>=0.
-math.lsrk	173	<=	<	The same |left| <= snap test on the same value has already returned b at line 170.
-math.lsrk	173	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
-math.lsrk	173	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
-math.lsrk	199	<=	<	Equality of abs(sin(acos(dot))) with 1e-6 is unreachable for binary32 dot. Above 0.9995 the preceding condition already selects lerp. At -1 game math returns twice pio2_hi and the absolute sine is below 2e-7. The next f32 toward zero is -1+2^-24 and its sine exceeds 0.00034. All remaining interior dots through 0.9995 stay farther from either zero of sine. NaNs fail both comparisons.
+frame.lsrk	136	op!=1 and s.phase!=0	true	A step has already stored this sample before fitting, and at phase 0 the sample already matches this world, revision and tick, so storing it again writes the same values.
+frame.lsrk	136	and	or	As above: the extra stores rewrite a sample that already matches.
+frame.lsrk	142	moving or not fit.fits	true	When the fit holds, every point lies inside the box with the 1e-4 relative pad to spare, beyond the 1e-4 tolerance of cam_outside, so the count is 0; Rust takes the same shortcut. No difference in 200,000 generated scenarios.
+frame.lsrk	164	>	>=	end reaches 2^32-1 only if the host lent a slice of at least 2^32-4 words (16 GiB); unreachable.
+frame.lsrk	164	end>0xffffffff	false	end exceeds 2^32-1 only if the host lent a slice of at least 2^32-3 words (16 GiB); no host can lend it, so the guard is unreachable.
+frame.lsrk	164	0xffffffff	0x100000000	end exceeds 2^32-1 only with a lent slice of at least 2^32-3 words (16 GiB); unreachable.
+frame.lsrk	168	>	>=	capacity reaches 2^32 only when end exceeds 2^31, which needs a lent slice of at least 2^31-2 words (8 GiB); unreachable.
+frame.lsrk	168	capacity>0xffffffff	false	As above, capacity exceeds 2^32-1 only for a lent slice of at least 2^31-2 words (8 GiB); unreachable.
+frame.lsrk	168	0xffffffff	0xfffffffe	The clamp applies only when end exceeds 2^31 (a lent slice of at least 8 GiB); unreachable.
+math.lsrk	31	<	<=	At x equal to lo the two return equal values; they differ only in the sign of a zero (x=-0 against lo=+0), and no caller keeps that sign: a pitch enters a quaternion product that adds +0 terms, frame heights have positive limits, and a clamped bound or clearance fraction is added to an admitted position, which has no -0 component.
+math.lsrk	32	>	>=	As above, x equal to hi differs only in the sign of a zero, which no caller keeps.
+math.lsrk	135	>	>=	Infinite arguments never reach cam_next: callers pass finite angles, and cam_onward is reached only from finite positions (an infinite position makes the smoothing step NaN, which returns before it).
+math.lsrk	135	or	and	cam_next never receives NaN or an infinity (see above); for those it returns a NaN either way, compared by class.
+math.lsrk	135	==	!=	cam_next never receives an infinity (see above), so the clause is never consulted.
+math.lsrk	135	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	cam_next never receives NaN or an infinity, so the whole guard is never true.
+math.lsrk	136	>	>=	Zero returned two lines earlier, so x is nonzero here and x>0 equals x>=0.
+math.lsrk	150	<=	<	At a step of exactly the snap distance the step lands between a and b (weight in (0,1] and rounding is monotone), so the second test, |b-next| <= e, returns b anyway.
+math.lsrk	165	+	-	The result differs only for r=-0, which needs b-a=-0 in cam_angle, and a==b has already returned; cam_wrap's other results feed abs or a sign test that treats both zeros alike.
+math.lsrk	168	a==b or hl<=0.0	false	Angles lie within one turn, so with a weight of 1 (half-life 0) or a zero difference the step lands within float error of b, far inside the 1e-5 snap, and returns b.
+math.lsrk	168	or	and	As above, an equal angle or a zero half-life still returns b through the snap test.
+math.lsrk	168	<=	<	A zero half-life gives weight 1; the step lands on b within float error and the snap returns b.
+math.lsrk	172	<=	<	At |d| equal to the snap the step lands between a and b, so |wrap(b-next)| is at most the snap and the second test on the same line returns b.
+math.lsrk	173	>	>=	d is nonzero here: a difference within the snap has returned b, so d>0 equals d>=0.
+math.lsrk	175	<=	<	The same |left| <= snap test on the same value has already returned b at line 170.
+math.lsrk	175	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
+math.lsrk	175	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
+math.lsrk	201	<=	<	Equality of abs(sin(acos(dot))) with 1e-6 is unreachable for binary32 dot. Above 0.9995 the preceding condition already selects lerp. At -1 game math returns twice pio2_hi and the absolute sine is below 2e-7. The next f32 toward zero is -1+2^-24 and its sine exceeds 0.00034. All remaining interior dots through 0.9995 stay farther from either zero of sine. NaNs fail both comparisons.
 message.lsrk	23	<	<=	base_display writes at least one byte, so n is never 0.
 message.lsrk	23	n<0	false	base_display fails only when its result does not fit; the longest f32 Display (sign, "0.", 44 zeros and a digit: 48 bytes) fits the 64-byte buffer.
 message.lsrk	34	<	<=	base_display writes at least one byte, so n is never 0.
@@ -74,13 +84,11 @@ message.lsrk	67	1	0	digits[first] is the first nonzero digit, so trimming stops 
 message.lsrk	74	>	>=	whole equals first only for a value in [0.1, 1), which Debug prints in decimal form, so the exponential branch never sees it.
 message.lsrk	75	-	+	In the non-negative exponent branch the value is at least 1e16, so its first digit is nonzero and first is 0: whole-first-1 equals whole+first-1.
 message.lsrk	103	tag==122	true	Every tag that reaches a subject name is listed above this line (cam_refusal produces no other tag for codes 360-363), so the fallthrough is never reached.
-orbit.lsrk	12	0	1	The host ignores the slot of a clearance query (request 12); it calls the rig's own clearance.
-orbit.lsrk	30	0	1	The host ignores the slot of an aim read (request 11).
-orbit.lsrk	32	28	29	Request 29 also supplies the world tick, which Orbit never reads (it samples by the view tick); the revision and instance words are the same.
-orbit.lsrk	45	==	!=	Pitch never wraps: both ends lie within the pitch limits in (-pi/2, pi/2), a step moves at most the remaining difference (weight below 1) or one ulp when it would not move, so the remaining difference never changes sign and the overshoot rule is never consulted.
-orbit.lsrk	45	27	28	As above, the pitch step never passes its aim, so whether the overshoot rule applies cannot change the result.
-orbit.lsrk	45	27	26	As above, the pitch step never passes its aim.
-orbit.lsrk	81	<	<=	When goal equals limit the smoothing starts at its goal and returns it whatever the half-life.
+orbit.lsrk	26	0	1	The host ignores the slot of a position read (request 10).
+orbit.lsrk	48	28	29	Request 29 also supplies the world tick, which Orbit never reads (it samples by the view tick); the revision and instance words are the same.
+orbit.lsrk	61	==	!=	Pitch never wraps: both ends lie within the pitch limits in (-pi/2, pi/2), a step moves at most the remaining difference (weight below 1) or one ulp when it would not move, so the remaining difference never changes sign and the overshoot rule is never consulted.
+orbit.lsrk	61	27	26	As above, the pitch step never passes its aim, so whether the overshoot rule applies cannot change the result.
+orbit.lsrk	97	<	<=	When goal equals limit the smoothing starts at its goal and returns it whatever the half-life.
 refusal.lsrk	6	2	3	The fields cleared here are defaults that no reader consults: cam_message and cam_arguments read words 2-5 only for codes 10, 150-154, 362, 371 and 374, and each of those writes the words it reads.
 refusal.lsrk	8	4	5	As above, words 4 and 5 are read only for codes that write them (371 and 374).
 refusal.lsrk	9	5	6	As above, word 5 is read only for E0431, which writes it, and word 6 is read by no code.
@@ -90,17 +98,25 @@ refusal.lsrk	30	103	102	Status 102 takes the first branch (line 13), so it never
 rig.lsrk	22	true	false	cam_park's result is discarded at its only call (let _=cam_park).
 rig.lsrk	25	false	true	A parked Director camera becomes last. Every reader of last clears or overrides cut (hold, fixed source, skipped source, retained blend) and cam_mix always publishes moving, so the parked flags are never read. Rust stores a Camera without flags.
 rig.lsrk	25	false	true	A parked Director camera becomes last. Every reader of last clears or overrides cut (hold, fixed source, skipped source, retained blend) and cam_mix always publishes moving, so the parked flags are never read. Rust stores a Camera without flags.
-rig.lsrk	73	true	false	cam_reset's result is discarded at every call (let _=cam_reset).
-rig.lsrk	77	s.kind!=1	true	Follow (kind 1) never reads sampled; only Orbit, Frame and Shake keep a sample.
-rig.lsrk	88	false	true	Shake's trauma sample only avoids a second read of the same world, tick and revision, which returns the same value; Blend never reads sampled.
-rig.lsrk	88	s.kind==4	true	Blend never reads sampled. For Shake the line is unchanged.
-rig.lsrk	88	s.kind==4	false	Keeping Shake's trauma sample across a cut only skips rereading the same world, tick and revision, which returns the same trauma; a later world or tick invalidates the sample.
-rig.lsrk	89	s.kind==5	true	For Shake the host serves request 31 by truncating its one child slot (a no-op) and cutting slot 0, exactly as request 18; mixing, elapsed and span are not read by Shake.
-rig.lsrk	147	s.kind<=3	false	For kinds 1-3 the branch runs only at phase 0 (an empty view clears empty before any request), and the other branch then resets at phase 0 and asks nothing since count is 0.
-rig.lsrk	147	<=	<	Frame (kind 3) takes the other branch, which at phase 0 resets the same state and asks nothing since count is 0.
-rig.lsrk	151	false	true	After an empty view Blend and Shake always publish (has=true) before returning, or refuse and the host discards the state; Blend reads has only in projections.
-rig.lsrk	216	s.kind==1 or s.kind==3	true	Only Follow and Frame read focus and prev, and both already pull them.
-rig.lsrk	234	s.kind==3	true	Only Frame reads height and outside. Orbit writes height in the same call before reading it and already pulls goal; Follow, Shake, Blend and Director read none of them.
+rig.lsrk	74	true	false	cam_reset's result is discarded at every call (let _=cam_reset).
+rig.lsrk	78	s.kind!=1	true	Follow (kind 1) never reads sampled; only Orbit, Frame and Shake keep a sample.
+rig.lsrk	89	false	true	Shake's trauma sample is stored together with the trauma read for that world, revision and tick, so treating it as valid returns the value a fresh read would; Blend never reads sampled.
+rig.lsrk	89	s.kind==4	true	Blend never reads sampled. For Shake the line is unchanged.
+rig.lsrk	89	s.kind==4	false	Keeping Shake's trauma sample across a cut only skips rereading the same world, tick and revision, which returns the same trauma; a later world or tick invalidates the sample.
+rig.lsrk	89	==	!=	Blend never reads sampled, and keeping Shake's sample only skips a reread of the same trauma (see above).
+rig.lsrk	89	4	5	Blend never reads sampled, and keeping Shake's sample only skips a reread of the same trauma (see above).
+rig.lsrk	99	0	1	Status 0 and 1 both end a cut: the host returns nothing for a cut and K resets the phase below 10.
+rig.lsrk	148	<=	<	Frame (kind 3) takes the other branch, which at phase 0 resets the same state and asks nothing since count is 0.
+rig.lsrk	148	s.kind<=3	false	For kinds 1-3 the branch runs only at phase 0 (an empty view clears empty before any request), and the other branch then resets at phase 0 and asks nothing since count is 0.
+rig.lsrk	157	s.kind==5	false	Blend then asks the host to cut its destination without dropping the source slot; once mixing is false the source slot is never stepped or projected, and the host drops it at the next truncation, so no result changes.
+rig.lsrk	161	0	1	The Director's reset after an empty view then happens on the next call of the same step (the choice completion), before any child is stepped or cut; the choice read in between does not depend on the reset, and if it refuses the reset happens at the next step instead, as Rust's next step sees the same pending cut.
+rig.lsrk	180	true	false	cam_sample's result is discarded at every call (let _=cam_sample).
+rig.lsrk	193	1	2	A child cut resumes the same way from phase 1 or 2: cam_child only tests whether the phase is 0.
+rig.lsrk	193	0	1	The host ignores the slot of a child cut (request 33); the slot holds one child.
+rig.lsrk	195	0	1	The host ignores the slot of a child reframe (request 26); the slot holds one child.
+rig.lsrk	196	0	1	The host ignores the slot of a child reframe_shot (request 27); the slot holds one child.
+rig.lsrk	223	s.kind==1 or s.kind==3	true	Only Follow and Frame read focus and prev, and both already pull them.
+rig.lsrk	241	s.kind==3	true	Only Frame reads height, and outside except where Orbit and Director carry a step-local value in it, which they write before reading in the same step. Orbit writes height in the same call before reading it and already pulls goal; Follow, Shake and Blend read none of them.
 script.lsrk	13	<=	<	At cycle 30 the scripted trauma is (30-30)/20 = 0, the same value the default gives.
 script.lsrk	31	true	false	Marking the sample as another world only makes rigs read the same scripted values again; no read count enters the digest.
 script.lsrk	66	==	!=	cam_script_look's result is discarded at both calls.
@@ -114,3 +130,11 @@ script.lsrk	183	false	true	Blend ignores the lens argument of cam_script_rig.
 script.lsrk	186	false	true	Director ignores the lens argument of cam_script_rig.
 script.lsrk	221	blend.mixing	true	The source is read only while the blend mixes; it is replaced by the destination when the next blend starts (tick 180) and no blend follows the cut at 360.
 script.lsrk	240	16	17	gd_hex16 writes 16 digits and 16 are copied, so a 17th byte is never read.
+shake.lsrk	63	2	3	The trauma completion is recognised by any phase other than 1, so 2 and 3 resume the same way.
+shake.lsrk	65	false	true	A step always reads the trauma (it asks on every step), so fresh is already true wherever it is tested with op==1.
+shake.lsrk	77	!=	==	The trauma cache only spares a second read of the same world, revision and tick, which returns the same value; which operation stores it changes how often the host reads, not any result.
+shake.lsrk	77	op!=1	false	As above: without the projection's cache the next projection rereads the same trauma.
+shake.lsrk	77	op!=1	true	As above: a step that stores its trauma early keeps the value a reread of that world would give.
+shake.lsrk	77	1	2	As above: which operations store the trauma changes only how often the same value is read.
+shake.lsrk	87	fresh and op==1	true	A projection that reaches this line has just stored the same trauma and sample at line 77, so storing them again changes nothing.
+shake.lsrk	87	and	or	As above: a projection stores the same trauma and sample twice, and a cached projection stores the cached values again.

@@ -1,20 +1,33 @@
 ## For the lead
 
-Please remove the seven release placeholders from the parent coverage
-sheet on integration. This group owns them in coverage.csv.
+The release join now uses admission as well as manual, parse,
+catalog and fix. Please list admission as a release dependency in
+GROUPS.tsv. The lead's current diagnostic assembly works directly.
+The isolated Cargo overlay installs only the admission functions
+that macos_build_refusal uses. The joint overlay already provides
+these through install_check with sites enabled.
 
-The current lead join fails on the imported base_toml_position
-allocation contract. Use the release oracle/stage.py diagnostic
-assembly immediately after stitch in fresh scratch. Retain the
-no_alloc checks. The 198 landed source paths then join on native
-and Wasm, each with 9,692 approvals and 5,034 residuals. Reusing a
-directory containing the assembled dg_reader fails the snapshot
-comparison.
+For release.rs, the K query receives the real host, plan, source map
+and ordered site IDs with listed=true and missing=false. The admission
+owner supplies the compiled-source lookup, range deduplication and
+call-site predicate. The presentation comparison uses five compiled
+plans and compares complete original macOS outcomes.
+
+Please add the Contract owner's migrate_path_source request and
+completion to the selection in oracle/module_schema.py when available.
+The release join currently exposes cli_compile_session_new. We need
+one retained compiler cache, a WorkspacePolicy and a path/source
+loan per file. A response needs either the rewritten bytes or the
+ordered line, column and message triples. Current callbacks expose
+check_path_source, which cannot supply the rewritten bytes. The
+session record now selects a nonempty walk and retains the policy,
+cache and overlay slots. The Contract graph and filesystem authority
+remain foreign. No policy clone survives in the adapter.
 
 Keep signing.install ahead of builds.install. The latter now installs
 both Apple handlers. The iOS adapter borrows PlanClassification and
-the stamp result. macOS presentation errors still need admission's
-mapper and its original context.
+the stamp result. macOS presentation errors now use the admission
+owner's mapper and the original context.
 
 Please mark these cli_transfers.lsrk consumers adopted in SEAMS.tsv.
 

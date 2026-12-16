@@ -142,6 +142,18 @@
     "cd $RUST_TREE && cargo test --offline --locked --no-fail-fast -p exact-core-http -- --test-threads=1",
     "cd $RUST_TREE && cargo test --offline --locked --no-fail-fast -p exact-core-fetch -- --test-threads=1"
   ],
+  "mutation_sweeps": {
+    "files": [
+      "http_decoder_size.lsrk",
+      "index.lsrk",
+      "json.lsrk",
+      "lib.lsrk",
+      "matching.lsrk"
+    ],
+    "unswept": [],
+    "stale": [],
+    "current": true
+  },
   "generated": {
     "body": {
       "compared": 1000000,
@@ -220,21 +232,21 @@
         "entry": "json.rs:26:names_blob",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 141.2,
+        "seconds": 81.0,
         "first_failure": ""
       },
       {
         "entry": "json.rs:40:Tokens::new",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 131.9,
+        "seconds": 69.8,
         "first_failure": ""
       },
       {
         "entry": "json.rs:53:Tokens::peek",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.2,
+        "seconds": 0.3,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
@@ -255,7 +267,7 @@
         "entry": "json.rs:96:Tokens::take",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at adapter/json.rs:103:27:"
       },
       {
@@ -269,7 +281,7 @@
         "entry": "json.rs:102:Tokens::literal",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
@@ -283,21 +295,21 @@
         "entry": "json.rs:186:Tokens::name",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at generated.rs:50:9:"
       },
       {
         "entry": "json.rs:200:Tokens::string_bounded",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at generated.rs:50:9:"
       },
       {
         "entry": "json.rs:237:Tokens::value",
         "outcome": "refused",
         "exit": "timeout",
-        "seconds": 900.1,
+        "seconds": 900.0,
         "first_failure": ""
       },
       {
@@ -311,14 +323,14 @@
         "entry": "lib.rs:30:IngestionCounters::operations",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 38.7,
+        "seconds": 38.8,
         "first_failure": ""
       },
       {
         "entry": "lib.rs:79:StreamingJsonDecoder::new",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 46.0,
+        "seconds": 38.4,
         "first_failure": ""
       },
       {
@@ -332,14 +344,14 @@
         "entry": "lib.rs:137:StreamingJsonDecoder::decode",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
         "entry": "lib.rs:144:StreamingJsonDecoder::decode_stream",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
       },
       {
@@ -353,14 +365,14 @@
         "entry": "lib.rs:191:StreamingJsonDecoder::ingest",
         "outcome": "refused",
         "exit": -6,
-        "seconds": 0.1,
+        "seconds": 0.0,
         "first_failure": "thread 'main' panicked at generated.rs:50:9:"
       },
       {
         "entry": "width.rs:2:width",
         "outcome": "accessor, no K call under the entry",
         "exit": 0,
-        "seconds": 50.3,
+        "seconds": 37.4,
         "first_failure": ""
       }
     ]
@@ -372,7 +384,7 @@
       "failed": 1,
       "ignored": 0,
       "errors": [
-        "thread 'extra_linear_row_work' (822210311) panicked at engine/core-http/tests/cost_controls.rs:385:21:",
+        "thread 'extra_linear_row_work' (828839991) panicked at engine/core-http/tests/cost_controls.rs:385:21:",
         "  left: (2, 4, 0, 1)",
         " right: (2, 10, 0, 1)",
         "error: test failed, to rerun pass `-p exact-core-http --test cost_controls`",

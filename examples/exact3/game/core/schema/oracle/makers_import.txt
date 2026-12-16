@@ -1,3 +1,4 @@
 from "capability.lsrk" import GcCapability, gc_capability_make, gc_capability_find
 from "boundary.lsrk" import GcProbeState, gc_probe_new, gc_boundary_call, gc_boundary_retire
 from "capwire.lsrk" import GcCapabilityLoad, gc_capability_load, gc_capability_save
+from "factory.lsrk" import GcFactoryKey, GcFactoryGate, GcFactoryLoan, gc_factory_bind, gc_factory_name, gc_factory_open, gc_factory_close

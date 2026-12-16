@@ -86,3 +86,20 @@ pub fn test_ce_routes_group_boundary() -> bool:
 	if row[0]!=0 or row[1]!=1 or row[2]!=4294967295 or row[3]!=0 or row[4]!=1: return false
 	if not ce_routes_entry(native: true, tab: false, ordinal: 1, presentation: 2, grouped: false, root: 0, local: 0, stack: 2, prior: prior.as_slice(), edit row: row.as_mut_slice()): return false
 	return row[0]==1 and row[1]==2 and row[2]==0 and row[3]==0 and row[4]==1
+
+// Both modal roots and detached inspectors convert visit + 1 to u32
+// with saturation. Exercise the last two distinct values and both sides
+// of the u32 boundary through each public entry.
+pub fn test_ce_routes_group_saturation() -> bool:
+	var prior: FixedArray[u32,1]=fixed_new()
+	var row: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		let visit: u64=as_u64(i)+4294967292
+		var expected: u32=4294967295
+		if i==0: expected=4294967293
+		if i==1: expected=4294967294
+		if ce_routes_group(visit)!=expected: return false
+		if not ce_routes_entry(native:true,tab:false,ordinal:1,presentation:3,grouped:true,root:visit,local:0,stack:0,prior:prior.as_slice(),edit row:row.as_mut_slice()): return false
+		if row[2]!=expected: return false
+		if ce_routes_place_inspector(visit:,attach:false)!=as_u64(expected): return false
+	return true

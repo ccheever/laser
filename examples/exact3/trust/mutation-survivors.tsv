@@ -69,3 +69,7 @@ release.lsrk	42	root[11]<max_span	root[11]<=max_span	Equal values: max_span is t
 field.lsrk	8	for pass in 0..<3:	for pass in 0..<4:	After the third pass every limb is below 2^17 (test_trust_field_limbs reaches the case that needs all three), so a fourth pass carries nothing and adds 0*19 to limb 0. Two passes are refused by that test.
 field.lsrk	24	var wide: FixedArray[u64,30]	FixedArray[u64,31]	The convolution reads and writes wide[0..29]; a 31st zero element is never touched.
 field.lsrk	35	for i in 0..<15: (trust_add)	for i in 0..<16:	The extra store writes limb 0 of the slot after r, which no caller reads before overwriting it: r=255 (ed25519.lsrk:46, field.lsrk:83) is followed by trust_power or trust_add writing 270; r=270 by trust_mul writing 285; r=285 by trust_sub writing 300; r=330 by trust_add writing 345; r=345 writes slot 360, which no K code uses.
+ed25519.lsrk	18	ge=rem[j]>order[j]	ge=rem[j]>=order[j]	This runs only at the first byte where rem[j]!=order[j], where > and >= agree.
+ed25519.lsrk	57	trust_sub(edit f:,r: 120,a: 225,b: 120)	a: 224	Both name zero: slot 225 (f[225..239]) is never written, and f[224] is the top limb of the constant one at 210, which is 0.
+ed25519.lsrk	95	var digest: FixedArray[u8,64]	FixedArray[u8,65]	crypto_sha512 needs at least 64 output bytes and writes 64; trust_scalar reads bits 0..511 only, so the 65th byte is never read.
+ed25519.lsrk	137	var digest: FixedArray[u8,64]	FixedArray[u8,65]	The loop above writes bytes 0..63 and trust_scalar reads bits 0..511 only.

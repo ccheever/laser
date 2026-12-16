@@ -1,4 +1,4 @@
-kmutate: delivery_fixture.lsrk: 156 possible faults, trying 156; unchanged copy passed in 3 s
+kmutate: delivery_fixture.lsrk: 156 possible faults, trying 156; unchanged copy passed in 2 s
 kmutate: delivery_fixture.lsrk: 156 seeded, 139 refused, 0 timed out, 17 SURVIVED
   SURVIVED delivery_fixture.lsrk:24  `32` -> `33`   var hash: FixedArray[u8,32]=fixed_new()
   SURVIVED delivery_fixture.lsrk:27  `2` -> `1`   if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2

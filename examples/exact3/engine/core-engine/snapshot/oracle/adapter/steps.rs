@@ -68,7 +68,7 @@ impl<T> Directory<T> {
 
     fn insert(&mut self, (a, b): (u32, u32), payload: T) {
         if self.pool.len() * 6 >= self.slots.len() {
-            let mut next = vec![0; self.slots.len() * 2 + 9];
+            let mut next = vec![0; super::grow_loan(self.slots.len(), 9)];
             assert_eq!(
                 snapshot_abi::code::ce_snapshot_grow(&self.slots, &mut next).unwrap(),
                 0
@@ -90,7 +90,7 @@ impl<T> Directory<T> {
 }
 
 pub(super) fn lower(raw: &[u8]) -> Result<Rc<[Step]>, String> {
-    let mut words = vec![0; 2 * raw.len()];
+    let mut words = vec![0; super::loan_capacity(raw.len(), 0)];
     let mut message = [0; 128];
     let n = snapshot_abi::code::ce_snapshot_uncached(raw, &mut words, &mut message).unwrap();
     if n < 0 {

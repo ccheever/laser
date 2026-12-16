@@ -31,8 +31,32 @@ fn edge(i:u32,seed:u32)->u32 {
     [0,0x80000000,0x7f800000,0xff800000,0x7fc01234,0xff9af638,1,0x80000001,
      seed,seed,seed,seed,seed,seed,seed,seed][i as usize%16]
 }
+// Keep the entire key and hash fixed except for text_box_edge.
+// The first visit for each distinct paragraph must reach the platform.
+fn edge_history(p:&dyn StyledPlatform)->[u32;4] {
+    let style=ResolvedStyle::initial();
+    let runs=[TextRun::new("edge",style)];
+    let mut answer=[0;4];
+    for (i,cap) in [false,true,true,false].into_iter().enumerate() {
+        let mut paragraph=Paragraph::initial(style);
+        if cap {paragraph.text_box_edge=exact_schema::TextBoxEdge::Cap;}
+        let r=Measurement{runs:&runs,paragraph,width:AxisOffer::MaxContent,height:AxisOffer::MaxContent,
+            exclusions:&[],atoms:Default::default()};
+        answer[i]=p.measure(&r).width.to_bits();
+    }
+    answer
+}
+
 fn main(){
     let count=std::env::args().nth(1).unwrap().parse::<u32>().unwrap();
+    let ticker=||Box::new(Tick(Cell::new(0),1));
+    let want=edge_history(&*stock::open(ticker()));
+    assert_eq!(want,[1f32.to_bits(),2f32.to_bits(),2f32.to_bits(),1f32.to_bits()]);
+    let got=edge_history(&*candidate::open(ticker()));
+    if got!=want {
+        println!("cache mismatch {want:?} {got:?}");
+        std::process::exit(17);
+    }
     let mut seed=0x3758_u32;
     let mut tested=0;
     let mut group=0u32;
@@ -64,7 +88,10 @@ fn main(){
                 13=>style.font_variations=exact_schema::FontVariations::from_axes(&[(0x77676874,value)]),
                 _=>{}
             }
+            // Pair 1 changes only the final paragraph word from pair 0.
+            if pair==1 { style.font_family=0; }
             let mut paragraph=Paragraph::initial(style);
+            if pair==1 { paragraph.text_box_edge=exact_schema::TextBoxEdge::Cap; }
             if pair==14 {paragraph.text_indent=value;}
             let mut runs=[TextRun::new(text.as_str(),style),TextRun::new("tail",style)];
             let mut nr=1;

@@ -37,3 +37,13 @@ The archive reader uses types, message, inflate and deflate from
 ../game/asset-bake at 7ed7c602a. The four files are byte-identical.
 The join provides private bit and Huffman helpers. The public zlib
 reader expects an exact length and a different header and trailer.
+
+## Trust inputs at integration 6af607bf61
+
+The trust snapshot includes tests.lsrk and verify.lsrk from the tree
+at 31a620780c. Neither file enters a toolchain build. The staging
+recipe creates trust_verify.lsrk from crypto/sha512.lsrk,
+trust/field.lsrk and trust/ed25519.lsrk. All three match upstream.
+The owner has since added a field test and a stage-two request check.
+Refresh the two unused files before taking a dependency on either.
+Transport's saved input lists include both snapshot files.

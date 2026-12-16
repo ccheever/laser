@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+inputs.lsrk	23	1	>	>=	SURVIVED	7	if spans.len>64: return web_derives_sorted(text:, spans:, edit indices:)
+inputs.lsrk	23	1	spans.len>64	false	refused	9	if spans.len>64: return web_derives_sorted(text:, spans:, edit indices:)
+inputs.lsrk	25	1	<	<=	refused	1	for i in 0..<spans.len/2:
+inputs.lsrk	28	1	start>text.len or count>text.len-start	true	refused	2	if start>text.len or count>text.len-start: return -3
+inputs.lsrk	30	1	base_validate(value)!=as_u64(count)	false	refused	4	if base_validate(value)!=as_u64(count): return -2
+inputs.lsrk	33	1	false	true	refused	2	var exists=false
+inputs.lsrk	42	1	<	<=	SURVIVED	6	if cmp<0: hi=mid
+inputs.lsrk	42	1	cmp<0	true	refused	2	if cmp<0: hi=mid
+inputs.lsrk	60	1	<	<=	refused	0	for i in 0..<reads.len:
+inputs.lsrk	62	1	false	true	refused	7	if id==router: return false
+inputs.lsrk	63	1	<	<=	refused	3	while pos<writes.len and writes[pos]<id: pos+=1
+inputs.lsrk	63	1	and	or	refused	4	while pos<writes.len and writes[pos]<id: pos+=1
+inputs.lsrk	65	1	true	false	refused	4	return true
+inputs.lsrk	73	1	>	>=	refused	8	if mutations.len%3!=0 or facts.len%2!=0 or initial>facts.len/2: return -3
+inputs.lsrk	77	1	not seen.push(0)	false	refused	4	if not seen.push(0): return -1
+inputs.lsrk	89	1	seen.at(id)!=0	true	refused	4	if seen.at(id)!=0: continue
+inputs.lsrk	89	1	!=	==	refused	6	if seen.at(id)!=0: continue
+inputs.lsrk	93	1	op!=34	true	refused	5	else if op!=34: continue
+inputs.lsrk	93	1	!=	==	refused	4	else if op!=34: continue
+inputs.lsrk	102	1	start>facts.len/2 or count>facts.len/2-start	true	refused	3	if start>facts.len/2 or count>facts.len/2-start: return -3
+inputs.lsrk	102	1	or	and	refused	4	if start>facts.len/2 or count>facts.len/2-start: return -3
+inputs.lsrk	131	1	false	true	refused	4	var duplicate=false
+inputs.lsrk	132	1	<	<=	refused	0	for probes in 0..<buckets:
+inputs.lsrk	134	1	store[at]==0	false	refused	4	if store[at]==0:
+inputs.lsrk	143	1	true	false	refused	4	duplicate=true
+inputs.lsrk	147	1	not duplicate	false	refused	5	if not duplicate: return -3
+inputs.lsrk	166	1	>	>=	refused	1	if start>text.len or size>text.len-start:
+inputs.lsrk	166	1	start>text.len or size>text.len-start	true	refused	4	if start>text.len or size>text.len-start:
+inputs.lsrk	169	1	base_validate(text.tail(start).take(size))!=as_u64(size)	false	refused	2	if base_validate(text.tail(start).take(size))!=as_u64(size):
+inputs.lsrk	172	1	not order.push(i) or not temp.push(0)	false	refused	1	if not order.push(i) or not temp.push(0): return -1
+inputs.lsrk	172	1	not	(removed)	refused	1	if not order.push(i) or not temp.push(0): return -1
+inputs.lsrk	177	1	lo<n	false	refused	1	while lo<n:
+inputs.lsrk	177	1	<	<=	timeout	180	while lo<n:
+inputs.lsrk	179	1	width<n-lo	false	refused	2	if width<n-lo: mid=lo+width
+inputs.lsrk	181	1	<	<=	SURVIVED	5	if width<n-mid: hi=mid+width
+inputs.lsrk	185	1	and	or	refused	1	if b==hi or (a<mid and web_derives_key_cmp(text:, spans:, x: order.at(a), y: order.at(b))<=0):
+inputs.lsrk	185	1	or	and	refused	1	if b==hi or (a<mid and web_derives_key_cmp(text:, spans:, x: order.at(a), y: order.at(b))<=0):
+inputs.lsrk	197	1	>	>=	refused	1	if i>0 and web_derives_key_cmp(text:, spans:, x: order.at(i-1), y: id)==0: continue
+inputs.lsrk	198	1	>=	>	refused	1	if used>=indices.len: return -1
+inputs.lsrk	198	1	used>=indices.len	false	refused	3	if used>=indices.len: return -1

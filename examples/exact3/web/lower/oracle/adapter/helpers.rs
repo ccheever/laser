@@ -1,9 +1,14 @@
 fn output(mut write: impl FnMut(&mut [u8]) -> i64) -> String {
-    let mut buf = vec![0; 256];
+    sized_output(256, &mut write)
+}
+fn sized_output(size:usize, mut write: impl FnMut(&mut [u8]) -> i64) -> String {
+    let mut buf=vec![0;size];
     loop {
         let n = write(&mut buf);
         if n == -1 {
-            buf.resize(buf.len()*2,0);
+            let next=buf.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(next>buf.len(),"helper output exceeds slice capacity");
+            buf=vec![0;next];
             continue;
         }
         buf.truncate(usize::try_from(n).unwrap());
@@ -58,9 +63,32 @@ impl Helpers {
     }
 }
 
+// A single K slice has u32 length. For larger strings, transfer
+// character-aligned pieces. K alone supplies every punctuation byte.
+pub(crate) fn segmented(left:&str,right:&str,checked:bool,limit:usize)->String {
+    let mut result=String::with_capacity(left.len()+right.len()+32);
+    for (second,mut rest) in [(false,left),(true,right)] {
+        let mut first=true;
+        loop {
+            let n=rest.floor_char_boundary(limit.min(rest.len()));
+            let (data,tail)=rest.split_at(n);
+            let part=sized_output(n+32,|dst|lower_abi::web_lower_concat_chunk(
+                data.as_bytes(),checked,second,first,tail.is_empty(),dst).unwrap());
+            result.push_str(&part);
+            if tail.is_empty(){break}
+            rest=tail;
+            first=false;
+        }
+    }
+    result
+}
 pub(crate) fn concat_fits(left: &str, right: &str) -> String {
-    output(|buf|lower_abi::web_concat_fits(left.as_bytes(),right.as_bytes(),buf).unwrap())
+    let size=left.len()+right.len()+32;
+    if size>u32::MAX as usize {return segmented(left,right,false,1<<24)}
+    sized_output(size,|buf|lower_abi::web_concat_fits(left.as_bytes(),right.as_bytes(),buf).unwrap())
 }
 pub(crate) fn checked_concat(left: &str, right: &str) -> String {
-    output(|buf|lower_abi::web_checked_concat(left.as_bytes(),right.as_bytes(),buf).unwrap())
+    let size=left.len()+right.len()+32;
+    if size>u32::MAX as usize {return segmented(left,right,true,1<<24)}
+    sized_output(size,|buf|lower_abi::web_checked_concat(left.as_bytes(),right.as_bytes(),buf).unwrap())
 }

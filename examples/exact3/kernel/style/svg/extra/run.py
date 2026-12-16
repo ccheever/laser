@@ -4,11 +4,11 @@ import os, subprocess, shutil, tempfile
 
 base = Path(__file__).resolve().parent
 root = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-abi = root/"ks-build/abi"
+abi = root/"svg-run/abi"
 flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
 with tempfile.TemporaryDirectory(prefix="svg-typed-",dir=root) as output:
     dest = Path(output)/"stock"
-    shutil.copytree(root/"ks-build/stock",dest)
+    shutil.copytree(root/"svg-run/stock",dest)
     shutil.copy(base/"svg_typed.rs",dest/"kernel/style/examples")
     shutil.copy(base.parent/"oracle/bridge.inc",dest/"kernel/style/examples/svg_bridge.inc")
     env = dict(os.environ,RUSTFLAGS=flags,CARGO_TARGET_DIR=str(Path(output)/"target"))

@@ -72,7 +72,11 @@ fn plan_code_step(edit r: PlanReader, data: Slice[u8], validate, admitted: bool,
 					if i==1: ins.arg1=bits
 					if i==2: ins.arg2=bits
 			if not plan_sticky_failed(r): return ins
-	r.error=plan_code_error_at(code: error, table: PLAN_NONE, row: PLAN_NONE, field: PLAN_NONE)
+	let cause=r.error
+	var failure=plan_code_error_at(code: error, table: PLAN_NONE, row: PLAN_NONE, field: PLAN_NONE)
+	failure.x=cause.x
+	failure.y=cause.y
+	r.error=failure
 	return ins
 
 fn plan_bytecode_decode(edit r: PlanReader, data: Slice[u8]) -> PlanInstruction:
@@ -104,3 +108,18 @@ pub fn plan_code_decode(data: Slice[u8], pos: u32, edit dst: Slice[u64]) -> u32:
 	dst[4]=ins.arg2
 	dst[5]=ins.number
 	return PLAN_OK
+
+// Rust Iterator retains only this two-word cursor between requests.
+@export_abi
+pub fn plan_code_iter(data: Slice[u8], edit cursor: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=2 or dst.len<6: return PLAN_INVALID
+	if cursor[1]!=0 or cursor[0]>=data.len: return 0
+	let pc=cursor[0]
+	let status=plan_code_decode(data:, pos: pc, edit dst:)
+	cursor[0]=as_u32(dst[0])
+	dst[0]=as_u64(pc)
+	if status!=0:
+		cursor[1]=1
+		return 2
+	return 1

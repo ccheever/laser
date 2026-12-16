@@ -1,3 +1,4 @@
+from pathlib import Path
 """Replace decision bodies in the disposable overlay. Keep GPU sinks and trait dispatch."""
 def splice(s,a,b,v):
     i=s.index(a)
@@ -69,21 +70,31 @@ def adding(s):
     s=s.replace("(&'a mut Renderer);","(&'a mut Renderer,k::RcAdding);")
     s=s.replace('Adding(renderer)','''let lease=k::rc_adding_new(renderer.slots.len() as u32,renderer.identity).unwrap();
         Adding(renderer,lease)''')
-    s=s.replace('self.0.add(producer);','''assert_eq!(k::rc_adding_add(self.1,self.0.identity,false).unwrap(),self.0.slots.len() as u64);
-        self.0.add(producer);
+    s=s.replace('self.0.add(producer);','''let boxed=producer.into_boxed();
+        let slot=k::rc_adding_add(self.1,self.0.identity,self.0.slots.len() as u64,
+            self.0.lifetime.is_some()).unwrap();
+        if slot>u32::MAX as u64 {crate::refusal::producer_after_sync();}
+        #[cfg(not(target_arch="wasm32"))]
+        if let Err(refusal)=self.0.add_at(boxed,slot){panic!("{refusal}");}
+        #[cfg(target_arch="wasm32")]
+        self.0.add_at(boxed,slot);
         self.1=k::rc_adding_new(self.0.slots.len() as u32,self.0.identity).unwrap();''')
     return s.replace('self.0.capabilities()', '''exact_gpu_device::Capabilities(u32::try_from(
             k::rc_adding_capabilities(self.1,self.0.identity,self.0.capabilities().0).unwrap()).unwrap())''')
 
 def renderer(s):
-    return s.replace('''if self.lifetime.is_some() {
+    return s.replace("fn add_boxed(&mut self, mut producer:", "fn add_boxed(&mut self, producer:").replace('''if self.lifetime.is_some() {
             crate::refusal::producer_after_sync();
         }''','''let lease=k::rc_adding_new(self.slots.len() as u32,self.identity).unwrap();
-        let owner=k::rc_adding_add(lease,self.identity,self.lifetime.is_some()).unwrap();
+        let owner=k::rc_adding_add(lease,self.identity,self.producer_of.next() as u64,self.lifetime.is_some()).unwrap();
+        self.add_at(producer,owner)
+    }
+    pub(crate) fn add_at(&mut self,mut producer: Box<dyn Producer>,owner:u64)->crate::keyed::Added {
         if owner>u32::MAX as u64 {crate::refusal::producer_after_sync();}''').replace(
         'owner: self.slots.len() as u32,','owner: owner as u32,')
 
 def rows(s):
+    s=s.replace("pub by: Vec<Vec<LookRow<'a>>>,","pub by: Vec<LookRow<'a>>,\n    pub spans: Vec<k::RcSpan>,")
     s=s.replace('(self.key(), matches!(self, LookRow::Known(..)))','(self.key(), k::rc_look_row(matches!(self, LookRow::Known(..)),false).unwrap()==1)')
     s=splice(s,'        match *self {\n            LookRow::Changed(c) if','\n    }','''        match (k::rc_look_row(matches!(self,Self::Known(..)),cfg!(debug_assertions)&&search).unwrap(),*self){
             (4,Self::Changed(c))=>Some(looks.row(c.owner())?.0),
@@ -91,15 +102,21 @@ def rows(s):
             (1,Self::Known(..))=>None,
             _=>unreachable!()
         }''')
-    return splice(s,'        match producer_of.get','\n    }','''        let p=producer_of.get(row.key().1).copied();
-        let n=k::rc_row_extent(p.is_some(),p.unwrap_or_default(),self.by.len() as u64).unwrap() as usize;
-        if n==0 {self.placed.push(row.key().0.clone());}
-        else {
-            self.by.resize_with(n,Vec::new);
-            self.by[p.unwrap() as usize].push(row);
-        }''')
+    return s[:s.index("impl<'a> Rows<'a>")] + (Path(__file__).parent/'adapter/rows.rs').read_text()
+
+def route_consumers(src):
+    for name, before, after in [
+            ('world', '        if over {\n            for rows in &mut rows.by',
+             '        let mut rows=rows.finish();\n        if over {\n            for rows in &mut rows.by'),
+            ('sync', '            rows,\n            false,', '            rows.finish(),\n            false,')]:
+        path=src/'renderer'/(name+'.rs')
+        text=path.read_text()
+        assert text.count(before)==1, name
+        path.write_text(text.replace(before,after))
 
 def sync(s):
+    import runpy
+    s=runpy.run_path(str(Path(__file__).parent/"adapter/changes.py"))["install"](s)
     s=splice(s,'            Owner::Entity(e)\n                if !self.stale_owner','                #[cfg(debug_assertions)]','''            Owner::Entity(e) => {
                 let alive=!self.stale_owner && self.world.is_some_and(|world|world.alive(*e));
                 if k::rc_pose_source(true,alive,self.stale_owner,false,false,false).unwrap()==0{return Pose::IDENTITY;}
@@ -137,6 +154,7 @@ def sync(s):
 ''')
 
 def install(src):
+    route_consumers(src)
     for file,adapt in [('time',time),('adding',adding),('rows',rows),('producer',pipeline),
                        ('producer/registrar',registrar),('producer/sync',sync),('renderer',renderer)]:
         path=src/(file+'.rs')

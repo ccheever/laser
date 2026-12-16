@@ -1,0 +1,1111 @@
+{
+  "attributes": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a7d381e6cba41671fb52abed1f646325fae2acedb20049073dd5846d9fc5e44a",
+    "manual": [
+      [
+        "attributes",
+        " or c==13",
+        ""
+      ],
+      [
+        "attributes",
+        "radix: 36",
+        "radix: 2"
+      ],
+      [
+        "attributes",
+        "if added>=0:",
+        "if added>0:"
+      ]
+    ],
+    "rows": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "17",
+        "result": "refused",
+        "source": "if v==0: break",
+        "was": "v==0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "17",
+        "result": "refused",
+        "source": "if v==0: break",
+        "was": "v==0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "39",
+        "result": "refused",
+        "source": "if not web_css_space(edit buf:, n: size): return -4",
+        "was": "not web_css_space(edit buf:, n: size)"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "59",
+        "result": "refused",
+        "source": "if tag==72 or tag==80:",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "147",
+        "result": "refused",
+        "source": "if n<0: return n",
+        "was": "n<0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "158",
+        "result": "refused",
+        "source": "if not web_css_space(edit buf:, n: text.len): return -4",
+        "was": "not web_css_space(edit buf:, n: text.len)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "171",
+        "result": "refused",
+        "source": "if added>=0:",
+        "was": "added>=0"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "attributes.lsrk",
+        "line": "188",
+        "result": "refused",
+        "source": "if start!=text.len: return -3",
+        "was": "!="
+      }
+    ]
+  },
+  "exports": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a56fc21ad557608c3da05d21555d548c8b2a5d4330cac5e97e18ff4fe08cc6bf",
+    "manual": [
+      [
+        "exports",
+        "kind!=2",
+        "kind!=1"
+      ]
+    ],
+    "original_lane_compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": [
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "exports.lsrk",
+        "line": "17",
+        "result": "refused",
+        "source": "if (needed&bit)==0: continue",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "exports.lsrk",
+        "line": "18",
+        "result": "refused",
+        "source": "if bit==128 and kind!=2: continue",
+        "was": "bit==128 and kind!=2"
+      }
+    ]
+  },
+  "javascript": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "65c2dbf34a992f8619a64c7ba2e7e74fb5b4b66dca5b7b8dc3193addd18953f1",
+    "manual": [
+      [
+        "javascript",
+        "not development and not link",
+        "not development or not link"
+      ]
+    ],
+    "rows": [
+      {
+        "became": "true",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "36",
+        "result": "refused",
+        "source": "if pending:",
+        "was": "pending"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "36",
+        "result": "refused",
+        "source": "if pending:",
+        "was": "pending"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "46",
+        "result": "refused",
+        "source": "if prefix>live or live>ends.len or hoist>2: return -3",
+        "was": ">"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "56",
+        "result": "refused",
+        "source": "if ends[i]<start or ends[i]>text.len: return -3",
+        "was": ">"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "58",
+        "result": "refused",
+        "source": "if base_validate(part)!=as_u64(part.len): return -2",
+        "was": "base_validate(part)!=as_u64(part.len)"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "74",
+        "result": "refused",
+        "source": "if hoist==1 and live==ends.len:",
+        "was": "and"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "line": "77",
+        "result": "refused",
+        "source": "if hoist==2 and live<ends.len and length>0:",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "javascript.lsrk",
+        "guard_inputs": "5c3b8a2a61d1ed36a145cf2864621e1ecb3f785e2193738b911bfaa589da9dea",
+        "line": "81",
+        "result": "guard-refused",
+        "source": "if extra<0: return extra",
+        "was": "extra<0"
+      }
+    ]
+  },
+  "motion": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "910485bfd11cbd229dba4f9f653b7eb6fade25a36a623951f8d042a3dc15a394",
+    "manual": [
+      [
+        "motion",
+        "kind==85",
+        "kind==84"
+      ],
+      [
+        "motion",
+        "prop==241",
+        "prop==240"
+      ],
+      [
+        "motion",
+        "b\"rotate\"",
+        "b\"rotateX\""
+      ],
+      [
+        "motion",
+        "digest.len<32",
+        "digest.len<=32"
+      ]
+    ],
+    "original_lane_compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": [
+      {
+        "became": "and",
+        "class": "1",
+        "file": "motion.lsrk",
+        "line": "8",
+        "result": "refused",
+        "source": "return kind==10 or kind==11 or kind==15 or kind==16 or kind==17 or kind==82 or kind==85 or kind==86",
+        "was": "or"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "motion.lsrk",
+        "line": "81",
+        "result": "refused",
+        "source": "if id==1: n=web_css_put(edit dst:, pos: n, s: b\"height\")",
+        "was": "id==1"
+      }
+    ]
+  },
+  "motion_files": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "673fa5475d7d7d72713a2eb4883e1ea3c365ce11265f2b9b58843bcc87be874a",
+    "manual": [
+      [
+        "motion_files",
+        "path: b\"motion.wasm\"",
+        "path: b\"Motion.wasm\""
+      ],
+      [
+        "motion_files",
+        "if request!=0:",
+        "if request==0:"
+      ]
+    ],
+    "rows": [
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "6",
+        "result": "refused",
+        "source": "if flags==0 or flags==1: return 0",
+        "was": "=="
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "6",
+        "result": "refused",
+        "source": "if flags==0 or flags==1: return 0",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "6",
+        "result": "refused",
+        "source": "if flags==0 or flags==1: return 0",
+        "was": "flags==0 or flags==1"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "17",
+        "result": "refused",
+        "source": "if request<0: return request",
+        "was": "request<0"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "24",
+        "result": "refused",
+        "source": "if not web_files_load(edit index:, edit bytes:, flat: inputs): return -3",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "29",
+        "result": "refused",
+        "source": "if web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none(): return -4",
+        "was": "web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none()"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "29",
+        "result": "refused",
+        "source": "if web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none(): return -4",
+        "was": "web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none()"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "motion_files.lsrk",
+        "line": "36",
+        "reason": "The map has valid spans from load and insert and its complete stored length fits by the preceding test. web_files_store has no other error.",
+        "result": "equivalent",
+        "source": "if a<0: return a",
+        "was": "a<0"
+      }
+    ]
+  },
+  "normalize": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "e31c4aaa14f1dd9becc425eccb67669db0d6ff7a2df56d6e83bfe164863d627b",
+    "manual": [
+      [
+        "normalize",
+        "key.len>13",
+        "key.len>=13"
+      ],
+      [
+        "normalize",
+        "needle: b\"/\", start: 0)>=0",
+        "needle: b\"/\", start: 0)>0"
+      ],
+      [
+        "normalize",
+        "rows.at(b).order<left.at(a).order",
+        "rows.at(b).order<=left.at(a).order"
+      ],
+      [
+        "normalize",
+        "(ready&15)==15",
+        "(ready&15)!=15"
+      ]
+    ],
+    "rows": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "guard_inputs": "2640af9830241019906f911675fd15518cdf41f2c49d5876fab7e4c958f501f8",
+        "line": "6",
+        "result": "guard-refused",
+        "source": "if pos<0: return pos",
+        "was": "pos<0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "19",
+        "result": "refused",
+        "source": "if web_css_eq(s: key, key: b\"margin\"): return 10",
+        "was": "web_css_eq(s: key, key: b\"margin\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "21",
+        "result": "refused",
+        "source": "if web_css_eq(s: key, key: b\"gap\"): return 28",
+        "was": "web_css_eq(s: key, key: b\"gap\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "31",
+        "result": "refused",
+        "source": "if key.len==as_u32(names[p+1]) and names.eq_at(p+2,key): return as_u32(names[p])",
+        "was": "key.len==as_u32(names[p+1]) and names.eq_at(p+2,key)"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "31",
+        "result": "refused",
+        "source": "if key.len==as_u32(names[p+1]) and names.eq_at(p+2,key): return as_u32(names[p])",
+        "was": "and"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "43",
+        "result": "refused",
+        "source": "if not base_whitespace(as_u32(ch)):",
+        "was": "not"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "57",
+        "result": "refused",
+        "source": "if bit>=6 and bit<=13 and key.len>7: return bit-6",
+        "was": ">"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "57",
+        "result": "refused",
+        "source": "if bit>=6 and bit<=13 and key.len>7: return bit-6",
+        "was": ">="
+      },
+      {
+        "became": "<",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "58",
+        "result": "refused",
+        "source": "if bit>=49 and bit<=52 and key.len>13: return bit-41",
+        "was": "<="
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "59",
+        "result": "refused",
+        "source": "if bit>=28 and bit<=29 and key.len>3: return bit-16",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "59",
+        "result": "refused",
+        "source": "if bit>=28 and bit<=29 and key.len>3: return bit-16",
+        "was": "bit>=28 and bit<=29 and key.len>3"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "69",
+        "result": "refused",
+        "source": "while width<count:",
+        "was": "width<count"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "guard_inputs": "2640af9830241019906f911675fd15518cdf41f2c49d5876fab7e4c958f501f8",
+        "line": "76",
+        "result": "guard-refused",
+        "source": "if not left.push(rows.at(lo)): return false",
+        "was": "false"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "76",
+        "result": "refused",
+        "source": "if not left.push(rows.at(lo)): return false",
+        "was": "not left.push(rows.at(lo))"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "76",
+        "result": "refused",
+        "source": "if not left.push(rows.at(lo)): return false",
+        "was": "not left.push(rows.at(lo))"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "82",
+        "result": "refused",
+        "source": "while a<width:",
+        "was": "a<width"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "83",
+        "result": "refused",
+        "source": "if b<end and rows.at(b).order<left.at(a).order:",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "93",
+        "result": "refused",
+        "source": "return true",
+        "was": "true"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "102",
+        "result": "refused",
+        "source": "while true:",
+        "was": "true"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "108",
+        "result": "refused",
+        "source": "if c==92 and i+1<body.len:",
+        "was": "c==92 and i+1<body.len"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "108",
+        "result": "refused",
+        "source": "if c==92 and i+1<body.len:",
+        "was": "<"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "115",
+        "result": "refused",
+        "source": "if c==40: depth+=1",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "116",
+        "result": "refused",
+        "source": "if c==41 and depth>0: depth-=1",
+        "was": "c==41 and depth>0"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "117",
+        "result": "refused",
+        "source": "if c==59 and depth==0: finish=true",
+        "was": "=="
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "117",
+        "result": "refused",
+        "source": "if c==59 and depth==0: finish=true",
+        "was": "=="
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "126",
+        "result": "refused",
+        "source": "if not rows.push(row): return false",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "127",
+        "result": "refused",
+        "source": "if i==body.len: break",
+        "was": "i==body.len"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "127",
+        "result": "refused",
+        "source": "if i==body.len: break",
+        "was": "=="
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "134",
+        "result": "refused",
+        "source": "return a.count==b.count and body.eq_at(a.start,body.tail(b.start).take(b.count))",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "143",
+        "result": "refused",
+        "source": "if group==0: n=web_css_put(edit dst:, pos: n, s: b\"padding:\")",
+        "was": "group==0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "145",
+        "result": "refused",
+        "source": "if group==2: n=web_css_put(edit dst:, pos: n, s: b\"border-radius:\")",
+        "was": "group==2"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "151",
+        "result": "refused",
+        "source": "if web_css_same(body:, a: vals[i+1], b: vals[i+3]):",
+        "was": "web_css_same(body:, a: vals[i+1], b: vals[i+3])"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "166",
+        "result": "refused",
+        "source": "if base_validate(prefix)!=as_u64(prefix.len) or base_validate(body)!=as_u64(body.len): return -2",
+        "was": "!="
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "guard_inputs": "2640af9830241019906f911675fd15518cdf41f2c49d5876fab7e4c958f501f8",
+        "line": "168",
+        "result": "guard-refused",
+        "source": "if n<0 or body.len==0: return n",
+        "was": "or"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "187",
+        "result": "refused",
+        "source": "if base_find(s: body.tail(v.start).take(v.count), needle: b\"/\", start: 0)>=0: fold[2]=0",
+        "was": ">="
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "188",
+        "result": "refused",
+        "source": "if (ready&12288)==12288 and web_css_same(body:, a: vals[12], b: vals[13]): fold[3]=1",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "194",
+        "result": "refused",
+        "source": "if row.order==49: group=2",
+        "was": "row.order==49"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "199",
+        "result": "refused",
+        "source": "if row.slot<14 and fold[row.slot/4]!=0: continue",
+        "was": "and"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "199",
+        "result": "refused",
+        "source": "if row.slot<14 and fold[row.slot/4]!=0: continue",
+        "was": "!="
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "normalize.lsrk",
+        "line": "199",
+        "result": "refused",
+        "source": "if row.slot<14 and fold[row.slot/4]!=0: continue",
+        "was": "<"
+      }
+    ]
+  },
+  "numeric": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "1072d6cea5f4cf9d13ad5dcef3753a9b34440141a9833451b2d32cebce7ddb59",
+    "manual": [
+      [
+        "numeric",
+        "f32_to_f64(f)==x",
+        "f32_to_f64(f)!=x"
+      ],
+      [
+        "numeric",
+        "dst[0]=48",
+        "dst[0]=49"
+      ]
+    ],
+    "original_lane_compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": [
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "numeric.lsrk",
+        "line": "12",
+        "result": "refused",
+        "source": "if f32_to_f64(f)==x:",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "numeric.lsrk",
+        "line": "12",
+        "result": "refused",
+        "source": "if f32_to_f64(f)==x:",
+        "was": "f32_to_f64(f)==x"
+      }
+    ]
+  },
+  "plan": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a9cef07b238eff29a21e0e6162d8092e1ea7bfc072fdcf2afcbfbebbe2a1b6c1",
+    "manual": [
+      [
+        "plan",
+        "kind: 1, id:",
+        "kind: 0, id:"
+      ],
+      [
+        "plan",
+        "status==PLAN_OK",
+        "status!=PLAN_OK"
+      ]
+    ],
+    "original_lane_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "plan.lsrk",
+        "line": "55",
+        "result": "refused",
+        "source": "if web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0): word=word|131072",
+        "was": "web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "plan.lsrk",
+        "line": "63",
+        "result": "refused",
+        "source": "if result<0 or share: return result",
+        "was": "result<0 or share"
+      }
+    ]
+  },
+  "properties": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a1f5dd40c63ba7a08c64aa0b2e9e09c5aa2db5f2c55778de5dd349e58e311488",
+    "manual": [
+      [
+        "properties",
+        "padding-top",
+        "padding-toq"
+      ]
+    ],
+    "original_lane_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": []
+  },
+  "publication": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "72bca76d2e54273ee400f3c59813f09a31532e0bb1e180c25ef5e88e920064a6",
+    "manual": [
+      [
+        "publication",
+        "kind>geometry",
+        "kind<geometry"
+      ]
+    ],
+    "rows": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "guard_inputs": "0fec28187104f34bc376a157e74fa7adf67ac7d5e226cda8da1816b1cc038672",
+        "line": "21",
+        "result": "guard-refused",
+        "source": "if kind!=1 and kind!=2: return -3",
+        "was": "kind!=1 and kind!=2"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "guard_inputs": "0fec28187104f34bc376a157e74fa7adf67ac7d5e226cda8da1816b1cc038672",
+        "line": "27",
+        "result": "guard-refused",
+        "source": "if start!=names.len: return -3",
+        "was": "start!=names.len"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "51",
+        "result": "refused",
+        "source": "if true:",
+        "was": "true"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "56",
+        "reason": "Starting with the full output loan skips only smaller retry sizes. Each attempt resets the per-file flags and offsets. No partial result is adopted.",
+        "result": "equivalent",
+        "source": "if room>dst.len: room=dst.len",
+        "was": "room>dst.len"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "guard_inputs": "0fec28187104f34bc376a157e74fa7adf67ac7d5e226cda8da1816b1cc038672",
+        "line": "62",
+        "result": "guard-refused",
+        "source": "if n<0: return n",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "64",
+        "result": "refused",
+        "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1",
+        "was": "web_files_stored_len(index:)>as_u64(dst.len)"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "64",
+        "result": "refused",
+        "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1",
+        "was": ">"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "64",
+        "reason": "web_files_store checks the same total incrementally and returns -1 on the first short record. The destination is scratch on refusal.",
+        "result": "equivalent",
+        "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1",
+        "was": "web_files_stored_len(index:)>as_u64(dst.len)"
+      }
+    ]
+  },
+  "resolve": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "1332245a23dfb48b31d6d7292f676bd4b77eabbbd3fe82349e046e9cdb426e16",
+    "manual": [
+      [
+        "resolve",
+        "c>57",
+        "c<57"
+      ],
+      [
+        "resolve",
+        "cursor=as_u32(slot)+3",
+        "cursor=as_u32(slot)+2"
+      ]
+    ],
+    "original_lane_compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": [
+      {
+        "became": "<=",
+        "class": "1",
+        "diagnostic": "expected exclusive upper bound '..<'",
+        "file": "resolve.lsrk",
+        "line": "58",
+        "result": "syntax",
+        "source": "for j in 0..<offsets.len:",
+        "was": "<"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "resolve.lsrk",
+        "line": "108",
+        "result": "refused",
+        "source": "if pairs:",
+        "was": "pairs"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "resolve.lsrk",
+        "line": "162",
+        "result": "refused",
+        "source": "if a>b or b>text.len: return -3",
+        "was": "a>b or b>text.len"
+      }
+    ]
+  },
+  "runtime": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "c1896722b183903f6d65bb4d3ffba598981c08e1db84a5752803b699c8590fc9",
+    "manual": [
+      [
+        "runtime",
+        "if photo:",
+        "if not photo:"
+      ]
+    ],
+    "original_lane_compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "provenance": "Independent review reran the seeded sample on 3214567e with zero survivors. Rows from 5aaf73a11b. Input digest marks the post-review cache boundary, not a historical digest.",
+    "rows": [
+      {
+        "became": "true",
+        "class": "1",
+        "file": "runtime.lsrk",
+        "line": "19",
+        "result": "refused",
+        "source": "if photo:",
+        "was": "photo"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "runtime.lsrk",
+        "line": "58",
+        "result": "refused",
+        "source": "if photo:",
+        "was": "photo"
+      }
+    ]
+  },
+  "state": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "1ac2b95b58fd2cb59addffced967b63740ac124e74a4a1e77fba28285091d849",
+    "manual": [
+      [
+        "state",
+        "while v>=36",
+        "while v>36"
+      ],
+      [
+        "state",
+        "payload>=pool-s[4]",
+        "payload>pool-s[4]"
+      ],
+      [
+        "state",
+        "overhead<saved",
+        "overhead>saved"
+      ],
+      [
+        "state",
+        "tuples>1",
+        "tuples>2"
+      ]
+    ],
+    "rows": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "state.lsrk",
+        "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+        "line": "45",
+        "result": "guard-refused",
+        "source": "if not web_css_header(s) or s[4]>data.len: return false",
+        "was": "not web_css_header(s) or s[4]>data.len"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "state.lsrk",
+        "line": "65",
+        "result": "refused",
+        "source": "if base_validate(strings)!=as_u64(strings.len): return -2",
+        "was": "base_validate(strings)!=as_u64(strings.len)"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "state.lsrk",
+        "line": "81",
+        "result": "refused",
+        "source": "if blockers!=0: s[0]=0",
+        "was": "!="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "state.lsrk",
+        "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+        "line": "126",
+        "result": "guard-refused",
+        "source": "if s[0]==0 or s[1]!=0: return true",
+        "was": "s[0]==0 or s[1]!=0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "state.lsrk",
+        "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+        "line": "141",
+        "result": "guard-refused",
+        "source": "if id<s[3]:",
+        "was": "id<s[3]"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "state.lsrk",
+        "guard_inputs": "eab7d737d79b0ab7ef93a1dfa840283f7210216c756f5f7f4f28f750cee8e3e5",
+        "line": "183",
+        "result": "guard-refused",
+        "source": "if not left.push(rows.at(lo)): return false",
+        "was": "false"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "state.lsrk",
+        "line": "214",
+        "result": "refused",
+        "source": "if not web_css_sort_classes(s:, data:, edit rows: order): return -4",
+        "was": "not web_css_sort_classes(s:, data:, edit rows: order)"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "state.lsrk",
+        "line": "230",
+        "result": "refused",
+        "source": "if sizes.len<3: return -1",
+        "was": "<"
+      }
+    ]
+  }
+}

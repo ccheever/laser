@@ -30,8 +30,24 @@ fn index(x: usize) -> u32 {
     u32::try_from(x).unwrap()
 }
 
+const LIMIT: usize = u32::MAX as usize;
+
+fn buffer(size: usize) -> Vec<u8> {
+    vec![0; size.clamp(16, LIMIT)]
+}
+
+fn grown(size: usize) -> usize {
+    let next = size.saturating_mul(2).min(LIMIT);
+    assert!(next > size, "CSS result exceeds one ABI slice");
+    next
+}
+
+pub(crate) fn grow(bytes: &mut Vec<u8>) {
+    bytes.resize(grown(bytes.len()), 0)
+}
+
 pub(crate) fn output(room: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String {
-    let mut bytes = vec![0; room.max(16)];
+    let mut bytes = buffer(room);
     loop {
         let n = f(&mut bytes);
         observed();
@@ -41,7 +57,7 @@ pub(crate) fn output(room: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> String
             bytes.truncate(count);
             return String::from_utf8(bytes).unwrap();
         }
-        bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+        grow(&mut bytes);
     }
 }
 pub(crate) fn fmt_css_num(n: impl Into<f64>) -> String {
@@ -62,12 +78,12 @@ fn flatten(parts: &[String]) -> (Vec<u8>, Vec<u32>) {
 pub(crate) fn fold_js_style_parts(parts: Vec<String>) -> Vec<String> {
     let (text, ends) = flatten(&parts);
     let mut offsets = vec![0; ends.len()];
-    let mut bytes = vec![0; text.len() + 16];
+    let mut bytes = buffer(text.len().saturating_add(16));
     loop {
         let n = k::web_css_fold(&text, &ends, &mut offsets, &mut bytes).unwrap();
         observed();
         if n == -1 {
-            bytes.resize(bytes.len() * 2, 0);
+            grow(&mut bytes);
             continue;
         }
         let mut start = 0;
@@ -243,9 +259,29 @@ impl Default for Sheet {
 impl Sheet {
     pub(crate) const MARK: char = '\x1d';
     fn reset(&mut self, plan: &Plan, blockers: u32) {
-        let pool = plan_view::view(plan).text;
-        assert_eq!(k::web_css_init(blockers, &pool, &mut self.words), Ok(0));
+        // The K predicate is a scan for a single byte. A positive match
+        // disables this sheet for every remaining string in the plan.
+        assert_eq!(k::web_css_init(blockers, b"", &mut self.words), Ok(0));
         self.enabled = k::web_css_enabled(&self.words).unwrap();
+        for string in plan.strings.iter() {
+            if !self.enabled {
+                break;
+            }
+            let mut rest: &str = string;
+            while !rest.is_empty() && self.enabled {
+                let mut end = rest.len().min(1 << 20);
+                while !rest.is_char_boundary(end) {
+                    end -= 1
+                }
+                let (part, tail) = rest.split_at(end);
+                assert_eq!(
+                    k::web_css_init(blockers, part.as_bytes(), &mut self.words),
+                    Ok(0)
+                );
+                self.enabled = k::web_css_enabled(&self.words).unwrap();
+                rest = tail;
+            }
+        }
         observed();
     }
     pub(crate) fn init(&mut self, plan: &Plan, eligible: bool) {
@@ -294,7 +330,7 @@ impl Sheet {
         mut call: impl FnMut(&mut [u32], &mut [u8], &mut [u32], &mut [u8]) -> i64,
     ) -> String {
         let mut which = [0];
-        let mut dst = vec![0; size + 32];
+        let mut dst = buffer(size.saturating_add(32));
         loop {
             let n = call(&mut self.words, &mut self.bytes, &mut which, &mut dst);
             observed();
@@ -453,6 +489,30 @@ impl Sheet {
         data: &mut BTreeMap<String, std::ops::Range<usize>>,
     ) {
         self.finalize();
+        // Each file is an independent publication, including its range map.
+        // Bound the flat loan even when the directory exceeds the ABI limit.
+        let mut pending = std::mem::take(files);
+        let mut batch = BTreeMap::new();
+        let mut size = 0usize;
+        while let Some((name, bytes)) = pending.pop_first() {
+            let entry = name.len() + bytes.len() + 8;
+            if !batch.is_empty() && size.saturating_add(entry) > 64 * 1024 * 1024 {
+                self.publish_batch(&mut batch, regions, data);
+                files.append(&mut batch);
+                size = 0;
+            }
+            size += entry;
+            batch.insert(name, bytes);
+        }
+        self.publish_batch(&mut batch, regions, data);
+        files.append(&mut batch);
+    }
+    fn publish_batch(
+        &self,
+        files: &mut file_map::Files,
+        regions: &mut BTreeMap<String, crate::regions::Document>,
+        data: &mut BTreeMap<String, std::ops::Range<usize>>,
+    ) {
         let flat = file_map::flat(files);
         let mut names = Vec::new();
         let mut geometry = vec![0; 4];
@@ -487,7 +547,7 @@ impl Sheet {
         }
         let mut flags = vec![0; self.count()];
         let mut updated = vec![0; geometry.len()];
-        let mut dst = vec![0; flat.len() + 16];
+        let mut dst = buffer(flat.len().saturating_add(16));
         loop {
             let n = k::web_css_publish(
                 &self.words,
@@ -501,7 +561,7 @@ impl Sheet {
             )
             .unwrap();
             if n == -1 {
-                dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+                grow(&mut dst);
                 continue;
             }
             *files = file_map::unflat(&dst[..usize::try_from(n).unwrap()]);

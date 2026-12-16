@@ -1,10 +1,10 @@
 file	line	class	was	became	result	seconds	source
 file.lsrk	7	2	+	-	refused	2	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
-file.lsrk	7	2	+	-	refused	3	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
-file.lsrk	7	2	+	-	refused	3	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
-file.lsrk	7	3	2	3	refused	3	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
-file.lsrk	7	3	2	1	refused	4	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
-file.lsrk	8	1	needed>as_u64(dst.len)	true	refused	5	if needed>as_u64(dst.len): return needed
-file.lsrk	8	1	needed>as_u64(dst.len)	false	refused	3	if needed>as_u64(dst.len): return needed
-file.lsrk	8	1	>	>=	refused	3	if needed>as_u64(dst.len): return needed
-file.lsrk	9	3	0	1	refused	3	let p=del_copy(edit dst:,pos: 0,data: prefix)
+file.lsrk	7	2	+	-	refused	2	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
+file.lsrk	7	2	+	-	refused	2	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
+file.lsrk	7	3	2	3	refused	2	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
+file.lsrk	7	3	2	1	refused	1	let needed=as_u64(prefix.len)+as_u64(path.len)+2+as_u64(detail.len)
+file.lsrk	8	1	needed>as_u64(dst.len)	true	refused	2	if needed>as_u64(dst.len): return needed
+file.lsrk	8	1	needed>as_u64(dst.len)	false	refused	2	if needed>as_u64(dst.len): return needed
+file.lsrk	8	1	>	>=	refused	2	if needed>as_u64(dst.len): return needed
+file.lsrk	9	3	0	1	refused	2	let p=del_copy(edit dst:,pos: 0,data: prefix)

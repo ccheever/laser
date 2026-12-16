@@ -1,3 +1,26 @@
+// A four-row descriptor has distinct head, middle, last and append
+// indices. Expand it without packing the caller's usize into a u32.
+@export_abi
+pub fn cc_target(n, at: u64, checked: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	requires dst.len==1
+	if checked and n==0: return false
+	dst[0]=0
+	if at==2: dst[0]=n/2
+	if at==3: dst[0]=n-%1
+	if at==4: dst[0]=n
+	return true
+
+@export_abi
+pub fn cc_row_name(subject, op: u32, at, n: u64, checked: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var position: u32=0
+	if at!=0:
+		if checked and at==0xffffffffffffffff: return EC_SHORT-1
+		position=1
+		if at+%1>=n: position=2
+	return cc_name(subject:, op:, at: position, n: 3, edit dst:)
+
 // The reader callback is open. K emits one group descriptor, then four
 // calls in increasing size order. A zero descriptor ends the iteration.
 @export_abi

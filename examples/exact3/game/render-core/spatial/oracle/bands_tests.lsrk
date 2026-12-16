@@ -1,0 +1,64 @@
+fn rc_test_sample(key,point: u32) -> RcSpatialBand:
+	var x: u32=0
+	if point==1: x=0x40800000
+	let b=RcBox3(lo_x: x,lo_y: 0,lo_z: 0x3f000000,hi_x: x,hi_y: 0,hi_z: 0x3f000000)
+	var present: u32=1
+	if point==2: present=0
+	return RcSpatialBand(key: as_u64(key),end: 0,present:,bounds: b)
+
+fn rc_row_case(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcSpatialBand,32]=fixed_new()
+	let n=v.read_u32_le(0)
+	let a=v.read_u32_le(4)
+	let b=v.read_u32_le(8)
+	for i in 0..<n:
+		rows[i]=rc_test_sample(key: v.read_u32_le(20+i*8),point: v.read_u32_le(24+i*8))
+	let count=rc_spatial_compact(edit rows: rows.as_mut_slice(),n:,ordered_zero: false)
+	var matrix: FixedArray[u32,16]=fixed_new()
+	for i in 0..<4: matrix[i*5]=0x3f800000
+	var planes: FixedArray[u64,54]=fixed_new()
+	if not rc_planes(m: matrix.as_slice(),edit dst: planes.as_mut_slice()): return false
+	var spans: FixedArray[u32,64]=fixed_new()
+	let result=rc_spatial_filter(rows: rows.as_slice(),n: count,a:,b:,offset: a,planes: planes.as_slice(),edit dst: spans.as_mut_slice())
+	if result==0 or as_u32(result>>32)!=v.read_u32_le(12): return false
+	let words=2*(as_u32(result)-1)
+	if words!=v.read_u32_le(16) or 20+n*8+words*4!=v.len: return false
+	for j in 0..<words:
+		if spans[j]!=v.read_u32_le(20+n*8+j*4): return false
+	return true
+
+pub fn test_rc_row_head() -> bool:
+	facets no_gc, fuel
+	var head=RcSpatialHead(row: 6,dirty: 0)
+	var queue: FixedArray[u32,1]=fixed_new()
+	if rc_spatial_mark(edit head:,id: 2,count: 2,row: 9,clean: false,edit queue: queue.as_mut_slice(),used: 0)!=0: return false
+	if rc_spatial_mark(edit head:,id: 1,count: 2,row: 9,clean: false,edit queue: queue.as_mut_slice(),used: 2)!=0: return false
+	if rc_spatial_mark(edit head:,id: 1,count: 2,row: 9,clean: false,edit queue: queue.as_mut_slice(),used: 1)!=0: return false
+	if head.row!=6 or head.dirty!=0: return false
+	if rc_spatial_mark(edit head:,id: 1,count: 2,row: 9,clean: false,edit queue: queue.as_mut_slice(),used: 0)!=0x100000001: return false
+	if queue[0]!=1 or head.row!=9 or head.dirty!=1: return false
+	if rc_spatial_mark(edit head:,id: 1,count: 2,row: 12,clean: false,edit queue: queue.as_mut_slice(),used: 1)!=0x100000001: return false
+	if rc_spatial_mark(edit head:,id: 1,count: 2,row: 0,clean: true,edit queue: queue.as_mut_slice(),used: 0)!=0x10000000c: return false
+	return head.row==12 and head.dirty==0
+
+pub fn test_rc_row_limits() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcSpatialBand,3]=fixed_new()
+	rows[0]=rc_test_sample(key: 5,point: 1)
+	rows[1]=rc_test_sample(key: 5,point: 0)
+	rows[2]=rc_test_sample(key: 6,point: 2)
+	if rc_spatial_compact(edit rows: rows.as_mut_slice(),n: 4,ordered_zero: true)!=0: return false
+	if rc_spatial_compact(edit rows: rows.as_mut_slice(),n: 0,ordered_zero: true)!=0: return false
+	if rc_spatial_compact(edit rows: rows.as_mut_slice(),n: 3,ordered_zero: true)!=2: return false
+	let first=rows[0]
+	let second=rows[1]
+	if first.key!=5 or first.end!=2 or first.present!=1 or first.bounds.lo_x!=0 or first.bounds.hi_x!=0x40800000: return false
+	if second.key!=6 or second.end!=3 or second.present!=0: return false
+	var dst: FixedArray[u32,4]=fixed_new()
+	var planes: FixedArray[u64,54]=fixed_new()
+	if rc_spatial_filter(rows: rows.as_slice(),n: 4,a: 0,b: 2,offset: 0,planes: planes.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if rc_spatial_filter(rows: rows.as_slice(),n: 3,a: 0,b: 2,offset: 0,planes: planes.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if rc_spatial_filter(rows: rows.as_slice(),n: 2,a: 0,b: 2,offset: 0,planes: planes.as_slice().take(53),edit dst: dst.as_mut_slice())!=0: return false
+	if rc_spatial_filter(rows: rows.as_slice(),n: 2,a: 0,b: 0,offset: 0,planes: planes.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return rc_spatial_filter(rows: rows.as_slice(),n: 2,a: 0,b: 3,offset: 0,planes: planes.as_slice(),edit dst: dst.as_mut_slice())==0x200000002 and dst[0]==0 and dst[1]==3

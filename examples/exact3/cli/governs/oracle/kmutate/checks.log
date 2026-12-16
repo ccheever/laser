@@ -1,0 +1,6 @@
+kmutate: checks.lsrk: 1100 possible faults, trying 40; unchanged copy passed in 42 s
+kmutate: checks.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED
+  SURVIVED checks.lsrk:56  `or` -> `and`   if gv_eq(b:, a: w, x: b"--color") or gv_eq(b:, a: w, x: b"-Z"): return true
+  SURVIVED checks.lsrk:61  `or` -> `and`   return gv_eq(b:, a: w, x: b"--message-format") or gv_eq(b:, a: w, x: b"--config") or gv_eq(b:, a: w, x: b"--ex
+  SURVIVED checks.lsrk:318  `p.err!=1` -> `true`   if p.err!=1: p.err=0
+  SURVIVED checks.lsrk:335  `and` -> `or`   if gv_eq(b:, a: t[c+2], x: b"test") or piece and gv_eq(b:, a: t[c+2], x: b"run"): return gv_call(edit p:, edit

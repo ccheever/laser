@@ -1,0 +1,109 @@
+fn rc_test_key(scope: u64, kind,a,b,part,slot: u32) -> RcRecordKey:
+	return RcRecordKey(scope:,kind:,first: a,second: b,part:,slot:)
+
+fn rc_test_seek(rows: Slice[RcRecordKey], key: RcRecordKey) -> RcKeySearch:
+	facets no_gc, fuel
+	let cursor=RcKeySearch(lo: 0,hi: 0,slot: 0,code: 0,visits: 0)
+	return rc_key_search(rows:,key:,cursor:,left: b"",right: b"",left_more: false,right_more: false)
+
+pub fn test_rc_key_directory() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcRecordKey,4]=fixed_new()
+	let a=rc_test_key(scope: 0,kind: 0,a: 4,b: 8,part: 9,slot: 12)
+	let b=rc_test_key(scope: 0,kind: 0,a: 4,b: 8,part: 10,slot: 15)
+	let c=rc_test_key(scope: 1,kind: 0,a: 4,b: 8,part: 9,slot: 13)
+	let d=rc_test_key(scope: 4294967296,kind: 0,a: 4,b: 8,part: 9,slot: 14)
+	rows[0]=a
+	rows[1]=c
+	rows[2]=d
+	var prior: FixedArray[RcRecordKey,3]=fixed_new()
+	prior[0]=a
+	prior[1]=c
+	prior[2]=d
+	let pos=rc_test_seek(prior.as_slice(),b)
+	if pos.lo!=1 or pos.code!=3 or pos.visits!=2: return false
+	if rc_key_splice(edit rows: rows.as_mut_slice(),pos: RcKeySearch(lo: 4,hi: 4,slot: 0,code: 3,visits: 0),key: b): return false
+	if not rc_key_splice(edit rows: rows.as_mut_slice(),pos:,key: b): return false
+	if rows[0].slot!=12 or rows[1].slot!=15 or rows[2].slot!=13 or rows[3].slot!=14: return false
+	let hit=rc_test_seek(rows.as_slice(),b)
+	if hit.code!=2 or hit.slot!=15 or hit.lo!=1 or hit.visits!=2: return false
+	let world=rc_key_span(rows.as_slice(),0,false)
+	if world.start!=0 or world.end!=2 or world.visits!=3: return false
+	let empty=rc_key_span(rows.as_slice(),2,false)
+	if empty.start!=3 or empty.end!=3 or empty.visits!=1: return false
+	let last=rc_key_span(rows.as_slice(),4294967296,false)
+	if last.start!=3 or last.end!=4 or last.visits!=1: return false
+	let walked=rc_key_span(rows.as_slice(),1,true)
+	if walked.start!=2 or walked.end!=3 or walked.visits!=4: return false
+	let missing=rc_key_span(rows.as_slice(),2,true)
+	if missing.start!=3 or missing.end!=3 or missing.visits!=4: return false
+	var stale=hit
+	stale.slot=0
+	if rc_key_splice(edit rows: rows.as_mut_slice(),pos: stale,key: b): return false
+	stale.code=1
+	stale.slot=15
+	if rc_key_splice(edit rows: rows.as_mut_slice(),pos: stale,key: b): return false
+	if not rc_key_splice(edit rows: rows.as_mut_slice(),pos: hit,key: b): return false
+	return rows[0].slot==12 and rows[1].slot==13 and rows[2].slot==14
+
+pub fn test_rc_key_order() -> bool:
+	facets no_gc, fuel
+	let a=rc_test_key(scope: 1,kind: 0,a: 4,b: 8,part: 9,slot: 12)
+	let b=rc_test_key(scope: 1,kind: 1,a: 4,b: 8,part: 9,slot: 15)
+	if rc_key_order(a: a,b: b)!=1 or rc_key_order(a: b,b: a)!=3: return false
+	if rc_key_order(a: a,b: a)!=2: return false
+	var c=a
+	c.first=5
+	if rc_key_order(a: a,b: c)!=1 or rc_key_order(a: c,b: a)!=3: return false
+	c=a
+	c.second=9
+	if rc_key_order(a: a,b: c)!=1 or rc_key_order(a: c,b: a)!=3: return false
+	c=a
+	c.scope=2
+	if rc_key_order(a: a,b: c)!=1 or rc_key_order(a: c,b: a)!=3: return false
+	return true
+
+pub fn test_rc_key_bytes() -> bool:
+	facets no_gc, fuel
+	if rc_key_bytes(a: b"a",b: b"aa",left_more: false,right_more: false)!=1: return false
+	if rc_key_bytes(a: b"aa",b: b"a",left_more: false,right_more: false)!=3: return false
+	if rc_key_bytes(a: b"aa",b: b"ab",left_more: false,right_more: false)!=1: return false
+	if rc_key_bytes(a: b"ab",b: b"aa",left_more: false,right_more: false)!=3: return false
+	if rc_key_bytes(a: b"aa",b: b"aa",left_more: false,right_more: false)!=2: return false
+	if rc_key_bytes(a: b"a",b: b"a",left_more: true,right_more: true)!=0: return false
+	if rc_key_bytes(a: b"a",b: b"a",left_more: true,right_more: false)!=3: return false
+	if rc_key_bytes(a: b"a",b: b"a",left_more: false,right_more: true)!=1: return false
+	var rows: FixedArray[RcRecordKey,1]=fixed_new()
+	let key=rc_test_key(scope: 1,kind: 1,a: 4,b: 8,part: 9,slot: 15)
+	rows[0]=key
+	let q=rc_test_seek(rows.as_slice(),key)
+	if q.code!=1 or q.slot!=15 or q.visits!=1: return false
+	let ask=rc_key_search(rows: rows.as_slice(),key: key,cursor: q,left: b"a",right: b"a",left_more: true,right_more: true)
+	if ask.code!=1: return false
+	let hit=rc_key_search(rows: rows.as_slice(),key: key,cursor: ask,left: b"b",right: b"b",left_more: false,right_more: false)
+	if hit.code!=2 or hit.slot!=15 or hit.visits!=1: return false
+	let before=rc_key_search(rows: rows.as_slice(),key: key,cursor: q,left: b"b",right: b"a",left_more: false,right_more: false)
+	if before.code!=3 or before.lo!=0: return false
+	let after=rc_key_search(rows: rows.as_slice(),key: key,cursor: q,left: b"a",right: b"b",left_more: false,right_more: false)
+	if after.code!=3 or after.lo!=1: return false
+	var stale=q
+	stale.slot=0
+	let invalid=rc_key_search(rows: rows.as_slice(),key: key,cursor: stale,left: b"",right: b"",left_more: false,right_more: false)
+	if invalid.code!=4: return false
+	stale=q
+	stale.hi=2
+	let over=rc_key_search(rows: rows.as_slice(),key: key,cursor: stale,left: b"",right: b"",left_more: false,right_more: false)
+	return over.code==4
+
+pub fn test_rc_key_second_loan() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcRecordKey,2]=fixed_new()
+	let key=rc_test_key(scope: 1,kind: 1,a: 4,b: 8,part: 9,slot: 15)
+	rows[1]=key
+	var first=key
+	first.slot=11
+	rows[0]=first
+	let q=rc_test_seek(rows.as_slice(),key)
+	if q.code!=1 or q.slot!=15: return false
+	let next=rc_key_search(rows: rows.as_slice(),key:,cursor: q,left: b"b",right: b"a",left_more: false,right_more: false)
+	return next.code==1 and next.slot==11 and next.visits==2

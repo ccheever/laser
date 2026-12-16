@@ -24,6 +24,7 @@ def require(evidence, focused, assigned):
     projection=json.loads(Path('row/evidence.json').read_text())
     positive=json.loads(Path('row/linked.json').read_text())
     assert projection['compiler']==positive['compiler']==evidence['compiler']
+    assert positive['index_calls']==positive['index_reads']==5
     assert positive['value_projections']==positive['passed']==1 and not positive['exit']
     assert projection['tests']['ok'] and projection['differential']>=1000000
     assert projection['bypass_refused'] and projection['answer_fault_refused']
@@ -32,6 +33,8 @@ def require(evidence, focused, assigned):
     assert project_audit['refused']+len(project_audit['supplemental'])==project_audit['sampled']==40
     assert evidence['compiler']==os.environ['K_PIN']
     assert evidence['exact3']==os.environ['EXACT3_PIN']
+    assert evidence['index_comparisons']==evidence['state_checks']['per_group']>=1000000
+    assert evidence['state_faults_refused']==[f'{name}_{key}' for name in ('index','list','piece') for key in ('calls','reads')]
     assert evidence['tests']['ok'] and evidence['differential']
     assert evidence['bypass_refused_ops']==len(evidence['vectors'])
     assert evidence['rust_substitutions_refused']==sorted(map(int,evidence['vectors']))

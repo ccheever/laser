@@ -61,8 +61,8 @@ def host(s):
     s=cut(s,'pub fn current_kernel_schema_digest','pub fn sha256_hex')
     s=cut(s,'impl SdkMetadata {','#[derive(')
     s=cut(s,'    pub fn supports_surface','}\n\npub fn parse_style_column(raw:')
-    s=s.replace('self.core_digest == expected_core','crate::ast::ast_matches(self.core_digest.as_bytes(),exact_plan::FORMAT_DIGEST).unwrap()')
-    s=s.replace('self.optional_table_digests.get(name).map(String::as_str) == Some(want.as_str())','crate::ast::ast_matches(self.optional_table_digests.get(name).map(String::as_bytes).unwrap_or_default(),digest).unwrap()')
+    s=s.replace('self.core_digest == expected_core','crate::ast::ast_matches_for_core(self.core_digest.as_bytes(),exact_plan::FORMAT_DIGEST).unwrap()')
+    s=s.replace('self.optional_table_digests.get(name).map(String::as_str) == Some(want.as_str())','crate::ast::ast_matches_for_optional(self.optional_table_digests.get(name).map(String::as_bytes).unwrap_or_default(),digest).unwrap()')
     s=cut(s,'        let (id, engine, admission) = match sdk','        Self {','''        let field=|id|host_text(sdk,id);
         let id=field(7);
         let digest=field(9);

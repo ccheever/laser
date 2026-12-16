@@ -1,0 +1,80 @@
+fn forma_ex_unit(x: f64) -> bool:
+	return x>=0.0 and x<=1.0
+
+fn forma_ex_range(w: ColorWide) -> bool:
+	if w.space==9 or w.space==10:
+		return w.x>=0.0 and w.x<=100.0 and (w.space==9 or w.y>=0.0)
+	if w.space==11 or w.space==12:
+		return forma_ex_unit(w.x) and (w.space==11 or w.y>=0.0)
+	return w.space<=8 and w.space!=3 and forma_ex_unit(w.x) and forma_ex_unit(w.y) and forma_ex_unit(w.z)
+
+// Render through the same CSS parser as the host. Legacy plans carry
+// alpha as a byte, even when the folded half retained more precision.
+fn forma_ex_rendered(s: Slice[u8]) -> ColorWide:
+	if s.read_u32_le(0)==1:
+		let a=f64_from_bits(s.read_u64_le(8))
+		return color_new(space: 0,c: color_unpack(s.read_u32_le(4)),alpha: f64_round(a*255.0)/255.0)
+	let w=forma_read_wide(s.tail(16))
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=color_css(v: w,edit output: buf.as_mut_slice())
+	let parsed=color_parse(buf.as_slice().take(n))
+	if parsed.tag==2: return color_written(parsed)
+	return w
+
+fn forma_ex_float(edit dst: Slice[u8],pos: u32,x: f64) -> u32:
+	if pos>dst.len or dst.len-pos<16: return FORMA_SHORT
+	let start=forma_write(edit dst:,pos:,v: 11)
+	let p=forma_write(edit dst:,pos: start,v: pos+16)
+	return forma_real(edit dst:,pos: p,x:)
+
+fn forma_ex_string(edit dst: Slice[u8],pos: u32,s: Slice[u8]) -> u32:
+	return forma_ex_json_string(edit dst:,pos:,key: false,s:)
+
+// Output is a loss flag followed by an exchange object, sorted by key.
+@export_abi
+pub fn forma_export_colour(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var w=forma_ex_rendered(s)
+	var loss: u32=0
+	if not forma_ex_range(w):
+		let lab=color_linear_to_oklab(color_linear_srgb(w))
+		if lab.x>1.0: loss=1
+		let l=color_clamp(v: lab.x,lo: 0.0,hi: 1.0)
+		w=color_new(space: 11,c: ColorTriple(x: l,y: lab.y,z: lab.z),alpha: w.alpha)
+	if w.space==10 or w.space==12:
+		w.z=color_wrap(v: w.z,period: 360.0)
+	let start=forma_write(edit dst:,pos: 0,v: loss)
+	var p=forma_ex_container(edit dst:,pos: start,tag: 3)
+	if w.alpha<1.0:
+		p=forma_ex_key(edit dst:,pos: p,s: b"alpha")
+		p=forma_ex_float(edit dst:,pos: p,x: w.alpha)
+	var space: FixedArray[u8,32]=fixed_new()
+	let name=color_name(index: w.space,edit output: space.as_mut_slice())
+	p=forma_ex_key(edit dst:,pos: p,s: b"colorSpace")
+	p=forma_ex_string(edit dst:,pos: p,s: space.as_slice().take(name))
+	p=forma_ex_key(edit dst:,pos: p,s: b"components")
+	if p==FORMA_SHORT: return p
+	let array=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 1)
+	p=forma_ex_float(edit dst:,pos: p,x: w.x)
+	p=forma_ex_float(edit dst:,pos: p,x: w.y)
+	p=forma_ex_float(edit dst:,pos: p,x: w.z)
+	if p==FORMA_SHORT: return p
+	let close=forma_write(edit dst:,pos: array+4,v: p)
+	var hex: FixedArray[u8,9]=fixed_new()
+	let n=forma_half_css(s:,clip: true,edit dst: hex.as_mut_slice(),pos: 0)
+	p=forma_ex_key(edit dst:,pos: p,s: b"hex")
+	p=forma_ex_string(edit dst:,pos: p,s: hex.as_slice().take(7))
+	let end=forma_write(edit dst:,pos: 8,v: p)
+	return p
+
+@export_abi
+pub fn forma_export_reads(s,css: Slice[u8]) -> bool:
+	var x: FixedArray[u8,40]=fixed_new()
+	var y: FixedArray[u8,40]=fixed_new()
+	if forma_export_read_css(s: css,edit dst: x.as_mut_slice())==0: return false
+	let z=forma_write_wide(w: forma_ex_rendered(s),edit dst: y.as_mut_slice(),pos: 0)
+	return forma_export_alike(a: x.as_slice(),b: y.as_slice(),render: true)
+
+@export_abi
+pub fn forma_export_rendered(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	return forma_write_wide(w: forma_ex_rendered(s),edit dst:,pos: 0)

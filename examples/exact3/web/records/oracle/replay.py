@@ -62,6 +62,10 @@ def tests(rows):
             lines.append('\tvar name: FixedArray[u8,32]=fixed_new()')
             text=q('ab\n🐦é\nc')
             compare(f'web_records_compiler_refusal(pass: {q(phase)},id: {q(ident)},msg: {q(msg)},app: b"app",file: {q(path)},bytes: {text},read_ok: {str(not explicit).lower()},line: 2,col: 3,stop: 7,edit name: name.as_mut_slice(),'+dst,expected)
+        elif tag=='compiler_id':
+            ident,path,expected=args
+            lines.append('\tvar name: FixedArray[u8,32]=fixed_new()')
+            compare(f'web_records_compiler_refusal(pass: b"",id: {q(ident)},msg: b"/: ",app: b"//app",file: {q(path)},bytes: b"",read_ok: false,line: 2,col: 5,stop: 3,edit name: name.as_mut_slice(),'+dst,expected)
         elif tag=='compiler_edge':
             phase,base,path,ok,raw,line,col,stop,expected=args
             lines.append('\tvar name: FixedArray[u8,128]=fixed_new()')
@@ -138,6 +142,9 @@ def tests(rows):
             else:
                 data,expected=args
                 raw='{' if data is None else data if tag=='receipt_raw' else compact(data)
+                if tag=='receipt_raw':
+                    lines.append('\tvar cells: FixedArray[u64,128]=fixed_new()')
+                    check(f'web_records_build_fields(s: {q(raw)},edit cells: cells.as_mut_slice(),edit pool: buf.as_mut_slice())!=-3')
                 call=f'web_build_record_why(s: {q(raw)},toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 2,'
             success=isinstance(expected,dict)
             compare(call+'edit status: st.as_mut_slice(),'+dst,compact(expected) if success else expected)

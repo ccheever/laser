@@ -1,0 +1,12 @@
+from "types.lsrk" import RcRetainedDraw
+
+// Retained draws can repeat an owner. The first matching saved row
+// selects only one of its two payloads for fault injection.
+@export_abi
+pub fn rc_arrival_snapshot(tag,a,b: u32, key: Slice[u8], prior,x,y: u32, saved: Slice[u8], at: u32, pose: bool) -> RcRetainedDraw:
+	facets no_gc, fuel
+	let absent=RcRetainedDraw(owner: 0xffffffff,record: 0xffffffff,pair: 0xffffffff)
+	if tag>1 or tag!=prior or a!=x or b!=y: return absent
+	if tag==1 and (key.len!=saved.len or not key.eq_at(0,saved)): return absent
+	if pose: return RcRetainedDraw(owner: at,record: 0xffffffff,pair: at)
+	return RcRetainedDraw(owner: at,record: at,pair: 0xffffffff)

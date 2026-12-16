@@ -40,13 +40,11 @@ pages.lsrk	73	<	<=	When remaining equals 4096 minus lo the computed upper bound 
 runs.lsrk	89	>=	>	lo < hi <= used <= holes.len and mid is strictly below hi.
 runs.lsrk	104	at>used or at>=holes.len	false	The lower bound returns a position in 0..=used and the caller reserved one spare word.
 runs.lsrk	128	>	>=	pos is at or before the insertion point, at most used, strictly less than the loan length.
-endpoints.lsrk	45	>	>=	At equality both truncation choices produce the same count.
-endpoints.lsrk	49	>=	>	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
-endpoints.lsrk	49	or	and	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
-endpoints.lsrk	49	i>=src.len or at>0xfffffffc or at+3>=dst.len	false	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
-endpoints.lsrk	49	>	>=	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
-endpoints.lsrk	49	>=	>	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
-endpoints.lsrk	49	or	and	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	49	rc_storage_nan(raw: dst[i])	true	The admitted scale is identical to the input for every field. The composition path multiplies by exactly one and the payload fix already preserves every NaN bit.
+endpoints.lsrk	72	>	>=	At equality both truncation choices produce the same count.
+endpoints.lsrk	76	i>=src.len or at>0xfffffffc or at+3>=dst.len	false	Count fits both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	76	>=	>	Count fits both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	76	or	and	Count fits both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
 index.lsrk	64	>=	>	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
 index.lsrk	64	or	and	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
 index.lsrk	64	p>=nodes.len or p+1>=nodes.len	false	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
@@ -61,3 +59,4 @@ sparse.lsrk	133	>=	>	If base equals data.len the second guard still rejects the 
 routing.lsrk	34	>	>=	Equal mirror lengths give the same maximum.
 leases.lsrk	9	>=	>	At index 0x7fffffff every positive length exceeds the remaining extent of zero. The zero-length guard rejects the rest.
 leases.lsrk	9	0x7fffffff	0x80000000	At index 0x7fffffff every positive length exceeds the remaining extent of zero. The zero-length guard rejects the rest.
+catalog.lsrk	93	action==0	false	The checked id, nonzero count and rc_pose_use result satisfy every rc_owner_retire check. It returns the nonzero id with an optional release bit.

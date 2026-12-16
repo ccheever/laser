@@ -1,0 +1,114 @@
+from "types.lsrk" import ClResolved, ClTarget, ClDeclaredFont
+from "font_store.lsrk" import ClFontStack
+from "table.lsrk" import base_map64
+
+// One private table per declaration revision. Names are interned against
+// the same text owner. Rows stay in their original order. Only the index
+// collapses duplicates, always retaining the first occurrence.
+pub record ClAssetCatalog:
+  generation: u64
+  live: bool
+  computed: bool
+  icons: u32
+  stacks: u32
+  targets: u32
+  used: u32
+  refused: u32
+
+// Kinds 0 name, 1 nonempty SF name, 2 used, 3 refused, 4 target,
+// 5 folded stack, 6 literal list, 7 folded declared font, 8 exact declaration.
+fn cl_catalog_probe(edit slots: Slice[u64], kind, name: u32) -> u32:
+  let key=(as_u64(kind)<<32)|as_u64(name)
+  let hit=base_map64(edit slots:, key:, op: 0, value: 0)
+  if (hit>>32)!=1: return 4294967295
+  return as_u32(hit)
+
+fn cl_catalog_insert(edit slots: Slice[u64], kind, name, value: u32) -> bool:
+  if name==4294967295: return false
+  if cl_catalog_probe(edit slots:, kind:, name:)!=4294967295: return true
+  let key=(as_u64(kind)<<32)|as_u64(name)
+  return base_map64(edit slots:, key:, op: 1, value:)==0x200000000
+
+pub fn cl_catalog_find(state: ClAssetCatalog, edit slots: Slice[u64], generation: u64, kind, name: u32) -> u32:
+  requires kind<=8
+  if not state.live or generation!=state.generation: return 4294967295
+  return cl_catalog_probe(edit slots:, kind:, name:)
+
+// Use the final stack map's iteration order on import. Later additions
+// come from cl_font_store_add, which checks uniqueness before insertion.
+// Rebuild privately on replacement. Never read a half-indexed prefix.
+pub fn cl_catalog_fonts(edit state: ClAssetCatalog, edit slots: Slice[u64], stacks: Arena[ClFontStack], generation: u64) -> bool:
+  facets fuel
+  if not state.live or generation!=state.generation or state.stacks>stacks.len: return false
+  state.live=false
+  for i in state.stacks..<stacks.len:
+    let row=stacks.at(i)
+    if row.generation!=generation: return false
+    var kind: u32=5
+    if row.cache: kind=6
+    if not cl_catalog_insert(edit slots:, kind:, name: row.key, value: i): return false
+    if row.font.faces!=4294967295:
+      if row.cache: return false
+      if not cl_catalog_insert(edit slots:, kind: 7, name: row.key, value: i): return false
+      if not cl_catalog_insert(edit slots:, kind: 8, name: row.name, value: i): return false
+  state.stacks=stacks.len
+  state.live=true
+  return true
+
+// Build against private slots. Retain the old refused prefix on declare,
+// but start with empty refusals on clear. A failed candidate is discarded.
+pub fn cl_catalog_build(edit slots: Slice[u64], generation: u64, empty: u32, icons: Arena[ClResolved], targets: Arena[ClTarget], stacks: Arena[ClFontStack], written: Slice[u32], exported: Slice[u8], edit used: Arena[u32], edit refused: Arena[u32]) -> ClAssetCatalog:
+  facets fuel
+  requires empty<4294967295
+  var s=ClAssetCatalog(generation:, live: false, computed: false, icons: icons.len, stacks: 0, targets: targets.len, used: 0, refused: refused.len)
+  if slots.len%2!=0 or exported.len!=icons.len or used.len!=0: return s
+  for i in 0..<slots.len: slots[i]=0
+  for i in 0..<targets.len:
+    if not cl_catalog_insert(edit slots:, kind: 4, name: targets.at(i).name, value: i): return s
+  for i in 0..<refused.len:
+    if not cl_catalog_insert(edit slots:, kind: 3, name: refused.at(i), value: i): return s
+  for i in 0..<icons.len:
+    let row=icons.at(i)
+    if not cl_catalog_insert(edit slots:, kind: 0, name: row.name, value: i): return s
+    if row.sf!=empty and not cl_catalog_insert(edit slots:, kind: 1, name: row.sf, value: i): return s
+    if exported[i]>1: return s
+    if exported[i]==1:
+      if not cl_catalog_insert(edit slots:, kind: 2, name: row.name, value: used.len) or not used.push(row.name): return s
+  for i in 0..<written.len:
+    let name=written[i]
+    if cl_catalog_probe(edit slots:, kind: 0, name:)==4294967295:
+      if not cl_catalog_insert(edit slots:, kind: 3, name:, value: refused.len) or not refused.push(name): return s
+  s.used=used.len
+  s.refused=refused.len
+  s.live=true
+  if not cl_catalog_fonts(edit state: s, edit slots:, stacks:, generation:): return s
+  return s
+
+// Keep exported duplicates, deduplicate subsequent literal uses and
+// preserve every refusal. An unknown computed source keeps every icon.
+pub fn cl_catalog_mark(edit state: ClAssetCatalog, edit slots: Slice[u64], generation: u64, name: u32, refusal: bool, edit names: Arena[u32]) -> bool:
+  facets fuel
+  if not state.live or state.generation!=generation: return false
+  var kind: u32=2
+  if refusal:
+    if name==4294967295 or state.refused!=names.len: return false
+    kind=3
+  else:
+    if state.used!=names.len: return false
+    if name==4294967295:
+      state.computed=true
+      return true
+    if cl_catalog_probe(edit slots:, kind:, name:)!=4294967295: return true
+  let id=names.len
+  if not names.push(name): return false
+  if not cl_catalog_insert(edit slots:, kind:, name:, value: id):
+    names.pop()
+    return false
+  if refusal: state.refused=names.len
+  else: state.used=names.len
+  return true
+
+pub fn cl_catalog_kept(state: ClAssetCatalog, edit slots: Slice[u64], generation: u64, icons: Arena[ClResolved], id: u32) -> bool:
+  facets fuel
+  if not state.live or generation!=state.generation or icons.len!=state.icons or id>=icons.len: return false
+  return state.computed or cl_catalog_probe(edit slots:, kind: 2, name: icons.at(id).name)!=4294967295

@@ -9,3 +9,5 @@ The paired lookup uses six counters with three out-of-range indices per cycle. S
 ## Width and dispatch controls
 
 K accepts a wide output length and narrows it to ABI width. For the ledger K narrows first and applies the selected multiplication rule. A wide sentinel separates checked overflow from every valid u32 length. The adapter propagates overflow. The Rust checks cover both sides of the multiplication limit with overflow checks and debug assertions set independently. The eight directly adapted operations have separate call-result controls. The private Rust session and the delivery closure cannot be held by a named operation in K.
+
+The final status check lets both reader cloning and session delivery finish before changing the answer from K. The observed harvest must change. Selecting the original Session::take status after the K call must restore the Rust harvest. The earlier entry control still checks sensitivity to the sequence itself.

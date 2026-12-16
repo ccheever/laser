@@ -1,21 +1,26 @@
+mod parts {
+    use crate::k;
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/parts.rs"));
+}
 use crate::k;
 
 fn encode(row: &Stored) -> Vec<u8> {
     let v = &row.lease;
     let h = &v.holder;
     let mut bytes = vec![0; 256];
+    let mut fields = parts::Fields::default();
     loop {
         let n = k::host_store(
-            v.resource.as_bytes(),
-            h.session.as_bytes(),
-            h.app.as_bytes(),
+            fields.lend(&v.resource).as_bytes(),
+            fields.lend(&h.session).as_bytes(),
+            fields.lend(&h.app).as_bytes(),
             h.pid,
-            h.process.as_bytes(),
+            fields.lend(&h.process).as_bytes(),
             v.taken_at_ms,
             v.expires_at_ms.is_some(),
             v.expires_at_ms.unwrap_or_default(),
             v.alive,
-            row.token.as_bytes(),
+            fields.lend(&row.token).as_bytes(),
             &mut bytes,
         )
         .unwrap();
@@ -26,7 +31,7 @@ fn encode(row: &Stored) -> Vec<u8> {
         }
         assert!(n >= 0);
         bytes.truncate(n as usize);
-        return bytes;
+        return fields.expand(&bytes);
     }
 }
 
@@ -171,7 +176,12 @@ fn decode(path: &Path, bytes: &[u8]) -> Result<Stored, String> {
         // Only the diagnostic for the flattened serde visitor remains Rust.
         // A Rust success here is a decoder discrepancy and must fail the run.
         let e = serde_json::from_slice::<Stored>(bytes).unwrap_err();
-        return Err(format!("{}: {e}; repair this lease", path.display()));
+        let path = path.display().to_string();
+        let message = e.to_string();
+        let mut dst = vec![0; path.len() + message.len() + 32];
+        let n = k::host_repair(path.as_bytes(), message.as_bytes(), &mut dst).unwrap();
+        dst.truncate(usize::try_from(n).unwrap());
+        return Err(String::from_utf8(dst).unwrap());
     }
     let field = |i: usize| {
         let at = (slots[i] >> 32) as usize;

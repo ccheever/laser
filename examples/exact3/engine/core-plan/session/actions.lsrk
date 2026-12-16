@@ -297,3 +297,27 @@ fn cp_session_origin(sources: Slice[u32], at: u32) -> u64:
 	for i in 0..<sources.len:
 		if sources[i]==at: return as_u64(i)+1
 	return 0
+
+// A scalar projection has one tag for each root and parameter.
+// The argument page holds the parameters and every authored write.
+// Their lengths are independent of the instruction workspace.
+pub fn cp_session_projection(slots, params, writes: u64) -> bool:
+	facets no_gc
+	if slots==0 or slots>0xffffffff or params>0xffffffff: return false
+	if writes>0xffffffff-params: return false
+	return slots<=0xffffffff-params
+
+// Select the numeric or tagged interpreter after the pending rows
+// have displaced graph cells. A missing cell matters only if read.
+pub fn cp_session_projected(code, tags: Slice[u8], initial, args: Slice[u64], edit msg: Slice[u64], edit intents: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=5 or msg[3]>as_u64(args.len): return 8
+	let params=msg[3]
+	if not cp_session_projection(slots: as_u64(initial.len), params:, writes: as_u64(args.len)-params): return 8
+	if as_u64(tags.len)!=as_u64(initial.len)+params: return 8
+	msg[4]=0
+	for i in 0..<tags.len:
+		if tags[i]>2: return 8
+		if tags[i]!=0: msg[4]=1
+	if msg[4]==0: return cp_session_intents(code:, initial:, args:, edit msg:, edit intents:)
+	return cp_session_scalars(code:, tags:, initial:, args:, edit msg:, edit intents:)

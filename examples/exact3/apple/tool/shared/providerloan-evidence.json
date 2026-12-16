@@ -1,0 +1,443 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "provider_session.lsrk": "3e76dd7b20bae5e6cf626befec9d18f076323ea420ad50715bef37d160906a9f",
+      "providerloan_tests.lsrk": "b09df48660a199ce82a037e6b50fff1ee187c75eb6b3e435fc75f6d5c0c70a3a",
+      "seam_once.py": "e7a7876a509defe1abdb87265bbc4cb5b885049affa4f411f8f9f9487a811c09",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "scripts": {
+      "environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163"
+    }
+  },
+  "rows": [
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return span.start<=count and span.length<=count-span.start"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "job.phase!=0 or job.generation!=generation or job.count!=rows.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "job.phase!=0 or job.generation!=generation or job.count!=rows.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation or job.count!=rows.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if row.extension_id==0xffffffff or row.target==0xffffffff or row.schema==0xffffffff: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.views, count: views): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "not at_provider_fits(span: row.views, count: views)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.views, count: views): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "not at_provider_fits(span: row.views, count: views)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.views, count: views): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not at_provider_fits(span: row.modules, count: modules)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.modules, count: modules): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.modules, count: modules): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not at_provider_fits(span: row.modules, count: modules)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.modules, count: modules): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "not at_provider_fits(span: row.grants, count: grants)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.grants, count: grants): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.grants, count: grants): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: row.grants, count: grants): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<rows.len:"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if rows.at(i).extension_id==extension_id: return i"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "rows.at(i).extension_id==extension_id",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if rows.at(i).extension_id==extension_id: return i"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "job.phase!=0 or job.generation!=generation",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase!=0 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if receipt!=0xffffffff:"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "receipt!=0xffffffff",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if receipt!=0xffffffff:"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "receipt!=0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if receipt!=0xffffffff:"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if receipt>=receipts.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if receipt>=receipts.len: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: receipts[receipt], count: data.len): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "not at_provider_fits(span: receipts[receipt], count: data.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_provider_fits(span: receipts[receipt], count: data.len): return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "job.phase==2 or job.generation!=generation",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase==2 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase==2 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase==2 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase==2 or job.generation!=generation: return false"
+    },
+    {
+      "file": "shared/provider_session.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "job.phase==2 or job.generation!=generation",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if job.phase==2 or job.generation!=generation: return false"
+    }
+  ],
+  "kmutate": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/provider_session.lsrk": "3e76dd7b20bae5e6cf626befec9d18f076323ea420ad50715bef37d160906a9f",
+    "shared/providerloan_tests.lsrk": "b09df48660a199ce82a037e6b50fff1ee187c75eb6b3e435fc75f6d5c0c70a3a"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 10,
+    "residual": 1
+  },
+  "launcher": "783d94fbf01cebc6a3c8b4faf8c85c587e046ad2bbbea78c43d7fe821dcb3f4f"
+}

@@ -73,7 +73,7 @@ def harvest(bench):
     raw = run("cargo", "build", "--release", "--offline", "--locked", "--message-format=json", "-p", "exact-governs", cwd=rust)
     libs = LIBS
     for row in map(json.loads, raw.splitlines()):
-        if row['reason'] == 'compiler-artifact' and row['filenames'][0].endswith(('.rlib', '.so')):
+        if row['reason'] == 'compiler-artifact' and row['filenames'][0].endswith(('.rlib', '.so', '.dylib')):
             libs[row['target']['name']] = row['filenames'][0]
     flags = ["--edition=2021", "-O", "-Cpanic=abort"]
     for path in sorted(set(Path(x).parent for x in libs.values())):
@@ -90,7 +90,9 @@ def harvest(bench):
     run("rustc", build / "harvest.rs", *flags, "-o", s / "oracle", cwd=rust)
     if bench:
         return
-    data = run(s / "oracle")
+    # Records that share an index give the same op 100 vectors; each is kept
+    # once, in first-seen order (lines split at \n only: U+2028 is text).
+    data = "\n".join(dict.fromkeys(run(s / "oracle").split("\n")[:-1])) + "\n"
     committed = Path("oracle/vectors.jsonl").read_text()
     e["vectors_equal_committed"] = data == committed
     if data != committed:
@@ -98,6 +100,18 @@ def harvest(bench):
             sys.exit("oracle/vectors.jsonl differs from what the pinned Rust records; rerun with GV_BLESS=1 and review the diff")
         Path("oracle/vectors.jsonl").write_text(data)
     return list(map(json.loads, data.split("\n")[:-1]))
+
+def peak(*cmd):
+    """Run one arm: its reported nanoseconds and its own peak RSS in KiB,
+    from wait4 (portable; GNU `time -f` is not on macOS)."""
+    child = subprocess.Popen(list(map(str, cmd)), stdout=subprocess.PIPE)
+    out = child.stdout.read()
+    _, status, usage = os.wait4(child.pid, 0)
+    child.returncode = os.waitstatus_to_exitcode(status)
+    e["commands"].append(dict(cmd=clean_cmd(list(map(str, cmd))), exit=child.returncode))
+    assert child.returncode == 0, cmd
+    rss = usage.ru_maxrss // 1024 if sys.platform == "darwin" else usage.ru_maxrss
+    return [int(out), rss]
 
 def tests(rows):
     test = """
@@ -156,8 +170,7 @@ def main():
         for i in range(6):
             pair = {}
             for arm in (["Rust", "K"] if i % 2 == 0 else ["K", "Rust"]):
-                ns = run("/usr/bin/time", "-o", s / "rss", "-f", "%M", s / "oracle", arm)
-                pair[arm] = [int(ns), int((s / "rss").read_text())]
+                pair[arm] = peak(s / "oracle", arm)
             print(pair)
             samples.append(pair)
         Path("oracle/bench.json").write_text(json.dumps({"scan_1000_ns_rss_kib": samples}, indent=2) + "\n")
@@ -201,7 +214,9 @@ def main():
     e["wasm"] = json.loads(run("node", "oracle/wasm.mjs"))
     e["wasm"]["bytes"] = build["wasm_bytes"]
     print(e["wasm"], flush=True)
-    test.write_text(joined + replay(rows))
+    program, skipped = replay(rows)
+    e["replay_skipped"] = skipped
+    test.write_text(joined + program)
     v = json.loads(run(laser, "verify", k, "--lean", "--json"))
     assert v["ok"] and v["lean_certify_ok"]
     e["rung1"]["joined"] = dict(approved=v["lean_approved_sites"], residual=v["lean_total_sites"] - v["lean_approved_sites"])
@@ -211,7 +226,9 @@ def main():
     count = int(os.environ.get("GV_FUZZ_COUNT", "1000000"))
     program = gvfuzz.build(s, rust, LIBS, e["commands"])
     e["fuzz"] = gvfuzz.fuzz(program, s, count, 4, e["commands"])
-    fuzz_ok = all(v.get("compared") == count for v in e["fuzz"].values())
+    # R11 asks for at least 1,000,000 inputs per entry point; a smaller
+    # GV_FUZZ_COUNT runs, but the check then fails.
+    fuzz_ok = count >= 1000000 and all(v.get("compared") == count for v in e["fuzz"].values())
     edits = mutations(s, joined, laser)
     e["rung2"]["mutations"].extend(edits)
     e["commands"].append(dict(cmd="$LASER build mutant{i}.lsrk --release --lean --target=wasm32 -o mutant{i}.wasm --json && node oracle/wasm.mjs mutant{i}.wasm", count=len(edits), expected=[0, 1], refused=sum(m[-1] is not None for m in edits)))

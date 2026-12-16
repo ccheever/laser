@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+variants.lsrk	12	1	<=	<	refused	0	requires book.used<=rows.len
+variants.lsrk	13	1	==	!=	refused	0	if book.used==rows.len: return false
+variants.lsrk	13	1	false	true	refused	0	if book.used==rows.len: return false
+variants.lsrk	13	1	book.used==rows.len	true	refused	0	if book.used==rows.len: return false
+variants.lsrk	13	1	book.used==rows.len	false	refused	0	if book.used==rows.len: return false
+variants.lsrk	14	1	and	or	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	1	false	true	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	1	book.used!=0 and rows[book.used-1].encoded>=encoded	false	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	1	book.used!=0 and rows[book.used-1].encoded>=encoded	true	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	1	>=	>	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	1	!=	==	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	2	-	+	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	3	1	2	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	14	3	1	0	refused	0	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+variants.lsrk	16	3	1	0	refused	0	book.used+=1
+variants.lsrk	17	1	true	false	refused	0	return true
+variants.lsrk	21	1	<=	<	refused	0	requires book.used<=rows.len
+variants.lsrk	22	3	0	1	refused	0	var lo: u32=0
+variants.lsrk	24	1	<	<=	refused	0	for i in 0..<book.used:
+variants.lsrk	25	1	lo>=hi	false	refused	0	if lo>=hi: break
+variants.lsrk	25	1	>=	>	refused	0	if lo>=hi: break
+variants.lsrk	25	1	lo>=hi	true	refused	0	if lo>=hi: break
+variants.lsrk	26	2	-	+	refused	0	let mid=lo+(hi-lo)/2
+variants.lsrk	26	2	+	-	refused	0	let mid=lo+(hi-lo)/2
+variants.lsrk	26	3	2	1	refused	0	let mid=lo+(hi-lo)/2
+variants.lsrk	28	1	==	!=	refused	0	if row.encoded==id: return as_u64(row.linear)
+variants.lsrk	28	1	row.encoded==id	false	refused	0	if row.encoded==id: return as_u64(row.linear)
+variants.lsrk	28	1	row.encoded==id	true	refused	0	if row.encoded==id: return as_u64(row.linear)
+variants.lsrk	29	1	row.encoded<id	false	refused	0	if row.encoded<id: lo=mid+1
+variants.lsrk	29	1	row.encoded<id	true	refused	0	if row.encoded<id: lo=mid+1
+variants.lsrk	29	1	<	<=	SURVIVED	1	if row.encoded<id: lo=mid+1
+variants.lsrk	29	2	+	-	refused	0	if row.encoded<id: lo=mid+1
+variants.lsrk	29	3	1	0	SURVIVED	1	if row.encoded<id: lo=mid+1
+variants.lsrk	31	3	0x100000000	0x100000001	refused	0	return 0x100000000
+variants.lsrk	35	3	2	1	refused	0	let half=side/2
+variants.lsrk	36	1	half==0	true	refused	0	if half==0: return 1
+variants.lsrk	36	1	half==0	false	refused	0	if half==0: return 1
+variants.lsrk	36	1	==	!=	refused	0	if half==0: return 1
+variants.lsrk	36	3	0	1	refused	0	if half==0: return 1
+variants.lsrk	36	3	1	0	refused	0	if half==0: return 1

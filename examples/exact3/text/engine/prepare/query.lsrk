@@ -1,0 +1,21 @@
+from "shared.lsrk" import TeLineOffer
+
+@export_abi
+pub fn te_prepare_offer(width, indent: i32, filter: u32) -> TeLineOffer:
+	return TeLineOffer(width:, indent:, filter:)
+
+@export_abi
+pub fn te_prepare_base(bases: Slice[u8], fallback: u8, i: u64) -> u8:
+	if i>=as_u64(bases.len): return fallback
+	return bases[as_u32(i)]
+
+@export_abi
+pub fn te_prepare_allowed(whole, joining, cursive: bool, byte, start, cluster: u32) -> bool:
+	return not whole or not joining or not cursive or byte==start or cluster==byte
+
+@export_abi
+pub fn te_prepare_hang(place: bool, before, trailing, following: u32, forced, has_word, level_change, across, within, rule: bool) -> bool:
+	if not place or (before!=32 and before!=9) or trailing!=1: return false
+	let space=following==32 or following==9
+	let separated=(has_word and level_change) or (space and (across or (has_word and within)))
+	return (forced or space) and (not separated or not rule)

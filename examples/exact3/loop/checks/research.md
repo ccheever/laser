@@ -92,3 +92,56 @@ case. The fixed vectors are projections, not every original report, and
 the generated run compares native helpers only. Neither establishes
 full test-file replay. The inventory preflight in the combined check
 stops before compiling the common graph. No real dependent was found.
+
+## Timing and evidence limits
+
+For the paired 10,000-call runtime scan on 128 lines the median was
+95.52 ms for Rust and 71.94 ms for K. The median process high-water
+mark was 12,616 KiB for each. All fourteen checksums were 40,640,000.
+Samples alternate the first implementation. The scan benchmark predates
+the additional index and shared scope entries, which it never calls.
+It excludes report construction and is not a cache or end-to-end result.
+
+The repository-wide gate exceeded its aggregate time limit. All four
+parts passed separately, including the 22 caps tests and the check
+of 2,475 references. The pristine original run failed in the constrained
+thread subprocess. In the expanded overlay the low descriptor case
+failed. The two original executables passed their respective cases
+alone without changing limits, inputs or timeouts. The comparison keeps
+both initial failures. A passing retry does not establish a cause.
+
+## Exact capacity
+
+The seeded index mutation changed the byte requirement check at line 54
+from greater-than to greater-than-or-equal. The first replay accepted it.
+The sibling word count is always even, but a byte count can reach exactly
+4,294,967,295. On a 64-bit native host the test maps read-only anonymous
+zero pages and lends a key of length 4,294,967,294 or 4,294,967,295 after
+one existing byte. Only the first byte is needed for comparison. The former
+must ask for the maximum capacity, the latter must refuse overflow. Neither
+may publish. The same four faults were refused on the repeat. All ten
+implementation files now have four sampled refusals each. The Unicode
+transition file is data checked separately against every scalar.
+
+## Seven-group build
+
+The optional joined check calls the lead's module assembler on schedule,
+process, inventory, policy, storage, units and checks. Both targets built
+with 7,022 approved sites and 6,541 residuals. The three-arm record test
+and the Wasm record probe passed across 89 records, 503 fields and seven
+group round trips. The same Wasm module ran 481 checks projections via
+their public exports. In particular the ownership cases used the policy
+module from its complete order, and the content keys went through the shared
+tree module. This does not run gate, trace, replay or the root coverage
+preflight. oracle/combined.json records the scope.
+
+## Same-binary repeats
+
+Both executables ran the full list a second time. The stock thread case
+then passed and the descriptor case failed. On the adapter both resource
+cases failed on repeat. Isolated stock and adapter thread cases passed.
+The stock descriptor case failed alone, while the adapter descriptor case
+passed alone. The logs preserve the initial and repeated observations.
+Both fixtures run a constrained subprocess and check its success at
+checks/tests/format.rs line 462. There is no evidence here that separates
+resource pressure from an adapter latency change.

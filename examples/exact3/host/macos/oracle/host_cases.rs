@@ -3,6 +3,7 @@ use std::{fs, path::{Path,PathBuf},io::{self,Read}};
 #[path="stock/launch.rs"] mod reference;
 mod adapter {
     include!("order.rs");
+    include!("launch_windows.rs");
     include!("order_check.rs");
     pub(crate) mod k { include!("host_abi.rs"); }
     pub(crate) fn render(f:impl Fn(&mut [u8])->Result<u64,k::LaserError>)->String{
@@ -12,6 +13,26 @@ mod adapter {
     }
 }
 include!("sources.rs");
+
+// Exercise the actual sources.rs caller without invoking the cache or
+// calling ordered directly. Invert only the instrumented comparator to
+// distinguish using its result from sorting the same values again in Rust.
+fn source_order() {
+    let app=Path::new("witness");
+    let dir=app.join("modules/test/apple/launch");
+    fs::create_dir_all(&dir).unwrap();
+    for name in ["z.swift","ignored.txt","a.swift","b.swift"] {
+        fs::write(dir.join(name),"").unwrap();
+    }
+    let names=["test".to_string()];
+    let mut expected=reference::sources(app,&names).unwrap();
+    if std::env::var_os("MAC_REVERSE_ORDER").is_some() { expected.reverse(); }
+    let result=sources(app,&names).unwrap();
+    let calls=adapter::order_returns();
+    assert!(calls>0,"launch sources bypassed mac_launch_order");
+    assert_eq!(result,expected,"launch sources discarded mac_launch_order");
+    println!("{calls}");
+}
 
 fn launch() {
     use std::os::unix::{fs::symlink,ffi::OsStrExt};
@@ -23,6 +44,7 @@ fn launch() {
         let expected=reference::sources(app,&names);
         let actual=sources(app,&names);
         assert_eq!(actual,expected,"case {n}");
+        assert_eq!(sources_batched(app,&names,1,2),expected,"windowed case {n}");
         n+=1;
     };
     check(&[]);
@@ -71,6 +93,36 @@ fn launch() {
     println!("{n} {protocol}");
 }
 
+fn windows() {
+    let mut n=0;
+    for names in [
+        vec!["a"],vec!["a0","a","a00","a000"],vec!["a000","a0","a","a00"],
+        vec!["abc","abd","abc"],vec!["abc","abc0"],vec!["a000","a000"],
+        vec![""],vec!["aa",""],vec!["a3B"],vec!["9"],vec!["aé"],
+        vec!["zz","zz0","zz1","zz2","zz3","zz4","zz5","zz6","zz7"],
+    ] {
+        let names:Vec<_>=names.into_iter().map(str::to_owned).collect();
+        let expected=reference::validate(&names).is_ok();
+        for width in 1..=8 {
+            assert_eq!(adapter::validate_windows(&names,width),expected,"{names:?} {width}");
+            if expected {
+                let mut swift="prefix".to_owned();
+                reference::emit(&names,&mut swift);
+                let mut template="prefix".to_owned();
+                reference::emit(&[],&mut template);
+                template.push_str("tail");
+                assert_eq!(adapter::launch_windows(template,&names,width),swift+"tail");
+            }
+            n+=1;
+        }
+    }
+    let names=vec!["a".repeat(adapter::WINDOW+1),"a".repeat(adapter::WINDOW)];
+    assert!(!adapter::fits(&names,adapter::WINDOW));
+    assert_eq!(adapter::validate_windows(&names,adapter::WINDOW),reference::validate(&names).is_ok());
+    assert_eq!(sources(Path::new("app"),&names),reference::sources(Path::new("app"),&names));
+    println!("{}",n+1);
+}
+
 fn scale() {
     use std::time::Instant;
     use adapter::k;
@@ -117,6 +169,8 @@ fn scale() {
 
 fn main(){
     match std::env::args().nth(1).as_deref() {
+        Some("windows") => return windows(),
+        Some("sources") => return source_order(),
         Some("order") => return println!("{}", adapter::check_order()),
         Some("scale") => return scale(),
         _ => {}

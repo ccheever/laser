@@ -22,7 +22,7 @@
             let id=kp::p3_expand_select(&state,old,&walk).unwrap();
             let item=marks.entity(id);
             let rigid=item.is_some_and(|e|w.has::<RigidBody3D>(e));
-            let saved=if state.depth==0 {self.children(id)}else{&[]};
+            let saved=if state.depth==0 {self.children(id)}else{Vec::new()};
             live.clear();
             if kp::p3_expand_descend(state.depth,rigid).unwrap() {
                 if let Some(e)=item {live.extend(w.children(e).map(|x|x.index));}
@@ -31,7 +31,7 @@
             if old.len()<space {old.resize(space,0);}
             let depth=state.depth as usize+live.len();
             if walk.len()<depth {walk.resize(depth,0);}
-            state=kp::p3_expand_step(&state,rigid,saved,&live,old,&mut walk).unwrap();
+            state=kp::p3_expand_step(&state,rigid,&saved,&live,old,&mut walk).unwrap();
             assert_eq!(state.valid,1);
         }
         let n=kp::p3_expand_finish(&state,old).unwrap();

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+placement.lsrk	9	1	dst[0]>0xffffffff	true	refused	7	if dst[0]>0xffffffff: return false
+placement.lsrk	9	1	false	true	refused	6	if dst[0]>0xffffffff: return false
+placement.lsrk	11	1	true	false	refused	5	return true
+placement.lsrk	15	1	or	and	refused	5	if data.len<8 or data.len%4!=0: return false
+placement.lsrk	15	1	<	<=	refused	5	if data.len<8 or data.len%4!=0: return false
+placement.lsrk	15	1	data.len<8 or data.len%4!=0	false	refused	4	if data.len<8 or data.len%4!=0: return false
+placement.lsrk	16	1	data[0]>data[1] or data[2]>data[3]	true	refused	5	if data[0]>data[1] or data[2]>data[3]: return false
+placement.lsrk	16	1	or	and	refused	6	if data[0]>data[1] or data[2]>data[3]: return false
+placement.lsrk	17	1	!=	==	refused	5	let extension=data[6]!=0xffffffff
+placement.lsrk	18	1	<	<=	refused	0	for i in 0..<2:
+placement.lsrk	19	1	false	true	SURVIVED	5	if not te_edit_map(edit data:, at: i, delta: source): return false
+placement.lsrk	19	1	not te_edit_map(edit data:, at: i, delta: source)	true	refused	5	if not te_edit_map(edit data:, at: i, delta: source): return false
+placement.lsrk	19	1	not	(removed)	refused	6	if not te_edit_map(edit data:, at: i, delta: source): return false
+placement.lsrk	21	1	false	true	refused	5	if extension and not te_edit_map(edit data:, at: 6+i, delta: source): return false
+placement.lsrk	21	1	not	(removed)	refused	6	if extension and not te_edit_map(edit data:, at: 6+i, delta: source): return false
+placement.lsrk	21	1	extension and not te_edit_map(edit data:, at: 6+i, delta: source)	false	refused	6	if extension and not te_edit_map(edit data:, at: 6+i, delta: source): return false
+placement.lsrk	23	1	not	(removed)	refused	5	if data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat): return false
+placement.lsrk	23	1	data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat)	true	refused	4	if data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat): return false
+placement.lsrk	23	1	data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat)	false	refused	5	if data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat): return false
+placement.lsrk	23	1	and	or	refused	5	if data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat): return false
+placement.lsrk	27	1	<	<=	refused	0	for i in 0..<n:
+placement.lsrk	30	1	false	true	refused	5	if tag>3: return false
+placement.lsrk	30	1	tag>3	true	refused	5	if tag>3: return false
+placement.lsrk	30	1	tag>3	false	refused	7	if tag>3: return false
+placement.lsrk	31	1	not	(removed)	refused	5	if not te_place(edit rows:, edit span:, tag:, payload: i, start: data[at+1], end: data[at+2], pen: 0, baseline: 0): return false
+placement.lsrk	31	1	false	true	refused	6	if not te_place(edit rows:, edit span:, tag:, payload: i, start: data[at+1], end: data[at+2], pen: 0, baseline: 0): return false
+placement.lsrk	32	1	false	true	SURVIVED	5	if not te_placements_seal(edit span:): return false
+placement.lsrk	32	1	not	(removed)	refused	5	if not te_placements_seal(edit span:): return false
+placement.lsrk	32	1	not te_placements_seal(edit span:)	true	refused	5	if not te_placements_seal(edit span:): return false
+placement.lsrk	32	1	not te_placements_seal(edit span:)	false	refused	5	if not te_placements_seal(edit span:): return false
+placement.lsrk	35	1	false	true	SURVIVED	5	if index>=rows.len: return false
+placement.lsrk	35	1	index>=rows.len	true	refused	5	if index>=rows.len: return false
+placement.lsrk	39	1	not te_edit_map(edit data:, at: at+2, delta: source)	false	refused	5	if not te_edit_map(edit data:, at: at+2, delta: source): return false
+placement.lsrk	40	1	==	!=	refused	5	if row.tag==0 or row.tag==3:
+placement.lsrk	40	1	==	!=	refused	5	if row.tag==0 or row.tag==3:
+placement.lsrk	40	1	or	and	refused	6	if row.tag==0 or row.tag==3:
+placement.lsrk	41	1	false	true	refused	5	if not te_edit_map(edit data:, at: at+3, delta: flat): return false
+placement.lsrk	41	1	not te_edit_map(edit data:, at: at+3, delta: flat)	true	refused	6	if not te_edit_map(edit data:, at: at+3, delta: flat): return false
+placement.lsrk	41	1	not te_edit_map(edit data:, at: at+3, delta: flat)	false	refused	6	if not te_edit_map(edit data:, at: at+3, delta: flat): return false
+placement.lsrk	42	1	true	false	refused	7	return true

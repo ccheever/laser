@@ -20,3 +20,5 @@ shapes.lsrk	33	>	>=	If the replacement length is unchanged the growth loop is em
 sites.lsrk	13	2	3	Any pivot inside the half-open interval finds the same unique ID or its insertion point in the sorted table. Floor division by three satisfies the same bound and both branches make progress.
 sites.lsrk	18	<	<=	The equal-ID replacement returns before this comparison, so the additional equality case cannot occur.
 literal_data.lsrk	6	t.len>4096	false	The next call takes the 4096-word fixed tape and rejects any longer input with the same -4 before reading or writing.
+index.lsrk	56	<	<=	Only equal action IDs distinguish these comparisons. The next branch unconditionally replaces the result with the string comparison on equality.
+links.lsrk	113	<	<=	After the R tag, at least one digit and the separator, the cursor is at least three or a negative failure. It cannot be zero.

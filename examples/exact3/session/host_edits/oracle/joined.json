@@ -14,7 +14,9 @@
     "host_edits",
     "hosting",
     "origin",
-    "driver",
+    "driver"
+  ],
+  "excluded": [
     "inspect"
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -43,7 +45,6 @@
     "hits.lsrk": "4c4bfd3eafc35b317f0968f294176864c4c57e0786d16d6b4f1591cffca1e1e1",
     "host_revision.lsrk": "664b87e10979a80765ba080fd61ca6179cac1ea8d6321c416035581b0375c226",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
-    "inspect_model.lsrk": "be089fff8a30f1f12ce5ec3de47854c12e5165c4f9f4fd8142821ae3a2be3450",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "ks_types.lsrk": "636fede9a475666686dc4b8627e721073b981a3f41a63c4feb01d10e7a94bf27",
     "module_ask.lsrk": "5ad1fef8635e7a0a5532899fb106bddca970eaf1f2f3b9a709bfa66d7c278f81",
@@ -70,15 +71,15 @@
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
     "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "5ba22a29831569920eb10c04d920ce51d50821c5f4a628d06dff01a7e37c63ec",
+  "sha256": "e560589ff6320f13019870fcefe3a4ba976eb256de9143e17ee4d982b15baf2b",
   "native64": {
     "command": "$LASER build session.lsrk --release --lean --target=native64 --emit-abi . --static-lib libsession.a",
-    "exit": 2,
-    "error": "cli_shared.lsrk: K line 3: shared type `CliRange` conflicts with a declaration in session.lsrk\n"
+    "exit": 1,
+    "error": "session.lsrk: K line 18868: [LSR0102] first declaration of function `host_wide`\nsession.lsrk: K line 21729: [LSR0102] duplicate function `host_field`\nsession.lsrk: K line 18876: [LSR0102] first declaration of function `host_field`\nsession.lsrk: K line 13925: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13926: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13927: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13928: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13931: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13971: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13980: [LSR0102] unknown identifier `FORMA_EDIT_LOST`\nsession.lsrk: K line 13981: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13982: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13983: [LSR0102] unknown K function `forma_edit_unseen`\nsession.lsrk: K line 13984: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13992: [LSR0102] unknown K function `forma_edit_wide_error`\nsession.lsrk: K line 13993: [LSR0102] unknown K function `forma_edit_close`\nsession.lsrk: K line 14011: [LSR0102] unknown identifier `FORMA_EDIT_NO_TOKEN`\nsession.lsrk: K line 22934: [LSR0106] call to `ses_under_root` has 6 argument(s), expected 2\nsession.lsrk: K line 22934: [LSR0107] parameter mode mismatch for `root` of `ses_under_root`: passed `InOut`, expected `In`\nsession.lsrk: K line 22934: [LSR0109] named argument `scan:` does not match parameter `root` of `ses_under_root` (possible swapped arguments!)\nsession.lsrk: K line 22934: [LSR0109] named argument `root:` does not match parameter `dir` of `ses_under_root` (possible swapped arguments!)\nsession.lsrk: K line 22934: [LSR0105] argument `root` of `ses_under_root`: expected `Slice[u8]`, found `SesTransportRoot`\nsession.lsrk: K line 22934: [LSR0105] type mismatch: expected `u32`, found `bool`\n"
   },
   "wasm32": {
     "command": "$LASER build session.lsrk --release --lean --target=wasm32 -o session.wasm",
     "exit": 1,
-    "error": "cli_shared.lsrk: K line 3: shared type `CliRange` conflicts with a declaration in session.lsrk\n"
+    "error": "session.lsrk: K line 18868: [LSR0102] first declaration of function `host_wide`\nsession.lsrk: K line 21729: [LSR0102] duplicate function `host_field`\nsession.lsrk: K line 18876: [LSR0102] first declaration of function `host_field`\nsession.lsrk: K line 13925: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13926: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13927: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13928: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13931: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13971: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13980: [LSR0102] unknown identifier `FORMA_EDIT_LOST`\nsession.lsrk: K line 13981: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13982: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13983: [LSR0102] unknown K function `forma_edit_unseen`\nsession.lsrk: K line 13984: [LSR0102] unknown K function `forma_edit_keep`\nsession.lsrk: K line 13992: [LSR0102] unknown K function `forma_edit_wide_error`\nsession.lsrk: K line 13993: [LSR0102] unknown K function `forma_edit_close`\nsession.lsrk: K line 14011: [LSR0102] unknown identifier `FORMA_EDIT_NO_TOKEN`\nsession.lsrk: K line 22934: [LSR0106] call to `ses_under_root` has 6 argument(s), expected 2\nsession.lsrk: K line 22934: [LSR0107] parameter mode mismatch for `root` of `ses_under_root`: passed `InOut`, expected `In`\nsession.lsrk: K line 22934: [LSR0109] named argument `scan:` does not match parameter `root` of `ses_under_root` (possible swapped arguments!)\nsession.lsrk: K line 22934: [LSR0109] named argument `root:` does not match parameter `dir` of `ses_under_root` (possible swapped arguments!)\nsession.lsrk: K line 22934: [LSR0105] argument `root` of `ses_under_root`: expected `Slice[u8]`, found `SesTransportRoot`\nsession.lsrk: K line 22934: [LSR0105] type mismatch: expected `u32`, found `bool`\n"
   }
 }

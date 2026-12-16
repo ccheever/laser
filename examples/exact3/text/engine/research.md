@@ -1776,6 +1776,14 @@ binary matched those from both the sibling and combined checks.
 Each run used a fresh cache. Only the coordinator can advance the
 integration branch from this lane.
 
+The guarded run at 8e2466f5f7 took 20.00 seconds. The final check
+at 62589d6ef9 incorporated the Unicode dispatch tests. Its cold
+build took 19.48 seconds with the same four Laser commands. A full
+`./check.sh` on that checkout took 1,175.16 seconds using the lane
+scratch cache. The source under test, the resulting native object
+and Wasm binary all matched the guarded build byte for byte. Git
+reported no changes in the crate after regenerating the evidence.
+
 ## Independent source endpoints
 
 Flow reported two cases where the original source end can precede
@@ -1843,7 +1851,7 @@ from the pin. The bounded inline stack and borrowed query paths
 use optimized Rust with matching checks and output conventions.
 The integrated layout includes the adapter, its projections and all
 remaining Rust operations. Neither comparison isolates compiler speed.
-The [first matched run](first-owners-bench.json) and [repeat](bench.json)
+The [first matched run](first-owners-bench.json) and [repeat](six-owners-bench.json)
 include a hash of each owner and the engine source. The earlier
 [baseline](before-owners-bench.json) used different owners.
 
@@ -1949,3 +1957,78 @@ the same omission. All 15 applicable omissions were detected.
 These checks reuse entries from the 139-entry audit. They do not
 add distinct exports or increase the 99 passing Rust tests. The
 row stays partial at rung 3 until the external cases run.
+
+## Seventh owner and joined build
+
+At 2eb275736a the clean [build failed](BLOCKERS.md#joined-build-at-2eb275736a)
+because the independent inventory found itemize/buffer.lsrk.
+Adding the session to the owner list preserves the source check. The
+portable adapter now gets every shared module, including the layout
+schema once. The native glyph arena keeps its own host binding. A
+temporary clone fast-forwarded to 64126cc3b3 built both targets in
+17.46 seconds without a Rust checkout or Cargo target. The invocation
+log contains one verification and one release build per target with
+Lean. Native C also compiled to an object. The joined source hash is
+`fc0b43c2e7b9bf57d34131f2ed9ada4e4e7435a9e37c6e352bdb8ebab459082a`.
+Both targets have 1,571 symbols. Each has 2,199 approved sites and
+1,225 runtime checks, with zero counterexamples.
+
+### Timing and requested bytes
+
+The [first run](first-buffer-bench.json) and [repeat](bench.json)
+took 107.90 and 107.10 seconds. Both used the same seven owner
+digests and adapter source. All five output hashes match the
+[six-owner run](six-owners-bench.json), including 2,194 lines of
+layout. The timing executable uses the uninstrumented archive.
+In the allocation build the test wrapper defers linking the glyph
+archive to the final executable so every owner uses the same meter.
+The public trials must allocate through each of the five public K
+owners across the run. The other two allocators have separate checks.
+All 31 peak series matched and the 17 public calls had the same
+breakdown at peak in both runs.
+
+| Call | First paired change | Repeat paired change | Repeat bounds | Rust / integrated peak bytes |
+|---|---:|---:|---:|---:|
+| Itemization | +59.34% | +56.35% | +36.01% to +92.13% | 24,213 / 138,376 |
+| Preparation | +92.11% | +117.87% | +89.08% to +155.38% | 289,692 / 522,472 |
+| Layout | +87.99% | +100.09% | +71.25% to +175.50% | 292,348 / 522,472 |
+
+The [repeat](REPORT.md#cost-and-blockers) includes a second Rust run
+for every pair. Its layout control bounds span −24.36% to +32.91%.
+Keep Rust. The timings combine several producer changes, host loans
+and projections. They cannot isolate the new glyph owner. At the
+itemization peak all 138,376 bytes belonged to the Rust allocator,
+including allocations made by the adapter. The glyph arena was empty
+at that instant. A useful next experiment would measure the lifetimes
+of the typed projection and reply buffers separately. The CSS and
+Rust shares of the layout peak stayed at 376,576 and 145,896 bytes.
+
+The [copy profile](cow-profile.json) took 25.25 seconds. On 271
+clean inputs the borrowed route needed zero copies. Eager copying
+added 6,274 bytes and cost 3.85% more with bounds of +3.11% to
++7.22%. For 271 dirty inputs both copied and used 6,274 bytes.
+The eager path took 28.19% less time on those cases, with bounds
+of −29.95% to −26.57%. Neither path reaches the Rust baseline.
+The [previous profile](six-owners-cow-profile.json) remains separate.
+
+### Return coverage with the new producers
+
+The [first combined run](BLOCKERS.md#integration-at-6af607bf61) on
+this graph passed both 99-test suites and missed two native returns.
+A [supplemental test](oracle/call_probe.rs) now covers an edit across
+a full page boundary. In particular, after popping row 256, the tail
+is empty, so last returns None even with a full earlier page. The
+next pop uses that earlier page. Both implementations agreed.
+
+The [initial negative run](BLOCKERS.md#cancellation-in-drop) took
+240.74 seconds and stopped at a cancellation. Session and shape
+destructors discard the result on purpose. The [repeat](oracle/skip.py)
+took 93.60 seconds in separate scratch. The normal suites and
+supplementary Rust cases rejected 160 dispatch omissions. Both
+destructors returned safely with their respective skip marker.
+Two independent [cancellation tests](oracle/cancel_probe.rs) then
+caught the missing state transitions, bringing the total to 162.
+The tests also detected seven wrong answers and 15 omissions in
+individual Unicode cases. Keep the state tests separate from the
+count of unmodified Rust tests. A passing destructor by itself
+does not demonstrate that the job was cancelled.

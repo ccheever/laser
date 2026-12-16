@@ -1,0 +1,115 @@
+// Command marking prepends already held arguments. A capture, in
+// contrast, extends both the arguments and the nested lexical block.
+fn cs_in_mark(edit a: Slice[u64], command, pair: u32) -> u32:
+  let target=cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@call:"), y: cs_in_second(a:, x: pair))
+  let written=cs_in_second(a:, x: command)
+  let args=cs_norm_join(edit a:, x: cs_norm_get(a:, x: pair, i: 2), y: written)
+  return cs_norm_row7(edit a:, k: 51, t: 10, f0: target, f1: args, f2: cs_norm_ls0(edit a:), f3: cs_norm_len(a:, x: written), f4: 0, f5: cs_norm_get(a:, x: pair, i: 3), f6: cs_norm_get(a:, x: command, i: 2))
+
+fn cs_in_capture(edit a: Slice[u64], call, captures, todo: u32) -> unit:
+  let args=cs_norm_ls0(edit a:)
+  let body=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: captures):
+    let cap=cs_norm_get(a:, x: captures, i:)
+    let name=cs_in_first(a:, x: cap)
+    let ident=cs_norm_row2(edit a:, k: 58, t: 7, f0: name, f1: cs_in_second(a:, x: cap))
+    cs_norm_push(edit a:, x: args, value: ident)
+    cs_norm_push(edit a:, x: body, value: cs_norm_row3(edit a:, k: 51, t: 0, f0: name, f1: ident, f2: cs_norm_last(a:, x: call)))
+  cs_norm_extend(edit a:, x: args, y: cs_in_second(a:, x: call))
+  cs_norm_extend(edit a:, x: body, y: cs_norm_get(a:, x: call, i: 2))
+  cs_norm_set(edit a:, x: call, i: 1, v: args)
+  cs_norm_set(edit a:, x: call, i: 2, v: body)
+  cs_norm_push(edit a:, x: todo, value: body)
+  return
+
+// Consume an exclusive action body. A marked command is final and is
+// never visited a second time. In particular it does not gain captures.
+fn cs_in_call_edits(edit a: Slice[u64], body, captures, calls: u32) -> u32:
+  facets fuel
+  if cs_norm_len(a:, x: captures)==0 and cs_norm_len(a:, x: calls)==0: return body
+  let todo=cs_norm_ls1(edit a:, f0: body)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let list=cs_norm_pop(edit a:, x: todo)
+    for i in 0..<cs_norm_len(a:, x: list):
+      let s=cs_norm_get(a:, x: list, i:)
+      let t=cs_norm_tag(a:, x: s)
+      if t==2:
+        let pair=cs_norm_find(a:, xs: calls, name: cs_in_first(a:, x: s), reverse: false)
+        if pair!=0: cs_norm_set(edit a:, x: list, i:, v: cs_in_mark(edit a:, command: s, pair:))
+      else if t==7 or t==8:
+        cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: s, i: 2))
+        if t==7: cs_norm_push(edit a:, x: todo, value: cs_in_second(a:, x: s))
+        else: cs_norm_push(edit a:, x: todo, value: cs_in_second(a:, x: cs_in_second(a:, x: s)))
+      else if t==9:
+        let arms=cs_norm_get(a:, x: s, i: 2)
+        for j in 0..<cs_norm_len(a:, x: arms): cs_norm_push(edit a:, x: todo, value: cs_in_second(a:, x: cs_norm_get(a:, x: arms, i: j)))
+      else if t==10:
+        if cs_norm_len(a:, x: captures)!=0: cs_in_capture(edit a:, call: s, captures:, todo:)
+        else: cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: s, i: 2))
+  return body
+
+fn cs_in_records(edit a: Slice[u64], file: u32) -> u32:
+  let shapes=cs_norm_get(a:, x: file, i: 5)
+  let result=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: shapes):
+    let name=cs_in_first(a:, x: cs_norm_get(a:, x: shapes, i:))
+    if cs_norm_find(a:, xs: cs_norm_get(a:, x: file, i: 20), name:, reverse: false)==0: cs_norm_putname(edit a:, xs: result, name:)
+  return result
+
+fn cs_in_value_names(edit a: Slice[u64], c: u32) -> u32:
+  let result=cs_norm_ls0(edit a:)
+  for index in 1..<10:
+    if index==3 or index==4 or index==6: continue
+    let fields=cs_norm_get(a:, x: c, i: index)
+    for j in 0..<cs_norm_len(a:, x: fields):
+      let field=cs_norm_get(a:, x: fields, i: j)
+      if index<=2 and cs_is_action(a:, ty: cs_in_second(a:, x: field)): continue
+      cs_norm_putname(edit a:, xs: result, name: cs_in_first(a:, x: field))
+  return result
+
+fn cs_in_intersects(a: Slice[u64], left, right: u32) -> bool:
+  for i in 0..<cs_norm_len(a:, x: left):
+    if cs_norm_has(a:, xs: right, name: cs_norm_get(a:, x: left, i:)): return true
+  return false
+
+// Clock reads deliberately include shadowed identifiers, unlike the
+// free-name analysis for requests. Functions and derives with the same
+// spelling belong to different namespaces, first declaration wins.
+fn cs_in_clock(edit a: Slice[u64], file: u32) -> u32:
+  let calls=cs_norm_ls1(edit a:, f0: cs_norm_text(edit a:, s: b"performanceNow"))
+  let derives=cs_norm_ls0(edit a:)
+  let sets=cs_norm_ls2(edit a:, f0: calls, f1: derives)
+  let defs=cs_norm_ls0(edit a:)
+  for space in 0..<2:
+    var declarations=cs_norm_get(a:, x: file, i: 20)
+    if space==1: declarations=cs_norm_get(a:, x: cs_in_first(a:, x: cs_norm_get(a:, x: file, i: 26)), i: 7)
+    let seen=cs_norm_ls0(edit a:)
+    for i in 0..<cs_norm_len(a:, x: declarations):
+      let decl=cs_norm_get(a:, x: declarations, i:)
+      let key=cs_in_first(a:, x: decl)
+      if cs_norm_has(a:, xs: seen, name: key): continue
+      cs_norm_push(edit a:, x: seen, value: key)
+      var expr=cs_in_second(a:, x: decl)
+      if space==0: expr=cs_norm_get(a:, x: decl, i: 3)
+      let functions=cs_norm_ls0(edit a:)
+      let values=cs_norm_ls0(edit a:)
+      cs_in_reads(edit a:, expr:, bound: cs_norm_ls0(edit a:), names: values, calls: functions)
+      cs_norm_push(edit a:, x: defs, value: cs_norm_row4(edit a:, k: 0, t: 0, f0: key, f1: space, f2: functions, f3: values))
+  for round in 0..<cs_norm_len(a:, x: defs):
+    var changed=false
+    for i in 0..<cs_norm_len(a:, x: defs):
+      let def=cs_norm_get(a:, x: defs, i:)
+      let name=cs_in_first(a:, x: def)
+      let dst=cs_norm_get(a:, x: sets, i: cs_in_second(a:, x: def))
+      if cs_norm_has(a:, xs: dst, name:): continue
+      if cs_in_intersects(a:, left: cs_norm_get(a:, x: def, i: 2), right: calls) or cs_in_intersects(a:, left: cs_norm_get(a:, x: def, i: 3), right: derives):
+        cs_norm_putname(edit a:, xs: dst, name:)
+        changed=true
+    if not changed: break
+  return sets
+
+fn cs_in_mentions(edit a: Slice[u64], e, names: u32) -> bool:
+  if cs_norm_len(a:, x: names)==0: return false
+  let free=cs_norm_ls0(edit a:)
+  cs_collect_expr_idents(edit a:, expr: e, bound: cs_norm_ls0(edit a:), names: free)
+  return cs_in_intersects(a:, left: free, right: names)

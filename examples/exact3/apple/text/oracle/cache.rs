@@ -14,13 +14,14 @@ fn trace() {
     for label in ["Total","Invoice","Receipt","", "例🧭", &"x".repeat(256), &"x".repeat(257)] {
         let cache=cached(Box::new(Tick(Cell::new(0))));
         println!("START {:?}",label.as_bytes());
-        for i in [0,0,1,2,3,4,5,6,7,0,8,0,0,8,9,10,11,11,12,12,13,14,15,16,17,18,19,20,21,22] {
+        for i in [0,0,1,2,3,4,5,6,7,0,8,0,0,8,9,23,23,9,10,11,11,12,12,13,14,15,16,17,18,19,20,21,22] {
             let mut s=TextStyle::initial();
             s.font_family=i.min(9);
-            if i>=13 {
+            if i>=13 && i<=22 {
                 s.font_variations=exact_schema::FontVariations::from_axes(&[(0x77676874,i as f32)]);
             }
             let mut p=Paragraph::initial(s);
+            if i==23 { p.text_box_edge=exact_schema::TextBoxEdge::Cap; }
             if i==10 { p.text_indent=-0.; }
             if i==11 { p.text_indent=f32::NAN; }
             if i==12 { p.line_clamp=1; }

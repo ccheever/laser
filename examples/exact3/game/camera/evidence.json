@@ -4,16 +4,16 @@
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "compiler_sha256": "d3cd2b26cdc5a680f798b7be0c50a1786b1edcbeec1b2c78dc46846a81972414",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "9b95dd428fd5d7acb2c9be2070668180b6c9f88a4854f62b2f526abf9f87c580",
+  "k_sha256": "0c45b344ffc6b34f01c792ff9c12304c1796cdf411b37005bfb74d13bfc89f43",
   "rung1": {
     "command": "bash join.sh; laser verify --lean --target=TARGET --json; laser build --lean --release (native static library and wasm32)",
     "native64": {
       "approved": 1331,
-      "residual": 765
+      "residual": 766
     },
     "wasm32": {
       "approved": 1331,
-      "residual": 765
+      "residual": 766
     }
   },
   "rung2": {
@@ -125,6 +125,20 @@
     "text_command": "rustc -O oracle/text.rs; K refusal text against format! for five templates",
     "text_inputs": 1002604,
     "fuzz_command": "rustc -O -Cdebug-assertions=on oracle/fuzz.rs against stock and adapter; equal transcripts",
+    "depth_command": "rustc oracle/depth.rs (opt-level 1 and -O) against stock and adapter; 8 MiB thread",
+    "nested_interruptions_equal": [
+      1024,
+      2048,
+      4096,
+      8192
+    ],
+    "alloc_command": "rustc -O oracle/alloc.rs; live heap growth over 10,000 caught refusals of three kinds",
+    "caught_refusals_keep_nothing": [
+      "stock",
+      "port",
+      "stock-typed",
+      "port-typed"
+    ],
     "fuzz_scenarios": 20000,
     "fuzz_transcript_lines": 766087,
     "fuzz_panics": 20971,

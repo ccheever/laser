@@ -411,3 +411,51 @@ facts in Rust. Testing every adapter entry for bypass, generating
 malformed module comparisons and proving matching refusal behavior at
 all allocation limits remain open. Neither file is complete. The earlier
 number benchmark measures no part of the new map overhead.
+
+## Independent review follow-up
+
+The reviewer found no wrong result in the claimed scope. The two sorts
+were quadratic. The current normalization and class-order passes sort
+stably with a left-run buffer, choosing the left item on equal keys.
+The per-pass work is linear in the number of rows, plus the bytes
+examined when comparing class bodies. The sort neither changes the
+linear lookup used to intern a new body nor bounds the cost of many
+equal-prefix string comparisons.
+
+The large native differential constructs 120,000 reverse-ordered rows,
+with a distinct decimal value on each. The first comparison took
+932,986 microseconds in Rust and 1,045,852 in K. A second run took
+554,165 and 1,015,216 microseconds respectively. Both compared every
+output byte. The machine is shared and the input differs from the
+reviewer's 1.9 MB example. The earlier number baseline remains a
+separate timing and memory measurement.
+
+The audit response lists the four new boundary refusals. The new K
+guard tests additionally exercise invalid geometry, a zero-byte body
+after publication, a missing file, a short JS suffix loan and negative
+status propagation. A one-byte arena budget in the focused normalization
+tests distinguishes failed sorting from success, and a short prefix
+loan from a later declaration allocation error. The ordinary three-arm
+tests use the unmodified K source.
+
+An initial publication test used an invalid kind on an existing file.
+A second check in sheet emission still rejected it when the first
+guard was removed. Naming a path outside the file map isolates the
+metadata admission decision. A looping merge mutant motivated a
+30-second bound on execution of each focused Wasm test set. Compilation
+time is outside that limit. Prior compiler observations and test totals
+above describe their individual revisions.
+
+The events provider can now answer the dataset predicate directly.
+Only its declaration and its existing adapter method are selected in
+isolation, with the same plan reader and shared string view as the
+combined build. This removes a host-supplied gesture fact. The motion
+row remains partial because obtaining and validating the module still
+uses host services and wasmparser. K produces the files and hashes,
+and Rust applies the updates to the existing host maps.
+
+A plan initialization scan can resume on a UTF-8 boundary since the
+only delimiter is a single byte. CSS declarations, marker references,
+activation offsets and file bodies do not have that property. The
+sheet protocol still needs segmented values and wide offsets before
+an individual object exceeding the ABI slice length is covered.

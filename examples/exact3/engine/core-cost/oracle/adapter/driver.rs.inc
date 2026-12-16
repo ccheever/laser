@@ -20,13 +20,13 @@ fn note(&mut self, line: String) {
     }
 }
 fn settle(&mut self) {
-    let (mut step, mut count, mut ok) = (0, 0, true);
+    let mut state = [crate::k::CCSettlement::default()];
+    let mut ok = true;
     let mut r = None;
     loop {
-        step = crate::k::cc_notes(step, count, ok).unwrap();
+        let step = crate::k::cc_settle(ok, &mut state).unwrap();
         match step {
             1 => {
-                count += 1;
                 r = match self.e.take_revision() {
                     Ok(v) => v,
                     Err(why) => {

@@ -31,7 +31,8 @@ fn aw_capture_generated() {
         assert_eq!(&dst[..n as usize],encoded,"iteration {i}");
         let mut meta=[0;30];
         assert_eq!(aw_metadata(a.len() as u64,b.len() as u64,mark,seed,rank,&mut meta).unwrap(),30);
-        assert_eq!([&meta[..9],a,&meta[9..13],b,&meta[13..]].concat(),encoded,"split write {i}");
+        assert_eq!(crate::aw_assemble(true,[&meta,a,b]),encoded,"split write {i}");
+        assert_eq!(crate::aw_assemble(false,[a,b,&meta]),[a,b,&meta[..]].concat(),"message {i}");
         let original=aw_tail(encoded.len() as u64,a.len() as u32,&meta[9..13],&meta[13..]).unwrap();
         assert_eq!((original.error,original.queue,original.mark,original.away,original.origin),
                    (0,b.len() as u32,mark,seed,rank),"split fields {i} {encoded:?}");

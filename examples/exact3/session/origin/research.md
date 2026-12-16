@@ -130,10 +130,12 @@ to replay. That routine belongs to the commands group.
 
 ## Timing and memory
 
-The updated [paired sample](bench.csv) has a median of 748,500 ns
-for Rust and 907,042 ns for K per million decisions. The previous
-sample in commit 3d7552ab28 had medians of 1,044,417 and 1,519,708 ns.
-Neither series establishes parity. The [allocation run](memory.csv) observed 937,500
+The updated [paired sample](bench.csv) has a median of 1,130,083 ns
+for Rust and 1,008,167 ns for K per million decisions. The previous
+sample in commit 8ba859fa06 had medians of 748,500 and 907,042 ns.
+The order of the medians changed. With other builds running, the
+slowest K batch took over ten times the fastest K batch. Neither
+series establishes parity. The [allocation run](memory.csv) observed 937,500
 Rust allocation requests for 42,187,500 bytes and no requests from
 the K predicate. The counter makes the original dirty-result String
 construction observable. K returns a boolean and the live adapter
@@ -271,3 +273,61 @@ those results after confirming identical source, vector, test,
 provider and trial hashes. All five omissions failed in the live
 registered observer. The two extra omissions cover binding and
 ready refusal. The path test independently rejects a missing lookup.
+
+## Independent audit on 31a620780c
+
+The sibling comparison reproduced the reported failure before K ran.
+The refreshed directories and startup fragments match their integrated
+providers. The portable driver carries only the carrier engine selector
+into scratch and imports the shared root decision record. The production
+join calls both groups in place. The group needs no generated Rust source
+to assemble the K library.
+
+A nonzero mutation command used to mix a staging failure with a killed
+mutation. Now the driver checks the status, entry, test inventory, arm
+completion and count of actual failures before writing a list of names.
+An empty list is a pass. The verifier requires both baseline receipts
+and follows each fast success to its full receipt. An exception, missing
+receipt or timeout cannot certify a mutant. An unchanged baseline failed
+in practice while the new exponent regression was red, so that attempted
+sample stopped before seeding. The changed joined parser invalidated
+the previous input hashes.
+
+The standalone binding builds now have a corresponding linked session
+probe. Returning the expected result after calling K can preserve all
+positive tests. For that reason the negative control corrupts the
+result in transit. The stock checked_app_id supplied after the call
+conceals the failure on the original invalid identity test. The driver
+requires a failure under the challenge without that override and a
+pass with it. The temporary stock code runs only in the negative build.
+
+## Paging a manifest
+
+An input spanning 2^32 bytes failed at the generated binding before K
+saw the first byte. The original Rust reader loads a String. Keep its
+UTF-8 validation and OS errors in the host. The new reader scans that
+string by byte window. A page keeps at most eleven unconsumed bytes for
+a pair of Unicode escapes. Long strings, keys, whitespace, numbers and
+containers continue through a SesOriginPage and the same 135 words of
+stack. The stack stores container kinds instead of retaining references
+into an old page. The parser retains the leading decimal significand and
+scale for overflow decisions and reuses the base numeric reader near
+the binary64 limit. It compares decoded keys, discards superseded ID
+fragments, and returns wide byte-column and line counts on errors.
+
+The first reduced comparison passed but the large one stopped on this
+41-byte prefix.
+
+```text
+{"app":{"id":"first"},"a\u0070p":{"id":1e
+```
+
+At EOF Rust reports an unfinished value. With a following comma it
+reports an invalid number. The fixed replay covers both and an incomplete
+fraction, including the two exponent signs. The same million inputs then
+matched, including refusal strings. A second scratch comparison varied
+numeric and escaped terms, container prefixes, delimiters and malformed
+suffixes over a million cases and found no disagreement between the
+paged and single-loan readers. The wide test streamed 4,295,032,734
+logical bytes with one long string and a final ID of `done`. The wide
+test does not measure the Rust heap for a file of that size.

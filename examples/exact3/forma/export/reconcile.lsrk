@@ -1,0 +1,43 @@
+// Select exactly one source of baseline data. A supplied baseline never
+// falls through to the retained copies. On success word one selects the
+// explicit row or the one-based index in retained rows plus the fresh row.
+@export_abi
+pub fn forma_export_choose(s,provided,fresh,rows: Slice[u8],edit left: Slice[u8],edit right: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if provided.len==0: return forma_export_baseline(s:,rows:,edit dst:)
+	let p=forma_write(edit dst:,pos: 0,v: 0)
+	if p==FORMA_SHORT: return p
+	if fresh.read_u32_le(0)!=0:
+		let q=forma_add(edit dst:,pos: p,s: b"the design's export: ")
+		return forma_add(edit dst:,pos: q,s: fresh.tail(4))
+	let n=forma_export_explicit(a: provided,b: fresh,edit left:,edit right:,edit dst: dst.tail_mut(p))
+	if n==FORMA_SHORT: return n
+	if n!=0: return p+n
+	return forma_write(edit dst:,pos: 0,v: 1)
+
+@export_abi
+pub fn forma_export_baseline_error(stage: u32,message: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if stage==3: return forma_add(edit dst:,pos: 0,s: b"the baseline is no Forma export")
+	var p=forma_add(edit dst:,pos: 0,s: b"the baseline: ")
+	if stage==2: p=forma_add(edit dst:,pos: p,s: b"not JSON: ")
+	return forma_add(edit dst:,pos: p,s: message)
+
+// For each planned member store the action, the number of reports
+// preceding this place, and whether a dial fallback needs a solo trial.
+// A literal refusal learned later must be merged at that earlier place.
+@export_abi
+pub fn forma_export_schedule(earlier: u32,plans: Slice[u8],alone: Slice[u32],edit route: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if plans.len>route.len/3: return FORMA_SHORT
+	var reports=earlier
+	for i in 0..<plans.len:
+		let bits=as_u32(plans[i])
+		let action=forma_export_disposition(tag: bits&3,dial: (bits&4)!=0,why: (bits&8)!=0,literal: false)
+		route[3*i]=action
+		route[3*i+1]=reports
+		route[3*i+2]=0
+		if action==1: reports+=1
+	for i in 0..<alone.len:
+		let slot=alone[i]
+		if slot>=plans.len: return FORMA_SHORT
+		route[3*slot+2]=1
+	return reports

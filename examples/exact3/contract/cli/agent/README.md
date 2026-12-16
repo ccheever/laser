@@ -133,6 +133,10 @@ set, run ./check.sh from this directory. The lane environment supplies
 defaults when present. Use ./check.sh --group for the lead's aggregate
 build. Run ./check.sh bench for raw paired samples and the scratch
 cli-agent/benchmark.json file. All Cargo commands are locked and offline.
+Set CLI_AGENT_EVIDENCE to a writable scratch file to run the checks
+without rewriting evidence.json in the source directory. The group run
+leaves the Cargo suite section empty. Use the full run for the committed
+report.
 
 The normal check verifies all modules, compares the committed transcripts
 with the linked Rust crate, replays them on native, sanitizers, Pilot and
@@ -141,13 +145,22 @@ calls and substituted Rust answers. The latter check builds a copy of K
 with distinctive values, then requires each adapter to propagate them.
 The only test-specific Rust code is in the oracle and scratch copies.
 
+Each manifest vector and each generated plan also checks the K transaction
+and result bytes inside the process running the comparison. The test
+driver repeats a sample with a changed digest or error byte, and rejects
+an adapter that skips K or replaces that return with Rust's. The M5
+test changes only a scratch copy and checks for exactly the two addNote
+refusals on object and array digests. See AUDIT-RESPONSE.md.
+
 For each implementation file, oracle/mutations.py stages its generated
-test, every imported K dependency, the relevant transcript and the
-Wasm runner. The replay hash covers those bytes and both pins. The
-runner checks scratch results first, then the archived tables and
-metadata in oracle/recorded. Every table must match its recorded
-SHA-256, sample size, module and survivor ledger. Archived commands
-and original input hashes stay attached to the measurements.
+test, every imported K dependency and the replay scripts. The reuse key
+covers those bytes, the corresponding Rust transcript, both pins, the
+full command and the kmutate executable. The runner checks scratch
+results first, then oracle/recorded. Every table must match its recorded
+SHA-256, sample size, module and survivor ledger. After staging, run
+python3 oracle/verify_records.py to test reuse and invalidation against
+the committed records alone. CLI_FRESH_MUTATIONS=1 forces every sweep.
+CLI_FRESH_MUTATIONS=routes,schema forces just the two named sweeps.
 
 For changed inputs, kmutate runs at most 40 faults on two workers.
 The --fast stage runs only that module's fixed Wasm comparison. For
@@ -170,9 +183,9 @@ failing baseline establishes only differential agreement.
 
 ## Scope and sizes
 
-The group has 1,641 K lines. Excluding recorded data, oracle/ has 3,081
+The group has 1,641 K lines. Excluding recorded data, oracle/ has 3,450
 lines of harness and replay templates. Its adapter subdirectory adds
-800 lines including the installer and the binding list. Neither count
+895 lines including the installer and the binding list. Neither count
 contributes to port coverage.
 
 The K inputs are compiler-validated Plan tables or typed Rust values.
@@ -183,5 +196,8 @@ estimates and subsequent growth at u32::MAX. The projections driver
 checks capacity arithmetic without allocating the maximum. It compares
 finite JSON numbers by bits and checks that nonfinite inputs map to
 null before K sees them.
-There is no segmented ABI for a single larger tree. The checks do not
-establish equivalence outside the borrowed representation.
+The five record-to-JSON bindings split keys and text into pages of up
+to 8 MiB at UTF-8 boundaries. K produces the output shape and constant
+keys. The transport joins returned bytes at each output ordinal. Other
+operations need complete text and tree loans. The checks do not
+establish equivalence beyond those ranges.

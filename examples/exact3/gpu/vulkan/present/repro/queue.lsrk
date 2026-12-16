@@ -1,0 +1,13 @@
+// Join after effects.lsrk with GvRequest and GvCompletion imported.
+// The callback must retain the window and chain until destruction.
+pub fn test_wait_for_release_ack() -> bool:
+	var q: FixedArray[u64,17]=fixed_new()
+	q[0]=4
+	q[1]=8
+	q[8]=1
+	q[16]=99
+	if gv_present_effect(edit q: q.as_mut_slice())!=1: return false
+	if q[3]!=2571 or q[7]!=99: return false
+	q[4]=7
+	q[5]=q[2]
+	return gv_present_effect(edit q: q.as_mut_slice())==4 and q[12]==0

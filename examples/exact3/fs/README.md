@@ -49,15 +49,19 @@ No live NT adapter is linked on Linux.
 | Pinned Rust method | K entry | Boundary |
 |---|---|---|
 | Directory::file, write, write_checked | win_access, win_write | K selects desired access and disposition, checks the token, orders rechecks, publication and cleanup. Rust still constructs names and operates on NT handles. |
-| AppDirectories::stage and Staged::write_all, publish, publish_if, drop | win_stage | K schedules parsing, admission, creation, caller-selected writes, sync, callback, rename and drop. The driver models a caller that abandons on a failed write. Rust still resolves paths, grants, SQLite and document operations. |
-| remove, perform(Realpath) | win_retry, win_final | K chooses delay, retries and final path buffer size. The host executes a pass or sleep and fills a UTF-16 buffer. Traversal, decoding, Target and other operations remain Rust. |
-| mkdir, atomic in fs_known_windows | win_mkdir, win_exclusive | K retains opaque handles in a caller-lent slot per component and records reverse cleanup failures. Atomic cleanup requests deletion through the held handle. Rust still resolves agent folders, routes creates and assembles diagnostics. |
+| AppDirectories::stage and Staged::write_all, publish, publish_if, drop | win_stage | K schedules parsing, admission, creation, caller-selected writes, sync, callback, rename and drop. The driver models a caller that abandons on a failed write. Rust still resolves paths, grants and document operations. |
+| validate_sqlite_location | win_sqlite, win_sidecar | K spells the database and its three sidecar leaves and orders the parent open and four lookups. Only an absent leaf is accepted; a non-regular entry or other status stops the walk. Rust still splits parent and leaf and opens the NT handles. |
+| remove, perform(Realpath) | win_retry, win_final | K chooses delay, retries and final path buffer size. The host executes a pass or sleep and fills a UTF-16 buffer. Traversal, decoding and other operations remain Rust. |
+| Target::pin | win_pin | K clones the root, requests one child per ancestor, keeps the parent at slot i and leaves the final part unopened. Rust stores the handles. |
+| mkdir, atomic in fs_known_windows | win_mkdir, win_exclusive | K retains opaque handles in a caller-lent slot per component and records reverse cleanup failures. Atomic cleanup requests deletion through the held handle. Rust still resolves agent folders and assembles diagnostics. |
+| create in fs_known_windows | win_create | K validates every name before the known folder opens, then routes mkdir, ancestors, realpath entry, atomic, source kind, exclusive create and copy or write. Rust still validates each name, joins the realpath text and runs the copy loop. |
+| Directory::selected, document_file | win_document | K orders validation, metadata, clone, child open for FILE_READ_DATA and metadata, and keeps the three local refusals apart from host IO status. |
 
 `oracle/windows.py` extracts the original method bodies at run time.
 The `rust_spans` arrays in evidence.json give their line ranges. The Rust harness records requests, completions and
 outcomes using deterministic stand-ins for unavailable calls. It does
 not supply a Windows implementation. The generated K callers import the
-real modules and check each transition. The seven exported functions
+real modules and check each transition. The twelve exported functions
 are also replaced individually by early returns that must fail replay.
 These probes cover part of each row. Neither the live Windows crate
 nor its recall test ran. Count the rows only at rung 1.
@@ -261,19 +265,19 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 ## Accounting
 
-The local port has 2,313 K lines in the main join, 175 in the Windows
+The local port has 2,313 K lines in the main join, 292 in the Windows
 modules and 2,744 vendored lines. The two base files match snapshot 007. Only the integer API from number.lsrk
 enters the join. The eleven grants files match the port at 03cc742837.
 Typed origins require only gr_family_scheme from origin.lsrk. The
 operation reader takes gr_after_separator from process.lsrk.
 Scaffolding is excluded.
-The oracle has 3,243 Rust lines in oracle/, 404 in oracle/windows/
+The oracle has 3,270 Rust lines in oracle/, 938 in oracle/windows/
 and 2,964 in oracle/adapter/, including 97 checked-in declaration lines.
-It also has 825 K trace and boundary test lines plus 325 K regression lines,
-891 Python lines, 11 JavaScript lines, 24 shell lines,
-120 focused mutation rows and
+It also has 825 K trace and boundary test lines plus 344 K regression lines,
+966 Python lines, 11 JavaScript lines, 24 shell lines,
+122 focused mutation rows and
 600 sweep rows. Generated cases occupy 3,010 lines in the main suite
-and 2,438 lines in the Windows suite. The 19 lines of host probes
+and 4,508 lines in the Windows suite. The 19 lines of host probes
 in repro/ are separate.
 Generated bindings stay in scratch.
 Coverage totals count the original Rust rows using the brief's line

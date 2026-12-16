@@ -1,0 +1,53 @@
+pub fn test_gv_queue_poll_room() -> bool:
+	var q: FixedArray[u64, 58]=fixed_new()
+	if gv_queue_poll(edit q: q.as_mut_slice())!=3: return false
+	q[0]=1
+	q[3]=4
+	if gv_queue_poll(edit q: q.as_mut_slice())!=3: return false
+	q[3]=1
+	q[19]=1
+	q[20]=1
+	if gv_queue_poll(edit q: q.as_mut_slice().take_mut(57))!=3: return false
+	if gv_queue_poll(edit q: q.as_mut_slice())!=4: return false
+	if gv_queue_lose(edit q: q.as_mut_slice())!=4: return false
+	q[9]=7
+	q[10]=1
+	q[14]=9
+	q[15]=4
+	if gv_queue_poll(edit q: q.as_mut_slice())!=0: return false
+	if q[1]!=9 or q[3]!=0 or q[5]!=2: return false
+	if gv_queue_poll(edit q: q.as_mut_slice())!=0 or q[5]!=2: return false
+	q[13]=6
+	if gv_queue_lose(edit q: q.as_mut_slice())!=3: return false
+	q[13]=0
+	q[4]=1
+	if gv_queue_lose(edit q: q.as_mut_slice())!=3: return false
+	q[4]=0
+	q[5]=5
+	return gv_queue_poll(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_queue_full_target() -> bool:
+	var q: FixedArray[u64, 11]=fixed_new()
+	q[2]=1
+	q[3]=1
+	q[4]=1
+	if gv_queue_attach(edit q: q.as_mut_slice().take_mut(7))!=4: return false
+	if gv_queue_attach(edit q: q.as_mut_slice().take_mut(8))!=4: return false
+	if gv_queue_attach(edit q: q.as_mut_slice())!=0: return false
+	if gv_queue_attach(edit q: q.as_mut_slice())!=0: return false
+	q[1]=1
+	if gv_queue_attach(edit q: q.as_mut_slice())!=4: return false
+	q[6]=2
+	if gv_queue_attach(edit q: q.as_mut_slice())!=4: return false
+	return q[8]==0 and gv_queue_awaits(edit q: q.as_mut_slice().take_mut(0))==3
+
+pub fn test_gv_queue_lost_full_outbox() -> bool:
+	var q: FixedArray[u64, 43]=fixed_new()
+	q[0]=4294967296
+	q[2]=13
+	q[5]=1
+	q[6]=2
+	if gv_queue_poll(edit q: q.as_mut_slice())!=3: return false
+	q[0]=4294967295
+	if gv_queue_poll(edit q: q.as_mut_slice())!=0: return false
+	return q[5]==1 and q[6]==2

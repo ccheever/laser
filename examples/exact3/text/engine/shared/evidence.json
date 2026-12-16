@@ -32,6 +32,7 @@
       "levels.lsrk": "2b6d36652dc07b0a52f64aa7866436bd0afa35560f39e546e344817b9017734d",
       "mapped_sources.lsrk": "2b310bbf379f2eca9b935fae0d69f4efe70951579d682eecabfaf2955d4f4341",
       "paint_state.lsrk": "5a7e938d229719a8000d573c0dddaa0c044dc6fb5ead646ae4d1179928bc5be9",
+      "paragraph_runs.lsrk": "f7ac07e34a0cbd72c68b66feb83909ef45cf03e973a7ca19207aee2e5573244e",
       "piece_map.lsrk": "7f941f7ea90f4868092a055ff523cb4756e783955e345b09439e99ab566ba429",
       "placements.lsrk": "9ded48a3d28d1c54636ec67398e28f43d39b28f20c5a20557987e688e2e3df28",
       "prepared_refs.lsrk": "380f4a4db2678d52dba580b74cba8b397f5265a72a714147825bbde2aae67fbd",
@@ -57,6 +58,7 @@
       "levels_test.lsrk": "6d0ab39510dace310e9c5356d50cd84013890f126b249525291752bafc14586b",
       "mapped_sources_test.lsrk": "a8c1345d50c5f1d47a006ee5fb8303b763758c79479e4b9e156b6854c8678572",
       "paint_state_test.lsrk": "7ddfb57296f592a2247723b97e521c8e704a1dfbdaed52924edbba8c46a0deb5",
+      "paragraph_runs_test.lsrk": "12ec442c17474713f0ce8bef2c5882738bae5b62975718962a4a310ca4f0abf0",
       "piece_map_test.lsrk": "1967a52e8cc54da2b7c701f37f562a356719475419881341192b67fad8b44540",
       "placements_test.lsrk": "44ea894b94496e7f9c62ec2673d518c2ed71d0140eed3e53cd4fa853f86ac487",
       "prepared_refs_test.lsrk": "25a2e72b12c6ebf6cd3a81738bdf2dda9333f9f01e8a220daf5611a082c1f722",
@@ -69,16 +71,16 @@
       "utf8_loan_test.lsrk": "4eac20f429118de174904f37e8bb6f94f7dcdf5b6b4c8646bd9ef33cfa3dc440",
       "visitor_test.lsrk": "1b653d6e6eb6c9f31d0ffefd1793bb0d91b5f1db6cb2df98b1bedfb7d435fcfc"
     },
-    "passed_per_arm": 27,
+    "passed_per_arm": 30,
     "native64": {
-      "approved": 49,
+      "approved": 59,
       "residual": 0
     },
     "wasm32": {
-      "approved": 49,
+      "approved": 59,
       "residual": 0
     },
-    "wasm": 27
+    "wasm": 30
   },
   "joined": {
     "paths": [
@@ -110,6 +112,12 @@
       "bidi/css_owner.lsrk",
       "itemize/scripts.lsrk",
       "itemize/shaping.lsrk",
+      "itemize/itemize.lsrk",
+      "itemize/cache.lsrk",
+      "itemize/isolated.lsrk",
+      "itemize/boxes.lsrk",
+      "itemize/storage.lsrk",
+      "itemize/buffer.lsrk",
       "prepare/prepared.lsrk",
       "prepare/prepare.lsrk",
       "paint/pieces.lsrk",
@@ -124,13 +132,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1507,
-    "sha256": "d389c20cc0366b498558e768856882d4e314e470fb383388c139f81b9f3bacb5",
-    "approved": 2027,
-    "residual": 1125,
+    "symbols": 1577,
+    "sha256": "51e09904a282e0bab45e34c6a80962e9d1996e9285b0b7357c7372b183fddb9d",
+    "approved": 2202,
+    "residual": 1226,
     "wasm32": {
-      "approved": 2027,
-      "residual": 1125
+      "approved": 2202,
+      "residual": 1226
     }
   }
 }

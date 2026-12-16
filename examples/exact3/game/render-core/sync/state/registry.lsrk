@@ -1,0 +1,33 @@
+from "registered.lsrk" import RcRegistrationState, rc_registration_new, rc_registration_has, rc_registration_find
+
+// Registration is immutable after publication. Store the live headers in
+// the renderer's arena. External producer objects have no access to it.
+fn rc_registry_add(edit rows: Arena[RcRegistrationState], edit listens: bool, renderer: u64, slot,flags: u32, ordered: bool) -> bool:
+	facets no_gc, fuel
+	if slot!=rows.len or flags>=32: return false
+	if slot!=0 and rows.at(0).renderer!=renderer: return false
+	var row=rc_registration_new(renderer:,owner: slot)
+	row.flags=flags
+	if not rows.push(row): return false
+	if ordered or rc_registration_has(row:,field: 2): listens=true
+	return true
+
+owner RcRegistry:
+	rows: Arena[RcRegistrationState]=arena_new(0)
+	listens: bool=false
+
+	fn admit(renderer: u64, slot,flags: u32, ordered: bool) -> bool:
+		facets no_gc, fuel
+		return rc_registry_add(edit rows:,edit listens:,renderer:,slot:,flags:,ordered:)
+
+	// 0 invalid, 1 disabled, 2 enabled. Selector 5 is the aggregate
+	// pose listener latch, including producers with just an order rule.
+	fn policy(renderer: u64, slot,field: u32) -> u32:
+		if field==5:
+			if rows.len!=0 and rows.at(0).renderer!=renderer: return 0
+			if listens: return 2
+			return 1
+		if field>4: return 0
+		if not rc_registration_find(edit rows:,renderer:,owner: slot): return 0
+		if rc_registration_has(row: rows.at(slot),field:): return 2
+		return 1

@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-sources.lsrk	7	1	!=	==	refused	9	if path==0 or imports.len%2!=0: return 0
-sources.lsrk	8	1	path==entry	true	refused	15	if path==entry: return source
-sources.lsrk	8	1	path==entry	false	refused	9	if path==entry: return source
-sources.lsrk	9	1	<	<=	refused	2	for i in 0..<imports.len/2:
-sources.lsrk	10	1	==	!=	refused	13	if imports[2*i]==path: return imports[2*i+1]
-sources.lsrk	16	1	==	!=	refused	10	if entry==0 or source==0 or imports.len%2!=0: return -3
-sources.lsrk	18	1	and	or	refused	11	if target!=0 and web_design_source_at(entry:, source:, path: target, imports:)==0: return -4
-sources.lsrk	19	1	or	and	refused	11	if dst.len<2 or imports.len>dst.len-2: return -1
-sources.lsrk	27	1	==	!=	refused	11	if path==0 or text==0: return -3
-sources.lsrk	30	1	and	or	refused	17	if target==path and path!=entry: dst[3+at]=replacement
+sources.lsrk	7	1	!=	==	refused	2	if path==0 or imports.len%2!=0: return 0
+sources.lsrk	7	1	or	and	refused	3	if path==0 or imports.len%2!=0: return 0
+sources.lsrk	7	1	path==0 or imports.len%2!=0	true	refused	3	if path==0 or imports.len%2!=0: return 0
+sources.lsrk	8	1	path==entry	true	refused	4	if path==entry: return source
+sources.lsrk	8	1	path==entry	false	refused	4	if path==entry: return source
+sources.lsrk	9	1	<	<=	refused	1	for i in 0..<imports.len/2:
+sources.lsrk	10	1	==	!=	refused	4	if imports[2*i]==path: return imports[2*i+1]
+sources.lsrk	10	1	imports[2*i]==path	false	refused	4	if imports[2*i]==path: return imports[2*i+1]
+sources.lsrk	16	1	==	!=	refused	3	if entry==0 or source==0 or imports.len%2!=0: return -3
+sources.lsrk	16	1	==	!=	refused	3	if entry==0 or source==0 or imports.len%2!=0: return -3
+sources.lsrk	16	1	entry==0 or source==0 or imports.len%2!=0	true	refused	2	if entry==0 or source==0 or imports.len%2!=0: return -3
+sources.lsrk	16	1	entry==0 or source==0 or imports.len%2!=0	false	refused	3	if entry==0 or source==0 or imports.len%2!=0: return -3
+sources.lsrk	17	1	==	!=	refused	2	if (target==0)!=(replacement==0): return -3
+sources.lsrk	18	1	and	or	refused	4	if target!=0 and web_design_source_at(entry:, source:, path: target, imports:)==0: return -4
+sources.lsrk	18	1	target!=0 and web_design_source_at(entry:, source:, path: target, imports:)==0	false	refused	3	if target!=0 and web_design_source_at(entry:, source:, path: target, imports:)==0: return -4
+sources.lsrk	18	1	==	!=	refused	3	if target!=0 and web_design_source_at(entry:, source:, path: target, imports:)==0: return -4
+sources.lsrk	19	1	or	and	refused	3	if dst.len<2 or imports.len>dst.len-2: return -1
+sources.lsrk	19	1	<	<=	refused	5	if dst.len<2 or imports.len>dst.len-2: return -1
+sources.lsrk	19	1	>	>=	refused	2	if dst.len<2 or imports.len>dst.len-2: return -1
+sources.lsrk	19	1	dst.len<2 or imports.len>dst.len-2	true	refused	2	if dst.len<2 or imports.len>dst.len-2: return -1
+sources.lsrk	22	1	target==entry	false	refused	3	if target==entry: dst[1]=replacement
+sources.lsrk	22	1	target==entry	true	refused	4	if target==entry: dst[1]=replacement
+sources.lsrk	27	1	==	!=	refused	4	if path==0 or text==0: return -3
+sources.lsrk	27	1	==	!=	refused	3	if path==0 or text==0: return -3
+sources.lsrk	27	1	or	and	refused	3	if path==0 or text==0: return -3
+sources.lsrk	30	1	and	or	refused	3	if target==path and path!=entry: dst[3+at]=replacement
+sources.lsrk	30	1	!=	==	refused	3	if target==path and path!=entry: dst[3+at]=replacement
+sources.lsrk	30	1	==	!=	refused	3	if target==path and path!=entry: dst[3+at]=replacement
+sources.lsrk	30	1	target==path and path!=entry	false	refused	3	if target==path and path!=entry: dst[3+at]=replacement
+sources.lsrk	38	1	not	(removed)	refused	3	if not available or before.len!=observed.len: return false
+sources.lsrk	38	1	false	true	refused	3	if not available or before.len!=observed.len: return false
+sources.lsrk	43	1	and	or	refused	3	return not entry and inside and contract_file
+sources.lsrk	43	1	not	(removed)	refused	3	return not entry and inside and contract_file
+sources.lsrk	47	1	not selected	true	refused	3	if not selected: return 1
+sources.lsrk	47	1	not	(removed)	refused	2	if not selected: return 1
+sources.lsrk	47	1	not selected	false	refused	3	if not selected: return 1
+sources.lsrk	48	1	not	(removed)	refused	3	if not same: return 2
+sources.lsrk	48	1	not same	false	refused	3	if not same: return 2
+sources.lsrk	48	1	not same	true	refused	3	if not same: return 2
+sources.lsrk	49	1	not loaded	true	refused	5	if not loaded: return 3

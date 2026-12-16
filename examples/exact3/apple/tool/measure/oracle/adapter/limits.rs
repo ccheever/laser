@@ -12,24 +12,41 @@ impl Input<'_>{
         String::from_utf8(self.take(len).into()).unwrap()
     }
 }
+fn grow_tape(events:&mut Vec<u32>)->Result<()> {
+    let next=k::at_measure_next_capacity(events.len() as u32).unwrap() as usize;
+    if next==events.len(){return Err("ledger storage exhausted".into())}
+    events.resize(next,0);
+    Ok(())
+}
 fn settings(s:&str)->Result<Ratchets>{
     let mut d=[0;4];
-    let status=k::at_measure_config(s.as_bytes(),&mut vec![0;16*(s.len()+2)],&mut vec![0;s.len()],&mut d).unwrap();
+    let mut events=vec![];
+    let mut keys=vec![0;s.len()];
+    let status=loop {
+        let tag=k::at_measure_config(s.as_bytes(),&mut events,&mut keys,&mut d).unwrap();
+        if tag!=2 {break tag}
+        grow_tape(&mut events)?;
+    };
     if status!=0 {return Err("read apple/ratchets.toml: invalid limits".into())}
     Ok(Ratchets{device:DeviceDebt{hello:HelloDebt{owed:(d[2]!=0).then_some(d[3])}},
         applier_lines:d[0] as usize,swift_lines:d[1] as usize})
 }
 fn engine_interim(s:&str)->Result<bool>{
-    match k::at_measure_interim(s.as_bytes(),&mut vec![0;16*(s.len()+2)],&mut vec![0;s.len()]).unwrap(){
-        0=>Ok(false),1=>Ok(true),_=>Err("invalid pieces.toml".into())
+    let mut events=vec![];
+    let mut keys=vec![0;s.len()];
+    loop {
+        match k::at_measure_interim(s.as_bytes(),&mut events,&mut keys).unwrap(){
+            0=>return Ok(false),1=>return Ok(true),3=>grow_tape(&mut events)?,_=>return Err("invalid pieces.toml".into())
+        }
     }
 }
-// -- fn parse_device_limits(
-let mut events=vec![0;16*(text.len()+2)];
+fn measure_limits(text:&str)->Result<Vec<u8>>{
+let mut events=vec![];
 let mut keys=vec![0;text.len()];
 let mut buf=vec![0;text.len()];
 loop{
     let n=k::at_measure_limits(text.as_bytes(),&mut events,&mut keys,&mut buf).unwrap();
+    if n== -4294967297{grow_tape(&mut events)?; continue}
     if n< -(u32::MAX as i64){return Err("read apple/ledger.toml: invalid limits".into())}
     if n<0{
         buf.resize((-n) as usize,0);
@@ -39,6 +56,10 @@ loop{
     break
 }
 if buf[0]==1{return Err(String::from_utf8(buf[1..].into()).unwrap().into())}
+Ok(buf)
+}
+// -- fn parse_device_limits(
+let buf=measure_limits(text)?;
 let mut input=Input(&buf[1..]);
 let mut products=BTreeMap::new();
 while !input.0.is_empty(){

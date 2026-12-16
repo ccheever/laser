@@ -1,0 +1,147 @@
+fn at_publication_eq(s, word: Slice[u8]) -> bool:
+	if s.len!=word.len: return false
+	return s.eq_at(0,word)
+
+@export_abi
+pub fn at_resident_check(session: Slice[u8]) -> bool:
+	if session.len==0 or session.len>40: return false
+	for i in 0..<session.len:
+		if session[i]!=45 and not at_publication_alnum(session[i]): return false
+	return true
+
+@export_abi
+pub fn at_resident_id(id: Slice[u8]) -> bool:
+	var label=false
+	for i in 0..<id.len:
+		let c=id[i]
+		if c==46:
+			if not label: return false
+			label=false
+		else:
+			if c!=45 and not at_publication_alnum(c): return false
+			label=true
+	return label
+
+// Both paths here are resolved Unix paths. A byte prefix must end at
+// a component boundary. Root already includes its separator.
+@export_abi
+pub fn at_resident_destination(src, dst: Slice[u8], skip_exact: bool) -> bool:
+	if src.len==0 or dst.len==0 or src[0]!=47 or dst[0]!=47: return false
+	if not at_publication_prefix(s: dst, prefix: src): return true
+	if dst.len==src.len: return false
+	var offset=src.len
+	if offset>1:
+		if dst[offset]!=47: return true
+		offset+=1
+	let child=dst.tail(offset)
+	if not skip_exact or not at_publication_prefix(s: child, prefix: b".exact"): return false
+	return child.len==6 or child[6]==47
+
+// The job owns the depth and slot lifetime. The host stores one OS
+// directory stream and its current entry per active level. No descent
+// retains a loan to a filename or to a canonicalization buffer.
+// Words: action, serial, mode, source, destination, depth, cursor,
+// component start and end, byte count, pending parent, terminal status.
+fn at_publication_request(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	if op==0 or op>=90: job[11]=as_u64(op)+1
+	return op
+
+fn at_publication_begin(edit job: Slice[u64], mode, src, dst, first: u32) -> u32:
+	if job.len!=12 or src==0xffffffff or job[0]!=0 or job[11]!=0: return 99
+	for i in 1..<11: job[i]=0
+	job[2]=as_u64(mode)
+	job[3]=as_u64(src)
+	job[4]=as_u64(dst)
+	return at_publication_request(edit job:, op: first)
+
+@export_abi
+pub fn at_resident_copy_dir(edit job: Slice[u64], src, dst: u32, skip_exact: bool) -> u32:
+	if dst==0xffffffff: return 99
+	var mode: u32=1
+	if skip_exact: mode=2
+	return at_publication_begin(edit job:, mode:, src:, dst:, first: 1)
+
+@export_abi
+pub fn at_publication_walk(edit job: Slice[u64], src: u32, reject_swift: bool) -> u32:
+	var mode: u32=3
+	if reject_swift: mode=4
+	return at_publication_begin(edit job:, mode:, src:, dst: 0xffffffff, first: 8)
+
+// The host supplies the same absolute destination at every component.
+// Re-resolve the existing prefix before applying ".." even after a link.
+fn at_publication_component(edit job: Slice[u64], absolute, canonical, resolved: Slice[u8]) -> u32:
+	facets fuel
+	if absolute.len==0 or absolute[0]!=47 or job[6]>as_u64(absolute.len): return 99
+	var pos=as_u32(job[6])
+	while pos<absolute.len:
+		if absolute[pos]==47:
+			pos+=1
+			continue
+		let start=pos
+		while pos<absolute.len and absolute[pos]!=47: pos+=1
+		let part=absolute.take(pos).tail(start)
+		if at_publication_eq(s: part, word: b"."): continue
+		job[6]=as_u64(pos)
+		job[7]=as_u64(start)
+		job[8]=as_u64(pos)
+		if at_publication_eq(s: part, word: b".."):
+			job[10]=1
+			return at_publication_request(edit job:, op: 4)
+		return at_publication_request(edit job:, op: 3)
+	if not at_resident_destination(src: canonical, dst: resolved, skip_exact: job[2]==2):
+		return at_publication_request(edit job:, op: 91)
+	return at_publication_request(edit job:, op: 7)
+
+fn at_publication_name(mode: u64, name: Slice[u8]) -> u32:
+	facets fuel
+	if mode==4:
+		if base_validate(name)!=as_u64(name.len): return 92
+		if name.len>0 and name[0]==46: return 9
+		if at_publication_eq(s: name, word: b"target") or at_publication_eq(s: name, word: b"node_modules"): return 9
+		return 11
+	if mode==3: return 12
+	return 10
+
+// 90 forwards the first OS error, 91 containment, 92 invalid text,
+// 93 Swift input, 94 cancelled. A stale reply (99) leaves credit intact.
+@export_abi
+pub fn at_publication_next(edit job: Slice[u64], serial: u64, op, status: u32, value: u64, name, absolute, canonical, resolved: Slice[u8]) -> u32:
+	facets fuel
+	if job.len!=12 or job[11]!=0 or job[1]!=serial or job[0]!=as_u64(op) or op==0 or op>15: return 99
+	if status==1: return at_publication_request(edit job:, op: 90)
+	if status==2: return at_publication_request(edit job:, op: 94)
+	if status!=0: return 99
+	let mode=job[2]
+	if op==1: return at_publication_request(edit job:, op: 2)
+	if op==3: return at_publication_request(edit job:, op: 4)
+	if op==4 and value!=0: return at_publication_request(edit job:, op: 5)
+	if op==4 or op==5:
+		if job[10]!=0:
+			job[10]=0
+			return at_publication_request(edit job:, op: 6)
+	if op==2 or op==4 or op==5 or op==6:
+		return at_publication_component(edit job:, absolute:, canonical:, resolved:)
+	if op==7: return at_publication_request(edit job:, op: 8)
+	if op==9:
+		if value==0: return at_publication_request(edit job:, op: 15)
+		let action=at_publication_name(mode:, name:)
+		return at_publication_request(edit job:, op: action)
+	if op==10:
+		// file_type is queried before the .exact test, including for links.
+		if mode==2 and at_publication_eq(s: name, word: b".exact"): return at_publication_request(edit job:, op: 9)
+		if value==1: return at_publication_request(edit job:, op: 13)
+	if op==11 and value==0: return at_publication_request(edit job:, op: 12)
+	if (op==10 and value==2) or (op==12 and value!=0):
+		job[5]+=1
+		if mode<=2: return at_publication_request(edit job:, op: 7)
+		return at_publication_request(edit job:, op: 8)
+	if op==12:
+		if mode==3: return at_publication_request(edit job:, op: 14)
+		if name.len>6 and name.eq_at(name.len-6,b".swift"): return at_publication_request(edit job:, op: 93)
+	if op==14: job[9]=job[9]+%value
+	if op==15:
+		if job[5]==0: return at_publication_request(edit job:, op: 0)
+		job[5]-=1
+	return at_publication_request(edit job:, op: 9)

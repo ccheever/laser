@@ -32,6 +32,27 @@ are web's queries over them.
 | `web_view_baked_arm(regions, arms, baked, arm) -> bool` | `Plan::baked_arm` given each region's baked ordinal. |
 | `web_view_first_region(regions, arms, baked, component, parent, arm) -> u32` | The first region of `Plan::children(parent, arm)`. |
 
+## shared/plan_view_more.lsrk (plan view, version 2)
+
+Further plan columns in tables beside plan_view.lsrk's, whose layouts do
+not change (word layout at the top of the file). Host side:
+shared/adapter/plan_view.rs `more(plan) -> More`. `route_arm` is web's
+`Plan::route_arm` per region: build it with `baked(regions, ...)` as for
+baked arms. It imports `web_view_baked_arm` from plan_view.lsrk, so
+stage or vendor both files.
+
+| Function | Answers |
+| --- | --- |
+| `web_view_surfaces_valid(nodes, surface, surfaces, surface_args) -> bool` | One surface word per node, each a surface row or NONE; modes and argument ranges in range. |
+| `web_view_routes_valid(routes, regions, route_arm) -> bool` | Route parents, flags and policy tags; one route arm per region, an ordinal of that region's arms or NONE. |
+| `web_view_derives_valid(derives, arms, count) -> bool` | Per derive an owner arm or NONE and the unsettled flag. |
+| `web_view_timers_valid(timers, actions, code) -> bool` | Timer actions; gate and key spans inside the code pool. |
+| `web_view_uses_valid(uses, use_frames, use_actions, nodes, arms, defs, actions, args) -> bool` | Component uses, their frames and the frames' curried actions. |
+| `web_view_mutations_valid(mutations, slots, actions, refreshes) -> bool` | Slot, optional then action, refresh range and mode. |
+| `web_view_next_region(regions, arms, baked, component, parent, arm, after) -> u32` | The region children of `Plan::children(parent, arm)` one at a time: start with `after` = NONE. |
+| `web_view_next_use(uses, regions, arms, baked, parent, arm, after) -> u32` | `Plan::uses_at(parent, arm)` one at a time. |
+| `web_view_route_named(routes, strs, text, name) -> u32` | The first route whose name is exactly `name`. |
+
 ## shared/file_map.lsrk
 
 Web's publication file map (`BTreeMap<String, Vec<u8>>`) held in K. The

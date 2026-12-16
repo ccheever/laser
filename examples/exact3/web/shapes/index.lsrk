@@ -1,0 +1,120 @@
+// State crosses a host callback as one opaque byte string. A row has a
+// presence tag, action, original insertion ID, byte length and key.
+// Ten decimal digits per word allow all u32 values, including MAX.
+record WebShapesEntry:
+	present: u32
+	action: u32
+	id: u32
+	first: u32
+	end: u32
+
+fn web_shapes_index_word(s: Slice[u8], at: u32) -> u64:
+	facets fuel
+	var n: u64=0
+	for i in 0..<10:
+		let c=s[at+i]
+		if c<48 or c>57: return 4294967296
+		n=n*10+as_u64(c)-48
+	return n
+
+fn web_shapes_store_word(n: u32, edit p: i64, edit d: Slice[u8]) -> unit:
+	facets fuel
+	var a: FixedArray[u8,10]=fixed_new()
+	var rest=n
+	for i in 0..<10:
+		a[9-i]=as_u8(rest%10+48)
+		rest=rest/10
+	web_shapes_put(edit p:, edit d:, s: a.as_slice())
+
+fn web_shapes_index_rows(s: Slice[u8], edit rows: Arena[WebShapesEntry]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<s.len:
+		if s.len-at<31: return false
+		if s[at]<48 or s[at]>49: return false
+		let present=as_u32(s[at])-48
+		let action=web_shapes_index_word(s:, at: at+1)
+		let id=web_shapes_index_word(s:, at: at+11)
+		let size=web_shapes_index_word(s:, at: at+21)
+		if action>4294967295 or id>4294967295: return false
+		let first=at+31
+		if size>as_u64(s.len-first): return false
+		at=first+as_u32(size)
+		if not rows.push(WebShapesEntry(present:, action: as_u32(action), id: as_u32(id), first:, end: at)): return false
+	return true
+
+fn web_shapes_index_find(edit rows: Arena[WebShapesEntry], s, key: Slice[u8], present, action: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	for step in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let r=rows.at(mid)
+		var before=r.present<present
+		if r.present==present:
+			before=r.action<action
+			if r.action==action:
+				before=web_shapes_before(x: s.take(r.end).tail(r.first), y: key)
+		if before:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+// 0 interns a function. 1 publishes bodies in key order. 2 reserves a
+// document handle. 3 looks it up without creating a document.
+fn web_shapes_index(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<3 or e.len!=3 or a[0]>3 or a[1]>1: return -3
+	if a[0]!=1 and a.len!=3: return -3
+	let s=t.take(e[1])
+	let key=t.tail(e[1])
+	var rows: Arena[WebShapesEntry]=arena_new(s.len)
+	if not web_shapes_index_rows(s:, edit rows:): return -3
+	var p: i64=0
+	if a[0]==1:
+		if key.len==0: return 0
+		var header: FixedArray[u32,4]=fixed_new()
+		var ends: FixedArray[u32,2]=fixed_new()
+		ends[1]=key.len
+		for i in 0..<3:
+			header[i]=a[i]
+		for i in 3..<a.len:
+			if a[i]!=0: header[3]=1
+		p=web_shapes_runtime(a: header.as_slice(), e: ends.as_slice(), t: key, edit d:)
+		for i in 0..<rows.len:
+			let r=rows.at(i)
+			web_shapes_put(edit p:, edit d:, s: b"function shape")
+			web_shapes_num(edit p:, edit d:, n: r.id)
+			web_shapes_put(edit p:, edit d:, s: s.take(r.end).tail(r.first))
+		return p
+	let pos=web_shapes_index_find(edit rows:, s:, key:, present: a[1], action: a[2])
+	var id=rows.len
+	var cut=s.len
+	var hit=false
+	if pos<rows.len:
+		let r=rows.at(pos)
+		cut=r.first-31
+		if r.present==a[1] and r.action==a[2] and r.end-r.first==key.len and s.eq_at(r.first,key):
+			id=r.id
+			hit=true
+	if hit:
+		web_shapes_put(edit p:, edit d:, s: b"H")
+	else if a[0]==3:
+		web_shapes_put(edit p:, edit d:, s: b"M")
+		return p
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"I")
+	if a[0]==0: web_shapes_put(edit p:, edit d:, s: b"shape")
+	web_shapes_num(edit p:, edit d:, n: id)
+	if hit: return p
+	web_shapes_put(edit p:, edit d:, s: b"\n")
+	web_shapes_put(edit p:, edit d:, s: s.take(cut))
+	web_shapes_num(edit p:, edit d:, n: a[1])
+	web_shapes_store_word(n: a[2], edit p:, edit d:)
+	web_shapes_store_word(n: id, edit p:, edit d:)
+	web_shapes_store_word(n: key.len, edit p:, edit d:)
+	web_shapes_put(edit p:, edit d:, s: key)
+	web_shapes_put(edit p:, edit d:, s: s.tail(cut))
+	return p

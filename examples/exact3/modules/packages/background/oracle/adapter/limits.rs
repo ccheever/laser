@@ -1,6 +1,5 @@
 pub(crate) fn next_capacity(size: usize) -> usize {
-    // Reserve the two highest reply lengths for refusal codes.
-    let limit = usize::try_from(u32::MAX - 2).unwrap();
+    let limit = usize::try_from(u32::MAX).unwrap();
     assert!(size < limit, "background result exceeds ABI length");
     size.saturating_mul(2).min(limit)
 }
@@ -13,11 +12,17 @@ pub(crate) fn words(value: u64) -> (usize, usize) {
     )
 }
 
-pub(crate) fn append_size(current: usize, add: usize) -> u32 {
-    let end = current
-        .checked_add(add)
-        .expect("background length overflow");
-    u32::try_from(end).expect("background input exceeds ABI length")
+// An oversized aggregate changes the transport, never the public result.
+pub(crate) fn packed_size(widths: impl Iterator<Item = usize>) -> Option<u32> {
+    widths
+        .map(|n| u32::try_from(n).ok()?.checked_add(4))
+        .try_fold(0u32, |total, n| total.checked_add(n?))
+}
+
+// Return at most one window without narrowing the absolute offset.
+pub(crate) fn window(bytes: &[u8], offset: usize, width: usize) -> &[u8] {
+    let rest = bytes.get(offset..).unwrap_or_default();
+    &rest[..rest.len().min(width)]
 }
 
 // Seed the three loans from this call. A continuation can expand further,
@@ -27,5 +32,5 @@ pub(crate) fn initial_capacity(state: usize, command: usize, completion: usize) 
         .saturating_add(command)
         .saturating_add(completion)
         .saturating_add(256)
-        .min(usize::try_from(u32::MAX - 2).unwrap())
+        .min(usize::try_from(u32::MAX).unwrap())
 }

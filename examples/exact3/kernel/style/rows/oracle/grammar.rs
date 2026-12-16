@@ -192,6 +192,7 @@ fn main() {
     }
     let mut results = hits.to_vec();
     results.push(projections(count));
+    results.extend(scalar_grammar(&mut state,count));
     println!("{count} {invalid} {} {results:?}", masks());
 }
 
@@ -266,4 +267,55 @@ fn projections(count: usize) -> u64 {
         ok += flag(expected.is_ok());
     }
     ok
+}
+
+fn scalar_grammar(state:&mut u64,count:usize)->[u64;5]{
+    let mut accepted=[0;5];
+    let colors=["red","transparent","rgb(0,0,0)","rgb(1 2 3)","#ab3","#12345678","(","invalid",")","\0","é","",",","\t", "hsl(0 100% 50%)"];
+    let sizes=["","-1px","0","2px","px","0.1px","1in","20%","12pt","12Q","-0mm","1vw","max-content"," min-content "," FIT-CONTENT ","1PX","1e-40cm","none","2rem","1.px","\u{a0}0px","\0","\n"];
+    for i in 0..count {
+        let (x,y)=(next(state),next(state));
+        let a=colors[x as usize%colors.len()];
+        let b=colors[y as usize%colors.len()];
+        let s=match i%7{
+            0=>format!("light-dark({a}, {b})"),
+            1=>format!(" light-dark(#{:06x},{b}) ",x&0xffffff),
+            2=>format!("{a}({a},{b}),{a}"),
+            3=>format!("light-dark({a},rgb({},{},{}))",x&255,y&255,(x>>8)&255),
+            4=>format!("{a}{b}"),
+            5=>format!("light-dark({a}{b})"),
+            _=>a.to_owned(),
+        };
+        let (comma,pair)=style::ks_rows_pair_info(&s);
+        let pos=k::ks_rows_comma(s.as_bytes()).unwrap();
+        assert_eq!(pos,comma.map_or(u32::MAX,|p|p as u32),"{i} {s:?}");
+        let got=k::ks_rows_pair(s.as_bytes()).unwrap();
+        let wanted=match pair{
+            Some(ColorValue::LightDark(l,r))=>(1,l.0 as u64|(r.0 as u64)<<32),
+            None=>(7,0),_=>unreachable!()
+        };
+        assert_eq!((got.tag,got.bits),wanted,"{i} {s:?}");
+        let plain=Color::parse(&s).map_or(0,|c|1<<32|c.0 as u64);
+        assert_eq!(k::ks_rows_color(1,0.,s.as_bytes()).unwrap(),plain,"{i} {s:?}");
+        accepted[0]+=flag(comma.is_some());
+        accepted[1]+=flag(pair.is_some());
+        accepted[2]+=flag(plain!=0);
+        let size=sizes[(y>>12) as usize%sizes.len()];
+        let word=match i%5{
+            0=>format!("{}.{:05}px",x%10000,y%100000),
+            1=>format!("\t{}{}\n",x%1000,size),
+            2=>format!("-{}e-{}px",x%1000,y%41),
+            _=>size.to_string()
+        };
+        let v=k::KsStyleValue{tag:1,..Default::default()};
+        let raw=StyleValue::Text(word.as_str().into());
+        let shape=float(StyleId::ShapeMargin,raw.clone());
+        assert_eq!(shape,k::ks_rows_float(94,&v,word.as_bytes()).unwrap(),"{i} {word:?}");
+        accepted[3]+=flag(shape<(1<<32));
+        let expected=length(StyleId::Left,raw,false);
+        let value=k::ks_rows_length(StyleId::Left.bit(),&v,word.as_bytes(),false,2).unwrap();
+        assert_eq!((value.tag as u64,value.aBits as u64,value.kind as u64),expected,"{i} {word:?}");
+        accepted[4]+=flag(value.tag<10);
+    }
+    accepted
 }

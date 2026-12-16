@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-order.lsrk	18	1	src[x+5]>src[y+5]	false	refused	3	if src[x+5]>src[y+5]: return 1
-order.lsrk	28	1	s[2]>runs.len	false	refused	3	if s[2]>runs.len: return 1
-order.lsrk	28	1	s[2]>runs.len	true	refused	3	if s[2]>runs.len: return 1
-order.lsrk	28	1	>	>=	refused	5	if s[2]>runs.len: return 1
-order.lsrk	29	1	s[2]>0	false	refused	4	if s[2]>0: runs[s[2]-1]=s[13]
-order.lsrk	30	1	s[1]<s[15]	false	refused	4	while s[1]<s[15]:
-order.lsrk	33	1	cmp==2	false	refused	4	if cmp==2: return 4
-order.lsrk	33	1	cmp==2	true	refused	3	if cmp==2: return 4
-order.lsrk	35	1	cmp>=0	false	refused	3	if cmp>=0:
-order.lsrk	40	1	s[2]==0	true	refused	3	if s[2]==0: return 0
-order.lsrk	48	1	pair==0	true	SURVIVED	3	if pair==0:
-order.lsrk	51	1	s[2]<=2	true	refused	3	if s[2]<=2: return 0
-order.lsrk	53	1	s[11]>SW_NONE-s[15]	false	refused	5	if s[11]>SW_NONE-s[15]: s[14]+=65536
-order.lsrk	76	1	s[4]<mid or s[5]<s[6]	false	refused	4	while s[4]<mid or s[5]<s[6]:
-order.lsrk	76	1	<	<=	refused	3	while s[4]<mid or s[5]<s[6]:
-order.lsrk	78	1	>=	>	refused	3	if s[4]>=mid:
-order.lsrk	85	1	cmp==2	true	refused	3	if cmp==2: return 4
-order.lsrk	85	1	==	!=	refused	4	if cmp==2: return 4
-order.lsrk	87	1	cmp>0	false	refused	3	if cmp>0:
-order.lsrk	87	1	cmp>0	true	refused	3	if cmp>0:
-order.lsrk	105	1	s.len!=16	true	refused	3	if s.len!=16: return 0
-order.lsrk	106	1	moves	true	refused	4	if moves: return (as_u64(s[14]>>16)<<32)|as_u64(s[11])
-order.lsrk	115	1	!=	==	refused	3	if s.len!=16 or src.len%6!=0: return SW_NONE
-order.lsrk	120	1	==	!=	refused	4	if s[0]==1: return sw_rows_discover(edit s:, src:, edit runs:, a:, b:)
-order.lsrk	121	1	dst.len<src.len	true	refused	3	if dst.len<src.len: return SW_NONE
-order.lsrk	123	1	==	!=	refused	4	while op==5:
-order.lsrk	123	1	op==5	false	refused	3	while op==5:
-order.lsrk	134	1	false	true	refused	6	if src.len%6!=0: return false
-order.lsrk	137	1	!=	==	refused	4	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
-order.lsrk	137	1	!=	==	refused	3	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
-order.lsrk	137	1	or	and	refused	5	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
-order.lsrk	146	1	row[3]!=SW_NONE	true	refused	4	if row[3]!=SW_NONE:
-order.lsrk	146	1	row[3]!=SW_NONE	false	refused	4	if row[3]!=SW_NONE:
-order.lsrk	159	1	false	true	refused	3	if stats.len<3: return false
-order.lsrk	159	1	stats.len<3	true	refused	4	if stats.len<3: return false
-order.lsrk	162	1	false	true	refused	5	if not sw_b_order(edit owner:, src:, edit handles:, edit leaves:): return false
-order.lsrk	171	1	!=	==	refused	3	if src.len%6!=0: return SW_NONE
-order.lsrk	175	1	!=	==	refused	4	if src[6*i+3]!=SW_NONE:
-order.lsrk	179	1	n<=key	true	refused	3	if n<=key: n=key+1
-order.lsrk	179	1	n<=key	false	refused	3	if n<=key: n=key+1
+order.lsrk	8	1	s[12]!=0	false	refused	2	if s[12]!=0:
+order.lsrk	15	1	src[x+4]<src[y+4]	true	refused	2	if src[x+4]<src[y+4]: return -1
+order.lsrk	15	1	src[x+4]<src[y+4]	false	refused	3	if src[x+4]<src[y+4]: return -1
+order.lsrk	17	1	src[x+5]<src[y+5]	true	refused	2	if src[x+5]<src[y+5]: return -1
+order.lsrk	18	1	>	>=	refused	3	if src[x+5]>src[y+5]: return 1
+order.lsrk	29	1	s[2]>0	false	refused	2	if s[2]>0: runs[s[2]-1]=s[13]
+order.lsrk	33	1	==	!=	refused	2	if cmp==2: return 4
+order.lsrk	36	1	s[2]==0	true	refused	3	if s[2]==0: s[2]=1
+order.lsrk	36	1	s[2]==0	false	refused	3	if s[2]==0: s[2]=1
+order.lsrk	51	1	s[2]<=2	false	refused	2	if s[2]<=2: return 0
+order.lsrk	53	1	s[11]>SW_NONE-s[15]	false	refused	3	if s[11]>SW_NONE-s[15]: s[14]+=65536
+order.lsrk	63	1	pair+2<s[2]	true	refused	2	if pair+2<s[2]: s[6]=runs[pair+2]
+order.lsrk	63	1	<	<=	refused	2	if pair+2<s[2]: s[6]=runs[pair+2]
+order.lsrk	76	1	s[4]<mid or s[5]<s[6]	false	refused	2	while s[4]<mid or s[5]<s[6]:
+order.lsrk	78	1	s[4]>=mid	true	refused	2	if s[4]>=mid:
+order.lsrk	78	1	>=	>	refused	2	if s[4]>=mid:
+order.lsrk	87	1	cmp>0	false	refused	2	if cmp>0:
+order.lsrk	87	1	>	>=	refused	2	if cmp>0:
+order.lsrk	87	1	cmp>0	true	refused	2	if cmp>0:
+order.lsrk	92	1	and	or	refused	2	if cmp==0 and not stale: continue
+order.lsrk	92	1	not	(removed)	refused	3	if cmp==0 and not stale: continue
+order.lsrk	120	1	==	!=	refused	2	if s[0]==1: return sw_rows_discover(edit s:, src:, edit runs:, a:, b:)
+order.lsrk	123	1	==	!=	refused	2	while op==5:
+order.lsrk	124	1	s[0]==2	false	refused	2	if s[0]==2:
+order.lsrk	134	1	src.len%6!=0	true	refused	2	if src.len%6!=0: return false
+order.lsrk	134	1	src.len%6!=0	false	refused	2	if src.len%6!=0: return false
+order.lsrk	140	1	handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count	true	refused	3	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
+order.lsrk	140	1	handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count	false	refused	2	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
+order.lsrk	140	1	!=	==	refused	2	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
+order.lsrk	140	1	!=	==	refused	2	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
+order.lsrk	149	1	row[3]!=SW_NONE	false	refused	2	if row[3]!=SW_NONE:
+order.lsrk	151	1	row[2]>=longest	true	refused	2	if row[2]>=longest: longest=row[2]+1
+order.lsrk	164	1	stats.len<3	true	refused	2	if stats.len<3: return false
+order.lsrk	164	1	<	<=	refused	2	if stats.len<3: return false
+order.lsrk	164	1	stats.len<3	false	refused	2	if stats.len<3: return false
+order.lsrk	165	1	>	>=	refused	2	if stats[1]>65536 or stats[2]>as_u64(leaves.len/2): return false
+order.lsrk	179	1	!=	==	refused	2	if src.len%6!=0: return SW_NONE
+order.lsrk	182	1	n>0 and counts[n-1]==0	false	refused	2	while n>0 and counts[n-1]==0:
+order.lsrk	186	1	src[6*i+3]!=SW_NONE	false	refused	2	if src[6*i+3]!=SW_NONE:
+order.lsrk	188	1	key>=counts.len	false	refused	2	if key>=counts.len: return SW_NONE

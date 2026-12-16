@@ -13,3 +13,4 @@ pixels.lsrk	21	width==0	false	Zero output width implies zero area and an empty l
 past.lsrk	12	and	or	The exported function checks n at most ten and a minimum 53 input words. The only caller uses ten rows.
 past.lsrk	12	and	or	All three preconditions hold at the only call. Changing the second conjunction cannot change an accepted call.
 past.lsrk	12	10	11	The count is at most ten before this private helper runs. A bound of eleven admits no extra input.
+pictures.lsrk	86	and	or	Both leases start held and share the serial. An unsubmitted pair has serial zero. Both release predicates always agree and only the resource IDs escape.

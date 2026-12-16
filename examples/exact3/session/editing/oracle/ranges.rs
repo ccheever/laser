@@ -235,9 +235,10 @@ pub fn generated() {
     let spellings = crate::component::generated_spellings();
     let style_reads = crate::component::generated_styles();
     let publication = crate::publication::generated();
+    let ranks = crate::component::rank_generated();
     let (headers, rejected) = crate::generate::compare();
     println!(
         "{}",
-        serde_json::json!({"values":values,"spellings":spellings,"publication":publication,"style_reads":style_reads,"iterations":count,"invalid_utf8":bad,"headers":headers,"instructions":headers,"compiler_diagnostics":headers,"input_diagnostics":headers,"names":headers,"invalid_instructions":rejected})
+        serde_json::json!({"values":values,"spellings":spellings,"publication":publication,"ranks":ranks,"style_reads":style_reads,"iterations":count,"invalid_utf8":bad,"headers":headers,"instructions":headers,"compiler_diagnostics":headers,"input_diagnostics":headers,"names":headers,"invalid_instructions":rejected})
     );
 }

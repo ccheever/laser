@@ -104,9 +104,9 @@ u32 words per payload byte, and K slices are indexed by u32, so the
 adapter refuses a payload above about 1 GiB with "K slice length
 exceeds u32" where Rust would parse it.
 
-The 981 implementation lines exclude 4,586 vendored K lines, 663
-adapter lines, 1,205 harness and driver lines, 648 K helper and test lines,
-522 vector lines, 122 directed edits and the four-line shell wrapper.
+The 981 implementation lines exclude 4,605 vendored K lines, 663
+adapter lines, 1,499 harness and driver lines, 648 K helper and test lines,
+546 vector lines, 122 directed edits and the four-line shell wrapper.
 
 NaN results are compared by class. Other floating results use exact
 bits, including signed zeros. Serialized text is compared byte for byte.

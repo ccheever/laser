@@ -5,6 +5,12 @@ fn st_case(s,r,h,code,dt: u32) -> bool:
 	if code!=0: return true
 	return st_limits_dt(h)==dt
 
+fn st_look_case(b: Slice[u8]) -> bool:
+	let v=GMV3(x: f32_from_bits(b.read_u32_le(0)),y: f32_from_bits(b.read_u32_le(4)),z: f32_from_bits(b.read_u32_le(8)))
+	let prev=GMV3(x: f32_from_bits(b.read_u32_le(12)),y: f32_from_bits(b.read_u32_le(16)),z: f32_from_bits(b.read_u32_le(20)))
+	let q=st_look(v:,prev:)
+	return f32_to_bits(q.x)==b.read_u32_le(24) and f32_to_bits(q.y)==b.read_u32_le(28) and f32_to_bits(q.z)==b.read_u32_le(32) and f32_to_bits(q.w)==b.read_u32_le(36)
+
 fn st_move(op,p: u32,bytes: Slice[u8]) -> bool:
 	return st_roll_case(op:,p:,bytes:,roll: 0xffffffffffffffff)
 

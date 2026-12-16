@@ -28,7 +28,10 @@ def run(*args, cwd=None):
     return p.stdout
 
 
-from fixed import library, tests, replay
+from fixed import tests, replay
+import extended, fixed
+from extended import library, verify
+fixed.library=library
 
 def build():
     Path('tools.lsrk').write_text(library())
@@ -57,9 +60,9 @@ def generated():
     run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
         '--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
         *[f'-Ldependency={d}' for d in paths],'-Lnative=.','-lstatic=tools','generated.rs','-o','generated')
-    result=json.loads(run('./generated'))
+    result=json.loads(run('./generated',*(['4096'] if mode=='sample' else [])))
     print(result,flush=True)
-    assert result['per_entry']>=1_000_000 and result['tags']==256
+    if mode!='sample': assert result['per_entry']>=1_000_000 and result['tags']==256
     return result
 
 
@@ -126,12 +129,13 @@ def integrated():
         summary[package]=dict(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals),suites=len(totals))
     print(run(sys.executable,'-B',oracle/'adapter/integration.py'),flush=True)
     control=json.loads(Path('controls.json').read_text())
-    summary.update(controls=control['omissions'],omissions=len(control['omissions']),
+    assert control['live']>=256
+    summary.update(live=control['live'],controls=control['omissions'],omissions=len(control['omissions']),stock_substitutions=len(control['omissions']),
                    assigned=len(control['hits']),focused=len(control['inputs']))
     return summary
 
 
-if mode=='generated':
+if mode in ('generated','sample'):
     generated()
     sys.exit()
 if mode=='seeds':
@@ -154,6 +158,12 @@ if mode=='integrated':
     sys.exit()
 if mode=='harvest': harvest()
 assert mode in ('check','build')
+def compiler_pair():
+    def digest(name):
+        return hashlib.sha256(Path(os.environ[name]).read_bytes()).hexdigest()
+    return dict(binary_sha256=digest('LASER'),lean_checker_sha256=digest('LASER_LEAN_CHECK'))
+
+pair=compiler_pair()
 snapshot=vendor()
 lean=build()
 if mode=='build':
@@ -162,19 +172,23 @@ pin=re.search(r'Exact3 .([0-9a-f]{40})', (core.parents[1]/'PORTING.md').read_tex
 assert os.environ.get('EXACT3_PIN',pin)==pin
 receipt = dict(host=platform.platform(),compiler_pin=re.search('git=([0-9a-f]{40})',run(laser,'--version'))[1],
                exact3_pin=pin,rustc=run('rustc','--version').strip())
+receipt.update(pair)
 receipt['rungs'] = {'1':dict(lean=lean,commands=commands.copy(),base=snapshot)}
 commands.clear()
 harvest()
 import fixed
 fixed.commands=commands
 n=replay()
+assert json.loads(Path('tests.json').read_text())['entry_errors']==0
+extra=extended.test()
 result=generated()
 targeted=seeds()
 print(targeted,'seeded faults refused',flush=True)
-receipt['rungs']['2'] = dict(mutations=targeted,commands=commands.copy(),three_arm=n,wasm=n,
+receipt['rungs']['2'] = dict(owners=extra,mutations=targeted,commands=commands.copy(),three_arm=n,wasm=n,
                              vectors=len((oracle/'stock.tsv').read_text().splitlines()),generated=result)
 commands.clear()
 receipt['rungs']['3']=dict(integrated(),commands=commands.copy())
-from fingerprint import verify
+
 receipt['rungs']['2']['sweeps']=verify()
+assert pair==compiler_pair()
 (home/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')

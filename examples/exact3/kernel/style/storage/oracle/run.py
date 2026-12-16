@@ -9,6 +9,10 @@ root = here.parents[1]
 sys.path.insert(0,str(root/'oracle'))
 
 
+providers = "build_host build_input build_defaults position_try shared/linked/build_files".split()
+providers+="lib vendor/base/snapshot/007/text vendor/num/writer vendor/num/text vendor/num/utf8 colors/reclaim wire/row_json shared/linked/role_sheet shared/linked/dispatch".split()
+
+
 def code():
     viewport=(root/'style_viewport.lsrk').read_text()
     start=viewport.index('@export_abi\nfn ks_viewport_unit_basis')
@@ -23,6 +27,9 @@ def code():
     row+=focus(linked+marker,marker,'ks_style_props_set_resolved')+'\n'
     modules='\n'.join((here.parent/name).read_text() for name in
                       (here.parent/'SOURCES.txt').read_text().splitlines())
+    source='\n'.join((root/(file+'.lsrk')).read_text() for file in providers)
+    source=re.sub('^from .* import .*$', '', source, flags=re.M)
+    row+=focus(source+marker,marker,modules)+'\n'
     return row+base+re.sub('^from .* import .*$', '', modules, flags=re.M)
 
 
@@ -50,6 +57,8 @@ def focused():
     text+='\n'+(here/'retained.lsrk').read_text()
     text+=f'\nconst KS_ST_RESOLVED: Slice[u8]={literal(b"".join(resolved))}\n'
     text+=(here/'resolved.lsrk').read_text()
+    text+='\n'+(here/'file.lsrk').read_text()
+    text+='\n'+(here/'diagnostic.lsrk').read_text()
     return text
 
 

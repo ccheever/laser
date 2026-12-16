@@ -26,12 +26,41 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
-At 9103dc16d5 the aggregate provider check reports
-`shared/lerp.lsrk differs from its provider`. Game Math added
-GM_RIGHT_TIE and signed-zero tie handling in gm_min and gm_max.
-Please refresh the Core copy. The independent build driver also
-reported `Stale sweep for resourcewire: ['shared/data_codec.lsrk']`.
-Please update that shared sweep with the current codec input.
+For src/publish.rs the declared graph and GcPublicationDirectory now
+drive registration, lookup, type matching and decoder selection.
+A projected value pins the declaration ordinal with its typed payload.
+The native game supplies a Shape callback and its wire, member names
+and type names. There is no complete build-time list of declarations.
+Please supply the per-game table of names, interned description nodes
+and concrete decoder operations, including distinct custom operations
+for the same named shape. The bridge currently uses the shape offset
+as a local node and one custom operation slot bound by the requested
+Rust type. A read builds a detached directory to admit a previously
+unseen request without editing a saved projection. This copies the
+retained description graph. The public shape() result also needs the
+original typed metadata, capacities, retired tags and default callbacks.
+A canonical wire export cannot reconstruct those fields. Preserve
+absence without invoking the requested shape or decoding.
+
+For src/looks.rs use a common session slot for each immutable key
+in the publisher, Indexed map, log and proof clones. The public Rust
+Owner::Instance has only a scope and Rc<[u8]>. Its constructors and
+patterns permit no header token. The live comparison therefore has to
+capture both keys for the duration of the read and release them at
+its end. K compares whole keys via shared/pieces.lsrk and reads
+split ordinals. The Rust Rc still pins original bytes. We need a
+producer that hands all four owners the same serial and retained
+GcKeyHead, calls gc_pieces_share on each transfer and retires the
+pages after the last gc_pieces_drop, including failed preparation.
+
+For TrackValue, shared/track.lsrk handles all six built-in types and
+nested arrays in the native bridge. Custom TrackValue::is_finite
+and Lerp::lerp bodies still need registered operations for each game,
+including the observed short circuit order for custom arrays.
+GcTrackSpec and the flat loans are bounded by u32. The normal shared
+sample can refuse fixed-point overflow. The release fallback uses the
+existing wrapping request and interpolation path. Fault-injected
+debug samples also need the existing seeded requests.
 
 For src/publish.rs please supply a per-game immutable publication table
 with loans for the static name, Rc bytes, shape function and refusal.

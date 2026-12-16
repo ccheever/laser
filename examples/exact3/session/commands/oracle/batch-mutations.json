@@ -1,0 +1,100 @@
+{
+  "rows.lsrk": {
+    "inputs": {
+      "../types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+      "clock.lsrk": "93d9121bbb1bc584bf012528f0f0262e94189afd92c6a6fb7078d92c25b30283",
+      "lifecycle.lsrk": "598f741edc666e08b38dad0d0a45014e9757ddd26e671357202be62b5316f65d",
+      "options.lsrk": "140166bf90fa02d77ca57d895a05381fd5820048ba1c30a8ed4d4db8b155e1f5",
+      "oracle/expanded.py": "4115ca83c62d08abaa6fa24fc0c86c51986630771524f1dd0180aef20a7eff08",
+      "oracle/mutate.py": "5a951b27ce7ca52f39cd17be59ddd7088d58d943d962c018d73de69d6ee32b4f",
+      "oracle/refusals.lsrk": "5cadb3abb3383ee9906c8f6e07a16f275bbb85d0dd5fa814f1caa2b266810141",
+      "oracle/render.py": "ce74521e89b16a0030be6a4082724d5072f79892258e55b06319012d9eb2f020",
+      "oracle/vectors.jsonl": "b152167e170aded7a8300c44c2c8e3e2330565057521e1deef5222fa30e02c8f",
+      "oracle/wasm.js": "15260b70f9bf208eb68913abddedf4f21b0c1be99d5cf925f3edc9b9a86e6382",
+      "policy.lsrk": "111e4e0b5d5521803d22c9a8642fffcaa6278da3ad9f90982700247bb621b9da",
+      "reporting.lsrk": "356eb44d8e5ba913fa7662428cae171544d4414605aa10ae5f81f03b0a68bf10",
+      "sources.order": "fbce60ac8097b994566769761c07580d7e7120007ea39f0c0ad220f0f4e9baeb",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "rows.lsrk": "a42b2a80bd85ecdb85c6f2a8da18d60c7371b42a9cddc3046d8b082b996bbb74",
+      "oracle/rows.py": "055e6f02a0e35261fa9644ab700d051690a358d0f13731886b827e610bcb78ab",
+      "oracle/rows.lsrk": "0f08f3b1a16de8ef8467d22e5e85a6451439103202d0182f63862c534fa8258c",
+      "oracle/sweep.py": "b3d42b5b1b388c7f8bdc682eea8bd0042f96178a6b944f1e233620071465640c",
+      "oracle/float_bits.rs": "c7786540131f2c9bfee306b835a341db5a95d92284ade69af5996fed46d79489"
+    },
+    "result": {
+      "command": [
+        "kmutate",
+        "rows.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--seed",
+        "37",
+        "--max",
+        "40",
+        "--fast",
+        "python3 oracle/sweep.py fast rows.lsrk",
+        "--run",
+        "python3 oracle/sweep.py test rows.lsrk",
+        "--out",
+        "oracle/rows.tsv"
+      ],
+      "sha256": "4b3b7c053d9dd6d8e1172d9b64c3ecb2072e18bdad4b787f2648986aaade2865",
+      "sampled": 40,
+      "refused": 39
+    }
+  },
+  "clock.lsrk": {
+    "inputs": {
+      "../types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+      "clock.lsrk": "93d9121bbb1bc584bf012528f0f0262e94189afd92c6a6fb7078d92c25b30283",
+      "lifecycle.lsrk": "598f741edc666e08b38dad0d0a45014e9757ddd26e671357202be62b5316f65d",
+      "options.lsrk": "140166bf90fa02d77ca57d895a05381fd5820048ba1c30a8ed4d4db8b155e1f5",
+      "oracle/expanded.py": "4115ca83c62d08abaa6fa24fc0c86c51986630771524f1dd0180aef20a7eff08",
+      "oracle/mutate.py": "5a951b27ce7ca52f39cd17be59ddd7088d58d943d962c018d73de69d6ee32b4f",
+      "oracle/refusals.lsrk": "5cadb3abb3383ee9906c8f6e07a16f275bbb85d0dd5fa814f1caa2b266810141",
+      "oracle/render.py": "ce74521e89b16a0030be6a4082724d5072f79892258e55b06319012d9eb2f020",
+      "oracle/vectors.jsonl": "b152167e170aded7a8300c44c2c8e3e2330565057521e1deef5222fa30e02c8f",
+      "oracle/wasm.js": "15260b70f9bf208eb68913abddedf4f21b0c1be99d5cf925f3edc9b9a86e6382",
+      "policy.lsrk": "111e4e0b5d5521803d22c9a8642fffcaa6278da3ad9f90982700247bb621b9da",
+      "reporting.lsrk": "356eb44d8e5ba913fa7662428cae171544d4414605aa10ae5f81f03b0a68bf10",
+      "sources.order": "fbce60ac8097b994566769761c07580d7e7120007ea39f0c0ad220f0f4e9baeb",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "rows.lsrk": "a42b2a80bd85ecdb85c6f2a8da18d60c7371b42a9cddc3046d8b082b996bbb74",
+      "oracle/rows.py": "055e6f02a0e35261fa9644ab700d051690a358d0f13731886b827e610bcb78ab",
+      "oracle/rows.lsrk": "0f08f3b1a16de8ef8467d22e5e85a6451439103202d0182f63862c534fa8258c",
+      "oracle/sweep.py": "b3d42b5b1b388c7f8bdc682eea8bd0042f96178a6b944f1e233620071465640c",
+      "oracle/float_bits.rs": "c7786540131f2c9bfee306b835a341db5a95d92284ade69af5996fed46d79489"
+    },
+    "result": {
+      "command": [
+        "kmutate",
+        "clock.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--seed",
+        "37",
+        "--max",
+        "40",
+        "--fast",
+        "python3 oracle/sweep.py fast clock.lsrk",
+        "--run",
+        "python3 oracle/sweep.py test clock.lsrk",
+        "--out",
+        "oracle/clock-batch.tsv"
+      ],
+      "sha256": "ec724ef641dadc7839071cacff6b58e5ade447a7e0fbb481321d41f750badeaa",
+      "sampled": 18,
+      "refused": 17
+    }
+  }
+}

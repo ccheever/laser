@@ -102,6 +102,12 @@ fn encode(p:&mut Preflight<'_>,q:&mut Vec<u64>,c:&Command,v:&ValidationView<'_,'
         BeginRenderPass(p)=>{
             let h=p.colors.first().map(|a|a.view).or_else(||p.depth.as_ref().map(|a|a.view)).unwrap();
             let size=v.attachment_size(&h).unwrap();
+            let pass=[p.colors.len() as u64,p.depth.is_some() as u64,1,1,0,size.width as u64,
+                      size.height as u64,1,0,1,l.max_color_attachments as u64,
+                      l.max_framebuffer_width as u64,l.max_framebuffer_height as u64,0,0];
+            let failed=p.colors.len()>l.max_color_attachments as usize || size.width>l.max_framebuffer_width ||
+                       size.height>l.max_framebuffer_height;
+            compare!(gv_admission_pass,pass,pass,if failed{8}else{0});
             event(q,12,&[p.colors.len() as u64,p.depth.is_some() as u64,size.width as u64,
                 size.height as u64,cv::samples(v.attachment(&h).unwrap().samples).as_raw() as u64,
                 l.max_color_attachments as u64,l.max_framebuffer_width as u64,l.max_framebuffer_height as u64]);
@@ -403,4 +409,30 @@ fn audit_interface_locations(){
         }
     }
     assert!(disagreements.is_empty(),"location/route disagreements {disagreements:?}");
+}
+
+#[test]
+fn darwin_viewport_3900(){
+    let mut device=fixture_queue();
+    let l=&mut device.cx.properties.limits;
+    l.max_viewport_dimensions=[2778022989,2927671971];
+    l.viewport_bounds_range=[0.,-0.];
+    let frame=Frame{bytes:vec![],commands:vec![Command::CreateBuffer(Handle::new(1,1),
+        BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
+    let mut p=Preflight::new(&device,&frame);
+    let mut visits=0;
+    for (x,y,w,h) in [(2139227331,3696562830,3197721612,906643072),(0,0,0,0),
+                            (2139227331,0,0,0),(0,2139227331,1065353216,0)]{
+        let result=validate_native(&frame,&device.table,|_,v|{
+            let viewport=Viewport{x:Scalar(x),y:Scalar(y),width:Scalar(w),height:Scalar(h),
+                min_depth:Scalar(0),max_depth:Scalar::new(1.)};
+            let payload=[x as u64,y as u64,w as u64,h as u64,2778022989,2927671971,0,2147483648];
+            let code=p.other(&Command::SetViewport(viewport),v).map_or_else(|e|reason(&e),|_|0);
+            compare!(gv_admission_viewport_check,payload,payload,code);
+            visits+=1;
+            Ok(())
+        });
+        assert!(result.is_ok());
+    }
+    assert_eq!(visits,4);
 }

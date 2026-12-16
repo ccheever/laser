@@ -1,3 +1,71 @@
+from "types.lsrk" import GpScaleRow, GpView, GpLease, GpEffect, GpPacket
+
+fn gp_load(src: Slice[u8]) -> GpPacket:
+	requires src.len>=272
+	return GpPacket(w0: src.read_u64_le(0),w1: src.read_u64_le(8),w2: src.read_u64_le(16),w3: src.read_u64_le(24),w4: src.read_u64_le(32),w5: src.read_u64_le(40),w6: src.read_u64_le(48),w7: src.read_u64_le(56),w8: src.read_u64_le(64),w9: src.read_u64_le(72),w10: src.read_u64_le(80),w11: src.read_u64_le(88),w12: src.read_u64_le(96),w13: src.read_u64_le(104),w14: src.read_u64_le(112),w15: src.read_u64_le(120),w16: src.read_u64_le(128),w17: src.read_u64_le(136),w18: src.read_u64_le(144),w19: src.read_u64_le(152),w20: src.read_u64_le(160),w21: src.read_u64_le(168),w22: src.read_u64_le(176),w23: src.read_u64_le(184),w24: src.read_u64_le(192),w25: src.read_u64_le(200),w26: src.read_u64_le(208),w27: src.read_u64_le(216),w28: src.read_u64_le(224),w29: src.read_u64_le(232),w30: src.read_u64_le(240),w31: src.read_u64_le(248),w32: src.read_u64_le(256),w33: src.read_u64_le(264))
+
+fn gp_word(edit dst: Slice[u8], at: u32, word: u64) -> unit:
+	for j in 0..<8: dst[at+j]=as_u8(word>>(j*8))
+
+fn gp_write(edit dst: Slice[u8], p: GpPacket) -> unit:
+	requires dst.len>=272
+	gp_word(edit dst:,at: 0,word: p.w0)
+	gp_word(edit dst:,at: 8,word: p.w1)
+	gp_word(edit dst:,at: 16,word: p.w2)
+	gp_word(edit dst:,at: 24,word: p.w3)
+	gp_word(edit dst:,at: 32,word: p.w4)
+	gp_word(edit dst:,at: 40,word: p.w5)
+	gp_word(edit dst:,at: 48,word: p.w6)
+	gp_word(edit dst:,at: 56,word: p.w7)
+	gp_word(edit dst:,at: 64,word: p.w8)
+	gp_word(edit dst:,at: 72,word: p.w9)
+	gp_word(edit dst:,at: 80,word: p.w10)
+	gp_word(edit dst:,at: 88,word: p.w11)
+	gp_word(edit dst:,at: 96,word: p.w12)
+	gp_word(edit dst:,at: 104,word: p.w13)
+	gp_word(edit dst:,at: 112,word: p.w14)
+	gp_word(edit dst:,at: 120,word: p.w15)
+	gp_word(edit dst:,at: 128,word: p.w16)
+	gp_word(edit dst:,at: 136,word: p.w17)
+	gp_word(edit dst:,at: 144,word: p.w18)
+	gp_word(edit dst:,at: 152,word: p.w19)
+	gp_word(edit dst:,at: 160,word: p.w20)
+	gp_word(edit dst:,at: 168,word: p.w21)
+	gp_word(edit dst:,at: 176,word: p.w22)
+	gp_word(edit dst:,at: 184,word: p.w23)
+	gp_word(edit dst:,at: 192,word: p.w24)
+	gp_word(edit dst:,at: 200,word: p.w25)
+	gp_word(edit dst:,at: 208,word: p.w26)
+	gp_word(edit dst:,at: 216,word: p.w27)
+	gp_word(edit dst:,at: 224,word: p.w28)
+	gp_word(edit dst:,at: 232,word: p.w29)
+	gp_word(edit dst:,at: 240,word: p.w30)
+	gp_word(edit dst:,at: 248,word: p.w31)
+	gp_word(edit dst:,at: 256,word: p.w32)
+	gp_word(edit dst:,at: 264,word: p.w33)
+
+// Leases sort by view and ordinal. Half-open search avoids overflow at MAX.
+fn gp_bound(rows: Arena[GpLease], view: u32, after: bool) -> u32:
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let id=rows[mid].view
+		if id<view or (after and id==view):
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+fn gp_order(rows: Arena[GpLease], view, index: u32) -> u32:
+	let start=gp_bound(rows:,view:,after: false)
+	if index>=rows.len-start: return rows.len
+	if rows[start+index].view!=view: return rows.len
+	return start+index
+
+fn gp_count(rows: Arena[GpLease], view: u32) -> u32:
+	return gp_bound(rows:,view:,after: true)-gp_bound(rows:,view:,after: false)
+
 // Only handles cross the renderer boundary. No pointer into a growing arena escapes.
 fn gp_find_scale(rows: Arena[GpScaleRow], view: u32) -> u32:
 	for i in 0..<rows.len:
@@ -18,12 +86,21 @@ fn gp_find_view(rows: Arena[GpView], view: u32) -> u32:
 fn gp_ensure_view(edit rows: Arena[GpView], view: u32) -> u32:
 	let at=gp_find_view(rows:,view:)
 	if at==rows.len:
-		let ok=rows.push(GpView(view:,tick: 0,retiring: false,linear: false,scheduled: false,count: 0,width: 0,height: 0,reversed: false,skipped: false,hud: false))
+		let ok=rows.push(GpView(view:,tick: 0,retiring: false,linear: false,scheduled: false,changed: true,count: 0,width: 0,height: 0,reversed: false,skipped: false,hud: false))
 	return at
 
 fn gp_lease_at(rows: Arena[GpLease], view, ordinal, entry: u32) -> u32:
-	for i in 0..<rows.len:
+	var lo=gp_bound(rows:,view:,after: false)
+	var hi=gp_bound(rows:,view:,after: true)
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid].ordinal<ordinal:
+			lo=mid+1
+		else:
+			hi=mid
+	for i in lo..<rows.len:
 		let v=rows[i]
+		if v.view!=view or v.ordinal!=ordinal: break
 		if v.view==view and v.ordinal==ordinal and v.entry==entry: return i
 	return rows.len
 
@@ -31,7 +108,7 @@ owner GpStore:
 	scales: Arena[GpScaleRow]=arena_new(0)
 	views: Arena[GpView]=arena_new(0)
 	leases: Arena[GpLease]=arena_new(0)
-	effects: Arena[u64]=arena_new(0)
+	effects: Arena[GpEffect]=arena_new(0)
 
 	fn set_scale(view, percent: u32) -> bool:
 		facets no_gc, fuel
@@ -71,12 +148,22 @@ owner GpStore:
 		scales.pop()
 		return true
 
-	fn declare(id: u64) -> u32:
+	fn declare(id: u64, time, depth, coverage, multi: bool) -> u32:
 		facets no_gc, fuel
 		for i in 0..<effects.len:
-			if effects[i]==id: return 1
-		if not effects.push(id): return 2
+			if effects[i].id==id: return 1
+		if not effects.push(GpEffect(id:,multi:,time:,depth:,coverage:)): return 2
 		return 0
+
+	// Dispatch bits select the four Producer instantiations and time registration.
+	fn mode(lit: bool) -> u32:
+		facets no_gc, fuel
+		var tag: u32=0
+		if lit: tag=1
+		for i in 0..<effects.len:
+			if effects[i].multi: tag=tag|2
+			if effects[i].time: tag=tag|4
+		return tag
 
 	fn scene(view: u32, linear: bool) -> bool:
 		facets no_gc, fuel
@@ -95,24 +182,22 @@ owner GpStore:
 		if i==views.len: return 3
 		var v=views[i]
 		if v.retiring: return 2
+		v.changed=not v.scheduled
+		views[i]=v
 		if v.tick==tick: return 0
 		v.tick=tick
 		views[i]=v
 		return 1
 
-	fn put(view, ordinal, entry, handle: u32, moving, invalidate: bool) -> bool:
+	fn put(view, ordinal, entry, handle: u32, invalidate: bool, src: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		let i=gp_find_view(rows: views,view:)
 		if i==views.len or entry>=effects.len: return false
 		var v=views[i]
 		if v.retiring: return false
 		let at=gp_lease_at(rows: leases,view:,ordinal:,entry:)
-		var row=GpLease(view:,ordinal:,entry:,handle:,moving:)
-		if at<leases.len:
-			if leases[at].handle!=handle: return false
-			leases[at]=row
-			return true
-		row.moving=false
+		if at<leases.len or src.len<272: return false
+		let row=GpLease(view:,ordinal:,entry:,handle:,moving: false,packet: gp_load(src:))
 		if not leases.push(row): return false
 		var slot=at
 		for j in 0..<at:
@@ -121,6 +206,7 @@ owner GpStore:
 			leases[slot]=prev
 			slot-=1
 		leases[slot]=row
+		v.changed=true
 		if invalidate: v.scheduled=false
 		views[i]=v
 		return true
@@ -137,6 +223,7 @@ owner GpStore:
 			leases[j]=next
 		leases.pop()
 		var v=views[i]
+		v.changed=true
 		if invalidate: v.scheduled=false
 		views[i]=v
 		return as_u64(handle)+1
@@ -188,17 +275,139 @@ owner GpStore:
 
 	fn ordered(view, index: u32) -> u64:
 		facets no_gc, fuel
-		var n: u32=0
+		let at=gp_order(rows: leases,view:,index:)
+		if at==leases.len: return 0
+		return as_u64(leases[at].handle)+1
+
+	fn view_count() -> u32:
+		facets no_gc, fuel
+		return views.len
+
+	fn contains(view: u32) -> bool:
+		facets no_gc, fuel
+		return gp_find_view(rows: views,view:)<views.len
+
+	fn linear(view: u32) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		return i<views.len and views[i].linear
+
+	fn dirty(view: u32) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		return i<views.len and views[i].changed
+
+	fn count(view: u32) -> u32:
+		facets no_gc, fuel
+		return gp_count(rows: leases,view:)
+
+	fn entry_at(view, index: u32) -> u32:
+		facets no_gc, fuel
+		let at=gp_order(rows: leases,view:,index:)
+		if at==leases.len: return 0
+		return leases[at].entry+1
+
+	fn change(view, ordinal, entry: u32, kept: bool, edit bytes: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		let at=gp_lease_at(rows: leases,view:,ordinal:,entry:)
+		if at==leases.len or bytes.len<272: return 0
+		var row=leases[at]
+		var old: FixedArray[u8,272]=fixed_new()
+		gp_write(edit dst: old.as_mut_slice(),p: row.packet)
+		row.moving=gp_change(kept:,old: old.as_slice(),edit next: bytes)
+		row.packet=gp_load(src: bytes)
+		leases[at]=row
+		return as_u64(row.handle)+1
+
+	// Commands encode (entry, payload index). Zero result means end.
+	fn publish(view, index: u32, edit bytes: Slice[u8], edit ids: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		let at=gp_order(rows: leases,view:,index:)
+		if i==views.len or at==leases.len or bytes.len<272 or ids.len<2: return false
+		var row=leases[at]
+		gp_write(edit dst: bytes,p: row.packet)
+		let ok=gp_transfers(index:,count: gp_count(rows: leases,view:),linear: views[i].linear,edit payload: bytes)
+		row.packet=gp_load(src: bytes)
+		leases[at]=row
+		ids[0]=row.entry
+		ids[1]=row.handle
+		return true
+
+	fn settle(view, cursor: u32, edit bytes: Slice[u8], edit handle: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if bytes.len<272 or handle.len==0: return 0
+		let first=gp_bound(rows: leases,view:,after: false)
+		var start=cursor
+		if first>start: start=first
+		for i in start..<leases.len:
+			var row=leases[i]
+			if row.view!=view: break
+			if not row.moving: continue
+			gp_write(edit dst: bytes,p: row.packet)
+			let ok=gp_settle(edit payload: bytes)
+			row.packet=gp_load(src: bytes)
+			row.moving=false
+			leases[i]=row
+			handle[0]=row.handle
+			return i+1
+		return 0
+
+	fn moving(view: u32) -> bool:
+		facets no_gc, fuel
+		for i in 0..<leases.len:
+			if leases[i].view==view and leases[i].moving: return true
+		return false
+
+	fn until(view: u32, dropped: bool) -> bool:
+		facets no_gc, fuel
 		for i in 0..<leases.len:
 			let row=leases[i]
-			if row.view==view:
-				if n==index: return as_u64(row.handle)+1
-				n+=1
-		return 0
+			if row.view==view and effects[row.entry].time: return gp_until(active_time: true,dropped:)
+		return false
+
+	fn automatic(view, entry: u32) -> u32:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len: return 0
+		let present=gp_lease_at(rows: leases,view:,ordinal: 4294967295,entry:)<leases.len
+		return gp_automatic(linear: views[i].linear,present:,count: gp_count(rows: leases,view:))
+
+	fn requirements(view: u32, producer: bool) -> u32:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len: return 0
+		var flags: u32=0
+		var required=false
+		for j in 0..<leases.len:
+			let row=leases[j]
+			if row.view!=view: continue
+			let e=effects[row.entry]
+			if e.depth: required=true
+			if e.coverage: flags=flags|2
+		if gp_depth(linear: views[i].linear,producer:,required:): flags=flags|1
+		if views[i].linear: flags=flags|4
+		return flags
+
+	fn drain(view: u32, edit ids: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		let i=gp_find_view(rows: views,view:)
+		if i==views.len or not views[i].retiring or ids.len<2: return false
+		let at=gp_order(rows: leases,view:,index: 0)
+		if at==leases.len: return false
+		let row=leases[at]
+		ids[0]=row.entry
+		ids[1]=row.handle
+		let end=leases.len-1
+		for j in at..<end:
+			let next=leases[j+1]
+			leases[j]=next
+		leases.pop()
+		return true
 
 	// Look IDs are stable across callback addresses. Zero means unknown.
 	fn lookup(id: u64) -> u32:
 		facets no_gc, fuel
 		for i in 0..<effects.len:
-			if effects[i]==id: return i+1
+			if effects[i].id==id: return i+1
 		return 0

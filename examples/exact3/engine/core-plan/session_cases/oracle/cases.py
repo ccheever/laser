@@ -84,6 +84,15 @@ def traces(work, dest, label, tests, record, public, env):
     args = ['--lib', '--test', 'state', '--test', 'events', '--test', 'routes', '--',
             '--test-threads=1', '--nocapture', '--exact', *tests]
     info, results, err = execute(work, dest, label, 'exact-core-plan', args, record, public, env)
+    data = observations(err, tests)
+    info['calls'] = dict(Counter(op for seq in data.values() for op, _ in seq))
+    info['observed_cases'] = len(data)
+    if info['exit'] or Counter(results) != Counter((name, 'ok') for name in tests):
+        raise RuntimeError(label + ' incomplete: ' + str(set(tests) - {n for n, s in results if s == 'ok'}))
+    return data
+
+
+def observations(err, tests):
     data = defaultdict(list)
     for line in err.splitlines():
         if not line.startswith('CP_CASE\t'):
@@ -91,10 +100,6 @@ def traces(work, dest, label, tests, record, public, env):
         _, name, op, row = line.split('\t')
         assert name in tests, name
         data[name].append((op, json.loads(row)))
-    info['calls'] = dict(Counter(op for seq in data.values() for op, _ in seq))
-    info['observed_cases'] = len(data)
-    if info['exit'] or Counter(results) != Counter((name, 'ok') for name in tests):
-        raise RuntimeError(label + ' incomplete: ' + str(set(tests) - {n for n, s in results if s == 'ok'}))
     return data
 
 
@@ -126,7 +131,7 @@ def mounted(work, rust, target, report, public):
         clone = subprocess.run(['cp', '-cR', target/'debug', private/'debug'])
         if clone.returncode and (private/'debug').exists():
             shutil.rmtree(private/'debug')
-    env = dict(CARGO_TARGET_DIR=str(private), CP_CASE_SKIP='')
+    env = dict(CARGO_TARGET_DIR=str(private), CP_CASE_SKIP='', CP_CASE_CORRUPT='')
     abi = {n.upper()+'_ABI': str(work/(n+'_abi')) for n, _, _ in native.OWNERS}
     base = dest / PLAN
     data = {}
@@ -150,7 +155,7 @@ def mounted(work, rust, target, report, public):
             data[mode] = traces(work, dest, mode, tests, report['rungs']['2'], public, env)
             (work / (mode + '.txt')).write_text(vector_text(tests, data[mode]))
             if mode == 'mounted':
-                entries.check(work, dest, data[mode], tests, report, public, env, execute)
+                entries.check(work, dest, data['observed'], tests, report, public, env, execute, observations)
             continue
         for package in PACKAGES:
             execute(work, dest, mode, package, package_args(package), report['rungs']['3'], public, env)

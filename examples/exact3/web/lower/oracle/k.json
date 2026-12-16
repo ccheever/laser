@@ -9,12 +9,12 @@
       "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
     ],
     "native64": {
-      "approved": 2502,
-      "residual": 1316
+      "approved": 2504,
+      "residual": 1318
     },
     "wasm32": {
-      "approved": 2502,
-      "residual": 1316
+      "approved": 2504,
+      "residual": 1318
     }
   },
   "rung2": {
@@ -22,7 +22,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
     ],
-    "passed": 814,
+    "passed": 817,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

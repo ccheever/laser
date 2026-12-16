@@ -1,0 +1,60 @@
+fn gc_frames_directory(src, expected: Slice[u8]) -> bool:
+	facets fuel
+	var run: GcFrameRun=GcFrameRun()
+	var prefix: FixedArray[u64,3]=fixed_new()
+	var result: FixedArray[u64,7]=fixed_new()
+	var births: FixedArray[u64,121]=fixed_new()
+	var key: FixedArray[u8,4]=fixed_new()
+	var pos: u32=0
+	var used: u64=0
+	var retained: u64=0
+	for turn in 0..<9:
+		let published=gc_frames_word(src:, i: pos)
+		let n=as_u32(gc_frames_word(src:, i: pos+1))
+		pos+=2
+		if not run.prepare(published: published!=0, edit prefix: prefix.as_mut_slice()): return false
+		if prefix[0]!=0 or prefix[1]!=used or prefix[2]!=published: return false
+		var slots: u64=0
+		var hints: u64=0
+		var builds: u64=0
+		for i in 0..<n:
+			let scope=gc_frames_word(src:, i: pos+1)
+			let id=gc_frames_word(src:, i: pos+2)
+			for j in 0..<4: key[j]=as_u8(id>>(8*j))
+			if not run.declare(instance: gc_frames_word(src:, i: pos)==2, high: as_u32(scope>>32), low: as_u32(scope), key: key.as_slice(), look: gc_frames_word(src:, i: pos+3), edit result: result.as_mut_slice()): return false
+			let at=as_u32(result[0])
+			if at>=121 or result[3]>1: return false
+			slots=slots*%257+%result[0]
+			hints=hints*%257+%(result[3]*births[at])
+			births[at]=as_u64((turn+1)*1000+i)
+			builds+=result[5]
+			used=result[1]
+			if used>retained: retained=used
+			pos+=4
+		let k=6*turn
+		if used!=gc_frames_word(src: expected, i: k) or retained!=gc_frames_word(src: expected, i: k+1): return false
+		if builds!=gc_frames_word(src: expected, i: k+2) or (result[6]!=0)!=(builds==1): return false
+		if result[2]!=gc_frames_word(src: expected, i: k+3): return false
+		if slots!=gc_frames_word(src: expected, i: k+4) or hints!=gc_frames_word(src: expected, i: k+5): return false
+	return pos*8==src.len and run.retire()
+
+pub fn test_gc_frames_directory() -> bool:
+	facets fuel
+	return gc_frames_directory(src: INPUT, expected: EXPECTED)
+
+pub fn test_gc_frames_directory_limits() -> bool:
+	facets fuel
+	var run: GcFrameRun=GcFrameRun()
+	var words: FixedArray[u64,8]=fixed_new()
+	if run.declare(instance: false, high: 0, low: 0, key: b"", look: 0, edit result: words.as_mut_slice().take_mut(7)): return false
+	if not run.retire(): return false
+	for i in 0..<8:
+		if run.prepare(published: false, edit prefix: words.as_mut_slice().take_mut(i))!=(i==3): return false
+	if not run.prepare(published: false, edit prefix: words.as_mut_slice().take_mut(3)): return false
+	for i in 0..<9:
+		if run.declare(instance: false, high: 1, low: 2, key: b"", look: 9, edit result: words.as_mut_slice().take_mut(i))!=(i==7): return false
+	if words[0]!=0 or words[1]!=1 or words[3]!=0 or words[4]!=0: return false
+	if not run.declare(instance: true, high: 1, low: 2, key: b"", look: 9, edit result: words.as_mut_slice().take_mut(7)): return false
+	if words[0]!=1 or words[1]!=2 or words[4]!=1: return false
+	if not run.retire() or not run.prepare(published: true, edit prefix: words.as_mut_slice().take_mut(3)): return false
+	return words[0]==0 and words[1]==0 and words[2]==1 and run.retire()

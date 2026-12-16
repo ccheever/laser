@@ -20,11 +20,23 @@ def runner_hash():
     executed=code[:code.index('def sample(')]+code[code.index("if __name__=="):]
     return hashlib.sha256(executed.encode()).hexdigest()
 
+def generated_hash():
+    # Version the fallback separately. Old rows keep the runner they
+    # actually used when their replay program and inputs are unchanged.
+    h=hashlib.sha256()
+    files=['audit.py','mutation_generated.py','answers.rs','permissions.rs',
+           'grammar.rs','faults.rs','generate.rs','generate_setup.py']
+    for name in files:
+        h.update(name.encode()+b"\0")
+        h.update(hashlib.sha256((oracle/name).read_bytes()).digest())
+    h.update(hashlib.sha256((work/'package.seeds').read_bytes()).digest())
+    return h.hexdigest()
+
 def fingerprint(module,file,limit):
     pin=evidence['compiler_pin']
     inputs={'compiler_pin':pin,'exact3_pin':evidence['exact3_pin'],'vendor':vendor(),
             'file':file,'limit':limit,'seed':1}
-    vectors={'reader':['readers'],'typed':['readers','permissions','signature']}.get(module,[module])
+    vectors={'permissions':['permissions','permissions_raw'],'reader':['readers'],'typed':['readers','permissions','signature']}.get(module,[module])
     for name in vectors:
         path=oracle/(name+'.tsv')
         inputs[path.name]=hashlib.sha256(path.read_bytes()).hexdigest()
@@ -33,6 +45,13 @@ def fingerprint(module,file,limit):
         ('shared',repo.parent/'shared.lsrk'),('paths',repo.parent/'paths/workspace_policy.lsrk'),
         ('wasm',repo.parent/'shared/oracle/wasm.js')]:
         inputs[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+    if module=='files':
+        # The capture fallback relinks the full instrumented generator.
+        for name in ('capture_generate.rs','boundaries.rs','typed_generate.rs','readers.py',
+                     'capture.py','files_driver.rs','adapter/types.rs','adapter/trace.rs'):
+            inputs[name]=hashlib.sha256((oracle/name).read_bytes()).hexdigest()
+        for name in ('json_types','permissions','reader','typed','shapes','placed','providers','frames'):
+            inputs[name]=hashlib.sha256((work/(name+'.lsrk')).read_bytes()).hexdigest()
     if module=='typed':
         inputs['frames']=hashlib.sha256((repo/'frames.lsrk').read_bytes()).hexdigest()
     return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
@@ -55,5 +74,11 @@ def prior(module,file,limit):
     if not row or row.get('compiler_pin')!=evidence['compiler_pin']: return None
     if row.get('runner_sha256')!=runner_hash(): return None
     if row['input_sha256']!=fingerprint(module,file,limit): return None
+    if 'generated_sha256' in row:
+        if row['generated_sha256']!=generated_hash(): return None
+        if row['generated_runs']+row['fast_refused']!=row['seeded']: return None
+        if row['fast_refused']+row['generated_refused']!=row['refused']: return None
+    elif module in ('json_types','permissions'):
+        return None
     if not reviewed(row,file) or row['seeded']!=min(limit,row['possible']): return None
     return dict(row,retained=True)

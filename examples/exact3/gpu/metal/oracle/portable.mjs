@@ -30,4 +30,28 @@ for (const row of rows.filter(s => s.startsWith('gm_test_threads('))) {
   checked++
 }
 assert.ok(checked > 0)
-console.log(JSON.stringify({ joined: true, thread_products: checked }))
+
+// Exercise the same joined exports with high bits set. A successful
+// serializer ignores probe data, and every nonzero open status is a miss.
+let opens = 0
+let saves = 0
+for (const status of [0, 1, 2, 0xffffffff]) {
+  for (const handle of [0n, 1n, 0x100000007n, 0xffffffffffffffffn]) {
+    const expected = status === 0 ? handle : 0n
+    bytes.setBigUint64(p, ~expected, true)
+    assert.equal(api.laser_gm_open_cached(status, handle, p), 0)
+    assert.equal(bytes.getBigUint64(p, true), expected)
+    opens++
+  }
+  for (const probe of [0, 1]) {
+    for (const consumed of [0, 1]) {
+      bytes.setUint32(p, 0xffffffff, true)
+      assert.equal(api.laser_gm_serialized(status, probe, consumed, p), 0)
+      assert.equal(bytes.getUint32(p, true), status === 0 ? 0 : (probe && consumed ? 1 : 2))
+      saves++
+    }
+  }
+}
+console.log(JSON.stringify({
+  joined: true, thread_products: checked, archive_opens: opens, archive_saves: saves,
+}))

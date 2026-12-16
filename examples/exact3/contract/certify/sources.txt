@@ -37,6 +37,8 @@ vendor/syntax/shared
 vendor/syntax/text
 vendor/syntax/type_display
 key
+debug_schema
+debug
 store
 farkas
 forms

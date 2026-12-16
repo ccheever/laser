@@ -1,0 +1,37 @@
+{
+  "key": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "client.lsrk": "62fd41a741e521f762bd778c64208286678028e5228e107a6ab5f6fd23b2280b",
+      "rows.lsrk": "b505ffd1a5ec01baa3d7afe9a11bd93b6ef9feb08ec8fb8ccf722d13260f852d",
+      "wasm.mjs": "d231ba57332560f651e93d26e7d45933d17f1a69ecd1968b5c8e0f8f851a028f",
+      "prelude": "a62f5dfea7b3d892515ec0708f00e6587af8f08ce13db645c4b0557941dec9a4",
+      "step.lsrk": "05beecafdd2abc202094edaf6acd47cffa8c49d8d8a8d5c719f8413c3f7365d5",
+      "vectors.tsv": "2dc1367a8a551c9de01d698def26b815624bee226bc43cc2a6f6576c109570dd",
+      "faults.py": "47acc55c6ea681ae021d3a048d1ca87ca5c2af9b59b6b345e517fc142990e812"
+    },
+    "fast": "cat prelude step.lsrk > engine.lsrk && \"$LASER\" build client.lsrk --lean --release --target=wasm32 -o client.wasm && node wasm.mjs client",
+    "full": "cat prelude step.lsrk > engine.lsrk && \"$LASER\" test client.lsrk --json"
+  },
+  "summary": "kmutate: step.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED",
+  "equivalent": [
+    [
+      "step.lsrk",
+      "46",
+      "false",
+      "true"
+    ],
+    [
+      "step.lsrk",
+      "46",
+      "plan.folded",
+      "false"
+    ],
+    [
+      "step.lsrk",
+      "47",
+      "false",
+      "true"
+    ]
+  ]
+}

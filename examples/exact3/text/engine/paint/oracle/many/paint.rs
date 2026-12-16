@@ -1,0 +1,55 @@
+let mut shaper=DeterministicShaper{em:3.25};
+let style=TextStyle{white_space:WhiteSpace::BreakSpaces,..Default::default()};
+let p=Prepared::new(&Items::plain("a b\t\n\u{200e}\u{200f}\u{61c}\u{ad}א"),&[style],Settings::default(),&mut shaper).unwrap();
+let p=p.as_ref();
+let mut job=PaintJob::new(p,0,*p.breaks.last().unwrap(),LayoutUnit::ZERO,0.,200.);
+job.slots.resize(p.flow.cells.len(),Slot::default());
+let mut ink=te_ink::host::Session::new(1).unwrap();
+ink.create(0).unwrap();
+assert!(ink.open(0,0).unwrap());
+for i in 0..n {
+    let m=FontMetrics{ascent:small(i,draw()),descent:small(i+9,draw()),line_gap:small(i+18,draw()),
+        x_height:0.,alphabetic_baseline:0.,ideographic_baseline:0.,hanging_baseline:0.};
+    let h=(draw()&1!=0).then_some(LayoutUnit::from_raw((draw() as i32)>>2));
+    let s=TextStyle{line_height:h,..Default::default()};
+    let a=extents(m,&s);
+    let mut result=[0.;2];
+    assert!(k::te_font_extent(m.ascent,m.descent,m.line_gap,h.is_some(),h.unwrap_or_default().to_f64(),&mut result).unwrap());
+    assert!(same(a.above,result[0]) && same(a.below,result[1]),"extents {i} {m:?} {h:?} {result:?} {} {}",a.above,a.below);
+    let j=draw() as usize%p.flow.cells.len();
+    let row=p.flow.cells[j].te_test_slot(j as u32);
+    let src=!p.flow.source(j).is_empty();
+    let yes=has_text_range(&p.flow,j,&p.settings);
+    assert_eq!(k::te_paint_range(row,src,p.settings.applies(PlaceRule::NewlineRange),p.settings.applies(PlaceRule::TabRange),p.settings.applies(PlaceRule::DirectionalMark)).unwrap(),yes,"range {i} {j}");
+    job.cursor=j;
+    job.run=0;
+    job.cluster_end=p.flow.cells.len();
+    job.ascent=f(i,draw()); job.descent=f(i+8,draw());
+    job.slots[j].advance=f(i+16,draw());
+    let e=extents(p.run_metrics(0),&p.styles[0]);
+    let expected=k::te_paint_measure(arm,row,false,src,job.cluster_end as u32,job.slots[j].advance,job.ascent,job.descent,e.above,e.below,0,0,0,0,0).unwrap();
+    job.place_metrics(p);
+    assert!(same(job.ascent,expected.ascent) && same(job.descent,expected.descent)
+        && same(job.slots[j].advance,expected.advance) && job.cluster_end==expected.cluster_end as usize,"measure {i} {j} {expected:?}");
+    let g=Glyph{id:draw() as u32,advance:small(i,draw()),cluster:0,x_offset:small(i+8,draw()),y_offset:small(i+16,draw())};
+    let source_end=draw() as u32;
+    let font=FontId(draw() as u32).at_size(small(i+4,draw()));
+    let taken=draw()&1!=0;
+    job.hyphen_end=taken.then_some(p.flow.byte(2));
+    job.slots[0].source_end=source_end as usize;
+    job.slots[0].font=font;
+    job.slots[0].glyphs.push(g);
+    job.emit_glyphs(p,0,LayoutUnit::ZERO,0.,None);
+    let Phase::EmitGlyphs{ref mut glyphs,ref source,font:face,..}=job.phase else{panic!("emit {i}")};
+    let stock=glyphs.next().unwrap();
+    assert!(ink.append(0,0,g.id,g.cluster,g.advance.to_bits(),g.x_offset.to_bits(),g.y_offset.to_bits(),font.0,font.size().to_bits(),false).unwrap());
+    let mut meta=[0;3]; let mut output=[0;5]; let mut metrics=[0;2];
+    assert!(ink.measure(0,0,source_end,&mut metrics).unwrap());
+    assert!(same(f64::from_bits(metrics[0]),0.+f64::from(stock.advance)),"advance {i} {stock:?}");
+    assert!(ink.select(0,0,0,p.flow.byte(1) as u32,p.flow.source_start(1) as u32,taken,&mut meta).unwrap());
+    assert_eq!(meta,[face.0,face.size().to_bits(),source.end as u32],"clip {i} {taken} {source_end}");
+    assert_eq!(ink.pop(0,0,&mut output).unwrap(),2);
+    assert_eq!(output,[stock.id,stock.advance.to_bits(),stock.x_offset.to_bits(),stock.y_offset.to_bits(),stock.cluster],"glyph {i}");
+    assert_eq!(ink.decorate(0,0,0,true,false,0,0).unwrap(),0);
+    done+=1;
+}

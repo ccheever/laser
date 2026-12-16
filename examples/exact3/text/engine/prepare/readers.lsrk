@@ -1,0 +1,50 @@
+from "shared.lsrk" import TeBreakPoint
+from "prepared.lsrk" import te_filter_break
+
+// Search the foreign payload table without copying glyphs. A request
+// borrows one end key. No pointer survives a call. On completion index
+// is the insertion point, including len when all keys precede the bound.
+pub record TePrepareBound:
+	lo: u64
+	hi: u64
+	index: u64
+	request: u32
+
+@export_abi
+pub fn te_prepare_bound(edit search: TePrepareBound, size, key, target: u64, after: bool) -> bool:
+	var lo: u64=0
+	var hi=size
+	if search.request!=0:
+		lo=search.lo
+		hi=search.hi
+		let i=search.index
+		if hi>size or i<lo or i>=hi: return false
+		if key<target or (after and key==target): lo=i+1
+		else: hi=i
+	search=TePrepareBound(lo:, hi:, index: lo+(hi-lo)/2, request: as_u32(lo<hi))
+	return true
+
+// The paragraph end permits a final soft hyphen with no following
+// space. Interior lines need a full cell after the discretionary.
+@export_abi
+pub fn te_prepare_discretionary(start, end, count, cell, limit: u64) -> bool:
+	if start>cell: return false
+	if end==count and limit==end: return true
+	return cell<end and end-cell>1
+
+// A full miss consumes the batch. Only emergency breaks at minimum
+// width read a style policy. Invalid rows return the wide error tag.
+@export_abi
+pub fn te_prepare_select(rows: Slice[TeBreakPoint], policy: Slice[u8], filter: u32) -> u64:
+	facets no_gc, fuel
+	if filter>2: return 0x100000000
+	if filter==0: return 0
+	for i in 0..<rows.len:
+		let kind=rows[i].kind
+		if kind>3: return 0x100000000
+		var flags: u8=0
+		if filter==2 and kind==2:
+			if i>=policy.len: return 0x100000000
+			flags=policy[i]
+		if te_filter_break(kind:, filter:, anywhere: (flags&1)!=0, break_word: (flags&2)!=0)!=4: return as_u64(i)
+	return as_u64(rows.len)

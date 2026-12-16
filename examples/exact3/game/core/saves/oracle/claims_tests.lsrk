@@ -1,0 +1,44 @@
+pub fn test_gc_saves_claim() -> bool:
+	var key=GcFactoryKey(registration: 4, body: 2, listed: 1, list: 8)
+	let ok=gc_saves_claim(world: 2, key:, name: b"b", word: 93)
+	if ok.status!=0 or ok.at!=8 or ok.word!=93: return false
+	if gc_saves_claim(world: 2, key:, name: b"a", word: 1).status!=3: return false
+	if gc_saves_claim(world: 0, key:, name: b"b", word: 1).status!=3: return false
+	key.body=4
+	if gc_saves_claim(world: 2, key:, name: b"boundary-probe", word: 1).status!=3: return false
+	if gc_saves_claim(world: 2, key:, name: b"boundary-probe", word: 0).status!=0: return false
+	key.registration=0
+	return gc_saves_claim(world: 2, key:, name: b"boundary-probe", word: 0).status==3
+
+pub fn test_gc_saves_content() -> bool:
+	var nodes: FixedArray[u64,1024]=fixed_new()
+	var triples: FixedArray[u32,30]=fixed_new()
+	var entries: FixedArray[GcParsedEntry,5]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var none: FixedArray[u64,1]=fixed_new()
+	var found: FixedArray[u32,1]=fixed_new()
+	let p=gc_saves_catalog(src: GC_SAVES_PUBLISHED, scan: false, inspect: false, capsule: false, delivery: false, slots: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit directory: entries.as_mut_slice(), wanted: none.as_slice(), edit found: found.as_mut_slice())
+	if p.code!=0: return false
+	var rows: FixedArray[u64,12]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var pending: FixedArray[u64,3]=fixed_new()
+	var seen: FixedArray[u8,2]=fixed_new()
+	var data: FixedArray[u8,14]=fixed_new()
+	var temp: FixedArray[u8,7]=fixed_new()
+	var table: FixedArray[u64,10]=fixed_new()
+	let wire=b"\x03\x00\x00\x00\x11\x11\x11\x03\x00\x00\x00\x12\x12\x12"
+	sizes[0]=7
+	sizes[1]=7
+	pending[0]=7
+	pending[1]=entries[4].id
+	pending[2]=gc_content_hash(wire.tail(7))
+	for i in 0..<6:
+		if i==1: pending[2]=0
+		if i==2: sizes[1]=6
+		if i==3: sizes[1]=8
+		if i==4: sizes[1]=7
+		let r=gc_saves_content(p:, directory: entries.as_slice(), id: entries[4].id, slot: 2, wire:, sizes: sizes.as_slice(), pending: pending.as_slice().take(3-as_u32(i==5)), edit rows: rows.as_mut_slice(), edit seen: seen.as_mut_slice().take_mut(2-as_u32(i==4)), edit storage: data.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit table: table.as_mut_slice().take_mut(10))
+		if i==0 and (r.status!=0 or r.word!=entries[4].digest or r.at!=1): return false
+		if i==1 and r.status!=492: return false
+		if i>=2 and r.status!=8: return false
+	return true

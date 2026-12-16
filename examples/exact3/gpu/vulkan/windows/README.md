@@ -34,12 +34,13 @@ fixed-input mutation records or sweeps changed inputs. The original
 extended object includes the original cases, so use its totals alone.
 The second command compares the same Rust harness against the archive
 built from all 15 manifests and writes [link evidence](link-evidence.json).
-This is a separate diagnostic from the root inventory check. The last
+[Notes](NOTES.md) describes the separate workers archive and the
+manifest differences from the root inventory check. The last
 command prints seven alternating pairs of rotation samples.
 
-The local Rust harness has 1,460 lines including 19 benchmark lines.
+The local Rust harness has 1,805 lines including 19 benchmark lines.
 The isolated Rust adapter adds 37 lines. The four local Python files
-have 377 lines and the private K test files have 839. Counts exclude
+have 453 lines and the private K test files have 1,112. Counts exclude
 pinned bodies, generated bindings, vectors and the common root harness.
 K production sources and shader data build without the Rust tree.
 
@@ -53,19 +54,19 @@ owns retry across frames and its choices of slot and chain.
 
 | Rust path and items | K counterpart or remaining boundary | State owner |
 |---|---|---|
-| swapchain.rs Wsi, new, selects_modes | gv_windows_context, gv_window_step and host loaders | Device retains family, capability flags and dispatch loaders |
-| NativeSurface, Chain, Drop | gv_window_step, gv_chain_step, gv_windows_live, gv_windows_parts | Window holds surface through last chain release. Chain holds image identities |
+| swapchain.rs Wsi, new, selects_modes | gv_windows_context, gv_windows_outcome, gv_window_step and host loaders | Device retains family, capability flags and dispatch loaders |
+| NativeSurface, Chain, Drop | gv_window_step, gv_chain_step, gv_windows_live, gv_windows_owners, gv_windows_parts | Window holds surface through last chain release. Chain holds image identities |
 | Configuration, format, vk_format, readable, color_attachable, rotation, extent, limits, modes | gv_windows_config, gv_windows_select, GvConfiguration | Query publishes a value. Test double retains driver and listed modes |
 | Context platform, headless, GraphicsQueue attach_native_surface, request_surface_rate | gv_window_step | Attachment retains native owner, borrows instance and schedules callbacks |
 | Context binary, fence, wait_wsi, wait_wsi_for, reset_wsi, present_fences | gv_chain_step | Caller owns synchronization handles, chain borrows for one effect |
 | Context load_display_timing, display_timing, timing_now | Host loader and clock, gv_chain_step and gv_windows_past for timing query | Context holds optional loader, host reads monotonic time |
 | Context received, boundary, note_queue_idle, settle_simulated_loss, fixed_fifo, Window re-export | Rust surface-tests fixtures | Trace owns injected answers and observations |
-| swapchain/surface.rs NativeSurface configuration, chain | gv_window_step, gv_windows_select, gv_windows_creation | Query owns lists and retry. Creation retains old handle through retirement and destroys unpublished chains on failure |
+| swapchain/surface.rs NativeSurface configuration, chain | gv_window_step, gv_windows_select, gv_windows_probe, gv_windows_creation | Query owns lists and retry. Creation retains old handle through retirement and destroys unpublished chains on failure |
 | set_android_frame_rate, GraphicsQueue attach_window, reattach_window | gv_window_step | Native window owns display and window handles through detach |
-| swapchain/chain.rs Chain acquire, driver_acquire, present, past_timing, destroy, handle, profile | gv_chain_step, gv_windows_answer | Caller lends semaphore, fence and stamp. Surface remembers suboptimal turn. Test boundary owns profile |
+| swapchain/chain.rs Chain acquire, driver_acquire, present, past_timing, destroy, handle, profile | gv_chain_step, gv_windows_answer, gv_windows_chain_event, gv_windows_delivery | Caller lends semaphore, fence and stamp. Surface remembers suboptimal turn. Test boundary owns profile |
 | present_draw.rs PresentRotation Deg0/Deg90/Deg180/Deg270, from_transform, swaps_axes, chain_extent, first_vertex | gv_windows_config, gv_windows_rotation | Value only, quarter turns 0 through 3 |
 | PRESENT_VS_SPV, PRESENT_FS_SPV | gv_windows_shader | Immutable K shader words |
-| PresentDrawer new, draw, Context color_view, PresentTransient destination, SetLease drop | gv_windows_draw, gv_windows_sets, gv_windows_flight | Drawer owns layout, shaders, sampler, pools and format cache. Flight holds views and lease through completion |
+| PresentDrawer new, draw, Context color_view, PresentTransient destination, SetLease drop | gv_windows_draw, gv_windows_sets, gv_windows_flight, gv_windows_pictures | Drawer owns layout, shaders, sampler, pools and format cache. Flight holds views and lease through completion |
 | xlib.rs Window open, attach, resize, Drop | gv_windows_xlib, gv_windows_x_owner and Xlib host | Linux qualification owns display connection and window |
 | surface_tests.rs FrontImage new, acquire, displayed, Chain finish_front, Window alias/in_use/attach/attach_with, NativeSurface record_android_rate/end, Configuration driver_min_images | gv_windows_front and gv_chain_step with the Rust fixture | Double owns spare acquisition, aliases and scripted loss |
 | tests/support/host_window.rs Fault, test_window_fault, hold_test_completion, attach_test_window | gv_windows_host, gv_window_step and gv_chain_step | Device trace owns scripts |

@@ -1,0 +1,9 @@
+// One logical Cargo message may cross the u32 slice boundary.
+// Count without truncating or copying the referenced chunks.
+@export_abi
+pub fn at_core_chunk_bytes(parts: Slice[Slice[u8]]) -> u64:
+	facets no_gc, fuel
+	var total: u64=0
+	for i in 0..<parts.len:
+		total+=as_u64(parts[i].len)
+	return total

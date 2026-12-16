@@ -24,21 +24,13 @@ fn web_expressions_compare(s: Slice[u8], a, b: WebSpan) -> i64:
 		if x>y: return 1
 	return as_i64(a.count)-as_i64(b.count)
 
-// A constant is usable only if its complete JSON text decodes as a map
-// from strings to strings. -9 asks the caller to try live lowering.
-// Store distinct keys in UTF-8 order with the last value for each key.
-@export_abi
-pub fn web_dataset_constant(native, runtime: bool, s: Slice[u8], edit scratch: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+fn web_expressions_decode_map(s: Slice[u8], edit scratch: Slice[u8], edit rows: Arena[WebExpressionsPair]) -> i64:
 	facets fuel
-	if base_validate(s)!=as_u64(s.len): return -2
-	if runtime: return -9
-	if meta.len<2: return -1
 	var at=web_expressions_space(s:, at: 0)
 	if at>=s.len or s[at]!=123: return -9
 	at=web_expressions_space(s:, at: at+1)
 	var used: u32=0
 	var next: FixedArray[u32,1]=fixed_new()
-	var rows: Arena[WebExpressionsPair]=arena_new(0)
 	while at<s.len and s[at]!=125:
 		let a=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: scratch.tail_mut(used))
 		if a==-1: return -1
@@ -77,6 +69,38 @@ pub fn web_dataset_constant(native, runtime: bool, s: Slice[u8], edit scratch: S
 		if at>=s.len or s[at]!=34: return -9
 	if at>=s.len or s[at]!=125: return -9
 	if web_expressions_space(s:, at: at+1)!=s.len: return -9
+	return as_i64(rows.len)
+
+// Preserve sorted, unquoted bytes for the plan's rule collector. Raw key
+// and value spans index the decoded scratch, including any embedded NUL.
+@export_abi
+pub fn web_dataset_pairs(s: Slice[u8], edit scratch: Slice[u8], edit spans: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var rows: Arena[WebExpressionsPair]=arena_new(0)
+	let n=web_expressions_decode_map(s:, edit scratch:, edit rows:)
+	if n<0: return n
+	if rows.len>spans.len/4: return -1
+	for i in 0..<rows.len:
+		let pair=rows.at(i)
+		spans[i*4]=pair.key.start
+		spans[i*4+1]=pair.key.count
+		spans[i*4+2]=pair.value.start
+		spans[i*4+3]=pair.value.count
+	return n
+
+// A constant is usable only if its complete JSON text decodes as a map
+// from strings to strings. -9 asks the caller to try live lowering.
+// Store distinct keys in UTF-8 order with the last value for each key.
+@export_abi
+pub fn web_dataset_constant(native, runtime: bool, s: Slice[u8], edit scratch: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if runtime: return -9
+	if meta.len<2: return -1
+	var rows: Arena[WebExpressionsPair]=arena_new(0)
+	let n=web_expressions_decode_map(s:, edit scratch:, edit rows:)
+	if n<0: return n
 	var p=web_expressions_put(edit dst:, pos: 0, text: b"({")
 	var count: u32=0
 	for i in 0..<rows.len:

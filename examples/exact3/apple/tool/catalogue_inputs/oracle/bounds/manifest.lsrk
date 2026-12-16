@@ -1,0 +1,29 @@
+pub fn test_ci_manifest_workspace() -> bool:
+	facets fuel
+	var events: FixedArray[u32,512]=fixed_new()
+	var text: FixedArray[u8,384]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	var small: FixedArray[u32,1]=fixed_new()
+	let s=b"[workspace]\nmembers=['x']\nexclude=['y']\ndefault-members=['z']\nresolver='3'\n[workspace.package]\nedition='2024'\n"
+	let want=b"[workspace]\nresolver = \x223\x22\n\n[workspace.package]\nedition = \x222024\x22\n"
+	if at_catalogue_manifest(s:,edit events: small.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!= -4294967297: return false
+	if at_catalogue_manifest(s:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: short.as_mut_slice())!=as_i64(want.len): return false
+	let n=at_catalogue_manifest(s:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_ci_manifest_diagnostics() -> bool:
+	facets fuel
+	var events: FixedArray[u32,128]=fixed_new()
+	var text: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	let partial=b"read root Cargo.toml as UTF-8: incomplete utf-8 byte sequence from index 3; fix Cargo.toml"
+	let invalid=b"read root Cargo.toml as UTF-8: invalid utf-8 sequence of 1 bytes from index 0; fix Cargo.toml"
+	if at_catalogue_manifest(s: b"",edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	let s=b"abc\xe2\x82"
+	if at_catalogue_manifest(s:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: short.as_mut_slice())!= -as_i64(partial.len): return false
+	if at_catalogue_manifest(s:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!= -as_i64(partial.len): return false
+	if not dst.as_slice().eq_at(0,partial): return false
+	let n=at_catalogue_manifest(s: b"\xff",edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n== -as_i64(invalid.len) and dst.as_slice().eq_at(0,invalid)

@@ -10,7 +10,9 @@ fn field_edges(errors:&[&str]){
     sample.regions.present=true;
     let mut cases=0;
     for i in 7..55 {
-        for x in [0.,-0.,1.,-1.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,f32::from_bits(1),f32::MAX] {
+        for x in [0.,-0.,1.,-1.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,
+                  f32::from_bits(0x7fc00001),f32::from_bits(0xffc00000),
+                  f32::from_bits(0x7f800001),f32::from_bits(0xff800001),f32::from_bits(1),f32::MAX] {
             let mut w=ea_words(sample);
             w[i]=x.to_bits();
             let s=ea_unpack(w);

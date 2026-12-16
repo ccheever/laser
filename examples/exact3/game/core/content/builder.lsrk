@@ -1,0 +1,47 @@
+// The last projected row is a candidate. The builder owns its scratch
+// slot and returns either the existing node number or the appended one.
+@export_abi
+pub fn gc_content_build_intern(edit nodes: Slice[u64], names, members: Slice[u64], text: Slice[u8], edit ends: Slice[u32], edit scratch: Slice[u8]) -> u32:
+	if nodes.len<9 or nodes.len%9!=0 or members.len%6!=0: return 4294967295
+	var d=gc_build_description(hz: 0, chance: 0)
+	d.nodes=nodes.len/9-1
+	d.members=members.len/6
+	let at=d.nodes*9
+	let tag=as_u32(nodes[at])
+	var n=gc_build_node(tag:, item: as_u32(nodes[at+1]))
+	if tag==1: n.size=nodes[at+1]
+	if tag==2 or tag==3: n.size=nodes[at+2]
+	if tag==5 or tag==6:
+		n.id=nodes[at+1]
+		n.names=nodes[at+2]
+		n.form=as_u32(nodes[at+3])
+		n.members=nodes[at+4]
+	if tag==7:
+		n.extent=nodes[at+2]!=0
+		n.low=nodes[at+3]
+		n.high=nodes[at+4]
+		n.stepped=nodes[at+5]!=0
+		n.step=nodes[at+6]
+		n.group=nodes[at+7]
+		n.kind=nodes[at+8]
+	return gc_build_intern(edit d:, edit nodes:, members:, names:, text:, edit ends:, edit scratch:, n:)
+
+// Description::export also accepts edited public graphs. The already
+// committed prefixes may have dangling indices. Do not validate them
+// again as new columns or tools. Append the asset declarations in order.
+@export_abi
+pub fn gc_content_build_export(header: GcAuthoringDescription, lists, columns, tools, nodes, members, names: Slice[u64], edit assets: Slice[u64], text: Slice[u8], edit scratch, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+	var d=gc_build_description(hz: header.hz, chance: header.chance)
+	d.header=header
+	d.lists=lists.len/2
+	d.columns=columns.len/6
+	d.tools=tools.len/3
+	d.nodes=nodes.len/9
+	d.members=members.len/6
+	for i in 0..<assets.len/7:
+		let at=i*7
+		let asset=GcBuildAsset(name: assets[at], kind: as_u8(assets[at+1]), code: assets[at+2]!=0, path: assets[at+3], facts: assets[at+4], file: assets[at+5], line: as_u32(assets[at+6]))
+		if not gc_build_declare(edit d:, edit assets:, asset:): return 0
+	return gc_build_export(edit d:, lists:, columns:, tools:, nodes:, members:, names:, assets:, text:, edit scratch:, edit dst:)

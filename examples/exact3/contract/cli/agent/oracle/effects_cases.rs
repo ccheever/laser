@@ -56,10 +56,15 @@ fn main() {
     let mut total = 0;
     let mut positive = 0;
     let vectors = std::env::args().nth(1).is_some();
-    for i in 0..if vectors { 32 } else { 1_000_000 } {
+    for i in 0..if vectors { 34 } else { 1_000_000 } {
         let mut bytes = vec![];
         p.derives[0].unsettled = i % 16 != 7;
-        match i % 16 {
+        // A complete load followed by a truncated or complete send.
+        match if vectors && i >= 32 { i } else { i % 16 } {
+            32 | 33 => {
+                bytes.extend(&load[..5]);
+                bytes.extend(&send[..if i == 32 { 10 } else { 11 }]);
+            }
             0 => bytes.extend(send),
             1 => bytes.extend(&send[..next() as usize % 11]),
             2 => bytes.extend([255, 41]),

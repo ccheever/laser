@@ -19,8 +19,10 @@ grep '^test result:' "$w/probe.log"
 python3 "$g/oracle/adapter/probe.py" "$w/probe.log"
 # A real stream test must stop passing when a successful K reply is
 # changed. An ignored call leaves it green and fails the probe.
-case_name=paged_range::streaming_updates_revalidate_relocated_and_reused_rows
-for op in sorted hint; do
+for op in sorted hint read put take memo; do
+    case_name=paged_range::streaming_updates_revalidate_relocated_and_reused_rows
+    if [[ $op == take ]]; then case_name=paged_bulk::due_prefix_matches_the_ordered_entries_and_keeps_the_snapshot; fi
+    if [[ $op == memo ]]; then case_name=paged::paged_resources_save_hash_restore_diff_and_do_not_warn; fi
     log="$w/challenge-$op.log"
     rc=0
     PAGES_TRACE=challenge PAGES_ACTIVE="$op" cargo test --offline --locked -p exact-game-core --test suite "$case_name" -- --exact > "$log" 2>&1 || rc=$?

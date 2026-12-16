@@ -12,5 +12,20 @@ fn te_record_break_cursor() {
         assert_eq!(state.last,Some(t));
     }
     assert!(!values.is_empty());
+    // The lead's latest integrated path skips the paged last-element
+    // operations. Compare both sides of the page transition explicitly.
+    let mut parts=crate::work::Parts::default();
+    assert!(parts.last().is_none());
+    for i in 0..257usize {
+        parts.push(i);
+        values.push(*parts.last().unwrap());
+    }
+    *parts.get_mut(256)=7;
+    values.push(*parts.last().unwrap());
+    values.push(parts.pop().unwrap());
+    // Stock leaves the current page empty until the next pop.
+    assert!(parts.last().is_none());
+    values.push(parts.pop().unwrap());
+    values.push(*parts.last().unwrap());
     println!("BREAK_CURSOR {values:?}");
 }

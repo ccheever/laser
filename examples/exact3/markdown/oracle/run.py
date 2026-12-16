@@ -91,6 +91,13 @@ for name,banks in variants.items():
     result['wide'][name]=dict(banks=banks,source_sha256=hashlib.sha256(wide.read_bytes()).hexdigest())
     run(1,laser,'build',wide,'--target=native64','--release','--lean','--emit-abi',D/'k',
         '--static-lib',D/'k'/f'lib{name}.a',expect=['CheckIr sites approved by Lean'])
+import pages
+pages.generate()
+pg=D/'pg.lsrk'
+pg.write_text(pages.joined())
+result['pages']=dict(source_sha256=hashlib.sha256(pg.read_bytes()).hexdigest())
+run(1,laser,'build',pg,'--target=native64','--release','--lean','--emit-abi',D/'k',
+    '--static-lib',D/'k/libpg.a',expect=['CheckIr sites approved by Lean'])
 if build_only:
     result['complete']=True
     save()
@@ -128,13 +135,22 @@ run(2,'python3','oracle/generate.py',expect=['^198656 vectors from 65536 generat
 run(2,'python3','oracle/pilot.py',expect=['^3-arm '])
 result['pilot_results']=json.loads((D/'pilot-results.json').read_text())
 run(2,'python3','oracle/audit.py',expect=[r'^matched [1-9][0-9]* test names'])
-run(2,'python3','oracle/mutations.py',expect=['^refused '])
+run(2,'python3','-c',"import sys;sys.path.insert(0,'oracle');from edges import check_edges;check_edges()",
+    expect=['^matched .* additional Rust boundaries','^replayed .* vectors on Wasm32'])
 run(2,'python3','oracle/corpus.py',expect=['^matched .* committed vectors'])
 run(2,'python3','oracle/wide_check.py',expect=[
     f'^matched [1-9][0-9]* committed vectors on {banks} banks, retry and all bank crossings'
     for banks in variants.values()])
 run(2,'python3','oracle/fault.py',expect=['^replayed .* vectors','^matched private guards'])
-run(2,'python3','oracle/recheck.py',expect=['^refused '])
+tests=D/'page-tests.lsrk'
+tests.write_text(pg.read_text()+'\n'+Path('oracle/pages_test.lsrk').read_text())
+run(2,'python3','oracle/parity.py',tests,expect=['^3-arm '])
+run(2,laser,'build',tests,'--target=wasm32','--release','--lean','-o',D/'page-tests.wasm',expect=['wasm32'])
+run(2,'node','oracle/pages_wasm.js',D/'page-tests.wasm',expect=['^matched paged tests on Wasm32'])
+run(2,'clang','-shared','-fPIC','-O3','-ffp-contract=off',D/'k/pg.c','-o',D/'k/libpg.so')
+run(2,'python3','oracle/page_check.py',expect=['^matched 72540 staged calls with [1-9][0-9]* page changes'])
+run(2,'python3','oracle/sweeps.py',result['compiler'],expect=['^matched .* sweep'])
+result['sweeps_sha256']=hashlib.sha256(Path('oracle/sweeps.json').read_bytes()).hexdigest()
 adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     '^matched exact-markdown runtime request','^matched llp-terminal runtime request',
     '^test llp_reader_.*ok','test apply_order .*ok','test preserve_edited_records .*ok',
@@ -144,7 +160,7 @@ adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     *[f'^matched six operations on {n} bytes' for n in (1000000,16000000,80000000,256000000)],
     'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
     *[f'^matched prefix overflow checks={c} debug={d}' for c in ['true','false'] for d in ['true','false']],
-    r'^matched [1-9]\d* staged adapter results',r'^refused [1-9]\d* adapter bypasses',
+    '^matched 27 staged adapter results','^matched 1000000 generated paged styles',r'^refused [1-9]\d* adapter bypasses',
     r'^matched [1-9]\d* public functions','^refused stock wire::json_string',r'^refused ([1-9]\d*) of \1 stock answers',
     '^refused partial bypass plain','^refused partial bypass reply_runs','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.

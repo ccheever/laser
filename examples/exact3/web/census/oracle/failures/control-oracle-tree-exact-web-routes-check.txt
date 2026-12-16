@@ -1,13 +1,11 @@
 Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
    Compiling exact-web-routes-check v0.1.0 ($WORK/oracle-tree/web/tests/routes)
-    Finished `test` profile [unoptimized] target(s) in 8.93s
+    Finished `test` profile [unoptimized] target(s) in 44.62s
      Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/96fbeb30f645d60d/out/routes-96fbeb30f645d60d)
 
 running 1 test
 test declared_split::declared_split_byte_record ...
-thread 'declared_split::declared_split_byte_record' (4193558) panicked at web/tests/routes/declared_split.rs:114:5:
+thread 'declared_split::declared_split_byte_record' (4083957) panicked at web/tests/routes/declared_split.rs:114:5:
 error: Cannot find module 'rolldown/parseAst' from '$WORK/oracle-tree/web/tests/routes/declared-split-bytes.mjs'
 
 Bun v1.3.12 (Linux x64)
@@ -20,7 +18,7 @@ failures:
 failures:
     declared_split::declared_split_byte_record
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 1.43s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 4.74s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:

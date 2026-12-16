@@ -1,0 +1,6 @@
+file	line	was	became	reason
+source.lsrk	22	>	>=	Both values are the same deadline on equality.
+source.lsrk	57	<	<=	Assigning an equal deadline does not change the minimum.
+executor.lsrk	4	>	>=	A sum exactly at u64::MAX already equals the saturation value.
+executor.lsrk	40	>	>=	An equal display time cannot change the latest activity.
+mode.lsrk	47	<=	<	The largest nonoverflowing sum is already the saturation value.

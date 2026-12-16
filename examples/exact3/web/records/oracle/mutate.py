@@ -3,7 +3,7 @@ import os, sys, tempfile, subprocess
 from pathlib import Path
 import json,laser_test
 from join import join,stage
-from run import tests
+from replay import tests
 
 files = sorted(Path.cwd().glob("*.lsrk"))
 if Path.cwd()/"types.lsrk" in files: files.remove(Path.cwd()/"types.lsrk")
@@ -15,7 +15,7 @@ groups={
     'table':'table',
     'plan_sites':'plan',
     'fixtures':'filename inline ceiling fixture_guards',
-    'build_fields':'fields',
+    'build_fields':'fields receipt_raw',
     'sources':'sources',
     'carrier':'leaves',
     'effects':'effects',
@@ -55,7 +55,7 @@ if which in groups:
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit = Path(d)/'mutant.lsrk'
     stage(unit,src)
-    if which=="single" and int(sys.argv[2])>=len(wasm_faults):
+    if which=="all" or (which=="single" and int(sys.argv[2])>=len(wasm_faults)):
         p=subprocess.run(laser_test.command(os.environ['LASER'],unit,30000),capture_output=True,text=True,timeout=180)
         result=laser_test.report(p,unit)
         if p.returncode and result['failed']:
