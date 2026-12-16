@@ -159,3 +159,22 @@ pub fn test_ses_cli_bad_history() -> bool:
 	if ses_cli_filter(tickets: empty.as_slice(),current: words.as_slice().take(1),fresh: true,edit kept: kept.as_mut_slice())!=0: return false
 	words[0]=1
 	return ses_cli_filter(tickets: empty.as_slice(),current: words.as_slice().take(1),fresh: true,edit kept: kept.as_mut_slice())==1
+
+pub fn test_ses_cli_step_loans() -> bool:
+	var state: FixedArray[u32,6]=fixed_new()
+	var ord: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	if ses_cli_step(phase: 0,tag: 0,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice().take_mut(5),edit ordinals: ord.as_mut_slice())!= -2: return false
+	if ses_cli_step(phase: 1,tag: 0,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	state[0]=6
+	if ses_cli_step(phase: 6,tag: 0,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	state[0]=3
+	if ses_cli_step(phase: 3,tag: 7,verdict: 0,reply: false,ok: true,before: ids.as_slice().take(0),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice().take_mut(0))!= -1: return false
+	if ses_cli_step(phase: 3,tag: 10,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	if ses_cli_step(phase: 3,tag: 7,verdict: 22,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	if ses_cli_step_fields(kind: 4,engine: false,reason: b"",value: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_step_fields(kind: 3,engine: true,reason: b"!",value: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_cli_step_fields(kind: 3,engine: true,reason: b"\x80",value: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_cli_step_fields(kind: 2,engine: false,reason: b"",value: b"0]",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())== -2

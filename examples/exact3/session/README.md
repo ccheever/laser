@@ -155,13 +155,13 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 322 | 0 | 0 | 1635 | 140 | 0 |
+| lead | 322 | 0 | 0 | 1667 | 140 | 0 |
 | shared | 1800 | 36 | 0 | 114 | 1358 | 13 |
 | checks | 766 | 996 | 522 | 633 | 261 | 15 |
 | sources | 453 | 858 | 498 | 431 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 320 | 111 | 0 |
 | editing | 2671 | 4310 | 3488 | 2061 | 2009 | 0 |
-| commands | 500 | 777 | 356 | 764 | 161 | 0 |
+| commands | 578 | 966 | 532 | 886 | 180 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

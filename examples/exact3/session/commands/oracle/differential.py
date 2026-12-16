@@ -20,6 +20,7 @@ def compare(run,dest,target,count):
     shutil.copyfile("oracle/settlement.jsonl",private/"settlement.jsonl")
     shutil.copyfile("oracle/refusal.jsonl",private/"refusal.jsonl")
     traces(private)
+    host_traces(private)
     code=(dest/"commands.rs").read_text()
     entries=[]
     def inject(match):
@@ -28,7 +29,7 @@ def compare(run,dest,target,count):
         body=match[0]
         assert body.count("    Ok(out_ret)")==1
         default,replacement=("false","!out_ret") if entry=="ses_cli_clock_time" else ("0","out_ret ^ 1")
-        if entry in ("ses_cli_settled_at","ses_cli_released","ses_cli_turn_refusal","ses_cli_settle"):
+        if entry in ("ses_cli_settled_at","ses_cli_released","ses_cli_turn_refusal","ses_cli_settle","ses_cli_step","ses_cli_step_fields"):
             default,replacement="-1","-2"
         body=body.replace("    let mut out_ret",f'    if crate::fault("skip:{entry}") {{ return Ok({default}); }}\n    let mut out_ret')
         return body.replace("    Ok(out_ret)",f'    if crate::fault("replace:{entry}") {{ return Ok({replacement}); }}\n    Ok(out_ret)')
@@ -62,6 +63,10 @@ def compare(run,dest,target,count):
                 site="private/engine_adapter.rs"
                 if name=="ses_cli_turn_refusal":
                     expected="assertion failed: n > 0"
+            if name in ("ses_cli_step","ses_cli_step_fields"):
+                site="private/step_adapter.rs"
+                if name=="ses_cli_step_fields":
+                    expected="assertion failed: n > 0"
             assert (p.returncode==-signal.SIGABRT and f"panicked at session/examples/{site}:" in p.stderr
                     and expected in p.stderr),(fault,p.stderr)
             rejected.append(fault)
@@ -91,3 +96,28 @@ pub fn check()->usize {
 '''
     (private/"trace.rs").write_text(src)
     shutil.copyfile("oracle/adapter/engine.rs",private/"engine_adapter.rs")
+
+
+def host_traces(private):
+    """Match real command results with the same serialized host responses."""
+    src=Path("oracle/step.rs").read_text().replace('include!("private/','include!("')
+    src=src.replace("let answer = match step","let candidate=c.clone();\n    let answer = match step")
+    line='    println!("{}", json!([inputs, c.trace.into_inner(), answer]));'
+    assert src.count(line)==1
+    src=src.replace(line,'''    let record=serde_json::from_value(candidate.expected.clone()).unwrap();
+    let observed=match super::host::step(HOST,record,|r|on(&candidate,HOST,r),||candidate.checkpoint()) {
+        Ok((result,text))=>json!([result,text]),
+        Err(d)=>json!([d]),
+    };
+    assert_eq!(candidate.trace.into_inner(),c.trace.into_inner());
+    assert_eq!(observed,answer,"{inputs}");
+    COUNT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);''')
+    src+='''
+static COUNT:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+pub fn check()->usize {
+    main();
+    COUNT.load(std::sync::atomic::Ordering::Relaxed)
+}
+'''
+    (private/"step_trace.rs").write_text(src)
+    shutil.copyfile("oracle/adapter/step.rs",private/"step_adapter.rs")

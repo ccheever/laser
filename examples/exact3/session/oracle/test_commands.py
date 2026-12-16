@@ -29,11 +29,11 @@ def main():
         source=installed.read_text()
         assert "use exact_session::api" not in source
         assert source.count("pub(crate) fn not_saved(")==1 and "k_close::not_saved(left)" in source
-        assert len(set(replaced))==len(replaced)==13
-        for binding in ("refused","not_saved","clock","clock_time","settled_at","released","settle","turn_refusal"):
+        assert len(set(replaced))==len(replaced)==14
+        for binding in ("refused","not_saved","clock","clock_time","settled_at","released","settle","turn_refusal","step","step_fields"):
             assert "ses_bindings::ses_cli_"+binding+"(" in source
         for line in ("fn edits_not_saved(", "fn report_reply_refusal(outcome: &mut Outcome, verdict: Verdict, cause: Option<&str>) {\n    outcome.result",
-                     'word.strip_prefix(\'+\')', "turns.iter().fold(0.", "rfind(|r| r.turn == t.index)", "String::from_utf8_lossy(&w.body)"):
+                     'word.strip_prefix(\'+\')', "turns.iter().fold(0.", "before.contains(&w.capability.ticket)", "rfind(|r| r.turn == t.index)", "String::from_utf8_lossy(&w.body)"):
             assert line not in source,line
         assert script.read_bytes()!=published and checks.read_bytes()==published
         assert rust.read_bytes()==original

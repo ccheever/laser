@@ -11,9 +11,13 @@ def probes(name):
     parts=[Path("oracle/private.lsrk").read_text()]
     from render import literal,compact
     engine=__import__("runpy").run_path("oracle/engine.py")["engine"]
+    step=__import__("runpy").run_path("oracle/step.py")["step"]
+    def host(i,x,seen,answer):
+        return step(i,x,seen,answer,literal,compact)
     def trace(i,x,seen,answer):
         return engine(i,x,seen,answer,literal,compact)
     inputs={
+        "step":("step",host,[0,1,2,3,17,31,43,44,45,46,47,48,49,52,53,54,56,59,62,64,66]),
         "engine":("engine",trace,[0,1,2,3,4,5,6,7,8,9,10,24,30,31,34,36]),
         "close":("vectors",capture,range(15)),
         "clock":("clock",clock,[0,3,10,15,19,31,32,35,36,37,40]),

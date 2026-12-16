@@ -126,3 +126,19 @@ ticket, cumulative release count and cumulative cancellation count
 order. Work ordinals preserve duplicates. The model determines whether
 a reply was delivered. ses_cli_turn_refusal formats the refused index
 and borrows a serialized session API Commit, empty when absent.
+
+## Host steps
+
+ses_cli_step requests the old work set, a host operation, the new work
+set, cancellations and the URL. Retain the six-word state across calls.
+The first word gives the next request or terminal action. The remaining
+words track reply ticket presence, settlement verdict, payload kind,
+the number of new work ordinals and whether the cancellation response
+had the requested type. Keep both work loans in observation order.
+
+An input refusal or owner change can stop the sequence at the host
+operation. When the cancellation response has the wrong type the URL
+is still requested. A failed URL request takes precedence in that case.
+ses_cli_step_fields writes the extra fields for a scroll, clock or
+input. The position and time arrive as typed JSON loans. A through
+value is either the platform name or the engine prefix plus the reason.

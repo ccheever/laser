@@ -1113,3 +1113,16 @@ range of job words. The check still requires the precise assertion
 and the correct source location. Three sampled changes to the short
 label checks produce the same result on every slice. See the cursor
 bounds in commands/mutation-survivors.tsv.
+
+### Host input and reply traces
+
+The reference calls the original step, on, host_op and hosted
+functions. A scripted client accepts serialized records and lends
+serialized host answers to the original decoder. Every request is
+checked against the expected host and record. The linked comparison
+starts with the same untouched script and checks the ordered requests,
+full JSON, text and findings. An unexpected cancellation answer and
+a subsequent URL error exercise the precedence rule separately.
+
+The first verification of step_fields reported LSR0107 for as_slice
+on an editable slice. Passing scratch.take(end) directly fixed it.

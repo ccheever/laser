@@ -14,3 +14,4 @@ vendor/model/verdict.lsrk
 vendor/api/record.lsrk
 vendor/api/json.lsrk
 engine.lsrk
+step.lsrk

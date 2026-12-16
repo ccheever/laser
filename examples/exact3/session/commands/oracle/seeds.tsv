@@ -109,3 +109,22 @@ job[5]=as_u64(i)+1	job[5]=as_u64(i)
 job[5]=as_u64(n)	job[5]=as_u64(n)+1
 s: b"turn ",edit dst:	s: b"Turn ",edit dst:
 if commit.len!=0:	if commit.len==0:
+if reply: state[1]=1	if not reply: state[1]=1
+state[2]=22	state[2]=0
+if tag!=7: action=12	if tag==7: action=12
+if tag==1 or tag==2: state[3]=tag	if tag==1 and tag==2: state[3]=tag
+if verdict!=0: action=7	if verdict==0: action=7
+else: state[3]=3	else: state[3]=0
+verdict==8 and state[1]==1	verdict==8 or state[1]==1
+not model_delivered(verdict)	model_delivered(verdict)
+state[2]=verdict	state[2]=0
+if tag==5: state[2]=15	if tag==5: state[2]=21
+if tag==6: state[2]=21	if tag==6: state[2]=15
+current: after,fresh: true	current: after,fresh: false
+state[4]=as_u32(n)	state[4]=as_u32(n)+1
+if tag==8: state[5]=1	if tag==8: state[5]=0
+state[5]!=1 or tag!=9	state[5]!=1 and tag!=9
+s: b"engine: ",edit dst: scratch	s: b"engine:",edit dst: scratch
+s: b"\"platform\""	s: b"\"Platform\""
+s: b"\"now_ms\":"	s: b"\"now\":"
+s: b"\"position\":"	s: b"\"place\":"

@@ -14,7 +14,11 @@ def install(tree):
         modules.append("mod k_"+name+" {\n"+contents.replace("crate::k::","ses_bindings::").replace("exact_session::","crate::")+"\n}")
     engine=(adapters/"engine.rs").read_text().replace("crate::k::","ses_bindings::").replace("exact_session::","crate::")
     modules.append("mod k_engine {\nuse super::{k_close as linked,k_settlement as result};\n"+engine+"\n}")
+    step=(adapters/"step.rs").read_text().replace("crate::k::","ses_bindings::")
+    modules.append("mod k_step {\nuse super::{k_close as linked,k_settlement as result};\n"+step+"\n}")
     bodies={
+        "step":"""let (result,text)=k_step::step(host,record,|r|on(client,host,r),||client.checkpoint())?;
+    Ok(Outcome::new(result,text))""",
         "settle":"""let (result,text)=k_engine::settle(from,delivered_reply,|op|client.call(op),||client.checkpoint())?;
     Ok(Outcome::new(result,text))""",
         "not_running":'k_close::refused(0,0,"",None)',
@@ -64,6 +68,7 @@ def install(tree):
         _ => Err(k_close::refused(12,0,test_id,None)),
     }'''+source[end:]
     source=source.replace("Answer, Code, Op, Range","Answer, Op, Range")
+    source=source.replace("StyleChange, Through","StyleChange")
     assert source.count("pub(crate) fn not_saved(")==1
     assert "fn edits_not_saved(" not in source and "Code::" not in source
     cli.write_text(source+"\n"+"\n".join(modules)+"\n")

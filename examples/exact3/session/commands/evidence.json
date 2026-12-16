@@ -11,12 +11,12 @@
       "$LASER build $BUILD/commands.lsrk --lean --release --target=wasm32 -o $BUILD/commands.wasm"
     ],
     "native64": {
-      "approved": 268,
-      "residual": 74
+      "approved": 288,
+      "residual": 90
     },
     "wasm32": {
-      "approved": 268,
-      "residual": 74
+      "approved": 288,
+      "residual": 90
     }
   },
   "rung2": {
@@ -31,13 +31,15 @@
       "$CARGO_TARGET_DIR/release/examples/ses_refusal",
       "cargo build --offline --locked --release -p exact-session --example ses_command_engine",
       "$CARGO_TARGET_DIR/release/examples/ses_command_engine",
+      "cargo build --offline --locked --release -p exact-session --example ses_command_step",
+      "$CARGO_TARGET_DIR/release/examples/ses_command_step",
       "cargo rustc --offline --locked --release -p exact-session --example ses_commands_linked -- -L $BUILD -l static=commands",
       "$CARGO_TARGET_DIR/release/examples/ses_commands_linked",
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
       "node ../checks/oracle/wasm.js $BUILD/replay.wasm"
     ],
-    "adapter_vectors": 261,
+    "adapter_vectors": 328,
     "adapter_faults": [
       "skip:ses_cli_not_saved",
       "replace:ses_cli_not_saved",
@@ -56,17 +58,21 @@
       "skip:ses_cli_settle",
       "replace:ses_cli_settle",
       "skip:ses_cli_turn_refusal",
-      "replace:ses_cli_turn_refusal"
+      "replace:ses_cli_turn_refusal",
+      "skip:ses_cli_step",
+      "replace:ses_cli_step",
+      "skip:ses_cli_step_fields",
+      "replace:ses_cli_step_fields"
     ],
-    "passed": 269,
+    "passed": 337,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 269,
-    "vectors": 261,
-    "sha256": "66e81c6119f1f2ebf7e9bc2179083b94c35cf871de06c86a4124e65c5124dfd0",
+    "wasm": 337,
+    "vectors": 328,
+    "sha256": "f50e4be25250a1023e6d77958ba9fa83a4211bc1545f0ff14b50d85fe2ac7936",
     "rejected": [
       {
         "seed": "refused>unsaved\trefused>=unsaved",
@@ -511,14 +517,91 @@
       {
         "seed": "if commit.len!=0:\tif commit.len==0:",
         "witness": "test_ses_cli_bad_history"
+      },
+      {
+        "seed": "if reply: state[1]=1\tif not reply: state[1]=1",
+        "witness": "test_ses_cli_host_step_17"
+      },
+      {
+        "seed": "state[2]=22\tstate[2]=0",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "if tag!=7: action=12\tif tag==7: action=12",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "if tag==1 or tag==2: state[3]=tag\tif tag==1 and tag==2: state[3]=tag",
+        "witness": "test_ses_cli_host_step_52"
+      },
+      {
+        "seed": "if verdict!=0: action=7\tif verdict==0: action=7",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "else: state[3]=3\telse: state[3]=0",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "verdict==8 and state[1]==1\tverdict==8 or state[1]==1",
+        "witness": "test_ses_cli_host_step_1"
+      },
+      {
+        "seed": "not model_delivered(verdict)\tmodel_delivered(verdict)",
+        "witness": "test_ses_cli_host_step_1"
+      },
+      {
+        "seed": "state[2]=verdict\tstate[2]=0",
+        "witness": "test_ses_cli_host_step_31"
+      },
+      {
+        "seed": "if tag==5: state[2]=15\tif tag==5: state[2]=21",
+        "witness": "test_ses_cli_host_step_47"
+      },
+      {
+        "seed": "if tag==6: state[2]=21\tif tag==6: state[2]=15",
+        "witness": "test_ses_cli_host_step_48"
+      },
+      {
+        "seed": "current: after,fresh: true\tcurrent: after,fresh: false",
+        "witness": "test_ses_cli_step_loans"
+      },
+      {
+        "seed": "state[4]=as_u32(n)\tstate[4]=as_u32(n)+1",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "if tag==8: state[5]=1\tif tag==8: state[5]=0",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "state[5]!=1 or tag!=9\tstate[5]!=1 and tag!=9",
+        "witness": "test_ses_cli_host_step_64"
+      },
+      {
+        "seed": "s: b\"engine: \",edit dst: scratch\ts: b\"engine:\",edit dst: scratch",
+        "witness": "test_ses_cli_step_loans"
+      },
+      {
+        "seed": "s: b\"\\\"platform\\\"\"\ts: b\"\\\"Platform\\\"\"",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "s: b\"\\\"now_ms\\\":\"\ts: b\"\\\"now\\\":\"",
+        "witness": "test_ses_cli_host_step_54"
+      },
+      {
+        "seed": "s: b\"\\\"position\\\":\"\ts: b\"\\\"place\\\":\"",
+        "witness": "test_ses_cli_host_step_52"
       }
     ],
     "sample_sha256": {
-      "close": "f8bba9768aa2fa0162c014f81ae8514e0f0e67248f000b9b33efd97e76165e42",
-      "clock": "bf049f2d24552d91ecd4ac445940e4e092308c9aa9c44d836a22da3b00d00543",
-      "settlement": "73de5e3c74d6cc0f07c7a38c560611cee37d050ce51635c47cd293faef3e71af",
-      "refusal": "3ab57ec1dc25ce727b1c0a145b00079d20a8feaba5ab3493e2b9d4c69cf456ff",
-      "engine": "027984ed8f15dc2eb9655695a77d5dd97610422345a7265faf90801e1695be20"
+      "close": "780690c7f05c2822de0fcdf5b9c7d9a6556cc00fe75f6117639d4306af11aa20",
+      "clock": "84d08e62e57a8ac7930b7989f529474ba4680f2fe15d59588d02c77a951f05e9",
+      "settlement": "b665ccb7773b6e761e7982781266bbb398735df6dce79c80537869d4560b2b3b",
+      "refusal": "c631c0f33b56063db226d28175435c420e2f3b48c1750b57f777e3555ec167c1",
+      "engine": "da1a39a6d53d7ea2b9ff5a2b5b6213015e3d0c0fd14795419f7d0f97e8d5405c",
+      "step": "98645a991b72cd801958efb41478444f6ef8ccbeb8999b50230daf0cf9a84e01"
     }
   }
 }

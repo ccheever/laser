@@ -67,6 +67,7 @@ fn main() {
         n += 1;
     }
     n += traces::check();
+    n += steps::check();
     println!("{n} matched");
 }
 
@@ -130,4 +131,11 @@ mod engine {
 }
 mod traces {
     include!("private/trace.rs");
+}
+mod host {
+    use super::{linked, result};
+    include!("private/step_adapter.rs");
+}
+mod steps {
+    include!("private/step_trace.rs");
 }

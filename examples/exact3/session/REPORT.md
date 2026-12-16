@@ -90,6 +90,21 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The command host step matched 328 Rust answers in total, including
+  67 host traces. Its 337 tests passed on native O3, ASan/UBSan, Pilot
+  and wasm32. Lean approved 288 sites with 90 residual checks per
+  target. The tests detected 130 targeted changes, 11 omitted calls
+  and 11 substituted answers.
+* The first repaired seven-adapter comparison used one test thread
+  while other groups were running. It reported 427 passes, 16 failures
+  and 73 ignored for the linked session. The five additional failures
+  compared with the earlier two-thread control were in notebook and
+  close_tests. Both start subprocesses and read stdout by line prefix.
+  Running the same linked binaries with RUST_TEST_THREADS=2 in their
+  children passed all six close tests and all six active notebook
+  tests. My first isolated notebook run used too long a socket path
+  and failed all six with `path must be shorter than SUN_LEN`. The
+  retry used the resolved scratch root. See [the outputs](oracle/history/cli-children.json).
 * The first seven-adapter CLI build failed with four E0433 errors for
   `k::host::Session` and two E0425 errors for `not_saved`. The output
   is in [commands-link.json](oracle/history/commands-link.json). The
@@ -101,7 +116,7 @@ comparison completed. No file reached rung 3.
   passed 269 tests on native O3, ASan/UBSan, Pilot and wasm32. Each
   width had 268 Lean approvals and 74 residual checks. The replay
   rejected 111 targeted changes, nine omitted calls and nine substituted
-  results. The 67 host traces are a separate capture pending publication.
+  results.
 * The engine comparison matched 37 additional scripted clients and
   their transaction order. The first fault check failed with
   `AssertionError: ('skip:ses_cli_settle', ... invalid K settlement request)`.
@@ -486,5 +501,7 @@ Only the worker host predicate was faster in these paired samples. No shipping c
 recommended.
 
 During an earlier comparison, two Cargo builds and mutation workers
-may briefly have exceeded the four-heavy-process limit. Later checks
-separated those jobs and kept Cargo at two build jobs.
+may briefly have exceeded the four-heavy-process limit. The archive integration later started two mutation workers during
+a two-job Cargo build and a command regression run. I paused its
+mutation scheduler after noticing the overlap. It resumes after
+archive integration.
