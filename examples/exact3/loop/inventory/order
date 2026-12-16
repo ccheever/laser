@@ -12,3 +12,5 @@ build.lsrk
 inventory_walk.lsrk
 snapshot.lsrk
 diagnostic.lsrk
+catalog.lsrk
+directories.lsrk

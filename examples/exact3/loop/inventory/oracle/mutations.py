@@ -3,6 +3,15 @@ import re
 import json
 
 faults=[
+    ('page','start<=words.len','start<words.len','empty_page'),
+    ('rank','if cmp==0','if cmp>0','sorted_inputs'),
+    ('insert_input','key.len>text.len-used','key.len>=text.len-used','sorted_inputs'),
+    ('find_input','words[1]>as_u64(text.len)','false','index_guards'),
+    ('directories','s[39]!=2 or s[0]==0 or action>2 or r.len!=6','false','directory_reply'),
+    ('directories','or r[1]>3','and r[1]>3','directory_reply'),
+    ('directories','r[1]>3','r[1]>=3','directory_reply'),
+    ('directories','if stage==79','if stage==78','directory_unwind'),
+    ('directories','if stage==75 and r[1]==0','if stage==75 and r[1]!=0','directory_walk'),
     ('pending','if slots[slot]!=0: continue','if false: continue','pending'),
     ('pending','pos+as_u64(id.len)+1>','pos+as_u64(id.len)+1>=','pending'),
     ('pending','items[3*i+2]!=0','items[3*i+2]==0','pending'),

@@ -1,12 +1,5 @@
 pub(crate) fn sync_snapshot(inputs: &Inputs, source: &Path) -> Result<(), String> {
-    fn job(
-        inputs: &Inputs,
-        source: &Path,
-        path: &Path,
-        entry: Option<&Input>,
-        phase: u64,
-        kind: u64,
-    ) -> Result<(), String> {
+    fn job(path: &Path, entry: Option<&Input>, phase: u64, kind: u64) -> Result<(), String> {
         use std::os::unix::{ffi::OsStrExt, fs::PermissionsExt};
         let wanted = entry.map_or(0, |x| if x.link.is_some() { 2 } else { 1 });
         let flags = [
@@ -54,7 +47,6 @@ pub(crate) fn sync_snapshot(inputs: &Inputs, source: &Path) -> Result<(), String
                         .map_err(io)?,
                     (34, _) => fs::set_permissions(path, fs::Permissions::from_mode(s[5] as u32))
                         .map_err(io)?,
-                    (20, 22) => walk(inputs, source, path)?,
                     (20, _) => {
                         let input = entry.unwrap();
                         return match &input.link {
@@ -82,31 +74,92 @@ pub(crate) fn sync_snapshot(inputs: &Inputs, source: &Path) -> Result<(), String
         }
         Ok(())
     }
-    fn walk(inputs: &Inputs, source: &Path, path: &Path) -> Result<(), String> {
-        for entry in fs::read_dir(path).map_err(|e| e.to_string())? {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let path = entry.path();
-            let name = path
-                .strip_prefix(source)
-                .unwrap()
-                .to_str()
-                .ok_or("non UTF-8 input")?;
-            let ty = entry.file_type().map_err(|e| e.to_string())?;
-            let kind = if ty.is_dir() {
-                1
-            } else if ty.is_symlink() {
-                2
-            } else {
-                0
-            };
-            job(inputs, source, &path, inputs.get(name), 1, kind)?;
+    use std::os::unix::ffi::OsStrExt;
+    let mut s = [0u64; 40];
+    let mut r = [0u64; 6];
+    let mut b = vec![];
+    let mut action = 0;
+    let mut path = source.to_owned();
+    let mut handles: Vec<Option<(PathBuf, fs::ReadDir)>> = vec![];
+    loop {
+        let op = crate::inventory::lo_inventory_directories(
+            action,
+            &inputs.index,
+            &inputs.text,
+            &mut s,
+            &b,
+            &r,
+        )
+        .unwrap();
+        if op == 0 {
+            break;
         }
-        Ok(())
+        action = 1;
+        r = [s[1], 0, 0, s[2], s[3], 0];
+        let io = |e: std::io::Error| e.to_string();
+        let mut effect = || -> Result<Vec<u8>, String> {
+            match (op, s[4]) {
+                (18, _) => fs::create_dir_all(&path).map_err(io)?,
+                (2, _) => {
+                    if handles.len() <= s[2] as usize {
+                        handles.resize_with(s[2] as usize + 1, || None);
+                    }
+                    handles[s[2] as usize] = Some((path.clone(), fs::read_dir(&path).map_err(io)?));
+                }
+                (5, _) => {
+                    path = handles[s[2] as usize].take().unwrap().0;
+                }
+                (7, 72) => {
+                    if let Some(entry) = handles[s[2] as usize].as_mut().unwrap().1.next() {
+                        let entry = entry.map_err(io)?;
+                        path = entry.path();
+                        let ty = entry.file_type().map_err(io)?;
+                        r[1] = if ty.is_dir() {
+                            2
+                        } else if ty.is_symlink() {
+                            3
+                        } else {
+                            1
+                        };
+                        return Ok(path
+                            .strip_prefix(source)
+                            .unwrap()
+                            .as_os_str()
+                            .as_bytes()
+                            .to_vec());
+                    }
+                }
+                (7, 75) => r[1] = fs::read_dir(&path).map_err(io)?.next().is_some() as u64,
+                (9, _) => fs::remove_dir(&path).map_err(io)?,
+                (20, 73) => job(
+                    &path,
+                    inputs.values.get(s[26] as usize).map(|p| &p.1),
+                    1,
+                    s[27],
+                )?,
+                (20, 78) => {
+                    let (name, entry) = &inputs.values[s[26] as usize];
+                    job(&source.join(name), Some(entry), 2, 0)?;
+                }
+                _ => panic!("op {op}"),
+            }
+            Ok(vec![])
+        };
+        let data = effect().unwrap_or_else(|e| {
+            r[2] = 1;
+            e.into_bytes()
+        });
+        r[5] = u64::try_from(data.len()).unwrap();
+        if !data.is_empty() {
+            b = data;
+        }
     }
-    job(inputs, source, source, None, 0, 0)?;
-    walk(inputs, source, source)?;
-    for (name, input) in inputs {
-        job(inputs, source, &source.join(name), Some(input), 2, 0)?;
+    assert!(handles.iter().all(Option::is_none));
+    if s[15] == 16 {
+        return Err("non UTF-8 input".into());
+    }
+    if s[11] != 0 {
+        return Err(String::from_utf8_lossy(&b[..s[10] as usize]).into());
     }
     Ok(())
 }

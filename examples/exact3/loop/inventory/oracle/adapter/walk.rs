@@ -38,7 +38,7 @@
             code=>format!("inventory storage failure {code}"),
         })
     }
-    let mut inputs=BTreeMap::new();
+    let mut inputs=Inputs::new();
     let mut row=s[9] as usize;
     while row!=0 {
         let word=|off|u32::from_le_bytes(b[row+off..row+off+4].try_into().unwrap()) as usize;

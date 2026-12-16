@@ -125,3 +125,21 @@ LoSpan hook. The full graph also reported a base_Decimal conflict
 between base.lsrk and fields.lsrk. A probe of schedule, process and
 units alone reproduced it. The process import of BaseJsonStep still
 references fields.lsrk in that graph.
+
+## Retained input index and snapshot traversal
+
+For lo_inventory_insert_input and lo_inventory_find_input lend the same
+two word header (count and used bytes), packed LoSpan rows and UTF-8 byte
+loan. Grow backing storage without changing the prefix. The rank occupies
+bits 0..31, bit 32 means present, bit 33 requests growth and all ones
+indicates a bad loan. Retain the K index with its value projection.
+
+lo_inventory_directories schedules operation 2 calls with action and
+LoCompletion as for step. Supply fresh 40-word state and the retained
+index. Word 2 indexes the OS directory slot. Open 2, next 7 at stage 72,
+close 5, empty check 7 at stage 75 and remove 9 refer to the current
+directory. Next returns kind 1 regular, 2 directory, 3 link, zero end
+and a UTF-8 relative name in the reply. Callback 20 requests cleaning
+at stage 73 or materialization at 78, with value rank in word 26 (all
+ones in the low word for absent) and existing kind in 27. K drains the
+open slots in reverse order after failure or cancellation.

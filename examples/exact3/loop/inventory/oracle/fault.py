@@ -5,7 +5,7 @@ from pathlib import Path as P
 def select(rows,source):
     part=os.environ.get('LO_FAULT')
     if not part: return rows,source,None
-    paths={'prefetch':[],'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
+    paths={'directories':[],'catalog':[],'prefetch':[],'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
     tags=paths[part]
     suite=''
     if part=='diagnostic':
@@ -17,6 +17,10 @@ def select(rows,source):
     else:
         suite=P('oracle/'+{'lockfiles':'locks','inventory_walk':'walk'}.get(part,part)+'.lsrk').read_text()
     raw=P(part+'.lsrk').read_text()
+    if part=='directories':
+        jobs=P('lockfiles.lsrk').read_text()
+        raw='from "types.lsrk" import LoSpan\n'+P('catalog.lsrk').read_text()+jobs[jobs.index('fn lo_inventory_finish'):jobs.index('fn lo_inventory_find_lock')]+raw
+    if part=='catalog': raw='from "types.lsrk" import LoSpan\n'+raw
     if part in ('snapshot','cache','lockfiles','build','inventory_walk'):
         raw=P('lockfiles.lsrk').read_text()+'\n'+P('cache.lsrk').read_text()+'\n'+P('hash.lsrk').read_text()+'\n'+P('build.lsrk').read_text()+'\n'+P('project.lsrk').read_text().splitlines()[0]+'\n'
         raw+=P('tree.lsrk').read_text()+'\n'+P('inventory_walk.lsrk').read_text()+'\n'

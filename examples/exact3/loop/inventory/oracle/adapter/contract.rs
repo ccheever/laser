@@ -16,6 +16,10 @@ fn inventory_contract() {
     assert_eq!(tree::content_key(&inputs,&["missing".into()].into(),"i").len(),64);
     assert_eq!(tree::stat_changes(root,"x",Default::default()).unwrap_err(),"invalid index stat entry");
     let tmp=tempfile::tempdir().unwrap();
+    fs::create_dir_all(tmp.path().join("obsolete/sub")).unwrap();
+    fs::write(tmp.path().join("obsolete/sub/foo"),b"old").unwrap();
+    tree::sync_snapshot(&inputs,tmp.path()).unwrap();
+    assert!(!tmp.path().join("obsolete").exists());
     tree::sync_snapshot(&inputs,tmp.path()).unwrap();
     assert!(lockfiles::check(root).unwrap()["passed"].as_bool().unwrap());
     assert!(validate_path("../bad").unwrap_err().starts_with("path \"../bad\" "));

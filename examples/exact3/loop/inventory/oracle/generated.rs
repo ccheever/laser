@@ -5,11 +5,14 @@ mod inventory;
 mod adapted;
 use std::collections::BTreeSet;
 
+mod tree_cases;
 fn main() {
+    let n=std::env::args().nth(1).unwrap().parse().unwrap();
+    tree_cases::run(n);
     let mut random=0xf17c529du32;
     let mut compared=0;
     let mut accepted=0;
-    for _ in 0..1_000_000 {
+    for _ in 0..n {
         random=random.wrapping_mul(1664525).wrapping_add(1013904223);
         let tag=random>>28;
         let version=if tag==0 {9} else {3+(random&1)};

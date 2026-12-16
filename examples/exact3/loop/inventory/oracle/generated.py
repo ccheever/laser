@@ -1,16 +1,45 @@
 from pathlib import Path as P
 import shutil,re
 
-def compare(run,base,work,stage):
+def compare(run,base,work,stage,limit=1_000_000):
     examples=base/'loop/examples'
     examples.mkdir(exist_ok=True)
+    tree_cases(base,examples)
     shutil.copy('oracle/generated.rs',examples/'inventory_cases.rs')
     shutil.copy('oracle/adapter/lock.rs',examples/'adapted.rs')
     shutil.copy(stage/'abi/inventory.rs',examples)
     cmd=['cargo','rustc','--locked','--offline','-p','exact-loop','--example','inventory_cases','--',
          '-C','opt-level=3','-L',str(stage),'-lstatic=inventory']
     run(cmd,base,CARGO_TARGET_DIR=str(work/'stock'))
-    log=run([work/'stock/debug/examples/inventory_cases'],base)
+    log=run([work/'stock/debug/examples/inventory_cases',str(limit)],base)
     count,accepted=re.search('compared=(\\d+) accepted=(\\d+)',log).groups()
-    assert int(count)>=1_000_000 and 0<int(accepted)<int(count)
-    return dict(command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted))
+    tree=dict(zip(("index","blob","entry","stat"),map(int,re.search(r"tree=(\d+) blob=(\d+) entry=(\d+) stat=(\d+)",log).groups())))
+    assert all(v==limit for v in tree.values())
+    assert int(count)==limit and 0<int(accepted)<int(count)
+    return dict(command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
+
+def tree_cases(base,examples):
+    original=(base/'loop/src/tree.rs').read_text()
+    piece=lambda x,y: original[original.index(x):original.index(y,original.index(x))]
+    blob=piece('let end = rest.iter()', '        input\n            .bytes')
+    entry=piece('let (header, name) = entry.split_once','        let link = if')
+    stat=piece("let (name, tail) = listing.split_once", '        #[cfg(unix)]')
+    code=P('oracle/tree_cases.rs').read_text()+'''
+struct Stub { oid:String }
+fn original_blob(rest:&[u8])->Result<[u32;2],String> {
+    let input=Stub{oid:"id".into()};
+    '''+blob+'''
+    Ok([(end+1) as u32,length as u32])
+}
+fn original_entry(entry:&str)->Result<(&str,&str,bool,bool),u32> {
+    '''+entry.replace('"invalid tree entry"','1u32').split('return Err(')[0]+'''
+        return Err(2);
+    }
+    Ok((name,fields[2],fields[0]=="100755",fields[0]=="120000"))
+}
+fn original_stat(mut listing:&str,meta:&[u64])->Result<u32,u32> {
+    '''+stat.replace('"invalid index stat entry"','1u32').replace('"invalid index stat fields".into()','2u32')+'''
+    Ok(if fields.len()==10 && &fields[..9]==meta {0} else {4})
+}
+'''
+    (examples/'tree_cases.rs').write_text(code)

@@ -1,3 +1,4 @@
+import controls
 from pathlib import Path as P
 import re, shutil
 
@@ -43,6 +44,7 @@ fn main() {
     replace(src/'lockfiles.rs','input','crate::inventory::lo_inventory_input(path.as_bytes()).unwrap()')
 
     path=src/'tree.rs'
+    path.write_text(path.read_text().replace('pub(crate) type Inputs = BTreeMap<String, Input>;',P('oracle/adapter/catalog.rs').read_text()))
     path.write_text(path.read_text().split("pub(crate) fn digest<'a>")[0]+P('oracle/adapter/hash.rs').read_text())
     body=path.read_text()
     body=body[:body.index("    let mut seen = BTreeSet::new();")]+P('oracle/adapter/prefetch.rs').read_text()+body[body.index("    let bytes = fs::read(output)"):]
@@ -62,11 +64,8 @@ fn main() {
     path.write_text(body)
 
     lib.write_text(lib.read_text()+P('oracle/adapter/contract.rs').read_text())
-    entries=sorted(set(re.findall(r'lo_inventory_\w+', ''.join((src/(p+'.rs')).read_text() for p in ['lock','tree','lib','work','lockfiles']))))
-    for entry in entries:
-        pattern=r'(pub fn '+entry+r'\(.*?\{)'
-        bindings,n=re.subn(pattern,r'\1'+f'\n    if std::env::var("LO_BYPASS").as_deref()==Ok("{entry}") {{ panic!("disabled {entry}"); }}',bindings)
-        assert n==1,entry
+    callers=''.join((src/(p+'.rs')).read_text() for p in ['lock','tree','lib','work','lockfiles'])
+    bindings,entries=controls.instrument(bindings,callers)
     (src/'inventory.rs').write_text(bindings)
     return entries
 
@@ -74,11 +73,19 @@ def exercise(run,tree,overlay,work,stage,cargo):
     results={}
     inventory_counts=[]
     shutil.copy('oracle/adapter/build.rs',stage)
+    original_bindings=(stage/'abi/inventory.rs').read_text()
+    instrumented,build_entries=controls.instrument(original_bindings,(stage/'build.rs').read_text())
+    (stage/'inventory.rs').write_text(instrumented)
     run(['rustc','--edition=2021','-O','build.rs','-L','.','-lstatic=inventory','-o','inventory_build'],stage)
+    (stage/'inventory.rs').write_text(original_bindings)
     builder=stage/'inventory_build'
     for kind in ['original','adapted']:
         base=overlay(kind)
-        if kind=='original': (base/'loop/src/lib.rs').touch()
+        if kind=='original':
+            marker=base/'.manifest-path'
+            if not marker.exists() or marker.read_text()!=str(base):
+                (base/'loop/src/lib.rs').touch()
+                marker.write_text(str(base))
         if kind=='adapted': entries=install(base,stage)
         results[kind]={}
         for tests in [['--lib','--','tests::lock::','tests::work_law::','the_implementation_key_tracks_compiled_inputs'],['--test','lockfiles','--']]:
@@ -92,9 +99,7 @@ def exercise(run,tree,overlay,work,stage,cargo):
             if kind=='adapted' and '--lib' in tests:
                 args=[binary,'--exact','inventory_contract']
                 assert '1 passed' in run(args,base)
-                for entry in entries:
-                    output=run(args,base,True,LO_BYPASS=entry)
-                    assert 'disabled '+entry in output and '1 failed' in output,entry
+                controls.controls(run,args,base,entries)
             results[kind][' '.join(cmd)]=sorted(names)
             print(kind,len(names),flush=True)
     assert results['original']==results['adapted']
@@ -107,7 +112,9 @@ def exercise(run,tree,overlay,work,stage,cargo):
     results['inventory_counts']=inventory_counts[0]
     results['ignored']='tests::work_law::real_repository_inventory_counts'
     results['contract']='inventory_contract'
-    results['bypasses']=entries
+    controls.controls(run,[builder],tree/'loop',build_entries,False)
+    results['bypasses']=entries+build_entries
+    results['spoiled_after_call']=entries+build_entries
     return results
 
 def indexed(run,tree,base,binary):

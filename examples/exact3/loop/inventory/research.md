@@ -147,3 +147,27 @@ named mutations were rejected. The stock and adapted runs each passed
 six lock tests, seven work-law tests, three CLI tests and the build-key
 test. The contract failed on each of 17 disabled bindings. The original
 and adapted build scripts emitted identical directives on the pin.
+
+## Update 7 follow-up, tree
+
+Before editing, reran the group from 337b31ed2a on 3214567e. It reproduced
+210 tests per arm and 73 named refusals. The new input index uses pages
+of eight imported LoSpan rows and binary search. The Rust client keeps
+the borrowable payloads at K-provided ranks. K now issues open, next,
+postorder prune and close, including reverse-order unwinding after an
+error or cancellation. The old recursive Rust walk is gone. The outer
+Rust API still returns a borrowed slice tied to an Input and uses a
+OnceLock to keep it alive across later reads.
+
+The first tree checkpoint passed 216 tests per arm and refused 82
+named mutations. The new million-case comparisons cover input index
+operations, batch blobs, tree entries and dirty stat fields. The
+generator extracts the parsing blocks from the pinned Rust source
+and supplies the metadata and process output, with no external Git
+calls for the generated cases. The controls now distinguish each step
+operation and corrupt a successful return in addition to skipping the
+binding. A handler that ignores K and returns a stock value would
+survive this second fault and fail the control check. The historical
+kmutate.tsv entries are discovery logs only. sweeps.json records the
+new isolated samples with compiler and input digests. No cached
+mutation count contributes to the named tests.

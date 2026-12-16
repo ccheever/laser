@@ -21,11 +21,11 @@ def overlay(kind):
     for p in tree.iterdir():
         if p.name not in ['loop','.git','target'] and not (dest/p.name).is_symlink():
             (dest/p.name).symlink_to(p)
-    if kind=='capture' and (dest/'loop').exists():
+    if kind in ('capture','original') and (dest/'loop').exists():
         # Reuse an overlay only if every pinned source except the appended
         # test module is still byte-identical.
         if all((dest/p.relative_to(tree)).is_file() and (dest/p.relative_to(tree)).read_bytes()==p.read_bytes()
-               for p in (tree/'loop').rglob('*') if p.is_file() and p!=tree/'loop/src/lib.rs'):
+               for p in (tree/'loop').rglob('*') if p.is_file() and (kind=='original' or p!=tree/'loop/src/lib.rs')):
             return dest
     if (dest/'loop').exists():
         shutil.rmtree(dest/'loop')
@@ -158,7 +158,7 @@ imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 source='\n'.join(sorted(source.splitlines(),key=lambda x:not x.startswith('from "')))+'\n'
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/directories.lsrk').read_text()+P('oracle/catalog.lsrk').read_text()+P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)
