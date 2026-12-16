@@ -1,7 +1,7 @@
-// The Listed fixture declares Style(u32), a positional record with tag
-// zero. Only its explicit constructor binding selects this reader.
+// The two explicit Style bindings use tag zero for their one u32.
+// Keys are checked independently by the part cursor or scope lookup.
 @export_abi
-pub fn gc_content_decode_style(row, key: u64, src: Slice[u8]) -> u64:
+pub fn gc_content_decode_style(row, key: u64, named: bool, src: Slice[u8]) -> u64:
 	facets fuel
 	let name=gd_fnv1a(b"Style")
 	var wire: FixedArray[u8,18]=fixed_new()
@@ -15,19 +15,22 @@ pub fn gc_content_decode_style(row, key: u64, src: Slice[u8]) -> u64:
 	var stack: FixedArray[u32,32]=fixed_new()
 	var marks: FixedArray[u32,1]=fixed_new()
 	let empty=marks.as_slice().take(0)
-	let shape=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: heap.as_mut_slice(), wire: wire.as_slice(), names: b"\x00\x00\x00\x00\x01\x00\x00\x000", types: b"\x05\x00\x00\x00Style\x00\x00\x00\x00", defaults: b"", retired: empty, marks: empty)
+	let labels=b"\x00\x00\x00\x00\x01\x00\x00\x000\x00\x00\x00\x00\x05\x00\x00\x00value"
+	var start: u32=0
+	var size: u32=9
+	if named:
+		start=9
+		size=13
+	let names=labels.tail(start).take(size)
+	let shape=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: heap.as_mut_slice(), wire: wire.as_slice(), names:, types: b"\x05\x00\x00\x00Style\x00\x00\x00\x00", defaults: b"", retired: empty, marks: empty)
 	if shape.code!=0: return 0
 	var listing=gc_listing_empty()
 	var types: Arena[GcListedType]=arena_new(0)
 	var check: FixedArray[u64,4]=fixed_new()
-	var tools: FixedArray[u64,12]=fixed_new()
-	var keys: FixedArray[u64,3]=fixed_new()
-	keys[0]=(as_u64(5)<<32)|5
-	keys[1]=(as_u64(1)<<32)|10
-	keys[2]=(as_u64(1)<<32)|11
-	var item=GcListedType(role: 4, shape: shape.shape, node: 1, path: as_u64(5)<<32, probe: 0, first: 0, keys: 3)
+	var tools: FixedArray[u64,3]=fixed_new()
+	var item=GcListedType(role: 4, shape: shape.shape, node: 1, path: as_u64(5)<<32, probe: 0, first: 0, keys: 0)
 	if not gc_listing_add(edit state: listing, edit rows: types, edit check: check.as_mut_slice(), graph:, words: words.as_slice(), item:): return 0
-	let status=gc_listing_export(edit state: listing, edit rows: types, check: check.as_slice(), keys: keys.as_slice(), text: b"Styleclearab", edit tools: tools.as_mut_slice())
+	let status=gc_listing_export(edit state: listing, edit rows: types, check: check.as_slice(), keys: words.as_slice().take(0), text: b"Style", edit tools: tools.as_mut_slice())
 	if status.code!=0 or not gc_listing_type(state: listing, edit rows: types, index: 0, edit item:): return 0
 	let decoder=GcLookDecoder(name:, token: as_u64(item.node), shape: item.shape)
 	var state=GcRowBuffer(events: 0, used: 0)

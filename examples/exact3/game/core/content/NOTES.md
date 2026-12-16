@@ -81,6 +81,13 @@ or a wire width. Neither identifies a concrete type. Shared diagnostics
 now owns E0751 through E0754 text and typed receipts. Please expose the
 borrowed versus owned string distinction when projecting a receipt.
 
+For look_read.rs the shared bake admission result now travels with
+the static listing and drives gc_bake_read. Delivery and overrides
+keep their separate providers. A named Style declaration reads
+through the same checked event decoder as positional Style. For
+other types the shared bake returns a byte span. Please supply the
+concrete Data reader and Clone operation with that declaration.
+
 Look reads now pass active or outside Look triples and the current
 faults through the published Reads recorder. K owns deduplication
 and the decision to append. Rust converts the new entry into the

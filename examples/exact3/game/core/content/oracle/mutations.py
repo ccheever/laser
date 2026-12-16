@@ -388,3 +388,9 @@ faults.extend([
     ([decode_style], 'name: row, key:', 'name: name, key:', 598),
     ([decode_style], 'wire[17]=3', 'wire[17]=4', 598),
 ])
+
+faults.extend([
+    (['gc_content_validate_bake'], 'listed:, description:', 'listed: false, description:', 599),
+    (['gc_content_baked_scope'], 'game: 1', 'game: 0', 599),
+    (['gc_content_baked_scope'], 'keys:, view:', 'keys:, view: false', 599),
+])

@@ -86,7 +86,8 @@ impl LookPart {
                     let key = &bytes[r.name as usize..][..r.size as usize];
                     let value = if let Some(bind) = style {
                         rows.charge(0, true);
-                        let word = k::gc_content_decode_style(part.row, part.key, data).unwrap();
+                        let word =
+                            k::gc_content_decode_style(part.row, part.key, false, data).unwrap();
                         bind(word.checked_sub(1).ok_or_else(refused)?.try_into().unwrap())
                     } else {
                         (readers.0[r.reader as usize].1)(&rows, data).map_err(|_| refused())?

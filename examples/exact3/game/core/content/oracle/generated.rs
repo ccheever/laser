@@ -389,7 +389,7 @@ fn main() {
             expected,
             "Style {i}"
         );
-        let decoded = k::gc_content_decode_style(id, x, raw).unwrap();
+        let decoded = k::gc_content_decode_style(id, x, false, raw).unwrap();
         assert_eq!(decoded, if expected <= u32::MAX as u64 {expected + 1} else {0},
             "declared Style {i}");
         let mut rows = [0; 6];
