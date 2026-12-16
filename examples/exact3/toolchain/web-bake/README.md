@@ -89,7 +89,8 @@ export to an empty temporary directory. This crate has no downstream
 Cargo edge. The executable consumer supplies the integration evidence.
 
 Scaffolding counts are 949 lines of Rust adapter (261 library, 238
-publisher, 325 selector, 125 guest), 3,183 lines of other Rust, Python,
+publisher, 325 selector, 125 guest), 3,442 lines of other Rust, Python,
 JS and shell harness including check.sh and the module generator
-(oracle/wasm_inputs.rs), 581 lines of K test helpers and 250 lines of
-generated K vectors. None receives source credit.
+(oracle/wasm_inputs.rs and oracle/wasm_inputs/), 581 lines of K test
+helpers and 356 lines of generated K vectors. None receives source
+credit.

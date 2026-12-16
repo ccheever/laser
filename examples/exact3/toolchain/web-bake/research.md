@@ -87,10 +87,15 @@ linked beside K (oracle/wasm_inputs.rs):
   section contents in constant expressions. A five-byte s33 heap type
   is not sign-extended. "unknown binary version" pads with {:#10x}.
 
-Evidence: 76 three-arm tests in the vm group (the stock refusals.rs
-modules, fuel-boundary vectors from vectors.rs where the exact fuel at
-which a module stops is searched against wasmi, execution texts,
-traps, limits), six seeded faults, and the generator below.
+Evidence: 129 three-arm tests in the vm group: 69 module vectors from
+the stock crate (the refusals.rs modules, fuel-boundary vectors where
+the exact fuel at which a module stops is searched against wasmi, and
+cases kmutate showed were missing: global.get in constant expressions,
+br_on_cast flags 3 and 4), 48 NaN-selection vectors (oracle/nan.lsrk,
+x86-64 only), 12 K tests of execution texts, traps and limits; six
+seeded faults; and the generator below. The generator's source is
+split by topic (oracle/wasm_inputs.rs, wasm_inputs/generate.rs,
+wasm_inputs/drive.rs) to stay under the 1,500-line cap.
 
 The R11 generator builds type-directed random modules (control flow,
 calls, call_indirect, memory, bulk memory, tables, references, every
