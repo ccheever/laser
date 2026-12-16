@@ -24,7 +24,7 @@ game/clips/tests/common/key_forms.rs,140,test,replayed,2,curves.lsrk interpolati
 game/clips/tests/common/mod.rs,342,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/common/table.rs,303,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/cost.rs,103,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/edges.rs,1292,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/edges.rs,1292,test,untouched,0,,"Generated blends, keys and springs cover float boundaries. Full replay still needs the World runs and the ignored threaded collision search."
 game/clips/tests/frame.rs,120,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/indexed.rs,226,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/measure.rs,48,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
