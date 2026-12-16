@@ -31,3 +31,7 @@ native.link. The directory watch case is in repro/slot.lsrk.
 For windows_shortcuts.rs, supply a warned path result with resolved
 primary and related locations on the same document lease. The caller
 in repro/windows_shortcuts.lsrk requires a plan even on a warning.
+
+For window_commands.rs, the text compile at stage 19 must return the
+Runner-ready plan. Preserve caller number bits, queue order and the
+drain after conceal, done and show. See repro/window_commands.lsrk.

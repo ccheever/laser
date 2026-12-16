@@ -1,0 +1,10 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+
+// The first runtime case needs a compiled action before Runner can
+// evaluate conceal(0.5). Accepted command types alone supply no plan.
+pub fn test_cli_commands_need_plan() -> bool:
+	var call=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)
+	for stage in 12..<19:
+		if not cli_compile_resume(edit turn: call,stage:,value: 0,map: 0,errors: 0): return false
+	if call.stage!=19: return false
+	return not cli_compile_resume(edit turn: call,stage: 19,value: 4294967295,map: 0,errors: 0)
