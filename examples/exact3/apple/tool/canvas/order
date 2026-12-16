@@ -29,3 +29,4 @@ archive.lsrk
 vendor/canvas/escape_table.lsrk
 shim.lsrk
 job.lsrk
+requests.lsrk

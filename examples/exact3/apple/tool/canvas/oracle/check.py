@@ -16,7 +16,8 @@ mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
 commands = []
 native = os.environ.copy()
 if sys.platform == 'darwin':
-    sdks = sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
+    sdk=Path(subprocess.check_output(['xcrun','--sdk','macosx','--show-sdk-path'],text=True).strip())
+    sdks=sorted(sdk.parent.glob('MacOSX26*.sdk'))
     if sdks:
         native['SDKROOT'] = str(sdks[-1].resolve())
 
@@ -102,18 +103,40 @@ def wasm(source, vectors):
     return count,dict(approved=a,residual=n-a)
 
 
+def implementations():
+    return [name for name in Path('order').read_text().splitlines()
+            if '/' not in name and name!='num_rows.lsrk']
+
+
+def mutation_receipts():
+    samples={}
+    for name in implementations():
+        path=Path('oracle')/(name+'.json')
+        receipt=json.loads(path.read_text())
+        assert receipt['compiler_pin']==os.environ['K_PIN']
+        assert receipt['sha256']==hashlib.sha256(Path(name).read_bytes()).hexdigest(), name
+        rows=receipt['rows'][1:]
+        assert len(rows)==receipt['limit'] and all(row.split('\t')[5]=='refused' for row in rows)
+        samples[name]=len(rows)
+    return dict(command='./check.sh mutate',seed=17,refused=samples)
+
+
 def main():
+    if mode not in ('build','check','differential','integration','bench','compare','replay',
+                    'wasm','seeds','mutate','harvest'):
+        raise SystemExit(f'unknown check mode {mode}')
     source = join()
-    if mode=='linked':
-        from integration import integrate
-        verify(source)
-        return integrate()
-    if mode in ('replay','wasm','seeds'):
+    if mode in ('replay','wasm','seeds','mutate'):
         from seeds import exercise
         vectors = [(n,bytes.fromhex(i),bytes.fromhex(o)) for n,i,o in json.loads(Path('oracle/vectors.json').read_text())]
         if mode=='seeds':
             result=exercise(source,cases(vectors,json.loads(Path('oracle/products.json').read_text())),work,laser,run,native)
             print(result)
+        elif mode=='mutate':
+            from mutate import survey
+            test(source,vectors)
+            survey(implementations(),3)
+            mutation_receipts()
         elif mode=='replay':
             print(test(source,vectors))
         else:
@@ -123,6 +146,7 @@ def main():
     if mode=='integration':
         results=json.loads(Path('evidence.json').read_text())
         assert results['lean']==lean and results['compiler_pin']==os.environ['K_PIN']
+        assert results['rust_pin']==os.environ['EXACT3_PIN']
         results['commands']+=commands
         commands.clear()
         commands.extend(results['commands'])
@@ -180,15 +204,20 @@ def main():
 
 
 def save(results):
+    results['sampled_mutations']=mutation_receipts()
     Path('evidence.json').write_text(json.dumps(results,indent=2).replace(str(root),'$CANVAS')+'\n')
 
 
 def integrated(results):
-    from products import products
+    from products import products, probe
+    from adapter.overlay import install
     from integration import integrate
     actual=products(rust,root,work,run)
     assert actual==json.loads(Path('oracle/products.json').read_text())
-    results['linked_oracle']=True
+    assert actual==probe(install(work,rust,root),root,work,run,'adapted')
+    assert (work/'reference-staging.json').read_bytes()==(work/'adapted-staging.json').read_bytes()
+    results['linked_oracle']=dict(recording_and_header=117,plans=len(actual['plans']),
+        flags=len(actual['flags']),archives=len(actual['archives']),shim_files=12,host_refusals=3)
     save(results)
     record=integrate()
     results['integration']=record

@@ -13,7 +13,7 @@ pub(super) fn prepare(app:&Path,out:&Path, options:Options, drawers:Vec<String>,
     let mut cargo=None;
     let mut output=String::new();
     let mut selected=PathBuf::new();
-    let archive=out.join("libexact_canvas_product.a");
+    let archive=out.join(canvas_request(12));
     let mut id=String::new();
     let mut fields=[0u8;13];
     while action!=0 {
@@ -21,31 +21,31 @@ pub(super) fn prepare(app:&Path,out:&Path, options:Options, drawers:Vec<String>,
         let host_error=|e:std::io::Error|canvas_bytes(|dst|k::at_canvas_failure(action,e.to_string().as_bytes(),dst));
         let completion:Result<()>=(|| {
             match action {
-                1=>manifest=write_shim(app,out,kind,has_undrawn)?.0,
+                1=>manifest=write_shim(app,out,kind,has_undrawn)?,
                 2=>{
-                    if let Some(dir)=std::env::var_os("EXACT_HOURLY_PRIVATE_TARGET") {
-                        target=PathBuf::from(dir).join("rust-canvas-product");
+                    if let Some(dir)=std::env::var_os(canvas_request(8)) {
+                        target=PathBuf::from(dir).join(canvas_request(10));
                         present=true;
                     }
                 }
                 3=>{
-                    if let Some(dir)=std::env::var_os("EXACT_HOURLY_PRODUCTS") {
-                        target=PathBuf::from(dir).with_file_name("rust-canvas-product");
+                    if let Some(dir)=std::env::var_os(canvas_request(9)) {
+                        target=PathBuf::from(dir).with_file_name(canvas_request(10));
                         present=true;
                     }
                 }
-                4=>target=product_directory("rust-canvas-product"),
+                4=>target=product_directory(&canvas_request(10)),
                 5=>fs::create_dir_all(&target).map_err(host_error)?,
                 6=>lock=Some(fs::OpenOptions::new().create(true).truncate(false).write(true)
-                    .open(target.join("archive.lock")).map_err(host_error)?),
+                    .open(target.join(canvas_request(11))).map_err(host_error)?),
                 7=>lock.as_ref().unwrap().lock().map_err(host_error)?,
                 8=>{
                     flags=config.rust_flags(kind,options.development);
-                    args=cargo_args(&["build","--message-format=json-render-diagnostics"],
+                    args=cargo_args(&[&canvas_request(15)],
                         catalogue::target(options.simulator),&target,&manifest,&flags)?;
                 }
                 9=>cargo=Some(catalogue::device_cargo(&root(),&target,&mut args)?),
-                10=>output=catalogue::run_recipe_command(&root(),cargo.take().unwrap(),"cargo",&args)?,
+                10=>output=catalogue::run_recipe_command(&root(),cargo.take().unwrap(),&canvas_request(18),&args)?,
                 11=>selected=product_archive(&output,&manifest)?,
                 12=>{fs::copy(&selected,&archive).map_err(host_error)?;}
                 13=>id=contract::Manifest::read(app)?.id,

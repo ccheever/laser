@@ -4,16 +4,20 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "lean": {
-    "approved": 1337,
+    "approved": 1362,
     "residual": 789,
-    "sha256": "ef7fee933a2c6759ea76982f05005ace3bd656b323809be1bb6d4dc10c0cd7cb"
+    "sha256": "ae825448e96fae3f5ab81a9ac3be805f72fe6de8ff2f93c884b807910924088f"
   },
   "generated_recordings": 1000003,
   "generated_cargo_streams": 1000000,
   "recorded_and_header": 117,
   "plan_count": 21,
-  "native_tests": 296,
-  "wasm_tests": 296,
+  "native_tests": 298,
+  "wasm_tests": 298,
+  "wasm_lean_with_tests": {
+    "approved": 2516,
+    "residual": 846
+  },
   "differential": 286,
   "negative_controls": {
     "at_canvas_header": [

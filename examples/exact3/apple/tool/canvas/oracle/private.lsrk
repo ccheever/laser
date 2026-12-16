@@ -114,3 +114,32 @@ pub fn test_at_canvas_path_identity() -> bool:
 	if not at_canvas_same_path(a: b"/a//./b/", b: b"/a/b"): return false
 	if at_canvas_extension(b"path/.a"): return false
 	return at_canvas_extension(b"path/a.a/./")
+
+pub fn test_at_canvas_requests() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if at_canvas_program(mode: 0, edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"\x01\x02\x03\x04\x05\x06\x07\x08"): return false
+	if at_canvas_program(mode: 1, edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"\x09\x0a\x0b\x0c\x0d\x0e\x0f"): return false
+	if at_canvas_program(mode: 2, edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"\x10\x0c\x11\x12"): return false
+	if at_canvas_program(mode: 3, edit dst: buf.as_mut_slice())!=0: return false
+	if at_canvas_program(mode: 1, edit dst: buf.as_mut_slice().take_mut(6))!=-7: return false
+	if at_canvas_request(key: 1, edit dst: buf.as_mut_slice())!=as_i64(b"Cargo.toml".len) or not buf.as_slice().eq_at(0,b"Cargo.toml"): return false
+	if at_canvas_request(key: 2, edit dst: buf.as_mut_slice())!=as_i64(b"canvas-link".len) or not buf.as_slice().eq_at(0,b"canvas-link"): return false
+	if at_canvas_request(key: 3, edit dst: buf.as_mut_slice())!=as_i64(b"apple".len) or not buf.as_slice().eq_at(0,b"apple"): return false
+	if at_canvas_request(key: 4, edit dst: buf.as_mut_slice())!=as_i64(b"apple/development".len) or not buf.as_slice().eq_at(0,b"apple/development"): return false
+	if at_canvas_request(key: 5, edit dst: buf.as_mut_slice())!=as_i64(b"engine/api".len) or not buf.as_slice().eq_at(0,b"engine/api"): return false
+	if at_canvas_request(key: 6, edit dst: buf.as_mut_slice())!=as_i64(b"Cargo.lock".len) or not buf.as_slice().eq_at(0,b"Cargo.lock"): return false
+	if at_canvas_request(key: 7, edit dst: buf.as_mut_slice())!=as_i64(b"link.rs".len) or not buf.as_slice().eq_at(0,b"link.rs"): return false
+	if at_canvas_request(key: 8, edit dst: buf.as_mut_slice())!=as_i64(b"EXACT_HOURLY_PRIVATE_TARGET".len) or not buf.as_slice().eq_at(0,b"EXACT_HOURLY_PRIVATE_TARGET"): return false
+	if at_canvas_request(key: 9, edit dst: buf.as_mut_slice())!=as_i64(b"EXACT_HOURLY_PRODUCTS".len) or not buf.as_slice().eq_at(0,b"EXACT_HOURLY_PRODUCTS"): return false
+	if at_canvas_request(key: 10, edit dst: buf.as_mut_slice())!=as_i64(b"rust-canvas-product".len) or not buf.as_slice().eq_at(0,b"rust-canvas-product"): return false
+	if at_canvas_request(key: 11, edit dst: buf.as_mut_slice())!=as_i64(b"archive.lock".len) or not buf.as_slice().eq_at(0,b"archive.lock"): return false
+	if at_canvas_request(key: 12, edit dst: buf.as_mut_slice())!=as_i64(b"libexact_canvas_product.a".len) or not buf.as_slice().eq_at(0,b"libexact_canvas_product.a"): return false
+	if at_canvas_request(key: 13, edit dst: buf.as_mut_slice())!=as_i64(b"apps/caltrain".len) or not buf.as_slice().eq_at(0,b"apps/caltrain"): return false
+	if at_canvas_request(key: 14, edit dst: buf.as_mut_slice())!=as_i64(b"app.contract".len) or not buf.as_slice().eq_at(0,b"app.contract"): return false
+	if at_canvas_request(key: 15, edit dst: buf.as_mut_slice())!=as_i64(b"build\x00--message-format=json-render-diagnostics".len) or not buf.as_slice().eq_at(0,b"build\x00--message-format=json-render-diagnostics"): return false
+	if at_canvas_request(key: 16, edit dst: buf.as_mut_slice())!=as_i64(b"check".len) or not buf.as_slice().eq_at(0,b"check"): return false
+	if at_canvas_request(key: 17, edit dst: buf.as_mut_slice())!=as_i64(b"build".len) or not buf.as_slice().eq_at(0,b"build"): return false
+	if at_canvas_request(key: 18, edit dst: buf.as_mut_slice())!=as_i64(b"cargo".len) or not buf.as_slice().eq_at(0,b"cargo"): return false
+	if at_canvas_request(key: 19, edit dst: buf.as_mut_slice())!=as_i64(b"Caltrain clockless type-check passed".len) or not buf.as_slice().eq_at(0,b"Caltrain clockless type-check passed"): return false
+	if at_canvas_request(key: 20, edit dst: buf.as_mut_slice())!=as_i64(b"Caltrain seek clock type-check passed".len) or not buf.as_slice().eq_at(0,b"Caltrain seek clock type-check passed"): return false
+	return at_canvas_request(key: 21, edit dst: buf.as_mut_slice())==0

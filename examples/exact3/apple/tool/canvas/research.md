@@ -52,3 +52,46 @@ unexpected completion does not advance the six-word state. The bridge is
 synchronous. The K-only cancellation tests exercise transitions, not
 mid-syscall cancellation. Time spent on Cargo and device hosts is outside
 the recorder benchmark.
+
+## Providers and platform work
+
+The group uses the pinned K Canvas walker, Apple's validator, the num
+decimal writer and base snapshot 007. The registry belongs to selection.
+The lead's projection of core-plan already includes the decimal reader,
+so the combined order adds only the missing writer records. The independent
+join checks this projection against the vendored num records. The version
+of the scene predicate needed here is a local constant folded into the
+plan walk. At this pin ordinary UIKit never presents the Canvas kind.
+Recheck the predicate on a scene upgrade.
+
+The missing local helpers cover component and extension matching for
+Unix Cargo paths, JSON artifact selection on the base pull reader,
+Rust debug quoting of non-UTF-8 paths, and the fixed product recipes.
+The Unicode escape table is committed K data. A Rust probe checks it
+against the pinned toolchain at test time. The release K build can run
+with no Rust sources. The shim manifest and link source are ready bytes
+when the host receives a write request. Native directory operations,
+locks, copying, child invocation, the engine-carrier data source and
+workspace patch lookup, contract compilation, resident admission and
+the base resident recipe still pass through Rust. The concrete host
+stores the handles and calls the providers. A test-only program returns
+a configured Command without starting it.
+
+Median elapsed times in eight paired batches of 2,000 map conversions
+were 27.502 ms through K and its adapter, 2.344 ms in Rust and 2.800 ms
+in the second Rust arm. This is a slower K baseline under load. Requested
+heap bytes fell by 40.9 percent in that workload. Neither the allocator
+counter nor elapsed time measures peak resident memory.
+
+## Test sensitivity
+
+The three native arms and the Wasm runtime agree on 286 comparisons and
+12 private probes. Production Lean approved 1,362 sites and kept 789
+checks. Wasm including tests had 2,516 approvals and 846 residual sites.
+The negative run changes twelve separate entry points and requires a
+failed Rust comparison at each. The separate kmutate sample tried three
+faults per implementation file with seed 17. The original archive survivor
+and the successful rerun are both recorded. Samples have the test source
+hash used in each run. Later probes are additive. This small sample leaves
+untested faults. The live host traces and ignored UIKit cases are the
+largest remaining gaps.
