@@ -1,5 +1,6 @@
 """Compare positive linked fixture results with stock, controlling device Cargo only."""
-import os,shutil,json,subprocess,hashlib,collections
+import os,shutil,json,subprocess,collections
+import dependence
 from pathlib import Path
 from integration import put
 
@@ -20,6 +21,7 @@ def effects(root,work,tree,env):
         modules=dest/'apple/tool/src/build'
         if linked:
             for file in ('liborigin.a','traced.rs'): shutil.copyfile(base/file,test/file)
+            entries=dependence.instrument(root,test/'traced.rs')
             for name,extra in [('origin_product','harvest'),('origin_tests','origin_cases'),('account_origin_tests','account_cases')]:
                 path=modules/(name+'.rs')
                 put(path,path.read_text()+'\n#[cfg(test)]\n'+(root/'oracle'/(extra+'.rs')).read_text())
@@ -33,7 +35,7 @@ def effects(root,work,tree,env):
         trace=test/'trace'
         trace.unlink(missing_ok=True)
         output=test/'rows.json'
-        paths=[output.with_suffix(ext) for ext in ('.json','.account','.admit','.archive')]
+        paths=[output.with_suffix(ext) for ext in ('.json','.account','.admit','.archive','.adapters')]
         for p in paths: p.unlink(missing_ok=True)
         settings=dict(env,ORIGIN_WORK=str(test),ORIGIN_TRACE=str(trace),RUSTC_WRAPPER=str(root/'oracle/driver.py'),
                       ORIGIN_RECIPE=str(work/'completion.json'),ORIGIN_VECTORS=str(output))
@@ -48,6 +50,7 @@ def effects(root,work,tree,env):
                 if obj.get('message',{}).get('level')=='error':print(obj['message']['rendered'])
             raise RuntimeError(mode)
         binary=next(m['executable'] for m in items if m.get('executable') and m['target']['name']=='exact_apple_tool')
+        (test/"binary").write_text(binary)
         subprocess.run([binary,'harvest_origin_vectors','--test-threads=1'],env=settings,cwd=tree,check=True)
         results[mode]=[json.loads(p.read_text()) for p in paths]
     for i,(a,b) in enumerate(zip(*results.values())):
@@ -61,6 +64,7 @@ def effects(root,work,tree,env):
     assert not set(missing)-counts.keys(),set(missing)-counts.keys()
     data=dict(commands=commands,filter='harvest_origin_vectors --test-threads=1',rows=len(rows),
               archive=len(results['stock'][3]),calls=counts,fixture='external Cargo completion only')
+    data['dependencies']=dependence.check(binary,tree,settings,paths,entries,results['stock'],test)
     (root/'effects.json').write_text(json.dumps(data,indent=2)+'\n')
     return data
 if __name__=='__main__':

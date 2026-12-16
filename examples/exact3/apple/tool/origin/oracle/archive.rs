@@ -23,3 +23,16 @@ fn harvest_origin_vectors_archive(){
     let out=PathBuf::from(std::env::var_os("ORIGIN_VECTORS").unwrap());
     fs::write(out.with_extension("archive"),serde_json::to_vec(&rows).unwrap()).unwrap();
 }
+
+#[test]
+fn harvest_origin_vectors_adapters(){
+    let app=root().join("contract/tests/fixtures/account");
+    let selected=account_origin::selected(&app).unwrap().unwrap();
+    let mut h=String::new();
+    let mut s=String::new();
+    identifiers(&mut h,&mut s);
+    let out=PathBuf::from(std::env::var_os("ORIGIN_VECTORS").unwrap());
+    let (_,argv)=command(out.parent().unwrap().parent().unwrap(),"t",("rust","inputs"),(false,OriginCollection::Flat,false)).unwrap();
+    let answer=serde_json::json!([selected,h,s,argv]);
+    fs::write(out.with_extension("adapters"),serde_json::to_vec(&answer).unwrap()).unwrap();
+}
