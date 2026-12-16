@@ -45,6 +45,13 @@ def recorded():
     return json.loads(RECORD.read_text()) if RECORD.exists() else {}
 
 
+def store(name, entry):
+    """Write one file's entry, keeping entries another sweep wrote."""
+    record = recorded()
+    record[name] = entry
+    RECORD.write_text(json.dumps(record, indent=1)+'\n')
+
+
 def recheck(names):
     """Rerun only the faults a recorded sweep left SURVIVED, against the
     current corpus. The record keeps the full sweep's corpus beside the
@@ -96,7 +103,7 @@ def recheck(names):
             print(name, 'rechecked', len(todo), 'faults,', len(still), 'still survive', flush=True)
             for k in sorted(still, key=lambda k: int(k[0])):
                 print('  SURVIVED', name, *k, flush=True)
-            RECORD.write_text(json.dumps(record, indent=1)+'\n')
+            store(name, entry)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -137,7 +144,7 @@ def main():
             entries = list(csv.DictReader(f, delimiter='\t'))
         record[name] = dict(pin=os.environ['K_PIN'], sha256=sha(Path(name).read_bytes()),
                             corpus=vectors, mutations=entries)
-        RECORD.write_text(json.dumps(record, indent=1)+'\n')
+        store(name, record[name])
     known = survivors()
     failed = []
     for name in names:

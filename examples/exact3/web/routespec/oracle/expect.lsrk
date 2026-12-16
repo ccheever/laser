@@ -14,6 +14,9 @@ fn web_routespec_replay_call(op: u32, d: Slice[u8], edit dst: Slice[u8], edit tm
 	if op==12: return web_routespec_hrefs(d:, edit dst:)
 	if op==13: return web_routespec_names(d:, mode: 2, edit dst:)
 	if op==14: return web_routespec_names(d:, mode: 3, edit dst:)
+	if op==19:
+		if d.len<8: return -100
+		return web_routespec_diagnose(reason: d.read_u32_le(0), site: d.read_u32_le(4), failure: d.tail(8), edit dst:)
 	return -100
 
 fn web_routespec_same_bytes(a, b: Slice[u8]) -> bool:
@@ -88,6 +91,12 @@ fn web_routespec_expect(op: u32, d, answer: Slice[u8], edit dst: Slice[u8], edit
 		return answer.len==1 and code>=0 and (code!=0)==(answer[0]!=0)
 	if op==11:
 		return answer.len==2 and web_url_inputs_read(d:, snapshot: answer[0])==as_i64(answer[1])
+	if op==18:
+		if answer.len!=6 or answer[0]>1: return false
+		var site: FixedArray[u32,1]=fixed_new()
+		site[0]=7
+		if web_routespec_admit(d:, snapshot: answer[0], edit site: site.as_mut_slice())!=as_i64(answer[1]): return false
+		return site[0]==answer.read_u32_le(2)
 	if op==17:
 		if answer.len!=1 or answer[0]>2: return false
 		var site: FixedArray[u8,4]=fixed_new()
