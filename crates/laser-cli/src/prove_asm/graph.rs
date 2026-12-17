@@ -95,6 +95,7 @@ pub(super) fn build(
     let mut objects = Vec::new();
     let mut demanded = None;
     let mut reports = Vec::new();
+    let mut packets = None;
     let mut identity = format!("{entry}:{}:{}:{route}", settings.prefix, settings.force);
     for unit in &modules {
         let name = &unit.module().name;
@@ -117,6 +118,11 @@ pub(super) fn build(
             Instant::now(),
         )
         .map_err(|e| format!("{name}.lsrk: {e}"))?;
+        if let Some(table) = result.packets {
+            if packets.replace(table).is_some() {
+                return Err("--emit-caller supports one selected provider".into());
+            }
+        }
         routes.extend(result.edges);
         for (function, words) in result.selected {
             if settings
@@ -162,6 +168,17 @@ pub(super) fn build(
         return Err("--require-loop-words needs a selected inline block".into());
     }
     let graph = blake3_hex(identity.as_bytes());
+    let model = if let Some(names) = settings.caller {
+        let table = packets.ok_or("--emit-caller requires machine packets")?;
+        let (script, roots) = caller::export(&modules, names, table, &graph)
+            .map_err(|e| format!("--emit-caller: {e}"))?;
+        caller::replay(&script, &stage.temp("caller-model.lean"), names.split(',').count())?;
+        write(&stage.out.join("caller.lean"), &script)?;
+        let digest = blake3_hex(script.as_bytes());
+        format!(r#""caller_model":{{"file":"caller.lean","roots":{roots},"blake3":"{digest}","scope":"typed_ir","substitution":"lean4"}},"#)
+    } else {
+        String::new()
+    };
     let root = operation.map(|name| format!("{entry}.{name}"));
     let native = native::pack(
         settings,
@@ -179,7 +196,7 @@ pub(super) fn build(
             r#"{{{}"entry":{},"selected":{:?},"graph_blake3":"{}","archive_blake3":"{}","#,
             r#""caller_verified":false,"linked_verified":false,"modules":[{}],"elapsed_ms":{:.3}}}"#
         ),
-        format!("{route}{native}"),
+        format!("{route}{native}{model}"),
         jstr(entry),
         choices,
         graph,

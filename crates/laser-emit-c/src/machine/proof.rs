@@ -203,6 +203,7 @@ pub struct Proved<'a> {
     variants: Vec<AsmVariant>,
     pub(crate) check_reverse_exports: bool,
     portable: Vec<String>,
+    tag: String,
     script: String,
     reports: String,
     selections: Vec<Selection>,
@@ -447,6 +448,9 @@ impl<'a> Proved<'a> {
             let words = leaf.code().iter().map(|item| item.1).collect::<Vec<_>>();
             // Only typed values and closed tags enter Lean. Neither source
             // identifiers nor user-provided assembly text become proof code.
+            // @ref LLP 0049.012.002#revision — bind each proof packet
+            // to its provider-local typed function before selection export.
+            script.push_str(&format!("\ndef packet{i}_function : Nat := {}\n", f.id.0));
             script.push_str(&format!(
                 "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {codes:?}, {destination}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
@@ -486,6 +490,7 @@ impl<'a> Proved<'a> {
             variants,
             check_reverse_exports,
             portable,
+            tag,
             script,
             reports,
             selections,
@@ -517,6 +522,9 @@ impl<'a> Proved<'a> {
     }
     pub fn portable(&self) -> &[String] {
         &self.portable
+    }
+    pub fn theorem_tag(&self) -> &str {
+        &self.tag
     }
     pub fn script(&self) -> &str {
         &self.script

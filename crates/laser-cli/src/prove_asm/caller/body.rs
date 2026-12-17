@@ -1,0 +1,353 @@
+//! @ref LLP 0049.012.002#revision — shadow slots on assignment.
+//! Branches join on the written outer locals. Loop state carries
+//! these same slots, with read-only captures as explicit arguments.
+use super::*;
+use laser_ir::{IrStmt as S, PureExpr as E};
+use laser_syntax::BinOp as B;
+
+#[derive(Default)]
+struct Code {
+    text: String,
+    scope: BTreeSet<LocalId>,
+    reads: BTreeSet<LocalId>,
+    writes: BTreeSet<LocalId>,
+}
+
+impl Code {
+    fn nested(&self) -> Self {
+        Self {
+            scope: self.scope.clone(),
+            ..Default::default()
+        }
+    }
+
+    fn join(&mut self, other: &Self) {
+        self.reads.extend(&other.reads);
+        self.writes.extend(&other.writes);
+    }
+
+    fn read(&mut self, id: LocalId) -> Result<String> {
+        if !self.scope.contains(&id) {
+            return Err("unbound caller slot".into());
+        }
+        self.reads.insert(id);
+        Ok(local(id))
+    }
+
+    fn expr(&mut self, m: &IrModule, e: &E) -> Result<String> {
+        match e {
+            E::Local(id, _, _) => self.read(*id),
+            E::Int(n, t @ (WORD | INDEX), _) if *n >= 0 => Ok(format!("({n} : {})", shape(m, *t)?)),
+            E::SliceLen { slice, .. } => Ok(format!("{}.length", self.read(*slice)?)),
+            E::FieldGet {
+                base,
+                record,
+                field_idx,
+                ..
+            } => {
+                let i = *field_idx as usize;
+                let n = m.record(*record).fields.len();
+                let tail = if i + 1 < n { ".1" } else { "" };
+                Ok(format!("{}{}{tail}", self.expr(m, base)?, ".2".repeat(i)))
+            }
+            E::Binary { op, lhs, rhs, .. } if matches!(lhs.ty(), WORD | INDEX) => {
+                let t = lhs.ty();
+                let a = self.expr(m, lhs)?;
+                let b = self.expr(m, rhs)?;
+                Ok(match (op, t) {
+                    (B::Add, INDEX) => format!("(← plus {a} {b})"),
+                    (B::Sub, INDEX) => format!("(← minus {a} {b})"),
+                    (B::Rem, INDEX) => format!("(← modulo {a} {b})"),
+                    (B::WrapAdd, INDEX) => format!("(({a} + {b}) % 2^32)"),
+                    (B::WrapAdd, WORD) => format!("({a} + {b})"),
+                    _ => {
+                        let sign = match op {
+                            B::Eq => "=",
+                            B::Ne => "≠",
+                            B::Lt => "<",
+                            B::Le => "≤",
+                            B::Gt => ">",
+                            B::Ge => "≥",
+                            _ => return Err(format!("unsupported caller arithmetic {op:?}")),
+                        };
+                        format!("(decide ({a} {sign} {b}))")
+                    }
+                })
+            }
+            _ => Err("unsupported caller expression".into()),
+        }
+    }
+
+    fn line(&mut self, indent: &str, line: String) {
+        writeln!(self.text, "{indent}{line}").unwrap();
+    }
+}
+
+fn slots(ids: &[LocalId]) -> String {
+    format!(
+        "({})",
+        ids.iter()
+            .copied()
+            .map(local)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+struct Body<'a, 'b> {
+    ex: &'b mut Export<'a>,
+    index: usize,
+    m: &'a IrModule,
+    f: &'a IrFunction,
+    name: &'b str,
+    next: usize,
+}
+
+impl<'a> Body<'a, '_> {
+    fn call(
+        &mut self,
+        c: &mut Code,
+        module: usize,
+        f: &'a IrFunction,
+        args: &[(ParamMode, E)],
+    ) -> Result<String> {
+        let target = self.ex.function(module, f)?;
+        if args.len() != f.params.len() {
+            return Err("caller arity".into());
+        }
+        let mut s = format!("{target} run fuel");
+        for ((mode, e), &id) in args.iter().zip(&f.params) {
+            if *mode != ParamMode::In || e.ty() != f.locals[id.0 as usize].ty {
+                return Err("caller argument mismatch".into());
+            }
+            write!(s, " {}", c.expr(self.m, e)?).unwrap();
+        }
+        Ok(s)
+    }
+
+    fn statements(&mut self, c: &mut Code, ss: &[S], pad: &str, returning: bool) -> Result<()> {
+        let m = self.m;
+        for (position, s) in ss.iter().enumerate() {
+            let (id, op, term) = match s {
+                S::Let { dst, value, .. } => (dst, ":=", c.expr(m, value)?),
+                S::Assign { dst, value, .. } => {
+                    if !c.scope.contains(dst) {
+                        return Err("unbound assignment".into());
+                    }
+                    c.writes.insert(*dst);
+                    (dst, ":=", c.expr(m, value)?)
+                }
+                S::SliceTail {
+                    dst,
+                    slice,
+                    off,
+                    writable: false,
+                    ..
+                } => (
+                    dst,
+                    "←",
+                    format!("suffix {} {}", c.read(*slice)?, c.expr(m, off)?),
+                ),
+                S::SliceTake {
+                    dst,
+                    slice,
+                    len,
+                    writable: false,
+                    ..
+                } => (
+                    dst,
+                    "←",
+                    format!("first {} {}", c.read(*slice)?, c.expr(m, len)?),
+                ),
+                S::Call {
+                    dst: Some(dst),
+                    callee,
+                    args,
+                    is_try: false,
+                    on_err_drops,
+                    span,
+                    ..
+                } if on_err_drops.is_empty() => {
+                    c.line(pad, format!("-- call {}..{}", span.start, span.end));
+                    (dst, "←", self.call(c, self.index, m.func(*callee), args)?)
+                }
+                S::BuiltinCall {
+                    dst: Some(dst),
+                    name,
+                    args,
+                    on_err_drops,
+                    span,
+                    ..
+                } if on_err_drops.is_empty() => {
+                    let key = name
+                        .strip_prefix("__modcall_")
+                        .ok_or("unsupported builtin")?;
+                    let mut choices = m.imported_fns.iter().filter(|i| i.name == key);
+                    let import = choices.next().ok_or("missing import")?;
+                    if choices.next().is_some() {
+                        return Err("ambiguous import".into());
+                    }
+                    let index = self.ex.module(&import.module)?;
+                    let target = self.ex.modules[index]
+                        .imported_target(import)
+                        .ok_or("import signature mismatch")?;
+                    c.line(pad, format!("-- import {}..{}", span.start, span.end));
+                    (dst, "←", self.call(c, index, target, args)?)
+                }
+                S::While {
+                    cond,
+                    body,
+                    guard_len: 0,
+                    decreases: None,
+                    invariants,
+                    ..
+                } => {
+                    self.loop_body(c, pad, cond, body, invariants)?;
+                    continue;
+                }
+                S::If {
+                    cond,
+                    then_body,
+                    else_body,
+                    ..
+                } => {
+                    let test = c.expr(m, cond)?;
+                    let mut yes = c.nested();
+                    let mut no = c.nested();
+                    let deeper = format!("{pad}  ");
+                    if returning
+                        && matches!(then_body.last(), Some(S::Return { .. }))
+                        && else_body.is_empty()
+                    {
+                        self.statements(&mut yes, then_body, &deeper, true)?;
+                        self.statements(&mut no, &ss[position + 1..], &deeper, true)?;
+                        c.line(
+                            pad,
+                            format!("if {test} then do\n{}{pad}else do\n{}", yes.text, no.text),
+                        );
+                        return Ok(());
+                    }
+                    self.statements(&mut yes, then_body, &deeper, false)?;
+                    self.statements(&mut no, else_body, &deeper, false)?;
+                    let ids = yes
+                        .writes
+                        .union(&no.writes)
+                        .filter(|id| c.scope.contains(id))
+                        .copied()
+                        .collect::<Vec<_>>();
+                    let join = slots(&ids);
+                    c.join(&yes);
+                    c.join(&no);
+                    c.reads.extend(ids);
+                    c.line(pad,format!("let {join} ← if {test} then do\n{}{deeper}pure {join}\n{pad}else do\n{}{deeper}pure {join}",yes.text,no.text));
+                    continue;
+                }
+                S::Return { value: Some(e), .. } if returning && position + 1 == ss.len() => {
+                    let value = c.expr(m, e)?;
+                    c.line(pad, format!("pure {value}"));
+                    return Ok(());
+                }
+                _ => {
+                    return Err(format!(
+                        "unsupported statement in {} at {}",
+                        self.f.name, position
+                    ));
+                }
+            };
+            c.scope.insert(*id);
+            let ty = shape(m, self.f.locals[id.0 as usize].ty)?;
+            c.line(pad, format!("let {} : {ty} {op} {term}", local(*id)));
+        }
+        if returning {
+            return Err("missing caller return".into());
+        }
+        Ok(())
+    }
+
+    fn loop_body(
+        &mut self,
+        c: &mut Code,
+        pad: &str,
+        cond: &E,
+        body: &[S],
+        invariants: &[E],
+    ) -> Result<()> {
+        let mut step = c.nested();
+        let test = step.expr(self.m, cond)?;
+        for inv in invariants {
+            let p = step.expr(self.m, inv)?;
+            step.line("    ", format!("requireTrue {p}"));
+        }
+        self.statements(&mut step, body, "    ", false)?;
+        let ids = step
+            .writes
+            .intersection(&c.scope)
+            .copied()
+            .collect::<Vec<_>>();
+        let carried = slots(&ids);
+        let shape = if ids.is_empty() {
+            "Unit".into()
+        } else {
+            ids.iter()
+                .map(|id| shape(self.m, self.f.locals[id.0 as usize].ty).map(|s| format!("({s})")))
+                .collect::<Result<Vec<_>>>()?
+                .join(" × ")
+        };
+        let captures = step
+            .reads
+            .intersection(&c.scope)
+            .filter(|id| !step.writes.contains(id))
+            .copied()
+            .collect::<Vec<_>>();
+        c.join(&step);
+        c.reads.extend(ids);
+        let name = format!("{}_turn{}", self.name, self.next);
+        self.next += 1;
+        let params = binders(self.m, self.f, &captures)?;
+        let args = captures
+            .into_iter()
+            .map(|id| format!(" {}", local(id)))
+            .collect::<String>();
+        writeln!(self.ex.script,
+            "def {name} (run : Dispatch) (fuel : Nat){params} (state : {shape}) : Option (Option ({shape})) := do\n  let {carried} := state\n  if {test} then do\n{}    pure (some {carried})\n  else pure none", step.text).unwrap();
+        c.line(
+            pad,
+            format!("let {carried} ← iterate ({name} run fuel{args}) fuel {carried}"),
+        );
+        Ok(())
+    }
+}
+
+pub(super) fn emit<'a>(
+    ex: &mut Export<'a>,
+    index: usize,
+    m: &'a IrModule,
+    f: &'a IrFunction,
+    name: &str,
+) -> Result<String> {
+    let mut c = Code::default();
+    c.scope.extend(&f.params);
+    for &id in &f.params {
+        let v = local(id);
+        let n = match f.locals[id.0 as usize].ty {
+            VIEW => format!("{v}.length"),
+            INDEX => v,
+            _ => continue,
+        };
+        c.line("  ", format!("requireTrue (decide ({n} < 2^32))"));
+    }
+    for req in &f.requires {
+        let p = c.expr(m, req)?;
+        c.line("  ", format!("requireTrue {p}"));
+    }
+    Body {
+        ex,
+        index,
+        m,
+        f,
+        name,
+        next: 0,
+    }
+    .statements(&mut c, &f.body, "  ", true)?;
+    Ok(c.text)
+}

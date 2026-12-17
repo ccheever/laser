@@ -17,6 +17,7 @@ use std::{
     time::Instant,
 };
 
+mod caller;
 mod graph;
 mod native;
 mod object_leaf;
@@ -138,7 +139,12 @@ pub(crate) fn build(
             "--require-loop-words, --value-result, --codegen-group and --require-object-leaf need a checked K import graph".into(),
         );
     }
+    let caller = value("--emit-caller");
+    if caller.is_some() && !graph {
+        return Err("--emit-caller needs a checked K import graph".into());
+    }
     let settings = Settings {
+        caller,
         value_calls,
         loop_words,
         pairs,
@@ -247,6 +253,7 @@ impl<'a> LoopWords<'a> {
 }
 
 struct Settings<'a> {
+    caller: Option<&'a str>,
     loop_words: Option<LoopWords<'a>>,
     value_calls: bool,
     pairs: Option<&'a str>,
@@ -260,6 +267,7 @@ struct Settings<'a> {
 }
 
 struct Unit {
+    packets: Option<caller::Packets>,
     edges: Vec<laser_emit_c::emit::ValueSite>,
     report: String,
     summary: String,
@@ -545,6 +553,7 @@ fn emit(
         )
     };
     Ok(Unit {
+        packets: settings.caller.and(proof.as_ref()).map(|p| caller::Packets::new(module, p)),
         edges,
         report,
         summary,

@@ -1,0 +1,183 @@
+//! @ref LLP 0049.012.002#revision — keep successful substitution
+//! and the independent answer separate, even across an import.
+use super::{Trial, build, fs};
+const LANES: &str = include_str!("../../../../examples/crossing/boundaries/lanes/lanes.lsrk");
+const ROOT: &str = include_str!("../../../../examples/crossing/boundaries/lanes/read.lsrk");
+const FLAGS: &[&str] = &[
+    "--prove-asm",
+    "--emit-caller",
+    "entry.pair,lanes.checksum,entry.run",
+];
+
+fn trial(id: &str) -> Trial {
+    let t = Trial::new(id);
+    t.write("entry.lsrk", ROOT);
+    t.write("lanes.lsrk", LANES);
+    t.write(
+        "lean-toolchain",
+        include_str!("../../../../lean/LaserCheck/lean-toolchain"),
+    );
+    t
+}
+
+fn replay(t: &Trial, dir: &str, proof: &str, ok: bool) -> String {
+    let mut model = fs::read_to_string(t.0.join(dir).join("caller.lean")).unwrap();
+    model.push_str(proof);
+    t.write("Check.lean", &model);
+    t.run("lean", &["-DwarningAsError=true", "Check.lean"], ok)
+}
+
+#[test]
+fn functional_result_of_imported_nested_loop() {
+    let t = trial("caller-equations");
+    let plain = build(&t, "plain", &["--prove-asm"]);
+    let receipt = build(&t, "chosen", FLAGS);
+    assert!(!plain.contains("caller_model"));
+    assert!(!t.0.join("plain/caller.lean").exists());
+    assert!(receipt.contains(r#""caller_verified":false,"linked_verified":false"#));
+    assert!(receipt.contains(r#""scope":"typed_ir","substitution":"lean4""#));
+    let file = |p: &str| fs::read(t.0.join(p)).unwrap();
+    assert_eq!(file("chosen/lib.a"), file("plain/lib.a"));
+    let digest = laser_sunfish::blake3_hex(&file("chosen/caller.lean"));
+    assert!(receipt.contains(&digest));
+    let obligations = concat!(
+        include_str!("../../../../examples/crossing/boundaries/lanes/Carry.lean"),
+        include_str!("../../../../examples/crossing/boundaries/folds/Folds.lean"),
+        r#"
+namespace Laser.Machine.Caller
+example : entry0 (applyBlock portable) 1 [1] = none := by rfl
+example : entry0 (applyBlock portable) 0 [] = none := by rfl
+example : entry1 (applyBlock portable) 1 [1,2] 0 0 0 = none := by rfl
+example : fn0_5 (applyBlock portable) 1 0 0 [1] = none := by rfl
+end Laser.Machine.Caller
+"#
+    );
+    let report = replay(&t, "chosen", obligations, true);
+    assert!(report.contains("paired_result") && report.contains("checksum_result"));
+    assert!(report.contains("delayed_result") && report.contains("exact_counts"));
+    assert!(!report.contains("sorryAx"));
+    // Adding a forwarding module also renumbers the other public root.
+    // Neither the specification nor the proof gets an edit.
+    t.write(
+        "pass.lsrk",
+        r#"from "lanes.lsrk" import paired
+
+pub fn relay(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return paired(data:)
+"#,
+    );
+    t.write(
+        "entry.lsrk",
+        &ROOT
+            .replace(
+                "delayed, paired",
+                "delayed\nfrom \"pass.lsrk\" import relay",
+            )
+            .replace("return paired(data:)", "return relay(data:)"),
+    );
+    build(&t, "hop", FLAGS);
+    let through = replay(&t, "hop", obligations, true);
+    assert!(through.contains("exact_counts") && !through.contains("sorryAx"));
+    // Even two packets with the same signature cannot trade identities.
+    let source = fs::read_to_string(t.0.join("chosen/caller.lean")).unwrap();
+    let swapped = source.replace("packet3_function : Nat := 7", "packet3_function : Nat := 0");
+    assert_ne!(swapped, source);
+    t.write("Swapped.lean", &swapped);
+    assert!(
+        t.run("lean", &["Swapped.lean"], false)
+            .contains("packet3_function")
+    );
+}
+
+#[test]
+fn unchanged_helper_packets_do_not_imply_the_right_answer() {
+    let t = trial("caller-projection");
+    let changed = LANES.replace("d=s.d\n    t=t+%both", "d=s.c\n    t=t+%both");
+    assert_ne!(LANES, changed);
+    t.write("lanes.lsrk", &changed);
+    build(&t, "wrong", FLAGS);
+    replay(
+        &t,
+        "wrong",
+        include_str!("../../../../examples/crossing/boundaries/folds/Counterexample.lean"),
+        true,
+    );
+}
+
+#[test]
+fn missing_or_unsupported_caller_does_not_publish() {
+    let t = trial("caller-rejected");
+    t.write(
+        "entry.lsrk",
+        &ROOT
+            .replace("import delayed, paired", "import delayed")
+            .replace("return paired(data:)", "return 0"),
+    );
+    assert!(build(&t, "fail", FLAGS).contains("no selected block reachable from entry.pair"));
+    t.write("entry.lsrk", ROOT);
+    for caller in ["lanes.duo", "entry.absent", "entry.pair,entry.pair"] {
+        let msg = build(&t, "fail", &["--prove-asm", "--emit-caller", caller]);
+        assert!(msg.contains("--emit-caller"), "{msg}");
+    }
+    let msg = build(
+        &t,
+        "fail",
+        &["--portable-blocks", "--emit-caller", "entry.pair"],
+    );
+    assert!(msg.contains("--emit-caller"), "{msg}");
+    t.write(
+        "entry.lsrk",
+        &ROOT.replace("return paired(data:)", "return paired(data:)*%2"),
+    );
+    let msg = build(&t, "fail", FLAGS);
+    assert!(msg.contains("unsupported caller arithmetic"), "{msg}");
+}
+
+// A non-prefix selection with multiple coexisting mutable products.
+// The middle slot must remain one product when the cursor advances.
+#[test]
+fn selected_subsequence_and_product_loop_state() {
+    let t = trial("caller-record");
+    let added = r#"
+pub fn walk(data:Slice[u64],x,y:u64)->u64:
+  facets no_gc, fuel
+  requires data.len==2
+  var a=mix(lo:x,hi:y,data:)
+  var i:u32=0
+  var b=mix(lo:y,hi:x,data:)
+  var c=mix(lo:y,hi:y,data:)
+  while i<1:
+    invariant i==0
+    a=mix(lo:a.hi,hi:a.lo,data:)
+    b=mix(lo:b.lo,hi:b.hi,data:)
+    c=mix(lo:c.hi,hi:c.lo,data:)
+    i=i+%1
+  return a.lo+%b.hi+%c.lo
+"#;
+    t.write("lanes.lsrk", &format!("{LANES}\n{added}"));
+    let flags = &[
+        "--prove-asm",
+        "--asm-only",
+        "lanes.mix",
+        "--emit-caller",
+        "lanes.walk,lanes.checksum",
+    ];
+    let model = build(&t, "sub", flags);
+    assert_eq!(model.matches(r#""packets":[0]"#).count(), 2);
+    replay(
+        &t,
+        "sub",
+        r#"
+namespace Laser.Machine.Caller
+set_option maxRecDepth 4096 in
+example : entry0 (applyBlock machine) 2 [1,2] 3 5 = some 23 := by
+  rw [entry0_equivalent]
+  rfl
+end Laser.Machine.Caller
+"#,
+        true,
+    );
+}

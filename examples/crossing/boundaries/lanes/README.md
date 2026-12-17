@@ -52,7 +52,9 @@ odd row and a bound on the total. A caller must show that
 the lists correspond to its partition of the input. The K
 loop, compiler, ABI and final executable remain outside the
 machine equivalence theorem. The script checks a particular
-linked schedule separately. Other toolchains may produce
+linked schedule separately. [Caller equations](../folds/README.md)
+now cover that partition and both loops in the typed IR model.
+Other toolchains may produce
 correct but different instructions and fail this comparison.
 
 ## Repeat the measurement

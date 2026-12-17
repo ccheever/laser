@@ -32,7 +32,8 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 crate::prove_asm::LoopWords::parse(it.next().ok_or("missing --require-loop-words argument")?)?;
                 a.as_str()
             }
-            "--codegen-group" | "--value-result" | "--require-object-leaf" if matches!(flag, "--prove-asm" | "--portable-blocks") => {
+            "--codegen-group" | "--value-result" | "--require-object-leaf" | "--emit-caller"
+                if flag == "--prove-asm" || flag == "--portable-blocks" && a != "--emit-caller" => {
                 let list = it.next().ok_or_else(|| format!("{a} expects a list"))?;
                 let mut names = std::collections::BTreeSet::new();
                 for item in list.split(',') {
