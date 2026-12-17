@@ -1,0 +1,71 @@
+from "reduce.lsrk" import Lanes4, update, batch, widen
+
+record Other:
+  a:u64
+  b:u64
+  c:u64
+  d:u64
+
+fn split(a,b,c,d:u64,data:Slice[u64])->Other:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x0 outputs a v0.d[0] b v0.d[1] c v1.d[0] d v1.d[1] "ldp q2, q3, [x0]" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "add v0.16b, v0.16b, v2.16b" "add v1.16b, v1.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let w=data[0]
+  let x=data[1]
+  let y=data[2]
+  let z=data[3]
+  let aa=u8x8_add_wrap(a,u8x8_popcnt(w))
+  let bb=u8x8_add_wrap(b,u8x8_popcnt(x))
+  let cc=u8x8_add_wrap(c,u8x8_popcnt(y))
+  let dd=u8x8_add_wrap(d,u8x8_popcnt(z))
+  return Other(a:aa,b:bb,c:cc,d:dd)
+
+pub fn count_batch(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  let prefix=data.take(data.len-data.len%8)
+  let len=prefix.len
+  var i:u32=0
+  var t:u64=0
+  while i<len:
+    invariant i<=len
+    var n=len-i
+    if n>120: n=120
+    let part=prefix.tail(i).take(n)
+    t=t+%batch(part:)
+    i=i+%n
+  if data.len%8==4:
+    let s=split(a:0,b:0,c:0,d:0,data:data.tail(len))
+    t=t+%widen(a:s.a,b:s.b,c:s.c,d:s.d)
+  return t
+
+pub fn count_record(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  let prefix=data.take(data.len-data.len%8)
+  let len=prefix.len
+  var i:u32=0
+  var t:u64=0
+  while i<len:
+    invariant i<=len
+    var n=len-i
+    if n>120: n=120
+    let part=prefix.tail(i).take(n)
+    var a:u64=0
+    var b:u64=0
+    var c:u64=0
+    var d:u64=0
+    for j in blocks(part.len,8):
+      let s=update(a:,b:,c:,d:,data:part.tail(j).take(8))
+      a=s.a
+      b=s.b
+      c=s.c
+      d=s.d
+    t=t+%widen(a:,b:,c:,d:)
+    i=i+%n
+  if data.len%8==4:
+    let s=split(a:0,b:0,c:0,d:0,data:data.tail(len))
+    t=t+%widen(a:s.a,b:s.b,c:s.c,d:s.d)
+  return t

@@ -7,6 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 mod body;
+mod compare;
+mod providers;
+use providers::{Binding, PacketsByFunction};
 
 type Result<T> = std::result::Result<T, String>;
 const WORD: Ty = Ty::Scalar(ScalarTy::U64);
@@ -22,7 +25,9 @@ pub(super) struct Packets {
     module: String,
     tag: String,
     script: String,
-    blocks: BTreeMap<String, Option<Packet>>,
+    range: std::ops::Range<usize>,
+    reverse: bool,
+    blocks: Vec<(String, Option<Packet>)>,
 }
 
 #[derive(Clone)]
@@ -53,6 +58,8 @@ impl Packets {
         Self {
             module: module.into(),
             tag: p.theorem_tag().into(),
+            range: p.packet_range(),
+            reverse: p.selections().iter().any(|s| s.reverse.is_some()),
             script: p.script().into(),
             blocks,
         }
@@ -89,12 +96,25 @@ fn binders(m: &IrModule, f: &IrFunction, ids: &[LocalId]) -> Result<String> {
     Ok(s)
 }
 
+#[derive(Clone, Default)]
+struct Used {
+    packets: BTreeSet<usize>,
+    definitions: BTreeSet<String>,
+}
+
+impl Used {
+    fn include(&mut self, other: &Self) {
+        self.packets.extend(&other.packets);
+        self.definitions.extend(other.definitions.iter().cloned());
+    }
+}
+
 struct Export<'a> {
     modules: Vec<&'a IrModule>,
-    table: Packets,
+    table: PacketsByFunction,
     active: BTreeSet<(usize, u32)>,
-    done: BTreeMap<(usize, u32), BTreeSet<usize>>,
-    used: BTreeSet<usize>,
+    done: BTreeMap<(usize, u32), Used>,
+    used: Used,
     script: String,
 }
 
@@ -112,7 +132,7 @@ impl<'a> Export<'a> {
         let key = (index, f.id.0);
         let name = format!("fn{index}_{}", f.id.0);
         if let Some(used) = self.done.get(&key) {
-            self.used.extend(used);
+            self.used.include(used);
             return Ok(name);
         }
         if !self.active.insert(key) {
@@ -138,10 +158,7 @@ impl<'a> Export<'a> {
         let ret = shape(m, f.ret_ty)?;
         let decl =
             format!("def {name} (run : Dispatch) (fuel : Nat){params} : Option ({ret}) := do\n");
-        let packet = (m.name == self.table.module)
-            .then(|| self.table.blocks.get(&f.name))
-            .flatten()
-            .cloned();
+        let packet = self.table.get(&key).cloned();
         let body = match packet {
             Some(Some(p)) if f.requires.is_empty() => self.packet(m, f, p)?,
             Some(_) => return Err(format!("unsupported selected packet {}", f.name)),
@@ -151,13 +168,19 @@ impl<'a> Export<'a> {
         self.script.push_str(&body);
         self.active.remove(&key);
         self.done.insert(key, self.used.clone());
-        self.used.extend(parent);
+        self.used.include(&parent);
         Ok(name)
     }
 
-    fn packet(&mut self, m: &IrModule, f: &IrFunction, p: Packet) -> Result<String> {
+    fn packet(&mut self, m: &IrModule, f: &IrFunction, binding: Binding) -> Result<String> {
+        let Binding {
+            slot,
+            prefix,
+            tag,
+            packet: p,
+        } = binding;
         let i = p.index;
-        self.used.insert(i);
+        self.used.packets.insert(slot);
         let mut args = vec![];
         for &id in &f.params {
             let kind = match f.locals[id.0 as usize].ty {
@@ -176,7 +199,6 @@ impl<'a> Export<'a> {
             .map(|j| format!("r{j}"))
             .collect::<Vec<_>>()
             .join(", ");
-        let tag = &self.table.tag;
         let id = f.id.0;
         let Packet {
             layout,
@@ -184,31 +206,39 @@ impl<'a> Export<'a> {
             outputs: locations,
             ..
         } = p;
-        writeln!(self.script, "example : packet{i}_function = {id} ∧ packet{i}.layout = {layout:?} ∧ packet{i}.registers = {inputs:?} ∧ packet{i}.outputs = {locations:?} := by exact ⟨rfl,rfl,rfl,rfl⟩").unwrap();
+        writeln!(self.script, "example : {prefix}packet{i}_function = {id} ∧ {prefix}packet{i}.layout = {layout:?} ∧ {prefix}packet{i}.registers = {inputs:?} ∧ {prefix}packet{i}.outputs = {locations:?} := by exact ⟨rfl,rfl,rfl,rfl⟩").unwrap();
         writeln!(
             self.script,
-            "def block{i} : Block := ⟨packet{i}, result{i}_{tag}⟩"
+            "def block{slot} : Block := ⟨{prefix}packet{i}, {prefix}result{i}_{tag}⟩"
         )
         .unwrap();
         writeln!(
             self.script,
-            "example : packet{i}.arity = {n} ∧ packet{i}.stores = none := by exact ⟨rfl, rfl⟩"
+            "example : {prefix}packet{i}.arity = {n} ∧ {prefix}packet{i}.stores = none := by exact ⟨rfl, rfl⟩"
         )
         .unwrap();
         Ok(format!(
-            "  match ← run block{i} [{}] with\n  | [{outputs}] => pure ({outputs})\n  | _ => none\n",
+            "  match ← run block{slot} [{}] with\n  | [{outputs}] => pure ({outputs})\n  | _ => none\n",
             args.join(", ")
         ))
     }
 }
 
+pub(super) struct Model {
+    pub script: String,
+    pub roots: String,
+    pub bindings: String,
+    reports: Vec<String>,
+}
+
 pub(super) fn export(
     units: &[BoundModule<'_>],
     names: &str,
-    mut table: Packets,
+    comparisons: Option<&str>,
+    packets: Vec<Packets>,
     graph: &str,
-) -> Result<(String, String)> {
-    let mut script = std::mem::take(&mut table.script);
+) -> Result<Model> {
+    let (mut script, table, mut bindings) = providers::compose(units, packets)?;
     writeln!(script, "\n-- Graph BLAKE3 {graph}").unwrap();
     script.push_str(include_str!("caller/support.lean"));
     // The K loop may intentionally discard some of its exit slots.
@@ -218,25 +248,60 @@ pub(super) fn export(
         table,
         active: BTreeSet::new(),
         done: BTreeMap::new(),
-        used: BTreeSet::new(),
+        used: Used::default(),
         script,
     };
     let mut roots = vec![];
+    let mut signatures = BTreeMap::new();
+    let mut reports = vec![];
     for (i, name) in names.split(',').enumerate() {
         let (module, function) = name.split_once('.').ok_or("expected module.function")?;
         let index = ex.module(module)?;
-        let f = ex.modules[index]
+        let mut public = ex.modules[index]
             .functions
             .iter()
-            .find(|f| f.name == function && f.is_pub && f.export_abi)
+            .filter(|f| f.name == function && f.is_pub);
+        let f = public
+            .next()
+            .filter(|f| f.export_abi)
             .ok_or_else(|| format!("expected public caller {name}"))?;
-        ex.used.clear();
+        if public.next().is_some() {
+            return Err(format!("ambiguous public caller {name}"));
+        }
+        reports.push(format!("entry{i}_equivalent"));
+        ex.used = Used::default();
         let target = ex.function(index, f)?;
-        if ex.used.is_empty() {
+        if ex.used.packets.is_empty() {
             return Err(format!("no selected block reachable from {name}"));
         }
-        let used: Vec<_> = ex.used.iter().copied().collect();
-        writeln!(ex.script, "def entry{i} := {target}").unwrap();
+        if comparisons.is_some() {
+            signatures.insert(
+                name,
+                compare::Root {
+                    index: i,
+                    function: f,
+                    definitions: std::mem::take(&mut ex.used.definitions),
+                },
+            );
+        }
+        let used: Vec<_> = ex.used.packets.iter().copied().collect();
+        // A selected leaf has no ordinary wrapper to check the
+        // external view length. Keep internal packet calls folded.
+        let guards = body::domain(f);
+        if ex.table.contains_key(&(index, f.id.0)) && !guards.is_empty() {
+            let params = binders(ex.modules[index], f, &f.params)?;
+            let args = f
+                .params
+                .iter()
+                .copied()
+                .map(local)
+                .collect::<Vec<_>>()
+                .join(" ");
+            let ret = shape(ex.modules[index], f.ret_ty)?;
+            writeln!(ex.script,"def entry{i} (run : Dispatch) (fuel : Nat){params} : Option ({ret}) := do\n{guards}  {target} run fuel {args}").unwrap();
+        } else {
+            writeln!(ex.script, "def entry{i} := {target}").unwrap();
+        }
         writeln!(ex.script,"theorem entry{i}_equivalent : entry{i} (applyBlock machine) = entry{i} (applyBlock portable) := transfer entry{i}").unwrap();
         writeln!(ex.script, "#print axioms entry{i}_equivalent").unwrap();
         roots.push(format!(
@@ -245,14 +310,22 @@ pub(super) fn export(
             f.id.0
         ));
     }
+    if let Some(pairs) = comparisons {
+        bindings.push_str(&compare::emit(&mut ex, &signatures, pairs, &mut reports)?);
+    }
     ex.script.push_str("end Laser.Machine.Caller\n");
-    Ok((ex.script, format!("[{}]", roots.join(","))))
+    Ok(Model {
+        script: ex.script,
+        roots: format!("[{}]", roots.join(",")),
+        bindings,
+        reports,
+    })
 }
 
 // Only replay the compiler's closed terms, never an author-supplied
 // proof. A successful replay establishes substitution, even for a
 // caller whose portable result is wrong or always fails.
-pub(super) fn replay(script: &str, file: &std::path::Path, entries: usize) -> Result<()> {
+pub(super) fn replay(model: &Model, file: &std::path::Path) -> Result<()> {
     const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
     use std::io::{Seek, Write};
     let mut input = std::fs::File::options()
@@ -261,7 +334,9 @@ pub(super) fn replay(script: &str, file: &std::path::Path, entries: usize) -> Re
         .write(true)
         .open(file)
         .map_err(super::io)?;
-    input.write_all(script.as_bytes()).map_err(super::io)?;
+    input
+        .write_all(model.script.as_bytes())
+        .map_err(super::io)?;
     input.rewind().map_err(super::io)?;
     let mut cmd = std::process::Command::new("lean");
     cmd.env("ELAN_TOOLCHAIN", PIN.trim())
@@ -276,12 +351,12 @@ pub(super) fn replay(script: &str, file: &std::path::Path, entries: usize) -> Re
     .map_err(|e| format!("--emit-caller: Lean rejected generated equations: {e}"))?;
     let compact = report.replace(",\n ", ", ");
     let mut lines = compact.lines().rev();
-    for i in (0..entries).rev() {
-        let name = format!("'Laser.Machine.Caller.entry{i}_equivalent' ");
+    for theorem in model.reports.iter().rev() {
+        let name = format!("'Laser.Machine.Caller.{theorem}' ");
         let line = lines
             .next()
             .and_then(|s| s.strip_prefix(&name))
-            .ok_or("missing caller substitution theorem")?;
+            .ok_or("missing caller theorem")?;
         if line != "does not depend on any axioms"
             && !line
                 .strip_prefix("depends on axioms: [")

@@ -145,6 +145,7 @@ pub(crate) fn build(
     }
     let settings = Settings {
         caller,
+        model_eq: value("--require-model-eq"),
         value_calls,
         loop_words,
         pairs,
@@ -253,6 +254,7 @@ impl<'a> LoopWords<'a> {
 }
 
 struct Settings<'a> {
+    model_eq: Option<&'a str>,
     caller: Option<&'a str>,
     loop_words: Option<LoopWords<'a>>,
     value_calls: bool,

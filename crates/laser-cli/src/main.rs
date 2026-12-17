@@ -88,6 +88,13 @@ fn main() {
     }
     // @ref LLP 0046.025#revision — a subset is never a standalone
     // request and cannot be ignored by a different dispatch path.
+    if options.iter().any(|s| s.starts_with("--require-model-eq"))
+        && (args[0] != "build" || !options.iter().any(|s| s == "--prove-asm")
+            || !options.iter().any(|s| s == "--emit-caller"))
+    {
+        eprintln!("--require-model-eq requires build --prove-asm --emit-caller");
+        process::exit(2);
+    }
     if options.iter().any(|s| s.starts_with("--emit-caller"))
         && (args[0] != "build" || !options.iter().any(|s| s == "--prove-asm"))
     {
@@ -277,7 +284,7 @@ fn print_help() {
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-record <function> [--asm|--check-asm] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
-           laser build <file.lsrk> --release (--prove-asm [--asm-only NAME[,NAME...] | --asm-for PUBLIC_OPERATION] [--emit-caller MODULE.FN[,MODULE.FN...]] [--require-loop-words CALLER=PROVIDER[@N]] | --portable-blocks) [--codegen-group MODULE,MODULE...] [--value-result MODULE.FN[,MODULE.FN...] [--value-calls]] [--require-object-leaf MODULE.FN[,MODULE.FN...]] [--storage sibling.lsrk] [--inline-record <function>] --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--json] (experimental Lean model, native Arm64)\n\
+           laser build <file.lsrk> --release (--prove-asm [--asm-only NAME[,NAME...] | --asm-for PUBLIC_OPERATION] [--emit-caller MODULE.FN[,MODULE.FN...] [--require-model-eq A=B[,C=D...]]] [--require-loop-words CALLER=PROVIDER[@N]] | --portable-blocks) [--codegen-group MODULE,MODULE...] [--value-result MODULE.FN[,MODULE.FN...] [--value-calls]] [--require-object-leaf MODULE.FN[,MODULE.FN...]] [--storage sibling.lsrk] [--inline-record <function>] --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--json] (experimental Lean model, native Arm64)\n\
            laser build <entry.lsrk> --release --inline-record <import> --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--lean] [--json] (experimental checked import)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
@@ -331,6 +338,7 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
                 | "--prefix-output"
                 | "--inline-record"
                 | "--emit-caller"
+                | "--require-model-eq"
                 | "--asm-only"
                 | "--value-result"
                 | "--require-loop-words"

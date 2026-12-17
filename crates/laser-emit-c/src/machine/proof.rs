@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
+const CLOSE: &str = "\nend Laser.Machine\n";
 const MODEL: &str = include_str!("../../../../lean/LaserCheck/LaserCheck/MachineResult.lean");
 const LEMMAS: &str = include_str!("../../../../lean/LaserCheck/LaserCheck/MachineLemmas.lean");
 const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
@@ -204,6 +205,7 @@ pub struct Proved<'a> {
     pub(crate) check_reverse_exports: bool,
     portable: Vec<String>,
     tag: String,
+    packet_start: usize,
     script: String,
     reports: String,
     selections: Vec<Selection>,
@@ -347,6 +349,9 @@ impl<'a> Proved<'a> {
             "\nnamespace Laser.Machine\n"
         };
         script.push_str(&format!("\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{claim}"));
+        // @ref LLP 0049.012.003#revision — the prelude is closed here.
+        // Only the provider declarations use the later theorem tag.
+        let packet_start = script.len();
         let mut selections = Vec::new();
         let mut variants = Vec::new();
         let mut portable = Vec::new();
@@ -477,7 +482,7 @@ impl<'a> Proved<'a> {
         if variants.is_empty() || only.is_some() && variants.len() != requested.len() {
             return Err("incomplete Arm64 selection".into());
         }
-        script.push_str("\nend Laser.Machine\n");
+        script.push_str(CLOSE);
         let tag = digest(script.as_bytes());
         if !valid(&tag) {
             return Err("invalid proof identity".into());
@@ -491,6 +496,7 @@ impl<'a> Proved<'a> {
             check_reverse_exports,
             portable,
             tag,
+            packet_start,
             script,
             reports,
             selections,
@@ -522,6 +528,18 @@ impl<'a> Proved<'a> {
     }
     pub fn portable(&self) -> &[String] {
         &self.portable
+    }
+    // Keep standalone scripts specialized. A combined replay needs
+    // one type universe and one copy of every fixed-block derivation.
+    pub fn caller_library() -> Result<String, String> {
+        let lemmas = LEMMAS
+            .strip_prefix("import LaserCheck.MachineResult\n")
+            .ok_or("unexpected machine lemma imports")?;
+        let pin = PIN.trim().strip_prefix("leanprover/lean4:v").ok_or("unknown Lean pin")?;
+        Ok(format!("{MODEL}\n{lemmas}\n#guard Lean.versionString == \"{pin}\"\n{CLAIM}\nend Laser.Machine\n"))
+    }
+    pub fn packet_range(&self) -> std::ops::Range<usize> {
+        self.packet_start..self.script.len() - CLOSE.len()
     }
     pub fn theorem_tag(&self) -> &str {
         &self.tag

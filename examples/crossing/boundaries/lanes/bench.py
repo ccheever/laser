@@ -39,12 +39,14 @@ def check_bound(w):
     study.command(["lean", packet], HERE.parents[3]/"lean/LaserCheck")
 
 
-def link(w, args, apps, memory):
+def link(w, args, apps, memory, trial=None):
     # Keep the exact production comparison and timing loop from the
     # extraction experiment, replacing only the arms and edge cases.
     base = (study.HERE/"driver.rs").read_text()
     assert base.count("fn measure(") == base.count("fn main()") == 1
-    source = base[:base.index("fn measure(")] + (HERE/"trial.rs").read_text()
+    if trial is None:
+        trial = (HERE/"trial.rs").read_text()
+    source = base[:base.index("fn measure(")] + trial
     source += base[base.index("fn main()"):].replace("edges();", "check_carry();")
     (w/"driver.rs").write_text(source)
     for f in ("boundary.rs", "controls.rs"):

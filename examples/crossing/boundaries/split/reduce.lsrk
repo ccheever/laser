@@ -1,0 +1,55 @@
+pub record Lanes4 size 32 align 8:
+  a:u64 at 0
+  b:u64 at 8
+  c:u64 at 16
+  d:u64 at 24
+
+fn duo(a,b,c,d:u64,data:Slice[u64])->Lanes4:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x0 outputs a v0.d[0] b v0.d[1] c v1.d[0] d v1.d[1] "ldp q2, q3, [x0]" "ldp q4, q5, [x0, #32]" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "cnt v4.16b, v4.16b" "cnt v5.16b, v5.16b" "add v2.16b, v2.16b, v4.16b" "add v3.16b, v3.16b, v5.16b" "add v0.16b, v0.16b, v2.16b" "add v1.16b, v1.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let w=data[0]
+  let x=data[1]
+  let y=data[2]
+  let z=data[3]
+  let e=data[4]
+  let f=data[5]
+  let g=data[6]
+  let h=data[7]
+  let aa=u8x8_add_wrap(a,u8x8_add_wrap(u8x8_popcnt(w),u8x8_popcnt(e)))
+  let bb=u8x8_add_wrap(b,u8x8_add_wrap(u8x8_popcnt(x),u8x8_popcnt(f)))
+  let cc=u8x8_add_wrap(c,u8x8_add_wrap(u8x8_popcnt(y),u8x8_popcnt(g)))
+  let dd=u8x8_add_wrap(d,u8x8_add_wrap(u8x8_popcnt(z),u8x8_popcnt(h)))
+  return Lanes4(a:aa,b:bb,c:cc,d:dd)
+
+
+fn both(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uaddlv h2, v0.16b" "uaddlv h3, v1.16b" "umov w1, v2.h[0]" "umov w2, v3.h[0]" "add x1, x1, x2"
+  facets no_gc, fuel
+  certify no_alloc
+  return (u8x8_sum(a)+%u8x8_sum(b))+%(u8x8_sum(c)+%u8x8_sum(d))
+
+pub fn widen(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return both(a:,b:,c:,d:)
+
+pub fn batch(part:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var a:u64=0
+  var b:u64=0
+  var c:u64=0
+  var d:u64=0
+  for j in blocks(part.len,8):
+    let s=duo(a:,b:,c:,d:,data:part.tail(j).take(8))
+    a=s.a
+    b=s.b
+    c=s.c
+    d=s.d
+  return both(a:,b:,c:,d:)
+
+pub fn update(a,b,c,d:u64,data:Slice[u64])->Lanes4:
+  facets no_gc, fuel
+  certify no_alloc
+  return duo(a:,b:,c:,d:,data:)

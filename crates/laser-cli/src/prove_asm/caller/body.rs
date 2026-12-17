@@ -188,9 +188,14 @@ impl<'a> Body<'a, '_> {
                         return Err("ambiguous import".into());
                     }
                     let index = self.ex.module(&import.module)?;
-                    let target = self.ex.modules[index]
+                    let provider = self.ex.modules[index];
+                    if self.f.locals[dst.0 as usize].ty != import.ret_ty {
+                        return Err("import result slot mismatch".into());
+                    }
+                    let target = provider
                         .imported_target(import)
-                        .ok_or("import signature mismatch")?;
+                        .or_else(|| provider.imported_word_product(m, import))
+                        .ok_or("import signature or record layout mismatch")?;
                     c.line(pad, format!("-- import {}..{}", span.start, span.end));
                     (dst, "←", self.call(c, index, target, args)?)
                 }
@@ -302,6 +307,7 @@ impl<'a> Body<'a, '_> {
         c.join(&step);
         c.reads.extend(ids);
         let name = format!("{}_turn{}", self.name, self.next);
+        self.ex.used.definitions.insert(name.clone());
         self.next += 1;
         let params = binders(self.m, self.f, &captures)?;
         let args = captures
@@ -318,15 +324,10 @@ impl<'a> Body<'a, '_> {
     }
 }
 
-pub(super) fn emit<'a>(
-    ex: &mut Export<'a>,
-    index: usize,
-    m: &'a IrModule,
-    f: &'a IrFunction,
-    name: &str,
-) -> Result<String> {
-    let mut c = Code::default();
-    c.scope.extend(&f.params);
+// A view at a public boundary must fit the K length type even
+// when its implementation reads only a fixed-size prefix.
+pub(super) fn domain(f: &IrFunction) -> String {
+    let mut guards = String::new();
     for &id in &f.params {
         let v = local(id);
         let n = match f.locals[id.0 as usize].ty {
@@ -334,8 +335,22 @@ pub(super) fn emit<'a>(
             INDEX => v,
             _ => continue,
         };
-        c.line("  ", format!("requireTrue (decide ({n} < 2^32))"));
+        writeln!(guards, "  requireTrue (decide ({n} < 2^32))").unwrap();
     }
+    guards
+}
+
+pub(super) fn emit<'a>(
+    ex: &mut Export<'a>,
+    index: usize,
+    m: &'a IrModule,
+    f: &'a IrFunction,
+    name: &str,
+) -> Result<String> {
+    ex.used.definitions.insert(name.to_owned());
+    let mut c = Code::default();
+    c.scope.extend(&f.params);
+    c.text = domain(f);
     for req in &f.requires {
         let p = c.expr(m, req)?;
         c.line("  ", format!("requireTrue {p}"));

@@ -181,3 +181,241 @@ end Laser.Machine.Caller
         true,
     );
 }
+
+// @ref LLP 0049.012.003#automatic-comparison-trial
+const ENTRIES: &str = include_str!("../../../../examples/crossing/boundaries/split/read.lsrk");
+const VARIANTS: &str = include_str!("../../../../examples/crossing/boundaries/split/variants.lsrk");
+const REDUCE: &str = include_str!("../../../../examples/crossing/boundaries/split/reduce.lsrk");
+const COMPARE: &[&str] = &[
+    "--prove-asm",
+    "--emit-caller",
+    "entry.pair,lanes.checksum,entry.run,entry.by_batch,entry.by_record",
+    "--require-model-eq",
+    "entry.by_batch=entry.pair,entry.by_record=entry.pair",
+];
+
+fn trio(id: &str) -> Trial {
+    let t = trial(id);
+    t.write("entry.lsrk", ENTRIES);
+    t.write("variants.lsrk", VARIANTS);
+    t.write("reduce.lsrk", REDUCE);
+    t
+}
+
+#[test]
+fn extracted_loops_reuse_the_original_count_proof() {
+    let t = trio("caller-trio");
+    let receipt = build(&t, "trio", COMPARE);
+    for s in [
+        r#""packets":[0, 3, 4]"#,
+        r#""packets":[5, 6, 7]"#,
+        r#""name":"reduce.duo","id":0,"packet":0"#,
+        r#""name":"variants.split","id":0,"packet":0"#,
+        r#""success_proved":false"#,
+        r#""theorem":"model_eq1""#,
+    ] {
+        assert!(receipt.contains(s), "{s}");
+    }
+    let script = fs::read_to_string(t.0.join("trio/caller.lean")).unwrap();
+    let eq = script.split_once("theorem model_eq0").unwrap().1;
+    assert!(!eq.contains("fn0_6.eq_unfold")); // unrelated checksum
+    assert!(
+        !eq.split_once("theorem model_eq1")
+            .unwrap()
+            .0
+            .contains("fn1_4.eq_unfold")
+    );
+    let proof = concat!(
+        "\nopen Laser.Machine.P0\n",
+        include_str!("../../../../examples/crossing/boundaries/lanes/Carry.lean"),
+        include_str!("../../../../examples/crossing/boundaries/folds/Folds.lean"),
+        include_str!("../../../../examples/crossing/boundaries/split/Compare.lean")
+    );
+    let report = replay(&t, "trio", proof, true);
+    assert!(
+        report.contains("step_order")
+            && report.contains("consume_order")
+            && report.contains("extracted_counts")
+    );
+    assert!(!report.contains("sorryAx"));
+}
+
+#[test]
+fn wrong_projection_or_stricter_guard_cannot_publish() {
+    let t = trio("caller-different");
+    for (from, to, root) in [
+        ("d=s.d\n", "d=s.c\n", "entry.by_record"),
+        ("data.len%4==0", "data.len%8==0", "entry.by_batch"),
+    ] {
+        let source = VARIANTS.replacen(from, to, 1);
+        assert_ne!(source, VARIANTS);
+        t.write("variants.lsrk", &source);
+        let names = format!("entry.pair,{root}");
+        let pair = format!("{root}=entry.pair");
+        let msg = build(
+            &t,
+            "fail",
+            &[
+                "--prove-asm",
+                "--emit-caller",
+                &names,
+                "--require-model-eq",
+                &pair,
+            ],
+        );
+        assert!(
+            msg.contains(&pair) && msg.contains("replay inconclusive"),
+            "{msg}"
+        );
+    }
+}
+
+#[test]
+fn imported_product_is_nominal_even_with_matching_word_layout() {
+    use laser_ir::{RecordId, Ty};
+    let t = trio("caller-products");
+    let (graph, _) = laser_ir::load_k_selection(&t.0.join("entry.lsrk")).unwrap();
+    let module = |name: &str| graph.modules.iter().find(|m| m.name == name).unwrap();
+    let provider = module("reduce");
+    let mut client = module("variants").clone();
+    let mut import = client
+        .imported_fns
+        .iter()
+        .find(|f| f.name == "update")
+        .unwrap()
+        .clone();
+    assert!(provider.imported_target(&import).is_none());
+    let Ty::Record(id) = import.ret_ty else {
+        panic!()
+    };
+    let mut product = client.records[id.0 as usize].clone();
+    let slot = client.records.len();
+    product.id = RecordId(slot as u32);
+    import.ret_ty = Ty::Record(product.id);
+    client.records.push(product.clone());
+    assert!(provider.imported_word_product(&client, &import).is_some());
+    let mut duplicate = provider.clone();
+    let mut other = provider
+        .imported_word_product(&client, &import)
+        .unwrap()
+        .clone();
+    other.id.0 = duplicate.functions.len() as u32;
+    duplicate.functions.push(other);
+    assert!(duplicate.imported_word_product(&client, &import).is_none());
+    for i in 0..4 {
+        let rec = &mut client.records[slot];
+        *rec = product.clone();
+        match i {
+            0 => rec.defining_mod = Some("lanes".into()),
+            1 => rec.name = "Other".into(),
+            2 => rec.fields.swap(2, 3),
+            _ => rec.fields[2].offset += 1,
+        }
+        assert!(provider.imported_word_product(&client, &import).is_none());
+    }
+}
+
+#[test]
+fn equal_failures_are_not_a_success_witness() {
+    let t = trial("caller-none");
+    // The selected leaf needs two words. Only an empty view may
+    // enter these two bodies, so neither can ever produce a value.
+    let body = r#"
+pub fn empty(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  requires data.len==0
+  let s=mix(lo:0,hi:0,data:)
+  return s.lo
+"#;
+    t.write(
+        "lanes.lsrk",
+        &format!("{LANES}\n{body}\n{}", body.replace("fn empty", "fn short")),
+    );
+    let flags = [
+        "--prove-asm",
+        "--asm-only",
+        "lanes.mix",
+        "--emit-caller",
+        "lanes.empty,lanes.short",
+        "--require-model-eq",
+        "lanes.empty=lanes.short",
+    ];
+    let receipt = build(&t, "none", &flags);
+    assert!(receipt.contains(r#""success_proved":false"#));
+    replay(
+        &t,
+        "none",
+        r#"
+namespace Laser.Machine.Caller
+example : entry1 (applyBlock machine) 1 [] = none := by
+  rw [← model_eq0, entry0_equivalent]
+  rfl
+end Laser.Machine.Caller
+"#,
+        true,
+    );
+    for pair in [
+        "lanes.empty=lanes.empty",
+        "lanes.empty=lanes.short,lanes.short=lanes.empty",
+        "lanes.empty=entry.missing",
+    ] {
+        let mut invalid = flags;
+        invalid[6] = pair;
+        assert!(build(&t, "fail", &invalid).contains("--require-model-eq"));
+    }
+    let msg = build(
+        &t,
+        "fail",
+        &[
+            "--prove-asm",
+            "--require-model-eq",
+            "lanes.empty=lanes.short",
+        ],
+    );
+    assert!(msg.contains("--emit-caller"));
+}
+
+#[test]
+fn public_machine_leaf_checks_the_external_view_domain() {
+    let t = trial("caller-domain");
+    let count = include_str!("../../../../examples/crossing/boundaries/batch/words.lsrk")
+        .split_once("pub fn length")
+        .unwrap()
+        .0
+        .replace("fn count", "pub fn count")
+        .replace("block inline", "block");
+    t.write("words.lsrk", &count);
+    t.write(
+        "entry.lsrk",
+        r#"from "words.lsrk" import count
+
+pub fn wrapper(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return count(data:)
+"#,
+    );
+    let pair = [
+        "--prove-asm",
+        "--emit-caller",
+        "words.count,entry.wrapper",
+        "--require-model-eq",
+        "words.count=entry.wrapper",
+    ];
+    let mut duplicate = pair.to_vec();
+    duplicate.extend(["--require-model-eq", "entry.wrapper=entry.wrapper"]);
+    assert!(build(&t, "fail", &duplicate).contains("duplicate --require-model-eq"));
+    build(&t, "domain", &pair);
+    replay(
+        &t,
+        "domain",
+        r#"
+namespace Laser.Machine.Caller
+example (xs : List Word) (h : xs.length = 2^32) :
+    entry0 (applyBlock machine) 1 xs = none := by
+  simp [entry0, h, requireTrue]
+end Laser.Machine.Caller
+"#,
+        true,
+    );
+}

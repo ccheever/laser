@@ -36,6 +36,12 @@ def report(path):
             trials = 36 if initial else 32
             ratios = [arm+"/"+name for arm in (["carry"] if initial else ["carry", "paired"])
                       for name in sorted(arms-{arm})]
+        if "by_record" in arms:
+            assert {"by_batch", "paired", "pair30", "ship", "four", "split", "widen"} <= arms
+            controls = ("paired", "pair30", "ship", "four", "split", "widen",
+                        "control" if case == "fresh" else "safe")
+            ratios = [arm+"/"+name for arm in ("by_batch", "by_record")
+                      for name in controls]
         for link in groups.values():
             assert set(link) == set(range(trials))
             assert all(set(process) == arms for process in link.values())

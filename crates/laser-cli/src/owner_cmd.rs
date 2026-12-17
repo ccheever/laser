@@ -28,6 +28,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 "--storage"
             }
             "--value-calls" if matches!(flag, "--prove-asm" | "--portable-blocks") => a.as_str(),
+            "--require-model-eq" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("--require-model-eq expects module.left=module.right")?;
+                a.as_str()
+            }
             "--require-loop-words" if flag == "--prove-asm" => {
                 crate::prove_asm::LoopWords::parse(it.next().ok_or("missing --require-loop-words argument")?)?;
                 a.as_str()

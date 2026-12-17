@@ -81,9 +81,49 @@ impl IrModule {
     // Preserve the resolved module and symbol. A local helper with
     // the same spelling in another file cannot satisfy this edge.
     pub fn imported_target(&self, import: &ImportedFnMeta) -> Option<&IrFunction> {
+        let f = self.imported_parameters(import)?;
+        (matches!(import.ret_ty, crate::Ty::Scalar(_)) && f.ret_ty == import.ret_ty).then_some(f)
+    }
+
+    // @ref LLP 0049.012.003#revision — compare imported and original
+    // records in their own tables before erasing a product to a tuple.
+    pub fn imported_word_product(
+        &self,
+        client: &IrModule,
+        import: &ImportedFnMeta,
+    ) -> Option<&IrFunction> {
+        use crate::{OwnershipKind, RecordDef, ScalarTy, Ty};
+        let f = self.imported_parameters(import)?;
+        let (Ty::Record(a), Ty::Record(b)) = (f.ret_ty, import.ret_ty) else {
+            return None;
+        };
+        let src = RecordDef::resolved(&self.records, a)?;
+        let dst = RecordDef::resolved(&client.records, b)?;
+        (src.is_pub
+            && src.defining_mod.is_none()
+            && dst.defining_mod.as_ref() == Some(&self.name)
+            && src.name == dst.name
+            && src.ownership == OwnershipKind::Copy
+            && dst.ownership == OwnershipKind::Copy
+            && src.layout_kind == dst.layout_kind
+            && src.size == dst.size
+            && src.align == dst.align
+            && !src.fields.is_empty()
+            && src.fields.len() == dst.fields.len()
+            && src.fields.iter().zip(&dst.fields).all(|(a, b)| {
+                a.ty == Ty::Scalar(ScalarTy::U64)
+                    && a.ty == b.ty
+                    && a.name == b.name
+                    && a.offset == b.offset
+                    && a.size == b.size
+                    && a.align == b.align
+            }))
+        .then_some(f)
+    }
+
+    fn imported_parameters(&self, import: &ImportedFnMeta) -> Option<&IrFunction> {
         if import.module != self.name
             || import.facets.fail_sum.is_some()
-            || !matches!(import.ret_ty, crate::Ty::Scalar(_))
             || import
                 .params
                 .iter()
@@ -91,12 +131,13 @@ impl IrModule {
         {
             return None;
         }
-        let f = self
+        let mut matches = self
             .functions
             .iter()
-            .find(|f| f.name == import.name && f.is_pub)?;
-        if !f.export_abi
-            || f.ret_ty != import.ret_ty
+            .filter(|f| f.name == import.name && f.is_pub);
+        let f = matches.next()?;
+        if matches.next().is_some()
+            || !f.export_abi
             || f.params.len() != import.params.len()
             || !f
                 .params

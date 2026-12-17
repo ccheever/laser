@@ -1,0 +1,14 @@
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1100000 in
+set_option linter.unusedSimpArgs false in
+theorem @NAME@ : entry@L@ (applyBlock machine) = entry@R@ (applyBlock machine) := by
+  rw [entry@L@_equivalent,entry@R@_equivalent]
+  change entry@L@ k = entry@R@ k
+  funext@ARGS@
+  simp (config := {contextual := true, maxSteps := 120000}) (disch := omega) only [entry@L@,entry@R@,
+    @DEFS@
+    Option.bind_assoc, checked_prefix, Option.bind_eq_bind, Option.pure_def, join_some, decide_eq_true_eq]
+  all_goals try simp (config := {contextual := true, maxSteps := 250000}) (disch := omega) only [↓Option.bind_some, checked_prefix]
+  all_goals rfl
+
+#print axioms @NAME@

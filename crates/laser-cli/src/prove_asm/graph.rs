@@ -95,7 +95,7 @@ pub(super) fn build(
     let mut objects = Vec::new();
     let mut demanded = None;
     let mut reports = Vec::new();
-    let mut packets = None;
+    let mut packets = Vec::new();
     let mut identity = format!("{entry}:{}:{}:{route}", settings.prefix, settings.force);
     for unit in &modules {
         let name = &unit.module().name;
@@ -119,9 +119,7 @@ pub(super) fn build(
         )
         .map_err(|e| format!("{name}.lsrk: {e}"))?;
         if let Some(table) = result.packets {
-            if packets.replace(table).is_some() {
-                return Err("--emit-caller supports one selected provider".into());
-            }
+            packets.push(table);
         }
         routes.extend(result.edges);
         for (function, words) in result.selected {
@@ -169,13 +167,19 @@ pub(super) fn build(
     }
     let graph = blake3_hex(identity.as_bytes());
     let model = if let Some(names) = settings.caller {
-        let table = packets.ok_or("--emit-caller requires machine packets")?;
-        let (script, roots) = caller::export(&modules, names, table, &graph)
+        let model = caller::export(&modules, names, settings.model_eq, packets, &graph)
             .map_err(|e| format!("--emit-caller: {e}"))?;
-        caller::replay(&script, &stage.temp("caller-model.lean"), names.split(',').count())?;
-        write(&stage.out.join("caller.lean"), &script)?;
-        let digest = blake3_hex(script.as_bytes());
-        format!(r#""caller_model":{{"file":"caller.lean","roots":{roots},"blake3":"{digest}","scope":"typed_ir","substitution":"lean4"}},"#)
+        caller::replay(&model, &stage.temp("caller-model.lean")).map_err(|e| match settings.model_eq {
+            Some(pairs) => format!("--require-model-eq {pairs}: caller replay inconclusive (45 s and 65536 output bytes for the file, 1100000 heartbeats per comparison): {e}"),
+            None => e,
+        })?;
+        write(&stage.out.join("caller.lean"), &model.script)?;
+        let digest = blake3_hex(model.script.as_bytes());
+        let roots = model.roots;
+        let bindings = model.bindings;
+        format!(
+            r#""caller_model":{{"file":"caller.lean","roots":{roots},{bindings}"blake3":"{digest}","scope":"typed_ir","substitution":"lean4"}},"#
+        )
     } else {
         String::new()
     };
@@ -217,6 +221,12 @@ pub(super) fn build(
         "Checked {} K modules. Arm64 model results {choices:?}. Inspect the linked caller separately.",
         modules.len()
     );
+    let summary = match settings.model_eq {
+        Some(pairs) => format!(
+            "{summary} Equal optional typed IR results for {pairs} including preconditions. No success proof."
+        ),
+        None => summary,
+    };
     Ok((report, summary))
 }
 

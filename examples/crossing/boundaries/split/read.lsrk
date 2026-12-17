@@ -1,0 +1,26 @@
+from "lanes.lsrk" import delayed, paired
+from "variants.lsrk" import count_batch, count_record
+
+pub fn run(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return delayed(data:)
+
+pub fn pair(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return paired(data:)
+
+pub fn by_batch(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return count_batch(data:)
+
+pub fn by_record(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return count_record(data:)
