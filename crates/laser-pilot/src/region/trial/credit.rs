@@ -609,11 +609,24 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         .map(|s| s.vector_live)
         .collect::<Vec<_>>();
     writeln!(proof,"def initialized := Initialized image graph {input} {output}\ntheorem vectorInputs : initialized := initializedOnPaths (live:={live:?}) (by decide +kernel)").unwrap();
-    let checked = "(initialized ∧ vectorImage image = vectorSource ∧ Checked image views clocks tests indexing graph claims)";
+    // @ref LLP 0048.004#revision — match source ranges and the full
+    // external read-before-write set, even for nested expansions.
+    proof.push_str("def programs : List RegisterProgram := [");
+    for p in &g.programs {
+        let body = &words[p.start..p.start + p.length];
+        writeln!(
+            proof,
+            "⟨{}, {body:?}, {}, {}⟩,",
+            p.start, p.inputs, p.outputs
+        )
+        .unwrap();
+    }
+    proof.push_str("]\ntheorem entries : programsOK image graph programs := by decide +kernel\n");
+    let checked = "(programsOK image graph programs ∧ initialized ∧ vectorImage image = vectorSource ∧ Checked image views clocks tests indexing graph claims)";
     if g.rows.is_empty() {
         writeln!(
             proof,
-            "theorem checked : {checked} := ⟨vectorInputs, vectors, certified accepted⟩"
+            "theorem checked : {checked} := ⟨entries, vectorInputs, vectors, certified accepted⟩"
         )
         .unwrap();
     } else {
@@ -633,7 +646,7 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         .unwrap();
         writeln!(proof, "theorem checked : {checked} ∧ exactRows image indexing requested ∧ \
             fixedRows image graph requested ∧ RowAddresses image indexing graph clocks requested := \
-            ⟨⟨vectorInputs, vectors, certified accepted⟩, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
+            ⟨⟨entries, vectorInputs, vectors, certified accepted⟩, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
     }
     proof.push_str("#print axioms checked\nend Laser.RegionCredits\n");
     Ok((proof, guard))

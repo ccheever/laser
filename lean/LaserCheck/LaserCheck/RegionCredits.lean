@@ -335,7 +335,15 @@ inductive VectorLogic where
   | andBits | bic | orBits | xor
   deriving DecidableEq
 
+-- @ref LLP 0048.005#proposal — routing and halving have no
+-- register effects beyond their ordinary explicit operands.
+inductive Half where
+  | add | sub | rounded
+  deriving DecidableEq
+
 inductive VectorOp where
+  | route (d a : Nat) (b : Option Nat) (bits : Nat) (full : Bool) (base : Nat) (lanes : List Nat)
+  | halve (d a b bits : Nat) (full unsigned : Bool) (action : Half)
   | pairQ (d b base : Nat) (load : Bool) (mode : Nat) (delta : Int)
   | splat (d byte : Nat)
   | insert (d x lane : Nat)
@@ -348,13 +356,50 @@ inductive VectorOp where
   | interleaved (d base bytes lane : Nat) (load post : Bool)
   deriving DecidableEq
 
+def routeOp (w : Nat) : Option VectorOp :=
+  let d := dst w
+  let a := src w
+  let b := rhs w
+  let q := bits w 30 1 == 1
+  let n := 8 * 2^(bits w 22 2)
+  let width := if q then 128 else 64
+  let rev := w &&& 0xbf3ffc00
+  let group := if rev == 0x0e200800 then 64 else if rev == 0x2e200800 then 32
+    else if rev == 0x0e201800 then 16 else 0
+  let count := width / n
+  let pair := fun (size : Nat) (lanes : List Nat) =>
+    some (VectorOp.route d a (some b) size q (w &&& 0xffe0fc00) lanes)
+  if !vec d || !vec a then none
+  else if n < group then
+    let stride := group / n
+    some (.route d a none n q (w &&& 0xfffffc00)
+      ((List.range count).map fun i => (i / stride + 1) * stride - 1 - i % stride))
+  else if !vec b then none
+  else if w &&& 0xbfe08400 == 0x2e000000 && bits w 11 4 < width / 8 then
+    pair 8 ((List.range (width / 8)).map fun i => bits w 11 4 + i)
+  else if w &&& 0xbf208c00 == 0x0e000800 && count ≥ 2 then
+    let side := bits w 14 1
+    let ids := List.range count
+    match bits w 12 2 with
+    | 1 => pair n (ids.map fun i => 2*i + side)
+    | 2 => pair n (ids.map fun i => i/2 * 2 + side + i%2 * count)
+    | 3 => pair n (ids.map fun i => i/2 + side * (count/2) + i%2 * count)
+    | _ => none
+  else none
+
 def laneOp (w : Nat) : Option VectorOp :=
   let d := dst w
   let a := src w
   let size := bits w 22 2
   let q := bits w 30 1 == 1
   let unsigned := bits w 29 1 == 1
-  if w &&& 0x9f3fbc00 == 0x0e202800 && size < 3 && vec d && vec a then
+  let n := 8 * 2^size
+  let arith := w &&& 0x9f20fc00
+  if [0x0e200400,0x0e201400,0x0e202400].contains arith && size < 3 &&
+      vec d && vec a && vec (rhs w) then
+    some (.halve d a (rhs w) n q unsigned
+      (if arith == 0x0e200400 then .add else if arith == 0x0e201400 then .rounded else .sub))
+  else if w &&& 0x9f3fbc00 == 0x0e202800 && size < 3 && vec d && vec a then
     some (.pair d a (8 * 2^size) q unsigned (bits w 14 1 == 1))
   else if w &&& 0x9f20cc00 == 0x0e200000 && size < 3 && vec d && vec a && vec (rhs w) then
     some (.combine d a (rhs w) (8 * 2^size) q unsigned (bits w 13 1 == 1) (bits w 12 1 == 1))
@@ -404,7 +449,7 @@ def oldVector (w : Nat) : Option VectorOp :=
   else none
 
 def decodeVector (w : Nat) :=
-  (laneOp w).orElse fun _ => (vectorAccess w).orElse fun _ => oldVector w
+  (laneOp w).orElse fun _ => (routeOp w).orElse fun _ => (vectorAccess w).orElse fun _ => oldVector w
 
 def vectorImage (words : Words) : List (Nat × VectorOp) :=
   words.zipIdx.filterMap fun (w,i) => (decodeVector w).map (i,·)
@@ -419,7 +464,9 @@ private def deps (op : VectorOp) : Nat × Nat :=
   match op with
   | .pair d a _ _ _ acc | .narrow d a _ acc _ _ =>
     (if acc then both d a else reg a, reg d)
-  | .combine d a b .. | .logic _ d a b => (both a b,reg d)
+  | .route d a none .. => (reg a, reg d)
+  | .route d a (some b) .. => (both a b, reg d)
+  | .halve d a b .. | .combine d a b .. | .logic _ d a b => (both a b,reg d)
   | .splat d _ => (0,reg d)
   | .insert d .. => (reg d,reg d)
   | .extract _ a _ => (reg a,0)
@@ -445,8 +492,40 @@ def vectorFlow (ws : Words) (code : List Site) (live : List Nat) (inputs outputs
     code[i]?.any fun s => s.op.edges.all fun edge =>
       edge.1 < live.length && vectorFits (before ||| vectorWrites w) (live.getD edge.1 0)
 
+-- @ref LLP 0048.004#revision — replay a resolved outer use. An
+-- earlier definition discharges a later read. An in-place update
+-- needs the incoming value when no earlier definition exists.
+structure RegisterProgram where
+  start : Nat
+  words : Words
+  inputs : Nat
+  outputs : Nat
+
+def programStep (acc : Option (Nat × Nat)) (w : Nat) : Option (Nat × Nat) := do
+  let (need,done) ← acc
+  let op ← decodeVector w
+  match op with
+  | .single .. | .interleaved .. | .pairQ .. | .insert .. | .extract .. => none
+  | _ =>
+    let (r,d) := deps op
+    some (need ||| (r - (r &&& done)), done ||| d)
+
+def programOK (ws : Words) (code : List Site) (p : RegisterProgram) :=
+  let first := p.start
+  let stop := first + p.words.length
+  first < stop && stop ≤ ws.length && ws.length == code.length &&
+  (ws.drop first).take p.words.length == p.words &&
+  vectorFits 0xffff00ff (p.inputs ||| p.outputs) &&
+  p.words.foldl programStep (some (0,0)) == some (p.inputs,p.outputs) &&
+  code.zipIdx.all fun (s,i) =>
+    (!(first ≤ i && i < stop) || s.op.edges == [(i+1,[])]) &&
+    s.op.edges.all fun e => e.1 ≤ first || stop ≤ e.1 || i+1 == e.1
+
+def programsOK (ws : Words) (code : List Site) (ps : List RegisterProgram) :=
+  ps.all (programOK ws code)
+
 def plain (w : Nat) : Bool :=
-  (laneOp w).isSome ||
+  (laneOp w).isSome || (routeOp w).isSome ||
   w &&& 0xffe0fc1f == 0x6b00001f ||
   w &&& 0xffc0001f == 0x3100001f ||
   (vec (dst w) && (w &&& 0xfff8fc00 == 0x4f00e400 ||

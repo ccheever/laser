@@ -307,7 +307,8 @@ pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
         (
             "uaddlp" | "saddlp" | "uadalp" | "sadalp" | "uaddl" | "uaddl2" | "saddl" | "saddl2"
             | "usubl" | "usubl2" | "ssubl" | "ssubl2" | "uaddw" | "uaddw2" | "saddw" | "saddw2"
-            | "usubw" | "usubw2" | "ssubw" | "ssubw2" | "shrn" | "shrn2" | "rshrn" | "rshrn2",
+            | "usubw" | "usubw2" | "ssubw" | "ssubw2" | "shrn" | "shrn2" | "rshrn" | "rshrn2"
+            | "perm" | "shadd" | "uhadd" | "srhadd" | "urhadd" | "shsub" | "uhsub",
             _,
         ) => super::lanes::Lanes::parse(op, &args)?,
         ("ldp" | "stp" | "ldr" | "str" | "ldrb" | "strb", _) => memory(op, &args)?,

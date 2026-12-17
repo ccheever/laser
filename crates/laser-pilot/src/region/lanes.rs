@@ -2,6 +2,7 @@
 //! and interpretation share a typed operation. No spelling reaches
 //! assembly generation after the operands have been parsed.
 use super::Result;
+mod routing;
 use super::isa::{Access, Mode, Op, Reg, VECTOR, Width, register};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,12 +55,27 @@ enum Kind {
         wide: bool,
         b: Reg,
     },
+    // @ref LLP 0048.005#proposal — these operations use one common
+    // arrangement for every operand. A 64-bit result clears the top.
+    Perm(routing::Map),
+    Halve {
+        unsigned: bool,
+        action: Half,
+        b: Reg,
+    },
     Narrow {
         round: bool,
         shift: u32,
     },
 }
 use Kind::*;
+
+#[derive(Clone, Copy, Debug)]
+enum Half {
+    Add,
+    Round,
+    Sub,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Lanes {
@@ -124,6 +140,29 @@ impl Lanes {
                     },
                 )
             }
+            ("perm", rest) if d.bits == a.bits && d.full == a.full => {
+                (d.bits, d.full, Perm(routing::Map::parse(d, rest)?))
+            }
+            ("shadd" | "uhadd" | "srhadd" | "urhadd" | "shsub" | "uhsub", [b]) => {
+                let b = operand(b)?;
+                if d.bits > 32 || [a, b].iter().any(|v| (v.bits, v.full) != (d.bits, d.full)) {
+                    return Err(wrong());
+                }
+                let action = match op {
+                    "shsub" | "uhsub" => Half::Sub,
+                    "srhadd" | "urhadd" => Half::Round,
+                    _ => Half::Add,
+                };
+                (
+                    d.bits,
+                    d.full,
+                    Halve {
+                        unsigned,
+                        action,
+                        b: b.reg,
+                    },
+                )
+            }
             ("shrn" | "rshrn", [shift]) if d.full == upper && a.full && a.bits == 2 * d.bits => {
                 let shift = shift
                     .strip_prefix('#')
@@ -177,6 +216,23 @@ impl Lanes {
                     | (sub as u32) << 13
                     | (wide as u32) << 12
             }
+            Perm(map) => map.word(),
+            Halve {
+                unsigned,
+                action,
+                b,
+            } => {
+                let operation = match action {
+                    Half::Add => 0,
+                    Half::Round => 1,
+                    Half::Sub => 2,
+                };
+                0x0e200400
+                    | size
+                    | (unsigned as u32) << 29
+                    | operation << 12
+                    | ((b - VECTOR) as u32) << 16
+            }
             Narrow { round, shift } => 0x0f008400 | (2 * bits - shift) << 16 | (round as u32) << 11,
         };
         code | (q as u32) << 30 | ((a - VECTOR) as u32) << 5 | (d - VECTOR) as u32
@@ -186,7 +242,8 @@ impl Lanes {
         let old = match self.kind {
             Pair { acc, .. } => acc,
             Narrow { .. } => self.q,
-            Combine { b, .. } => return ((1 << self.a) | (1 << b), 1 << self.d),
+            Perm(map) => return (1 << self.a | map.extra_read(), 1 << self.d),
+            Halve { b, .. } | Combine { b, .. } => return ((1 << self.a) | (1 << b), 1 << self.d),
         };
         (
             (1 << self.a) | if old { 1 << self.d } else { 0 },
@@ -251,6 +308,25 @@ impl Lanes {
                     value |= (out & ((1 << width) - 1)) << (width * i);
                 }
             }
+            Perm(map) => value = map.eval(regs, a, n, q),
+            Halve {
+                unsigned,
+                action,
+                b,
+            } => {
+                for i in 0..if q { count * 2 } else { count } {
+                    let x = extend(a, i, unsigned) as i128;
+                    let y = extend(b, i, unsigned) as i128;
+                    // Widen before subtracting even in unsigned mode. For
+                    // negative odd differences the low bits come from floor.
+                    let sum = match action {
+                        Half::Add => x + y,
+                        Half::Round => x + y + 1,
+                        Half::Sub => x - y,
+                    };
+                    value |= (((sum >> 1) as u128) & ((1 << n) - 1)) << (i * n);
+                }
+            }
             Narrow { round, shift } => {
                 if q {
                     value = regs[d] & u64::MAX as u128;
@@ -298,6 +374,25 @@ impl Lanes {
                 if wide { v(a, 2 * n, true) } else { v(a, n, q) },
                 v(b, n, q)
             ),
+            Perm(map) => map.text(d, a, n, q),
+            Halve {
+                unsigned,
+                action,
+                b,
+            } => {
+                let name = match action {
+                    Half::Add => "hadd",
+                    Half::Round => "rhadd",
+                    Half::Sub => "hsub",
+                };
+                format!(
+                    "{}{name} {}, {}, {}",
+                    sign(unsigned),
+                    v(d, n, q),
+                    v(a, n, q),
+                    v(b, n, q)
+                )
+            }
             Narrow { round, shift } => format!(
                 "{}shrn{upper} {}, {}, #{shift}",
                 if round { "r" } else { "" },
@@ -328,6 +423,19 @@ impl Lanes {
                 ".combine {d} {a} {} {n} {q} {unsigned} {sub} {wide}",
                 b - VECTOR
             ),
+            Perm(map) => map.claim(d, a, n, q),
+            Halve {
+                unsigned,
+                action,
+                b,
+            } => {
+                let tag = match action {
+                    Half::Add => "add",
+                    Half::Round => "rounded",
+                    Half::Sub => "sub",
+                };
+                format!(".halve {d} {a} {} {n} {q} {unsigned} .{tag}", b - VECTOR)
+            }
             Narrow { round, shift } => format!(".narrow {d} {a} {n} {q} {round} {shift}"),
         }
     }

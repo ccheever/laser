@@ -4,6 +4,7 @@ use laser_ir::columns;
 mod flow;
 mod isa;
 mod lanes;
+mod program;
 mod proof;
 mod replay;
 mod rows;
@@ -52,6 +53,7 @@ pub struct Region<'a> {
     reuse: Option<columns::Plan>,
     outputs: Vec<(Reg, Width)>,
     code: Vec<Instruction>,
+    programs: Vec<program::Use>,
     report: Report,
     watch: Option<proof::interval::Watch>,
 }
@@ -285,10 +287,16 @@ impl<'a> Region<'a> {
         let mut labels = Labels::new();
         let mut pending = None;
         let mut raw = vec![];
-        for (line, s) in lines {
+        let mut library = program::Library::default();
+        let mut programs = Vec::new();
+        while let Some((line, s)) = lines.next() {
             if outputs.is_none() {
                 entry.push(s.to_owned());
-                if let Some(expr) = s.strip_prefix("bind ") {
+                if let Some(header) = s.strip_prefix("op ") {
+                    library
+                        .define(line, header, &mut lines)
+                        .map_err(|e| format!("line {line}: {s} {e}"))?;
+                } else if let Some(expr) = s.strip_prefix("bind ") {
                     let b = binding(expr, &params).map_err(|e| format!("line {line}: {e}"))?;
                     if bindings.iter().any(|&(r, _)| r == b.0) {
                         return Err(format!("line {line}: duplicate register binding"));
@@ -325,10 +333,20 @@ impl<'a> Region<'a> {
                 if labels.is_empty() {
                     return Err(format!("line {line}: expected entry label"));
                 }
-                if raw.len() >= 4096 {
-                    return Err("region inspection limit is 4096 words".into());
+                if let Some(call) = s.strip_prefix("use ") {
+                    let (demand, words) = library
+                        .expand(call, raw.len())
+                        .map_err(|e| format!("line {line}: {s}: {e}"))?;
+                    programs.push(demand);
+                    for word in words {
+                        raw.push((pending.take(), line, s, Some(word)));
+                    }
+                } else {
+                    if raw.len() >= program::LIMIT {
+                        return Err("region inspection limit is 4096 words".into());
+                    }
+                    raw.push((pending.take(), line, s, None));
                 }
-                raw.push((pending.take(), line, s));
             }
         }
         let outputs = outputs.ok_or("missing returns")?;
@@ -345,6 +363,7 @@ impl<'a> Region<'a> {
             reuse,
             outputs,
             code: vec![],
+            programs,
             report: Report::default(),
             watch: None,
         };
@@ -353,12 +372,12 @@ impl<'a> Region<'a> {
                 .add_rows(request)
                 .map_err(|why| format!("line {line}: {why}"))?;
         }
-        for (pc, (label, line, text)) in raw.into_iter().enumerate() {
-            let expanded = text
+        for (pc, (label, line, text, inline)) in raw.into_iter().enumerate() {
+            let expanded = inline.or(text
                 .strip_prefix("rowaddr ")
                 .map(|args| region.row_address(args))
                 .transpose()
-                .map_err(|e| format!("line {line}: {e}"))?;
+                .map_err(|e| format!("line {line}: {e}"))?);
             let (op, word) = isa::parse(expanded.as_deref().unwrap_or(text), pc, &labels)
                 .map_err(|e| format!("line {line}: {e}"))?;
             region.code.push(Instruction {

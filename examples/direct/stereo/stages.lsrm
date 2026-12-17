@@ -1,0 +1,84 @@
+// @ref LLP 0048.005#revision — two independent packed groups per trip.
+machine arm64 matrix:
+  bind x0=base(src)
+  bind x1=base(dst)
+  bind w2=len(src)
+  bind w3=len(src,8)
+  bind w4=mode
+  before_store start
+  preserve x2 from dispatch to tail
+  op exchange(out d, in x):
+    perm d.8h, x.8h, [1 0 3 2 5 4 7 6], #0x6e600800
+  end
+  op channels(out a, out b, in x, in y):
+    use exchange a, x
+    use exchange b, y
+  end
+  op mean(edit d, in x):
+    shadd d.8h, x.8h, d.8h
+  end
+  op difference(edit d, in x):
+    shsub d.8h, x.8h, d.8h
+  end
+  returns w0
+  start:
+    lsr w2, w2, #0
+    mov x5, #7
+    and x2, x2, x5
+    lsr w3, w3, #0
+    lsr w4, w4, #0
+  dispatch:
+    cbz x3, tail
+    cbnz x4, center
+  side:
+    ldp q0, q1, [x0], #32
+    use channels v2, v3, v0, v1
+    use mean v2, v0
+    use mean v3, v1
+    use mean v2, v0
+    use mean v3, v1
+    stp q2, q3, [x1], #32
+    subs x3, x3, #1
+    b.ne side
+    b tail
+  center:
+    ldp q0, q1, [x0], #32
+    use channels v2, v3, v0, v1
+    use difference v2, v0
+    use difference v3, v1
+    use mean v2, v0
+    use mean v3, v1
+    stp q2, q3, [x1], #32
+    subs x3, x3, #1
+    b.ne center
+  tail:
+    cbz x2, done
+    mov x5, #65535
+    mov x6, #32768
+    add x6, x6, x6, lsl #16
+    mov x7, #0
+    cbz x4, one
+    mov x7, #65535
+  one:
+    ldr w8, [x0], #4
+    eor x8, x8, x6
+    and x9, x8, x5
+    lsr w10, w8, #16
+    add x11, x9, x9, lsl #1
+    add x12, x10, x10, lsl #1
+    eor x10, x10, x7
+    eor x9, x9, x7
+    add x11, x11, x4
+    add x12, x12, x4
+    add x11, x11, x10
+    add x12, x12, x9
+    lsr w11, w11, #2
+    lsr w12, w12, #2
+    add x11, x11, x12, lsl #16
+    eor x11, x11, x6
+    str w11, [x1], #4
+    subs x2, x2, #1
+    b.ne one
+  done:
+    mov x0, #1
+    ret
