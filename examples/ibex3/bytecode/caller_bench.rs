@@ -216,7 +216,9 @@ fn measured_construction() {
             ("scanned", false, true),
             ("loaded", false, true),
         ];
-        if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("reuse") {
+        if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("writer") {
+            arms = vec![("authored", false, true)];
+        } else if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("reuse") {
             arms.extend([("walked", false, true), ("reused", false, true)]);
         }
     } else if std::env::var_os("LASER_VALIDATED").is_some() {
@@ -228,10 +230,10 @@ fn measured_construction() {
             if name != "prior" {
                 b = b.replace("  returns x10", "  check fields\n  returns x10");
             }
-            if matches!(name, "walked" | "reused") {
+            if matches!(name, "walked" | "reused" | "authored") {
                 b = b.replace("  check fields", "  reuse fields");
             }
-            if matches!(name, "loaded" | "reused") {
+            if matches!(name, "loaded" | "reused" | "authored") {
                 for r in ["w11", "w12"] {
                     let checks = format!(
                         "    tbnz {r}, #0, invalid\n    tbnz {r}, #1, invalid\n    cmp {r}, w7\n    b.hs invalid\n"
@@ -239,6 +241,11 @@ fn measured_construction() {
                     b = b.replacen(&checks, "", 1);
                 }
             }
+            let s = if name == "authored" {
+                view_source().replace(" or next>edges.len", "")
+                    .replace("while end-k>=2:\n    invariant k<=end",
+                             "while edges.len-k>=2:\n    invariant k<=edges.len")
+            } else {s};
             (s, b, "checked")
         } else if matches!(name, "shared" | "repeat") {
             let (s, b) = validated_source(geometry);
@@ -254,7 +261,7 @@ fn measured_construction() {
         if fields {
             assert_eq!(
                 g.report().instructions.len(),
-                if matches!(name, "loaded" | "reused") {
+                if matches!(name, "loaded" | "reused" | "authored") {
                     143
                 } else {
                     151
@@ -281,7 +288,18 @@ fn measured_construction() {
         write(".lsrm", &body);
         write(".s", &leaf.assembly);
         write(".c", &format!("{link}{prefix}\n{adapter}"));
-        write("_outer.c", &format!("{link}{caller}"));
+        if name == "authored" {
+            // @ref LLP 0046.044.008#revision — only the private
+            // timing link gets these two additional binding fragments.
+            let (paired, rust) = laser_emit_c::emit_writer_trial(
+                &module, entry, "quick", "solve", g.field_plan().unwrap()
+            ).unwrap();
+            assert!(paired.starts_with(&caller));
+            write("_writer.in", &rust);
+            write("_outer.c", &format!("{link}{paired}"));
+        } else {
+            write("_outer.c", &format!("{link}{caller}"));
+        }
         python.args([
             name.to_owned(),
             image_hash(&leaf),

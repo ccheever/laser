@@ -49,7 +49,7 @@ def cases(w):
 def check(w, tag, leaf, proof, caller):
     src = w/(tag+".lsrk")
     graph = w/(tag+".lsrm")
-    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused")
+    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused", "authored")
     entry = "checked" if shared else "quick"
     if shared:
         compare(src, graph, w/"accepted.cases", "quick", "outer caller cannot itself require validation")
@@ -100,7 +100,7 @@ uint64_t {tag}_last(int charge) {{
           "-Dprepare_image="+tag+"_init", "-Dmonitor_registers="+tag+"_observe",
           "-Dmeasured_limited="+tag+"_limited", "-Dmeasured_quick="+tag+"_quick",
           "-Dwide_quick="+tag+"_wide"]
-    if tag in ("walked", "reused"):
+    if tag in ("walked", "reused", "authored"):
         # @ref LLP 0046.044.007#revision — scope the timed link to the
         # final adapter, header, flags and assembly after local_entry.
         # The unmodified CLI links already have their own identities.
@@ -110,12 +110,37 @@ uint64_t {tag}_last(int charge) {{
         old, site = source.split("\n",1)
         require(old==first and first.startswith("#define LASER_ROW_INNER laser_rows_"),
                 "mismatched caller")
+        writer = ""
+        if tag == "authored":
+            writer = (w/"authored_writer.in").read_text()
+            require(caller.count("@writer_method")==caller.count("@writer_scan")==1
+                    and writer.count("@writer_call")==1
+                    and writer.count("@writer_rescan")==1, "missing writer bindings")
+            cc.extend(["-DLASER_WRITER_METHOD=@writer_method","-DLASER_WRITER_CALL=@writer_call",
+                       "-DLASER_WRITER_SCAN=@writer_scan"])
+            # Use the rechecking site on exactly the same view.
+            cc.remove("-Dmeasured_quick=authored_quick")
+            cc.append("-Dmeasured_quick=@writer_rescan")
         identity = hashlib.sha256()
-        for part in (first, caller, site, assembly, (w/"laser_rt.h").read_text(), *cc):
+        pair = [writer] if writer else []
+        for part in (first, caller, site, assembly, (w/"laser_rt.h").read_text(), *pair, *cc):
             payload = part.encode()
             identity.update(len(payload).to_bytes(8,"little"))
             identity.update(payload)
         header = "#define LASER_ROW_INNER timed_rows_"+identity.hexdigest()+"\n"
+        if writer:
+            stem = "authored_"+identity.hexdigest()
+            def bind(text):
+                return (text.replace("@writer_method", stem+"_method")
+                        .replace("@writer_scan", stem+"_scan")
+                        .replace("@writer_call", stem+"_quick")
+                        .replace("@writer_rescan", stem+"_rescan"))
+            caller = bind(caller)
+            cc = list(map(bind,cc))
+            (w/"authored.rs").write_text(bind(writer))
+            raw=(w/"authored_checked.rs").read_text()
+            raw=alt.edit(raw,"pub fn checked(","pub unsafe fn checked(")
+            (w/"authored_raw.rs").write_text(raw.replace("authored_checked(",stem+"_rescan("))
         outer.write_text(header+caller)
         source = header+site
     (w/(tag+"_site.c")).write_text(source)

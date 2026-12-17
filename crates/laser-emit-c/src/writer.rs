@@ -471,3 +471,31 @@ pub(crate) fn emit(f: &IrFunction) -> Result<String, String> {
         .and_then(|p| p.emit(f))
         .map_err(|why| format!("--checked-writer {}: {why}", f.name))
 }
+
+// @ref LLP 0046.044.008#revision — check the actual appended words
+// against the final extent before committing any record or carry.
+pub(crate) fn trial(f: &IrFunction, fields: &laser_ir::columns::Plan) -> Result<String, String> {
+    let mut plan = Plan::parse(f)?;
+    let j = *plan
+        .inputs
+        .get(&fields.slot)
+        .ok_or("missing writer input")?;
+    let column = &mut plan.columns[j];
+    // columns::plan was recomputed on the same IR. Its only
+    // supported lane is a u32 offset into this table or MAX.
+    if fields.validator != f.id
+        || column.cursor != fields.cursor
+        || column.width != 1 << fields.bits
+        || !plan.fixed.contains(&j)
+        || fields.lanes.is_empty()
+    {
+        return Err("expected the writer's fixed final extent for machine fields".into());
+    }
+    for lane in &fields.lanes {
+        let mask = column.width - 1;
+        writeln!(column.body,
+            "if record[{lane}] != u32::MAX && (record[{lane}] >= self.n{j} || record[{lane}] & {mask} != 0) {{return Err(WriterError::Invalid);}}"
+        ).unwrap();
+    }
+    Ok(plan.emit(f)?)
+}

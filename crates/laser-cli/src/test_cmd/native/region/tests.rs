@@ -3,6 +3,9 @@
 //! fixed, private probes provide shorter extents over real storage.
 use super::*;
 
+#[path = "writer_tests.rs"]
+mod writer_tests;
+
 const PORTABLE: &str = r#"fn pair(edit xs:Slice[u64], i:u64)->u64:
   facets no_gc, fuel
   if i!=0 or xs.len<3: return 0

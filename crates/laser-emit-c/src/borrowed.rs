@@ -2,6 +2,8 @@
 //! implementation. Only the generated Rust module can construct the view
 //! in safe code. The private bridge is not a callable public C interface.
 
+pub mod trial;
+
 use crate::{
     EmitOptions, EmittedBundle,
     emit::CEmitter,
@@ -87,7 +89,7 @@ pub fn emit_borrowed_view(
     for (index, f) in std::iter::once(validator).chain(methods).enumerate() {
         let symbol = format!("@entry{index}");
         native.push_str(&bridge(m, &opts, f, &symbol));
-        method(m, f, &symbol, index == 0, &mut rust)?;
+        method(m, f, &symbol, index == 0, None, &mut rust)?;
     }
     rust.push_str("}\n");
     if writer {
@@ -140,6 +142,32 @@ pub fn emit_borrowed_view(
 }
 
 fn bridge(m: &IrModule, opts: &EmitOptions, f: &IrFunction, symbol: &str) -> String {
+    typed_bridge(
+        m,
+        opts,
+        f,
+        symbol,
+        if f.validated.is_empty() {
+            Bridge::Validator
+        } else {
+            Bridge::Method
+        },
+    )
+}
+
+enum Bridge {
+    Validator,
+    Method,
+    CheckedTrial,
+}
+
+fn typed_bridge(
+    m: &IrModule,
+    opts: &EmitOptions,
+    f: &IrFunction,
+    symbol: &str,
+    kind: Bridge,
+) -> String {
     // Reuse the ordinary checked foreign-entry alias rules, including
     // partial overlaps and the write performed via out_ret. Keep the
     // actual K implementation static even for a chosen method.
@@ -156,14 +184,16 @@ fn bridge(m: &IrModule, opts: &EmitOptions, f: &IrFunction, symbol: &str) -> Str
         writeln!(emitter.c, "    {ty} {name},").unwrap();
         args.push(name);
     }
-    let open = f.validated.is_empty();
+    let open = matches!(kind, Bridge::Validator);
     let result = if open {
         "uint8_t".to_owned()
     } else {
         c_ty(f.ret_ty, m)
     };
     writeln!(emitter.c, "    {result} *out_ret) {{").unwrap();
-    emitter.emit_export_disjointness_checks(f);
+    if !matches!(kind, Bridge::CheckedTrial) {
+        emitter.emit_export_disjointness_checks(f);
+    }
     if open {
         writeln!(
             emitter.c,
@@ -194,6 +224,7 @@ fn method(
     f: &IrFunction,
     symbol: &str,
     open: bool,
+    trial: Option<&str>,
     rust: &mut String,
 ) -> Result<(), String> {
     let mut params = Vec::new();
@@ -255,9 +286,15 @@ fn method(
     } else {
         (f.name.as_str(), raw_result.as_str())
     };
+    // @ref LLP 0046.044.008#revision — the experimental machine
+    // implementation is not covered by the portable proof.
+    let (qualifier, name) = match trial {
+        Some(binding) => ("unsafe ", binding),
+        None => ("", name),
+    };
     writeln!(
         rust,
-        "#[inline]\npub fn {name}({}) -> Result<{result}, LaserError> {{",
+        "#[inline]\npub {qualifier}fn {name}({}) -> Result<{result}, LaserError> {{",
         params.join(", ")
     )
     .unwrap();

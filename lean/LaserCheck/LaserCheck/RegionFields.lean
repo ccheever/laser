@@ -65,6 +65,26 @@ theorem Observed.coverage {limit c words endAt} (trace : Observed limit c words 
       omega
     rwa [same]
 
+-- @ref LLP 0046.044.008#revision — after a reserve or append,
+-- the committed prefix has identical words, even if the base changes.
+theorem Observed.relocate {limit c before after endAt}
+    (trace : Observed limit c before endAt) (lane : c.lane < 2^c.table.alignBits)
+    (same : ∀ i, i < endAt → before i = after i) :
+    Observed limit c after endAt := by
+  induction trace with
+  | start => exact .start
+  | @next i _ bound valid ih =>
+    refine .next (ih (fun j hj => same j (by omega))) bound ?_
+    rwa [← same _ (by omega)]
+
+theorem Observed.append {limit c before after endAt}
+    (trace : Observed limit c before endAt) (lane : c.lane < 2^c.table.alignBits)
+    (same : ∀ i, i < endAt → before i = after i)
+    (fits : endAt + 2^c.table.alignBits ≤ limit c.table.cap)
+    (accepted : ValidField limit c (after (endAt + c.lane))) :
+    Observed limit c after (endAt + 2^c.table.alignBits) :=
+  .next (trace.relocate lane same) fits accepted
+
 structure Run (ix : Index) where
   live : List Arc → Prop
   total : Loan → Nat

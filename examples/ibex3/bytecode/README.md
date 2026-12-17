@@ -1441,3 +1441,46 @@ For all other suffixes the left arm is as in the preceding
 trial and the right arm is now `reused`. The synthetic controls
 also compare `matched` Rust. The assisted runs are test links
 and do not select a native production implementation.
+
+### From writer to Arm64
+
+[Trial and assessment](../../../llp/0046.044.008-writer-entry.rfc.md),
+[raw batches](writer_entry.csv), [heap requests](writer_entry.memory).
+Use the same Darwin Arm64 tools and Ibex3 `3b2d0647` source
+tree as above. This private comparison cannot select a
+machine implementation for an ordinary build.
+
+```sh
+work=$(mktemp -d)
+cargo build --release --offline --bin laser
+cargo test --offline -p laser-cli --bin laser writer_tests
+LASER_ENTRY_FIELDS=writer LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/writer.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_construction -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/writer.csv"
+```
+
+The [driver](authored_pairs.rs) uses the same finished
+storage for prepared calls and the same checked writer
+for integrated `scan` and `rust`. The right side is the
+143-word Arm64 solver entered from a completed writer.
+`rows` includes reset. `live` includes graph preparation,
+conversion of both results and disposal. `build` ends
+before allocating scratch and compares producers alone.
+The right side for `build` is the experimental writer.
+
+| Comparison suffix | Left side |
+| --- | --- |
+| scan | The same writer and loop with validation repeated in K |
+| rust | Safe Rust reading the writer's borrowed slices |
+| noise | Repeat the right side |
+| portable | Ordinary checked writer and portable K with inline step |
+| previous | Ordinary graph builder and the same K rescan and loop |
+| specialized | Safe Rust specialized to the graph and active bits |
+| original | Rebuilt original Rust |
+| audit | Ordinary checked writer |
+| writer | Ordinary graph builder |
+
+The driver prints input digests per placement. Its link
+checks couple the machine loop, C units and Rust writer
+bindings. Those identities locate a particular experiment.
+They cannot establish that the implementation is correct.

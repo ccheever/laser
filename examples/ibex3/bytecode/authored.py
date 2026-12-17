@@ -1,0 +1,71 @@
+"""@ref LLP 0046.044.008#revision — share one producer between solvers."""
+from pathlib import Path
+import subprocess
+
+from alternatives import HERE, edit, scheduled, FLAGS
+from live import require
+
+
+def include_trial(out, w):
+    # Reuse the exact graph builder, Rust consumer and negative fixtures.
+    # The only constructor is finish. Check acceptance against both ordinary
+    # K validators, including the one expressed using the edge partition.
+    code = (HERE/"writer_pairs.rs").read_text()
+    producer = code[:code.index("fn writer_rust")]
+    # Use the same safe Rust pass cap, dirty check and full traversal on
+    # the live writer loan. Only substitute a slice-backed Graph type.
+    solve = (HERE/"borrowed_pairs.rs").read_text()
+    quick = solve[solve.index("    fn quick("):solve.index("fn open(")]
+    quick = edit(quick, "fn quick(&self,", "fn same_rust(g:&Slices,")
+    quick = edit(quick, "        let g = self.0;", "").rstrip()
+    require(quick.endswith("}"),"Rust view scope")
+    price = (HERE/"alternatives.rs").read_text().split("fn price(",1)[1]
+    shared = (quick[:-1] + "\nfn price(" + price + "\n" + scheduled()).replace("&Graph","&Slices")
+    require("fn wide(g:&Slices," in shared and "fn price(g: &Slices," in shared,"solver borrow")
+    producer += shared
+    fixtures = code[code.index("fn attempt("):code.index("fn verify_write(")]
+    fixtures = edit(fixtures, "hinted::CheckedView::new", "super::hinted::CheckedView::new")
+    (w/"producer.rs").write_text(producer+fixtures)
+    out.write((HERE/"authored_pairs.rs").read_text())
+    # These negatives must fail for the intended reason, after a positive
+    # compile with a real method call. No native link is needed here.
+    probe = """mod hinted {include!("hinted.rs");}
+mod authored {use super::hinted::ffi;include!("authored.rs");}
+fn probe(){
+    let mut g=Vec::with_capacity(1);
+    let mut e=Vec::new();
+    let mut w=authored::CheckedWriter::new(&mut g,1,&mut e).unwrap();
+    w.push_graph([0,0,0,0]).unwrap();
+    let v=w.finish().unwrap();
+    INSERT
+    unsafe {v.enter(&[0;4],&[0;4],&mut [0;4],&mut [0;4],1).unwrap();}
+}"""
+    for change,code in [("", ""), ("g.clear();","E0499"), ("drop(e);","E0505"),
+                        ("v.v0;","E0616"), ("authored::CheckedView::new();","E0599")]:
+        Path("probe.rs").write_text(probe.replace("INSERT",change))
+        p=subprocess.run([*FLAGS,"--crate-type=lib","--emit=metadata",
+                          "probe.rs"],capture_output=True,text=True)
+        require((p.returncode!=0 and code in p.stderr) if code else p.returncode==0,p.stderr)
+        print("writer borrow",code or "accepted",flush=True)
+
+
+def record_inputs(w, mode, args, cmd):
+    # Identify the material outside the C/Rust site names separately.
+    # Include the actual generated solver source and the Rust driver.
+    import hashlib
+    digest = hashlib.sha256()
+
+    def add(data):
+        digest.update(len(data).to_bytes(8, "little"))
+        digest.update(data)
+
+    for path in sorted([*w.glob("*.rs"), *w.glob("authored*.c"),
+                        w/"authored_leaf.s", w/"ibex-aot/src/analyze.rs",
+                        w/"laser_rt.h", w/"all.cases"]):
+        add(str(path.relative_to(w)).encode())
+        add(path.read_bytes())
+    if mode == "reverse":
+        add((w/"order").read_bytes())
+    for arg in [*args, *cmd]:
+        add(str(arg).replace(str(w),"$WORK").encode())
+    print("trial inputs",mode,digest.hexdigest(),flush=True)
