@@ -1,0 +1,125 @@
+// @ref LLP 0046.028#revision — four native words per register set.
+fn count(data: Slice[u64]) -> u64:
+  unsafe asm arm64 block inline inputs x0 output x1 "ldp q0, q1, [x0]" "cnt v0.16b, v0.16b" "cnt v1.16b, v1.16b" "add v0.16b, v0.16b, v1.16b" "uaddlv h0, v0.16b" "umov w1, v0.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  var a=data[0]
+  var b=data[1]
+  var c=data[2]
+  var d=data[3]
+  var t:u64=0
+  for i in 0..<64:
+    t=(((t+%(a&1))+%(b&1))+%(c&1))+%(d&1)
+    a=a>>1
+    b=b>>1
+    c=c>>1
+    d=d>>1
+  return t
+
+pub fn length(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return count(data:)
+
+// @ref LLP 0046.029#revision — the last pair can replace the base.
+fn joined(data: Slice[u64]) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x9 "ldp x10, x11, [x9, #16]" "ldp x9, x12, [x9]" "orr x10, x10, x11" "orr x9, x9, x12" "orr x9, x9, x10"
+  facets no_gc, fuel
+  certify no_alloc
+  let a=data[0]
+  let b=data[1]
+  let c=data[2]
+  let d=data[3]
+  return (a|b)|(c|d)
+
+pub fn empty(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if joined(data:)==0: return 1
+  return 0
+
+fn fits(keys:Slice[u32])->bool:
+  facets no_gc, fuel
+  var bits:u32=0
+  for i in 0..<keys.len:
+    bits=bits|keys[i]
+  return bits<256
+
+fn sample(keys:Slice[u32])->u64:
+  validated fits(keys:)
+  facets no_gc, fuel
+  var total:u64=0
+  for i in 0..<keys.len:
+    total=total+%as_u64(keys[i]&255)
+  return total
+
+pub fn body(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var total:u64=0
+  for i in blocks(data.len,4):
+    let row=data.tail(i).take(4)
+    total=total+%count(data:row)
+  return total
+
+pub fn local(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var total:u64=0
+  for i in blocks(data.len,4):
+    let row=data.tail(i).take(4)
+    total=total+%length(data:row)
+  return total
+
+fn hidden(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return count(data:)
+
+pub fn extracted(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var total:u64=0
+  for i in blocks(data.len,4):
+    let row=data.tail(i).take(4)
+    total=total+%hidden(data:row)
+  return total
+fn wide(data:Slice[u64])->u64:
+  unsafe asm arm64 block inline inputs x0 output x1 "ldp q0, q1, [x0]" "ldp q2, q3, [x0, #32]" "cnt v0.16b, v0.16b" "cnt v1.16b, v1.16b" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "add v0.16b, v0.16b, v1.16b" "add v2.16b, v2.16b, v3.16b" "add v0.16b, v0.16b, v2.16b" "uaddlv h0, v0.16b" "umov w1, v0.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  var a=data[0]
+  var b=data[1]
+  var c=data[2]
+  var d=data[3]
+  var e=data[4]
+  var f=data[5]
+  var g=data[6]
+  var h=data[7]
+  var t:u64=0
+  for i in 0..<64:
+    t=(((((((t+%(a&1))+%(b&1))+%(c&1))+%(d&1))+%(e&1))+%(f&1))+%(g&1))+%(h&1)
+    a=a>>1
+    b=b>>1
+    c=c>>1
+    d=d>>1
+    e=e>>1
+    f=f>>1
+    g=g>>1
+    h=h>>1
+  return t
+
+pub fn two(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var total:u64=0
+  for i in blocks(data.len,8):
+    let row=data.tail(i).take(8)
+    total=total+%wide(data:row)
+  if data.len%8==4:
+    total=total+%count(data:data.tail(data.len-4))
+  return total

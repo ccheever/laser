@@ -80,6 +80,17 @@ pub(super) fn build(
         None if portable => BTreeSet::new(),
         None => declared,
     };
+    let plan = if settings.value_calls {
+        Some(laser_emit_c::emit::validate_value_graph(
+            &modules,
+            settings.pairs.ok_or("missing --value-result")?,
+            settings.prefix,
+        )?)
+    } else {
+        None
+    };
+    let mut routes = vec![];
+    let mut cycle = None;
     let mut actual = BTreeSet::new();
     let mut objects = Vec::new();
     let mut demanded = None;
@@ -97,6 +108,7 @@ pub(super) fn build(
         let witness = stage.temp(&format!("{name}.lsrw"));
         let result = emit(
             settings,
+            plan.as_ref(),
             unit,
             &witness,
             None,
@@ -105,7 +117,20 @@ pub(super) fn build(
             Instant::now(),
         )
         .map_err(|e| format!("{name}.lsrk: {e}"))?;
+        routes.extend(result.edges);
         for (function, words) in result.selected {
+            if settings
+                .loop_words
+                .as_ref()
+                .is_some_and(|q| q.provider == format!("{name}.{function}"))
+                && unit.variants().iter().any(|v| {
+                    v.function() == function
+                        && v.fixed()
+                            .is_some_and(|leaf| leaf.block() && leaf.inline_requested())
+                })
+            {
+                cycle = Some(words.clone());
+            }
             if terminal.as_deref() == Some(&format!("{name}.{function}")) {
                 demanded = Some(words);
             }
@@ -120,6 +145,22 @@ pub(super) fn build(
     if actual != requested {
         return Err("machine proof evidence differs from requested selections".into());
     }
+    routes.sort();
+    if settings.value_calls {
+        let participants: BTreeSet<_> = routes
+            .iter()
+            .flat_map(|site| &site.edge)
+            .map(String::as_str)
+            .collect();
+        for item in settings.pairs.unwrap().split(',') {
+            if !participants.contains(item) {
+                return Err(format!("--value-calls isolated or unknown function {item}"));
+            }
+        }
+    }
+    if settings.loop_words.is_some() && cycle.is_none() {
+        return Err("--require-loop-words needs a selected inline block".into());
+    }
     let graph = blake3_hex(identity.as_bytes());
     let root = operation.map(|name| format!("{entry}.{name}"));
     let native = native::pack(
@@ -128,6 +169,8 @@ pub(super) fn build(
         objects,
         &graph,
         root.as_deref().zip(demanded.as_deref()),
+        &routes,
+        cycle.as_deref(),
     )?;
     let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
     let choices = actual.into_iter().collect::<Vec<_>>();

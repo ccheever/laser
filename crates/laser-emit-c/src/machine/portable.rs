@@ -168,8 +168,9 @@ impl Body {
                 captured.push(i);
             }
         }
-        if !(1..=6).contains(&inputs.len()) {
-            return Err("machine proof loop expects one to six captured words");
+        // @ref LLP 0049.011.002#revision — state slots are not ABI registers.
+        if inputs.is_empty() || 2 * inputs.len() + self.nodes.len() + 1 > LIMIT {
+            return Err("machine proof loop needs nonempty state within 256 nodes");
         }
         inner.base = inputs.len();
         for s in stmts {

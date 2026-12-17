@@ -1011,7 +1011,13 @@ impl<'a> CEmitter<'a> {
                         }
                     }
                     self.emit_clear_moved_containers(args, f, &pad);
+                    if let Some(st) = self.value_call(f, *dst, (&self.module.name, &cf.name, cf.ret_ty), &cargs, &pad)
+                    {
+                        self.emit_call_error(st, on_err_drops, f, &pad);
+                        continue;
+                    }
                     if let Some(d) = dst {
+                        self.note_call_address(*d);
                         cargs.push(format!("&l_{}", d.0));
                     }
                     let st = self.next_tmp();
@@ -1116,7 +1122,14 @@ impl<'a> CEmitter<'a> {
                             }
                         }
                         self.emit_clear_moved_containers(args, f, &pad);
+                        if let Some(im) = imp_opt
+                            && let Some(st) = self.value_call(f, *dst, (&im.module, &im.name, im.ret_ty), &cargs, &pad)
+                        {
+                            self.emit_call_error(st, on_err_drops, f, &pad);
+                            continue;
+                        }
                         if let Some(d) = dst {
+                            self.note_call_address(*d);
                             cargs.push(format!("&l_{}", d.0));
                         }
                         let st = self.next_tmp();

@@ -1,0 +1,27 @@
+from "words.lsrk" import length, empty, two
+
+pub fn score(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return length(data:)
+
+pub fn batch(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var total:u64=0
+  for i in blocks(data.len,4):
+    let row=data.tail(i).take(4)
+    total=total+%score(data:row)
+  return total
+
+pub fn cleared(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return empty(data:)
+
+pub fn twice(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return two(data:)

@@ -13,6 +13,7 @@ pub(super) struct Report {
     pub listing: String,
     pub count: usize,
     pub offset: Option<usize>,
+    pub component: Vec<usize>,
 }
 
 fn dump(file: &Path, options: &[&str]) -> Result<String, String> {
@@ -169,6 +170,7 @@ impl Table {
         file: &Path,
         name: &str,
         wanted: Option<&[u32]>,
+        require_cycle: bool,
     ) -> Result<Report, String> {
         let range = self.export(name)?;
         self.relocations(&range)?;
@@ -202,8 +204,9 @@ impl Table {
         if range.end - range.start != 4 * words.len() as u64 {
             return Err("incomplete function extent".into());
         }
-        let offset = check(&words, wanted)?;
+        let (offset, component) = inspect_words(&words, wanted, require_cycle)?;
         Ok(Report {
+            component,
             listing: format!("{}\n{listing}", self.listing),
             count: words.len(),
             offset,
@@ -218,6 +221,9 @@ enum Edge {
 }
 
 fn edge(pc: usize, word: u32, n: usize) -> Result<Edge, String> {
+    if word >> 16 == 0 {
+        return Err("undefined instruction".into());
+    }
     // Only the direct B, B.cond, CB and TB families can branch inside.
     // Reject the rest of the branch/exception/system group except
     // the canonical return (x30) and padding NOP.
@@ -246,7 +252,16 @@ fn edge(pc: usize, word: u32, n: usize) -> Result<Edge, String> {
     Ok(Edge::Jump(to, conditional))
 }
 
+#[cfg(test)]
 fn check(words: &[u32], wanted: Option<&[u32]>) -> Result<Option<usize>, String> {
+    inspect_words(words, wanted, false).map(|(offset, _)| offset)
+}
+
+fn inspect_words(
+    words: &[u32],
+    wanted: Option<&[u32]>,
+    require_cycle: bool,
+) -> Result<(Option<usize>, Vec<usize>), String> {
     let mut pending = vec![0usize];
     let mut seen = vec![false; words.len()];
     let mut returns = false;
@@ -277,7 +292,11 @@ fn check(words: &[u32], wanted: Option<&[u32]>) -> Result<Option<usize>, String>
         return Err("no reachable return".into());
     }
     let Some(pattern) = wanted else {
-        return Ok(None);
+        return if require_cycle {
+            Err("missing loop pattern".into())
+        } else {
+            Ok((None, vec![]))
+        };
     };
     if pattern.is_empty() {
         return Err("empty selected body".into());
@@ -296,7 +315,56 @@ fn check(words: &[u32], wanted: Option<&[u32]>) -> Result<Option<usize>, String>
     {
         return Err("ambiguous, unreachable or split machine sequence".into());
     }
-    Ok(Some(4 * start))
+    let component = if require_cycle {
+        cycle(&edges, start, end)?
+    } else {
+        vec![]
+    };
+    Ok((Some(4 * start), component))
+}
+
+// @ref LLP 0049.011.001#cycle-budget — only a static structural bound.
+fn cycle(edges: &[Edge], start: usize, end: usize) -> Result<Vec<usize>, String> {
+    if end >= edges.len() || !edges[start..end].iter().all(|e| matches!(e, Edge::Next)) {
+        return Err("loop pattern must fall through".into());
+    }
+    let mut forward = vec![vec![]; edges.len()];
+    let mut reverse = vec![vec![]; edges.len()];
+    for (i, e) in edges.iter().enumerate() {
+        if let Edge::Jump(to, _) = *e {
+            forward[i].push(to);
+            reverse[to].push(i);
+        }
+        if matches!(e, Edge::Next | Edge::Jump(_, true)) && i + 1 < edges.len() {
+            forward[i].push(i + 1);
+            reverse[i + 1].push(i);
+        }
+    }
+    fn visit(graph: &[Vec<usize>], root: usize) -> Vec<bool> {
+        let mut stack = vec![root];
+        let mut seen = vec![false; graph.len()];
+        while let Some(i) = stack.pop() {
+            if !std::mem::replace(&mut seen[i], true) {
+                stack.extend_from_slice(&graph[i]);
+            }
+        }
+        seen
+    }
+    // Once the end reaches the start, their forward sets coincide.
+    let after = visit(&forward, end);
+    if !after[start]
+        || !edges
+            .iter()
+            .enumerate()
+            .any(|(i, e)| after[i] && matches!(e, Edge::Return))
+    {
+        return Err("selected sequence needs a cycle with a path to return".into());
+    }
+    let back = visit(&reverse, start);
+    Ok((0..edges.len())
+        .filter(|&i| after[i] && back[i])
+        .map(|i| 4 * i)
+        .collect())
 }
 
 #[cfg(test)]
@@ -305,6 +373,35 @@ mod tests {
     const RET: u32 = 0xd65f03c0;
     const NOP: u32 = 0xd503201f;
     const ADD: u32 = 0x8b010000;
+
+    #[test]
+    fn word_cycle_requires_a_back_path_and_an_exit() {
+        let inspect = |ws: &[u32]| inspect_words(ws, Some(&[ADD]), true);
+        let again = 0x54ffffe1; // b.ne -4
+        assert_eq!(
+            inspect(&[NOP, ADD, again, RET]).unwrap(),
+            (Some(4), vec![4, 8])
+        );
+        assert!(inspect(&[ADD, NOP, again, RET]).is_err()); // preheader
+        assert!(inspect(&[ADD, RET]).is_err());
+        assert!(inspect(&[0x54000060, ADD, 0x17ffffff, RET]).is_err()); // no exit
+        assert!(inspect(&[RET, ADD, again, RET]).is_err());
+        assert!(inspect(&[ADD, again, RET, ADD]).is_err());
+        assert!(inspect(&[NOP, again, RET]).is_err());
+        assert!(inspect_words(&[ADD, again, RET], Some(&[ADD, again]), true).is_err());
+        for always in [0x54ffffee, 0x54ffffef] {
+            // b.al / b.nv -4 cannot reach the following return, though
+            // the entry's first branch reaches it without entering the cycle.
+            assert!(inspect(&[0x54000060, ADD, always, RET]).is_err());
+        }
+        // Bypassing the loop or overwriting x0 is intentionally possible.
+        assert_eq!(
+            inspect(&[0x54000060, ADD, again, 0xd2800000, RET])
+                .unwrap()
+                .1,
+            vec![4, 8]
+        );
+    }
 
     #[test]
     fn only_closed_direct_edges_and_one_reachable_copy() {

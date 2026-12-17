@@ -6,7 +6,9 @@ tests three independent promises in one operation. The example uses
 The combined transaction is synthetic. A separate driver compares
 the extracted population count with the original Rust method on
 the live sets of two real applications. The [next experiment](joint/README.md)
-keeps these source boundaries and checks whether the call can disappear.
+keeps these source boundaries and checks whether the call can disappear. The [batch study](batch/README.md)
+checks the cost of extracting a public helper inside a loop and
+shows how to require its selected instructions in the caller.
 
 ## Run
 

@@ -27,6 +27,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--storage expects a sibling .lsrk file")?;
                 "--storage"
             }
+            "--value-calls" if matches!(flag, "--prove-asm" | "--portable-blocks") => a.as_str(),
+            "--require-loop-words" if flag == "--prove-asm" => {
+                crate::prove_asm::LoopWords::parse(it.next().ok_or("missing --require-loop-words argument")?)?;
+                a.as_str()
+            }
             "--codegen-group" | "--value-result" | "--require-object-leaf" if matches!(flag, "--prove-asm" | "--portable-blocks") => {
                 let list = it.next().ok_or_else(|| format!("{a} expects a list"))?;
                 let mut names = std::collections::BTreeSet::new();

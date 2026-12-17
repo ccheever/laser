@@ -15,7 +15,7 @@
 
 mod inline_import;
 mod value_result;
-pub use value_result::append_value_results;
+pub use value_result::{ValuePlan, ValueSite, append_value_results, validate_value_graph};
 mod region_trial;
 pub use region_trial::{emit_region_caller,emit_field_caller};
 pub use inline_import::ImportedRecord;
@@ -213,6 +213,7 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) script_context: bool,
     private_host: bool,
     pub(crate) fresh_result: bool,
+    value_calls: Option<value_result::Calls>,
     validated_calls: bool,
     trial_entry: Option<FnId>,
     trial_walk: Option<columns::Plan>,
@@ -303,6 +304,7 @@ impl<'a> CEmitter<'a> {
             script_context: false,
             private_host: false,
             fresh_result: false,
+            value_calls: None,
             trial_entry: None,
             trial_walk: None,
             validated_calls: module.functions.iter().any(|f| !f.validated.is_empty()),

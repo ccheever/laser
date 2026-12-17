@@ -126,12 +126,21 @@ pub(crate) fn build(
     let pairs = value("--value-result");
     let group = value("--codegen-group");
     let leaves = value("--require-object-leaf");
-    if !graph && (group.is_some() || leaves.is_some() || pairs.is_some()) {
+    let value_calls = args.iter().any(|a| a == "--value-calls");
+    if value_calls && (pairs.is_none() || force) {
+        return Err("--value-calls needs --value-result without --force-all-checks".into());
+    }
+    let loop_words = value("--require-loop-words")
+        .map(LoopWords::parse)
+        .transpose()?;
+    if !graph && (loop_words.is_some() || group.is_some() || leaves.is_some() || pairs.is_some()) {
         return Err(
-            "--value-result, --codegen-group and --require-object-leaf need a checked K import graph".into(),
+            "--require-loop-words, --value-result, --codegen-group and --require-object-leaf need a checked K import graph".into(),
         );
     }
     let settings = Settings {
+        value_calls,
+        loop_words,
         pairs,
         group,
         leaves,
@@ -180,6 +189,7 @@ pub(crate) fn build(
     })?;
     let result = emit(
         &settings,
+        None,
         &verified,
         &witness,
         storage.as_ref(),
@@ -200,7 +210,45 @@ pub(crate) fn build(
     Ok(())
 }
 
+pub(crate) struct LoopWords<'a> {
+    caller: &'a str,
+    provider: &'a str,
+    limit: Option<usize>,
+}
+
+impl<'a> LoopWords<'a> {
+    pub(crate) fn parse(s: &'a str) -> Result<Self, String> {
+        let error = "--require-loop-words expects module.caller=module.provider[@positive_limit]";
+        let (caller, rest) = s.split_once('=').ok_or(error)?;
+        let (provider, limit) = if let Some((p, n)) = rest.split_once('@') {
+            let bound = n
+                .parse::<usize>()
+                .ok()
+                .filter(|&v| v > 0 && v.to_string() == n)
+                .ok_or(error)?;
+            (p, Some(bound))
+        } else {
+            (rest, None)
+        };
+        for name in [caller, provider] {
+            if !name
+                .split_once('.')
+                .is_some_and(|(m, f)| is_valid_symbol_prefix(m) && is_valid_symbol_prefix(f))
+            {
+                return Err(error.into());
+            }
+        }
+        Ok(Self {
+            caller,
+            provider,
+            limit,
+        })
+    }
+}
+
 struct Settings<'a> {
+    loop_words: Option<LoopWords<'a>>,
+    value_calls: bool,
     pairs: Option<&'a str>,
     group: Option<&'a str>,
     leaves: Option<&'a str>,
@@ -212,6 +260,7 @@ struct Settings<'a> {
 }
 
 struct Unit {
+    edges: Vec<laser_emit_c::emit::ValueSite>,
     report: String,
     summary: String,
     object: PathBuf,
@@ -222,6 +271,7 @@ struct Unit {
 
 fn emit(
     settings: &Settings<'_>,
+    plan: Option<&laser_emit_c::emit::ValuePlan<'_>>,
     verified: &BoundModule<'_>,
     witness: &Path,
     storage: Option<&(&Path, String)>,
@@ -296,8 +346,17 @@ fn emit(
             verified.variants().iter().map(|v| v.function()).collect(),
         ),
     };
+    let mut edges = vec![];
     if let Some(list) = settings.pairs {
-        laser_emit_c::emit::append_value_results(verified, pair_options, list, &mut bundle)?;
+        if settings.value_calls {
+            edges = plan.ok_or("missing --value-calls plan")?.append(
+                verified,
+                pair_options,
+                &mut bundle,
+            )?;
+        } else {
+            laser_emit_c::emit::append_value_results(verified, pair_options, list, &mut bundle)?;
+        }
     }
     let boundary = if let Some((_, text)) = storage {
         let b = laser_emit_c::storage::emit(&verified, text, prefix)?;
@@ -486,6 +545,7 @@ fn emit(
         )
     };
     Ok(Unit {
+        edges,
         report,
         summary,
         object,

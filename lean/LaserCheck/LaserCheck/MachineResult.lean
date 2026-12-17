@@ -101,7 +101,7 @@ structure Update where
   next : List Nat
 
 def Update.valid (u : Update) (n : Nat) : Bool :=
-  1 ≤ n && n ≤ 6 && u.next.length == n &&
+  1 ≤ n && u.next.length == n &&
   u.body.zipIdx.all (fun (e, i) => e.valid (n+i)) &&
   u.next.all (· < n + u.body.length)
 

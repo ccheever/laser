@@ -62,18 +62,41 @@ theorem sum_exact (w : Nat → Word) (j n : Nat) :
     intro i hi
     simp [lane, hi, show i < 64 by omega]
 
-theorem pairs_exact (w : Nat → Word) (x y : Lanes) (n : Nat) :
-    sumLanes w (.add (.count x) (.count y)) n =
-      sumLanes w (.count x) n + sumLanes w (.count y) n := by
+-- @ref LLP 0049.011.002#revision — bound every partial byte sum.
+def laneBound : Lanes → Nat
+  | .count _ => 8
+  | .add x y => laneBound x + laneBound y
+  | _ => 255
+
+theorem byte_le (x : Byte) : x.toNat ≤ 255 := by
+  have h : x.toNat < 256 := x.isLt
+  omega
+
+theorem read_le (w : Nat → Word) (i : Nat) (x : Lanes) :
+    (x.read w i).toNat ≤ laneBound x := by
+  induction x with
+  | count x => rw [Lanes.read, count_exact]; exact ones_le _ _
+  | add x y hx hy =>
+    rw [Lanes.read, BitVec.toNat_add]
+    exact Nat.le_trans (Nat.mod_le ..) (Nat.add_le_add hx hy)
+  | _ => exact byte_le _
+
+theorem sum_add_exact (w : Nat → Word) (x y : Lanes) (n : Nat)
+    (h : laneBound x + laneBound y < 256) :
+    sumLanes w (.add x y) n = sumLanes w x n + sumLanes w y n := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    simp only [sumLanes, ih, Lanes.read, BitVec.toNat_add, count_exact]
-    have hx := ones_le 8 ((x.read w n).setWidth 64)
-    have hy := ones_le 8 ((y.read w n).setWidth 64)
-    rw [Nat.mod_eq_of_lt (by omega : ones 8 ((x.read w n).setWidth 64) +
-      ones 8 ((y.read w n).setWidth 64) < 2^8)]
+    have lt := Nat.lt_of_le_of_lt (Nat.add_le_add (read_le w n x) (read_le w n y)) h
+    simp only [sumLanes, ih, Lanes.read, BitVec.toNat_add, Nat.mod_eq_of_lt lt]
     omega
+
+theorem sum_le (w : Nat → Word) (x : Lanes) (n : Nat) : sumLanes w x n ≤ 255*n := by
+  induction n with
+  | zero => exact Nat.le_refl _
+  | succ n ih =>
+    rw [sumLanes, Nat.mul_succ]
+    exact Nat.add_le_add ih (byte_le _)
 
 theorem pair_exact (w : Nat → Word) (a b : Nat) :
     horizontal w 8 (.count (.word a)) (.count (.word b)) =
@@ -84,34 +107,75 @@ theorem pair_exact (w : Nat → Word) (a b : Nat) :
   change ones 64 (w a) + ones 64 (w b) < 256
   omega
 
-theorem wide_exact (w : Nat → Word) (a b c d : Nat) :
-    horizontal w 16 (.add (.count (.word a)) (.count (.word c)))
-      (.add (.count (.word b)) (.count (.word d))) =
-    BitVec.ofNat 64 (ones 64 (w a) + ones 64 (w b) + (ones 64 (w c) + ones 64 (w d))) := by
-  simp only [horizontal, pairs_exact, sum_exact, show 8*8 = 64 from rfl]
-  have ha := ones_le 64 (w a)
-  have hb := ones_le 64 (w b)
-  have hc := ones_le 64 (w c)
-  have hd := ones_le 64 (w d)
-  rw [widen_exact 16 _ (by omega)]
-  rw [show ∀ a b c d : Nat, a + c + (b + d) = a + b + (c + d) by intros; omega]
+theorem horizontal16 (w : Nat → Word) (x y : Lanes) :
+    horizontal w 16 x y = BitVec.ofNat 64 (sumLanes w x 8 + sumLanes w y 8) := by
+  rw [horizontal, widen_exact]
+  exact Nat.lt_of_le_of_lt (Nat.add_le_add (sum_le ..) (sum_le ..)) (by decide)
 
 theorem swapMiddle (a b c : Word) : a + (b + c) = b + (a + c) := by
   rw [← BitVec.add_assoc, BitVec.add_comm a b, BitVec.add_assoc]
 
--- Prove one step for *any* serialized update satisfying the equations.
--- Changes in temp names, reassociation or order can use the same induction.
-theorem count_loop (u : Update) (n : Nat) (a b total : Word)
-    (h : ∀ a b t : Word, advance u [a,b,t] =
-      [a >>> 1, b >>> 1, t + (a &&& 1) + (b &&& 1)]) :
-    project u n [a,b,total] 2 = total + BitVec.ofNat 64 (ones n a + ones n b) := by
-  induction n generalizing a b total with
-  | zero => exact (BitVec.add_zero _).symm
-  | succ n ih =>
-    unfold project
-    rw [runSteps, h, ← project, ih, ones, ones]
-    rw [show ∀ a b c d : Nat, a + b + (c + d) = a + c + (b + d) by intros; omega]
-    simp only [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
+-- One recurrence for any serialized row width. Quantify the actual
+-- update over symbolic words before using the induction hypothesis.
+def bitTotal (n : Nat) : List Word → Word
+  | [] => 0
+  | a::xs => BitVec.ofNat 64 (ones n a) + bitTotal n xs
+
+def lows : List Word → Word
+  | [] => 0
+  | a::xs => (a &&& 1) + lows xs
+
+theorem bitStep (n : Nat) (xs : List Word) :
+    bitTotal (n+1) xs = lows xs + bitTotal n (xs.map (fun a : Word => a >>> 1)) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    simp only [List.map_cons, bitTotal, lows, ones, ih, BitVec.ofNat_add,
+      BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc, swapMiddle]
+
+def allRows : Nat → (List Word → Prop) → Prop
+  | 0, p => p []
+  | k+1, p => ∀ x : Word, allRows k (fun rest => p (x::rest))
+
+theorem fromRows (k : Nat) (p : List Word → Prop) (h : allRows k p)
+    (xs : List Word) (len : xs.length = k) : p xs := by
+  induction k generalizing xs p with
+  | zero => simp at len; subst xs; exact h
+  | succ k ih =>
+    cases xs with
+    | nil => contradiction
+    | cons a xs => exact ih (fun rest => p (a::rest)) (h a) xs (by simpa using len)
+
+theorem splitState (s : List Word) (k : Nat) (len : s.length = k+1) :
+    s = s.take k ++ [s.getD k 0] := by
+  induction k generalizing s with
+  | zero =>
+    obtain ⟨a,rfl⟩ := List.length_eq_one_iff.mp len
+    rfl
+  | succ k ih =>
+    cases s with
+    | nil => contradiction
+    | cons a xs => exact congrArg (List.cons a) (ih xs (by simpa using len))
+
+theorem count_loop (u : Update) (n : Nat) (s : List Word) (k : Nat)
+    (len : s.length = k+1)
+    (h : allRows k (fun xs => ∀ t : Word,
+      advance u (xs ++ [t]) = xs.map (fun a : Word => a >>> 1) ++ [t + lows xs])) :
+    project u n s k = s.getD k 0 + bitTotal n (s.take k) := by
+  have run (m : Nat) (xs : List Word) (t : Word) (e : xs.length = k) :
+      project u m (xs ++ [t]) k = t + bitTotal m xs := by
+    induction m generalizing xs t with
+    | zero =>
+      have z : ∀ ys, bitTotal 0 ys = 0 := by
+        intro ys
+        induction ys <;> simp [bitTotal, ones, *]
+      rw [project, runSteps, z, ← e]
+      simp [List.getD]
+    | succ m ih =>
+      rw [project, runSteps, fromRows k _ h xs e t, ← project, ih _ _ (by simpa using e),
+        bitStep, BitVec.add_assoc]
+  conv => lhs; rw [splitState s k len]
+  exact run n _ _ (by simp [len])
 
 theorem rev_loop (u : Update) (x : Word) (n : Nat)
     (h : ∀ a t : Word, advance u [a,t] = [a >>> 8, (t <<< 8) ||| (a &&& 255)]) :
@@ -131,20 +195,6 @@ theorem rev_exact (u : Update) (x : Word)
     project u 8 [x,0] 1 = reverseLanes x 8 := by
   rw [project, rev_loop u x 8 h]
   rfl
-
-theorem four_loop (u : Update) (n : Nat) (a b c d t : Word)
-    (h : ∀ a b c d t : Word, advance u [a,b,c,d,t] = [a >>> 1,b >>> 1,c >>> 1,d >>> 1,
-        t + (a &&& 1) + (b &&& 1) + (c &&& 1) + (d &&& 1)]) :
-    project u n [a,b,c,d,t] 4 =
-      t + BitVec.ofNat 64 ((ones n a + ones n b) + (ones n c + ones n d)) := by
-  induction n generalizing a b c d t with
-  | zero => exact (BitVec.add_zero _).symm
-  | succ n ih =>
-    unfold project
-    rw [runSteps, h, ← project, ih, ones, ones, ones, ones]
-    rw [show ∀ a b c d e f g h : Nat, a + b + (c + d) + (e + f + (g + h)) =
-      (a + c + (e + g)) + (b + d + (f + h)) by intros; omega]
-    simp only [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
 
 end Laser.Machine
 

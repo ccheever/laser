@@ -754,3 +754,280 @@ int main(void){uint64_t out=0; return laser_run_it(12,&out) || out!=96;}"#,
     );
     t.run("./check", &[], true);
 }
+
+// @ref LLP 0049.011.000#final-experiment — use the same fixtures for
+// ordinary calls, routed copies, and the unchanged pointer ABI.
+#[test]
+fn routed_calls_preserve_failures_and_write_only_on_success() {
+    let t = Trial::new("value-calls");
+    t.write(
+        "right.lsrk",
+        r#"pub fn guard(x:u32)->u32:
+  facets no_gc
+  requires x!=2
+  return x
+"#,
+    );
+    t.write(
+        "entry.lsrk",
+        r#"from "right.lsrk" import guard
+
+pub fn relay(x:u32)->u32:
+  facets no_gc
+  let answer=guard(x:)
+  return answer
+
+pub fn choose(x:u32)->u32:
+  facets no_gc
+  var y:u32=1
+  y=relay(x:)
+  return y
+"#,
+    );
+    let list = "entry.choose,entry.relay,right.guard";
+    let flags = ["--portable-blocks", "--value-calls", "--value-result", list];
+    let report = build(&t, "full", &flags);
+    assert!(
+        report.contains(r#"[["entry.choose", "entry.relay"], ["entry.relay", "right.guard"]]"#)
+    );
+    let partial = build(
+        &t,
+        "partial",
+        &[&flags[..3], &["entry.choose,entry.relay"]].concat(),
+    );
+    assert!(partial.contains(r#""value_edges":[["entry.choose", "entry.relay"]]"#));
+    let c = fs::read_to_string(t.0.join("partial/entry.c")).unwrap();
+    assert!(c.contains("laser_guard(") && !c.contains("laser_value_guard("));
+    t.write(
+        "test.c",
+        r#"#include "entry.h"
+#include <assert.h>
+int main(void) {
+    uint32_t args[] = {0,1,2,UINT32_MAX};
+    for (int i=0;i<4;i++) {
+        uint32_t x=args[i], out=99;
+        laser_k_pair_choose p=laser_value_choose(x);
+        assert(p.status==(x==2?4:0) && p.value==(x==2?0:x));
+        assert(laser_choose(x,&out)==p.status && out==(x==2?99:x));
+    }
+}"#,
+    );
+    for dir in ["full", "partial"] {
+        t.run(
+            "clang",
+            &["test.c", "-I", dir, &format!("{dir}/lib.a"), "-o", "test"],
+            true,
+        );
+        t.run("./test", &[], true);
+    }
+    for bad in [
+        flags[..2].to_vec(),
+        [&flags[..], &["--force-all-checks"]].concat(),
+        [&flags[..], &["--value-calls"]].concat(),
+        [&flags[..3], &["entry.choose,right.guard"]].concat(),
+        [&flags[..3], &["entry.choose"]].concat(),
+    ] {
+        build(&t, "fail", &bad);
+    }
+    for name in [
+        "entry.choose=right.guard@0",
+        "entry.choose=right.guard@01",
+        "entry.choose=right.guard@+1",
+        "entry.choose",
+        "choose=right.guard",
+    ] {
+        build(&t, "fail", &["--prove-asm", "--require-loop-words", name]);
+    }
+}
+
+// @ref LLP 0049.011.001#cycle-budget — this is the same kernel as the
+// workload. Avoid hardwiring a particular Clang's instruction count.
+#[test]
+fn demand_a_returning_cycle_in_the_public_caller() {
+    let t = Trial::new("loop-words");
+    t.write(
+        "entry.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/batch/read.lsrk"),
+    );
+    t.write(
+        "words.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/batch/words.lsrk"),
+    );
+    let flags = [
+        "--prove-asm",
+        "--asm-for",
+        "score",
+        "--codegen-group",
+        "words,entry",
+        "--value-result",
+        "entry.batch,entry.score,words.length,words.local",
+        "--value-calls",
+        "--require-loop-words",
+    ];
+    let ask = |dir: &str, name: &str| build(&t, dir, &[&flags[..], &[name]].concat());
+    let report = ask("good", "entry.value_batch=words.count@60");
+    assert!(report.contains(
+        r#""loop_words":{"caller":"entry.value_batch","provider":"words.count","instructions":"#
+    ));
+    assert!(report.contains(r#""limit":60,"byte_offsets":["#));
+    assert!(ask("fail", "entry.value_batch=words.count@1").contains("exceeds 1"));
+    assert!(ask("fail", "entry.value_score=words.count").contains("cycle"));
+    assert!(ask("fail", "entry.value_batch=words.wide").contains("selected inline"));
+    t.write(
+        "test.c",
+        r#"#include "entry.h"
+#include "words.h"
+#include <assert.h>
+int main(void) {
+    uint64_t w[5]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,0};
+    for (int i=0;i<=5;i++) {
+        LaserSliceU64 data={w,i};
+        laser_k_pair_batch p=laser_value_batch(data);
+        laser_k_pair_local q=laser_value_local(data);
+        assert(p.status==(i%4?4:0) && p.value==(i==4?256:0));
+        assert(p.value==q.value && p.status==q.status);
+        laser_k_pair_score r=laser_value_score(data);
+        assert(r.status==(i<4?1:0) && r.value==(i<4?0:256));
+        assert(laser_length(data,w)==(i?4:1) && w[0]==UINT64_MAX);
+    }
+}"#,
+    );
+    t.run(
+        "clang",
+        &["test.c", "-Igood", "good/lib.a", "-o", "test"],
+        true,
+    );
+    t.run("./test", &[], true);
+}
+
+// @ref LLP 0049.011.002#revision — portable slots and physical
+// parameters are independent. Reassociation is fine, a changed sum is not.
+#[test]
+fn reduction_proof_uses_the_real_step_and_lane_tree() {
+    let t = Trial::new("width");
+    t.write(
+        "entry.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/batch/read.lsrk"),
+    );
+    let code = include_str!("../../../../examples/crossing/boundaries/batch/words.lsrk");
+    let flags = ["--prove-asm", "--asm-only", "words.wide"];
+    let balanced = r#""add v2.16b, v2.16b, v3.16b" "add v0.16b, v0.16b, v2.16b""#;
+    let linear = r#""add v0.16b, v0.16b, v2.16b" "add v0.16b, v0.16b, v3.16b""#;
+    let alternative = code.replace(balanced, linear).replace(
+        "ldp q0, q1, [x0]\" \"ldp q2, q3, [x0, #32]",
+        "ldp q2, q3, [x0]\" \"ldp q0, q1, [x0, #32]",
+    );
+    assert_ne!(alternative, code);
+    for (dir, source) in [("balanced", code), ("linear", alternative.as_str())] {
+        t.write("words.lsrk", source);
+        build(&t, dir, &flags);
+        let script = fs::read_to_string(t.0.join(dir).join("words.selection.lean")).unwrap();
+        assert!(script.contains("theorem count_loop") && !script.contains("theorem four_loop"));
+    }
+    t.write(
+        "words.lsrk",
+        &code.replace("var h=data[7]", "var h=data[6]"),
+    );
+    assert!(build(&t, "fail", &flags).contains("prefix order"));
+    let large = code.replace("h=h>>1", &format!("h=h>>1\n{}", "    h=h+%h\n".repeat(210)));
+    t.write("words.lsrk", &large);
+    let err = build(&t, "fail", &flags);
+    assert!(err.contains("256 nodes"), "{err}");
+    let extra = r#""add v0.16b, v0.16b, v0.16b" "#.repeat(3);
+    for bad in [
+        code.replace("h=h>>1", "h=h>>2"),
+        code.replace("+%(h&1)", "+%(g&1)"),
+        code.replace("h=h>>1\n  return t", "h=h>>1\n  return h"),
+        code.replace(balanced, &format!("{balanced} {extra}")),
+    ] {
+        assert_ne!(bad, code);
+        t.write("words.lsrk", &bad);
+        let err = build(&t, "fail", &flags);
+        assert!(
+            err.contains("Lean did not prove the selected computation"),
+            "{err}"
+        );
+    }
+}
+
+// @ref LLP 0049.011.000#revision — an unrelated private declaration
+// must not redirect an imported call or leak through generated headers.
+#[test]
+fn value_calls_check_aliases_before_emission_and_preserve_live_cleanup() {
+    let t = Trial::new("value-graph");
+    let entry = r#"from "provider.lsrk" import guard
+
+pub fn apply(x:u32)->u32:
+  facets no_gc
+  var live:Arena[u32]=arena_new(1024)
+  let y=guard(x:)
+  let z=guard(x:y)
+  return z+%live.len
+"#;
+    let provider = r#"pub fn guard(x:u32)->u32:
+  facets no_gc
+  return x+1
+"#;
+    t.write("entry.lsrk", entry);
+    let flags = [
+        "--portable-blocks",
+        "--value-calls",
+        "--value-result",
+        "entry.apply,provider.guard",
+    ];
+    t.write(
+        "provider.lsrk",
+        &format!("record laser_k_pair_apply:\n  field:u32\n\n{provider}"),
+    );
+    let err = build(&t, "fail", &flags);
+    assert!(err.contains("type name collision"), "{err}");
+    for stem in ["k_pair_", "value_", "k_local_result_"] {
+        t.write(
+            "provider.lsrk",
+            &format!("{provider}\npub fn {stem}apply(x:u32)->u32:\n  return x\n"),
+        );
+        assert!(build(&t, "fail", &flags).contains("name collision"));
+    }
+    t.write(
+        "provider.lsrk",
+        &format!("{provider}\nfn apply(x:u32)->u32:\n  return 0\n"),
+    );
+    let report = build(&t, "full", &flags);
+    assert_eq!(report.matches("\"result_local\":").count(), 2);
+    let c = fs::read_to_string(t.0.join("full/entry.c")).unwrap();
+    let error = c
+        .split_once("static uint32_t laser_k_local_result_apply(")
+        .unwrap()
+        .1
+        .split_once("_laser_error_0:")
+        .unwrap()
+        .1;
+    assert!(error.trim_start().starts_with("laser_arena_drop("));
+    t.write(
+        "main.c",
+        r#"#include "entry.h"
+#include "provider.h"
+#include <assert.h>
+int main(void) {
+    assert(laser_value_apply(1).value==3);
+    for (int i=0; i<=1; i++) {
+        uint32_t x=UINT32_MAX-i;
+        laser_k_pair_apply p=laser_value_apply(x);
+        assert(p.status==2 && p.value==0);
+        uint32_t out=111;
+        assert(laser_apply(x,&out)==2 && out==111);
+    }
+}"#,
+    );
+    t.run(
+        "clang",
+        &["main.c", "-Ifull", "full/lib.a", "-o", "test"],
+        true,
+    );
+    t.run("./test", &[], true);
+    t.write(
+        "entry.lsrk",
+        &entry.replace("let y=guard(x:)", "guard(x:)\n  let y=x"),
+    );
+    assert!(build(&t, "fail", &flags).contains("call statement must return unit"));
+}

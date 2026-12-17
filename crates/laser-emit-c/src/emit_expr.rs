@@ -44,6 +44,7 @@ impl<'a> CEmitter<'a> {
             return self.emit_checked_expr(arg, f, indent);
         }
         if let PureExpr::Local(lid, _, _) = arg {
+            self.note_call_address(*lid);
             return self.addr_of_local(*lid, f);
         }
         let pad = "    ".repeat(indent);

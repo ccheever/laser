@@ -148,9 +148,15 @@ pub(super) fn pack(
     paths: Vec<(PathBuf, String)>,
     graph: &str,
     operation: Option<(&str, &[u32])>,
+    sites: &[laser_emit_c::emit::ValueSite],
+    cycle: Option<&[u32]>,
 ) -> Result<String, String> {
     let stage = settings.stage;
-    if settings.group.is_none() && settings.leaves.is_none() && settings.pairs.is_none() {
+    if settings.group.is_none()
+        && settings.leaves.is_none()
+        && settings.pairs.is_none()
+        && settings.loop_words.is_none()
+    {
         stage.pack(&paths.into_iter().map(|(path, _)| path).collect::<Vec<_>>())?;
         return Ok(String::new());
     }
@@ -164,6 +170,10 @@ pub(super) fn pack(
         .into_iter()
         .flat_map(|s| s.split(','))
         .collect();
+    if let Some(q) = &settings.loop_words {
+        leaves.insert(q.caller);
+    }
+    let mut loop_words = "null".to_owned();
     let mut members = vec![];
     let mut combined = vec![];
     let mut exports = BTreeMap::new();
@@ -237,9 +247,38 @@ pub(super) fn pack(
                 let demanded = operation
                     .filter(|(root, _)| *root == format!("{module}.{source}"))
                     .map(|(_, w)| w);
+                let query = settings
+                    .loop_words
+                    .as_ref()
+                    .filter(|q| q.caller == qualified);
+                let required = query.and(cycle);
+                if required.zip(demanded).is_some_and(|(a, b)| a != b) {
+                    return Err("incompatible operation and loop demands".into());
+                }
                 let report = table
-                    .inspect(&member.path, &symbol, demanded)
+                    .inspect(
+                        &member.path,
+                        &symbol,
+                        required.or(demanded),
+                        query.is_some(),
+                    )
                     .map_err(|e| format!("--require-object-leaf {qualified}: {e}"))?;
+                if let Some(q) = query {
+                    let size = report.component.len();
+                    if q.limit.is_some_and(|n| size > n) {
+                        return Err(format!(
+                            "--require-loop-words {qualified} cycle has {size} instructions, exceeds {}",
+                            q.limit.unwrap()
+                        ));
+                    }
+                    let limit = q.limit.map_or("null".into(), |n| n.to_string());
+                    loop_words = format!(
+                        r#"{{"caller":{},"provider":{},"instructions":{size},"limit":{limit},"byte_offsets":{:?},"scope":"Structural cycle with a path to return. Bypass and unused results possible. No dataflow, execution, stack or linked guarantee."}}"#,
+                        jstr(q.caller),
+                        jstr(q.provider),
+                        report.component
+                    );
+                }
                 let file = format!("{qualified}.leaf.txt");
                 write(&stage.out.join(&file), &report.listing)?;
                 observed.push(format!(r#"{{"function":{},"symbol":{},"member":{},"listing":{},"listing_blake3":"{}","instructions":{},"selected_offset":{}}}"#,
@@ -267,8 +306,26 @@ pub(super) fn pack(
     if hash(&stage.archive)? != archive {
         return Err("archive changed during inspection".into());
     }
+    let routes = sites
+        .iter()
+        .map(|s| format!("[{}, {}]", jstr(&s.edge[0]), jstr(&s.edge[1])))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let ids = sites
+        .iter()
+        .map(|s| {
+            format!(
+                r#"{{"caller":{},"callee":{},"function_id":{},"result_local":{}}}"#,
+                jstr(&s.edge[0]),
+                jstr(&s.edge[1]),
+                s.caller_id,
+                s.temporary
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
     let native = format!(
-        r#"{{{versions},"value_results":"{pairs}","checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
+        r#"{{{versions},"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
         reports.join(","),
         observed.join(",")
     );

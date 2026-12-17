@@ -23,11 +23,14 @@ theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
   cases portable p <;> cases machine p <;> rfl
 "#;
 
-const LOOP_PROOF: &str = r#"  all_goals try simp (disch := simp [advance, Binding.run, List.getD, Op.apply,
-    BitVec.add_assoc, BitVec.add_comm, swapMiddle, BitVec.or_comm, BitVec.and_comm])
-    only [rev_exact, count_loop, four_loop, wide_exact, pair_exact,
-    show BitVec.ofNat 64 0 = 0 from rfl, BitVec.zero_add, BitVec.ofNat_add]
-  all_goals try simp only [forall_const, show ∀ x : Word, 0 + x = x from BitVec.zero_add]
+const LOOP_PROOF: &str = r#"  all_goals try simp (disch := first | decide | (try simp only [allRows]); intros; simp [lows, advance,
+    Binding.run, List.getD, Op.apply, BitVec.add_assoc, BitVec.add_comm, swapMiddle,
+    BitVec.or_comm, BitVec.and_comm])
+    only [rev_exact, count_loop, horizontal16, sum_add_exact, sum_exact, pair_exact,
+    show 8*8 = 64 from rfl,
+    show BitVec.ofNat 64 0 = 0 from rfl, BitVec.zero_add, BitVec.add_zero, BitVec.ofNat_add,
+    BitVec.add_assoc, BitVec.add_comm, swapMiddle]
+  all_goals try simp [List.getD, bitTotal, BitVec.add_assoc, BitVec.add_comm, swapMiddle, forall_const, show ∀ x : Word, 0 + x = x from BitVec.zero_add]
 "#;
 
 // Avoid distributing AND over large disjunctions in a wide record.

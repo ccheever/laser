@@ -446,3 +446,15 @@ in production. The skip adaptation is a separate test of how
 much control the author already has. No code is selected by these
 measurements. Next separate the cost of the first pass, unchanged
 stores and the writer-to-consumer representation.
+
+## Extracting a checked consumer
+
+[observed] The [abstraction study](0049.011-nearly-free-extraction.research.md#results)
+recovered the direct 26 instruction words after moving the
+population count through a public local helper and an import.
+A new [borrowed consumer](0049.011.003-borrowed-batch.rfc.md#assessment)
+sums live sets without repacking them. The real emitter
+uses separate emptiness queries. Both applications emitted
+identical C with the trial path. Fresh analysis plus consumption
+and real emission did not establish parity against the strong
+Rust controls. Keep Rust in production.
