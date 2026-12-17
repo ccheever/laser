@@ -183,3 +183,45 @@ ret
     s.push_str("_trial_end:\n");
     Ok(s)
 }
+
+// @ref LLP 0046.044.004#review-revision — outside trial_begin..trial_end.
+// Observe the live caller registers rather than substituting a test value.
+// A broken return or stack also invalidates the private process.
+pub(super) fn caller_probe(s: &mut String) {
+    s.push_str(
+        "\n.text\n.p2align 2\n.globl _laser_probe\n_laser_probe:\n\
+        stp x29,x30,[sp,#-192]!\nmov x29,sp\n\
+        mov x9,sp\ntst x9,#15\nb.ne Lbroken\n\
+        mrs x10,fpcr\nstp x9,x10,[sp,#16]\n",
+    );
+    for i in 0..10 {
+        writeln!(s, "str x{},[sp,#{}]", 19 + i, 32 + 8 * i).unwrap();
+    }
+    for i in 0..8 {
+        writeln!(s, "str d{},[sp,#{}]", 8 + i, 112 + 8 * i).unwrap();
+    }
+    s.push_str(
+        "bl _laser_trial\nldp x9,x10,[sp,#16]\n\
+        cmp sp,x9\nb.ne Lbroken\ncmp x9,x29\nb.ne Lbroken\n\
+        mrs x11,fpcr\ncmp x10,x11\nb.ne Lbroken\n",
+    );
+    for i in 0..10 {
+        writeln!(
+            s,
+            "ldr x9,[sp,#{}]\ncmp x9,x{}\nb.ne Lbroken",
+            32 + 8 * i,
+            19 + i
+        )
+        .unwrap();
+    }
+    for i in 0..8 {
+        writeln!(
+            s,
+            "ldr x9,[sp,#{}]\nfmov x10,d{}\ncmp x9,x10\nb.ne Lbroken",
+            112 + 8 * i,
+            8 + i
+        )
+        .unwrap();
+    }
+    s.push_str("ldp x29,x30,[sp],#192\nret\nLbroken:\nb _abort\n");
+}

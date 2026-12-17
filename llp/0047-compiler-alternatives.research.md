@@ -374,3 +374,17 @@ specialization, or justify the amount of work an implementation
 might do. A useful compiler interface would allow both to share
 the same evidence about the same immutable graph. The proof still
 has to follow that evidence from construction to the linked code.
+
+## Composing the two approaches
+
+[observed] The [caller experiment](0046.044.004-machine-callers.rfc.md#measurements)
+connects K and the unchanged solver in one test. Removing a
+scan for 109 of the 113 functions reduced integrated liveness
+time by 3.3–3.6% relative to scanning every graph. Even with
+that change the specialized Rust control took less time.
+
+[inferred] The next useful comparison combines instruction
+control with what the constructor knows. Keep the source
+specialization as a control and vary the handoff and the
+available facts separately. Differences across independent
+builds do not rank the two K approaches reliably.

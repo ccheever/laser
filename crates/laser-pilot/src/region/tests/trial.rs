@@ -359,3 +359,38 @@ fn nested_bounds_are_per_call_and_independent_of_solver_answers() {
             .contains("no finite streaming budget")
     );
 }
+
+// @ref LLP 0046.044.004#review-revision — compare even an invisible
+// intermediate edit. A complete no-op would pass the outer expectation.
+#[test]
+fn require_each_caller_step_and_the_original_oracle() {
+    let source = concat!(
+        include_str!("../../../../../examples/direct/holdouts/swaps.lsrk"),
+        include_str!("../../../../../examples/direct/holdouts/twice.lsrk")
+    );
+    let m = checked(source);
+    let graph = include_str!("../../../../../examples/direct/holdouts/swaps.lsrm");
+    let mut g = good(&m, graph);
+    let case = "[35,2,8] [9,0,1] [9,0,1] 3 => 33 [35,2,8]";
+    let sample = g.caller_sample("twice", case).unwrap();
+    assert_eq!((sample.calls, sample.steps), (2, 52));
+    assert_eq!(
+        g.caller_sample("twice", "[] [] [] 42 => 42 []")
+            .unwrap()
+            .calls,
+        0
+    );
+    for bad in [
+        case.replace("33", "32"),
+        case.replace("=> 33", "=> 33 []"),
+        case.split_once("=>").unwrap().0.to_owned(),
+    ] {
+        assert!(g.caller_sample("twice", &bad).is_err());
+    }
+    assert!(g.caller_sample("swaps", case).is_err());
+    let noop = graph.replace("    str x11, [x8]\n    str x10, [x9]\n", "");
+    assert_ne!(noop, graph);
+    let mut noop = good(&m, &noop);
+    let err = noop.caller_sample("twice", case).err().unwrap();
+    assert_eq!(err, "call 1: a[0]: graph 2, Pilot Int(8)");
+}

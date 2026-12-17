@@ -390,3 +390,22 @@ was too close to settle parity. No native graph was selected.
 [inferred] Retain Rust. Study validated storage across the
 construction and traversal boundary before adding more
 instruction forms for this workload.
+
+## Calling the whole solver from K
+
+[observed] The [live caller comparison](0046.044.004-machine-callers.rfc.md#measurements)
+keeps the same Arm64 solver and calls it from ordinary K.
+Both callers matched all 722 expectations. On Mini React
+and Dashboard, avoiding a redundant scan saved 3.3–3.6%
+of integrated liveness time. The faster variant took
+21.5–22.6% less time than the original Rust rebuild, 2.8–3.3%
+more than optimized scheduled Rust and 9.2–11.6% more than
+specialized Rust using construction facts. Reset and solve
+alone took 8.8–10.4% longer than scheduled Rust. Both the
+new variant and scheduled Rust peaked at 98,400 additional
+live bytes tracked by the Rust allocator.
+
+[inferred] Keep Rust. Compare direct register arguments and
+reuse of checked graph properties independently. The test
+link does not establish verified selection, whole-application
+parity or total memory cost.

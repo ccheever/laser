@@ -1093,3 +1093,35 @@ must pass all 4,900 and all 144 extra calls.
 See [indexed trial results](../../../llp/0046.044.001-validated-indices.rfc.md#indexed-trial-results)
 and [streaming results](../../../llp/0046.044-programmable-machine-regions.rfc.md#exact-body-results)
 for scope and limitations.
+
+### Compare complete callers
+
+The hardware sweep also runs [two K callers](caller_trials.py)
+on the original cases. Each calls the [same solver](solver_indexed.lsrm)
+directly in the test link. The [second caller](quick.lsrk) uses
+the number of rows as a conservative bound before resorting
+to [a scan](pass_limit.lsrk). The test checks the actual
+charge at entry even if the shortcut succeeds.
+
+On Apple Arm64 use an absolute path for `IBEX3`. Run the fixed
+timing experiment separately from the hardware sweep.
+
+```sh
+cargo build --offline --release --bin laser
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX3" --regions --hardware --exact-body
+work=$(mktemp -d)
+LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/caller.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_region_caller -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/caller.csv"
+```
+
+The checked-in [pairs](caller.csv) divide the time of the
+second caller by the named control. `rows` includes reset and
+solve. `live` includes graph preparation and result conversion.
+`safe` is optimized scheduled Rust, `facts` uses extra information
+from constructing the graph, `scan` measures the first K caller
+and `original` rebuilds the original Rust algorithm. The
+[memory log](caller.memory) counts allocations and additional
+peak live bytes seen by the Rust allocator.
+See [measurements](../../../llp/0046.044.004-machine-callers.rfc.md#measurements)
+for what the timed link includes.

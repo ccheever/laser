@@ -1,0 +1,24 @@
+
+// @ref LLP 0046.044.004#avoid-a-redundant-scan — all rows cover
+// the delayed subset. The adapter still checks the actual charge.
+fn affordable(graph,edges:Slice[u32],limit:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if limit==ALL or limit<=2: return limit
+  if (graph.len&3)!=0 or (edges.len&1)!=0: return limit
+  if graph.len<=4096 and edges.len<=2048:
+    let r=as_u64(graph.len>>2)
+    let e=as_u64(edges.len>>1)
+    var p=r+2
+    if limit<p: p=limit
+    if 42+41*r+9*e+p*r*(61+30*e)<=10000000: return p
+  return pass_limit(graph:,edges:,limit:)
+
+@export_abi
+pub fn quick(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit after: Slice[u64], limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if defs.len!=n or uses.len!=n or incoming.len!=n or after.len!=n: return ALL
+  let capped=affordable(graph:,edges:,limit:)
+  return solve(graph:,edges:,defs:,uses:,edit incoming:,edit after:,limit:capped)

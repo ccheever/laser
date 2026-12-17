@@ -247,10 +247,10 @@ def addresses(exe):
     lines = subprocess.check_output(["nm","-n",exe],text=True).splitlines()
     return {fields[2]:fields[0] for line in lines if len(fields:=line.split())==3
             and fields[1] in ("t","T") and ("7control7analyze" in fields[2]
-            or fields[2].endswith(("_solve","_run")))}
+            or fields[2].endswith(("_solve","_run","_laser_trial","_measured_limited")))}
 
 
-def build_driver(root, w, libs):
+def build_driver(root, w, libs, *, callers=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -282,7 +282,12 @@ def build_driver(root, w, libs):
     methods.append("use std::collections::BTreeMap;")
     methods.extend([builder(),scheduled()])
     (w/"variants.rs").write_text("\n".join(methods)+"\n"+compact)
-    (w/"main.rs").write_text("fn main(){control::analyze::alternatives::run()}\n")
+    start = "run"
+    if callers:
+        start = "compare_callers"
+        with (w/"alternatives.rs").open("a") as out:
+            out.write((HERE/"caller_pairs.rs").read_text())
+    (w/"main.rs").write_text("fn main(){control::analyze::alternatives::"+start+"()}\n")
     deps = libs["ibex_aot"].parent
     [libc] = deps.glob("liblibc-*.rlib")
     subprocess.run(["clang","-std=c11","-O3","-c","alt_vector.c"],cwd=w,check=True)
@@ -296,6 +301,8 @@ def build_driver(root, w, libs):
             subprocess.run([*args,src/"lib.rs"],cwd=w,check=True)
         cmd = common+["-C","lto=fat","--extern","control=libcontrol.rlib","main.rs","-o",mode]
         names = list(sources())
+        if callers:
+            names += ["limited", "measured"]
         for name in names[::-1] if mode=="reverse" else names:
             cmd += ["-l","static="+name]
         cmd += ["-C","link-arg=alt_vector.o"]
@@ -308,7 +315,10 @@ def build_driver(root, w, libs):
         subprocess.run(cmd,cwd=w,check=True)
         if mode == "reverse":
             after = addresses(w/mode)
-            for term in ("5fused", "_specialized_solve", "4flow7prepare", "_base_solve"):
+            terms = ("5fused", "_specialized_solve", "4flow7prepare", "_base_solve")
+            if callers:
+                terms = ("4flow7prepare", "_base_solve", "_laser_trial", "_measured_limited")
+            for term in terms:
                 hits = [k for k in before if term in k]
                 require(hits and all(before[k]!=after[k] for k in hits), "fixed placement "+term)
                 print("positions",term,[(before[k],after[k]) for k in hits])
@@ -316,7 +326,7 @@ def build_driver(root, w, libs):
         subprocess.run([w/mode,"check",*apps],check=True)
         print("tested",mode,flush=True)
 
-def measure(w, out, count=15):
+def measure(w, out, count=15, comparisons=46):
     apps = [w/(app+".ibc") for app in APPS]
     mem = subprocess.check_output([w/"memory","memory",*apps],text=True)
     # The shared harness uses historical Rust/K labels for left/right.
@@ -339,7 +349,7 @@ def measure(w, out, count=15):
         for keys, vals in samples.items():
             require(len(vals)==24, "incomplete pairs")
             writer.writerow([*keys,*vals])
-    require(len(samples)==count*2*2*46, "missing comparisons")
+    require(len(samples)==count*2*2*comparisons, "missing comparisons")
 
 
 def summarize(out):

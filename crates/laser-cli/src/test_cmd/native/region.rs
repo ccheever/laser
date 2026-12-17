@@ -20,13 +20,22 @@ use std::{
 
 // @ref LLP 0046.044.003#limit-revision — an explicit ceiling
 // changes only admission of a statically bounded unchanged body.
-fn options(mut flags: &[String]) -> Option<(bool, Option<u64>)> {
+fn options(mut flags: &[String]) -> Option<(bool, Option<u64>, Option<String>)> {
+    let mut caller = None;
     let (mut json, mut exact, mut limit) = (false, false, None);
     while let Some((flag, rest)) = flags.split_first() {
         flags = rest;
         match flag.as_str() {
             "--json" if !json => json = true,
             "--exact-body" if !exact => exact = true,
+            "--caller" if caller.is_none() => {
+                let (v, rest) = flags.split_first()?;
+                if !laser_emit_c::is_valid_symbol_prefix(v) {
+                    return None;
+                }
+                caller = Some(v.clone());
+                flags = rest;
+            }
             "--exact-step-limit" if limit.is_none() => {
                 let (v, rest) = flags.split_first()?;
                 let value = v.parse::<u64>().ok()?;
@@ -39,23 +48,25 @@ fn options(mut flags: &[String]) -> Option<(bool, Option<u64>)> {
             _ => return None,
         }
     }
-    if !exact && limit.is_some() {
+    if !exact && (limit.is_some() || caller.is_some())
+        || caller.is_some() && limit.is_some_and(|v| v > LIMIT)
+    {
         return None;
     }
-    Some((json, exact.then_some(limit.unwrap_or(LIMIT))))
+    Some((json, exact.then_some(limit.unwrap_or(LIMIT)), caller))
 }
 
 pub(crate) fn test_region(args: &[String]) -> i32 {
     let (a, flags) = args.split_at(args.len().min(4));
-    let Some((json, exact)) = options(flags).filter(|_| {
+    let Some((json, exact, caller)) = options(flags).filter(|_| {
         a.len() == 4 && a[2] == "--replay" && [0, 1, 3].iter().all(|&i| !a[i].starts_with('-'))
     }) else {
         eprintln!(
-            "usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--exact-body [--exact-step-limit N]] [--json]"
+            "usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]"
         );
         return 2;
     };
-    match trial(&a[0], &a[1], &a[3], exact, json) {
+    match trial(&a[0], &a[1], &a[3], exact, caller.as_deref(), json) {
         Ok(()) => 0,
         Err(e) => {
             if json {
@@ -73,6 +84,7 @@ fn trial(
     graph: &str,
     cases: &str,
     exact: Option<u64>,
+    caller: Option<&str>,
     json: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if !cfg!(all(target_arch = "aarch64", target_os = "macos")) {
@@ -109,27 +121,52 @@ fn trial(
     let mut oracles = 0u64;
     let mut steps = 0u64;
     let mut peak = 0u64;
+    let mut calls = 0;
+    let mut skipped = 0;
     for (i, line) in rows {
-        let sample = g
-            .trial_sample(line)
-            .map_err(|e| format!("{cases}:{i}: {e}"))?;
-        oracles += u64::from(sample.oracle);
-        steps += sample.steps as u64;
-        peak = peak.max(sample.steps as u64);
-        stream.write_all(&sample.bytes)?;
+        let error = |e: String| format!("{cases}:{i}: {e}");
+        if let Some(name) = caller {
+            let sample = g.caller_sample(name, line).map_err(error)?;
+            calls += sample.calls;
+            skipped += usize::from(sample.calls == 0);
+            oracles += 1;
+            steps += sample.steps;
+            peak = peak.max(sample.steps);
+            stream.write_all(&sample.bytes)?;
+        } else {
+            let sample = g.trial_sample(line).map_err(error)?;
+            oracles += u64::from(sample.oracle);
+            steps += sample.steps as u64;
+            peak = peak.max(sample.steps as u64);
+            stream.write_all(&sample.bytes)?;
+        }
+    }
+    if caller.is_some() && calls == 0 {
+        return Err("no calls reached the named region".into());
     }
     stream.flush()?;
     drop(stream);
-    let test = g.arm64_trial()?;
+    // @ref LLP 0046.044.004#proposal — same caller unit, independent
+    // links, fresh data and complete transcript consumption in each.
+    let unit = caller
+        .map(|name| laser_emit_c::emit::emit_region_caller(&module, name, g.name()))
+        .transpose()?;
+    let test = match caller {
+        Some(name) => g.guarded_caller(name)?,
+        None => g.arm64_trial()?,
+    };
     let replay = started.elapsed().as_millis();
-    let (build, run, guarded) = execute(&dir, &test, &input, count, steps)?;
+    let (build, run, guarded) = execute(&dir, &test, &input, count, steps, unit.as_deref())?;
     let mut detail = String::new();
     if guarded != 0 {
         return Err("unexpected static bound from guarded run".into());
     }
     if let Some(limit) = exact {
         let start = Instant::now();
-        let (proof, candidate) = g.exact_candidate_with_limit(limit)?;
+        let (proof, candidate) = match caller {
+            Some(name) => g.exact_caller(name, limit)?,
+            None => g.exact_candidate_with_limit(limit)?,
+        };
         let second = Scratch::new()?;
         let body = g
             .report()
@@ -144,7 +181,8 @@ fn trial(
         }
         replay_certificate(&second, &proof)?;
         let elapsed = start.elapsed().as_millis();
-        let (link, trial, bound) = execute(&second, &candidate, &input, count, steps)?;
+        let (link, trial, bound) =
+            execute(&second, &candidate, &input, count, steps, unit.as_deref())?;
         if !(peak..=limit).contains(&bound) {
             return Err("invalid exact step bound".into());
         }
@@ -162,6 +200,19 @@ fn trial(
                 " Also compared {body} unchanged body words ({size} linked). Peak guarded steps {peak}. Maximum static bound {bound} with ceiling {limit}. Above-default termination trial {extended}. Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
             )
         };
+    }
+    if let (Some(caller), Some(c)) = (caller, &unit) {
+        if json {
+            detail += &format!(
+                r#","caller":{},"region_calls":{calls},"cases_without_calls":{skipped},"caller_c_blake3":"{}""#,
+                jstr(caller),
+                blake3_hex(c.as_bytes())
+            );
+        } else {
+            detail += &format!(
+                " K caller {caller} made {calls} calls. {skipped} cases bypassed the region."
+            );
+        }
     }
     let n = test.words.len();
     let source = g.report().instructions.len();
@@ -202,24 +253,34 @@ fn execute(
     input: &Path,
     count: u64,
     steps: u64,
+    caller: Option<&str>,
 ) -> Result<(u128, u128, u64), Box<dyn std::error::Error>> {
     let build = Instant::now();
     fs::write(dir.0.join("trial.s"), &test.assembly)?;
     fs::write(dir.0.join("trial.c"), &test.driver)?;
     let bin = dir.0.join("trial");
-    let result = Command::new("clang")
+    if let Some(c) = caller {
+        fs::write(dir.0.join("caller.c"), c)?;
+    }
+    let mut command = Command::new("clang");
+    command
         .current_dir(&dir.0)
+        .args(caller.map(|_| "caller.c"))
+        .args([
+            "-fno-strict-aliasing",
+            "-ffp-contract=off",
+            "-fno-fast-math",
+        ])
         .args([
             "-arch", "arm64", "-std=c11", "-O2", "trial.c", "trial.s", "-o", "trial",
-        ])
-        .output()?;
-    if !result.status.success() {
-        return Err(format!(
-            "test link failed: {}",
-            String::from_utf8_lossy(&result.stderr)
-        )
-        .into());
-    }
+        ]);
+    super::bounded_process(
+        &mut command,
+        &dir.0.join("link"),
+        Duration::from_secs(30),
+        std::process::Stdio::null(),
+    )
+    .map_err(|e| format!("test link failed: {e}"))?;
     let build = build.elapsed().as_millis();
     let start = Instant::now();
     let status = with_input(&bin, Duration::from_secs(30), fs::File::open(input)?.into())?;

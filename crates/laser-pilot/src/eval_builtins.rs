@@ -594,7 +594,17 @@ impl<'a> PilotState<'a> {
         for &(i, id) in &borrowed {
             std::mem::swap(&mut cvals[i], &mut env[id.0 as usize]);
         }
+        // @ref LLP 0046.044.004#proposal — observe before moving edits
+        // into the callee and after writeback, before restoring loans.
+        let call = if let Some(log) = self.region_calls.as_mut() {
+            Some(log.enter(&self.module.functions[callee.0 as usize], args, &cvals)?)
+        } else {
+            None
+        };
         let outcome = self.run_frame(self.module, callee, &mut cvals, &borrowed);
+        if let (Some(log), Some(call)) = (self.region_calls.as_mut(), call) {
+            log.leave(call, args, &cvals, &outcome)?;
+        }
         for &(i, id) in &borrowed {
             if args[i].0 == laser_syntax::ParamMode::In {
                 std::mem::swap(&mut cvals[i], &mut env[id.0 as usize]);

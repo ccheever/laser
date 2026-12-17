@@ -739,6 +739,43 @@ second test. Only the guarded test collects a trace. The second
 test consumes its fixture bytes without comparing paths.
 `proved` and `selectable` both remain false.
 
+### Call a region from K
+
+On Apple Arm64, run the ordinary K caller on live storage.
+The [caller](holdouts/twice.lsrk) can call [swaps](holdouts/swaps.lsrk)
+twice through a helper, each time borrowing the tail of the
+same edit. The second swap can restore the original bytes.
+
+```sh
+d=examples/direct/holdouts
+work=$(mktemp -d)
+cat "$d/swaps.lsrk" "$d/twice.lsrk" > "$work/twice.lsrk"
+target/release/laser test-region "$work/twice.lsrk" "$d/swaps.lsrm" \
+  --replay "$d/twice.cases" --exact-body --caller twice --json
+```
+
+Give the inputs and explicit expected return and edits of
+`twice` in the [case file](holdouts/twice.cases). Pilot records
+each call to `swaps`. The guarded and unchanged runs each
+compare the actual arguments, origins, edits and return values
+at every call, then the whole caller result. The six cases
+give `region_calls` of 9 and `cases_without_calls` of 1.
+At least one case must reach the target. `caller_c_blake3`
+identifies the generated C source. The linked body digest
+excludes this caller.
+
+Use distinct functions in one module. The target must be
+nonrecursive. Both return u32 or u64. Use up to 64 u32 or
+u64 inputs or slices of u8, u32 or u64. Borrowed slices
+must trace to caller inputs. Reads can overlap. An edit
+must be exclusive. Each case gets at most 4,096 calls and
+a 16 MiB formatting allowance for recorded arguments and
+results. The sum of the call bounds must fit ten million
+steps. Here `--exact-step-limit 74` succeeds and 73 stops
+at call two. See [the trial](../../llp/0046.044.004-machine-callers.rfc.md#results)
+for the limits of this comparison. It creates no selectable
+native implementation.
+
 ### Reading a conditional span
 
 [LLP 0046.045.000](../../llp/0046.045.000-checked-spans.rfc.md)

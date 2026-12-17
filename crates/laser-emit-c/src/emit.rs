@@ -14,6 +14,8 @@
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — C11 codegen
 
 mod inline_import;
+mod region_trial;
+pub use region_trial::emit_region_caller;
 pub use inline_import::ImportedRecord;
 
 use std::collections::{BTreeMap, BTreeSet};

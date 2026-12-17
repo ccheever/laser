@@ -1,6 +1,9 @@
 //! @ref LLP 0046.044#a-bounded-hardware-trial — static differential
 //! test only. This module neither builds nor selects an implementation.
 mod assembly;
+mod calls;
+pub(crate) use calls::Calls;
+pub use calls::CallerSample;
 mod credit;
 mod expected;
 use super::{Op, Region, Result, Source, Width};
@@ -96,12 +99,16 @@ impl Region<'_> {
     }
 
     fn render(&self, guard: Option<String>) -> Result<Trial> {
+        self.render_for(guard, None)
+    }
+
+    fn render_for(&self, guard: Option<String>, caller: Option<&str>) -> Result<Trial> {
         let exact = guard.is_some();
         if !self.report.diagnostics.is_empty() {
             return Err(self.report.diagnostics.join("\n"));
         }
         let words = expected::words(self, exact)?;
-        let assembly = assembly::emit(self, exact)?;
+        let mut assembly = assembly::emit(self, exact)?;
         let guards = self
             .report
             .instructions
@@ -141,6 +148,7 @@ impl Region<'_> {
                 writeln!(prepare, "scalar({i},{});", p.bytes).unwrap();
             }
         }
+        let mut bind = String::new();
         // Rebuild the private calling convention independently in C.
         // A W binding deliberately has nonzero high bits on this run.
         for &(r, b) in &self.bindings {
@@ -152,11 +160,11 @@ impl Region<'_> {
                 Source::Value(i) => format!("arg[{i}]"),
                 Source::Groups(a, b, d) => format!("groups(arg[{a}],arg[{b}],{d}u)"),
                 Source::Pair(a, b) => {
-                    writeln!(prepare, "frame.reg[{r}][1]=arg[{b}];").unwrap();
+                    writeln!(bind, "frame.reg[{r}][1]=arg[{b}];").unwrap();
                     format!("arg[{a}]")
                 }
             };
-            writeln!(prepare, "frame.reg[{r}][0]={value};").unwrap();
+            writeln!(bind, "frame.reg[{r}][0]={value};").unwrap();
         }
         for &(r, w) in &self.outputs {
             writeln!(
@@ -175,8 +183,18 @@ impl Region<'_> {
         if exact {
             driver.push_str("#define EXACT_BODY 1\n");
         }
+        let (common, direct) = include_str!("trial/runner.c")
+            .split_once("/* STANDALONE */")
+            .expect("standalone test main");
+        let mut compose = direct.to_owned();
+        if let Some(name) = caller {
+            driver.push_str("#define CALLER 1\n");
+            assembly::caller_probe(&mut assembly);
+            compose = self.composition(name)?;
+        }
         driver.push_str(
-            &include_str!("trial/runner.c")
+            &format!("{common}\n{compose}")
+                .replace("/* BIND */", &bind)
                 .replace("/* ENTRY */", guard.as_deref().unwrap_or(""))
                 .replace("/* LOAD */", &prepare)
                 .replace("/* OUTPUT */", &check),

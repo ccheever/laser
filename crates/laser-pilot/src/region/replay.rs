@@ -7,7 +7,7 @@ use super::{Op, Param, Region, Result, Source, Span, SpanCheck};
 use crate::{ExecOutcome, PilotState, Val};
 use laser_ir::Ty;
 
-fn number(s: &str, bytes: usize) -> Result<u64> {
+pub(super) fn number(s: &str, bytes: usize) -> Result<u64> {
     let n = s
         .parse::<u64>()
         .map_err(|_| format!("expected unsigned decimal, saw {s}"))?;
@@ -16,7 +16,7 @@ fn number(s: &str, bytes: usize) -> Result<u64> {
     }
     Ok(n)
 }
-fn argument(p: &Param, s: &str) -> Result<(Val, Vec<u8>)> {
+pub(super) fn argument(p: &Param, s: &str) -> Result<(Val, Vec<u8>)> {
     if !p.slice {
         return Ok((Val::Int(number(s, p.bytes)? as i128), vec![]));
     }

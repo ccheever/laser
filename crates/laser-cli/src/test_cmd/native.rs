@@ -116,9 +116,18 @@ fn execute(bin: &Path, timeout: Duration) -> Result<String, String> {
     with_input(bin, timeout, Stdio::null())
 }
 fn with_input(bin: &Path, timeout: Duration, input: Stdio) -> Result<String, String> {
+    bounded_process(&mut Command::new(bin), bin, timeout, input)
+}
+
+fn bounded_process(
+    command: &mut Command,
+    bin: &Path,
+    timeout: Duration,
+    input: Stdio,
+) -> Result<String, String> {
     let out = bin.with_extension("out");
     let err = bin.with_extension("err");
-    let mut child = Command::new(bin)
+    let mut child = command
         .stdin(input)
         .stdout(fs::File::create(&out).map_err(|e| e.to_string())?)
         .stderr(fs::File::create(&err).map_err(|e| e.to_string())?)

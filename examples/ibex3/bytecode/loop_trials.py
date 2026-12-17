@@ -81,6 +81,8 @@ def check(w, run):
     revised = pass_experiment(w, run)
     require(revised["steps"] == result["steps"], "unexpected change in solver steps")
     reject(w)
+    import caller_trials
+    caller_trials.check(w, result)
 
 
 def pass_experiment(w, run):

@@ -87,6 +87,8 @@ pub struct PilotState<'a> {
     /// Optional multi-module set (`ProgramIr.modules`) for cross-module `__modcall_*` execution.
     pub(crate) program_modules: Option<&'a [IrModule]>,
     fuel_left: u64,
+    // @ref LLP 0046.044.004#proposal — present only in a private caller replay.
+    region_calls: Option<Box<region::trial::Calls>>,
     /// Optional Lean `Oracle` trace recorder (`I <int>` / `B 0|1` lines matching `Semantics.lean`
     /// opaque loads, opaque branches, and havocked post-states for `--eval-trace` 4th-arm parity!).
     pub(crate) trace: Option<Vec<String>>,
@@ -113,6 +115,7 @@ impl<'a> PilotState<'a> {
             module,
             program_modules: None,
             fuel_left: fuel_budget,
+            region_calls: None,
             trace: None,
             trace_schedule: None,
             last_trap_site: None,
@@ -124,6 +127,7 @@ impl<'a> PilotState<'a> {
             module,
             program_modules: Some(modules),
             fuel_left: fuel_budget,
+            region_calls: None,
             trace: None,
             trace_schedule: None,
             last_trap_site: None,
@@ -348,6 +352,13 @@ impl<'a> PilotState<'a> {
                             self.record_int(n);
                         }
                     }
+                    if let Some(log) = self.region_calls.as_mut() {
+                        let src = match value {
+                            PureExpr::Local(src, Ty::Slice { .. }, _) => Some(*src),
+                            _ => None,
+                        };
+                        log.project(*dst, src, 0);
+                    }
                     env[dst.0 as usize] = val;
                     if let PureExpr::Local(src, Ty::Slice { writable: true, .. }, _) = value {
                         if let Some(&alias) = aliases.get(src) {
@@ -515,6 +526,9 @@ impl<'a> PilotState<'a> {
                         self.last_trap_site = Some(*site_id);
                         t
                     })?;
+                    if let Some(log) = self.region_calls.as_mut() {
+                        log.project(*dst, Some(*slice), if tail { at as usize } else { 0 });
+                    }
                     if *writable {
                         let len = value.slice().unwrap().len();
                         aliases.insert(
@@ -537,6 +551,9 @@ impl<'a> PilotState<'a> {
                     writable,
                     ..
                 } => {
+                    if let Some(log) = self.region_calls.as_mut() {
+                        log.project(*dst, None, 0);
+                    }
                     let bytes = env[arena.0 as usize].arena_bytes()?;
                     let len = bytes.len();
                     if self.is_tracked_len(f, *dst) && !self.is_tracked_len(f, *arena) {
@@ -564,6 +581,9 @@ impl<'a> PilotState<'a> {
                     writable,
                     ..
                 } => {
+                    if let Some(log) = self.region_calls.as_mut() {
+                        log.project(*dst, None, 0);
+                    }
                     let invalid =
                         || PilotTrap::Unsupported("invalid fixed array projection".into());
                     let len = s
@@ -824,6 +844,9 @@ impl<'a> PilotState<'a> {
                     on_err_drops,
                     ..
                 } => {
+                    if let (Some(log), Some(id)) = (&mut self.region_calls, dst) {
+                        log.project(*id, None, 0);
+                    }
                     let flow = self.exec_builtin_call(
                         dst,
                         name,
@@ -845,6 +868,9 @@ impl<'a> PilotState<'a> {
                     site_id,
                     ..
                 } => {
+                    if let (Some(log), Some(id)) = (&mut self.region_calls, dst) {
+                        log.project(*id, None, 0);
+                    }
                     let flow = self.exec_user_call(
                         dst,
                         *callee,

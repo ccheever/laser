@@ -1,0 +1,17 @@
+// @ref LLP 0046.044.004#trial — append to swaps.lsrk.
+// The second invocation can undo the first edit. A caller-only check
+// would miss a no-op implementation on that path.
+fn partial(edit a:Slice[u64], pairs:Slice[u32])->u32:
+  facets no_gc, fuel
+  let tail=a.tail_mut(1)
+  let sub=pairs.tail(1)
+  return swaps(edit a:tail,pairs:sub)
+
+fn twice(edit a:Slice[u64], first,second:Slice[u32], seed:u64)->u64:
+  facets no_gc, fuel
+  if a.len==0 or first.len==0 or second.len==0: return seed
+  let head=a[0]
+  let x=partial(edit a:,pairs:first)
+  if x==0: return seed
+  let y=partial(edit a:,pairs:second)
+  return (seed^head)+%as_u64(y)

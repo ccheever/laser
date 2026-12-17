@@ -319,6 +319,20 @@ static void prepare(uint64_t rows, uint64_t edges, uint64_t passes){
     for(int i=9;i<=12;i++) frame.reg[i][0]=poison(4*rows);
 }
 int main(void){
+    // @ref LLP 0046.044.004#avoid-a-redundant-scan — exercise
+    // every shape in the shortcut and sample the linear pass term
+    // at both endpoints and one interior position.
+    if (STATIC_LIMIT==10000000) {
+        for (uint64_t r=0;r<=1024;r++) for (uint64_t e=0;e<=1024;e++) {
+            uint64_t limits[]={0, (r+2)/2, r+2};
+            for (int j=0;j<3;j++) {
+                uint64_t p=limits[j], cost=42+41*r+9*e+p*r*(61+30*e);
+                prepare(r,e,p);
+                if (entry()!=(cost>STATIC_LIMIT ? 32 : -1) || demand!=cost)
+                    fail("shortcut charge");
+            }
+        }
+    }
     prepare(1,1,2);
     if(entry()!=(STATIC_LIMIT<274 ? 32 : -1) || demand!=274) fail("two passes");
     prepare(1,1,UINT64_MAX);
@@ -335,7 +349,7 @@ int main(void){
 }
 "#;
     let mut previous = None;
-    for ceiling in [192, 193, 273, 274, MAX_STATIC_STEPS] {
+    for ceiling in [192, 193, 273, 274, LIMIT, MAX_STATIC_STEPS] {
         let (proof, t) = g.exact_candidate_with_limit(ceiling).unwrap();
         check_entry(t.driver.split_once("int main(void)").unwrap().0, setup);
         let identity = (proof, t.words);
@@ -346,12 +360,16 @@ int main(void){
 #[test]
 fn exact_ceiling_is_explicit_finite_and_test_only() {
     let parse = |s: &str| options(&s.split_whitespace().map(str::to_owned).collect::<Vec<_>>());
-    assert_eq!(parse("--exact-body"), Some((false, Some(LIMIT))));
+    assert_eq!(parse("--exact-body"), Some((false, Some(LIMIT), None)));
     assert_eq!(
         parse("--exact-step-limit 77 --json --exact-body"),
-        Some((true, Some(77)))
+        Some((true, Some(77), None))
     );
     for bad in [
+        "--caller run",
+        "--exact-body --caller",
+        "--exact-body --caller run --caller run",
+        "--exact-body --caller run --exact-step-limit 10000001",
         "--exact-step-limit 8",
         "--exact-body --exact-step-limit",
         "--exact-body --exact-step-limit 0",
@@ -362,4 +380,118 @@ fn exact_ceiling_is_explicit_finite_and_test_only() {
     ] {
         assert_eq!(parse(bad), None, "{bad}");
     }
+}
+include!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../examples/ibex3/bytecode/caller_bench.rs"
+));
+
+// @ref LLP 0046.044.004#review-revision — give both read views
+// identical bytes even though they belong to distinct outer roots.
+#[test]
+fn live_call_rejects_a_different_root_or_a_write_outside_the_loan() {
+    let src = concat!(
+        include_str!("../../../../../../examples/direct/holdouts/swaps.lsrk"),
+        include_str!("../../../../../../examples/direct/holdouts/twice.lsrk")
+    );
+    let code = include_str!("../../../../../../examples/direct/holdouts/swaps.lsrm");
+    let (beam, _) = laser_syntax::compact::lower_selection(src).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let mut region = Region::parse(&module, code).unwrap();
+    let sample = region
+        .caller_sample("twice", "[35,2,8] [9,0,1] [9,0,1] 3 => 33 [35,2,8]")
+        .unwrap();
+    assert_eq!(sample.calls, 2);
+    let caller = laser_emit_c::emit::emit_region_caller(&module, "twice", "swaps").unwrap();
+    let check = |old: &str, new: &str, why: &str| {
+        let dir = Scratch::new().unwrap();
+        let input = dir.0.join("cases");
+        let mut bytes = 1u64.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&sample.bytes);
+        fs::write(&input, bytes).unwrap();
+        let mut trial = region.guarded_caller("twice").unwrap();
+        assert_eq!(trial.driver.matches(old).count(), 1);
+        trial.driver = trial.driver.replace(old, new);
+        let error = execute(&dir, &trial, &input, 1, sample.steps, Some(&caller))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(why), "{error}");
+    };
+    check(
+        "uint64_t j=number(), offset=number(), w=width[i];",
+        "uint64_t j=number(), offset=number(), w=width[i]; if (j==1) j=2;",
+        "loan origin or offset",
+    );
+    check(
+        "    invoke(n);",
+        "    invoke(n); ((uint64_t*)roots[0])[0]^=1;",
+        "edit outside loan",
+    );
+    check(
+        "    remaining=number();",
+        "    remaining=number()-1;",
+        "call 2, hardware case 1: unexpected region call",
+    );
+    check(
+        "    remaining=number();",
+        "    remaining=number()+1;",
+        "missing region call",
+    );
+    check(
+        "    arg[i]=width[i] ? values[i]*width[i] : values[i];",
+        "    arg[i]=width[i] ? values[i]*width[i] : values[i]; if (i==0) ++arg[i];",
+        "call argument",
+    );
+}
+
+#[test]
+fn caller_accepts_overlapping_reads_through_nested_tails() {
+    let src = concat!(
+        include_str!("../../../../../../examples/ibex3/bytecode/initial.lsrk"),
+        r#"
+fn shared(xs:Slice[u64])->u64:
+  facets no_gc, fuel
+  let part=xs.tail(1)
+  let rest=part.tail(1)
+  return initial(uses:rest,incoming:rest,after:rest)
+"#
+    );
+    let code = include_str!("../../../../../../examples/ibex3/bytecode/initial.lsrm");
+    let (beam, _) = laser_syntax::compact::lower_selection(src).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let mut region = Region::parse(&module, code).unwrap();
+    let caller = laser_emit_c::emit::emit_region_caller(&module, "shared", "initial").unwrap();
+    let trial = region.guarded_caller("shared").unwrap();
+    let dir = Scratch::new().unwrap();
+    let input = dir.0.join("cases");
+    let mut bytes = 2u64.to_le_bytes().to_vec();
+    let mut steps = 0;
+    for case in ["[3,5,0,0] => 0", "[3,5] => 0"] {
+        let sample = region.caller_sample("shared", case).unwrap();
+        bytes.extend(sample.bytes);
+        steps += sample.steps;
+    }
+    fs::write(&input, bytes).unwrap();
+    execute(&dir, &trial, &input, 2, steps, Some(&caller)).unwrap();
+}
+
+#[test]
+fn caller_refuses_recursive_and_ambiguous_replacements() {
+    let src = r#"fn count(x:u64)->u64:
+  facets no_gc, fuel
+  if x==0: return 0
+  return count(x:x-1)
+
+fn begin(x:u64)->u64:
+  facets no_gc, fuel
+  return count(x:x)
+"#;
+    let (beam, _) = laser_syntax::compact::lower_selection(src).unwrap();
+    let mut module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let check = |m: &laser_ir::IrModule| {
+        laser_emit_c::emit::emit_region_caller(m, "begin", "count").unwrap_err()
+    };
+    assert_eq!(check(&module), "recursive region call");
+    module.functions[1].name = module.functions[0].name.clone();
+    assert_eq!(check(&module), "ambiguous region test function");
 }
