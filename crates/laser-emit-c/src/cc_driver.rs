@@ -47,6 +47,21 @@ pub fn compile_staged_object(source: &Path, object: &Path) -> Result<(), String>
     Ok(())
 }
 
+/// @ref LLP 0049.010.003#revision — preserve target and C flags.
+/// Use stable source names inside the intermediate modules.
+pub fn compile_group_input(source: &Path, bc: &Path) -> Result<(), String> {
+    let result = object_command("-O3")
+        .current_dir(source.parent().ok_or("missing source directory")?)
+        .args(["-emit-llvm", "-c"])
+        .arg(source.file_name().ok_or("missing group source")?)
+        .arg("-o").arg(bc)
+        .output().map_err(|e| format!("group clang: {e}"))?;
+    if !result.status.success() || !is_bitcode(&std::fs::read(bc).map_err(|e| e.to_string())?) {
+        return Err(format!("group clang failed to produce bitcode: {}", String::from_utf8_lossy(&result.stderr)));
+    }
+    Ok(())
+}
+
 /// @ref LLP 0035.002#opt-in-bitcode-archives — pass the same C and required
 /// arithmetic and aliasing flags to Clang. No fallback to a native object.
 pub fn compile_c_to_thin_lto(c_source: &str, out_obj: &Path) -> Result<(), String> {

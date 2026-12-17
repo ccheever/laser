@@ -1,0 +1,277 @@
+//! @ref LLP 0049.010.003#revision — physical archive membership is
+//! independent of proof, interface and source call identities.
+use super::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+const FLAGS: &[&str] = &[
+    "-x",
+    "ir",
+    "-O3",
+    "-fno-strict-aliasing",
+    "-ffp-contract=off",
+    "-fno-fast-math",
+    "-c",
+];
+
+pub(super) fn run(cmd: &mut Command) -> Result<Vec<u8>, String> {
+    let name = cmd.get_program().to_string_lossy().into_owned();
+    let output = cmd.output().map_err(|e| format!("{name}: {e}"))?;
+    if !output.status.success() || !output.stderr.is_empty() {
+        return Err(format!(
+            "{name} ({}): {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    Ok(output.stdout)
+}
+
+fn text(cmd: &mut Command) -> Result<String, String> {
+    String::from_utf8(run(cmd)?).map_err(|e| e.to_string())
+}
+
+fn tools(join: bool) -> Result<String, String> {
+    let mut tools = vec!["clang", "llvm-objdump", "llvm-ar"];
+    if join {
+        tools.push("llvm-link");
+    }
+    let mut versions = vec![];
+    let mut expected = None;
+    for tool in tools {
+        let version = text(Command::new(tool).arg("--version"))?;
+        let line = version
+            .lines()
+            .find(|s| s.contains("version "))
+            .ok_or_else(|| format!("unknown {tool} version"))?
+            .trim();
+        let major = line
+            .split_once("version ")
+            .and_then(|(_, s)| s.split('.').next())
+            .and_then(|x| x.parse::<u32>().ok())
+            .ok_or("invalid LLVM version")?;
+        if expected.replace(major).is_some_and(|n| n != major) {
+            return Err(format!(
+                "use a matching LLVM toolchain for {tool} and clang"
+            ));
+        }
+        versions.push(format!("{}:{}", jstr(tool), jstr(line)));
+    }
+    let target = text(Command::new("clang").arg("-dumpmachine"))?;
+    Ok(format!(
+        r#""tools":{{{}}},"target":{},"c_flags":{}"#,
+        versions.join(","),
+        jstr(target.trim()),
+        jstr(&cc_driver::native_object_flags("-O3"))
+    ))
+}
+
+fn hash(path: &Path) -> Result<String, String> {
+    Ok(blake3_hex(&fs::read(path).map_err(io)?))
+}
+
+struct Member {
+    path: PathBuf,
+    digest: String,
+    modules: Vec<String>,
+}
+
+impl Member {
+    fn name(&self) -> &str {
+        self.path.file_name().unwrap().to_str().unwrap()
+    }
+}
+
+fn join(stage: &Bundle, inputs: Vec<Member>) -> Result<(Member, String), String> {
+    let bc = stage.temp("laser.group.bc");
+    let path = stage.temp("laser.group.o");
+    run(Command::new("llvm-link")
+        .args(inputs.iter().map(|m| &m.path))
+        .arg("-o")
+        .arg(&bc))?;
+    let bitcode = hash(&bc)?;
+    run(Command::new("clang")
+        .args(FLAGS)
+        .arg(&bc)
+        .arg("-o")
+        .arg(&path))?;
+    if hash(&bc)? != bitcode {
+        return Err("changed joint bitcode".into());
+    }
+    let mut modules = vec![];
+    let mut sources = vec![];
+    for input in inputs {
+        if hash(&input.path)? != input.digest {
+            return Err("changed module bitcode".into());
+        }
+        sources.push(format!(
+            r#"{{"module":{},"bitcode_blake3":"{}"}}"#,
+            jstr(&input.modules[0]),
+            input.digest
+        ));
+        modules.extend(input.modules);
+    }
+    let info = format!(
+        r#"{{"inputs":[{}],"linked_bitcode_blake3":"{bitcode}","input_flags":"-emit-llvm -c","ir_flags":{}}}"#,
+        sources.join(","),
+        jstr(&FLAGS.join(" "))
+    );
+    Ok((
+        Member {
+            digest: hash(&path)?,
+            path,
+            modules,
+        },
+        info,
+    ))
+}
+
+fn verify_archive(stage: &Bundle, members: &[Member]) -> Result<(), String> {
+    let list = text(Command::new("llvm-ar").arg("t").arg(&stage.archive))?;
+    if !list.lines().eq(members.iter().map(Member::name)) {
+        return Err("unexpected native archive membership".into());
+    }
+    for member in members {
+        let data = run(Command::new("llvm-ar")
+            .arg("p")
+            .arg(&stage.archive)
+            .arg(member.name()))?;
+        if blake3_hex(&data) != member.digest {
+            return Err(format!("archive member {} changed", member.name()));
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn pack(
+    settings: &Settings<'_>,
+    modules: &[BoundModule<'_>],
+    paths: Vec<(PathBuf, String)>,
+    graph: &str,
+    operation: Option<(&str, &[u32])>,
+) -> Result<String, String> {
+    let stage = settings.stage;
+    if settings.group.is_none() && settings.leaves.is_none() && settings.pairs.is_none() {
+        stage.pack(&paths.into_iter().map(|(path, _)| path).collect::<Vec<_>>())?;
+        return Ok(String::new());
+    }
+    let mut group: BTreeSet<_> = settings
+        .group
+        .into_iter()
+        .flat_map(|s| s.split(','))
+        .collect();
+    let mut leaves: BTreeSet<_> = settings
+        .leaves
+        .into_iter()
+        .flat_map(|s| s.split(','))
+        .collect();
+    let mut members = vec![];
+    let mut combined = vec![];
+    let mut exports = BTreeMap::new();
+    for (unit, (path, digest)) in modules.iter().zip(paths) {
+        let m = unit.module();
+        for f in &m.functions {
+            if f.export_abi
+                && exports
+                    .insert(f.name.clone(), (&m.name, f.is_pub, f.name.as_str()))
+                    .is_some()
+            {
+                return Err(format!("duplicate public symbol {}", f.name));
+            }
+        }
+        let part = Member {
+            path,
+            digest,
+            modules: vec![m.name.clone()],
+        };
+        if group.remove(m.name.as_str()) {
+            combined.push(part)
+        } else {
+            members.push(part)
+        }
+    }
+    if !group.is_empty() {
+        return Err(format!("--codegen-group unknown modules {group:?}"));
+    }
+    let pairs = settings.pairs.unwrap_or("");
+    for item in settings.pairs.into_iter().flat_map(|s| s.split(',')) {
+        let (origin, name) = item.split_once('.').ok_or("invalid --value-result")?;
+        let Some(&(module, true, source)) = exports.get(name) else {
+            return Err(format!("unknown --value-result {item}"));
+        };
+        if module != origin
+            || source != name
+            || exports.contains_key(&format!("k_pair_{name}"))
+            || exports
+                .insert(format!("value_{name}"), (module, true, source))
+                .is_some()
+        {
+            return Err(format!(
+                "invalid --value-result {item} or public name collision"
+            ));
+        }
+    }
+    let versions = tools(!combined.is_empty())?;
+    let grouping = if combined.is_empty() {
+        "null".to_owned()
+    } else {
+        let (member, info) = join(stage, combined)?;
+        members.push(member);
+        info
+    };
+    let mut reports = vec![];
+    let mut observed = vec![];
+    for member in &members {
+        let table = object_leaf::Table::read(&member.path)?;
+        for (name, &(module, public, source)) in &exports {
+            if !member.modules.contains(module) {
+                continue;
+            }
+            let symbol = format!(
+                "{}{}{name}",
+                if cfg!(target_os = "macos") { "_" } else { "" },
+                settings.prefix
+            );
+            let qualified = format!("{module}.{name}");
+            table.export(&symbol)?;
+            if public && leaves.remove(qualified.as_str()) {
+                let demanded = operation
+                    .filter(|(root, _)| *root == format!("{module}.{source}"))
+                    .map(|(_, w)| w);
+                let report = table
+                    .inspect(&member.path, &symbol, demanded)
+                    .map_err(|e| format!("--require-object-leaf {qualified}: {e}"))?;
+                let file = format!("{qualified}.leaf.txt");
+                write(&stage.out.join(&file), &report.listing)?;
+                observed.push(format!(r#"{{"function":{},"symbol":{},"member":{},"listing":{},"listing_blake3":"{}","instructions":{},"selected_offset":{}}}"#,
+                    jstr(&qualified),jstr(&symbol),jstr(member.name()),jstr(&file),blake3_hex(report.listing.as_bytes()),report.count,report.offset.map_or("null".into(),|x|x.to_string())));
+            }
+        }
+        if hash(&member.path)? != member.digest {
+            return Err("object changed during inspection".into());
+        }
+        reports.push(format!(
+            r#"{{"member":{},"modules":{:?},"object_blake3":"{}"}}"#,
+            jstr(member.name()),
+            member.modules,
+            member.digest
+        ));
+    }
+    if !leaves.is_empty() {
+        return Err(format!(
+            "--require-object-leaf unknown public functions {leaves:?}"
+        ));
+    }
+    stage.pack(&members.iter().map(|m| m.path.clone()).collect::<Vec<_>>())?;
+    let archive = hash(&stage.archive)?;
+    verify_archive(stage, &members)?;
+    if hash(&stage.archive)? != archive {
+        return Err("archive changed during inspection".into());
+    }
+    let native = format!(
+        r#"{{{versions},"value_results":"{pairs}","checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
+        reports.join(","),
+        observed.join(",")
+    );
+    let digest = blake3_hex(format!("{graph}:{native}").as_bytes());
+    Ok(format!(r#""native_blake3":"{digest}","native":{native},"#))
+}

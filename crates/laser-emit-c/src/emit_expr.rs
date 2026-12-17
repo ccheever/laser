@@ -230,7 +230,9 @@ impl<'a> CEmitter<'a> {
         }
         // @ref LLP 0040.002#editable-records — the native return slot is
         // another write, even when no formal parameter is mutable.
-        if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
+        // @ref LLP 0049.010.005#revision — only the private copy
+        // receives a result slot created inside its sole caller.
+        if !self.fresh_result && f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
             regions.push((true, "(const void *)out_ret".into(), "sizeof(*out_ret)".into()));
         }
         for i in 0..regions.len() {

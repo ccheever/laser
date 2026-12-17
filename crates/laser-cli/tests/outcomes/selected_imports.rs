@@ -540,3 +540,217 @@ fn all_three_rules_on_the_ibex_count_path() {
     let err = build(&t, "fail", flags);
     assert!(err.contains("possible edit"), "{err}");
 }
+
+// @ref LLP 0049.010.003#revision — removing a call must leave the ABI,
+// the proofs and error precedence intact, including on bad raw arguments.
+fn transaction() -> Trial {
+    let t = Trial::new("joint");
+    t.write(
+        "entry.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/request.lsrk"),
+    );
+    t.write(
+        "parts.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/parts.lsrk"),
+    );
+    t.write(
+        "words.lsrk",
+        include_str!("../../../../examples/ibex3/bytecode/words.lsrk"),
+    );
+    t
+}
+
+#[test]
+fn joint_build_preserves_checked_bindings() {
+    let t = transaction();
+    let pair = "entry.cardinality,words.length,entry.width";
+    let flags = [
+        "--prove-asm",
+        "--asm-for",
+        "cardinality",
+        "--value-result",
+        pair,
+    ];
+    let first = build(&t, "separate", &flags);
+    let leaves = "entry.process,entry.cardinality,entry.value_cardinality,entry.value_width,words.value_length";
+    let full = build(
+        &t,
+        "full",
+        &[
+            &flags[..],
+            &[
+                "--codegen-group",
+                "words,parts,entry",
+                "--require-object-leaf",
+                leaves,
+            ],
+        ]
+        .concat(),
+    );
+    for name in ["cardinality", "value_cardinality"] {
+        let field = format!(r#""function":"entry.{name}","symbol":"#);
+        let leaf = full
+            .split_once(&field)
+            .unwrap()
+            .1
+            .split('}')
+            .next()
+            .unwrap();
+        let offset = leaf
+            .split_once(r#""selected_offset":"#)
+            .unwrap()
+            .1
+            .parse::<usize>()
+            .unwrap();
+        assert_eq!(offset % 4, 0);
+        let listing = fs::read_to_string(t.0.join(format!("full/entry.{name}.leaf.txt"))).unwrap();
+        let words = listing
+            .lines()
+            .filter_map(|line| {
+                let mut fields = line.split_whitespace();
+                usize::from_str_radix(fields.next()?.strip_suffix(':')?, 16).ok()?;
+                fields.next()
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            &words[offset / 4..offset / 4 + 6],
+            &[
+                "ad400520", "4e205800", "4e205821", "4e218400", "6e303800", "0e023c0a"
+            ]
+        );
+    }
+    assert!(full.contains(r#""linked_verified":false"#));
+    for name in ["words", "entry", "parts"] {
+        for ext in ["portable.json", "portable.lsrw", "c", "h", "rs"] {
+            let file = format!("{name}.{ext}");
+            assert_eq!(
+                fs::read(t.0.join("separate").join(&file)).unwrap(),
+                fs::read(t.0.join("full").join(file)).unwrap()
+            );
+        }
+    }
+    for key in ["graph_blake3", "native_blake3"] {
+        let value =
+            |s: &str| s.split_once(&format!("\x22{key}\x22:\x22")).unwrap().1[..64].to_string();
+        assert_eq!(value(&first) == value(&full), key == "graph_blake3");
+    }
+    // Public pointer entry, new pair entry, and downstream client.
+    t.write(
+        "abi.c",
+        r#"#include "entry.h"
+#include "words.h"
+#include <assert.h>
+int main(void) {
+    uint64_t w[5]={UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,0};
+    for(unsigned i=0;i<=5;i++){
+        LaserSliceU64 data={w,i};
+        uint64_t result=123;
+        assert(laser_cardinality(data,&result)==(i<4?1:0));
+        assert(result==(i<4?123:256));
+        assert(laser_cardinality(data,w)==(i?4:1) && w[0]==UINT64_MAX);
+        laser_k_pair_cardinality pair=laser_value_cardinality(data);
+        assert(pair.status==(i<4?1:0) && pair.value==(i<4?0:256));
+        laser_k_pair_length other=laser_value_length(data);
+        assert(pair.value==other.value && other.status==pair.status);
+    }
+    assert(laser_value_width(UINT32_MAX,UINT32_MAX).value==UINT32_MAX);
+    laser_k_pair_width bad=laser_value_width(2,1);
+    assert(bad.status==4 && bad.value==0);
+    uint32_t a[3]={1,2,3};
+    uint64_t result=99;
+    LaserMutSliceU32 buf={a,3};
+    assert(!laser_process(buf,(LaserSliceU64){w,4},4,3,&result) && !result && a[2]==3);
+    assert(!laser_process(buf,(LaserSliceU64){w,3},1,3,&result) && !result && a[2]==3);
+    assert(!laser_process(buf,(LaserSliceU64){w,4},2,3,&result) && result==265 && a[2]==6);
+}"#,
+    );
+    for dir in ["separate", "full"] {
+        t.run(
+            "clang",
+            &["abi.c", "-I", dir, &format!("{dir}/lib.a"), "-o", "abi"],
+            true,
+        );
+        t.run("./abi", &[], true);
+    }
+}
+
+#[test]
+fn demand_refuses_missing_provider_and_unsupported_abi() {
+    let t = transaction();
+    for (options, why) in [
+        (&["--codegen-group", "entry,entry"][..], "repeated"),
+        (&["--codegen-group", "entry"], "two modules"),
+        (&["--codegen-group", "entry,absent"], "unknown modules"),
+        (
+            &["--require-object-leaf", "entry.cardinality"],
+            "relocation",
+        ),
+        (
+            &[
+                "--codegen-group",
+                "entry,words",
+                "--require-object-leaf",
+                "entry.process",
+            ],
+            "--require-object-leaf",
+        ),
+        (&["--require-object-leaf", "entry.sample"], "unknown public"),
+        (&["--value-result", "entry.process"], "read-only"),
+        (&["--value-result", "absent.no"], "unknown"),
+        (&["--value-result", "words.count"], "public function"),
+    ] {
+        let err = build(&t, "fail", &[&["--portable-blocks"][..], options].concat());
+        assert!(err.contains(why), "{options:?} {err}");
+    }
+    build(
+        &t,
+        "forced",
+        &[
+            "--portable-blocks",
+            "--force-all-checks",
+            "--codegen-group",
+            "entry,words",
+            "--value-result",
+            "words.length",
+        ],
+    );
+}
+
+#[test]
+fn generated_pair_alias_conflicts_across_headers() {
+    let t = transaction();
+    let words = fs::read_to_string(t.0.join("words.lsrk")).unwrap();
+    for prefix in ["k_pair_", "value_"] {
+        t.write(
+            "words.lsrk",
+            &format!("{words}\n\npub fn {prefix}cardinality(x:u64)->u64:\n  return x\n"),
+        );
+        let err = build(
+            &t,
+            "fail",
+            &["--portable-blocks", "--value-result", "entry.cardinality"],
+        );
+        assert!(err.contains("name collision"), "{err}");
+    }
+}
+
+#[test]
+fn joint_private_names_do_not_merge() {
+    let t = project();
+    build(
+        &t,
+        "together",
+        &["--prove-asm", "--codegen-group", "entry,left,right"],
+    );
+    t.write(
+        "main.c",
+        r#"#include "entry.h"
+int main(void){uint64_t out=0; return laser_run_it(12,&out) || out!=96;}"#,
+    );
+    t.run(
+        "clang",
+        &["-Itogether", "main.c", "together/lib.a", "-o", "check"],
+        true,
+    );
+    t.run("./check", &[], true);
+}

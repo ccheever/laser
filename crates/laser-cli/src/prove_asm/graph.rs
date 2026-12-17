@@ -82,6 +82,7 @@ pub(super) fn build(
     };
     let mut actual = BTreeSet::new();
     let mut objects = Vec::new();
+    let mut demanded = None;
     let mut reports = Vec::new();
     let mut identity = format!("{entry}:{}:{}:{route}", settings.prefix, settings.force);
     for unit in &modules {
@@ -104,20 +105,30 @@ pub(super) fn build(
             Instant::now(),
         )
         .map_err(|e| format!("{name}.lsrk: {e}"))?;
-        for function in result.selected {
+        for (function, words) in result.selected {
+            if terminal.as_deref() == Some(&format!("{name}.{function}")) {
+                demanded = Some(words);
+            }
             if !actual.insert(format!("{name}.{function}")) {
                 return Err("duplicate machine selection in proof evidence".into());
             }
         }
-        objects.push(result.object);
+        objects.push((result.object, result.digest));
         reports.push(result.report);
         identity.push_str(&result.identity);
     }
     if actual != requested {
         return Err("machine proof evidence differs from requested selections".into());
     }
-    stage.pack(&objects)?;
     let graph = blake3_hex(identity.as_bytes());
+    let root = operation.map(|name| format!("{entry}.{name}"));
+    let native = native::pack(
+        settings,
+        &modules,
+        objects,
+        &graph,
+        root.as_deref().zip(demanded.as_deref()),
+    )?;
     let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
     let choices = actual.into_iter().collect::<Vec<_>>();
     let report = format!(
@@ -125,7 +136,7 @@ pub(super) fn build(
             r#"{{{}"entry":{},"selected":{:?},"graph_blake3":"{}","archive_blake3":"{}","#,
             r#""caller_verified":false,"linked_verified":false,"modules":[{}],"elapsed_ms":{:.3}}}"#
         ),
-        route,
+        format!("{route}{native}"),
         jstr(entry),
         choices,
         graph,

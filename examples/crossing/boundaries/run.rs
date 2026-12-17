@@ -41,13 +41,22 @@ fn pick(cut: u32, limit: u32) -> u32 {
 }
 
 fn rust<const SEPARATE: bool>(buf: &mut [u32], words: &[u64], cut: u32, delta: u32) -> u64 {
+    compare::<SEPARATE, false>(buf, words, cut, delta)
+}
+
+fn compare<const SEPARATE: bool, const KEEP_PASSES: bool>(
+    buf: &mut [u32],
+    words: &[u64],
+    cut: u32,
+    delta: u32,
+) -> u64 {
     let n = u32::try_from(buf.len()).unwrap();
     if cut > n || words.len() < 4 {
         return 0;
     }
     let k = if SEPARATE { pick(cut, n) } else { cut };
     let (keys, data) = buf.split_at_mut(k as usize);
-    if !SEPARATE {
+    if !SEPARATE && !KEEP_PASSES {
         let (mut bits, mut sum) = (0u32, 0u64);
         for &x in keys.iter() {
             bits |= x;
@@ -63,7 +72,11 @@ fn rust<const SEPARATE: bool>(buf: &mut [u32], words: &[u64], cut: u32, delta: u
     let Some(prefix) = Validated::new(keys) else {
         return 0;
     };
-    let (tail, bits) = (boundary(data, delta), length(words));
+    let (tail, bits) = if SEPARATE {
+        (boundary(data, delta), length(words))
+    } else {
+        (advance(data, delta), count(words))
+    };
     tail.wrapping_add(prefix.sum()).wrapping_add(bits)
 }
 

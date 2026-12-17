@@ -14,6 +14,8 @@
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — C11 codegen
 
 mod inline_import;
+mod value_result;
+pub use value_result::append_value_results;
 mod region_trial;
 pub use region_trial::{emit_region_caller,emit_field_caller};
 pub use inline_import::ImportedRecord;
@@ -210,6 +212,7 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
     private_host: bool,
+    pub(crate) fresh_result: bool,
     validated_calls: bool,
     trial_entry: Option<FnId>,
     trial_walk: Option<columns::Plan>,
@@ -299,6 +302,7 @@ impl<'a> CEmitter<'a> {
             page_constructor: None,
             script_context: false,
             private_host: false,
+            fresh_result: false,
             trial_entry: None,
             trial_walk: None,
             validated_calls: module.functions.iter().any(|f| !f.validated.is_empty()),

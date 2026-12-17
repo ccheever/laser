@@ -18,6 +18,8 @@ use std::{
 };
 
 mod graph;
+mod native;
+mod object_leaf;
 
 // @ref LLP 0046.031#revision — report the exact sites replaced by
 // each guard. Mixed units never appear as one aggregate element count.
@@ -121,7 +123,18 @@ pub(crate) fn build(
     )?;
     let src = fs::read_to_string(path).map_err(io)?;
     let graph = laser_syntax::compact::has_native_import(&src);
+    let pairs = value("--value-result");
+    let group = value("--codegen-group");
+    let leaves = value("--require-object-leaf");
+    if !graph && (group.is_some() || leaves.is_some() || pairs.is_some()) {
+        return Err(
+            "--value-result, --codegen-group and --require-object-leaf need a checked K import graph".into(),
+        );
+    }
     let settings = Settings {
+        pairs,
+        group,
+        leaves,
         prefix,
         force,
         graph,
@@ -188,6 +201,9 @@ pub(crate) fn build(
 }
 
 struct Settings<'a> {
+    pairs: Option<&'a str>,
+    group: Option<&'a str>,
+    leaves: Option<&'a str>,
     prefix: &'a str,
     force: bool,
     graph: bool,
@@ -200,7 +216,8 @@ struct Unit {
     summary: String,
     object: PathBuf,
     identity: String,
-    selected: Vec<String>,
+    selected: Vec<(String, Vec<u32>)>,
+    digest: String,
 }
 
 fn emit(
@@ -218,6 +235,8 @@ fn emit(
         graph,
         stage,
         record,
+        group,
+        ..
     } = *settings;
     let module = &verified.module().name;
     let evidence = |name: &str| {
@@ -238,6 +257,7 @@ fn emit(
     };
     // @ref LLP 0046.025#revision — the portable control has the
     // same verifier and staging policy, with no machine claim.
+    let pair_options = opts.clone();
     let proof_start = Instant::now();
     let proof = if portable_only {
         None
@@ -276,6 +296,9 @@ fn emit(
             verified.variants().iter().map(|v| v.function()).collect(),
         ),
     };
+    if let Some(list) = settings.pairs {
+        laser_emit_c::emit::append_value_results(verified, pair_options, list, &mut bundle)?;
+    }
     let boundary = if let Some((_, text)) = storage {
         let b = laser_emit_c::storage::emit(&verified, text, prefix)?;
         bundle.c_source.push_str(&b.c);
@@ -296,8 +319,14 @@ fn emit(
     write(&file("c"), &bundle.c_source)?;
     write(&file("h"), &bundle.c_header)?;
     write(&file("rs"), &bundle.rust_ffi)?;
-    let object = stage.temp(&format!("{module}.o"));
-    cc_driver::compile_staged_object(&file("c"), &object)?;
+    let grouped = group.is_some_and(|s| s.split(',').any(|m| m == module));
+    let object = stage.temp(&format!("{module}.{}", if grouped { "bc" } else { "o" }));
+    if grouped {
+        cc_driver::compile_group_input(&file("c"), &object)?;
+    } else {
+        cc_driver::compile_staged_object(&file("c"), &object)?;
+    }
+    let digest = blake3_hex(&fs::read(&object).map_err(io)?);
     let check = Command::new("rustc")
         .args([
             "--edition=2024",
@@ -327,9 +356,13 @@ fn emit(
             })
             .collect::<Vec<_>>()
             .join(",");
-        let hash = blake3_hex(&fs::read(&object).map_err(io)?);
+        let kind = if grouped {
+            "bitcode_blake3"
+        } else {
+            "object_blake3"
+        };
         format!(
-            r#""object_blake3":"{hash}","interface_blake3":"{}","dependencies":[{deps}],"return_proofs":[{returns}]"#,
+            r#""{kind}":"{digest}","interface_blake3":"{}","dependencies":[{deps}],"return_proofs":[{returns}]"#,
             verified.interface()
         )
     } else {
@@ -456,7 +489,11 @@ fn emit(
         report,
         summary,
         object,
-        selected: selections.iter().map(|s| s.function.clone()).collect(),
+        digest,
+        selected: selections
+            .iter()
+            .map(|s| (s.function.clone(), s.words.clone()))
+            .collect(),
         identity,
     })
 }

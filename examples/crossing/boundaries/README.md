@@ -5,7 +5,8 @@ tests three independent promises in one operation. The example uses
 [Ibex3's four-word implementation](../../ibex3/bytecode/words.lsrk).
 The combined transaction is synthetic. A separate driver compares
 the extracted population count with the original Rust method on
-the live sets of two real applications.
+the live sets of two real applications. The [next experiment](joint/README.md)
+keeps these source boundaries and checks whether the call can disappear.
 
 ## Run
 

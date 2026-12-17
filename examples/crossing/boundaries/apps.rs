@@ -10,6 +10,22 @@ mod request;
 #[path = "root/out/words.rs"]
 mod words;
 
+#[cfg(joint)]
+#[path = "all/out/request.rs"]
+mod all;
+#[cfg(joint)]
+#[path = "partial/out/request.rs"]
+mod partial;
+#[cfg(joint)]
+#[path = "repeat/out/request.rs"]
+mod repeat;
+#[cfg(joint)]
+#[path = "round/out/request.rs"]
+mod round;
+#[cfg(joint)]
+#[path = "shift/out/request.rs"]
+mod shift;
+
 fn sets(bytes: &[u8]) -> Vec<RegSet> {
     let mut result = Vec::new();
     let module = ibex_bc::verify_module_header(bytes).unwrap();
@@ -43,6 +59,42 @@ fn separate(a: &[u64]) -> Option<u64> {
     a.get(..4).map(count)
 }
 
+#[cfg(joint)]
+#[path = "all/out/words.rs"]
+mod all_words;
+#[cfg(joint)]
+#[path = "baseptr/out/request.rs"]
+mod baseptr;
+#[cfg(joint)]
+#[path = "direct/out/request.rs"]
+mod direct;
+#[cfg(joint)]
+mod hand;
+#[cfg(joint)]
+mod opaque;
+#[cfg(joint)]
+#[path = "pin/out/request.rs"]
+mod pin;
+
+#[cfg(joint)]
+#[inline(never)]
+fn pair(a: &[u64]) -> (u64, u64) {
+    if a.len() < 4 {
+        (1, 0)
+    } else {
+        (0, count(&a[..4]))
+    }
+}
+#[cfg(joint)]
+#[inline(never)]
+fn pointer(a: &[u64], out: &mut u64) -> u32 {
+    if a.len() < 4 {
+        return 1;
+    }
+    *out = count(&a[..4]);
+    0
+}
+
 fn check(s: RegSet) -> u64 {
     let a = s.words();
     let n = s.len() as u64;
@@ -50,6 +102,27 @@ fn check(s: RegSet) -> u64 {
     assert_eq!(n, neon(&a));
     assert_eq!(n, request::cardinality(&a).unwrap());
     assert_eq!(n, relocated::cardinality(&a).unwrap());
+    #[cfg(joint)]
+    for op in [
+        hand::value_length(&a).unwrap(),
+        pin::value_cardinality(&a).unwrap(),
+        direct::value_cardinality(&a).unwrap(),
+        baseptr::value_cardinality(&a).unwrap(),
+        opaque::length(&a).unwrap(),
+        opaque::value_length(&a).unwrap(),
+        all::cardinality(&a).unwrap(),
+        all::value_cardinality(&a).unwrap(),
+        all_words::value_length(&a).unwrap(),
+        all_words::length(&a).unwrap(),
+        words::value_length(&a).unwrap(),
+        request::value_cardinality(&a).unwrap(),
+        partial::cardinality(&a).unwrap(),
+        round::cardinality(&a).unwrap(),
+        repeat::cardinality(&a).unwrap(),
+        shift::cardinality(&a).unwrap(),
+    ] {
+        assert_eq!(n, op);
+    }
     assert_eq!(n, words::length(&a).unwrap());
     n
 }
@@ -66,7 +139,7 @@ fn measure(id: usize, name: &str, input: &[RegSet]) {
         }
         words::total(black_box(scratch.as_flattened())).unwrap()
     };
-    let mut jobs: [(&str, &mut dyn FnMut() -> u64); 10] = [
+    let jobs: &mut [(&str, &mut dyn FnMut() -> u64)] = &mut [
         ("shipping", &mut || {
             black_box(input).iter().map(|s| s.len() as u64).sum()
         }),
@@ -105,6 +178,140 @@ fn measure(id: usize, name: &str, input: &[RegSet]) {
             black_box(input).iter().map(|s| neon(&s.words())).sum()
         }),
         ("fill", &mut { refill }),
+        #[cfg(joint)]
+        ("value", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| all::value_cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("provider_value", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| all_words::value_length(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("provider_all", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| all_words::length(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("provider_solo", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| words::value_length(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("solo", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| request::value_cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("hand", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| hand::value_length(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("pin", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| pin::value_cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("baseptr", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| baseptr::value_cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("direct", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| direct::value_cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("extern_pair", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| opaque::value_length(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("extern_pointer", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| opaque::length(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("rust_pair", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| {
+                    let (status, n) = pair(&s.words());
+                    assert_eq!(status, 0);
+                    n
+                })
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("rust_pointer", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| {
+                    let mut n = 0;
+                    assert_eq!(pointer(&s.words(), &mut n), 0);
+                    n
+                })
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("all", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| all::cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("partial", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| partial::cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("round", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| round::cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("repeat", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| repeat::cardinality(&s.words()).unwrap())
+                .sum()
+        }),
+        #[cfg(joint)]
+        ("shift", &mut || {
+            black_box(input)
+                .iter()
+                .map(|s| shift::cardinality(&s.words()).unwrap())
+                .sum()
+        }),
     ];
     let reps = 2_000_000 / n;
     assert!(reps > 0);
@@ -130,6 +337,17 @@ fn main() {
     let id: usize = args.next().unwrap().parse().unwrap();
     for width in 0..4 {
         assert!(request::cardinality(&[0; 4][..width]).is_err());
+        #[cfg(joint)]
+        {
+            let short = &[0; 4][..width];
+            assert!(all::value_cardinality(short).is_err());
+            assert!(hand::value_length(short).is_err());
+            assert!(pin::value_cardinality(short).is_err());
+            assert!(baseptr::value_cardinality(short).is_err());
+            assert!(direct::value_cardinality(short).is_err());
+            assert!(opaque::length(short).is_err());
+            assert!(opaque::value_length(short).is_err());
+        }
     }
     for i in 0..=256 {
         check(RegSet::all_below(i));

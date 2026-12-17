@@ -21,11 +21,11 @@ def run(*args):
     return subprocess.check_output(args, text=True)
 
 
-def build(work, tag, flags, request, provider="words"):
+def build(work, tag, flags, request, provider="words", words=None):
     d = work/tag
     d.mkdir()
     for name in ("parts", provider):
-        text = WORDS.read_text() if name == provider else (HERE/"parts.lsrk").read_text()
+        text = (words or WORDS.read_text()) if name == provider else (HERE/"parts.lsrk").read_text()
         if name == "moved":
             text = re.sub(r"\bcount\(", "population(", text)
         (d/f"{name}.lsrk").write_text(text)
@@ -50,6 +50,7 @@ def build(work, tag, flags, request, provider="words"):
         assert info["selected"] == [op["terminal"]]
     if selected:
         assert len(selected)==1 and not info["linked_verified"]
+    if selected and "--codegen-group" not in flags:
         targets = run("llvm-objdump","-r",lib)
         for op in ("pick","advance","length"):
             assert re.search(r"ARM64_RELOC_BRANCH26\s+_"+tag+"_"+op+r"$",targets,re.M)

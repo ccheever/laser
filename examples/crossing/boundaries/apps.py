@@ -15,7 +15,7 @@ from scan import engine
 RUNS = 60
 
 
-def trial(work, root):
+def trial(work, root, joint=(), order=None, runs=RUNS):
     source = root/"crates/ibex-aot/src/analyze.rs"
     assert hashlib.sha256(source.read_bytes()).hexdigest() == (
         "2e7d2b5ec8bf17b2fa10ca927d1e8c85dc5f0eb2e1c99fe9df9c0678fdb7c2d4")
@@ -31,14 +31,25 @@ def trial(work, root):
             "-Cpanic=abort", "-Ccodegen-units=1", "-Clto=fat", "-L", f"dependency={libs['ibex_aot'].parent}"]
     for name in ("ibex_aot", "ibex_bc"):
         args += ["--extern", f"{name}={libs[name]}"]
-    for tag in ("root", "relocated"):
-        args += ["-C", f"link-arg={work/tag/'out/lib.a'}"]
+    if joint:
+        opaque = work/"opaque.o"
+        subprocess.run(["rustc", "+1.99.1", "--edition=2024", "--crate-type=lib",
+                        "-Copt-level=3", "-Ctarget-cpu=native", "-Cpanic=abort",
+                        "--emit=obj", HERE/"joint/opaque.rs", "-o", opaque], check=True)
+        bindings = (work/"root/out/words.rs").read_text().replace("root_", "opaque_")
+        (work/"opaque.rs").write_text(bindings)
+        (work/"hand.rs").write_text(bindings.replace("opaque_value_length", "hand_value_length"))
+        args += ["--cfg", "joint", "-C", f"link-arg={opaque}"]
+    for tag in (order or ("root", "relocated", *joint)):
+        lib = work/tag/("round.a" if tag == "round" else "out/lib.a")
+        args += ["-C", f"link-arg={lib}"]
     subprocess.run([*args, work/"apps.rs", "-o", exe], check=True)
     with (work/"apps.csv").open("w") as f:
         print("trial,app,sets,arm,ns", file=f)
-        for i in range(RUNS):
+        for i in range(runs):
             f.write(subprocess.check_output([exe,str(i),*apps], text=True))
-    summarize(work/"apps.csv")
+    if not joint:
+        summarize(work/"apps.csv")
 
 
 def summarize(file):

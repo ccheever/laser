@@ -27,6 +27,24 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--storage expects a sibling .lsrk file")?;
                 "--storage"
             }
+            "--codegen-group" | "--value-result" | "--require-object-leaf" if matches!(flag, "--prove-asm" | "--portable-blocks") => {
+                let list = it.next().ok_or_else(|| format!("{a} expects a list"))?;
+                let mut names = std::collections::BTreeSet::new();
+                for item in list.split(',') {
+                    let valid = if a == "--codegen-group" {
+                        is_valid_symbol_prefix(item)
+                    } else {
+                        item.split_once('.').is_some_and(|(m, f)| is_valid_symbol_prefix(m) && is_valid_symbol_prefix(f))
+                    };
+                    if !valid || !names.insert(item) {
+                        return Err(format!("{a} invalid or repeated name {item:?}"));
+                    }
+                }
+                if a == "--codegen-group" && names.len() < 2 {
+                    return Err("--codegen-group needs at least two modules".into());
+                }
+                a.as_str()
+            }
             "--asm-for" if flag == "--prove-asm" => {
                 it.next().filter(|s| is_valid_symbol_prefix(s))
                     .ok_or("--asm-for expects one public operation")?;

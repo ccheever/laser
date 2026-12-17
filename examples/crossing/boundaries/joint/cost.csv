@@ -1,0 +1,13 @@
+trial,build,ms,rss,archive,text,loaded,stripped_text,stripped_loaded
+0,base,2184,706592768,4712,616,words.o,176,words.o
+0,separate,2219,707985408,5048,676,words.o,176,words.o
+0,partial,2187,705052672,4464,2208,parts.o+laser.group.o,176,parts.o+laser.group.o
+0,group,2427,705544192,3728,2292,laser.group.o,176,laser.group.o
+0,all,2529,713867264,4064,2412,laser.group.o,176,laser.group.o
+0,demand,2582,711393280,4064,2412,laser.group.o,176,laser.group.o
+1,demand,2476,714686464,4064,2412,laser.group.o,176,laser.group.o
+1,all,2077,707477504,4064,2412,laser.group.o,176,laser.group.o
+1,group,2085,707133440,3728,2292,laser.group.o,176,laser.group.o
+1,partial,2144,714047488,4464,2208,parts.o+laser.group.o,176,parts.o+laser.group.o
+1,separate,2004,710098944,5048,676,words.o,176,words.o
+1,base,1821,706609152,4712,616,words.o,176,words.o
