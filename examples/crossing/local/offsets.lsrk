@@ -1,0 +1,23 @@
+// @ref LLP 0049.005#revision — exclusive offsets for two batches
+// of work per row, with the end position returned to the caller.
+fn offsets(first:Slice[u64], edit starts:Slice[u64], second:Slice[u64], base:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let cap=starts.len
+  var rows=second.len
+  if rows>cap: rows=cap
+  var next=base
+  let count=first.len
+  if count<rows: rows=count
+  for i in 0..<rows:
+    let a=first[i]
+    starts[i]=next
+    let b=second[i]
+    next=next+%(a+%b)
+  return next
+
+@export_abi
+pub fn layout(first:Slice[u64], edit starts:Slice[u64], second:Slice[u64], base:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return offsets(first:,edit starts:,second:,base:)

@@ -73,3 +73,15 @@ the replacement against the Rust cases. It checks both Lean projections,
 Pilot, the direct site and the two question digests. This remains
 a test executable. The compiler neither loads the proofs nor treats
 the replacement as selectable.
+
+## Move a guard
+
+[Ordinary local placement](../local/README.md#several-views) also
+tests moving a branch ahead of a read. The replacement may take
+one additional step relative to its proposed distance when this
+matches the old distance exactly. The proof must still relate both
+successors under arbitrary incoming registers, flags and access
+permissions. The shifted fallthrough is a proposed boundary.
+An incorrect proposal can cause proof failure. [Guard](../local/Guard.lean)
+checks an extra property for the three full placements by denying
+all accesses on empty entry and on exhausted exits.

@@ -267,7 +267,40 @@ fn margins(
     None
 }
 
-fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
+// @ref LLP 0049.005#entry-refusal — propose a forward budget
+// payable for every length of this view, regardless of the lengths
+// of the other views. Never infer a relationship from register order.
+fn own_lengths(g: &Region, cs: &[Clock], bases: &[Base], key: usize) -> Vec<(usize, i64)> {
+    if key % 2 == 0 || cs.len() < 2 {
+        return vec![];
+    }
+    let Some(base) = bases.iter().find(|b| b.reg == key / 2 && b.root == b.reg) else {
+        return vec![];
+    };
+    let arg = base.arg;
+    if !g
+        .bindings
+        .iter()
+        .any(|&(r, s)| r == base.root && matches!(s,Source::Address(i,None) if i==arg))
+    {
+        return vec![];
+    }
+    cs.iter()
+        .enumerate()
+        .filter_map(|(i, c)| {
+            let same = c.form == Form::Down
+                && c.stride == 1
+                && c.mask == 0
+                && c.init.is_some()
+                && g.bindings
+                    .iter()
+                    .any(|&(r, s)| r == c.input && matches!(s,Source::Length(i,1) if i==arg));
+            same.then_some((i, g.params[arg].bytes as i64))
+        })
+        .collect()
+}
+
+fn budget(sites: &[Site], cs: &[Clock], key: usize, own: &[(usize, i64)]) -> Result<Budget> {
     // Include the whole graph bound and try cheaper rates for loops
     // whose return and error paths are longer than the back edge.
     let n = sites.len() as i64;
@@ -287,6 +320,23 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
         }
     }
     let released: Vec<_> = (0..sites.len()).filter(|&i| !live[i]).collect();
+    // Unlike independent affine variables, this one is the
+    // buffer's own exact length. Require a zero entry bias and
+    // a valid bound at every edge. Otherwise use the old search.
+    for &(i, width) in own {
+        let mut rates = vec![0; cs.len()];
+        rates[i] = width;
+        if let Some(margin) = margins(sites, cs, key, &live, &rates)
+            && margin[0] == 0
+        {
+            return Ok(Budget {
+                key,
+                rates,
+                margin,
+                released,
+            });
+        }
+    }
     // @ref LLP 0048.006#budgets — start with the previous small-graph
     // certificate. Every refinement must work for every count vector
     // it admitted, including a zero count on either clock.
@@ -506,7 +556,7 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
     }
     let claims = keys
         .into_iter()
-        .map(|key| budget(&sites, &cs, key))
+        .map(|key| budget(&sites, &cs, key, &own_lengths(g, &cs, &bases, key)))
         .collect::<Result<Vec<_>>>()?;
     let exits = early(g);
 
@@ -864,7 +914,7 @@ fn preserve_affine_entry_for_every_pair_of_counts() {
                 step(1, 2, 0, 1),
             ];
             let old = small_budget(&graph, &cs, 7, &[true; 4], &[]).unwrap();
-            let new = budget(&graph, &cs, 7).unwrap();
+            let new = budget(&graph, &cs, 7, &[]).unwrap();
             assert_eq!(new.rates.iter().sum::<i64>(), width);
             for a in [0, 1, 64] {
                 for b in [0, 1, 64] {
@@ -873,5 +923,104 @@ fn preserve_affine_entry_for_every_pair_of_counts() {
                 }
             }
         }
+    }
+}
+
+// @ref LLP 0049.005#entry-refusal — distinguish the abstract
+// count domain from actual capacities of directly bound slices.
+#[test]
+fn match_source_units_and_all_copies() {
+    let source = include_str!("../../../../../examples/crossing/paired.lsrk");
+    let beam = laser_syntax::compact::lower_selection(source).unwrap().0;
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let (mut g, _) = Region::place_locals(&module, "pair_edit,a=x0,b=x3").unwrap();
+    let mut cs = clocks(&g).unwrap();
+    let bases = lifetime::bases(&g).unwrap();
+    // x1 is now the first cursor, x4 the first count. Reverse
+    // the clock order and introduce another lifetime of the same input.
+    assert_eq!(own_lengths(&g, &cs, &bases, 3), vec![(0, 8)]);
+    cs.reverse();
+    assert!(own_lengths(&g, &cs, &bases, 2).is_empty());
+    assert_eq!(own_lengths(&g, &cs, &bases, 3), vec![(1, 8)]);
+    assert_eq!(own_lengths(&g, &cs, &bases, 5), vec![(0, 8)]);
+    cs[0].input = cs[1].input;
+    assert_eq!(own_lengths(&g, &cs, &bases, 3), vec![(0, 8), (1, 8)]);
+    cs[0].mask = 255;
+    cs[1].stride = 2;
+    assert!(own_lengths(&g, &cs, &bases, 3).is_empty());
+    cs[1].stride = 1;
+    let slot = g
+        .bindings
+        .iter()
+        .position(|&(r, _)| r == cs[1].input)
+        .unwrap();
+    g.bindings[slot].1 = Source::Length(0, 2);
+    assert!(own_lengths(&g, &cs, &bases, 3).is_empty());
+    g.bindings[slot].1 = Source::Length(0, 1);
+    let root = g.bindings.iter().position(|&(r, _)| r == 1).unwrap();
+    g.bindings[root].1 = Source::Address(0, Some(1));
+    assert!(own_lengths(&g, &cs, &bases, 3).is_empty());
+}
+
+#[test]
+fn exact_capacities_preserve_admission_and_reject_a_positive_bias() {
+    let clock = |slot| Clock {
+        form: Form::Down,
+        slot,
+        input: slot,
+        dest: slot,
+        maximum: u32::MAX.into(),
+        stride: 1,
+        init: Some(0),
+        mask: 0,
+        born: 1,
+        stop: 4,
+    };
+    let cs = [clock(0), clock(1)];
+    let site = |dec, positive, movement, to| Site {
+        dec,
+        positive,
+        base: 3,
+        high: movement,
+        movement,
+        low: 0,
+        edges: vec![(to, 0)],
+    };
+    for width in [1, 2, 4, 8] {
+        let mut graph = [
+            site(NONE, 0, 0, 1),
+            site(NONE, 3, width, 2),
+            site(0, 3, 0, 3),
+            site(1, 2, 0, 1),
+        ];
+        let old = budget(&graph, &cs, 7, &[]).unwrap();
+        for i in 0..2 {
+            let own = [(i, width)];
+            let new = budget(&graph, &cs, 7, &own).unwrap();
+            assert_eq!(new.rates[i], width);
+            for a in [0, 1, 64, u32::MAX as i64] {
+                for b in [0, 1, 64, u32::MAX as i64] {
+                    let available = [a, b][i] * width;
+                    let admits =
+                        |q: &Budget| q.margin[0] + q.rates[0] * a + q.rates[1] * b <= available;
+                    assert!(!admits(&old) || admits(&new));
+                    assert!(admits(&new));
+                }
+            }
+        }
+        // A second access beyond the present word needs extra
+        // headroom. The zero-bias proposal must be discarded.
+        graph[1].high += width;
+        let fallback = budget(&graph, &cs, 7, &[(0, width)]).unwrap();
+        let previous = budget(&graph, &cs, 7, &[]).unwrap();
+        assert_eq!(fallback.margin, previous.margin);
+        assert_eq!(fallback.rates, previous.rates);
+        // One element in both buffers is insufficient. The old
+        // search can charge extra bytes as a rate or an entry bias.
+        assert!(fallback.margin[0] + fallback.rates.iter().sum::<i64>() > width);
+        graph[1].high = width;
+        graph[2].dec = NONE;
+        let other = budget(&graph, &cs, 7, &[(0, width), (1, width)]).unwrap();
+        assert_eq!(other.rates, [0, width]);
     }
 }

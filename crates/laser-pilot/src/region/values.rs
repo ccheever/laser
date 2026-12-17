@@ -63,7 +63,8 @@ fn condition(e: &PureExpr) -> Result<String> {
     let fun = match op {
         BinOp::Eq => "eq",
         BinOp::Lt => "lt",
-        _ => return Err("value input supports unsigned < and ==".into()),
+        BinOp::Gt => return Ok(format!("(K.lt {} {})", expr(b)?, expr(a)?)),
+        _ => return Err("value input supports unsigned <, > and ==".into()),
     };
     Ok(format!("(K.{fun} {} {})", expr(a)?, expr(b)?))
 }

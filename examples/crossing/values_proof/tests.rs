@@ -260,3 +260,6 @@ mod transfer;
 
 #[path = "../local/linked.rs"]
 mod locals;
+
+#[path = "../local/joint.rs"]
+mod joint;

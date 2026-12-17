@@ -1,8 +1,14 @@
-//! @ref LLP 0049.004#revision — one forward traversal. Advance
-//! once per surviving iteration. No load precedes a source length guard.
+//! @ref LLP 0049.005#revision — one advance per view and
+//! surviving iteration. All length guards precede every access.
 use super::*;
 use IrStmt::*;
 use PureExpr::{Binary, Int, Local, SliceLen};
+use std::collections::BTreeSet;
+
+enum Phase<'a> {
+    Init(&'a PureExpr),
+    Body(LocalId),
+}
 
 fn exit<'a>(body: &'a [IrStmt], other: &[IrStmt]) -> Result<&'a PureExpr> {
     match (body, other) {
@@ -35,6 +41,7 @@ fn at(index: &PureExpr, iv: LocalId) -> bool {
 
 impl Project<'_> {
     fn seed(&mut self, header: &[IrStmt], k: i128, finish: &PureExpr) -> Result<()> {
+        let (&view, &v) = self.views.first_key_value().ok_or("missing seed view")?;
         let [
             If {
                 cond:
@@ -53,14 +60,14 @@ impl Project<'_> {
         else {
             return Err("expected a length guard before seeded loads".into());
         };
-        if !matches!(**lhs,SliceLen{slice,..} if slice==self.view)
+        if !matches!(**lhs,SliceLen{slice,..} if slice==view)
             || !matches!(**rhs,Int(n,U32,..) if n==k)
             || !matches!((exit(then_body,else_body)?,finish),(Int(a,U64,..),Int(b,U64,..)) if a==b)
             || k * 2 != loads.len() as i128
         {
             return Err("seed guard, prefix, loop start and short return must agree".into());
         }
-        let r = self.count;
+        let r = v.count;
         for _ in 1..k {
             self.emit(format!("subs x{r}, x{r}, #1"));
             self.emit("b.eq done".into());
@@ -75,11 +82,11 @@ impl Project<'_> {
             else {
                 return Err("expected constant seed index".into());
             };
-            if *slice != self.view || *i != j as i128 {
+            if *slice != view || *i != j as i128 {
                 return Err("expected consecutive seed indices".into());
             }
             let target = consumer(self.f, *dst, pair.get(1))?;
-            self.emit(format!("ldr {}, [{}], #8", self.slot(target)?, self.cursor));
+            self.emit(format!("ldr {}, [x{}], #8", self.slot(target)?, v.base));
         }
         self.emit(format!("subs x{r}, x{r}, #1"));
         self.emit("b.eq done".into());
@@ -89,16 +96,27 @@ impl Project<'_> {
     fn statements<'b>(
         &mut self,
         mut stmts: &'b [IrStmt],
-        iv: Option<LocalId>,
+        phase: Phase<'_>,
     ) -> Result<Vec<&'b PureExpr>> {
-        let stores = stmts
+        let (iv, end) = match phase {
+            Phase::Init(e) => (None, Some(e)),
+            Phase::Body(i) => (Some(i), None),
+        };
+        let mut lengths = bounds::Bounds::default();
+        let stores: BTreeSet<_> = stmts
             .iter()
-            .filter(|s| matches!(s, SliceStore { .. }))
-            .count();
-        let mut advanced = false;
+            .filter_map(|s| match s {
+                SliceStore { slice, .. } => Some(*slice),
+                _ => None,
+            })
+            .collect();
+        let mut advanced = BTreeSet::new();
         let mut exits = Vec::new();
         while let Some((stmt, rest)) = stmts.split_first() {
             stmts = rest;
+            if end.is_some() && lengths.record(stmt)? {
+                continue;
+            }
             match stmt {
                 Let { dst, value, .. } | Assign { dst, value, .. } => {
                     self.assignment(*dst, value)?
@@ -117,15 +135,16 @@ impl Project<'_> {
                 }
                 SliceLoad {
                     dst, slice, index, ..
-                } if !advanced && *slice == self.view && iv.is_some_and(|i| at(index, i)) => {
+                } if !advanced.contains(slice) && iv.is_some_and(|i| at(index, i)) => {
+                    let v = self.views.get(slice).ok_or("unbound input view")?;
                     let target = consumer(self.f, *dst, rest.first())?;
-                    advanced = stores == 0;
-                    let update = if advanced { ", #8" } else { "" };
-                    self.emit(format!(
-                        "ldr {}, [{}]{update}",
-                        self.slot(target)?,
-                        self.cursor
-                    ));
+                    let update = if stores.contains(slice) {
+                        ""
+                    } else {
+                        advanced.insert(*slice);
+                        ", #8"
+                    };
+                    self.emit(format!("ldr {}, [x{}]{update}", self.slot(target)?, v.base));
                     stmts = &rest[1..];
                 }
                 SliceStore {
@@ -133,9 +152,12 @@ impl Project<'_> {
                     index,
                     value,
                     ..
-                } if !advanced && *slice == self.view && iv.is_some_and(|i| at(index, i)) => {
-                    self.store(value)?;
-                    advanced = true;
+                } if iv.is_some_and(|i| at(index, i)) && advanced.insert(*slice) => {
+                    let v = self.views.get(slice).ok_or("unbound output view")?;
+                    if !v.writable {
+                        return Err("store through a read-only view".into());
+                    }
+                    self.store(value, v.base)?;
                 }
                 SliceStore { .. } | SliceLoad { .. } => {
                     return Err("expected current index before the cursor advances".into());
@@ -152,8 +174,10 @@ impl Project<'_> {
                 _ => return Err("unsupported statement for local placement".into()),
             }
         }
-        if iv.is_some() && !advanced {
-            return Err("expected a forward stream access".into());
+        if let Some(end) = end {
+            lengths.check(end, &self.views)?;
+        } else if !advanced.iter().eq(self.views.keys()) {
+            return Err("expected a forward access on every view".into());
         }
         Ok(exits)
     }
@@ -169,7 +193,7 @@ pub(super) fn lower(
         ForCounted {
             iv,
             start: Int(k, U32, ..),
-            end: SliceLen { slice, .. },
+            end,
             invariants,
             body,
             ..
@@ -180,7 +204,7 @@ pub(super) fn lower(
         },
     ] = f.body.as_slice()
     else {
-        return Err("expected a counted loop to a slice length followed by a u64 return".into());
+        return Err("expected a counted loop followed by a u64 return".into());
     };
     // The private site can return a local in place. Never let a
     // different return path claim that register as scratch.
@@ -189,21 +213,34 @@ pub(super) fn lower(
         _ => None,
     };
     let mut p = Project::new(module, f, *iv, output, pins)?;
-    if !invariants.is_empty() || p.view != *slice || !(0..=u32::MAX as i128).contains(k) {
+    if !invariants.is_empty() || !(0..=u32::MAX as i128).contains(k) {
         return Err("expected an unannotated forward stream loop".into());
     }
-    let r = p.count;
     if *k == 0 {
-        p.statements(header, None)?;
+        p.statements(header, Phase::Init(end))?;
+    } else if p.views.len() != 1
+        || !matches!(end, SliceLen{slice,..} if p.views.contains_key(slice))
+    {
+        return Err("seeded placement needs a single view length".into());
     }
-    p.emit(format!("lsr w{r}, w{r}, #0"));
-    p.emit(format!("cbz x{r}, done"));
+    let counts = p.views.values().map(|v| v.count).collect::<Vec<_>>();
+    for r in &counts {
+        p.emit(format!("lsr w{r}, w{r}, #0"));
+    }
+    // The last decrement supplies the flags for the back edge.
+    // Every other count must be checked on each visit.
+    p.emit(format!("cbz x{}, done", counts[0]));
     if *k != 0 {
         p.seed(header, *k, finish)?;
     }
     p.listing += "  loop:\n";
-    let exits = p.statements(body, Some(*iv))?;
-    p.emit(format!("subs x{r}, x{r}, #1"));
+    for r in &counts[1..] {
+        p.emit(format!("cbz x{r}, done"));
+    }
+    let exits = p.statements(body, Phase::Body(*iv))?;
+    for r in counts.iter().rev() {
+        p.emit(format!("subs x{r}, x{r}, #1"));
+    }
     p.emit("b.ne loop".into());
     p.listing += "  done:\n";
     p.finish(finish)?;

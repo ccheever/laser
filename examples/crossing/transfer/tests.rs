@@ -35,7 +35,20 @@ fn compare(caller: &str, source: &str, old: &str, new: &str, pins: &str, words: 
     let unit = combined(&t, caller);
     assert!(unit.starts_with(&body));
     assert_ne!(first, body);
-    let changed = replacement(&base, &unit);
+    prove(&t, caller, &base, &unit, pins, words, None);
+    replay(&t, caller, &body, &unit, words, caller == "paired");
+}
+
+pub(super) fn prove(
+    t: &Trial,
+    caller: &str,
+    base: &str,
+    unit: &str,
+    pins: &str,
+    words: usize,
+    additional: Option<(&str, &str)>,
+) {
+    let changed = replacement(base, unit);
     let lemma = original("", caller, "first");
     let lib = LIB.strip_prefix("import LaserCheck.CallerModel\n").unwrap();
     let (domain, spec) = match caller {
@@ -44,6 +57,13 @@ fn compare(caller: &str, source: &str, old: &str, new: &str, pins: &str, words: 
         "prefix" => ("EqualLengths", "(Split.spec true false)"),
         "clipped" => ("EqualLengths", "(Split.spec true true)"),
         _ => unreachable!(),
+    };
+    let mut names = vec!["verified", "outer", "change", "inner", "caller"];
+    let extra = if let Some((name, code)) = additional {
+        names.push(name);
+        format!("{code}\n#print axioms {name}")
+    } else {
+        String::new()
     };
     let text = format!(
         "{base}{lib}{changed}
@@ -63,19 +83,21 @@ theorem caller : Replacement.Direct.ConnectedTo {spec} := Block.connected outer 
 #print axioms change
 #print axioms inner
 #print axioms caller
+{extra}
 "
     );
     let start = Instant::now();
-    let expected = ["verified", "outer", "change", "inner", "caller"]
+    let expected = names
+        .into_iter()
         .map(|name| format!("'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"))
+        .collect::<Vec<_>>()
         .join("\n");
-    assert_eq!(lean(&t, &text, None).trim(), expected);
+    assert_eq!(lean(t, &text, None).trim(), expected);
     eprintln!(
         "{caller} {words}w {} proof {}ms",
         laser_sunfish::blake3_hex(unit.as_bytes()),
         start.elapsed().as_millis()
     );
-    replay(&t, caller, &body, &unit, words, caller == "paired");
 }
 
 #[test]

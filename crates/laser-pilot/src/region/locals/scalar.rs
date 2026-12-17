@@ -121,10 +121,10 @@ impl Project<'_> {
         Err("expected a u64 zero test".into())
     }
 
-    pub(super) fn store(&mut self, e: &PureExpr) -> Result<()> {
+    pub(super) fn store(&mut self, e: &PureExpr, base: usize) -> Result<()> {
         let mut bank = self.bank;
         let src = self.operand(None, e, &mut bank)?;
-        self.emit(format!("str {src}, [{}], #8", self.cursor));
+        self.emit(format!("str {src}, [x{base}], #8"));
         Ok(())
     }
 }

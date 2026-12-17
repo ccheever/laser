@@ -5,6 +5,7 @@ use laser_ir::{IrFunction, IrModule, IrStmt, LocalId, PureExpr, ScalarTy, Ty};
 use laser_syntax::{BinOp, ParamMode};
 use std::collections::BTreeMap;
 
+mod bounds;
 mod scalar;
 mod stream;
 
@@ -27,12 +28,19 @@ impl Bank {
     }
 }
 
+// @ref LLP 0049.005#revision — each parameter keeps its own
+// cursor and count even if two views happen to have equal lengths.
+#[derive(Clone, Copy)]
+struct View {
+    base: usize,
+    count: usize,
+    writable: bool,
+}
+
 struct Project<'a> {
     module: &'a IrModule,
     f: &'a IrFunction,
-    view: LocalId,
-    cursor: String,
-    count: usize,
+    views: BTreeMap<LocalId, View>,
     result: String,
     names: Names,
     bank: Bank,
@@ -63,6 +71,11 @@ fn choices(
         let (index, Width::X) = register(r)? else {
             return Err(format!("expected an X register for {name}"));
         };
+        // X registers in the current private bank are x0..x15.
+        // Keep this check local even if the listing dialect grows.
+        if index >= u16::BITS as usize {
+            return Err("register outside the local placement bank".into());
+        }
         if let Some((&other, _)) = pins.iter().find(|(_, v)| **v == index) {
             return Err(format!(
                 "{} and {name} both request {r}",
@@ -88,41 +101,43 @@ impl<'a> Project<'a> {
         for &r in pins.values() {
             bank.0 |= 1 << r;
         }
-        let mut streams = f.params.iter().filter(|&&p| {
-            matches!(
-                f.locals[p.0 as usize].ty,
-                Ty::Slice {
-                    elem: ScalarTy::U64,
-                    ..
-                }
-            )
-        });
-        let &view = streams.next().ok_or("expected a u64 stream")?;
-        if streams.next().is_some() {
-            return Err("local placement requires one stream".into());
+        let mut views = BTreeMap::new();
+        for &id in &f.params {
+            let l = &f.locals[id.0 as usize];
+            let Ty::Slice {
+                elem: ScalarTy::U64,
+                writable,
+            } = l.ty
+            else {
+                continue;
+            };
+            if !matches!(
+                (writable, l.mode),
+                (true, ParamMode::InOut) | (false, ParamMode::In)
+            ) {
+                return Err("unexpected stream mode".into());
+            }
+            if !identifier(&l.name) {
+                return Err("invalid stream name".into());
+            }
+            views.insert(
+                id,
+                View {
+                    base: bank.take(0)?,
+                    count: 0,
+                    writable,
+                },
+            );
         }
-        let stream = &f.locals[view.0 as usize];
-        if !matches!(
-            (stream.ty, stream.mode),
-            (Ty::Slice { writable: true, .. }, ParamMode::InOut)
-                | (
-                    Ty::Slice {
-                        writable: false,
-                        ..
-                    },
-                    ParamMode::In
-                )
-        ) {
-            return Err("unexpected stream mode".into());
+        if views.is_empty() {
+            return Err("expected a u64 stream".into());
         }
-        let data = &stream.name;
-        if !identifier(data) {
-            return Err("invalid stream name".into());
+        // Keep the single-view convention and give explicit pins
+        // priority over every implicit location.
+        let start = if views.len() == 1 { 3 } else { 2 };
+        for v in views.values_mut() {
+            v.count = bank.take(start)?;
         }
-        // Prefer the existing stream convention. A pin has priority
-        // over every implicit choice including the cursor and output.
-        let cursor = format!("x{}", bank.take(0)?);
-        let count = bank.take(3)?;
         let mut listing = format!("machine arm64 {}:\n", f.name);
         let mut names = Names::new();
         let mut seen = std::collections::BTreeSet::new();
@@ -143,9 +158,15 @@ impl<'a> Project<'a> {
             listing += &format!("  place {} = x{r}\n", l.name);
             names.insert(l.id, format!("x.{}", l.name));
         }
-        listing += &format!("  bind {cursor} = base({data})\n  bind w{count} = len({data})\n");
+        for (&id, v) in &views {
+            let name = &f.locals[id.0 as usize].name;
+            listing += &format!(
+                "  bind x{} = base({name})\n  bind w{} = len({name})\n",
+                v.base, v.count
+            );
+        }
         for &id in &f.params {
-            if id == view {
+            if views.contains_key(&id) {
                 continue;
             }
             if f.locals[id.0 as usize].mode != ParamMode::In {
@@ -164,9 +185,7 @@ impl<'a> Project<'a> {
         Ok(Self {
             module,
             f,
-            view,
-            cursor,
-            count,
+            views,
             result,
             names,
             bank,

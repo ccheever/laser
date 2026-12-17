@@ -38,7 +38,10 @@ fn prove(integrate: bool, moves: &str, pins: &str, original: Option<&str>) -> St
     assert!(unit.starts_with(&body));
     t.write("arm.lsrm", &listing);
     assert_eq!(combined(&t, "checked"), unit);
-    let common = include_str!("../values_proof/Common.lean");
+    let common = concat!(
+        include_str!("../values_proof/Common.lean"),
+        include_str!("Counted.lean")
+    );
     let whole = include_str!("../values_proof/Whole.lean");
     let mut expected = vec!["verified", "caller"];
     let reference = original.unwrap_or(&unit);

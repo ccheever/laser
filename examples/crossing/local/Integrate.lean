@@ -20,42 +20,37 @@ def want (n i : Nat) (s : K.State) :=
 def head (n : Nat) : Link := .target (if n = 0 then 10 else 4)
 abbrev access (a : Args) := allowed [.edit] a
 
-theorem loop (p : Pins) (a : Args) (lv : (a 0).valid) (n i fuel : Nat)
-    (s : K.State) (t : Arm.State)
-    (len : i+n = (a 0).len) (time : 6*n+3 ≤ fuel)
-    (lr : t.lr = .outside) (ok : t.ok)
-    (ptr : t.x 0 = word ((a 0).addr i)) (count : t.x 3 = word n)
-    (args : s.args = a) (heap : s.h = t.h)
-    (x : s.x 1 = t.x p.a) (y : s.x 2 = t.x p.b) :
-    meets (code p) (access a) p.b (want n i s) fuel (head n) t := by
-  induction n generalizing i fuel s t with
-  | zero =>
-      obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show 3 ≤ fuel by omega)
-      rw [Nat.add_comm] at hk
-      rw [hk]
-      simp [head,code,meets,step,lr,ok,
-        want,K.iterations,K.seq,K.follow,K.ret,K.var,heap,y]
-  | succ n ih =>
-      have fit := lv.1
-      have hi : i < (a 0).len := by omega
-      have lp := addr lv (Nat.le_of_lt hi)
-      have valid : ∀ w, access a w ((a 0).addr i) := fun w => permit a w (j:=0) rfl hi
-      obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show 6 ≤ fuel by omega)
-      rw [Nat.add_comm] at hk
-      rw [hk]
-      let delta := t.h.atByte ((a 0).addr i)
-      let v := t.x p.a + delta
-      let pos := t.x p.b + v
-      let next : K.State := ⟨a,put (put (put (put (put (put s.x 3 (word i))
-        4 delta) 5 delta) 6 v) 1 v) 2 pos,t.h.store ((a 0).addr i) pos⟩
-      have update : want (n+1) i s = want n (i+1) next := by
-        have si := small (show i < 2^32 by omega)
-        simp [want,K.iterations,body,K.seq,K.follow,K.read,K.store,K.call,K.plus,K.set,
-          K.State.set,K.var,put,hi,si,args,heap,x,y,next,pos,v,delta]
-      rw [update]
-      have hn := isZero (n:=n) (by omega)
-      simp [head,code,meets,step,State.set,put,p.separate,ok,ptr,count,lp,valid,dec,advance,hn]
-      apply ih (i+1) k next <;> first | omega | simp [next,delta,pos,v,put,p.separate]
+-- @ref LLP 0049.005#revision — the same rule discharges the
+-- induction for both this one-stream scan and the three-view loop.
+def tracks (p : Pins) (a : Args) (i : Nat) (rest : K.Cmd) :=
+  ∀ n fuel (s : K.State) (t : Arm.State),
+    i+n = (a 0).len → 6*n+3 ≤ fuel → t.lr = .outside → t.ok →
+    t.x 0 = word ((a 0).addr i) → t.x 3 = word n →
+    s.args = a → s.h = t.h → s.x 1 = t.x p.a → s.x 2 = t.x p.b →
+    meets (code p) (access a) p.b (K.follow (K.seq [K.ret (K.var 2)]) (rest s)) fuel (head n) t
+
+theorem loop (p : Pins) (a : Args) (lv : (a 0).valid) :
+    tracks p a 0 (K.iterations body 3 (a 0).len 0) := by
+  apply K.countedFrom
+  · intro n fuel s t len time lr ok ptr count args heap x y
+    have zero : n = 0 := by omega
+    obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show 3 ≤ fuel by omega)
+    rw [Nat.add_comm] at hk
+    rw [hk]
+    simp [head,code,meets,step,lr,ok,zero,K.seq,K.follow,K.ret,K.var,heap,y]
+  · intro i hi rest ih n fuel s t len time lr ok ptr count args heap x y
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
+    have fit := lv.1
+    have lp := addr lv (Nat.le_of_lt hi)
+    have valid : ∀ w, access a w ((a 0).addr i) := fun w => permit a w (j:=0) rfl hi
+    obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show 6 ≤ fuel by omega)
+    rw [Nat.add_comm] at hk
+    rw [hk]
+    have hn := isZero (n:=m) (by omega)
+    have si := small (show i < 2^32 by omega)
+    simp [head,code,meets,step,State.set,put,p.separate,ok,ptr,count,lp,valid,dec,advance,hn,
+      body,K.seq,K.follow,K.read,K.store,K.call,K.plus,K.set,K.State.set,K.var,hi,si,args,heap,x,y]
+    apply ih m k <;> first | omega | simp [put,p.separate]
 
 theorem prove (p : Pins) (out : Direct.trial.output = p.b) (image : decode Direct.trial.words = some (code p)) :
     Direct.AllInputs := by
@@ -76,6 +71,6 @@ theorem prove (p : Pins) (out : Direct.trial.output = p.b) (image : decode Direc
   change (a 0).len*16+32 = k+4 at hk
   have hz := isZero fit
   simp [code,meets,step,State.set,load,put,p.separate,clear fit,hz]
-  apply loop p a lv (a 0).len 0 k s <;> first | omega | simp [s,put,p.separate,Arg.addr]
+  apply loop p a lv (a 0).len k s <;> first | omega | simp [s,put,p.separate,Arg.addr]
 
 end Integrate

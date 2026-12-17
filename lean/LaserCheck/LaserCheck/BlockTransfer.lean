@@ -93,12 +93,18 @@ theorem beginAt {plan pins oldOut newOut s t}
   obtain ⟨l,r,h,o,regs⟩ := init
   exact ⟨b,mem,a,c,l,r,h,o,fun p yes => regs p (List.mem_filter.mp yes).1⟩
 
+-- @ref LLP 0049.005#revision — the replacement can take one
+-- more step on just one successor, still within the original cost.
+-- The universal quantifier outside the choice covers both arms.
 def checks (old new : List Op) (plan : List Span) (pins : Pins) (oldOut newOut : Nat) :=
   ∀ b ∈ plan, 0 < b.after ∧ b.after ≤ b.before ∧
     ∀ (acc : Access) (s t : State), agree (b.live pins) s t →
       next plan pins oldOut newOut
         (run old acc b.before (.target b.oldPC) s)
-        (run new acc b.after (.target b.newPC) t)
+        (run new acc b.after (.target b.newPC) t) ∨
+      b.after + 1 = b.before ∧ next plan pins oldOut newOut
+        (run old acc b.before (.target b.oldPC) s)
+        (run new acc (b.after+1) (.target b.newPC) t)
 
 theorem simulate {old new plan pins oldOut newOut acc want}
     (proof : checks old new plan pins oldOut newOut)
@@ -113,9 +119,15 @@ theorem simulate {old new plan pins oldOut newOut acc want}
       exact ⟨paired.1 source.1, by rw [← paired.2.1,← paired.2.2]; exact source.2⟩
     · obtain ⟨b,mem,rfl,rfl,same⟩ := paired
       obtain ⟨progress,cost,block⟩ := proof b mem
-      have path := block acc s t same
+      have pick : ∃ k, 0 < k ∧ k ≤ b.before ∧ next plan pins oldOut newOut
+          (run old acc b.before (.target b.oldPC) s)
+          (run new acc k (.target b.newPC) t) := by
+        rcases block acc s t same with path | ⟨eq,path⟩
+        · exact ⟨_,progress,cost,path⟩
+        · exact ⟨b.after+1,by omega,by omega,path⟩
+      obtain ⟨k,_,bound,path⟩ := pick
       generalize left : run old acc b.before (.target b.oldPC) s = a at path
-      generalize right : run new acc b.after (.target b.newPC) t = c at path
+      generalize right : run new acc k (.target b.newPC) t = c at path
       obtain ⟨l,u⟩ := a
       obtain ⟨r,v⟩ := c
       have validL : l ≠ .unknown := by
@@ -233,11 +245,24 @@ def dead (atExit : List Nat) : List Op → List Nat
       | _ => []
     ds.filter fun i => i ∉ reads op
 
+-- A branch which moved one step earlier can leave an extra
+-- instruction at its fallthrough. Try including it in the previous
+-- span. This hint has no authority to skip a state or edge.
+def falls (code : List Op) (pc : Nat) : Bool :=
+  match pc with
+  | 0 => false
+  | i+1 => match code[i]? with
+    | some (.cbz ..) | some (.cond ..) => true
+    | _ => false
+
 def propose (old new : List Op) (out : Nat) : List Span :=
   let atExit := (old.flatMap reads).eraseDups.erase out
   (starts old).zipWith (fun i j =>
-    ⟨i,j,distance old old.length i .outside .unknown,
-         distance new new.length j .outside .unknown, dead atExit (old.drop i)⟩) (starts new)
+    let before := distance old old.length i .outside .unknown
+    let after := distance new new.length j .outside .unknown
+    let k := if falls old i && falls new j && after == before+1 then j+1 else j
+    ⟨i,k,before,distance new new.length k .outside .unknown,
+         dead atExit (old.drop i)⟩) (starts new)
 
 def rename (pins : Pins) (i : Nat) :=
   ((pins.find? fun pair => pair.1 == i).getD (i,i)).2

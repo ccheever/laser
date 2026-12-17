@@ -74,13 +74,56 @@ Inspect the equivalent safe [Rust loops](loops.rs) independently with
 rustc +1.99.1 --edition=2024 -O -C target-cpu=native --crate-type lib --emit=asm examples/crossing/local/loops.rs -o "$tmp/loops.s"
 ```
 
+## Several views
+
+Use the [ordinary two-edit helper](../paired.lsrk) without changing
+its caller. Both views come from one checked split. The two guards
+precede both loads. Each successful iteration writes the left word
+and then the right word. A zero right word returns early.
+
+```sh
+d=examples/crossing
+pair=--place-arm64=pair_edit,a=x9,b=x12
+"$laser" query region "$d/paired.lsrk" "$pair" --listing
+rustc +1.99.1 --edition=2024 -O "$d/splits/oracle.rs" -o "$tmp/paired"
+"$tmp/paired" > "$tmp/outer"
+"$laser" test-region "$d/paired.lsrk" "$pair" --replay "$tmp/outer" --exact-body --caller paired --json
+```
+
+The outer cases contain a buffer and a cut. To query the helper
+alone, use two buffers instead.
+
+```sh
+echo '[1,2] [3] => 1 [12,2] [2]' > "$tmp/inner"
+"$laser" query region "$d/paired.lsrk" "$pair" --replay "$tmp/inner" --strict
+```
+
+Try [offsets](offsets.lsrk) for two read views and a separate
+edited output. The mixed caller is outside the current caller
+proof language. The body still has a [separate proof](Offsets.lean).
+
+```sh
+cargo test --offline -p laser-pilot region::tests::joint
+cargo test --offline -p laser-cli --test outcomes linked_values::joint:: -- --ignored --nocapture --test-threads=1
+```
+
+The [linked tests](joint.rs) exercise the original split caller and
+two others. Only [prefix](../splits/prefix.lsrk) and
+[clipped](../splits/clipped.lsrk) supply the required length relation
+for the hand edit which removes the second countdown. The tests
+also disprove that shorter implementation for unrestricted lengths.
+See [the assessment](../../../llp/0049.005-joint-placement.rfc.md#decision).
+
 ## Current limits
 
-* One read or edit `Slice[u64]`, optional u64 inputs by value and a
-  u64 result. One unannotated counted loop to the slice length,
-  followed by the return. Index the current element. One store
-  advances the cursor, or one load for a scan without a store.
-* Start at zero with scalar initialization or use a consecutive
+* Read or edit `Slice[u64]` parameters, optional u64 inputs by value
+  and a u64 result. One unannotated counted loop followed by a
+  return. With multiple views, start at zero and use the exact
+  minimum of all lengths. The projector follows copied lengths and
+  conditional assignments picking the smaller value using `<` or `>`.
+  Index the current element. For each view one store advances its
+  cursor, or one load for a scan without a store.
+* Start at zero with scalar initialization or, for one view, use a consecutive
   seed prefix as in braid. Check its full length before any load.
   Short input and normal completion must return the same literal
   in the seeded form.
@@ -93,5 +136,28 @@ rustc +1.99.1 --edition=2024 -O -C target-cpu=native --crate-type lib --emit=asm
   locations, including unused ones. If x0 through x15 cannot also
   hold the bindings and expression scratch, the request fails.
 
-Normal builds are unchanged. For a loop over two edited views,
+Normal builds are unchanged. For an out-of-line private helper,
 see the [hand listing](../splits/pair.lsrm).
+
+## Why the load order matters
+
+The [original private listing](../splits/pair.lsrm) passed its
+value proof. One left word with no right words refutes the stronger
+condition of making zero accesses. Reproduce that result with
+the same `tmp` and `laser` variables. The body and caller question
+already includes the caller model, so omit its import from the
+transfer library.
+
+```sh
+d=examples/crossing
+v="$d/values_proof"
+proof="$tmp/old.lean"
+"$laser" query region "$d/paired.lsrk" "$d/splits/pair.lsrm" --value-input --caller paired > "$proof"
+tail -n +2 lean/LaserCheck/LaserCheck/BlockTransfer.lean >> "$proof"
+cat "$v/Common.lean" "$d/local/Guard.lean" "$v/Refute.lean" "$d/local/ExtraRead.lean" >> "$proof"
+(cd lean/LaserCheck && lean -j2 -M 2048 -DwarningAsError=true "$proof")
+```
+
+Expect `oldReads` to use only `propext`, `Classical.choice` and
+`Quot.sound`. The [linked suite](joint.rs) proves the positive
+statement on the three full projections.
