@@ -172,9 +172,21 @@ fn rowaddr_never_labels_the_implicit_base_as_a_destination() {
     good(&m, &raw);
     reject(
         &m,
+        &raw.replacen("mov x6, #0", "mov x0, #0", 1),
+        "rowaddr base x0 must remain stable",
+    );
+    reject(
+        &m,
         &raw.replace("addr = x3", "addr = x0"),
         "distinct destination",
     );
+    for write in ["lsr w0, w1, #0", "ldr w5, [x0], #4"] {
+        let late = raw.replace(
+            "cbnz x.index, next",
+            &format!("{write}\n    cbnz x.index, next"),
+        );
+        reject(&m, &late, "rowaddr base x0 must remain stable");
+    }
     let named_base = raw.replace("bind x0", "place root = x0\n  bind x.root");
     reject(&m, &named_base, "entry supplies root in x0");
     good(
@@ -184,4 +196,78 @@ fn rowaddr_never_labels_the_implicit_base_as_a_destination() {
             "add x.addr, x.root, x.index, lsl #2",
         ),
     );
+}
+
+#[test]
+fn adding_two_carried_values_does_not_request_a_row_address() {
+    let m = checked(include_str!("../../../../../examples/crossing/braid.lsrk"));
+    let body = include_str!("../../../../../examples/crossing/braid.lsrm");
+    let other = body
+        .replace("a = x9", "a = x12")
+        .replace("b = x12", "b = x9");
+    let mut first = good(&m, body);
+    let mut second = good(&m, &other);
+    for (g, a, b) in [(&mut first, 9, 12), (&mut second, 12, 9)] {
+        assert_eq!(g.code.len(), 19);
+        for pc in [8, 14] {
+            let names = &g.report.instructions[pc].required_names;
+            assert!(names.contains(&format!("a in x{a}")));
+            assert!(names.contains(&format!("b in x{b}")));
+        }
+        assert!(g.replay("[3,7,1,4,0,9] => 0 [3,7,9,15,0,9]", 1000).unwrap());
+    }
+    for (pc, (a, b)) in first.code.iter().zip(&second.code).enumerate() {
+        let fields = match pc {
+            2 | 5 | 12 => 1,
+            10 => 1 + (1 << 5),
+            11 => 1 + (1 << 5) + (1 << 16),
+            _ => 0,
+        };
+        assert_eq!(a.word ^ b.word, fields * (9 ^ 12), "pc {pc}");
+    }
+    reject(&m, &body.replace("b = x12", "b = x9"), "cannot mix");
+    for r in [9, 12] {
+        let clobber = format!("b.eq done\n    lsr w{r}, w.left, #0\n    b loop");
+        reject(
+            &m,
+            &body.replace("b.ne loop", &clobber),
+            &format!("writes raw x{r}"),
+        );
+    }
+}
+
+#[test]
+fn named_add_tracks_the_current_loan_without_claiming_a_row_base() {
+    let m = checked(K);
+    // Ordinary address arithmetic may advance the cursor. Check the
+    // effective address on each replay, even when placement is named.
+    let text = BODY
+        .replace("  place status", "  place stride = x7\n  place status")
+        .replace(
+            "ldr x.carry, [x.cursor], #8",
+            "mov x.stride, #8\n    ldr x.carry, [x.cursor]\n    add x.cursor, x.cursor, x.stride",
+        );
+    let mut g = good(&m, &text);
+    assert!(g.replay("[3,7,1] => 1 [3,4,5]", 500).unwrap());
+    let mut far = good(&m, &text.replace("x.stride, #8", "x.stride, #24"));
+    let bounds = far.replay("[3,7,1] => 1 [3,4,5]", 500).unwrap_err();
+    assert!(bounds.contains("byte range 24..32"), "{bounds}");
+    for at in ["add x.cursor", "subs x.left"] {
+        let clobbered = text.replacen(at, &format!("lsr w.cursor, w.left, #0\n    {at}"), 1);
+        let bad = Region::parse(&m, &clobbered).unwrap();
+        assert!(
+            bad.report
+                .diagnostics
+                .iter()
+                .any(|e| e.contains("missing loan origin"))
+        );
+    }
+    for op in ["add d, d, s", "rowaddr d, data, s in data"] {
+        let def = format!("op step(edit d, in s):\n    {op}\n  end\n  bind x.cursor");
+        reject(
+            &m,
+            &BODY.replace("bind x.cursor", &def),
+            "expected formal with lane arrangement",
+        );
+    }
 }

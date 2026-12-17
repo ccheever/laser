@@ -1,0 +1,132 @@
+--- a/lang.py
++++ b/lang.py
+@@ -117,4 +117,5 @@
+             op=self.pop(); right=self.expr(self.PREC[op]+1); left=('bin',op,left,right)
+         return left
++PIN_REGISTERS=('x9','x12','x13','x14','x15')
+ ENCODINGS={'add':(0x8b0b014a,0xab0b014a),'sub':(0xcb0b014a,0xeb0b014a),'xor':(0xca0b014a,), 'and':(0x8a0b014a,), 'or':(0xaa0b014a,)}
+ class Checker:
+@@ -190,10 +191,10 @@
+         self.block(self.f['body']); self.f['calls']=self.calls
+         for n,r in self.f['pins'].items():
+-            if self.f['mode']!='register' or r!='x9': raise Error('unsupported placement demand '+r+'; only x9 is available')
++            if self.f['mode']!='register' or r not in PIN_REGISTERS: raise Error('unsupported placement demand '+r)
+             if n not in self.env or self.env[n][0]!='u64': raise Error('pin requires function-scope scalar '+n)
+-            if self.calls: raise Error('x9 placement cannot survive a call boundary')
++            if self.calls: raise Error('register placement cannot survive a call boundary')
+         for op,word in self.f['encodings'].items():
+             if op not in ENCODINGS or word not in ENCODINGS[op]: raise Error('encoding does not implement requested '+op+' on x10,x11 -> x10')
+-        if len(self.f['pins'])>1: raise Error('multiple live demands for x9')
++        if len(set(self.f['pins'].values()))!=len(self.f['pins']): raise Error('conflicting register pins')
+         if not self.f['body'] or self.f['body'][-1][0]!='return': raise Error('function must end with return')
+ class Returned(Exception):
+@@ -268,8 +269,8 @@
+         return '[sp, #%d]'%self.slots[n]
+     def get(self,n,r='x10'):
+-        if n in self.pins: self.emit('mov %s, x9'%r)
++        if n in self.pins: self.emit('mov %s, %s'%(r,self.pins[n]))
+         else: self.emit('ldr %s, %s'%(r,self.slot(n)))
+     def put(self,n,r='x10'):
+-        if n in self.pins: self.emit('mov x9, '+r)
++        if n in self.pins: self.emit('mov %s, %s'%(self.pins[n],r))
+         else: self.emit('str %s, %s'%(r,self.slot(n)))
+     def temp(self):
+@@ -320,10 +321,10 @@
+             elif k=='store':
+                 self.expr(s[2]); self.get(s[1]+'.len','x11'); self.emit('cmp x10, x11'); self.emit('b.hs '+self.fail)
+-                tmp=self.temp(); self.put(tmp); self.expr(s[3]); self.get(tmp,'x11'); self.get(s[1],'x12'); bits=self.types[s[1]][-2:]; self.emit('str %s, [x12, x11, lsl #%s]'%('w10' if bits=='32' else 'x10','2' if bits=='32' else '3')); self.depth-=1
++                tmp=self.temp(); self.put(tmp); self.expr(s[3]); self.get(tmp,'x11'); self.get(s[1],'x8'); bits=self.types[s[1]][-2:]; self.emit('str %s, [x8, x11, lsl #%s]'%('w10' if bits=='32' else 'x10','2' if bits=='32' else '3')); self.depth-=1
+             elif k=='return': self.expr(s[1]); self.emit('mov x0, x10'); self.emit('b '+self.end)
+             elif k in ('if','while'):
+                 head=self.label(); alt=self.label(); end=self.label(); self.lines.append(head+':'); self.expr(s[1]); self.emit('cbz x10, '+alt); self.block(s[2]); self.emit('b '+(head if k=='while' else end)); self.lines.append(alt+':'); self.block(s[3]); self.lines.append(end+':')
+             elif k=='view':
+-                self.expr(s[3]); tmp=self.temp(); self.put(tmp); self.expr(s[4]); self.get(tmp,'x11'); self.emit('cmp x11, x10'); self.emit('b.hi '+self.fail); self.get(s[2]+'.len','x12'); self.emit('cmp x10, x12'); self.emit('b.hi '+self.fail); self.emit('sub x10, x10, x11'); self.put(s[1]+'.len'); self.get(s[2],'x10'); self.emit('add x10, x10, x11, lsl #%s'%('2' if self.types[s[2]][-2:]=='32' else '3')); self.put(s[1]); self.depth-=1
++                self.expr(s[3]); tmp=self.temp(); self.put(tmp); self.expr(s[4]); self.get(tmp,'x11'); self.emit('cmp x11, x10'); self.emit('b.hi '+self.fail); self.get(s[2]+'.len','x8'); self.emit('cmp x10, x8'); self.emit('b.hi '+self.fail); self.emit('sub x10, x10, x11'); self.put(s[1]+'.len'); self.get(s[2],'x10'); self.emit('add x10, x10, x11, lsl #%s'%('2' if self.types[s[2]][-2:]=='32' else '3')); self.put(s[1]); self.depth-=1
+             elif k=='split':
+                 self.expr(s[2]); self.get(s[1]+'.len','x11'); self.emit('cmp x10, x11'); self.emit('b.hi '+self.fail); self.put(s[3]+'.len'); self.emit('sub x11, x11, x10'); self.put(s[4]+'.len','x11'); self.get(s[1],'x11'); self.put(s[3],'x11'); self.emit('add x10, x11, x10, lsl #%s'%('2' if self.types[s[1]][-2:]=='32' else '3')); self.put(s[4])
+@@ -354,4 +355,5 @@
+         if size>4095: raise Error('bounded frame exceeds 4095 bytes')
+         self.lines[framepos]='    sub sp, sp, #%d'%size
++        f['stack_slots']=dict(self.slots)
+         f['frame']=size+16; f['pin_slots']={n:self.slots[n] for n in self.pins}
+     def generate(self):
+--- a/refinement.py
++++ b/refinement.py
+@@ -1,13 +1,13 @@
+-"""Instruction-level validation of stack -> x9 storage refinement.
++"""Instruction-level validation of stack -> distinct-register storage refinement.
+
+-Proof relation: in the baseline frame, a selected scalar's stack word equals
+-x9 in the replacement. Undefined before its source initializer. Identical
+-instructions preserve the relation; paired store/move and load/move steps
+-preserve values and flags. No calls or other x9 use may occur. Identical byte
+-lengths preserve all branch destinations. This proves the storage replacement,
+-not the correctness of the baseline translation of source.
++Each selected stack word equals its own register after initialization. Every
++baseline access to each word must become the corresponding MOV; all other words
++and instructions stay identical. Baseline register decoding excludes collisions,
++including scratch uses. Equal lengths preserve branch targets. Calls are refused.
++This proves storage replacement relative to baseline translation, not that
++translation's correctness.
+ """
+ import copy,os,tempfile,subprocess,struct
+-from lang import Native,Error
++from lang import Native,Error,PIN_REGISTERS
+ from evidence import MachO
+
+@@ -38,24 +38,39 @@
+         for name,f in fs.items():
+             if not f['pins']: continue
+-            if f['calls'] or len(f['pins'])!=1: raise Error('unsupported register refinement')
++            if f['calls']: raise Error('unsupported register refinement across calls')
++            pins=f['pins']
++            if any(r not in PIN_REGISTERS for r in pins.values()): raise Error('unsupported pinned register')
++            if len(set(pins.values()))!=len(pins): raise Error('conflicting register pins')
++            # Recompute layout from the all-stack lowering, never trust pin_slots.
++            slots=baseline[name]['stack_slots']
++            if any(n not in slots for n in pins): raise Error('unknown pinned slot')
++            expected={n:slots[n] for n in pins}
++            if f.get('pin_slots')!=expected: raise Error('pinned-slot metadata disagrees with baseline')
++            if len(set(expected.values()))!=len(pins): raise Error('aliased pinned slots')
++            obligations={}
++            for n,r in pins.items():
++                slot=expected[n]; reg=int(r[1:])
++                if slot%8 or not 64<=slot<32768: raise Error('invalid pinned slot')
++                load=0xf94003ea|((slot//8)<<10); store=0xf90003ea|((slot//8)<<10)
++                obligations[slot]=(load,store,0xaa0003ea|(reg<<16),0xaa0a03e0|reg)
+             _,b=base.region('_'+name,'_rill_end_'+name)
+             _,a=actual.region('_'+name,'_rill_end_'+name)
+             if len(a)!=len(b): raise Error('refinement changes instruction positions')
+-            slot=next(iter(f['pin_slots'].values()))
+-            if slot%8 or slot>=32768: raise Error('invalid pinned slot')
+-            # ARM64 unsigned-scaled stack load/store x10 and ORR MOV aliases.
+-            load=0xf94003ea|((slot//8)<<10); store=0xf90003ea|((slot//8)<<10)
+-            to9=0xaa0a03e9; from9=0xaa0903ea; writes=reads=0
++            counts={slot:[0,0] for slot in obligations}
++            reserved={int(r[1:]) for r in pins.values()}
+             for i in range(0,len(b),4):
+                 old=struct.unpack_from('<I',b,i)[0]; new=struct.unpack_from('<I',a,i)[0]
+-                if 9 in registers(old): raise Error('baseline already uses x9')
+-                if old&0xffc003e0 in (0xf94003e0,0xf90003e0) and ((old>>10)&4095)*8==slot and old not in (load,store): raise Error('unmodelled pinned-slot access')
+-                if old==load:
+-                    if new!=from9: raise Error('incorrect x9 read refinement')
+-                    reads+=1
+-                elif old==store:
+-                    if new!=to9: raise Error('incorrect x9 write refinement')
+-                    writes+=1
++                if reserved.intersection(registers(old)): raise Error('baseline uses pinned register')
++                slot=((old>>10)&4095)*8
++                if old&0xffc003e0 in (0xf94003e0,0xf90003e0) and slot in obligations:
++                    load,store,read,write=obligations[slot]
++                    if old==load:
++                        if new!=read: raise Error('incorrect pinned read refinement')
++                        counts[slot][0]+=1
++                    elif old==store:
++                        if new!=write: raise Error('incorrect pinned write refinement')
++                        counts[slot][1]+=1
++                    else: raise Error('unmodelled pinned-slot access')
+                 elif old!=new: raise Error('unrelated instruction changed in refinement')
+-                if old&0xfc000000==0x94000000: raise Error('call crosses x9 proof boundary')
+-            if not reads or not writes: raise Error('vacant pin demand')
++                if old&0xfc000000==0x94000000: raise Error('call crosses register proof boundary')
++            if any(not reads or not writes for reads,writes in counts.values()): raise Error('vacant pin demand')

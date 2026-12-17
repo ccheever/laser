@@ -1,0 +1,15 @@
+fn braid(data: edit64) {
+    if data.len < 2 { return 1; }
+    pin a @ x9 = data[0];
+    pin b @ x9 = data[1];
+    let i = 2;
+    while i < data.len {
+        let w = data[i];
+        guard w != 0 else 0;
+        a = a ^ w;
+        b = b + a;
+        data[i] = b;
+        i = i + 1;
+    }
+    return 1;
+}

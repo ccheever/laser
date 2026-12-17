@@ -1,0 +1,41 @@
+--- a/lang.py
++++ b/lang.py
+@@ -22,4 +22,6 @@
+ TOKEN = re.compile(r'\s+|//[^\n]*|0x[0-9a-fA-F]+|[0-9]+|[A-Za-z_][A-Za-z_0-9]*|->|==|!=|<=|>=|<<|>>|&&|\|\||[{}()\[\],;:@+*/%&|^~!<>=-]')
+ BUFS = {'read32', 'edit32', 'read64', 'edit64'}
++CALL_PINS = {'x19','x20','x21','x22'}
++LEAF_PINS = {'x9','x10','x11','x12','x13','x14','x15'}
+ KEYS = {'fn','var','if','else','while','return','insn','break','continue'}
+
+@@ -204,5 +206,6 @@
+             self.emit('vs(%s.p + %s, %s);'%(b.c,i.c,args[2].c)); return Expr('UINT64_C(0)')
+         if name not in self.funcs: raise Error('unknown operation '+name)
+-        if self.pins: raise Error('calls with pinned registers are unsupported; move call to a wrapper')
++        if any(p not in CALL_PINS for p in self.pins.values()):
++            raise Error('calls with caller-saved pinned registers are unsupported')
+         f=self.funcs[name]; arity(len(f.args)); loans=[]; cargs=[]
+         for e,(_,t) in zip(args,f.args):
+@@ -220,6 +223,13 @@
+             loans.append((e,t)); cargs.extend([e.c+'.p','(uint32_t)'+e.c+'.n'])
+         self.calls[self.current].add(name)
++        self.pin_boundary()
+         n=self.new(); self.emit('uint64_t %s = %s(%s);'%(n,'s_'+name,','.join(cargs)))
++        self.pin_boundary()
+         return Expr(n)
++    def pin_boundary(self):
++        # Fixed-register operands make placement observable to clang at each call.
++        if self.pins:
++            operands=', '.join('"+r"(l_%s)'%n for n in self.pins)
++            self.emit('__asm__ volatile("" : '+operands+');')
+     def stmts(self,ss,loop=0):
+         for s in ss:
+@@ -232,7 +242,7 @@
+                 c='l_'+n
+                 if pin:
+-                    if pin not in ('x9','x10','x11','x12','x13','x14','x15'): raise Error('unsatisfiable register demand '+pin)
++                    if pin not in LEAF_PINS | CALL_PINS: raise Error('unsatisfiable register demand '+pin)
+                     if e.t!='u64' or pin in self.pins.values(): raise Error('conflicting register demand')
+-                    if self.calls[self.current]: raise Error('pinned registers cannot cross calls')
++                    if pin in LEAF_PINS and self.calls[self.current]: raise Error('caller-saved pinned registers cannot cross calls')
+                     self.pins[n]=pin; self.emit('register uint64_t %s __asm__("%s") = %s;'%(c,pin,e.c))
+                     self.emit('__asm__ volatile("" : "+r"(%s));'%c)

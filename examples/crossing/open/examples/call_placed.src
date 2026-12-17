@@ -1,0 +1,23 @@
+// Two running values survive a real call on every iteration.
+fn fold_step(word: u64, salt: u64) -> u64 {
+    // Reuse the caller's registers: the ordinary ABI must save and restore them.
+    var mixed @x19 = word;
+    var extra @x20 = salt;
+    insn eor mixed, extra;
+    insn add extra, mixed;
+    return mixed ^ (extra << 1);
+}
+
+fn fold_words(data: edit64, seed: u64) -> u64 {
+    var left @x19 = seed;
+    var right @x20 = seed ^ 0x9e37;
+    var i = 0;
+    while i < len(data) {
+        var word = fold_step(data[i], i);
+        insn eor left, word;
+        insn add right, left;
+        data[i] = right;
+        i = i + 1;
+    }
+    return left ^ right;
+}

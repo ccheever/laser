@@ -1,0 +1,44 @@
+--- a/rust.rs
++++ b/rust.rs
+@@ -111,4 +111,5 @@
+         let n = ng as usize;
+         let mut endpoint = 0u32;
++        let mut first = vdupq_n_u64(0);
+         let mut dirty = vdupq_n_u64(0);
+         let mut i = 0usize;
+@@ -126,4 +127,6 @@
+             }
+             endpoint = stop;
++            first = vorrq_u64(first, vld1q_u64(uses.add(i)));
++            first = vorrq_u64(first, vld1q_u64(uses.add(i + 2)));
+             dirty = vorrq_u64(dirty, vld1q_u64(incoming.add(i)));
+             dirty = vorrq_u64(dirty, vld1q_u64(incoming.add(i + 2)));
+@@ -149,5 +152,8 @@
+         while pass < limit {
+             pass += 1;
+-            let mut changed = vdupq_n_u64(0);
++            let mut changed = first;
++            first = vdupq_n_u64(0);
++            let mut previous_lo = first;
++            let mut previous_hi = first;
+             let mut row = n;
+             while row != 0 {
+@@ -157,5 +163,8 @@
+                 let mut lo = vdupq_n_u64(0);
+                 let mut hi = vdupq_n_u64(0);
+-                if s0 != u32::MAX {
++                if s0 as usize == row + 4 {
++                    lo = previous_lo;
++                    hi = previous_hi;
++                } else if s0 != u32::MAX {
+                     lo = vld1q_u64(incoming.add(s0 as usize));
+                     hi = vld1q_u64(incoming.add(s0 as usize + 2));
+@@ -185,6 +194,6 @@
+                 changed = vorrq_u64(changed, veorq_u64(lo, vld1q_u64(after.add(row))));
+                 changed = vorrq_u64(changed, veorq_u64(hi, vld1q_u64(after.add(row + 2))));
+-                changed = vorrq_u64(changed, veorq_u64(in_lo, vld1q_u64(incoming.add(row))));
+-                changed = vorrq_u64(changed, veorq_u64(in_hi, vld1q_u64(incoming.add(row + 2))));
++                previous_lo = in_lo;
++                previous_hi = in_hi;
+                 vst1q_u64(after.add(row), lo);
+                 vst1q_u64(after.add(row + 2), hi);

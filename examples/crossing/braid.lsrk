@@ -1,0 +1,19 @@
+fn braid(edit data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if data.len<2: return 1
+  var a=data[0]
+  var b=data[1]
+  for i in 2..<data.len:
+    let word=data[i]
+    if word==0: return 0
+    a=a^word
+    b=b+%a
+    data[i]=b
+  return 1
+
+@export_abi
+pub fn checked(edit data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return braid(edit data:)

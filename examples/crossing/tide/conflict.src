@@ -1,0 +1,14 @@
+@entry(0)
+def braid(data: edit64):
+    if len(data) < 2:
+        return 1
+    a: x9 = data[0]
+    b: x9 = data[1]
+    for i in range(2, len(data)):
+        w = data[i]
+        if not w:
+            return 0
+        a = a ^ w
+        b = b + a
+        data[i] = b
+    return 1

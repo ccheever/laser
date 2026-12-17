@@ -1,0 +1,32 @@
+spec paired(data: edit64, cut: u64) fails 18446744073709551615 {
+    if cut > len(data) { return 2; }
+    let left_end = cut;
+    if cut > 0 && cut < len(data) { left_end = cut + 1; }
+    view left = data[0:left_end];
+    view right = data[cut:len(data)];
+    return pair_work(left, right);
+}
+
+spec pair_work(left: edit64, right: edit64) fails 18446744073709551615 {
+    let a = 3;
+    let b = 7;
+    let n = len(left);
+    if len(right) < n { n = len(right); }
+    let i = 0;
+    while i < n {
+        let l = left[i];
+        let r = right[i];
+        if r == 0 { return 0; }
+        a = a ^ l;
+        b = b + r + a;
+        left[i] = b;
+        right[i] = a;
+        i = i + 1;
+    }
+    return 1;
+}
+
+refine pair_work using register {
+    pin a = x9;
+    pin b = x12;
+}

@@ -1,0 +1,33 @@
+machine arm64 braid:
+  place cursor = x0
+  place left = x3
+  place a = x9
+  place b = x12
+  place word = x5
+  place status = x4
+  bind x.cursor = base(data)
+  bind w.left = len(data)
+  returns x.status
+  seed:
+    lsr w.left, w.left, #0
+    cbz x.left, done
+    ldr x.a, [x.cursor], #8
+    subs x.left, x.left, #1
+    b.eq done
+    ldr x.b, [x.cursor], #8
+    subs x.left, x.left, #1
+    b.eq done
+  loop:
+    ldr x.word, [x.cursor]
+    cbz x.word, fail
+    eor x.a, x.a, x.word
+    add x.b, x.b, x.a
+    str x.b, [x.cursor], #8
+    subs x.left, x.left, #1
+    b.ne loop
+  done:
+    mov x.status, #1
+    ret
+  fail:
+    mov x.status, #0
+    ret

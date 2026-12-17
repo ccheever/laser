@@ -1,0 +1,15 @@
+def swap_parts(left, right):
+    count = len(left)
+    if len(right) < count:
+        count = len(right)
+    for i in range(count):
+        saved = left[i]
+        left[i] = right[i]
+        right[i] = saved
+    return count + 3
+
+@entry(0)
+def partition(data: edit64, k: u32):
+    if k > len(data):
+        return 2
+    return swap_parts(data[0:k], data[k:len(data)])

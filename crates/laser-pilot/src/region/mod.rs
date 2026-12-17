@@ -430,14 +430,17 @@ impl<'a> Region<'a> {
                 .add_rows(request)
                 .map_err(|why| format!("line {line}: {why}"))?;
         }
+        // @ref LLP 0047.010.003#two-live-values — a named add can also
+        // have an expansion. Only rowaddr promises a stable implicit base.
+        let mut row_bases = 0u64;
         for (pc, (label, line, text, inline)) in raw.into_iter().enumerate() {
             let expanded =
                 if let Some(args) = inline.as_deref().unwrap_or(text).strip_prefix("rowaddr ") {
-                    Some(
-                        region
-                            .row_address(args)
-                            .map_err(|e| format!("line {line}: {e}"))?,
-                    )
+                    let (add, root) = region
+                        .row_address(args)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    row_bases |= 1u64 << root;
+                    Some(add)
                 } else {
                     inline
                 };
@@ -459,7 +462,7 @@ impl<'a> Region<'a> {
             let outputs = region.outputs.iter().fold(0, |m, (r, _)| m | (1 << r));
             region.placements.check(&region.code, inputs, outputs)?;
         }
-        region.check_rows()?;
+        region.check_rows(row_bases)?;
         region.report = flow::inspect(&mut region, &labels, &claims, &reads)?;
         for &r in &region.rows {
             region.report.premises.push(region.row_premise(r));

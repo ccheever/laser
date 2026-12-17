@@ -76,7 +76,7 @@ impl Region<'_> {
 
     // @ref LLP 0046.046.001#revision — resolve bases and units from
     // the header, with no assumption about the value in the index.
-    pub(super) fn row_address(&self, args: &str) -> Result<String> {
+    pub(super) fn row_address(&self, args: &str) -> Result<(String, usize)> {
         let invalid = "expected rowaddr xD, target, xIndex in anchor";
         let mut parts = args.split(',').map(str::trim);
         let (Some(dst), Some(name), Some(index), None) =
@@ -117,22 +117,14 @@ impl Region<'_> {
         if b == root || d == b || d == root {
             return Err("rowaddr needs distinct destination, base and index registers".into());
         }
-        Ok(format!(
-            "add x{d}, x{root}, x{b}, lsl #{}",
-            bytes.trailing_zeros()
-        ))
+        let add = format!("add x{d}, x{root}, x{b}, lsl #{}", bytes.trailing_zeros());
+        Ok((add, root))
     }
 
-    pub(super) fn check_rows(&self) -> Result<()> {
-        let mut roots = 0;
+    pub(super) fn check_rows(&self, roots: u64) -> Result<()> {
         let mut writes = 0;
         for ins in &self.code {
             writes |= flow::effects(ins.op, 0).1;
-            if ins.expanded.is_some()
-                && let Op::Add(_, a, ..) = ins.op
-            {
-                roots |= 1u64 << a;
-            }
         }
         if roots & writes != 0 {
             return Err(format!(

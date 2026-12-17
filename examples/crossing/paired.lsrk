@@ -1,0 +1,29 @@
+fn xor_step(a,word:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return a^word
+
+fn pair_edit(edit left, edit right:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var a:u64=3
+  var b:u64=7
+  var n=left.len
+  if right.len<n: n=right.len
+  for i in 0..<n:
+    let l=left[i]
+    let r=right[i]
+    if r==0: return 0
+    a=xor_step(a:,word:l)
+    b=b+%r+%a
+    left[i]=b
+    right[i]=a
+  return 1
+
+@export_abi
+pub fn paired(edit data:Slice[u64], cut:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if cut>as_u64(data.len): return 2
+  let k=as_u32(cut)
+  return pair_edit(edit left:data.take_mut(k),edit right:data.tail_mut(k))

@@ -1,0 +1,11 @@
+# Example: index=[1,1], value=[3,4], bins=[9,10] -> return 2, bins=[9,17].
+@entry(18446744073709551615)
+def accumulate(index: read32, value: read64, bins: edit64):
+    if len(index) != len(value):
+        return 18446744073709551615
+    for i in range(len(index)):
+        destination = index[i]
+        if destination >= len(bins):
+            return i
+        bins[destination] = bins[destination] + value[i]
+    return len(index)

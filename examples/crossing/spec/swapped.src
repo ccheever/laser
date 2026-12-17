@@ -1,0 +1,20 @@
+spec braid(data: edit64) fails 0 {
+    if len(data) < 2 { return 1; }
+    let a = data[0];
+    let b = data[1];
+    let i = 2;
+    while i < len(data) {
+        let w = data[i];
+        if w == 0 { return 0; }
+        a = a ^ w;
+        b = b + a;
+        data[i] = b;
+        i = i + 1;
+    }
+    return 1;
+}
+
+refine braid using register {
+    pin a = x12;
+    pin b = x9;
+}

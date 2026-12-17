@@ -280,3 +280,8 @@ native prototypes, their comparison and a second iteration inside
 It also links the completed Tide study. The window checker leaves
 the working set and the structured transfers trial was already archived. General production backends, new gates,
 distribution and application switches stay deferred.
+
+[observed] The [comparison on new programs](../llp/0049.000-five-starts.research.md#six-languages-on-new-programs)
+adds the follow-up experiments in `examples/crossing/`. The only
+compiler change corrects a false rejection in the existing experimental
+K region checker. Production selection stays unchanged.
