@@ -21,6 +21,7 @@ pub struct BoundModule<'a> {
     mask: LeanCheckMask,
     witness: String,
     verdict: String,
+    residuals: Vec<(crate::LeanResidualDiag, Option<usize>)>,
 }
 
 impl<'a> BoundModule<'a> {
@@ -35,11 +36,11 @@ impl<'a> BoundModule<'a> {
         hashes: fn(&IrModule, &str) -> (String, String),
     ) -> Result<Self, String> {
         use crate::lean_mask::{LeanInput, bound_mask};
-        use laser_syntax::compact::{has_native_import, lower_selection};
+        use laser_syntax::compact::{has_native_import, lower_selection_mapped};
         if has_native_import(source) {
             return Err("expected standalone K without imports".into());
         }
-        let (beam, variants) = lower_selection(source)?;
+        let (beam, variants, map) = lower_selection_mapped(source)?;
         let mut module = laser_ir::elaborate_k(name, &beam, &[], None).0;
         if module.has_errors() {
             return Err(module
@@ -76,7 +77,17 @@ impl<'a> BoundModule<'a> {
                     .map_err(|(_, e)| format!("{} failed ensures: {e}", f.name))?;
             }
         }
+        // @ref LLP 0049.008#proposal — report only after applying the
+        // bound mask. Synthetic gaps have no source attribution.
+        let residuals = crate::reconcile_lean_residuals(&module, &table, &mask)
+            .into_iter()
+            .map(|r| {
+                let line = map.row_at(r.span.start).map(|o| o.line);
+                (r, line)
+            })
+            .collect();
         Ok(Self {
+            residuals,
             source,
             variants,
             ir_hash,
@@ -85,6 +96,9 @@ impl<'a> BoundModule<'a> {
             witness,
             verdict,
         })
+    }
+    pub fn residuals(&self) -> &[(crate::LeanResidualDiag, Option<usize>)] {
+        &self.residuals
     }
     pub fn witness(&self) -> &str {
         &self.witness

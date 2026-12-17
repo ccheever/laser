@@ -282,6 +282,20 @@ fn an_unselected_view_keeps_its_ordinary_bounds_checks() {
         );
         assert_eq!(count("prefix_guards"), guards);
         assert_eq!(count("displaced_prefix_sites"), displaced);
+        // @ref LLP 0049.008#proposal — the same portable questions
+        // have different guard coverage in the two selections.
+        assert_eq!(s.matches(r#""disposition":"prefix_guard""#).count(), displaced);
+        assert_eq!(s.matches(r#""disposition":"portable""#).count(), 4 - displaced);
+        let how = if displaced == 0 { "portable" } else { "prefix_guard" };
+        for (name, fid, start, line, kind) in [("view", 0, 0, 5, how), ("other", 1, 2, 13, "portable")] {
+            for offset in 0..2 {
+                let note = format!(
+                    r#""fn":"{name}","fn_id":{fid},"site_id":{},"k_line":{},"disposition":"{kind}","site_kind":"bounds_check","reason_code":"#,
+                    start + offset, line + offset,
+                );
+                assert!(s.contains(&note), "{s}");
+            }
+        }
     }
     let selected = build(
         &t,
@@ -290,6 +304,8 @@ fn an_unselected_view_keeps_its_ordinary_bounds_checks() {
     );
     for s in [
         r#""portable":["other"]"#,
+        r#""k_line":5,"disposition":"prefix_guard""#,
+        r#""k_line":13,"disposition":"portable""#,
         r#""checks_emitted":2,"checks_elided":0,"prefix_guards":1"#,
         r#""displaced_prefix_sites":2"#,
     ] {
@@ -551,6 +567,10 @@ int main(void) {
         ("forced", &["--prove-asm", "--force-all-checks"]),
     ] {
         let report = build(&t, dir, flags);
+        // The reverse model covers the checked decrement as well as
+        // indexed accesses. It cannot be reduced to a single length test.
+        let expected = if dir == "plain" { 0 } else { 23 };
+        assert_eq!(report.matches(r#""disposition":"reverse_model""#).count(), expected);
         if dir != "plain" {
             assert!(report.contains(r#""indexed_column":2,"indexed_base":"x6","capacity":"w7""#));
             assert!(

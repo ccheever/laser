@@ -38,6 +38,30 @@ pub(crate) fn describe_views(
     }
 }
 
+// @ref LLP 0049.008#proposal — join site IDs only within the selected function.
+// A mask refusal is portable evidence. The selected body can replace
+// a group of its sites with one check at the boundary.
+fn obligations(verified: &BoundModule<'_>, proof: Option<&ProvedAssembly<'_>>) -> String {
+    let selections = proof.map_or(&[][..], |p| p.selections());
+    verified.residuals().iter().map(|(r, line)| {
+        let selected = selections.iter().find(|s| s.function == r.fn_name);
+        let disposition = match (r.site_id, selected) {
+            (None, _) => "function_note",
+            (Some(id), Some(s)) if s.guarded_sites.contains(&id) => "prefix_guard",
+            (Some(id), Some(s)) if s.reverse.as_ref().is_some_and(|v| v.displaced.contains(&id)) => "reverse_model",
+            _ => "portable",
+        };
+        let site = r.site_id.map_or_else(|| "null".into(), |v| v.to_string());
+        let line = line.map_or_else(|| "null".into(), |v| v.to_string());
+        format!(
+            concat!(r#"{{"fn":{},"fn_id":{},"site_id":{},"k_line":{},"disposition":{},"#,
+                    r#""site_kind":{},"reason_code":{},"detail":{},"hint":{}}}"#),
+            jstr(&r.fn_name), r.fn_id, site, line, jstr(disposition),
+            jstr(r.site_kind), jstr(r.reason.code()), jstr(&r.detail), jstr(&r.hint)
+        )
+    }).collect::<Vec<_>>().join(",")
+}
+
 pub(crate) fn build(
     args: &[String],
     path: &Path,
@@ -215,7 +239,7 @@ pub(crate) fn build(
             "\"source_blake3\":\"{}\",\"ir_blake3\":\"{}\",\"witness_blake3\":\"{}\",",
             "\"mask_blake3\":\"{}\",\"displaced_prefix_sites\":{},",
             "\"theorems_blake3\":{},\"c_blake3\":\"{}\",\"archive_blake3\":\"{}\",",
-            "\"axiom_report\":{},\"proof_ms\":{:.3},\"elapsed_ms\":{:.3}}}"
+            "\"portable_obligations\":[{}],\"axiom_report\":{},\"proof_ms\":{:.3},\"elapsed_ms\":{:.3}}}"
         ),
         jstr(module),
         verification,
@@ -244,6 +268,7 @@ pub(crate) fn build(
         script,
         c,
         archive,
+        obligations(&verified, proof.as_ref()),
         reports,
         proof_ms,
         start.elapsed().as_secs_f64() * 1000.
