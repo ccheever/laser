@@ -370,8 +370,10 @@ fn producers(g: &[Point], pc: usize) -> Vec<usize> {
 }
 pub(super) fn analyze(r: &Region, g: &[Point], report: &mut Report) {
     if r.bindings.iter().any(|(_, s)| {
-        matches!(s, Source::Groups(..) | Source::Address(_, Some(_)))
-            || matches!(s,Source::Length(_,d) if *d!=1)
+        matches!(
+            s,
+            Source::Groups(..) | Source::MinLength(_) | Source::Address(_, Some(_))
+        ) || matches!(s,Source::Length(_,d) if *d!=1)
     }) || report
         .instructions
         .iter()

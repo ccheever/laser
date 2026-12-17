@@ -93,11 +93,15 @@ struct Trial(PathBuf);
 
 impl Trial {
     fn new(label: &str) -> Self {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        // Parallel trials in this process can observe the same clock tick.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let serial = NEXT.fetch_add(1, Ordering::Relaxed);
         let nonce = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap();
         let dir = std::env::temp_dir().join(format!(
-            "laser-{label}-{}-{}",
+            "laser-{label}-{}-{}-{serial}",
             std::process::id(),
             nonce.as_nanos()
         ));

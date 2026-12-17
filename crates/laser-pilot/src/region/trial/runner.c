@@ -63,6 +63,7 @@ static void view(int i,size_t width) {
     frame.bounds[i][0]=(uintptr_t)p;
     frame.bounds[i][1]=(uintptr_t)(p+n);
 }
+static uint64_t lesser(uint64_t a,uint64_t b) { return a<b ? a : b; }
 static uint64_t poison(uint64_t x) { return UINT64_C(0xa55a5aa500000000)|x; }
 static uint64_t at(int i,uint64_t j,uint64_t width) {
     if (j>arg[i]/width) fail("invalid entry cursor");

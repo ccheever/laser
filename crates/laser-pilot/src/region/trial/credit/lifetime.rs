@@ -90,7 +90,7 @@ pub(super) fn clocks(g: &Region) -> Result<Vec<Clock>> {
     for &(input, source) in &g.bindings {
         let native = match source {
             Source::Value(i) => g.params[i].bytes == 8,
-            Source::Length(..) => false,
+            Source::Length(..) | Source::MinLength(_) => false,
             Source::Groups(..) => true,
             _ => continue,
         };
@@ -123,7 +123,10 @@ pub(super) fn clocks(g: &Region) -> Result<Vec<Clock>> {
     // Diagnose a missing conversion on an entry countdown, without
     // treating an unrelated subtraction after replacement as a use.
     for &(r, src) in &g.bindings {
-        if matches!(src, Source::Length(..) | Source::Value(..)) && !cs.iter().any(|c| c.dest == r)
+        if matches!(
+            src,
+            Source::Length(..) | Source::MinLength(_) | Source::Value(..)
+        ) && !cs.iter().any(|c| c.dest == r)
         {
             let first = g
                 .code

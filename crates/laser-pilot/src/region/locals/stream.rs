@@ -183,11 +183,7 @@ impl Project<'_> {
     }
 }
 
-pub(super) fn lower(
-    module: &IrModule,
-    f: &IrFunction,
-    pins: &BTreeMap<LocalId, usize>,
-) -> Result<String> {
+pub(super) fn lower(module: &IrModule, f: &IrFunction, choices: &Choices) -> Result<String> {
     let [
         header @ ..,
         ForCounted {
@@ -212,7 +208,7 @@ pub(super) fn lower(
         Local(id, U64, ..) if *k == 0 && !body.iter().any(|s| matches!(s, If { .. })) => Some(*id),
         _ => None,
     };
-    let mut p = Project::new(module, f, *iv, output, pins)?;
+    let mut p = Project::new(module, f, *iv, output, choices)?;
     if !invariants.is_empty() || !(0..=u32::MAX as i128).contains(k) {
         return Err("expected an unannotated forward stream loop".into());
     }
@@ -223,7 +219,10 @@ pub(super) fn lower(
     {
         return Err("seeded placement needs a single view length".into());
     }
-    let counts = p.views.values().map(|v| v.count).collect::<Vec<_>>();
+    let counts = match choices.shared {
+        Some(r) => vec![r],
+        None => p.views.values().map(|v| v.count).collect(),
+    };
     for r in &counts {
         p.emit(format!("lsr w{r}, w{r}, #0"));
     }

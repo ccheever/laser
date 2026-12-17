@@ -93,20 +93,32 @@ fn single_count() {
 #[test]
 #[ignore = "Darwin Arm64, pinned Lean, Rust 1.99.1 and Clang"]
 fn mixed_views() {
+    offsets(
+        "--place-arm64=offsets,next=x1",
+        include_str!("Offsets.lean"),
+        18,
+    );
+    offsets(
+        "--place-arm64=offsets,next=x1,minlen@w4",
+        include_str!("SharedOffsets.lean"),
+        12,
+    );
+}
+
+fn offsets(pick: &str, proof: &str, words: usize) {
     let t = Trial::new("offsets");
     t.write("body.lsrk", include_str!("offsets.lsrk"));
     oracle(&t, include_str!("offsets.rs"));
-    let pick = "--place-arm64=offsets,next=x1";
     let body = t.run(
         LASER,
         &["query", "region", "body.lsrk", pick, "--value-input"],
         true,
     );
     let check = format!(
-        "{body}{}{}{}",
+        "{body}{}{}{}{proof}",
         include_str!("../values_proof/Common.lean"),
         include_str!("Counted.lean"),
-        include_str!("Offsets.lean")
+        include_str!("OffsetsSource.lean")
     );
     assert_eq!(
         super::lean(&t, &check, None).trim(),
@@ -131,13 +143,163 @@ fn mixed_views() {
         r#""value_input_blake3":"{}""#,
         blake3_hex(body.as_bytes())
     )));
+    assert!(report.contains(&format!(r#""direct_linked_words":{words},"#)));
     for field in [
-        r#""direct_linked_words":18,"#,
         r#""region_calls":2000,"#,
         r#""cases":2000,"expected_cases":2000,"#,
         r#""direct_site_checked":true"#,
         r#""passed":true,"test_only":true,"proved":false,"selectable":false"#,
         r#""caller_value_input_blake3":null"#,
+    ] {
+        assert!(report.contains(field), "{field} absent: {report}");
+    }
+}
+
+// @ref LLP 0049.006#proposal — transfer from the hand-written short
+// code, and prove its new entry condition over the full caller domain.
+#[test]
+#[ignore = "Darwin Arm64, pinned Lean, Rust 1.99.1 and Clang"]
+fn shared_count() {
+    shared(Return::Placed)
+}
+
+#[test]
+#[ignore = "Darwin Arm64, pinned Lean, Rust 1.99.1 and Clang"]
+fn shared_tail() {
+    shared(Return::MoveCursor);
+    shared(Return::ReuseCursor);
+}
+
+enum Return {
+    Placed,
+    MoveCursor,
+    ReuseCursor,
+}
+
+fn shared(output: Return) {
+    let t = Trial::new("shared");
+    let source = pair_source();
+    quote(&t, &source, SHORT);
+    let base = combined(&t, "paired");
+    let pick = "--place-arm64=pair_edit,a=x9,b=x12,minlen@w2";
+    let ask = |tail: &[&str]| {
+        let mut args = vec!["query", "region", "body.lsrk", pick];
+        args.extend_from_slice(tail);
+        t.run(LASER, &args, true)
+    };
+    let mut listing = ask(&["--listing"]);
+    let (route, pins) = match output {
+        Return::Placed => (pick, "[]"),
+        Return::MoveCursor | Return::ReuseCursor => {
+            listing = listing
+                .replace("returns x4", "returns x0")
+                .replace("mov x4,", "mov x0,");
+            if matches!(output, Return::MoveCursor) {
+                listing = listing
+                    .replace("bind x0 =", "bind x8 =")
+                    .replace("[x0]", "[x8]");
+                assert_eq!(listing, include_str!("tail.lsrm"));
+                ("arm.lsrm", "[(0,8),(4,0)]")
+            } else {
+                // Keep both live-in cursors. The return check compares
+                // x4 with x0 separately after the final memory access.
+                ("arm.lsrm", "[]")
+            }
+        }
+    };
+    let body = quote(&t, &source, &listing);
+    let unit = combined(&t, "paired");
+    if matches!(output, Return::Placed) {
+        assert_eq!(unit, ask(&["--value-input", "--caller", "paired"]));
+    }
+    let lib = transfer::LIB
+        .strip_prefix("import LaserCheck.CallerModel\n")
+        .unwrap();
+    let replacement = transfer::replacement(&base, &unit);
+    let proof = concat!(
+        include_str!("../values_proof/Common.lean"),
+        include_str!("../values_proof/Pair.lean"),
+        include_str!("../values_proof/Route.lean"),
+        include_str!("../values_proof/Connect.lean"),
+        include_str!("Guard.lean"),
+        include_str!("Shared.lean"),
+        include_str!("../values_proof/Paths.lean"),
+        "
+theorem outer : Replacement.Direct.ConnectedTo (Split.spec false false) :=
+  Shared.connected (by split_views)
+#print axioms Shared.verified
+#print axioms outer
+#print axioms noSpare
+#print axioms liveConflict"
+    );
+    let text = format!(
+        "{base}{lib}{replacement}\ndef Shared.pins : Laser.Values.Block.Pins := {pins}\n{proof}"
+    );
+    let expected = ["Shared.verified", "outer", "noSpare", "liveConflict"]
+        .map(|k| format!("'{k}' depends on axioms: [propext, Classical.choice, Quot.sound]"))
+        .join("\n");
+    assert_eq!(super::lean(&t, &text, None).trim(), expected);
+    oracle(&t, include_str!("../splits/oracle.rs"));
+    replay_cases(&t, "paired", &body, &unit, 18, false, route);
+}
+
+#[test]
+#[ignore = "Darwin Arm64, pinned Lean and Clang"]
+fn mixed_element_widths() {
+    let t = Trial::new("minlen-widths");
+    t.write(
+        "width.lsrk",
+        "fn smaller(a:Slice[u8], b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if a.len<b.len: return as_u64(a.len)
+  return as_u64(b.len)
+@export_abi
+pub fn widths(a:Slice[u8], b:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return smaller(a:,b:)
+",
+    );
+    t.write(
+        "width.lsrm",
+        "machine arm64 smaller:
+  bind w2 = minlen(b,a)
+  returns x2
+  start:
+    lsr w2, w2, #0
+    ret
+",
+    );
+    t.write(
+        "width.in",
+        "[1,2,3] [4] => 1
+[1] [2,3] => 1
+[] [4] => 0
+[255,2,3,1] [1,2,3] => 3
+",
+    );
+    let report = t.run(
+        LASER,
+        &[
+            "test-region",
+            "width.lsrk",
+            "width.lsrm",
+            "--replay",
+            "width.in",
+            "--caller",
+            "widths",
+            "--exact-body",
+            "--json",
+        ],
+        true,
+    );
+    for field in [
+        r#""cases":4,"expected_cases":4,"#,
+        r#""region_calls":4,"#,
+        r#""direct_site_checked":true"#,
+        r#""value_input_blake3":null"#,
+        r#""passed":true,"test_only":true,"proved":false,"selectable":false"#,
     ] {
         assert!(report.contains(field), "{field} absent: {report}");
     }

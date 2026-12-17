@@ -217,6 +217,7 @@ end Arm
 inductive Source where
   | base (i : Nat)
   | count (i : Nat)
+  | minlen (i j : Nat) (rest : List Nat)
   | value (i : Nat)
   deriving BEq, DecidableEq, Repr
 
@@ -226,7 +227,11 @@ def load (args : Args) (x : File) (b : Nat × Source) : File :=
   put x b.1 (match b.2 with
     | .base i => word (args i).base
     | .value i => (args i).value
-    | .count i => word ((args i).len + 2^32 * ((x b.1).toNat / 2^32)))
+    | .count i => word ((args i).len + 2^32 * ((x b.1).toNat / 2^32))
+    -- @ref LLP 0049.006#proposal — the caller supplies only W bits.
+    | .minlen i j rest =>
+      let n := (i::j::rest).foldr (fun k n => min (args k).len n) (2^32-1)
+      word (n + 2^32 * ((x b.1).toNat / 2^32)))
 
 structure Problem where
   modes : List Mode
@@ -256,6 +261,9 @@ def Problem.layout (p : Problem) : Bool :=
   p.output < 16 && (p.entry.map Prod.fst).Nodup &&
     p.entry.all fun (reg,src) => reg < 16 && match src with
       | .base i | .count i => p.modes[i]? == some .edit || p.modes[i]? == some .read
+      | .minlen i j rest =>
+        let ids := i::j::rest
+        ids.Nodup && ids.all fun k => p.modes[k]? == some .edit || p.modes[k]? == some .read
       | .value i => p.modes[i]? == some .scalar
 
 -- @ref LLP 0049.002#caller-review-revision — a caller must prove the

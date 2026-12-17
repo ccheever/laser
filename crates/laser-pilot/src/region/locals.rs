@@ -28,8 +28,8 @@ impl Bank {
     }
 }
 
-// @ref LLP 0049.005#revision — each parameter keeps its own
-// cursor and count even if two views happen to have equal lengths.
+// @ref LLP 0049.006#proposal — cursors stay distinct. A shared
+// register represents the minimum, never a guessed equality.
 #[derive(Clone, Copy)]
 struct View {
     base: usize,
@@ -47,13 +47,25 @@ struct Project<'a> {
     listing: String,
 }
 
-fn choices(
-    f: &IrFunction,
-    requests: std::str::Split<'_, char>,
-) -> Result<BTreeMap<LocalId, usize>> {
+struct Choices {
+    pins: BTreeMap<LocalId, usize>,
+    shared: Option<usize>,
+}
+
+fn choices(f: &IrFunction, requests: std::str::Split<'_, char>) -> Result<Choices> {
+    let mut shared = None;
     let mut pins = BTreeMap::<LocalId, usize>::new();
     let reads = f.runtime_reads();
     for item in requests {
+        if let Some(r) = item.strip_prefix("minlen@") {
+            let (index, Width::W) = register(r)? else {
+                return Err("minlen needs w0 through w15".into());
+            };
+            if index >= 16 || shared.replace(index).is_some() {
+                return Err("expected one minlen register in w0 through w15".into());
+            }
+            continue;
+        }
         let (name, r) = item.split_once('=').ok_or("expected local=xN")?;
         let mut matches = f.locals.iter().filter(|l| l.name == name && !l.is_temp);
         let l = matches
@@ -86,7 +98,12 @@ fn choices(
             return Err(format!("duplicate request for {name}"));
         }
     }
-    Ok(pins)
+    if let Some(r) = shared
+        && pins.values().any(|p| *p == r)
+    {
+        return Err(format!("minlen conflicts with local in x{r}"));
+    }
+    Ok(Choices { pins, shared })
 }
 
 impl<'a> Project<'a> {
@@ -95,9 +112,14 @@ impl<'a> Project<'a> {
         f: &'a IrFunction,
         iv: LocalId,
         result_local: Option<LocalId>,
-        pins: &BTreeMap<LocalId, usize>,
+        choices: &Choices,
     ) -> Result<Self> {
+        let pins = &choices.pins;
+        let shared = choices.shared;
         let mut bank = Bank::default();
+        if let Some(r) = shared {
+            bank.0 |= 1 << r;
+        }
         for &r in pins.values() {
             bank.0 |= 1 << r;
         }
@@ -134,9 +156,15 @@ impl<'a> Project<'a> {
         }
         // Keep the single-view convention and give explicit pins
         // priority over every implicit location.
+        if shared.is_some() && views.len() < 2 {
+            return Err("minlen needs at least two views".into());
+        }
         let start = if views.len() == 1 { 3 } else { 2 };
         for v in views.values_mut() {
-            v.count = bank.take(start)?;
+            v.count = match shared {
+                Some(r) => r,
+                None => bank.take(start)?,
+            };
         }
         let mut listing = format!("machine arm64 {}:\n", f.name);
         let mut names = Names::new();
@@ -160,10 +188,18 @@ impl<'a> Project<'a> {
         }
         for (&id, v) in &views {
             let name = &f.locals[id.0 as usize].name;
-            listing += &format!(
-                "  bind x{} = base({name})\n  bind w{} = len({name})\n",
-                v.base, v.count
-            );
+            listing += &format!("  bind x{} = base({name})\n", v.base);
+            if shared.is_none() {
+                listing += &format!("  bind w{} = len({name})\n", v.count);
+            }
+        }
+        if let Some(r) = shared {
+            let args = views
+                .keys()
+                .map(|id| f.locals[id.0 as usize].name.as_str())
+                .collect::<Vec<_>>()
+                .join(",");
+            listing += &format!("  bind w{r} = minlen({args})\n");
         }
         for &id in &f.params {
             if views.contains_key(&id) {
@@ -206,7 +242,7 @@ impl<'a> Project<'a> {
 }
 
 impl<'a> Region<'a> {
-    /// Request is function[,u64_local=xN...]. Return the listing so
+    /// Request is function[,u64_local=xN...][,minlen@wN]. Return the listing so
     /// authors can inspect, save and replace any part of the schedule.
     pub fn place_locals(module: &'a IrModule, request: &str) -> Result<(Self, String)> {
         if module.has_errors() {
@@ -222,12 +258,12 @@ impl<'a> Region<'a> {
         if matching.next().is_some() {
             return Err("ambiguous K function".into());
         }
-        let pins = choices(f, fields)?;
-        let listing = stream::lower(module, f, &pins)?;
+        let request = choices(f, fields)?;
+        let listing = stream::lower(module, f, &request)?;
         let g = Self::parse(module, &listing)?;
         // Refuse any result outside the independently quotable subset.
         g.value_input()?;
-        for (id, r) in pins {
+        for (id, r) in request.pins {
             let name = &f.locals[id.0 as usize].name;
             g.dedicated(name, r)?;
         }

@@ -114,6 +114,39 @@ for the hand edit which removes the second countdown. The tests
 also disprove that shorter implementation for unrestricted lengths.
 See [the assessment](../../../llp/0049.005-joint-placement.rfc.md#decision).
 
+## One countdown without clipping
+
+The general caller can also request a minimum in one W register.
+The views keep their original lengths and permissions. Using the
+same `laser`, `tmp` and `outer` data as above, try
+
+```sh
+pick=--place-arm64=pair_edit,a=x9,b=x12,minlen@w2
+"$laser" query region "$d/paired.lsrk" "$pick" --listing > "$tmp/shared.lsrm"
+"$laser" query region "$d/paired.lsrk" "$pick" --value-input --caller paired > "$tmp/shared.lean"
+"$laser" test-region "$d/paired.lsrk" "$pick" --replay "$tmp/outer" --exact-body --caller paired --json
+"$laser" query region "$d/local/offsets.lsrk" --place-arm64=offsets,next=x1,minlen@w4 --listing
+```
+
+The listing binds `w2 = minlen(left,right)`. The private caller
+supplies the smaller **element count** with arbitrary upper bits.
+A hand listing can combine two or more distinct slice parameters.
+Each participating view bounds the count. The author still has to
+justify every use. The ordinary placement request always includes
+every view and refuses a different source bound or a conflicting
+register. For example, `a=x2,minlen@w2` conflicts.
+
+[This edit](tail.lsrm) moves the left cursor to x8 and returns
+in x0. The [tests](joint.rs) compare that listing with the
+exported version, prove the body and caller again and replay both
+versions. For a second edit, change only `returns x4` and the
+two final `mov x4,` destinations to x0 in `shared.lsrm`. Keep the
+cursor in x0 until it dies. The transfer proof needs no register
+hint in this case. It compares the results at return separately.
+See the [assessment](../../../llp/0049.006-shared-count.rfc.md#decision)
+for the limit on reusing x0 and the [measurements](../../../llp/0049.006-shared-count.rfc.md#whole-calls)
+for the cost of changing the call.
+
 ## Current limits
 
 * Read or edit `Slice[u64]` parameters, optional u64 inputs by value

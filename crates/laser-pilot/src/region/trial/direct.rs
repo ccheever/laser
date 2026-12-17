@@ -66,6 +66,15 @@ fn value(g: &Region, source: Source) -> String {
         Source::Address(i, None) => format!("(uintptr_t)p[{i}]"),
         Source::Address(i, Some(j)) => format!("(uintptr_t)p[{i}]+v[{j}]*{}ULL", g.params[i].bytes),
         Source::Length(i, divisor) => format!("poison(v[{i}]/{divisor}u)"),
+        Source::MinLength(mask) => {
+            let count = (0..g.params.len())
+                .rev()
+                .filter(|i| mask & (1 << i) != 0)
+                .map(|i| format!("v[{i}]"))
+                .reduce(|a, b| format!("lesser({b},{a})"))
+                .expect("minlen includes at least two views");
+            format!("poison({count})")
+        }
         Source::Groups(i, j, divisor) => format!("(v[{j}]-v[{i}])/{divisor}u"),
         Source::Value(i) if g.params[i].bytes == 4 => format!("poison(v[{i}])"),
         Source::Value(i) => format!("v[{i}]"),

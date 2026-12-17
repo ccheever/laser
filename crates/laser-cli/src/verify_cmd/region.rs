@@ -327,7 +327,7 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
     let mut values = None;
     let mut proof = None;
     let mut strict = false;

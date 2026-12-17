@@ -182,6 +182,13 @@ impl Region<'_> {
                 Source::Address(i, None) => format!("frame.bounds[{i}][0]"),
                 Source::Address(i, Some(j)) => format!("at({i},arg[{j}],{})", self.params[i].bytes),
                 Source::Length(i, d) => format!("poison(arg[{i}]/{} / {d}u)", self.params[i].bytes),
+                Source::MinLength(mask) => {
+                    let mut count = "UINT32_MAX".to_owned();
+                    for i in super::members(mask) {
+                        count = format!("lesser({count},arg[{i}]/{}u)", self.params[i].bytes);
+                    }
+                    format!("poison({count})")
+                }
                 Source::Value(i) if self.params[i].bytes == 4 => format!("poison(arg[{i}])"),
                 Source::Value(i) => format!("arg[{i}]"),
                 Source::Groups(a, b, d) => format!("groups(arg[{a}],arg[{b}],{d}u)"),

@@ -188,3 +188,183 @@ fn ownership_is_checked_before_placement() {
         .unwrap();
     assert_eq!(sample.calls, 1);
 }
+
+// @ref LLP 0049.006#proposal — choose a single register regardless of
+// which side is shorter. Pinning the count may move both base registers.
+#[test]
+fn shared_register_and_binding() {
+    let m = checked(PAIR);
+    for r in 0..16 {
+        let req = format!("pair_edit,minlen@w{r}");
+        let (mut g, listing) = Region::place_locals(&m, &req).unwrap();
+        assert_eq!(g.code.len(), 18);
+        assert_eq!(g.report.input_locations, 3);
+        assert!(listing.contains(&format!("bind w{r} = minlen(left,right)")));
+        assert_eq!(g.code[2].word, 0x53007c00 | r << 5 | r);
+        assert_eq!(g.code[3].word, 0xb4000160 | r);
+        assert_eq!(g.code[12].word, 0xf1000400 | r << 5 | r);
+        let other = good(&m, &listing.replace("left,right", "right,left"));
+        assert_eq!(other.value_input().unwrap(), g.value_input().unwrap());
+        for line in [
+            "[1] [] => 1 [1] []",
+            "[] [4] => 1 [] [4]",
+            "[1,2] [3] => 1 [12,2] [2]",
+            "[1] [3,4] => 1 [12] [2,4]",
+        ] {
+            assert!(g.compare(line, 1000, 1000).unwrap());
+        }
+        assert!(
+            g.report
+                .instructions
+                .iter()
+                .filter_map(|s| s.memory.as_ref())
+                .all(|m| m.conditional.is_some())
+        );
+    }
+}
+
+#[test]
+fn reject_bad_requests_and_unrelated_views() {
+    let m = checked(PAIR);
+    for arg in [
+        "minlen@w0,a=x0",
+        "a=x3,minlen@w3",
+        "minlen@x2",
+        "minlen@w16",
+        "minlen@w01",
+        "minlen@w1,minlen@w2",
+    ] {
+        assert!(
+            Region::place_locals(&m, &format!("pair_edit,{arg}")).is_err(),
+            "{arg}"
+        );
+    }
+    let wrong = checked(&PAIR.replace("0..<n", "0..<left.len"));
+    assert!(Region::place_locals(&wrong, "pair_edit,minlen@w2").is_err());
+    let m = checked(THREE);
+    let (_, listing) = Region::place_locals(&m, "offsets,minlen@w4").unwrap();
+    let args = "first,starts,second";
+    for replace in [
+        "first",
+        "starts,starts",
+        "first,base",
+        "second,missing",
+        "first,,starts",
+    ] {
+        assert!(
+            Region::parse(&m, &listing.replace(args, replace)).is_err(),
+            "{replace}"
+        );
+    }
+    assert!(Region::parse(&m, &listing.replace("bind w4", "bind x4")).is_err());
+    let dirty = Region::parse(&m, &listing.replace("lsr w4, w4, #0", "")).unwrap();
+    assert!(
+        dirty
+            .report
+            .diagnostics
+            .iter()
+            .any(|s| s.contains("upper bits"))
+    );
+    assert!(dirty.exact_candidate().is_err());
+    let store = listing.replace("str x.next, [x1]", "str x.next, [x0]");
+    let readonly = Region::parse(&m, &store).unwrap();
+    assert!(
+        readonly
+            .report
+            .diagnostics
+            .iter()
+            .any(|s| s.contains("read-only"))
+    );
+    let mut partial = good(&m, &listing.replace(args, "first,second"));
+    assert!(
+        partial
+            .report
+            .instructions
+            .iter()
+            .filter_map(|s| s.memory.as_ref())
+            .any(|m| m.conditional.is_none())
+    );
+    assert!(partial.compare("[1] [] [2] 4 => 4 []", 1000, 1000).is_err());
+}
+
+#[test]
+fn element_lengths_across_widths() {
+    let m = checked(
+        "fn smaller(a:Slice[u8], b:Slice[u64])->u64:
+  facets no_gc, fuel
+  if a.len<b.len: return as_u64(a.len)
+  return as_u64(b.len)
+",
+    );
+    let mut g = good(
+        &m,
+        "machine arm64 smaller:
+  bind w2 = minlen(b,a)
+  returns x2
+  start:
+    lsr w2, w2, #0
+    ret
+",
+    );
+    for case in ["[1,2,3] [4] => 1", "[1] [2,3] => 1", "[] [4] => 0"] {
+        assert!(g.compare(case, 1000, 1000).unwrap());
+    }
+    let m = checked(
+        "fn one(a:Slice[u64])->u64:
+  facets no_gc, fuel
+  var b:u64=0
+  for i in 0..<a.len:
+    let x=a[i]
+    b=b+%x
+  return b
+",
+    );
+    assert!(Region::place_locals(&m, "one,minlen@w2").is_err());
+}
+
+#[test]
+fn highest_argument_bit() {
+    let source = |n| {
+        let list = (0..n)
+            .map(|i| format!("v{i}:Slice[u64]"))
+            .collect::<Vec<_>>()
+            .join(",");
+        checked(&format!(
+            "fn counts({list})->u64:
+  facets no_gc, fuel
+  var n=v0.len
+  if v63.len<n: n=v63.len
+  var value:u64=0
+  for i in 0..<n:
+    value=value+%1
+  return value
+"
+        ))
+    };
+    let body = "machine arm64 counts:
+  bind w2 = minlen(v63,v0)
+  returns x2
+  start:
+    lsr w2, w2, #0
+    ret
+";
+    let m = source(64);
+    let mut g = good(&m, body);
+    assert!(g.value_input().unwrap().contains(".minlen 0 63 []"));
+    assert!(
+        g.compare(&format!("[1,2] {}[3] => 1", "[] ".repeat(62)), 1000, 1000)
+            .unwrap()
+    );
+    let dup = body.replace("  returns", "  bind x2 = base(v0)\n  returns");
+    assert!(
+        Region::parse(&m, &dup)
+            .err()
+            .unwrap()
+            .contains("duplicate register")
+    );
+    let too_many = source(65);
+    let err = Region::parse(&too_many, &body.replace("v63", "v64"))
+        .err()
+        .unwrap();
+    assert!(err.contains("at most 64"), "{err}");
+}

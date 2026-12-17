@@ -40,6 +40,7 @@ enum Source {
     Value(usize),
     Address(usize, Option<usize>),
     Length(usize, u32),
+    MinLength(u64),
     Groups(usize, usize, u32),
     Pair(usize, usize),
 }
@@ -216,6 +217,12 @@ fn params(f: &IrFunction) -> Result<Vec<Param>> {
         })
         .collect()
 }
+// @ref LLP 0049.006#proposal — K arguments have unique indices below
+// 64. Quote minima in argument order, independent of listing order.
+fn members(mask: u64) -> impl Iterator<Item = usize> {
+    (0..64).filter(move |i| mask & (1u64 << i) != 0)
+}
+
 fn binding(s: &str, params: &[Param]) -> Result<(Reg, Source)> {
     let (r, expr) = s
         .split_once('=')
@@ -248,6 +255,17 @@ fn binding(s: &str, params: &[Param]) -> Result<(Reg, Source)> {
             ("at", Width::X, [v, i]) => Source::Address(view(v)?, Some(index(i)?)),
             ("len", Width::W, [v]) => Source::Length(view(v)?, 1),
             ("len", Width::W, [v, d]) => Source::Length(view(v)?, divisor(d)?),
+            ("minlen", Width::W, [_, _, ..]) => {
+                let mut mask = 0;
+                for name in &a {
+                    let bit = 1u64 << view(name)?;
+                    if mask & bit != 0 {
+                        return Err(format!("duplicate minlen view {name}"));
+                    }
+                    mask |= bit;
+                }
+                Source::MinLength(mask)
+            }
             ("groups", Width::X, [lo, hi, d]) => {
                 Source::Groups(index(lo)?, index(hi)?, divisor(d)?)
             }

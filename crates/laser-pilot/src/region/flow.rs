@@ -268,7 +268,7 @@ fn solve(region: &Region) -> Vec<Point> {
         overwritten: 0,
     };
     for &(r, src) in &region.bindings {
-        if matches!(src, Source::Length(..))
+        if matches!(src, Source::Length(..) | Source::MinLength(_))
             || matches!(src,Source::Value(i) if region.params[i].bytes==4)
         {
             start.low_only |= bit(r)

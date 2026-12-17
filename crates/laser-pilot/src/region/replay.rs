@@ -99,6 +99,10 @@ impl Machine {
                 Source::Length(i, d) => {
                     (m.data[i].len() / region.params[i].bytes) as u128 / d as u128
                 }
+                Source::MinLength(mask) => super::members(mask)
+                    .map(|i| m.data[i].len() / region.params[i].bytes)
+                    .min()
+                    .ok_or("empty minlen")? as u128,
                 Source::Groups(lo, hi, d) => {
                     let n = scalar(hi)
                         .checked_sub(scalar(lo))

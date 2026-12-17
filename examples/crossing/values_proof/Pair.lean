@@ -120,7 +120,9 @@ theorem exit (s : Arm.State) (lr : s.lr = .outside) (ok : s.ok)
 theorem machine (short : Bool) (p : Pins) (a : Args)
     (lv : (a 0).valid) (rv : (a 1).valid)
     (n m i fuel : Nat) (s : Arm.State)
-    (nlen : i+n = (a 0).len) (mlen : i+m = (a 1).len)
+    -- A caller can supply a shorter count. The heap and permissions
+    -- still describe the original, unclipped views.
+    (nlen : i+n ≤ (a 0).len) (mlen : i+m = (a 1).len)
     (shape : short = true → n ≤ m)
     (time : 16*n+4 ≤ fuel)
     (lr : s.lr = .outside) (ok : s.ok)
@@ -170,7 +172,7 @@ theorem machine (short : Bool) (p : Pins) (a : Args)
           (show (if short then 14 else 16) ≤ fuel by split <;> omega)
         rw [Nat.add_comm] at hk
         rw [hk]
-        have leftCount : i+1+n = (a 0).len := by omega
+        have leftCount : i+1+n ≤ (a 0).len := by omega
         have rightCount : i+1+m = (a 1).len := by omega
         have enough : short = true → n ≤ m := by simpa using shape
         have ht : 16*n+4 ≤ k := by split at hk <;> omega
@@ -222,7 +224,7 @@ theorem covers (short : Bool) (p : Pins)
       (cl : s.x 2 = word (a 0).len) (cr : short = false → s.x 3 = word (a 1).len) :
       meets (code short p) (access a) 4 result k entry s := by
     rw [pc, vals]
-    exact machine short p a lv rv _ _ 0 k s (Nat.zero_add _) (Nat.zero_add _) both
+    exact machine short p a lv rv _ _ 0 k s (Nat.le_of_eq (Nat.zero_add _)) (Nat.zero_add _) both
       time ret ok pl pr cl cr
   cases short
   · simp [code,meets,step,State.set,load,put,p.separate,clear lv.1,clear rv.1,isZero lv.1]

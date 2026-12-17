@@ -209,6 +209,16 @@ impl Region<'_> {
             if r >= 16 || !registers.insert(r) {
                 return Err("expected distinct x0 through x15 input registers".into());
             }
+            if let Source::MinLength(mask) = s {
+                let mut views = super::members(mask);
+                let i = views.next().ok_or("missing first minlen view")?;
+                let j = views.next().ok_or("missing second minlen view")?;
+                entry.push(format!(
+                    "({r}, .minlen {i} {j} {:?})",
+                    views.collect::<Vec<_>>()
+                ));
+                continue;
+            }
             let (name, i) = match s {
                 Source::Address(i, None) => ("base", i),
                 Source::Length(i, 1) => ("count", i),

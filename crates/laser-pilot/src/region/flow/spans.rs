@@ -109,7 +109,8 @@ impl Facts {
 impl Candidate {
     fn start(self, r: &Region) -> Facts {
         let tied = self.interval.is_some()
-            || matches!(entry(r,self.count),Some(Source::Length(v,_)) if v==self.view);
+            || matches!(entry(r,self.count),Some(Source::Length(v,_)) if v==self.view)
+            || matches!(entry(r,self.count),Some(Source::MinLength(mask)) if mask & (1 << self.view) != 0);
         Facts {
             bounds: tied.then_some(Margins::INITIAL),
             original: true,
@@ -372,6 +373,13 @@ fn premises(r: &Region) -> Vec<String> {
                 "w{reg} = floor(len({})/{d}), upper bits unspecified",
                 name(view)
             )),
+            Source::MinLength(mask) => facts.push(format!(
+                "w{reg} = minlen({}) in elements, upper bits unspecified",
+                super::super::members(mask)
+                    .map(name)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )),
             Source::Groups(lo, hi, d) => facts.push(format!(
                 "{} <= {}, x{reg} * {d} = {} - {} without wrap",
                 name(lo),
@@ -405,6 +413,7 @@ pub(super) fn analyze(r: &Region, g: &[Point], report: &mut Report) {
         for &(count, size) in &r.bindings {
             let (interval, group) = match (at, size) {
                 (None, Source::Length(_, d)) => (None, d),
+                (None, Source::MinLength(mask)) if mask & (1 << view) != 0 => (None, 1),
                 (Some(end), Source::Groups(lo, hi, d)) if end == hi => (Some((lo, hi)), d),
                 _ => continue,
             };

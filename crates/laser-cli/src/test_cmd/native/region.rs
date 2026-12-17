@@ -62,7 +62,7 @@ pub(crate) fn test_region(args: &[String]) -> i32 {
             && (!a[1].starts_with('-') || a[1].starts_with(crate::region_input::PLACE))
     }) else {
         eprintln!(
-            "usage: laser test-region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...]) --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]"
+            "usage: laser test-region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]"
         );
         return 2;
     };
