@@ -7,11 +7,23 @@ const UPDATE: &str = include_str!("Update.lean");
 const END: &str = "#print axioms checked\nend Laser.RegionCredits\n";
 
 #[test]
-#[ignore = "replays five separate Lean certificates for the Ibex3 solver"]
+#[ignore = "replays six separate Lean certificates for the Ibex3 solver"]
 fn lean_machine_updates_on_the_direct_images() {
     let module = solver_module();
     let (delayed, always) = update_controls();
+    let placed = with_claims(include_str!("placed.lsrm"), true);
     for (body, hash, pc, stop, handler, fetch, join, conditional, store) in [
+        (
+            placed.as_str(),
+            "c420144f35709587e49c865d39da9286212460f17d9c299231353a47017e5d3e",
+            62,
+            73,
+            84,
+            94,
+            115,
+            false,
+            67,
+        ),
         (
             SOLVER,
             "9b2fc313353d94a33b7e2926ff6c7ea8944cb70e3dd14ecdc3a16e9b3cde0524",
@@ -80,7 +92,23 @@ fn lean_machine_updates_on_the_direct_images() {
         let mut proof = source.replace("theorem checked : ", "theorem resources : ");
         proof.push_str("end Laser.RegionCredits\n");
         proof.push_str(MODEL.strip_prefix("import Std\n").unwrap());
-        proof.push_str(UPDATE.strip_prefix("import BlockStep\n").unwrap());
+        let update = UPDATE.strip_prefix("import BlockStep\n").unwrap();
+        if body == placed {
+            // The requested physical pair is fixed independently of
+            // the assignments and of the observed instruction words.
+            assert!(resources.contains("EventHistories image"));
+            assert!(resources.contains("allocation.OnPaths image"));
+            proof.push_str(&update.replace("Nat × Nat := (0,1)", "Nat × Nat := (24,25)"));
+            proof.push_str(
+                r#"
+open Laser.RegionCredits in
+example : allocation.locations.take 2 =
+    [16 + Update.carryRegisters.1, 16 + Update.carryRegisters.2] := by decide +kernel
+"#,
+            );
+        } else {
+            proof.push_str(update);
+        }
         let entry = pc - 4;
         let steps = if stop - pc == 18 {
             "Update.conditionalStep (by intro; exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩)"
@@ -193,7 +221,12 @@ fn direct_update_replay() {
     fs::write(&file, solver_source()).unwrap();
     fs::write(&data, lines).unwrap();
     let (delayed, always) = update_controls();
+    let swapped = swapped_state();
+    let reused = PLACED.replace("lower = v24", "lower = v22");
     for body in [
+        PLACED,
+        reused.as_str(),
+        swapped.as_str(),
         delayed.as_str(),
         always.as_str(),
         SOLVER,

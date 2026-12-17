@@ -78,7 +78,9 @@ def view (s : State) : View :=
    (s.v 6,s.v 7), (s.v 2,s.v 3), s.x 10 == 1⟩
 
 def row (s : State) := (s.v 16,s.v 17)
-def carry (s : State) := (s.v 0,s.v 1)
+-- @ref LLP 0047.010.003#revision — one pair at both boundaries.
+def carryRegisters : Nat × Nat := (0,1)
+def carry (s : State) := (s.v carryRegisters.1,s.v carryRegisters.2)
 def masks (s : State) := (s.v 4,s.v 5)
 -- In addition to the private scalar convention, preserve the low
 -- half of every callee-saved vector register, including dead values.

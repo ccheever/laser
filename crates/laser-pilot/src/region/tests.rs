@@ -830,7 +830,8 @@ mod trial;
 // use the same ordering check on the same two immutable runs.
 #[test]
 fn validated_run_endpoints_need_a_checked_caller() {
-    let m = checked(r#"fn ordered(a,b:Slice[u64])->bool:
+    let m = checked(
+        r#"fn ordered(a,b:Slice[u64])->bool:
   facets no_gc, fuel
   if a.len==0 or b.len==0: return false
   for i in 0..<a.len:
@@ -855,7 +856,8 @@ fn range(a,b:Slice[u64])->u64:
   facets no_gc, fuel
   if not ordered(a:,b:): return 99
   return width(a:,b:)
-"#);
+"#,
+    );
     let mut g = good(&m, LOAD);
     let valid = "[4,6] [6,7,12] => 8";
     let direct = "[4,6] [6,7,12] => 4";
@@ -868,9 +870,17 @@ fn range(a,b:Slice[u64])->u64:
     assert!(g.caller_sample("width", valid).is_err());
     assert_eq!(g.caller_sample("range", valid).unwrap().calls, 1);
     for bad in ["[] [5]", "[1] []", "[2,1] [3]", "[3] [2]", "[1] [4,3]"] {
-        assert_eq!(g.caller_sample("range", &format!("{bad} => 99")).unwrap().calls, 0);
-        assert!(g.compare_inner(bad, 1000, 1000, None).unwrap_err()
-            .contains("captured inputs failed ordered"));
+        assert_eq!(
+            g.caller_sample("range", &format!("{bad} => 99"))
+                .unwrap()
+                .calls,
+            0
+        );
+        assert!(
+            g.compare_inner(bad, 1000, 1000, None)
+                .unwrap_err()
+                .contains("captured inputs failed ordered")
+        );
     }
 }
 
@@ -940,5 +950,6 @@ fn field_selection_uses_the_resolved_validation_and_complete_walk() {
 
 mod lanes;
 
+mod placements;
 mod program;
 mod structures;

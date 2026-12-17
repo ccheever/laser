@@ -23,7 +23,16 @@ const CLAIMS: &str = "  read 8 from graph[x8*4+8] via graph_row at limits since 
 ";
 
 pub(super) fn asserted(body: &str) -> String {
-    let mut body = body.replace("  returns x10", &format!("{CLAIMS}  returns x10"));
+    with_claims(body, false)
+}
+
+fn with_claims(body: &str, placed: bool) -> String {
+    let result = if placed {
+        "  returns x.passNumber"
+    } else {
+        "  returns x10"
+    };
+    let mut body = body.replace(result, &format!("{CLAIMS}{result}"));
     for (label, op) in [
         ("scan_in", "add x9, x4, x14, lsl #3"),
         ("scan_out", "add x11, x5, x14, lsl #3"),
@@ -50,6 +59,12 @@ pub(super) fn asserted(body: &str) -> String {
         ("left_load", "ldp q0, q1, [x9]"),
         ("right_addr", "add x9, x4, x12, lsl #3"),
     ] {
+        let op = if placed {
+            op.replace("x8", "x.rowIndex")
+                .replace("q0, q1", "q.lower, q.upper")
+        } else {
+            op.to_owned()
+        };
         let key = format!("    {op}\n");
         assert!(body.contains(&key));
         body = body.replacen(&key, &format!("  {label}:\n{key}"), 1);
@@ -490,3 +505,170 @@ end Laser.RegionCredits
 // same image. No user proof input enters the compiler.
 #[path = "../../../../../../examples/ibex3/bytecode/commit_tests.rs"]
 mod commit_tests;
+
+const PLACED: &str = include_str!("../../../../../../examples/ibex3/bytecode/placed.lsrm");
+
+fn swapped_state() -> String {
+    PLACED
+        .replace("passNumber = x10", "passNumber = x8")
+        .replace("rowIndex = x8", "rowIndex = x10")
+}
+
+// @ref LLP 0047.010.003#revision — require the mask of every change
+// before replay. No copied encoder, and no changed word outside these sites.
+#[test]
+fn placement_on_both_paths_of_the_solver() {
+    let m = solver_module();
+    let text = PLACED;
+    let (_, original) = Region::parse(&m, SOLVER)
+        .unwrap()
+        .direct_caller("checked", LIMIT)
+        .unwrap();
+    let placed = Region::parse(&m, text).unwrap();
+    let (_, new) = placed.direct_caller("checked", LIMIT).unwrap();
+    let old = text
+        .replace("lower = v24", "lower = v0")
+        .replace("upper = v25", "upper = v1");
+    let (_, restored) = Region::parse(&m, &old)
+        .unwrap()
+        .direct_caller("checked", LIMIT)
+        .unwrap();
+    assert_eq!(original.words, restored.words);
+    // The trial embeds its own mandatory image as a literal in the driver.
+    let literal = |words: &[u32]| {
+        words
+            .iter()
+            .map(|w| format!("0x{w:08x}"))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    assert_eq!(original.driver, restored.driver);
+    assert!(original.driver.contains(&literal(&original.words)));
+    assert_eq!(
+        original
+            .driver
+            .replacen(&literal(&original.words), &literal(&new.words), 1),
+        new.driver
+    );
+    assert_eq!((original.words.len(), new.words.len()), (141, 141));
+    for (i, (a, b)) in original.words.iter().zip(&new.words).enumerate() {
+        let mask = match i {
+            42 | 43 | 65 | 66 | 122 | 123 => 24,
+            58 | 59 => 24 << 5,
+            68 | 127 => 24 | (24 << 10),
+            133 | 134 => 24 | (24 << 5),
+            _ => 0,
+        };
+        assert_eq!(a ^ b, mask, "pc {i}");
+    }
+    let (_, swapped) = Region::parse(&m, &swapped_state())
+        .unwrap()
+        .direct_caller("checked", LIMIT)
+        .unwrap();
+    assert_eq!(
+        image_hash(&swapped),
+        "3fc05236b75aec19ce7de02d1d3b0dac9ecf5d5d07ebea0f03eb4240b93749be"
+    );
+    assert_eq!(new.words.len(), swapped.words.len());
+    for (i, (a, b)) in new.words.iter().zip(&swapped.words).enumerate() {
+        let mask = match i {
+            38 | 41 | 44 | 73 | 136 | 138 => 2,
+            40 | 45 | 139 => 2 | (2 << 5),
+            46 | 48 | 49 | 62 | 63 => 2 << 16,
+            53 | 81 => 2 << 5,
+            _ => 0,
+        };
+        assert_eq!(a ^ b, mask, "pc {i}");
+    }
+    for (reg, why) in [("v20", "cannot mix"), ("v21", "writes raw v21")] {
+        let bad = text.replace("lower = v24", &format!("lower = {reg}"));
+        let err = Region::parse(&m, &bad).err().unwrap();
+        assert!(err.contains(why), "{err}");
+    }
+    let claim = with_claims(text, true);
+    let asserted = Region::parse(&m, &claim).unwrap();
+    assert!(asserted.event_contract().unwrap().unclaimed.is_empty());
+    assert_eq!(
+        asserted.direct_caller("checked", LIMIT).unwrap().1.words,
+        new.words
+    );
+}
+
+#[test]
+#[ignore = "requires pinned Lean"]
+fn lean_placement_rejects_operand_and_evidence_changes() {
+    let k = include_str!("../../../../../../examples/direct/placement/decode.lsrk");
+    let source = include_str!("../../../../../../examples/direct/placement/decode.lsrm");
+    let beam = laser_syntax::compact::lower_selection(k).unwrap().0;
+    let m = laser_ir::elaborate_k("placement", &beam, &[], None).0;
+    let g = Region::parse(&m, source).unwrap();
+    let (mut proof, _) = g.direct_caller("decode", LIMIT).unwrap();
+    proof.push_str(r#"
+namespace Laser.RegionCredits
+set_option maxRecDepth 12000
+set_option maxHeartbeats 6000000
+open Placement
+-- Swap the input fields. Same dependency mask, wrong occurrence order.
+example : effects 0xca050042 0 = effects 0xca0200a2 0 := by decide +kernel
+example : !allocation.shape (image.set 7 0xca0200a2) := by decide +kernel
+example : !allocation.shape (image.set 1 0x34000143) := by decide +kernel
+example : !allocation.shape (image.set 7 0xca050049) := by decide +kernel
+example : !({allocation with results := []}.convention assignedInputs assignedOutputs) := by decide +kernel
+example : !({allocation with initial := [64,131,73]}.convention assignedInputs assignedOutputs) := by decide +kernel
+example : !({allocation with locations := allocation.locations.set 2 9}.shape image) := by decide +kernel
+-- Remove a binding, a write's name, live facts at entry and at the latch.
+example : !({allocation with initial := []}.valid image graph neededNames) := by decide +kernel
+example : !({allocation with named := allocation.named.set 2 [64]}.valid image graph neededNames) := by decide +kernel
+example : !allocation.valid image graph (neededNames.set 0 []) := by decide +kernel
+example : !allocation.valid image graph (neededNames.set 10 []) := by decide +kernel
+example : !allocation.valid image graph (neededNames.set 14 []) := by decide +kernel
+-- Register offset, unscaled, non-temporal pairs, zero-register alias.
+example : [0xf8696805,0xf8400005,0xa8400402,0xac400402,0xf100001f].all
+    (fun w => (effects w 0).isNone) := by decide +kernel
+-- A lane insert consumes the preserved half. A D load clears it.
+example : effects 0x4e181c1f 0 = some (1 + 2^47,2^47) := by decide +kernel
+example : effects 0xfd40001f 0 = some (1,2^47) := by decide +kernel
+end Laser.RegionCredits
+"#);
+    replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
+}
+
+// @ref LLP 0047.010.003#decision — the old carry dies before handler
+// scratch is needed. The new definition must reach the store and latch.
+#[test]
+#[ignore = "requires pinned Lean"]
+fn lean_placement_in_a_dead_interval_on_the_solver() {
+    let m = solver_module();
+    let body = PLACED.replace("lower = v24", "lower = v22");
+    let g = Region::parse(&m, &body).unwrap();
+    let sites = &g.report().instructions;
+    for (pc, expected) in [
+        (58, "lower in v22"),
+        (68, "lower in v22"),
+        (110, "raw v22"),
+        (115, "raw v22"),
+    ] {
+        assert!(sites[pc].required_names.iter().any(|s| s == expected));
+    }
+    let (mut proof, leaf) = g.direct_caller("checked", LIMIT).unwrap();
+    assert_eq!(
+        image_hash(&leaf),
+        "96f2c668564a7551788bd0b872a8859c4f2415ce2bf76177cc470fba6ae867e5"
+    );
+    proof.push_str(
+        r#"
+namespace Laser.RegionCredits
+set_option maxRecDepth 12000
+set_option maxHeartbeats 6000000
+-- Pretend that the helper wrote raw v22, or that the lane insert
+-- consumed the carry instead of raw scratch. Leave the words unchanged.
+def rawOutput := {allocation with named := allocation.named.set 65 []}
+def wrongLane := {allocation with named := allocation.named.set 110 [102]}
+example : rawOutput.shape image && wrongLane.shape image := by decide +kernel
+example : !rawOutput.valid image graph neededNames := by decide +kernel
+example : !wrongLane.valid image graph neededNames := by decide +kernel
+end Laser.RegionCredits
+"#,
+    );
+    replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
+}

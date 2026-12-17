@@ -1,0 +1,19 @@
+// @ref LLP 0047.010.003#proposal — stop before the first zero
+// after the seed. The edited prefix remains visible on failure.
+fn unfold(edit data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if data.len==0: return 1
+  var prior=data[0]
+  for i in 1..<data.len:
+    let word=data[i]
+    if word==0: return 0
+    prior=prior^word
+    data[i]=prior
+  return 1
+
+@export_abi
+pub fn decode(edit data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return unfold(edit data:)

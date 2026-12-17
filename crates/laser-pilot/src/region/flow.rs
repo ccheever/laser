@@ -353,6 +353,7 @@ pub(super) fn inspect(
             loan: None,
             writes: names(p.writes),
             inputs: names(p.live),
+            required_names: region.placements.required(pc),
             edges: vec![],
             memory: None,
             visits: 0,

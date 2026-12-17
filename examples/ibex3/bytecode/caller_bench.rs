@@ -210,6 +210,7 @@ fn measured_construction() {
     let listings = match fields_arg.as_deref() {
         Ok("adjacent" | "adjacent_events") => Some(("adjacent", "wide")),
         Ok("adjacent_skip") => Some(("adjacent_skip", "adjacent")),
+        Ok("placed") => Some(("placed", "adjacent")),
         Ok("reordered") => Some(("reordered", "adjacent")),
         Ok("conditional") => Some(("conditional", "reordered")),
         Ok("delayed") => Some(("delayed", "reordered")),
@@ -348,7 +349,7 @@ fn measured_construction() {
                 if let Some(stem) = listing {
                     match stem {
                         "adjacent_skip" => 150,
-                        "adjacent" => 141,
+                        "adjacent" | "placed" => 141,
                         "reordered" | "delayed" => 137,
                         "conditional" | "always" => 144,
                         "wide" => 143,
@@ -383,6 +384,7 @@ fn measured_construction() {
                 "adjacent_skip" => {
                     "6bb9aad9a98c25f053888c0f00ddf3b7475873f207b0fc3dde7b3edc78f14ed7"
                 }
+                "placed" => "c420144f35709587e49c865d39da9286212460f17d9c299231353a47017e5d3e",
                 "adjacent" => "9b2fc313353d94a33b7e2926ff6c7ea8944cb70e3dd14ecdc3a16e9b3cde0524",
                 "reordered" => "2ce4b5373f0b419236942256964dc72f2c528db0b425e1cb5be25ae66315cf5a",
                 "delayed" => "10862f03416b7ea6ed38776665445d3bcdaffb52c0f5cb672978c8b636a78ff5",

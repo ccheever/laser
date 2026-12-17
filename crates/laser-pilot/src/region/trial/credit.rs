@@ -540,6 +540,7 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
                 .expect("events import"),
         );
     }
+    g.placements.model(&mut proof);
     let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
     writeln!(proof,"\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\ndef image : Words := {words:?}").unwrap();
     // @ref LLP 0048.003#revision — compare typed instructions against
@@ -776,6 +777,19 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         )
     } else {
         (checked.to_owned(), original.to_owned())
+    };
+    // @ref LLP 0047.010.003#revision — conjoin the placement claim
+    // with the same image and graph, including optional memory histories.
+    let (checked, evidence) = if g.placements.active() {
+        g.placements.emit(g, &mut proof);
+        (
+            format!(
+                "({checked} ∧ (allocation.convention assignedInputs assignedOutputs ∧ allocation.shape image ∧ allocation.OnPaths image graph))"
+            ),
+            format!("⟨{evidence}, placedABI, Placement.follows assignment⟩"),
+        )
+    } else {
+        (checked, evidence)
     };
     if g.rows.is_empty() {
         writeln!(proof, "theorem checked : {checked} := {evidence}").unwrap();

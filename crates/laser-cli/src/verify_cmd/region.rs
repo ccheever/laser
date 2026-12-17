@@ -48,8 +48,13 @@ fn site_json(pc: usize, s: &Site) -> String {
         })
         .collect::<Vec<_>>()
         .join(",");
+    let names = if s.required_names.is_empty() {
+        String::new()
+    } else {
+        format!(r#","required_names":{}"#, strings(&s.required_names))
+    };
     format!(
-        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"expanded":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"guard_offset":{guard},"loan":{loan},"live_in":{},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
+        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"expanded":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"guard_offset":{guard},"loan":{loan},"live_in":{}{names},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
         pc * 4,
         maybe(s.label.as_deref()),
         s.line,
@@ -227,6 +232,9 @@ fn inspect(
         .unwrap();
         if let Some(add) = &s.expanded {
             writeln!(text, "  expands to {add}").unwrap();
+        }
+        if !s.required_names.is_empty() {
+            writeln!(text, "  requires {}", s.required_names.join(", ")).unwrap();
         }
         if let Some(origin) = &s.flag_origin {
             writeln!(text, "  flags from {origin}").unwrap()

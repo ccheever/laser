@@ -1,0 +1,28 @@
+machine arm64 unfold:
+  place cursor = x0
+  place left = x3
+  place carry = x2
+  place word = x5
+  place status = x4
+  bind x.cursor = base(data)
+  bind w.left = len(data)
+  returns x.status
+  seed:
+    lsr w.left, w.left, #0
+    cbz x.left, done
+    ldr x.carry, [x.cursor], #8
+    subs x.left, x.left, #1
+    b.eq done
+  loop:
+    ldr x.word, [x.cursor]
+    cbz x.word, fail
+    eor x.carry, x.carry, x.word
+    str x.carry, [x.cursor], #8
+    subs x.left, x.left, #1
+    b.ne loop
+  done:
+    mov x.status, #1
+    ret
+  fail:
+    mov x.status, #0
+    ret

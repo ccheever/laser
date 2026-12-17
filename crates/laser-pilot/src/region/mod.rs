@@ -4,6 +4,7 @@ use laser_ir::columns;
 mod flow;
 mod isa;
 mod lanes;
+mod placement;
 mod program;
 mod proof;
 mod replay;
@@ -58,6 +59,7 @@ pub struct Region<'a> {
     outputs: Vec<(Reg, Width)>,
     code: Vec<Instruction>,
     programs: Vec<program::Use>,
+    placements: placement::Places,
     events: flow::reads::Events,
     report: Report,
     watch: Option<proof::interval::Watch>,
@@ -100,6 +102,7 @@ pub struct Site {
     pub guard: Option<usize>,
     pub loan: Option<flow::Loan>,
     pub inputs: Vec<String>,
+    pub required_names: Vec<String>,
     pub edges: Vec<Edge>,
     pub memory: Option<Footprint>,
     pub visits: u64,
@@ -315,6 +318,7 @@ impl<'a> Region<'a> {
         let mut labels = Labels::new();
         let mut pending = None;
         let mut raw = vec![];
+        let mut placements = placement::Places::default();
         let mut library = program::Library::default();
         let mut programs = Vec::new();
         while let Some((line, s)) = lines.next() {
@@ -330,8 +334,15 @@ impl<'a> Region<'a> {
                                 .inspect(|(_, part)| entry.push((*part).into())),
                         )
                         .map_err(|e| format!("line {line}: {s} {e}"))?;
+                } else if let Some(place) = s.strip_prefix("place ") {
+                    placements
+                        .declare(place)
+                        .map_err(|e| format!("line {line}: {e}"))?;
                 } else if let Some(expr) = s.strip_prefix("bind ") {
-                    let b = binding(expr, &params).map_err(|e| format!("line {line}: {e}"))?;
+                    let expr = placements
+                        .binding(expr)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    let b = binding(&expr, &params).map_err(|e| format!("line {line}: {e}"))?;
                     if bindings.iter().any(|&(r, _)| r == b.0) {
                         return Err(format!("line {line}: duplicate register binding"));
                     }
@@ -354,7 +365,10 @@ impl<'a> Region<'a> {
                         reuse = Some(columns::plan(module, function)?);
                     }
                 } else if let Some(regs) = s.strip_prefix("returns ") {
-                    outputs = Some(returns(regs, module, function)?)
+                    let regs = placements
+                        .results(regs)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    outputs = Some(returns(&regs, module, function)?)
                 } else {
                     return Err(format!("line {line}: expected bind or returns"));
                 }
@@ -372,7 +386,10 @@ impl<'a> Region<'a> {
                 if labels.is_empty() {
                     return Err(format!("line {line}: expected entry label"));
                 }
-                if let Some(call) = s.strip_prefix("use ") {
+                let resolved = placements
+                    .resolve(line, s)
+                    .map_err(|e| format!("line {line}: {e}"))?;
+                if let Some(call) = resolved.as_deref().unwrap_or(s).strip_prefix("use ") {
                     let (demand, words) = library
                         .expand(call, raw.len())
                         .map_err(|e| format!("line {line}: {s}: {e}"))?;
@@ -384,7 +401,7 @@ impl<'a> Region<'a> {
                     if raw.len() >= program::LIMIT {
                         return Err("region inspection limit is 4096 words".into());
                     }
-                    raw.push((pending.take(), line, s, None));
+                    raw.push((pending.take(), line, s, resolved));
                 }
             }
         }
@@ -403,6 +420,7 @@ impl<'a> Region<'a> {
             outputs,
             code: vec![],
             programs,
+            placements,
             events: Default::default(),
             report: Report::default(),
             watch: None,
@@ -413,11 +431,16 @@ impl<'a> Region<'a> {
                 .map_err(|why| format!("line {line}: {why}"))?;
         }
         for (pc, (label, line, text, inline)) in raw.into_iter().enumerate() {
-            let expanded = inline.or(text
-                .strip_prefix("rowaddr ")
-                .map(|args| region.row_address(args))
-                .transpose()
-                .map_err(|e| format!("line {line}: {e}"))?);
+            let expanded =
+                if let Some(args) = inline.as_deref().unwrap_or(text).strip_prefix("rowaddr ") {
+                    Some(
+                        region
+                            .row_address(args)
+                            .map_err(|e| format!("line {line}: {e}"))?,
+                    )
+                } else {
+                    inline
+                };
             let (op, word) = isa::parse(expanded.as_deref().unwrap_or(text), pc, &labels)
                 .map_err(|e| format!("line {line}: {e}"))?;
             region.code.push(Instruction {
@@ -428,6 +451,13 @@ impl<'a> Region<'a> {
                 op,
                 word,
             });
+        }
+        // @ref LLP 0047.010.003#revision — validate logical names
+        // on the fully expanded graph, preserving all ABI checks.
+        if region.placements.active() {
+            let inputs = region.bindings.iter().fold(0, |m, (r, _)| m | (1 << r));
+            let outputs = region.outputs.iter().fold(0, |m, (r, _)| m | (1 << r));
+            region.placements.check(&region.code, inputs, outputs)?;
         }
         region.check_rows()?;
         region.report = flow::inspect(&mut region, &labels, &claims, &reads)?;
