@@ -356,3 +356,21 @@ The same checker works for a forward reduction. Checking
 a particular access and checking coverage to the last item
 have different witnesses. Neither establishes whole-program
 equivalence. This step changed no benchmarked code.
+
+## From the experiments to a complete loop
+
+[observed] The [nested loop trial](0046.044.003-loop-induction.rfc.md#results)
+now tests an unchanged 193-word Arm64 solver against the portable
+function and the safe Rust control's captured answers. A caller
+written in K uses a property of the graph to tighten the allowed
+number of passes. This brings all 521 calls within the default
+static budget. It changes neither the guarded instruction count
+nor the timing comparison above. The test runs the caller and
+the authored body separately.
+
+[inferred] This separates two uses of a fact established while
+building an input. It can remove work, as in the measured source
+specialization, or justify the amount of work an implementation
+might do. A useful compiler interface would allow both to share
+the same evidence about the same immutable graph. The proof still
+has to follow that evidence from construction to the linked code.

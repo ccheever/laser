@@ -296,3 +296,70 @@ fn check_entry(stub: &str, probes: &str) {
             .success()
     );
 }
+
+// @ref LLP 0046.044.003#limit-revision — compare the independent
+// inequality directly against generated C. Never run a solver here.
+#[test]
+fn nested_limits_check_products_before_narrowing_and_cover_exits() {
+    let k = include_str!("../../../../../../examples/ibex3/bytecode/carry.lsrk");
+    let graph = include_str!("../../../../../../examples/ibex3/bytecode/solver_indexed.lsrm");
+    let (beam, _) = laser_syntax::compact::lower_selection(k).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let g = Region::parse(&module, graph).unwrap();
+    let setup = r#"
+static void prepare(uint64_t rows, uint64_t edges, uint64_t passes){
+    for(int i=0;i<6;i++){
+        frame.bounds[i][0]=frame.reg[i][0]=4096ULL*(i+1);
+        arg[i]=(i==0 ? 16*rows : i==1 ? 8*edges : 32*rows);
+        frame.bounds[i][1]=frame.bounds[i][0]+arg[i];
+    }
+    frame.reg[6][0]=passes;
+    frame.reg[7][0]=poison(4*rows);
+    frame.reg[15][0]=poison(2*edges);
+    for(int i=9;i<=12;i++) frame.reg[i][0]=poison(4*rows);
+}
+int main(void){
+    prepare(1,1,2);
+    if(entry()!=(STATIC_LIMIT<274 ? 32 : -1) || demand!=274) fail("two passes");
+    prepare(1,1,UINT64_MAX);
+    if(entry()!=(STATIC_LIMIT<193 ? 32 : -1) || demand!=193) fail("early exit");
+    prepare(1,1,UINT64_MAX-1);
+    if(entry()!=32 || demand<=UINT64_MAX) fail("wide total");
+    prepare(2,1,UINT64_MAX-1);
+    if(entry()!=32) fail("wide parent");
+    prepare(1ULL<<29,1ULL<<30,1ULL<<35);
+    if(entry()!=32) fail("wide product");
+    prepare(1024,256,1ULL<<19);
+    if(entry()!=(STATIC_LIMIT<4398046511104ULL ? 32 : -1)) fail("envelope");
+    return 0;
+}
+"#;
+    let mut previous = None;
+    for ceiling in [192, 193, 273, 274, MAX_STATIC_STEPS] {
+        let (proof, t) = g.exact_candidate_with_limit(ceiling).unwrap();
+        check_entry(t.driver.split_once("int main(void)").unwrap().0, setup);
+        let identity = (proof, t.words);
+        assert_eq!(previous.get_or_insert(identity.clone()), &identity);
+    }
+}
+
+#[test]
+fn exact_ceiling_is_explicit_finite_and_test_only() {
+    let parse = |s: &str| options(&s.split_whitespace().map(str::to_owned).collect::<Vec<_>>());
+    assert_eq!(parse("--exact-body"), Some((false, Some(LIMIT))));
+    assert_eq!(
+        parse("--exact-step-limit 77 --json --exact-body"),
+        Some((true, Some(77)))
+    );
+    for bad in [
+        "--exact-step-limit 8",
+        "--exact-body --exact-step-limit",
+        "--exact-body --exact-step-limit 0",
+        "--exact-body --exact-step-limit 4398046511105",
+        "--exact-body --exact-step-limit 18446744073709551616",
+        "--exact-body --exact-step-limit 3 --exact-step-limit 4",
+        "--exact-body --exact-body",
+    ] {
+        assert_eq!(parse(bad), None, "{bad}");
+    }
+}

@@ -675,8 +675,20 @@ Use a one-, two- or four-item step. For the larger steps,
 exit on a nonzero remainder before the loop. Masked tails,
 early exits, cursors in either direction and
 [checked indexing](../../llp/0046.044.001-validated-indices.rfc.md#exact-indexed-access)
-can share a routine. Each loop count can be initialized once
-on a path. Some valid control flows still exceed the search.
+can share a routine. Independent counters are initialized once
+on a path. [Nested walks](../../llp/0046.044.003-loop-induction.rfc.md#results)
+can restart a count when the enclosing loop pays for the reset.
+Some valid control flows still exceed the search.
+
+For example, [this scan](../ibex3/bytecode/initial_indexed.lsrm)
+starts an index at zero. It steps by four until it reaches a
+fixed length. A comparison can justify another step while the
+operands remain unchanged. [This solver](../ibex3/bytecode/solver_indexed.lsrm)
+starts a fresh row countdown after each pass increment. Each
+row can start one handler walk. The walk checks alignment
+and compares the index with the full table length before
+each use. A bound on total work across all passes cannot
+justify a single address.
 
 For example, [cycle](holdouts/cycle_bound.lsrm) uses
 `w1=len(links)` and a fixed `x0=base(links)`. Each
@@ -690,8 +702,17 @@ cursor can change the data at that address.
 An extreme call limit can exceed the test allowance even
 on a short path. This version also counts down the number
 of links. See [the comparison](../../llp/0046.044.001-validated-indices.rfc.md#indexed-trial-results)
-for which entries passed. General nested walks, native
+for which entries passed. Unrestricted nesting, native
 selection and proof of equivalence to K remain open.
+
+With `--exact-body`, the optional `--exact-step-limit N` sets
+a per-call ceiling for the static bound from 1 to 2^42 inclusive.
+The default is ten million. This leaves the guarded and Pilot
+limits unchanged. The JSON fields `guarded_peak_steps` and
+`exact_step_bound` report separate maxima over the cases.
+`exact_step_limit` reports the ceiling. `termination_only` is
+true for an above-default choice. This can test a conservative
+bound on a short run. It gives no estimate of running time.
 
 [Swaps](holdouts/swaps_streams.lsrm) uses two `base(pairs)`
 bindings. One cursor checks each index before any edit.

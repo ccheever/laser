@@ -32,7 +32,9 @@ pub struct Sample {
     pub steps: usize,
     pub oracle: bool,
 }
-const LIMIT: u64 = 10_000_000;
+pub const LIMIT: u64 = 10_000_000;
+// @ref LLP 0046.044.003#limit-revision — termination coverage only.
+pub const MAX_STATIC_STEPS: u64 = 1 << 42;
 
 impl Region<'_> {
     fn address(&self, pc: usize) -> Result<Option<Address>> {
@@ -80,7 +82,16 @@ impl Region<'_> {
     /// Numeric proposal for a separate, unchanged test body. The caller
     /// must first run the guarded control, then verify the certificate.
     pub fn exact_candidate(&self) -> Result<(String, Trial)> {
-        let (proof, guard) = credit::propose(self)?;
+        self.exact_candidate_with_limit(LIMIT)
+    }
+
+    /// Only the ceiling on the certified time inequality changes.
+    /// The guarded trace and portable fuel allowances stay fixed.
+    pub fn exact_candidate_with_limit(&self, limit: u64) -> Result<(String, Trial)> {
+        if !(1..=MAX_STATIC_STEPS).contains(&limit) {
+            return Err("static step limit out of range".into());
+        }
+        let (proof, guard) = credit::propose(self, limit)?;
         Ok((proof, self.render(Some(guard))?))
     }
 

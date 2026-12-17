@@ -1,0 +1,38 @@
+// @ref LLP 0046.044.003#pass-experiment — append to carry.lsrk.
+// Count every row that might read an earlier pass. Geometry errors
+// defer to solve's original validation. Preserve the invalid sentinel.
+@export_abi
+pub fn pass_limit(graph,edges: Slice[u32], limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if limit<=2 or limit==ALL or (graph.len&3)!=0: return limit
+  var cap:u64=2
+  var i:u32=0
+  var prev:u32=0
+  while graph.len-i>=4:
+    invariant i<=graph.len
+    let start=graph[i+2]
+    let stop=graph[i+3]
+    if start!=prev or stop<start or stop>edges.len or (stop&1)!=0: return limit
+    var delayed=graph[i]<=i or graph[i+1]<=i
+    var k=start
+    while stop-k>=2 and not delayed:
+      invariant k<=stop
+      if edges[k]<=i: delayed=true
+      k=k+2
+    if delayed:
+      cap=cap+1
+      if cap>=limit: return limit
+    prev=stop
+    i=i+4
+  if prev!=edges.len: return limit
+  return cap
+
+@export_abi
+pub fn limited(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit after: Slice[u64], limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if defs.len!=n or uses.len!=n or incoming.len!=n or after.len!=n: return ALL
+  let capped=pass_limit(graph:,edges:,limit:)
+  return solve(graph:,edges:,defs:,uses:,edit incoming:,edit after:,limit:capped)

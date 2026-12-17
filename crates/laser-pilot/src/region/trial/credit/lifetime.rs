@@ -1,6 +1,9 @@
 //! @ref LLP 0046.044.002#proposal — infer the entry source, physical
 //! location and logical budget separately. Lean checks all three.
-use super::{Clock, Logic, Op, Region, Result, Source, Test, Width, flow};
+use super::{
+    Clock, Logic, Op, Region, Result, Source, Test, Width, flow,
+    induction::{self, Form},
+};
 use std::fmt::Write;
 
 fn countdown(
@@ -48,12 +51,7 @@ fn countdown(
         return Ok(None);
     }
     let stride = stride.unwrap_or(1);
-    while let Some(i) = g.code[stop..]
-        .iter()
-        .rposition(|s| matches!(s.op,Op::Branch(_,to) if to<stop))
-    {
-        stop += i + 1;
-    }
+    stop = induction::extend(g, stop);
     let maximum = match source {
         _ if mask != 0 => u64::from(mask),
         Source::Value(_) if init.is_none() => u64::MAX,
@@ -61,6 +59,7 @@ fn countdown(
         _ => u64::from(u32::MAX),
     } / u64::from(stride);
     Ok(Some(Clock {
+        form: Form::Down,
         slot: dest,
         input,
         dest,
@@ -71,6 +70,19 @@ fn countdown(
         born,
         stop,
     }))
+}
+
+fn assign_slots(cs: &mut [Clock], mut used: u32) -> Result<u32> {
+    if cs.len() + used.count_ones() as usize > 16 {
+        return Err("at most sixteen count lifetimes per trial".into());
+    }
+    for c in cs {
+        if used & (1 << c.dest) != 0 {
+            c.slot = (!used).trailing_zeros() as usize;
+        }
+        used |= 1 << c.slot;
+    }
+    Ok(used)
 }
 
 pub(super) fn clocks(g: &Region) -> Result<Vec<Clock>> {
@@ -99,18 +111,14 @@ pub(super) fn clocks(g: &Region) -> Result<Vec<Clock>> {
             }
         }
     }
+    induction::discover(g, &mut cs);
     // Keep the ordinary slot number for single-use registers. New
     // lifetimes of the same location must spend a different budget.
-    if cs.len() > 16 {
-        return Err("at most sixteen count lifetimes per trial".into());
-    }
-    let mut used = 0u32;
-    for c in &mut cs {
-        if used & (1 << c.dest) != 0 {
-            c.slot = (!used).trailing_zeros() as usize;
-        }
-        used |= 1 << c.slot;
-    }
+    let used = assign_slots(&mut cs, 0)?;
+    induction::children(g, &mut cs);
+    let previous = cs.len();
+    induction::windows(g, &mut cs);
+    assign_slots(&mut cs[previous..], used)?;
     cs.sort_by_key(|c| c.slot);
     // Diagnose a missing conversion on an entry countdown, without
     // treating an unrelated subtraction after replacement as a use.
@@ -132,16 +140,6 @@ pub(super) fn clocks(g: &Region) -> Result<Vec<Clock>> {
         }
     }
     Ok(cs)
-}
-
-impl Clock {
-    pub(super) fn observes(&self, pc: usize, r: usize, width: Width) -> bool {
-        (self.dest == r && (self.born..self.stop).contains(&pc))
-            || (width == Width::W
-                && self.input == r
-                && self.mask == 0
-                && self.init.is_some_and(|i| pc < i))
-    }
 }
 
 // Each copy has its own pair of cursor budgets. Never read an

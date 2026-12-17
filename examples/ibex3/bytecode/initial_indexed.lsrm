@@ -1,0 +1,54 @@
+// @ref LLP 0046.044.003#revision — the solver's indexed scratch scan.
+machine arm64 initial:
+  bind x3=base(uses)
+  bind x4=base(incoming)
+  bind x5=base(after)
+  bind w7=len(uses)
+  bind w11=len(incoming)
+  bind w12=len(after)
+  returns x0
+  start:
+    cmp w7, w11
+    b.ne invalid
+    cmp w7, w12
+    b.ne invalid
+    tbnz w7, #0, invalid
+    tbnz w7, #1, invalid
+    lsr w7, w7, #0
+  clean:
+    movi v2.16b, #0
+    movi v3.16b, #0
+    cbz x7, ready
+    movi v20.16b, #0
+    mov x9, #0
+  scan:
+    add x10, x3, x9, lsl #3
+    add x11, x4, x9, lsl #3
+    add x12, x5, x9, lsl #3
+    ldp q4, q5, [x10]
+    ldp q6, q7, [x11]
+    ldp q16, q17, [x12]
+    orr v2.16b, v2.16b, v4.16b
+    orr v3.16b, v3.16b, v5.16b
+    orr v6.16b, v6.16b, v16.16b
+    orr v7.16b, v7.16b, v17.16b
+    orr v20.16b, v20.16b, v6.16b
+    orr v20.16b, v20.16b, v7.16b
+    add x9, x9, #4
+    cmp w9, w7
+    b.ne scan
+    umov x11, v20.d[0]
+    umov x12, v20.d[1]
+    orr x11, x11, x12
+    cbnz x11, invalid
+
+  ready:
+    orr v2.16b, v2.16b, v3.16b
+    umov x11, v2.d[0]
+    umov x12, v2.d[1]
+    orr x0, x11, x12
+    ret
+  invalid:
+    mov x0, #0
+    sub x0, x0, #1
+    ret

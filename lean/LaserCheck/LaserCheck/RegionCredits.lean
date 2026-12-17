@@ -223,6 +223,47 @@ namespace Laser.RegionCredits
 -- operation can yield any value. No predicate is learned from data flags.
 -- A countdown has a logical identity, an entry source, and a
 -- physical location for just this part of the graph.
+-- @ref LLP 0046.044.003#proposal — aggregate fuel never stands
+-- in for the local index. The input width belongs to the bound.
+inductive Form where
+  | down
+  | up
+  | widened (atPC : Nat)
+  | wide
+  | child (parent : Nat)
+  | window (parent paid : Nat)
+  deriving DecidableEq
+
+-- One ascending step is exact, including the final step to the cap.
+theorem advance {index left stride limit : Nat} (pos : 0 < left)
+    (step : 0 < stride) (inv : index + left*stride = limit) :
+    index + stride ≤ limit ∧ index + stride + (left-1)*stride = limit ∧
+    (index + stride ≠ limit ↔ 0 < left-1) := by
+  cases left with
+  | zero => contradiction
+  | succ n =>
+    rw [Nat.succ_mul] at inv
+    have : n*stride = 0 ↔ n = 0 := by simp only [Nat.mul_eq_zero, Nat.ne_of_gt step, or_false]
+    simp only [Nat.add_sub_cancel]
+    omega
+
+-- A fresh traversal can discard unspent local work. Each reset
+-- consumes a parent step and the global counter never increases.
+inductive Reserve (passes quota : Nat) : Nat → Nat → Nat → Prop where
+  | enter : Reserve passes quota passes 0 (passes*quota)
+  | reset {p localLeft fuel} : Reserve passes quota (p+1) localLeft fuel →
+      Reserve passes quota p quota fuel
+  | step {p localLeft fuel} : Reserve passes quota p (localLeft+1) fuel →
+      Reserve passes quota p localLeft (fuel-1)
+
+theorem reservation {passes quota p loc fuel}
+    (h : Reserve passes quota p loc fuel) :
+    p*quota + loc ≤ fuel ∧ (0 < loc → 0 < fuel) := by
+  induction h with
+  | enter => simp
+  | reset _ ih => rw [Nat.succ_mul] at ih; omega
+  | step _ ih => omega
+
 structure Clock where
   slot : Nat
   input : Nat
@@ -231,6 +272,17 @@ structure Clock where
   init : Option Nat
   mask : Nat
   stop : Nat
+  form : Form
+
+def Clock.up (c : Clock) := match c.form with
+  | .up | .wide | .widened _ | .window _ _ => true
+  | _ => false
+
+def Clock.child (c : Clock) := match c.form with
+  | .child _ | .window _ _ => true
+  | _ => false
+
+def Clock.window (c : Clock) := c.child && c.up
 
 def Clock.atEntry (c : Clock) := c.init.isNone
 def Clock.start (c : Clock) := c.init.getD 0
@@ -255,7 +307,10 @@ def rhs (w : Nat) := bits w 16 5
 def clockOK (ws : Words) (c : Clock) : Bool :=
   c.slot < 16 && c.dest < 16 && c.input < 16 && (c.stride == 1 || c.stride == 2 || c.stride == 4) &&
   c.born < c.stop && c.stop ≤ ws.length &&
-  (if c.atEntry then c.dest == c.input && c.stride == 1 && c.mask == 0 else
+  (if c.up then
+    !c.atEntry && c.input != c.dest && c.mask == 0 && (c.form != .wide || c.stride == 1) &&
+    (c.window || ws[c.start]? == some (0xd2800000 + c.dest))
+   else if c.atEntry then !c.child && c.dest == c.input && c.stride == 1 && c.mask == 0 else
    ws[c.start]? == some (0x53007c00 + c.dest + 32*c.input) &&
   (c.mask == 0 || (c.mask < 65536 &&
     let v := ws.getD (c.start+1) 0
@@ -282,11 +337,12 @@ def plain (w : Nat) : Bool :=
 
 def debitAt (cs : List Clock) (pc w : Nat) :=
   let found := cs.find? (fun c => c.live pc &&
-    w &&& 0xdfffffff == 0xd1000000 + c.stride*1024 + 33*c.dest)
+    (if c.up then w == 0x91000000 + c.stride*1024 + 33*c.dest
+     else w &&& 0xdfffffff == 0xd1000000 + c.stride*1024 + 33*c.dest))
   (found.map Clock.slot).getD 16
 
 def freeReg (bs : Bases) (cs : List Clock) (pc r : Nat) :=
-  !(bs.any (·.1 == r)) && !(cs.any fun c => c.dest == r && c.owns pc)
+  !(bs.any (·.1 == r)) && !(cs.any fun c => c.dest == r && c.owns pc && !(c.window && pc == c.start))
 
 def reads (w : Nat) := bits w 22 1 == 1
 

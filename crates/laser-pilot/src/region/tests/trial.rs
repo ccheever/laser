@@ -125,7 +125,11 @@ fn streaming_proposals_are_independent_of_replay_and_preserve_words() {
                 .1
                 .contains("x19")
         );
-        assert!(trial.driver.contains("if(early)return -1;"));
+        assert!(
+            trial
+                .driver
+                .contains("return demand>STATIC_LIMIT ? 32 : -1;")
+        );
         assert!(trial.driver.contains("return 5;"));
         g.trial_sample("[1] [0] [0] => 1").unwrap();
         g.trial_sample("[1] [] [0] => 18446744073709551615")
@@ -262,8 +266,8 @@ fn reused_counts_keep_their_own_sources_and_cursor_bounds() {
     const BODY: &str = include_str!("../../../../../examples/ibex3/bytecode/handlers_reuse.lsrm");
     let m = checked(K);
     let (p, t) = good(&m, BODY).exact_candidate().unwrap();
-    assert!(p.contains("⟨2,3,2,2,some 5,0,13⟩,"));
-    assert!(p.contains("⟨0,3,2,2,some 13,0,46⟩,"));
+    assert!(p.contains("⟨2,3,2,2,some 5,0,13,.down⟩,"));
+    assert!(p.contains("⟨0,3,2,2,some 13,0,46,.down⟩,"));
     assert!(p.contains("⟨0,1,4⟩,"));
     assert!(
         t.driver
@@ -303,4 +307,55 @@ fn four_lifetimes_share_one_register_without_sharing_their_masks() {
             "uint32_t v{slot}=(uint32_t)frame.reg[{input}][0]&{mask}u"
         )));
     }
+}
+
+// @ref LLP 0046.044.003#revision — a register has separate forward,
+// reverse and nested lifetimes in a single authored solver.
+#[test]
+fn nested_bounds_are_per_call_and_independent_of_solver_answers() {
+    let m = checked(include_str!(
+        "../../../../../examples/ibex3/bytecode/carry.lsrk"
+    ));
+    let code = include_str!("../../../../../examples/ibex3/bytecode/solver_indexed.lsrm");
+    let mut g = good(&m, code);
+    let (proof, t) = g.exact_candidate().unwrap();
+    assert!(
+        t.words
+            .ends_with(&g.code.iter().map(|i| i.word).collect::<Vec<_>>())
+    );
+    let model = proof.split_once("def clocks : List Clock").unwrap().1;
+    for form in [
+        ".widened 13⟩",
+        ".up⟩",
+        ".wide⟩",
+        ".child 8⟩",
+        ".window 9 87⟩",
+    ] {
+        assert!(model.contains(form), "{form}");
+    }
+    assert!(model.contains(".stepped 9,"));
+    assert!(t.driver.contains("c9*=c8;"));
+    assert!(t.driver.contains("c13*=c9;"));
+    assert!(t.driver.contains("#define STATIC_LIMIT 10000000ULL"));
+    assert!(g.exact_candidate_with_limit(0).is_err());
+    assert!(g.exact_candidate_with_limit(u64::MAX).is_err());
+    for case in [
+        "[] [] [] [] [] [] 1 => 1 [] []",
+        "[] [] [] [] [] [] 0 => 0 [] []",
+        "[] [] [] [] [] [] 18446744073709551615 => 18446744073709551615 [] []",
+    ] {
+        assert!(g.trial_sample(case).unwrap().oracle);
+    }
+    let (other, trial) = g.exact_candidate_with_limit(1 << 42).unwrap();
+    assert_eq!(proof, other);
+    assert_eq!(t.words, trial.words);
+    assert!(trial.driver.contains("#define LIMIT 10000000\n"));
+    let original = include_str!("../../../../../examples/ibex3/bytecode/solver.lsrm");
+    assert!(
+        good(&m, original)
+            .exact_candidate()
+            .err()
+            .unwrap()
+            .contains("no finite streaming budget")
+    );
 }

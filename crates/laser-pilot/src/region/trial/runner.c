@@ -85,7 +85,7 @@ static void linked(void) {
 /* ENTRY */
 int main(void) {
     linked();
-    uint64_t count=number(), total=0;
+    uint64_t count=number(), total=0, peak=0;
     if (!count) fail("empty trial");
     for (line=1;line<=count;++line) {
         uint64_t n=number();
@@ -98,6 +98,9 @@ int main(void) {
             fprintf(stderr,"streaming budget %d, ",key);
             fail("entry refused");
         }
+        // @ref LLP 0046.044.003#limit-revision — independent cross-check.
+        if (demand<(__int128)n || demand>STATIC_LIMIT) fail("inconsistent static step bound");
+        if (peak<(uint64_t)demand) peak=(uint64_t)demand;
         // The fixture contains the guarded trace. This separate run
         // neither collects one nor claims to have observed a path.
         for (size_t i=0;i<n;++i) (void)number();
@@ -132,6 +135,7 @@ int main(void) {
         total+=n;
     }
     if (getchar()!=EOF || ferror(stdin)) fail("unexpected trailing bytes or read failure");
-    printf("%llu %llu\n",(unsigned long long)count,(unsigned long long)total);
+    printf("%llu %llu %llu\n",(unsigned long long)count,(unsigned long long)total,
+           (unsigned long long)peak);
     return 0;
 }

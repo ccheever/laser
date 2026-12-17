@@ -10,6 +10,7 @@ import tempfile
 import walk
 import indexed_trials
 import loan_trials
+import loop_trials
 from live import HERE, LASER, require, engine
 from prove import linked_words, require_body
 
@@ -580,12 +581,15 @@ def hardware(w,exact=False):
     d=HERE.parents[1]/"direct"/"holdouts"
 
     identities={}
-    def run(source,graph,cases,count,indexed=False):
+    def run(source,graph,cases,count,indexed=False,ceiling=None):
         args=[source,graph,"--replay",w/(cases+".cases")]
         unchanged=exact and (indexed or graph.stem in (
             "join","early","initial","initial_pairs","initial_vector","initial_phases","swaps","overlap2","leb128","varints"))
         if unchanged:
             args.append("--exact-body")
+        if ceiling is not None:
+            require(unchanged,"explicit ceiling without an exact body")
+            args.extend(["--exact-step-limit",str(ceiling)])
         p=json.loads(subprocess.check_output([LASER,"test-region",*args,"--json"]))
         require(p["passed"] and p["test_only"] and not p["proved"] and not p["selectable"],p)
         require(p["cases"]==p["expected_cases"]==count,p)
@@ -600,6 +604,10 @@ def hardware(w,exact=False):
               p["linked_trial_blake3"],flush=True)
         if unchanged:
             indexed_trials.record(identities,p,graph,cases,count)
+            limit=ceiling or 10_000_000
+            require(p["guarded_peak_steps"]<=p["exact_step_bound"]<=p["exact_step_limit"]==limit,p)
+            require(p["termination_only"]==(limit>10_000_000),p)
+            print("bounds",graph.stem,cases,p["guarded_peak_steps"],p["exact_step_bound"],limit,flush=True)
         return p
 
     for name,count in [("swaps",5698),("chain",4200),("cycle",4900),("buckets",10015),
@@ -697,6 +705,8 @@ def hardware(w,exact=False):
     for path in [HERE/"solver.lsrm",w/"cursors.lsrm"]:
         run(HERE/"carry.lsrk",path,"solver",521)
         run(HERE/"carry.lsrk",path,"invalid",25)
+    if exact:
+        loop_trials.check(w,run)
 
 
 # @ref LLP 0046.044#check-an-exact-body-at-entry

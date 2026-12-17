@@ -1,6 +1,8 @@
 //! @ref LLP 0046.044#check-an-exact-body-at-entry — propose a certificate.
 //! This search is untrusted. A successful search cannot enable execution.
 mod index;
+mod induction;
+use induction::Form;
 mod lifetime;
 use super::super::flow;
 use super::super::isa::{Logic, Op, Test, Width, Z};
@@ -39,6 +41,7 @@ const BLOCKS: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/Reg
 const MODEL: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionCredits.lean");
 
 struct Clock {
+    form: Form,
     slot: usize,
     input: usize,
     dest: usize,
@@ -103,13 +106,19 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
                 s.low = 0.max(-off).max(-s.movement);
                 s.high = 0.max(off + m.size() as i64).max(s.movement);
             }
-            Op::Sub(r, a, ..) if r == a => s.dec = active(r).map_or(NONE, |c| c.slot),
+            Op::Sub(r, a, ..) if r == a => {
+                s.dec = active(r).filter(|c| !c.up()).map_or(NONE, |c| c.slot)
+            }
+            Op::AddImm(r, a, _) if r == a => {
+                s.dec = active(r).filter(|c| c.up()).map_or(NONE, |c| c.slot)
+            }
             Op::Branch(Test::Always, to) => s.edges = vec![(to, 0)],
             Op::Branch(t, to) => {
+                let prev = pc.checked_sub(1).map(|i| g.code[i].op);
                 let (gain, zero) = match t {
                     Test::Zero(r, width, z) => (
                         cs.iter()
-                            .filter(|c| c.observes(pc, r, width))
+                            .filter(|c| c.observes(pc, prev, r, width))
                             .fold(0, |bits, c| bits | (1u32 << c.slot)),
                         z,
                     ),
@@ -117,6 +126,25 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
                         if pc > 0 && matches!(g.code[pc - 1].op, Op::Sub(_, _, _, true)) =>
                     {
                         ((1u32 << sites[pc - 1].dec) & 0xffff, z)
+                    }
+                    Test::Bit(flag, z)
+                        if (flag == Z || flag == super::super::isa::C && z)
+                            && let Some(Op::Cmp(a, b)) = prev =>
+                    {
+                        (
+                            cs.iter()
+                                .filter(|c| {
+                                    c.up()
+                                        && c.window() == (flag != Z)
+                                        && c.form != Form::Wide
+                                        && c.live(pc)
+                                        && pc > c.born
+                                        && c.dest == a
+                                        && c.input == b
+                                })
+                                .fold(0, |bits, c| bits | (1 << c.slot)),
+                            z,
+                        )
                     }
                     _ => (0, true),
                 };
@@ -133,7 +161,12 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
     facts[0] = Some(0u32);
     let mut pending = vec![0];
     while let Some(pc) = pending.pop() {
-        let after = facts[pc].unwrap() & !(1 << sites[pc].dec);
+        let mut after = facts[pc].unwrap() & !(1 << sites[pc].dec);
+        for c in cs {
+            if matches!(c.form, Form::Child(_) | Form::Window(..)) && c.init == Some(pc) {
+                after &= !(1 << c.slot);
+            }
+        }
         for &(to, gain) in &sites[pc].edges {
             let bits = after | gain;
             let dst = facts.get_mut(to).ok_or("invalid edge")?;
@@ -336,7 +369,7 @@ fn early(g: &Region) -> Vec<(Predicate, usize, usize, usize)> {
     out
 }
 
-pub(super) fn propose(g: &Region) -> Result<(String, String)> {
+pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
     if g.code.is_empty() || g.code.len() > 256 {
         return Err("expected 1..256 streaming instructions".into());
     }
@@ -345,7 +378,9 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     let bases = lifetime::bases(g)?;
     let mut keys = vec![TIME];
     for &Base { reg: r, .. } in &bases {
-        keys.extend([2 * r, 2 * r + 1])
+        if sites.iter().any(|s| s.base == r) {
+            keys.extend([2 * r, 2 * r + 1])
+        }
     }
     let claims = keys
         .into_iter()
@@ -378,15 +413,24 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         "def views : Bases := {bs:?}\ndef clocks : List Clock := ["
     )
     .unwrap();
-    let mut guard = String::from("static int entry(void){\nint early=0;\n");
+    let mut guard = format!(
+        "#define STATIC_LIMIT {limit}ULL\nstatic __int128 demand;\nstatic int entry(void){{\nint early=0;\n"
+    );
     let mut predicates = String::new();
     for &(how, pc, a, b) in &exits {
         let (tag, expr) = how.render(a, b);
         writeln!(guard, "early |= {expr};").unwrap();
         writeln!(predicates, "  ⟨.{tag},{pc},{a},{b}⟩,").unwrap();
     }
-    guard.push_str("if(early)return -1;\n");
+    // Forward exits are entirely inside the body and cannot loop.
+    writeln!(
+        guard,
+        "if(early){{ demand={}; return demand>STATIC_LIMIT ? 32 : -1; }}",
+        g.code.len()
+    )
+    .unwrap();
     for &Clock {
+        form,
         slot: r,
         input,
         dest,
@@ -417,15 +461,36 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         let start = init.map_or_else(|| "none".into(), |pc| format!("some {pc}"));
         writeln!(
             proof,
-            "  ⟨{r},{input},{dest},{stride},{start},{mask},{stop}⟩,"
+            "  ⟨{r},{input},{dest},{stride},{start},{mask},{stop},{form}⟩,"
         )
         .unwrap();
-        if init.is_none() {
+        if init.is_none() || form == Form::Wide {
             writeln!(guard, "__int128 c{r}=frame.reg[{input}][0];").unwrap();
             continue;
         }
         let mask = if mask == 0 { u32::MAX } else { mask };
         writeln!(guard,"uint32_t v{r}=(uint32_t)frame.reg[{input}][0]&{mask}u;\nif(v{r}%{stride})return 33;\n__int128 c{r}=v{r}/{stride};").unwrap();
+    }
+    // @ref LLP 0046.044.003#revision — exactly one fresh local
+    // traversal can follow a paid parent step. Both factors are
+    // widened before multiplication. Only the time model may use
+    // this aggregate in place of a bound on a local index.
+    for c in &cs {
+        if let Form::Child(parent) = c.form {
+            writeln!(guard, "c{}*=c{parent};", c.slot).unwrap();
+        }
+    }
+    // Bound the parent first so even an input with a 64-bit limit
+    // and two full W dimensions cannot overflow the weighted sum.
+    for c in &cs {
+        if let Form::Window(parent, _) = c.form {
+            writeln!(
+                guard,
+                "if(c{parent}>UINT64_MAX)return 32;\nc{}*=c{parent};",
+                c.slot
+            )
+            .unwrap();
+        }
     }
     proof.push_str("]\ndef tests : List ExitTest := [\n");
     proof.push_str(&predicates);
@@ -468,9 +533,15 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         if b.released.contains(&0) {
             ask = String::from("0");
         }
-        let available = if key == TIME {
-            "LIMIT".into()
-        } else {
+        if key == TIME {
+            writeln!(
+                guard,
+                "demand={ask}; if(demand<1 || demand>STATIC_LIMIT)return 32;"
+            )
+            .unwrap();
+            continue;
+        }
+        let available = {
             let r = key / 2;
             let &Base { arg: i, root, .. } =
                 bases.iter().find(|b| b.reg == r).ok_or("unknown stream")?;

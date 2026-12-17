@@ -46,6 +46,7 @@ impl std::fmt::Display for Loan {
 
 #[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
 enum Fact {
+    Stepped(usize),
     Copied(usize),
     Narrow(usize),
     Compared(usize, usize),
@@ -69,6 +70,7 @@ struct Inputs {
     indexes: u64,
     loans: Vec<Loan>,
     copies: Vec<(usize, usize)>,
+    walks: Vec<(usize, Table)>,
 }
 
 impl Inputs {
@@ -76,10 +78,13 @@ impl Inputs {
         let mut tables = BTreeSet::new();
         let mut indexes = 0;
         let mut changed = 0;
+        let mut walks = Vec::new();
         let mut active = 0;
         for (pc, s) in g.code.iter().enumerate() {
             let writes = flow::effects(s.op, 0).1;
-            changed |= writes;
+            if !matches!(s.op,Op::Lsr(d,a,0) if d==a) {
+                changed |= writes;
+            }
             if !(matches!(s.op, Op::Move(..))
                 && g.code.get(pc + 1).is_some_and(|i| matches!(i.op, Op::Ret)))
             {
@@ -106,6 +111,31 @@ impl Inputs {
                 return Err(format!("expected fixed base at +{}", 4 * pc));
             }
             indexes |= 1 << index;
+            for c in cs {
+                if c.live(pc)
+                    && c.dest == index
+                    && c.init.is_some()
+                    && c.mask == 0
+                    && c.form != super::Form::Wide
+                    && !touches(changed, c.input)
+                    && g.bindings.iter().any(|&(r, src)| {
+                        r == c.input
+                            && matches!(src,Source::Length(arg,1) if arg==address.arg ||
+                            equal_lengths(g,r,address.arg))
+                    })
+                {
+                    let bytes = g.params[address.arg].bytes as u64;
+                    let bits = group_bits(g, root, bytes);
+                    let t = Table {
+                        root,
+                        cap: c.input,
+                        bytes,
+                        bits,
+                    };
+                    walks.push((pc, t));
+                    tables.insert(t);
+                }
+            }
             for &(cap, source) in &g.bindings {
                 if let Source::Length(i, divisor) = source
                     && i == address.arg
@@ -136,6 +166,7 @@ impl Inputs {
             loans,
             copies,
             indexes,
+            walks,
         })
     }
 
@@ -147,10 +178,23 @@ impl Inputs {
             Scanned(l) => !touches(writes, l.scan) && s.dec != l.clock,
             Pending(l, r) => !touches(writes, l.scan) && !touches(writes, r) && s.dec != l.clock,
             Tested(_) => false,
-            Narrow(r) | Block(r, _) | ZeroBit(r, _) => !touches(writes, r),
+            Stepped(r) | Narrow(r) | Block(r, _) | ZeroBit(r, _) => !touches(writes, r),
             Compared(a, k) => writes & FLAGS == 0 && !touches(writes, a) && !touches(writes, k),
             Below(a, k) => !touches(writes, a) && !touches(writes, k),
         });
+        if s.dec != super::NONE
+            && let Op::Sub(d, ..) | Op::AddImm(d, ..) = op
+            && touches(self.indexes, d)
+        {
+            after.insert(Stepped(d));
+        }
+        if let Op::Add(d, ..) = op {
+            for &(at, t) in &self.walks {
+                if at == pc {
+                    after.insert(Block(d, t));
+                }
+            }
+        }
         for &(reg, start) in &self.copies {
             if pc == start {
                 after.insert(Copied(reg));
@@ -275,6 +319,7 @@ pub(super) fn propose(
             proof.push_str("  [");
             for f in facts {
                 match f {
+                    Stepped(r) => write!(proof, ".stepped {r},"),
                     Copied(r) => write!(proof, ".copied {r},"),
                     Scanned(l) => write!(proof, ".scanned {l},"),
                     Pending(l, r) => write!(proof, ".pending {l} {r},"),
@@ -326,8 +371,33 @@ pub(super) fn propose(
         writeln!(guard,"if(frame.reg[{reader}][0]!=frame.bounds[{i}][0] || (__int128)c{clock}*{stride}!=arg[{i}])return 36;").unwrap();
     }
     lifetime::copies(proof, bases);
+    proof.push_str("],[");
+    for (
+        pc,
+        Table {
+            root,
+            cap,
+            bytes,
+            bits,
+        },
+    ) in inputs.walks
+    {
+        write!(proof, "({pc},⟨{root},{cap},{bytes},{bits}⟩),").unwrap();
+    }
     proof.push_str("]⟩\n");
     Ok(())
+}
+
+// @ref LLP 0046.044.003#revision — use only explicit equality
+// exits as hints. The adapter checks the actual length of each view.
+fn equal_lengths(g: &Region, cap: usize, arg: usize) -> bool {
+    super::early(g).into_iter().any(|(kind, _, a, b)| {
+        matches!(kind, super::Predicate::Unequal)
+            && g.bindings.iter().any(|&(r, s)| {
+                matches!(s,Source::Length(i,1) if i==arg)
+                    && ((cap == a && b == r) || (cap == b && a == r))
+            })
+    })
 }
 
 fn group_bits(g: &Region, root: usize, bytes: u64) -> u32 {
@@ -374,6 +444,9 @@ fn loans(
 ) -> Vec<Loan> {
     let mut out = BTreeSet::new();
     for c in cs {
+        if c.form != super::Form::Down {
+            continue;
+        }
         let Some(arg) = g.bindings.iter().find_map(|&(r, b)| match b {
             Source::Length(i, 1) if r == c.input && !g.params[i].edit && g.params[i].bytes == 4 => {
                 Some(i)

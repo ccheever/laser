@@ -1044,7 +1044,23 @@ reports the graph, case set, calls, body and linked word counts,
 then proof, build and test milliseconds, followed by the BLAKE3
 digests of the proof input and linked routine. The program
 also checks for refusals on altered graphs that pass a guarded
-sample. The full solver, chain and buckets stay guarded.
+sample. The two original solver schedules, chain and buckets
+stay guarded. Each `bounds` row gives the graph, cases,
+peak guarded steps, maximum static bound and chosen ceiling.
+
+[Loop trials](loop_trials.py) also run the [indexed solver](solver_indexed.lsrm)
+unchanged. For the original limits, 449 calls fit the default
+static budget. A separate termination trial compares all 521
+using an explicit ceiling of 2^42. The [K caller](pass_limit.lsrk)
+computes a tighter limit from the graph. The suite compares
+this caller and the ordinary compiled K solver with original
+expectations on fresh buffers. It then feeds the computed
+limits and unchanged Rust answers to the indexed solver.
+All 521 adjusted calls fit the default budget. The 25 invalid
+and 176 constructed cases have separate expectations.
+[The proof](PassLimit.lean) is for a single-bit recurrence.
+See [results and limitations](../../../llp/0046.044.003-loop-induction.rfc.md#results)
+for what remains to connect the caller, recurrence and body.
 
 [Field trials](loan_trials.py) add an [alternative schedule](../../direct/holdouts/swaps_streams.lsrm)
 to the [original swaps](../../direct/holdouts/swaps.lsrm)

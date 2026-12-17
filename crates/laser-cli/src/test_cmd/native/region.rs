@@ -5,7 +5,10 @@
 mod tests;
 use super::{Scratch, with_input};
 use crate::jstr;
-use laser_pilot::region::{Region, trial::Trial};
+use laser_pilot::region::{
+    Region,
+    trial::{LIMIT, MAX_STATIC_STEPS, Trial},
+};
 use laser_sunfish::blake3_hex;
 use std::path::Path;
 use std::{
@@ -15,20 +18,43 @@ use std::{
     time::{Duration, Instant},
 };
 
+// @ref LLP 0046.044.003#limit-revision — an explicit ceiling
+// changes only admission of a statically bounded unchanged body.
+fn options(mut flags: &[String]) -> Option<(bool, Option<u64>)> {
+    let (mut json, mut exact, mut limit) = (false, false, None);
+    while let Some((flag, rest)) = flags.split_first() {
+        flags = rest;
+        match flag.as_str() {
+            "--json" if !json => json = true,
+            "--exact-body" if !exact => exact = true,
+            "--exact-step-limit" if limit.is_none() => {
+                let (v, rest) = flags.split_first()?;
+                let value = v.parse::<u64>().ok()?;
+                if !(1..=MAX_STATIC_STEPS).contains(&value) {
+                    return None;
+                }
+                limit = Some(value);
+                flags = rest;
+            }
+            _ => return None,
+        }
+    }
+    if !exact && limit.is_some() {
+        return None;
+    }
+    Some((json, exact.then_some(limit.unwrap_or(LIMIT))))
+}
+
 pub(crate) fn test_region(args: &[String]) -> i32 {
     let (a, flags) = args.split_at(args.len().min(4));
-    let json = flags.iter().any(|f| f == "--json");
-    let exact = flags.iter().any(|f| f == "--exact-body");
-    if flags.len() != usize::from(json) + usize::from(exact)
-        || a.len() != 4
-        || a[2] != "--replay"
-        || [0, 1, 3].iter().any(|&i| a[i].starts_with('-'))
-    {
+    let Some((json, exact)) = options(flags).filter(|_| {
+        a.len() == 4 && a[2] == "--replay" && [0, 1, 3].iter().all(|&i| !a[i].starts_with('-'))
+    }) else {
         eprintln!(
-            "usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--exact-body] [--json]"
+            "usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--exact-body [--exact-step-limit N]] [--json]"
         );
         return 2;
-    }
+    };
     match trial(&a[0], &a[1], &a[3], exact, json) {
         Ok(()) => 0,
         Err(e) => {
@@ -46,7 +72,7 @@ fn trial(
     file: &str,
     graph: &str,
     cases: &str,
-    exact: bool,
+    exact: Option<u64>,
     json: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if !cfg!(all(target_arch = "aarch64", target_os = "macos")) {
@@ -82,23 +108,28 @@ fn trial(
     stream.write_all(&count.to_le_bytes())?;
     let mut oracles = 0u64;
     let mut steps = 0u64;
+    let mut peak = 0u64;
     for (i, line) in rows {
         let sample = g
             .trial_sample(line)
             .map_err(|e| format!("{cases}:{i}: {e}"))?;
         oracles += u64::from(sample.oracle);
         steps += sample.steps as u64;
+        peak = peak.max(sample.steps as u64);
         stream.write_all(&sample.bytes)?;
     }
     stream.flush()?;
     drop(stream);
     let test = g.arm64_trial()?;
     let replay = started.elapsed().as_millis();
-    let (build, run) = execute(&dir, &test, &input, count, steps)?;
+    let (build, run, guarded) = execute(&dir, &test, &input, count, steps)?;
     let mut detail = String::new();
-    if exact {
+    if guarded != 0 {
+        return Err("unexpected static bound from guarded run".into());
+    }
+    if let Some(limit) = exact {
         let start = Instant::now();
-        let (proof, candidate) = g.exact_candidate()?;
+        let (proof, candidate) = g.exact_candidate_with_limit(limit)?;
         let second = Scratch::new()?;
         let body = g
             .report()
@@ -113,18 +144,22 @@ fn trial(
         }
         replay_certificate(&second, &proof)?;
         let elapsed = start.elapsed().as_millis();
-        let (link, trial) = execute(&second, &candidate, &input, count, steps)?;
+        let (link, trial, bound) = execute(&second, &candidate, &input, count, steps)?;
+        if !(peak..=limit).contains(&bound) {
+            return Err("invalid exact step bound".into());
+        }
+        let extended = limit > LIMIT;
         let digest = image_hash(&candidate);
         let cert = blake3_hex(proof.as_bytes());
         let size = candidate.words.len();
         let body = g.report().instructions.len();
         detail = if json {
             format!(
-                r#","exact_body_words":{body},"exact_linked_words":{size},"linked_exact_blake3":"{digest}","credit_proof_blake3":"{cert}","credit_proof_ms":{elapsed},"exact_build_ms":{link},"exact_trial_ms":{trial}"#
+                r#","guarded_peak_steps":{peak},"exact_step_bound":{bound},"exact_step_limit":{limit},"termination_only":{extended},"exact_body_words":{body},"exact_linked_words":{size},"linked_exact_blake3":"{digest}","credit_proof_blake3":"{cert}","credit_proof_ms":{elapsed},"exact_build_ms":{link},"exact_trial_ms":{trial}"#
             )
         } else {
             format!(
-                " Also compared {body} unchanged body words ({size} linked). Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
+                " Also compared {body} unchanged body words ({size} linked). Peak guarded steps {peak}. Maximum static bound {bound} with ceiling {limit}. Above-default termination trial {extended}. Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
             )
         };
     }
@@ -167,7 +202,7 @@ fn execute(
     input: &Path,
     count: u64,
     steps: u64,
-) -> Result<(u128, u128), Box<dyn std::error::Error>> {
+) -> Result<(u128, u128, u64), Box<dyn std::error::Error>> {
     let build = Instant::now();
     fs::write(dir.0.join("trial.s"), &test.assembly)?;
     fs::write(dir.0.join("trial.c"), &test.driver)?;
@@ -188,10 +223,14 @@ fn execute(
     let build = build.elapsed().as_millis();
     let start = Instant::now();
     let status = with_input(&bin, Duration::from_secs(30), fs::File::open(input)?.into())?;
-    if status != format!("{count} {steps}\n") {
+    let Some(bound) = status
+        .strip_prefix(&format!("{count} {steps} "))
+        .and_then(|n| n.strip_suffix('\n'))
+        .and_then(|n| n.parse::<u64>().ok())
+    else {
         return Err(format!("incomplete hardware comparison: {status:?}").into());
-    }
-    Ok((build, start.elapsed().as_millis()))
+    };
+    Ok((build, start.elapsed().as_millis(), bound))
 }
 
 // @ref LLP 0046.044#check-an-exact-body-at-entry — this is the only
