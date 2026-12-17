@@ -1,5 +1,6 @@
 """@ref LLP 0046.044.008#revision — share one producer between solvers."""
 from pathlib import Path
+import os
 import subprocess
 
 from alternatives import HERE, edit, scheduled, FLAGS
@@ -28,6 +29,16 @@ def include_trial(out, w, packed=False, adjacent=False):
         for file in ["adjacent_rust.rs", "adjacent_pairs.rs"]:
             (w/file).write_bytes((HERE/file).read_bytes())
         shared = edit(shared, "price(g, limit, 2).0", "pass_cap(g, limit)")
+        # @ref LLP 0047.010.002#revision — recompute all rows, keep
+        # both first-pass writes and carry, suppress only later equal rows.
+        if os.environ.get("LASER_ENTRY_FIELDS") in ("conditional", "compare_writes"):
+            require((w/"authored.lsrm").read_bytes() == (HERE/"conditional.lsrm").read_bytes(),
+                    "conditional K and Rust arms must travel together")
+            shared = edit(shared, "            after[i] = bits;\n            incoming[i] = carry;",
+                          """            if pass == 1 || after[i] != bits {
+                after[i] = bits;
+                incoming[i] = carry;
+            }""")
     producer += shared
     fixtures = code[code.index("fn attempt("):code.index("fn verify_write(")]
     fixtures = edit(fixtures, "hinted::CheckedView::new", "super::hinted::CheckedView::new")

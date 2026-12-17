@@ -188,13 +188,35 @@ fn validated_source(repeat: bool) -> (String, String) {
     (k, body)
 }
 
+// @ref LLP 0047.010.002#what-it-cost — same control bodies in
+// the full replay and the timed experiment.
+fn update_controls() -> (String, String) {
+    let body = include_str!("conditional.lsrm");
+    let (before, rest) = body
+        .split_once("    orr v20.16b, v18.16b, v19.16b\n")
+        .unwrap();
+    let delayed = format!("{before}{}", rest.split_once("  save:\n").unwrap().1);
+    let always = body.replace("b.ne latch", "b.ne save");
+    (delayed, always)
+}
+
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_construction() {
     let fields_arg = std::env::var("LASER_ENTRY_FIELDS");
-    let skip = fields_arg.as_deref() == Ok("adjacent_skip");
+    // @ref LLP 0047.010.002#revision — compare each listing to
+    // the immediately preceding schedule with the same writer.
     let events = fields_arg.as_deref() == Ok("adjacent_events");
-    let adjacent = events || skip || fields_arg.as_deref() == Ok("adjacent");
+    let listings = match fields_arg.as_deref() {
+        Ok("adjacent" | "adjacent_events") => Some(("adjacent", "wide")),
+        Ok("adjacent_skip") => Some(("adjacent_skip", "adjacent")),
+        Ok("reordered") => Some(("reordered", "adjacent")),
+        Ok("conditional") => Some(("conditional", "reordered")),
+        Ok("delayed") => Some(("delayed", "reordered")),
+        Ok("compare_writes") => Some(("conditional", "always")),
+        _ => None,
+    };
+    let adjacent = listings.is_some();
     let family = adjacent || fields_arg.as_deref() == Ok("packed");
     let mut units = None;
     let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
@@ -242,6 +264,7 @@ fn measured_construction() {
         arms.extend([("shared", false, true), ("repeat", true, true)]);
     }
     for (name, geometry, scratch) in arms {
+        let listing = listings.map(|(right, left)| if name == "authored" { right } else { left });
         let (source, body, entry) = if fields {
             let (s, mut b) = validated_source(false);
             if name != "prior" {
@@ -269,10 +292,12 @@ fn measured_construction() {
             if family {
                 s = family_source(&s, adjacent);
             }
-            if skip && name == "authored" {
-                b = fs::read_to_string(path.join("adjacent_skip.lsrm")).unwrap();
-            } else if adjacent && (name == "authored" || skip) {
-                b = fs::read_to_string(path.join("adjacent.lsrm")).unwrap();
+            if let Some(stem) = listing.filter(|s| *s != "wide") {
+                b = match stem {
+                    "delayed" => update_controls().0,
+                    "always" => update_controls().1,
+                    _ => fs::read_to_string(path.join(format!("{stem}.lsrm"))).unwrap(),
+                };
                 if events {
                     b = event_tests::asserted(&b);
                 }
@@ -320,10 +345,15 @@ fn measured_construction() {
         if fields {
             assert_eq!(
                 g.report().instructions.len(),
-                if skip && name == "authored" {
-                    150
-                } else if adjacent && (name == "authored" || skip) {
-                    141
+                if let Some(stem) = listing {
+                    match stem {
+                        "adjacent_skip" => 150,
+                        "adjacent" => 141,
+                        "reordered" | "delayed" => 137,
+                        "conditional" | "always" => 144,
+                        "wide" => 143,
+                        _ => unreachable!(),
+                    }
                 } else if name == "packed" {
                     105
                 } else if matches!(name, "loaded" | "reused" | "authored" | "incumbent") {
@@ -347,11 +377,18 @@ fn measured_construction() {
         } else {
             assert!(g.event_contract().is_none());
         }
-        if adjacent && (name == "authored" || skip) {
-            let expected = if skip && name == "authored" {
-                "6bb9aad9a98c25f053888c0f00ddf3b7475873f207b0fc3dde7b3edc78f14ed7"
-            } else {
-                "9b2fc313353d94a33b7e2926ff6c7ea8944cb70e3dd14ecdc3a16e9b3cde0524"
+        if let Some(stem) = listing {
+            let expected = match stem {
+                "wide" => "64b2d015c9276a48587a04cf72501766231163aca9d0daf041fda0c58027cf36",
+                "adjacent_skip" => {
+                    "6bb9aad9a98c25f053888c0f00ddf3b7475873f207b0fc3dde7b3edc78f14ed7"
+                }
+                "adjacent" => "9b2fc313353d94a33b7e2926ff6c7ea8944cb70e3dd14ecdc3a16e9b3cde0524",
+                "reordered" => "2ce4b5373f0b419236942256964dc72f2c528db0b425e1cb5be25ae66315cf5a",
+                "delayed" => "10862f03416b7ea6ed38776665445d3bcdaffb52c0f5cb672978c8b636a78ff5",
+                "always" => "7430b7f14f53368523d421fb4faf1e63e10dc3bfb0807c8ecb9360df55881f61",
+                "conditional" => "5e084f5ebdfed716a5eb56f33c71044b0727882d90f2704ecfa8ce8f67ec379e",
+                _ => unreachable!(),
             };
             assert_eq!(image_hash(&leaf), expected);
         }
@@ -402,12 +439,7 @@ fn measured_construction() {
         } else {
             write("_outer.c", &format!("{link}{caller}"));
         }
-        if adjacent {
-            let role = match (name, skip) {
-                ("authored", true) => "skip",
-                ("incumbent", false) => "original wide",
-                _ => "dense",
-            };
+        if let Some(role) = listing {
             eprintln!("{name} = {role}, direct BLAKE3 {}", image_hash(&leaf));
         }
         python.args([

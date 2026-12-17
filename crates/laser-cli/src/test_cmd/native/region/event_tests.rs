@@ -64,12 +64,16 @@ pub(super) fn asserted(body: &str) -> String {
     )
 }
 
-fn solver_module() -> laser_ir::IrModule {
+fn solver_source() -> String {
     let wide = view_source().replace(" or next>edges.len", "").replace(
         "while end-k>=2:\n    invariant k<=end",
         "while edges.len-k>=2:\n    invariant k<=edges.len",
     );
-    let beam = laser_syntax::compact::lower_selection(&family_source(&wide, true))
+    family_source(&wide, true)
+}
+
+fn solver_module() -> laser_ir::IrModule {
+    let beam = laser_syntax::compact::lower_selection(&solver_source())
         .unwrap()
         .0;
     let module = laser_ir::elaborate_k("events", &beam, &[], None).0;
@@ -481,3 +485,8 @@ end Laser.RegionCredits
     );
     replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
 }
+
+// @ref LLP 0047.010.002#revision — run a separate experiment on the
+// same image. No user proof input enters the compiler.
+#[path = "../../../../../../examples/ibex3/bytecode/commit_tests.rs"]
+mod commit_tests;
