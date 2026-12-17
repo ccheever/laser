@@ -1490,3 +1490,7 @@ They cannot establish that the implementation is correct.
 [One word per liveness row](packed.md) compares prepared
 storage, conversion and direct construction with the same
 graph offsets, including handlers and wide fallbacks.
+
+[Independent wide solvers](adjacent.md) compare two K schedules
+with matched, independently tuned and original Rust. The author
+used a frozen compiler and a shared checked writer.

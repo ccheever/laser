@@ -6,7 +6,7 @@ from alternatives import HERE, edit, scheduled, FLAGS
 from live import require
 
 
-def include_trial(out, w, packed=False):
+def include_trial(out, w, packed=False, adjacent=False):
     # Reuse the exact graph builder, Rust consumer and negative fixtures.
     # The only constructor is finish. Check acceptance against both ordinary
     # K validators, including the one expressed using the edge partition.
@@ -24,6 +24,10 @@ def include_trial(out, w, packed=False):
     require("fn wide(g:&Slices," in shared and "fn price(g: &Slices," in shared,"solver borrow")
     if packed:
         (w/"packed_pairs.rs").write_bytes((HERE/"packed_pairs.rs").read_bytes())
+    if adjacent:
+        for file in ["adjacent_rust.rs", "adjacent_pairs.rs"]:
+            (w/file).write_bytes((HERE/file).read_bytes())
+        shared = edit(shared, "price(g, limit, 2).0", "pass_cap(g, limit)")
     producer += shared
     fixtures = code[code.index("fn attempt("):code.index("fn verify_write(")]
     fixtures = edit(fixtures, "hinted::CheckedView::new", "super::hinted::CheckedView::new")
@@ -42,10 +46,11 @@ fn probe(){
     INSERT
     unsafe {v.enter(&[0;4],&[0;4],&mut [0;4],&mut [0;4],1).unwrap();}
 }"""
-    if packed:
+    if packed or adjacent:
         probe=edit(probe,"v.enter(","v.enter_quick(")
-        probe=edit(probe, "INSERT", """unsafe {v.enter_compact(&[0],&[0],&mut [0],&mut [0],1).unwrap();}
-    INSERT""")
+        compact = """unsafe {v.enter_compact(&[0],&[0],&mut [0],&mut [0],1).unwrap();}
+    INSERT"""
+        probe=edit(probe, "INSERT", compact.replace("[0]", "[0;4]") if adjacent else compact)
     for change,code in [("", ""), ("g.clear();","E0499"), ("drop(e);","E0505"),
                         ("v.v0;","E0616"), ("authored::CheckedView::new();","E0599")]:
         Path("probe.rs").write_text(probe.replace("INSERT",change))
@@ -67,6 +72,7 @@ def record_inputs(w, mode, args, cmd):
 
     for path in sorted([*w.glob("*.rs"), *w.glob("authored*.c"),
                         w/"authored_leaf.s", *w.glob("packed*.c"), *w.glob("packed_leaf.s"),
+                        *w.glob("incumbent*.c"), *w.glob("incumbent_leaf.s"),
                         *w.glob("packed_*.cases"), w/"ibex-aot/src/analyze.rs",
                         w/"laser_rt.h", w/"all.cases"]):
         add(str(path.relative_to(w)).encode())

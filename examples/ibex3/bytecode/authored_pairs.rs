@@ -16,6 +16,9 @@ mod authored {
         uses: &'a [Row],
     }
     include!("producer.rs");
+    #[cfg(feature = "adjacent")]
+    include!("adjacent_pairs.rs");
+
     fn previous(g: &Graph, s: &mut State, limit: u64) -> u64 {
         let [x, y] = s;
         unsafe {
@@ -47,6 +50,22 @@ mod authored {
     }
     type View<'a> = hinted::CheckedView<'a>;
     fn call<const ARM: u8>(v: &View<'_>, d: &[Row], u: &[Row], s: &mut State, limit: u64) -> u64 {
+        #[cfg(feature = "adjacent")]
+        if matches!(ARM, 2 | 4 | 5) {
+            if let Some(code) = rust_refusal(
+                v,
+                d.as_flattened(),
+                u.as_flattened(),
+                s[0].as_flattened(),
+                s[1].as_flattened(),
+            ) {
+                return code;
+            }
+        }
+        #[cfg(feature = "adjacent")]
+        if ARM >= 3 {
+            return alternate::<ARM>(v, d, u, s, limit);
+        }
         if ARM == 2 {
             let (rows, tail) = v.input_0().as_chunks::<4>();
             let (edges, extra) = v.input_1().as_chunks::<2>();
@@ -63,9 +82,13 @@ mod authored {
             );
         }
         let [x, y] = s;
-        #[cfg(feature = "packed")]
-        let method = if ARM == 1 { View::rescan_quick } else { View::enter_quick };
-        #[cfg(not(feature = "packed"))]
+        #[cfg(any(feature = "packed", feature = "adjacent"))]
+        let method = if ARM == 1 {
+            View::rescan_quick
+        } else {
+            View::enter_quick
+        };
+        #[cfg(not(any(feature = "packed", feature = "adjacent")))]
         let method = if ARM == 1 { View::rescan } else { View::enter };
         // Private single-threaded trial after Pilot, Lean admission and
         // linked word checks. Both paths use the same typed slice ABI.
@@ -141,9 +164,16 @@ mod authored {
                     w.push_edges(chunk.try_into().unwrap()).ok()?;
                 }
                 let v = w.finish()?;
+                #[cfg(feature = "adjacent")]
+                let mut methods = [
+                    View::enter_quick,
+                    View::rescan_quick,
+                    View::enter_compact,
+                    View::rescan_compact,
+                ];
                 #[cfg(feature = "packed")]
                 let mut methods = [View::enter_quick, View::rescan_quick];
-                #[cfg(not(feature = "packed"))]
+                #[cfg(not(any(feature = "packed", feature = "adjacent")))]
                 let mut methods = [View::enter, View::rescan];
                 if reverse {
                     methods.reverse();
@@ -161,6 +191,16 @@ mod authored {
                         "case {i}"
                     );
                 }
+                #[cfg(feature = "adjacent")]
+                replay_rust(
+                    &v,
+                    &d,
+                    &u,
+                    [list(x), list(y)],
+                    limit.parse().unwrap(),
+                    result.parse().unwrap(),
+                    [list(rx), list(ry)],
+                );
                 Some(())
             };
             let ok = build().is_some();
@@ -187,7 +227,16 @@ mod authored {
         assert_eq!((&d, &u, &map), (&g.defs, &g.uses, &answer.2));
         for limit in (0..=log.len() as u64).chain([g.budget()]) {
             let mut expected = g.empty();
+            #[cfg(not(feature = "adjacent"))]
             let n = matched(g, &mut expected, limit);
+            #[cfg(feature = "adjacent")]
+            let n = flow::solve::<false, true>(g, &mut expected, limit);
+            #[cfg(feature = "adjacent")]
+            for method in [call::<3>, call::<4>, call::<5>, call::<6>] {
+                let mut s = g.empty();
+                assert_eq!(method(&v, &d, &u, &mut s, limit), n);
+                assert_eq!(s, expected);
+            }
             for method in [call::<0>, call::<1>, call::<2>] {
                 let mut s = g.empty();
                 assert_eq!(method(&v, &d, &u, &mut s, limit), n);
@@ -200,6 +249,16 @@ mod authored {
             integrated_call::<0>(f),
             integrated_call::<1>(f),
             integrated_call::<2>(f),
+        ] {
+            assert_eq!(result, answer);
+        }
+        #[cfg(feature = "adjacent")]
+        for result in [
+            integrated_call::<3>(f),
+            integrated_call::<4>(f),
+            integrated_call::<5>(f),
+            integrated_call::<6>(f),
+            fused::<false, false>(f),
         ] {
             assert_eq!(result, answer);
         }
@@ -232,10 +291,17 @@ mod authored {
         let mut args = std::env::args().skip(1);
         let action = args.next().unwrap();
         unsafe {
+            #[cfg(feature = "adjacent")]
+            {
+                incumbent_init();
+                incumbent_observe(0);
+            }
             authored_init();
             authored_observe(0);
         }
         if action == "check" {
+            #[cfg(feature = "adjacent")]
+            malformed_columns();
             fixtures();
             small();
             replay(false);
@@ -267,15 +333,43 @@ mod authored {
             if action == "check" {
                 for active in [1, 0] {
                     unsafe {
+                        #[cfg(feature = "adjacent")]
+                        incumbent_observe(active);
                         authored_observe(active);
                     }
                     let mut n = 0;
                     let mut storage = [0usize; 2];
+                    #[cfg(feature = "adjacent")]
+                    let mut peaks = [0u64; 2];
                     for (f, g) in fs.iter().zip(&graphs) {
                         assert_eq!(verify_write(f), verify(f, g));
+                        #[cfg(feature = "adjacent")]
+                        if active != 0 {
+                            let (mut rows, mut edges) =
+                                (Vec::with_capacity(g.rows.len()), Vec::new());
+                            let (v, d, u, _) =
+                                write_graph::<false>(f, &mut rows, &mut edges).unwrap();
+                            let charges = check_charges(&v, &d, &u, g.budget());
+                            for (peak, c) in peaks.iter_mut().zip(charges) {
+                                *peak = (*peak).max(c);
+                            }
+                        }
                         n += trace(f).len() + 2;
                         storage[0] += g.rows.len() * 16 + g.edges.len() * 8;
                         storage[1] += g.rows.capacity() * 16 + g.edges.capacity() * 8;
+                    }
+                    #[cfg(feature = "adjacent")]
+                    if active != 0 {
+                        eprintln!(
+                            "adjacent {name} peak charges={peaks:?} column capacity={}",
+                            graphs
+                                .iter()
+                                .map(
+                                    |g| (g.uses.capacity() + g.defs.capacity() + 2 * g.rows.len())
+                                        * 32
+                                )
+                                .sum::<usize>()
+                        );
                     }
                     eprintln!(
                         "authored {name} observed={active} prefixes={n} graph bytes/capacity={storage:?}"
@@ -292,27 +386,36 @@ mod authored {
                 .zip(&fs)
                 .map(|((g, e), f)| write_graph::<false>(f, g, e).unwrap())
                 .collect::<Vec<_>>();
+            #[cfg(not(feature = "adjacent"))]
             macro_rules! pair {
                 ($label:literal,$l:expr,$r:expr) => {
                     pairs::pair(&action, name, $label, $l, $r)
                 };
             }
-            pair!("rows_scan", finished::<1>(&data), finished::<0>(&data));
-            pair!("rows_rust", finished::<2>(&data), finished::<0>(&data));
-            pair!("rows_noise", finished::<0>(&data), finished::<0>(&data));
-            pair!("live_scan", run::<1>(&fs), run::<0>(&fs));
-            pair!("live_rust", run::<2>(&fs), run::<0>(&fs));
-            pair!("live_noise", run::<0>(&fs), run::<0>(&fs));
-            pair!("live_portable", written::<false>(&fs), run::<0>(&fs));
-            pair!(
-                "live_specialized",
-                integrated::<false, false>(&fs),
-                run::<0>(&fs)
-            );
-            pair!("live_original", original(&fs, false), run::<0>(&fs));
-            pair!("live_previous", live(&fs, previous, false), run::<0>(&fs));
-            pair!("build_audit", prepared_only::<0>(&fs), build(&fs));
-            pair!("build_writer", prepared_only::<2>(&fs), build(&fs));
+            #[cfg(feature = "adjacent")]
+            {
+                paired_entries(&action, name, &data, &fs);
+                continue;
+            }
+            #[cfg(not(feature = "adjacent"))]
+            {
+                pair!("rows_scan", finished::<1>(&data), finished::<0>(&data));
+                pair!("rows_rust", finished::<2>(&data), finished::<0>(&data));
+                pair!("rows_noise", finished::<0>(&data), finished::<0>(&data));
+                pair!("live_scan", run::<1>(&fs), run::<0>(&fs));
+                pair!("live_rust", run::<2>(&fs), run::<0>(&fs));
+                pair!("live_noise", run::<0>(&fs), run::<0>(&fs));
+                pair!("live_portable", written::<false>(&fs), run::<0>(&fs));
+                pair!(
+                    "live_specialized",
+                    integrated::<false, false>(&fs),
+                    run::<0>(&fs)
+                );
+                pair!("live_original", original(&fs, false), run::<0>(&fs));
+                pair!("live_previous", live(&fs, previous, false), run::<0>(&fs));
+                pair!("build_audit", prepared_only::<0>(&fs), build(&fs));
+                pair!("build_writer", prepared_only::<2>(&fs), build(&fs));
+            }
         }
     }
 }

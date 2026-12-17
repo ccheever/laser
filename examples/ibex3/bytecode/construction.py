@@ -49,10 +49,12 @@ def cases(w):
 def check(w, tag, leaf, proof, caller):
     src = w/(tag+".lsrk")
     graph = w/(tag+".lsrm")
-    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused", "authored", "packed")
+    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused", "authored", "packed", "incumbent")
     entry = "checked" if shared else "quick"
     method = "quick"
     files = [("accepted",703),("all",749)]
+    if tag == "incumbent":
+        entry, method = "checked_low", "compact"
     if tag == "packed":
         entry, method = "checked_low", "compact"
         from packed import project
@@ -84,7 +86,7 @@ def check(w, tag, leaf, proof, caller):
 
 
 def family_method(tag):
-    return {"authored":"quick","packed":"compact"}[tag]
+    return {"authored":"quick","packed":"compact","incumbent":"compact"}[tag]
 
 
 def compile_arm(w, tag, family=None):
@@ -112,7 +114,7 @@ uint64_t {tag}_last(int charge) {{
           "-Dprepare_image="+tag+"_init", "-Dmonitor_registers="+tag+"_observe",
           "-Dmeasured_limited="+tag+"_limited", "-Dmeasured_quick="+tag+"_quick",
           "-Dwide_quick="+tag+"_wide"]
-    if tag in ("walked", "reused", "authored", "packed"):
+    if tag in ("walked", "reused", "authored", "packed", "incumbent"):
         # @ref LLP 0046.044.007#revision — scope the timed link to the
         # final adapter, header, flags and assembly after local_entry.
         # The unmodified CLI links already have their own identities.
@@ -123,7 +125,7 @@ uint64_t {tag}_last(int charge) {{
         require(old==first and first.startswith("#define LASER_ROW_INNER laser_rows_"),
                 "mismatched caller")
         writer = ""
-        if tag in ("authored","packed"):
+        if tag in ("authored","packed","incumbent"):
             if tag == "packed":
                 cc.append("-DLASER_PACKED")
             if family is None:

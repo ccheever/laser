@@ -426,3 +426,23 @@ on Mini React and Dashboard, with two link orders per app.
 [inferred] Keep Rust. Measure reuse of checked construction
 facts in the linked implementation. Avoid attributing the
 change in gap across compiler builds to a single optimization.
+
+## Frozen independent authors
+
+[observed] The [fourth author trial](0048.002-frozen-machine-author.research.md#fourth-trial)
+covers 113 functions and 475 pass prefixes on Mini and Dashboard.
+On both primary runs, using the same checked writer, the 141-word
+K entry beat the 143-word K entry. Across those orders it saved 1.6–2.8%
+at the full liveness boundary. It still cost 3.0–4.2% more than
+independently tuned safe Rust with the same cap and 12.2–14.7%
+more than specialized Rust with its own builder. The original
+Rust rebuild is a weaker baseline. The [artifact record](../examples/ibex3/bytecode/adjacent.md)
+includes both arms, resource bounds, raw memory and paired data.
+In a later short-batch control the full gain over earlier K did not
+clear the placement threshold. Treat the integrated saving as provisional.
+
+[inferred] Keep the new dense solver for experiments. Retain Rust
+in production. The skip adaptation is a separate test of how
+much control the author already has. No code is selected by these
+measurements. Next separate the cost of the first pass, unchanged
+stores and the writer-to-consumer representation.

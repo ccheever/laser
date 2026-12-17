@@ -58,14 +58,15 @@ def experiment(root, out, writer, fields=()):
         from construction import check, compile_arm, family_method
         reuse = tuple(fields[::4]) == ("prior","scanned","loaded","walked","reused")
         packed = tuple(fields[::4]) == ("authored","packed")
-        authored = packed or tuple(fields[::4]) == ("authored",)
+        adjacent = tuple(fields[::4]) == ("authored","incumbent")
+        authored = adjacent or packed or tuple(fields[::4]) == ("authored",)
         require(authored or reuse or tuple(fields[::4])==("prior","scanned","loaded"), "entry trial arms")
-        family = {} if packed else None
+        family = {} if packed or adjacent else None
         objects = []
         for i in range(0,len(fields),4):
             check(w,*fields[i:i+4])
             objects.extend(compile_arm(w,fields[i],family))
-        if packed:
+        if family is not None:
             # @ref LLP 0046.044.010#revision — bind whole, named symbols
             # only. The compiler owns every method and the common view.
             rust = (w/"family.in").read_text()
@@ -76,7 +77,7 @@ def experiment(root, out, writer, fields=()):
             require("@writer_" not in rust,"unbound method")
             (w/"authored.rs").write_text(rust)
         subprocess.run(["ar","rcs","libentryfields.a",*objects],check=True)
-        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True,reuse=reuse,authored=authored,packed=packed)
+        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True,reuse=reuse,authored=authored,packed=packed,adjacent=adjacent)
         alt.measure(w,out,comparisons=17 if packed else 12 if authored else 43 if reuse else 25)
         return alt.summarize(out)
     alt.build_driver(root,w,libs,borrowed=True,writer=writer)

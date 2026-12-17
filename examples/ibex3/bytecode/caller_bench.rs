@@ -191,7 +191,10 @@ fn validated_source(repeat: bool) -> (String, String) {
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_construction() {
-    let family = std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("packed");
+    let fields_arg = std::env::var("LASER_ENTRY_FIELDS");
+    let skip = fields_arg.as_deref() == Ok("adjacent_skip");
+    let adjacent = skip || fields_arg.as_deref() == Ok("adjacent");
+    let family = adjacent || fields_arg.as_deref() == Ok("packed");
     let mut units = None;
     let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
     let csv = std::env::var("LASER_PAIRS").expect("LASER_PAIRS");
@@ -227,6 +230,8 @@ fn measured_construction() {
         ];
         if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("writer") {
             arms = vec![("authored", false, true)];
+        } else if adjacent {
+            arms = vec![("authored", false, true), ("incumbent", false, true)];
         } else if family {
             arms = vec![("authored", false, true), ("packed", false, true)];
         } else if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("reuse") {
@@ -241,10 +246,10 @@ fn measured_construction() {
             if name != "prior" {
                 b = b.replace("  returns x10", "  check fields\n  returns x10");
             }
-            if matches!(name, "walked" | "reused" | "authored") {
+            if matches!(name, "walked" | "reused" | "authored" | "incumbent") {
                 b = b.replace("  check fields", "  reuse fields");
             }
-            if matches!(name, "loaded" | "reused" | "authored") {
+            if matches!(name, "loaded" | "reused" | "authored" | "incumbent") {
                 for r in ["w11", "w12"] {
                     let checks = format!(
                         "    tbnz {r}, #0, invalid\n    tbnz {r}, #1, invalid\n    cmp {r}, w7\n    b.hs invalid\n"
@@ -252,7 +257,7 @@ fn measured_construction() {
                     b = b.replacen(&checks, "", 1);
                 }
             }
-            let mut s = if matches!(name, "authored" | "packed") {
+            let mut s = if family || name == "authored" {
                 view_source().replace(" or next>edges.len", "").replace(
                     "while end-k>=2:\n    invariant k<=end",
                     "while edges.len-k>=2:\n    invariant k<=edges.len",
@@ -261,9 +266,17 @@ fn measured_construction() {
                 s
             };
             if family {
-                s = family_source(&s);
+                s = family_source(&s, adjacent);
             }
-            if name == "packed" {
+            if skip && name == "authored" {
+                b = fs::read_to_string(path.join("adjacent_skip.lsrm")).unwrap();
+            } else if adjacent && (name == "authored" || skip) {
+                b = fs::read_to_string(path.join("adjacent.lsrm")).unwrap();
+            }
+            if name == "incumbent" {
+                b = b.replace("arm64 solve:", "arm64 thin:");
+                (s, b, "checked_low")
+            } else if name == "packed" {
                 b = include_str!("packed.lsrm").replace("arm64 solve:", "arm64 thin:");
                 (s, b, "checked_low")
             } else {
@@ -303,9 +316,13 @@ fn measured_construction() {
         if fields {
             assert_eq!(
                 g.report().instructions.len(),
-                if name == "packed" {
+                if skip && name == "authored" {
+                    150
+                } else if adjacent && (name == "authored" || skip) {
+                    141
+                } else if name == "packed" {
                     105
-                } else if matches!(name, "loaded" | "reused" | "authored") {
+                } else if matches!(name, "loaded" | "reused" | "authored" | "incumbent") {
                     143
                 } else {
                     151
@@ -313,6 +330,14 @@ fn measured_construction() {
             );
         }
         let (proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
+        if adjacent && (name == "authored" || skip) {
+            let expected = if skip && name == "authored" {
+                "6bb9aad9a98c25f053888c0f00ddf3b7475873f207b0fc3dde7b3edc78f14ed7"
+            } else {
+                "9b2fc313353d94a33b7e2926ff6c7ea8944cb70e3dd14ecdc3a16e9b3cde0524"
+            };
+            assert_eq!(image_hash(&leaf), expected);
+        }
         let caller =
             laser_emit_c::emit::emit_field_caller(&module, entry, g.name(), g.field_plan())
                 .unwrap();
@@ -339,9 +364,9 @@ fn measured_construction() {
                 fs::write(w.join("family.in"), rs).unwrap();
                 c
             });
-            let paired = &pair[usize::from(name == "packed")];
+            let paired = &pair[usize::from(name != "authored")];
             assert!(paired.starts_with(&caller));
-            assert!(!pair[usize::from(name != "packed")].starts_with(&caller));
+            assert!(!pair[usize::from(name == "authored")].starts_with(&caller));
             write("_outer.c", &format!("{link}{paired}"));
         } else if name == "authored" {
             // @ref LLP 0046.044.008#revision — only the private
@@ -359,6 +384,14 @@ fn measured_construction() {
             write("_outer.c", &format!("{link}{paired}"));
         } else {
             write("_outer.c", &format!("{link}{caller}"));
+        }
+        if adjacent {
+            let role = match (name, skip) {
+                ("authored", true) => "skip",
+                ("incumbent", false) => "original wide",
+                _ => "dense",
+            };
+            eprintln!("{name} = {role}, direct BLAKE3 {}", image_hash(&leaf));
         }
         python.args([
             name.to_owned(),
@@ -419,13 +452,24 @@ fn view_source() -> String {
 
 // @ref LLP 0046.044.010#revision — both checked callers share
 // validation, never scratch, side-column sizes or pass budgets.
-fn family_source(wide: &str) -> String {
+fn family_source(wide: &str, adjacent: bool) -> String {
     let size = "let n=graph.len\n  if defs.len";
     let methods = &wide[wide.find("@view_method\nfn quick(").unwrap()..];
     assert_eq!(methods.matches(size).count(), 2);
-    let low = include_str!("packed.lsrk").replacen("fn solve(", "fn thin(", 1);
+    // @ref LLP 0048.002#fourth-trial — for this comparison both
+    // methods have the same portable body, widths, cap and validator.
+    let (low, shape) = if adjacent {
+        let (_, rest) = wide.split_once("@view_method\nfn solve(").unwrap();
+        let (body, _) = rest.split_once("@view_method\nfn pass_limit(").unwrap();
+        (format!("fn thin({body}"), size)
+    } else {
+        (
+            include_str!("packed.lsrk").replacen("fn solve(", "fn thin(", 1),
+            "let n=graph.len>>2\n  if defs.len",
+        )
+    };
     let entries = methods
-        .replace(size, "let n=graph.len>>2\n  if defs.len")
+        .replace(size, shape)
         .replace("quick(", "compact(")
         .replace("solve(", "thin(")
         .replace("checked(", "checked_low(");

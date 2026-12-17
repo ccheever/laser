@@ -250,7 +250,7 @@ def addresses(exe):
             or fields[2].startswith(("_laser_view_", "_view_checked", "_hinted_checked")) or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site","_trial_begin")))}
 
 
-def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=(), fields=False, reuse=False, authored=False, packed=False):
+def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=(), fields=False, reuse=False, authored=False, packed=False, adjacent=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -297,7 +297,7 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
                 if authored:
                     from authored import include_trial
                     start = "compare_packed" if packed else "compare_authored"
-                    include_trial(f, w, packed)
+                    include_trial(f, w, packed, adjacent)
                 elif fields:
                     start = "compare_fields"
                     f.write((HERE/"field_pairs.rs").read_text())
@@ -317,6 +317,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
     [libc] = deps.glob("liblibc-*.rlib")
     subprocess.run(["clang","-std=c11","-O3","-c","alt_vector.c"],cwd=w,check=True)
     common = FLAGS + ["-L", f"dependency={deps}", "-L", ".", "--cfg", 'feature="broad"']
+    if adjacent:
+        common += ["--cfg",'feature="adjacent"']
     if packed:
         common += ["--cfg",'feature="packed"']
     if reuse:
@@ -375,6 +377,9 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
                 terms = (*terms, "16compute_liveness", "_view_checked", "_hinted_checked", "_laser_view_")
             if authored:
                 terms = (*terms, "_authored_trial_begin", "_authored_local_site")
+                if adjacent:
+                    terms = (*terms, "_incumbent_trial_begin", "_incumbent_local_site",
+                             "8authored6expert", "8authored9same_rust", "8authored15integrated_call")
                 if packed:
                     terms = (*terms, "_packed_trial_begin", "_packed_local_site")
             elif fields:
