@@ -1,0 +1,64 @@
+// @ref LLP 0046.044.002#proposal — x2 holds two disjoint logical counts.
+machine arm64 handlers:
+  bind x1=base(edges)
+  bind w3=len(edges)
+  bind x4=base(incoming)
+  bind w7=len(incoming)
+  bind q4=pair(a,b)
+  bind q5=pair(c,d)
+  returns q4,q5
+  start:
+    tbnz w3, #0, done
+    tbnz w7, #0, done
+    tbnz w7, #1, done
+    cbz w3, done
+    add x0, x1, #0
+    lsr w2, w3, #0
+  validate:
+    ldr w11, [x0], #8
+    tbnz w11, #0, done
+    tbnz w11, #1, done
+    cmp w11, w7
+    b.hs done
+    subs x2, x2, #2
+    b.ne validate
+    lsr w2, w3, #0
+  handler:
+    ldp w11, w12, [x1], #8
+    add x10, x4, x11, lsl #3
+    ldp q16, q17, [x10]
+    mov x10, #1
+    lsl x10, x10, x12
+    lsr w11, w12, #6
+    cbz w11, lane0
+    subs x11, x11, #1
+    b.eq lane1
+    subs x11, x11, #1
+    b.eq lane2
+    subs x11, x11, #1
+    b.ne merge
+    umov x15, v17.d[1]
+    bic x15, x15, x10
+    ins v17.d[1], x15
+    b merge
+  lane0:
+    umov x15, v16.d[0]
+    bic x15, x15, x10
+    ins v16.d[0], x15
+    b merge
+  lane1:
+    umov x15, v16.d[1]
+    bic x15, x15, x10
+    ins v16.d[1], x15
+    b merge
+  lane2:
+    umov x15, v17.d[0]
+    bic x15, x15, x10
+    ins v17.d[0], x15
+  merge:
+    orr v4.16b, v4.16b, v16.16b
+    orr v5.16b, v5.16b, v17.16b
+    subs x2, x2, #2
+    b.ne handler
+  done:
+    ret

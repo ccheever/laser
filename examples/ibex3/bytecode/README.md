@@ -1029,7 +1029,13 @@ python3 -B examples/ibex3/bytecode/sweep.py "$IBEX3" --regions --hardware --exac
 ```
 
 This adds [a scan with two scalar OR chains](initial_pairs.lsrm)
-and compares unchanged words for all three scans, overlap,
+and [a four-phase scan](initial_phases.lsrm) that checks scratch
+before reading uses. Each of its four counts lives in x9.
+The [complete-row scan](initial_rows.lsrm) has a
+[separate contract](initial_rows.lsrk) that rejects partial rows,
+as the solver does. It steps by four and reuses x9 after the loop.
+The command compares unchanged words for those scans, the two
+original scans, overlap,
 both LEB128 schedules, [three reverse joins](join_split.lsrm),
 and two cycle walks. The [indexed tests](indexed_trials.py)
 also exercise fixed-offset stores, including a one-item tail.
@@ -1038,15 +1044,20 @@ reports the graph, case set, calls, body and linked word counts,
 then proof, build and test milliseconds, followed by the BLAKE3
 digests of the proof input and linked routine. The program
 also checks for refusals on altered graphs that pass a guarded
-sample. The full solver, original swaps, chain and buckets stay guarded.
+sample. The full solver, chain and buckets stay guarded.
 
-[Field trials](loan_trials.py) run an [alternative swaps schedule](../../direct/holdouts/swaps_streams.lsrm)
-and three implementations of [a row's exception edges](handlers.lsrk).
+[Field trials](loan_trials.py) add an [alternative schedule](../../direct/holdouts/swaps_streams.lsrm)
+to the [original swaps](../../direct/holdouts/swaps.lsrm)
+and run four implementations of [a row's exception edges](handlers.lsrk).
 The [first](handlers.lsrm) validates the offsets once, then reads
 offsets and selectors together. A generated variant validates
 with paired loads and a different register. The [third](handlers_fused.lsrm)
 validates while merging into private accumulators, publishing
-the result only after success. The Rust capture records the
+the result only after success. The [fourth](handlers_reuse.lsrm)
+copies one bound cursor and uses the same physical countdown
+register for validation and reduction. See the
+[register lifetime trial](../../../llp/0046.044.002-register-lifetimes.rfc.md#results).
+The Rust capture records the
 actual incoming array and accumulator before each nonempty
 exception range, then the expected result. All 894 application
 calls select the first lane. A separate [bit oracle](region_cases.rs)

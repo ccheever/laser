@@ -666,12 +666,17 @@ and the entry conditions, runs the exact instructions on fresh
 copies and compares the return and every view. A failed proof,
 unsupported graph or failed entry condition fails the command.
 
-The experiment supports up to 256 instructions and two
-decreasing or zero-tested counters. Bind X counts directly
-with `groups` or a u64, or zero-extend a W count with
-`lsr wN,wN,#0`. The model supports one- and two-item steps,
-masked tails, early exits, direct cursors in either direction
-and [checked indexing](../../llp/0046.044.001-validated-indices.rfc.md#exact-indexed-access).
+The experiment supports up to 256 instructions and sixteen
+[logical counts](../../llp/0046.044.002-register-lifetimes.rfc.md#proposal).
+Bind X counts directly with `groups` or a u64, or zero-extend
+a W count with `lsr wD,wN,#0`. The source and destination can
+differ. A register can hold several counts in succession.
+Use a one-, two- or four-item step. For the larger steps,
+exit on a nonzero remainder before the loop. Masked tails,
+early exits, cursors in either direction and
+[checked indexing](../../llp/0046.044.001-validated-indices.rfc.md#exact-indexed-access)
+can share a routine. Each loop count can be initialized once
+on a path. Some valid control flows still exceed the search.
 
 For example, [cycle](holdouts/cycle_bound.lsrm) uses
 `w1=len(links)` and a fixed `x0=base(links)`. Each
@@ -698,6 +703,13 @@ ordinary data. See [the handler loop](../ibex3/bytecode/handlers.lsrm)
 for a four-word target row. It tests both low bits of each
 offset and requires a complete last row. These schedules use
 separate count bindings, with one logical step per record.
+
+The [original swaps](holdouts/swaps.lsrm) also runs unchanged.
+It tests one length, copies the cursor and uses two counts
+derived from that length. Each cursor has its own bounds.
+[Another handler schedule](../ibex3/bytecode/handlers_reuse.lsrm)
+reuses x2 for both loops. A reset that would let a loop spend
+the same bound twice fails the check.
 
 `exact_body_words` excludes the test adapter. `exact_linked_words`
 includes it. `credit_proof_ms` measures proposal and replay.

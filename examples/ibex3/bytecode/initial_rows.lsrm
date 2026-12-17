@@ -1,0 +1,50 @@
+// @ref LLP 0046.044.002#revision — x9 holds the after length, then
+// the remaining word count, then the high half of the dirty mask.
+machine arm64 initial:
+  bind x0=base(uses)
+  bind x1=base(incoming)
+  bind x2=base(after)
+  bind w3=len(uses)
+  bind w4=len(incoming)
+  bind w9=len(after)
+  returns x6
+  start:
+    tbnz w3, #0, invalid
+    tbnz w3, #1, invalid
+    cmp w3, w4
+    b.ne invalid
+    cmp w3, w9
+    b.ne invalid
+    movi v0.16b, #0
+    movi v1.16b, #0
+    movi v16.16b, #0
+    movi v17.16b, #0
+    cbz w3, fold
+    lsr w9, w3, #0
+  chunk:
+    ldp q2, q3, [x0], #32
+    ldp q4, q5, [x1], #32
+    ldp q6, q7, [x2], #32
+    orr v0.16b, v0.16b, v2.16b
+    orr v1.16b, v1.16b, v3.16b
+    orr v4.16b, v4.16b, v6.16b
+    orr v5.16b, v5.16b, v7.16b
+    orr v16.16b, v16.16b, v4.16b
+    orr v17.16b, v17.16b, v5.16b
+    subs x9, x9, #4
+    b.ne chunk
+  fold:
+    orr v0.16b, v0.16b, v1.16b
+    orr v16.16b, v16.16b, v17.16b
+    umov x6, v0.d[0]
+    umov x7, v0.d[1]
+    umov x8, v16.d[0]
+    umov x9, v16.d[1]
+    orr x6, x6, x7
+    orr x8, x8, x9
+    cbnz x8, invalid
+    ret
+  invalid:
+    mov x6, #0
+    sub x6, x6, #1
+    ret

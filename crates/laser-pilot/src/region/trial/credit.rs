@@ -1,14 +1,15 @@
 //! @ref LLP 0046.044#check-an-exact-body-at-entry — propose a certificate.
 //! This search is untrusted. A successful search cannot enable execution.
 mod index;
+mod lifetime;
 use super::super::flow;
 use super::super::isa::{Logic, Op, Test, Width, Z};
 use super::{Region, Result, Source};
+use lifetime::{Base, clocks};
 use std::fmt::Write;
 
 const NONE: usize = 16;
 const TIME: usize = 32;
-const ENTRY: usize = 256;
 #[derive(Clone, Copy)]
 enum Predicate {
     Odd,
@@ -38,10 +39,12 @@ const BLOCKS: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/Reg
 const MODEL: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionCredits.lean");
 
 struct Clock {
-    reg: usize,
+    slot: usize,
+    input: usize,
+    dest: usize,
     maximum: u64,
     stride: u32,
-    init: usize,
+    init: Option<usize>,
     mask: u32,
     born: usize,
     stop: usize,
@@ -53,7 +56,7 @@ struct Site {
     low: i64,
     high: i64,
     movement: i64,
-    edges: Vec<(usize, usize)>,
+    edges: Vec<(usize, u32)>,
     positive: u32,
 }
 
@@ -75,125 +78,12 @@ impl Site {
     }
 }
 
-// Count logical groups. A stride of two requires an independent
-// register-only odd exit. Retirement permits the physical register
-// to hold data only if no path leads back to a use of this clock.
-fn clocks(g: &Region) -> Result<Vec<Clock>> {
-    let mut out = vec![];
-    for &(reg, source) in &g.bindings {
-        if !matches!(
-            source,
-            Source::Length(..) | Source::Value(..) | Source::Groups(..)
-        ) {
-            continue;
-        }
-        let normalized = g
-            .code
-            .iter()
-            .position(|s| matches!(s.op,Op::Lsr(r,a,0) if r==reg && a==r));
-        let native = match source {
-            Source::Groups(..) => true,
-            Source::Value(i) => g.params[i].bytes == 8,
-            _ => false,
-        };
-        let init = match normalized {
-            Some(n) => n,
-            None if !g
-                .code
-                .iter()
-                .any(|s| matches!(s.op,Op::Sub(d,a,..) if d==reg && a==reg)) =>
-            {
-                continue;
-            }
-            None if native => ENTRY,
-            None => return Err(format!("missing W normalization for counter x{reg}")),
-        };
-        let mask = match (
-            g.code.get(init + 1).map(|s| s.op),
-            g.code.get(init + 2).map(|s| s.op),
-        ) {
-            (Some(Op::Move(v, k)), Some(Op::Bits(Logic::And, Width::X, r, a, b)))
-                if r == reg && a == r && b == v =>
-            {
-                k
-            }
-            _ => 0,
-        };
-        let born = if init == ENTRY {
-            0
-        } else {
-            init + if mask == 0 { 1 } else { 3 }
-        };
-        // Follow the normalized value until a different definition
-        // replaces it. Later arithmetic can use the same register.
-        let mut stride = None;
-        let mut stop = born;
-        let mut seen = vec![false; g.code.len()];
-        let mut pending = vec![born];
-        while let Some(pc) = pending.pop() {
-            let op = g.code.get(pc).ok_or("clock reaches end of graph")?.op;
-            if seen[pc] {
-                continue;
-            }
-            seen[pc] = true;
-            match op {
-                Op::Sub(d, a, k, _) if d == reg && a == reg => {
-                    if !(1..=2).contains(&k) || stride.is_some_and(|s| s != k) {
-                        return Err(format!("mixed or unsupported steps in x{reg}"));
-                    }
-                    stride = Some(k);
-                    stop = stop.max(pc + 1);
-                }
-                Op::Branch(Test::Zero(r, ..), _) if r == reg => stop = stop.max(pc + 1),
-                _ if flow::effects(op, 0).1 & (1 << reg) != 0 => continue,
-                _ => (),
-            }
-            pending.extend(flow::successors(op, pc).into_iter().map(|(_, to)| to));
-        }
-        // A zero-tested tail can pay for one last access without
-        // decrementing the register. Its contribution never decreases.
-        if stop == born {
-            continue;
-        }
-        let stride = stride.unwrap_or(1);
-        // Nested back edges can extend the lifetime transitively.
-        while let Some(i) = g.code[stop..]
-            .iter()
-            .rposition(|s| matches!(s.op,Op::Branch(_,to) if to<stop))
-        {
-            stop += i + 1;
-        }
-        // Prefer bounds that hold across the declared input domain.
-        // A second, independent counter can dominate a huge X limit.
-        let maximum = match source {
-            _ if mask != 0 => u64::from(mask),
-            Source::Value(_) if init == ENTRY => u64::MAX,
-            Source::Groups(_, _, d) | Source::Length(_, d) => u64::from(u32::MAX / d),
-            _ => u64::from(u32::MAX),
-        } / u64::from(stride);
-        out.push(Clock {
-            reg,
-            maximum,
-            stride,
-            init,
-            mask,
-            born,
-            stop,
-        });
-    }
-    if out.len() > 2 {
-        return Err("at most two clocks in the streaming trial".into());
-    }
-    out.sort_by_key(|c| c.reg);
-    Ok(out)
-}
-
 fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
     let mut sites = Vec::<Site>::new();
     for (pc, i) in g.code.iter().enumerate() {
         let active = |r| {
             cs.iter()
-                .any(|c| c.reg == r && (c.born..c.stop).contains(&pc))
+                .find(|c| c.dest == r && (c.born..c.stop).contains(&pc))
         };
         let mut s = Site {
             dec: NONE,
@@ -201,7 +91,7 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
             low: 0,
             high: 0,
             movement: 0,
-            edges: vec![(pc + 1, NONE)],
+            edges: vec![(pc + 1, 0)],
             positive: 0,
         };
         match i.op {
@@ -213,22 +103,27 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
                 s.low = 0.max(-off).max(-s.movement);
                 s.high = 0.max(off + m.size() as i64).max(s.movement);
             }
-            Op::Sub(r, a, ..) if r == a && active(r) => s.dec = r,
-            Op::Branch(Test::Always, to) => s.edges = vec![(to, NONE)],
+            Op::Sub(r, a, ..) if r == a => s.dec = active(r).map_or(NONE, |c| c.slot),
+            Op::Branch(Test::Always, to) => s.edges = vec![(to, 0)],
             Op::Branch(t, to) => {
-                let (r, zero) = match t {
-                    Test::Zero(r, _, z) if active(r) => (r, z),
+                let (gain, zero) = match t {
+                    Test::Zero(r, width, z) => (
+                        cs.iter()
+                            .filter(|c| c.observes(pc, r, width))
+                            .fold(0, |bits, c| bits | (1u32 << c.slot)),
+                        z,
+                    ),
                     Test::Bit(Z, z)
                         if pc > 0 && matches!(g.code[pc - 1].op, Op::Sub(_, _, _, true)) =>
                     {
-                        (sites[pc - 1].dec, z)
+                        ((1u32 << sites[pc - 1].dec) & 0xffff, z)
                     }
-                    _ => (NONE, true),
+                    _ => (0, true),
                 };
                 s.edges = vec![
-                    (to, if zero { NONE } else { r }),
-                    (pc + 1, if zero { r } else { NONE }),
-                ];
+                    (to, if zero { 0 } else { gain }),
+                    (pc + 1, if zero { gain } else { 0 }),
+                ]
             }
             _ => (),
         }
@@ -240,7 +135,7 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
     while let Some(pc) = pending.pop() {
         let after = facts[pc].unwrap() & !(1 << sites[pc].dec);
         for &(to, gain) in &sites[pc].edges {
-            let bits = (after | (1 << gain)) & 0xffff;
+            let bits = after | gain;
             let dst = facts.get_mut(to).ok_or("invalid edge")?;
             let merged = Some(dst.unwrap_or(bits) & bits);
             if merged != *dst {
@@ -252,11 +147,8 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
     for (pc, (s, p)) in sites.iter_mut().zip(facts).enumerate() {
         s.positive = p.ok_or("unreachable credit site")?;
         if s.dec != NONE && s.positive & (1 << s.dec) == 0 {
-            return Err(format!(
-                "unproved positive counter x{} at +{}",
-                s.dec,
-                4 * pc
-            ));
+            let reg = cs.iter().find(|c| c.slot == s.dec).unwrap().dest;
+            return Err(format!("unproved positive counter x{} at +{}", reg, 4 * pc));
         }
     }
     Ok(sites)
@@ -268,13 +160,13 @@ fn margins(
     sites: &[Site],
     cs: &[Clock],
     key: usize,
-    released: &[usize],
+    live: &[bool],
     rates: &[i64],
 ) -> Option<Vec<i64>> {
     let dot = |mask: u32| {
         cs.iter()
             .zip(rates)
-            .filter(|(c, _)| mask & (1 << c.reg) != 0)
+            .filter(|(c, _)| mask & (1 << c.slot) != 0)
             .map(|(_, k)| *k)
             .sum::<i64>()
     };
@@ -287,7 +179,7 @@ fn margins(
         for (i, s) in sites.iter().enumerate().rev() {
             let charge = s.cost(key).1 - dot(1 << s.dec);
             for &(to, _) in &s.edges {
-                if released.contains(&to) {
+                if !live[to] {
                     // The current access bound already covers its writeback.
                     continue;
                 }
@@ -338,11 +230,44 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
         }
     }
     let released: Vec<_> = (0..sites.len()).filter(|&i| !live[i]).collect();
+    if cs.len() > 2 {
+        // @ref LLP 0046.044.002#revision — avoid a Cartesian search
+        // over all lifetimes. Larger rates can only decrease the
+        // charge on a cycle. Try reducing the widest domains first.
+        let peak = sites.iter().map(|s| s.cost(key).0).max().unwrap_or(0);
+        let upper = n * peak;
+        let mut rates = vec![upper; cs.len()];
+        let mut order = (0..cs.len()).collect::<Vec<_>>();
+        order.sort_by_key(|&i| std::cmp::Reverse(cs[i].maximum));
+        let failure = || format!("no finite streaming budget for key {key}");
+        let fit = |rates: &[i64]| margins(sites, cs, key, &live, rates);
+        fit(&rates).ok_or_else(failure)?;
+        for i in order {
+            let (mut lo, mut hi) = (0, upper);
+            while lo < hi {
+                let mid = (lo + hi) / 2;
+                rates[i] = mid;
+                if fit(&rates).is_some() {
+                    hi = mid;
+                } else {
+                    lo = mid + 1;
+                }
+            }
+            rates[i] = lo;
+        }
+        let margin = fit(&rates).ok_or_else(failure)?;
+        return Ok(Budget {
+            key,
+            rates,
+            margin,
+            released,
+        });
+    }
     let mut best = None;
     for &a in choices(0) {
         for &b in choices(1) {
             let rates = [a, b][..cs.len()].to_vec();
-            if let Some(margin) = margins(sites, cs, key, &released, &rates) {
+            if let Some(margin) = margins(sites, cs, key, &live, &rates) {
                 let rank = if key == TIME {
                     let worst = cs
                         .iter()
@@ -417,16 +342,9 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     }
     let cs = clocks(g)?;
     let sites = sites(g, &cs)?;
-    let bases: Vec<_> = g
-        .bindings
-        .iter()
-        .filter_map(|&(reg, src)| match src {
-            Source::Address(i, _) => Some((reg, i)),
-            _ => None,
-        })
-        .collect();
+    let bases = lifetime::bases(g)?;
     let mut keys = vec![TIME];
-    for &(r, _) in &bases {
+    for &Base { reg: r, .. } in &bases {
         keys.extend([2 * r, 2 * r + 1])
     }
     let claims = keys
@@ -453,7 +371,7 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     writeln!(proof,"\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\ndef image : Words := {words:?}").unwrap();
     let bs = bases
         .iter()
-        .map(|&(r, i)| (r, g.params[i].edit))
+        .map(|b| (b.reg, g.params[b.arg].edit))
         .collect::<Vec<_>>();
     writeln!(
         proof,
@@ -469,7 +387,9 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     }
     guard.push_str("if(early)return -1;\n");
     for &Clock {
-        reg: r,
+        slot: r,
+        input,
+        dest,
         stride,
         init,
         mask,
@@ -477,35 +397,53 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         ..
     } in &cs
     {
-        if init == ENTRY && stride != 1 {
-            return Err(format!("entry X counter x{r} needs unit stride"));
+        if init.is_none() && stride != 1 {
+            return Err(format!("entry X counter x{dest} needs unit stride"));
         }
         if stride > 1
             && !exits
                 .iter()
-                .any(|&(p, _, a, _)| a == r && matches!(p, Predicate::Odd))
+                .any(|&(p, _, a, _)| a == input && matches!(p, Predicate::Odd))
         {
-            return Err(format!("missing odd exit for x{r}"));
+            return Err(format!("missing odd exit for x{input}"));
         }
-        writeln!(proof, "  ⟨{r},{stride},{init},{mask},{stop}⟩,").unwrap();
-        if init == ENTRY {
-            writeln!(guard, "__int128 c{r}=frame.reg[{r}][0];").unwrap();
+        if stride == 4
+            && !exits
+                .iter()
+                .any(|&(p, _, a, b)| a == input && b == 1 && matches!(p, Predicate::BitSet))
+        {
+            return Err(format!("missing second bit exit for x{input}"));
+        }
+        let start = init.map_or_else(|| "none".into(), |pc| format!("some {pc}"));
+        writeln!(
+            proof,
+            "  ⟨{r},{input},{dest},{stride},{start},{mask},{stop}⟩,"
+        )
+        .unwrap();
+        if init.is_none() {
+            writeln!(guard, "__int128 c{r}=frame.reg[{input}][0];").unwrap();
             continue;
         }
         let mask = if mask == 0 { u32::MAX } else { mask };
-        writeln!(guard,"uint32_t v{r}=(uint32_t)frame.reg[{r}][0]&{mask}u;\nif(v{r}%{stride})return 33;\n__int128 c{r}=v{r}/{stride};").unwrap();
+        writeln!(guard,"uint32_t v{r}=(uint32_t)frame.reg[{input}][0]&{mask}u;\nif(v{r}%{stride})return 33;\n__int128 c{r}=v{r}/{stride};").unwrap();
     }
     proof.push_str("]\ndef tests : List ExitTest := [\n");
     proof.push_str(&predicates);
     proof.push_str("]\n");
-    index::propose(g, &sites, &cs, &mut proof, &mut guard)?;
+    index::propose(g, &sites, &cs, &bases, &mut proof, &mut guard)?;
     proof.push_str("def graph : List Site := [\n");
     for s in &sites {
-        let pos: Vec<_> = (0..16).filter(|r| s.positive & (1 << r) != 0).collect();
+        let slots = |bits: u32| (0..16).filter(|r| bits & (1 << r) != 0).collect::<Vec<_>>();
+        let pos = slots(s.positive);
+        let edges = s
+            .edges
+            .iter()
+            .map(|&(pc, b)| (pc, slots(b)))
+            .collect::<Vec<_>>();
         writeln!(
             proof,
             "  ⟨⟨{},{},{},{},{},{:?}⟩,{pos:?}⟩,",
-            s.dec, s.base, s.low, s.high, s.movement, s.edges
+            s.dec, s.base, s.low, s.high, s.movement, edges
         )
         .unwrap();
     }
@@ -515,7 +453,7 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         let rates = cs
             .iter()
             .zip(&b.rates)
-            .map(|(c, k)| (c.reg, *k))
+            .map(|(c, k)| (c.slot, *k))
             .collect::<Vec<_>>();
         writeln!(
             proof,
@@ -534,14 +472,12 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
             "LIMIT".into()
         } else {
             let r = key / 2;
-            let &(_, i) = bases
-                .iter()
-                .find(|&&(reg, _)| reg == r)
-                .ok_or("unknown stream")?;
+            let &Base { arg: i, root, .. } =
+                bases.iter().find(|b| b.reg == r).ok_or("unknown stream")?;
             if key % 2 == 0 {
-                format!("(__int128)frame.reg[{r}][0]-frame.bounds[{i}][0]")
+                format!("(__int128)frame.reg[{root}][0]-frame.bounds[{i}][0]")
             } else {
-                format!("(__int128)frame.bounds[{i}][1]-frame.reg[{r}][0]")
+                format!("(__int128)frame.bounds[{i}][1]-frame.reg[{root}][0]")
             }
         };
         writeln!(guard, "if(({ask})>({available}))return {key};").unwrap();

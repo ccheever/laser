@@ -2,7 +2,7 @@
 //! fact set at each instruction. Lean checks implications on the words.
 use super::super::super::isa::{C, FLAGS, Op, Test, Z};
 use super::super::expected;
-use super::{Clock, Region, Result, Site, Source, flow};
+use super::{Base, Clock, Region, Result, Site, Source, flow, lifetime};
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt::Write;
 
@@ -46,6 +46,7 @@ impl std::fmt::Display for Loan {
 
 #[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
 enum Fact {
+    Copied(usize),
     Narrow(usize),
     Compared(usize, usize),
     Below(usize, usize),
@@ -67,21 +68,37 @@ struct Inputs {
     tables: Vec<Table>,
     indexes: u64,
     loans: Vec<Loan>,
+    copies: Vec<(usize, usize)>,
 }
 
 impl Inputs {
-    fn find(g: &Region, cs: &[Clock], sites: &[Site]) -> Result<Self> {
+    fn find(g: &Region, cs: &[Clock], sites: &[Site], bases: &[Base]) -> Result<Self> {
         let mut tables = BTreeSet::new();
         let mut indexes = 0;
-        let changed = g.code.iter().fold(0, |m, s| m | flow::effects(s.op, 0).1);
+        let mut changed = 0;
+        let mut active = 0;
+        for (pc, s) in g.code.iter().enumerate() {
+            let writes = flow::effects(s.op, 0).1;
+            changed |= writes;
+            if !(matches!(s.op, Op::Move(..))
+                && g.code.get(pc + 1).is_some_and(|i| matches!(i.op, Op::Ret)))
+            {
+                active |= writes;
+            }
+        }
+        let copies = bases
+            .iter()
+            .filter_map(|b| b.copy.map(|pc| (b.reg, pc)))
+            .collect::<Vec<_>>();
         for (pc, origin) in expected::origins(g)?.into_iter().enumerate() {
             let Some(address) = origin else { continue };
             let (root, index) = match g.code[pc].op {
                 Op::Memory(_) => continue,
+                Op::AddImm(d, _, 0) if copies.contains(&(d, pc)) => continue,
                 Op::Add(_, root, index, _) => (root, index),
                 _ => return Err(format!("unsupported cursor formation at +{}", 4 * pc)),
             };
-            if touches(changed, root)
+            if touches(active, root)
                 || !g.bindings.iter().any(|&(r, b)| {
                     r == root && matches!(b,Source::Address(i,None) if i==address.arg)
                 })
@@ -105,7 +122,7 @@ impl Inputs {
                 }
             }
         }
-        let loans = loans(g, cs, sites, &tables);
+        let loans = loans(g, cs, sites, &tables, bases);
         // A validator need not use the consumer's temporary.
         for i in &g.code {
             if let Op::Cmp(r, k) = i.op
@@ -117,6 +134,7 @@ impl Inputs {
         Ok(Self {
             tables: tables.into_iter().collect(),
             loans,
+            copies,
             indexes,
         })
     }
@@ -125,7 +143,7 @@ impl Inputs {
         let writes = flow::effects(op, 0).1;
         let mut after = before.clone();
         after.retain(|&f| match f {
-            Complete(_) => true,
+            Copied(_) | Complete(_) => true,
             Scanned(l) => !touches(writes, l.scan) && s.dec != l.clock,
             Pending(l, r) => !touches(writes, l.scan) && !touches(writes, r) && s.dec != l.clock,
             Tested(_) => false,
@@ -133,6 +151,11 @@ impl Inputs {
             Compared(a, k) => writes & FLAGS == 0 && !touches(writes, a) && !touches(writes, k),
             Below(a, k) => !touches(writes, a) && !touches(writes, k),
         });
+        for &(reg, start) in &self.copies {
+            if pc == start {
+                after.insert(Copied(reg));
+            }
+        }
         for &l in &self.loans {
             l.send(before, op, pc, to, s, &mut after);
         }
@@ -214,10 +237,11 @@ pub(super) fn propose(
     g: &Region,
     sites: &[Site],
     cs: &[Clock],
+    bases: &[Base],
     proof: &mut String,
     guard: &mut String,
 ) -> Result<()> {
-    let inputs = Inputs::find(g, cs, sites)?;
+    let inputs = Inputs::find(g, cs, sites, bases)?;
     proof.push_str("def indexing : Index := ⟨[");
     for &Table {
         root,
@@ -246,11 +270,12 @@ pub(super) fn propose(
         writeln!(guard,"if(frame.reg[{root}][0]!=frame.bounds[{i}][0] || (uint32_t)frame.reg[{cap}][0]!=arg[{i}]/{bytes}ULL || (__int128)(uint32_t)frame.reg[{cap}][0]*{bytes}ULL>arg[{i}])return 34;").unwrap();
     }
     proof.push_str("],[\n");
-    if inputs.indexes != 0 {
+    if inputs.indexes != 0 || !inputs.copies.is_empty() {
         for facts in inputs.infer(g, sites) {
             proof.push_str("  [");
             for f in facts {
                 match f {
+                    Copied(r) => write!(proof, ".copied {r},"),
                     Scanned(l) => write!(proof, ".scanned {l},"),
                     Pending(l, r) => write!(proof, ".pending {l} {r},"),
                     Complete(l) => write!(proof, ".complete {l},"),
@@ -287,8 +312,20 @@ pub(super) fn propose(
             ..
         } = l;
         write!(proof, "{l},").unwrap();
-        writeln!(guard,"if(frame.reg[{scan}][0]!=frame.bounds[{i}][0] || frame.reg[{reader}][0]!=frame.bounds[{i}][0] || (__int128)c{clock}*{stride}!=arg[{i}])return 36;").unwrap();
+        let scan = lifetime::root_of(bases, scan)?;
+        let reader = lifetime::root_of(bases, reader)?;
+        // Copied cursors share one entry pointer. Two bindings must
+        // each start at byte zero of the very same immutable argument.
+        if scan != reader {
+            writeln!(
+                guard,
+                "if(frame.reg[{scan}][0]!=frame.bounds[{i}][0])return 36;"
+            )
+            .unwrap();
+        }
+        writeln!(guard,"if(frame.reg[{reader}][0]!=frame.bounds[{i}][0] || (__int128)c{clock}*{stride}!=arg[{i}])return 36;").unwrap();
     }
+    lifetime::copies(proof, bases);
     proof.push_str("]⟩\n");
     Ok(())
 }
@@ -328,27 +365,35 @@ fn group_bits(g: &Region, root: usize, bytes: u64) -> u32 {
 // Edit permission belongs to the parameter. Every binding and
 // derived pointer for that argument shares it. expected::origins
 // separately checks stores, and runner.c allocates distinct views.
-fn loans(g: &Region, cs: &[Clock], sites: &[Site], tables: &BTreeSet<Table>) -> Vec<Loan> {
+fn loans(
+    g: &Region,
+    cs: &[Clock],
+    sites: &[Site],
+    tables: &BTreeSet<Table>,
+    roots: &[Base],
+) -> Vec<Loan> {
     let mut out = BTreeSet::new();
     for c in cs {
         let Some(arg) = g.bindings.iter().find_map(|&(r, b)| match b {
-            Source::Length(i, 1) if r == c.reg && !g.params[i].edit && g.params[i].bytes == 4 => {
+            Source::Length(i, 1) if r == c.input && !g.params[i].edit && g.params[i].bytes == 4 => {
                 Some(i)
             }
             _ => None,
         }) else {
             continue;
         };
-        if c.mask != 0 || c.init >= g.code.len() {
+        let Some(init) = c.init else { continue };
+        if c.mask != 0 {
             continue;
         }
         let stride = i64::from(c.stride) * 4;
-        let bases = g
-            .bindings
+        let bases = roots
             .iter()
-            .filter_map(|&(r, b)| match b {
-                Source::Address(i, None) if i == arg => Some(r),
-                _ => None,
+            .filter_map(|b| {
+                g.bindings
+                    .iter()
+                    .any(|&(r, s)| r == b.root && matches!(s,Source::Address(i,None) if i==arg))
+                    .then_some(b.reg)
             })
             .collect::<Vec<_>>();
         for &scan in &bases {
@@ -378,8 +423,8 @@ fn loans(g: &Region, cs: &[Clock], sites: &[Site], tables: &BTreeSet<Table>) -> 
                         out.insert(Loan {
                             scan,
                             reader,
-                            clock: c.reg,
-                            init: c.init,
+                            clock: c.slot,
+                            init,
                             stride,
                             cap: t.cap,
                             bits: t.bits,
@@ -439,7 +484,7 @@ impl Loan {
                 if before.contains(&Scanned(self))
                     && s.edges
                         .iter()
-                        .any(|&(other, gain)| other != to && gain == self.clock) =>
+                        .any(|&(other, gain)| other != to && gain & (1 << self.clock) != 0) =>
             {
                 after.insert(Complete(self));
             }

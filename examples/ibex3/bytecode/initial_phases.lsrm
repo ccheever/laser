@@ -1,0 +1,77 @@
+// @ref LLP 0046.044.002#revision — validate scratch before reading
+// uses. Four lifetimes share x9. Each section has its own short tail.
+machine arm64 initial:
+  bind x0=base(uses)
+  bind x1=base(incoming)
+  bind x2=base(after)
+  bind w3=len(uses)
+  bind w4=len(incoming)
+  bind w5=len(after)
+  bind w6=len(uses,4)
+  returns x6
+  start:
+    cmp w3, w4
+    b.ne invalid
+    cmp w3, w5
+    b.ne invalid
+    lsr w9, w6, #0
+    movi v0.16b, #0
+    movi v1.16b, #0
+    cbz x9, scratch_tail
+  scratch:
+    ldp q4, q5, [x1], #32
+    ldp q6, q7, [x2], #32
+    orr v4.16b, v4.16b, v6.16b
+    orr v5.16b, v5.16b, v7.16b
+    orr v0.16b, v0.16b, v4.16b
+    orr v1.16b, v1.16b, v5.16b
+    subs x9, x9, #1
+    b.ne scratch
+  scratch_tail:
+    orr v0.16b, v0.16b, v1.16b
+    umov x7, v0.d[0]
+    umov x8, v0.d[1]
+    orr x7, x7, x8
+    cbnz x7, invalid
+    lsr w9, w3, #0
+    mov x8, #3
+    and x9, x9, x8
+    cbz x9, ready
+  rest:
+    ldr x7, [x1], #8
+    ldr x8, [x2], #8
+    orr x7, x7, x8
+    cbnz x7, invalid
+    subs x9, x9, #1
+    b.ne rest
+  ready:
+    lsr w9, w6, #0
+    movi v0.16b, #0
+    movi v1.16b, #0
+    cbz x9, fold
+  uses:
+    ldp q2, q3, [x0], #32
+    orr v0.16b, v0.16b, v2.16b
+    orr v1.16b, v1.16b, v3.16b
+    subs x9, x9, #1
+    b.ne uses
+  fold:
+    orr v0.16b, v0.16b, v1.16b
+    umov x6, v0.d[0]
+    umov x7, v0.d[1]
+    orr x6, x6, x7
+    lsr w9, w3, #0
+    mov x8, #3
+    and x9, x9, x8
+    cbz x9, done
+  finish:
+    ldr x7, [x0], #8
+    orr x6, x6, x7
+    subs x9, x9, #1
+    b.ne finish
+  done:
+    ret
+  invalid:
+    mov x6, #0
+    sub x6, x6, #1
+    ret

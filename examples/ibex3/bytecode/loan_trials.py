@@ -82,8 +82,42 @@ def check(w, run):
         for edges in ("[0]", "[0,1,0]", "[0,1,1,2]", "[0,1,2,3]", "[0,1,8,0]", "[4294967295,0]"):
             lines.append(f"{edges} {values} 1 2 3 4 => 1 2 3 4")
     (w / "edge-tests.cases").write_text("\n".join(lines) + "\n")
-    for g in (graph, variant, HERE / "handlers_fused.lsrm"):
+    for g in (graph, variant, HERE / "handlers_fused.lsrm", HERE / "handlers_reuse.lsrm"):
         run(source, g, "handlers", 894, indexed=True)
         run(source, g, "edge-tests", len(lines), indexed=True)
         run(source, g, "edge-bits", 323, indexed=True)
     challenge(w, source, template)
+    lifetimes(w, source)
+
+
+# @ref LLP 0046.044.002#revision — passing one replay cannot justify a reset.
+def lifetimes(w, source):
+    body = (HERE / "handlers_reuse.lsrm").read_text()
+    graph = w / "changed.lsrm"
+    cases = w / "lifetime.cases"
+    cases.write_text("[] [] 1 2 3 4 => 1 2 3 4\n")
+    for name, old, new, reason in [
+        ("wrong pretest", "cbz w3, done", "cbz w7, done", "unproved positive"),
+        ("reset", "    lsr w2, w3, #0\n  validate:", "  again:\n    lsr w2, w3, #0\n  validate:", None),
+        ("overwritten source", "  validate:", "    mov x3, #2\n  validate:", "no finite streaming"),
+        ("skipped count", "    add x0, x1, #0",
+         "    add x0, x1, #0\n    mov x2, #2\n    cbnz w7, validate", None),
+        ("changed count", "  validate:", "    mov x2, #2\n  validate:", "no finite streaming"),
+    ]:
+        require(body.count(old) == 1, name)
+        altered = body.replace(old, new)
+        if name == "reset":
+            altered = altered.replace("b.ne validate", "b.ne again")
+        graph.write_text(altered)
+        refuse(source, graph, cases, reason or "streaming proof failed")
+        print("lifetime refusal", name, flush=True)
+
+    # Preflight independently rejects undefined registers and high bits.
+    graph.write_text(body.replace("    add x0, x1, #0",
+                                  "    cbnz w7, skip\n    add x0, x1, #0\n  skip:"))
+    refuse(source, graph, cases, "undefined input x0")
+    print("preflight refusal skipped copy", flush=True)
+    cases.write_text("[0,1] [7,0,0,0] 0 0 0 0 => 5 0 0 0\n")
+    graph.write_text(body.replace("cbz w3, done", "cbz x3, done"))
+    refuse(source, graph, cases, "undefined upper bits x3")
+    print("preflight refusal pretest width", flush=True)

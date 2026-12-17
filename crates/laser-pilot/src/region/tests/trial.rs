@@ -222,6 +222,23 @@ fn field_evidence_is_tied_to_the_immutable_source_and_lane() {
     assert!(p.contains(".block 10 ⟨4,7,8,2⟩,"));
     assert!(t.driver.contains("(__int128)c2*8!=arg[0]"));
     assert!(t.driver.contains("frame.reg[7][0]%4u"));
+    for r in [0, 1] {
+        assert!(
+            t.driver
+                .contains(&format!("frame.reg[{r}][0]!=frame.bounds[0][0]"))
+        );
+    }
+    let duplicate = GRAPH.replace("bind x1", "bind x1=base(incoming)\n  bind x1");
+    assert!(Region::parse(&m, &duplicate).is_err_and(|e| e.contains("duplicate register binding")));
+    let offset = checked(&K.replace("(edges:", "(offset:u32,edges:"));
+    let moved = GRAPH.replace("x1=base(edges)", "x1=at(edges,offset)");
+    let (p, _) = good(&offset, &moved).exact_candidate().unwrap();
+    assert!(
+        !p.split_once("def graph : List Site")
+            .unwrap()
+            .1
+            .contains(".complete ")
+    );
     for (old, new) in [
         ("ldp w11, w12", "ldp w12, w11"),
         ("b.hs done", "b.hs ready"),
@@ -236,4 +253,54 @@ fn field_evidence_is_tied_to_the_immutable_source_and_lane() {
     let mutable = checked(&K.replace("(edges:", "(edit edges:"));
     let (proof, _) = good(&mutable, GRAPH).exact_candidate().unwrap();
     assert!(!proof.contains(".complete ⟨0,1,2,4,8,7,2⟩,"));
+}
+
+// @ref LLP 0046.044.002#proposal — proof slots and physical registers differ.
+#[test]
+fn reused_counts_keep_their_own_sources_and_cursor_bounds() {
+    const K: &str = include_str!("../../../../../examples/ibex3/bytecode/handlers.lsrk");
+    const BODY: &str = include_str!("../../../../../examples/ibex3/bytecode/handlers_reuse.lsrm");
+    let m = checked(K);
+    let (p, t) = good(&m, BODY).exact_candidate().unwrap();
+    assert!(p.contains("⟨2,3,2,2,some 5,0,13⟩,"));
+    assert!(p.contains("⟨0,3,2,2,some 13,0,46⟩,"));
+    assert!(p.contains("⟨0,1,4⟩,"));
+    assert!(
+        t.driver
+            .contains("frame.reg[1][0]!=frame.bounds[0][0] || (__int128)c2*8!=arg[0]")
+    );
+    assert!(t.driver.contains("(__int128)c2*8!=arg[0]"));
+    for slot in [0, 2] {
+        assert!(
+            t.driver
+                .contains(&format!("uint32_t v{slot}=(uint32_t)frame.reg[3][0]"))
+        );
+    }
+    // A different immutable view may have the same size and different fields.
+    let other = checked(&K.replace("(edges:", "(other,edges:"));
+    let code = BODY
+        .replace("    add x0, x1, #0", "    mov x8, #0")
+        .replace("  bind x1", "  bind x0=base(other)\n  bind x1");
+    let (p, _) = good(&other, &code).exact_candidate().unwrap();
+    assert!(
+        !p.split_once("def graph : List Site")
+            .unwrap()
+            .1
+            .contains(".complete ")
+    );
+}
+
+#[test]
+fn four_lifetimes_share_one_register_without_sharing_their_masks() {
+    let m = checked(include_str!(
+        "../../../../../examples/ibex3/bytecode/initial.lsrk"
+    ));
+    let body = include_str!("../../../../../examples/ibex3/bytecode/initial_phases.lsrm");
+    let (p, t) = good(&m, body).exact_candidate().unwrap();
+    assert_eq!(p.matches(",9,1,some ").count(), 4);
+    for (slot, input, mask) in [(9, 3, 3), (0, 3, 3), (1, 6, u32::MAX), (2, 6, u32::MAX)] {
+        assert!(t.driver.contains(&format!(
+            "uint32_t v{slot}=(uint32_t)frame.reg[{input}][0]&{mask}u"
+        )));
+    }
 }

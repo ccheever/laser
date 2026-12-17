@@ -5,9 +5,9 @@ import Std
 
 namespace Laser.RegionCredits
 
--- Register 16 means "none". An edge grants knowledge only for the
--- counter whose nonzero value the branch establishes on that edge.
-abbrev Edge := Nat × Nat
+-- @ref LLP 0046.044.002#proposal — slot 16 means no debit.
+-- A W test can establish several future positive logical counts.
+abbrev Edge := Nat × List Nat
 structure Step where
   dec : Nat
   cursor : Nat
@@ -93,7 +93,7 @@ def okAt (code : List Site) (b : Budget) (pc : Nat) (s : Site) : Bool :=
     match code[to]? with
     | none => false
     | some next =>
-      next.positive.all (fun j => j == gain || (j != r && s.positive.contains j)) &&
+      next.positive.all (fun j => gain.contains j || (j != r && s.positive.contains j)) &&
       (if b.released.contains to then
          decide (spend b.key s.op ≤ b.ask pc (floorAt s))
        else !b.released.contains pc && decide (spend b.key s.op + b.bias to ≤
@@ -114,7 +114,7 @@ inductive Visit (code : List Site) (key : Nat) (start : Counts) :
   | next {pc c used s to gain} :
       Visit code key start pc c used →
       code[pc]? = some s → (to,gain) ∈ s.op.edges →
-      (gain ≠ 16 → 0 < debit c s.op.dec gain) →
+      (∀ j ∈ gain, 0 < debit c s.op.dec j) →
       Visit code key start to (debit c s.op.dec) (used + spend key s.op)
 
 def Holds (s : Site) (c : Counts) := ∀ j ∈ s.positive, 0 < c j
@@ -158,14 +158,11 @@ theorem preserved {code b start pc c used} (ready : Ready code b)
       simp only [dest,Bool.and_eq_true] at follow
       refine ⟨d,rfl,?_,?_⟩
       · intro j mem
-        have js := List.all_eq_true.mp (List.all_eq_true.mp small
-          d (List.mem_of_getElem? dest)) j mem
         have keep := List.all_eq_true.mp follow.1 j mem
-        simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne,
+        simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne,
           List.contains_iff_mem] at keep
         rcases keep with same | ⟨ne,old⟩
-        · subst gain
-          exact pos (by simp at js; omega)
+        · exact pos j same
         · simpa [debit,unit,ne] using kept j old
       · have paid : potential (debit c s.op.dec) b.rates +
             potential (unit s.op.dec) b.rates = potential c b.rates := by
@@ -224,19 +221,26 @@ namespace Laser.RegionCredits
 -- Word checker for the streaming subset of the private Arm64 leaf ABI.
 -- Only cursor, counter and control effects enter the projection. A data
 -- operation can yield any value. No predicate is learned from data flags.
+-- A countdown has a logical identity, an entry source, and a
+-- physical location for just this part of the graph.
 structure Clock where
-  reg : Nat
+  slot : Nat
+  input : Nat
+  dest : Nat
   stride : Nat
-  init : Nat
+  init : Option Nat
   mask : Nat
   stop : Nat
 
--- @ref LLP 0046.044.001#exact-indexed-access — the private ABI
--- can bind the full X count at entry. 256 is outside this graph.
-def Clock.atEntry (c : Clock) := c.init == 256
+def Clock.atEntry (c : Clock) := c.init.isNone
+def Clock.start (c : Clock) := c.init.getD 0
 def Clock.born (c : Clock) := if c.atEntry then 0 else
-  c.init + (if c.mask == 0 then 1 else 3)
+  c.start + (if c.mask == 0 then 1 else 3)
 def Clock.live (c : Clock) (pc : Nat) := c.born ≤ pc && pc < c.stop
+def Clock.owns (c : Clock) (pc : Nat) := c.start ≤ pc && pc < c.stop
+def Clock.disjoint (a b : Clock) :=
+  a.slot == b.slot || a.dest != b.dest || a.stop ≤ b.start || b.stop ≤ a.start
+
 abbrev Bases := List (Nat × Bool)
 abbrev Words := List Nat
 
@@ -249,15 +253,15 @@ def src (w : Nat) := bits w 5 5
 def rhs (w : Nat) := bits w 16 5
 
 def clockOK (ws : Words) (c : Clock) : Bool :=
-  c.reg < 16 && (c.stride == 1 || c.stride == 2) &&
+  c.slot < 16 && c.dest < 16 && c.input < 16 && (c.stride == 1 || c.stride == 2 || c.stride == 4) &&
   c.born < c.stop && c.stop ≤ ws.length &&
-  (if c.atEntry then c.stride == 1 && c.mask == 0 else
-   ws[c.init]? == some (0x53007c00 + 33*c.reg) &&
+  (if c.atEntry then c.dest == c.input && c.stride == 1 && c.mask == 0 else
+   ws[c.start]? == some (0x53007c00 + c.dest + 32*c.input) &&
   (c.mask == 0 || (c.mask < 65536 &&
-    let v := ws.getD (c.init+1) 0
-    dst v < 16 && dst v != c.reg &&
+    let v := ws.getD (c.start+1) 0
+    dst v < 16 && dst v != c.dest &&
     v == 0xd2800000 + c.mask*32 + dst v &&
-    ws[c.init+2]? == some (0x8a000000 + 33*c.reg + dst v*65536))))
+    ws[c.start+2]? == some (0x8a000000 + 33*c.dest + dst v*65536))))
 
 def scalar (w : Nat) : Bool :=
   (w / 0x200000 == 0xd2800000 / 0x200000) ||
@@ -277,12 +281,12 @@ def plain (w : Nat) : Bool :=
     [0x4e201c00,0x4e601c00,0x4ea01c00,0x6e201c00].contains (w &&& 0xffe0fc00)))
 
 def debitAt (cs : List Clock) (pc w : Nat) :=
-  if cs.any (fun c => c.live pc &&
-    w &&& 0xdfffffff == 0xd1000000 + c.stride*1024 + 33*c.reg)
-  then dst w else 16
+  let found := cs.find? (fun c => c.live pc &&
+    w &&& 0xdfffffff == 0xd1000000 + c.stride*1024 + 33*c.dest)
+  (found.map Clock.slot).getD 16
 
 def freeReg (bs : Bases) (cs : List Clock) (pc r : Nat) :=
-  !(bs.any (·.1 == r)) && !(cs.any fun c => c.reg == r && pc < c.stop)
+  !(bs.any (·.1 == r)) && !(cs.any fun c => c.dest == r && c.owns pc)
 
 def reads (w : Nat) := bits w 22 1 == 1
 

@@ -583,7 +583,7 @@ def hardware(w,exact=False):
     def run(source,graph,cases,count,indexed=False):
         args=[source,graph,"--replay",w/(cases+".cases")]
         unchanged=exact and (indexed or graph.stem in (
-            "join","early","initial","initial_pairs","initial_vector","overlap2","leb128","varints"))
+            "join","early","initial","initial_pairs","initial_vector","initial_phases","swaps","overlap2","leb128","varints"))
         if unchanged:
             args.append("--exact-body")
         p=json.loads(subprocess.check_output([LASER,"test-region",*args,"--json"]))
@@ -627,10 +627,23 @@ def hardware(w,exact=False):
             extra.append(" ".join(map(show,arrays))+f" => {sum(set(uses)) if i<0 else bad}\n")
     extra.extend([f"[1] [] [0] => {bad}\n",f"[1] [0] [] => {bad}\n"])
     (w/"tails.cases").write_text("".join(extra))
-    scans=["initial","initial_vector"]+(["initial_pairs"] if exact else [])
+    scans=["initial","initial_vector"]+(["initial_pairs","initial_phases"] if exact else [])
     for leaf in scans:
         run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"scan",113)
         run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"tails",146)
+
+    if exact:
+        # The solver checks for complete rows before the initial scan.
+        # Keep the all-length contract and its oracle separate.
+        rows=HERE/"initial_rows.lsrk"
+        body=HERE/"initial_rows.lsrm"
+        run(rows,body,"scan",113,indexed=True)
+        def complete(line):
+            if len(json.loads(line.split()[0]))%4:
+                return line.split(" => ")[0]+f" => {bad}\n"
+            return line
+        (w/"rows.cases").write_text("".join(map(complete,extra)))
+        run(rows,body,"rows",146,indexed=True)
 
     rejects=[]
     def reject(g,e=(),limit=3,broken=None,dirty=None):
@@ -705,6 +718,7 @@ def reject_streams(w):
     d=HERE.parents[1]/"direct"/"holdouts"
     refused(d,"overlap2","tbnz w1, #0, invalid","","[] => 0","missing odd exit")
     empty="[] [] [] => 0"
+    refused(HERE,"initial_rows","tbnz w3, #1","tbnz w3, #0",empty,"missing second bit exit")
     refused(HERE,"initial","subs x3, x3, #1","subs x3, x3, #1\n    cmp w3,w3",
             empty,"unproved positive")
     refused(HERE,"initial","subs x3, x3, #1","cmp w3,w3",empty,"no finite streaming")

@@ -73,6 +73,7 @@ theorem completeReload {field ok stride count off size}
   exact coveredPrefix done off (by omega) aligned
 
 inductive Fact where
+  | copied (r : Nat)
   | narrow (r : Nat)
   | compared (r cap : Nat)
   | below (r cap : Nat)
@@ -84,10 +85,18 @@ inductive Fact where
   | complete (l : Loan)
   deriving DecidableEq
 
+-- @ref LLP 0046.044.002#proposal — every use of a copied cursor
+-- needs a path through the one authorized zero-displacement ADD.
+structure CursorCopy where
+  dest : Nat
+  root : Nat
+  pc : Nat
+
 structure Index where
   tables : List Table
   claims : List (List Fact)
   loans : List Loan
+  copies : List CursorCopy
 
 -- If an address is made with a smaller stride than the available
 -- block width, the same bound holds. The closed high end is one past.
@@ -138,6 +147,7 @@ def prior (tabs : List Table) (e : Arc) (f : Fact) : Option (List Fact) :=
   let changed := writes e.s w
   let retain := fun r => if changed r then none else some [f]
   match f with
+  | .copied _ => some [f]
   | .narrow r => if writesW e.s w r then some [] else retain r
   | .compared r k =>
     if compareW w && src w == r && rhs w == k then some []
@@ -192,8 +202,8 @@ def exhausted (e : Arc) :=
 -- A zero length completes the traversal vacuously. The opposite
 -- edge must carry a checked grant for this live normalized counter.
 def emptyEdge (l : Loan) (e : Arc) :=
-  e.w &&& 0x7e000000 == 0x34000000 && dst e.w == l.clock &&
-    e.s.edges.any (fun (to,gain) => to != e.to && gain == l.clock)
+  e.w &&& 0x7e000000 == 0x34000000 && e.s.edges.any (fun (to,gain) =>
+    to != e.to && gain.contains l.clock)
 
 def clearEdge (e : Arc) (r b : Nat) :=
   e.w &&& 0xff00001f == 0x37000000 + r && r < 16 && bits e.w 19 5 == b &&
@@ -202,6 +212,8 @@ def clearEdge (e : Arc) (r b : Nat) :=
 def support (ix : Index) (e : Arc) (f : Fact) : List (List Fact) :=
   let old := (prior ix.tables e f).toList
   match f with
+  | .copied r => if ix.copies.any (fun a => a.pc == e.pc && a.dest == r)
+    then [[]] else old
   | .below r k =>
     if lowerEdge e.w e.pc e.to then [.compared r k] :: old
     else old ++ reloads ix e r (·.cap == k)
@@ -290,9 +302,10 @@ theorem coverAt {ws code ix pc path bs w s} (checked : indexedEdges ws code ix)
     simpa using full
   | _ => contradiction
 
-def indexOK (bs : Bases) (ix : Index) (pc w : Nat) (s : Step) : Bool :=
+def indexOK (bs : Bases) (ix : Index) (pc w : Nat) (s : Step) (retire : Bool) : Bool :=
   let fs := ix.atPC pc
-  ix.tables.all (fun t => !(writes s w t.cap) && !(writes s w t.root)) &&
+  ix.copies.all (fun a => s.cursor != a.dest || fs.contains (.copied a.dest)) &&
+  ix.tables.all (fun t => !(writes s w t.cap) && (retire || !(writes s w t.root))) &&
   -- A computed address is checked at formation, even without a use.
   (if scaled w && bs.any (·.1 == src w) then
     dst w != rhs w && fs.contains (.narrow (rhs w)) && ix.tables.any (fun t =>
@@ -329,6 +342,13 @@ def transfer (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step)
 
 def clear (s : Step) := s.cursor == 16 && s.low == 0 && s.high == 0 && s.move == 0
 
+-- @ref LLP 0046.044.002#proposal — a test of an unchanged input
+-- word can serve several exact, unmasked divisions. A test of X
+-- before W normalization could see unrelated upper bits.
+def observes (pc w : Nat) (c : Clock) :=
+  (c.dest == dst w && c.live pc) ||
+  (pc < c.start && c.input == dst w && c.mask == 0 && bits w 31 1 == 0)
+
 def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
   let cb := w &&& 0x7e000000 == 0x34000000
   let tb := w &&& 0x7e000000 == 0x36000000
@@ -336,28 +356,35 @@ def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
   let br := w &&& 0xfc000000 == 0x14000000
   let ret := w == 0xd65f03c0
   if ret then s.edges == [] else
-  if !(cb || tb || cc || br) then s.edges == [(pc+1,16)] else
+  if !(cb || tb || cc || br) then s.edges == [(pc+1,[])] else
   let n := if br then 26 else if tb then 14 else 19
   let to := (pc : Int) + signed (bits w (if br then 0 else 5) n) n
   let prev := ws.getD (pc-1) 0
-  let grant := if cb && cs.any (fun c => c.reg == dst w && c.live pc) then dst w
-    else if cc && dst w < 2 && pc > 0 && bits prev 29 1 == 1
-      then debitAt cs (pc-1) prev else 16
+  let grant := if cb then (cs.filter (observes pc w)).map Clock.slot
+    else if cc && dst w < 2 && pc > 0 && bits prev 29 1 == 1 then
+      let r := debitAt cs (pc-1) prev
+      if r == 16 then [] else [r]
+    else []
   let zero := (if cc then dst w else bits w 24 1) == 0
-  to ≥ 0 && (if br then s.edges == [(to.toNat,16)] else
-    s.edges == [(to.toNat,if zero then 16 else grant),(pc+1,if zero then grant else 16)])
+  to ≥ 0 && (if br then s.edges == [(to.toNat,[])] else
+    s.edges == [(to.toNat,if zero then [] else grant),(pc+1,if zero then grant else [])])
 
 def checkWord (ws : Words) (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step)
-    (ix : Index := ⟨[],[],[]⟩) : Bool :=
+    (ix : Index := ⟨[],[],[],[]⟩) : Bool :=
   let dec := debitAt cs pc w
+  let retire := w &&& 0xffe00000 == 0xd2800000 && ws[pc+1]? == some 0xd65f03c0 &&
+    bs.any (·.1 == dst w)
   let control := w == 0xd65f03c0 || w &&& 0xfc000000 == 0x14000000 ||
     w &&& 0xff00001c == 0x54000000 || [0x34000000,0x36000000].contains (w &&& 0x7e000000)
-  w < 2^32 && indexOK bs ix pc w s && dec == s.dec && targets ws cs pc w s &&
+  cs.all (fun c => pc ≥ c.start || !(writes s w c.input) ||
+    w == 0x53007c00 + 33*c.input) &&
+  w < 2^32 && indexOK bs ix pc w s retire && dec == s.dec && targets ws cs pc w s &&
   (if control || plain w then clear s
    else if scalar w then
      clear s && dst w < 16 &&
      (freeReg bs cs pc (dst w) || dec != 16 ||
-       cs.any (fun c => c.reg == dst w && (pc == c.init || pc+1 == c.born)))
+       retire || ix.copies.any (fun a => a.dest == dst w && pc == a.pc) ||
+       cs.any (fun c => !c.atEntry && c.dest == dst w && (pc == c.start || pc+1 == c.born)))
    else transfer bs cs pc w s (ix.atPC pc)) &&
   s.edges.all (fun e =>
     -- No entry past a conversion, repeated initialization, resurrection
@@ -365,7 +392,7 @@ def checkWord (ws : Words) (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step
     let to := e.1
     (pc+1 == to || ws.getD to 0 &&& 0xff00001e != 0x54000000) &&
     cs.all (fun c => pc+1 == to || to ≥ c.stop ||
-      (!c.atEntry && pc < c.init && to ≤ c.init) || (c.live pc && c.live to)))
+      (!c.atEntry && pc < c.start && to ≤ c.start) || (c.live pc && c.live to)))
 
 
 -- A mismatch or odd length may legitimately return before using any
@@ -414,29 +441,62 @@ def checkExit (ws : Words) (t : ExitTest) : Bool :=
 def loanOK (code : List Site) (bs : Bases) (cs : List Clock) (ix : Index) (l : Loan) :=
   l.scan != l.reader && bs.contains (l.scan,false) && bs.contains (l.reader,false) &&
   l.stride ≥ 4 && l.stride ≤ 128 &&
-  cs.any (fun c => c.reg == l.clock && c.init == l.init && !c.atEntry && c.mask == 0) &&
+  cs.any (fun c => c.slot == l.clock && c.init == some l.init &&
+    l.stride == 4*c.stride && c.mask == 0) &&
   ix.tables.any (fun t => t.cap == l.cap && t.alignBits == l.alignBits) &&
   (List.range code.length).all fun pc =>
     code[pc]?.any fun s =>
       (pc > l.init || s.op.cursor != l.scan || s.op.move == 0) &&
       (s.op.cursor != l.reader || s.op.move % (l.stride : Int) == 0)
 
+def copyOK (ws : Words) (bs : Bases) (code : List Site) (ix : Index) (a : CursorCopy) :=
+  bs.any (fun p => p.1 == a.root && bs.contains (a.dest,p.2)) &&
+  !ix.copies.any (·.dest == a.root) && !ix.tables.any (·.root == a.dest) &&
+  ws[a.pc]? == some (0x91000000 + 32*a.root + a.dest) &&
+  ix.loans.all (fun l => l.scan != a.dest || (ix.atPC l.init).contains (.copied a.dest)) &&
+  (List.range code.length).all fun pc =>
+    code[pc]?.any fun s =>
+      (pc ≥ a.pc || !writes s.op (ws.getD pc 0) a.root) &&
+      (pc < a.pc || s.op.edges.all fun edge => edge.1 > a.pc)
+
 def validImage (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest) (ix : Index)
     (code : List Site) (budgets : List Budget) : Bool :=
   ws.length == code.length && ws.length ≤ 256 &&
-  bs.all (fun p => p.1 < 16) && (bs.map Prod.fst ++ cs.map Clock.reg).Nodup &&
+  bs.all (fun p => p.1 < 16) && (bs.map Prod.fst).Nodup && (cs.map Clock.slot).Nodup &&
   ix.tables.all (fun t => bs.any (·.1 == t.root) && t.cap < 16 &&
     !bs.any (·.1 == t.cap) && t.bytes > 0 && t.bytes ≤ 2^36 && t.alignBits ≤ 2) &&
+  (ix.copies.map CursorCopy.dest).Nodup && ix.copies.all (copyOK ws bs code ix) &&
   ix.loans.all (loanOK code bs cs ix) &&
   ts.all (checkExit ws) &&
-  cs.all (fun c => clockOK ws c && (c.stride == 1 ||
-    (c.mask == 0 && ts.any (fun t => t.a == c.reg && t.how == .odd)))) &&
+  cs.all (fun c => clockOK ws c && cs.all c.disjoint &&
+    !bs.any (fun p => p.1 == c.dest || p.1 == c.input) && (c.stride == 1 ||
+    (c.mask == 0 && ts.any (fun t => t.a == c.input && t.how == .odd) &&
+      (c.stride == 2 || ts.any (fun t => t.a == c.input && t.how == .bitSet && t.b == 1))))) &&
   (List.range ws.length).all (fun pc =>
     code[pc]?.any (fun s => checkWord ws bs cs pc (ws.getD pc 0) s.op ix)) &&
   indexedEdges ws code ix &&
   budgets.map Budget.key == 32 :: bs.flatMap (fun p => [2*p.1,2*p.1+1]) &&
   budgets.all (fun b =>
-    b.rates.map Prod.fst == cs.map Clock.reg && Ready code b)
+    b.rates.map Prod.fst == cs.map Clock.slot && Ready code b)
+
+-- @ref LLP 0046.044.002#revision — an entry count already owns its
+-- register at instruction zero. A masked initializer owns its full prefix.
+example : !(checkWord [] [] [⟨3,3,3,1,none,0,3⟩] 0 0xd2800003
+    ⟨16,16,0,0,0,[(1,[])]⟩) := by decide +kernel
+example : !Clock.disjoint ⟨1,3,2,1,some 0,0,5⟩ ⟨2,3,2,1,some 4,3,10⟩ := by decide +kernel
+example : Clock.disjoint ⟨1,3,2,1,some 0,0,5⟩ ⟨2,3,2,1,some 5,3,10⟩ := by decide +kernel
+example : !clockOK [0x53007c62,0xd65f03c0] ⟨2,4,2,1,some 0,0,2⟩ := by decide +kernel
+
+private def splitCounts : List Clock :=
+  [⟨0,3,2,2,some 9,0,18⟩,⟨2,3,2,2,some 3,0,9⟩,⟨5,3,5,1,some 12,3,18⟩]
+private def pretest (w : Nat) (gain : List Nat) :=
+  targets [] splitCounts 0 w ⟨16,16,0,0,0,[(2,[]),(1,gain)]⟩
+example : pretest 0x34000043 [0,2] && !pretest 0x34000043 [0,2,5] &&
+    pretest 0xb4000043 [] && !pretest 0xb4000043 [0,2] := by decide +kernel
+example : !(checkWord [] [] splitCounts 6 0x17fffffd
+    ⟨16,16,0,0,0,[(3,[])]⟩) := by decide +kernel
+example : !(checkWord [] [(0,false)] [] 0 0xd2800000
+    ⟨16,16,0,0,0,[(1,[])]⟩) := by decide +kernel
 
 end Laser.RegionCredits
 
@@ -446,9 +506,9 @@ namespace Laser.RegionCredits
 -- The W register containing the second field of an eight-byte
 -- record has no proof, even though the entire pair fits.
 private def pairLoad (word : Nat) : Arc :=
-  ⟨1,word,⟨16,0,0,8,8,[(2,16)]⟩,2⟩
+  ⟨1,word,⟨16,0,0,8,8,[(2,[])]⟩,2⟩
 private def exampleLoan : Loan := ⟨4,0,5,1,8,1,2⟩
-private def exampleIndex : Index := ⟨[⟨2,1,8,2⟩],[],[exampleLoan]⟩
+private def exampleIndex : Index := ⟨[⟨2,1,8,2⟩],[],[exampleLoan],[]⟩
 private def reuse (word r : Nat) :=
   (support exampleIndex (pairLoad word) (.below r 1)).contains [.complete exampleLoan]
 example : reuse 0x28c10c02 2 && !reuse 0x28c10c02 3 &&
@@ -478,21 +538,21 @@ example : pairTrials 32 0xacc10c02 0xadff0c02 0xad410c02 0xad7f0c02 := by decide
 
 -- Clobber a bridge register, a protected W/X alias or a second lane.
 example : [0xa8c10c10,0x28c10c01,0xa8c14002,0xacc10c08,0x28c10802].all
-    (fun w => !transfer [(0,false)] [⟨1,1,0,0,4⟩] 1 w
+    (fun w => !transfer [(0,false)] [⟨1,1,1,1,some 0,0,4⟩] 1 w
       ⟨16,0,0,if w == 0xacc10c08 then 32 else if w / 2^31 == 0 then 8 else 16,
         if w == 0xacc10c08 then 32 else if w / 2^31 == 0 then 8 else 16,[]⟩) := by decide +kernel
 
 -- No re-entry into an active phase from a retired clock. No jumping
 -- over normalization. No entering the middle of a flags dependency.
-example : !(checkWord [] [] [⟨1,1,0,0,3⟩] 3 0x17ffffff
-    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
-example : !(checkWord [] [] [⟨1,1,1,0,3⟩] 0 0x14000002
-    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
+example : !(checkWord [] [] [⟨1,1,1,1,some 0,0,3⟩] 3 0x17ffffff
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
+example : !(checkWord [] [] [⟨1,1,1,1,some 1,0,3⟩] 0 0x14000002
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
 example : !(checkWord [0x14000002,0xf1000421,0x54ffffe1] [] [] 0 0x14000002
-    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
 
 -- Release must never hide a later access, even when its bias is zero.
-example : !(Ready [⟨⟨16,16,0,0,0,[(1,16)]⟩,[]⟩,⟨⟨16,0,0,8,8,[]⟩,[]⟩]
+example : !(Ready [⟨⟨16,16,0,0,0,[(1,[])]⟩,[]⟩,⟨⟨16,0,0,8,8,[]⟩,[]⟩]
     ⟨1,[],[8,8],[0]⟩) := by decide +kernel
 
 end Laser.RegionCredits
@@ -518,29 +578,29 @@ example : !checkExit [0x9100043f,0xb400005f,0xd65f03c0,0xd65f03c0]
 
 -- A full-width entry counter always spends one. No user-supplied
 -- stride or predicate can authorize a truncated entry value.
-example : !(clockOK [0xd65f03c0] ⟨3,2,256,0,1⟩) := by decide +kernel
-example : !(clockOK [0x53007c21,0xd65f03c0] ⟨1,3,0,0,2⟩) := by decide +kernel
+example : !(clockOK [0xd65f03c0] ⟨3,3,3,2,none,0,1⟩) := by decide +kernel
+example : !(clockOK [0x53007c21,0xd65f03c0] ⟨1,1,1,3,some 0,0,2⟩) := by decide +kernel
 
 -- Sign-extending loads are outside the subset. Bypass edges cannot
 -- reuse a carry comparison on the strength of another predecessor.
 example : !(checkWord [] [(0,false)] [] 0 0xb9800001
-    ⟨16,0,0,4,0,[(1,16)]⟩) := by decide +kernel
+    ⟨16,0,0,4,0,[(1,[])]⟩) := by decide +kernel
 example : !(checkWord [] [(0,false)] [] 0 0x39800001
-    ⟨16,0,0,1,0,[(1,16)]⟩) := by decide +kernel
+    ⟨16,0,0,1,0,[(1,[])]⟩) := by decide +kernel
 example : !(checkWord [] [(0,false)] [] 0 0x69400801
-    ⟨16,0,0,8,0,[(1,16)]⟩) := by decide +kernel
+    ⟨16,0,0,8,0,[(1,[])]⟩) := by decide +kernel
 example : !(indexedEdges [0x34000042,0x6b01005f,0x54000042,0xd65f03c0,0xd65f03c0]
-    [⟨⟨16,16,0,0,0,[(2,16),(1,16)]⟩,[]⟩,
-     ⟨⟨16,16,0,0,0,[(2,16)]⟩,[]⟩,
-     ⟨⟨16,16,0,0,0,[(4,16),(3,16)]⟩,[]⟩,
+    [⟨⟨16,16,0,0,0,[(2,[]),(1,[])]⟩,[]⟩,
+     ⟨⟨16,16,0,0,0,[(2,[])]⟩,[]⟩,
+     ⟨⟨16,16,0,0,0,[(4,[]),(3,[])]⟩,[]⟩,
      ⟨⟨16,16,0,0,0,[]⟩,[]⟩,⟨⟨16,16,0,0,0,[]⟩,[]⟩]
-    ⟨[],[[],[],[.compared 2 1],[.below 2 1],[]],[]⟩) := by decide +kernel
+    ⟨[],[[],[],[.compared 2 1],[.below 2 1],[]],[],[]⟩) := by decide +kernel
 
 -- Cycle checks X2 and X6 against W1. The second B.HS fallthrough
 -- keeps either established bound. Overwriting an index kills just
 -- that comparison, while overwriting the shared cap kills both.
 private def stillBelow (w r : Nat) :=
-  (support ⟨[],[],[]⟩ ⟨1,w,⟨16,16,0,0,0,[]⟩,2⟩ (.below r 1)).contains [.below r 1]
+  (support ⟨[],[],[],[]⟩ ⟨1,w,⟨16,16,0,0,0,[]⟩,2⟩ (.below r 1)).contains [.below r 1]
 example : stillBelow 0x54000042 2 && stillBelow 0x54000042 6 := by decide +kernel
 example : !stillBelow 0xd2800002 2 && stillBelow 0xd2800002 6 := by decide +kernel
 example : stillBelow 0xd2800006 2 && !stillBelow 0xd2800006 6 := by decide +kernel
@@ -549,12 +609,12 @@ example : !stillBelow 0xd2800001 2 && !stillBelow 0xd2800001 6 := by decide +ker
 -- STR X3,[X5,#8] ends exactly at byte 16. A read-only view or
 -- a block just one byte smaller must fail independently of the parser.
 private def storeBlock (size : Nat) (edit : Bool) :=
-  transfer [(0,edit)] [] 4 0xf90004a3 ⟨16,5,0,16,0,[(5,16)]⟩
+  transfer [(0,edit)] [] 4 0xf90004a3 ⟨16,5,0,16,0,[(5,[])]⟩
     [.block 5 ⟨0,1,size,0⟩]
 example : storeBlock 16 true && !storeBlock 16 false && !storeBlock 15 true := by decide +kernel
 
 -- Reuse the counter as data after retirement, but never resurrect it.
-example : !(checkWord [] [] [⟨3,1,256,0,3⟩] 3 0x17ffffff
-    ⟨16,16,0,0,0,[(2,16)]⟩) := by decide +kernel
+example : !(checkWord [] [] [⟨3,3,3,1,none,0,3⟩] 3 0x17ffffff
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
 
 end Laser.RegionCredits
