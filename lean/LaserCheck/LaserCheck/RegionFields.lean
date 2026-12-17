@@ -1,0 +1,314 @@
+import LaserCheck.RegionBlocks
+
+namespace Laser.RegionCredits
+
+-- @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
+-- Abstract execution at the boundary of the word and field models.
+-- The adapter supplies the size of each stream. Run.read assumes
+-- the stream bounds, congruence and identity of loaded bytes.
+-- In particular, no premise states
+-- that every field was checked, or that a loaded value is valid.
+def inGroup (limit : Nat → Nat) (l : Loan) (value : Nat) : Prop :=
+  value < limit l.cap ∧ 2^l.alignBits ∣ value
+
+def LowZero (x b : Nat) := 2 ∣ x / 2^b
+
+theorem grouped {x k : Nat} : (∀ b < k, LowZero x b) ↔ 2^k ∣ x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.pow_succ]
+    constructor
+    · intro all
+      have top : 2 ∣ x / 2^k := all k (by omega)
+      have small := ih.mp fun b hb => all b (by omega)
+      have use := Nat.mul_dvd_mul_left (2^k) top
+      rwa [Nat.mul_div_cancel' small] at use
+    · intro div b hb
+      by_cases eq : b = k
+      · subst b
+        obtain ⟨n,rfl⟩ := div
+        unfold LowZero
+        rw [Nat.mul_assoc, Nat.mul_div_cancel_left _ (Nat.pow_pos (by decide))]
+        exact Nat.dvd_mul_right _ _
+      · exact ih.mpr (Nat.dvd_trans (Nat.dvd_mul_right _ _) div) b (by omega)
+
+structure Run (ix : Index) where
+  live : List Arc → Prop
+  total : Loan → Nat
+  left : Loan → List Arc → Nat
+  pos : Loan → List Arc → Nat
+  field : Loan → Nat → Nat
+  limit : Nat → Nat
+  -- Low W values only. Narrowing the high half is a separate obligation.
+  reg : Nat → List Arc → Nat
+  carry : List Arc → Bool
+  prev : ∀ e p, live (e::p) → live p
+  start : ∀ l ∈ ix.loans, ∀ e p, live (e::p) → e.pc = l.init →
+    pos l (e::p) = 0 ∧ left l (e::p) = total l
+  stay : ∀ l ∈ ix.loans, ∀ e p, live (e::p) → e.s.dec ≠ l.clock → writes e.s e.w l.scan = false →
+    pos l (e::p) = pos l p ∧ left l (e::p) = left l p
+  keep : ∀ r e p, live (e::p) → ¬writes e.s e.w r → reg r (e::p) = reg r p
+  load : ∀ l ∈ ix.loans, ∀ e p r, live (e::p) → e.s.cursor = l.scan → e.s.move = (l.stride : Int) →
+    fieldOffset e r = some 0 → pos l (e::p) = pos l p + l.stride ∧
+      left l (e::p) = left l p ∧ reg r (e::p) = field l (pos l p)
+  dec : ∀ l ∈ ix.loans, ∀ e p, live (e::p) → e.s.dec = l.clock →
+    pos l (e::p) = pos l p ∧ left l p = left l (e::p) + 1
+  stable : ∀ l ∈ ix.loans, ∀ p, live p → reg l.cap p = limit l.cap
+  cmp : ∀ e p, live (e::p) → compareW e.w → carry (e::p) = false →
+    reg (src e.w) (e::p) < reg (rhs e.w) (e::p)
+  preserve : ∀ e p, live (e::p) → flags e.w = false → carry (e::p) = carry p
+  lower : ∀ e p r k, live (e::p) → lowerEdge e.w e.pc e.to →
+    carry p = false ∧ reg r (e::p) = reg r p ∧ reg k (e::p) = reg k p
+  bit : ∀ e p r b, live (e::p) → clearEdge e r b → LowZero (reg r (e::p)) b
+  read : ∀ l ∈ ix.loans, ∀ e p r off, live (e::p) → e.s.cursor = l.reader →
+    fieldOffset e r = some off → off % (l.stride : Int) = 0 →
+    ∃ i, i + 4 ≤ total l * l.stride ∧ i % l.stride = 0 ∧ reg r (e::p) = field l i
+  flagsZero : ∀ l ∈ ix.loans, ∀ e p, live (e::p) → exhausted e → Justified ix p (.tested l) → left l p = 0
+  zero : ∀ l ∈ ix.loans, ∀ e p, live (e::p) → emptyEdge l e → left l p = 0
+
+def Run.scan {ix} (t : Run ix) (l : Loan) (p : List Arc) :=
+  Prefix (t.field l) (inGroup t.limit l) l.stride (t.total l) (t.pos l p) (t.left l p)
+
+def Run.inv {ix} (t : Run ix) (p : List Arc) : Fact → Prop
+  | .scanned l | .tested l => l ∈ ix.loans ∧ t.scan l p
+  | .pending l r => l ∈ ix.loans ∧ ∃ pos,
+    Prefix (t.field l) (inGroup t.limit l) l.stride (t.total l) pos (t.left l p) ∧
+    t.pos l p = pos + l.stride ∧ t.reg r p = t.field l pos
+  | .complete l => l ∈ ix.loans ∧ ∃ pos, Prefix (t.field l) (inGroup t.limit l) l.stride (t.total l) pos 0
+  | .below r k => t.reg r p < t.reg k p
+  | .compared r k => t.carry p = false → t.reg r p < t.reg k p
+  | .zeroBit r b => LowZero (t.reg r p) b
+  | _ => True
+
+theorem paidStep {ix e p needs l} (t : Run ix) (live : t.live (e::p))
+    (why : needs ∈ paid e l)
+    (ih : ∀ x ∈ needs, t.inv p x) :
+    l ∈ ix.loans ∧ t.scan l (e::p) := by
+  unfold paid at why
+  split at why
+  · contradiction
+  rename_i deb
+  obtain ⟨r,_,rfl⟩ := List.mem_map.mp why
+  obtain ⟨known,pos,walk,atPos,eq⟩ := ih (.pending l r) (by simp)
+  refine ⟨known,?_⟩
+  have seen : inGroup t.limit l (t.reg r p) := by
+    constructor
+    · rw [← t.stable l known p (t.prev e p live)]
+      exact ih (.below r l.cap) (by simp)
+    · exact grouped.mp fun b hb => ih (.zeroBit r b) (by simp [hb])
+  obtain ⟨still,minus⟩ := t.dec l known e p live (by simpa using deb)
+  rw [eq] at seen
+  rw [minus] at walk
+  unfold Run.scan
+  rw [still,atPos]
+  exact .step walk seen
+
+theorem fromReload {ix e p r accept needs} (t : Run ix) (live : t.live (e::p))
+    (src : needs ∈ reloads ix e r accept) (ih : ∀ x ∈ needs, t.inv p x) :
+    ∃ l ∈ ix.loans, accept l ∧ inGroup t.limit l (t.reg r (e::p)) := by
+  unfold reloads at src
+  split at src
+  · contradiction
+  rename_i off loaded
+  obtain ⟨l,mem,h⟩ := List.mem_filterMap.mp src
+  split at h
+  · rename_i found
+    simp at h found
+    obtain ⟨_,_,done⟩ := ih (.complete l) (by simp [← h])
+    obtain ⟨i,within,aligned,value⟩ := t.read l mem e p r off live found.1.1 loaded found.1.2
+    refine ⟨l,mem,found.2,?_⟩
+    rw [value]
+    exact completeReload done within aligned
+  · contradiction
+
+theorem pathFields {ix p f} (t : Run ix) (why : Justified ix p f) :
+    t.live p → t.inv p f := by
+  induction why with
+  | @push e p f needs deriv proof ih =>
+    intro live
+    have back := fun x hx => ih x hx (t.prev e p live)
+    cases f with
+    | scanned l =>
+      simp only [support] at deriv
+      split at deriv
+      · rename_i known
+        rcases List.mem_append.mp deriv with h|h
+        · simp only [prior] at h
+          split at h
+          · rename_i fresh
+            obtain ⟨cursor,counter⟩ := t.start l (List.contains_iff_mem.mp known) e p live
+              (by simpa using fresh)
+            refine ⟨List.contains_iff_mem.mp known,?_⟩
+            unfold Run.scan
+            rw [cursor,counter]
+            exact .start
+          split at h
+          · contradiction
+          rename_i keep
+          simp at h keep
+          obtain ⟨mem,scan⟩ := back (.scanned l) (by simp [h])
+          obtain ⟨cursor,counter⟩ := t.stay l mem e p live keep.1 keep.2
+          refine ⟨mem,?_⟩
+          unfold Run.scan
+          rw [cursor,counter]
+          exact scan
+        · exact paidStep t live h back
+      · contradiction
+    | pending l r =>
+      simp only [support] at deriv
+      split at deriv
+      · rename_i load
+        simp at deriv load
+        obtain ⟨mem,scan⟩ := back (.scanned l) (by simp [deriv])
+        obtain ⟨cursor,counter,got⟩ :=
+          t.load l mem e p r live load.1.1 load.1.2 load.2
+        refine ⟨mem,t.pos l p,?_,cursor,got⟩
+        rw [counter]
+        exact scan
+      · simp only [prior] at deriv
+        split at deriv
+        · contradiction
+        rename_i stay
+        split at deriv
+        · contradiction
+        rename_i keep
+        simp at stay deriv
+        obtain ⟨mem,pos,walk,atPos,got⟩ := back (.pending l r) (by simp [deriv])
+        obtain ⟨cursor,counter⟩ := t.stay l mem e p live stay.1 stay.2
+        refine ⟨mem,pos,?_,cursor.trans atPos,(t.keep r e p live keep).trans got⟩
+        rw [counter]
+        exact walk
+    | tested l =>
+      simp only [support] at deriv
+      split at deriv
+      · exact paidStep t live deriv back
+      · contradiction
+    | complete l =>
+      simp only [support, prior, Option.toList_some] at deriv
+      split at deriv
+      · rename_i done
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at deriv
+        rcases deriv with h|h
+        · obtain ⟨mem,scan⟩ := back (.tested l) (by simp [h])
+          have zero := t.flagsZero l mem e p live done (proof _ (by simp [h]))
+          refine ⟨mem,t.pos l p,?_⟩
+          rw [← zero]
+          exact scan
+        · exact back (.complete l) (by simp [h])
+      split at deriv
+      · rename_i empty
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at deriv
+        rcases deriv with h|h
+        · obtain ⟨mem,scan⟩ := back (.scanned l) (by simp [h])
+          refine ⟨mem,t.pos l p,?_⟩
+          rw [← t.zero l mem e p live empty]
+          exact scan
+        · exact back (.complete l) (by simp [h])
+      · simp at deriv
+        exact back (.complete l) (by simp [deriv])
+    | compared r k =>
+      simp only [support, prior] at deriv
+      split at deriv
+      · rename_i here
+        simp at here
+        rw [← here.1.2, ← here.2]
+        exact t.cmp e p live here.1.1
+      split at deriv
+      · contradiction
+      rename_i kept
+      split at deriv
+      · contradiction
+      rename_i same
+      simp at deriv kept
+      change t.carry (e::p) = false → t.reg r (e::p) < t.reg k (e::p)
+      rw [t.preserve e p live kept.1,t.keep r e p live same,
+        t.keep k e p live (by simp [kept.2])]
+      exact back (.compared r k) (by simp [deriv])
+    | below r k =>
+      change t.reg r (e::p) < t.reg k (e::p)
+      simp only [support] at deriv
+      have old : needs ∈ (prior ix.tables e (.below r k)).toList →
+          t.reg r (e::p) < t.reg k (e::p) := by
+        intro haveOld
+        simp only [prior] at haveOld
+        split at haveOld
+        · contradiction
+        rename_i sameK
+        split at haveOld
+        · contradiction
+        rename_i sameR
+        simp at haveOld
+        rw [t.keep r e p live sameR,t.keep k e p live sameK]
+        exact back (.below r k) (by simp [haveOld])
+      split at deriv
+      · rename_i edge
+        rcases List.mem_cons.mp deriv with h | h
+        · obtain ⟨low,a,b⟩ := t.lower e p r k live edge
+          rw [a,b]
+          exact back (.compared r k) (by simp [h]) low
+        · exact old h
+      · rcases List.mem_append.mp deriv with h | h
+        · exact old h
+        · obtain ⟨l,mem,cap,below,_⟩ := fromReload t live h back
+          simp at cap
+          rw [← cap,t.stable l mem _ live]
+          exact below
+    | zeroBit r b =>
+      simp only [support] at deriv
+      split at deriv
+      · exact t.bit e p r b live ‹_›
+      rcases List.mem_append.mp deriv with h | h
+      · simp only [prior] at h
+        split at h
+        · contradiction
+        rename_i same
+        simp at h
+        change LowZero (t.reg r (e::p)) b
+        rw [t.keep r e p live same]
+        exact back (.zeroBit r b) (by simp [h])
+      · obtain ⟨l,_,lt,_,align⟩ := fromReload t live h back
+        exact grouped.mpr align b (by simpa using lt)
+    | _ => trivial
+
+def CompletedFields (ws : Words) (code : List Site) (ix : Index) :=
+  ∀ (t : Run ix) pc path, Walk ws code pc path → t.live path →
+    ∀ l, Fact.complete l ∈ ix.atPC pc → ∀ off, off + 4 ≤ t.total l * l.stride →
+      off % l.stride = 0 → inGroup t.limit l (t.field l off)
+
+theorem completedAt {ws code ix} (checked : indexedEdges ws code ix) :
+    CompletedFields ws code ix := by
+  intro t pc path walk live l fact off bounds aligned
+  obtain ⟨_,_,done⟩ := pathFields t (onPath checked walk _ fact) live
+  exact completeReload done bounds aligned
+
+def Checked (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest) (ix : Index)
+    (code : List Site) (budgets : List Budget) : Prop :=
+    validImage ws bs cs ts ix code budgets ∧
+    (∀ pc path, Walk ws code pc path → ∀ f ∈ ix.atPC pc, Justified ix path f) ∧
+    (∀ (t : Run ix) pc path, Walk ws code pc path → t.live path →
+      ∀ f ∈ ix.atPC pc, t.inv path f) ∧
+    CompletedFields ws code ix ∧
+    (∀ pc path, Walk ws code pc path → ∀ s, code[pc]? = some s →
+      allowsBlock bs (ix.atPC pc) (ws.getD pc 0) s.op →
+      Covered bs ix path (ws.getD pc 0) s.op) ∧
+    ∀ b ∈ budgets, ∀ start pc c used s,
+      Visit code b.key start pc c used → code[pc]? = some s →
+      (s.op.dec ≠ 16 → 0 < c s.op.dec) ∧ used + need b.key s.op ≤ b.ask 0 start
+
+theorem certified {ws bs cs ts ix code budgets}
+    (h : validImage ws bs cs ts ix code budgets) :
+    Checked ws bs cs ts ix code budgets := by
+  refine ⟨h, ?_⟩
+  unfold validImage at h
+  have edges := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp
+    (Bool.and_eq_true_iff.mp h).1).1).2
+  refine ⟨fun _ _ walk => onPath edges walk,
+    fun t _ _ walk live _ mem => pathFields t (onPath edges walk _ mem) live,
+    completedAt edges,
+    fun _ _ walk _ _ => coverAt edges walk, ?_⟩
+  intro b hb _ _ _ _ _
+  exact safe (Bool.and_eq_true_iff.mp
+    (List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2 b hb)).2
+
+end Laser.RegionCredits

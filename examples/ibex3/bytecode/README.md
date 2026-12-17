@@ -1038,7 +1038,21 @@ reports the graph, case set, calls, body and linked word counts,
 then proof, build and test milliseconds, followed by the BLAKE3
 digests of the proof input and linked routine. The program
 also checks for refusals on altered graphs that pass a guarded
-sample. The full solver, swaps, chain and buckets stay guarded.
+sample. The full solver, original swaps, chain and buckets stay guarded.
+
+[Field trials](loan_trials.py) run an [alternative swaps schedule](../../direct/holdouts/swaps_streams.lsrm)
+and three implementations of [a row's exception edges](handlers.lsrk).
+The [first](handlers.lsrm) validates the offsets once, then reads
+offsets and selectors together. A generated variant validates
+with paired loads and a different register. The [third](handlers_fused.lsrm)
+validates while merging into private accumulators, publishing
+the result only after success. The Rust capture records the
+actual incoming array and accumulator before each nonempty
+exception range, then the expected result. All 894 application
+calls select the first lane. A separate [bit oracle](region_cases.rs)
+covers every selector through 256, larger values and longer lists.
+The `edge-tests` file adds hand-written expectations for errors
+and boundaries. See [scope and results](../../../llp/0046.044.001-validated-indices.rfc.md#field-trial-results).
 
 The extra 432 join inputs come from the
 [safe Rust join](join_compare.rs) with partial blocks, low offset

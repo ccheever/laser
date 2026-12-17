@@ -154,6 +154,8 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
                 for j in 0..4 {
                     bits[j] &= !g.defs[i][j];
                 }
+                #[cfg(feature = "region_cases")]
+                let seed = bits;
                 for &[h, r] in &g.edges[(lo / 2) as usize..(hi / 2) as usize] {
                     let mut handler = get(h);
                     if r < 256 {
@@ -162,6 +164,15 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
                     for j in 0..4 {
                         bits[j] |= handler[j];
                     }
+                }
+                #[cfg(feature = "region_cases")]
+                if hi != lo {
+                    super::handlers(
+                        &g.edges[(lo / 2) as usize..(hi / 2) as usize],
+                        incoming,
+                        seed,
+                        bits,
+                    );
                 }
             }
             for j in 0..4 {

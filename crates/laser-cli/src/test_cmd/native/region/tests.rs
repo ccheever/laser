@@ -213,6 +213,72 @@ int main(void){
     return 0;
 }
 "#;
+    check_entry(stub, probes);
+}
+
+// @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
+// Probe the generated C directly, including inconsistent inputs the
+// actual loader would never construct. Never execute the proposed body.
+#[test]
+fn a_field_traversal_counts_debits_and_requires_both_roots() {
+    let k = include_str!("../../../../../../examples/ibex3/bytecode/handlers.lsrk");
+    let graph = include_str!("../../../../../../examples/ibex3/bytecode/handlers.lsrm");
+    let (beam, _) = laser_syntax::compact::lower_selection(k).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let (_, trial) = Region::parse(&module, graph)
+        .unwrap()
+        .exact_candidate()
+        .unwrap();
+    let stub = trial.driver.split_once("int main(void)").unwrap().0;
+    let setup = r#"
+static void prepare(uint64_t words){
+    frame.bounds[0][0]=frame.reg[0][0]=frame.reg[1][0]=4096;
+    frame.bounds[0][1]=4096+(arg[0]=4*words);
+    frame.reg[2][0]=frame.reg[3][0]=poison(words);
+    frame.bounds[1][0]=frame.reg[4][0]=8192;
+    frame.bounds[1][1]=8192+(arg[1]=64);
+    frame.reg[7][0]=poison(8);
+}
+"#;
+    check_entry(
+        stub,
+        &format!(
+            "{setup}{}",
+            r#"
+int main(void){
+    for(uint64_t n=0;n<=130;n+=2){
+        prepare(n);
+        if(entry()!=-1) fail("complete records");
+        for(int r=0;r<2;r++){
+            frame.reg[r][0]+=4;
+            if(entry()!=36) fail("wrong field origin");
+            frame.reg[r][0]-=4;
+        }
+        if(n){
+            frame.reg[2][0]=poison(n-2);
+            if(entry()!=36) fail("unvalidated suffix");
+        }
+    }
+    prepare(UINT32_MAX-1);
+    if(entry()!=32) fail("widening");
+    prepare(2);
+    frame.reg[2][0]=poison(0x80000002u);
+    if(entry()!=36) fail("wrapped extent");
+    return 0;
+}
+"#
+        ),
+    );
+    // Two words and one debit must cover eight bytes, never four.
+    let short = stub.replace("(__int128)c2*8", "(__int128)c2*4");
+    assert_ne!(stub, short);
+    check_entry(
+        &short,
+        &format!("{setup}\nint main(void){{prepare(2);return entry()!=36;}}"),
+    );
+}
+
+fn check_entry(stub: &str, probes: &str) {
     let tmp = Scratch::new().unwrap();
     fs::write(tmp.0.join("entry.c"), format!("{stub}\n{probes}")).unwrap();
     assert!(

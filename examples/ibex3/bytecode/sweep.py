@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import walk
 import indexed_trials
+import loan_trials
 from live import HERE, LASER, require, engine
 from prove import linked_words, require_body
 
@@ -393,13 +394,7 @@ def region_cases(w,root,tools,apps):
     subprocess.run(flags,cwd=w,check=True)
     with (w/"capture").open("w") as out:
         subprocess.run([w/"region_cases",*apps],cwd=w,stdout=out,check=True)
-    with (w/"join.cases").open("w") as joins, (w/"solver.cases").open("w") as solver:
-        with (w/"capture").open() as cases:
-            for line in cases:
-                if line.startswith("solve "):
-                    solver.write(line[6:])
-                else:
-                    joins.write(line)
+    loan_trials.split_capture(w)
 
 
 def assembled(w,text):
@@ -616,6 +611,7 @@ def hardware(w,exact=False):
 
     if exact:
         indexed_trials.check(w,run)
+        loan_trials.check(w,run)
 
     # Edge cases use explicit expectations separate from captured Rust calls.
     bad=(1<<64)-1

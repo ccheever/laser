@@ -18,6 +18,19 @@ fn words(row: Row) -> String {
     row.map(|v| v.to_string()).join(" ")
 }
 
+// @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
+// Snapshot the exact state visible between the normal and exceptional
+// successors. The Rust loop has not yet written this row.
+fn handlers(edges: &[[u32; 2]], incoming: &[Row], seed: Row, result: Row) {
+    println!(
+        "handler {} {} {} => {}",
+        slice(edges),
+        slice(incoming),
+        words(seed),
+        words(result)
+    );
+}
+
 fn inside(g: &Graph, i: usize) -> bool {
     let [a, b, h, t] = g.rows[i];
     let next = 4 * (i as u32 + 1);
@@ -129,7 +142,45 @@ fn indexed_cases() {
     assert!(observed_edit);
 }
 
+// The two application captures only use lane zero. Compute other
+// answers bit by bit, including selectors outside the live set.
+fn handler_bits() {
+    let mut out = BufWriter::new(std::fs::File::create("edge-bits.cases").unwrap());
+    let incoming = [[0, 0, 0, 0], [u64::MAX; 4], [1, 2, 4, 8]];
+    let mut emit = |edges: &[[u32; 2]], seed: Row| {
+        let mut bits = seed;
+        for bit in 0..256u32 {
+            let i = (bit / 64) as usize;
+            let mask = 1u64 << (bit % 64);
+            if edges
+                .iter()
+                .any(|&[off, skip]| skip != bit && incoming[off as usize / 4][i] & mask != 0)
+            {
+                bits[i] |= mask;
+            }
+        }
+        writeln!(
+            out,
+            "{} {} {} => {}",
+            slice(edges),
+            slice(&incoming),
+            words(seed),
+            words(bits)
+        )
+        .unwrap();
+    };
+    for skip in (0..=256).chain([65535, u32::MAX]) {
+        emit(&[[4, skip]], [0; 4]);
+    }
+    for n in 1..=64 {
+        let mut edges = vec![[0, u32::MAX]; n];
+        edges[n - 1] = [8, 65];
+        emit(&edges, [0, 0, 0, 16]);
+    }
+}
+
 fn main() {
+    handler_bits();
     indexed_cases();
     unusual(|g, log| {
         let blank = g.empty();

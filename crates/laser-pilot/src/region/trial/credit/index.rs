@@ -1,8 +1,8 @@
 //! @ref LLP 0046.044.001#exact-indexed-access — propose an inductive
 //! fact set at each instruction. Lean checks implications on the words.
-use super::super::super::isa::{C, FLAGS, Op, Test};
+use super::super::super::isa::{C, FLAGS, Op, Test, Z};
 use super::super::expected;
-use super::{Region, Result, Site, Source, flow};
+use super::{Clock, Region, Result, Site, Source, flow};
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt::Write;
 
@@ -11,6 +11,37 @@ struct Table {
     root: usize,
     cap: usize,
     bytes: u64,
+    bits: u32,
+}
+
+// @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
+// The checker verifies progress and every use. The adapter verifies
+// identity and extent without inspecting a single element.
+#[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
+struct Loan {
+    scan: usize,
+    reader: usize,
+    clock: usize,
+    init: usize,
+    stride: i64,
+    cap: usize,
+    bits: u32,
+    arg: usize,
+}
+impl std::fmt::Display for Loan {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            scan,
+            reader,
+            clock,
+            init,
+            stride,
+            cap,
+            bits,
+            ..
+        } = self;
+        write!(f, "⟨{scan},{reader},{clock},{init},{stride},{cap},{bits}⟩")
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
@@ -19,6 +50,11 @@ enum Fact {
     Compared(usize, usize),
     Below(usize, usize),
     Block(usize, Table),
+    ZeroBit(usize, u32),
+    Scanned(Loan),
+    Pending(Loan, usize),
+    Tested(Loan),
+    Complete(Loan),
 }
 use Fact::*;
 type Facts = BTreeSet<Fact>;
@@ -30,10 +66,11 @@ fn touches(writes: u64, r: usize) -> bool {
 struct Inputs {
     tables: Vec<Table>,
     indexes: u64,
+    loans: Vec<Loan>,
 }
 
 impl Inputs {
-    fn find(g: &Region) -> Result<Self> {
+    fn find(g: &Region, cs: &[Clock], sites: &[Site]) -> Result<Self> {
         let mut tables = BTreeSet::new();
         let mut indexes = 0;
         let changed = g.code.iter().fold(0, |m, s| m | flow::effects(s.op, 0).1);
@@ -57,29 +94,54 @@ impl Inputs {
                     && i == address.arg
                     && !touches(changed, cap)
                 {
+                    let bytes = g.params[i].bytes as u64 * u64::from(divisor);
+                    let bits = group_bits(g, root, bytes);
                     tables.insert(Table {
                         root,
                         cap,
-                        bytes: g.params[i].bytes as u64 * u64::from(divisor),
+                        bytes,
+                        bits,
                     });
                 }
             }
         }
+        let loans = loans(g, cs, sites, &tables);
+        // A validator need not use the consumer's temporary.
+        for i in &g.code {
+            if let Op::Cmp(r, k) = i.op
+                && loans.iter().any(|l| l.cap == k)
+            {
+                indexes |= 1 << r;
+            }
+        }
         Ok(Self {
             tables: tables.into_iter().collect(),
+            loans,
             indexes,
         })
     }
 
-    fn through(&self, before: &Facts, op: Op, pc: usize, to: usize) -> Facts {
+    fn through(&self, before: &Facts, op: Op, pc: usize, to: usize, s: &Site) -> Facts {
         let writes = flow::effects(op, 0).1;
         let mut after = before.clone();
         after.retain(|&f| match f {
-            Narrow(r) | Block(r, _) => !touches(writes, r),
+            Complete(_) => true,
+            Scanned(l) => !touches(writes, l.scan) && s.dec != l.clock,
+            Pending(l, r) => !touches(writes, l.scan) && !touches(writes, r) && s.dec != l.clock,
+            Tested(_) => false,
+            Narrow(r) | Block(r, _) | ZeroBit(r, _) => !touches(writes, r),
             Compared(a, k) => writes & FLAGS == 0 && !touches(writes, a) && !touches(writes, k),
             Below(a, k) => !touches(writes, a) && !touches(writes, k),
         });
+        for &l in &self.loans {
+            l.send(before, op, pc, to, s, &mut after);
+        }
         match op {
+            Op::Branch(Test::BitZero(r, b, false), target)
+                if target != to && b < 2 && touches(self.indexes, r) =>
+            {
+                after.insert(ZeroBit(r, b));
+            }
             Op::Lsr(r, ..) if touches(self.indexes, r) => {
                 after.insert(Narrow(r));
             }
@@ -108,6 +170,7 @@ impl Inputs {
                     if root == t.root
                         && 1u64 << shift <= t.bytes
                         && before.contains(&Below(i, t.cap))
+                        && (0..t.bits).all(|b| before.contains(&ZeroBit(i, b)))
                     {
                         after.insert(Block(d, t));
                     }
@@ -124,7 +187,13 @@ impl Inputs {
         let mut todo = VecDeque::from([0]);
         while let Some(pc) = todo.pop_front() {
             for &(to, _) in &sites[pc].edges {
-                let sent = self.through(facts[pc].as_ref().unwrap(), g.code[pc].op, pc, to);
+                let sent = self.through(
+                    facts[pc].as_ref().unwrap(),
+                    g.code[pc].op,
+                    pc,
+                    to,
+                    &sites[pc],
+                );
                 if let Some(old) = facts[to].as_mut() {
                     let n = old.len();
                     old.retain(|f| sent.contains(f));
@@ -144,12 +213,19 @@ impl Inputs {
 pub(super) fn propose(
     g: &Region,
     sites: &[Site],
+    cs: &[Clock],
     proof: &mut String,
     guard: &mut String,
 ) -> Result<()> {
-    let inputs = Inputs::find(g)?;
+    let inputs = Inputs::find(g, cs, sites)?;
     proof.push_str("def indexing : Index := ⟨[");
-    for &Table { root, cap, bytes } in &inputs.tables {
+    for &Table {
+        root,
+        cap,
+        bytes,
+        bits,
+    } in &inputs.tables
+    {
         let i = g
             .bindings
             .iter()
@@ -158,7 +234,15 @@ pub(super) fn propose(
                 _ => None,
             })
             .ok_or("missing fixed root")?;
-        write!(proof, "⟨{root},{cap},{bytes}⟩,").unwrap();
+        write!(proof, "⟨{root},{cap},{bytes},{bits}⟩,").unwrap();
+        if bits != 0 {
+            writeln!(
+                guard,
+                "if((uint32_t)frame.reg[{cap}][0]%{}u)return 35;",
+                1u32 << bits
+            )
+            .unwrap();
+        }
         writeln!(guard,"if(frame.reg[{root}][0]!=frame.bounds[{i}][0] || (uint32_t)frame.reg[{cap}][0]!=arg[{i}]/{bytes}ULL || (__int128)(uint32_t)frame.reg[{cap}][0]*{bytes}ULL>arg[{i}])return 34;").unwrap();
     }
     proof.push_str("],[\n");
@@ -167,11 +251,24 @@ pub(super) fn propose(
             proof.push_str("  [");
             for f in facts {
                 match f {
+                    Scanned(l) => write!(proof, ".scanned {l},"),
+                    Pending(l, r) => write!(proof, ".pending {l} {r},"),
+                    Complete(l) => write!(proof, ".complete {l},"),
+                    Tested(l) => write!(proof, ".tested {l},"),
+                    ZeroBit(r, b) => write!(proof, ".zeroBit {r} {b},"),
                     Narrow(r) => write!(proof, ".narrow {r},"),
                     Compared(a, k) => write!(proof, ".compared {a} {k},"),
                     Below(a, k) => write!(proof, ".below {a} {k},"),
-                    Block(r, Table { root, cap, bytes }) => {
-                        write!(proof, ".block {r} ⟨{root},{cap},{bytes}⟩,")
+                    Block(
+                        r,
+                        Table {
+                            root,
+                            cap,
+                            bytes,
+                            bits,
+                        },
+                    ) => {
+                        write!(proof, ".block {r} ⟨{root},{cap},{bytes},{bits}⟩,")
                     }
                 }
                 .unwrap();
@@ -179,6 +276,174 @@ pub(super) fn propose(
             proof.push_str("],\n");
         }
     }
+    proof.push_str("],[");
+    for &l in &inputs.loans {
+        let Loan {
+            scan,
+            reader,
+            clock,
+            stride,
+            arg: i,
+            ..
+        } = l;
+        write!(proof, "{l},").unwrap();
+        writeln!(guard,"if(frame.reg[{scan}][0]!=frame.bounds[{i}][0] || frame.reg[{reader}][0]!=frame.bounds[{i}][0] || (__int128)c{clock}*{stride}!=arg[{i}])return 36;").unwrap();
+    }
     proof.push_str("]⟩\n");
     Ok(())
+}
+
+fn group_bits(g: &Region, root: usize, bytes: u64) -> u32 {
+    let mut bits = 0;
+    for (pc, inst) in g.code.iter().enumerate() {
+        let Op::Add(d, a, ..) = inst.op else { continue };
+        if a != root {
+            continue;
+        }
+        // Follow just this address until a definition replaces it.
+        let mut seen = vec![false; g.code.len()];
+        let mut work = vec![pc + 1];
+        while let Some(at) = work.pop() {
+            if at >= g.code.len() || seen[at] {
+                continue;
+            }
+            seen[at] = true;
+            let op = g.code[at].op;
+            if let Op::Memory(m) = op
+                && m.base == d
+            {
+                let high = m.size() as i64 + i64::from(m.offset());
+                while bits < 2 && high > (bytes << bits) as i64 {
+                    bits += 1;
+                }
+            }
+            if !touches(flow::effects(op, 0).1, d) {
+                work.extend(flow::successors(op, at).into_iter().map(|(_, to)| to));
+            }
+        }
+    }
+    bits
+}
+
+// Edit permission belongs to the parameter. Every binding and
+// derived pointer for that argument shares it. expected::origins
+// separately checks stores, and runner.c allocates distinct views.
+fn loans(g: &Region, cs: &[Clock], sites: &[Site], tables: &BTreeSet<Table>) -> Vec<Loan> {
+    let mut out = BTreeSet::new();
+    for c in cs {
+        let Some(arg) = g.bindings.iter().find_map(|&(r, b)| match b {
+            Source::Length(i, 1) if r == c.reg && !g.params[i].edit && g.params[i].bytes == 4 => {
+                Some(i)
+            }
+            _ => None,
+        }) else {
+            continue;
+        };
+        if c.mask != 0 || c.init >= g.code.len() {
+            continue;
+        }
+        let stride = i64::from(c.stride) * 4;
+        let bases = g
+            .bindings
+            .iter()
+            .filter_map(|&(r, b)| match b {
+                Source::Address(i, None) if i == arg => Some(r),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        for &scan in &bases {
+            if !sites[c.born..c.stop]
+                .iter()
+                .any(|s| s.base == scan && s.movement == stride)
+                || sites[..c.born]
+                    .iter()
+                    .any(|s| s.base == scan && s.movement != 0)
+            {
+                continue;
+            }
+            for &reader in &bases {
+                if scan == reader
+                    || !sites[c.stop..].iter().any(|s| s.base == reader)
+                    || sites
+                        .iter()
+                        .any(|s| s.base == reader && s.movement % stride != 0)
+                {
+                    continue;
+                }
+                for t in tables {
+                    if g.code[c.born..c.stop]
+                        .iter()
+                        .any(|i| matches!(i.op,Op::Cmp(_,k) if k==t.cap))
+                    {
+                        out.insert(Loan {
+                            scan,
+                            reader,
+                            clock: c.reg,
+                            init: c.init,
+                            stride,
+                            cap: t.cap,
+                            bits: t.bits,
+                            arg,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
+impl Loan {
+    fn send(self, before: &Facts, op: Op, pc: usize, to: usize, s: &Site, after: &mut Facts) {
+        if pc == self.init {
+            after.insert(Scanned(self));
+        }
+        match op {
+            Op::Memory(m) if m.load && m.bytes == 4 => {
+                if m.base == self.scan
+                    && s.movement == self.stride
+                    && m.offset() == 0
+                    && before.contains(&Scanned(self))
+                {
+                    after.insert(Pending(self, m.a));
+                }
+                if m.base == self.reader && before.contains(&Complete(self)) {
+                    for (i, r) in [Some(m.a), m.b].into_iter().flatten().enumerate() {
+                        if (i64::from(m.offset()) + 4 * i as i64) % self.stride == 0 {
+                            after.insert(Below(r, self.cap));
+                            after.extend((0..self.bits).map(|b| ZeroBit(r, b)));
+                        }
+                    }
+                }
+            }
+            Op::Sub(_, _, _, flags) if s.dec == self.clock => {
+                for &f in before {
+                    if let Pending(l, r) = f
+                        && self == l
+                        && before.contains(&Below(r, self.cap))
+                        && (0..self.bits).all(|b| before.contains(&ZeroBit(r, b)))
+                    {
+                        after.insert(Scanned(self));
+                        if flags {
+                            after.insert(Tested(self));
+                        }
+                    }
+                }
+            }
+            Op::Branch(Test::Bit(Z, z), target)
+                if target != pc + 1 && (to == target) == z && before.contains(&Tested(self)) =>
+            {
+                after.insert(Complete(self));
+            }
+            Op::Branch(Test::Zero(..), _)
+                if before.contains(&Scanned(self))
+                    && s.edges
+                        .iter()
+                        .any(|&(other, gain)| other != to && gain == self.clock) =>
+            {
+                after.insert(Complete(self));
+            }
+            _ => (),
+        }
+    }
 }

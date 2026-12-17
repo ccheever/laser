@@ -12,6 +12,7 @@ const ENTRY: usize = 256;
 #[derive(Clone, Copy)]
 enum Predicate {
     Odd,
+    BitSet,
     Maximum,
     Unequal,
     AtLeast,
@@ -24,6 +25,7 @@ impl Predicate {
         let x = format!("frame.reg[{a}][0]");
         let y = format!("frame.reg[{b}][0]");
         match self {
+            Self::BitSet => ("bitSet", format!("({x}&(1ULL<<{b}))!=0")),
             Self::Odd => ("odd", format!("({x}&1)!=0")),
             Self::Maximum => ("maximum", format!("{x}==UINT64_MAX")),
             Self::Unequal => ("unequal", format!("(uint32_t){x}!=(uint32_t){y}")),
@@ -31,6 +33,8 @@ impl Predicate {
         }
     }
 }
+const FIELDS: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionFields.lean");
+const BLOCKS: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionBlocks.lean");
 const MODEL: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionCredits.lean");
 
 struct Clock {
@@ -398,6 +402,9 @@ fn early(g: &Region) -> Vec<(Predicate, usize, usize, usize)> {
                 out.push((how, pc, a, b));
             }
             Op::Branch(Test::BitZero(r, 0, false), _) => out.push((Predicate::Odd, pc, r, NONE)),
+            Op::Branch(Test::BitZero(r, k, false), _) if k < 32 => {
+                out.push((Predicate::BitSet, pc, r, k as usize))
+            }
             _ => break,
         }
     }
@@ -431,6 +438,17 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     // Both renderings use the same immutable clocks, exits and claims.
     // C evaluation is a trusted part of the test adapter.
     let mut proof = String::from(MODEL);
+    // Replay from source with no local object dependency.
+    proof.push_str(
+        BLOCKS
+            .strip_prefix("import LaserCheck.RegionCredits\n")
+            .expect("model import"),
+    );
+    proof.push_str(
+        FIELDS
+            .strip_prefix("import LaserCheck.RegionBlocks\n")
+            .expect("model import"),
+    );
     let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
     writeln!(proof,"\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\ndef image : Words := {words:?}").unwrap();
     let bs = bases
@@ -480,7 +498,7 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     proof.push_str("]\ndef tests : List ExitTest := [\n");
     proof.push_str(&predicates);
     proof.push_str("]\n");
-    index::propose(g, &sites, &mut proof, &mut guard)?;
+    index::propose(g, &sites, &cs, &mut proof, &mut guard)?;
     proof.push_str("def graph : List Site := [\n");
     for s in &sites {
         let pos: Vec<_> = (0..16).filter(|r| s.positive & (1 << r) != 0).collect();

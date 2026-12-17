@@ -688,6 +688,17 @@ of links. See [the comparison](../../llp/0046.044.001-validated-indices.rfc.md#i
 for which entries passed. General nested walks, native
 selection and proof of equivalence to K remain open.
 
+[Swaps](holdouts/swaps_streams.lsrm) uses two `base(pairs)`
+bindings. One cursor checks each index before any edit.
+The other loads two at a time. With an immutable u32 input,
+the checker can use a completed scan to justify subsequent
+loads of the same field. A scan of every second word can
+authorize the first lane of a W pair. The second remains
+ordinary data. See [the handler loop](../ibex3/bytecode/handlers.lsrm)
+for a four-word target row. It tests both low bits of each
+offset and requires a complete last row. These schedules use
+separate count bindings, with one logical step per record.
+
 `exact_body_words` excludes the test adapter. `exact_linked_words`
 includes it. `credit_proof_ms` measures proposal and replay.
 `exact_build_ms` and `exact_trial_ms` cover linking and running the

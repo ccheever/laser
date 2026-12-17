@@ -164,7 +164,7 @@ fn indexed_certificate_records_the_origin_and_extent() {
     ] {
         let g = good(&m, code);
         let (p, t) = g.exact_candidate().unwrap();
-        assert!(p.contains("def indexing : Index := ⟨[⟨6,7,32⟩,]"));
+        assert!(p.contains("def indexing : Index := ⟨[⟨6,7,32,0⟩,]"));
         assert!(p.contains(".below 9 7,"));
         assert!(p.contains(".block "));
         assert!(t.driver.contains("frame.reg[6][0]!=frame.bounds[2][0]"));
@@ -173,7 +173,7 @@ fn indexed_certificate_records_the_origin_and_extent() {
     }
     let other = LOOP.replace("len(incoming,4)", "len(after,4)");
     let (proof, _) = good(&m, &other).exact_candidate().unwrap();
-    assert!(!proof.contains(".block 10 ⟨6,7,32⟩,"));
+    assert!(!proof.contains(".block 10 ⟨6,7,32,0⟩,"));
 }
 
 #[test]
@@ -203,4 +203,37 @@ fn exact_step_bounds_keep_the_high_half_and_can_switch_clocks() {
         assert_eq!(time.contains("+c3*0"), use_links);
         assert_eq!(time.contains("+c8*"), use_links);
     }
+}
+
+// @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
+#[test]
+fn field_evidence_is_tied_to_the_immutable_source_and_lane() {
+    const K: &str = include_str!("../../../../../examples/ibex3/bytecode/handlers.lsrk");
+    const GRAPH: &str = include_str!("../../../../../examples/ibex3/bytecode/handlers.lsrm");
+    let m = checked(K);
+    let mut g = good(&m, GRAPH);
+    assert!(
+        g.trial_sample("[4,256,0,1] [7,0,0,0,32,0,0,0] 0 0 0 0 => 37 0 0 0")
+            .unwrap()
+            .oracle
+    );
+    let (p, t) = g.exact_candidate().unwrap();
+    assert!(p.contains(".complete ⟨0,1,2,4,8,7,2⟩,"));
+    assert!(p.contains(".block 10 ⟨4,7,8,2⟩,"));
+    assert!(t.driver.contains("(__int128)c2*8!=arg[0]"));
+    assert!(t.driver.contains("frame.reg[7][0]%4u"));
+    for (old, new) in [
+        ("ldp w11, w12", "ldp w12, w11"),
+        ("b.hs done", "b.hs ready"),
+        ("tbnz w11, #1", "tbnz w11, #0"),
+        ("ldr w11, [x0]", "ldp w12,w11,[x0]"),
+    ] {
+        let (proof, _) = good(&m, &GRAPH.replace(old, new))
+            .exact_candidate()
+            .unwrap();
+        assert!(!proof.contains(".block 10 ⟨4,7,8,2⟩,"), "{new}");
+    }
+    let mutable = checked(&K.replace("(edges:", "(edit edges:"));
+    let (proof, _) = good(&mutable, GRAPH).exact_candidate().unwrap();
+    assert!(!proof.contains(".complete ⟨0,1,2,4,8,7,2⟩,"));
 }
