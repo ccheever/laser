@@ -89,19 +89,32 @@ pub(super) fn import_rows(src: &str) -> Result<Vec<super::Line<'_>>> {
 }
 
 pub fn lower_native_module(src: &str) -> Result<NativeModule> {
+    native_input(src, false).map(|(module, _)| module)
+}
+
+// @ref LLP 0049.009.001#binding — keep the alternatives from the
+// same translation as the imported signatures and portable bodies.
+pub fn lower_native_selection(src: &str) -> Result<(NativeModule, Vec<super::AsmVariant>)> {
+    native_input(src, true)
+}
+
+fn native_input(src: &str, selection: bool) -> Result<(NativeModule, Vec<super::AsmVariant>)> {
     let rows = native_rows(src)?;
+    if selection && rows.iter().any(|r| r.tokens.first() == Some(&"owner")) {
+        return Err("--prove-asm excludes owners".into());
+    }
     let mut map = SourceMap::new(src, &rows);
     let (beam, variants) = translate(rows, &mut map)?;
-    if !variants.is_empty() {
+    if !selection && !variants.is_empty() {
         return Err(
             "native K projects require portable bodies. Use a single file for --asm".into(),
         );
     }
-    Ok(NativeModule {
+    Ok((NativeModule {
         beam: beam.text,
         ast: beam.ast,
         map,
-    })
+    }, variants))
 }
 
 // @ref LLP 0034.002#mixed-imports-in-k-callers — the entry chooses one

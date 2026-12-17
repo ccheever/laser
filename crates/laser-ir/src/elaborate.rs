@@ -19,7 +19,7 @@ pub fn elaborate_source(module_name: &str, src: &str) -> IrModule {
 
 /// A missing selection keeps portable source independent of host width.
 pub fn elaborate_for_width(module_name: &str, src: &str, width: Option<PointerWidth>) -> IrModule {
-    elaborate_inner(module_name, src, &[], false, width, None).0
+    elaborate_inner(module_name, src, &[], false, width, None, false).0
 }
 
 /// @ref LLP 0041.005#closed-calls — K has no implicit host providers.
@@ -30,14 +30,14 @@ pub fn elaborate_k(
     imports: &[(ModuleInterface, Vec<String>, Span)],
     width: Option<PointerWidth>,
 ) -> (IrModule, BTreeSet<String>) {
-    elaborate_inner(name, src, imports, true, width, None)
+    elaborate_inner(name, src, imports, true, width, None, false)
 }
 
 /// @ref LLP 0043.039.001#resolved-arguments — check explicit edits on
 /// the generated K prefix, before converting arguments to runtime modes.
 pub fn elaborate_joined_k(name: &str, k: &str, beam: &str, width: Option<PointerWidth>) -> IrModule {
     let source = format!("{k}\n{beam}");
-    elaborate_inner(name, &source, &[], true, width, Some(k.len() as u32)).0
+    elaborate_inner(name, &source, &[], true, width, Some(k.len() as u32), false).0
 }
 
 /// Elaborate a Beam module against imported `.lsri` interfaces, returning the checked `IrModule`
@@ -56,7 +56,7 @@ pub(crate) fn elaborate_module(
     imports: &[(ModuleInterface, Vec<String>, Span)],
     k_imports: bool,
 ) -> (IrModule, BTreeSet<String>) {
-    elaborate_inner(module_name, src, imports, k_imports, None, None)
+    elaborate_inner(module_name, src, imports, k_imports, None, None, k_imports)
 }
 
 fn elaborate_inner(
@@ -66,6 +66,7 @@ fn elaborate_inner(
     k_imports: bool,
     width: Option<PointerWidth>,
     joined_k_end: Option<u32>,
+    native_graph: bool,
 ) -> (IrModule, BTreeSet<String>) {
     let parsed = laser_syntax::parse(src);
     let mut diags: Vec<Diagnostic> = parsed
@@ -95,7 +96,9 @@ fn elaborate_inner(
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
     crate::site_ids::assign_site_ids(&mut module);
-    crate::validated::check(&mut module, &parsed.ast, k_imports && joined_k_end.is_none() && imports.is_empty());
+    // @ref LLP 0049.009.002#revision — imports must resolve inside the K graph.
+    let closed = k_imports && joined_k_end.is_none() && (native_graph || imports.is_empty());
+    crate::validated::check(&mut module, &parsed.ast, closed);
     (module, used)
 }
 

@@ -64,6 +64,9 @@ mod selected_words;
 #[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
 #[path = "outcomes/only_blocks.rs"]
 mod only_blocks;
+#[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
+#[path = "outcomes/selected_imports.rs"]
+mod selected_imports;
 #[path = "outcomes/vx.rs"]
 mod vx;
 #[path = "outcomes/roots.rs"]

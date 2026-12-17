@@ -31,7 +31,9 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 let names = it.next().ok_or("--asm-only requires a list of function names")?;
                 let mut unique = std::collections::BTreeSet::new();
                 for name in names.split(',') {
-                    if !is_valid_symbol_prefix(name) || !unique.insert(name) || unique.len() > 32 {
+                    let valid = name.split_once('.').map_or_else(|| is_valid_symbol_prefix(name),
+                        |(m, f)| is_valid_symbol_prefix(m) && is_valid_symbol_prefix(f));
+                    if !valid || !unique.insert(name) || unique.len() > 32 {
                         return Err("--asm-only expects 1–32 distinct names separated by commas".into());
                     }
                 }

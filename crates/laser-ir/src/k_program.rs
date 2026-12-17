@@ -55,6 +55,7 @@ pub(crate) fn map_ready<T: Sync, R: Send>(
 }
 
 struct Source {
+    variants: Vec<compact::AsmVariant>,
     beam: String,
     map: compact::SourceMap,
     imports: Vec<(String, Vec<String>, Span)>,
@@ -77,8 +78,12 @@ fn read_source(
     name: &str,
     roots: &BTreeMap<String, String>,
     declarations: Option<&str>,
+    selection: bool,
 ) -> Result<Source, String> {
     if name == compact::BUNDLED_FMT {
+        if selection {
+            return Err("machine selection requires sibling K files".into());
+        }
         if let Some(kind) = declarations {
             return Err(format!("{kind} dependencies must contain only public records and imports"));
         }
@@ -94,6 +99,13 @@ fn read_source(
             &source
         }
     };
+    if selection {
+        let (input, variants) = compact::lower_native_selection(src)
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+        let mut file = source_from_module(name, input)?;
+        file.variants = variants;
+        return Ok(file);
+    }
     let input = compact::lower_native_module(src).map_err(|e| format!("{}: {e}", file.display()))?;
     if let Some(kind) = declarations
         && let Some(item) = input.ast.items.iter().find(|item| match item {
@@ -135,7 +147,7 @@ fn source_from_module(name: &str, input: compact::NativeModule) -> Result<Source
             _ => {}
         }
     }
-    Ok(Source { beam, map, imports, types })
+    Ok(Source { variants: vec![], beam, map, imports, types })
 }
 
 /// An entry selects only its dependency closure. An explicit directory
@@ -164,7 +176,7 @@ pub fn load_k_kernel_graph(
         .keys()
         .map(|name| (name.clone(), String::new()))
         .collect();
-    discover(base, queue, parallelism(), Linkage::PerModule, roots, None)
+    discover(base, queue, parallelism(), Linkage::PerModule, roots, None, None)
 }
 
 #[derive(PartialEq)]
@@ -195,7 +207,7 @@ fn load(path: &Path, workers: usize) -> Result<ProgramIr, String> {
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."))
     };
-    discover(base, queue, workers, Linkage::Flat, &BTreeMap::new(), None)
+    discover(base, queue, workers, Linkage::Flat, &BTreeMap::new(), None, None)
 }
 
 // @ref LLP 0043.016#one-checked-entry — the owner emitter consumes one
@@ -252,7 +264,7 @@ fn selected_module(
     }
     let queue = vec![(name.clone(), String::new())];
     let selected = Selected { root, host };
-    let mut program = discover(base, queue, 1, Linkage::Flat, &BTreeMap::new(), Some(selected))?;
+    let mut program = discover(base, queue, 1, Linkage::Flat, &BTreeMap::new(), Some(selected), None)?;
     if program.has_errors() {
         let mut errors = Vec::new();
         for d in &program.diagnostics {
@@ -273,6 +285,17 @@ fn selected_module(
     Ok((module, map))
 }
 
+type Alternatives = BTreeMap<String, Vec<compact::AsmVariant>>;
+
+/// @ref LLP 0049.009.001#binding — same reachable graph and flat symbol checks.
+pub fn load_k_selection(path: &Path) -> Result<(ProgramIr, Alternatives), String> {
+    let base = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let queue = vec![(stem(path)?, String::new())];
+    let mut alternatives = BTreeMap::new();
+    let program = discover(base, queue, parallelism(), Linkage::Flat, &BTreeMap::new(), None, Some(&mut alternatives))?;
+    Ok((program, alternatives))
+}
+
 fn discover(
     base: &Path,
     mut queue: Vec<(String, String)>,
@@ -280,7 +303,9 @@ fn discover(
     linkage: Linkage,
     roots: &BTreeMap<String, String>,
     selected: Option<Selected<'_>>,
+    mut alternatives: Option<&mut Alternatives>,
 ) -> Result<ProgramIr, String> {
+    let selection = alternatives.is_some();
     let base = base
         .canonicalize()
         .map_err(|e| format!("{}: {e}", base.display()))?;
@@ -303,7 +328,7 @@ fn discover(
         let mut next: BTreeSet<_> = queue.iter().map(|(name, _)| name.clone()).collect();
         while !next.is_empty() {
             let wave: Vec<_> = std::mem::take(&mut next).into_iter().collect();
-            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots, None));
+            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots, None, selection));
             let failed = files.iter().any(Result::is_err);
             for (name, file) in wave.into_iter().zip(files) {
                 if let Ok(f) = &file {
@@ -329,7 +354,7 @@ fn discover(
         // Serial builds and paths preceding a queued error read on demand.
         let file = ready
             .remove(&name)
-            .unwrap_or_else(|| read_source(&base, &name, roots, declarations))
+            .unwrap_or_else(|| read_source(&base, &name, roots, declarations, selection))
             .map_err(|e| format!("{via}{e}"))?;
         for (dep, _, span) in &file.imports {
             let line = file.map.origin(*span).map_or(0, |o| o.line);
@@ -351,6 +376,9 @@ fn discover(
                     types.insert(ty, (name.clone(), shared));
                 }
             }
+        }
+        if let Some(all) = alternatives.as_mut() {
+            all.insert(name.clone(), file.variants);
         }
         imports.insert(name.clone(), file.imports);
         maps.insert(name.clone(), file.map);
@@ -529,6 +557,29 @@ fn check_names(program: &mut ProgramIr, linkage: Linkage) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selection_preserves_edit_modes_and_private_validation() {
+        let dir = std::env::temp_dir().join(format!("laser-k-edit-modes-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let source = include_str!("../../../examples/crossing/storage/modules/batch.lsrk");
+        let counts = include_str!("../../../examples/crossing/storage/modules/counts.lsrk");
+        let keys = include_str!("../../../examples/crossing/storage/modules/keys.lsrk");
+        let path = dir.join("batch.lsrk");
+        fs::write(&path,source).unwrap();
+        fs::write(dir.join("keys.lsrk"),keys).unwrap();
+        fs::write(dir.join("counts.lsrk"),counts).unwrap();
+        let (program, variants) = load_k_selection(&path).unwrap();
+        assert!(!program.has_errors());
+        assert_eq!(variants["counts"][0].function(), "advance");
+        assert!(load_k_program(&path).is_err());
+        let stale=source.replace("    if not fits(keys:): return 0\n", "");
+        fs::write(&path, stale).unwrap();
+        let (program,_) = load_k_selection(&path).unwrap();
+        let caller=program.modules.iter().find(|m|m.name=="batch").unwrap();
+        assert!(caller.diagnostics.iter().any(|d|d.code=="LSR0121" && d.message.contains("possible edit")));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     // Compare the entire IR, including local IDs, diagnostics, ownership
     // insertions, source coordinates and dependency order. A width of 33

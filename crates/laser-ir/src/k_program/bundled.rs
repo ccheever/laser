@@ -47,6 +47,7 @@ pub(super) fn source(text: &str) -> Result<Source, String> {
         .collect();
     beam.push_str(&text[start..span.end as usize]);
     Ok(Source {
+        variants: vec![],
         beam,
         map: compact::SourceMap::verbatim(text),
         imports: vec![],

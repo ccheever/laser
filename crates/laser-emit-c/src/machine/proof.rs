@@ -110,7 +110,6 @@ fn declarations<'a>(
     variants: &'a [AsmVariant],
 ) -> Result<Vec<Block<'a>>, String> {
     if !(1..=32).contains(&variants.len())
-        || !module.imported_fns.is_empty()
         || !module.imported_roms.is_empty()
         || !module.externs.is_empty()
         || module.functions.iter().any(|f| {
@@ -121,7 +120,7 @@ fn declarations<'a>(
                 }
         })
     {
-        return Err("expected a standalone module with 1–32 Arm64 machine bodies and only no_alloc certificates".into());
+        return Err("expected a module with 1–32 Arm64 machine bodies and only no_alloc certificates".into());
     }
     let mut names = BTreeSet::new();
     let mut result = Vec::new();
@@ -166,7 +165,7 @@ pub fn emit_portable_blocks(
     opts: crate::EmitOptions,
     record: Option<&str>,
 ) -> Result<crate::EmittedBundle, String> {
-    crate::assembly::standalone(module.module(), &opts)?;
+    crate::assembly::eligible(module.module(), &opts, true)?;
     blocks(module)?;
     let mut emitter = crate::emit::CEmitter::new(module.module(), opts);
     emitter.check_reverse_exports = module.variants().iter().any(|v| v.reverse().is_some());

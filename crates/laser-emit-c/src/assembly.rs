@@ -253,7 +253,12 @@ pub fn emit_proved_assembly(
 }
 
 pub(crate) fn standalone(m: &IrModule, opts: &EmitOptions) -> Result<(), String> {
-    if !m.imported_fns.is_empty()
+    eligible(m, opts, false)
+}
+
+// @ref LLP 0049.009.001#revision — only sealed replay can supply K dependencies.
+pub(crate) fn eligible(m: &IrModule, opts: &EmitOptions, replayed: bool) -> Result<(), String> {
+    if (!replayed && !m.imported_fns.is_empty())
         || !m.imported_roms.is_empty()
         || !m.externs.is_empty()
         || m.has_errors()
@@ -281,7 +286,7 @@ fn render(
     if variants.is_empty() {
         return Err("no unsafe asm alternatives in this module".into());
     }
-    standalone(m, &opts)?;
+    eligible(m, &opts, proof.is_some())?;
     if proof.is_none() && m.functions
         .iter()
         .any(|f| f.certify != CertifySet::default())

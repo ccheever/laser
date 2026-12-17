@@ -10,7 +10,14 @@ use laser_emit_c::{
 };
 use laser_sunfish::{SunfishCache, blake3_hex};
 use laser_verify::BoundModule;
-use std::{fs, path::Path, process::Command, time::Instant};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+    time::Instant,
+};
+
+mod graph;
 
 // @ref LLP 0046.031#revision — report the exact sites replaced by
 // each guard. Mixed units never appear as one aggregate element count.
@@ -43,23 +50,43 @@ pub(crate) fn describe_views(
 // a group of its sites with one check at the boundary.
 fn obligations(verified: &BoundModule<'_>, proof: Option<&ProvedAssembly<'_>>) -> String {
     let selections = proof.map_or(&[][..], |p| p.selections());
-    verified.residuals().iter().map(|(r, line)| {
-        let selected = selections.iter().find(|s| s.function == r.fn_name);
-        let disposition = match (r.site_id, selected) {
-            (None, _) => "function_note",
-            (Some(id), Some(s)) if s.guarded_sites.contains(&id) => "prefix_guard",
-            (Some(id), Some(s)) if s.reverse.as_ref().is_some_and(|v| v.displaced.contains(&id)) => "reverse_model",
-            _ => "portable",
-        };
-        let site = r.site_id.map_or_else(|| "null".into(), |v| v.to_string());
-        let line = line.map_or_else(|| "null".into(), |v| v.to_string());
-        format!(
-            concat!(r#"{{"fn":{},"fn_id":{},"site_id":{},"k_line":{},"disposition":{},"#,
-                    r#""site_kind":{},"reason_code":{},"detail":{},"hint":{}}}"#),
-            jstr(&r.fn_name), r.fn_id, site, line, jstr(disposition),
-            jstr(r.site_kind), jstr(r.reason.code()), jstr(&r.detail), jstr(&r.hint)
-        )
-    }).collect::<Vec<_>>().join(",")
+    verified
+        .residuals()
+        .iter()
+        .map(|(r, line)| {
+            let selected = selections.iter().find(|s| s.function == r.fn_name);
+            let disposition = match (r.site_id, selected) {
+                (None, _) => "function_note",
+                (Some(id), Some(s)) if s.guarded_sites.contains(&id) => "prefix_guard",
+                (Some(id), Some(s))
+                    if s.reverse
+                        .as_ref()
+                        .is_some_and(|v| v.displaced.contains(&id)) =>
+                {
+                    "reverse_model"
+                }
+                _ => "portable",
+            };
+            let site = r.site_id.map_or_else(|| "null".into(), |v| v.to_string());
+            let line = line.map_or_else(|| "null".into(), |v| v.to_string());
+            format!(
+                concat!(
+                    r#"{{"fn":{},"fn_id":{},"site_id":{},"k_line":{},"disposition":{},"#,
+                    r#""site_kind":{},"reason_code":{},"detail":{},"hint":{}}}"#
+                ),
+                jstr(&r.fn_name),
+                r.fn_id,
+                site,
+                line,
+                jstr(disposition),
+                jstr(r.site_kind),
+                jstr(r.reason.code()),
+                jstr(&r.detail),
+                jstr(&r.hint)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 pub(crate) fn build(
@@ -93,15 +120,36 @@ pub(crate) fn build(
         value("--static-lib").map(Path::new),
     )?;
     let src = fs::read_to_string(path).map_err(io)?;
-    // @ref LLP 0049.009.000#revision — one checked provider, two source identities.
-    let storage = value("--storage").map(|s| {
-        let caller = Path::new(s);
-        let sibling = caller.with_file_name(path.file_name().unwrap());
-        if sibling.canonicalize().map_err(io)? != path.canonicalize().map_err(io)? {
-            return Err("storage requires its actual sibling provider".to_string());
+    let graph = laser_syntax::compact::has_native_import(&src);
+    let settings = Settings {
+        prefix,
+        force,
+        graph,
+        stage: &stage,
+        record,
+    };
+    let portable = args.iter().any(|a| a == "--portable-blocks");
+    let only = value("--asm-only");
+    if graph {
+        if record.is_some() || value("--storage").is_some() {
+            return Err("K import selection excludes --inline-record and --storage".into());
         }
-        Ok((caller, fs::read_to_string(caller).map_err(io)?))
-    }).transpose()?;
+        let (report, summary) = graph::build(&settings, path, &src, lean, portable, only)?;
+        stage.publish()?;
+        println!("{}", if json { report } else { summary });
+        return Ok(());
+    }
+    // @ref LLP 0049.009.000#revision — one checked provider, two source identities.
+    let storage = value("--storage")
+        .map(|s| {
+            let caller = Path::new(s);
+            let sibling = caller.with_file_name(path.file_name().unwrap());
+            if sibling.canonicalize().map_err(io)? != path.canonicalize().map_err(io)? {
+                return Err("storage requires its actual sibling provider".to_string());
+            }
+            Ok((caller, fs::read_to_string(caller).map_err(io)?))
+        })
+        .transpose()?;
     let witness = stage.temp("portable.lsrw");
     let verified = BoundModule::check(module, &src, lean, &witness, |m, beam| {
         let ir = SunfishCache::compute_normalized_ir_hash(m, &[]);
@@ -112,6 +160,68 @@ pub(crate) fn build(
         };
         (ir, spec)
     })?;
+    let result = emit(
+        &settings,
+        &verified,
+        &witness,
+        storage.as_ref(),
+        portable,
+        only,
+        start,
+    )?;
+    if fs::read(path).map_err(io)? != src.as_bytes() {
+        return Err("source changed during machine proof".into());
+    }
+    if let Some((caller, text)) = storage
+        && fs::read(caller).map_err(io)? != text.as_bytes()
+    {
+        return Err("storage source changed during build".into());
+    }
+    stage.publish()?;
+    println!("{}", if json { result.report } else { result.summary });
+    Ok(())
+}
+
+struct Settings<'a> {
+    prefix: &'a str,
+    force: bool,
+    graph: bool,
+    stage: &'a Bundle,
+    record: Option<&'a str>,
+}
+
+struct Unit {
+    report: String,
+    summary: String,
+    object: PathBuf,
+    identity: String,
+    selected: Vec<String>,
+}
+
+fn emit(
+    settings: &Settings<'_>,
+    verified: &BoundModule<'_>,
+    witness: &Path,
+    storage: Option<&(&Path, String)>,
+    portable_only: bool,
+    only: Option<&str>,
+    start: Instant,
+) -> Result<Unit, String> {
+    let Settings {
+        prefix,
+        force,
+        graph,
+        stage,
+        record,
+    } = *settings;
+    let module = &verified.module().name;
+    let evidence = |name: &str| {
+        if graph {
+            stage.out.join(format!("{module}.{name}"))
+        } else {
+            stage.out.join(name)
+        }
+    };
     let source = blake3_hex(verified.source().as_bytes());
     let ir = verified.ir_hash();
     let mask = verified.mask();
@@ -124,20 +234,20 @@ pub(crate) fn build(
     // @ref LLP 0046.025#revision — the portable control has the
     // same verifier and staging policy, with no machine claim.
     let proof_start = Instant::now();
-    let proof = if args.iter().any(|a| a == "--portable-blocks") {
+    let proof = if portable_only {
         None
     } else {
         Some(ProvedAssembly::check(
-            &verified,
-            value("--asm-only"),
-            &stage.temp("check.lean"),
+            verified,
+            only,
+            &stage.temp(&format!("{module}.check.lean")),
             blake3_hex,
         )?)
     };
     let (mut bundle, mode, verification, proof_ms, portable) = match &proof {
         Some(p) => {
             let ms = proof_start.elapsed().as_secs_f64() * 1000.;
-            write(&stage.out.join("selection.lean"), p.script())?;
+            write(&evidence("selection.lean"), p.script())?;
             (
                 emit_proved_assembly(p, opts, record)?,
                 "model_equivalence",
@@ -146,21 +256,34 @@ pub(crate) fn build(
                 p.portable().iter().map(String::as_str).collect::<Vec<_>>(),
             )
         }
+        None if graph && verified.variants().is_empty() => (
+            laser_emit_c::try_emit_module(verified.module(), opts)?,
+            "portable",
+            "lean4",
+            0.,
+            vec![],
+        ),
         None => (
-            emit_portable_blocks(&verified, opts, record)?,
+            emit_portable_blocks(verified, opts, record)?,
             "portable",
             "lean4",
             0.,
             verified.variants().iter().map(|v| v.function()).collect(),
         ),
     };
-    let boundary = if let Some((_, text)) = &storage {
+    let boundary = if let Some((_, text)) = storage {
         let b = laser_emit_c::storage::emit(&verified, text, prefix)?;
         bundle.c_source.push_str(&b.c);
-        let end = bundle.c_header.rfind("#endif").ok_or("missing kernel header guard")?;
+        let end = bundle
+            .c_header
+            .rfind("#endif")
+            .ok_or("missing kernel header guard")?;
         bundle.c_header.insert_str(end, &b.header);
-        format!(r#""storage":{{"source_blake3":"{}","exports":{:?},"verified_by_lean":false,"ownership":"static","host_preconditions":true}},"#,
-            blake3_hex(text.as_bytes()), b.exports)
+        format!(
+            r#""storage":{{"source_blake3":"{}","exports":{:?},"verified_by_lean":false,"ownership":"static","host_preconditions":true}},"#,
+            blake3_hex(text.as_bytes()),
+            b.exports
+        )
     } else {
         String::new()
     };
@@ -189,8 +312,25 @@ pub(crate) fn build(
             String::from_utf8_lossy(&check.stderr)
         ));
     }
-    stage.pack(&[object])?;
-    let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
+    let artifact = if graph {
+        let deps = verified
+            .dependencies()
+            .iter()
+            .map(|(name, hash)| {
+                format!(r#"{{"module":{},"interface_blake3":"{hash}"}}"#, jstr(name))
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let hash = blake3_hex(&fs::read(&object).map_err(io)?);
+        format!(
+            r#""object_blake3":"{hash}","interface_blake3":"{}","dependencies":[{deps}]"#,
+            verified.interface()
+        )
+    } else {
+        stage.pack(std::slice::from_ref(&object))?;
+        let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
+        format!(r#""archive_blake3":"{archive}""#)
+    };
     let script = proof.as_ref().map_or_else(
         || "null".to_owned(),
         |p| jstr(&blake3_hex(p.script().as_bytes())),
@@ -203,8 +343,8 @@ pub(crate) fn build(
     if fs::read(witness).map_err(io)? != verified.witness().as_bytes() {
         return Err("portable witness changed during verification".into());
     }
-    write(&stage.out.join("portable.lsrw"), verified.witness())?;
-    write(&stage.out.join("portable.json"), verified.verdict())?;
+    write(&evidence("portable.lsrw"), verified.witness())?;
+    write(&evidence("portable.json"), verified.verdict())?;
     let witness = blake3_hex(verified.witness().as_bytes());
     let verdict = blake3_hex(verified.verdict().as_bytes());
     let functions = selections.iter().map(|f| {
@@ -257,7 +397,7 @@ pub(crate) fn build(
             "\"checks_emitted\":{},\"checks_elided\":{},\"prefix_guards\":{},",
             "\"source_blake3\":\"{}\",\"ir_blake3\":\"{}\",\"witness_blake3\":\"{}\",",
             "\"mask_blake3\":\"{}\",\"displaced_prefix_sites\":{},",
-            "\"theorems_blake3\":{},\"c_blake3\":\"{}\",\"archive_blake3\":\"{}\",",
+            "\"theorems_blake3\":{},\"c_blake3\":\"{}\",{},",
             "\"portable_obligations\":[{}],\"axiom_report\":{},\"proof_ms\":{:.3},\"elapsed_ms\":{:.3}}}"
         ),
         boundary,
@@ -287,34 +427,30 @@ pub(crate) fn build(
             .sum::<usize>(),
         script,
         c,
-        archive,
-        obligations(&verified, proof.as_ref()),
+        artifact,
+        obligations(verified, proof.as_ref()),
         reports,
         proof_ms,
         start.elapsed().as_secs_f64() * 1000.
     );
-    write(&stage.out.join("selection.json"), &report)?;
-    if fs::read(path).map_err(io)? != src.as_bytes() {
-        return Err("source changed during machine proof".into());
-    }
-    if let Some((caller, text)) = storage
-        && fs::read(caller).map_err(io)? != text.as_bytes()
-    {
-        return Err("storage source changed during build".into());
-    }
-    stage.publish()?;
-    if json {
-        println!("{report}");
-    } else if proof.is_none() {
-        println!("Checked portable K for {portable:?}. No assembly selected or proved.");
+    write(&evidence("selection.json"), &report)?;
+    let identity = blake3_hex(format!("{module}:{source}:{ir}:{witness}:{verdict}:{script}:{c}:[{functions}]:[{portable_json}]").as_bytes());
+    let summary = if proof.is_none() {
+        format!("Checked portable K for {portable:?}. No assembly selected or proved.")
     } else {
-        println!(
+        format!(
             "Checked portable K. Arm64 model results {:?}. Portable alternatives {portable:?}. Inspect the linked caller separately.",
             selections
                 .iter()
                 .map(|s| s.function.as_str())
                 .collect::<Vec<_>>()
-        );
-    }
-    Ok(())
+        )
+    };
+    Ok(Unit {
+        report,
+        summary,
+        object,
+        selected: selections.iter().map(|s| s.function.clone()).collect(),
+        identity,
+    })
 }

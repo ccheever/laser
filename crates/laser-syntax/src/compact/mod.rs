@@ -16,7 +16,7 @@ mod host;
 pub use host::{HostOperation, has_host, lower_host, native_host};
 mod imports;
 pub use imports::{
-    BUNDLED_FMT, ImportRow, NativeModule, ScriptHeader, has_native_import, lower_native_module,
+    BUNDLED_FMT, ImportRow, NativeModule, ScriptHeader, has_native_import, lower_native_module, lower_native_selection,
     module_name, script_header,
 };
 mod fixed;

@@ -1,0 +1,6 @@
+pub fn revise_key(edit keys:Slice[u32],replacement:u32)->u64:
+  facets no_gc
+  certify no_alloc
+  if keys.len==0: return 0
+  keys[0]=replacement
+  return 1

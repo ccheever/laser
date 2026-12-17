@@ -2,20 +2,26 @@
 //! ranges and verdict together. Only the configured Lean checker (trusted)
 //! can supply the mask. The caller provides a fresh private scratch file.
 use crate::{
-    ClauseVerdict, LeanCheckMask, WitnessDiagTable, lean_mask::apply_lean_mask_counted,
-    build_module_lsrw_with_diags,
+    ClauseVerdict, LeanCheckMask, WitnessDiagTable, build_module_lsrw_with_diags,
     contracts::{CertificationFailure, strict_failures},
+    lean_mask::apply_lean_mask_counted,
     run_lean_check,
 };
 use laser_ir::{IrFunction, IrModule};
-use std::path::Path;
+use laser_syntax::compact::{AsmVariant, SourceMap};
+use std::{borrow::Cow, collections::BTreeMap, path::Path};
+
+type Dependencies = Vec<(String, String)>;
+type GraphHashes = fn(&IrModule, &[(String, String)]) -> (String, String);
 
 /// @ref LLP 0046.023#revision — exact witness replay is mandatory
 /// for *all* modules used for checked instruction selection. Unrelated
 /// APIs cannot construct a checked selection from an unbound mask.
 pub struct BoundModule<'a> {
     module: IrModule,
-    source: &'a str,
+    source: Cow<'a, str>,
+    dependencies: Dependencies,
+    interface: String,
     variants: Vec<laser_syntax::compact::AsmVariant>,
     ir_hash: String,
     mask: LeanCheckMask,
@@ -35,24 +41,120 @@ impl<'a> BoundModule<'a> {
         file: &Path,
         hashes: fn(&IrModule, &str) -> (String, String),
     ) -> Result<Self, String> {
-        use crate::lean_mask::{LeanInput, bound_mask};
         use laser_syntax::compact::{has_native_import, lower_selection_mapped};
         if has_native_import(source) {
             return Err("expected standalone K without imports".into());
         }
         let (beam, variants, map) = lower_selection_mapped(source)?;
-        let mut module = laser_ir::elaborate_k(name, &beam, &[], None).0;
+        let module = laser_ir::elaborate_k(name, &beam, &[], None).0;
         if module.has_errors() {
             return Err(module
                 .diagnostics
                 .iter()
                 .map(|d| format!("{} {}", d.code, d.message))
-                .collect::<Vec<_>>().join("\n"));
+                .collect::<Vec<_>>()
+                .join("\n"));
         }
         if !module.functions.iter().any(|f| f.export_abi) {
             return Err("expected an exported entry".into());
         }
         let (ir_hash, spec_hash) = hashes(&module, &beam);
+        Self::replay(
+            module,
+            (Cow::Borrowed(source), map, variants),
+            bin,
+            file,
+            (ir_hash, spec_hash),
+            vec![],
+        )
+    }
+
+    // @ref LLP 0049.009.001#revision — read and elaborate one closure here.
+    // No client-provided IR, variant lists or detached masks.
+    pub fn check_graph(
+        entry: &Path,
+        bin: &Path,
+        dir: &Path,
+        hashes: GraphHashes,
+    ) -> Result<Vec<BoundModule<'static>>, String> {
+        let (mut program, mut alternatives) = laser_ir::load_k_selection(entry)?;
+        if program.has_errors() {
+            let mut errors = program
+                .diagnostics
+                .iter()
+                .map(|d| format!("{} {}", d.code, d.message))
+                .collect::<Vec<_>>();
+            for m in &program.modules {
+                for d in &m.diagnostics {
+                    let line = program.k_sources[&m.name]
+                        .row_at(d.span.start)
+                        .map_or(0, |o| o.line);
+                    errors.push(format!(
+                        "{}.lsrk: K line {line}: {} {}",
+                        m.name, d.code, d.message
+                    ));
+                }
+            }
+            return Err(errors.join("\n"));
+        }
+        if !program.modules.iter().any(|m| {
+            Some(m.name.as_ref()) == entry.file_stem() && m.functions.iter().any(|f| f.export_abi)
+        }) {
+            return Err("expected an exported entry".into());
+        }
+        if alternatives.values().all(Vec::is_empty) {
+            return Err("expected at least one machine declaration in the project".into());
+        }
+        let mut interfaces = BTreeMap::<String, String>::new();
+        let mut result = Vec::new();
+        for (module, deps) in program.modules.into_iter().zip(program.direct_deps) {
+            let name = module.name.clone();
+            let mut map = program.k_sources.remove(&name).ok_or("missing K source")?;
+            let source = Cow::Owned(std::mem::take(&mut map.source));
+            let variants = alternatives
+                .remove(&name)
+                .ok_or("missing declaration list")?;
+            let dependencies = deps
+                .into_iter()
+                .map(|dep| {
+                    let hash = interfaces.get(&dep).ok_or("unverified dependency")?;
+                    Ok::<_, String>((dep, hash.clone()))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let identity = hashes(&module, &dependencies);
+            let path = dir.join(format!("{name}.lsrw"));
+            let verified = BoundModule::replay(
+                module,
+                (source, map, variants),
+                bin,
+                &path,
+                identity,
+                dependencies,
+            )
+            .map_err(|e| format!("{name}.lsrk: {e}"))?;
+            interfaces.insert(name, verified.interface.clone());
+            result.push(verified);
+        }
+        Ok(result)
+    }
+
+    pub fn dependencies(&self) -> &[(String, String)] {
+        &self.dependencies
+    }
+
+    pub fn interface(&self) -> &str {
+        &self.interface
+    }
+
+    fn replay(
+        mut module: IrModule,
+        (source, map, variants): (Cow<'a, str>, SourceMap, Vec<AsmVariant>),
+        bin: &Path,
+        file: &Path,
+        (ir_hash, spec_hash): (String, String),
+        dependencies: Dependencies,
+    ) -> Result<Self, String> {
+        use crate::lean_mask::{LeanInput, bound_mask};
         let (witness, total_sites, table) =
             build_module_lsrw_with_diags(&module, &ir_hash, &spec_hash);
         std::fs::write(file, &witness).map_err(|e| e.to_string())?;
@@ -88,6 +190,8 @@ impl<'a> BoundModule<'a> {
             .collect();
         Ok(Self {
             residuals,
+            dependencies,
+            interface: spec_hash,
             source,
             variants,
             ir_hash,
@@ -108,7 +212,7 @@ impl<'a> BoundModule<'a> {
     }
 
     pub fn source(&self) -> &str {
-        self.source
+        &self.source
     }
     pub fn variants(&self) -> &[laser_syntax::compact::AsmVariant] {
         &self.variants

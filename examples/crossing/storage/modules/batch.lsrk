@@ -1,0 +1,29 @@
+from "counts.lsrk" import add_batch
+from "keys.lsrk" import revise_key
+
+fn fits(keys:Slice[u32])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<keys.len:
+    if keys[i]>=256: return false
+  return true
+
+fn sample(keys:Slice[u32],totals:Slice[u64])->u64:
+  validated fits(keys:)
+  facets no_gc, fuel
+  certify no_alloc
+  var h:u64=0
+  for i in 0..<keys.len:
+    h=h+%totals[keys[i]]
+  return h
+
+pub fn batch(edit keys:Slice[u32],edit totals:Slice[u64],change:u64,replace:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if totals.len!=256: return 0
+  if not fits(keys:): return 0
+  let count=add_batch(keys:,edit totals:,change:)
+  if replace!=0xffffffff:
+    let done=revise_key(edit keys:,replacement:replace)
+    if not fits(keys:): return 0
+  return count^sample(keys:,totals:)

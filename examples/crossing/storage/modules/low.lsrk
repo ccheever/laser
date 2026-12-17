@@ -1,0 +1,15 @@
+// Publicly count low bytes. Only batch requires every high byte to be zero.
+fn advance(old,change:u64)->u64:
+  unsafe asm arm64 block inline inputs x0 x1 output x9 "add x9, x0, x1"
+  facets no_gc
+  certify no_alloc
+  return old+%change
+
+pub fn add_low_bytes(keys:Slice[u32], edit totals:Slice[u64],change:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if totals.len!=256: return 0
+  for i in 0..<keys.len:
+    let k=keys[i]&255
+    totals[k]=advance(old:totals[k],change:)
+  return as_u64(keys.len)

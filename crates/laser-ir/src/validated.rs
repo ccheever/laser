@@ -1,5 +1,5 @@
 //! @ref LLP 0046.040.002.000#review-revision — a fact is the true
-//! result of a particular call on whole immutable parameter loans.
+//! result of a particular call on whole parameter loans, until a possible edit.
 //! Neither a pointer comparison nor a Boolean supplied by the user
 //! establishes it. No check mask or runtime token is produced here.
 use crate::{
@@ -9,7 +9,8 @@ use crate::{
 use laser_syntax::{Expr, FileAst, Item, ParamMode, Span, UnaryOp};
 use std::collections::{BTreeMap, BTreeSet};
 
-type Facts = BTreeSet<Validation>;
+mod writes;
+use writes::{Facts, editable};
 type Args = [(ParamMode, PureExpr)];
 
 fn error(span: Span, message: impl Into<String>) -> Diagnostic {
@@ -153,7 +154,7 @@ fn resolve(
     Ok(Validation { validator, inputs })
 }
 
-pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
+pub(crate) fn check(m: &mut IrModule, ast: &FileAst, closed: bool) {
     if m.has_errors()
         || !ast
             .items
@@ -182,9 +183,8 @@ pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
                     continue;
                 };
                 let f = m.func(id);
-                if !standalone
+                if !closed
                     || !m.externs.is_empty()
-                    || !m.imported_fns.is_empty()
                     || f.export_abi
                     || f.is_pub
                     || f.operation.is_some()
@@ -193,7 +193,7 @@ pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
                 {
                     m.diagnostics.push(error(
                         expr.span(),
-                        "validated requires a private helper in one closed K module",
+                        "validated requires a private helper in a closed K program",
                     ));
                     continue;
                 }
@@ -313,7 +313,11 @@ impl Context<'_> {
     fn slots(&self, args: &Args, positions: impl Iterator<Item = usize>) -> Option<Vec<LocalId>> {
         positions
             .map(|i| match args.get(i)? {
-                (ParamMode::In, PureExpr::Local(id, _, _)) if input(self.f, *id) => Some(*id),
+                (ParamMode::In, PureExpr::Local(id, _, _))
+                    if input(self.f, *id) || editable(self.f, *id) =>
+                {
+                    Some(*id)
+                }
                 _ => None,
             })
             .collect()
@@ -330,7 +334,7 @@ impl Context<'_> {
                 self.problems.push(error(
                     span,
                     format!(
-                        "`{}` requires {} on whole immutable caller parameters",
+                        "`{}` requires {} on whole immutable or exclusively editable caller parameters",
                         target.name,
                         need.describe(self.m, target)
                     ),
@@ -350,6 +354,26 @@ impl Context<'_> {
                         target.name
                     ),
                 );
+                if let Some(write) = facts.invalidated.get(&bound) {
+                    let source = &self.m.source;
+                    if let Some(text) = source.get(write.start as usize..write.end as usize) {
+                        let line = source[..write.start as usize]
+                            .bytes()
+                            .filter(|b| *b == b'\n')
+                            .count()
+                            + 1;
+                        let op = text
+                            .lines()
+                            .next()
+                            .unwrap_or("")
+                            .trim()
+                            .chars()
+                            .take(90)
+                            .collect::<String>();
+                        e.message
+                            .push_str(&format!(" (possible edit on lowered line {line}, `{op}`)"));
+                    }
+                }
                 e.hint = Some(format!(
                     "guard this call with `if {guard}:` or return when the validator fails"
                 ));
@@ -435,7 +459,7 @@ impl Context<'_> {
                     let e = self.block(else_body, &mut no);
                     match (t, e) {
                         (true, true) => {
-                            yes.retain(|x| no.contains(x));
+                            yes.intersect(no);
                             *facts = yes;
                         }
                         (true, false) => *facts = yes,
@@ -444,15 +468,18 @@ impl Context<'_> {
                     }
                 }
                 While { body, .. } | ForCounted { body, .. } => {
+                    facts.subtract_writes(self.f, body);
                     self.block(body, &mut facts.clone());
                 }
                 WithLock {
                     init_call, body, ..
                 } => {
                     if let Some(init) = init_call {
-                        self.block(std::slice::from_ref(init), &mut facts.clone());
+                        self.block(std::slice::from_ref(init), facts);
                     }
+                    facts.write(self.f, s);
                     self.block(body, &mut facts.clone());
+                    facts.subtract_writes(self.f, body);
                 }
                 Match { arms, .. } => {
                     for arm in arms {
@@ -507,6 +534,13 @@ impl Context<'_> {
                 | BuiltinCall { .. }
                 | Give { .. }
                 | DropLocal { .. } => {}
+            }
+            match s {
+                Match { .. } | SwitchInt { .. } => {
+                    facts.subtract_writes(self.f, std::slice::from_ref(s))
+                }
+                If { .. } | While { .. } | ForCounted { .. } | WithLock { .. } => {}
+                _ => facts.write(self.f, s),
             }
             prev = Some(s);
         }

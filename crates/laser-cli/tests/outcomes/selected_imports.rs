@@ -1,0 +1,347 @@
+//! @ref LLP 0049.009.001#revision — only the requested sibling, even
+//! when two islands use the same private machine function.
+use super::{LASER, Trial};
+use std::fs;
+
+const STEP: &str = r#"fn step(x:u64)->u64:
+  unsafe asm arm64 fixed "add x0, x0, x0" "ret"
+  facets no_gc
+  certify no_alloc
+  return x+%x
+
+"#;
+const RIGHT: &str = "pub fn other(x:u64)->u64:
+  facets no_gc
+  return step(x:)
+
+pub fn constant()->u32:
+  ensures result==7
+  return 7
+";
+const LEFT: &str = "pub fn both(x:u64)->u64:
+  facets no_gc
+  let y=other(x:)
+  return step(x:y)
+";
+const ENTRY: &str = r#"from "left.lsrk" import both
+
+pub fn run_it(x:u64)->u64:
+  facets no_gc
+  return both(x:)
+"#;
+
+fn quadruple() -> String {
+    STEP.replace("\"ret\"", "\"add x0, x0, x0\" \"ret\"")
+        .replace("return x+%x", "let y=x+%x\n  return y+%y")
+}
+
+fn project() -> Trial {
+    let t = Trial::new("selection-imports");
+    t.write("right.lsrk", &format!("{}{RIGHT}", quadruple()));
+    t.write(
+        "left.lsrk",
+        &format!("from \"right.lsrk\" import other\n\n{STEP}{LEFT}"),
+    );
+    t.write("entry.lsrk", ENTRY);
+    t
+}
+
+fn build(t: &Trial, dir: &str, flags: &[&str]) -> String {
+    let lib = format!("{dir}/lib.a");
+    let mut args = vec![
+        "build",
+        "entry.lsrk",
+        "--release",
+        "--emit-abi",
+        dir,
+        "--static-lib",
+        &lib,
+        "--json",
+    ];
+    args.extend_from_slice(flags);
+    let expect = dir != "fail";
+    let output = t.run(LASER, &args, expect);
+    assert_eq!(t.0.join(dir).exists(), expect);
+    if expect {
+        assert_eq!(
+            fs::read_to_string(t.0.join(dir).join("selection.json")).unwrap(),
+            output.trim()
+        );
+    }
+    output
+}
+
+#[test]
+fn exact_choice_inside_a_transitive_import() {
+    let t = project();
+    let selected = build(&t, "chosen", &["--prove-asm", "--asm-only", "left.step"]);
+    assert!(selected.contains(r#""selected":["left.step"]"#));
+    assert!(t.0.join("chosen/left.selection.lean").is_file());
+    assert!(!t.0.join("chosen/right.selection.lean").exists());
+    for f in ["left", "right", "entry"] {
+        for ext in [
+            "h",
+            "c",
+            "rs",
+            "portable.lsrw",
+            "portable.json",
+            "selection.json",
+        ] {
+            assert!(t.0.join(format!("chosen/{f}.{ext}")).is_file());
+        }
+    }
+    let right = build(&t, "other", &["--prove-asm", "--asm-only", "right.step"]);
+    assert!(right.contains(r#""selected":["right.step"]"#));
+    let all = build(&t, "all", &["--prove-asm"]);
+    assert!(all.contains(r#""selected":["left.step", "right.step"]"#));
+    let control = build(&t, "control", &["--portable-blocks", "--force-all-checks"]);
+    assert!(control.contains(r#""selected":[]"#));
+    t.write(
+        "test.c",
+        r#"#include "entry.h"
+int main(void) {
+    uint64_t out = 0;
+    return laser_run_it(12,&out) || out != 96;
+}
+"#,
+    );
+    for (dir, count) in [("chosen", 1), ("other", 1), ("all", 2), ("control", 0)] {
+        let symbols = t.run("nm", &["-A", &format!("{dir}/lib.a")], true);
+        let fixed: Vec<_> = symbols
+            .lines()
+            .filter(|l| l.contains("laser___k_fixed_step"))
+            .collect();
+        assert_eq!(fixed.len(), count, "{symbols}");
+        assert_eq!(
+            fixed.iter().any(|s| s.contains("left.o")),
+            matches!(dir, "chosen" | "all")
+        );
+        assert_eq!(
+            fixed.iter().any(|s| s.contains("right.o")),
+            matches!(dir, "other" | "all")
+        );
+        assert!(fixed.iter().all(|s| s.contains(" t ")), "{symbols}");
+        t.run(
+            "clang",
+            &["-I", dir, "test.c", &format!("{dir}/lib.a"), "-o", "go"],
+            true,
+        );
+        t.run("./go", &[], true);
+    }
+    let changed = RIGHT.replace("return step(x:)", "return x");
+    t.write("right.lsrk", &format!("{}{changed}", quadruple()));
+    let other = build(&t, "changed", &["--portable-blocks", "--force-all-checks"]);
+    fn digest(report: &str) -> &str {
+        report
+            .split_once("graph_blake3\":\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap()
+    }
+    assert_ne!(digest(&control), digest(&other));
+    let interface = |dir: &str| {
+        fs::read_to_string(t.0.join(dir).join("right.selection.json"))
+            .unwrap()
+            .split_once("interface_blake3\":\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(interface("control"), interface("changed"));
+    t.write(
+        "right.lsrk",
+        &format!(
+            "{}{}",
+            quadruple(),
+            changed.replace("result==7", "result<=8")
+        ),
+    );
+    build(&t, "weaker", &["--portable-blocks", "--force-all-checks"]);
+    assert_ne!(interface("changed"), interface("weaker"));
+}
+
+#[test]
+fn refusal_never_publishes_the_earlier_objects() {
+    let t = project();
+    for name in [
+        "step",
+        "entry.step",
+        "right.both",
+        "left.step,left.step",
+        "left.step,entry.run_it",
+    ] {
+        let log = build(&t, "fail", &["--prove-asm", "--asm-only", name]);
+        assert!(log.contains("--asm-only"), "{log}");
+    }
+    let flags = &["--prove-asm", "--asm-only", "left.step"];
+    let bad = STEP.replace("x+%x", "x-%x");
+    t.write(
+        "left.lsrk",
+        &format!("from \"right.lsrk\" import other\n\n{bad}{LEFT}"),
+    );
+    assert!(build(&t, "fail", flags).contains("Lean did not prove"));
+    t.write(
+        "left.lsrk",
+        &format!("from \"right.lsrk\" import other\n\n{STEP}{LEFT}"),
+    );
+    t.write(
+        "right.lsrk",
+        &format!("{STEP}{}", RIGHT.replace("result==7", "result==8")),
+    );
+    assert!(build(&t, "fail", flags).contains("failed ensures"));
+    t.write("right.lsrk", &format!("{STEP}{RIGHT}"));
+    for (entry, why) in [
+        (
+            format!("{ENTRY}\npub fn wrong()->u32:\n  ensures result==8\n  return 7\n"),
+            "failed ensures",
+        ),
+        (
+            format!("{ENTRY}\npub fn constant()->u32:\n  return 0\n"),
+            "duplicate native export",
+        ),
+        (ENTRY.replace("both", "step"), "does not export"),
+        (ENTRY.replace("return both(x:)", "return x"), "unused"),
+    ] {
+        t.write("entry.lsrk", &entry);
+        let log = build(&t, "fail", flags);
+        assert!(log.contains(why), "{log}");
+    }
+}
+
+#[test]
+fn edits_of_imported_parameters_invalidate_the_guard() {
+    let t = Trial::new("guarded-imports");
+    let src = include_str!("../../../../examples/crossing/storage/modules/batch.lsrk");
+    let keys = include_str!("../../../../examples/crossing/storage/modules/keys.lsrk");
+    let counts = include_str!("../../../../examples/crossing/storage/modules/counts.lsrk");
+    t.write("keys.lsrk", keys);
+    t.write("counts.lsrk", counts);
+    t.write("entry.lsrk", src);
+    let flags = &["--portable-blocks"];
+    build(&t, "ok", flags);
+    build(
+        &t,
+        "selected",
+        &["--prove-asm", "--asm-only", "counts.advance"],
+    );
+    t.write(
+        "entry.lsrk",
+        &src.replace("    if not fits(keys:): return 0\n", ""),
+    );
+    for body in [keys, &keys.replace("  keys[0]=replacement\n", "")] {
+        t.write("keys.lsrk", body);
+        let log = build(&t, "fail", flags);
+        assert!(
+            log.contains("needs successful validation") && log.contains("possible edit"),
+            "{log}"
+        );
+    }
+    t.write(
+        "keys.lsrk",
+        &keys
+            .replace("  keys[0]=replacement\n", "")
+            .replace("edit keys:", "keys:"),
+    );
+    t.write(
+        "entry.lsrk",
+        &src.replace("    if not fits(keys:): return 0\n", "")
+            .replace("revise_key(edit keys:", "revise_key(keys:"),
+    );
+    build(&t, "readonly", flags);
+}
+
+#[test]
+fn machine_computations_stay_closed_even_when_portable() {
+    let t = project();
+    let reverse = include_str!("../../../../examples/direct/reverse.lsrk");
+    let fixed = STEP.replace("return x+%x", "return other(x:)");
+    let block = fixed.replace(
+        "fixed \"add x0, x0, x0\" \"ret\"",
+        "block inputs x0 output x9 \"add x9, x0, x0\"",
+    );
+    for (body, reason) in [
+        (format!("{fixed}{LEFT}"), "fixed body"),
+        (format!("{block}{LEFT}"), "fixed body"),
+        (reverse.replace("var p=a", "var p=other(x:a)"), "reverse"),
+    ] {
+        // Isolate body eligibility from the imported no_alloc check.
+        let body = body.replace("  certify no_alloc\n", "");
+        t.write(
+            "entry.lsrk",
+            &format!("from \"right.lsrk\" import other\n\n{body}"),
+        );
+        for flags in [
+            &["--portable-blocks"][..],
+            &["--prove-asm", "--asm-only", "right.step"],
+        ] {
+            let refusal = build(&t, "fail", flags);
+            assert!(
+                refusal.contains("entry.lsrk") && refusal.contains(reason),
+                "{refusal}"
+            );
+        }
+    }
+}
+
+#[test]
+fn no_assumed_foreign_return_facts() {
+    // The current portable witness forgets imported results. Until a
+    // translation rule is checked, do not guess from the provider's body.
+    let t = project();
+    t.write("entry.lsrk","from \"right.lsrk\" import constant\n\npub fn run_it()->u32:\n  ensures result==7\n  return constant()\n");
+    for predicate in ["result==7", "result<=8"] {
+        let provider = RIGHT.replace("result==7", predicate);
+        t.write("right.lsrk", &format!("{STEP}{provider}"));
+        let refusal = build(&t, "fail", &["--portable-blocks"]);
+        assert!(refusal.contains("run_it failed ensures"), "{refusal}");
+    }
+}
+
+// The Rust binding check happens after discovery. Edit a dependency
+// during that check, leaving the entry and public signature unchanged.
+#[test]
+fn changed_sibling_cancels_publication() {
+    use std::{os::unix::fs::PermissionsExt, process::Command};
+    let t = project();
+    let rustc = t.run("sh", &["-c", "command -v rustc"], true);
+    let checker = t.0.join("rustc");
+    t.write("rustc", "#!/bin/sh\necho '// changed during build' >> right.lsrk\nexec \"$ORIGINAL_RUSTC\" \"$@\"\n");
+    fs::set_permissions(&checker, fs::Permissions::from_mode(0o755)).unwrap();
+    let out = Command::new(LASER)
+        .current_dir(&t.0)
+        .env(
+            "LASER_LEAN_CHECK",
+            laser_verify::find_lean_check_bin()
+                .unwrap()
+                .canonicalize()
+                .unwrap(),
+        )
+        .env(
+            "PATH",
+            format!("{}:{}", t.0.display(), std::env::var("PATH").unwrap()),
+        )
+        .env("ORIGINAL_RUSTC", rustc.trim())
+        .args([
+            "build",
+            "entry.lsrk",
+            "--portable-blocks",
+            "--release",
+            "--emit-abi",
+            "out",
+            "--static-lib",
+            "out/lib.a",
+        ])
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        !out.status.success() && err.contains("right.lsrk changed during machine proof"),
+        "{err}"
+    );
+    assert!(!t.0.join("out").exists());
+}

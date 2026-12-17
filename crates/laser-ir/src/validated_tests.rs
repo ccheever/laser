@@ -175,13 +175,11 @@ fn validation_binds_validator_and_slots_even_across_loops() {
         ),
         "whole immutable",
     );
-    refuse(
-        &program(call).replace(
-            "use_it(p,q:Slice[u32]",
-            "use_it(edit p:Slice[u32],q:Slice[u32]",
-        ),
-        "whole immutable",
-    );
+    let m = module(&program(call).replace(
+        "use_it(p,q:Slice[u32]",
+        "use_it(edit p:Slice[u32],q:Slice[u32]",
+    ));
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
     ok(
         "  for i in 0..<p.len:\n    if not fits(left:p,right:q): continue\n    return read(a:p,b:q)\n  return 1",
     );
@@ -197,4 +195,154 @@ fn validation_binds_validator_and_slots_even_across_loops() {
         "{:?}",
         m.diagnostics
     );
+}
+
+// @ref LLP 0049.009.002#revision — permission alone is a possible edit.
+// Require every refusal to be caused by the lost fact in a well-typed program.
+#[test]
+fn edit_facts_respect_views_joins_and_backedges() {
+    let guard = "  if not fits(left:p,right:q): return 0\n";
+    let use_fact = "  return read(a:p,b:q)";
+    let check = |body: &str, accepted: bool| {
+        let src = format!(
+            "{HELPERS}fn touch(edit data:Slice[u32])->u32:
+  facets no_gc, fuel
+  return data.len
+
+pub fn run_it(edit p:Slice[u32],q:Slice[u32],edit extra:Slice[u32],flag:bool)->u32:
+  facets no_gc, fuel
+{guard}{body}
+{use_fact}
+"
+        );
+        let m = module(&src);
+        let problems: Vec<_> = m
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity == crate::Severity::Error)
+            .collect();
+        assert_eq!(accepted, problems.is_empty(), "{body}: {problems:?}");
+        for d in problems {
+            assert!(
+                d.code == "LSR0121" && d.message.contains("possible edit"),
+                "{body}: {d:?}"
+            );
+        }
+    };
+    for ok in [
+        "  extra[0]=0",
+        "  let changed=touch(edit data:extra)",
+        "  if flag:\n    p[0]=0\n    return 1",
+        "  if flag:\n    p[0]=0\n    if not fits(left:p,right:q): return 1",
+        "  for i in 0..<extra.len:\n    extra[i]=0\n    let x=read(a:p,b:q)",
+        "  for i in 0..<p.len:\n    p[i]=0\n    if not fits(left:p,right:q): continue\n    let x=read(a:p,b:q)\n  if not fits(left:p,right:q): return 0",
+    ] {
+        check(ok, true);
+    }
+    for bad in [
+        "  let saved=fits(left:p,right:q)\n  p[0]=0\n  if not saved: return 0",
+        "  p[0]=0",
+        "  let changed=touch(edit data:p)",
+        "  if flag:\n    p[0]=0",
+        "  if flag:\n    let changed=touch(edit data:p)",
+        "  let tail=p.tail_mut(0)\n  tail[0]=0",
+        "  let changed=touch(edit data:p.take_mut(1))",
+        "  for i in 0..<p.len:\n    let x=read(a:p,b:q)\n    if flag:\n      p[i]=0\n      continue\n  if not fits(left:p,right:q): return 0",
+        "  for i in 0..<p.len:\n    if flag:\n      p[i]=0\n      break",
+        "  for i in 0..<p.len:\n    let x=read(a:p,b:q)\n    for j in 0..<p.len:\n      p[j]=0\n  if not fits(left:p,right:q): return 0",
+        "  while flag:\n    let x=read(a:p,b:q)\n    p[0]=0\n  if not fits(left:p,right:q): return 0",
+    ] {
+        check(bad, false);
+    }
+}
+
+// Exercise the lowered containers directly. Some lock / sum combinations
+// are unavailable from compact source today. Only the control edges of
+// those synthetic nodes participate in the recheck.
+#[test]
+fn final_flow_check_visits_all_exits() {
+    use crate::{IrIntArm, IrMatchArm, IrStmt::*, PureExpr, SumId};
+    use laser_syntax::Span;
+    let src = program("  if not fits(left:p,right:q): return 0\n  p[0]=1\n  return read(a:p,b:q)")
+        .replace(
+            "use_it(p,q:Slice[u32]",
+            "use_it(edit p:Slice[u32],q:Slice[u32]",
+        );
+    let mut m = module(&src);
+    let f = m.functions.last_mut().unwrap();
+    let root = f.params[0];
+    let binding = f.params[2];
+    let pos = f
+        .body
+        .iter()
+        .position(|s| matches!(s, SliceStore { .. }))
+        .unwrap();
+    let store = f.body.remove(pos);
+    let span = Span::default();
+    let cond = PureExpr::Bool(true, span);
+    let containers = [
+        While {
+            cond: cond.clone(),
+            guard_len: 1,
+            invariants: vec![],
+            decreases: None,
+            body: vec![store.clone()],
+            span,
+        },
+        WithLock {
+            root,
+            binding,
+            mutable: false,
+            init_call: None,
+            out_dst: None,
+            body: vec![store.clone()],
+            span,
+        },
+        WithLock {
+            root,
+            binding,
+            mutable: true,
+            init_call: None,
+            out_dst: None,
+            body: vec![],
+            span,
+        },
+        Match {
+            scrutinee: cond.clone(),
+            sum: SumId(0),
+            arms: vec![IrMatchArm {
+                variant: None,
+                bindings: vec![],
+                body: vec![store.clone()],
+                span,
+            }],
+            span,
+        },
+        SwitchInt {
+            scrutinee: cond.clone(),
+            arms: vec![IrIntArm {
+                values: vec![0],
+                body: vec![store.clone()],
+                span,
+            }],
+            default: vec![],
+            span,
+        },
+        SwitchInt {
+            scrutinee: cond,
+            arms: vec![],
+            default: vec![store],
+            span,
+        },
+    ];
+    assert!(crate::validated::recheck(&m).is_ok());
+    for stmt in containers {
+        m.functions.last_mut().unwrap().body.insert(pos, stmt);
+        assert!(
+            crate::validated::recheck(&m)
+                .unwrap_err()
+                .contains("possible edit")
+        );
+        m.functions.last_mut().unwrap().body.remove(pos);
+    }
 }
