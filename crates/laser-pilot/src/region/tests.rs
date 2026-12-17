@@ -825,3 +825,51 @@ mod interval;
 mod loans;
 mod ranges;
 mod trial;
+
+// @ref LLP 0046.040.002.000#review-revision — both endpoints
+// use the same ordering check on the same two immutable runs.
+#[test]
+fn validated_run_endpoints_need_a_checked_caller() {
+    let m = checked(r#"fn ordered(a,b:Slice[u64])->bool:
+  facets no_gc, fuel
+  if a.len==0 or b.len==0: return false
+  for i in 0..<a.len:
+    if i!=0:
+      if a[i-1]>a[i]: return false
+  for i in 0..<b.len:
+    if i!=0:
+      if b[i-1]>b[i]: return false
+  return a[a.len-1]<=b[0]
+
+fn first(a,b:Slice[u64])->u64:
+  validated ordered(a:,b:)
+  facets no_gc, fuel
+  return a[0]
+
+fn width(a,b:Slice[u64])->u64:
+  validated ordered(a:,b:)
+  facets no_gc, fuel
+  return b[b.len-1]-first(a:,b:)
+
+fn range(a,b:Slice[u64])->u64:
+  facets no_gc, fuel
+  if not ordered(a:,b:): return 99
+  return width(a:,b:)
+"#);
+    let mut g = good(&m, LOAD);
+    let valid = "[4,6] [6,7,12] => 8";
+    let direct = "[4,6] [6,7,12] => 4";
+    let mut state = crate::PilotState::new(&m, 1000);
+    assert!(matches!(state.eval_fn("first", &mut []),
+        crate::ExecOutcome::Trap(crate::PilotTrap::Unsupported(msg)) if msg.contains("checked K caller")));
+    assert!(g.replay(direct, 1000).is_err());
+    assert!(g.trial_sample(direct).is_err());
+    assert!(g.arm64_trial().is_err());
+    assert!(g.caller_sample("width", valid).is_err());
+    assert_eq!(g.caller_sample("range", valid).unwrap().calls, 1);
+    for bad in ["[] [5]", "[1] []", "[2,1] [3]", "[3] [2]", "[1] [4,3]"] {
+        assert_eq!(g.caller_sample("range", &format!("{bad} => 99")).unwrap().calls, 0);
+        assert!(g.compare_inner(bad, 1000, 1000, None).unwrap_err()
+            .contains("captured inputs failed ordered"));
+    }
+}

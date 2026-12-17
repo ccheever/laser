@@ -1,0 +1,462 @@
+//! @ref LLP 0046.040.002.000#review-revision — a fact is the true
+//! result of a particular call on whole immutable parameter loans.
+//! Neither a pointer comparison nor a Boolean supplied by the user
+//! establishes it. No check mask or runtime token is produced here.
+use crate::{
+    Diagnostic, FnId, IrFunction, IrModule, IrStmt, LocalId, PureExpr, ScalarTy, Severity, Ty,
+    Validation,
+};
+use laser_syntax::{Expr, FileAst, Item, ParamMode, Span, UnaryOp};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Facts = BTreeSet<Validation>;
+type Args = [(ParamMode, PureExpr)];
+
+fn error(span: Span, message: impl Into<String>) -> Diagnostic {
+    Diagnostic {
+        code: "LSR0121",
+        severity: Severity::Error,
+        span,
+        message: message.into(),
+        hint: None,
+    }
+}
+
+fn unparen(mut e: &Expr) -> &Expr {
+    while let Expr::Paren(inner, _) = e {
+        e = inner
+    }
+    e
+}
+
+fn input(f: &IrFunction, id: LocalId) -> bool {
+    let l = &f.locals[id.0 as usize];
+    l.is_param
+        && !l.is_mut
+        && !l.is_project
+        && l.mode == ParamMode::In
+        && matches!(
+            l.ty,
+            Ty::Slice {
+                writable: false,
+                elem: ScalarTy::U8 | ScalarTy::U32 | ScalarTy::U64
+            }
+        )
+}
+
+// Closed leaf. In particular a predicate may loop and trap, but cannot
+// delegate to a foreign function, a host operation or another validator.
+fn leaf(code: &[IrStmt]) -> bool {
+    use IrStmt::*;
+    code.iter().all(|s| match s {
+        Let { .. }
+        | Assign { .. }
+        | SliceLoad { .. }
+        | SliceEqAt { .. }
+        | SliceReadLe { .. }
+        | SliceTail {
+            writable: false, ..
+        }
+        | SliceTake {
+            writable: false, ..
+        }
+        | Return { .. }
+        | Break(_)
+        | Continue(_) => true,
+        If {
+            then_body,
+            else_body,
+            ..
+        } => leaf(then_body) && leaf(else_body),
+        ForCounted { body, .. } | While { body, .. } => leaf(body),
+        _ => false,
+    })
+}
+
+fn resolve(
+    m: &IrModule,
+    f: &IrFunction,
+    e: &Expr,
+    names: &BTreeMap<&str, FnId>,
+) -> Result<Validation, Diagnostic> {
+    let span = e.span();
+    let bad = || {
+        error(
+            span,
+            "validated needs a local Boolean validator on immutable slice parameters",
+        )
+    };
+    let Expr::Call { callee, args, .. } = unparen(e) else {
+        return Err(bad());
+    };
+    let Expr::Ident(name, _) = callee.as_ref() else {
+        return Err(bad());
+    };
+    let &validator = names.get(name.as_str()).ok_or_else(bad)?;
+    let v = m.func(validator);
+    if v.is_pub || v.export_abi {
+        return Err(error(span, "validated needs a private validator"));
+    }
+    if v.ret_ty != Ty::Scalar(ScalarTy::Bool)
+        || v.params.is_empty()
+        || v.params.len() != args.len()
+        || v.operation.is_some()
+        || v.facets.fail_sum.is_some()
+        || v.facets.raw
+        || !leaf(&v.body)
+        || !v.params.iter().all(|&p| input(v, p))
+    {
+        return Err(error(
+            span,
+            format!(
+                "`{name}` must be a local read-only Boolean leaf with {} immutable slice parameters",
+                args.len()
+            ),
+        ));
+    }
+    let mut inputs = Vec::new();
+    let named = args.len() >= 4
+        || v.params
+            .windows(2)
+            .any(|ps| v.locals[ps[0].0 as usize].ty == v.locals[ps[1].0 as usize].ty);
+    for (&p, a) in v.params.iter().zip(args) {
+        let param = &v.locals[p.0 as usize];
+        if a.mode.is_some() || a.label.as_ref().map_or(named, |s| s != &param.name) {
+            return Err(error(
+                a.span,
+                format!("use `{}:` for this input of `{name}`", param.name),
+            ));
+        }
+        let Expr::Ident(arg, _) = unparen(&a.value) else {
+            return Err(bad());
+        };
+        let mut slots = f
+            .params
+            .iter()
+            .copied()
+            .filter(|id| f.locals[id.0 as usize].name == *arg);
+        let id = slots.next().ok_or_else(bad)?;
+        if slots.next().is_some() || !input(f, id) || f.locals[id.0 as usize].ty != param.ty {
+            return Err(error(
+                a.span,
+                format!(
+                    "`{arg}` must be a whole immutable input of the same slice type as `{}`",
+                    param.name
+                ),
+            ));
+        }
+        inputs.push(id);
+    }
+    Ok(Validation { validator, inputs })
+}
+
+pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
+    if m.has_errors()
+        || !ast
+            .items
+            .iter()
+            .any(|it| matches!(it,Item::Fn(d) if !d.validated.is_empty()))
+    {
+        return;
+    }
+    // Resolve *after* specialization and renumbering. A template that
+    // disappears without any instances must not lose a requirement.
+    let mut clauses = Vec::new();
+    {
+        let names: BTreeMap<_, _> = m
+            .functions
+            .iter()
+            .map(|f| (f.name.as_str(), f.id))
+            .collect();
+        for item in &ast.items {
+            let Item::Fn(d) = item else { continue };
+            for expr in &d.validated {
+                let Some(&id) = names.get(d.name.as_str()) else {
+                    m.diagnostics.push(error(
+                        expr.span(),
+                        "validated requires an ordinary private K function",
+                    ));
+                    continue;
+                };
+                let f = m.func(id);
+                if !standalone
+                    || !m.externs.is_empty()
+                    || !m.imported_fns.is_empty()
+                    || f.export_abi
+                    || f.is_pub
+                    || f.operation.is_some()
+                    || f.name == "main"
+                    || f.name.starts_with("test_")
+                {
+                    m.diagnostics.push(error(
+                        expr.span(),
+                        "validated requires a private helper in one closed K module",
+                    ));
+                    continue;
+                }
+                match resolve(m, f, expr, &names) {
+                    Ok(fact) => clauses.push((id, expr.span(), fact)),
+                    Err(diag) => m.diagnostics.push(diag),
+                }
+            }
+        }
+    }
+    let validators: BTreeSet<_> = clauses.iter().map(|(_, _, v)| v.validator).collect();
+    for (id, span, fact) in clauses {
+        let f = &mut m.functions[id.0 as usize];
+        if validators.contains(&id) {
+            m.diagnostics
+                .push(error(span, "a validator cannot itself require validation"));
+        } else if f.validated.contains(&fact) {
+            m.diagnostics
+                .push(error(span, "duplicate validation requirement"));
+        } else {
+            f.validated.push(fact)
+        }
+    }
+    if m.has_errors() {
+        return;
+    }
+    let mut problems = Vec::new();
+    for f in &m.functions {
+        let mut cx = Context {
+            m,
+            f,
+            validators: &validators,
+            problems: &mut problems,
+        };
+        let mut facts = f.validated.iter().cloned().collect();
+        cx.block(&f.body, &mut facts);
+    }
+    m.diagnostics.extend(problems)
+}
+
+impl Validation {
+    pub fn describe(&self, m: &IrModule, owner: &IrFunction) -> String {
+        let v = m.func(self.validator);
+        let args = v
+            .params
+            .iter()
+            .zip(&self.inputs)
+            .map(|(&p, &x)| {
+                format!(
+                    "{}: {}",
+                    v.locals[p.0 as usize].name, owner.locals[x.0 as usize].name
+                )
+            })
+            .collect::<Vec<_>>();
+        format!("{}({})", v.name, args.join(", "))
+    }
+}
+
+struct Context<'a> {
+    m: &'a IrModule,
+    f: &'a IrFunction,
+    validators: &'a BTreeSet<FnId>,
+    problems: &'a mut Vec<Diagnostic>,
+}
+
+impl Context<'_> {
+    fn slots(&self, args: &Args, positions: impl Iterator<Item = usize>) -> Option<Vec<LocalId>> {
+        positions
+            .map(|i| match args.get(i)? {
+                (ParamMode::In, PureExpr::Local(id, _, _)) if input(self.f, *id) => Some(*id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn call(&mut self, callee: FnId, args: &Args, span: Span, facts: &Facts) {
+        let target = self.m.func(callee);
+        for need in &target.validated {
+            let positions = need
+                .inputs
+                .iter()
+                .map(|p| target.params.iter().position(|x| x == p).unwrap());
+            let Some(inputs) = self.slots(args, positions) else {
+                self.problems.push(error(
+                    span,
+                    format!(
+                        "`{}` requires {} on whole immutable caller parameters",
+                        target.name,
+                        need.describe(self.m, target)
+                    ),
+                ));
+                continue;
+            };
+            let bound = Validation {
+                validator: need.validator,
+                inputs,
+            };
+            if !facts.contains(&bound) {
+                let guard = bound.describe(self.m, self.f);
+                let mut e = error(
+                    span,
+                    format!(
+                        "call to `{}` needs successful validation by `{guard}` on every path",
+                        target.name
+                    ),
+                );
+                e.hint = Some(format!(
+                    "guard this call with `if {guard}:` or return when the validator fails"
+                ));
+                self.problems.push(e);
+            }
+        }
+    }
+
+    // Only the compiler's own immediately preceding call result may
+    // introduce a fact. Never infer success from a name, label or shape.
+    fn guard(&self, prev: Option<&IrStmt>, cond: &PureExpr) -> Option<(bool, Validation)> {
+        let IrStmt::Call {
+            callee,
+            args,
+            dst: Some(dst),
+            is_try: false,
+            ..
+        } = prev?
+        else {
+            return None;
+        };
+        if !self.validators.contains(callee) || !self.f.locals[dst.0 as usize].is_temp {
+            return None;
+        }
+        let (positive, test) = match cond {
+            PureExpr::Unary {
+                op: UnaryOp::Not,
+                expr,
+                ..
+            } => (false, expr.as_ref()),
+            _ => (true, cond),
+        };
+        if !matches!(test,PureExpr::Local(id,Ty::Scalar(ScalarTy::Bool),_) if id==dst) {
+            return None;
+        }
+        let inputs = self.slots(args, 0..args.len())?;
+        Some((
+            positive,
+            Validation {
+                validator: *callee,
+                inputs,
+            },
+        ))
+    }
+
+    // Return whether there is an ordinary successor within this block.
+    // Loops can execute zero times. Locks and matches can have give exits.
+    // Inspect every nested call without exporting new facts from them.
+    fn block(&mut self, code: &[IrStmt], facts: &mut Facts) -> bool {
+        use IrStmt::*;
+        let mut live = true;
+        let mut prev = None;
+        for s in code {
+            match s {
+                Call {
+                    callee, args, span, ..
+                } => self.call(*callee, args, *span, facts),
+                Tailcall {
+                    callee_id: Some(id),
+                    args,
+                    span,
+                    ..
+                } => {
+                    self.call(*id, args, *span, facts);
+                    live = false;
+                }
+                If {
+                    cond,
+                    then_body,
+                    else_body,
+                    ..
+                } => {
+                    let mut yes = facts.clone();
+                    let mut no = facts.clone();
+                    if let Some((positive, fact)) = self.guard(prev, cond) {
+                        if positive {
+                            yes.insert(fact);
+                        } else {
+                            no.insert(fact);
+                        }
+                    }
+                    let t = self.block(then_body, &mut yes);
+                    let e = self.block(else_body, &mut no);
+                    match (t, e) {
+                        (true, true) => {
+                            yes.retain(|x| no.contains(x));
+                            *facts = yes;
+                        }
+                        (true, false) => *facts = yes,
+                        (false, true) => *facts = no,
+                        (false, false) => live = false,
+                    }
+                }
+                While { body, .. } | ForCounted { body, .. } => {
+                    self.block(body, &mut facts.clone());
+                }
+                WithLock {
+                    init_call, body, ..
+                } => {
+                    if let Some(init) = init_call {
+                        self.block(std::slice::from_ref(init), &mut facts.clone());
+                    }
+                    self.block(body, &mut facts.clone());
+                }
+                Match { arms, .. } => {
+                    for arm in arms {
+                        self.block(&arm.body, &mut facts.clone());
+                    }
+                }
+                SwitchInt { arms, default, .. } => {
+                    for arm in arms {
+                        self.block(&arm.body, &mut facts.clone());
+                    }
+                    self.block(default, &mut facts.clone());
+                }
+                Return { .. } | Fail { .. } | Break(_) | Continue(_) => live = false,
+                Tailcall {
+                    callee_id: None,
+                    span,
+                    ..
+                } => {
+                    self.problems
+                        .push(error(*span, "unresolved tail call in validated module"));
+                }
+                // Keep traversal exhaustive as the IR gains new call sites.
+                Let { .. }
+                | Assign { .. }
+                | FieldAssign { .. }
+                | SliceLoad { .. }
+                | SliceStore { .. }
+                | SliceEqAt { .. }
+                | SliceTail { .. }
+                | SliceTake { .. }
+                | ArenaAsSlice { .. }
+                | FixedAsSlice { .. }
+                | SliceReadLe { .. }
+                | V128LoadU { .. }
+                | V128Or { .. }
+                | V128AllAscii { .. }
+                | ArenaNew { .. }
+                | ArenaPush { .. }
+                | ArenaPop { .. }
+                | ArenaClear { .. }
+                | ArenaFill { .. }
+                | ArenaGet { .. }
+                | ArenaSet { .. }
+                | PoolNew { .. }
+                | PoolInsert { .. }
+                | PoolGet { .. }
+                | PoolUpdate { .. }
+                | PoolRemove { .. }
+                | PoolIsLive { .. }
+                | CageLoad { .. }
+                | CageStoreBarrier { .. }
+                | BuiltinCall { .. }
+                | Give { .. }
+                | DropLocal { .. } => {}
+            }
+            prev = Some(s);
+        }
+        live
+    }
+}

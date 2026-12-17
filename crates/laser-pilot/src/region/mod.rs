@@ -334,7 +334,16 @@ impl<'a> Region<'a> {
         };
         region.report = flow::inspect(&region);
         region.report.entry = entry;
+        for fact in &function.validated {
+            region.report.premises.push(format!("validated {}", fact.describe(module, function)));
+        }
         Ok(region)
+    }
+    fn standalone(&self) -> Result<()> {
+        if !self.function.validated.is_empty() {
+            return Err("validated helper needs a checked K caller (--caller)".into());
+        }
+        Ok(())
     }
     pub fn name(&self) -> &str {
         &self.function.name

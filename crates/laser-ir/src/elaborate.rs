@@ -95,6 +95,7 @@ fn elaborate_inner(
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
     crate::site_ids::assign_site_ids(&mut module);
+    crate::validated::check(&mut module, &parsed.ast, k_imports && joined_k_end.is_none() && imports.is_empty());
     (module, used)
 }
 
@@ -1111,6 +1112,7 @@ impl<'a> Elaborator<'a> {
             ret_ty,
             facets,
             certify,
+            validated: Vec::new(),
             requires,
             ensures,
             locals,

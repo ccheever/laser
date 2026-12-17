@@ -63,6 +63,7 @@ impl Region<'_> {
     /// A fixture is usable only after comparison to K and to any
     /// supplied independent expectation. No application pointers enter it.
     pub fn trial_sample(&mut self, line: &str) -> Result<Sample> {
+        self.standalone()?;
         let mut c = Capture::default();
         let oracle = self.compare_inner(line, LIMIT, LIMIT, Some(&mut c))?;
         let steps = c.trace.len();
@@ -109,6 +110,9 @@ impl Region<'_> {
         caller: Option<&str>,
         registers: bool,
     ) -> Result<Trial> {
+        if caller.is_none() {
+            self.standalone()?;
+        }
         let exact = guard.is_some();
         if !self.report.diagnostics.is_empty() {
             return Err(self.report.diagnostics.join("\n"));

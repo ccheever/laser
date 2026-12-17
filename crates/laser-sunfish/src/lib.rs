@@ -402,6 +402,11 @@ impl SunfishCache {
                 "f:{}:pub={}:abi={}:{:?}:{:?}:{:?}",
                 f.name, f.is_pub, f.export_abi, f.ret_ty, f.facets, f.certify
             );
+            // @ref LLP 0046.040.002.000#review-revision — also affects
+            // linkage and exported disjointness checks. Omit source spans.
+            for fact in &f.validated {
+                let _ = writeln!(s, "  validated:{}:{:?}", fact.validator.0, fact.inputs);
+            }
             for req in &f.requires {
                 s.push_str("  req:");
                 hash_pure_canonical(req, &mut s);
@@ -1135,6 +1140,48 @@ fn now_nanos() -> u128 {
 mod tests {
     use super::*;
     use laser_ir::elaborate_source;
+
+    // @ref LLP 0046.040.002.000#review-revision — attaching a
+    // requirement changes the object even with identical bodies.
+    #[test]
+    fn validated_inputs_affect_cache_and_private_linkage() {
+        use laser_emit_c::{EmitOptions, try_emit_module};
+        let source = "fn has(xs:Slice[u32])->bool:
+  facets no_gc, fuel
+  return xs.len!=0
+fn head(xs:Slice[u32])->u32:
+  validated has(xs:)
+  facets no_gc, fuel
+  return xs[0]
+@export_abi
+pub fn fetch(xs:Slice[u32], edit dest:Slice[u32])->u32:
+  facets no_gc, fuel
+  if not has(xs:): return 0
+  if dest.len==0: return 0
+  dest[0]=head(xs:)
+  return 1
+";
+        let compile = |source| {
+            let beam = laser_syntax::compact::lower(source).unwrap();
+            let m = laser_ir::elaborate_k("checked", &beam, &[], None).0;
+            assert!(!m.has_errors(), "{:?}", m.diagnostics);
+            m
+        };
+        let m = compile(source);
+        let plain = compile(&source.replace("  validated has(xs:)\n", ""));
+        assert_ne!(
+            SunfishCache::compute_normalized_ir_hash(&m, &[]),
+            SunfishCache::compute_normalized_ir_hash(&plain, &[])
+        );
+        let b = try_emit_module(&m, EmitOptions::default()).unwrap();
+        assert!(b.c_source.contains("static uint32_t laser_head("));
+        assert!(b.c_source.contains("if (!laser_ranges_disjoint("));
+        assert!(!b.c_header.contains("laser_head("));
+        assert!(try_emit_module(&m, EmitOptions {
+            header_inline: true,
+            ..Default::default()
+        }).is_err());
+    }
 
     #[test]
     fn dual_directory_byte_identity_and_early_cutoff() {

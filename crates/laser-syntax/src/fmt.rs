@@ -476,6 +476,7 @@ impl<'a> Formatter<'a> {
                 }
                 let has_clauses = !f.facets.is_empty()
                     || !f.certify.is_empty()
+                    || !f.validated.is_empty()
                     || !f.requires.is_empty()
                     || !f.ensures.is_empty();
                 let sig_end = f
@@ -512,6 +513,18 @@ impl<'a> Formatter<'a> {
                             self.indent -= 1;
                         }
                         let _ = write!(self.out, "  certify: {}", f.certify.join(", "));
+                        self.out.push('\n');
+                    }
+                    for condition in &f.validated {
+                        let start = self.find_prev_token_start(condition.span().start, |t| {
+                            t.kind == TokenKind::Ident && t.text(self.src) == "validated"
+                        });
+                        self.indent += 1;
+                        self.flush_comments_before(start, false);
+                        self.indent -= 1;
+                        self.out.push_str("  validated: ");
+                        self.format_expr(condition);
+                        self.emit_trailing_comment(condition.span().end);
                         self.out.push('\n');
                     }
                     for req in &f.requires {

@@ -48,11 +48,15 @@ def cases(w):
 def check(w, tag, leaf, proof, caller):
     src = w/(tag+".lsrk")
     graph = w/(tag+".lsrm")
-    for name, file, count in [("quick", "accepted", 703), ("checked", "all", 749)]:
+    shared = tag in ("shared", "repeat")
+    entry = "checked" if shared else "quick"
+    if shared:
+        compare(src, graph, w/"accepted.cases", "quick", "outer caller cannot itself require validation")
+    for name, file, count in [(entry, "accepted", 703), ("checked", "all", 749)]:
         p = compare(src, graph, w/(file+".cases"), name)
         require(p["direct_leaf_blake3"] == leaf and p["credit_proof_blake3"] == proof
                 and p["cases"] == count, p)
-        if name == "quick":
+        if file == "accepted":
             require(p["caller_c_blake3"] == caller and p["region_calls"] == count, p)
     out = w/(tag+"_abi")
     build = json.loads(subprocess.check_output([
@@ -117,8 +121,9 @@ def experiment(root, out, args):
         objects.extend(compile_arm(w, args[i]))
     subprocess.run(["ar", "rcs", "libconstruction.a", *objects], check=True)
     alt.build_k(w)
-    alt.build_driver(root, w, libs, construction=True)
-    alt.measure(w, out, comparisons=33)
+    validated = "shared" in args[::4]
+    alt.build_driver(root, w, libs, construction=True, validated=validated)
+    alt.measure(w, out, comparisons=55 if validated else 33)
     alt.summarize(out)
 
 

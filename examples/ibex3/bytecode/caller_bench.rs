@@ -126,6 +126,61 @@ fn construction_source(geometry: bool, scratch: bool) -> (String, String) {
     (source, body)
 }
 
+// @ref LLP 0046.040.002.000#review-revision — the public caller
+// validates before sharing its graph with the pass cap and the solver.
+fn validated_source(repeat: bool) -> (String, String) {
+    let (source, body) = construction_source(repeat, true);
+    let mut k = String::new();
+    for line in source.lines() {
+        // pass_limit becomes a private consumer of an ordered partition.
+        if matches!(
+            line,
+            "  var prev:u32=0"
+                | "    prev=stop"
+                | "  if prev!=edges.len: return limit"
+                | "    if start!=prev or stop<start or stop>edges.len or (stop&1)!=0: return limit"
+        ) {
+            continue;
+        }
+        if line.starts_with("// Count every row") || line.starts_with("// defer to solve") {
+            continue;
+        }
+        if line.starts_with("pub fn pass_limit(") {
+            assert!(k.ends_with("@export_abi\n"));
+            k.truncate(k.len() - "@export_abi\n".len());
+            k.push_str(&line[4..]);
+        } else {
+            k.push_str(line);
+        }
+        k.push('\n');
+        if line.starts_with("pub fn pass_limit(")
+            || line.starts_with("fn affordable(")
+            || line.starts_with("fn quick(")
+            || (!repeat && line.starts_with("fn solve("))
+        {
+            k.push_str("  validated valid(graph:,edges:)\n");
+        }
+    }
+    if repeat {
+        k = k.replace(
+            "  return quick(",
+            "  if not valid(graph:,edges:): return ALL\n  return quick(",
+        );
+    }
+    assert_eq!(
+        k.matches("  if not valid(graph:,edges:)").count(),
+        1 + usize::from(repeat)
+    );
+    // One check belongs to the caller and any second one belongs
+    // to the solver. Ensure the control keeps two distinct consumers.
+    let (helpers, entry) = k.split_once("pub fn checked(").unwrap();
+    assert_eq!(entry.matches("if not valid(graph:,edges:)").count(), 1);
+    let (_, solve) = helpers.split_once("fn solve(").unwrap();
+    assert_eq!(solve.split_once("fn pass_limit(").unwrap().0
+        .matches("if not valid(graph:,edges:)").count(), usize::from(repeat));
+    (k, body)
+}
+
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_construction() {
@@ -142,18 +197,29 @@ fn measured_construction() {
         .arg("-B")
         .arg(path.join("construction.py"))
         .args([root, csv]);
-    for (name, geometry, scratch) in [
+    let mut arms = vec![
         ("both", true, true),
         ("geometry", true, false),
         ("scratch", false, true),
         ("neither", false, false),
-    ] {
-        let (source, body) = construction_source(geometry, scratch);
+    ];
+    if std::env::var_os("LASER_VALIDATED").is_some() {
+        arms.extend([("shared", false, true), ("repeat", true, true)]);
+    }
+    for (name, geometry, scratch) in arms {
+        let (source, body, entry) = if matches!(name, "shared" | "repeat") {
+            let (s, b) = validated_source(geometry);
+            (s, b, "checked")
+        } else {
+            let (s, b) = construction_source(geometry, scratch);
+            (s, b, "quick")
+        };
         let (beam, _) = laser_syntax::compact::lower_selection(&source).unwrap();
         let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+        assert!(!module.has_errors(), "{:?}", module.diagnostics);
         let g = Region::parse(&module, &body).unwrap();
-        let (proof, leaf) = g.direct_caller("quick", LIMIT).unwrap();
-        let caller = laser_emit_c::emit::emit_region_caller(&module, "quick", "solve").unwrap();
+        let (proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
+        let caller = laser_emit_c::emit::emit_region_caller(&module, entry, "solve").unwrap();
         let (prefix, _) = leaf
             .driver
             .split_once("#ifdef CALLER\nextern uint64_t laser_probe")

@@ -1188,3 +1188,39 @@ the rebuilt original respectively. See the [memory log](construction.memory)
 for prepared and integrated measurements. The test-only Rust
 owner and generated C adapters are private to a single-threaded
 disposable benchmark.
+
+### Share one graph check inside K
+
+The [validated calls trial](../../../llp/0046.040.002.000-validated-calls.rfc.md#ibex3-trial)
+adds two callers to the construction experiment. Use the same
+Ibex3 revision, Apple Arm64 host and release build as above.
+
+```sh
+work=$(mktemp -d)
+LASER_VALIDATED=1 LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/validated.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_construction -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/validated.csv"
+```
+
+In [these measurements](validated.csv) the right arm of
+`shared_*` uses an explicit K guard and a 151-word machine
+solver. It checks graph geometry once and still checks scratch.
+The [allocation run](validated.memory) uses the same key.
+
+| Left arm | Work performed |
+| --- | --- |
+| `repeat` | Check geometry in K and again in the 193-word solver |
+| `previous` | Check geometry in the 193-word solver with the original pass cap |
+| `prepared` | Receive valid geometry from the private Rust owner and check scratch |
+| `constructed` | Receive valid geometry and clean scratch from that owner |
+| `matched` | Wide safe Rust with both scans and original limit |
+| `priced` | Wide safe Rust with both scans and the same pass cap calculation |
+| `portable` | Portable release K with the same validation requirement |
+| `noise` | Same code on both sides |
+| `specialized`, `k_facts` | Specialized Rust and K using more construction facts |
+| `scheduled`, `original` | Scheduled Rust and the original Rust rebuild |
+
+`rust_repeat` compares wide Rust checking the graph twice to
+wide Rust checking it once. Both compute the pass cap. The
+extra four application comparisons use `live` only. As in
+the previous experiment, the hardware caller is test-only.

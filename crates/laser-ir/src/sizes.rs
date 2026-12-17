@@ -113,6 +113,7 @@ fn narrowing(id: FnId, name: &str, from: ScalarTy, to: ScalarTy, span: Span) -> 
             ..Default::default()
         },
         certify: CertifySet::default(),
+        validated: vec![],
         requires: vec![PureExpr::Binary {
             op: BinOp::Le,
             lhs: Box::new(value.clone()),

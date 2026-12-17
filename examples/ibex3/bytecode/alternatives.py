@@ -250,7 +250,7 @@ def addresses(exe):
             or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site")))}
 
 
-def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False):
+def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -297,6 +297,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
     [libc] = deps.glob("liblibc-*.rlib")
     subprocess.run(["clang","-std=c11","-O3","-c","alt_vector.c"],cwd=w,check=True)
     common = FLAGS + ["-L", f"dependency={deps}", "-L", ".", "--cfg", 'feature="broad"']
+    if validated:
+        common += ["--cfg", 'feature="validated"']
     if handoff:
         common += ["--cfg", 'feature="handoff"']
     for mode in ("normal","reverse","memory"):
@@ -315,6 +317,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
             names += ["limited", "measured"]
         if construction:
             names.extend(["construction", "both_abi", "geometry_abi", "scratch_abi", "neither_abi"])
+        if validated:
+            names.extend(["shared_abi", "repeat_abi"])
         for name in names[::-1] if mode=="reverse" else names:
             cmd += ["-l","static="+name]
         cmd += ["-C","link-arg=alt_vector.o"]
@@ -336,6 +340,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
                 terms = ("5fused", "4flow7prepare", "16compute_liveness", "6inputs5solve",
                          "12alternatives4wide", "_specialized_solve", "_laser_trial", "_local_site",
                          "_both_quick", "_geometry_quick", "_scratch_quick", "_neither_quick")
+            if validated:
+                terms = (*terms, "_shared_quick", "_repeat_quick")
             for term in terms:
                 hits = [k for k in before if term in k]
                 require(hits and all(before[k]!=after[k] for k in hits), "fixed placement "+term)

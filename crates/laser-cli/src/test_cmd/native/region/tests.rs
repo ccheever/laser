@@ -602,3 +602,81 @@ fn add(x:u64)->u64:
     replay_certificate(&dir, &proof).unwrap();
     execute(&dir, &t, &input, 1, sample.steps, Some(&caller)).unwrap();
 }
+
+// @ref LLP 0046.040.002.000#review-revision — foreign and trial
+// callers must protect immutable inputs before any scratch write.
+#[test]
+fn validated_entry_rejects_partial_overlap_before_writes() {
+    let source = r#"fn enough(xs:Slice[u32])->bool:
+  facets no_gc, fuel
+  return xs.len>=2
+
+fn pick(xs:Slice[u32])->u32:
+  validated enough(xs:)
+  facets no_gc, fuel
+  return xs[1]
+
+fn run(xs:Slice[u32], edit a, edit b:Slice[u32])->u32:
+  facets no_gc, fuel
+  if not enough(xs:): return 0
+  if a.len<2 or b.len<2: return 0
+  a[0]=7
+  b[1]=9
+  return pick(xs:)
+"#;
+    let build = |s: &str| {
+        let beam = laser_syntax::compact::lower(s).unwrap();
+        let m = laser_ir::elaborate_k("checked", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        m
+    };
+    let private = build(source);
+    let public = build(&source.replace("fn run", "@export_abi\npub fn run"));
+    let portable = laser_emit_c::try_emit_module(&public, Default::default()).unwrap();
+    let adapter = laser_emit_c::emit::emit_region_caller(&private, "run", "pick").unwrap();
+    let probe = r#"
+#include <assert.h>
+static unsigned calls;
+uint64_t laser_inner(const uint64_t *v,const void *const *p) {
+    ++calls;
+    return ((const uint32_t *)p[0])[1];
+}
+int main(void) {
+    for (int i=0;i<4;++i) {
+        uint32_t xs[]={3,5,6}, y[]={10,11,12}, z[]={13,14};
+        uint32_t *a=i==0 ? xs : i==1 ? xs+1 : y;
+        uint32_t *b=i==2 ? y+1 : z;
+#ifdef TRIAL
+        uint64_t v[]={2,2,2}, answer=0;
+        void *args[]={xs,a,b};
+        unsigned status=laser_outer(v,args,&answer);
+#else
+        uint32_t answer=0;
+        unsigned status=laser_run((LaserSliceU32){xs,2},
+            (LaserMutSliceU32){a,2},(LaserMutSliceU32){b,2},&answer);
+        assert(laser_run((LaserSliceU32){xs,2},(LaserMutSliceU32){y,2},
+            (LaserMutSliceU32){z,2},xs+1)==LASER_TRAP_CONTRACT);
+#endif
+        assert(xs[0]==3 && xs[1]==5 && xs[2]==6);
+        if (i<3) {
+            assert(status==LASER_TRAP_CONTRACT && !calls);
+            assert(y[0]==10 && y[1]==11 && y[2]==12 && z[1]==14);
+        } else {
+            assert(!status && answer==5 && y[0]==7 && z[1]==9);
+#ifdef TRIAL
+            assert(calls==1);
+#endif
+        }
+    }
+}
+"#;
+    for c in [portable.c_source, format!("#define TRIAL\n{adapter}")] {
+        let dir = Scratch::new().unwrap();
+        fs::write(dir.0.join("test.c"), c + probe).unwrap();
+        assert!(Command::new("clang").current_dir(&dir.0)
+            .args(["-std=c11", "-O3", "test.c", "-o", "probe"])
+            .status().unwrap().success());
+        assert!(Command::new(dir.0.join("probe")).current_dir(&dir.0)
+            .status().unwrap().success());
+    }
+}

@@ -581,6 +581,14 @@ pub struct OperationOrigin {
     pub target: String,
 }
 
+/// @ref LLP 0046.040.002.000#review-revision — ordered whole
+/// parameter slots. No representation in the runtime calling convention.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Validation {
+    pub validator: FnId,
+    pub inputs: Vec<LocalId>,
+}
+
 #[derive(Clone, Debug)]
 pub struct IrFunction {
     pub id: FnId,
@@ -593,6 +601,7 @@ pub struct IrFunction {
     pub ret_ty: Ty,
     pub facets: FacetSet,
     pub certify: CertifySet,
+    pub validated: Vec<Validation>,
     pub requires: Vec<PureExpr>,
     pub ensures: Vec<PureExpr>,
     pub locals: Vec<LocalDecl>,

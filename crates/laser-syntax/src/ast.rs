@@ -221,6 +221,7 @@ pub struct FnDecl {
     pub ret_ty: Option<TypeExpr>,
     pub facets: Vec<FacetItem>,
     pub certify: Vec<String>,
+    pub validated: Vec<Expr>,
     pub requires: Vec<Expr>,
     pub ensures: Vec<Expr>,
     /// Span strictly covering `fn ...` up to (excluding) body `{` for `--spec-lock`.

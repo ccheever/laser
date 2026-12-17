@@ -478,6 +478,7 @@ impl Region<'_> {
         self.compare(line, budget, budget)
     }
     pub fn compare(&mut self, line: &str, budget: u64, pilot_budget: u64) -> Result<bool> {
+        self.standalone()?;
         self.compare_inner(line, budget, pilot_budget, None)
     }
     pub(super) fn compare_inner(
@@ -503,6 +504,21 @@ impl Region<'_> {
             let (arg, bytes) = argument(p, s)?;
             args.push(arg);
             data.push(bytes)
+        }
+        // @ref LLP 0046.040.002.000#review-revision — validated
+        // targets only reach this point via a caller capture. Recheck
+        // the exact captured argument order before interpreting a word.
+        for fact in &self.function.validated {
+            let mut views = Vec::new();
+            for id in &fact.inputs {
+                let slot = self.function.params.iter().position(|v| v == id)
+                    .ok_or("validator refers to a nonparameter")?;
+                views.push(args[slot].clone());
+            }
+            let mut pilot = PilotState::new(self.module, pilot_budget);
+            if pilot.eval_owned(fact.validator, &mut views) != ExecOutcome::Return(Val::Bool(true)) {
+                return Err(format!("captured inputs failed {}", fact.describe(self.module, self.function)));
+            }
         }
         let mut machine = Machine::start(self, &args, data)
             .map_err(|e| format!("outside region entry domain: {e}"))?;
@@ -639,7 +655,7 @@ impl Region<'_> {
             Ty::Record(id) => Val::Record(id, values),
             _ => values.remove(0),
         };
-        let pilot = PilotState::new(self.module, pilot_budget).eval_fn(self.name(), &mut args);
+        let pilot = PilotState::new(self.module, pilot_budget).eval_owned(self.function.id, &mut args);
         if !matches!(&pilot,ExecOutcome::Return(v) if v==&result) {
             return Err(format!("graph returned {result:?}, Pilot {pilot:?}"));
         }

@@ -210,6 +210,8 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) page_constructor: Option<FnId>,
     pub(crate) script_context: bool,
     private_host: bool,
+    validated_calls: bool,
+    trial_entry: Option<FnId>,
     // Present only while rendering a private copy in another C unit.
     pub(crate) copied_data: Option<inline_import::CopyData>,
     pub(crate) unbound: Option<String>,
@@ -296,6 +298,8 @@ impl<'a> CEmitter<'a> {
             page_constructor: None,
             script_context: false,
             private_host: false,
+            trial_entry: None,
+            validated_calls: module.functions.iter().any(|f| !f.validated.is_empty()),
             copied_data: None,
             bindings: None,
             unbound: None,
@@ -425,6 +429,22 @@ impl<'a> CEmitter<'a> {
     }
 
     fn emit_unit(&mut self, copy: Option<(&str, &str)>) {
+        // @ref LLP 0046.040.002.000#review-revision — in a header
+        // a C includer could directly invoke a static helper.
+        if self.validated_calls && self.module.functions.iter().any(|f| {
+            f.validated.iter().any(|v| {
+                self.asm_bodies.contains_key(&self.module.func(v.validator).name)
+            })
+        }) {
+            self.unbound = Some("validator must use its portable body".into());
+            self.c.push_str("#error validator must use its portable body\n");
+            return;
+        }
+        if self.validated_calls && self.opts.header_inline {
+            self.unbound = Some("validated helpers require a private translation unit".into());
+            self.c.push_str("#error validated helpers require a private translation unit\n");
+            return;
+        }
         // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
         // Validate both sides before any ABI query or type spelling.
         if let Err(e) = self.module.validate_record_slots() {
@@ -639,7 +659,11 @@ impl<'a> CEmitter<'a> {
             "__attribute__((always_inline)) "
         // @ref LLP 0041.004#conversions — a private cast relies on its
         // checked caller, including with the Wasm export-all default.
-        } else if self.private_host {
+        // @ref LLP 0046.040.002.000#review-revision — callers
+        // accepting storage must enter through the disjointness checks.
+        } else if self.private_host
+            || (self.validated_calls && !f.export_abi && !f.params.is_empty())
+        {
             "static "
         } else if f.export_abi || (!self.opts.static_internal && self.module.pointer_width.is_none()) {
             ""
@@ -740,7 +764,10 @@ impl<'a> CEmitter<'a> {
         // @ref LLP 0046.042#revision — selecting a loop can reorder
         // loads across stores. Check the disjoint-edit assumption at
         // the foreign boundary even with a verified caller mask.
-        if f.export_abi && (self.opts.force_all_checks || ordinary_rows || self.check_reverse_exports) {
+        if (f.export_abi && (self.opts.force_all_checks || ordinary_rows
+            || self.check_reverse_exports || self.validated_calls))
+            || (self.validated_calls && self.trial_entry == Some(f.id))
+        {
             self.emit_export_disjointness_checks(f);
         }
 

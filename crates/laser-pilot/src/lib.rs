@@ -182,7 +182,18 @@ impl<'a> PilotState<'a> {
         let Some(f) = self.module.functions.iter().find(|f| f.name == fn_name) else {
             return ExecOutcome::Trap(PilotTrap::Unsupported(format!("unknown fn `{fn_name}`")));
         };
-        let mut outcome = self.eval_fn_in_module(self.module, f.id, args);
+        // @ref LLP 0046.040.002.000#review-revision — a public
+        // invocation has no calling branch to establish validation.
+        if !f.validated.is_empty() {
+            return ExecOutcome::Trap(PilotTrap::Unsupported(format!(
+                "validated helper `{fn_name}` needs a checked K caller"
+            )));
+        }
+        self.eval_owned(f.id, args)
+    }
+
+    fn eval_owned(&mut self, id: FnId, args: &mut [Val]) -> ExecOutcome {
+        let mut outcome = self.eval_fn_in_module(self.module, id, args);
         for arg in args {
             arg.make_owned();
         }

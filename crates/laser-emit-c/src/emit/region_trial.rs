@@ -58,6 +58,9 @@ pub fn emit_region_caller(module: &IrModule, caller: &str, region: &str) -> Resu
     };
     let outer = find(caller)?;
     let inner = find(region)?;
+    if !outer.validated.is_empty() {
+        return Err("outer caller cannot itself require validation".into());
+    }
     // Refuse even a dormant recursive edge through the selected
     // function. Traverse resolved local calls, including tail calls.
     let mut stack = vec![inner.id];
@@ -84,6 +87,7 @@ pub fn emit_region_caller(module: &IrModule, caller: &str, region: &str) -> Resu
     };
     let mut emitter = CEmitter::new(module, opts);
     emitter.private_host = true;
+    emitter.trial_entry = Some(outer.id);
     // @ref LLP 0046.044.005#caller-storage — one slot per formal.
     // The no-argument case still needs valid C11 object declarations.
     let slots = inner.params.len().max(1);

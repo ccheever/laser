@@ -633,6 +633,7 @@ impl<'a> Parser<'a> {
 
         let mut facets = Vec::new();
         let mut certify = Vec::new();
+        let mut validated = Vec::new();
         let mut requires = Vec::new();
         let mut ensures = Vec::new();
 
@@ -655,6 +656,11 @@ impl<'a> Parser<'a> {
                                 break;
                             }
                         }
+                    }
+                    "validated" => {
+                        self.bump();
+                        self.bump();
+                        validated.push(self.parse_expr());
                     }
                     "requires" => {
                         self.bump();
@@ -686,6 +692,7 @@ impl<'a> Parser<'a> {
             ret_ty,
             facets,
             certify,
+            validated,
             requires,
             ensures,
             header_span,

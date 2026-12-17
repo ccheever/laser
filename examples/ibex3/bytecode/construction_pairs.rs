@@ -20,6 +20,15 @@ mod inputs {
         include!("neither.rs");
     }
 
+    #[cfg(feature = "validated")]
+    mod shared {
+        include!("shared.rs");
+    }
+    #[cfg(feature = "validated")]
+    mod repeat {
+        include!("repeat.rs");
+    }
+
     pub(super) struct Built(Graph);
     pub(super) struct Fresh<'a> {
         owner: &'a Built,
@@ -129,6 +138,61 @@ mod inputs {
         solve::<false, false, false>(fresh, cap)
     }
 
+    // @ref LLP 0046.040.002.000#review-revision — all three K
+    // calls enter checked, including both private hardware links.
+    #[cfg(feature = "validated")]
+    pub(super) fn checked<const MODE: u8>(fresh: Fresh<'_>, limit: u64) -> u64 {
+        let g = fresh.owner.view();
+        let [x, y] = fresh.state;
+        macro_rules! invoke {
+            ($module:ident,$fun:ident) => {
+                $module::$fun(
+                    g.rows.as_flattened(),
+                    g.edges.as_flattened(),
+                    g.defs.as_flattened(),
+                    g.uses.as_flattened(),
+                    x.as_flattened_mut(),
+                    y.as_flattened_mut(),
+                    limit,
+                )
+                .unwrap()
+            };
+        }
+        match MODE {
+            0 => invoke!(shared, invoke_prepared),
+            1 => invoke!(repeat, invoke_prepared),
+            2 => invoke!(portable_shared, checked),
+            3 | 4 => {
+                if limit == u64::MAX || !g.valid() {
+                    return u64::MAX;
+                }
+                if MODE == 3 {
+                    let (cap, _) = price(g, limit, 2);
+                    solve::<false, false, true>(fresh, cap)
+                } else {
+                    let (cap, _) = price(g, limit, 0);
+                    solve::<false, true, true>(fresh, cap)
+                }
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    #[cfg(feature = "validated")]
+    unsafe extern "C" {
+        fn shared_init();
+        fn repeat_init();
+        fn shared_observe(active: i32);
+        fn repeat_observe(active: i32);
+        fn shared_last(charge: i32) -> u64;
+        fn repeat_last(charge: i32) -> u64;
+    }
+    #[cfg(feature = "validated")]
+    pub(super) fn checked_last(i: usize) -> (u64, u64) {
+        let get = [shared_last, repeat_last][i];
+        unsafe { (get(0), get(1)) }
+    }
+
     unsafe extern "C" {
         fn both_last(charge: i32) -> u64;
         fn geometry_last(charge: i32) -> u64;
@@ -161,6 +225,15 @@ mod inputs {
             geometry_observe(active);
             scratch_observe(active);
             neither_observe(active);
+            #[cfg(feature = "validated")]
+            {
+                if active != 0 {
+                    shared_init();
+                    repeat_init();
+                }
+                shared_observe(active);
+                repeat_observe(active);
+            }
         }
     }
 }
@@ -232,6 +305,23 @@ mod public_neither {
     include!("neither_checked.rs");
 }
 
+#[cfg(feature = "validated")]
+mod portable_shared {
+    include!("shared_checked.rs");
+}
+#[cfg(feature = "validated")]
+mod portable_repeat {
+    include!("repeat_checked.rs");
+}
+#[cfg(feature = "validated")]
+const CHECKED: [Method; 5] = [
+    inputs::checked::<0>,
+    inputs::checked::<1>,
+    inputs::checked::<2>,
+    inputs::checked::<3>,
+    inputs::checked::<4>,
+];
+
 fn replay() {
     fn list<T: std::str::FromStr, const N: usize>(text: &str) -> Vec<[T; N]> {
         let s = text.strip_prefix('[').unwrap().strip_suffix(']').unwrap();
@@ -279,6 +369,11 @@ fn replay() {
         public!(public_geometry);
         public!(public_scratch);
         public!(public_neither);
+        #[cfg(feature = "validated")]
+        {
+            public!(portable_shared);
+            public!(portable_repeat);
+        }
     }
     for active in [1, 0] {
         inputs::observe(active);
@@ -309,6 +404,16 @@ fn replay() {
                 }
             }
             assert_eq!(built.start(inputs::priced, limit), expected);
+            #[cfg(feature = "validated")]
+            for (i, method) in CHECKED.into_iter().enumerate() {
+                assert_eq!(built.start(method, limit), expected);
+                if active == 1 && i < 2 {
+                    assert_eq!(
+                        inputs::checked_last(i),
+                        price(built.view(), limit, [2, 0][i])
+                    );
+                }
+            }
         }
     }
     let b = Built::import(graph(1)).unwrap();
@@ -394,6 +499,13 @@ pub fn compare_construction() {
                     }
                 }
                 assert_eq!(finish(f, inputs::priced), expected);
+                #[cfg(feature = "validated")]
+                for method in CHECKED {
+                    let n = method(g.clear(&mut reused).unwrap(), g.view().budget());
+                    assert_eq!(n, log.len() as u64);
+                    assert_eq!(&reused, log.last().unwrap());
+                    assert_eq!(finish(f, method), expected);
+                }
                 assert_eq!(fused::<true, false>(f), expected);
                 assert_eq!(fused::<false, false>(f), expected);
                 assert_eq!(full(f, flow::scheduled, false), expected);
@@ -401,6 +513,18 @@ pub fn compare_construction() {
         };
         verify();
         if action == "check" {
+            #[cfg(feature = "validated")]
+            {
+                // Reconstruct affordable's branch independently, outside timing.
+                let scans = graphs.iter().filter(|built| {
+                    let g = built.view();
+                    let (r, e) = (g.rows.len() as u64, g.edges.len() as u64);
+                    let p = g.budget().min(r + 2);
+                    g.budget() > 2 && (r > 1024 || e > 1024 ||
+                        42 + 41*r + 9*e + p*r*(61 + 30*e) > 10_000_000)
+                }).count();
+                eprintln!("full pass_limit scans {name} {scans}/{}", graphs.len());
+            }
             continue;
         }
         let compare = |tag: &str, a: Method, b: Method| {
@@ -426,6 +550,51 @@ pub fn compare_construction() {
                 compare(&format!("k_{tag}"), right, k);
                 compare(&format!("rust_{tag}"), left, rust);
             }
+        }
+        #[cfg(feature = "validated")]
+        {
+            let [shared, repeat, portable, priced, twice] = CHECKED;
+            for (tag, other) in [
+                ("repeat", repeat),
+                ("previous", ARMS[0].2),
+                ("prepared", ARMS[2].2),
+                ("matched", ARMS[0].1),
+                ("priced", priced),
+                ("noise", shared),
+                ("portable", portable),
+                ("constructed", k),
+            ] {
+                compare(&format!("shared_{tag}"), other, shared);
+            }
+            compare("rust_repeat", twice, priced);
+            pairs::pair(
+                &action,
+                name,
+                "live_shared_specialized",
+                integrated::<false, false>(&funcs),
+                complete(&funcs, shared),
+            );
+            pairs::pair(
+                &action,
+                name,
+                "live_shared_k_facts",
+                integrated::<true, false>(&funcs),
+                complete(&funcs, shared),
+            );
+            pairs::pair(
+                &action,
+                name,
+                "live_shared_scheduled",
+                live(&funcs, flow::scheduled, false),
+                complete(&funcs, shared),
+            );
+            pairs::pair(
+                &action,
+                name,
+                "live_shared_original",
+                original(&funcs, false),
+                complete(&funcs, shared),
+            );
         }
         compare("noise", k, k);
         compare("priced", inputs::priced, k);

@@ -158,6 +158,7 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
     let mut header = Vec::new();
     let mut loan: Option<Loan<'s>> = None;
     let mut used = std::collections::BTreeSet::new();
+    let mut in_header = false;
     let mut declared = false;
     let mut export = false;
     for row in rows {
@@ -167,6 +168,7 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
             continue;
         }
         if row.depth == 0 {
+            in_header = true;
             header = row.tokens.clone();
             used.clear();
             loan = None;
@@ -207,6 +209,7 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
             export = matches!(header.as_slice(), ["@", "export_abi"]);
             continue;
         }
+        in_header &= row.depth == 1 && super::header_clause(t);
         if loan.as_ref().is_some_and(|l| row.depth < l.depth) {
             loan = None;
         }
@@ -256,7 +259,7 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
                 "use var queue=slots.fixed_arena() with lexical backing",
             ));
         }
-        if !matches!(t[0], "requires" | "ensures" | "certify" | "facets") {
+        if !in_header {
             // Reading a capacity cannot create an alias. Be conservative
             // about all other earlier uses, including derived views.
             for (i, word) in t.iter().enumerate() {

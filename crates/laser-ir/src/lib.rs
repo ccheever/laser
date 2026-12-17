@@ -7,6 +7,9 @@ pub mod aggregates;
 pub mod builtins;
 mod constants;
 mod sizes;
+mod validated;
+#[cfg(test)]
+mod validated_tests;
 mod operations;
 mod constructors;
 pub mod drops;

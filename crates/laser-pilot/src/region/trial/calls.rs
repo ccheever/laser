@@ -184,6 +184,9 @@ impl Region<'_> {
         if entry.id == self.function.id || !self.module.imported_fns.is_empty() {
             return Err("expected a distinct K caller in one module".into());
         }
+        if !entry.validated.is_empty() {
+            return Err("outer caller cannot itself require validation".into());
+        }
         scalar(entry)?;
         scalar(self.function)?;
         Ok((entry, params(entry)?))

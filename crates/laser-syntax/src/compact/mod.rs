@@ -331,6 +331,13 @@ fn shift_grouping(row: &Line<'_>, beam: &str, span: crate::Span) -> Option<Strin
     parse(&candidate).errors.is_empty().then_some(fix)
 }
 
+// @ref LLP 0046.040.002.000#review-revision — "validated"
+// remains a legal name in ordinary expressions and assignments.
+fn header_clause(t: &[&str]) -> bool {
+    matches!(t.first(), Some(&("requires" | "ensures" | "facets" | "certify")))
+        || matches!(t, ["validated", name, ..] if expressions::name(name))
+}
+
 fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, map: &mut SourceMap) -> Result<Lowered> {
     let mut level = 0;
     let mut pending = false;
@@ -384,7 +391,8 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         while arm_depths.last().is_some_and(|d| *d > n) {
             arm_depths.pop();
         }
-        if header && n > 0 && !matches!(t[0], "requires" | "ensures" | "facets" | "certify") {
+        let clause = header_clause(t);
+        if header && n > 0 && !clause {
             out.push_str("{\n");
             header = false;
         }
@@ -514,7 +522,7 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             out.push_str(&format!("{field}: {}\n", ty.concat()));
             continue;
         }
-        if matches!(t[0], "requires" | "ensures" | "facets" | "certify") {
+        if clause {
             if !header || n != 1 {
                 return Err(fail("contract clauses belong before the first statement"));
             }
