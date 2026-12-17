@@ -1,0 +1,23 @@
+machine arm64 compact:
+  place count = x0
+  place left = x1
+  place src = x2
+  place dst = x3
+  place word = x4
+  bind x.src = base(data)
+  bind x.dst = base(data)
+  bind w.left = len(data)
+  returns x.count
+  init:
+    mov x.count, #0
+    cbz w.left, done
+  read:
+    ldr x.word, [x.src], #8
+    cbz x.word, advance
+    str x.word, [x.dst], #8
+    add x.count, x.count, #1
+  advance:
+    subs w.left, w.left, #1
+    b.ne read
+  done:
+    ret

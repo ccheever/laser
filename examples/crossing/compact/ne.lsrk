@@ -1,0 +1,16 @@
+fn compact(edit data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var written: u32 = 0
+  for i in 0..<data.len:
+    let word = data[i]
+    if word != 0:
+      data[written] = word
+      written = written + 1
+  return as_u64(written)
+
+@export_abi
+pub fn run_compact(edit data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return compact(edit data:)

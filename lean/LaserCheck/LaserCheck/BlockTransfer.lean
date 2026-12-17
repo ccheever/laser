@@ -228,7 +228,7 @@ def distance (code : List Op) : Nat → Nat → Link → Link → Nat
       | _ => distance code n (i+1) lr save
 
 def reads : Op → List Nat
-  | .copy _ a | .narrow _ a | .dec _ a | .cbz a _ | .load _ a _ => [a]
+  | .copy _ a | .addImm _ a _ | .narrow _ a | .dec _ a | .cbz a _ | .load _ a _ => [a]
   | .store a b | .add _ a b | .xor64 _ a b => [a,b]
   | _ => []
 
@@ -238,7 +238,7 @@ def dead (atExit : List Nat) : List Op → List Nat
   | [] => []
   | op::rest =>
     let ds := match op with
-      | .mov d _ | .copy d _ | .narrow d _ | .add d _ _ | .xor64 d _ _
+      | .mov d _ | .copy d _ | .addImm d _ _ | .narrow d _ | .add d _ _ | .xor64 d _ _
       | .load d _ _ | .dec d _ => d :: dead atExit rest
       | .store .. | .save | .restore => dead atExit rest
       | .ret => atExit

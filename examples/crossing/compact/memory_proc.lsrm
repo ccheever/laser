@@ -1,0 +1,27 @@
+machine arm64 compact:
+  place count = x0
+  place left = x1
+  place src = x2
+  place dst = x3
+  place word = x4
+  bind x.src = base(data)
+  bind x.dst = base(data)
+  bind w.left = len(data)
+  proc emit(in x.word, edit x.dst, edit x.count):
+    str x.word, [x.dst], #8
+    add x.count, x.count, #1
+  end
+  returns x.count
+  init:
+    lsr w.left, w.left, #0
+    mov x.count, #0
+    cbz x.left, done
+  read:
+    ldr x.word, [x.src], #8
+    cbz x.word, advance
+    call emit -> x.dst, x.count
+  advance:
+    subs x.left, x.left, #1
+    b.ne read
+  done:
+    ret

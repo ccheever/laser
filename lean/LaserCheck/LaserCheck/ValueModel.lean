@@ -63,6 +63,8 @@ def xor64 (a b : Expr) : Expr := fun s => a s ^^^ b s
 def or64 (a b : Expr) : Expr := fun s => a s ||| b s
 def and64 (a b : Expr) : Expr := fun s => a s &&& b s
 def eq (a b : Expr) : Cond := fun s => a s == b s
+def ne (a b : Expr) : Cond := fun s => !(a s == b s)
+def widen (a : Expr) : Expr := fun s => ((a s).setWidth 32).setWidth 64
 def lt (a b : Expr) : Cond := fun s => decide (a s < b s)
 
 -- A helper is a closed single-return expression. Evaluate actuals
@@ -71,6 +73,12 @@ def call (body : Expr) (args : List Expr) : Expr := fun s =>
   body {s with x := fun i => (args.getD i (lit 0)) s}
 
 def set (i : Nat) (e : Expr) : Cmd := fun s => .more (s.set i (e s))
+-- @ref LLP 0049.007#candidate-changes — check the mathematical
+-- sum before conversion. A wrapping word would lose the overflow.
+def add32 (i : Nat) (a b : Expr) : Cmd := fun s =>
+  let n := (a s).toNat + (b s).toNat
+  if n < 2^32 then .more (s.set i (word n)) else .trap
+
 def ret (e : Expr) : Cmd := fun s => .done (e s) s.h
 
 def read (dst view : Nat) (index : Expr) : Cmd := fun s =>
@@ -115,6 +123,7 @@ inductive Op where
   | copy (d a : Nat)
   | narrow (d a : Nat)
   | add (d a b : Nat)
+  | addImm (d a n : Nat)
   | xor64 (d a b : Nat)
   | dec (d a : Nat)
   | cbz (a target : Nat)
@@ -149,6 +158,7 @@ def decodeAt (pc w : Nat) : Option Op := do
   if w &&& 0xffe00000 == 0xd2800000 then return .mov d (bits w 5 16)
   if w &&& 0xffe0ffe0 == 0xaa0003e0 && b < 16 then return .copy d b
   guard (a < 16)
+  if w &&& 0xffc00000 == 0x91000000 then return .addImm d a (bits w 10 12)
   if w &&& 0xfffffc00 == 0x53007c00 then return .narrow d a
   if w &&& 0xfffffc00 == 0xf1000400 then return .dec d a
   if w &&& 0xfffffc00 == 0xf9400000 then return .load d a false
@@ -178,6 +188,7 @@ def step (permit : Access) (pc : Nat) (s : State) : Op → Link × State
   | .mov d n => (.target (pc+1), s.set d (word n))
   | .copy d a => (.target (pc+1), s.set d (s.x a))
   | .narrow d a => (.target (pc+1), s.set d (narrow (s.x a)))
+  | .addImm d a n => (.target (pc+1), s.set d (s.x a + word n))
   | .add d a b => (.target (pc+1), s.set d (s.x a + s.x b))
   | .xor64 d a b => (.target (pc+1), s.set d (s.x a ^^^ s.x b))
   | .dec d a =>

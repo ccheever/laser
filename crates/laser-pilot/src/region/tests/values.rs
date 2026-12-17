@@ -90,3 +90,39 @@ fn caller_question_binds_the_resolved_tail_call() {
         assert!(g.caller_value_input("clipped").is_err(), "{changed}");
     }
 }
+
+// @ref LLP 0049.007#revision — no checked sum in a total subexpression.
+#[test]
+fn compact_checks_u32_addition_and_keeps_pointer_and_scalar_roles_distinct() {
+    const SRC: &str = include_str!("../../../../../examples/crossing/compact/ne.lsrk");
+    const COPY: &str = include_str!("../../../../../examples/crossing/compact/copied.lsrm");
+    let m = checked(SRC);
+    let question = good(&m, COPY).value_input().unwrap();
+    for part in [
+        "K.ne ",
+        "K.add32 1 (K.var 1) (K.lit 1)",
+        "K.widen (K.var 1)",
+    ] {
+        assert!(question.contains(part), "{part}");
+    }
+    for edit in [
+        SRC.replace("written + 1", "(written + 1) + 1"),
+        SRC.replace("data[written]", "data[written + 1]"),
+        SRC.replace("word != 0", "(written + 1) != 0"),
+        SRC.replace("as_u64(written)", "as_u64(written) + 1"),
+        SRC.replace("as_u64(written)", "as_u64(written + 1)"),
+    ] {
+        assert!(good(&checked(&edit), COPY).value_input().is_err());
+    }
+    for n in [2147483648u32, u32::MAX] {
+        let edit = SRC.replace("u32 = 0", &format!("u32 = {n}"));
+        let q = good(&checked(&edit), COPY).value_input().unwrap();
+        assert!(q.contains(&format!("K.set 1 (K.lit {n})")));
+    }
+    let skip = COPY.replace(
+        "mov x.count, #0\n    cbz x.left, done",
+        "cbz x.left, done\n    mov x.count, #0",
+    );
+    assert_ne!(skip, COPY);
+    assert!(Region::parse(&m, &skip).is_err());
+}

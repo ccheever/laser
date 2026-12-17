@@ -42,6 +42,12 @@ fn expr(e: &PureExpr) -> Result<String> {
         }
         PureExpr::Local(id, U32 | U64, _) => Ok(format!("(K.var {})", id.0)),
         PureExpr::SliceLen { slice, .. } => Ok(format!("(K.len {})", slice.0)),
+        PureExpr::Cast {
+            expr: inner,
+            to: ScalarTy::U64,
+            sign_ext_bits: 0,
+            ..
+        } if inner.ty() == U32 => Ok(format!("(K.widen {})", expr(inner)?)),
         PureExpr::Binary { ty: U64, .. } => {
             let (a, b, op) = operands(e)?;
             let fun = match op {
@@ -62,9 +68,10 @@ fn condition(e: &PureExpr) -> Result<String> {
     let (a, b, op) = operands(e)?;
     let fun = match op {
         BinOp::Eq => "eq",
+        BinOp::Ne => "ne",
         BinOp::Lt => "lt",
         BinOp::Gt => return Ok(format!("(K.lt {} {})", expr(b)?, expr(a)?)),
-        _ => return Err("value input supports unsigned <, > and ==".into()),
+        _ => return Err("value input supports unsigned <, >, == and !=".into()),
     };
     Ok(format!("(K.{fun} {} {})", expr(a)?, expr(b)?))
 }
@@ -104,7 +111,23 @@ impl Region<'_> {
             use IrStmt::*;
             lines.push(match stmt {
                 Let { dst, value, .. } | Assign { dst, value, .. } => {
-                    format!("K.set {} {}", dst.0, expr(value)?)
+                    // @ref LLP 0049.007#candidate-changes — a checked sum
+                    // can trap. Keep it outside the total expression grammar,
+                    // even when a previous compiler pass removed a check.
+                    if let PureExpr::Binary {
+                        ty: U32,
+                        op: BinOp::Add,
+                        ..
+                    } = value
+                    {
+                        let (a, b, _) = operands(value)?;
+                        if a.ty() != U32 {
+                            return Err("expected u32 operands for checked sum".into());
+                        }
+                        format!("K.add32 {} {} {}", dst.0, expr(a)?, expr(b)?)
+                    } else {
+                        format!("K.set {} {}", dst.0, expr(value)?)
+                    }
                 }
                 Return { value: Some(e), .. } => format!("K.ret {}", expr(e)?),
                 If {

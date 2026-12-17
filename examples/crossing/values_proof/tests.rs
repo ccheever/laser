@@ -263,3 +263,6 @@ mod locals;
 
 #[path = "../local/joint.rs"]
 mod joint;
+
+#[path = "../compact/tests.rs"]
+mod compact;
