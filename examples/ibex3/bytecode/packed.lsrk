@@ -1,0 +1,48 @@
+// @ref LLP 0046.044.009#revision — replace the solver in the
+// validated caller. Keep the original graph and edge offsets.
+fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit after: Slice[u64], limit: u64) -> u64:
+  validated valid(graph:,edges:)
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len>>2
+  if limit==ALL or defs.len!=n or uses.len!=n or incoming.len!=n or after.len!=n: return ALL
+  var first:u64=0
+  for p in 0..<n:
+    first=first|uses[p]
+    if (incoming[p]|after[p])!=0: return ALL
+  var passes:u64=0
+  while passes<limit:
+    passes=passes+%1
+    var diff=first
+    first=0
+    var previous:u64=0
+    var i=graph.len
+    while i>=4:
+      invariant i<=graph.len
+      i=i-4
+      let index=i>>2
+      let a=graph[i]
+      let b=graph[i+1]
+      var bits:u64=0
+      if a==i+4:
+        bits=previous
+      else:
+        if a!=NONE: bits=incoming[a>>2]
+      if b!=NONE: bits=bits|incoming[b>>2]
+      bits=bits&(defs[index]^ALL)
+      var k=graph[i+2]
+      let end=graph[i+3]
+      while end-k>=2:
+        invariant k<=end
+        let h=edges[k]
+        let reg=edges[k+1]
+        var value=incoming[h>>2]
+        if reg<64: value=value&((as_u64(1)<<(reg&63))^ALL)
+        bits=bits|value
+        k=k+2
+      previous=bits|uses[index]
+      diff=diff|(bits^after[index])
+      after[index]=bits
+      incoming[index]=previous
+    if diff==0: return passes
+  return 0

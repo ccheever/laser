@@ -5,6 +5,8 @@ use super::*;
 
 #[path = "writer_tests.rs"]
 mod writer_tests;
+#[path = "rows_tests.rs"]
+mod rows_tests;
 
 const PORTABLE: &str = r#"fn pair(edit xs:Slice[u64], i:u64)->u64:
   facets no_gc, fuel

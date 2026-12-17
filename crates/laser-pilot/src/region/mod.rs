@@ -5,6 +5,7 @@ mod flow;
 mod isa;
 mod proof;
 mod replay;
+mod rows;
 #[cfg(test)]
 mod tests;
 pub mod trial;
@@ -44,6 +45,7 @@ pub struct Region<'a> {
     function: &'a IrFunction,
     params: Vec<Param>,
     bindings: Vec<(Reg, Source)>,
+    rows: Vec<rows::Row>,
     columns: Vec<columns::Column>,
     reuse: Option<columns::Plan>,
     outputs: Vec<(Reg, Width)>,
@@ -271,6 +273,7 @@ impl<'a> Region<'a> {
         let params = params(function)?;
         let mut entry = vec![];
         let mut bindings = vec![];
+        let mut rows = vec![];
         let mut columns = vec![];
         let mut reuse = None;
         let mut outputs = None;
@@ -286,6 +289,8 @@ impl<'a> Region<'a> {
                         return Err(format!("line {line}: duplicate register binding"));
                     }
                     bindings.push(b);
+                } else if let Some(request) = s.strip_prefix("rows ") {
+                    rows.push((line, request));
                 } else if matches!(s, "check fields" | "reuse fields") && columns.is_empty() {
                     columns = columns::discover(module, function)?;
                     if s == "reuse fields" {
@@ -337,6 +342,7 @@ impl<'a> Region<'a> {
             module,
             params,
             bindings,
+            rows: Vec::new(),
             columns,
             reuse,
             outputs,
@@ -344,7 +350,15 @@ impl<'a> Region<'a> {
             report: Report::default(),
             watch: None,
         };
+        for (line, request) in rows {
+            region
+                .add_rows(request)
+                .map_err(|why| format!("line {line}: {why}"))?;
+        }
         region.report = flow::inspect(&region);
+        for &r in &region.rows {
+            region.report.premises.push(region.row_premise(r));
+        }
         region.report.entry = entry;
         for fact in &function.validated {
             region.report.premises.push(format!("validated {}", fact.describe(module, function)));

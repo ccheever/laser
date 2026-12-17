@@ -394,3 +394,55 @@ fn require_each_caller_step_and_the_original_oracle() {
     let err = noop.caller_sample("twice", case).err().unwrap();
     assert_eq!(err, "call 1: a[0]: graph 2, Pilot Int(8)");
 }
+
+// @ref LLP 0046.044.009#revision — the row contract applies even
+// when a sentinel or an early exit makes the selected load unnecessary.
+#[test]
+fn row_gather_requires_complete_groups_and_one_address_scale() {
+    let source = include_str!("../../../../../examples/direct/row_gather.lsrk")
+        .replace("  validated links(data:)\n", "");
+    let m = checked(&source);
+    let code = include_str!("../../../../../examples/direct/row_gather.lsrm")
+        .replace("  reuse fields\n", "");
+    let mut g = good(&m, &code);
+    assert!(
+        g.report
+            .premises
+            .iter()
+            .any(|s| s.contains("len(values) * 2 == len(data)"))
+    );
+    assert!(
+        g.replay("[1,2,5,4294967295] [11,4294967296] => 4294967296", 1000)
+            .unwrap()
+    );
+    for line in [
+        "[1,4294967295] []",
+        "[1,4294967295] [1,2]",
+        "[0] []",
+        "[] [0]",
+    ] {
+        let why = g.replay(line, 1000).unwrap_err();
+        assert!(why.contains("row extent"), "{why}");
+    }
+    for (before, after, reason) in [
+        ("x7, x4, lsl #2", "x7, x4, lsl #1", "4 bytes per index"),
+        ("x7, x4, lsl #2", "x7, x4, lsl #3", "4 bytes per index"),
+        ("x7, x4, lsl #2", "x0, x4, lsl #2", "unused row"),
+        ("w1 / 2", "w2 / 2", "whole slice length"),
+        ("w1 / 2", "w1 / 3", "expected rows"),
+        ("w1 / 2", "x1 / 2", "expected rows"),
+        ("rows values", "rows values, values", "conflicting"),
+        ("rows values", "rows data", "conflicting"),
+        (
+            "rows values",
+            "bind x8=base(values)\n  rows values",
+            "one base",
+        ),
+        ("mov x6, #0", "mov x7, #0", "remain stable"),
+        ("mov x6, #0", "mov x1, #0", "remain stable"),
+    ] {
+        let changed = code.replace(before, after);
+        let why = Region::parse(&m, &changed).err().expect(after);
+        assert!(why.contains(reason), "{after}: {why}");
+    }
+}

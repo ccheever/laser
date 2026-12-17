@@ -108,6 +108,11 @@ impl Machine {
                 }
             }
         }
+        for &row in &region.rows {
+            if m.bits[row.cap] * row.bytes as u128 != m.data[row.arg].len() as u128 {
+                return Err(format!("row extent: {}", region.row_premise(row)));
+            }
+        }
         Ok(m)
     }
     fn write(&mut self, r: usize, n: u128) {

@@ -49,15 +49,19 @@ def cases(w):
 def check(w, tag, leaf, proof, caller):
     src = w/(tag+".lsrk")
     graph = w/(tag+".lsrm")
-    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused", "authored")
+    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused", "authored", "packed")
     entry = "checked" if shared else "quick"
+    files = [("accepted",703),("all",749)]
+    if tag == "packed":
+        from packed import project
+        files = [project(w, file) for file, _ in files]
     if shared:
-        compare(src, graph, w/"accepted.cases", "quick", "outer caller cannot itself require validation")
-    for name, file, count in [(entry, "accepted", 703), ("checked", "all", 749)]:
+        compare(src, graph, w/(files[0][0]+".cases"), "quick", "outer caller cannot itself require validation")
+    for name, (file, count) in zip((entry,"checked"),files):
         p = compare(src, graph, w/(file+".cases"), name)
         require(p["direct_leaf_blake3"] == leaf and p["credit_proof_blake3"] == proof
                 and p["cases"] == count, p)
-        if file == "accepted":
+        if file == files[0][0]:
             require(p["caller_c_blake3"] == caller and p["region_calls"] == count, p)
     out = w/(tag+"_abi")
     build = json.loads(subprocess.check_output([
@@ -100,7 +104,7 @@ uint64_t {tag}_last(int charge) {{
           "-Dprepare_image="+tag+"_init", "-Dmonitor_registers="+tag+"_observe",
           "-Dmeasured_limited="+tag+"_limited", "-Dmeasured_quick="+tag+"_quick",
           "-Dwide_quick="+tag+"_wide"]
-    if tag in ("walked", "reused", "authored"):
+    if tag in ("walked", "reused", "authored", "packed"):
         # @ref LLP 0046.044.007#revision — scope the timed link to the
         # final adapter, header, flags and assembly after local_entry.
         # The unmodified CLI links already have their own identities.
@@ -111,15 +115,17 @@ uint64_t {tag}_last(int charge) {{
         require(old==first and first.startswith("#define LASER_ROW_INNER laser_rows_"),
                 "mismatched caller")
         writer = ""
-        if tag == "authored":
-            writer = (w/"authored_writer.in").read_text()
+        if tag in ("authored","packed"):
+            if tag == "packed":
+                cc.append("-DLASER_PACKED")
+            writer = (w/(tag+"_writer.in")).read_text()
             require(caller.count("@writer_method")==caller.count("@writer_scan")==1
                     and writer.count("@writer_call")==1
                     and writer.count("@writer_rescan")==1, "missing writer bindings")
             cc.extend(["-DLASER_WRITER_METHOD=@writer_method","-DLASER_WRITER_CALL=@writer_call",
                        "-DLASER_WRITER_SCAN=@writer_scan"])
             # Use the rechecking site on exactly the same view.
-            cc.remove("-Dmeasured_quick=authored_quick")
+            cc.remove("-Dmeasured_quick="+tag+"_quick")
             cc.append("-Dmeasured_quick=@writer_rescan")
         identity = hashlib.sha256()
         pair = [writer] if writer else []
@@ -129,7 +135,7 @@ uint64_t {tag}_last(int charge) {{
             identity.update(payload)
         header = "#define LASER_ROW_INNER timed_rows_"+identity.hexdigest()+"\n"
         if writer:
-            stem = "authored_"+identity.hexdigest()
+            stem = tag+"_"+identity.hexdigest()
             def bind(text):
                 return (text.replace("@writer_method", stem+"_method")
                         .replace("@writer_scan", stem+"_scan")
@@ -137,15 +143,18 @@ uint64_t {tag}_last(int charge) {{
                         .replace("@writer_rescan", stem+"_rescan"))
             caller = bind(caller)
             cc = list(map(bind,cc))
-            (w/"authored.rs").write_text(bind(writer))
-            raw=(w/"authored_checked.rs").read_text()
+            (w/(tag+".rs")).write_text(bind(writer))
+            raw=(w/(tag+"_checked.rs")).read_text()
             raw=alt.edit(raw,"pub fn checked(","pub unsafe fn checked(")
-            (w/"authored_raw.rs").write_text(raw.replace("authored_checked(",stem+"_rescan("))
+            (w/(tag+"_raw.rs")).write_text(raw.replace(tag+"_checked(",stem+"_rescan("))
         outer.write_text(header+caller)
         source = header+site
     (w/(tag+"_site.c")).write_text(source)
     subprocess.run(cc+[tag+"_outer.c", tag+"_site.c"], check=True)
     subprocess.run(["clang", "-c", tag+"_leaf.s"], check=True)
+    if tag == "packed":
+        from packed import probe
+        probe(w, source, cc)
     for suffix in ("_outer", "_site"):
         for line in (w/(tag+suffix+".su")).read_text().splitlines():
             print("stack", tag, line, flush=True)

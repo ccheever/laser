@@ -490,4 +490,76 @@ theorem certified {ws bs cs ts ix code budgets}
   exact safe (Bool.and_eq_true_iff.mp
     (List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2 b hb)).2
 
+-- @ref LLP 0046.044.009#revision — exact element addresses at
+-- every decoded use of a requested root. The hardware interface
+-- supplies physical extents and canonical X values for W indices.
+-- Interpret a live positive or already-decremented loop counter in
+-- stride units. This is a machine interface assumption, independent
+-- of the row group. Derive the grouped bound from the decoded clock.
+def CounterUnits (cs : List Clock) (code : List Site) {ix} (run : Run ix)
+    (pc : Nat) (path : List Arc) : Prop :=
+  ∀ c ∈ cs, c.live pc → !c.atEntry → c.mask = 0 → c.form ≠ .wide →
+    (if c.up then code[pc]?.any (fun s => s.positive.contains c.slot)
+     else (ix.atPC pc).contains (.stepped c.dest)) = true →
+    ∃ units rest, run.reg c.dest path = units * c.stride ∧
+      run.reg c.input path = run.reg c.dest path + rest + 1
+
+-- For memory-derived indices the checker below instead derives
+-- both the bound and each low bit from the predecessors.
+def RowAddresses (ws : Words) (ix : Index) (code : List Site) (cs : List Clock)
+    (requests : List (Table × Nat)) : Prop :=
+  ∀ (t : Table) size, (t,size) ∈ requests → ∀ (run : Run ix) pc path,
+    Walk ws code pc path → run.live path → pc < ws.length →
+    let w := ws.getD pc 0
+    let i := run.reg (rhs w) path
+    let group := 2^t.alignBits
+    readsRoot w t.root →
+    scaled w ∧ src w = t.root ∧
+    ∀ n, run.reg t.cap path = n * group →
+      CounterUnits cs code run pc path →
+      ((pc,t) ∈ ix.walks ∨ Justified ix path (.narrow (rhs w))) ∧
+      i * 2^(bits w 10 6) = i / group * size ∧ i / group < n
+
+theorem exactAt {ws bs cs ts ix code budgets requests}
+    (ok : Checked ws bs cs ts ix code budgets) (rows : exactRows ws ix requests) :
+    RowAddresses ws ix code cs requests := by
+  intro t size mem run pc path walk live inside w i group read
+  unfold exactRows at rows
+  have choice := List.all_eq_true.mp (Bool.and_eq_true_iff.mp rows).2 _ mem
+  simp only [Bool.and_eq_true, beq_iff_eq] at choice
+  obtain ⟨⟨⟨_,width⟩,_⟩,allPC⟩ := choice
+  have hit := List.all_eq_true.mp allPC pc (List.mem_range.mpr inside)
+  change readsRoot (ws.getD pc 0) t.root = true at read
+  simp only [read, Bool.not_true, Bool.false_or, Bool.and_eq_true,
+    Bool.or_eq_true, beq_iff_eq, List.contains_iff_mem] at hit
+  obtain ⟨⟨⟨⟨op,base⟩,_⟩,shift⟩,cases⟩ := hit
+  refine ⟨op,base,?_⟩
+  intro n count step
+  have scale : group * 2^(bits w 10 6) = size := by
+    unfold w
+    rw [shift]
+    exact width
+  have finish := rowAddress (i:=i) (n:=n) (stride:=2^(bits w 10 6))
+    (size:=size) (group:=group) (Nat.pow_pos (by decide))
+  rcases cases with clock | ⟨⟨narrow,below⟩,zeros⟩
+  · have valid := ok.1
+    simp only [validImage, Bool.and_eq_true] at valid
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_,walks⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩,_⟩ := valid
+    have active : walkOK ws code cs ix pc t := List.all_eq_true.mp walks (pc,t) clock
+    unfold walkOK at active
+    obtain ⟨c,member,h⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp active).2
+    simp only [Bool.and_eq_true,beq_iff_eq,bne_iff_ne] at h
+    obtain ⟨⟨⟨⟨⟨⟨⟨hc,reg⟩,cap⟩,init⟩,mask⟩,form⟩,stride⟩,credit⟩ := h
+    obtain ⟨units,rest,index,total⟩ := step c member hc init mask form credit
+    have eq : i = units * c.stride := by rw [← index,reg]
+    have aligned : group ∣ i := eq.symm ▸ Nat.dvd_mul_left_of_dvd (Nat.dvd_of_mod_eq_zero stride) units
+    rw [cap,reg] at total
+    have small : i < run.reg t.cap path := by rw [total]; unfold i w; omega
+    exact ⟨.inl clock,finish aligned (count ▸ small) scale⟩
+  · have inv := ok.2.2.1 run pc path walk live
+    have lt : i < run.reg t.cap path := inv _ below
+    have aligned : group ∣ i := grouped.mp fun b hb =>
+      inv _ (List.contains_iff_mem.mp (List.all_eq_true.mp zeros b (List.mem_range.mpr hb)))
+    exact ⟨.inr (ok.2.1 pc path walk _ narrow),finish aligned (count ▸ lt) scale⟩
+
 end Laser.RegionCredits

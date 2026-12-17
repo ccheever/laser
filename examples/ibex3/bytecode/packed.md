@@ -1,0 +1,86 @@
+# One word per liveness row
+
+[Design, results and assessment](../../../llp/0046.044.009-parallel-columns.rfc.md),
+[paired measurements](packed_rows.csv), [heap requests](packed_rows.memory).
+This changes the layout of the working columns. Ibex3 keeps its ordinary
+four-word output. [The original writer trial](README.md#from-writer-to-arm64)
+describes the pinned source and Darwin Arm64 environment.
+
+```sh
+work=$(mktemp -d)
+cargo build --release --offline --bin laser
+cargo test --offline -p laser-pilot --lib row_gather
+cargo test --offline -p laser-cli --bin laser row_columns -- --include-ignored
+./target/release/laser test-region examples/direct/row_gather.lsrk \
+  examples/direct/row_gather.lsrm --replay examples/direct/row_gather.cases \
+  --caller digest --exact-body --json
+LASER_ENTRY_FIELDS=packed LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/packed.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_construction -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/packed.csv"
+```
+
+[The K solver](packed.lsrk) is a fragment for the same generated caller
+as the wide solver. Both validate a graph of four u32s per row with
+two u32s per exception edge. The [listing](packed.lsrm) uses `rows`
+to state that definitions, uses and the two edited columns each have
+one u64 per graph row. The graph identifies rows by the offset of the
+first graph word. For example, offset 12 refers to row 3 of a u64 slice,
+at byte offset 24. The [gather](../../direct/row_gather.lsrm) uses
+a different grouping with the same facility.
+
+## Which cost each pair measures
+
+The [runner](packed_pairs.rs) prints right over left. The suffix names
+the left arm except where indicated. Lower ratios favor the right arm.
+All prepared calls include resetting both output buffers. All integrated
+calls include building the graph, choosing widths, the solver, widening
+to both final result vectors where necessary, the PC map and disposal.
+
+| Prefix | Right arm | Population | Repetitions per batch |
+| --- | --- | --- | --- |
+| `rows_` | K with prepared low columns | All eligible functions | 12 |
+| `live_` | Build wide, classify while writing, compact eligible rows, expand results | All functions | 2 |
+| `direct_` | Write low columns directly and reuse the front of each result for scratch | All functions | 12 |
+
+| Suffix | Comparison |
+| --- | --- |
+| `wide` | Prior four-word K on the checked writer |
+| `rust` | Same layout, schedule and producer with safe Rust, including Rust wide fallback |
+| `shared` | Same direct strategy in Rust with the same wide K fallback as the right arm |
+| `specialized` | Independently specialized Rust. Prepared calls get precomputed facts. Integrated calls use the specialized producer |
+| `original` | Original Rust liveness routine rebuilt inside this harness |
+| `noise` | Repeat the right arm |
+| `plain` | Wide K on the left. On the right compact only functions without handlers |
+| `handlers` | Compact only functions without handlers on the left, all eligible functions on the right |
+
+The compact path requires clean scratch. Check every use, including in
+unreachable rows. A high definition alone cannot set a bit. A handler
+register above 63 cannot kill any bit in the low word. The direct method
+uses the register count only to decide whether to try. On a high use it
+discards the unfinished writer and takes the ordinary wide path.
+Only a finished view can enter the trial. Widen in descending order so
+no write destroys a low word still to be read.
+
+The private benchmark verifies the emitted writer interfaces are identical
+before placing the separately linked unsafe method on the same view.
+[Entry probes](packed_probe.c) exercise the generated local checks with
+observation off. The probe stops at the call site. Only valid calls run
+the leaf. The [preflight](packed.py) projects independently supplied
+expectations and checks retained counts. Full-width cases and application
+checks run separately. For the ground truth see `isolated` and `trace` in
+[walk.py](walk.py). The production compiler never selects this listing.
+
+## Try a different algorithm
+
+The [scatter](fan_in.lsrm) computes two summaries of normal predecessors
+per instruction. It walks backwards. [Portable K](fan_in.lsrk) and
+[the Rust oracle](fan_in.rs) walk forwards. Run all four register lanes
+for every function and the six small cases with the same release compiler.
+
+```sh
+python3 -B examples/ibex3/bytecode/fan_in.py "$IBEX3"
+```
+
+The driver checks the compiler digest before and after. This is a
+correctness and authoring test only. Conversion of the normal edges to
+pairs is outside the measured liveness paths.

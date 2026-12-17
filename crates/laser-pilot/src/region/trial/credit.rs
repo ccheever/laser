@@ -554,6 +554,29 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         writeln!(guard, "if(({ask})>({available}))return {key};").unwrap();
     }
     guard.push_str("return -1;\n}\n");
-    proof.push_str("]\ntheorem accepted : validImage image views clocks tests indexing graph claims := by decide +kernel\ntheorem checked : Checked image views clocks tests indexing graph claims := certified accepted\n#print axioms checked\nend Laser.RegionCredits\n");
+    proof.push_str("]\ntheorem accepted : validImage image views clocks tests indexing graph claims := by decide +kernel\n");
+    let checked = "Checked image views clocks tests indexing graph claims";
+    if g.rows.is_empty() {
+        writeln!(proof, "theorem checked : {checked} := certified accepted").unwrap();
+    } else {
+        proof.push_str("def requested : List (Table × Nat) := [");
+        for t in &g.rows {
+            writeln!(
+                proof,
+                "(⟨{},{},{},{}⟩,{}),",
+                t.root, t.cap, t.bytes, t.bits, g.params[t.arg].bytes
+            )
+            .unwrap();
+        }
+        writeln!(
+            proof,
+            "]\ntheorem requestedOK : exactRows image indexing requested := by decide +kernel"
+        )
+        .unwrap();
+        writeln!(proof, "theorem checked : {checked} ∧ exactRows image indexing requested ∧ \
+            fixedRows image graph requested ∧ RowAddresses image indexing graph clocks requested := \
+            ⟨certified accepted, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
+    }
+    proof.push_str("#print axioms checked\nend Laser.RegionCredits\n");
     Ok((proof, guard))
 }

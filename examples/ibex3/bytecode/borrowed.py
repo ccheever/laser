@@ -57,15 +57,16 @@ def experiment(root, out, writer, fields=()):
     if fields:
         from construction import check, compile_arm
         reuse = tuple(fields[::4]) == ("prior","scanned","loaded","walked","reused")
-        authored = tuple(fields[::4]) == ("authored",)
+        packed = tuple(fields[::4]) == ("authored","packed")
+        authored = packed or tuple(fields[::4]) == ("authored",)
         require(authored or reuse or tuple(fields[::4])==("prior","scanned","loaded"), "entry trial arms")
         objects = []
         for i in range(0,len(fields),4):
             check(w,*fields[i:i+4])
             objects.extend(compile_arm(w,fields[i]))
         subprocess.run(["ar","rcs","libentryfields.a",*objects],check=True)
-        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True,reuse=reuse,authored=authored)
-        alt.measure(w,out,comparisons=12 if authored else 43 if reuse else 25)
+        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True,reuse=reuse,authored=authored,packed=packed)
+        alt.measure(w,out,comparisons=17 if packed else 12 if authored else 43 if reuse else 25)
         return alt.summarize(out)
     alt.build_driver(root,w,libs,borrowed=True,writer=writer)
     if writer:

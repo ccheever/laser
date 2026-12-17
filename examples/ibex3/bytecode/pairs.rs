@@ -63,7 +63,10 @@ pub(crate) fn pair(
             || case.starts_with("live_")
         {
             2
-        } else if case == "disasm" || case.starts_with("rows_") {
+        } else if case == "disasm"
+            || case.starts_with("rows_")
+            || (cfg!(feature = "packed") && case.starts_with("direct_"))
+        {
             12
         } else {
             120

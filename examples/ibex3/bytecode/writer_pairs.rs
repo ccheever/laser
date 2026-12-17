@@ -8,6 +8,17 @@ fn write_graph<'a, const BOTH: bool>(
     rows: &'a mut Vec<[u32; 4]>,
     edges: &'a mut Vec<[u32; 2]>,
 ) -> Option<(hinted::CheckedView<'a>, Vec<Row>, Vec<Row>, Map)> {
+    write_columns::<BOTH, _>(f, rows, edges, |d, u| Some((d, u)))
+}
+
+// @ref LLP 0046.044.009#revision — keep graph construction identical.
+// A declined representation cannot publish an incomplete view.
+fn write_columns<'a, const BOTH: bool, T>(
+    f: &FuncAnalysis,
+    rows: &'a mut Vec<[u32; 4]>,
+    edges: &'a mut Vec<[u32; 2]>,
+    mut represent: impl FnMut(Row, Row) -> Option<(T, T)>,
+) -> Option<(hinted::CheckedView<'a>, Vec<T>, Vec<T>, Map)> {
     use flow::words;
     let n = f.insts.len();
     let mut w = hinted::CheckedWriter::new(rows, n, edges)?;
@@ -24,8 +35,9 @@ fn write_graph<'a, const BOTH: bool>(
     let mut defs = Vec::with_capacity(n);
     for (i, inst) in f.insts.iter().enumerate() {
         let (u, d) = op_use_def(inst.op, f.meta.num_regs);
-        uses.push(u.words());
-        defs.push(d.words());
+        let (d, u) = represent(d.words(), u.words())?;
+        uses.push(u);
+        defs.push(d);
         let [a, b] = op_normal_succs(inst.op, i, n, &map);
         let start = words(w.len_edges(), 2)?;
         for h in &f.handlers {

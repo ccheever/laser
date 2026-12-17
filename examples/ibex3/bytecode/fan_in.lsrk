@@ -1,0 +1,45 @@
+// @ref LLP 0046.044.009#composition-test — summarize the normal
+// predecessors of each instruction. Parallel edges count twice.
+const NONE:u32=0xffffffff
+const INVALID:u64=0xffffffffffffffff
+
+fn links(graph:Slice[u32])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&1)!=0: return false
+  var i:u32=0
+  while n-i>=2:
+    invariant i<=n
+    let a=graph[i]
+    let b=graph[i+1]
+    if a!=NONE and (a>=n or (a&1)!=0): return false
+    if b!=NONE and (b>=n or (b&1)!=0): return false
+    i=i+2
+  return true
+
+fn scatter(graph:Slice[u32], mask:Slice[u64], edit degree:Slice[u32], edit combined:Slice[u64])->u64:
+  validated links(graph:)
+  facets no_gc, fuel
+  certify no_alloc
+  let rows=graph.len>>1
+  if degree.len!=rows or mask.len!=rows or combined.len!=rows: return INVALID
+  var total:u64=0
+  for row in 0..<rows:
+    let use_bits=mask[row]
+    for slot in 0..<2:
+      let target=graph[(row<<1)+slot]
+      if target!=NONE:
+        let dest=target>>1
+        degree[dest]=degree[dest]+%1
+        combined[dest]=combined[dest]|use_bits
+        total=total+%1
+  return total
+
+pub fn incoming(graph:Slice[u32], mask:Slice[u64], edit degree:Slice[u32], edit combined:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let rows=graph.len>>1
+  if degree.len!=rows or mask.len!=rows or combined.len!=rows: return INVALID
+  if not links(graph:): return INVALID
+  return scatter(graph:,mask:,edit degree:,edit combined:)

@@ -218,6 +218,8 @@ fn measured_construction() {
         ];
         if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("writer") {
             arms = vec![("authored", false, true)];
+        } else if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("packed") {
+            arms = vec![("authored", false, true), ("packed", false, true)];
         } else if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("reuse") {
             arms.extend([("walked", false, true), ("reused", false, true)]);
         }
@@ -241,11 +243,22 @@ fn measured_construction() {
                     b = b.replacen(&checks, "", 1);
                 }
             }
-            let s = if name == "authored" {
+            let mut s = if matches!(name, "authored" | "packed") {
                 view_source().replace(" or next>edges.len", "")
                     .replace("while end-k>=2:\n    invariant k<=end",
                              "while edges.len-k>=2:\n    invariant k<=edges.len")
             } else {s};
+            if name == "packed" {
+                // @ref LLP 0046.044.009#revision — preserve the
+                // portable validator and both cap calculations.
+                let start = s.find("fn solve(").unwrap();
+                let end = s.find("@view_method\nfn pass_limit(").unwrap();
+                s.replace_range(start..end, include_str!("packed.lsrk"));
+                let size = "let n=graph.len\n  if defs.len";
+                assert_eq!(s.matches(size).count(), 2);
+                s = s.replace(size, "let n=graph.len>>2\n  if defs.len");
+                b = include_str!("packed.lsrm").to_owned();
+            }
             (s, b, "checked")
         } else if matches!(name, "shared" | "repeat") {
             let (s, b) = validated_source(geometry);
@@ -261,7 +274,9 @@ fn measured_construction() {
         if fields {
             assert_eq!(
                 g.report().instructions.len(),
-                if matches!(name, "loaded" | "reused" | "authored") {
+                if name == "packed" {
+                    105
+                } else if matches!(name, "loaded" | "reused" | "authored") {
                     143
                 } else {
                     151
@@ -288,7 +303,7 @@ fn measured_construction() {
         write(".lsrm", &body);
         write(".s", &leaf.assembly);
         write(".c", &format!("{link}{prefix}\n{adapter}"));
-        if name == "authored" {
+        if matches!(name, "authored" | "packed") {
             // @ref LLP 0046.044.008#revision — only the private
             // timing link gets these two additional binding fragments.
             let (paired, rust) = laser_emit_c::emit_writer_trial(

@@ -166,6 +166,31 @@ impl Inputs {
                 return Err(format!("expected fixed base at +{}", 4 * pc));
             }
             indexes |= 1 << index;
+            // @ref LLP 0046.044.009#revision — one extent and scale
+            // per projected root. No ordinary table may replace it.
+            if let Some(r) = g.rows.iter().find(|r| r.arg == address.arg) {
+                if r.root != root || touches(changed, r.cap) {
+                    return Err("unstable projected table".into());
+                }
+                let t = Table {
+                    root,
+                    cap: r.cap,
+                    bytes: r.bytes as u64,
+                    bits: r.bits,
+                };
+                tables.insert(t);
+                if cs.iter().any(|c| {
+                    c.live(pc)
+                        && c.dest == index
+                        && c.input == r.cap
+                        && c.init.is_some()
+                        && c.mask == 0
+                        && c.form != super::Form::Wide
+                }) {
+                    walks.push((pc, t));
+                }
+                continue;
+            }
             for c in cs {
                 if c.live(pc)
                     && c.dest == index

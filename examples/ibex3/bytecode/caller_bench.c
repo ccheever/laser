@@ -33,6 +33,7 @@ uint64_t laser_inner(const uint64_t *v,const void *const *ptr) {
     for (int i=0;i<6;i++) {
         if (ptr[i]!=roots[i] || v[i]!=lengths[i]) fail("unexpected loan");
         uint64_t w=i<2?4:8;
+        if (v[i]>UINT32_MAX) fail("view count");
         uint64_t lo=(uintptr_t)ptr[i], size=v[i]*w;
         if (lo%w || lo>UINT64_MAX-size) fail("view extent");
         for (int j=0;i>=4 && size && j<i;j++) {
@@ -106,7 +107,11 @@ static inline uint32_t measure(int quick,LaserSliceU32 g,LaserSliceU32 e,LaserSl
 #ifdef LASER_WRITER_METHOD
     // Four malformed fixtures pass graph validation but have short
     // side columns. Both K entries must return ALL before the leaf.
-    int expected=d.len==g.len && u.len==g.len && x.len==g.len && y.len==g.len;
+    uint32_t needed=g.len;
+#ifdef LASER_PACKED
+    needed/=4;
+#endif
+    int expected=d.len==needed && u.len==needed && x.len==needed && y.len==needed;
     if (called!=expected || (!expected && (status || *out!=UINT64_MAX)))
         fail("writer call count or refusal");
 #else

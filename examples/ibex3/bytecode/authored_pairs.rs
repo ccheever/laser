@@ -219,6 +219,9 @@ mod authored {
         }
     }
 
+    #[cfg(feature = "packed")]
+    include!("packed_pairs.rs");
+
     pub fn compare_authored() {
         let mut args = std::env::args().skip(1);
         let action = args.next().unwrap();
@@ -308,3 +311,5 @@ mod authored {
     }
 }
 pub use authored::compare_authored;
+#[cfg(feature = "packed")]
+pub use authored::compare_packed;

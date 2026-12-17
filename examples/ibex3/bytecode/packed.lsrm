@@ -1,0 +1,134 @@
+// @ref LLP 0046.044.009#revision — the position is measured
+// in graph words. One u64 in each other column per graph row.
+machine arm64 solve:
+  bind x0 = base(graph)
+  bind x1 = base(edges)
+  bind x2 = base(defs)
+  bind x3 = base(uses)
+  bind x4 = base(incoming)
+  bind x5 = base(after)
+  bind x6 = limit
+  bind w7 = len(graph)
+  bind w15 = len(edges)
+  rows defs, uses, incoming, after = w7 / 4
+  reuse fields
+  returns x10
+  start:
+    add x9, x6, #1
+    cbz x9, invalid
+    tbnz w7, #0, invalid
+    tbnz w7, #1, invalid
+    tbnz w15, #0, invalid
+    lsr w7, w7, #0
+    mov x14, #0
+    cbz x7, ready
+    mov x13, #0
+    mov x9, #0
+  scan:
+    add x10, x3, x9, lsl #1
+    ldr x11, [x10]
+    orr x14, x14, x11
+    add x10, x4, x9, lsl #1
+    ldr x11, [x10]
+    add x10, x5, x9, lsl #1
+    ldr x12, [x10]
+    orr x11, x11, x12
+    orr x13, x13, x11
+    add x9, x9, #4
+    cmp w9, w7
+    b.ne scan
+    cbnz x13, invalid
+  ready:
+    mov x8, #0
+    cbz x6, exhausted
+  pass:
+    add x8, x8, #1
+    lsr w9, w7, #0
+    cbz x9, converged
+    mov x13, #0
+  row:
+    sub x9, x9, #4
+    add x10, x0, x9, lsl #2
+    ldr w11, [x10, #8]
+    ldr w12, [x10]
+    add x10, x9, #4
+    cmp w12, w10
+    b.eq right
+    cmn w12, #1
+    b.eq no_left
+    add x10, x4, x12, lsl #1
+    ldr x13, [x10]
+    b right
+  no_left:
+    mov x13, #0
+  right:
+    add x10, x0, x9, lsl #2
+    ldr w12, [x10, #4]
+    cmn w12, #1
+    b.eq kill
+    add x10, x4, x12, lsl #1
+    ldr x12, [x10]
+    orr x13, x13, x12
+  kill:
+    add x10, x2, x9, lsl #1
+    ldr x12, [x10]
+    bic x13, x13, x12
+    add x10, x0, x9, lsl #2
+    ldr w12, [x10, #12]
+    cmp w11, w12
+    b.eq commit
+    movi v0.16b, #0
+    ins v0.d[0], x14
+    ins v0.d[1], x13
+  handler:
+    tbnz w11, #0, invalid
+    cmp w11, w15
+    b.hs invalid
+    add x10, x1, x11, lsl #2
+    ldp w13, w14, [x10]
+    tbnz w13, #0, invalid
+    tbnz w13, #1, invalid
+    cmp w13, w7
+    b.hs invalid
+    add x10, x4, x13, lsl #1
+    ldr x13, [x10]
+    lsr w10, w14, #6
+    cbnz w10, merge
+    mov x10, #1
+    lsl x10, x10, x14
+    bic x13, x13, x10
+  merge:
+    umov x14, v0.d[1]
+    orr x13, x13, x14
+    ins v0.d[1], x13
+    add x11, x11, #2
+    cmp w11, w12
+    b.ne handler
+    umov x14, v0.d[0]
+  commit:
+    add x10, x5, x9, lsl #1
+    ldr x12, [x10]
+    eor x12, x12, x13
+    orr x14, x14, x12
+    str x13, [x10]
+    add x10, x3, x9, lsl #1
+    ldr x12, [x10]
+    orr x13, x13, x12
+    add x10, x4, x9, lsl #1
+    str x13, [x10]
+    cbnz x9, row
+    cbz x14, converged
+    eor x10, x8, x6
+    cbz x10, exhausted
+    mov x14, #0
+    b pass
+  converged:
+    orr x10, x8, x8
+    ret
+  exhausted:
+    mov x10, #0
+    ret
+  invalid:
+    mov x10, #0
+    sub x10, x10, #1
+    ret

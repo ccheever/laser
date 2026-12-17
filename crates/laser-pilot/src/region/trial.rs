@@ -185,6 +185,7 @@ impl Region<'_> {
             };
             writeln!(bind, "frame.reg[{r}][0]={value};").unwrap();
         }
+        self.bind_rows(&mut bind);
         for &(r, w) in &self.outputs {
             writeln!(
                 check,

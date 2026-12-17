@@ -282,6 +282,57 @@ inductive Walk (ws : Words) (code : List Site) : Nat → List Arc → Prop where
 
 def Index.atPC (ix : Index) (pc : Nat) := ix.claims.getD pc []
 
+-- @ref LLP 0046.044.009#revision — the weaker stride bound for
+-- ordinary blocks cannot establish which element a row selects.
+-- Read set for GPRs in the admitted instruction subset. All
+-- remaining memory operations read the base. A scalar store
+-- also reads its data registers. Never count an immediate or
+-- vector lane number as a GPR.
+def readsRoot (w r : Nat) : Bool :=
+  if w == 0xd65f03c0 || w &&& 0xfc000000 == 0x14000000 ||
+      w &&& 0xff00001c == 0x54000000 then false
+  else if [0x34000000,0x36000000].contains (w &&& 0x7e000000) then dst w == r
+  else if scaled w || compareW w ||
+      [0x9ac02000,0xaa000000,0x8a000000,0x8a200000,0xca000000].contains (w &&& 0xffe0fc00)
+    then src w == r || rhs w == r
+  else if w &&& 0xffe00000 == 0xd2800000 ||
+      [0x4e083c00,0x4e183c00].contains (w &&& 0xfffffc00) then false
+  else if scalar w || w &&& 0xffc0001f == 0x3100001f ||
+      [0x4e081c00,0x4e181c00].contains (w &&& 0xfffffc00) then src w == r
+  else if plain w then false
+  else src w == r || (!reads w && !vectorPair w &&
+      (dst w == r || (pairWord w && bits w 10 5 == r)))
+
+-- Never use the general terminal-register exception at a row
+-- root. The count may only be zero-extended from its own W alias.
+def fixedRows (ws : Words) (code : List Site) (requests : List (Table × Nat)) : Bool :=
+  requests.all fun (t,_) =>
+    (List.range ws.length).all fun pc =>
+      let w := ws.getD pc 0
+      code[pc]?.any fun s => !writes s.op w t.root &&
+        (!writes s.op w t.cap || w == 0x53007c00 + 33*t.cap)
+
+def exactRows (ws : Words) (ix : Index) (requests : List (Table × Nat)) : Bool :=
+  !requests.isEmpty && (requests.map (fun x => x.1.root)).Nodup &&
+  requests.all fun (t, size) =>
+    ix.tables.contains t && ix.tables.all (fun u => u.root != t.root || u == t) &&
+    (t.alignBits == 1 || t.alignBits == 2) && t.width == size &&
+    ws.any (fun w => scaled w && src w == t.root) &&
+    (List.range ws.length).all fun pc =>
+      let w := ws.getD pc 0
+      let facts := ix.atPC pc
+      !readsRoot w t.root ||
+        (scaled w && src w == t.root && rhs w != t.root && 2^(bits w 10 6) == t.bytes &&
+          (ix.walks.contains (pc,t) ||
+            (facts.contains (.narrow (rhs w)) && facts.contains (.below (rhs w) t.cap) &&
+              (List.range t.alignBits).all (fun b => facts.contains (.zeroBit (rhs w) b)))))
+
+theorem rowAddress {i n stride size group : Nat} (positive : 0 < group)
+    (aligned : group ∣ i) (below : i < n * group) (scale : group * stride = size) :
+    i * stride = (i / group) * size ∧ i / group < n := by
+  refine ⟨?_, (Nat.div_lt_iff_lt_mul positive).mpr below⟩
+  rw [← scale, ← Nat.mul_assoc, Nat.div_mul_cancel aligned]
+
 def indexedEdges (ws : Words) (code : List Site) (ix : Index) : Bool :=
   (ix.atPC 0).isEmpty &&
   (List.range code.length).all fun pc =>

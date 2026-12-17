@@ -6,7 +6,7 @@ from alternatives import HERE, edit, scheduled, FLAGS
 from live import require
 
 
-def include_trial(out, w):
+def include_trial(out, w, packed=False):
     # Reuse the exact graph builder, Rust consumer and negative fixtures.
     # The only constructor is finish. Check acceptance against both ordinary
     # K validators, including the one expressed using the edge partition.
@@ -22,6 +22,9 @@ def include_trial(out, w):
     price = (HERE/"alternatives.rs").read_text().split("fn price(",1)[1]
     shared = (quick[:-1] + "\nfn price(" + price + "\n" + scheduled()).replace("&Graph","&Slices")
     require("fn wide(g:&Slices," in shared and "fn price(g: &Slices," in shared,"solver borrow")
+    if packed:
+        from packed import combine
+        combine(w)
     producer += shared
     fixtures = code[code.index("fn attempt("):code.index("fn verify_write(")]
     fixtures = edit(fixtures, "hinted::CheckedView::new", "super::hinted::CheckedView::new")
@@ -60,7 +63,8 @@ def record_inputs(w, mode, args, cmd):
         digest.update(data)
 
     for path in sorted([*w.glob("*.rs"), *w.glob("authored*.c"),
-                        w/"authored_leaf.s", w/"ibex-aot/src/analyze.rs",
+                        w/"authored_leaf.s", *w.glob("packed*.c"), *w.glob("packed_leaf.s"),
+                        *w.glob("packed_*.cases"), w/"ibex-aot/src/analyze.rs",
                         w/"laser_rt.h", w/"all.cases"]):
         add(str(path.relative_to(w)).encode())
         add(path.read_bytes())

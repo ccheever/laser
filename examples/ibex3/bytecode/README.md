@@ -1484,3 +1484,9 @@ The driver prints input digests per placement. Its link
 checks couple the machine loop, C units and Rust writer
 bindings. Those identities locate a particular experiment.
 They cannot establish that the implementation is correct.
+
+### Choose a different width for each column
+
+[One word per liveness row](packed.md) compares prepared
+storage, conversion and direct construction with the same
+graph offsets, including handlers and wide fallbacks.
