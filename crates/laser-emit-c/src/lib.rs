@@ -14,6 +14,7 @@ mod assembly_tests;
 pub use assembly::{emit_assembly, emit_assembly_with_record};
 mod bounded_rem;
 mod borrowed;
+mod writer;
 pub use borrowed::emit_borrowed_view;
 mod checked_pair;
 mod guard_loop;

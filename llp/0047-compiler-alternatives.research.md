@@ -410,3 +410,12 @@ that fact when the writer gives up its edit and a reader
 takes the exact slice. Compare the cost of constructing and
 consuming the result once. Keep the repeated benchmark as a
 separate test of a real second use.
+
+[observed] The [writer experiment](0046.040.002.002-checked-construction.rfc.md#decision)
+now carries this property from the producer to the consumer
+without scanning finished storage. It saves 1.4–3.2%
+integrated relative to scanning. With both solvers consuming
+the same producer's results, K takes 3.3–3.7% more time.
+The writer's scalar state also handles sorted intervals.
+Compiled use of the invariant at individual machine accesses
+remains a separate obligation.

@@ -93,9 +93,9 @@ fn main() {
         eprintln!("--asm-only requires build --prove-asm");
         process::exit(2);
     }
-    if options.iter().any(|s| s.starts_with("--borrowed-view")) {
+    if options.iter().any(|s| s.starts_with("--borrowed-view") || s.starts_with("--checked-writer")) {
         if args[0] != "build" {
-            eprintln!("--borrowed-view is a build option");
+            eprintln!("--borrowed-view and --checked-writer are build options");
             process::exit(2);
         }
         if let Err(e) = owner_cmd::validate_experiment(options, "--borrowed-view") {
@@ -263,7 +263,7 @@ fn print_help() {
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
            laser build <file.lsrk> --host [--release] (--emit-abi <dir> [--static-lib <lib.a>] | --target=wasm32 -o <file.wasm>) [--json] (extern fn, all runtime checks, no proof)\n\
            laser build <file.lsrk> --owner <Name> --target=wasm32 -o <file.wasm> [--release] [--lean|--tier1-only] [--json]\n\
-           laser build <file.lsrk> --release --borrowed-view --emit-abi <dir> [--static-lib <lib.a>] [--json]\n\
+           laser build <file.lsrk> --release --borrowed-view [--checked-writer] --emit-abi <dir> [--static-lib <lib.a>] [--json]\n\
            laser build <file.lsrk> [--owner <Name> [--paged] [--target=native32|native64]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
            laser test <file.lsr|file.lsrk>... [--arm pilot|native-o3|native-asan-ubsan] [--std-dir <dir>] [--pilot-fuel <steps>] [--native-timeout-ms <ms>] [--json]\n\

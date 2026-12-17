@@ -1,0 +1,29 @@
+// @ref LLP 0046.040.002.002#proposal — compact, sorted nonempty
+// intervals with gaps allowed. The payload is an uninterpreted label.
+fn valid(runs: Slice[u32])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  var end:u32=0
+  var i:u32=0
+  while runs.len-i>=3:
+    invariant i<=runs.len
+    let start=runs[i]
+    let stop=runs[i+1]
+    if start<end: return false
+    end=stop
+    if start>=stop: return false
+    i=i+3
+  return i==runs.len
+
+@view_method
+fn find(runs: Slice[u32], x:u32)->u32:
+  validated valid(runs:)
+  facets no_gc, fuel
+  certify no_alloc
+  var i:u32=0
+  while runs.len-i>=3:
+    invariant i<=runs.len
+    if x<runs[i]: return 0
+    if x<runs[i+1]: return runs[i+2]
+    i=i+3
+  return 0

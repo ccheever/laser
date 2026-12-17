@@ -256,3 +256,6 @@ int main(void) {
             .success()
     );
 }
+
+#[path = "writer.rs"]
+mod writer;

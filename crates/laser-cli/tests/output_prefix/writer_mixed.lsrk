@@ -1,0 +1,23 @@
+fn testcols(tags:Slice[u8], values:Slice[u64])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  var i:u32=0
+  while tags.len-i>=1:
+    invariant i<=tags.len
+    if tags[i]==255: return false
+    if i>=values.len: return false
+    i=i+%1
+  if tags.len!=values.len: return false
+  var k:u32=0
+  while values.len-k>=1:
+    invariant k<=values.len
+    if not (values[k]>0): return false
+    k=k+1
+  return true
+
+@view_method
+fn count(values:Slice[u64], tags:Slice[u8])->u32:
+  validated testcols(tags:,values:)
+  facets no_gc, fuel
+  certify no_alloc
+  return tags.len

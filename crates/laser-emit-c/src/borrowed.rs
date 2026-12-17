@@ -23,6 +23,7 @@ pub fn emit_borrowed_view(
     proof: &CheckedModule<'_>,
     opts: EmitOptions,
     inline: Option<&str>,
+    writer: bool,
 ) -> Result<(EmittedBundle, String), String> {
     let m = proof.module();
     if !cfg!(unix) || m.pointer_width.is_some() {
@@ -88,7 +89,23 @@ pub fn emit_borrowed_view(
         native.push_str(&bridge(m, &opts, f, &symbol));
         method(m, f, &symbol, index == 0, &mut rust)?;
     }
-    rust.push_str("}\n}\npub use laser_borrowed::CheckedView;\n");
+    rust.push_str("}\n");
+    if writer {
+        if m.records
+            .iter()
+            .any(|r| matches!(r.name.as_str(), "CheckedWriter" | "WriterError"))
+            || m.sums
+                .iter()
+                .any(|s| matches!(s.name.as_str(), "CheckedWriter" | "WriterError"))
+        {
+            return Err("reserved Rust writer name".into());
+        }
+        rust.push_str(&crate::writer::emit(validator)?);
+    }
+    rust.push_str("}\npub use laser_borrowed::CheckedView;\n");
+    if writer {
+        rust.push_str("pub use laser_borrowed::{CheckedWriter,WriterError};\n");
+    }
     // Bind the actual generated texts, including retained-slot order, the
     // validator body, target and the compiler's selected check mask.
     let mut bytes = Vec::new();

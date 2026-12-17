@@ -20,6 +20,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
         let key = match a.as_str() {
             "--inline-export" => return Err("--inline-export is not supported".into()),
             "--release" | "--lean" | "--json" | "--force-all-checks" => a.as_str(),
+            "--checked-writer" if flag == "--borrowed-view" => "--checked-writer",
             "--asm" | "--check-asm" if flag == "--inline-record" => a.as_str(),
             "--asm-only" if flag == "--prove-asm" => {
                 let names = it.next().ok_or("--asm-only requires a list of function names")?;
@@ -348,12 +349,13 @@ pub(crate) fn build(
             // @ref LLP 0046.040.002.001#revised-boundary — include only
             // the methods named by K. All private calls use portable bodies.
             let proof = checked.as_ref().ok_or("borrowed views require Lean")?;
-            let (bundle, prefix) = laser_emit_c::emit_borrowed_view(proof, opts, named_record)?;
+            let writer = args.iter().any(|a| a == "--checked-writer");
+            let (bundle, prefix) = laser_emit_c::emit_borrowed_view(proof, opts, named_record, writer)?;
             record_hints = named_record.map(|f| vec![f.to_string()]);
             let (predicate, methods) = proof.module().borrowed_methods().map_err(|e| e.message)?;
             let methods = methods.iter().map(|f| crate::jstr(&f.name)).collect::<Vec<_>>().join(",");
             view_json = Some(format!(
-                r#"{{"validator":{},"methods":[{methods}],"private_prefix":"{prefix}","trust":"generated Rust and C","native_step_bound":null,"dispatch":"portable"}}"#,
+                r#"{{"validator":{},"methods":[{methods}],"checked_writer":{writer},"private_prefix":"{prefix}","trust":"generated Rust and C","native_step_bound":null,"dispatch":"portable"}}"#,
                 crate::jstr(&predicate.name)
             ));
             bundle

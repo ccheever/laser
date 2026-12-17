@@ -1264,3 +1264,44 @@ with a full solve. Production uses one solve per graph.
 | `prepared` | Same K given valid geometry, still checking scratch |
 | `original` | Original Rust liveness rebuilt in the trial |
 | `specialized` or `kfacts` | Specialized Rust or K using construction facts and effective width |
+
+### Check records during construction
+
+Using the same environment as the borrowed view trial,
+run the [construction trial](../../../llp/0046.040.002.002-checked-construction.rfc.md#ibex3-measurements).
+
+```sh
+work=$(mktemp -d)
+LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/writer.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_checked_writer -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/writer.csv"
+```
+
+For [paired timings](writer.csv) and [allocation counts](writer.memory),
+both K views inline `step`. The original is called `view` in
+the harness and the one with a writer is `hinted`. They share
+the solver. Only the validation loop changes. The writer uses
+the K predicate to check offsets on append. Rust converts
+indices to word offsets using checked arithmetic.
+
+| Comparison | Left | Right |
+| --- | --- | --- |
+| `live_write_scan` | Rust preparation then revised K scan | Writer and K solver |
+| `live_write_previous` | Rust preparation then original K scan | Writer and K solver |
+| `live_write_public` | Original public K entry | Writer and K solver |
+| `live_write_repeat` | Writer plus explicit Rust target checks | Writer and K solver |
+| `live_write_same` | Writer and prepared Rust solver | Writer and K solver |
+| `live_write_constructed` | Rust preparation and prepared Rust solver | Writer and K solver |
+| `live_write_matched` | Rust preparation, validation and solver | Writer and K solver |
+| `live_write_base` | Ordinary K with original limit | Writer and K solver |
+| `live_write_kfacts`, `live_write_specialized` | Specialized K or Rust | Writer and K solver |
+| `live_write_original` | Rebuilt original Rust | Writer and K solver |
+| `live_produce_rust` | Rust preparation and prepared Rust solver | Writer and prepared Rust solver |
+| `live_make_scan`, `live_make_prepared` | Rust preparation with or without the revised K scan | Writer through finish |
+| `live_write_noise`, `live_make_noise` | Repeat right arm | Writer with or without solve |
+
+All `make` comparisons include destruction and exclude the
+solver. The other comparisons include all of liveness from
+the decoded function. `same` uses the writer's success to
+admit the original buffers into a private Rust control. Its
+Rust loop still uses checked indexing.

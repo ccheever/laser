@@ -248,6 +248,16 @@ fn measured_construction() {
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_borrowed_view() {
+    time_views(false)
+}
+
+#[test]
+#[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
+fn measured_checked_writer() {
+    time_views(true)
+}
+
+fn time_views(writer: bool) {
     let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
     let csv = std::env::var("LASER_PAIRS").expect("LASER_PAIRS");
     assert!(Path::new(&root).is_absolute() && Path::new(&csv).is_absolute());
@@ -260,12 +270,11 @@ fn measured_borrowed_view() {
     }
     let dir = Scratch::new().unwrap();
     fs::write(dir.0.join("view.lsrk"), source).unwrap();
-    let result = Command::new("python3")
-        .current_dir(&dir.0)
-        .arg("-B")
-        .arg(path.join("borrowed.py"))
-        .args([root, csv])
-        .status()
-        .unwrap();
+    let mut trial = Command::new("python3");
+    trial.current_dir(&dir.0).arg("-B").arg(path.join("borrowed.py")).args([root, csv]);
+    if writer {
+        trial.arg("writer");
+    }
+    let result = trial.status().unwrap();
     assert!(result.success());
 }
