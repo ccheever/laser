@@ -62,15 +62,14 @@ pub(super) fn origins(g: &Region) -> Result<Vec<Option<Address>>> {
             Memory(m) => {
                 guards[pc] = Some(address(m.base, !m.load)?);
                 if m.load {
-                    for d in [Some(m.a), m.b].into_iter().flatten() {
+                    for d in m.registers() {
                         if d < 16 {
                             s[d] = VALUE;
                         }
                     }
                 } else {
-                    data(m.a)?;
-                    if let Some(b) = m.b {
-                        data(b)?;
+                    for r in m.registers() {
+                        data(r)?;
                     }
                 }
             }
@@ -225,7 +224,23 @@ pub(super) fn words(g: &Region, exact: bool) -> Result<Vec<u32>> {
             low(&mut w)?;
             match i.op {
                 Op::Memory(m) => {
-                    let width = if m.b.is_some() { 2 * m.bytes } else { m.bytes } as i32;
+                    // @ref LLP 0048.006#revision — independently size the
+                    // guarded interval from the opcode, including LD1 lists.
+                    let width = match m.layout {
+                        super::super::isa::Layout::Plain(b) => {
+                            m.bytes * if b.is_some() { 2 } else { 1 }
+                        }
+                        super::super::isa::Layout::Tuple { .. } => {
+                            let count = match i.word >> 12 & 15 {
+                                7 => 1,
+                                8 | 10 => 2,
+                                4 | 6 => 3,
+                                0 | 2 => 4,
+                                _ => return Err("invalid structure opcode".into()),
+                            };
+                            count * if i.word & (1 << 30) != 0 { 16 } else { 8 }
+                        }
+                    } as i32;
                     let upper = width
                         + if matches!(m.mode, Mode::Post) {
                             0

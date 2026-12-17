@@ -136,7 +136,7 @@ impl Interval {
         let Op::Memory(bounds) = op(scan + width / 2 - 1)? else {
             return None;
         };
-        let (left, right, cursor) = (bounds.a, bounds.b?, bounds.base);
+        let (left, right, cursor) = (bounds.a, bounds.pair()?, bounds.base);
         let Op::Cmp(count, _) = op(close - 2)? else {
             return None;
         };
@@ -157,7 +157,7 @@ impl Interval {
         // Match the pair by its value registers and input identity.
         let load = only((close..enter).filter(|&pc| {
             matches!(op(pc),Some(Op::Memory(m))
-            if m.load && m.bytes==4 && m.a==first && m.b==Some(limit))
+            if m.load && m.bytes==4 && m.a==first && m.pair()==Some(limit))
         }))?;
         let addr = load.checked_sub(width / 2)?;
         let Op::Add(address, b, position, 2) = op(addr)? else {

@@ -5,6 +5,10 @@ The author used the supplied K samples, region listings and draft LLPs.
 Workload and sizes were chosen before implementation. The author received
 no reference implementation or benchmark measurements.
 
+For the later compiler and measurements, see [the structure transfer
+follow-up](../tuples/README.md). The rejection control below and
+the filename `unsupported.lsrm` belong to this original freeze.
+
 ## Contract and choices
 
 Each 16-word matrix is contiguous. Convert row-major u32 input to

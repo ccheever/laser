@@ -99,14 +99,14 @@ impl Validation {
         let Some(i) = pos.residue(self.stride) else {
             return;
         };
-        for (j, r) in std::iter::once(m.a).chain(m.b).enumerate() {
+        for (j, r) in m.registers().enumerate() {
             let slot = (i + j) % self.stride;
             if let Some(f) = self.fields.iter().find(|f| f.slot == slot) {
                 f.always.apply(s, v, r);
                 s.unless_max[r] = s.unless_max[r].also(f.unless_max);
             }
         }
-        if let Some(b) = m.b
+        if let Some(b) = m.pair()
             && i + 1 < self.stride
         {
             if self.ordered.contains(&(i, i + 1)) {
@@ -208,7 +208,7 @@ fn walk(p: &Program, states: &[State], head: usize, latch: usize) -> Option<Vali
         {
             return None;
         }
-        for (j, d) in std::iter::once(m.a).chain(m.b).enumerate() {
+        for (j, d) in m.registers().enumerate() {
             if d >= 16 || live & bit(d) != 0 || d == r {
                 return None;
             }

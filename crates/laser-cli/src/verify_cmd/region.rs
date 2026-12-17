@@ -16,12 +16,15 @@ fn maybe(s: Option<&str>) -> String {
 }
 fn site_json(pc: usize, s: &Site) -> String {
     let memory = s.memory.as_ref().map_or_else(||"null".into(), |m| {
+        let tuple=m.tuple.as_ref().map_or_else(String::new, |t|
+            format!(r#","tuple":{{"first":{},"count":{},"fields":{},"lane_bytes":{},"register_bytes":{}}}"#,
+                    t.first,t.count,t.fields,t.lane_bytes,t.register_bytes));
         let update=m.update.map_or_else(||"null".into(),|d|d.to_string());
         let span=m.conditional.as_ref().map_or_else(||"null".into(), |b| {
             format!(r#"{{"status":"conditional","rule":"{}","requires":{},"producer_offsets":{:?},"replays":{}}}"#,
                 b.rule,jstr(&b.requires),b.producer_offsets,s.visits)
         });
-        format!(r#"{{"view":{},"store":{},"bytes":{},"offset":{},"update":{update},"extent":"{}","span":{span}}}"#,
+        format!(r#"{{"view":{},"store":{},"bytes":{},"offset":{},"update":{update},"extent":"{}","span":{span}{tuple}}}"#,
             maybe(m.view.as_deref()),m.store,m.bytes,m.offset,m.extent)
     });
     let guard = s
@@ -249,6 +252,18 @@ fn inspect(
                 m.extent
             )
             .unwrap();
+            if let Some(t) = &m.tuple {
+                writeln!(
+                    text,
+                    "  tuple v{} through v{}, {} fields, {} bytes per lane, {} bytes per register",
+                    t.first,
+                    t.first + t.count - 1,
+                    t.fields,
+                    t.lane_bytes,
+                    t.register_bytes
+                )
+                .unwrap();
+            }
             if let Some(span) = &m.conditional {
                 writeln!(
                     text,

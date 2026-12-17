@@ -47,7 +47,7 @@ fn scan(
     let Op::Memory(first) = p.r.code[head].op else {
         return None;
     };
-    if first.b.is_some() || !matches!(first.mode, Mode::Post) {
+    if first.count() != 1 || !matches!(first.mode, Mode::Post) {
         return None;
     }
     let cursor = first.base;
@@ -190,7 +190,7 @@ pub(super) fn find(p: &Program, states: &[State], pc: usize, m: Access) -> Optio
     }
     let lane = if read.a == index {
         0
-    } else if read.b == Some(index) {
+    } else if read.pair() == Some(index) {
         1
     } else {
         return None;

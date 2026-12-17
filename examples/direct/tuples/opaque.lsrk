@@ -1,0 +1,23 @@
+// @ref LLP 0048.006#revision — preserve the three input bytes in order.
+fn expand(src:Slice[u8], edit dst:Slice[u8])->u32:
+  requires (dst.len&3)==0
+  requires src.len==dst.len-(dst.len>>2)
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<(dst.len>>2):
+    let start=i*3
+    let pos=i*4
+    let [a,b,c]=src[start..+3]
+    dst[pos]=a
+    dst[pos+1]=b
+    dst[pos+2]=c
+    dst[pos+3]=255
+  return 1
+
+@export_abi
+pub fn opaque(src:Slice[u8], edit dst:Slice[u8])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if (dst.len&3)!=0: return 0
+  if src.len!=dst.len-(dst.len>>2): return 0
+  return expand(src:,edit dst:)

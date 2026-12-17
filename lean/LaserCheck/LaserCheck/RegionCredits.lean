@@ -318,13 +318,16 @@ def clockOK (ws : Words) (c : Clock) : Bool :=
     v == 0xd2800000 + c.mask*32 + dst v &&
     ws[c.start+2]? == some (0x8a000000 + 33*c.dest + dst v*65536))))
 
-def scalar (w : Nat) : Bool :=
+def preservesScalarFlags (w : Nat) : Bool :=
   (w / 0x200000 == 0xd2800000 / 0x200000) ||
-  [0x91000000,0xd1000000,0xf1000000].contains (w &&& 0xffc00000) ||
+  [0x91000000,0xd1000000].contains (w &&& 0xffc00000) ||
   (w &&& 0xffe0fc00 == 0x53007c00) ||
   [0x9ac02000,0xaa000000,0x8a000000,0x8a200000,0xca000000].contains (w &&& 0xffe0fc00) ||
   (w &&& 0xffe00000 == 0x8b000000) ||
   ([0x4e083c00,0x4e183c00].contains (w &&& 0xfffffc00) && (src w < 8 || src w ≥ 16))
+
+def scalar (w : Nat) : Bool :=
+  preservesScalarFlags w || w &&& 0xffc00000 == 0xf1000000
 
 def vec (r : Nat) := r < 8 || r ≥ 16
 
@@ -353,7 +356,7 @@ inductive VectorOp where
   | combine (d a b bits : Nat) (upper unsigned subtract wide : Bool)
   | narrow (d a bits : Nat) (upper round : Bool) (shift : Nat)
   | single (d base bytes : Nat) (load : Bool) (mode : Nat) (delta : Int)
-  | interleaved (d base bytes lane : Nat) (load post : Bool)
+  | tuple (d base bytes lane count fields : Nat) (load post : Bool)
   deriving DecidableEq
 
 def routeOp (w : Nat) : Option VectorOp :=
@@ -422,12 +425,25 @@ def vectorAccess (w : Nat) : Option VectorOp :=
       some (.single d base bytes load (bits w 10 2) (signed (bits w 12 9) 9))
     else none
   else
-    let op := w &&& 0xbfbff000
-    let post := op == 0x0c9f8000
+    -- @ref LLP 0048.006#proposal — the opcode encodes both list
+    -- length and ordering. Fixed forms reserve Rm. Immediate post
+    -- indexing requires Rm=31. Other writebacks remain unavailable.
+    let op := w &&& 0xbfbf0000
+    let post := op == 0x0c9f0000
     let bytes := if bits w 30 1 == 1 then 16 else 8
     let lane := 2^(bits w 10 2)
-    if (post || op == 0x0c008000) && lane < bytes && d < 31 && vec (d+1) then
-      some (.interleaved d base bytes lane load post)
+    let (count, fields) := match bits w 12 4 with
+      | 0 => (4,4)
+      | 2 => (4,1)
+      | 4 => (3,3)
+      | 6 => (3,1)
+      | 7 => (1,1)
+      | 8 => (2,2)
+      | 10 => (2,1)
+      | _ => (0,0)
+    if (post || op == 0x0c000000) && count > 0 && (fields == 1 || lane < bytes) &&
+        d + count ≤ 32 && (List.range count).all (fun r => vec (d+r)) then
+      some (.tuple d base bytes lane count fields load post)
     else none
 
 def oldVector (w : Nat) : Option VectorOp :=
@@ -471,7 +487,7 @@ private def deps (op : VectorOp) : Nat × Nat :=
   | .insert d .. => (reg d,reg d)
   | .extract _ a _ => (reg a,0)
   | .single d _ _ load .. => data load (reg d)
-  | .interleaved d _ _ _ load _ => data load (both d (d+1))
+  | .tuple d _ _ _ count _ load _ => data load ((2^count - 1) * reg d)
   | .pairQ d b _ load .. => data load (both d b)
 
 -- @ref LLP 0048.003#revision — independently check a live-in mask
@@ -505,7 +521,7 @@ def programStep (acc : Option (Nat × Nat)) (w : Nat) : Option (Nat × Nat) := d
   let (need,done) ← acc
   let op ← decodeVector w
   match op with
-  | .single .. | .interleaved .. | .pairQ .. | .insert .. | .extract .. => none
+  | .single .. | .tuple .. | .pairQ .. | .insert .. | .extract .. => none
   | _ =>
     let (r,d) := deps op
     some (need ||| (r - (r &&& done)), done ||| d)

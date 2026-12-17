@@ -471,13 +471,13 @@ private def legacyTransfer (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step
 
 def transfer (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step)
     (fs : List Fact := []) : Bool :=
-  -- @ref LLP 0048.003#revision — a structure transfer has two
-  -- consecutive vectors. Never decode its arrangement as an offset.
+  -- @ref LLP 0048.006#revision — the complete tuple is one
+  -- footprint. Count registers even when the field count is one.
   match vectorAccess w with
-  | some (.interleaved _ base bytes _ load post) =>
+  | some (.tuple _ base bytes _ count _ load post) =>
     bs.any (fun p => p.1 == base && (load || p.2)) &&
-    s.cursor == base && s.low == 0 && s.high == 2 * bytes &&
-    s.move == (if post then 2 * (bytes : Int) else 0)
+    s.cursor == base && s.low == 0 && s.high == count * bytes &&
+    s.move == (if post then count * (bytes : Int) else 0)
   | some (.single _ base bytes load mode delta) =>
     let off := if mode == 1 then 0 else delta
     let move := if mode == 2 then 0 else delta
@@ -512,7 +512,30 @@ def cmpCount (pc prev : Nat) (window : Bool) (c : Clock) :=
   c.up && c.window == window && c.form != .wide && pc > 0 && c.live (pc-1) && c.live pc &&
     prev == 0x6b00001f + c.dest*32 + c.input*65536
 
-def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
+-- @ref LLP 0048.007#revision — only a straight-line interval may
+-- carry this debit to the branch. validImage also checks each step
+-- against its own word, in particular all writebacks and edges.
+def delayedDebit (ws : Words) (code : List Site) (cs : List Clock)
+    (pc : Nat) : Option Nat := do
+  guard (code.length == ws.length && pc < ws.length)
+  let d ← (List.range pc).reverse.find? fun i => flags (ws.getD i 0)
+  let w := ws.getD d 0
+  guard (d+1 < pc && w &&& 0xffc00000 == 0xf1000000)
+  let slot := debitAt cs d w
+  let c ← cs.find? (·.slot == slot)
+  guard (slot < 16 && !c.up && c.live d && c.live pc && c.dest == dst w)
+  guard (code.zipIdx.all fun (site,k) =>
+    let s := site.op
+    let mid := ws.getD k 0
+    let preserves := preservesScalarFlags mid || (decodeVector mid).isSome ||
+      pairWord mid || [0x38000000,0xb8000000,0xf8000000].contains (mid &&& 0xfe800000)
+    (!(d < k && k < pc) ||
+      (preserves && s.dec == 16 && !writes s mid c.dest && s.edges == [(k+1,[])])) &&
+    s.edges.all fun e => e.1 ≤ d || pc < e.1 || k+1 == e.1)
+  return slot
+
+def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step)
+    (code : List Site := []) : Bool :=
   let cb := w &&& 0x7e000000 == 0x34000000
   let tb := w &&& 0x7e000000 == 0x36000000
   let cc := w &&& 0xff00001c == 0x54000000
@@ -530,11 +553,14 @@ def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
     else if cc && dst w == 2 then (cs.filter (cmpCount pc prev true)).map Clock.slot
     else []
   let zero := (if cc then dst w % 2 else bits w 24 1) == 0
+  let matchesGain := fun (rs : List Nat) =>
+    s.edges == [(to.toNat,if zero then [] else rs),(pc+1,if zero then rs else [])]
   to ≥ 0 && (if br then s.edges == [(to.toNat,[])] else
-    s.edges == [(to.toNat,if zero then [] else grant),(pc+1,if zero then grant else [])])
+    matchesGain grant || (cc && dst w < 2 && grant.isEmpty &&
+      (delayedDebit ws code cs pc).any fun slot => matchesGain [slot]))
 
 def checkWord (ws : Words) (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step)
-    (ix : Index := ⟨[],[],[],[],[],[]⟩) : Bool :=
+    (ix : Index := ⟨[],[],[],[],[],[]⟩) (code : List Site := []) : Bool :=
   let dec := debitAt cs pc w
   let retire := w &&& 0xffe00000 == 0xd2800000 && ws[pc+1]? == some 0xd65f03c0 &&
     bs.any (·.1 == dst w)
@@ -542,7 +568,7 @@ def checkWord (ws : Words) (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step
     w &&& 0xff00001c == 0x54000000 || [0x34000000,0x36000000].contains (w &&& 0x7e000000)
   cs.all (fun c => (!c.child && !c.up && pc ≥ c.start) || !(writes s w c.input) ||
     (c.form != .wide && w == 0x53007c00 + 33*c.input)) &&
-  w < 2^32 && indexOK bs ix pc w s retire && dec == s.dec && targets ws cs pc w s &&
+  w < 2^32 && indexOK bs ix pc w s retire && dec == s.dec && targets ws cs pc w s code &&
   (if control || plain w then clear s
    else if scalar w then
      clear s && dst w < 16 &&
@@ -704,7 +730,7 @@ def validImage (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest) 
     (c.mask == 0 && ts.any (fun t => t.a == c.input && t.how == .odd) &&
       (c.stride == 2 || ts.any (fun t => t.a == c.input && t.how == .bitSet && t.b == 1))))) &&
   (List.range ws.length).all (fun pc =>
-    code[pc]?.any (fun s => checkWord ws bs cs pc (ws.getD pc 0) s.op ix)) &&
+    code[pc]?.any (fun s => checkWord ws bs cs pc (ws.getD pc 0) s.op ix code)) &&
   indexedEdges ws code ix &&
   -- Fixed roots used only for checked address formation spend
   -- no cursor budget. Reconstruct the entire demand from the

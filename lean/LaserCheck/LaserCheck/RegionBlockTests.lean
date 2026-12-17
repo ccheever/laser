@@ -219,3 +219,91 @@ example : collision 0x4ec01800 && collision 0x4ec02800 && collision 0x4ec03800 &
       (fun w => (decodeVector w).isNone) := by decide +kernel
 
 end Laser.RegionCredits
+
+-- @ref LLP 0048.006#revision — equal masks and equal spans can
+-- describe different data or different encodings of the same data.
+namespace Laser.RegionCredits
+
+private def tupleStore (w size move : Nat) (edit : Bool) :=
+  transfer [(0,edit)] [] 0 w ⟨16,0,0,size,move,[(1,[])]⟩
+
+example : vectorAccess 0x4cdf0800 == some (.tuple 0 0 16 4 4 4 true true) &&
+    vectorAccess 0x4cdf2800 == some (.tuple 0 0 16 4 4 1 true true) &&
+    vectorAccess 0x0cdf6c1d == some (.tuple 29 0 8 8 3 1 true true) &&
+    vectorAccess 0x0cdf4c1d == none && vectorAccess 0x4cdf0805 == none &&
+    vectorAccess 0x4cdf081d == none && vectorAccess 0x4cdf1800 == none &&
+    vectorAccess 0x4cc10800 == none && vectorAccess 0x4c410800 == none &&
+    vectorAccess 0x4cdf0a00 == none := by decide +kernel
+
+example : vectorWrites 0x4cdf0800 == 15 && vectorReads 0x4c9f0800 0 == 15 &&
+    vectorReads 0x4c9f401d 0 == 0xe0000000 &&
+    !vectorFits 7 (vectorReads 0x4c9f0800 0) &&
+    !vectorFits 13 (vectorReads 0x4c9f0800 0) &&
+    vectorImage [0x4c9f2000] != vectorImage [0x4c9f2c00] &&
+    vectorImage [0x4c9f0000] != vectorImage [0x4c9f2000] := by decide +kernel
+
+example : tupleStore 0x4c9f0800 64 64 true &&
+    !tupleStore 0x4c9f0800 64 64 false && !tupleStore 0x4c9f0800 63 64 true &&
+    !tupleStore 0x4c9f0800 64 48 true && !tupleStore 0x4c9f0800 64 0 true &&
+    tupleStore 0x4c002000 64 0 true && tupleStore 0x0cdf4000 24 24 false &&
+    !tupleStore 0x0cdf4000 16 16 false := by decide +kernel
+
+end Laser.RegionCredits
+
+-- @ref LLP 0048.007#decision — exercise the independent checker
+-- directly, including false evidence the proposer would never emit.
+namespace Laser.RegionCredits
+
+private def gap (cc : Nat) (edges : List Edge)
+    (mid := 0xd2800029) (late : List Edge := []) (stop := 4)
+    (base := 1) (sub := 0xf1000442) (otherDebit := 16) :=
+  let w := 0x54ffffa0 + cc
+  let ws := [sub,mid,0x4c9f0000 + 32*base,w,0xd65f03c0]
+  let step : Step := ⟨16,16,0,0,0,edges⟩
+  let code : List Site :=
+    [⟨⟨2,16,0,0,0,[(1,[])]⟩,[]⟩,⟨⟨otherDebit,16,0,0,0,[(2,[])]⟩,[]⟩,
+     ⟨⟨16,base,0,64,64,[(3,[])]⟩,[]⟩,⟨step,[]⟩,⟨⟨16,16,0,0,0,late⟩,[]⟩]
+  targets ws [⟨2,2,2,1,none,0,stop,.down⟩] 3 w step code
+
+private def takenCredit : List Edge := [(0,[2]),(4,[])]
+private def afterCredit : List Edge := [(0,[]),(4,[2])]
+
+example : gap 1 takenCredit && gap 0 afterCredit &&
+    !gap 1 afterCredit && !gap 0 takenCredit && !gap 1 [(0,[1]),(4,[])] &&
+    !gap 1 takenCredit (stop := 3) && !gap 1 takenCredit (otherDebit := 5) &&
+    !gap 1 takenCredit (sub := 0xd1000442) := by decide +kernel
+
+example : !gap 1 takenCredit 0x6b03007f && !gap 1 takenCredit 0x53007c42 &&
+    !gap 1 takenCredit 0xd2800022 && !gap 1 takenCredit (base := 2) &&
+    !gap 1 takenCredit 0 && [1,2,3].all (fun i => !gap 1 takenCredit (late := [(i,[])]))
+    := by decide +kernel
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- A complete countdown certificate, both branch directions. The
+-- checker can reject a new entry even when its word and edge agree.
+private def countdown (eq : Bool) (mid := 0x4f00e400) (gain := [2])
+    (stop := 6) (skip := 5) :=
+  let ws : Words := [0xb4000002 + skip*32,0xf1000442,mid,
+    if eq then 0x54000040 else 0x54ffffc1,
+    if eq then 0x17fffffd else 0xd65f03c0,0xd65f03c0]
+  let site := fun (es : List Edge) (positive : List Nat) (dec : Nat) =>
+    Site.mk ⟨dec,16,0,0,0,es⟩ positive
+  let code := [site [(skip,[]),(1,[2])] [] 16, site [(2,[])] [2] 2,
+    site [(3,[])] [] 16,
+    site (if eq then [(5,[]),(4,gain)] else [(1,gain),(4,[])]) [] 16,
+    if eq then site [(1,[])] [2] 16 else site [] [] 16,site [] [] 16]
+  validImage ws [] [⟨2,2,2,1,none,0,stop,.down⟩] [] ⟨[],[],[],[],[],[]⟩
+    code [⟨32,[(2,4)],[2,0,3,2,1,1],[]⟩]
+
+example : countdown true && countdown false && countdown false 0x4e201c00 &&
+    !countdown true (gain := [1]) && !countdown false (skip := 2) &&
+    !countdown true (skip := 3) && !countdown false (stop := 3) &&
+    !countdown false 0x6b03007f && !countdown false 0x53007c42 &&
+    !countdown false 0xd2800022 := by decide +kernel
+
+example : writes ⟨16,0,0,16,0,[]⟩ 0xa9400801 2 := by decide +kernel
+
+end Laser.RegionCredits

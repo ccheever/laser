@@ -97,8 +97,20 @@ pub struct Edge {
     pub nonempty: Vec<String>,
     pub visits: u64,
 }
+/// @ref LLP 0048.006#revision — identify the order of lanes
+/// separately from the contiguous byte interval.
+#[derive(Debug)]
+pub struct VectorTuple {
+    pub first: usize,
+    pub count: usize,
+    pub fields: usize,
+    pub lane_bytes: usize,
+    pub register_bytes: usize,
+}
+
 #[derive(Debug)]
 pub struct Footprint {
+    pub tuple: Option<VectorTuple>,
     pub view: Option<String>,
     pub store: bool,
     pub bytes: usize,

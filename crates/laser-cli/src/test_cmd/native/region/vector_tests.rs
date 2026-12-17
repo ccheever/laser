@@ -232,3 +232,133 @@ fn destructive_halving_on_odd_extrema() {
     c.push_str("}");
     build_run(&graph, None, &c).unwrap();
 }
+
+// @ref LLP 0048.006#revision — observe each direction directly
+// against the byte oracle. Reading a store back through the matching
+// tuple instruction would conceal a shared ordering error.
+#[test]
+fn every_tuple_shape_on_hardware() {
+    let rows = include_str!("../../../../../laser-pilot/src/region/tests/tuples.txt")
+        .lines()
+        .collect::<Vec<_>>();
+    assert_eq!(rows.len(), 212);
+    for batch in rows.chunks(16) {
+        let mut graph = format!("{HEAD}    add x2, x0, x1, lsl #0\n");
+        let mut checks = String::from(
+            r#"
+            unsigned char data[16*192], expected[sizeof data];
+            uint64_t trace[300];
+            memset(data, 0xab, sizeof data);
+            for(int i=0;i<16;i++)
+                for(int j=0;j<64;j++)data[192*i+16+j]=j;
+            memcpy(expected, data, sizeof data);
+            frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)data;
+            frame.bounds[0][1]=(uintptr_t)(data+sizeof data);
+            frame.reg[1][0]=0;
+            if(laser_trial(&frame,300,trace))fail("tuple run");
+        "#,
+        );
+        for (index, &line) in batch.iter().enumerate() {
+            let (_, tail) = line.split_once(' ').unwrap();
+            let (answer, instr) = tail.split_once(' ').unwrap();
+            let load = instr.starts_with("ld");
+            let count = instr.matches('v').count();
+            let base = index * 192 + 16;
+            writeln!(graph, "    add x0, x2, #{base}").unwrap();
+            for j in 0..count {
+                let r = 32 - count + j;
+                if load {
+                    writeln!(graph, "    movi v{r}.16b, #255").unwrap()
+                } else {
+                    writeln!(graph, "    ldr q{r}, [x0, #{}]", j * 16).unwrap()
+                }
+            }
+            if !load {
+                writeln!(graph, "    add x0, x2, #{}", base + 80).unwrap();
+            }
+            writeln!(
+                graph,
+                "    {instr}\n    ldrb w6, [x0]\n    strb w6, [x2, #{}]",
+                base + 160
+            )
+            .unwrap();
+            if load {
+                for j in 0..count {
+                    writeln!(
+                        graph,
+                        "    str q{}, [x2, #{}]",
+                        32 - count + j,
+                        base + 80 + j * 16
+                    )
+                    .unwrap()
+                }
+            }
+            let got = base + 80;
+            let expected = answer
+                .as_bytes()
+                .chunks_exact(2)
+                .map(|x| format!("0x{}", std::str::from_utf8(x).unwrap()))
+                .collect::<Vec<_>>()
+                .join(",");
+            let advance = instr
+                .rsplit_once('#')
+                .map_or(0, |(_, x)| x.parse::<usize>().unwrap());
+            let cursor = base + if load { 0 } else { 80 };
+            writeln!(
+                checks,
+                r#"memcpy(expected+{got},(unsigned char[]){{{expected}}},{});
+                expected[{}]=expected[{}];"#,
+                answer.len() / 2,
+                base + 160,
+                cursor + advance
+            )
+            .unwrap();
+        }
+        checks
+            .push_str("if(memcmp(data,expected,sizeof data))fail(\"tuple or surrounding bytes\");");
+        graph.push_str("    mov x7, #1\n    ret\n");
+        build_run(&graph, None, &checks).unwrap();
+    }
+}
+
+#[test]
+fn interleaving_and_arrangement_survive_linking() {
+    let graph = format!(
+        "{HEAD}    ld4 {{v0.4s, v1.4s, v2.4s, v3.4s}}, [x0]\n    st1 {{v0.16b, v1.16b, v2.16b, v3.16b}}, [x0], #64\n    mov x7, #0\n    ret\n"
+    );
+    for change in [
+        ("ld4", "ld1"),
+        (
+            "st1 {v0.16b, v1.16b, v2.16b, v3.16b}",
+            "st1 {v0.2d, v1.2d, v2.2d, v3.2d}",
+        ),
+        ("[x0], #64", "[x0]"),
+    ] {
+        let err = build_run(&graph, Some(change), "return 1;").unwrap_err();
+        assert!(err.contains("linked listing"), "{err}");
+    }
+}
+
+#[test]
+fn tuple_store_is_one_checked_effect() {
+    let graph = format!(
+        "{HEAD}    movi v0.16b, #1\n    movi v1.16b, #2\n    movi v2.16b, #3\n    movi v3.16b, #4\n    st4 {{v0.16b, v1.16b, v2.16b, v3.16b}}, [x0], #64\n    mov x7, #1\n    ret\n"
+    );
+    build_run(
+        &graph,
+        None,
+        r#"
+        uint8_t bytes[66];
+        uint64_t trace[8];
+        for(int n=0;n<=64;n++){
+            memset(bytes,123,sizeof bytes);
+            frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)&bytes[1];
+            frame.bounds[0][1]=frame.reg[0][0]+n;
+            if(laser_trial(&frame,8,trace)!=(n<64?2:0))fail("tuple guard");
+            for(int i=0;i<66;i++)
+                if(bytes[i]!=(n==64 && i && i<65 ? (i-1)%4+1 : 123))fail("tuple effect");
+        }
+    "#,
+    )
+    .unwrap();
+}

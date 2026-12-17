@@ -114,20 +114,52 @@ pub(super) enum Mode {
     Post,
 }
 
+// @ref LLP 0048.006#revision — an ordinary pair can name unrelated
+// registers. Only a structure instruction encodes a consecutive run.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Layout {
+    Plain(Option<Reg>),
+    Tuple {
+        count: usize,
+        fields: usize,
+        lane: usize,
+    },
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Access {
     pub load: bool,
     pub base: Reg,
     pub a: Reg,
-    pub b: Option<Reg>,
+    pub layout: Layout,
     pub bytes: usize,
     pub delta: i32,
     pub mode: Mode,
-    pub interleave: Option<usize>,
 }
 impl Access {
+    pub fn pair(self) -> Option<Reg> {
+        match self.layout {
+            Layout::Plain(second) => second,
+            Layout::Tuple { .. } => None,
+        }
+    }
+    pub fn count(self) -> usize {
+        match self.layout {
+            Layout::Plain(second) => 1 + usize::from(second.is_some()),
+            Layout::Tuple { count, .. } => count,
+        }
+    }
+    pub fn registers(self) -> impl ExactSizeIterator<Item = Reg> {
+        (0..self.count()).map(move |i| {
+            if i == 0 {
+                self.a
+            } else {
+                self.pair().unwrap_or(self.a + i)
+            }
+        })
+    }
     pub fn size(self) -> usize {
-        self.bytes * if self.b.is_some() { 2 } else { 1 }
+        self.bytes * self.count()
     }
     pub fn updates(self) -> bool {
         !matches!(self.mode, Mode::Offset)
@@ -303,7 +335,13 @@ pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
                 (Bits(kind, X, d, a, b), scalar | fields(d, a, b))
             }
         }
-        ("ld2" | "st2", _) => super::lanes::structure(op == "ld2", &args)?,
+        ("ld1" | "st1" | "ld2" | "st2" | "ld3" | "st3" | "ld4" | "st4", _) => {
+            super::lanes::structure(
+                op.starts_with("ld"),
+                usize::from(op.as_bytes()[2] - b'0'),
+                &args,
+            )?
+        }
         (
             "uaddlp" | "saddlp" | "uadalp" | "sadalp" | "uaddl" | "uaddl2" | "saddl" | "saddl2"
             | "usubl" | "usubl2" | "ssubl" | "ssubl2" | "uaddw" | "uaddw2" | "saddw" | "saddw2"
@@ -367,11 +405,10 @@ fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         load,
         base,
         a,
-        b,
+        layout: Layout::Plain(b),
         bytes,
         delta,
         mode,
-        interleave: None,
     };
     if (m.updates() && (a == base || b == Some(base))) || (load && b == Some(a)) {
         return Err("overlapping load destinations or writeback base".into());

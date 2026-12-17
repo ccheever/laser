@@ -3,7 +3,7 @@
 //! assembly generation after the operands have been parsed.
 use super::Result;
 mod routing;
-use super::isa::{Access, Mode, Op, Reg, VECTOR, Width, register};
+use super::isa::{Access, Layout, Mode, Op, Reg, VECTOR, Width, register};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Arrangement {
@@ -441,20 +441,53 @@ impl Lanes {
     }
 }
 
-pub(super) fn structure(load: bool, args: &[&str]) -> Result<(Op, u32)> {
-    let [first, second, addr, rest @ ..] = args else {
-        return Err("expected vector pair and address".into());
+// @ref LLP 0048.006#revision — LD1/ST1 count vectors. LD2 through
+// LD4 and their stores count interleaved fields as well as vectors.
+pub(super) fn structure(load: bool, fields: usize, args: &[&str]) -> Result<(Op, u32)> {
+    let last = args
+        .iter()
+        .position(|s| s.ends_with('}'))
+        .ok_or("expected vector list in braces")?;
+    let count = last + 1;
+    let opcode = match (fields, count) {
+        (1, 1) => 7,
+        (1, 2) => 10,
+        (1, 3) => 6,
+        (1, 4) => 2,
+        (2, 2) => 8,
+        (3, 3) => 4,
+        (4, 4) => 0,
+        _ => return Err("vector count does not match structure instruction".into()),
     };
-    let a = operand(first.strip_prefix('{').ok_or("expected {vN, vN+1}")?.trim())?;
-    let b = operand(
-        second
-            .strip_suffix('}')
-            .ok_or("expected {vN, vN+1}")?
-            .trim(),
-    )?;
-    if b.reg != a.reg + 1 || b.bits != a.bits || a.full != b.full || (a.bits == 64 && !a.full) {
-        return Err("expected consecutive vectors with the same structure arrangement".into());
+    let arranged = |i: usize| -> Result<Arrangement> {
+        let mut text = args[i];
+        if i == 0 {
+            text = text
+                .strip_prefix('{')
+                .ok_or("expected { before vector tuple")?
+                .trim();
+        }
+        if i == last {
+            text = text
+                .strip_suffix('}')
+                .ok_or("expected } after vector tuple")?
+                .trim();
+        }
+        operand(text)
+    };
+    let a = arranged(0)?;
+    if fields > 1 && a.bits == 64 && !a.full {
+        return Err("interleaved fields require at least two lanes per register".into());
     }
+    for i in 1..count {
+        let v = arranged(i)?;
+        if v.reg != a.reg + i || v.bits != a.bits || v.full != a.full {
+            return Err("expected consecutive vectors with the same structure arrangement".into());
+        }
+    }
+    let [addr, rest @ ..] = &args[count..] else {
+        return Err("missing structure address".into());
+    };
     let (base, Width::X) = register(
         addr.strip_prefix('[')
             .and_then(|s| s.strip_suffix(']'))
@@ -464,15 +497,21 @@ pub(super) fn structure(load: bool, args: &[&str]) -> Result<(Op, u32)> {
         return Err("expected X address".into());
     };
     let bytes = if a.full { 16 } else { 8 };
+    let size = bytes * count;
     let (mode, delta, post) = match rest {
         [] => (Mode::Offset, 0, 0),
-        [v] if **v == format!("#{}", bytes * 2) => (Mode::Post, (bytes * 2) as i32, 0x009f0000),
-        _ => return Err("structure increment must equal transfer size".into()),
+        [v] if **v == format!("#{size}") => (Mode::Post, size as i32, 0x009f0000),
+        _ => {
+            return Err(format!(
+                "structure increment must equal transfer size #{size}"
+            ));
+        }
     };
-    let code = 0x0c008000
+    let code = 0x0c000000
         | (a.full as u32) << 30
         | (load as u32) << 22
         | post
+        | opcode << 12
         | (a.bits.trailing_zeros() - 3) << 10
         | (base as u32) << 5
         | (a.reg - VECTOR) as u32;
@@ -481,31 +520,34 @@ pub(super) fn structure(load: bool, args: &[&str]) -> Result<(Op, u32)> {
             load,
             base,
             a: a.reg,
-            b: Some(b.reg),
             bytes,
             delta,
             mode,
-            interleave: Some((a.bits / 8) as usize),
+            layout: Layout::Tuple {
+                count,
+                fields,
+                lane: (a.bits / 8) as usize,
+            },
         }),
         code,
     ))
 }
 
 impl Access {
-    pub(super) fn structure_text(self, lane: usize) -> String {
-        let side = if self.load { "ld2" } else { "st2" };
+    pub(super) fn structure_text(self, fields: usize, lane: usize) -> String {
+        let side = if self.load { "ld" } else { "st" };
         let f = suffix(8 * lane as u32, self.bytes == 16);
+        let regs = self
+            .registers()
+            .map(|r| format!("v{}.{f}", r - VECTOR))
+            .collect::<Vec<_>>()
+            .join(", ");
         let post = if self.updates() {
             format!(", #{}", self.size())
         } else {
             String::new()
         };
-        format!(
-            "{side} {{v{}.{f}, v{}.{f}}}, [x{}]{post}",
-            self.a - VECTOR,
-            self.b.unwrap() - VECTOR,
-            self.base
-        )
+        format!("{side}{fields} {{{regs}}}, [x{}]{post}", self.base)
     }
 
     pub(super) fn vector_claim(self) -> Option<String> {
@@ -513,9 +555,14 @@ impl Access {
             return None;
         }
         let (d, x, bytes, load) = (self.a - VECTOR, self.base, self.bytes, self.load);
-        if let Some(lane) = self.interleave {
+        if let Layout::Tuple {
+            count,
+            fields,
+            lane,
+        } = self.layout
+        {
             Some(format!(
-                ".interleaved {d} {x} {bytes} {lane} {load} {}",
+                ".tuple {d} {x} {bytes} {lane} {count} {fields} {load} {}",
                 self.updates()
             ))
         } else {
@@ -524,7 +571,7 @@ impl Access {
                 Mode::Post => 1,
                 Mode::Pre => 3,
             };
-            if let Some(b) = self.b {
+            if let Some(b) = self.pair() {
                 return Some(format!(
                     ".pairQ {d} {} {x} {load} {mode} ({})",
                     b - VECTOR,

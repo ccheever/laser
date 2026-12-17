@@ -152,7 +152,7 @@ impl State {
         let covered = self.footprint(p, pc, m);
         let position = self.num.bits[m.base];
         if m.load {
-            for reg in std::iter::once(m.a).chain(m.b).filter(|&x| x < 16) {
+            for reg in m.registers().filter(|&x| x < 16) {
                 self.kill(v, reg);
                 if m.bytes <= 4 {
                     self.whole |= bit(reg);

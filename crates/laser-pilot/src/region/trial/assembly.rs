@@ -52,7 +52,9 @@ fn op(i: Op) -> String {
             format!("{name} {}, {}, {}", f(d), f(a), f(b))
         }
         Lanes(v) => v.text(),
-        Memory(m) if m.interleave.is_some() => m.structure_text(m.interleave.unwrap()),
+        Memory(m) if let super::super::isa::Layout::Tuple { fields, lane, .. } = m.layout => {
+            m.structure_text(fields, lane)
+        }
         Memory(m) => {
             let side = if m.load { "ld" } else { "st" };
             let w = match m.bytes {
@@ -61,7 +63,7 @@ fn op(i: Op) -> String {
                 16 => Width::Q,
                 _ => unreachable!(),
             };
-            let args = match m.b {
+            let args = match m.pair() {
                 Some(b) => format!("p {}, {}", reg(m.a, w), reg(b, w)),
                 None if m.bytes == 8 && m.a >= VECTOR => format!("r d{}", m.a - VECTOR),
                 None => format!("{} {}", if m.bytes == 1 { "rb" } else { "r" }, reg(m.a, w)),

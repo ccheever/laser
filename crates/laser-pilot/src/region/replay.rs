@@ -1,6 +1,8 @@
 //! @ref LLP 0046.045#3-execute-the-assumptions — an isolated, bounded
 //! experiment. Never export addresses or run the requested native words.
 mod interval;
+#[cfg(test)]
+mod tuples;
 use super::isa::{Access, C, Logic, N, Test, V, Width, Z};
 use super::trial::Capture;
 use super::{Op, Param, Region, Result, Source, Span, SpanCheck};
@@ -318,7 +320,7 @@ impl Machine {
         let end = offset + m.size() as i128;
         let next = old + m.delta as i128;
         let extent = self.data[i].len() as i128;
-        // Check *both* halves and writeback before the first effect.
+        // Check the entire group and writeback before the first effect.
         if !(0..=extent).contains(&old)
             || offset < 0
             || end > extent
@@ -329,17 +331,22 @@ impl Machine {
                 p.name, self.versions[i]
             ));
         }
-        // @ref LLP 0048.003#revision — one checked contiguous access.
-        // Both directions use the same element permutation.
-        if let Some(lane) = m.interleave {
-            for (j, r) in [m.a, m.b.unwrap()].into_iter().enumerate() {
+        // @ref LLP 0048.006#proposal — memory order varies the field
+        // first for LDn/STn and the lane first for an LD1/ST1 list.
+        if let super::isa::Layout::Tuple { fields, lane, .. } = m.layout {
+            for (j, r) in m.registers().enumerate() {
                 let mut v = if m.load {
                     [0u8; 16]
                 } else {
                     self.bits[r].to_le_bytes()
                 };
                 for (k, part) in v[..m.bytes].chunks_exact_mut(lane).enumerate() {
-                    let start = offset as usize + (2 * k + j) * lane;
+                    let relative = if fields == 1 {
+                        j * m.bytes + k * lane
+                    } else {
+                        (fields * k + j) * lane
+                    };
+                    let start = offset as usize + relative;
                     let bytes = &mut self.data[i][start..start + lane];
                     if m.load {
                         part.copy_from_slice(bytes)
@@ -352,7 +359,7 @@ impl Machine {
                 }
             }
         } else {
-            for (j, r) in std::iter::once(m.a).chain(m.b).enumerate() {
+            for (j, r) in m.registers().enumerate() {
                 let start = offset as usize + j * m.bytes;
                 let bytes = &mut self.data[i][start..start + m.bytes];
                 if m.load {

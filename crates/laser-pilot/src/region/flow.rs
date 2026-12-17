@@ -19,6 +19,10 @@ fn names(mask: u64) -> Vec<String> {
     registers(mask).map(isa::name).collect()
 }
 
+fn data_registers(m: isa::Access) -> u64 {
+    m.registers().fold(0, |mask, r| mask | bit(r))
+}
+
 // Binding W only promises 32 low bits. Writing W defines all 64.
 // The return edge consumes the result in its declared register view.
 fn low(op: Op, outputs: &[(Reg, Width)]) -> u64 {
@@ -31,7 +35,7 @@ fn low(op: Op, outputs: &[(Reg, Width)]) -> u64 {
         Op::Cmp(a, b) => bit(a) | bit(b),
         Op::Cmn(a, _) | Op::Lsr(_, a, _) | Op::Branch(Test::Zero(a, Width::W, _), _) => bit(a),
         Op::Memory(m) if !m.load && m.a < super::isa::VECTOR && m.bytes <= 4 => {
-            (bit(m.a) | m.b.map_or(0, bit)) & !bit(m.base)
+            data_registers(m) & !bit(m.base)
         }
         _ => 0,
     }
@@ -39,9 +43,7 @@ fn low(op: Op, outputs: &[(Reg, Width)]) -> u64 {
 fn extended(op: Op) -> u64 {
     match op {
         Op::Lsr(d, ..) => bit(d),
-        Op::Memory(m) if m.load && m.a < super::isa::VECTOR && m.bytes <= 4 => {
-            bit(m.a) | m.b.map_or(0, bit)
-        }
+        Op::Memory(m) if m.load && m.a < super::isa::VECTOR && m.bytes <= 4 => data_registers(m),
         _ => 0,
     }
 }
@@ -62,7 +64,7 @@ pub(super) fn effects(op: Op, results: u64) -> (u64, u64) {
         Cmp(a, b) => (bit(a) | bit(b), FLAGS),
         Cmn(a, _) => (bit(a), FLAGS),
         Memory(m) => {
-            let data = bit(m.a) | m.b.map_or(0, bit);
+            let data = data_registers(m);
             let wb = if m.updates() { bit(m.base) } else { 0 };
             if m.load {
                 (bit(m.base), data | wb)
@@ -406,7 +408,7 @@ pub(super) fn inspect(
                 if !m.load && !v.edit {
                     fail(format!("store through read-only {}", v.name))
                 }
-                if !m.load && (m.a == m.base || m.b == Some(m.base)) {
+                if !m.load && m.registers().any(|r| r == m.base) {
                     fail("store would expose a loan address".into())
                 }
                 if at_base
@@ -419,6 +421,20 @@ pub(super) fn inspect(
                 }
             }
             site.memory = Some(Footprint {
+                tuple: match m.layout {
+                    isa::Layout::Plain(_) => None,
+                    isa::Layout::Tuple {
+                        count,
+                        fields,
+                        lane,
+                    } => Some(super::VectorTuple {
+                        first: m.a - isa::VECTOR,
+                        count,
+                        fields,
+                        lane_bytes: lane,
+                        register_bytes: m.bytes,
+                    }),
+                },
                 view,
                 store: !m.load,
                 bytes: m.size(),

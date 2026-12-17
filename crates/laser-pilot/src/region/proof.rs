@@ -133,7 +133,7 @@ impl Region<'_> {
         let Op::Memory(m) = self.code[l.access / 4].op else {
             unreachable!()
         };
-        if read.b.is_none()
+        if read.pair().is_none()
             || read.updates() && read.delta != 8
             || l.element_bytes != 8
             || !matches!((m.size(), m.load), (8, _) | (32, true))

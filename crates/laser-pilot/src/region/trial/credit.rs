@@ -83,6 +83,40 @@ impl Site {
     }
 }
 
+// @ref LLP 0048.007#revision — the condition belongs to this
+// particular counter lifetime. A branch target can start another path
+// with different flags even if the source immediately above sets Z.
+fn delayed(g: &Region, cs: &[Clock], sites: &[Site], branch: usize) -> Option<usize> {
+    let mut writes = 0;
+    for i in (0..branch).rev() {
+        let op = g.code[i].op;
+        if let Op::Sub(r, a, _, true) = op {
+            let c = cs.iter().find(|c| c.slot == sites[i].dec)?;
+            if r != a
+                || c.up()
+                || c.dest != r
+                || !c.live(i)
+                || !c.live(branch)
+                || writes & (1u64 << r) != 0
+                || g.code
+                    .iter()
+                    .any(|step| matches!(step.op,Op::Branch(_,to) if i<to && to<=branch))
+            {
+                return None;
+            }
+            return Some(c.slot);
+        }
+        if matches!(op, Op::Branch(..) | Op::Ret) || sites[i].dec != NONE {
+            return None;
+        }
+        writes |= flow::effects(op, 0).1;
+        if writes & (1u64 << Z) != 0 {
+            return None;
+        }
+    }
+    None
+}
+
 fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
     let mut sites = Vec::<Site>::new();
     for (pc, i) in g.code.iter().enumerate() {
@@ -148,6 +182,7 @@ fn sites(g: &Region, cs: &[Clock]) -> Result<Vec<Site>> {
                             z,
                         )
                     }
+                    Test::Bit(Z, z) => (delayed(g, cs, &sites, pc).map_or(0, |r| 1u32 << r), z),
                     _ => (0, true),
                 };
                 s.edges = vec![
@@ -233,22 +268,9 @@ fn margins(
 }
 
 fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
-    let stride = &[0, 1, 2, 4, 8, 16, 32, 64, 128];
     // Include the whole graph bound and try cheaper rates for loops
     // whose return and error paths are longer than the back edge.
     let n = sites.len() as i64;
-    let mut time = vec![0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128];
-    time.retain(|&k| k < n);
-    time.push(n);
-    let choices = |i| -> &[i64] {
-        if i >= cs.len() {
-            &[0]
-        } else if key == TIME {
-            &time
-        } else {
-            stride
-        }
-    };
     // Exits that can no longer spend this budget need no remaining
     // potential, even if another predecessor did not consume a count.
     let mut live: Vec<_> = sites.iter().map(|s| s.cost(key) != (0, 0)).collect();
@@ -265,44 +287,80 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
         }
     }
     let released: Vec<_> = (0..sites.len()).filter(|&i| !live[i]).collect();
-    if cs.len() > 2 {
-        // @ref LLP 0046.044.002#revision — avoid a Cartesian search
-        // over all lifetimes. Larger rates can only decrease the
-        // charge on a cycle. Try reducing the widest domains first.
-        let peak = sites.iter().map(|s| s.cost(key).0).max().unwrap_or(0);
-        let upper = n * peak;
-        let mut rates = vec![upper; cs.len()];
-        let mut order = (0..cs.len()).collect::<Vec<_>>();
-        order.sort_by_key(|&i| std::cmp::Reverse(cs[i].maximum));
-        let failure = || format!("no finite streaming budget for key {key}");
-        let fit = |rates: &[i64]| margins(sites, cs, key, &live, rates);
-        fit(&rates).ok_or_else(failure)?;
-        for i in order {
-            let (mut lo, mut hi) = (0, upper);
-            while lo < hi {
-                let mid = (lo + hi) / 2;
-                rates[i] = mid;
-                if fit(&rates).is_some() {
-                    hi = mid;
-                } else {
-                    lo = mid + 1;
-                }
-            }
-            rates[i] = lo;
-        }
-        let margin = fit(&rates).ok_or_else(failure)?;
-        return Ok(Budget {
-            key,
-            rates,
-            margin,
-            released,
-        });
+    // @ref LLP 0048.006#budgets — start with the previous small-graph
+    // certificate. Every refinement must work for every count vector
+    // it admitted, including a zero count on either clock.
+    let seed = if cs.len() <= 2 {
+        small_budget(sites, cs, key, &live, &released)
+    } else {
+        None
+    };
+    let failure = || format!("no finite streaming budget for key {key}");
+    if key == TIME && cs.len() <= 2 {
+        return seed.ok_or_else(failure);
     }
+    let cap = seed.as_ref().map_or(i64::MAX, |b| b.margin[0]);
+    // @ref LLP 0046.044.002#revision — avoid a Cartesian search
+    // over all lifetimes. Larger rates can only decrease the
+    // charge on a cycle. Try reducing the widest domains first.
+    let peak = sites.iter().map(|s| s.cost(key).0).max().unwrap_or(0);
+    let upper = n * peak;
+    let mut rates = seed.map_or_else(|| vec![upper; cs.len()], |b| b.rates);
+    let mut order = (0..cs.len()).collect::<Vec<_>>();
+    order.sort_by_key(|&i| std::cmp::Reverse(cs[i].maximum));
+
+    let fit = |rates: &[i64]| margins(sites, cs, key, &live, rates).filter(|m| m[0] <= cap);
+    fit(&rates).ok_or_else(failure)?;
+    for i in order {
+        let (mut lo, mut hi) = (0, rates[i]);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            rates[i] = mid;
+            if fit(&rates).is_some() {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        rates[i] = lo;
+    }
+    let margin = fit(&rates).ok_or_else(failure)?;
+    Ok(Budget {
+        key,
+        rates,
+        margin,
+        released,
+    })
+}
+
+fn small_budget(
+    sites: &[Site],
+    cs: &[Clock],
+    key: usize,
+    live: &[bool],
+    released: &[usize],
+) -> Option<Budget> {
+    let stride = &[0, 1, 2, 4, 8, 16, 32, 64, 128];
+    // Include the whole graph bound and try cheaper rates for loops
+    // whose return and error paths are longer than the back edge.
+    let n = sites.len() as i64;
+    let mut time = vec![0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128];
+    time.retain(|&k| k < n);
+    time.push(n);
+    let choices = |i| -> &[i64] {
+        if i >= cs.len() {
+            &[0]
+        } else if key == TIME {
+            &time
+        } else {
+            stride
+        }
+    };
     let mut best = None;
     for &a in choices(0) {
         for &b in choices(1) {
             let rates = [a, b][..cs.len()].to_vec();
-            if let Some(margin) = margins(sites, cs, key, &live, &rates) {
+            if let Some(margin) = margins(sites, cs, key, live, &rates) {
                 let rank = if key == TIME {
                     let worst = cs
                         .iter()
@@ -320,7 +378,7 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
                             key,
                             rates,
                             margin,
-                            released: released.clone(),
+                            released: released.to_vec(),
                         },
                     ));
                 }
@@ -328,7 +386,6 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
         }
     }
     best.map(|(_, b)| b)
-        .ok_or_else(|| format!("no finite streaming budget for key {key}"))
 }
 
 // Only suggest simple exit tests in a prefix. Lean separately checks
@@ -663,4 +720,50 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
     }
     proof.push_str("#print axioms checked\nend Laser.RegionCredits\n");
     Ok((proof, guard))
+}
+
+// @ref LLP 0048.006#budgets — two debits may share a cycle.
+// The size bound for one count must not shift to the other.
+#[test]
+fn preserve_affine_entry_for_every_pair_of_counts() {
+    let clock = |slot, maximum| Clock {
+        form: Form::Down,
+        slot,
+        input: slot,
+        dest: slot,
+        maximum,
+        stride: 1,
+        init: None,
+        mask: 0,
+        born: 0,
+        stop: 4,
+    };
+    let step = |dec, positive, movement, to| Site {
+        dec,
+        positive,
+        base: 3,
+        high: movement,
+        movement,
+        low: 0,
+        edges: vec![(to, 0)],
+    };
+    for cs in [[clock(0, 64), clock(1, 1)], [clock(0, 1), clock(1, 64)]] {
+        for width in [3, 4, 17, 48, 96] {
+            let graph = [
+                step(NONE, 0, 0, 1),
+                step(NONE, 3, width, 2),
+                step(0, 3, 0, 3),
+                step(1, 2, 0, 1),
+            ];
+            let old = small_budget(&graph, &cs, 7, &[true; 4], &[]).unwrap();
+            let new = budget(&graph, &cs, 7).unwrap();
+            assert_eq!(new.rates.iter().sum::<i64>(), width);
+            for a in [0, 1, 64] {
+                for b in [0, 1, 64] {
+                    let demand = |q: &Budget| q.margin[0] + a * q.rates[0] + b * q.rates[1];
+                    assert!(demand(&new) <= demand(&old));
+                }
+            }
+        }
+    }
 }

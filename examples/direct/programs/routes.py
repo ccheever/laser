@@ -2,6 +2,7 @@
 import itertools
 import re
 import subprocess
+import sys
 
 
 def corpus():
@@ -45,14 +46,45 @@ def corpus():
                     yield word,b''.join(half(v,u) for v,u in zip(x,x[n:])),word
 
 
-entries=list(corpus())
+# @ref LLP 0048.006#trial-and-decision — build the oracle as a
+# permutation of arrays of bytes, independently of K and the ISA decoder.
+def tuples():
+    for width in (8,16):
+        for lane,kind in [(1,'b'),(2,'h'),(4,'s'),(8,'d')]:
+            for count in range(1,5):
+                for fields in ([1,count] if count>1 and width>lane else [1]):
+                    size=count*width
+                    regs=', '.join(f'v{i}.{width//lane}{kind}' for i in range(32-count,32))
+                    data=bytes(range(64))
+                    pieces=[data[i:i+lane] for i in range(0,size,lane)]
+                    if fields==1:
+                        loaded=[data[i:i+width] for i in range(0,size,width)]
+                    else:
+                        loaded=[b''.join(pieces[j::fields]) for j in range(fields)]
+                    registers=[data[i:i+width] for i in range(0,count*16,16)]
+                    stored=b''.join(registers)
+                    if fields>1:
+                        rows=[[v[i:i+lane] for i in range(0,width,lane)] for v in registers]
+                        stored=b''.join(x for column in zip(*rows) for x in column)
+                    for op,expected in [('ld',b''.join(v.ljust(16,bytes(1)) for v in loaded)),
+                                        ('st',stored)]:
+                        for post in ['',f', #{size}']:
+                            text=f'{op}{fields} {{{regs}}}, [x0]{post}'
+                            yield text,expected,text
+
+
+if sys.argv[1:] not in ([],['--tuples']):
+    raise SystemExit('usage: routes.py [--tuples]')
+entries=list(tuples() if len(sys.argv)>1 else corpus())
 asm='\n'.join(i[0] for i in entries)+'\n'
 dump=subprocess.check_output(['llvm-mc','-triple=arm64','-show-encoding'],text=True,input=asm)
 words=re.findall(r'encoding: \[(.*?)\]',dump)
-assert len(entries)==len(words)==114
+assert len(entries)==len(words)==(212 if len(sys.argv)>1 else 114)
 for bits,(op,ans,s) in zip(words,entries):
     word=int.from_bytes(bytes(int(i,16) for i in bits.split(',')),'little')
     if s.startswith('perm '):
         # Remove the fixed destination v2 and, for binary routes, source v1.
         s+=f'#0x{word-2-(0 if op.startswith("rev") else 65536):08x}'
-    print(f'{word:08x} {ans.ljust(16,bytes(1)).hex()} {s}')
+    if len(sys.argv)==1:
+        ans=ans.ljust(16,bytes(1))
+    print(f'{word:08x} {ans.hex()} {s}')

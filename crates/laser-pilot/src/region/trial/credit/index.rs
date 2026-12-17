@@ -309,7 +309,7 @@ impl Inputs {
                 after.insert(Narrow(r));
             }
             Op::Memory(m) if m.load && m.bytes <= 4 => {
-                for r in [Some(m.a), m.b].into_iter().flatten() {
+                for r in m.registers() {
                     if touches(self.indexes, r) {
                         after.insert(Narrow(r));
                         if m.bytes == 4 && !m.updates() {
@@ -694,7 +694,7 @@ impl Loan {
                     after.insert(Pending(self, m.a));
                 }
                 if m.base == self.reader && before.contains(&Complete(self)) {
-                    for (i, r) in [Some(m.a), m.b].into_iter().flatten().enumerate() {
+                    for (i, r) in m.registers().enumerate() {
                         if (i64::from(m.offset()) + 4 * i as i64) % self.stride == 0 {
                             after.insert(Below(r, self.cap));
                             after.extend((0..self.bits).map(|b| ZeroBit(r, b)));
