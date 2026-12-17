@@ -8,7 +8,7 @@ use laser_syntax::{BinOp, ParamMode, Span};
 
 use crate::aggregates::TypeDefs;
 use crate::ir::*;
-use crate::laws::{ActiveLock, LockKind};
+use crate::laws::{ActiveLock, LockKind, Part};
 use crate::types::*;
 
 #[allow(clippy::too_many_arguments)]
@@ -77,7 +77,7 @@ pub(crate) fn check_call_args_and_facets(
             let al = ActiveLock {
                 view: None,
                 root,
-                field,
+                part: field.map_or(Part::Whole, Part::Field),
                 kind,
                 span,
             };
@@ -143,7 +143,9 @@ pub(crate) fn check_lock_conflict(
                     ex.span.start,
                     ex.span.end
                 ),
-                hint: Some(if ex.view.is_some() {
+                hint: Some(if candidate.part.opposite(ex.part) {
+                    "For disjoint halves, use one literal for both cuts or bind the cut once with `let` and use that local twice.".into()
+                } else if ex.view.is_some() {
                     "Create and use the view inside a smaller block. Access the original storage after that block ends.".into()
                 } else {
                     "Separate the conflicting accesses. If a call needs a scalar from the value it edits, read that scalar into a local before the call.".into()
@@ -181,7 +183,7 @@ pub(crate) fn check_expr_reads(
                 ActiveLock {
                     view: None,
                     root: *lid,
-                    field: None,
+                    part: Part::Whole,
                     kind: LockKind::Shared,
                     span: *sp,
                 },
@@ -197,7 +199,7 @@ pub(crate) fn check_expr_reads(
                     ActiveLock {
                         view: None,
                         root: *lid,
-                        field: Some(*field_idx),
+                        part: Part::Field(*field_idx),
                         kind: LockKind::Shared,
                         span: *sp,
                     },

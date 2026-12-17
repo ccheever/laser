@@ -1,0 +1,20 @@
+// One-slice control with the same exit, arithmetic and store order.
+@export_abi
+pub fn indexed(edit data:Slice[u64], cut:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if cut>as_u64(data.len): return 2
+  let k=as_u32(cut)
+  var n=data.len-k
+  if k<n: n=k
+  var a:u64=3
+  var b:u64=7
+  for i in 0..<n:
+    let l=data[i]
+    let r=data[k+i]
+    if r==0: return 0
+    a=a^l
+    b=b+%r+%a
+    data[i]=b
+    data[k+i]=a
+  return 1

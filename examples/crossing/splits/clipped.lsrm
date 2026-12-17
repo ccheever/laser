@@ -1,0 +1,33 @@
+machine arm64 pair_edit:
+  place a = x9
+  place b = x12
+  bind x0 = base(left)
+  bind x1 = base(right)
+  bind w2 = len(left)
+  bind w3 = len(right)
+  proc update(edit x.a, edit x.b, in x5, in x6):
+    eor x.a, x.a, x5
+    add x.b, x.b, x6
+    add x.b, x.b, x.a
+  end
+  returns x4
+  start:
+    mov x.a, #3
+    mov x.b, #7
+    lsr w2, w2, #0
+    cbz x2, done
+  loop:
+    ldr x5, [x0]
+    ldr x6, [x1]
+    cbz x6, fail
+    call update -> x.a, x.b
+    str x.b, [x0], #8
+    str x.a, [x1], #8
+    subs x2, x2, #1
+    b.ne loop
+  done:
+    mov x4, #1
+    ret
+  fail:
+    mov x4, #0
+    ret

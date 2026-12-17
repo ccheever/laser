@@ -76,10 +76,12 @@ def braid_input(work):
 
 
 def k_placement(work):
-    # A specific ownership refusal is useful, a parser failure is not.
-    p = subprocess.run([LASER,"check",HERE/"paired.lsrk"],capture_output=True,text=True)
+    run(LASER,"check",HERE/"paired.lsrk")
+    bad = work/"overlap.lsrk"
+    bad.write_text((HERE/"paired.lsrk").read_text().replace("data.take_mut(k)","data.take_mut(k+1)"))
+    p = subprocess.run([LASER,"check",bad],capture_output=True,text=True)
     if p.returncode!=1 or "LSR1003" not in (p.stdout+p.stderr):
-        raise ValueError("revisit the disjoint edit control")
+        raise ValueError("overlapping siblings must still conflict")
     body = (HERE/"braid.lsrm").read_text()
     swap = body.replace("a = x9","a = x12").replace("b = x12","b = x9")
     for tag, code in [("placed",body), ("swapped",swap), ("conflict",body.replace("x12","x9"))]:
@@ -99,14 +101,18 @@ def k_placement(work):
         log("K",tag,r["direct_leaf_blake3"])
 
 
-def build_controls(work, matched):
-    shutil.copyfile(EXAMPLES/"ibex3/bytecode/carry.lsrk",work/"k.lsrk")
+def build_controls(work, matched, joined=False):
+    source = (EXAMPLES/"ibex3/bytecode/carry.lsrk").read_text()
+    if joined:
+        source += "\n"+(HERE/"splits/joined.lsrk").read_text()
+    (work/"k.lsrk").write_text(source)
     report = run(LASER, "build", work/"k.lsrk","--release","--prove-asm",
         "--emit-abi",work/"k","--static-lib",work/"k/ordinary.a","--symbol-prefix","laser_",
         "--json",cwd=work)
     if json.loads(report)["assembly"]["mode"]!="model_equivalence":
         raise ValueError("K selection changed")
-    run("clang","-O3","-std=c11","-Wall","-Wextra","-Werror","-Ik","-c",HERE/"driver.c",
+    flags = ["-DJOINED"] if joined else []
+    run("clang","-O3","-std=c11","-Wall","-Wextra","-Werror",*flags,"-Ik","-c",HERE/"driver.c",
         "-o","driver.o",cwd=work)
     shutil.copyfile(STARTS/"controls/rust.rs",work/"rust.rs")
     if matched:

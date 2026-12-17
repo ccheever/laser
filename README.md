@@ -238,6 +238,21 @@ counts as one statement. A use inside a loop keeps the borrow through
 the whole loop. Keep explicit parentheses when comparing a shifted
 value, as in `(x>>2)==y`.
 
+To [lend both halves](llp/0049.001-split-loans.rfc.md#proposal)
+of the same scalar slice, use the same immutable index twice.
+For example, the [swap program](examples/starts/partition.lsrk) calls
+its helper like this.
+
+```text
+if k>data.len: return 2
+return swap(edit left:data.take_mut(k),edit right:data.tail_mut(k))
+```
+
+Either half can be empty. For read access use `take` or `tail`.
+K accepts a common literal or the same immutable u8 or u32 binding.
+Capture a computed cut once with `let`. The original slice stays
+borrowed through the last use of both halves and their descendants.
+
 Ordinary K files can also share
 [functions that edit their arguments](llp/0043.019-cross-file-edits.rfc.md#edited-arguments).
 For example, add this function to selection.lsrk.

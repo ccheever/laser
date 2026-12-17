@@ -24,13 +24,65 @@ pub(crate) enum LockKind {
     Exclusive,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct LoanContext<'a> {
+    groups: Option<&'a Groups>,
+    k: bool,
+}
+
+// @ref LLP 0049.001#revision — equality must survive intervening arguments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cut {
+    Literal(u32),
+    Local(LocalId),
+}
+
+impl Cut {
+    fn stable(f: &IrFunction, expr: &PureExpr) -> Option<Self> {
+        use Ty::Scalar;
+        let value = match expr {
+            PureExpr::Byte(n, _) => u32::from(*n),
+            PureExpr::Int(n, Scalar(ScalarTy::U8), _) => u32::from(u8::try_from(*n).ok()?),
+            PureExpr::Int(n, Scalar(ScalarTy::U32), _) => u32::try_from(*n).ok()?,
+            PureExpr::Local(id, ty @ Scalar(ScalarTy::U8 | ScalarTy::U32), _) => {
+                // K lowering rejects assignment to these bindings and
+                // requires a writable local for scalar edit arguments.
+                let local = &f.locals[id.0 as usize];
+                return (local.ty == *ty
+                    && !local.is_mut
+                    && !local.is_temp
+                    && !local.is_project
+                    && local.mode == ParamMode::In)
+                    .then_some(Self::Local(*id));
+            }
+            _ => return None,
+        };
+        Some(Self::Literal(value))
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Part {
+    Whole,
+    Field(u32),
+    Prefix(Option<Cut>),
+    Suffix(Option<Cut>),
+}
+
+impl Part {
+    pub(crate) fn opposite(self, other: Self) -> bool {
+        use Part::{Prefix, Suffix};
+        matches!((self, other), (Prefix(_), Suffix(_)) | (Suffix(_), Prefix(_)))
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct ActiveLock {
     pub(crate) root: LocalId,
     /// The local that owns this derived view. A path alone cannot identify
     /// a loan when two readers borrow the same parent.
     pub(crate) view: Option<LocalId>,
-    pub(crate) field: Option<u32>,
+    pub(crate) part: Part,
     pub(crate) kind: LockKind,
     pub(crate) span: Span,
 }
@@ -40,11 +92,17 @@ impl ActiveLock {
         if self.root != other.root {
             return false;
         }
-        // Distinct fields of the same root do NOT conflict (field-path lock granularity!).
-        if let (Some(f1), Some(f2)) = (self.field, other.field) {
-            if f1 != f2 {
+        // Compare siblings of this immediate parent only. Two unknown
+        // cuts never establish disjointness. Ancestors keep their locks.
+        use Part::{Field, Prefix, Suffix};
+        match (self.part, other.part) {
+            (Field(a), Field(b)) if a != b => return false,
+            (Prefix(Some(a)), Suffix(Some(b))) | (Suffix(Some(b)), Prefix(Some(a)))
+                if a == b && self.view.is_some() && other.view.is_some() =>
+            {
                 return false;
             }
+            _ => {}
         }
         // `(in, in)` shared overlap is allowed; any exclusive participant conflicts.
         self.kind == LockKind::Exclusive || other.kind == LockKind::Exclusive
@@ -238,7 +296,7 @@ fn check_fn_laws(
 
     check_stmts(
         f,
-        groups,
+        LoanContext { groups, k },
         defs,
         &f.body,
         fn_metas,
@@ -278,7 +336,7 @@ fn check_fn_laws(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_stmts(
     f: &IrFunction,
-    groups: Option<&Groups>,
+    loans: LoanContext<'_>,
     defs: TypeDefs<'_>,
     stmts: &[IrStmt],
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
@@ -291,7 +349,7 @@ pub(crate) fn check_stmts(
     diags: &mut Vec<Diagnostic>,
 ) {
     let lock_base = locks.len();
-    let mut ends = Groups::schedule(groups, &f.locals, stmts);
+    let mut ends = Groups::schedule(loans.groups, &f.locals, stmts);
     for (index, stmt) in stmts.iter().enumerate() {
         // Container use-after-move & non-Copy element check (`ArenaClear`/`ArenaFill` included!).
         match stmt {
@@ -395,38 +453,22 @@ pub(crate) fn check_stmts(
                     live_cage_ptrs.insert(*dst);
                 }
             }
-            IrStmt::SliceTail {
-                dst,
-                slice,
-                off,
-                writable,
-                span,
-                ..
-            } => {
-                check_expr_reads(f, defs, off, locks, live_linear, live_affine, *span, diags);
-                let lock = ActiveLock {
-                    view: Some(*dst),
-                    root: *slice,
-                    field: None,
-                    kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
-                    span: *span,
+            IrStmt::SliceTail { dst, slice, off: cut, writable, unchecked, span, .. }
+            | IrStmt::SliceTake { dst, slice, len: cut, writable, unchecked, span, .. } => {
+                check_expr_reads(f, defs, cut, locks, live_linear, live_affine, *span, diags);
+                let part = if loans.k && !*unchecked {
+                    let stable = Cut::stable(f, cut);
+                    match stmt {
+                        IrStmt::SliceTail { .. } => Part::Suffix(stable),
+                        _ => Part::Prefix(stable),
+                    }
+                } else {
+                    Part::Whole
                 };
-                check_lock_conflict(f, lock.clone(), locks, diags);
-                locks.push(lock);
-            }
-            IrStmt::SliceTake {
-                dst,
-                slice,
-                len,
-                writable,
-                span,
-                ..
-            } => {
-                check_expr_reads(f, defs, len, locks, live_linear, live_affine, *span, diags);
                 let lock = ActiveLock {
                     view: Some(*dst),
                     root: *slice,
-                    field: None,
+                    part,
                     kind: if *writable {
                         LockKind::Exclusive
                     } else {
@@ -464,7 +506,7 @@ pub(crate) fn check_stmts(
                 let lock = ActiveLock {
                     view: Some(*dst),
                     root: *arena,
-                    field: None,
+                    part: Part::Whole,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
                     span: *span,
                 };
@@ -505,7 +547,7 @@ pub(crate) fn check_stmts(
                 let lock = ActiveLock {
                     view: Some(*dst),
                     root: *array,
-                    field: None,
+                    part: Part::Whole,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
                     span: *span,
                 };
@@ -541,7 +583,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *dst,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -570,7 +612,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *base,
-                        field: Some(*field_idx),
+                        part: Part::Field(*field_idx),
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -587,7 +629,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *slice,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Shared,
                         span: *span,
                     },
@@ -610,7 +652,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *slice,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -634,7 +676,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *slice,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Shared,
                         span: *span,
                     },
@@ -697,7 +739,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *arena,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -731,7 +773,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *arena,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -763,7 +805,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *arena,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -780,7 +822,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *arena,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Shared,
                         span: *span,
                     },
@@ -802,7 +844,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *arena,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -819,7 +861,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *pool,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -839,7 +881,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *pool,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Shared,
                         span: *span,
                     },
@@ -860,7 +902,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *pool,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -877,7 +919,7 @@ pub(crate) fn check_stmts(
                     ActiveLock {
                         view: None,
                         root: *pool,
-                        field: None,
+                        part: Part::Whole,
                         kind: LockKind::Exclusive,
                         span: *span,
                     },
@@ -1085,7 +1127,7 @@ pub(crate) fn check_stmts(
                 crate::laws_ctrl::check_ctrl_stmt(
                     stmt,
                     f,
-                    groups,
+                    loans,
                     defs,
                     fn_metas,
                     externs,

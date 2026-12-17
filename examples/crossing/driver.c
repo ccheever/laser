@@ -30,7 +30,25 @@ int main(void) {
 #else
 #include "k.h"
 typedef W Solver(const N *,N,const N *,N,const W *,N,const W *,N,W *,N,W *,N,W);
-extern Solver solve, rust_solve, expert_solve;
+enum { SIZE = 4100, ARMS = 5 };
+extern Solver rust_solve, expert_solve;
+#ifdef JOINED
+// @ref LLP 0049.001#revision — every arm gets the same contiguous outputs.
+static W solve(const N *g, N gn, const N *e, N en, const W *d, N dn, const W *u, N un,
+               W *x, N xn, W *y, N yn, W limit) {
+    W answer;
+    (void)y;
+    if (laser_joined((LaserSliceU32){g,gn}, (LaserSliceU32){e,en},
+                     (LaserSliceU64){d,dn}, (LaserSliceU64){u,un},
+                     (LaserMutSliceU64){x,xn+yn}, xn, limit, &answer)
+        != LASER_OK) abort();
+    return answer;
+}
+enum { CAPACITY = 2*SIZE };
+#else
+extern Solver solve;
+enum { CAPACITY = SIZE };
+#endif
 
 static W ordinary(const N *g, N gn, const N *e, N en, const W *d, N dn, const W *u, N un,
                   W *x, N xn, W *y, N yn, W limit) {
@@ -42,8 +60,7 @@ static W ordinary(const N *g, N gn, const N *e, N en, const W *d, N dn, const W 
     return answer;
 }
 
-enum { SIZE = 4100, ARMS = 5 };
-typedef union { W w[SIZE+2]; N n[2*SIZE+4]; } Column;
+typedef union { W w[CAPACITY+2]; N n[2*CAPACITY+4]; } Column;
 typedef struct {
     N len[6], app;
     W limit, answer;
@@ -53,10 +70,19 @@ static Trial *batch;
 static Solver *const arm[ARMS] = {ordinary, rust_solve, expert_solve, ordinary, solve};
 
 
+static W *second(const Trial *t, Column *c) {
+#ifdef JOINED
+    return c[4].w+1+t->len[4];
+#else
+    (void)t;
+    return c[5].w+1;
+#endif
+}
+
 static W call(const Trial *t, int p, Column *c) {
     const N *n = t->len;
     return arm[p](c[0].n+2,n[0],c[1].n+2,n[1],c[2].w+1,n[2],c[3].w+1,n[3],
-                  c[4].w+1,n[4],c[5].w+1,n[5],t->limit);
+                  c[4].w+1,n[4],second(t,c),n[5],t->limit);
 }
 
 static void read_exact(void *p, size_t n) {
@@ -81,6 +107,12 @@ static void load(void) {
             read_exact(t->before[j].w+1,bytes);
             read_exact(t->after[j].w+1,bytes);
         }
+#ifdef JOINED
+        // Preserve the whole of column 5 as an additional untouched guard.
+        memcpy(second(t,t->before), t->before[5].w+1, 8*t->len[5]);
+        memcpy(second(t,t->after), t->after[5].w+1, 8*t->len[5]);
+        t->after[5]=t->before[5];
+#endif
         for (int p=0;p<ARMS;p++) {
             memcpy(scratch,t->before,sizeof scratch);
             W got = call(t,p,scratch);
@@ -114,7 +146,7 @@ static W measure(int start, int end, int p) {
         for (int i=start;i<end;i++) {
             Trial *t=&batch[i];
             memset(t->before[4].w+1,0,8*t->len[4]);
-            memset(t->before[5].w+1,0,8*t->len[5]);
+            memset(second(t,t->before),0,8*t->len[5]);
             sum+=call(t,p,t->before);
         }
     }

@@ -44,6 +44,13 @@ python3 -B replay.py --revised --faults
 python3 -B k_emission.py
 ```
 
+The current replay includes [K partition](partition.lsrk) in the
+positive control and rejects a one-word overlap. The frozen
+[K comparison](../../llp/0049.000-five-starts.research.md#decision)
+predates [disjoint loans](../../llp/0049.001-split-loans.rfc.md).
+For the original refusal and control archive use the replay scripts
+at `b3e25c692` with the original compiler.
+
 Set LASER to an absolute executable path to use a separate K build.
 Pass one or more directory names, such as `--revised spec tide2`,
 to restrict a replay. The driver uses disposable copies, compiles

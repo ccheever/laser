@@ -1,0 +1,11 @@
+@export_abi
+pub fn clipped(edit data:Slice[u64], cut:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if cut>as_u64(data.len): return 2
+  let k=as_u32(cut)
+  let left=data.take_mut(k)
+  let right=data.tail_mut(k)
+  var n=left.len
+  if right.len<n: n=right.len
+  return pair_edit(edit left:left.take_mut(n),edit right:right.take_mut(n))

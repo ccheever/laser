@@ -1,0 +1,8 @@
+// Append to examples/ibex3/bytecode/carry.lsrk.
+// @ref LLP 0049.001#revision — one allocation, ordinary two-column helper.
+@export_abi
+pub fn joined(graph,edges: Slice[u32], defs,uses: Slice[u64], edit workspace: Slice[u64], split:u32, limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if split>workspace.len: return ALL
+  return solve(graph:,edges:,defs:,uses:,edit incoming:workspace.take_mut(split),edit after:workspace.tail_mut(split),limit:)

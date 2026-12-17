@@ -53,7 +53,8 @@ def controls(work):
     carry = HERE.parent/"ibex3/bytecode/carry.lsrk"
     decoder = (old/"carried.lsrk").read_text().replace("x2","x9").replace("ca030042","ca030129")
     source = "\n".join([carry.read_text(), decoder, (old/"compose.lsrk").read_text(),
-                        (HERE/"accumulate.lsrk").read_text(), (HERE/"split.lsrk").read_text()])
+                        (HERE/"accumulate.lsrk").read_text(), (HERE/"split.lsrk").read_text(),
+                        (HERE/"partition.lsrk").read_text()])
     (work/"k.lsrk").write_text(source)
     result = run([LASER, "build", "k.lsrk", "--release", "--prove-asm",
                   "--emit-abi", "k", "--static-lib", "k/k.a", "--symbol-prefix",
@@ -74,7 +75,9 @@ def controls(work):
                               "uses:src.tail(1),edit incoming:,edit after:incoming")
     (work/"alias.lsrk").write_text(conflict)
     run([LASER, "check", "alias.lsrk"], work, reject=True)
-    run([LASER, "check", HERE/"partition.lsrk"], work, reject=True)
+    overlap = (HERE/"partition.lsrk").read_text().replace("data.take_mut(k)","data.take_mut(k+1)")
+    (work/"overlap.lsrk").write_text(overlap)
+    run([LASER, "check", "overlap.lsrk"], work, reject=True)
     run(["clang", "-std=c11", "-O3", "-Ik", "-c", HERE/"bridge.c", "-o", "k.o"], work)
     run(["rustc", "+1.99.1", "--edition=2024", "-O", "-C", "panic=abort",
          "-C", "codegen-units=1", "--crate-type", "lib", "--emit=obj",
@@ -94,7 +97,9 @@ def entries(work, obj):
             raise ValueError(f"no expected functions in {obj}")
     declarations, members = set(), []
     for label, prefix, names in [
-        ("K", "k_", list(cases.TYPES)[:6]), ("rust", "rust_", list(cases.TYPES)[:5]),
+        # Exercise K partition on the positive control only. The overlap
+        # fixture has a deliberately different oracle for this symbol.
+        ("K", "k_", list(cases.TYPES)[:6] if obj else list(cases.TYPES)), ("rust", "rust_", list(cases.TYPES)[:5]),
         ("expert", "expert_", list(cases.TYPES)[:5]),
         ("repeat", "k_", list(cases.TYPES)[:6]), ("entry", "", found)
     ]:

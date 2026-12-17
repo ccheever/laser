@@ -21,6 +21,8 @@ mod bundled;
 mod fields;
 #[path = "outcomes/loans.rs"]
 mod loans;
+#[path = "outcomes/splits.rs"]
+mod splits;
 #[path = "outcomes/loops.rs"]
 mod loops;
 #[path = "outcomes/names.rs"]

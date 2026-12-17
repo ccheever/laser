@@ -13,7 +13,7 @@ use laser_syntax::{ParamMode, Span};
 
 use crate::aggregates::TypeDefs;
 use crate::ir::*;
-use crate::laws::{ActiveLock, LockKind};
+use crate::laws::{ActiveLock, LockKind, Part};
 use crate::laws_audit::{check_expr_reads, check_lock_conflict};
 use crate::types::*;
 
@@ -103,7 +103,7 @@ pub(crate) fn transfer(
             ActiveLock {
                 view: None,
                 root: id,
-                field: None,
+                part: Part::Whole,
                 kind: LockKind::Exclusive,
                 span,
             },

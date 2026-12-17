@@ -53,3 +53,9 @@ word k_split(word *x, count n, word cut) {
     count status = laser_split((LaserMutSliceU64){x,n}, (count)cut, &result);
     return done(status, &result);
 }
+
+word k_partition(word *x, count n, word cut) {
+    word result;
+    count status = laser_partition((LaserMutSliceU64){x,n}, (count)cut, &result);
+    return done(status, &result);
+}

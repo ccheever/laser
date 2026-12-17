@@ -57,6 +57,11 @@ isolated copies. Read the checker verdicts in stderr. An accepted
 injected error is a **finding**. No altered binary is executed.
 Matching rebuilds alone do not prove the algorithm.
 
+The later [split experiment](splits/README.md) runs the original K
+caller against a linked private helper and a Rust oracle. The current
+`--k` replay expects that caller to pass and an overlap to fail.
+For the earlier ownership refusal use the script and K at `b3e25c692`.
+
 ## Time the solver
 
 ```sh
