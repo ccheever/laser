@@ -110,8 +110,12 @@ impl<'a> Body<'a, '_> {
         module: usize,
         f: &'a IrFunction,
         args: &[(ParamMode, E)],
+        zero_test: bool,
     ) -> Result<String> {
         let target = self.ex.function(module, f)?;
+        if zero_test && let Some(Some(b)) = self.ex.table.get(&(module, f.id.0)) {
+            self.ex.used.zero_tests.insert(b.slot);
+        }
         if args.len() != f.params.len() {
             return Err("caller arity".into());
         }
@@ -128,6 +132,7 @@ impl<'a> Body<'a, '_> {
     fn statements(&mut self, c: &mut Code, ss: &[S], pad: &str, returning: bool) -> Result<()> {
         let m = self.m;
         for (position, s) in ss.iter().enumerate() {
+            let observes = |dst| observation::follows(dst, &ss[position + 1..]);
             let (id, op, term) = match s {
                 S::Let { dst, value, .. } => (dst, ":=", c.expr(m, value)?),
                 S::Assign { dst, value, .. } => {
@@ -169,7 +174,11 @@ impl<'a> Body<'a, '_> {
                     ..
                 } if on_err_drops.is_empty() => {
                     c.line(pad, format!("-- call {}..{}", span.start, span.end));
-                    (dst, "←", self.call(c, self.index, m.func(*callee), args)?)
+                    (
+                        dst,
+                        "←",
+                        self.call(c, self.index, m.func(*callee), args, observes(*dst))?,
+                    )
                 }
                 S::BuiltinCall {
                     dst: Some(dst),
@@ -197,7 +206,7 @@ impl<'a> Body<'a, '_> {
                         .or_else(|| provider.imported_word_product(m, import))
                         .ok_or("import signature or record layout mismatch")?;
                     c.line(pad, format!("-- import {}..{}", span.start, span.end));
-                    (dst, "←", self.call(c, index, target, args)?)
+                    (dst, "←", self.call(c, index, target, args, observes(*dst))?)
                 }
                 S::While {
                     cond,

@@ -5,8 +5,8 @@ theorem @NAME@ : @L@ (applyBlock machine) = @R@ (applyBlock machine) := by
   rw [@L@_equivalent,@R@_equivalent]
   change @L@ k = @R@ k
   funext@ARGS@
-  simp (config := {contextual := true, maxSteps := 120000}) (disch := omega) only [@L@,@R@,
+@BEFORE@  simp (config := {contextual := true, maxSteps := 120000}) (disch := omega) only [@L@,@R@,
     @DEFS@
     Option.bind_assoc, checked_prefix, Option.bind_eq_bind, Option.pure_def, join_some, decide_eq_true_eq]
   all_goals try simp (config := {contextual := true, maxSteps := 250000}) (disch := omega) only [↓Option.bind_some, checked_prefix]
-  all_goals rfl
+  all_goals @FINISH@

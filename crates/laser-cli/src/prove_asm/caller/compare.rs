@@ -1,6 +1,6 @@
 //! @ref LLP 0049.012.003#automatic-comparison-trial — equality of
 //! two optional results for all common inputs and per-loop bounds.
-use super::{BTreeMap, BTreeSet, Model, Result, Side, Ty, jstr, reductions};
+use super::{BTreeMap, BTreeSet, Model, Result, Side, Ty, jstr, observation, reductions};
 use std::fmt::Write;
 
 pub(super) struct Root {
@@ -9,6 +9,7 @@ pub(super) struct Root {
     pub alias: Option<String>,
     pub inputs: Vec<Ty>,
     pub result: Ty,
+    pub observations: observation::Leaves,
     pub reductions: reductions::Leaves,
     pub definitions: BTreeSet<String>,
 }
@@ -26,6 +27,7 @@ pub(super) fn emit(
         .collect::<BTreeSet<_>>();
     let mut seen = BTreeSet::new();
     let mut proofs = reductions::Proofs::default();
+    let mut observations = observation::Proofs::default();
     let mut receipts = Vec::new();
     for (i, pair) in pairs.split(',').enumerate() {
         let (left, right) = pair
@@ -57,12 +59,36 @@ pub(super) fn emit(
             .union(&y.definitions)
             .map(|d| format!("{d}.eq_unfold,"))
             .collect::<String>();
+        let tests = observations.emit(model, &x.observations, &y.observations);
+        // Bind reassociation otherwise puts arbitrary work between a
+        // branch and the tested result. First try the observation where
+        // the conditional is still the immediate continuation.
+        let ordinary = defs.clone();
         proofs.emit(model, &x.reductions, &y.reductions, &mut defs);
+        let (before, finish) = if tests.is_empty() {
+            (String::new(), "rfl")
+        } else {
+            let before = include_str!("observer.lean.in")
+                .trim_end()
+                .replace("@ORDINARY@", &ordinary)
+                .replace("@OBSERVATIONS@", &tests);
+            // Preserve partial rewrites when the ordinary simplifier
+            // still has work to do. A reduction or prefix check may
+            // also expose a new test in the second pass.
+            defs.push_str(&tests);
+            defs.push_str("ne_eq, zero_left, ite_not,");
+            (
+                before,
+                r#"first | (with_reducible rfl) | fail "@NAME@: exact caller equality unresolved after zero test""#,
+            )
+        };
         let args = (0..=x.inputs.len())
             .map(|j| format!(" arg{j}"))
             .collect::<String>();
         let name = format!("model_eq{i}");
         let proof = include_str!("comparison.lean.in")
+            .replace("@BEFORE@", &before)
+            .replace("@FINISH@", finish)
             .replace("@NAME@", &name)
             .replace("@L@", &x.entry)
             .replace("@R@", &y.entry)
@@ -84,6 +110,7 @@ pub(super) fn emit(
     if let Some(name) = remaining.first() {
         return Err(format!("--require-model-eq missing live caller {name}"));
     }
+    observations.record(model);
     proofs.record(model);
     write!(
         model.bindings,

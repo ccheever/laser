@@ -1104,3 +1104,6 @@ mod fixed_view;
 
 #[path = "regroup.rs"]
 mod regroup;
+
+#[path = "observations.rs"]
+mod observations;

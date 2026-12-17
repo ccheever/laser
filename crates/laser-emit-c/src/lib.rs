@@ -8,7 +8,7 @@ mod assembly;
 mod reverse;
 mod machine;
 pub use machine::portable::packet as machine_packet;
-pub use machine::portable::ReductionKey;
+pub use machine::portable::{ReductionKey, ZeroHint, ZeroInputs};
 pub use machine::proof::{Proved as ProvedAssembly, emit_portable_blocks, inspect_selection};
 pub use assembly::emit_proved_assembly;
 #[cfg(test)]

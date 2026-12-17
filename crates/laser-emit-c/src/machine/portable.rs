@@ -595,3 +595,106 @@ fn bounded_reduction_hints_retain_multiplicity_and_operand_roles() {
     c.results = vec![23];
     assert!(c.reduction().is_none());
 }
+
+// @ref LLP 0049.012.007#revision — input coverage nominates a pair.
+// No compiler-side arithmetic makes a wrapping operation exact.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ZeroInputs(Vec<(u64, Option<u64>)>);
+
+#[derive(Clone)]
+pub struct ZeroHint {
+    pub inputs: ZeroInputs,
+    pub totals: usize,
+    pub expression: String,
+}
+
+impl Computation {
+    pub(super) fn zero_hint(&self) -> Option<ZeroHint> {
+        let &[result] = self.results.as_slice() else {
+            return None;
+        };
+        let mut inputs = Vec::new();
+        let mut remaining = 64;
+        let totals = self.zero_inputs(result, &mut inputs, &mut remaining)?;
+        if totals > 8 {
+            return None;
+        }
+        inputs.sort_unstable();
+        Some(ZeroHint {
+            inputs: ZeroInputs(inputs),
+            totals,
+            expression: format!("{}:{result}", self.lean()),
+        })
+    }
+
+    // Return the number of byte totals in a sum. Zero denotes a
+    // plain word or OR tree. Only add two trees of widened totals.
+    fn zero_inputs(
+        &self,
+        index: usize,
+        inputs: &mut Vec<(u64, Option<u64>)>,
+        remaining: &mut usize,
+    ) -> Option<usize> {
+        *remaining = remaining.checked_sub(1)?;
+        let n = self.nodes.get(index)?;
+        match (n.tag, n.op, n.args.as_slice()) {
+            ("arg", None, &[p]) => inputs.push((p, None)),
+            ("read", None, &[p, offset]) => inputs.push((p, Some(offset))),
+            ("sum8", None, &[a]) => {
+                let k = self.zero_inputs(a.try_into().ok()?, inputs, remaining)?;
+                return (k == 0).then_some(1);
+            }
+            ("binary", Some(op @ ("bor" | "add")), &[a, b]) => {
+                let x = self.zero_inputs(a.try_into().ok()?, inputs, remaining)?;
+                let y = self.zero_inputs(b.try_into().ok()?, inputs, remaining)?;
+                return match op {
+                    "bor" if x + y == 0 => Some(0),
+                    "add" if x > 0 && y > 0 => Some(x + y),
+                    _ => None,
+                };
+            }
+            _ => return None,
+        }
+        Some(0)
+    }
+}
+
+#[test]
+fn zero_candidates_preserve_reads_and_refuse_unbounded_addition() {
+    let mut c = Computation {
+        nodes: vec![
+            Node::new("read", &[0, 0]),
+            Node::new("read", &[1, 0]),
+            Node::operation("binary", "bor", &[0, 1]),
+            Node::new("sum8", &[0]),
+            Node::new("sum8", &[1]),
+            Node::operation("binary", "add", &[4, 3]),
+        ],
+        results: vec![2],
+    };
+    let key = c.zero_hint().unwrap().inputs;
+    c.results[0] = 5;
+    assert!(c.zero_hint().unwrap().inputs == key);
+    c.nodes[5].args[0] = 3;
+    assert!(c.zero_hint().unwrap().inputs != key);
+    c.nodes[5].args[0] = 1;
+    assert!(c.zero_hint().is_none());
+    c.nodes[5].args = vec![0, 1];
+    assert!(c.zero_hint().is_none());
+    // Nine totals only take 26 visits. Exercise the independent bound.
+    c.results[0] = 3;
+    for n in 2..=9 {
+        c.nodes
+            .push(Node::operation("binary", "add", &[c.results[0], 3]));
+        c.results[0] = c.nodes.len() - 1;
+        assert_eq!(c.zero_hint().map(|x| x.totals), (n <= 8).then_some(n));
+    }
+    // An expanded DAG can also exceed the visit bound without any sum.
+    c.results[0] = 0;
+    for _ in 0..6 {
+        c.nodes
+            .push(Node::operation("binary", "bor", &[c.results[0]; 2]));
+        c.results[0] = c.nodes.len() - 1;
+    }
+    assert!(c.zero_hint().is_none());
+}

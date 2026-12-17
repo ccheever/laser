@@ -1,0 +1,4 @@
+  try simp (config := {contextual := true, maxSteps := 30000}) (disch := omega) only [@L@,@R@,
+      @ORDINARY@
+      @OBSERVATIONS@ checked_prefix, ne_eq, zero_left, ite_not, Option.bind_eq_bind, Option.pure_def, join_some, decide_eq_true_eq]
+  all_goals try

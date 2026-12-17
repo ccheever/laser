@@ -212,6 +212,7 @@ pub struct Proved<'a> {
     reports: String,
     selections: Vec<Selection>,
     keys: BTreeMap<usize, (portable::ReductionKey, String)>,
+    observations: BTreeMap<usize, portable::ZeroHint>,
     regrouped: BTreeSet<usize>,
 }
 
@@ -366,6 +367,7 @@ impl<'a> Proved<'a> {
         let mut fixed_declarations = mixed.then(String::new);
         let mut selections = Vec::new();
         let mut keys = BTreeMap::new();
+        let mut observations = BTreeMap::new();
         let mut variants = Vec::new();
         let mut portable = Vec::new();
         for (index, block) in all.into_iter().enumerate() {
@@ -468,6 +470,9 @@ impl<'a> Proved<'a> {
             // identifiers nor user-provided assembly text become proof code.
             // @ref LLP 0049.012.002#revision — bind each proof packet
             // to its provider-local typed function before selection export.
+            if row.is_none() && let Some(hint) = k.zero_hint() {
+                observations.insert(i, hint);
+            }
             if let Some(key) = k.reduction() {
                 keys.insert(i, key);
             }
@@ -543,6 +548,7 @@ impl<'a> Proved<'a> {
             reports,
             selections,
             keys,
+            observations,
             regrouped,
         })
     }
@@ -599,6 +605,9 @@ impl<'a> Proved<'a> {
     }
     pub fn reduction_key(&self, i: usize) -> Option<&(portable::ReductionKey, String)> {
         self.keys.get(&i)
+    }
+    pub fn zero_hint(&self, i: usize) -> Option<&portable::ZeroHint> {
+        self.observations.get(&i)
     }
     pub fn regrouped(&self) -> &BTreeSet<usize> {
         &self.regrouped

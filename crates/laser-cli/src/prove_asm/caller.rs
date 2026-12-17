@@ -9,6 +9,7 @@ use std::fmt::Write;
 mod body;
 mod compare;
 mod fixed;
+mod observation;
 mod providers;
 mod reference;
 mod reductions;
@@ -44,6 +45,7 @@ pub(super) struct Packets {
 #[derive(Clone)]
 struct Packet {
     index: usize,
+    zero: Option<laser_emit_c::ZeroHint>,
     reduction: Option<(laser_emit_c::ReductionKey, String)>,
     layout: Vec<(u8, u8)>,
     inputs: Vec<usize>,
@@ -60,6 +62,7 @@ impl Packets {
                 let supported = s.reverse.is_none() && s.stores.is_none();
                 let packet = supported.then(|| Packet {
                     index: i,
+                    zero: p.zero_hint(i).cloned(),
                     reduction: p.reduction_key(i).cloned(),
                     layout: s.layout.iter().map(|p| (p.unit, p.bytes)).collect(),
                     inputs: s.registers.iter().map(|r| r.proof_code()).collect(),
@@ -119,12 +122,14 @@ fn binders(m: &IrModule, f: &IrFunction, ids: &[LocalId]) -> Result<String> {
 #[derive(Clone, Default)]
 struct Used {
     packets: BTreeSet<usize>,
+    zero_tests: BTreeSet<usize>,
     definitions: BTreeSet<String>,
 }
 
 impl Used {
     fn include(&mut self, other: &Self) {
         self.packets.extend(&other.packets);
+        self.zero_tests.extend(&other.zero_tests);
         self.definitions.extend(other.definitions.iter().cloned());
     }
 }
@@ -320,6 +325,7 @@ fn equations(
         let root = compare::Root {
             entry: entry.clone(),
             reductions: reductions::reachable(&ex, scope),
+            observations: observation::reachable(&ex, scope),
             side,
             alias: alias.clone(),
             inputs: f
