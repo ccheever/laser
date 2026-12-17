@@ -11,6 +11,26 @@ from caller_trials import compare
 from live import HERE, LASER, engine, require
 
 
+def full_graph(w):
+    # Preserve both successor fields and leave the exception window
+    # unread. The logical algorithm and the two outputs do not change.
+    src = (HERE/"fan_in.lsrk").read_text()
+    for a,b,count in [("&1","&3",3),("n-i>=2","n-i>=4",1),("i=i+2","i=i+4",1),
+                      (">>1",">>2",3),("row<<1","row<<2",1)]:
+        require(src.count(a)==count,a)
+        src = src.replace(a,b)
+    code = (HERE/"fan_in.lsrm").read_text()
+    for a,b in [("w4 / 2","w4 / 4"),("tbnz w4, #0, done","tbnz w4, #0, done\n    tbnz w4, #1, done"),
+                ("sub x5, x5, #2","sub x5, x5, #4"),("x1, x5, lsl #2","x1, x5, lsl #1")]:
+        require(code.count(a)==1,a)
+        code = code.replace(a,b)
+    for index in ("x7","x8"):
+        code = code.replace(f"x2, {index}, lsl #1",f"x2, {index}")
+        code = code.replace(f"x3, {index}, lsl #2",f"x3, {index}, lsl #1")
+    (w/"full.lsrk").write_text(src)
+    (w/"full.lsrm").write_text(code)
+
+
 def run(root, w):
     fingerprint = lambda: hashlib.sha256(LASER.read_bytes()).hexdigest()
     before = fingerprint()
@@ -32,13 +52,16 @@ def run(root, w):
         apps.append(w/(name+".ibc"))
         subprocess.run([tools["ibex3c"],root/f"bench/apps/{name}.tsx","-o",apps[-1]],check=True)
     data = subprocess.check_output([w/"fan_in",*apps],text=True)
-    require(len(data.splitlines())==452, "application cases")
-    cases = w/"all.cases"
-    cases.write_text(data+(HERE/"fan_in.cases").read_text())
-    info = compare(HERE/"fan_in.lsrk",HERE/"fan_in.lsrm",cases,"incoming")
-    require((info["cases"],info["region_calls"])==(458,455), "coverage")
-    require(before==fingerprint(), "compiler changed during replay")
-    print(before,info["direct_leaf_blake3"],info["cases_blake3"])
+    lines = data.splitlines(keepends=True)
+    require(len(lines)==904, "application cases")
+    full_graph(w)
+    for i,(src,fixtures) in enumerate([(HERE/"fan_in","fan_in"),(w/"full","fan_in_full")]):
+        cases = w/(fixtures+".cases")
+        cases.write_text("".join(lines[i::2])+(HERE/(fixtures+".cases")).read_text())
+        info = compare(src.with_suffix(".lsrk"),src.with_suffix(".lsrm"),cases,"incoming")
+        require((info["cases"],info["region_calls"])==[(458,455),(462,456)][i], "coverage")
+        require(before==fingerprint(), "compiler changed during replay")
+        print(before,info["direct_leaf_blake3"],info["cases_blake3"])
 
 
 if __name__=="__main__":

@@ -41,13 +41,14 @@ fn main() {
                     }
                 }
                 let blank = line(&vec![0; n]);
-                println!(
-                    "{} {} {blank} {blank} => {total} {} {}",
-                    line(&links),
+                let answer = format!(
+                    "{} {blank} {blank} => {total} {} {}",
                     line(&mask),
                     line(&counts),
                     line(&combined)
                 );
+                println!("{} {answer}", line(&links));
+                println!("{} {answer}", line(g.rows.as_flattened()));
             }
             functions += 1;
         }

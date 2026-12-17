@@ -75,12 +75,16 @@ checks run separately. For the ground truth see `isolated` and `trace` in
 The [scatter](fan_in.lsrm) computes two summaries of normal predecessors
 per instruction. It walks backwards. [Portable K](fan_in.lsrk) and
 [the Rust oracle](fan_in.rs) walk forwards. Run all four register lanes
-for every function and the six small cases with the same release compiler.
+for every function with the same release compiler. The Rust driver
+emits a compact successor pair and the original four-word graph for each
+input. Both have the same logical result. The full graph adds malformed first
+and second successors at a half-row offset, a partial row, and arbitrary
+unread suffixes.
 
 ```sh
 python3 -B examples/ibex3/bytecode/fan_in.py "$IBEX3"
 ```
 
 The driver checks the compiler digest before and after. This is a
-correctness and authoring test only. Conversion of the normal edges to
-pairs is outside the measured liveness paths.
+correctness and authoring test only. The [record-prefix test](../../../llp/0046.044.009-parallel-columns.rfc.md#record-prefix)
+uses both layouts outside the measured liveness paths.

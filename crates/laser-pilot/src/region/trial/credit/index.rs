@@ -205,7 +205,7 @@ impl Inputs {
                     })
                 {
                     let bytes = g.params[address.arg].bytes as u64;
-                    let bits = group_bits(g, root, bytes);
+                    let bits = group_bits(g, root, address.arg, bytes);
                     let t = Table {
                         root,
                         cap: c.input,
@@ -222,7 +222,7 @@ impl Inputs {
                     && !touches(changed, cap)
                 {
                     let bytes = g.params[i].bytes as u64 * u64::from(divisor);
-                    let bits = group_bits(g, root, bytes);
+                    let bits = group_bits(g, root, address.arg, bytes);
                     tables.insert(Table {
                         root,
                         cap,
@@ -559,8 +559,17 @@ fn equal_lengths(g: &Region, cap: usize, arg: usize) -> bool {
     })
 }
 
-fn group_bits(g: &Region, root: usize, bytes: u64) -> u32 {
-    let mut bits = 0;
+fn group_bits(g: &Region, root: usize, arg: usize, bytes: u64) -> u32 {
+    // @ref LLP 0046.044.009#record-prefix — physical reads set a
+    // lower bound. A validated table may have an unread suffix.
+    // A wider read still prevents an exact column match.
+    let mut bits = g
+        .columns
+        .iter()
+        .filter(|c| c.arg == arg && bytes == 4)
+        .map(|c| c.bits)
+        .max()
+        .unwrap_or(0);
     for (pc, inst) in g.code.iter().enumerate() {
         let Op::Add(d, a, ..) = inst.op else { continue };
         if a != root {

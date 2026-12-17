@@ -446,3 +446,29 @@ fn row_gather_requires_complete_groups_and_one_address_scale() {
         assert!(why.contains(reason), "{after}: {why}");
     }
 }
+
+// @ref LLP 0046.044.009#record-prefix — one requested width cannot
+// silently override another declaration for the same parameter.
+#[test]
+fn conflicting_record_widths_cannot_share_a_table() {
+    let m = checked(include_str!(
+        "../../../../../examples/direct/linked_pairs.lsrk"
+    ));
+    let mut g = good(
+        &m,
+        include_str!("../../../../../examples/direct/linked_pairs.lsrm"),
+    );
+    assert_eq!(g.columns.len(), 1);
+    let mut second = g.columns[0];
+    assert_eq!(second.bits, 1);
+    second.bits = 2;
+    g.columns.push(second);
+    for _ in 0..2 {
+        let error = g
+            .direct_caller("digest", super::super::trial::LIMIT)
+            .err()
+            .unwrap();
+        assert!(error.contains("no grouped table"), "{error}");
+        g.columns.reverse();
+    }
+}

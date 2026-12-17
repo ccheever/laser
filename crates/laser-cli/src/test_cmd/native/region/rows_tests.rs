@@ -94,3 +94,84 @@ fn row_columns_reject_an_in_bounds_neighbor_with_the_same_claims() {
     proof.push_str("example : !(exactRows image indexing [(⟨7,1,4,1⟩,4)]) := by decide +kernel\nend Laser.RegionCredits\n");
     replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
 }
+
+// @ref LLP 0046.044.009#record-prefix — the validator establishes
+// the row size even if this consumer ignores the last two words.
+fn prefix_example() -> (String, String) {
+    let src = include_str!("../../../../../../examples/direct/linked_pairs.lsrk");
+    let code = include_str!("../../../../../../examples/direct/linked_pairs.lsrm");
+    let mut larger = src.to_owned();
+    for (from, to, n) in [
+        ("&1", "&3", 2),
+        (">=2", ">=4", 2),
+        ("i+2", "i+4", 1),
+        ("i-2", "i-4", 1),
+    ] {
+        assert_eq!(larger.matches(from).count(), n);
+        larger = larger.replace(from, to);
+    }
+    let first = "    tbnz w1, #0, invalid";
+    let dec = "sub x2, x2, #2";
+    assert_eq!(code.matches(first).count(), 1);
+    assert_eq!(code.matches(dec).count(), 1);
+    let prefix = code
+        .replace(first, &format!("{first}\n    tbnz w1, #1, invalid"))
+        .replace(dec, "sub x2, x2, #4");
+    (larger, prefix)
+}
+
+#[test]
+fn row_columns_keep_validator_width_when_reading_only_the_prefix() {
+    let src = include_str!("../../../../../../examples/direct/linked_pairs.lsrk");
+    let code = include_str!("../../../../../../examples/direct/linked_pairs.lsrm");
+    let admit = |k: &str, listing: &str| {
+        let beam = laser_syntax::compact::lower(k).unwrap();
+        let m = laser_ir::elaborate_k("links", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        Region::parse(&m, listing)
+            .unwrap()
+            .direct_caller("digest", LIMIT)
+            .map(|_| ())
+    };
+    let (larger, prefix) = prefix_example();
+    admit(&larger, &prefix).unwrap();
+    // A pair validator still cannot authorize a load past that pair.
+    assert_eq!(code.matches("ldp w5, w4, [x3]").count(), 1);
+    let beyond = code.replace("ldp w5, w4, [x3]", "ldp w5, w4, [x3, #8]");
+    assert!(
+        admit(src, &beyond)
+            .unwrap_err()
+            .contains("no grouped table")
+    );
+}
+
+#[test]
+#[ignore = "requires pinned Lean"]
+fn row_columns_reject_crossing_the_last_word_and_short_steps() {
+    let (src, code) = prefix_example();
+    let beam = laser_syntax::compact::lower(&src).unwrap();
+    let m = laser_ir::elaborate_k("prefix", &beam, &[], None).0;
+    let load = "ldp w5, w4, [x3]";
+    assert_eq!(code.matches(load).count(), 1);
+    for (trial, accept) in [
+        (
+            code.replace(load, &format!("{load}\n    ldp w8, w9, [x3, #8]")),
+            true,
+        ),
+        // Starts in the record, ends one word beyond it.
+        (
+            code.replace(load, &format!("{load}\n    ldp w8, w9, [x3, #12]")),
+            false,
+        ),
+        (code.replace("sub x2, x2, #4", "sub x2, x2, #2"), false),
+    ] {
+        assert_ne!(trial, code);
+        let g = Region::parse(&m, &trial).unwrap();
+        let (mut proof, _) = g.direct_caller("digest", LIMIT).unwrap();
+        if !accept {
+            proof.truncate(proof.find("theorem accepted : validImage").unwrap());
+            proof.push_str("theorem checked : !(validImage image views clocks tests indexing graph claims) := by decide +kernel\n#print axioms checked\nend Laser.RegionCredits\n");
+        }
+        replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
+    }
+}
