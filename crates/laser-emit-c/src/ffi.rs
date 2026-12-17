@@ -782,7 +782,7 @@ fn is_class1_ret_ty(ty: Ty, defs: TypeDefs<'_>) -> bool {
     }
 }
 
-fn rust_safe_param_ty(ty: Ty, module: &IrModule) -> String {
+pub(crate) fn rust_safe_param_ty(ty: Ty, module: &IrModule) -> String {
     match ty {
         Ty::Slice { elem, writable: false } => {
             format!("&[{}]", rust_abi_ty(Ty::Scalar(elem), module))

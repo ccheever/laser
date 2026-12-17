@@ -602,6 +602,7 @@ pub struct IrFunction {
     pub facets: FacetSet,
     pub certify: CertifySet,
     pub validated: Vec<Validation>,
+    pub view_method: bool,
     pub requires: Vec<PureExpr>,
     pub ensures: Vec<PureExpr>,
     pub locals: Vec<LocalDecl>,

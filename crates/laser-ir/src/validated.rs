@@ -155,7 +155,7 @@ pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
         || !ast
             .items
             .iter()
-            .any(|it| matches!(it,Item::Fn(d) if !d.validated.is_empty()))
+            .any(|it| matches!(it,Item::Fn(d) if !d.validated.is_empty() || d.attrs.iter().any(|a| a.name == "view_method")))
     {
         return;
     }
@@ -215,6 +215,12 @@ pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
         }
     }
     if m.has_errors() {
+        return;
+    }
+    if m.functions.iter().any(|f| f.view_method)
+        && let Err(e) = m.borrowed_methods()
+    {
+        m.diagnostics.push(e);
         return;
     }
     let mut problems = Vec::new();
@@ -458,5 +464,118 @@ impl Context<'_> {
             prev = Some(s);
         }
         live
+    }
+}
+
+// @ref LLP 0046.040.002.001#revised-boundary — the generator, not
+// a command-line argument, chooses the input slots from the resolved
+// relation. Check the same schema at elaboration and at the ABI boundary.
+impl IrModule {
+    pub fn borrowed_methods(&self) -> Result<(&IrFunction, Vec<&IrFunction>), Diagnostic> {
+        let methods: Vec<_> = self.functions.iter().filter(|f| f.view_method).collect();
+        let Some(first) = methods.first() else {
+            return Err(error(
+                Span { start: 0, end: 0 },
+                "expected at least one @view_method",
+            ));
+        };
+        let check = |f: &IrFunction| {
+            let bad = || {
+                error(
+                    f.header_span,
+                    "view entry needs a private no_gc function with no other preconditions",
+                )
+            };
+            if f.is_pub
+                || f.export_abi
+                || f.operation.is_some()
+                || !f.facets.no_gc
+                || f.facets.may_gc
+                || f.facets.raw
+                || f.facets.fail_sum.is_some()
+                || f.facets.must_tail
+                || f.facets.preserve_none
+                || !f.requires.is_empty()
+            {
+                return Err(bad());
+            }
+            Ok(())
+        };
+        let one = |f: &IrFunction| {
+            if f.validated.len() != 1 {
+                return Err(error(
+                    f.header_span,
+                    "@view_method requires exactly one validated clause",
+                ));
+            }
+            Ok(f.validated[0].validator)
+        };
+        let validator = self.func(one(first)?);
+        check(validator)?;
+        if !validator.validated.is_empty()
+            || validator.params.is_empty()
+            || !validator.params.iter().all(|&id| input(validator, id))
+            || validator.ret_ty != Ty::Scalar(ScalarTy::Bool)
+            || !leaf(&validator.body)
+        {
+            return Err(error(
+                validator.header_span,
+                "expected a read-only leaf validator",
+            ));
+        }
+        let word = |t| matches!(t, ScalarTy::U8 | ScalarTy::U32 | ScalarTy::U64);
+        for &f in &methods {
+            check(f)?;
+            if one(f)? != validator.id {
+                return Err(error(
+                    f.header_span,
+                    "all view methods must use the same validator",
+                ));
+            }
+            if !matches!(f.ret_ty, Ty::Scalar(t) if word(t))
+                || !f.params.iter().all(|&p| {
+                    let l = &f.locals[p.0 as usize];
+                    match (l.ty, l.mode) {
+                        (Ty::Scalar(s), ParamMode::In) => word(s),
+                        (
+                            Ty::Slice {
+                                writable: false,
+                                elem,
+                            },
+                            ParamMode::In,
+                        )
+                        | (
+                            Ty::Slice {
+                                writable: true,
+                                elem,
+                            },
+                            ParamMode::InOut,
+                        ) => word(elem),
+                        _ => false,
+                    }
+                })
+            {
+                return Err(error(
+                    f.header_span,
+                    "view methods require unsigned u8, u32 or u64 scalars and slices and a scalar result",
+                ));
+            }
+            let bound = &f.validated[0].inputs;
+            let mut seen = BTreeSet::new();
+            if bound.len() != validator.params.len()
+                || !bound.iter().zip(&validator.params).all(|(&slot, &p)| {
+                    f.params.contains(&slot)
+                        && seen.insert(slot)
+                        && input(f, slot)
+                        && f.locals[slot.0 as usize].ty == validator.locals[p.0 as usize].ty
+                })
+            {
+                return Err(error(
+                    f.header_span,
+                    "view methods need distinct, type-matched immutable parameter slots",
+                ));
+            }
+        }
+        Ok((validator, methods))
     }
 }

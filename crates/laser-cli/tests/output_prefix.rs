@@ -562,3 +562,6 @@ fn main() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[path = "output_prefix/borrowed.rs"]
+mod borrowed;

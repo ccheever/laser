@@ -1,0 +1,35 @@
+// @ref LLP 0046.040.002.001#revised-boundary — the checked inputs
+// are two ordered runs. Scratch is supplied anew on every copy.
+fn ordered(left,right:Slice[u32])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  if left.len==0 or right.len==0: return false
+  for i in 0..<left.len:
+    if i!=0:
+      if left[i-1]>left[i]: return false
+  for i in 0..<right.len:
+    if i!=0:
+      if right[i-1]>right[i]: return false
+  return left[left.len-1]<=right[0]
+
+@view_method
+fn endpoints(high:Slice[u32], edit dest:Slice[u32], low:Slice[u32])->u32:
+  validated ordered(left:low,right:high)
+  facets no_gc, fuel
+  certify no_alloc
+  if dest.len<2: return 0
+  dest[0]=low[0]
+  dest[1]=high[high.len-1]
+  return 2
+
+@view_method
+fn gap(a,b:Slice[u32])->u32:
+  validated ordered(left:a,right:b)
+  facets no_gc, fuel
+  certify no_alloc
+  return b[0]-a[a.len-1]
+
+fn private_gap(a,b:Slice[u32])->u32:
+  validated ordered(left:a,right:b)
+  facets no_gc, fuel
+  return gap(a:,b:)

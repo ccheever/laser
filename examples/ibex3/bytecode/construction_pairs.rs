@@ -261,37 +261,6 @@ const ARMS: [(&str, Method, Method); 4] = [
     ),
 ];
 
-fn price(g: &Graph, limit: u64, i: usize) -> (u64, u64) {
-    let r = g.rows.len() as u64;
-    let e = g.edges.len() as u64;
-    let mut cap = limit.min(r + 2);
-    let rates = [(42, 41, 9), (42, 33, 9), (30, 15, 0), (25, 7, 0)];
-    let charge = |p: u64, (base, row, edge): (u128, u128, u128)| {
-        let (r, e) = (r as u128, e as u128);
-        base + row * r + edge * e + (p as u128) * r * (61 + 30 * e)
-    };
-    if limit > 2 && (r > 1024 || e > 1024 || charge(cap, rates[0]) > 10_000_000) {
-        cap = 2;
-        for (j, &[a, b, lo, hi]) in g.rows.iter().enumerate() {
-            let at = 4 * j as u32;
-            if a <= at
-                || b <= at
-                || g.edges[lo as usize / 2..hi as usize / 2]
-                    .iter()
-                    .any(|h| h[0] <= at)
-            {
-                cap += 1;
-                if cap == limit {
-                    break;
-                }
-            }
-        }
-    }
-    let cost = charge(cap, rates[i]);
-    assert!(cost <= 10_000_000);
-    (cap, cost as u64)
-}
-
 mod public_both {
     include!("both_checked.rs");
 }

@@ -67,7 +67,7 @@ fn c_reserved(name: &str) -> bool {
     )
 }
 
-fn rust_reserved(name: &str) -> bool {
+pub(crate) fn rust_reserved(name: &str) -> bool {
     matches!(
         name,
         "_" | "as"

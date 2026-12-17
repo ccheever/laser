@@ -1224,3 +1224,43 @@ The [allocation run](validated.memory) uses the same key.
 wide Rust checking it once. Both compute the pass cap. The
 extra four application comparisons use `live` only. As in
 the previous experiment, the hardware caller is test-only.
+
+### Reuse a borrowed view
+
+Run the [host trial](../../../llp/0046.040.002.001-borrowed-host-views.rfc.md#measurements)
+on Apple Arm64 with the same Lean and Ibex3 setup as above.
+Set `IBEX3` to the absolute path of the source at `3b2d0647`.
+
+```sh
+cargo build --offline --release --bin laser
+work=$(mktemp -d)
+LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/borrowed.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_borrowed_view -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/borrowed.csv"
+```
+
+The right side of the [pairs](borrowed.csv) and [memory counts](borrowed.memory)
+uses the generated Rust view over portable K. `view` uses the ordinary
+build and `hint` additionally selects `--inline-record step`. Both
+construct a view once per graph, then call `quick` with fresh loans
+for the scratch columns. No machine solver runs in either candidate.
+
+`live` covers preparation through destruction with one solve.
+`rows` uses prepared graphs and buffers, includes validation
+and resets the output columns before each solve. Suffix `0`
+and both `rows_hint` cases replay all 475 pass-prefix calls
+over 113 functions, including pass zero, convergence and the
+original budget. Suffixes `1`, `2`, `4` and `8` are sensitivity
+tests. They use limits from one through N minus one and finish
+with a full solve. Production uses one solve per graph.
+
+| Left arm | Work performed |
+| --- | --- |
+| `public` | Ordinary K `checked` with one graph scan per call |
+| `view` or `noise` | Same K view without the inline request |
+| `matched` | Safe wide Rust view with validation, pass cap and scratch check |
+| `constructed` | Same Rust given valid geometry by construction |
+| `base` | Ordinary K solver with both checks and the original limit |
+| `prepared` | Same K given valid geometry, still checking scratch |
+| `original` | Original Rust liveness rebuilt in the trial |
+| `specialized` or `kfacts` | Specialized Rust or K using construction facts and effective width |

@@ -242,3 +242,30 @@ fn measured_construction() {
     }
     assert!(python.status().unwrap().success());
 }
+
+// @ref LLP 0046.040.002.001#revised-boundary — use the exact same
+// checked boundary and portable implementation as the Arm64 trial.
+#[test]
+#[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
+fn measured_borrowed_view() {
+    let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
+    let csv = std::env::var("LASER_PAIRS").expect("LASER_PAIRS");
+    assert!(Path::new(&root).is_absolute() && Path::new(&csv).is_absolute());
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ibex3/bytecode");
+    let (mut source, _) = validated_source(false);
+    for f in ["solve", "pass_limit", "quick"] {
+        let tag = format!("\nfn {f}(");
+        assert_eq!(source.matches(&tag).count(), 1);
+        source = source.replace(&tag, &format!("\n@view_method{tag}"));
+    }
+    let dir = Scratch::new().unwrap();
+    fs::write(dir.0.join("view.lsrk"), source).unwrap();
+    let result = Command::new("python3")
+        .current_dir(&dir.0)
+        .arg("-B")
+        .arg(path.join("borrowed.py"))
+        .args([root, csv])
+        .status()
+        .unwrap();
+    assert!(result.success());
+}

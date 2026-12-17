@@ -1113,6 +1113,7 @@ impl<'a> Elaborator<'a> {
             facets,
             certify,
             validated: Vec::new(),
+            view_method: f.attrs.iter().any(|a| a.name == "view_method"),
             requires,
             ensures,
             locals,

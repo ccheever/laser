@@ -404,6 +404,9 @@ impl SunfishCache {
             );
             // @ref LLP 0046.040.002.000#review-revision — also affects
             // linkage and exported disjointness checks. Omit source spans.
+            if f.view_method {
+                s.push_str("  view_method\n");
+            }
             for fact in &f.validated {
                 let _ = writeln!(s, "  validated:{}:{:?}", fact.validator.0, fact.inputs);
             }

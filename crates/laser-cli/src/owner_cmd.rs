@@ -31,7 +31,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 }
                 "--asm-only"
             }
-            "--inline-record" if flag == a || matches!(flag, "--prove-asm" | "--portable-blocks") => {
+            "--inline-record" if flag == a || matches!(flag, "--prove-asm" | "--portable-blocks" | "--borrowed-view") => {
                 it.next().filter(|name| is_valid_symbol_prefix(name))
                     .ok_or("--inline-record requires a function name")?;
                 "--inline-record"
@@ -341,9 +341,23 @@ pub(crate) fn build(
             }
             return Ok(());
         }
+        let mut view_json = None;
         let mut record_hints = None;
         let mut clauses = Vec::new();
-        let bundle = if let Some(name) = output {
+        let bundle = if args.iter().any(|a| a == "--borrowed-view") {
+            // @ref LLP 0046.040.002.001#revised-boundary — include only
+            // the methods named by K. All private calls use portable bodies.
+            let proof = checked.as_ref().ok_or("borrowed views require Lean")?;
+            let (bundle, prefix) = laser_emit_c::emit_borrowed_view(proof, opts, named_record)?;
+            record_hints = named_record.map(|f| vec![f.to_string()]);
+            let (predicate, methods) = proof.module().borrowed_methods().map_err(|e| e.message)?;
+            let methods = methods.iter().map(|f| crate::jstr(&f.name)).collect::<Vec<_>>().join(",");
+            view_json = Some(format!(
+                r#"{{"validator":{},"methods":[{methods}],"private_prefix":"{prefix}","trust":"generated Rust and C","native_step_bound":null,"dispatch":"portable"}}"#,
+                crate::jstr(&predicate.name)
+            ));
+            bundle
+        } else if let Some(name) = output {
             let proof = checked.as_ref().ok_or("output requires a checked module")?;
             let (bundle, hints) = laser_emit_c::emit_checked_output_prefix(
                 proof, name, opts, inline_records, ranges,
@@ -465,6 +479,9 @@ pub(crate) fn build(
                 .as_ref()
                 .map(crate::thin_lto::Bundle::json)
                 .unwrap_or_default();
+            if let Some(view) = view_json {
+                format.push_str(&format!(",\"borrowed_view\":{view}"));
+            }
             if let Some(hints) = record_hints {
                 format.push_str(&format!(",\"trusted_inline_record_hints\":{hints:?}"));
             }
@@ -486,6 +503,9 @@ pub(crate) fn build(
                 bundle.validated_pairs
             );
         } else {
+            if let Some(view) = view_json {
+                println!("borrowed view {view}");
+            }
             if native {
                 println!("selected assembly {asm_json}");
             }

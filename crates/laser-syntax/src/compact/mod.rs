@@ -482,6 +482,15 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 out.push_str(&format!("const {id}: {ty} = {value}\n"));
                 continue;
             }
+            if matches!(t, ["@", "view_method"]) {
+                if !rows.get(index + 1).is_some_and(|r| {
+                    r.depth == 0 && r.tokens.first() == Some(&"fn")
+                }) {
+                    return Err(fail("place @view_method directly above a private function"));
+                }
+                out.push_str("@view_method\n");
+                continue;
+            }
             if matches!(t, ["@", "export_abi"]) {
                 out.push_str("@export_abi\n");
                 continue;

@@ -218,6 +218,10 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         };
     }
 
+    if args.iter().any(|a| a == "--borrowed-view") && file_has_imports(Path::new(path)) {
+        eprintln!("borrowed views require a standalone K module");
+        return 2;
+    }
     if let Some(name) = args.windows(2).find(|a| a[0] == "--inline-record")
         && file_has_imports(Path::new(path))
     {
@@ -236,7 +240,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         };
     }
 
-    if thin_lto || args.iter().any(|a| a.starts_with("--paged") || a == "--owner" || a.starts_with("--owner=")
+    if thin_lto || args.iter().any(|a| a == "--borrowed-view" || a.starts_with("--paged") || a == "--owner" || a.starts_with("--owner=")
         || matches!(a.as_str(), "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--inline-record" | "--inline-records" | "--prefix-output")) {
         if batch_lean {
             eprintln!("--batch-lean requires a native multi-module build");

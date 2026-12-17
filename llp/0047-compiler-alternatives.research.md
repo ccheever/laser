@@ -388,3 +388,25 @@ control with what the constructor knows. Keep the source
 specialization as a control and vary the handoff and the
 available facts separately. Differences across independent
 builds do not rank the two K approaches reliably.
+
+## Which calls actually share the work?
+
+[observed] [Checking a graph once in K](0046.040.002.000-validated-calls.rfc.md#decision)
+saved about 3% integrated against checking it twice. Moving
+the check out of the machine solver cost almost 2% against
+the earlier version that already checked it once. A
+[borrowed Rust view](0046.040.002.001-borrowed-host-views.rfc.md#decision)
+can now carry the result across portable K calls.
+Replaying the Rust solver's pass prefixes saved 12.4–13.6%
+against revalidating for each call. The ordinary application
+uses the graph once. Its saving was 0.3–0.5%. An explicit
+inlining request saved more there. Even together they left
+a 4.0–4.3% gap to a similarly validating Rust implementation.
+
+[inferred] Follow the graph back to its producer. Can the
+same code that fills the final row show that its edge
+intervals cover the buffer? The compiler needs to preserve
+that fact when the writer gives up its edit and a reader
+takes the exact slice. Compare the cost of constructing and
+consuming the result once. Keep the repeated benchmark as a
+separate test of a real second use.
