@@ -38,7 +38,7 @@ pub(crate) enum Cut {
 }
 
 impl Cut {
-    fn stable(f: &IrFunction, expr: &PureExpr) -> Option<Self> {
+    pub(crate) fn stable(f: &IrFunction, expr: &PureExpr) -> Option<Self> {
         use Ty::Scalar;
         let value = match expr {
             PureExpr::Byte(n, _) => u32::from(*n),
@@ -70,6 +70,13 @@ pub(crate) enum Part {
 }
 
 impl Part {
+    // @ref LLP 0049.010.001#revision — positive separation, never
+    // inferred from the absence of a conflict between shared loans.
+    pub(crate) fn separate(self, other: Self) -> bool {
+        use Part::{Prefix, Suffix};
+        matches!((self,other), (Prefix(Some(a)),Suffix(Some(b))) | (Suffix(Some(b)),Prefix(Some(a))) if a==b)
+    }
+
     pub(crate) fn opposite(self, other: Self) -> bool {
         use Part::{Prefix, Suffix};
         matches!((self, other), (Prefix(_), Suffix(_)) | (Suffix(_), Prefix(_)))
@@ -94,15 +101,10 @@ impl ActiveLock {
         }
         // Compare siblings of this immediate parent only. Two unknown
         // cuts never establish disjointness. Ancestors keep their locks.
-        use Part::{Field, Prefix, Suffix};
-        match (self.part, other.part) {
-            (Field(a), Field(b)) if a != b => return false,
-            (Prefix(Some(a)), Suffix(Some(b))) | (Suffix(Some(b)), Prefix(Some(a)))
-                if a == b && self.view.is_some() && other.view.is_some() =>
-            {
-                return false;
-            }
-            _ => {}
+        if matches!((self.part, other.part), (Part::Field(a), Part::Field(b)) if a != b)
+            || (self.view.is_some() && other.view.is_some() && self.part.separate(other.part))
+        {
+            return false;
         }
         // `(in, in)` shared overlap is allowed; any exclusive participant conflicts.
         self.kind == LockKind::Exclusive || other.kind == LockKind::Exclusive

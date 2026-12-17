@@ -11,6 +11,9 @@ use laser_ir::{IrFunction, IrModule};
 use laser_syntax::compact::{AsmVariant, SourceMap};
 use std::{borrow::Cow, collections::BTreeMap, path::Path};
 
+mod forward;
+pub use forward::{ContractFrame, ReturnProof};
+
 type Dependencies = Vec<(String, String)>;
 type GraphHashes = fn(&IrModule, &[(String, String)]) -> (String, String);
 
@@ -27,6 +30,8 @@ pub struct BoundModule<'a> {
     mask: LeanCheckMask,
     witness: String,
     verdict: String,
+    returns: Vec<ReturnProof>,
+    origins: SourceMap,
     residuals: Vec<(crate::LeanResidualDiag, Option<usize>)>,
 }
 
@@ -66,6 +71,7 @@ impl<'a> BoundModule<'a> {
             file,
             (ir_hash, spec_hash),
             vec![],
+            None,
         )
     }
 
@@ -102,12 +108,9 @@ impl<'a> BoundModule<'a> {
         }) {
             return Err("expected an exported entry".into());
         }
-        if alternatives.values().all(Vec::is_empty) {
-            return Err("expected at least one machine declaration in the project".into());
-        }
         let mut interfaces = BTreeMap::<String, String>::new();
         let mut result = Vec::new();
-        for (module, deps) in program.modules.into_iter().zip(program.direct_deps) {
+        for (module, deps) in program.modules.iter().cloned().zip(program.direct_deps) {
             let name = module.name.clone();
             let mut map = program.k_sources.remove(&name).ok_or("missing K source")?;
             let source = Cow::Owned(std::mem::take(&mut map.source));
@@ -130,6 +133,11 @@ impl<'a> BoundModule<'a> {
                 &path,
                 identity,
                 dependencies,
+                Some(forward::Graph {
+                    originals: &program.modules,
+                    prior: &result,
+                    hashes,
+                }),
             )
             .map_err(|e| format!("{name}.lsrk: {e}"))?;
             interfaces.insert(name, verified.interface.clone());
@@ -146,6 +154,14 @@ impl<'a> BoundModule<'a> {
         &self.interface
     }
 
+    pub fn k_line(&self, offset: u32) -> Option<usize> {
+        self.origins.row_at(offset).map(|o| o.line)
+    }
+
+    pub fn return_proofs(&self) -> &[ReturnProof] {
+        &self.returns
+    }
+
     fn replay(
         mut module: IrModule,
         (source, map, variants): (Cow<'a, str>, SourceMap, Vec<AsmVariant>),
@@ -153,6 +169,7 @@ impl<'a> BoundModule<'a> {
         file: &Path,
         (ir_hash, spec_hash): (String, String),
         dependencies: Dependencies,
+        graph: Option<forward::Graph<'_>>,
     ) -> Result<Self, String> {
         use crate::lean_mask::{LeanInput, bound_mask};
         let (witness, total_sites, table) =
@@ -173,10 +190,32 @@ impl<'a> BoundModule<'a> {
         }
         // Certification and cutpoints do not include postconditions.
         // Require every source clause, even in an unselected helper.
+        let mut returns = vec![];
         for f in &module.functions {
-            if !f.ensures.is_empty() {
-                check_coverage(&table, &mask, f.id.0, f.ensures.len())
-                    .map_err(|(_, e)| format!("{} failed ensures: {e}", f.name))?;
+            if f.ensures.is_empty() {
+                continue;
+            }
+            if let Err((index, e)) = check_coverage(&table, &mask, f.id.0, f.ensures.len()) {
+                let refuse = format!("{} failed ensures: {e}", f.name);
+                let Some(ref project) = graph else {
+                    return Err(refuse);
+                };
+                if !index.is_some_and(|i| {
+                    table.clause_verdict(&mask, f.id.0, i) == ClauseVerdict::Unproved
+                }) {
+                    return Err(refuse);
+                }
+                let proof = project
+                    .prove(
+                        (&module.name, &map),
+                        f.id,
+                        (&ir_hash, &spec_hash),
+                        &variants,
+                        bin,
+                        file,
+                    )
+                    .map_err(|err| format!("{refuse} (return replay: {err})"))?;
+                returns.push(proof);
             }
         }
         // @ref LLP 0049.008#proposal — report only after applying the
@@ -190,6 +229,8 @@ impl<'a> BoundModule<'a> {
             .collect();
         Ok(Self {
             residuals,
+            origins: map,
+            returns,
             dependencies,
             interface: spec_hash,
             source,

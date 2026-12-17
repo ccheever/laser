@@ -130,11 +130,16 @@ pub(crate) fn build(
     };
     let portable = args.iter().any(|a| a == "--portable-blocks");
     let only = value("--asm-only");
+    let operation = value("--asm-for");
+    if operation.is_some() && !graph {
+        return Err("--asm-for requires a K import graph".into());
+    }
     if graph {
         if record.is_some() || value("--storage").is_some() {
             return Err("K import selection excludes --inline-record and --storage".into());
         }
-        let (report, summary) = graph::build(&settings, path, &src, lean, portable, only)?;
+        let (report, summary) =
+            graph::build(&settings, path, &src, lean, portable, only, operation)?;
         stage.publish()?;
         println!("{}", if json { report } else { summary });
         return Ok(());
@@ -312,6 +317,7 @@ fn emit(
             String::from_utf8_lossy(&check.stderr)
         ));
     }
+    let returns = graph::return_reports(verified, stage)?;
     let artifact = if graph {
         let deps = verified
             .dependencies()
@@ -323,7 +329,7 @@ fn emit(
             .join(",");
         let hash = blake3_hex(&fs::read(&object).map_err(io)?);
         format!(
-            r#""object_blake3":"{hash}","interface_blake3":"{}","dependencies":[{deps}]"#,
+            r#""object_blake3":"{hash}","interface_blake3":"{}","dependencies":[{deps}],"return_proofs":[{returns}]"#,
             verified.interface()
         )
     } else {
@@ -434,7 +440,7 @@ fn emit(
         start.elapsed().as_secs_f64() * 1000.
     );
     write(&evidence("selection.json"), &report)?;
-    let identity = blake3_hex(format!("{module}:{source}:{ir}:{witness}:{verdict}:{script}:{c}:[{functions}]:[{portable_json}]").as_bytes());
+    let identity = blake3_hex(format!("{module}:{source}:{ir}:{witness}:{verdict}:{script}:{c}:[{returns}]:[{functions}]:[{portable_json}]").as_bytes());
     let summary = if proof.is_none() {
         format!("Checked portable K for {portable:?}. No assembly selected or proved.")
     } else {

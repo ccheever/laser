@@ -1,5 +1,5 @@
 //! @ref LLP 0046.040.002.000#review-revision — a fact is the true
-//! result of a particular call on whole parameter loans, until a possible edit.
+//! result of a particular call on whole parameters or exact named loans, until a possible edit.
 //! Neither a pointer comparison nor a Boolean supplied by the user
 //! establishes it. No check mask or runtime token is produced here.
 use crate::{
@@ -10,7 +10,7 @@ use laser_syntax::{Expr, FileAst, Item, ParamMode, Span, UnaryOp};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod writes;
-use writes::{Facts, editable};
+use writes::{Facts, Places, editable};
 type Args = [(ParamMode, PureExpr)];
 
 fn error(span: Span, message: impl Into<String>) -> Diagnostic {
@@ -272,10 +272,18 @@ pub(super) fn recheck(m: &IrModule) -> Result<(), String> {
 fn call_errors(m: &IrModule, validators: &BTreeSet<FnId>) -> Vec<Diagnostic> {
     let mut problems = Vec::new();
     for f in &m.functions {
+        let places = match Places::new(f) {
+            Ok(p) => p,
+            Err(d) => {
+                problems.push(d);
+                continue;
+            }
+        };
         let mut cx = Context {
             m,
             f,
             validators,
+            places,
             problems: &mut problems,
         };
         let mut facts = f.validated.iter().cloned().collect();
@@ -306,6 +314,7 @@ struct Context<'a> {
     m: &'a IrModule,
     f: &'a IrFunction,
     validators: &'a BTreeSet<FnId>,
+    places: Places,
     problems: &'a mut Vec<Diagnostic>,
 }
 
@@ -314,7 +323,9 @@ impl Context<'_> {
         positions
             .map(|i| match args.get(i)? {
                 (ParamMode::In, PureExpr::Local(id, _, _))
-                    if input(self.f, *id) || editable(self.f, *id) =>
+                    if input(self.f, *id)
+                        || editable(self.f, *id)
+                        || (!self.f.locals[id.0 as usize].is_temp && self.places.known(*id)) =>
                 {
                     Some(*id)
                 }
@@ -334,7 +345,7 @@ impl Context<'_> {
                 self.problems.push(error(
                     span,
                     format!(
-                        "`{}` requires {} on whole immutable or exclusively editable caller parameters",
+                        "`{}` requires {} on whole immutable or exclusively editable caller parameters or stable named split loans",
                         target.name,
                         need.describe(self.m, target)
                     ),
@@ -468,7 +479,7 @@ impl Context<'_> {
                     }
                 }
                 While { body, .. } | ForCounted { body, .. } => {
-                    facts.subtract_writes(self.f, body);
+                    facts.subtract_writes(self.f, &self.places, body);
                     self.block(body, &mut facts.clone());
                 }
                 WithLock {
@@ -477,9 +488,9 @@ impl Context<'_> {
                     if let Some(init) = init_call {
                         self.block(std::slice::from_ref(init), facts);
                     }
-                    facts.write(self.f, s);
+                    facts.write(self.f, &self.places, s);
                     self.block(body, &mut facts.clone());
-                    facts.subtract_writes(self.f, body);
+                    facts.subtract_writes(self.f, &self.places, body);
                 }
                 Match { arms, .. } => {
                     for arm in arms {
@@ -537,10 +548,10 @@ impl Context<'_> {
             }
             match s {
                 Match { .. } | SwitchInt { .. } => {
-                    facts.subtract_writes(self.f, std::slice::from_ref(s))
+                    facts.subtract_writes(self.f, &self.places, std::slice::from_ref(s))
                 }
                 If { .. } | While { .. } | ForCounted { .. } | WithLock { .. } => {}
-                _ => facts.write(self.f, s),
+                _ => facts.write(self.f, &self.places, s),
             }
             prev = Some(s);
         }

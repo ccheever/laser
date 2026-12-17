@@ -7,7 +7,7 @@ pub mod cert_extract;
 mod capacity;
 mod extent;
 mod checked_module;
-pub use checked_module::{BoundModule, CheckedModule};
+pub use checked_module::{BoundModule, CheckedModule, ContractFrame, ReturnProof};
 pub mod contracts;
 pub mod domain_ops;
 pub mod farkas;

@@ -6,20 +6,33 @@ use laser_syntax::ParamMode;
 /// Visit potentially changed integer values and container lengths. A
 /// write to the contents of an existing slot does not change its length.
 pub fn visit_loop_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
-    visit(stmts, false, write);
+    visit(stmts, Scope::Values, write);
 }
 
 // @ref LLP 0041#array-values-in-argument-order — a write through a
 // view can change an earlier array value without changing its length.
 // Include nested loans even when a conditional short-circuits.
 pub fn visit_operand_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
-    visit(stmts, true, write);
+    visit(stmts, Scope::Contents, write);
 }
 
-fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
+// @ref LLP 0049.010.001#revision — count definitions of loan bindings,
+// distinguishing them from calls that may modify their elements.
+pub(crate) fn visit_bindings(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
+    visit(stmts, Scope::Bindings, write);
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Scope {
+    Values,
+    Contents,
+    Bindings,
+}
+
+fn visit(stmts: &[IrStmt], scope: Scope, write: &mut impl FnMut(LocalId)) {
     use IrStmt::*;
     for s in stmts {
-        if contents {
+        if scope == Scope::Contents {
             match s {
                 FieldAssign { base, .. }
                 | ArenaSet { arena: base, .. }
@@ -91,10 +104,16 @@ fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
                     write(*id);
                 }
                 for (mode, arg) in args {
-                    if matches!(mode, ParamMode::Out | ParamMode::InOut | ParamMode::Move) {
-                        if let PureExpr::Local(id, ..) = arg {
-                            write(*id);
-                        }
+                    let PureExpr::Local(id, ty, _) = arg else {
+                        continue;
+                    };
+                    // A slice edit borrows its contents by value. An output
+                    // or move can replace the binding. A scalar edit can
+                    // invalidate the cut even if it has no explicit Assign.
+                    let contents =
+                        *mode == ParamMode::InOut && matches!(ty, crate::Ty::Slice { .. });
+                    if *mode != ParamMode::In && !(scope == Scope::Bindings && contents) {
+                        write(*id);
                     }
                 }
             }
@@ -103,14 +122,14 @@ fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
                 else_body,
                 ..
             } => {
-                visit(then_body, contents, write);
-                visit(else_body, contents, write);
+                visit(then_body, scope, write);
+                visit(else_body, scope, write);
             }
             ForCounted { iv, body, .. } => {
                 write(*iv);
-                visit(body, contents, write);
+                visit(body, scope, write);
             }
-            While { body, .. } => visit(body, contents, write),
+            While { body, .. } => visit(body, scope, write),
             WithLock {
                 binding,
                 init_call,
@@ -120,26 +139,26 @@ fn visit(stmts: &[IrStmt], contents: bool, write: &mut impl FnMut(LocalId)) {
             } => {
                 write(*binding);
                 if let Some(init) = init_call {
-                    visit(std::slice::from_ref(init), contents, write);
+                    visit(std::slice::from_ref(init), scope, write);
                 }
                 if let Some(id) = out_dst {
                     write(*id);
                 }
-                visit(body, contents, write);
+                visit(body, scope, write);
             }
             Match { arms, .. } => {
                 for a in arms {
                     for id in &a.bindings {
                         write(*id);
                     }
-                    visit(&a.body, contents, write);
+                    visit(&a.body, scope, write);
                 }
             }
             SwitchInt { arms, default, .. } => {
                 for a in arms {
-                    visit(&a.body, contents, write);
+                    visit(&a.body, scope, write);
                 }
-                visit(default, contents, write);
+                visit(default, scope, write);
             }
             FieldAssign { .. }
             | SliceStore { .. }

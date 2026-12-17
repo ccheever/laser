@@ -40,6 +40,7 @@ pub use proof_args::{ProofTraceSchedule, RecordProjection};
 mod row_loans;
 mod sequence;
 pub mod site_ids;
+pub mod forward;
 pub mod types;
 
 #[cfg(test)]

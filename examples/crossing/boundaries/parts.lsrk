@@ -1,0 +1,16 @@
+pub fn pick(a,b:u32)->u32:
+  facets no_gc
+  certify no_alloc
+  requires a<=b
+  ensures result==a
+  return a
+
+pub fn advance(edit data:Slice[u32],delta:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var total:u64=0
+  for i in 0..<data.len:
+    let next=data[i]+%delta
+    data[i]=next
+    total=total+%as_u64(next)
+  return total

@@ -346,3 +346,158 @@ fn final_flow_check_visits_all_exits() {
         m.functions.last_mut().unwrap().body.remove(pos);
     }
 }
+
+// @ref LLP 0049.010.001#revision — validate exact views and invalidate
+// by storage, including aliases and all inputs of multi-argument guards.
+#[test]
+fn stable_sibling_loans_keep_only_the_unedited_half() {
+    let make = |body: &str| {
+        format!(
+            "{HELPERS}fn touch(edit data:Slice[u32])->u32:
+  facets no_gc, fuel
+  return data.len
+
+pub fn split(edit buf:Slice[u32],q:Slice[u32],k:u32)->u32:
+  facets no_gc, fuel
+{body}
+"
+        )
+    };
+    let left = "  let left=buf.take_mut(k)\n";
+    let right = "  let right=buf.tail_mut(k)\n";
+    let guard = "  if not fits(left:,right:q): return 0\n";
+    let read = "  return read(a:left,b:q)";
+    let edit = "  let ignored=touch(edit data:right)\n";
+    let ok = |s: &str| {
+        let m = module(&make(s));
+        assert!(!m.has_errors(), "{s} {:?}", m.diagnostics);
+        assert!(crate::validated::recheck(&m).is_ok());
+    };
+    ok(&format!("{left}{guard}{read}"));
+    ok(&format!("{left}{right}{guard}{edit}{read}"));
+    ok(&format!("{left}{guard}{right}{edit}{read}"));
+    ok(&format!("{left}{right}{guard}{edit}{read}")
+        .replace("take_mut", "TEMP")
+        .replace("tail_mut", "take_mut")
+        .replace("TEMP", "tail_mut"));
+    for write in [
+        "  left[0]=0",
+        "  let ignored=touch(edit data:left)",
+        "  let child=left.tail_mut(0)\n  child[0]=0",
+        "  for i in 0..<left.len:\n    let v=read(a:left,b:q)\n    left[i]=0\n  if not fits(left:,right:q): return 0",
+    ] {
+        refuse(
+            &make(&format!("{left}{guard}{write}\n{read}")),
+            "possible edit",
+        );
+    }
+    refuse(
+        &make(&format!(
+            "{left}{right}  if not fits(left:,right:): return 0\n{edit}  return read(a:left,b:right)"
+        )),
+        "possible edit",
+    );
+    refuse(
+        &make(&format!(
+            "{left}{guard}  let again=buf.take_mut(k)\n  return read(a:again,b:q)"
+        )),
+        "needs successful validation",
+    );
+    refuse(
+        &make(
+            "  for i in 0..<buf.len:\n    let left=buf.take_mut(k)\n    if not fits(left:,right:q): return 0\n    return read(a:left,b:q)\n  return 0",
+        ),
+        "stable named split",
+    );
+    for cut in ["k+%1", "0"] {
+        let m = module(&make(
+            &format!("{left}{right}{guard}{edit}{read}")
+                .replace("tail_mut(k)", &format!("tail_mut({cut})")),
+        ));
+        assert!(
+            m.diagnostics.iter().any(|d| d.code == "LSR1003"),
+            "{:?}",
+            m.diagnostics
+        );
+    }
+}
+
+// A transformed body must establish the same single definition and
+// temporary use as the original. Exercise shapes the frontend forbids.
+#[test]
+fn split_recheck_rejects_reused_bindings() {
+    use crate::{IrStmt::*, PureExpr};
+    let src = format!(
+        "{HELPERS}pub fn split(edit buf:Slice[u32],q:Slice[u32],k:u32)->u32:
+  facets no_gc, fuel
+  let left=buf.take_mut(k)
+  if not fits(left:,right:q): return 0
+  return read(a:left,b:q)
+"
+    );
+    let mut m = module(&src);
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    assert!(crate::validated::recheck(&m).is_ok());
+    let f = m.functions.last_mut().unwrap();
+    let pos = f
+        .body
+        .iter()
+        .position(|s| matches!(s, SliceTake { .. }))
+        .unwrap();
+    let root = f.params[0];
+    let span = laser_syntax::Span::default();
+    let duplicate = f.body[pos].clone();
+    let Let { dst, value, .. } = &f.body[pos + 1] else {
+        panic!()
+    };
+    let named = *dst;
+    let read = value.clone();
+    let fresh = crate::LocalId(f.locals.len() as u32);
+    f.locals.push(f.locals[dst.0 as usize].clone());
+    let ty = f.locals[root.0 as usize].ty;
+    let cut = f.params[2];
+    let scalar = f.locals[cut.0 as usize].ty;
+    let via_call = |mode, id, ty| BuiltinCall {
+        dst: None,
+        name: "rewritten".into(),
+        args: vec![(mode, PureExpr::Local(id, ty, span))],
+        on_err_drops: vec![],
+        requires_unchecked: false,
+        site_id: u32::MAX,
+        span,
+    };
+    use laser_syntax::ParamMode;
+    let extra = [
+        duplicate,
+        f.body[pos + 1].clone(),
+        Assign {
+            dst: named,
+            value: PureExpr::Local(named, ty, span),
+            span,
+        },
+        Assign {
+            dst: cut,
+            value: PureExpr::Local(cut, scalar, span),
+            span,
+        },
+        via_call(ParamMode::Out, root, ty),
+        via_call(ParamMode::Out, named, ty),
+        via_call(ParamMode::Move, named, ty),
+        via_call(ParamMode::InOut, cut, scalar),
+        Let {
+            dst: fresh,
+            value: read,
+            span,
+        },
+        Assign {
+            dst: root,
+            value: PureExpr::Local(root, ty, span),
+            span,
+        },
+    ];
+    for stmt in extra {
+        m.functions.last_mut().unwrap().body.insert(pos + 2, stmt);
+        assert!(crate::validated::recheck(&m).is_err());
+        m.functions.last_mut().unwrap().body.remove(pos + 2);
+    }
+}

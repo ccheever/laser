@@ -290,15 +290,20 @@ fn machine_computations_stay_closed_even_when_portable() {
 
 #[test]
 fn no_assumed_foreign_return_facts() {
-    // The current portable witness forgets imported results. Until a
-    // translation rule is checked, do not guess from the provider's body.
+    // @ref LLP 0049.010.000#revision — the ordinary witness stays
+    // opaque. The supplemental proof needs a strong enough guarantee.
     let t = project();
     t.write("entry.lsrk","from \"right.lsrk\" import constant\n\npub fn run_it()->u32:\n  ensures result==7\n  return constant()\n");
     for predicate in ["result==7", "result<=8"] {
         let provider = RIGHT.replace("result==7", predicate);
         t.write("right.lsrk", &format!("{STEP}{provider}"));
-        let refusal = build(&t, "fail", &["--portable-blocks"]);
-        assert!(refusal.contains("run_it failed ensures"), "{refusal}");
+        if predicate == "result==7" {
+            let report = build(&t, "constant", &["--portable-blocks"]);
+            assert!(report.contains("entry.return-0.lsrw"));
+        } else {
+            let refusal = build(&t, "fail", &["--portable-blocks"]);
+            assert!(refusal.contains("run_it failed ensures"), "{refusal}");
+        }
     }
 }
 
@@ -344,4 +349,194 @@ fn changed_sibling_cancels_publication() {
         "{err}"
     );
     assert!(!t.0.join("out").exists());
+}
+
+// @ref LLP 0049.010.000#revision — scalar-only project, without a dummy
+// machine body. Two disposable call sites become one proof each.
+#[test]
+fn replay_checks_substitution_without_eliding_anything() {
+    let t = Trial::new("proof-edges");
+    let leaf = "pub fn pick(a,b:u32)->u32:
+  requires a>0
+  ensures result==a
+  return a
+";
+    let caller = r#"from "leaf.lsrk" import pick
+
+pub fn ask(x,y:u32)->u32:
+  requires x>0
+  requires y>0
+  ensures result==x
+  return pick(a:x,b:y)
+"#;
+    let flags = &["--portable-blocks"];
+    t.write("leaf.lsrk", leaf);
+    t.write("entry.lsrk", caller);
+    let ok = build(&t, "ok", flags);
+    assert!(ok.contains(r#""claim":"normal_return","elision":false"#));
+    assert!(ok.contains(r#""replay_site":0,"k_line":7"#), "{ok}");
+    let read = |dir: &str, ext: &str| {
+        fs::read_to_string(t.0.join(dir).join(format!("entry.{ext}"))).unwrap()
+    };
+    assert!(read("ok", "return-0.json").contains(r#""approved_sites":[0]"#));
+    assert!(read("ok", "portable.json").contains(r#""approved_sites":[]"#));
+    t.write("entry.lsrk", &caller.replace("  ensures result==x\n", ""));
+    build(&t, "control", flags);
+    assert_eq!(read("ok", "c"), read("control", "c"));
+    assert_eq!(
+        read("ok", "portable.json"),
+        read("control", "portable.json")
+    );
+    for bad in [
+        caller.replace("a:x,b:y", "a:y,b:x"),
+        caller.replace("  requires x>0\n", ""),
+        caller.replace("x>0", "x!=0"),
+    ] {
+        t.write("entry.lsrk", &bad);
+        let log = build(&t, "fail", flags);
+        assert!(log.contains("ask failed ensures"), "{log}");
+    }
+    t.write("entry.lsrk", caller);
+    for bad in [
+        leaf.replace("result==a", "result>0"),
+        leaf.replace("result==a", "result<=a"),
+        leaf.replace("result==a", "result>=a"),
+        leaf.replace("return a", "return b"),
+    ] {
+        t.write("leaf.lsrk", &bad);
+        assert!(build(&t, "fail", flags).contains("failed ensures"));
+    }
+    t.write(
+        "leaf.lsrk",
+        &leaf.replace("  ensures", "  requires b>0\n  ensures"),
+    );
+    t.write("entry.lsrk", &caller.replace("  requires y>0\n", ""));
+    assert!(build(&t, "fail", flags).contains("failed ensures"));
+    t.write("leaf.lsrk", leaf);
+    t.write("middle.lsrk", caller);
+    t.write(
+        "entry.lsrk",
+        &caller
+            .replace("leaf.lsrk", "middle.lsrk")
+            .replace("import pick", "import ask")
+            .replace("fn ask", "fn final_answer")
+            .replace("pick(a:x,b:y)", "ask(x:,y:)"),
+    );
+    let log = build(&t, "again", flags);
+    assert!(
+        log.contains(r#""replay_id":2"#) && log.contains(r#""replay_site":1"#),
+        "{log}"
+    );
+}
+
+// @ref LLP 0049.010.002#revision — use the returned implementation,
+// never a decoy or an unrelated declaration with the same name.
+#[test]
+fn operation_follows_only_a_direct_return() {
+    let t = project();
+    let flags = &["--prove-asm", "--asm-for", "run_it"];
+    let entry = r#"from "right.lsrk" import other
+
+pub fn run_it(x:u64)->u64:
+  facets no_gc
+  return other(x:)
+
+pub fn alias(x:u64)->u64:
+  facets no_gc
+  return other(x:)
+"#;
+    t.write("entry.lsrk", entry);
+    let report = build(&t, "first", flags);
+    assert!(report.contains(r#""terminal":"right.step""#));
+    assert!(report.contains(r#""callee":"right.other""#));
+    let alias = build(&t, "alias", &["--prove-asm", "--asm-for", "alias"]);
+    fn graph(report: &str) -> &str {
+        report
+            .split_once("graph_blake3\":\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap()
+    }
+    assert_ne!(graph(&report), graph(&alias));
+    t.write(
+        "moved.lsrk",
+        &format!("{}{}", quadruple(), RIGHT).replace("step", "renamed"),
+    );
+    t.write("entry.lsrk", &entry.replace("right.lsrk", "moved.lsrk"));
+    let moved = build(&t, "moved", flags);
+    assert!(moved.contains(r#""terminal":"moved.renamed""#));
+    for body in [
+        "return x",
+        "let v=other(x:)\n  return x",
+        "let v=other(x:)\n  return 0",
+        "if x==1: return x\n  return other(x:)",
+        "return other(x:)+%1",
+    ] {
+        t.write("entry.lsrk", &entry.replacen("return other(x:)", body, 1));
+        let log = build(&t, "fail", flags);
+        assert!(log.contains("--asm-for"), "{log}");
+    }
+    t.write("entry.lsrk", entry);
+    for bad in [
+        &["--prove-asm", "--asm-for", "other"][..],
+        &[
+            "--prove-asm",
+            "--asm-for",
+            "alias",
+            "--asm-only",
+            "right.step",
+        ],
+        &["--portable-blocks", "--asm-for", "run_it"],
+        &["--prove-asm", "--asm-for", "run_it", "--asm-for", "alias"],
+    ] {
+        build(&t, "fail", bad);
+    }
+}
+
+#[test]
+fn all_three_rules_on_the_ibex_count_path() {
+    let t = Trial::new("across");
+    let request = include_str!("../../../../examples/crossing/boundaries/request.lsrk");
+    t.write("entry.lsrk", request);
+    t.write(
+        "parts.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/parts.lsrk"),
+    );
+    t.write(
+        "words.lsrk",
+        include_str!("../../../../examples/ibex3/bytecode/words.lsrk"),
+    );
+    let flags = &["--prove-asm", "--asm-for", "cardinality"];
+    let report = build(&t, "result", flags);
+    assert!(report.contains(r#""selected":["words.count"]"#));
+    assert!(report.contains(r#""function":"parts.pick""#));
+    // Downstream local callers retain their ordinary approvals and
+    // guards. The second proof established width's equality in isolation.
+    t.write(
+        "entry.lsrk",
+        &request.replace("  ensures result==cut\n", ""),
+    );
+    build(&t, "ordinary", flags);
+    for file in [
+        "entry.portable.json",
+        "entry.c",
+        "parts.portable.json",
+        "parts.c",
+    ] {
+        assert_eq!(
+            fs::read(t.0.join("result").join(file)).unwrap(),
+            fs::read(t.0.join("ordinary").join(file)).unwrap(),
+            "{file}"
+        );
+    }
+    let code = fs::read_to_string(t.0.join("result/entry.c")).unwrap();
+    assert_eq!(code.matches("return LASER_TRAP_BOUNDS").count(), 2);
+    t.write(
+        "entry.lsrk",
+        &request.replace("edit data:,delta:", "edit data:keys,delta:"),
+    );
+    let err = build(&t, "fail", flags);
+    assert!(err.contains("possible edit"), "{err}");
 }

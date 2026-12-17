@@ -1,0 +1,42 @@
+from "parts.lsrk" import pick, advance
+from "words.lsrk" import length
+
+pub fn cardinality(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return length(data:)
+
+pub fn width(cut,limit:u32)->u32:
+  facets no_gc
+  certify no_alloc
+  requires cut<=limit
+  ensures result==cut
+  return pick(a:cut,b:limit)
+
+fn fits(keys:Slice[u32])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  var bits:u32=0
+  for i in 0..<keys.len:
+    bits=bits|keys[i]
+  return bits<256
+
+fn sample(keys:Slice[u32])->u64:
+  validated fits(keys:)
+  facets no_gc, fuel
+  certify no_alloc
+  var total:u64=0
+  for i in 0..<keys.len:
+    total=total+%as_u64(keys[i]&255)
+  return total
+
+pub fn process(edit buf:Slice[u32],words:Slice[u64],cut,delta:u32)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if cut>buf.len or words.len<4: return 0
+  let k=width(cut:,limit:buf.len)
+  let keys=buf.take_mut(k)
+  let data=buf.tail_mut(k)
+  if not fits(keys:): return 0
+  let tail=advance(edit data:,delta:)
+  return tail+%sample(keys:)+%cardinality(data:words)

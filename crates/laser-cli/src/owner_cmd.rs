@@ -27,6 +27,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--storage expects a sibling .lsrk file")?;
                 "--storage"
             }
+            "--asm-for" if flag == "--prove-asm" => {
+                it.next().filter(|s| is_valid_symbol_prefix(s))
+                    .ok_or("--asm-for expects one public operation")?;
+                "--asm-for"
+            }
             "--asm-only" if flag == "--prove-asm" => {
                 let names = it.next().ok_or("--asm-only requires a list of function names")?;
                 let mut unique = std::collections::BTreeSet::new();
@@ -75,6 +80,9 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
         if !seen.insert(key) {
             return Err(format!("duplicate {key}"));
         }
+    }
+    if seen.contains("--asm-for") && seen.contains("--asm-only") {
+        return Err("--asm-for and --asm-only are mutually exclusive".into());
     }
     if files != 1 || ![flag, "--release", "--emit-abi"].iter().all(|k| seen.contains(k)) {
         return Err(format!("use build <file.lsrk> --release {flag} --emit-abi DIR"));

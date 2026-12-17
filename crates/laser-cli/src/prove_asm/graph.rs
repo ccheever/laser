@@ -10,6 +10,7 @@ pub(super) fn build(
     lean: &Path,
     portable: bool,
     only: Option<&str>,
+    operation: Option<&str>,
 ) -> Result<(String, String), String> {
     if portable && only.is_some() {
         return Err("--asm-only requires --prove-asm".into());
@@ -47,10 +48,23 @@ pub(super) fn build(
             return Err("entry changed during discovery".into());
         }
         for alt in unit.variants() {
-            declared.insert(format!("{name}.{}", alt.function()));
+            if !declared.insert(format!("{name}.{}", alt.function())) {
+                return Err("expected one Arm64 machine body per selection".into());
+            }
         }
     }
-    let requested = match only {
+    if !portable && declared.is_empty() {
+        return Err("expected at least one machine declaration in the project".into());
+    }
+    let (terminal, route) = match operation {
+        Some(root) if only.is_none() && !portable => {
+            let (name, route) = resolve(&modules, entry, root)?;
+            (Some(name), route)
+        }
+        Some(_) => return Err("--asm-for needs exclusive proved selection".into()),
+        None => (None, String::new()),
+    };
+    let requested = match terminal.as_deref().or(only) {
         Some(list) => {
             let mut set = BTreeSet::new();
             for name in list.split(',') {
@@ -69,7 +83,7 @@ pub(super) fn build(
     let mut actual = BTreeSet::new();
     let mut objects = Vec::new();
     let mut reports = Vec::new();
-    let mut identity = format!("{entry}:{}:{}:", settings.prefix, settings.force);
+    let mut identity = format!("{entry}:{}:{}:{route}", settings.prefix, settings.force);
     for unit in &modules {
         let name = &unit.module().name;
         let chosen = unit
@@ -108,9 +122,10 @@ pub(super) fn build(
     let choices = actual.into_iter().collect::<Vec<_>>();
     let report = format!(
         concat!(
-            r#"{{"entry":{},"selected":{:?},"graph_blake3":"{}","archive_blake3":"{}","#,
+            r#"{{{}"entry":{},"selected":{:?},"graph_blake3":"{}","archive_blake3":"{}","#,
             r#""caller_verified":false,"linked_verified":false,"modules":[{}],"elapsed_ms":{:.3}}}"#
         ),
+        route,
         jstr(entry),
         choices,
         graph,
@@ -132,4 +147,133 @@ pub(super) fn build(
         modules.len()
     );
     Ok((report, summary))
+}
+
+// @ref LLP 0049.010.002#revision — ordinary successful returns only.
+// This records source edges. Inlining may remove the corresponding calls.
+fn line(x: Option<usize>) -> String {
+    x.map_or_else(|| "null".into(), |n| n.to_string())
+}
+
+fn resolve(
+    modules: &[BoundModule<'_>],
+    entry: &str,
+    root: &str,
+) -> Result<(String, String), String> {
+    use laser_ir::forward::Target;
+    let get = |name: &str| {
+        modules
+            .iter()
+            .find(|m| m.module().name == name)
+            .ok_or("missing provider")
+    };
+    let mut unit = get(entry)?;
+    let mut f = unit
+        .module()
+        .functions
+        .iter()
+        .find(|f| f.name == root && f.is_pub && f.export_abi)
+        .ok_or_else(|| format!("--asm-for requires a public operation in {entry}: {root}"))?;
+    let mut seen = BTreeSet::new();
+    let mut edges = vec![];
+    loop {
+        let m = unit.module();
+        let name = format!("{}.{}", m.name, f.name);
+        if !seen.insert(name.clone()) {
+            return Err(format!("--asm-for cycle at {name}"));
+        }
+        if unit.variants().iter().any(|a| a.function() == f.name) {
+            let report = format!(
+                r#""operation":{{"root":{},"edges":[{}],"terminal":{},"terminal_id":{}}},"#,
+                jstr(root),
+                edges.join(","),
+                jstr(&name),
+                f.id.0
+            );
+            return Ok((name, report));
+        }
+        let call = m.returned_call(f.id).ok_or_else(|| {
+            format!("--asm-for {root}: {name} must return one direct call or declare an Arm64 body")
+        })?;
+        let (next, target) = match call.target {
+            Target::Local(id) => (unit, m.func(id)),
+            Target::Imported(i) => {
+                let provider = get(&i.module)?;
+                let target = provider
+                    .module()
+                    .imported_target(i)
+                    .ok_or("inconsistent imported signature")?;
+                (provider, target)
+            }
+        };
+        let callee = format!("{}.{}", next.module().name, target.name);
+        edges.push(format!(
+            r#"{{"caller":{},"id":{},"k_line":{},"lowered_span":[{},{}],"callee":{},"callee_id":{}}}"#,
+            jstr(&name),
+            f.id.0,
+            line(unit.k_line(call.span.start)),
+            call.span.start,
+            call.span.end,
+            jstr(&callee),
+            target.id.0
+        ));
+        unit = next;
+        f = target;
+    }
+}
+
+// @ref LLP 0049.010.000#revision — expose the mapping to proof-only
+// call numbers. A consumer must never count these as elided guards.
+pub(super) fn return_reports(unit: &BoundModule<'_>, stage: &Bundle) -> Result<String, String> {
+    let mut proofs = vec![];
+    for proof in unit.return_proofs() {
+        let root = proof.frames.last().ok_or("empty return proof")?;
+        let base = format!("{}.return-{}", unit.module().name, root.original_id);
+        let file = format!("{base}.lsrw");
+        if fs::read(stage.temp(&file)).map_err(io)? != proof.witness.as_bytes() {
+            return Err("return witness changed during verification".into());
+        }
+        write(&stage.out.join(&file), &proof.witness)?;
+        write(&stage.out.join(format!("{base}.json")), &proof.verdict)?;
+        let frames = proof
+            .frames
+            .iter()
+            .map(|f| {
+                let call = match f.call {
+                    Some((a, b, id)) => {
+                        format!(
+                            r#"{{"lowered_span":[{a},{b}],"replay_site":{id},"k_line":{}}}"#,
+                            line(f.call_line)
+                        )
+                    }
+                    None => "null".into(),
+                };
+                format!(
+                    concat!(
+                        r#"{{"function":{},"original_id":{},"replay_id":{},"k_line":{},"call":{},"#,
+                        r#""ir_blake3":"{}","interface_blake3":"{}"}}"#
+                    ),
+                    jstr(&f.qualified),
+                    f.original_id,
+                    f.replay_id,
+                    line(f.function_line),
+                    call,
+                    f.ir_hash,
+                    f.interface
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        proofs.push(format!(
+            concat!(
+                r#"{{"claim":"normal_return","elision":false,"file":{},"#,
+                r#""witness_blake3":"{}","verdict_blake3":"{}","frames":[{}]}}"#
+            ),
+            jstr(&file),
+            blake3_hex(proof.witness.as_bytes()),
+            blake3_hex(proof.verdict.as_bytes()),
+            frames
+        ));
+    }
+    Ok(proofs.join(","))
 }
