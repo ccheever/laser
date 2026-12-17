@@ -23,6 +23,18 @@ theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
   cases portable p <;> cases machine p <;> rfl
 "#;
 
+// @ref LLP 0049.012.000#revision — normalize only the applicable
+// packet. A sibling can use the older count-loop proof in this script.
+fn uses_packed(stmts: &[IrStmt]) -> bool {
+    stmts.iter().any(|s| {
+        matches!(s, IrStmt::BuiltinCall { name, .. } if super::packed_tag(name).is_some())
+    })
+}
+
+const PACKED_PROOF: &str = r#"  all_goals try simp only [pack_count, pack_add, pack_word,
+    pack_bor, pack_eor, pack_bic, horizontal16, sum_packed, BitVec.ofNat_add, complement]
+"#;
+
 const LOOP_PROOF: &str = r#"  all_goals try simp (disch := first | decide | (try simp only [allRows]); intros; simp [lows, advance,
     Binding.run, List.getD, Op.apply, BitVec.add_assoc, BitVec.add_comm, swapMiddle,
     BitVec.or_comm, BitVec.and_comm])
@@ -49,7 +61,7 @@ theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
   apply (asClaim _).mp
   decode_closed
   simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, evalState, Op.apply, top, larger_lt@MAXIMUM@]
-@LOOP@  all_goals try (intros; rfl)
+@PACKED@@LOOP@  all_goals try (intros; rfl)
   all_goals try (intros; repeat' apply And.intro; all_goals rfl)
   all_goals try simp only [Rel.test]
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
@@ -238,6 +250,7 @@ impl<'a> Proved<'a> {
         // selected instructions and loops, even in mixed modules.
         let mut loops = false;
         let mut maximum = false;
+        let mut packed = false;
         let mut projection = false;
         let (mut fixed, mut reverse, mut indexed) = (false, false, false);
         for block in &all {
@@ -253,6 +266,7 @@ impl<'a> Proved<'a> {
                 continue;
             };
             fixed = true;
+            packed |= uses_packed(&block.function.body);
             loops |= block
                 .function
                 .body
@@ -279,6 +293,9 @@ impl<'a> Proved<'a> {
         let (peaks, lanes) = extra
             .split_once("-- Projection lemmas.")
             .ok_or("missing projection proofs")?;
+        let (lanes, bytes) = lanes
+            .split_once("-- Packed lemmas.")
+            .ok_or("missing packed proofs")?;
         let proof = PROOF
             .replace("@LOOP@", if loops { LOOP_PROOF } else { "" })
             .replace("@MAXIMUM@", if maximum { ", peak_lt" } else { "" });
@@ -311,14 +328,17 @@ impl<'a> Proved<'a> {
                 "\n-- Portable identities {portable_ids:?}, release, no instrumented fuel\n"
             ));
         }
-        if loops {
+        if loops || packed {
             script.push_str(counts)
         }
         if maximum {
             script.push_str(peaks)
         }
-        if projection {
+        if projection || packed {
             script.push_str(lanes)
+        }
+        if packed {
+            script.push_str(bytes)
         }
         let claim = if fixed {
             CLAIM
@@ -434,6 +454,7 @@ impl<'a> Proved<'a> {
             script.push_str(
                 &proof
                     .replace("@INDEX@", &i.to_string())
+                    .replace("@PACKED@", if uses_packed(&f.body) { PACKED_PROOF } else { "" })
                     .replace("@FINISH@", finish),
             );
             selections.push(Selection {

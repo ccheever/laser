@@ -16,6 +16,13 @@ pub fn ones(a:u32) -> u32:
   return popcnt32(a)
 pub fn wide(a:u64) -> u32:
   return popcnt64(a)
+pub fn packed(x,y:u64) -> u64:
+  let z=u8x8_add_wrap(u8x8_popcnt(x),y)
+  return z^u8x8_sum(z)
+pub fn test_packed() -> bool:
+  let x=u8x8_popcnt(0xff7f3f1f0f070301)
+  let y=u8x8_add_wrap(x,0xff00ff00ff00ffff)
+  return x==0x0807060504030201 and y==0x0707050503030100 and u8x8_sum(0xffffffffffffffff)==2040
 pub fn test_numbers() -> bool:
   return f64_fmod(725.0,360.0)==5.0 and f64_floor(-0.25)== -1.0 and f64_trunc(-2.75)== -2.0 and ones(15)==4 and wide(0x8000000000000001)==2
 "#;
@@ -71,6 +78,15 @@ function run(x,y) {
         assert.equal(got,want,name+' '+x.toString(16)+' '+y.toString(16))
         row.push(want)
     }
+    let z=0n, sum=0n
+    for(let i=0n;i<64n;i+=8n) {
+        const b=(pop((x>>i)&255n)+(y>>i))&255n
+        sum+=b
+        z|=b<<i
+    }
+    assert.equal(e.laser_packed(x,y,p),0)
+    assert.equal(view.getBigUint64(0,true),z^sum)
+    row.push(z^sum)
     rows.push(row.map(v=>v.toString(16)).join(' '))
 }
 const edges=[0n,1n,3n,bit-1n,bit,bit+1n,2n*bit-1n,2n*bit,7n*bit+11n,
@@ -93,11 +109,12 @@ const DRIVER: &str = r#"
 int main(void) {
     FILE *f=fopen("vectors","r");
     if(!f) return 1;
-    unsigned long long x,y,r,d,t,a,b,c;
+    unsigned long long x,y,r,d,t,a,b,c,h;
     uint64_t z;
     uint32_t v;
     int n=0;
-    while(fscanf(f,"%llx%llx%llx%llx%llx%llx%llx%llx",&x,&y,&r,&d,&t,&a,&b,&c)==8){
+    while(fscanf(f,"%llx%llx%llx%llx%llx%llx%llx%llx%llx",&x,&y,&r,&d,&t,&a,&b,&c,&h)==9){
+        if(laser_packed(x,y,&z)||z!=h) return 9;
         if(laser_rem_bits(x,y,&z)||z!=r) return 2;
         if(laser_floor_bits(x,&z)||z!=d) return 3;
         if(laser_trunc_bits(x,&z)||z!=t) return 4;
@@ -167,7 +184,7 @@ fn numbers_match_exact_results_on_both_targets_and_pilot() {
             .split_whitespace()
             .map(|x| i128::from_str_radix(x, 16).unwrap())
             .collect();
-        let [x, y, r, d, t, a, b, c] = row[..] else {
+        let [x, y, r, d, t, a, b, c, h] = row[..] else {
             panic!("{line}")
         };
         let low = x & 0xffff_ffff;
@@ -183,6 +200,7 @@ fn numbers_match_exact_results_on_both_targets_and_pilot() {
         assert_eq!((d, t), (bits(u.floor()), bits(u.trunc())));
         assert_eq!(c, ((low as u32) as f32).to_bits() as i128);
         for (name, input, want) in [
+            ("packed", x, h),
             ("rem_bits", x, r),
             ("floor_bits", x, d),
             ("trunc_bits", x, t),
@@ -191,7 +209,11 @@ fn numbers_match_exact_results_on_both_targets_and_pilot() {
             ("narrow", low, c),
         ] {
             let mut args = [Val::Int(input), Val::Int(y)];
-            let n = if name == "rem_bits" { 2 } else { 1 };
+            let n = if matches!(name, "rem_bits" | "packed") {
+                2
+            } else {
+                1
+            };
             assert_eq!(
                 pilot.eval_fn(name, &mut args[..n]),
                 ExecOutcome::Return(Val::Int(want)),
@@ -215,6 +237,11 @@ fn numbers_respect_function_resolution_and_types() {
         "popcnt32(w)",
         "popcnt64(n)",
         "popcnt64(n,w)",
+        "u8x8_popcnt(n)",
+        "u8x8_sum(w,w)",
+        "u8x8_add_wrap(n,w)",
+        "u8x8_add_wrap(w)",
+        "u8x8_add_wrap(w,edit x:w)",
         "f64_floor(n)",
         "f64_trunc()",
         "popcnt32(edit x:n)",

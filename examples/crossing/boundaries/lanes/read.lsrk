@@ -1,0 +1,13 @@
+from "lanes.lsrk" import delayed, paired
+
+pub fn run(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return delayed(data:)
+
+pub fn pair(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  return paired(data:)

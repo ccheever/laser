@@ -130,6 +130,20 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
     match (name, vals) {
         ("$equal_bytes", [a, b]) => Some(Val::Bool(a.bytes()? == b.bytes()?)),
         ("popcnt32", [Val::Int(n)]) => Some(Val::Int((*n as u32).count_ones() as i128)),
+        ("u8x8_popcnt", [Val::Int(n)]) => {
+            let bytes = (*n as u64).to_le_bytes().map(|b| b.count_ones() as u8);
+            Some(Val::Int(u64::from_le_bytes(bytes) as i128))
+        }
+        ("u8x8_add_wrap", [Val::Int(a), Val::Int(b)]) => {
+            let mut bytes = (*a as u64).to_le_bytes();
+            for (x, y) in bytes.iter_mut().zip((*b as u64).to_le_bytes()) {
+                *x = x.wrapping_add(y);
+            }
+            Some(Val::Int(u64::from_le_bytes(bytes) as i128))
+        }
+        ("u8x8_sum", [Val::Int(n)]) => Some(Val::Int(
+            (*n as u64).to_le_bytes().into_iter().map(i128::from).sum(),
+        )),
         ("popcnt64", [Val::Int(n)]) => Some(Val::Int((*n as u64).count_ones() as i128)),
         ("ctz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).trailing_zeros() as i128)),
         ("ctz64", [Val::Int(n)]) => Some(Val::Int((*n as u64).trailing_zeros() as i128)),

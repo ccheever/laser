@@ -163,6 +163,24 @@ def reverseLanes (x : Word) : Nat → Word
   | 0 => 0
   | n+1 => (reverseLanes x n <<< 8) ||| (lane x n).setWidth 64
 
+-- @ref LLP 0049.012.000#revision — the low byte has index zero.
+def joinBytes (f : Nat → Byte) : (n : Nat) → BitVec (8*n)
+  | 0 => 0
+  | k+1 => (f k ++ joinBytes f k).cast (by omega)
+
+def pack (f : Nat → Byte) : Word := joinBytes f 8
+
+def bytePop (x : Word) := pack fun i =>
+  BitVec.ofNat 8 (ones 8 ((lane x i).setWidth 64))
+
+def byteAdd (x y : Word) := pack fun i =>
+  BitVec.ofNat 8 ((lane x i).toNat + (lane y i).toNat)
+
+def byteTotal (x : Word) : Nat → Nat
+  | 0 => 0
+  | k+1 => byteTotal x k + (lane x k).toNat
+
+
 -- A common language for symbolic values, never read from source text.
 inductive Value where
   | input (i : Nat)
@@ -180,6 +198,10 @@ inductive Value where
   | reverse (x : Value)
   | iter (u : Update) (n : Nat) (state : List Value) (i : Nat)
   | reduce (width : Nat) (x y : Lanes)
+  | packed (x : Lanes)
+  | pop8 (x : Value)
+  | add8 (x y : Value)
+  | sum8 (x : Value)
   | readLane (x : Lanes) (i : Nat)
   | halfLane (x : Lanes)
 
@@ -214,6 +236,10 @@ mutual
     | .reverse x => reverseLanes (eval w x) 8
     | .iter u n state i => project u n (evalState w state) i
     | .reduce width x y => horizontal w width x y
+    | .packed x => pack (x.read w)
+    | .pop8 x => bytePop (eval w x)
+    | .add8 x y => byteAdd (eval w x) (eval w y)
+    | .sum8 x => BitVec.ofNat 64 (byteTotal (eval w x) 8)
     | .readLane x i => (x.read w i).setWidth 64
     | .halfLane x => (x.read w 0).setWidth 64 ||| ((x.read w 1).setWidth 64 <<< 8)
   def evalState (w : Nat → Word) : List Value → List Word
@@ -236,6 +262,9 @@ inductive Node where
   | left (a n : Nat)
   | right (a n : Nat)
   | select (op : Rel) (a b yes no : Nat)
+  | pop8 (x : Nat)
+  | add8 (x y : Nat)
+  | sum8 (x : Nat)
   | loop (n : Nat) (initial : List Nat) (u : Update)
   | slot (base i : Nat)
 
@@ -297,6 +326,9 @@ def portable (p : Program) : Option (List Value) := do
       | .right a i => do guard (i < 64); pure (.right (← atNode a) i)
       | .select op a b yes no => do
         pure (.select op (← atNode a) (← atNode b) (← atNode yes) (← atNode no))
+      | .pop8 x => do pure (.pop8 (← atNode x))
+      | .add8 x y => do pure (.add8 (← atNode x) (← atNode y))
+      | .sum8 x => do pure (.sum8 (← atNode x))
       | .loop n initial u => do
         guard (p.body.length + initial.length + u.body.length + u.next.length ≤ 256)
         guard (1 ≤ n && n ≤ 64 && u.valid initial.length)
@@ -359,7 +391,8 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
   let mov := w &&& 0xfffffc00
   if mov == 0x4e083c00 || mov == 0x4e183c00 then
     let .full a b := v | none
-    return s.put d (← (if mov == 0x4e083c00 then a else b).scalar?)
+    let x := if mov == 0x4e083c00 then a else b
+    return s.put d (x.scalar?.getD (.packed x))
   if w &&& 0xfffffc00 == 0x0e023c00 then
     match v with
     | .half h => return s.put d h
@@ -476,7 +509,8 @@ def File.output (s : File) (r : Nat) : Option Value := do
   if r < 16 then return ← s.x r
   guard (r < 32)
   let .full lo hi ← s.v ((r-16)/2) | none
-  return ← (if r%2 == 0 then lo else hi).scalar?
+  let x := if r%2 == 0 then lo else hi
+  return x.scalar?.getD (.packed x)
 
 -- @ref LLP 0046.035#revision — no computation follows the first
 -- store, so every store sees exactly the same final register file.

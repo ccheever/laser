@@ -70,6 +70,25 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U32,
         int_bounds: Some((0, 64)),
     },
+    // @ref LLP 0049.012.000#revision — ordinary words, no assumed range.
+    PureBuiltinSpec {
+        name: "u8x8_popcnt",
+        params: &[U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u8x8_add_wrap",
+        params: &[U64, U64],
+        ret: U64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "u8x8_sum",
+        params: &[U64],
+        ret: U64,
+        int_bounds: None,
+    },
     PureBuiltinSpec {
         name: "f64_floor",
         params: &[F64],

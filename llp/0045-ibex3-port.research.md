@@ -458,3 +458,18 @@ uses separate emptiness queries. Both applications emitted
 identical C with the trial path. Fresh analysis plus consumption
 and real emission did not establish parity against the strong
 Rust controls. Keep Rust in production.
+
+## Delayed vector reductions
+
+[observed] The [two-row K schedule](0049.012-vector-state.research.md#results)
+preserved both live vectors on the linked back edge. In
+the repeat, consumption of original vectors took 1.018
+[1.010, 1.028] and 1.012 [1.003, 1.020] times inline split
+Rust on Mini React and dashboard. Fresh analysis ratios
+were 1.008 [0.994, 1.038] and 1.007 [0.993, 1.019].
+No extra consumption buffers were needed. The
+[odd-row trials](0049.012.001-carry-evidence.rfc.md#odd-rows)
+failed to improve the complete workload.
+
+[inferred] Retain the K experiment. Keep the existing Rust
+implementation and production emitter.

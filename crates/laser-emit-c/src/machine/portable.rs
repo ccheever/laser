@@ -344,6 +344,22 @@ pub(super) fn extract(
             IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
                 (*dst, body.expr(value)?)
             }
+            IrStmt::BuiltinCall {
+                dst: Some(dst),
+                name,
+                args,
+                ..
+            } => {
+                let (tag, n) = super::packed_tag(name).ok_or("unsupported packed operation")?;
+                if args.len() != n {
+                    return Err("unexpected packed arity");
+                }
+                let indices = args
+                    .iter()
+                    .map(|(_, a)| body.expr(a).map(|i| i as u64))
+                    .collect::<Result<Vec<_>>>()?;
+                (*dst, body.push(Node::new(tag, &indices))?)
+            }
             IrStmt::ForCounted {
                 iv,
                 start: PureExpr::Int(0, ..),

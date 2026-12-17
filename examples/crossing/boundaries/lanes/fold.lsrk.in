@@ -1,0 +1,30 @@
+pub fn paired(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var i:u32=0
+  var t:u64=0
+  while i<data.len:
+    invariant i<=data.len
+    var n=data.len-i
+    if n>124: n=120
+    let part=data.tail(i).take(n)
+    var a:u64=0
+    var b:u64=0
+    var c:u64=0
+    var d:u64=0
+    for j in blocks(part.len,8):
+      let s=duo(a:,b:,c:,d:,data:part.tail(j).take(8))
+      a=s.a
+      b=s.b
+      c=s.c
+      d=s.d
+    if n%8==4:
+      let s=split(a:,b:,c:,d:,data:part.tail(n-4))
+      a=s.a
+      b=s.b
+      c=s.c
+      d=s.d
+    t=t+%both(a:,b:,c:,d:)
+    i=i+%n
+  return t

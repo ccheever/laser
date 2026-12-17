@@ -1,0 +1,28 @@
+record Pair:
+  lo:u64
+  hi:u64
+
+fn step(lo,hi:u64,data:Slice[u64])->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] x0 outputs lo v0.d[0] hi v0.d[1] "ldp q1, q2, [x0]" "cnt v1.16b, v1.16b" "cnt v2.16b, v2.16b" "add v1.16b, v1.16b, v2.16b" "add v0.16b, v0.16b, v1.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  var a=data[0]
+  var b=data[1]
+  var c=data[2]
+  var d=data[3]
+  var left=lo&0x7f7f7f7f7f7f7f7f
+  var right=hi&0x7f7f7f7f7f7f7f7f
+  for i in 0..<8:
+    left=(left+%(a&0x0101010101010101))+%(c&0x0101010101010101)
+    right=(right+%(b&0x0101010101010101))+%(d&0x0101010101010101)
+    a=a>>1
+    b=b>>1
+    c=c>>1
+    d=d>>1
+  return Pair(lo:left^(lo&0x8080808080808080),hi:right^(hi&0x8080808080808080))
+
+pub fn first(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let row=step(lo:0,hi:0,data:)
+  return row.lo^row.hi

@@ -1031,3 +1031,64 @@ int main(void) {
     );
     assert!(build(&t, "fail", &flags).contains("call statement must return unit"));
 }
+
+// @ref LLP 0049.012.000#revision — an arbitrary seed makes the byte
+// result observable even when its horizontal sum would not change.
+#[test]
+fn packed_words_preserve_every_lane_and_widen_at_flush() {
+    let t = Trial::new("packed-words");
+    t.write(
+        "entry.lsrk",
+        include_str!("../../../../examples/crossing/boundaries/lanes/read.lsrk"),
+    );
+    let code = include_str!("../../../../examples/crossing/boundaries/lanes/lanes.lsrk");
+    let composition = r#"fn combined(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "bic v1.16b, v1.16b, v0.16b" "cnt v1.16b, v1.16b" "add v0.16b, v0.16b, v1.16b" "uaddlv h2, v0.16b" "umov w1, v2.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  let x=u8x8_add_wrap(a,u8x8_popcnt(c&(a^0xffffffffffffffff)))
+  let y=u8x8_add_wrap(b,u8x8_popcnt(d&(b^0xffffffffffffffff)))
+  return u8x8_sum(x)+%u8x8_sum(y)
+
+pub fn composed(a,b,c,d:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return combined(a:,b:,c:,d:)"#;
+    t.write("lanes.lsrk", &format!("{code}\n{composition}\n"));
+    build(&t, "packed", &["--prove-asm"]);
+    for (name, bad) in [
+        ("duo", code.replace("ldp q4, q5", "ldp q5, q4")),
+        (
+            "duo",
+            code.replace("v2.16b, v2.16b, v4", "v2.16b, v2.16b, v5"),
+        ),
+        ("duo", code.replace("c:cc,d:dd)", "c:dd,d:cc)")),
+        (
+            "split",
+            code.replace("v1.16b, v1.16b, v3", "v1.16b, v1.16b, v2"),
+        ),
+        ("split", code.replace("a:aa,b:bb", "a:bb,b:aa")),
+        ("split", code.replace("u8x8_popcnt(x)", "u8x8_sum(x)")),
+        (
+            "mix",
+            code.replace("u8x8_add_wrap(lo,x)", "u8x8_add_wrap(lo,y)"),
+        ),
+        (
+            "finish",
+            code.replacen("uaddlv h2", "addv b2", 1)
+                .replacen("v2.h[0]", "v2.b[0]", 1),
+        ),
+    ] {
+        assert_ne!(bad, code);
+        t.write("lanes.lsrk", &bad);
+        let err = build(
+            &t,
+            "fail",
+            &["--prove-asm", "--asm-only", &format!("lanes.{name}")],
+        );
+        assert!(
+            err.contains("Lean did not prove the selected computation"),
+            "{err}"
+        );
+    }
+}

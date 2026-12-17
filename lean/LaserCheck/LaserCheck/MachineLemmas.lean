@@ -259,3 +259,85 @@ theorem projection (xs : Lanes) (w : Nat → Word) (i : Nat) (hi : i < 8)
           | rw [BitVec.extractLsb'_and]; congr 1; exact (lane_not _ i hi).symm
 
 end Laser.Machine
+
+-- Packed lemmas.
+namespace Laser.Machine
+
+-- @ref LLP 0049.012.000#revision — compare at an arbitrary byte.
+theorem lane_pack (f : Nat → Byte) (i : Nat) (h : i < 8) :
+    lane (pack f) i = f i := by
+  have step (n : Nat) (lt : i < n) :
+      (joinBytes f n).extractLsb' (8*i) 8 = f i := by
+    induction n with
+    | zero => omega
+    | succ k ih =>
+      rw [joinBytes, BitVec.extractLsb'_cast]
+      by_cases last : i = k
+      · subst i
+        exact BitVec.extractLsb'_append_eq_left
+      · rw [BitVec.extractLsb'_append_eq_of_add_le (by omega : 8*i+8 ≤ 8*k), ih (by omega)]
+  exact step 8 h
+
+theorem by_lane (x y : Word) (h : ∀ i, i < 8 → lane x i = lane y i) :
+    x = y := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  have eq := congrArg (fun b : Byte => b.getLsbD (j%8)) (h (j/8) (by omega))
+  simpa only [lane, BitVec.getLsbD_extractLsb', show decide (j % 8 < 8) = true by simp [show j%8 < 8 by omega],
+    Bool.true_and, show 8*(j/8) + j%8 = j by omega] using eq
+
+theorem pack_word (w : Nat → Word) (j : Nat) :
+    pack ((Lanes.word j).read w) = w j := by
+  apply by_lane
+  intro i hi
+  rw [lane_pack _ _ hi, Lanes.read]
+
+theorem pack_count (w : Nat → Word) (x : Lanes) :
+    pack ((Lanes.count x).read w) = bytePop (pack (x.read w)) := by
+  apply by_lane
+  intro i hi
+  rw [bytePop, lane_pack _ _ hi, lane_pack _ _ hi, lane_pack _ _ hi, Lanes.read]
+  rfl
+
+theorem pack_add (w : Nat → Word) (x y : Lanes) :
+    pack ((Lanes.add x y).read w) = byteAdd (pack (x.read w)) (pack (y.read w)) := by
+  apply by_lane
+  intro i hi
+  rw [byteAdd, lane_pack _ _ hi, lane_pack _ _ hi, lane_pack _ _ hi, lane_pack _ _ hi, Lanes.read]
+  simp only [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+
+theorem sum_packed (w : Nat → Word) (x : Lanes) :
+    sumLanes w x 8 = byteTotal (pack (x.read w)) 8 := by
+  suffices h : ∀ n, n ≤ 8 → sumLanes w x n = byteTotal (pack (x.read w)) n from h 8 (by decide)
+  intro n hn
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [sumLanes, byteTotal, lane_pack _ n (by omega), ih (by omega)]
+
+theorem pack_bor (w : Nat → Word) (x y : Lanes) :
+    pack ((Lanes.bor x y).read w) = pack (x.read w) ||| pack (y.read w) := by
+  apply by_lane
+  intro i hi
+  rw [lane_pack _ _ hi, Lanes.read, ← lane_pack (x.read w) i hi, ← lane_pack (y.read w) i hi]
+  unfold lane
+  rw [BitVec.extractLsb'_or]
+
+theorem pack_eor (w : Nat → Word) (x y : Lanes) :
+    pack ((Lanes.eor x y).read w) = pack (x.read w) ^^^ pack (y.read w) := by
+  apply by_lane
+  intro i hi
+  rw [lane_pack _ _ hi, Lanes.read, ← lane_pack (x.read w) i hi, ← lane_pack (y.read w) i hi]
+  unfold lane
+  rw [BitVec.extractLsb'_xor]
+
+theorem pack_bic (w : Nat → Word) (x y : Lanes) :
+    pack ((Lanes.bic x y).read w) = pack (x.read w) &&& ~~~pack (y.read w) := by
+  apply by_lane
+  intro i hi
+  rw [lane_pack _ _ hi, Lanes.read, ← lane_pack (x.read w) i hi, ← lane_pack (y.read w) i hi]
+  unfold lane
+  rw [BitVec.extractLsb'_and]
+  congr 1
+  exact (lane_not _ i hi).symm
+
+end Laser.Machine

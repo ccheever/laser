@@ -9,6 +9,9 @@ the live sets of two real applications. The [next experiment](joint/README.md)
 keeps these source boundaries and checks whether the call can disappear. The [batch study](batch/README.md)
 checks the cost of extracting a public helper inside a loop and
 shows how to require its selected instructions in the caller.
+The [carried state study](lanes/README.md) keeps byte sums
+in two vector registers between iterations and checks the
+linked schedule and arithmetic bound separately.
 
 ## Run
 

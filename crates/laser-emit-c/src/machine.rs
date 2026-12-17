@@ -38,9 +38,30 @@ fn total(e: &PureExpr) -> bool {
     }
 }
 
+// @ref LLP 0049.012.000#revision — closed, total word operations.
+fn packed_tag(name: &str) -> Option<(&'static str, usize)> {
+    Some(match name {
+        "u8x8_popcnt" => ("pop8", 1),
+        "u8x8_add_wrap" => ("add8", 2),
+        "u8x8_sum" => ("sum8", 1),
+        _ => return None,
+    })
+}
+
 fn scalar(s: &IrStmt) -> bool {
     match s {
         IrStmt::Let { value, .. } | IrStmt::Assign { value, .. } => total(value),
+        IrStmt::BuiltinCall {
+            dst: Some(_),
+            name,
+            args,
+            ..
+        } => {
+            packed_tag(name).is_some_and(|(_, n)| n == args.len())
+                && args.iter().all(|(mode, e)| {
+                    *mode == ParamMode::In && e.ty() == Ty::Scalar(ScalarTy::U64) && total(e)
+                })
+        }
         IrStmt::ForCounted {
             iv: _,
             span: _,

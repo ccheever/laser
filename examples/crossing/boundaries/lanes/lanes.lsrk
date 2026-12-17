@@ -1,0 +1,154 @@
+record Four:
+  a:u64
+  b:u64
+  c:u64
+  d:u64
+
+fn split(a,b,c,d:u64,data:Slice[u64])->Four:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x0 outputs a v0.d[0] b v0.d[1] c v1.d[0] d v1.d[1] "ldp q2, q3, [x0]" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "add v0.16b, v0.16b, v2.16b" "add v1.16b, v1.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let w=data[0]
+  let x=data[1]
+  let y=data[2]
+  let z=data[3]
+  let aa=u8x8_add_wrap(a,u8x8_popcnt(w))
+  let bb=u8x8_add_wrap(b,u8x8_popcnt(x))
+  let cc=u8x8_add_wrap(c,u8x8_popcnt(y))
+  let dd=u8x8_add_wrap(d,u8x8_popcnt(z))
+  return Four(a:aa,b:bb,c:cc,d:dd)
+
+fn finish(lo,hi:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] output x1 "uaddlv h2, v0.16b" "umov w1, v2.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  return u8x8_sum(lo)+%u8x8_sum(hi)
+
+pub fn delayed(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var i:u32=0
+  var t:u64=0
+  while i<data.len:
+    invariant i<=data.len
+    var n=data.len-i
+    if n>124: n=124
+    let part=data.tail(i).take(n)
+    var a:u64=0
+    var b:u64=0
+    var c:u64=0
+    var d:u64=0
+    for j in blocks(part.len,4):
+      let s=split(a:,b:,c:,d:,data:part.tail(j).take(4))
+      a=s.a
+      b=s.b
+      c=s.c
+      d=s.d
+    t=t+%finish(lo:a,hi:b)+%finish(lo:c,hi:d)
+    i=i+%n
+  return t
+
+pub fn seed(data:Slice[u64],a,b,c,d,which:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let s=split(a:,b:,c:,d:,data:)
+  if which==0: return s.a
+  if which==1: return s.b
+  if which==2: return s.c
+  return s.d
+
+pub fn flush(lo,hi:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return finish(lo:,hi:)
+
+record Pair:
+  lo:u64
+  hi:u64
+
+fn mix(lo,hi:u64,data:Slice[u64])->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] x0 outputs lo v0.d[0] hi v0.d[1] "ldr q3, [x0]" "add v0.16b, v0.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let x=data[0]
+  let y=data[1]
+  let a=u8x8_add_wrap(lo,x)
+  let b=u8x8_add_wrap(hi,y)
+  return Pair(lo:a,hi:b)
+
+pub fn checksum(data:Slice[u64],lo,hi,which:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%2==0
+  var a=lo
+  var b=hi
+  for j in blocks(data.len,2):
+    let s=mix(lo:a,hi:b,data:data.tail(j).take(2))
+    a=s.lo
+    b=s.hi
+  if which==0: return a
+  return b
+
+fn duo(a,b,c,d:u64,data:Slice[u64])->Four:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x0 outputs a v0.d[0] b v0.d[1] c v1.d[0] d v1.d[1] "ldp q2, q3, [x0]" "ldp q4, q5, [x0, #32]" "cnt v2.16b, v2.16b" "cnt v3.16b, v3.16b" "cnt v4.16b, v4.16b" "cnt v5.16b, v5.16b" "add v2.16b, v2.16b, v4.16b" "add v3.16b, v3.16b, v5.16b" "add v0.16b, v0.16b, v2.16b" "add v1.16b, v1.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let w=data[0]
+  let x=data[1]
+  let y=data[2]
+  let z=data[3]
+  let e=data[4]
+  let f=data[5]
+  let g=data[6]
+  let h=data[7]
+  let aa=u8x8_add_wrap(a,u8x8_add_wrap(u8x8_popcnt(w),u8x8_popcnt(e)))
+  let bb=u8x8_add_wrap(b,u8x8_add_wrap(u8x8_popcnt(x),u8x8_popcnt(f)))
+  let cc=u8x8_add_wrap(c,u8x8_add_wrap(u8x8_popcnt(y),u8x8_popcnt(g)))
+  let dd=u8x8_add_wrap(d,u8x8_add_wrap(u8x8_popcnt(z),u8x8_popcnt(h)))
+  return Four(a:aa,b:bb,c:cc,d:dd)
+
+fn both(a,b,c,d:u64)->u64:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] output x1 "uaddlv h2, v0.16b" "uaddlv h3, v1.16b" "umov w1, v2.h[0]" "umov w2, v3.h[0]" "add x1, x1, x2"
+  facets no_gc, fuel
+  certify no_alloc
+  return (u8x8_sum(a)+%u8x8_sum(b))+%(u8x8_sum(c)+%u8x8_sum(d))
+
+pub fn paired(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  let prefix=data.take(data.len-data.len%8)
+  let len=prefix.len
+  var i:u32=0
+  var t:u64=0
+  while i<len:
+    invariant i<=len
+    var n=len-i
+    if n>120: n=120
+    let part=prefix.tail(i).take(n)
+    var a:u64=0
+    var b:u64=0
+    var c:u64=0
+    var d:u64=0
+    for j in blocks(part.len,8):
+      let s=duo(a:,b:,c:,d:,data:part.tail(j).take(8))
+      a=s.a
+      b=s.b
+      c=s.c
+      d=s.d
+    t=t+%both(a:,b:,c:,d:)
+    i=i+%n
+  if data.len%8==4:
+    let s=split(a:0,b:0,c:0,d:0,data:data.tail(len))
+    t=t+%both(a:s.a,b:s.b,c:s.c,d:s.d)
+  return t
+
+pub fn pair_seed(data:Slice[u64],a,b,c,d,which:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let s=duo(a:,b:,c:,d:,data:)
+  if which==0: return s.a
+  if which==1: return s.b
+  if which==2: return s.c
+  return s.d
