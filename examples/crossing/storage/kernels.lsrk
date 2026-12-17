@@ -1,0 +1,245 @@
+const COLUMN: bool=false
+
+// The replay changes this constant. All operations share these offsets.
+fn total_at(key,n:u32) -> u32:
+  facets no_gc
+  if COLUMN: return key
+  return key*%2
+
+fn count_at(key,n:u32) -> u32:
+  facets no_gc
+  if COLUMN: return n+%key
+  return key*%2+%1
+
+@export_abi
+pub fn clear(edit bins:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<bins.len:
+    bins[i]=0
+  return 1
+
+@export_abi
+pub fn feed(capacity:u32, edit s:Slice[u64], edit bins:Slice[u64], edit order:Slice[u64], keys:Slice[u32], amounts:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if capacity==0 or keys.len!=amounts.len: return 0xffffffffffffffff
+  let n=capacity
+  var used=as_u32(s[0])
+  for i in 0..<keys.len:
+    let key=keys[i]
+    if key>=n:
+      s[0]=as_u64(used)
+      return as_u64(i)
+    let t=total_at(key:,n:)
+    let c=count_at(key:,n:)
+    let count=bins[c]
+    if count==0:
+      order[used]=as_u64(key)
+      used=used+%1
+    bins[t]=bins[t]+%amounts[i]
+    bins[c]=count+%1
+  s[0]=as_u64(used)
+  return as_u64(keys.len)
+
+// Run coalescing is a different schedule: same-key events retain input order,
+// but their bucket and insertion-order stores commit once per adjacent run.
+@export_abi
+pub fn fast(capacity:u32, edit s:Slice[u64], edit bins:Slice[u64], edit order:Slice[u64], keys:Slice[u32], amounts:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if capacity==0 or keys.len!=amounts.len: return 0xffffffffffffffff
+  let n=capacity
+  var used=as_u32(s[0])
+  var i:u32=0
+  while i<keys.len:
+    let key=keys[i]
+    if key>=n:
+      s[0]=as_u64(used)
+      return as_u64(i)
+    let t=total_at(key:,n:)
+    let c=count_at(key:,n:)
+    var count=bins[c]
+    var total=bins[t]
+    if count==0:
+      order[used]=as_u64(key)
+      used=used+%1
+    total=total+%amounts[i]
+    count=count+%1
+    i=i+%1
+    while i<keys.len:
+      if keys[i]!=key: break
+      total=total+%amounts[i]
+      count=count+%1
+      i=i+%1
+    bins[t]=total
+    bins[c]=count
+  s[0]=as_u64(used)
+  return as_u64(keys.len)
+
+@export_abi
+pub fn dump(capacity:u32, s:Slice[u64], bins:Slice[u64], order:Slice[u64], edit output:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if capacity==0: return 0xffffffffffffffff
+  let n=capacity
+  var size=as_u32(s[0])
+  if size>output.len/3: size=output.len/3
+  for i in 0..<size:
+    let key=as_u32(order[i])
+    let p=i*%3
+    output[p]=as_u64(key)
+    output[p+%1]=bins[total_at(key:,n:)]
+    output[p+%2]=bins[count_at(key:,n:)]
+  return as_u64(size)
+
+@export_abi
+pub fn lookup(capacity:u32, bins:Slice[u64], keys:Slice[u32], edit output:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if capacity==0 or output.len<keys.len: return 0xffffffffffffffff
+  let n=capacity
+  for i in 0..<keys.len:
+    let key=keys[i]
+    if key>=n: return as_u64(i)
+    output[i]=bins[total_at(key:,n:)]+%bins[count_at(key:,n:)]
+  return as_u64(keys.len)
+
+@export_abi
+pub fn mix(a, b:u64) -> u64:
+  unsafe asm arm64 block inputs x0 x1 output x9 "eor x9, x0, x1"
+  facets no_gc
+  certify no_alloc
+  return a^b
+
+@export_abi
+pub fn take(capacity:u32, edit s:Slice[u64], edit bins:Slice[u64], order:Slice[u64], edit output:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if capacity==0: return 0xffffffffffffffff
+  let n=capacity
+  var used=as_u32(s[0])
+  var size=used
+  if size>output.len/3: size=output.len/3
+  for i in 0..<size:
+    used=used-%1
+    let key=as_u32(order[used])
+    let t=total_at(key:,n:)
+    let c=count_at(key:,n:)
+    let p=i*%3
+    output[p]=as_u64(key)
+    output[p+%1]=bins[t]
+    output[p+%2]=bins[c]
+    bins[t]=0
+    bins[c]=0
+  s[0]=as_u64(used)
+  return as_u64(size)
+
+@export_abi
+pub fn digest(capacity:u32, s:Slice[u64], bins:Slice[u64], order:Slice[u64], seed:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if capacity==0: return 0xffffffffffffffff
+  let n=capacity
+  let used=as_u32(s[0])
+  var h=seed
+  for i in 0..<used:
+    let key=as_u32(order[i])
+    h=mix(a:h+%bins[total_at(key:,n:)],b:as_u64(key))+%bins[count_at(key:,n:)]
+  return h
+
+// Preflight validates all live keys without writing any allocation word.
+fn merge_valid(n:u32, used:u32, order:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<used:
+    if order[i]>=as_u64(n): return 0
+  return 1
+
+@export_abi
+pub fn merge(dn:u32, edit dst:Slice[u64], edit db:Slice[u64], edit order:Slice[u64], sn:u32, src:Slice[u64], sb:Slice[u64], so:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var limit=dn
+  if sn<dn: limit=sn
+  let valid=merge_valid(n:limit,used:as_u32(src[0]),order:so)
+  if valid!=1: return valid
+  var used=as_u32(dst[0])
+  let size=as_u32(src[0])
+  for i in 0..<size:
+    let key=as_u32(so[i])
+    let t=total_at(key:,n:dn)
+    let c=count_at(key:,n:dn)
+    let count=db[c]
+    if count==0:
+      order[used]=as_u64(key)
+      used=used+%1
+    db[t]=db[t]+%sb[total_at(key:,n:sn)]
+    db[c]=count+%sb[count_at(key:,n:sn)]
+  dst[0]=as_u64(used)
+  return 1
+
+// Pair schedule shares the checked preflight but has an independent update loop.
+@export_abi
+pub fn merge_fast(dn:u32, edit dst:Slice[u64], edit db:Slice[u64], edit order:Slice[u64], sn:u32, src:Slice[u64], sb:Slice[u64], so:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var limit=dn
+  if sn<dn: limit=sn
+  let valid=merge_valid(n:limit,used:as_u32(src[0]),order:so)
+  if valid!=1: return valid
+  var used=as_u32(dst[0])
+  let size=as_u32(src[0])
+  var i:u32=0
+  while i+%1<size:
+    let a=as_u32(so[i])
+    let b=as_u32(so[i+%1])
+    let at=total_at(key:a,n:dn)
+    let ac=count_at(key:a,n:dn)
+    let bt=total_at(key:b,n:dn)
+    let bc=count_at(key:b,n:dn)
+    let av=db[ac]
+    if av==0:
+      order[used]=as_u64(a)
+      used=used+%1
+    db[at]=db[at]+%sb[total_at(key:a,n:sn)]
+    db[ac]=av+%sb[count_at(key:a,n:sn)]
+    let bv=db[bc]
+    if bv==0:
+      order[used]=as_u64(b)
+      used=used+%1
+    db[bt]=db[bt]+%sb[total_at(key:b,n:sn)]
+    db[bc]=bv+%sb[count_at(key:b,n:sn)]
+    i=i+%2
+  if i<size:
+    let key=as_u32(so[i])
+    let t=total_at(key:,n:dn)
+    let c=count_at(key:,n:dn)
+    let count=db[c]
+    if count==0:
+      order[used]=as_u64(key)
+      used=used+%1
+    db[t]=db[t]+%sb[total_at(key:,n:sn)]
+    db[c]=count+%sb[count_at(key:,n:sn)]
+  dst[0]=as_u64(used)
+  return 1
+
+fn revise_add(edit bins:Slice[u64], at:u32, delta:u64) -> u64:
+  facets no_gc
+  certify no_alloc
+  bins[at]=bins[at]+%delta
+  return 0
+
+@export_abi
+pub fn revise(capacity:u32, edit bins:Slice[u64], key:u32, delta:u64) -> u64:
+  facets no_gc
+  certify no_alloc
+  if capacity==0: return 0
+  let n=capacity
+  if key>=n: return 0
+  if bins[count_at(key:,n:)]==0: return 0
+  let at=total_at(key:,n:)
+  let old=bins[at]
+  let ignored=revise_add(edit bins:bins,at:at,delta:delta)
+  let new=bins[at]
+  return old^new

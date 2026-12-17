@@ -446,3 +446,6 @@ mod shared;
 mod signatures;
 #[path = "outcomes/replay.rs"]
 mod replay;
+#[cfg(all(target_arch="aarch64",any(target_os="macos",target_os="linux")))]
+#[path = "outcomes/storage.rs"]
+mod storage;

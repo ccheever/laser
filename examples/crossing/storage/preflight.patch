@@ -1,0 +1,22 @@
+--- a/kernels.lsrk
++++ b/kernels.lsrk
+@@ -184 +184 @@
+-pub fn merge_fast(dn:u32, edit dst:Slice[u64], edit db:Slice[u64], edit order:Slice[u64], sn:u32, src:Slice[u64], sb:Slice[u64], so:Slice[u64]) -> u64:
++pub fn check_keys(dn,sn:u32,src,so:Slice[u64])->u64:
+@@ -189,2 +189,6 @@
+-  let valid=merge_valid(n:limit,used:as_u32(src[0]),order:so)
+-  if valid!=1: return valid
++  return merge_valid(n:limit,used:as_u32(src[0]),order:so)
++
++@export_abi
++pub fn merge_fast(dn:u32, edit dst:Slice[u64], edit db:Slice[u64], edit order:Slice[u64], sn:u32, src:Slice[u64], sb:Slice[u64], so:Slice[u64]) -> u64:
++  facets no_gc, fuel
++  certify no_alloc
+--- a/index.lsrk
++++ b/index.lsrk
+@@ -1 +1 @@
+-from "kernels.lsrk" import clear, feed, fast, dump, lookup, mix, digest, take, merge, merge_fast, revise
++from "kernels.lsrk" import clear, feed, fast, dump, lookup, mix, digest, take, merge, check_keys, merge_fast, revise
+@@ -77,0 +78,2 @@
++  let ok=check_keys(dn:dst.n,sn:src.n,src:src.used,so:src.order)
++  if ok!=1: return ok

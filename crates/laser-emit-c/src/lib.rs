@@ -2,6 +2,7 @@
 //!
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — laser-emit-c
 
+pub mod storage;
 mod arena_loop;
 mod assembly;
 mod reverse;

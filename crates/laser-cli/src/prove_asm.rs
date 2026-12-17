@@ -93,6 +93,15 @@ pub(crate) fn build(
         value("--static-lib").map(Path::new),
     )?;
     let src = fs::read_to_string(path).map_err(io)?;
+    // @ref LLP 0049.009.000#revision — one checked provider, two source identities.
+    let storage = value("--storage").map(|s| {
+        let caller = Path::new(s);
+        let sibling = caller.with_file_name(path.file_name().unwrap());
+        if sibling.canonicalize().map_err(io)? != path.canonicalize().map_err(io)? {
+            return Err("storage requires its actual sibling provider".to_string());
+        }
+        Ok((caller, fs::read_to_string(caller).map_err(io)?))
+    }).transpose()?;
     let witness = stage.temp("portable.lsrw");
     let verified = BoundModule::check(module, &src, lean, &witness, |m, beam| {
         let ir = SunfishCache::compute_normalized_ir_hash(m, &[]);
@@ -125,7 +134,7 @@ pub(crate) fn build(
             blake3_hex,
         )?)
     };
-    let (bundle, mode, verification, proof_ms, portable) = match &proof {
+    let (mut bundle, mode, verification, proof_ms, portable) = match &proof {
         Some(p) => {
             let ms = proof_start.elapsed().as_secs_f64() * 1000.;
             write(&stage.out.join("selection.lean"), p.script())?;
@@ -144,6 +153,16 @@ pub(crate) fn build(
             0.,
             verified.variants().iter().map(|v| v.function()).collect(),
         ),
+    };
+    let boundary = if let Some((_, text)) = &storage {
+        let b = laser_emit_c::storage::emit(&verified, text, prefix)?;
+        bundle.c_source.push_str(&b.c);
+        let end = bundle.c_header.rfind("#endif").ok_or("missing kernel header guard")?;
+        bundle.c_header.insert_str(end, &b.header);
+        format!(r#""storage":{{"source_blake3":"{}","exports":{:?},"verified_by_lean":false,"ownership":"static","host_preconditions":true}},"#,
+            blake3_hex(text.as_bytes()), b.exports)
+    } else {
+        String::new()
     };
     let file = |ext: &str| stage.out.join(format!("{module}.{ext}"));
     write(&file("c"), &bundle.c_source)?;
@@ -231,7 +250,7 @@ pub(crate) fn build(
     let hints = record.into_iter().collect::<Vec<_>>();
     let report = format!(
         concat!(
-            "{{\"module\":{},\"verification_mode\":\"{}\",",
+            "{{{}\"module\":{},\"verification_mode\":\"{}\",",
             "\"lean_ir\":{{\"approved\":{},\"total\":{}}},\"trusted_inline_record_hints\":{:?},",
             "\"assembly\":{{\"target\":\"arm64\",\"mode\":\"{}\",\"selections\":[{}],\"portable\":[{}]}},",
             "\"caller_verified\":false,\"linked_verified\":false,\"force_all_checks\":{},",
@@ -241,6 +260,7 @@ pub(crate) fn build(
             "\"theorems_blake3\":{},\"c_blake3\":\"{}\",\"archive_blake3\":\"{}\",",
             "\"portable_obligations\":[{}],\"axiom_report\":{},\"proof_ms\":{:.3},\"elapsed_ms\":{:.3}}}"
         ),
+        boundary,
         jstr(module),
         verification,
         mask.approved_sites,
@@ -276,6 +296,11 @@ pub(crate) fn build(
     write(&stage.out.join("selection.json"), &report)?;
     if fs::read(path).map_err(io)? != src.as_bytes() {
         return Err("source changed during machine proof".into());
+    }
+    if let Some((caller, text)) = storage
+        && fs::read(caller).map_err(io)? != text.as_bytes()
+    {
+        return Err("storage source changed during build".into());
     }
     stage.publish()?;
     if json {

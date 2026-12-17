@@ -21,6 +21,7 @@ pub use imports::{
 };
 mod fixed;
 mod owners;
+pub mod storage;
 mod origins;
 pub use origins::{SourceMap, Origin};
 pub use owners::{HostOwner, host_owner, native_owner};

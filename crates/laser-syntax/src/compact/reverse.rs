@@ -89,7 +89,7 @@ impl ReverseLoop {
         &self.words
     }
 
-    pub(super) fn parse(params: &[Parameter<'_>], tokens: &[&str]) -> Result<Self> {
+    pub(super) fn parse(params: &[Parameter<'_, '_>], tokens: &[&str]) -> Result<Self> {
         let n = params
             .iter()
             .take_while(|p| p.ty == ["Slice", "[", "u64", "]"])

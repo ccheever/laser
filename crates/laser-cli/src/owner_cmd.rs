@@ -22,6 +22,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
             "--release" | "--lean" | "--json" | "--force-all-checks" => a.as_str(),
             "--checked-writer" if flag == "--borrowed-view" => "--checked-writer",
             "--asm" | "--check-asm" if flag == "--inline-record" => a.as_str(),
+            "--storage" if matches!(flag, "--prove-asm" | "--portable-blocks") => {
+                it.next().filter(|s| !s.starts_with('-') && s.ends_with(".lsrk") && Path::new(s).is_file())
+                    .ok_or("--storage expects a sibling .lsrk file")?;
+                "--storage"
+            }
             "--asm-only" if flag == "--prove-asm" => {
                 let names = it.next().ok_or("--asm-only requires a list of function names")?;
                 let mut unique = std::collections::BTreeSet::new();

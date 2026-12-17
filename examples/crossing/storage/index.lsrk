@@ -1,0 +1,102 @@
+from "kernels.lsrk" import clear, feed, fast, dump, lookup, mix, digest, take, merge, merge_fast, revise
+
+storage Index(n:u32):
+  data: Buffer[u64,2*n]
+  order: Buffer[u64,n]
+  used: u64
+
+pub fn idx_init(edit s:Index,n:u32)->u64:
+  if s.live: return 2
+  if n==0: return 2
+  if n>65536: return 2
+  if not s.acquire(n): return 0
+  let cleared=clear(edit bins:s.data)
+  return cleared
+
+pub fn idx_give(edit dst:Index,edit src:Index)->u64:
+  if dst.live: return 0
+  if not src.live: return 0
+  let held=src.take()
+  dst.put(held)
+  return 1
+
+pub fn idx_drop(edit s:Index)->u64:
+  if not s.live: return 0
+  s.release()
+  return 1
+
+pub fn idx_feed(edit s:Index,keys:Slice[u32],amounts:Slice[u64])->u64:
+  if not s.live: return 0xffffffffffffffff
+  let r=feed(capacity:s.n,edit s:s.used,edit bins:s.data,edit order:s.order,keys:,amounts:)
+  return r
+
+pub fn idx_fast(edit s:Index,keys:Slice[u32],amounts:Slice[u64])->u64:
+  if not s.live: return 0xffffffffffffffff
+  let r=fast(capacity:s.n,edit s:s.used,edit bins:s.data,edit order:s.order,keys:,amounts:)
+  return r
+
+pub fn idx_dump(s:Index,edit output:Slice[u64])->u64:
+  if not s.live: return 0xffffffffffffffff
+  let r=dump(capacity:s.n,s:s.used,bins:s.data,order:s.order,edit output:)
+  return r
+
+pub fn idx_lookup(s:Index,keys:Slice[u32],edit output:Slice[u64])->u64:
+  if not s.live: return 0xffffffffffffffff
+  let r=lookup(capacity:s.n,bins:s.data,keys:,edit output:)
+  return r
+
+pub fn idx_digest(s:Index,seed:u64)->u64:
+  if not s.live: return 0xffffffffffffffff
+  let r=digest(capacity:s.n,s:s.used,bins:s.data,order:s.order,seed:)
+  return r
+
+pub fn idx_take(edit s:Index,edit output:Slice[u64])->u64:
+  if not s.live: return 0xffffffffffffffff
+  let r=take(capacity:s.n,edit s:s.used,edit bins:s.data,order:s.order,edit output:)
+  return r
+
+pub fn idx_revise(edit s:Index,key:u32,delta:u64)->u64:
+  if not s.live: return 0
+  let r=revise(capacity:s.n,edit bins:s.data,key:,delta:)
+  return r
+
+pub fn idx_mix(a,b:u64)->u64:
+  let r=mix(a:,b:)
+  return r
+
+pub fn idx_merge(edit dst:Index,edit src:Index)->u64:
+  if not dst.live: return 2
+  if not src.live: return 2
+  let r=merge(dn:dst.n,edit dst:dst.used,edit db:dst.data,edit order:dst.order,sn:src.n,src:src.used,sb:src.data,so:src.order)
+  if r!=1: return r
+  src.release()
+  return 1
+
+pub fn idx_merge_fast(edit dst:Index,edit src:Index)->u64:
+  if not dst.live: return 2
+  if not src.live: return 2
+  let r=merge_fast(dn:dst.n,edit dst:dst.used,edit db:dst.data,edit order:dst.order,sn:src.n,src:src.used,sb:src.data,so:src.order)
+  if r!=1: return r
+  src.release()
+  return 1
+
+pub fn idx_transfer(edit dst:Index,edit src:Index,cancel:u32)->u64:
+  if dst.live: return 2
+  if not src.live: return 2
+  let held=src.take()
+  if cancel!=0:
+    src.put(held)
+    return 3
+  dst.put(held)
+  return 1
+
+pub fn idx_handoff(edit dst:Index,edit scratch:Index,edit src:Index,cancel:u32)->u64:
+  if not dst.live: return 2
+  let moved=idx_transfer(edit dst:scratch,edit src:src,cancel:)
+  if moved!=1: return moved
+  let r=idx_merge_fast(edit dst:dst,edit src:scratch)
+  if r!=1:
+    let saved=scratch.take()
+    src.put(saved)
+    return r
+  return 1

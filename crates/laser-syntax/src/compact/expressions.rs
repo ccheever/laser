@@ -15,7 +15,7 @@ pub(super) fn find(t: &[&str], options: &[&str]) -> Option<usize> {
     }
     None
 }
-pub(super) fn parts<'a>(mut t: &'a [&'a str], sep: &str) -> Vec<&'a [&'a str]> {
+pub(super) fn parts<'a, 's>(mut t: &'a [&'s str], sep: &str) -> Vec<&'a [&'s str]> {
     let mut out = vec![];
     while let Some(i) = find(t, &[sep]) {
         out.push(&t[..i]);
@@ -117,15 +117,15 @@ fn operation_type(t: &[&str]) -> Result<String> {
     Ok(format!("__kFn[{}]", fields.join(",")))
 }
 
-pub(super) struct Parameter<'a> {
-    pub name: &'a str,
+pub(super) struct Parameter<'a, 's> {
+    pub name: &'s str,
     pub edit: bool,
-    pub ty: &'a [&'a str],
+    pub ty: &'a [&'s str],
 }
 
 /// A group shares its type. Each name carries its own mode, including
 /// inside an owner method and when checking forward calls.
-pub(super) fn parameters<'a>(t: &'a [&'a str]) -> Result<Vec<Parameter<'a>>> {
+pub(super) fn parameters<'a, 's>(t: &'a [&'s str]) -> Result<Vec<Parameter<'a, 's>>> {
     let mut params = Vec::new();
     if t.is_empty() {
         return Ok(params);
