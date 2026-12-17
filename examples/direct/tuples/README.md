@@ -131,3 +131,25 @@ individual times need not give the same ratio. Pointwise 95% intervals
 resample links and processes 5,000 times. Treat small differences with
 care, particularly where identical calls drift. See
 [the decisions](../../../llp/0048.006-structured-transfers.rfc.md#assessment).
+
+## Single-group control
+
+The [tile](tile-single.csv), [forward](forward-single.csv) and
+[pixel](opaque-single.csv) follow-up files use `--single` on each
+of the two `measure.py` commands above. This replaces the arm list
+with single, inline, neon, repeat, third and second and adds a pixel
+count of 975 to timing. The single arm pairs the checked primary
+with inline one-group Rust intrinsics. The benchmark starts with
+valid slices and checks their shape before repetition. Inlining lets
+Rust take advantage of those facts. This comparison exposes costs
+an integrated caller can avoid. It does not isolate call latency.
+
+The first series used compiler source at `5c101c5217871e3232f1862dfcac06e80c0a940d`.
+The update made flag preservation explicit in the Lean checker.
+[linked.json](linked.json) records that revision's proof digests.
+The instructions and all other recorded fields are unchanged.
+[Linked Rust excerpts](rust-loops.txt) show the NEON control and
+the inline sites from the first padded link, primary ordered first,
+in the single-group follow-up. Recheck `otool -tvV` on your build.
+The excerpts include loop instructions, omit setup and cleanup and
+do not characterize the complete cost of an arm.

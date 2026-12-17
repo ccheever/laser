@@ -169,6 +169,8 @@ enum Arm {
     Neon,
     Double,
     Inline,
+    #[cfg(single)]
+    Single,
     Portable,
 }
 use Arm::*;
@@ -198,6 +200,8 @@ fn batch(arm: Arm, a: &[Word], d: &mut [Word], reps: usize) -> u128 {
         Neon => time!(neon(a, d)),
         Double => time!(double(a, d)),
         Inline => time!(rust::<2>(a, d)),
+        #[cfg(single)]
+        Single => time!(rust::<1>(a, d)),
         #[cfg(rgb)]
         Portable => time!(ffi::opaque(a, d).unwrap()),
         #[cfg(not(rgb))]
@@ -253,6 +257,8 @@ fn main() {
         } {
             jobs.push((skip, n));
         }
+        #[cfg(all(single, rgb))]
+        jobs.push((skip, 975));
     }
     shuffle(&mut jobs, &mut seed);
     for (skip, n) in jobs {
@@ -278,7 +284,18 @@ fn main() {
             })
             .collect();
         for arm in [
-            K, Second, Third, Safe, Neon, Double, Inline, Portable, Leaf, BareThird,
+            K,
+            Second,
+            Third,
+            Safe,
+            Neon,
+            Double,
+            Inline,
+            Portable,
+            Leaf,
+            BareThird,
+            #[cfg(single)]
+            Single,
         ] {
             d.fill(43);
             batch(arm, a, d, 1);
@@ -288,6 +305,16 @@ fn main() {
         let reps = 1000000 / size;
         let phase = rand(&mut seed) % 2;
         for r in 0..6 {
+            #[cfg(single)]
+            let mut pairs = [
+                ("single", K, Single),
+                ("inline", K, Inline),
+                ("neon", K, Neon),
+                ("repeat", K, K),
+                ("third", K, Third),
+                ("second", K, Second),
+            ];
+            #[cfg(not(single))]
             let mut pairs = [
                 ("safe", K, Safe),
                 ("neon", K, Neon),

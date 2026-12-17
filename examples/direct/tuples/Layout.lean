@@ -1,4 +1,4 @@
-import LaserCheck.RegionCredits
+import LaserCheck.RegionBlocks
 
 -- @ref LLP 0048.006#revision — no omitted, duplicated or out-of-range
 -- byte in either layout. This is a lemma about the requested byte map.
@@ -49,13 +49,32 @@ theorem covers {m n bytes : Nat} (h : 0 < n) (hb : 0 < bytes)
   refine ⟨(split h (split hb k).1).1, (split h (split hb k).1).2, (split hb k).2, ?_⟩
   simp only [offset, pack_split]
 
--- Decode each actual structure instruction in the two primary bodies.
+-- Cover all distinct structure instructions in the seven listings.
 -- Disambiguate transposed order even for a square tile.
 example : vectorAccess 0x4cdf0800 == some (.tuple 0 0 16 4 4 4 true true) &&
+    vectorAccess 0x4c9f2820 == some (.tuple 0 1 16 4 4 1 false true) &&
+    vectorAccess 0x4c9f8c24 == some (.tuple 4 1 16 8 2 2 false true) &&
+    vectorAccess 0x4c9f8c26 == some (.tuple 6 1 16 8 2 2 false true) &&
     vectorAccess 0x4cdf4000 == some (.tuple 0 0 16 1 3 3 true true) &&
     vectorAccess 0x4c9f0020 == some (.tuple 0 1 16 1 4 4 false true) &&
     ((List.finRange 4).map fun i => (offset i (1 : Fin 4) (0 : Fin 4)).val) == [4,20,36,52] &&
     ((List.finRange 4).map fun i => (offset (1 : Fin 4) i (0 : Fin 4)).val) == [16,20,24,28]
+    := by decide +kernel
+
+-- @ref LLP 0048.007#revision — use actual encodings for FCMP,
+-- FMOV to x2, LDRB to w2 and a mismatched ST4 base in the evidence.
+private def carries (w : Nat) (cursor := 16) :=
+  let words := [0xf1000442,w,0x54ffffc1,0xd65f03c0]
+  let code : List Site :=
+    [⟨⟨2,16,0,0,0,[(1,[])]⟩,[]⟩,⟨⟨16,cursor,0,0,0,[(2,[])]⟩,[]⟩,
+     ⟨⟨16,16,0,0,0,[(0,[2]),(3,[])]⟩,[]⟩,⟨⟨16,16,0,0,0,[]⟩,[]⟩]
+  delayedDebit words code [⟨2,2,2,1,none,0,4,.down⟩] 2
+
+example : carries 0x39400003 0 == some 2 &&
+    carries 0x1e652080 == none && carries 0x9e660062 == none &&
+    carries 0x39400002 0 == none &&
+    !transfer [(1,true),(2,true)] [] 0 0x4c9f0040 ⟨16,1,0,64,64,[(1,[])]⟩ &&
+    !transfer [(1,true),(2,true)] [] 0 0x4c9f0020 ⟨16,1,0,64,0,[(1,[])]⟩
     := by decide +kernel
 
 end TupleLayout

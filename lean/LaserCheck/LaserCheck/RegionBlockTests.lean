@@ -304,6 +304,10 @@ example : countdown true && countdown false && countdown false 0x4e201c00 &&
     !countdown false 0x6b03007f && !countdown false 0x53007c42 &&
     !countdown false 0xd2800022 := by decide +kernel
 
+example : gap 1 takenCredit 0xf9000029 && gap 1 takenCredit 0xb8004429 &&
+    gap 1 takenCredit 0xa9002829 && !gap 1 takenCredit 0xb8000029 &&
+    !gap 1 takenCredit 0x38200429 && !gap 1 takenCredit 0x28002829 := by decide +kernel
+
 example : writes ⟨16,0,0,16,0,[]⟩ 0xa9400801 2 := by decide +kernel
 
 end Laser.RegionCredits

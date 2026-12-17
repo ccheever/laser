@@ -72,7 +72,7 @@ def setup(root, tag, series):
                 '-o',work/(s+'.o'))
 
 
-def link(root, tag, order, build, pad):
+def link(root, tag, order, build, pad, single):
     rgb = tag == 'opaque'
     w = root/tag
     d = w/f'{order}{build}'
@@ -88,7 +88,8 @@ def link(root, tag, order, build, pad):
     run('clang','-c',d/'gap.s','-o',d/'gap.o')
     objects = [d/'gap.o',*[w/(s+'.o') for s in bodies],w/'abi/libk.a']
     binary = d/'bench'
-    run('rustc',*FLAGS, *(['--cfg','rgb'] if rgb else []),HERE/'bench.rs',
+    run('rustc',*FLAGS, *(['--cfg','rgb'] if rgb else []),
+        *(['--cfg','single'] if single else []),HERE/'bench.rs',
         f"-Clink-arg=-Wl,-order_file,{d/'layout'}",'-Clink-arg=-Wl,-dead_strip',
         *[f'-Clink-arg={obj}' for obj in objects],'-o',binary,
         WORK=w,PORTABLE=w/'abi'/(tag+'.rs'))
@@ -99,24 +100,26 @@ def link(root, tag, order, build, pad):
     return binary
 
 
-def measure(root, series):
+def measure(root, series, single=False):
+    def count(tag):
+        return (12 if tag == "opaque" else 10)*6 if single else 110
     rng = random.Random(48006)
     jobs = list(product(series, ('first','last'), range(5)))
     rng.shuffle(jobs)
-    binaries = {job:link(root,*job,4*rng.randint(1,64)) for job in jobs}
+    binaries = {job:link(root,*job,4*rng.randint(1,64),single) for job in jobs}
     trials = list(product(jobs,range(4)))
     rng.shuffle(trials)
     for tag in series:
         (root/tag/'raw.csv').write_text('mode,order,build,proc,n,r,arm,first,reps,x,y\n')
     for (tag,order,b),p in trials:
         rows = run(binaries[tag,order,b],str(137+b*4+p)).splitlines()
-        assert len(rows)==10*11*6
+        assert len(rows)==count(tag)*6
         with (root/tag/'raw.csv').open('a') as out:
             for line in rows:
                 mode,end = line.split(',',1)
                 print(mode,order,b,p,end,sep=',',file=out)
     for tag in series:
-        preserve(root/tag/'raw.csv',root/(tag+'.csv'),10*11*40)
+        preserve(root/tag/'raw.csv',root/(tag+'.csv'),count(tag)*40)
 
 
 if __name__=='__main__':
@@ -126,6 +129,7 @@ if __name__=='__main__':
     p.add_argument('libyuv', type=Path)
     p.add_argument('revision', nargs='?', default='HEAD')
     p.add_argument('--forward', action='store_true')
+    p.add_argument('--single', action='store_true', help='follow-up with single-group inline Rust')
     args = p.parse_args()
     root,repo,revision = args.work.resolve(),args.libyuv.resolve(),args.revision
     series = FORWARD if args.forward else KERNELS
@@ -135,4 +139,4 @@ if __name__=='__main__':
     prepare(root,revision,build_box=False)
     for name in series:
         setup(root,name,series)
-    measure(root,series)
+    measure(root,series,args.single)

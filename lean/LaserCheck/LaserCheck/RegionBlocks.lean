@@ -512,6 +512,18 @@ def cmpCount (pc prev : Nat) (window : Bool) (c : Clock) :=
   c.up && c.window == window && c.form != .wide && pc > 0 && c.live (pc-1) && c.live pc &&
     prev == 0x6b00001f + c.dest*32 + c.input*65536
 
+-- @ref LLP 0048.007#revision — adding a VectorOp requires an
+-- explicit flag decision. Integer transfers admit only the supported
+-- fixed offsets and immediate pre/post forms (no unscaled or atomic).
+private def preservesVectorFlags : VectorOp → Bool
+  | .route .. | .halve .. | .pairQ .. | .splat .. | .insert .. | .extract ..
+  | .logic .. | .pair .. | .combine .. | .narrow .. | .single .. | .tuple .. => true
+
+private def preservesIntegerTransfer (w : Nat) : Bool :=
+  ([0x28000000,0xa8000000].contains (w &&& 0xfe000000) && bits w 23 2 != 0) ||
+  [0x39000000,0xb9000000,0xf9000000].contains (w &&& 0xff800000) ||
+  [0x38000400,0xb8000400,0xf8000400].contains (w &&& 0xffa00400)
+
 -- @ref LLP 0048.007#revision — only a straight-line interval may
 -- carry this debit to the branch. validImage also checks each step
 -- against its own word, in particular all writebacks and edges.
@@ -527,8 +539,8 @@ def delayedDebit (ws : Words) (code : List Site) (cs : List Clock)
   guard (code.zipIdx.all fun (site,k) =>
     let s := site.op
     let mid := ws.getD k 0
-    let preserves := preservesScalarFlags mid || (decodeVector mid).isSome ||
-      pairWord mid || [0x38000000,0xb8000000,0xf8000000].contains (mid &&& 0xfe800000)
+    let preserves := preservesScalarFlags mid || preservesIntegerTransfer mid ||
+      (decodeVector mid).any preservesVectorFlags
     (!(d < k && k < pc) ||
       (preserves && s.dec == 16 && !writes s mid c.dest && s.edges == [(k+1,[])])) &&
     s.edges.all fun e => e.1 ≤ d || pc < e.1 || k+1 == e.1)
