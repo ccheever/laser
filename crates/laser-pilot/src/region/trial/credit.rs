@@ -541,6 +541,9 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         );
     }
     g.placements.model(&mut proof);
+    if let Some(layout) = &g.calls {
+        layout.model(&mut proof);
+    }
     let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
     writeln!(proof,"\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\ndef image : Words := {words:?}").unwrap();
     // @ref LLP 0048.003#revision — compare typed instructions against
@@ -787,6 +790,17 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
                 "({checked} ∧ (allocation.convention assignedInputs assignedOutputs ∧ allocation.shape image ∧ allocation.OnPaths image graph))"
             ),
             format!("⟨{evidence}, placedABI, Placement.follows assignment⟩"),
+        )
+    } else {
+        (checked, evidence)
+    };
+    let (checked, evidence) = if let Some(layout) = &g.calls {
+        layout.emit(g, &mut proof);
+        (
+            format!(
+                "({checked} ∧ Private.valid layout allocation image linkedImage graph ∧ Private.AllReturn layout linkedImage)"
+            ),
+            format!("⟨{evidence}, mappedCalls, Private.returnsToCaller mappedCalls⟩"),
         )
     } else {
         (checked, evidence)

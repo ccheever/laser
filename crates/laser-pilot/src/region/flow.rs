@@ -331,6 +331,7 @@ pub(super) fn inspect(
             _ => None,
         });
         let mut site = Site {
+            live: p.live,
             vector_live: (p.live >> isa::VECTOR) as u32,
             origin,
             label: i.label.clone(),

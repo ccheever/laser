@@ -205,6 +205,26 @@ impl Places {
             .unwrap_or_default()
     }
 
+    pub(super) fn handle(&self, text: &str) -> Result<usize> {
+        let mut seen = vec![];
+        let resolved = self.operand(text, &mut seen)?;
+        let r = physical(&resolved)?;
+        let [tag] = seen.as_slice() else {
+            return Err("expected a procedure register".into());
+        };
+        if tag.reg() != r {
+            return Err("inconsistent procedure register".into());
+        }
+        Ok(tag.0)
+    }
+
+    pub(super) fn occurrence(&self, pc: usize, r: usize) -> usize {
+        self.facts
+            .get(pc)
+            .and_then(|f| f.named.iter().find(|t| t.reg() == r))
+            .map_or(r, |t| t.0)
+    }
+
     pub fn active(&self) -> bool {
         !self.names.is_empty()
     }

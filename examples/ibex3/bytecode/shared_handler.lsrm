@@ -1,0 +1,190 @@
+machine arm64 solve:
+  bind x0 = base(graph)
+  bind x1 = base(edges)
+  bind x2 = base(defs)
+  bind x3 = base(uses)
+  bind x4 = base(incoming)
+  bind x5 = base(after)
+  bind x6 = limit
+  bind w7 = len(graph)
+  bind w15 = len(edges)
+  bind w9 = len(defs)
+  bind w10 = len(uses)
+  bind w11 = len(incoming)
+  bind w12 = len(after)
+  reuse fields
+  place lower = v24
+  place upper = v25
+  place passNumber = x10
+  place rowIndex = x8
+  op includeUses(out d, in value, in uses):
+    orr d.16b, value.16b, uses.16b
+  end
+  place rowLow = v16
+  place rowHigh = v17
+  proc mergeRow(scratch x11, take x12, take v20, take v21, edit v.rowLow, edit v.rowHigh, scratch v22, scratch v23, scratch nzcv):
+    mov x11, #1
+    lsl x11, x11, x12
+    lsr w12, w12, #6
+    movi v22.16b, #0
+    movi v23.16b, #0
+    cbz w12, lane0
+    subs x12, x12, #1
+    b.eq lane1
+    subs x12, x12, #1
+    b.eq lane2
+    subs x12, x12, #1
+    b.ne merge
+    ins v23.d[1], x11
+    b merge
+  lane0:
+    ins v22.d[0], x11
+    b merge
+  lane1:
+    ins v22.d[1], x11
+    b merge
+  lane2:
+    ins v23.d[0], x11
+  merge:
+    bic v20.16b, v20.16b, v22.16b
+    bic v21.16b, v21.16b, v23.16b
+    orr v.rowLow.16b, v.rowLow.16b, v20.16b
+    orr v.rowHigh.16b, v.rowHigh.16b, v21.16b
+  end
+  returns x.passNumber
+  start:
+    add x14, x6, #1
+    cbz x14, invalid
+    cmp w7, w9
+    b.ne invalid
+    cmp w7, w10
+    b.ne invalid
+    cmp w7, w11
+    b.ne invalid
+    cmp w7, w12
+    b.ne invalid
+    tbnz w7, #0, invalid
+    tbnz w7, #1, invalid
+    tbnz w15, #0, invalid
+    movi v0.16b, #0
+    movi v1.16b, #0
+    movi v2.16b, #0
+    movi v3.16b, #0
+    lsr w14, w7, #0
+    cbz x14, clean
+  scan:
+    sub x14, x14, #4
+    add x9, x4, x14, lsl #3
+    add x11, x5, x14, lsl #3
+    add x12, x3, x14, lsl #3
+    ldp q4, q5, [x9]
+    ldp q6, q7, [x11]
+    ldp q16, q17, [x12]
+    orr v4.16b, v4.16b, v6.16b
+    orr v5.16b, v5.16b, v7.16b
+    orr v0.16b, v0.16b, v4.16b
+    orr v1.16b, v1.16b, v5.16b
+    orr v2.16b, v2.16b, v16.16b
+    orr v3.16b, v3.16b, v17.16b
+    cbnz x14, scan
+    orr v0.16b, v0.16b, v1.16b
+    umov x9, v0.d[0]
+    umov x11, v0.d[1]
+    orr x9, x9, x11
+    cbnz x9, invalid
+  clean:
+    mov x.passNumber, #0
+    cbz x6, done
+  pass:
+    add x.passNumber, x.passNumber, #1
+    lsr w.rowIndex, w7, #0
+    movi v.lower.16b, #0
+    movi v.upper.16b, #0
+    cbz x.rowIndex, done
+  row:
+    sub x.rowIndex, x.rowIndex, #4
+    add x9, x0, x.rowIndex, lsl #2
+    ldp w13, w14, [x9, #8]
+    add x11, x2, x.rowIndex, lsl #3
+    add x12, x3, x.rowIndex, lsl #3
+    ldp q4, q5, [x11]
+    ldp q6, q7, [x12]
+    ldp w11, w12, [x9]
+    add x9, x.rowIndex, #4
+    cmp w11, w9
+    b.ne gather
+  second:
+    cmn w12, #1
+    b.ne combine
+  normals:
+    bic v.rowLow.16b, v.lower.16b, v4.16b
+    bic v.rowHigh.16b, v.upper.16b, v5.16b
+    cmp w13, w14
+    b.ne handler
+  commit:
+    add x11, x5, x.rowIndex, lsl #3
+    add x12, x4, x.rowIndex, lsl #3
+    ldp q18, q19, [x11]
+    use includeUses v.lower, v.rowLow, v6
+    use includeUses v.upper, v.rowHigh, v7
+    stp q.rowLow, q.rowHigh, [x11]
+    stp q.lower, q.upper, [x12]
+    eor v18.16b, v18.16b, v.rowLow.16b
+    eor v19.16b, v19.16b, v.rowHigh.16b
+    orr v2.16b, v2.16b, v18.16b
+    orr v3.16b, v3.16b, v19.16b
+    cbnz x.rowIndex, row
+    orr v2.16b, v2.16b, v3.16b
+    umov x9, v2.d[0]
+    umov x11, v2.d[1]
+    orr x9, x9, x11
+    cbz x9, done
+    movi v2.16b, #0
+    movi v3.16b, #0
+    eor x9, x.passNumber, x6
+    cbnz x9, pass
+    b exhausted
+  handler:
+    tbnz w13, #0, invalid
+    cmp w13, w15
+    b.hs invalid
+    add x9, x1, x13, lsl #2
+    ldp w11, w12, [x9]
+    add x13, x13, #2
+    cmp w11, w7
+    b.hs invalid
+    tbnz w11, #0, invalid
+    tbnz w11, #1, invalid
+    add x9, x4, x11, lsl #3
+    ldp q20, q21, [x9]
+    cmp w13, w14
+    b.eq lastHandler
+    call mergeRow -> v.rowLow, v.rowHigh
+    b handler
+  lastHandler:
+    call mergeRow -> v.rowLow, v.rowHigh
+    b commit
+  gather:
+    movi v.lower.16b, #0
+    movi v.upper.16b, #0
+    cmn w11, #1
+    b.eq second
+    add x9, x4, x11, lsl #3
+    ldp q.lower, q.upper, [x9]
+    b second
+  combine:
+    cmn w12, #1
+    b.eq normals
+    add x9, x4, x12, lsl #3
+    ldp q20, q21, [x9]
+    orr v.lower.16b, v.lower.16b, v20.16b
+    orr v.upper.16b, v.upper.16b, v21.16b
+    b normals
+  exhausted:
+    mov x.passNumber, #0
+  done:
+    ret
+  invalid:
+    mov x.passNumber, #0
+    sub x.passNumber, x.passNumber, #1
+    ret

@@ -95,8 +95,12 @@ pub(super) fn leaf(region: &Region) -> String {
     let mut s = String::from(
         ".text\n.p2align 2\n.globl _laser_trial, _trial_begin, _trial_end\n_trial_begin:\n_laser_trial:\n",
     );
-    for (pc, i) in region.code.iter().enumerate() {
-        writeln!(s, "Lpc{pc}:\n{}", op(i.op)).unwrap();
+    if let Some(layout) = &region.calls {
+        layout.assembly(&mut s, op);
+    } else {
+        for (pc, i) in region.code.iter().enumerate() {
+            writeln!(s, "Lpc{pc}:\n{}", op(i.op)).unwrap();
+        }
     }
     s.push_str("_trial_end:\n");
     s

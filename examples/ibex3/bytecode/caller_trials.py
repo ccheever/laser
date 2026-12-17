@@ -16,9 +16,17 @@ def compare(src, graph, cases, name, why=None, limit=None):
         require(test.returncode == 1 and not p["passed"] and why in p["error"], p)
         print("caller refusal", why, flush=True)
         return
-    require(test.returncode == 0 and p["passed"] and p["test_only"] and not p["selectable"]
+    require(test.returncode == 0 and p["passed"], p)
+    # @ref LLP 0047.010.004#what-ran — a second occurrence of the
+    # 23-word merge and its return share the first linked body.
+    direct = p["source_words"]
+    if p["direct_leaf_blake3"] == "82742f7b09f9ef277cdd1c2ed0283f99ddbaed083c4ba24700ac017974b09268":
+        require(direct == p["exact_body_words"] == 173 and not p["call_refinement_proved"]
+                and [s["bl_word"] for s in p["private_calls"]] == [99, 103], p)
+        direct = 149
+    require(p["test_only"] and not p["selectable"]
             and not p["proved"] and p["caller"] == name and p["expected_cases"] == p["cases"]
-            and p["direct_site_checked"] and p["direct_linked_words"] == p["source_words"]
+            and p["direct_site_checked"] and p["direct_linked_words"] == direct
             and p["direct_leaf_blake3"] != p["linked_exact_blake3"]
             and not p["termination_only"] and p["exact_step_limit"] == (limit or 10_000_000), p)
     print("caller", name, p["cases"], p["region_calls"], p["cases_without_calls"],

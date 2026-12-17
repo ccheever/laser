@@ -951,5 +951,6 @@ fn field_selection_uses_the_resolved_validation_and_complete_walk() {
 mod lanes;
 
 mod placements;
+mod procedure;
 mod program;
 mod structures;

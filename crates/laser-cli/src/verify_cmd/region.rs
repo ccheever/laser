@@ -172,6 +172,11 @@ fn inspect(
             r#"{{"view":{},"start":{},"branch":{},"edge":"fallthrough","stride_elements":{},"predicates":{},"replayed_entries":{}}}"#,
             jstr(&v.view),v.start,v.exit,v.stride,strings(&v.predicates),v.replays
         )).collect::<Vec<_>>().join(",");
+        let private = region
+            .call_image()
+            .zip(region.call_map())
+            .map(|(ws,at)| format!(r#","proposed_call_image":{ws:?},"charged_to_direct":{at:?},"call_refinement_proved":false"#))
+            .unwrap_or_default();
         let sites = report
             .instructions
             .iter()
@@ -181,7 +186,7 @@ fn inspect(
             .join(",");
         return Ok((
             format!(
-                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"entry_obligations":{},"span_analysis":{},"conditional_validations":[{validations}],"boundary":{{"entries":{cases},"input_locations":{inputs},"result_locations":{outputs},"moves":null,"spills":null,"checks":null,"cycles":null}},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]}}"#,
+                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"entry_obligations":{},"span_analysis":{},"conditional_validations":[{validations}],"boundary":{{"entries":{cases},"input_locations":{inputs},"result_locations":{outputs},"moves":null,"spills":null,"checks":null,"cycles":null}},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]{private}}}"#,
                 jstr(name),
                 blake3_hex(source.as_bytes()),
                 blake3_hex(graph.as_bytes()),
@@ -206,6 +211,13 @@ fn inspect(
     writeln!(text, "Span analysis {status}").unwrap();
     for premise in &report.premises {
         writeln!(text, "  requires {premise}").unwrap()
+    }
+    if let Some((image, at)) = region.call_image().zip(region.call_map()) {
+        writeln!(
+            text,
+            "Proposed direct words {image:08x?}\nCharged to direct word indices {at:?}\nCharged expansion follows"
+        )
+        .unwrap();
     }
     for v in &report.validations {
         writeln!(text,"  conditional validation of {} at +{}..+{} fallthrough, stride {} elements, {} replays",

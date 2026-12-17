@@ -106,6 +106,9 @@ fn trial(
             .into());
     }
     let mut g = Region::parse(&module, &code)?;
+    if g.call_image().is_some() && (caller.is_none() || exact.is_none()) {
+        return Err("private calls require --exact-body --caller".into());
+    }
     let rows = lines.lines().enumerate().filter_map(|(i, line)| {
         let text = line.split("//").next()?.trim();
         (!text.is_empty()).then_some((i + 1, text))
@@ -181,6 +184,11 @@ fn trial(
         }
         // @ref LLP 0047.010.001#binding-the-destination — insist
         // on the source requests even if a shorter witness also checks.
+        if let Some(linked) = g.call_image() {
+            if !proof.contains(&format!("\ndef linkedImage : Words := {linked:?}\n")) {
+                return Err("missing private call image".into());
+            }
+        }
         let proposed = proof.len();
         let events = g.event_contract();
         if let Some(e) = &events {
@@ -239,7 +247,7 @@ fn trial(
             // @ref LLP 0046.044.005#review-revision — identical admission
             // and invocation transcript, fresh caller storage, no adapter.
             let (same, leaf) = g.direct_caller(caller, limit)?;
-            if same != proof[..proposed] || leaf.words != body {
+            if same != proof[..proposed] || leaf.words != g.call_image().unwrap_or(&body) {
                 return Err("direct leaf and frame certificate disagree".into());
             }
             let third = Scratch::new()?;
@@ -250,6 +258,21 @@ fn trial(
             }
             let hash = image_hash(&leaf);
             let size = leaf.words.len();
+            if g.call_image().is_some() {
+                let visits = g
+                    .procedure_visits()
+                    .into_iter()
+                    .map(|(pc, n)| format!(r#"{{"bl_word":{pc},"pilot_visits":{n}}}"#))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                detail += &if json {
+                    format!(r#","private_calls":[{visits}],"call_refinement_proved":false"#)
+                } else {
+                    format!(
+                        " Private calls [{visits}]. Link control checked. Data and resource refinement unproved."
+                    )
+                };
+            }
             detail += &if json {
                 format!(
                     r#","direct_linked_words":{size},"direct_leaf_blake3":"{hash}","direct_build_ms":{build},"direct_trial_ms":{run},"direct_site_checked":true"#

@@ -207,17 +207,7 @@ fn direct_update_replay() {
     let file = dir.0.join("contract.lsrk");
     let data = dir.0.join("more.cases");
     let listing = dir.0.join("solver.lsrm");
-    let path =
-        std::env::var_os("LASER_CASES").expect("set LASER_CASES to the 749-case replay file");
-    let mut lines = fs::read_to_string(path).unwrap();
-    assert_eq!(lines.lines().count(), 749);
-    assert!(lines.ends_with('\n'));
-    assert!(lines.lines().all(|s| s.contains("=>") && !s.contains("//")));
-    lines.push_str(include_str!("commit.cases"));
-    assert_eq!(
-        blake3_hex(lines.as_bytes()),
-        "d2e9c4def52a8d6dcb6e0e214b65ae322f6b9fd163dda3072214b42222bdefc8"
-    );
+    let lines = solver_cases();
     fs::write(&file, solver_source()).unwrap();
     fs::write(&data, lines).unwrap();
     let (delayed, always) = update_controls();
@@ -232,6 +222,66 @@ fn direct_update_replay() {
         SOLVER,
         include_str!("reordered.lsrm"),
         include_str!("conditional.lsrm"),
+    ] {
+        fs::write(&listing, body).unwrap();
+        trial(
+            file.to_str().unwrap(),
+            listing.to_str().unwrap(),
+            data.to_str().unwrap(),
+            Some(LIMIT),
+            Some("checked"),
+            true,
+        )
+        .unwrap();
+    }
+}
+
+fn solver_cases() -> String {
+    let path =
+        std::env::var_os("LASER_CASES").expect("set LASER_CASES to the 749-case replay file");
+    let mut lines = fs::read_to_string(path).unwrap();
+    assert_eq!(lines.lines().count(), 749);
+    assert!(lines.ends_with('\n'));
+    assert!(lines.lines().all(|s| s.contains("=>") && !s.contains("//")));
+    lines.push_str(include_str!("commit.cases"));
+    assert_eq!(
+        blake3_hex(lines.as_bytes()),
+        "d2e9c4def52a8d6dcb6e0e214b65ae322f6b9fd163dda3072214b42222bdefc8"
+    );
+    lines
+}
+
+// @ref LLP 0047.010.004#revision — a local exit must supply both
+// results even on a branch the sampled workload happens to miss.
+#[test]
+fn private_call_solver_results() {
+    let module = solver_module();
+    let text = include_str!("outlined.lsrm");
+    let g = Region::parse(&module, text).unwrap();
+    let (_, leaf) = g.direct_caller("checked", LIMIT).unwrap();
+    assert_eq!(
+        image_hash(&leaf),
+        "44fd052c72a19427be2b5353a400d30b8198e893d305f4fbff3e6712ff0cab7b"
+    );
+    let bad = text
+        .replace("    orr v.rowHigh", "    cbz x12, skip\n    orr v.rowHigh")
+        .replace("  end\n  returns", "  skip:\n  end\n  returns");
+    let e = Region::parse(&module, &bad).err().unwrap();
+    assert!(e.contains("missing fresh result"), "{e}");
+}
+
+#[test]
+#[ignore = "requires Darwin Arm64, pinned Lean and LASER_CASES"]
+fn private_call_solver_replay() {
+    let dir = Scratch::new().unwrap();
+    let file = dir.0.join("contract.lsrk");
+    let data = dir.0.join("more.cases");
+    let listing = dir.0.join("outlined.lsrm");
+    fs::write(&file, solver_source()).unwrap();
+    fs::write(&data, solver_cases()).unwrap();
+    for body in [
+        include_str!("outlined.lsrm"),
+        include_str!("shared_handler.lsrm"),
     ] {
         fs::write(&listing, body).unwrap();
         trial(

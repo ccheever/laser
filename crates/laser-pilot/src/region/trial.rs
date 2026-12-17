@@ -111,6 +111,9 @@ impl Region<'_> {
         caller: Option<&str>,
         registers: bool,
     ) -> Result<Trial> {
+        if self.calls.is_some() && caller.is_none() {
+            return Err("private procedures require an exact caller".into());
+        }
         if caller.is_none() {
             self.standalone()?;
         }
@@ -123,7 +126,11 @@ impl Region<'_> {
             if !exact || caller.is_none() {
                 return Err("direct call requires an exact caller".into());
             }
-            words.drain(..words.len() - self.code.len());
+            if let Some(linked) = self.call_image() {
+                words = linked.to_owned();
+            } else {
+                words.drain(..words.len() - self.code.len());
+            }
             assembly::leaf(self)
         } else {
             assembly::emit(self, exact)?

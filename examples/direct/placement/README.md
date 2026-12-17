@@ -54,3 +54,34 @@ definition may itself need an older value, as with a lane insert.
 A bad assignment to the right name can still be wrong. See
 [the tests](../../../crates/laser-pilot/src/region/tests/placements.rs)
 and [the Ibex3 experiment](../../ibex3/bytecode/placed.md).
+
+## Share a routine
+
+[The pair](shared.lsrm) keeps two live outputs in explicitly named
+registers. Each caller requires a different third value to survive.
+The [K reference](shared.lsrk) gives the observable result. On
+Darwin Arm64 with the repository's Lean toolchain, from the root run
+
+```sh
+d=examples/direct/placement
+work=$(mktemp -d)
+rustc --edition=2024 -O "$d/shared.rs" -o "$work/pairs"
+"$work/pairs" > "$work/pair.cases"
+cargo build --offline --release --bin laser
+target/release/laser query region "$d/shared.lsrk" "$d/shared.lsrm" --json
+target/release/laser test-region "$d/shared.lsrk" "$d/shared.lsrm" \
+    --replay "$work/pair.cases" --caller checkPair --exact-body --json
+cargo test --offline -p laser-pilot region::tests::procedure
+cargo test --offline -p laser-cli --bin laser procedure_tests -- --include-ignored
+```
+
+In the query, `code` describes the charged expansion. Use
+`charged_to_direct` to look up a word index in `proposed_call_image`.
+Indices 3 and 14 both map to word 16. The trial reports Pilot visits
+by index of the physical BL instruction. Those are counts in the
+interpreter. The linked words are checked separately before execution.
+
+[The control proof](../../../llp/0047.010.004-private-calls.rfc.md#what-ran)
+addresses the destination and return link. It does not establish
+payload equivalence. See [the two Ibex3 variants](../../ibex3/bytecode/outlined.md)
+for the same experiment with vector results and a checked caller.

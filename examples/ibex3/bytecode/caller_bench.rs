@@ -211,6 +211,8 @@ fn measured_construction() {
         Ok("adjacent" | "adjacent_events") => Some(("adjacent", "wide")),
         Ok("adjacent_skip") => Some(("adjacent_skip", "adjacent")),
         Ok("placed") => Some(("placed", "adjacent")),
+        Ok("outlined") => Some(("outlined", "placed")),
+        Ok("shared_handler") => Some(("shared_handler", "placed")),
         Ok("reordered") => Some(("reordered", "adjacent")),
         Ok("conditional") => Some(("conditional", "reordered")),
         Ok("delayed") => Some(("delayed", "reordered")),
@@ -350,6 +352,8 @@ fn measured_construction() {
                     match stem {
                         "adjacent_skip" => 150,
                         "adjacent" | "placed" => 141,
+                        "outlined" => 145,
+                        "shared_handler" => 173,
                         "reordered" | "delayed" => 137,
                         "conditional" | "always" => 144,
                         "wide" => 143,
@@ -384,6 +388,10 @@ fn measured_construction() {
                 "adjacent_skip" => {
                     "6bb9aad9a98c25f053888c0f00ddf3b7475873f207b0fc3dde7b3edc78f14ed7"
                 }
+                "shared_handler" => {
+                    "82742f7b09f9ef277cdd1c2ed0283f99ddbaed083c4ba24700ac017974b09268"
+                }
+                "outlined" => "44fd052c72a19427be2b5353a400d30b8198e893d305f4fbff3e6712ff0cab7b",
                 "placed" => "c420144f35709587e49c865d39da9286212460f17d9c299231353a47017e5d3e",
                 "adjacent" => "9b2fc313353d94a33b7e2926ff6c7ea8944cb70e3dd14ecdc3a16e9b3cde0524",
                 "reordered" => "2ce4b5373f0b419236942256964dc72f2c528db0b425e1cb5be25ae66315cf5a",

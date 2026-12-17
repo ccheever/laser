@@ -7,6 +7,8 @@ use super::*;
 mod writer_tests;
 #[path = "event_tests.rs"]
 mod event_tests;
+#[path = "procedure_tests.rs"]
+mod procedure_tests;
 #[path = "rows_tests.rs"]
 mod rows_tests;
 

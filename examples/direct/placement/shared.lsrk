@@ -1,0 +1,15 @@
+// @ref LLP 0047.010.004#proposal — two continuations need
+// different values after the same pair of operations.
+fn combine(a,b,c,d,side:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let low=a^b
+  let high=low^b
+  if side==0: return (low+%c)^high
+  return (high+%d)^low
+
+@export_abi
+pub fn checkPair(a,b,c,d,side:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return combine(a:,b:,c:,d:,side:)

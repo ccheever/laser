@@ -26,8 +26,9 @@ fn saved(s: &mut String, base: usize) {
 }
 
 pub(super) fn observers(g: &Region, s: &mut String) {
-    // The leaf owns none of x16, x17, x30. Linked branches are
-    // checked before we rely on there being no linker trampoline.
+    // Ordinary instructions exclude x16, x17 and x30. A private call
+    // can use x17 to preserve x30. Check linked branches before
+    // relying on the absence of a linker trampoline.
     s.push_str(
         "\n.globl _laser_enter, _laser_leave\n_laser_enter:\n\
         str x30,[x16,#1120]\nmov x17,sp\ntst x17,#15\nb.ne Lwrong\n",

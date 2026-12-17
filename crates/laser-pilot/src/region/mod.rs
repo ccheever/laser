@@ -5,6 +5,7 @@ mod flow;
 mod isa;
 mod lanes;
 mod placement;
+mod procedure;
 mod program;
 mod proof;
 mod replay;
@@ -60,6 +61,7 @@ pub struct Region<'a> {
     code: Vec<Instruction>,
     programs: Vec<program::Use>,
     placements: placement::Places,
+    calls: Option<procedure::Layout>,
     events: flow::reads::Events,
     report: Report,
     watch: Option<proof::interval::Watch>,
@@ -89,6 +91,7 @@ pub struct Report {
 #[derive(Debug)]
 pub struct Site {
     vector_live: u32,
+    live: u64,
     origin: Option<usize>,
     pub label: Option<String>,
     pub line: usize,
@@ -292,6 +295,13 @@ impl<'a> Region<'a> {
         if module.has_errors() {
             return Err("region requires a checked K module".into());
         }
+        if src.lines().any(|s| s.trim_start().starts_with("proc ")) {
+            return procedure::parse(module, src);
+        }
+        Self::parse_graph(module, src, false)
+    }
+
+    fn parse_graph(module: &'a IrModule, src: &str, private: bool) -> Result<Self> {
         let mut lines = src.lines().enumerate().filter_map(|(i, s)| {
             let line = s.split_once("//").map_or(s, |(code, _)| code).trim();
             (!line.is_empty()).then_some((i + 1, line))
@@ -421,6 +431,7 @@ impl<'a> Region<'a> {
             code: vec![],
             programs,
             placements,
+            calls: None,
             events: Default::default(),
             report: Report::default(),
             watch: None,
@@ -444,8 +455,16 @@ impl<'a> Region<'a> {
                 } else {
                     inline
                 };
-            let (op, word) = isa::parse(expanded.as_deref().unwrap_or(text), pc, &labels)
-                .map_err(|e| format!("line {line}: {e}"))?;
+            let (op, word) = if private
+                && matches!(
+                    text,
+                    "__proc_save" | "__proc_call" | "__proc_leave" | "__proc_restore"
+                ) {
+                (isa::Op::Branch(isa::Test::Always, pc + 1), 0x14000001)
+            } else {
+                isa::parse(expanded.as_deref().unwrap_or(text), pc, &labels)
+                    .map_err(|e| format!("line {line}: {e}"))?
+            };
             region.code.push(Instruction {
                 label,
                 line,
