@@ -87,6 +87,8 @@ pub struct PilotState<'a> {
     /// Optional multi-module set (`ProgramIr.modules`) for cross-module `__modcall_*` execution.
     pub(crate) program_modules: Option<&'a [IrModule]>,
     fuel_left: u64,
+    #[cfg(test)]
+    binding: Option<Box<slice_views::bindings::Replay>>,
     // @ref LLP 0046.044.004#proposal — present only in a private caller replay.
     region_calls: Option<Box<region::trial::Calls>>,
     /// Optional Lean `Oracle` trace recorder (`I <int>` / `B 0|1` lines matching `Semantics.lean`
@@ -115,6 +117,8 @@ impl<'a> PilotState<'a> {
             module,
             program_modules: None,
             fuel_left: fuel_budget,
+            #[cfg(test)]
+            binding: None,
             region_calls: None,
             trace: None,
             trace_schedule: None,
@@ -127,6 +131,8 @@ impl<'a> PilotState<'a> {
             module,
             program_modules: Some(modules),
             fuel_left: fuel_budget,
+            #[cfg(test)]
+            binding: None,
             region_calls: None,
             trace: None,
             trace_schedule: None,
@@ -231,6 +237,10 @@ impl<'a> PilotState<'a> {
         let f = &cur_mod.functions[fn_id.0 as usize];
         let mut env: Vec<Val> = vec![Val::Unit; f.locals.len()];
         let mut aliases: ViewAliasMap = BTreeMap::new();
+        #[cfg(test)]
+        if let Some(binding) = &mut self.binding {
+            binding.perturb(f, args);
+        }
         for (i, &pid) in f.params.iter().enumerate() {
             let l = &f.locals[pid.0 as usize];
             if l.mode == laser_syntax::ParamMode::Out
@@ -242,6 +252,13 @@ impl<'a> PilotState<'a> {
             } else if let Some(a) = args.get(i) {
                 env[pid.0 as usize] = a.clone();
             }
+        }
+
+        // @ref LLP 0046.045.002#revision-after-panel-review — observe
+        // actual parameters before the first read, only in unit trials.
+        #[cfg(test)]
+        if let Some(binding) = &mut self.binding {
+            binding.visit(f, &env);
         }
 
         // Check every `requires:` precondition unconditionally!

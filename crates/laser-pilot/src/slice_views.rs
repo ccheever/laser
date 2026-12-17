@@ -3,6 +3,9 @@
 //! Mutable aliases still use the interpreter's explicit writeback map.
 use std::{ops::Range, sync::Arc};
 
+#[cfg(test)]
+pub(crate) mod bindings;
+
 use super::{PilotTrap, Val};
 use laser_ir::{PureExpr, Ty};
 use laser_syntax::ParamMode;
