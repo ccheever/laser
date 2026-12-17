@@ -9,7 +9,14 @@ pub(super) struct Table {
     macho: bool,
 }
 
+#[path = "cycles.rs"]
+mod cycles;
+use cycles::Layout;
+
 pub(super) struct Report {
+    pub starts: Vec<usize>,
+    pub cleanup: Vec<usize>,
+    pub single: bool,
     pub listing: String,
     pub count: usize,
     pub offset: Option<usize>,
@@ -171,6 +178,7 @@ impl Table {
         name: &str,
         wanted: Option<&[u32]>,
         require_cycle: bool,
+        width: Option<usize>,
     ) -> Result<Report, String> {
         let range = self.export(name)?;
         self.relocations(&range)?;
@@ -204,8 +212,17 @@ impl Table {
         if range.end - range.start != 4 * words.len() as u64 {
             return Err("incomplete function extent".into());
         }
-        let (offset, component) = inspect_words(&words, wanted, require_cycle)?;
+        let Layout {
+            offset,
+            component,
+            starts,
+            cleanup,
+            single,
+        } = placement(&words, wanted, require_cycle, width)?;
         Ok(Report {
+            starts,
+            cleanup,
+            single,
             component,
             listing: format!("{}\n{listing}", self.listing),
             count: words.len(),
@@ -257,11 +274,22 @@ fn check(words: &[u32], wanted: Option<&[u32]>) -> Result<Option<usize>, String>
     inspect_words(words, wanted, false).map(|(offset, _)| offset)
 }
 
+#[cfg(test)]
 fn inspect_words(
     words: &[u32],
     wanted: Option<&[u32]>,
     require_cycle: bool,
 ) -> Result<(Option<usize>, Vec<usize>), String> {
+    let layout = placement(words, wanted, require_cycle, None)?;
+    Ok((layout.offset, layout.component))
+}
+
+fn placement(
+    words: &[u32],
+    wanted: Option<&[u32]>,
+    require_cycle: bool,
+    width: Option<usize>,
+) -> Result<Layout, String> {
     let mut pending = vec![0usize];
     let mut seen = vec![false; words.len()];
     let mut returns = false;
@@ -295,11 +323,14 @@ fn inspect_words(
         return if require_cycle {
             Err("missing loop pattern".into())
         } else {
-            Ok((None, vec![]))
+            Ok(Layout::default())
         };
     };
     if pattern.is_empty() {
         return Err("empty selected body".into());
+    }
+    if let Some(width) = width {
+        return cycles::inspect(words, pattern, &edges, &seen, width);
     }
     let mut hits = words
         .windows(pattern.len())
@@ -320,7 +351,11 @@ fn inspect_words(
     } else {
         vec![]
     };
-    Ok((Some(4 * start), component))
+    Ok(Layout {
+        offset: Some(4 * start),
+        component,
+        ..Default::default()
+    })
 }
 
 // @ref LLP 0049.011.001#cycle-budget — only a static structural bound.

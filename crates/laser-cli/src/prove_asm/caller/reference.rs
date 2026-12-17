@@ -61,7 +61,7 @@ pub(in crate::prove_asm) fn reference(
         }
     }
     let source = digest("laser-model-sources-v1", sources);
-    let equations = equations(units, names, packets, &source, Side::Frozen)
+    let equations = equations(units, names, packets, &source, Side::Frozen, None)
         .map_err(|e| format!("--model-reference: {e}"))?;
     // Include ordered roots, actual equations, packets and common library.
     // Deliberately exclude the candidate, invocation paths and native flags.
@@ -98,6 +98,7 @@ pub(in crate::prove_asm) fn export(
     graph: &str,
     frozen: Option<(Reference, f64)>,
     views: &[crate::prove_asm::fixed_view::View<'_>],
+    schedule: Option<&schedule::LoopSchedule>,
 ) -> Result<Model> {
     let side = if frozen.is_some() {
         Side::Live
@@ -107,7 +108,7 @@ pub(in crate::prove_asm) fn export(
     let Equations {
         mut model,
         mut signatures,
-    } = equations(units, names, packets, graph, side)?;
+    } = equations(units, names, packets, graph, side, schedule)?;
     if let Some((old, ms)) = frozen {
         let Equations {
             model: base,

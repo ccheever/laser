@@ -150,6 +150,7 @@ pub(super) fn pack(
     operation: Option<(&str, &[u32])>,
     sites: &[laser_emit_c::emit::ValueSite],
     cycle: Option<&[u32]>,
+    schedule: Option<&laser_emit_c::emit::LoopSchedule>,
 ) -> Result<String, String> {
     let stage = settings.stage;
     if settings.group.is_none()
@@ -288,6 +289,7 @@ pub(super) fn pack(
                         &symbol,
                         required.or(demanded),
                         query.is_some(),
+                        query.and(schedule).map(|s| s.width as usize),
                     )
                     .map_err(|e| format!("--require-object-leaf {qualified}: {e}"))?;
                 if let Some(q) = query {
@@ -299,8 +301,30 @@ pub(super) fn pack(
                         ));
                     }
                     let limit = q.limit.map_or("null".into(), |n| n.to_string());
+                    let extra = if let Some(s) = schedule {
+                        let tail = report.cleanup.len();
+                        if q.limit.is_some_and(|n| tail > n) {
+                            return Err(format!(
+                                "--require-loop-words {qualified} cleanup has {tail} instructions, exceeds {}",
+                                q.limit.unwrap()
+                            ));
+                        }
+                        let kind = if s.width == 1 {
+                            "none"
+                        } else if report.single {
+                            "packet"
+                        } else {
+                            "cycle"
+                        };
+                        format!(
+                            r#""width":{},"selected_offsets":{:?},"cleanup_kind":"{kind}","cleanup_instructions":{tail},"cleanup_byte_offsets":{:?},"#,
+                            s.width, report.starts, report.cleanup
+                        )
+                    } else {
+                        String::new()
+                    };
                     loop_words = format!(
-                        r#"{{"caller":{},"provider":{},"instructions":{size},"limit":{limit},"byte_offsets":{:?},"scope":"Structural cycle with a path to return. Bypass and unused results possible. No dataflow, execution, stack or linked guarantee."}}"#,
+                        r#"{{"caller":{},"provider":{},"instructions":{size},"limit":{limit},"byte_offsets":{:?},{extra}"scope":"Structural cycle with a path to return. Bypass and unused results possible. No dataflow, execution, stack or linked guarantee."}}"#,
                         jstr(q.caller),
                         jstr(q.provider),
                         report.component

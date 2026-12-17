@@ -11,8 +11,9 @@ mod compare;
 mod fixed;
 mod observation;
 mod providers;
-mod reference;
 mod reductions;
+mod reference;
+mod schedule;
 use providers::{Binding, PacketsByFunction};
 pub(super) use reference::{export, reference};
 
@@ -187,7 +188,7 @@ impl<'a> Export<'a> {
         let body = match packet {
             Some(Some(p)) if f.requires.is_empty() => self.packet(m, f, p)?,
             Some(_) => return Err(format!("unsupported selected packet {}", f.name)),
-            None => body::emit(self, index, m, f, &name)?,
+            None => body::emit(self, index, m, f, &name, None)?,
         };
         self.script.push_str(&decl);
         self.script.push_str(&body);
@@ -267,14 +268,21 @@ fn equations(
     packets: Vec<Packets>,
     graph: &str,
     side: Side,
+    schedule: Option<&schedule::LoopSchedule>,
 ) -> Result<Equations> {
-    let (mut script, table, bindings) = providers::compose(units, packets, side)?;
+    let (mut script, table, mut bindings) = providers::compose(units, packets, side)?;
     writeln!(script, "\n-- Graph BLAKE3 {graph}").unwrap();
     if side != Side::Live {
         script.push_str(include_str!("caller/support.lean"));
     }
     // The K loop may intentionally discard some of its exit slots.
     script.push_str("\nnamespace Laser.Machine.Caller\nset_option linter.unusedVariables false\n");
+    if let Some(s) = schedule {
+        script.push_str(include_str!("caller/schedule.lean"));
+        if s.split.is_some() {
+            script.push_str(include_str!("caller/partials.lean"));
+        }
+    }
     let scope = if side == Side::Live {
         script.push_str("namespace Live\n");
         "Live."
@@ -324,6 +332,7 @@ fn equations(
         let entry = format!("{scope}entry{i}");
         let root = compare::Root {
             entry: entry.clone(),
+            scheduled: schedule.is_some_and(|s| s.root == name),
             reductions: reductions::reachable(&ex, scope),
             observations: observation::reachable(&ex, scope),
             side,
@@ -363,6 +372,19 @@ fn equations(
             writeln!(ex.script, "def entry{i} := {target}").unwrap();
         }
         writeln!(ex.script,"theorem entry{i}_equivalent : entry{i} (applyBlock machine) = entry{i} (applyBlock portable) := transfer entry{i}").unwrap();
+        if let Some(s) = schedule.filter(|s| s.root == name) {
+            schedule::emit(
+                &mut ex,
+                index,
+                f,
+                &target,
+                s,
+                i,
+                scope,
+                &mut bindings,
+                &mut reports,
+            )?;
+        }
         let public = alias
             .map(|a| format!(r#","public":{}"#, jstr(&a)))
             .unwrap_or_default();

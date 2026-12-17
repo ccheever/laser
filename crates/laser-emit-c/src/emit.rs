@@ -15,6 +15,8 @@
 
 mod inline_import;
 mod value_result;
+mod schedule;
+pub use schedule::LoopSchedule;
 pub use value_result::{ValuePlan, ValueSite, append_value_results, validate_value_graph};
 mod region_trial;
 pub use region_trial::{emit_region_caller,emit_field_caller};
@@ -213,6 +215,7 @@ pub(crate) struct CEmitter<'a> {
     pub(crate) script_context: bool,
     private_host: bool,
     pub(crate) fresh_result: bool,
+    pub(crate) schedule: Option<LoopSchedule>,
     value_calls: Option<value_result::Calls>,
     validated_calls: bool,
     trial_entry: Option<FnId>,
@@ -304,6 +307,7 @@ impl<'a> CEmitter<'a> {
             script_context: false,
             private_host: false,
             fresh_result: false,
+            schedule: None,
             value_calls: None,
             trial_entry: None,
             trial_walk: None,

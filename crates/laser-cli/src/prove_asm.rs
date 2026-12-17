@@ -144,7 +144,12 @@ pub(crate) fn build(
     if caller.is_some() && !graph {
         return Err("--emit-caller needs a checked K import graph".into());
     }
+    let unroll = value("--unroll-loop");
+    if unroll.is_some() && (!graph || !value_calls || caller.is_none() || loop_words.is_none() || value("--asm-for").is_some()) {
+        return Err("--unroll-loop needs --emit-caller, --value-calls and --require-loop-words without --asm-for".into());
+    }
     let settings = Settings {
+        unroll,
         views: fixed_view::parse(value("--fixed-view"), caller, pairs)?,
         caller,
         model_eq: value("--require-model-eq"),
@@ -258,6 +263,7 @@ impl<'a> LoopWords<'a> {
 }
 
 struct Settings<'a> {
+    unroll: Option<&'a str>,
     views: Vec<fixed_view::View<'a>>,
     model_eq: Option<&'a str>,
     reference: Option<&'a Path>,

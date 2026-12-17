@@ -48,6 +48,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--require-model-eq expects module.left=module.right")?;
                 a.as_str()
             }
+            "--unroll-loop" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("--unroll-loop expects module.function=width[+accumulator]")?;
+                a.as_str()
+            }
             "--require-loop-words" if flag == "--prove-asm" => {
                 crate::prove_asm::LoopWords::parse(it.next().ok_or("missing --require-loop-words argument")?)?;
                 a.as_str()

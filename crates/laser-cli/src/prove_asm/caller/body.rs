@@ -101,6 +101,7 @@ struct Body<'a, 'b> {
     f: &'a IrFunction,
     name: &'b str,
     next: usize,
+    schedule: Option<&'b schedule::LoopSchedule>,
 }
 
 impl<'a> Body<'a, '_> {
@@ -292,7 +293,22 @@ impl<'a> Body<'a, '_> {
             let p = step.expr(self.m, inv)?;
             step.line("    ", format!("requireTrue {p}"));
         }
+        let outer = self.schedule.map(|_| std::mem::take(&mut self.ex.used));
         self.statements(&mut step, body, "    ", false)?;
+        if let (Some(plan), Some(old)) = (self.schedule, outer) {
+            let bound = self.ex.table.iter().any(|(&(index, id), binding)| {
+                let Some(b) = binding else { return false };
+                let m = self.ex.modules[index];
+                self.ex.used.packets.contains(&b.slot)
+                    && m.functions
+                        .iter()
+                        .any(|f| f.id.0 == id && format!("{}.{}", m.name, f.name) == plan.provider)
+            });
+            if !bound {
+                return Err("--unroll-loop provider must be used by the scheduled turn".into());
+            }
+            self.ex.used.include(&old);
+        }
         let ids = step
             .writes
             .intersection(&c.scope)
@@ -323,6 +339,50 @@ impl<'a> Body<'a, '_> {
             .into_iter()
             .map(|id| format!(" {}", local(id)))
             .collect::<String>();
+        if let Some(plan) = self.schedule {
+            let groups = format!(
+                "(({} - {}) / {})",
+                local(plan.end),
+                local(plan.cursor),
+                plan.stride * plan.width
+            );
+            let walk = if plan.split.is_some() {
+                writeln!(
+                    self.ex.script,
+                    "set_option linter.unusedSimpArgs false in
+theorem additive (run : Dispatch) (fuel : Nat){params} :
+    Schedule.Additive ({name} run fuel{args}) := by
+  intro a i
+  have z : ∀ x : Word, (0 : Word) + x = x := by intro x; simp
+  simp only [{name}, Schedule.plusWord, Option.bind_eq_bind, Option.pure_def, Option.map_bind,
+    Option.map_some, Option.map_none, z, apply_ite, Function.comp_def]
+theorem split_turn (run : Dispatch) (fuel : Nat){params} (groups : Nat) :
+    Schedule.splitRun {} groups ({name} run fuel{args}) = iterate ({name} run fuel{args}) :=
+  Schedule.split_eq _ _ _ (additive run fuel{args})",
+                    plan.width
+                )
+                .unwrap();
+                writeln!(
+                    self.ex.script,
+                    "theorem schedule_trace (run : Dispatch) (fuel : Nat){params}
+    {{R : Type}} (watch : Schedule.Watch Schedule.State R) (groups : Nat) :
+    Schedule.lanes ({name} run fuel{args}) watch {} groups =
+      fun f q => Schedule.single ({name} run fuel{args}) watch f (Schedule.project q) :=
+  Schedule.project_groups _ watch (additive run fuel{args}) _ _",
+                    plan.width
+                )
+                .unwrap();
+                "splitRun"
+            } else {
+                writeln!(self.ex.script, "theorem schedule_trace (run : Dispatch) (fuel : Nat){params}
+    {{R : Type}} (watch : Schedule.Watch ({shape}) R) (groups : Nat) :
+    Schedule.batches ({name} run fuel{args}) watch {} groups = Schedule.single ({name} run fuel{args}) watch :=
+  Schedule.trace _ _ _ _", plan.width).unwrap();
+                "grouped"
+            };
+            c.line(pad, format!("let {carried} ← Schedule.{walk} {} {groups} ({name} run fuel{args}) fuel {carried}",plan.width));
+            return Ok(());
+        }
         writeln!(self.ex.script,
             "def {name} (run : Dispatch) (fuel : Nat){params} (state : {shape}) : Option (Option ({shape})) := do\n  let {carried} := state\n  if {test} then do\n{}    pure (some {carried})\n  else pure none", step.text).unwrap();
         c.line(
@@ -355,6 +415,7 @@ pub(super) fn emit<'a>(
     m: &'a IrModule,
     f: &'a IrFunction,
     name: &str,
+    schedule: Option<&schedule::LoopSchedule>,
 ) -> Result<String> {
     ex.used.definitions.insert(name.to_owned());
     let mut c = Code::default();
@@ -364,14 +425,18 @@ pub(super) fn emit<'a>(
         let p = c.expr(m, req)?;
         c.line("  ", format!("requireTrue {p}"));
     }
-    Body {
+    let mut emitter = Body {
         ex,
+        schedule,
         index,
         m,
         f,
         name,
         next: 0,
+    };
+    emitter.statements(&mut c, &f.body, "  ", true)?;
+    if schedule.is_some() && emitter.next != 1 {
+        return Err("--unroll-loop needs one modeled step".into());
     }
-    .statements(&mut c, &f.body, "  ", true)?;
     Ok(c.text)
 }

@@ -99,7 +99,7 @@ pub(super) fn build(
     for view in &settings.views {
         view.check(&modules)?;
     }
-    let plan = if settings.value_calls {
+    let mut plan = if settings.value_calls {
         Some(laser_emit_c::emit::validate_value_graph(
             &modules,
             settings.pairs.ok_or("missing --value-result")?,
@@ -108,6 +108,34 @@ pub(super) fn build(
     } else {
         None
     };
+    if let Some(request) = settings.unroll {
+        plan.as_mut().ok_or("missing value plan")?.unroll(
+            request,
+            settings
+                .loop_words
+                .as_ref()
+                .ok_or("missing loop provider")?
+                .provider,
+        )?;
+    }
+    let schedule = plan.as_ref().and_then(|plan| plan.schedule());
+    if let Some(s) = schedule {
+        let (module, name) = s.root.split_once('.').ok_or("missing requested function")?;
+        let caller = format!("{module}.value_{name}");
+        if !settings
+            .caller
+            .is_some_and(|v| v.split(',').any(|n| n == s.root))
+            || !settings
+                .loop_words
+                .as_ref()
+                .is_some_and(|q| q.caller == caller)
+        {
+            return Err(format!(
+                "--unroll-loop requires --emit-caller {} and --require-loop-words {caller}=...",
+                s.root
+            ));
+        }
+    }
     let mut routes = vec![];
     let mut cycle = None;
     let mut actual = BTreeSet::new();
@@ -218,6 +246,7 @@ pub(super) fn build(
             &graph,
             frozen,
             &settings.views,
+            schedule,
         )
         .map_err(|e| format!("--emit-caller: {e}"))?;
         caller::replay(&model, &stage.temp("caller-model.lean")).map_err(|e| match settings.model_eq {
@@ -245,6 +274,7 @@ pub(super) fn build(
         root.as_deref().zip(demanded.as_deref()),
         &routes,
         cycle.as_deref(),
+        schedule,
     )?;
     let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
     let choices = actual.into_iter().collect::<Vec<_>>();

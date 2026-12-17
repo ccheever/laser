@@ -834,6 +834,10 @@ impl<'a> CEmitter<'a> {
                     // Evaluate `cond` inside the loop so checked-arith / short-circuit temps
                     // re-execute cleanly on EVERY iteration (`LLP 0018.000 §1.1`).
                     self.emit_loop(&pad, |e| {
+                        if let Some(plan) = e.schedule.take() {
+                            e.scheduled(plan, cond, body, f, indent);
+                            return;
+                        }
                         let _ = writeln!(e.c, "{pad}while (1) {{");
                         let cond_s = e.emit_checked_expr(cond, f, indent + 1);
                         let _ = writeln!(e.c, "{pad}    if (!({cond_s})) break;");

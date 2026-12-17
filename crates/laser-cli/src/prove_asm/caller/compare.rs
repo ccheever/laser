@@ -5,6 +5,7 @@ use std::fmt::Write;
 
 pub(super) struct Root {
     pub entry: String,
+    pub scheduled: bool,
     pub side: Side,
     pub alias: Option<String>,
     pub inputs: Vec<Ty>,
@@ -97,7 +98,17 @@ pub(super) fn emit(
         model.script.push_str(&proof);
         let public = if let (Some(a), Some(b)) = (&x.alias, &y.alias) {
             writeln!(model.script, "theorem {a}.agrees : {a} = {b} := {name}").unwrap();
-            format!(r#","rewrite":"{a}.agrees""#)
+            // @ref LLP 0049.012.008#revision — make the selected
+            // computation usable wherever the original result was proved.
+            let mut fields = format!(r#","rewrite":"{a}.agrees""#);
+            if x.scheduled {
+                let lemma = format!("{a}.scheduled_agrees");
+                writeln!(model.script,
+                    "theorem {lemma} : Live.scheduled (applyBlock machine) = {b} := by\n  rw [Live.schedule_eq]\n  exact {name}").unwrap();
+                write!(fields, r#","scheduled_rewrite":"{lemma}""#).unwrap();
+                model.reports.push(lemma);
+            }
+            fields
         } else {
             String::new()
         };

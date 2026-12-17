@@ -9,7 +9,7 @@ pub fn append_value_results(
     list: &str,
     bundle: &mut EmittedBundle,
 ) -> Result<(), String> {
-    append(verified, opts, list, bundle, false).map(|_| ())
+    append(verified, opts, list, bundle, false, None).map(|_| ())
 }
 
 // @ref LLP 0049.011.000#final-experiment — route only in the secondary
@@ -18,9 +18,26 @@ pub struct ValuePlan<'a> {
     modules: Vec<&'a IrModule>,
     list: &'a str,
     prefix: &'a str,
+    schedule: Option<LoopSchedule>,
 }
 
 impl ValuePlan<'_> {
+    pub fn schedule(&self) -> Option<&LoopSchedule> {
+        self.schedule.as_ref()
+    }
+
+    pub fn unroll(&mut self, request: &str, provider: &str) -> Result<(), String> {
+        let bad = "--unroll-loop expects module.function=width[+accumulator] in --value-result";
+        let (root, spec) = request.split_once('=').ok_or(bad)?;
+        let (module, function) = root.split_once('.').ok_or(bad)?;
+        if !self.list.split(',').any(|n| n == root) || self.schedule.is_some() {
+            return Err(bad.into());
+        }
+        let m = self.modules.iter().find(|m| m.name == module).ok_or(bad)?;
+        self.schedule = Some(LoopSchedule::resolve(m, function, spec, provider)?);
+        Ok(())
+    }
+
     pub fn append(
         &self,
         verified: &BoundModule<'_>,
@@ -35,7 +52,7 @@ impl ValuePlan<'_> {
         {
             return Err("--value-calls module or prefix outside the checked plan".into());
         }
-        append(verified, opts, self.list, bundle, true)
+        append(verified, opts, self.list, bundle, true, self.schedule())
     }
 }
 
@@ -45,6 +62,7 @@ fn append(
     list: &str,
     bundle: &mut EmittedBundle,
     route: bool,
+    schedule: Option<&LoopSchedule>,
 ) -> Result<Vec<ValueSite>, String> {
     let m = verified.module();
     let mut edges = vec![];
@@ -133,10 +151,16 @@ fn append(
         });
         copy.private_host = true;
         copy.fresh_result = true;
+        copy.schedule = schedule
+            .filter(|p| p.root == format!("{module}.{name}"))
+            .cloned();
         copy.check_reverse_exports = true;
         let mut implementation = f.clone();
         implementation.name = helper.clone();
         copy.emit_fn_def(&implementation);
+        if copy.schedule.is_some() {
+            return Err("--unroll-loop did not reach selected loop".into());
+        }
         copy.check_bindings()?;
         if let Some(calls) = copy.value_calls {
             if calls
@@ -338,6 +362,7 @@ pub fn validate_value_graph<'a>(
         modules: modules.iter().map(|u| u.module()).collect(),
         list,
         prefix,
+        schedule: None,
     })
 }
 
