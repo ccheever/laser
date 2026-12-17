@@ -30,11 +30,15 @@ int main(int argc,char **argv) {
     } else if (test==8) {
         v[2]+=1ULL<<61;
         expected="view count";
-    } else if (test>=6) {
+    } else if (test==6 || test==7) {
         ptr[5]=ptr[test==6?2:4];
         expected="edit overlap";
     }
     memcpy(roots,ptr,sizeof roots);
+    if (test==13) {
+        ptr[2]=roots[3]; ptr[3]=roots[2];
+        expected="unexpected loan";
+    }
     memcpy(lengths,v,sizeof lengths);
     ready=1;
     budget=1;

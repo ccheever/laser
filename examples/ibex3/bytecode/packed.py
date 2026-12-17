@@ -33,22 +33,6 @@ def project(w, file):
     return name, len(rows)
 
 
-def combine(w):
-    # The same loan may serve both methods only for an identical generated
-    # validator, writer, slice mapping and borrowing signature.
-    from alternatives import edit, HERE
-    require((w/"authored_writer.in").read_bytes()==(w/"packed_writer.in").read_bytes(),
-            "different writer boundary")
-    wide = (w/"authored.rs").read_text()
-    narrow = (w/"packed.rs").read_text()
-    end = "}\n#[derive(Debug,PartialEq,Eq)]"
-    begin = "#[inline]\npub unsafe fn enter("
-    methods = narrow[narrow.index(begin):narrow.index("#[inline]\npub unsafe fn rescan(")]
-    methods = edit(methods,"fn enter(","fn packed(")
-    (w/"authored.rs").write_text(edit(wide,end,methods+end))
-    (w/"packed_pairs.rs").write_bytes((HERE/"packed_pairs.rs").read_bytes())
-
-
 def probe(w, source, cc):
     # Exercise the actual local adapter with observation off. Replace
     # the final call with a marker. No malformed case may reach it.
@@ -63,5 +47,5 @@ def probe(w, source, cc):
     (w/"extent_probe.c").write_text(stub+(HERE/"packed_probe.c").read_text())
     subprocess.run([*(a for a in cc if a!="-c"),"extent_probe.c","packed_leaf.o",
                     "-Wl,-dead_strip","-o","extent_probe"],check=True)
-    for case in range(13):
+    for case in range(14):
         subprocess.run([w/"extent_probe",str(case)],check=True)

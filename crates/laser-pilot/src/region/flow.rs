@@ -4,6 +4,7 @@
 use super::isa::{self, FLAGS, Op, Reg, Test, V, Width, Z};
 use super::{Edge, Footprint, Region, Report, Site, Source};
 use std::collections::VecDeque;
+mod claims;
 mod ranges;
 mod spans;
 pub use ranges::{Loan, Validation};
@@ -294,8 +295,13 @@ fn solve(region: &Region) -> Vec<Point> {
     graph
 }
 
-pub(super) fn inspect(region: &Region) -> Report {
+pub(super) fn inspect(
+    region: &Region,
+    labels: &super::Labels,
+    claims: &[(usize, &str)],
+) -> super::Result<Report> {
     let graph = solve(region);
+    claims::check(region, &graph, labels, claims)?;
     let mut report = Report::default();
     for (pc, (i, p)) in region.code.iter().zip(&graph).enumerate() {
         let mut fail = |msg: String| {
@@ -319,6 +325,7 @@ pub(super) fn inspect(region: &Region) -> Report {
             label: i.label.clone(),
             line: i.line,
             text: i.text.clone(),
+            expanded: i.expanded.clone(),
             word: i.word,
             reads: registers(p.reads)
                 .map(|r| {
@@ -451,5 +458,5 @@ pub(super) fn inspect(region: &Region) -> Report {
         report.instructions.push(site)
     }
     spans::analyze(region, &graph, &mut report);
-    report
+    Ok(report)
 }

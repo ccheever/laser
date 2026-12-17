@@ -27,6 +27,22 @@ pub fn emit_writer_trial(
     region: &str,
     plan: &columns::Plan,
 ) -> Result<(String, String), String> {
+    let (c, validator, f) = checked(m, caller, entry, region, plan, "")?;
+    let mut rust = view(m, validator);
+    method(m, f, "@writer_call", false, Some("enter"), &mut rust)?;
+    method(m, f, "@writer_rescan", false, Some("rescan"), &mut rust)?;
+    finish(&mut rust, validator, plan)?;
+    Ok((c, rust))
+}
+
+fn checked<'m>(
+    m: &'m IrModule,
+    caller: &str,
+    entry: &str,
+    region: &str,
+    plan: &columns::Plan,
+    suffix: &str,
+) -> Result<(String, &'m IrFunction, &'m IrFunction), String> {
     // Reconstruct the actual walk, recheck every validated edge, and
     // keep the ordinary caller's ban on any undischarged requirement.
     let mut c = emit_field_caller(m, caller, region, Some(plan))?;
@@ -50,25 +66,12 @@ pub fn emit_writer_trial(
     // The method starts with one fact. With no way to acquire another
     // one, every invocation of the inner function must use the writer's
     // exact whole inputs in validation order, including via helpers.
-    let mut seen = BTreeSet::new();
-    let mut pending = vec![f.id];
-    while let Some(id) = pending.pop() {
-        if id == validator.id {
-            return Err("writer method may not revalidate storage".into());
-        }
-        if seen.insert(id.0) {
-            let callee = m.func(id);
-            if callee.name != region {
-                let effects = laser_verify::contracts::scan_fn_effects_exhaustive(callee, m);
-                pending.extend(effects.local_calls);
-            }
-        }
+    let target = m.functions.iter().find(|g| g.name == region).unwrap();
+    let seen = reachable(m, f, Some(target.id));
+    if seen.contains(&validator.id.0) {
+        return Err("writer method may not revalidate storage".into());
     }
-    if !m
-        .functions
-        .iter()
-        .any(|g| g.name == region && seen.contains(&g.id.0))
-    {
+    if !seen.contains(&target.id.0) {
         return Err("writer method does not reach this region".into());
     }
     let opts = EmitOptions {
@@ -76,15 +79,19 @@ pub fn emit_writer_trial(
         symbol_prefix: "k_trial_".into(),
         ..Default::default()
     };
-    c.push_str(&bridge(m, &opts, f, "@writer_method"));
+    c.push_str(&bridge(m, &opts, f, &format!("@writer_method{suffix}")));
     // The raw trial already has its disjointness checks at K entry.
     c.push_str(&super::typed_bridge(
         m,
         &opts,
         raw,
-        "@writer_scan",
+        &format!("@writer_scan{suffix}"),
         super::Bridge::CheckedTrial,
     ));
+    Ok((c, validator, f))
+}
+
+fn view(m: &IrModule, validator: &IrFunction) -> String {
     let mut rust = String::from(
         "#[allow(dead_code, unused_imports, non_snake_case)]
 mod producer {
@@ -102,10 +109,129 @@ pub struct CheckedView<'a> {
         let ty = rust_safe_param_ty(validator.locals[slot.0 as usize].ty, m);
         writeln!(rust, "pub fn input_{j}(&self) -> {ty} {{ self.v{j} }}").unwrap();
     }
-    method(m, f, "@writer_call", false, Some("enter"), &mut rust)?;
-    method(m, f, "@writer_rescan", false, Some("rescan"), &mut rust)?;
+    rust
+}
+
+fn finish(rust: &mut String, validator: &IrFunction, plan: &columns::Plan) -> Result<(), String> {
     rust.push_str("}\n");
     rust.push_str(&crate::writer::trial(validator, plan)?);
     rust.push_str("}\npub use producer::{CheckedWriter, CheckedView, WriterError};\n");
-    Ok((c, rust))
+    Ok(())
+}
+
+fn reachable(m: &IrModule, f: &IrFunction, stop: Option<laser_ir::FnId>) -> BTreeSet<u32> {
+    let mut seen = BTreeSet::new();
+    let mut pending = vec![f.id];
+    while let Some(id) = pending.pop() {
+        if seen.insert(id.0) && Some(id) != stop {
+            let effects = laser_verify::contracts::scan_fn_effects_exhaustive(m.func(id), m);
+            pending.extend(effects.local_calls);
+        }
+    }
+    seen
+}
+
+// @ref LLP 0046.044.010#revision — every member keeps its own
+// complete substitution and independently linked caller and rescan.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub struct WriterMember<'a> {
+    pub caller: &'a str,
+    pub entry: &'a str,
+    pub region: &'a str,
+    pub plan: &'a columns::Plan,
+}
+
+fn held(f: &IrFunction, validator: &IrFunction) -> Result<Vec<usize>, String> {
+    let [fact] = f.validated.as_slice() else {
+        return Err("expected one validated clause".into());
+    };
+    if fact.validator != validator.id {
+        return Err("different method validator".into());
+    }
+    fact.inputs
+        .iter()
+        .map(|id| {
+            f.params
+                .iter()
+                .position(|p| p == id)
+                .ok_or_else(|| "expected validated parameter".into())
+        })
+        .collect()
+}
+
+/// Return separate private C translation units in request order, and
+/// one Rust unit. Each named link slot must be bound by the test driver.
+#[doc(hidden)]
+pub fn emit_writer_family(
+    m: &IrModule,
+    members: &[WriterMember<'_>],
+) -> Result<(Vec<String>, String), String> {
+    if members.len() < 2 {
+        return Err("expected multiple writer members".into());
+    }
+    let mut callers = BTreeSet::new();
+    let mut entries = BTreeSet::new();
+    let mut targets = BTreeSet::new();
+    let mut units = vec![];
+    for &WriterMember {
+        caller,
+        entry,
+        region,
+        plan,
+    } in members
+    {
+        if !crate::is_valid_symbol_prefix(entry)
+            || !callers.insert(caller)
+            || !entries.insert(entry)
+        {
+            return Err("invalid or duplicate writer member".into());
+        }
+        // checked calls emit_field_caller, which reconstructs the entire
+        // plan in m and requires equality before we compare the shared walk.
+        let (c, v, f) = checked(m, caller, entry, region, plan, &format!("_{entry}@"))?;
+        let target = m.functions.iter().find(|g| g.name == region).unwrap();
+        let raw = m.functions.iter().find(|g| g.name == caller).unwrap();
+        if !targets.insert(target.id.0) || !plan.same_walk(members[0].plan) {
+            return Err("duplicate region or incompatible validator walk".into());
+        }
+        units.push((c, v, f, raw, target));
+    }
+    let (_, validator, first, ..) = units[0];
+    let mut rust = view(m, validator);
+    let mut output = vec![];
+    let inputs = held(first, validator)?;
+    for (c, v, f, raw, target) in units {
+        if v.id != validator.id
+            || held(f, validator)? != inputs
+            || held(target, validator)? != inputs
+        {
+            return Err("different validated input positions".into());
+        }
+        for root in [f, raw] {
+            let seen = reachable(m, root, None);
+            if !seen.contains(&target.id.0) || seen.intersection(&targets).count() != 1 {
+                return Err(format!(
+                    "{} must reach only its own machine region",
+                    root.name
+                ));
+            }
+            if root.id == f.id && seen.contains(&validator.id.0) {
+                return Err("writer method may not revalidate storage".into());
+            }
+        }
+        for (symbol, name) in [("call", "enter"), ("rescan", "rescan")] {
+            method(
+                m,
+                f,
+                &format!("@writer_{symbol}_{}@", f.name),
+                false,
+                Some(&format!("{name}_{}", f.name)),
+                &mut rust,
+            )?;
+        }
+        output.push(c);
+    }
+    finish(&mut rust, validator, members[0].plan)?;
+    Ok((output, rust))
 }

@@ -74,6 +74,10 @@ uint64_t laser_inner(const uint64_t *v,const void *const *ptr) {
 // @ref LLP 0046.044.008#revision — the checked producer calls
 // this site through the same typed slice ABI. The generated private
 // method takes the same disjointness checks as the checked caller.
+#ifdef writer_route
+static int route;
+int writer_route(void) { return route; }
+#endif
 #ifdef LASER_WRITER_METHOD
 extern uint32_t LASER_WRITER_METHOD(LaserSliceU32, LaserSliceU32, LaserSliceU64,
         LaserSliceU64, LaserMutSliceU64, LaserMutSliceU64, uint64_t, uint64_t *);
@@ -93,6 +97,9 @@ static inline uint32_t measure(int quick,LaserSliceU32 g,LaserSliceU32 e,LaserSl
     }
     budget=p;
     called=0;
+#ifdef writer_route
+    if (observe) route=quick;
+#endif
     uint32_t status;
 #ifdef LASER_WRITER_METHOD
     if (quick==1) status=LASER_WRITER_SCAN(g,e,d,u,x,y,p,out);

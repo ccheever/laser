@@ -61,8 +61,17 @@ discards the unfinished writer and takes the ordinary wide path.
 Only a finished view can enter the trial. Widen in descending order so
 no write destroys a low word still to be read.
 
-The private benchmark verifies the emitted writer interfaces are identical
-before placing the separately linked unsafe method on the same view.
+The current [shared writer trial](../../../llp/0046.044.010-shared-machine-methods.rfc.md)
+generates both private methods from one validated K module. The driver
+binds only named symbols. The earlier recordings above used a splice
+of separately generated methods. Use [family.csv](family.csv) and
+[family.memory](family.memory) for the current implementation.
+The compact listing uses `rowaddr` to name element units. For example,
+`rowaddr x10, incoming, x12 in graph` emits `add x10, x4, x12, lsl #1`.
+It derives the scale, with the original address checks still required.
+Use `laser query region` to see each expansion. A `dead` header
+checks register liveness at a label. `before_store` checks that every
+path to that label is free of stores. Neither generates code.
 [Entry probes](packed_probe.c) exercise the generated local checks with
 observation off. The probe stops at the call site. Only valid calls run
 the leaf. The [preflight](packed.py) projects independently supplied

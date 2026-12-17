@@ -472,3 +472,100 @@ fn conflicting_record_widths_cannot_share_a_table() {
         g.columns.reverse();
     }
 }
+
+// @ref LLP 0046.046.000#revision — partial writes and stores on
+// an earlier iteration matter even if no test case visits them.
+#[test]
+fn label_obligations_use_physical_registers_and_all_paths() {
+    let m = checked("fn put(edit a:Slice[u64])->u64:\n  facets no_gc, fuel\n  return 0\n");
+    let code = "machine arm64 put:
+    bind x0 = base(a)
+    bind w1 = len(a)
+    returns x2
+    start:
+        mov x2, #0
+        cbz w1, done
+        movi v0.16b, #0
+    again:
+        ins v0.d[1], x2
+        stp q0, q0, [x0], #32
+        cbnz w1, again
+    done:
+        ret";
+    let with = |claim: &str| code.replace("    returns", &format!("    {claim}\n    returns"));
+    let g = good(&m, &with("before_store start\n    dead x2, q0 at start"));
+    assert_eq!(g.code.len(), 7);
+    for (claim, why) in [
+        ("dead x1 at start", "read on line"),
+        ("dead x2 at done", "live at done"),
+        ("dead q0 at again", "live at again"),
+        ("dead x99 at again", "at again: unsupported register"),
+        ("dead w1 at start", "whole register"),
+        ("dead q0 at start\n    dead x2, q0 at start", "duplicate"),
+        ("before_store start\n    before_store start", "duplicate"),
+        ("before_store again", "store on line"),
+        ("before_store done", "can precede done"),
+        ("before_store missing", "unknown label"),
+    ] {
+        let e = Region::parse(&m, &with(claim)).err().expect(claim);
+        assert!(e.contains(why), "{e}");
+    }
+    let unreachable = with("before_store again").replace("cbz w1, done", "b done");
+    assert!(
+        Region::parse(&m, &unreachable)
+            .err()
+            .unwrap()
+            .contains("unreachable")
+    );
+}
+
+// @ref LLP 0046.046.001#revision — spelling, encoding, then behavior.
+#[test]
+fn column_addresses_select_a_scale_but_never_prove_the_index() {
+    let m = checked(
+        &include_str!("../../../../../examples/direct/row_gather.lsrk")
+            .replace("  validated links(data:)\n", ""),
+    );
+    let raw = include_str!("../../../../../examples/direct/row_gather.lsrm")
+        .replace("  reuse fields\n", "");
+    let code = raw
+        .replace("add x3, x7, x4, lsl #2", "rowaddr x3, values, x4 in data")
+        .replace("add x3, x0, x2, lsl #2", "rowaddr x3, data, x2 in data");
+    let original = good(&m, &raw);
+    let mut g = good(&m, &code);
+    let sample = "[1,2,5,4294967295] [11,4294967296] => 4294967296";
+    assert!(g.replay(sample, 1000).unwrap());
+    assert_eq!(original.code.len(), g.code.len());
+    for (a, b) in original
+        .report
+        .instructions
+        .iter()
+        .zip(&g.report.instructions)
+    {
+        assert_eq!((a.line, a.word), (b.line, b.word));
+        assert_eq!(a.text, b.expanded.as_ref().unwrap_or(&b.text).as_str());
+    }
+    for (from, to) in [
+        ("x2 in data", "x2 in values"),
+        ("x4 in data", "x4 in values"),
+        ("x3, values", "x7, values"),
+        ("x3, values", "x4, values"),
+        ("x4 in data", "x7 in data"),
+        ("x4 in data", "w4 in data"),
+        ("rows values = w1 / 2", ""),
+        ("mov x6, #0", "mov x0, #0"),
+    ] {
+        assert!(Region::parse(&m, &code.replace(from, to)).is_err(), "{to}");
+    }
+    // A raw ADD on the anchor can select the wrong scale.
+    assert!(Region::parse(&m, &raw.replace("x0, x2, lsl #2", "x0, x2, lsl #1")).is_ok());
+    // The current offset and the link can both be valid. Only one
+    // satisfies the portable algorithm.
+    let mut wrong = good(&m, &code.replace("x4 in data", "x2 in data"));
+    assert!(
+        wrong
+            .replay(sample, 1000)
+            .unwrap_err()
+            .contains("oracle 4294967296")
+    );
+}

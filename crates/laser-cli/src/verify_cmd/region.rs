@@ -46,11 +46,12 @@ fn site_json(pc: usize, s: &Site) -> String {
         .collect::<Vec<_>>()
         .join(",");
     format!(
-        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"guard_offset":{guard},"loan":{loan},"live_in":{},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
+        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"expanded":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"guard_offset":{guard},"loan":{loan},"live_in":{},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
         pc * 4,
         maybe(s.label.as_deref()),
         s.line,
         jstr(&s.text),
+        maybe(s.expanded.as_deref()),
         s.word,
         strings(&s.reads),
         strings(&s.writes),
@@ -221,6 +222,9 @@ fn inspect(
             s.visits
         )
         .unwrap();
+        if let Some(add) = &s.expanded {
+            writeln!(text, "  expands to {add}").unwrap();
+        }
         if let Some(origin) = &s.flag_origin {
             writeln!(text, "  flags from {origin}").unwrap()
         }

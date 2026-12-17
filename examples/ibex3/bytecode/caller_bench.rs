@@ -176,14 +176,23 @@ fn validated_source(repeat: bool) -> (String, String) {
     let (helpers, entry) = k.split_once("pub fn checked(").unwrap();
     assert_eq!(entry.matches("if not valid(graph:,edges:)").count(), 1);
     let (_, solve) = helpers.split_once("fn solve(").unwrap();
-    assert_eq!(solve.split_once("fn pass_limit(").unwrap().0
-        .matches("if not valid(graph:,edges:)").count(), usize::from(repeat));
+    assert_eq!(
+        solve
+            .split_once("fn pass_limit(")
+            .unwrap()
+            .0
+            .matches("if not valid(graph:,edges:)")
+            .count(),
+        usize::from(repeat)
+    );
     (k, body)
 }
 
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_construction() {
+    let family = std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("packed");
+    let mut units = None;
     let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
     let csv = std::env::var("LASER_PAIRS").expect("LASER_PAIRS");
     assert!(Path::new(&root).is_absolute() && Path::new(&csv).is_absolute());
@@ -218,7 +227,7 @@ fn measured_construction() {
         ];
         if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("writer") {
             arms = vec![("authored", false, true)];
-        } else if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("packed") {
+        } else if family {
             arms = vec![("authored", false, true), ("packed", false, true)];
         } else if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("reuse") {
             arms.extend([("walked", false, true), ("reused", false, true)]);
@@ -244,22 +253,22 @@ fn measured_construction() {
                 }
             }
             let mut s = if matches!(name, "authored" | "packed") {
-                view_source().replace(" or next>edges.len", "")
-                    .replace("while end-k>=2:\n    invariant k<=end",
-                             "while edges.len-k>=2:\n    invariant k<=edges.len")
-            } else {s};
-            if name == "packed" {
-                // @ref LLP 0046.044.009#revision — preserve the
-                // portable validator and both cap calculations.
-                let start = s.find("fn solve(").unwrap();
-                let end = s.find("@view_method\nfn pass_limit(").unwrap();
-                s.replace_range(start..end, include_str!("packed.lsrk"));
-                let size = "let n=graph.len\n  if defs.len";
-                assert_eq!(s.matches(size).count(), 2);
-                s = s.replace(size, "let n=graph.len>>2\n  if defs.len");
-                b = include_str!("packed.lsrm").to_owned();
+                view_source().replace(" or next>edges.len", "").replace(
+                    "while end-k>=2:\n    invariant k<=end",
+                    "while edges.len-k>=2:\n    invariant k<=edges.len",
+                )
+            } else {
+                s
+            };
+            if family {
+                s = family_source(&s);
             }
-            (s, b, "checked")
+            if name == "packed" {
+                b = include_str!("packed.lsrm").replace("arm64 solve:", "arm64 thin:");
+                (s, b, "checked_low")
+            } else {
+                (s, b, "checked")
+            }
         } else if matches!(name, "shared" | "repeat") {
             let (s, b) = validated_source(geometry);
             (s, b, "checked")
@@ -271,6 +280,26 @@ fn measured_construction() {
         let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
         assert!(!module.has_errors(), "{:?}", module.diagnostics);
         let g = Region::parse(&module, &body).unwrap();
+        if name == "packed" {
+            assert!(
+                Region::parse(
+                    &module,
+                    &body.replace("before_store scan", "before_store invalid")
+                )
+                .err()
+                .unwrap()
+                .contains("can precede invalid")
+            );
+            for reg in ["x13", "x14"] {
+                let wrong = body.replace("q0 at commit", &format!("q0, {reg} at commit"));
+                assert!(
+                    Region::parse(&module, &wrong)
+                        .err()
+                        .unwrap()
+                        .contains("live at commit")
+                );
+            }
+        }
         if fields {
             assert_eq!(
                 g.report().instructions.len(),
@@ -285,7 +314,8 @@ fn measured_construction() {
         }
         let (proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
         let caller =
-            laser_emit_c::emit::emit_field_caller(&module, entry, "solve", g.field_plan()).unwrap();
+            laser_emit_c::emit::emit_field_caller(&module, entry, g.name(), g.field_plan())
+                .unwrap();
         let link = field_link(&leaf, &caller).unwrap();
         if g.field_plan().is_some() {
             assert!(!leaf.driver.contains("uint32_t field;"));
@@ -303,12 +333,27 @@ fn measured_construction() {
         write(".lsrm", &body);
         write(".s", &leaf.assembly);
         write(".c", &format!("{link}{prefix}\n{adapter}"));
-        if matches!(name, "authored" | "packed") {
+        if family {
+            let pair = units.get_or_insert_with(|| {
+                let (c, rs) = family_units(&module);
+                fs::write(w.join("family.in"), rs).unwrap();
+                c
+            });
+            let paired = &pair[usize::from(name == "packed")];
+            assert!(paired.starts_with(&caller));
+            assert!(!pair[usize::from(name != "packed")].starts_with(&caller));
+            write("_outer.c", &format!("{link}{paired}"));
+        } else if name == "authored" {
             // @ref LLP 0046.044.008#revision — only the private
             // timing link gets these two additional binding fragments.
             let (paired, rust) = laser_emit_c::emit_writer_trial(
-                &module, entry, "quick", "solve", g.field_plan().unwrap()
-            ).unwrap();
+                &module,
+                entry,
+                "quick",
+                "solve",
+                g.field_plan().unwrap(),
+            )
+            .unwrap();
             assert!(paired.starts_with(&caller));
             write("_writer.in", &rust);
             write("_outer.c", &format!("{link}{paired}"));
@@ -350,7 +395,11 @@ fn time_views(writer: bool) {
     let dir = Scratch::new().unwrap();
     fs::write(dir.0.join("view.lsrk"), source).unwrap();
     let mut trial = Command::new("python3");
-    trial.current_dir(&dir.0).arg("-B").arg(path.join("borrowed.py")).args([root, csv]);
+    trial
+        .current_dir(&dir.0)
+        .arg("-B")
+        .arg(path.join("borrowed.py"))
+        .args([root, csv]);
     if writer {
         trial.arg("writer");
     }
@@ -366,4 +415,41 @@ fn view_source() -> String {
         source = source.replace(&tag, &format!("\n@view_method{tag}"));
     }
     source
+}
+
+// @ref LLP 0046.044.010#revision — both checked callers share
+// validation, never scratch, side-column sizes or pass budgets.
+fn family_source(wide: &str) -> String {
+    let size = "let n=graph.len\n  if defs.len";
+    let methods = &wide[wide.find("@view_method\nfn quick(").unwrap()..];
+    assert_eq!(methods.matches(size).count(), 2);
+    let low = include_str!("packed.lsrk").replacen("fn solve(", "fn thin(", 1);
+    let entries = methods
+        .replace(size, "let n=graph.len>>2\n  if defs.len")
+        .replace("quick(", "compact(")
+        .replace("solve(", "thin(")
+        .replace("checked(", "checked_low(");
+    format!("{wide}\n@view_method\n{low}\n{entries}")
+}
+
+fn family_units(m: &laser_ir::IrModule) -> (Vec<String>, String) {
+    use laser_emit_c::{WriterMember, emit_writer_family};
+    let plan = |name| {
+        laser_ir::columns::plan(m, m.functions.iter().find(|f| f.name == name).unwrap()).unwrap()
+    };
+    let wide = plan("solve");
+    let low = plan("thin");
+    let a = WriterMember {
+        caller: "checked",
+        entry: "quick",
+        region: "solve",
+        plan: &wide,
+    };
+    let b = WriterMember {
+        caller: "checked_low",
+        entry: "compact",
+        region: "thin",
+        plan: &low,
+    };
+    emit_writer_family(m, &[a, b]).unwrap()
 }

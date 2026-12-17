@@ -63,6 +63,9 @@ mod authored {
             );
         }
         let [x, y] = s;
+        #[cfg(feature = "packed")]
+        let method = if ARM == 1 { View::rescan_quick } else { View::enter_quick };
+        #[cfg(not(feature = "packed"))]
         let method = if ARM == 1 { View::rescan } else { View::enter };
         // Private single-threaded trial after Pilot, Lean admission and
         // linked word checks. Both paths use the same typed slice ABI.
@@ -138,6 +141,9 @@ mod authored {
                     w.push_edges(chunk.try_into().unwrap()).ok()?;
                 }
                 let v = w.finish()?;
+                #[cfg(feature = "packed")]
+                let mut methods = [View::enter_quick, View::rescan_quick];
+                #[cfg(not(feature = "packed"))]
                 let mut methods = [View::enter, View::rescan];
                 if reverse {
                     methods.reverse();

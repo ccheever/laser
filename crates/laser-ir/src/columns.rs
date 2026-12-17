@@ -250,6 +250,17 @@ pub struct Plan {
 }
 
 impl Plan {
+    // @ref LLP 0046.044.010#revision — compare only facts owned by
+    // the validator. Both plans must be reconstructed in one module.
+    pub fn same_walk(&self, other: &Self) -> bool {
+        self.validator == other.validator
+            && self.slot == other.slot
+            && self.cursor == other.cursor
+            && self.loop_index == other.loop_index
+            && self.bits == other.bits
+            && self.lanes == other.lanes
+    }
+
     // A later pass can reuse the same cursor, even in the same
     // function. Match the unique statement in this resolved body.
     pub fn advances(&self, f: &IrFunction, stmt: &S) -> bool {

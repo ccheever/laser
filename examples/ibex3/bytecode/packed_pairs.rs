@@ -2,6 +2,8 @@
 // budget with a narrow safe Rust implementation on the same inputs.
 unsafe extern "C" {
     fn packed_init();
+    fn packed_route() -> i32;
+    fn authored_route() -> i32;
     fn packed_observe(active: i32);
 }
 type Low = [Vec<u64>; 2];
@@ -21,7 +23,7 @@ fn low_parts<const RUST: bool>(
     if !RUST {
         // Both compiled methods use exactly this writer and view.
         // Only used after admission and replay, on one thread.
-        return unsafe { v.packed(d, u, x, y, limit) }.unwrap();
+        return unsafe { v.enter_compact(d, u, x, y, limit) }.unwrap();
     }
     let (rows, _) = v.input_0().as_chunks::<4>();
     let (edges, _) = v.input_1().as_chunks::<2>();
@@ -232,7 +234,7 @@ fn specialized_rows(inputs: &[Prepared<'_>]) -> impl FnMut() {
     }
 }
 
-fn fixtures_low() {
+fn fixtures_low(observed: bool) {
     // The last row is unreachable from entry. One upper use there
     // still makes projection invalid. Upper kills alone are harmless.
     let none = u32::MAX;
@@ -253,6 +255,28 @@ fn fixtures_low() {
     let mut wide = [vec![[0; 4]; 3], vec![[0; 4]; 3]];
     assert_eq!(call::<0>(&v, &d, &u, &mut wide, 4), 2);
     assert_eq!(wide[0][2][2], 1);
+    // @ref LLP 0046.044.010#revision — the view survives both
+    // calls. The previous result is not fresh scratch.
+    let [x, y] = &mut wide;
+    let x = &mut x.as_flattened_mut()[..3];
+    let y = &mut y.as_flattened_mut()[..3];
+    assert_ne!(x[0], 0);
+    let original = (x.to_vec(), y.to_vec());
+    for (method, route) in [View::enter_compact, View::rescan_compact]
+        .into_iter()
+        .zip([3, 1])
+    {
+        let result = unsafe { method(&v, &[0; 3], &[0; 3], x, y, 4) }.unwrap();
+        assert_eq!(result, u64::MAX);
+        if observed {
+            assert_eq!(unsafe { packed_route() }, route);
+        }
+        assert_eq!((&*x, &*y), (&original.0[..], &original.1[..]));
+        assert_eq!(
+            unsafe { method(&v, &[0; 2], &[0; 3], x, y, 4) }.unwrap(),
+            u64::MAX
+        );
+    }
     u[2][2] = 0;
     assert!(eligible(&u));
     for j in [0, 1] {
@@ -265,6 +289,25 @@ fn fixtures_low() {
     for limit in 0..=3 {
         let mut wide = [vec![[0; 4]; 3], vec![[0; 4]; 3]];
         let count = call::<2>(&v, &d, &u, &mut wide, limit);
+        for arm in [0, 1] {
+            let mut clean = [vec![[0; 4]; 3], vec![[0; 4]; 3]];
+            let actual = if arm == 0 {
+                call::<0>(&v, &d, &u, &mut clean, limit)
+            } else {
+                call::<1>(&v, &d, &u, &mut clean, limit)
+            };
+            assert_eq!((actual, &clean), (count, &wide));
+            if observed {
+                assert_eq!(unsafe { authored_route() }, if arm == 0 { 3 } else { 1 });
+            }
+        }
+        let mut x = [0; 3];
+        let mut y = [0; 3];
+        assert_eq!(
+            unsafe { v.rescan_compact(&[0; 3], &[0, 1 << 63, 0], &mut x, &mut y, limit) }.unwrap(),
+            count
+        );
+        assert_eq!([x.to_vec(), y.to_vec()].map(expand), wide);
         for method in [low::<false>, low::<true>] {
             let mut s = [vec![0; 3], vec![0; 3]];
             assert_eq!(method(&v, &[0; 3], &[0, 1 << 63, 0], &mut s, limit), count);
@@ -385,7 +428,7 @@ pub fn compare_packed() {
                     authored_observe(active);
                     packed_observe(active);
                 }
-                fixtures_low();
+                fixtures_low(active != 0);
                 late_high(super::super::super::analyze_function(&m, 0).unwrap());
                 let mut counters = [0; 9];
                 for f in &fs {

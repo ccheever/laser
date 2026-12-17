@@ -62,6 +62,93 @@ impl Region<'_> {
             if bytes == 0 || bytes << bits != size {
                 return Err("fractional byte scale".into());
             }
+            self.rows.push(Row {
+                arg,
+                root,
+                anchor,
+                cap,
+                bits,
+                bytes,
+            });
+        }
+        Ok(())
+    }
+
+    // @ref LLP 0046.046.001#revision — resolve bases and units from
+    // the header, with no assumption about the value in the index.
+    pub(super) fn row_address(&self, args: &str) -> Result<String> {
+        let invalid = "expected rowaddr xD, target, xIndex in anchor";
+        let mut parts = args.split(',').map(str::trim);
+        let (Some(dst), Some(name), Some(index), None) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            return Err(invalid.into());
+        };
+        let (index, anchor) = index.split_once(" in ").ok_or(invalid)?;
+        let (d, Width::X) = register(dst)? else {
+            return Err(invalid.into());
+        };
+        let (b, Width::X) = register(index.trim())? else {
+            return Err(invalid.into());
+        };
+        let arg = self
+            .params
+            .iter()
+            .position(|p| p.slice && p.name == name)
+            .ok_or_else(|| format!("unknown address slice {name}"))?;
+        let (root, unit, bytes) = if let Some(t) = self.rows.iter().find(|t| t.arg == arg) {
+            (t.root, t.anchor, t.bytes)
+        } else {
+            let mut roots = self.bindings.iter().filter_map(|&(r, s)| match s {
+                Source::Address(i, at) if i == arg => Some((r, at)),
+                _ => None,
+            });
+            let (Some((root, None)), None) = (roots.next(), roots.next()) else {
+                return Err(format!("rowaddr needs one base binding for {name}"));
+            };
+            (root, arg, self.params[arg].bytes)
+        };
+        let expected = &self.params[unit].name;
+        if expected != anchor.trim() || !bytes.is_power_of_two() {
+            return Err(format!(
+                "address of {name} requires integral units in {expected}"
+            ));
+        }
+        if b == root || d == b || d == root {
+            return Err("rowaddr needs distinct destination, base and index registers".into());
+        }
+        Ok(format!(
+            "add x{d}, x{root}, x{b}, lsl #{}",
+            bytes.trailing_zeros()
+        ))
+    }
+
+    pub(super) fn check_rows(&self) -> Result<()> {
+        let mut roots = 0;
+        let mut writes = 0;
+        for ins in &self.code {
+            writes |= flow::effects(ins.op, 0).1;
+            if ins.expanded.is_some()
+                && let Op::Add(_, a, ..) = ins.op
+            {
+                roots |= 1u64 << a;
+            }
+        }
+        if roots & writes != 0 {
+            return Err(format!(
+                "rowaddr base x{} must remain stable",
+                (roots & writes).trailing_zeros()
+            ));
+        }
+        for &Row {
+            arg,
+            root,
+            cap,
+            bytes,
+            ..
+        } in &self.rows
+        {
+            let name = &self.params[arg].name;
             let mut used = false;
             for ins in &self.code {
                 let (read, write) = flow::effects(ins.op, 0);
@@ -85,14 +172,6 @@ impl Region<'_> {
             if !used {
                 return Err(format!("unused row base for {name}"));
             }
-            self.rows.push(Row {
-                arg,
-                root,
-                anchor,
-                cap,
-                bits,
-                bytes,
-            });
         }
         Ok(())
     }

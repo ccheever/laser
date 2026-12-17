@@ -37,6 +37,7 @@ struct Instruction {
     label: Option<String>,
     line: usize,
     text: String,
+    expanded: Option<String>,
     op: Op,
     word: u32,
 }
@@ -71,6 +72,7 @@ pub struct Site {
     pub label: Option<String>,
     pub line: usize,
     pub text: String,
+    pub expanded: Option<String>,
     pub word: u32,
     pub reads: Vec<String>,
     pub writes: Vec<String>,
@@ -274,6 +276,7 @@ impl<'a> Region<'a> {
         let mut entry = vec![];
         let mut bindings = vec![];
         let mut rows = vec![];
+        let mut claims = vec![];
         let mut columns = vec![];
         let mut reuse = None;
         let mut outputs = None;
@@ -289,6 +292,8 @@ impl<'a> Region<'a> {
                         return Err(format!("line {line}: duplicate register binding"));
                     }
                     bindings.push(b);
+                } else if s.starts_with("dead ") || s.starts_with("before_store ") {
+                    claims.push((line, s));
                 } else if let Some(request) = s.strip_prefix("rows ") {
                     rows.push((line, request));
                 } else if matches!(s, "check fields" | "reuse fields") && columns.is_empty() {
@@ -325,18 +330,6 @@ impl<'a> Region<'a> {
         if raw.is_empty() || pending.is_some() {
             return Err("empty region or label".into());
         }
-        let mut code = vec![];
-        for (pc, (label, line, text)) in raw.into_iter().enumerate() {
-            let (op, word) =
-                isa::parse(text, pc, &labels).map_err(|e| format!("line {line}: {e}"))?;
-            code.push(Instruction {
-                label,
-                line,
-                text: text.into(),
-                op,
-                word,
-            })
-        }
         let mut region = Self {
             function,
             module,
@@ -346,7 +339,7 @@ impl<'a> Region<'a> {
             columns,
             reuse,
             outputs,
-            code,
+            code: vec![],
             report: Report::default(),
             watch: None,
         };
@@ -355,20 +348,46 @@ impl<'a> Region<'a> {
                 .add_rows(request)
                 .map_err(|why| format!("line {line}: {why}"))?;
         }
-        region.report = flow::inspect(&region);
+        for (pc, (label, line, text)) in raw.into_iter().enumerate() {
+            let expanded = text
+                .strip_prefix("rowaddr ")
+                .map(|args| region.row_address(args))
+                .transpose()
+                .map_err(|e| format!("line {line}: {e}"))?;
+            let (op, word) = isa::parse(expanded.as_deref().unwrap_or(text), pc, &labels)
+                .map_err(|e| format!("line {line}: {e}"))?;
+            region.code.push(Instruction {
+                label,
+                line,
+                text: text.into(),
+                expanded,
+                op,
+                word,
+            });
+        }
+        region.check_rows()?;
+        region.report = flow::inspect(&region, &labels, &claims)?;
         for &r in &region.rows {
             region.report.premises.push(region.row_premise(r));
         }
         region.report.entry = entry;
         for fact in &function.validated {
-            region.report.premises.push(format!("validated {}", fact.describe(module, function)));
+            region
+                .report
+                .premises
+                .push(format!("validated {}", fact.describe(module, function)));
         }
         for col in &region.columns {
             let name = &region.params[col.arg].name;
-            let mode = if region.reuse.is_some() { "validator walk" } else { "entry scan" };
+            let mode = if region.reuse.is_some() {
+                "validator walk"
+            } else {
+                "entry scan"
+            };
             region.report.premises.push(format!(
                 "{mode} {name} stride {} lane {}: u32::MAX or grouped offset below len({name})",
-                1 << col.bits, col.lane
+                1 << col.bits,
+                col.lane
             ));
         }
         Ok(region)

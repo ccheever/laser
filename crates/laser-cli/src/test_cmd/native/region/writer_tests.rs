@@ -160,3 +160,145 @@ fn main(){
         );
     }
 }
+
+// @ref LLP 0046.044.010#revision — a pair unrelated to liveness.
+// Use distinguishable link probes here. The Ibex3 test independently
+// checks the two real bodies, including their final machine words.
+#[test]
+fn writer_family_is_one_loan_with_distinct_named_sites() {
+    use laser_emit_c::{WriterMember, emit_writer_family};
+    let src = source()
+        + "
+@view_method
+fn size(data:Slice[u32])->u64:
+  validated links(data:)
+  facets no_gc, fuel
+  certify no_alloc
+  return as_u64(data.len)
+
+pub fn length(data:Slice[u32])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if not links(data:): return 0
+  return size(data:)
+";
+    let m = module(&src);
+    let plan = |name| {
+        laser_ir::columns::plan(&m, m.functions.iter().find(|f| f.name == name).unwrap()).unwrap()
+    };
+    let a = plan("gather");
+    let b = plan("size");
+    assert_ne!(a, b);
+    let first = WriterMember {
+        caller: "digest",
+        entry: "gather",
+        region: "gather",
+        plan: &a,
+    };
+    let second = WriterMember {
+        caller: "length",
+        entry: "size",
+        region: "size",
+        plan: &b,
+    };
+    let members = [first, second];
+    let (cs, mut rust) = emit_writer_family(&m, &members).unwrap();
+    assert_eq!(rust.matches("pub struct CheckedWriter").count(), 1);
+    assert!(emit_writer_family(&m, &[first, first]).is_err());
+    assert!(emit_writer_family(&m, &[first, WriterMember { plan: &a, ..second }]).is_err());
+    assert!(
+        emit_writer_family(
+            &m,
+            &[
+                WriterMember {
+                    caller: "length",
+                    ..first
+                },
+                WriterMember {
+                    caller: "digest",
+                    ..second
+                }
+            ]
+        )
+        .is_err()
+    );
+    let indirect = module(
+        &(src.replace("return as_u64(data.len)", "return helper(data:)")
+            + "
+fn helper(data:Slice[u32])->u64:
+  validated links(data:)
+  facets no_gc, fuel
+  certify no_alloc
+  return gather(data:)
+"),
+    );
+    assert!(
+        emit_writer_family(&indirect, &members)
+            .unwrap_err()
+            .contains("only its own")
+    );
+    let dir = Scratch::new().unwrap();
+    for (i, (member, unit)) in members.iter().zip(cs).enumerate() {
+        let name = member.entry;
+        let c = unit
+            .replace(&format!("@writer_method_{name}@"), &format!("call_{name}"))
+            .replace(&format!("@writer_scan_{name}@"), &format!("scan_{name}"));
+        assert!(!c.contains("@writer_"));
+        rust = rust
+            .replace(&format!("@writer_call_{name}@"), &format!("call_{name}"))
+            .replace(&format!("@writer_rescan_{name}@"), &format!("scan_{name}"));
+        let source = format!(
+            "#define LASER_ROW_INNER inner_{i}\n#define laser_outer outer_{i}\n{c}
+uint64_t laser_inner(const uint64_t *v,const void *const *p){{return v[0]+{i};}}"
+        );
+        fs::write(dir.0.join(format!("unit{i}.c")), source).unwrap();
+    }
+    assert!(!rust.contains("@writer_"));
+    let body = r#"
+fn main() {
+    let mut rows=Vec::with_capacity(1);
+    let mut w=CheckedWriter::new(&mut rows,1).unwrap();
+    w.push_data([8,0]).unwrap();
+    let v=w.finish().unwrap();
+    unsafe {
+        assert_eq!(v.enter_size().unwrap(),3);
+        assert_eq!(v.enter_gather().unwrap(),2);
+        assert_eq!(v.rescan_gather().unwrap(),2);
+        assert_eq!(v.rescan_size().unwrap(),3);
+    }
+}"#;
+    fs::write(
+        dir.0.join("client.rs"),
+        format!("{}\n{rust}\n{body}", laser_emit_c::emit_rust_ffi(&m)),
+    )
+    .unwrap();
+    for (cmd, args) in [
+        (
+            "clang",
+            &["-O2", "-fno-strict-aliasing", "-c", "unit0.c", "unit1.c"][..],
+        ),
+        (
+            "rustc",
+            &[
+                "--edition=2024",
+                "client.rs",
+                "-C",
+                "link-arg=unit0.o",
+                "-C",
+                "link-arg=unit1.o",
+            ],
+        ),
+        ("./client", &[][..]),
+    ] {
+        let out = Command::new(cmd)
+            .args(args)
+            .current_dir(&dir.0)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{cmd}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}

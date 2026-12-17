@@ -23,8 +23,7 @@ def include_trial(out, w, packed=False):
     shared = (quick[:-1] + "\nfn price(" + price + "\n" + scheduled()).replace("&Graph","&Slices")
     require("fn wide(g:&Slices," in shared and "fn price(g: &Slices," in shared,"solver borrow")
     if packed:
-        from packed import combine
-        combine(w)
+        (w/"packed_pairs.rs").write_bytes((HERE/"packed_pairs.rs").read_bytes())
     producer += shared
     fixtures = code[code.index("fn attempt("):code.index("fn verify_write(")]
     fixtures = edit(fixtures, "hinted::CheckedView::new", "super::hinted::CheckedView::new")
@@ -43,6 +42,10 @@ fn probe(){
     INSERT
     unsafe {v.enter(&[0;4],&[0;4],&mut [0;4],&mut [0;4],1).unwrap();}
 }"""
+    if packed:
+        probe=edit(probe,"v.enter(","v.enter_quick(")
+        probe=edit(probe, "INSERT", """unsafe {v.enter_compact(&[0],&[0],&mut [0],&mut [0],1).unwrap();}
+    INSERT""")
     for change,code in [("", ""), ("g.clear();","E0499"), ("drop(e);","E0505"),
                         ("v.v0;","E0616"), ("authored::CheckedView::new();","E0599")]:
         Path("probe.rs").write_text(probe.replace("INSERT",change))

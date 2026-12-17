@@ -51,13 +51,15 @@ def check(w, tag, leaf, proof, caller):
     graph = w/(tag+".lsrm")
     shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused", "authored", "packed")
     entry = "checked" if shared else "quick"
+    method = "quick"
     files = [("accepted",703),("all",749)]
     if tag == "packed":
+        entry, method = "checked_low", "compact"
         from packed import project
         files = [project(w, file) for file, _ in files]
     if shared:
-        compare(src, graph, w/(files[0][0]+".cases"), "quick", "outer caller cannot itself require validation")
-    for name, (file, count) in zip((entry,"checked"),files):
+        compare(src, graph, w/(files[0][0]+".cases"), method, "outer caller cannot itself require validation")
+    for name, (file, count) in zip((entry,entry if shared else "checked"),files):
         p = compare(src, graph, w/(file+".cases"), name)
         require(p["direct_leaf_blake3"] == leaf and p["credit_proof_blake3"] == proof
                 and p["cases"] == count, p)
@@ -69,17 +71,23 @@ def check(w, tag, leaf, proof, caller):
         "--emit-abi", out, "--static-lib", out/"libtest.a", "--json"]))
     require(build["verification_mode"] == "lean4", build)
     abi = (out/(tag+".rs")).read_text()
-    require(abi.count(tag+"_checked(") == 2 and "pub fn quick(" not in abi, "private entry")
-    private = src.read_text().split("fn quick(", 1)[1].splitlines()[0]
-    public = src.read_text().split("fn checked(", 1)[1].splitlines()[0]
+    public_name = entry if shared else "checked"
+    symbol = tag+"_"+public_name+"("
+    require(abi.count(symbol) == 2 and "pub fn "+method+"(" not in abi, "private entry")
+    private = src.read_text().split("fn "+method+"(", 1)[1].splitlines()[0]
+    public = src.read_text().split("fn "+public_name+"(", 1)[1].splitlines()[0]
     require(private == public, "different K parameter or return types")
     shutil.copy(out/"libtest.a", w/("lib"+tag+"_abi.a"))
     (w/(tag+"_checked.rs")).write_text(abi)
-    abi = alt.edit(abi, "pub fn checked(", "pub fn invoke_prepared(")
-    (w/(tag+".rs")).write_text(abi.replace(tag+"_checked(", tag+"_quick("))
+    abi = alt.edit(abi, "pub fn "+public_name+"(", "pub fn invoke_prepared(")
+    (w/(tag+".rs")).write_text(abi.replace(symbol, tag+"_quick("))
 
 
-def compile_arm(w, tag):
+def family_method(tag):
+    return {"authored":"quick","packed":"compact"}[tag]
+
+
+def compile_arm(w, tag, family=None):
     # The leaf, direct site and probes have both C and assembler references.
     # Give each copy a distinct name. The wrapper is never exported from K.
     def scope(text):
@@ -118,10 +126,19 @@ uint64_t {tag}_last(int charge) {{
         if tag in ("authored","packed"):
             if tag == "packed":
                 cc.append("-DLASER_PACKED")
-            writer = (w/(tag+"_writer.in")).read_text()
-            require(caller.count("@writer_method")==caller.count("@writer_scan")==1
-                    and writer.count("@writer_call")==1
-                    and writer.count("@writer_rescan")==1, "missing writer bindings")
+            if family is None:
+                writer = (w/(tag+"_writer.in")).read_text()
+                suffix = ""
+            else:
+                writer = (w/"family.in").read_text()
+                suffix = "_"+family_method(tag)+"@"
+            for slot in ("method", "scan"):
+                # Refuse a crossed unit even when both signatures match.
+                name = "@writer_"+slot
+                require(caller.count(name+suffix)==1, "wrong method unit")
+                caller = caller.replace(name+suffix, name)
+            for slot in ("call", "rescan"):
+                require(writer.count("@writer_"+slot+suffix)==1, "missing writer bindings")
             cc.extend(["-DLASER_WRITER_METHOD=@writer_method","-DLASER_WRITER_CALL=@writer_call",
                        "-DLASER_WRITER_SCAN=@writer_scan"])
             # Use the rechecking site on exactly the same view.
@@ -129,6 +146,9 @@ uint64_t {tag}_last(int charge) {{
             cc.append("-Dmeasured_quick=@writer_rescan")
         identity = hashlib.sha256()
         pair = [writer] if writer else []
+        if family is not None:
+            pair.append(suffix)
+            cc.append("-Dwriter_route="+tag+"_route")
         for part in (first, caller, site, assembly, (w/"laser_rt.h").read_text(), *pair, *cc):
             payload = part.encode()
             identity.update(len(payload).to_bytes(8,"little"))
@@ -143,10 +163,15 @@ uint64_t {tag}_last(int charge) {{
                         .replace("@writer_rescan", stem+"_rescan"))
             caller = bind(caller)
             cc = list(map(bind,cc))
-            (w/(tag+".rs")).write_text(bind(writer))
-            raw=(w/(tag+"_checked.rs")).read_text()
-            raw=alt.edit(raw,"pub fn checked(","pub unsafe fn checked(")
-            (w/(tag+"_raw.rs")).write_text(raw.replace(tag+"_checked(",stem+"_rescan("))
+            if family is None:
+                (w/(tag+".rs")).write_text(bind(writer))
+            else:
+                require(tag not in family, "duplicate machine method")
+                family[tag] = stem
+            if tag=="authored":
+                raw=(w/(tag+"_checked.rs")).read_text()
+                raw=alt.edit(raw,"pub fn checked(","pub unsafe fn checked(")
+                (w/(tag+"_raw.rs")).write_text(raw.replace(tag+"_checked(",stem+"_rescan("))
         outer.write_text(header+caller)
         source = header+site
     (w/(tag+"_site.c")).write_text(source)
