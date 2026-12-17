@@ -96,6 +96,9 @@ pub(super) fn build(
         None if portable => BTreeSet::new(),
         None => declared,
     };
+    for view in &settings.views {
+        view.check(&modules)?;
+    }
     let plan = if settings.value_calls {
         Some(laser_emit_c::emit::validate_value_graph(
             &modules,
@@ -207,9 +210,19 @@ pub(super) fn build(
             frozen = Some((reference_model, begin.elapsed().as_secs_f64() * 1000.));
             reference = Some((old, units));
         }
-        let model = caller::export(&modules, names, settings.model_eq, packets, &graph, frozen)
-            .map_err(|e| format!("--emit-caller: {e}"))?;
+        let model = caller::export(
+            &modules,
+            names,
+            settings.model_eq,
+            packets,
+            &graph,
+            frozen,
+            &settings.views,
+        )
+        .map_err(|e| format!("--emit-caller: {e}"))?;
         caller::replay(&model, &stage.temp("caller-model.lean")).map_err(|e| match settings.model_eq {
+            Some(pairs) if !settings.views.is_empty() => format!("Combined caller replay inconclusive (--require-model-eq {pairs}, --fixed-view). See Lean obligation below: {e}"),
+            None if !settings.views.is_empty() => format!("Caller replay inconclusive (--fixed-view requires a successful result for all inputs of the requested width and all fuel): {e}"),
             Some(pairs) => format!("--require-model-eq {pairs}: caller replay inconclusive (45 s and 65536 output bytes for the file, 1100000 heartbeats per comparison): {e}"),
             None => e,
         })?;
@@ -259,9 +272,16 @@ pub(super) fn build(
     );
     let summary = match settings.model_eq {
         Some(pairs) => format!(
-            "{summary}{ref_report} Equal optional typed IR results for {pairs} including preconditions. No success proof."
+            "{summary}{ref_report} Equal optional typed IR results for {pairs} including preconditions. Equality alone does not prove success."
         ),
         None => summary,
+    };
+    let summary = if settings.views.is_empty() {
+        summary
+    } else {
+        format!(
+            "{summary} Proved typed IR success at the requested fixed extents. The native ABI remains trusted."
+        )
     };
     Ok((report, summary))
 }

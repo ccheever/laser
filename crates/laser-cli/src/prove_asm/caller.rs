@@ -8,6 +8,7 @@ use std::fmt::Write;
 
 mod body;
 mod compare;
+mod fixed;
 mod providers;
 mod reference;
 use providers::{Binding, PacketsByFunction};

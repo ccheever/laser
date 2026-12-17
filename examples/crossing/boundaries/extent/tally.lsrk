@@ -1,0 +1,10 @@
+
+pub fn tally(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  requires data.len%4==0
+  var count:u64=0
+  for i in blocks(data.len,4):
+    let row=data.tail(i).take(4)
+    count=count+%cleared(data:row)
+  return count

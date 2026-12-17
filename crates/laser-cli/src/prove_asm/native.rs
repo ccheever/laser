@@ -220,6 +220,33 @@ pub(super) fn pack(
             ));
         }
     }
+    // @ref LLP 0049.012.005#revision — width is part of the
+    // external symbol. Include the complete bindings in the native ID.
+    let mut fixed = Vec::new();
+    for view in &settings.views {
+        let Some(&(module, true, source)) = exports.get(&format!("value_{}", view.function)) else {
+            return Err(format!("missing --fixed-view value entry {}", view.root));
+        };
+        if module != view.module
+            || source != view.function
+            || exports
+                .insert(view.name.clone(), (module, true, source))
+                .is_some()
+        {
+            return Err(format!("--fixed-view export collision {}", view.name));
+        }
+        let digest = |ext: &str| hash(&stage.out.join(format!("{module}.{ext}")));
+        fixed.push(format!(
+            r#"{{"root":{},"words":{},"symbol":{},"abi":"const uint64_t (*)[{}] -> uint64_t","unexpected_error":"trap","assumes":"non-null aligned live immutable initialized array","abi_verified":false,"theorem":"{}.total","header_blake3":"{}","rust_blake3":"{}"}}"#,
+            jstr(view.root), view.width, jstr(&format!("{}{}", settings.prefix, view.name)), view.width,
+            view.theorem(), digest("h")?, digest("rs")?
+        ));
+    }
+    let extensions = if fixed.is_empty() {
+        String::new()
+    } else {
+        format!(r#""fixed_views":[{}],"#, fixed.join(","))
+    };
     let versions = tools(!combined.is_empty())?;
     let grouping = if combined.is_empty() {
         "null".to_owned()
@@ -325,7 +352,7 @@ pub(super) fn pack(
         .collect::<Vec<_>>()
         .join(",");
     let native = format!(
-        r#"{{{versions},"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
+        r#"{{{versions},{extensions}"value_results":"{pairs}","value_edges":[{routes}],"value_sites":[{ids}],"loop_words":{loop_words},"checks_scope":"K source sites before native optimization","leaf_scope":"Object control flow only. Register values, guard dominance and final linkage unverified.","group":{grouping},"members":[{}],"object_leaves":[{}],"archive_blake3":"{archive}"}}"#,
         reports.join(","),
         observed.join(",")
     );

@@ -18,6 +18,7 @@ use std::{
 };
 
 mod caller;
+mod fixed_view;
 mod graph;
 mod native;
 mod object_leaf;
@@ -144,6 +145,7 @@ pub(crate) fn build(
         return Err("--emit-caller needs a checked K import graph".into());
     }
     let settings = Settings {
+        views: fixed_view::parse(value("--fixed-view"), caller, pairs)?,
         caller,
         model_eq: value("--require-model-eq"),
         reference: value("--model-reference").map(Path::new),
@@ -256,6 +258,7 @@ impl<'a> LoopWords<'a> {
 }
 
 struct Settings<'a> {
+    views: Vec<fixed_view::View<'a>>,
     model_eq: Option<&'a str>,
     reference: Option<&'a Path>,
     pin: Option<&'a str>,
@@ -371,6 +374,9 @@ fn emit(
         } else {
             laser_emit_c::emit::append_value_results(verified, pair_options, list, &mut bundle)?;
         }
+    }
+    for view in settings.views.iter().filter(|v| v.module == module) {
+        view.append(prefix, &mut bundle)?;
     }
     let boundary = if let Some((_, text)) = storage {
         let b = laser_emit_c::storage::emit(&verified, text, prefix)?;

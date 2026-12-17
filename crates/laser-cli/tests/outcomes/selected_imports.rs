@@ -1098,3 +1098,6 @@ mod caller_equations;
 
 #[path = "caller_reference.rs"]
 mod caller_reference;
+
+#[path = "fixed_view.rs"]
+mod fixed_view;

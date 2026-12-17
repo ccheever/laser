@@ -1,0 +1,20 @@
+def @FIXED@.result (xs : List Word) (_ : xs.length = @N@) : Word :=
+  (@ENTRY@ (applyBlock machine) 0 xs).getD 0
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1100000 in
+set_option linter.unusedSimpArgs false in
+theorem @FIXED@.total (xs : List Word) (h : xs.length = @N@) (f : Nat) :
+    @ENTRY@ (applyBlock machine) f xs = some (@FIXED@.result xs h) := by
+  unfold @FIXED@.result
+  rw [@ENTRY@_equivalent]
+  rcases xs with @SHAPE@ <;> simp at h
+  all_goals simp (config := {decide := true}) only [@ENTRY@, @DEFS@
+    requireTrue, suffix, first, plus, minus, modulo, List.length_cons, List.length_nil, Option.bind_eq_bind, Option.pure_def, ↓Option.bind_some, ↓reduceIte]
+  all_goals apply someVal
+  all_goals repeat' first | rfl | (apply bindTotal; · rfl) | (intro arg) | split
+  all_goals fail "@FIXED@.total unresolved at extent @N@"
+theorem @FIXED@.consume {α : Type} (xs : List Word) (h : xs.length = @N@) (f : Nat)
+    (use : Word → α) :
+    (@ENTRY@ (applyBlock machine) f xs).map use = some (use (@FIXED@.result xs h)) := by
+  rw [@FIXED@.total xs h f]
+  rfl

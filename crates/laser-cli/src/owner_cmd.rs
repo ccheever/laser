@@ -38,6 +38,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--require-model-reference-id expects 64 lowercase hex digits")?;
                 a.as_str()
             }
+            "--fixed-view" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("--fixed-view expects module.function=N")?;
+                a.as_str()
+            }
             "--require-model-eq" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("--require-model-eq expects module.left=module.right")?;
