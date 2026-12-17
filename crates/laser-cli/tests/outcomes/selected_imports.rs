@@ -1101,3 +1101,6 @@ mod caller_reference;
 
 #[path = "fixed_view.rs"]
 mod fixed_view;
+
+#[path = "regroup.rs"]
+mod regroup;

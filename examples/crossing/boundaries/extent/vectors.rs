@@ -15,6 +15,12 @@ mod flat;
 mod free;
 #[path = "whole/read.rs"]
 mod whole;
+#[cfg(feature = "regroup")]
+#[path = "simd/read.rs"]
+mod simd;
+#[cfg(feature = "regroup")]
+#[path = "reduced/read.rs"]
+mod reduced;
 type Row = [u64; 4];
 #[cfg(feature = "tuned")]
 mod neon;
@@ -27,6 +33,13 @@ fn count(rows: &[Row]) -> u64 {
 }
 
 fn edges() {
+    #[cfg(feature = "regroup")]
+    for i in 0..=12 {
+        let xs = &[0; 12][..i];
+        for v in [simd::value_tally(xs).ok(), reduced::value_tally(xs).ok()] {
+            assert_eq!(v, (i % 4 == 0).then_some((i / 4) as u64));
+        }
+    }
     assert_eq!(whole::value_tally(&[]), Ok(0));
     for i in 1..=11 {
         assert_eq!(whole::value_tally(&[0; 12][..i]).is_err(), i % 4 != 0);
@@ -52,6 +65,11 @@ fn edges() {
         let mut xs = [0; 12];
         xs[i / 64] = 1 << (i % 64);
         assert_eq!(whole::value_tally(&xs), Ok(2));
+        #[cfg(feature = "regroup")]
+        {
+            assert_eq!(simd::value_tally(&xs), Ok(2));
+            assert_eq!(reduced::value_tally(&xs), Ok(2));
+        }
         #[cfg(feature = "extra")]
         {
             assert_eq!(free::value_tally(&xs), Ok(2));
@@ -84,6 +102,11 @@ fn measure(trial: usize, app: &str, bytes: &[u8]) {
             {
                 assert_eq!(neon::horizontal(rows), expected);
                 assert_eq!(neon::across(rows), expected);
+            }
+            #[cfg(feature = "regroup")]
+            {
+                assert_eq!(simd::value_tally(rows.as_flattened()), Ok(expected));
+                assert_eq!(reduced::value_tally(rows.as_flattened()), Ok(expected));
             }
             groups.push(xs);
             cargo.push(ys);
@@ -125,6 +148,16 @@ fn measure(trial: usize, app: &str, bytes: &[u8]) {
             ("horizontal", scan!(neon::horizontal)),
             #[cfg(feature = "tuned")]
             ("across", scan!(neon::across)),
+            #[cfg(feature = "regroup")]
+            (
+                "simd",
+                scan!(|s: &[Row]| simd::value_tally(s.as_flattened()).unwrap()),
+            ),
+            #[cfg(feature = "regroup")]
+            (
+                "reduced",
+                scan!(|s: &[Row]| reduced::value_tally(s.as_flattened()).unwrap()),
+            ),
             ("matched", scan!(count)),
             (
                 "fixed",

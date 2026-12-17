@@ -378,7 +378,7 @@ fn emit(
     for view in settings.views.iter().filter(|v| v.module == module) {
         view.append(prefix, &mut bundle)?;
     }
-    let boundary = if let Some((_, text)) = storage {
+    let mut boundary = if let Some((_, text)) = storage {
         let b = laser_emit_c::storage::emit(&verified, text, prefix)?;
         bundle.c_source.push_str(&b.c);
         let end = bundle
@@ -394,6 +394,14 @@ fn emit(
     } else {
         String::new()
     };
+    if let Some(p) = proof.as_ref().filter(|p| !p.regrouped().is_empty()) {
+        let names = p
+            .regrouped()
+            .iter()
+            .map(|i| jstr(&p.selections()[*i].function))
+            .collect::<Vec<_>>();
+        boundary.push_str(&format!(r#""regrouped_proofs":[{}],"#, names.join(",")));
+    }
     let file = |ext: &str| stage.out.join(format!("{module}.{ext}"));
     write(&file("c"), &bundle.c_source)?;
     write(&file("h"), &bundle.c_header)?;

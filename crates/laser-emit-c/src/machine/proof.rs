@@ -4,7 +4,8 @@ use super::{portable, validate};
 use laser_ir::{IrModule, IrStmt};
 use laser_syntax::compact::AsmVariant;
 use laser_verify::BoundModule;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+mod regroup;
 use std::path::Path;
 use std::process::Command;
 
@@ -210,6 +211,8 @@ pub struct Proved<'a> {
     script: String,
     reports: String,
     selections: Vec<Selection>,
+    keys: BTreeMap<usize, (portable::ReductionKey, String)>,
+    regrouped: BTreeSet<usize>,
 }
 
 impl<'a> Proved<'a> {
@@ -362,6 +365,7 @@ impl<'a> Proved<'a> {
         });
         let mut fixed_declarations = mixed.then(String::new);
         let mut selections = Vec::new();
+        let mut keys = BTreeMap::new();
         let mut variants = Vec::new();
         let mut portable = Vec::new();
         for (index, block) in all.into_iter().enumerate() {
@@ -464,6 +468,9 @@ impl<'a> Proved<'a> {
             // identifiers nor user-provided assembly text become proof code.
             // @ref LLP 0049.012.002#revision — bind each proof packet
             // to its provider-local typed function before selection export.
+            if let Some(key) = k.reduction() {
+                keys.insert(i, key);
+            }
             let start = script.len();
             script.push_str(&format!("\ndef packet{i}_function : Nat := {}\n", f.id.0));
             script.push_str(&format!(
@@ -496,12 +503,33 @@ impl<'a> Proved<'a> {
             return Err("incomplete Arm64 selection".into());
         }
         script.push_str(CLOSE);
-        let tag = digest(script.as_bytes());
-        if !valid(&tag) {
-            return Err("invalid proof identity".into());
-        }
-        let script = script.replace("@TAG@", &tag);
-        let reports = run(&script, file)?;
+        let started = std::time::Instant::now();
+        let mut regrouped = BTreeSet::new();
+        let alternate = file.with_extension("ac.lean");
+        let (tag, script, reports) = loop {
+            let tag = digest(script.as_bytes());
+            if !valid(&tag) {
+                return Err("invalid proof identity".into());
+            }
+            let tagged = script.replace("@TAG@", &tag);
+            if !regrouped.is_empty() {
+                let seconds = 44u64.saturating_sub(started.elapsed().as_secs());
+                if seconds == 0 {
+                    return Err("no time remaining for reduction proof".into());
+                }
+                let reports = run(&tagged, &alternate, seconds)?;
+                break (tag, tagged, reports);
+            }
+            match run(&tagged, file, 45) {
+                Ok(reports) => break (tag, tagged, reports),
+                Err(error) => {
+                    regrouped = regroup::retry(&error, file, &script, &tag, keys.keys().copied()).ok_or(error)?;
+                    script = regroup::strengthen(&script, &regrouped);
+                    fixed_declarations =
+                        fixed_declarations.map(|s| regroup::strengthen(&s, &regrouped));
+                }
+            }
+        };
         axioms(&reports, &tag, variants.len())?;
         Ok(Self {
             module,
@@ -514,6 +542,8 @@ impl<'a> Proved<'a> {
             script,
             reports,
             selections,
+            keys,
+            regrouped,
         })
     }
 
@@ -567,6 +597,12 @@ impl<'a> Proved<'a> {
     pub fn reports(&self) -> &str {
         &self.reports
     }
+    pub fn reduction_key(&self, i: usize) -> Option<&(portable::ReductionKey, String)> {
+        self.keys.get(&i)
+    }
+    pub fn regrouped(&self) -> &BTreeSet<usize> {
+        &self.regrouped
+    }
     pub fn selections(&self) -> &[Selection] {
         &self.selections
     }
@@ -578,24 +614,7 @@ fn axioms(report: &str, tag: &str, count: usize) -> Result<(), String> {
     let text = report.replace(",\n ", ", ");
     let mut lines = text.lines();
     for i in 0..count {
-        let name = format!("'Laser.Machine.result{i}_{tag}' ");
-        let suffix = lines
-            .next()
-            .and_then(|line| line.strip_prefix(&name))
-            .ok_or("missing or stale machine proof report")?;
-        if suffix == "does not depend on any axioms" {
-            continue;
-        }
-        let list = suffix
-            .strip_prefix("depends on axioms: [")
-            .and_then(|s| s.strip_suffix(']'))
-            .ok_or("unrecognized machine proof report")?;
-        let mut used = BTreeSet::new();
-        for a in list.split(", ") {
-            if !matches!(a, "propext" | "Classical.choice" | "Quot.sound") || !used.insert(a) {
-                return Err("unexpected axiom in machine proof".into());
-            }
-        }
+        axiom_line(lines.next().ok_or("missing or stale machine proof report")?, i, tag)?;
     }
     if lines.next().is_some() {
         return Err("extra machine proof report".into());
@@ -603,7 +622,26 @@ fn axioms(report: &str, tag: &str, count: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn run(src: &str, file: &Path) -> Result<String, String> {
+fn axiom_line(line: &str, i: usize, tag: &str) -> Result<(), String> {
+    let name = format!("'Laser.Machine.result{i}_{tag}' ");
+    let suffix = line.strip_prefix(&name).ok_or("missing or stale machine proof report")?;
+    if suffix == "does not depend on any axioms" {
+        return Ok(());
+    }
+    let list = suffix
+        .strip_prefix("depends on axioms: [")
+        .and_then(|s| s.strip_suffix(']'))
+        .ok_or("unrecognized machine proof report")?;
+    let mut used = BTreeSet::new();
+    for a in list.split(", ") {
+        if !matches!(a, "propext" | "Classical.choice" | "Quot.sound") || !used.insert(a) {
+            return Err("unexpected axiom in machine proof".into());
+        }
+    }
+    Ok(())
+}
+
+fn run(src: &str, file: &Path, seconds: u64) -> Result<String, String> {
     use std::io::{Seek, Write};
     let io = |e: std::io::Error| e.to_string();
     let mut input = std::fs::File::options()
@@ -619,8 +657,13 @@ fn run(src: &str, file: &Path) -> Result<String, String> {
         .env("ELAN_TOOLCHAIN", PIN.trim())
         .args(["-M", "2048", "-DwarningAsError=true", "--stdin"])
         .stdin(input);
-    laser_verify::lean_mask::bounded_replay(&mut command, &file.with_extension("report"), 65536, 45)
-        .map_err(|e| format!("Lean did not prove the selected computation: {e}"))
+    laser_verify::lean_mask::bounded_replay(
+        &mut command,
+        &file.with_extension("report"),
+        65536,
+        seconds,
+    )
+    .map_err(|e| format!("Lean did not prove the selected computation: {e}"))
 }
 
 #[test]

@@ -28,7 +28,7 @@ def compare(groups, ratio):
           f"links {min(observed):.3f}–{max(observed):.3f}")
 
 
-def summarize(path, keys, ratios, count, arms):
+def summarize(path, keys, ratios, count, arms, cases=None):
     cells = {}
     with path.open() as f:
         for row in csv.DictReader(f):
@@ -37,7 +37,7 @@ def summarize(path, keys, ratios, count, arms):
             sample = trials.setdefault(int(row["trial"]), {})
             assert row["arm"] not in sample and float(row["ns"]) > 0
             sample[row["arm"]] = float(row["ns"])
-    assert len(cells) == (5 if arms == 12 else 2)
+    assert len(cells) == (cases if cases is not None else 5 if arms == 12 else 2)
     for label, groups in cells.items():
         assert set(groups) == set(range(4))
         assert all(set(link) == set(range(count)) for link in groups.values())

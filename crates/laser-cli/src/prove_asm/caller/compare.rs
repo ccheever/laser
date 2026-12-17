@@ -1,6 +1,6 @@
 //! @ref LLP 0049.012.003#automatic-comparison-trial — equality of
 //! two optional results for all common inputs and per-loop bounds.
-use super::{BTreeMap, BTreeSet, Model, Result, Side, Ty, jstr};
+use super::{BTreeMap, BTreeSet, Model, Result, Side, Ty, jstr, reductions};
 use std::fmt::Write;
 
 pub(super) struct Root {
@@ -9,6 +9,7 @@ pub(super) struct Root {
     pub alias: Option<String>,
     pub inputs: Vec<Ty>,
     pub result: Ty,
+    pub reductions: reductions::Leaves,
     pub definitions: BTreeSet<String>,
 }
 
@@ -24,6 +25,7 @@ pub(super) fn emit(
         .filter_map(|(n, r)| (r.side == Side::Live).then_some(n.as_str()))
         .collect::<BTreeSet<_>>();
     let mut seen = BTreeSet::new();
+    let mut proofs = reductions::Proofs::default();
     let mut receipts = Vec::new();
     for (i, pair) in pairs.split(',').enumerate() {
         let (left, right) = pair
@@ -50,11 +52,12 @@ pub(super) fn emit(
             ));
         }
         // Only unfold ordinary equations reachable from this pair.
-        let defs = x
+        let mut defs = x
             .definitions
             .union(&y.definitions)
             .map(|d| format!("{d}.eq_unfold,"))
             .collect::<String>();
+        proofs.emit(model, &x.reductions, &y.reductions, &mut defs);
         let args = (0..=x.inputs.len())
             .map(|j| format!(" arg{j}"))
             .collect::<String>();
@@ -81,6 +84,7 @@ pub(super) fn emit(
     if let Some(name) = remaining.first() {
         return Err(format!("--require-model-eq missing live caller {name}"));
     }
+    proofs.record(model);
     write!(
         model.bindings,
         r#""model_equalities":[{}],"#,

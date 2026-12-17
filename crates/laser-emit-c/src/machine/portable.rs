@@ -477,3 +477,121 @@ pub fn packet(
         encoded
     ))
 }
+
+// @ref LLP 0049.012.006#revision — a bounded search hint, never
+// an input to the proof. Keep layout and ordered result slots separate.
+#[derive(Debug, Eq, PartialEq, Ord, PartialOrd)]
+enum Term {
+    Input(&'static str, Vec<u64>),
+    Apply(&'static str, Vec<Term>),
+}
+
+/// Opaque search hint. Equality never replaces replay of both packets.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct ReductionKey(std::sync::Arc<[Term]>);
+
+impl ReductionKey {
+    pub fn operators(&self) -> Vec<&'static str> {
+        fn collect(t: &Term, out: &mut Vec<&'static str>) {
+            if let Term::Apply(op, xs) = t {
+                out.push(op);
+                for x in xs {
+                    collect(x, out);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for t in self.0.iter() {
+            collect(t, &mut out);
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+}
+
+impl Term {
+    fn push(self, op: &str, into: &mut Vec<Self>) {
+        match self {
+            Self::Apply(tag, xs) if tag == op && op != "sub" => into.extend(xs),
+            t => into.push(t),
+        }
+    }
+}
+
+impl Computation {
+    fn term(&self, index: usize, budget: &mut usize) -> Option<Term> {
+        *budget = budget.checked_sub(1)?;
+        let n = self.nodes.get(index)?;
+        if matches!(n.tag, "arg" | "read" | "lit") {
+            return Some(Term::Input(n.tag, n.args.clone()));
+        }
+        let ("binary", Some(op), [a, b]) = (n.tag, n.op, n.args.as_slice()) else {
+            return None;
+        };
+        if !matches!(op, "add" | "mul" | "bor" | "band" | "xor" | "sub") {
+            return None;
+        }
+        let mut xs = vec![];
+        for &child in [a, b] {
+            self.term(child.try_into().ok()?, budget)?.push(op, &mut xs);
+        }
+        if op != "sub" {
+            xs.sort();
+        }
+        Some(Term::Apply(op, xs))
+    }
+
+    pub(super) fn reduction(&self) -> Option<(ReductionKey, String)> {
+        if !self
+            .nodes
+            .iter()
+            .any(|n| matches!(n.op, Some("add" | "mul" | "bor" | "band" | "xor")))
+        {
+            return None;
+        }
+        // Count visits, not unique DAG nodes. Repeated doubling can
+        // otherwise allocate an exponential expression in a tiny body.
+        let mut budget = 128;
+        let terms = self
+            .results
+            .iter()
+            .map(|&i| self.term(i, &mut budget))
+            .collect::<Option<Vec<_>>>()?;
+        Some((
+            ReductionKey(terms.into()),
+            format!("{}:{:?}", self.lean(), self.results),
+        ))
+    }
+}
+
+#[test]
+fn bounded_reduction_hints_retain_multiplicity_and_operand_roles() {
+    let mut c = Computation {
+        nodes: vec![
+            Node::new("arg", &[0]),
+            Node::new("arg", &[1]),
+            Node::operation("binary", "sub", &[0, 1]),
+            Node::operation("binary", "add", &[2, 0]),
+        ],
+        results: vec![3],
+    };
+    let key = c.reduction().unwrap().0;
+    c.nodes[3].args.reverse();
+    assert_eq!(c.reduction().unwrap().0, key);
+    c.nodes[2].args.reverse();
+    assert_ne!(c.reduction().unwrap().0, key);
+    c.nodes[2].args.reverse();
+    c.nodes.push(Node::operation("binary", "add", &[3, 0]));
+    c.results = vec![4];
+    assert_ne!(c.reduction().unwrap().0, key);
+    c.results = vec![3, 4];
+    let ordered = c.reduction().unwrap().0;
+    c.results.reverse();
+    assert_ne!(c.reduction().unwrap().0, ordered);
+    for i in 4..23 {
+        c.nodes.push(Node::operation("binary", "add", &[i, i]));
+    }
+    c.results = vec![23];
+    assert!(c.reduction().is_none());
+}

@@ -1,0 +1,13 @@
+set_option maxRecDepth 4096 in
+set_option linter.unusedSimpArgs false in
+theorem @NAME@ : @L@ k = @R@ k := by
+  have step : k @BL@ = k @BR@ := by
+    apply sameDispatch @BL@ @BR@ rfl
+    decode_pair
+    simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, Op.apply]
+    all_goals intros
+    all_goals repeat' apply And.intro
+    all_goals ac_rfl
+  funext f@ARGS@
+  unfold @L@ @R@
+  rw [step]

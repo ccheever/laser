@@ -11,6 +11,7 @@ mod compare;
 mod fixed;
 mod providers;
 mod reference;
+mod reductions;
 use providers::{Binding, PacketsByFunction};
 pub(super) use reference::{export, reference};
 
@@ -43,6 +44,7 @@ pub(super) struct Packets {
 #[derive(Clone)]
 struct Packet {
     index: usize,
+    reduction: Option<(laser_emit_c::ReductionKey, String)>,
     layout: Vec<(u8, u8)>,
     inputs: Vec<usize>,
     outputs: Vec<usize>,
@@ -58,6 +60,7 @@ impl Packets {
                 let supported = s.reverse.is_none() && s.stores.is_none();
                 let packet = supported.then(|| Packet {
                     index: i,
+                    reduction: p.reduction_key(i).cloned(),
                     layout: s.layout.iter().map(|p| (p.unit, p.bytes)).collect(),
                     inputs: s.registers.iter().map(|r| r.proof_code()).collect(),
                     outputs: s.outputs.iter().map(|r| r.proof_code()).collect(),
@@ -316,6 +319,7 @@ fn equations(
         let entry = format!("{scope}entry{i}");
         let root = compare::Root {
             entry: entry.clone(),
+            reductions: reductions::reachable(&ex, scope),
             side,
             alias: alias.clone(),
             inputs: f
