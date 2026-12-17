@@ -179,7 +179,23 @@ fn trial(
         {
             return Err("certificate and trial disagree on body".into());
         }
-        replay_certificate(&second, &proof)?;
+        if let Err(error) = replay_certificate(&second, &proof) {
+            // @ref LLP 0047.010.000#decision-before-testing — keep the
+            // rejection and distinguish it from tool or resource failures.
+            let reason = error.to_string();
+            if reason
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .contains(
+                    "validImage image views clocks tests indexing graph claims = true is false",
+                )
+                && let Some(note) = g.window_rejection_note()
+            {
+                return Err(format!("{reason}\n{note}").into());
+            }
+            return Err(error);
+        }
         let elapsed = start.elapsed().as_millis();
         let (link, trial, bound) =
             execute(&second, &candidate, &input, count, steps, unit.as_deref())?;

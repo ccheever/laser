@@ -1,0 +1,51 @@
+// @ref LLP 0047.010#what-would-settle-the-first-question — an independent forward traversal.
+// Each log entry contains four little-endian u32s in order. A zero
+// presence flag skips the entry, including its size and checksum checks.
+record Receipt:
+  end_byte: u32
+  checksum: u32
+
+pub fn scan(log: Slice[u8], limit: u32, edit receipt: Receipt) -> bool:
+  facets no_gc, fuel
+  certify no_alloc
+  if (log.len&15)!=0: return false
+  var i:u32=0
+  while i<log.len:
+    invariant i<=log.len
+    let start=i
+    i+=16
+    let size=log.read_u32_le(start)
+    let present=log.read_u32_le(start+4)
+    if present!=0:
+      if size>=limit: return false
+      let expected=log.read_u32_le(start+8)
+      let observed=log.read_u32_le(start+12)
+      if expected!=observed: return false
+      receipt.end_byte=i
+      receipt.checksum=observed
+  return true
+
+pub fn test_success() -> bool:
+  var r=Receipt(end_byte:9,checksum:7)
+  let log=b"\x01\x00\x00\x00liveABCDABCDskip\x00\x00\x00\x00bad!data\x02\x00\x00\x00liveEFGHEFGH"
+  if not scan(log:,limit:3,edit receipt:r): return false
+  return r.end_byte==48 and r.checksum==0x48474645
+
+pub fn test_early_exit() -> bool:
+  var r=Receipt(end_byte:9,checksum:7)
+  if not scan(log:b"",limit:3,edit receipt:r): return false
+  if scan(log:b"\x01\x00\x00\x00liveABCDABCDx",limit:3,edit receipt:r): return false
+  if scan(log:b"\x03\x00\x00\x00liveABCDABCD",limit:3,edit receipt:r): return false
+  return r.end_byte==9 and r.checksum==7
+
+pub fn test_partial_failure() -> bool:
+  var r=Receipt(end_byte:9,checksum:7)
+  let log=b"\x01\x00\x00\x00liveABCDABCD\x02\x00\x00\x00liveEFGHEFGx\x01\x00\x00\x00liveIJKLIJKL"
+  if scan(log:,limit:3,edit receipt:r): return false
+  return r.end_byte==16 and r.checksum==0x44434241
+
+pub fn test_skip_and_limit() -> bool:
+  var r=Receipt(end_byte:9,checksum:7)
+  let log=b"\x02\x00\x00\x00liveABCDABCDskip\x00\x00\x00\x00bad!data\x03\x00\x00\x00liveIJKLIJKL"
+  if scan(log:,limit:3,edit receipt:r): return false
+  return r.end_byte==16 and r.checksum==0x44434241

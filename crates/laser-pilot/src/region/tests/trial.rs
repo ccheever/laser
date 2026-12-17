@@ -318,6 +318,7 @@ fn nested_bounds_are_per_call_and_independent_of_solver_answers() {
     ));
     let code = include_str!("../../../../../examples/ibex3/bytecode/solver_indexed.lsrm");
     let mut g = good(&m, code);
+    assert!(g.window_rejection_note().is_none());
     let (proof, t) = g.exact_candidate().unwrap();
     assert!(
         t.words
@@ -650,4 +651,43 @@ fn preserve_tracks_the_latest_snapshot_and_physical_aliases() {
             .unwrap()
             .contains("not preserved")
     );
+}
+
+// @ref LLP 0047.010.000#decision-before-testing — distinguish placement
+// from an actual return to the same load without a new parent step.
+#[test]
+fn explain_placement_and_unpaid_reentry() {
+    let m = checked(include_str!(
+        "../../../../../examples/ibex3/bytecode/carry.lsrk"
+    ));
+    let source = include_str!("../../../../../examples/ibex3/bytecode/solver_indexed.lsrm");
+    let split = source.replace(
+        "    ldp w13, w14, [x10, #8]",
+        "    cbz x9, reload\n    mov x13, #0\n  reload:\n    ldp w13, w14, [x10, #8]",
+    );
+    let note = good(&m, &split).window_rejection_note().unwrap();
+    assert!(
+        note.contains("90 -> 92") && note.contains("checkWord"),
+        "{note}"
+    );
+    assert!(note.contains("no load missing"), "{note}");
+    let bypass = source.replace(
+        "    ldp w13, w14, [x10, #8]",
+        "    mov x13, #0\n    mov x14, #0\n    cbz x9, skip_load\n    ldp w13, w14, [x10, #8]\n  skip_load:",
+    );
+    let note = good(&m, &bypass).window_rejection_note().unwrap();
+    assert!(
+        note.contains("checkWord") && !note.contains("windowOK"),
+        "{note}"
+    );
+    let cycle = split.replace(
+        "cbz x9, reload\n    mov x13, #0\n  reload:\n    ldp w13, w14, [x10, #8]",
+        "mov x13, #0\n  reload:\n    ldp w13, w14, [x10, #8]\n    cbz x9, reload",
+    );
+    let note = good(&m, &cycle).window_rejection_note().unwrap();
+    assert!(
+        note.contains("92 -> 91") && note.contains("without a fresh visit"),
+        "{note}"
+    );
+    assert!(note.contains("91, 92, 91]"), "{note}");
 }

@@ -11,6 +11,10 @@ mod rows;
 #[cfg(test)]
 mod tests;
 pub mod trial;
+mod window;
+#[cfg(test)]
+#[path = "../../../../examples/direct/windows/trial.rs"]
+mod windows;
 
 use isa::{Op, Reg, Width, register};
 use laser_ir::{IrFunction, IrModule, RecordDef, ScalarTy, Ty};

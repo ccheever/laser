@@ -428,6 +428,69 @@ fn early(g: &Region) -> Vec<(Predicate, usize, usize, usize)> {
     out
 }
 
+// @ref LLP 0047.010.000#two-implementations — quote a failing edge
+// from RegionBlocks only after Lean rejects validImage.
+// This never participates in proposal, selection or execution.
+impl Region<'_> {
+    #[doc(hidden)]
+    pub fn window_rejection_note(&self) -> Option<String> {
+        let cs = clocks(self).ok()?;
+        let sites = sites(self, &cs).ok()?;
+        for c in &cs {
+            let (Form::Window(_, paid), Some(start)) = (c.form, c.init) else {
+                continue;
+            };
+            let edges = || {
+                sites
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(pc, site)| site.edges.iter().map(move |&(to, _)| (pc, to)))
+            };
+            let placement = edges().find(|&(pc, to)| paid < to && to <= start && pc + 1 != to);
+            // For a window, child is true. This is the last checkWord
+            // edge conjunct specialized to that case.
+            let lifetime = edges().find(|&(a, b)| {
+                a + 1 != b && b < c.stop && b >= start && !(c.live(a) && c.live(b))
+            });
+            if placement.is_none() && lifetime.is_none() {
+                continue;
+            }
+            let mut message = format!(
+                "The w{} load is at word {start} (line {}). Word indices start at zero.",
+                c.dest,
+                self.code.get(start)?.line
+            );
+            if let Some((pc, to)) = placement {
+                write!(message,
+                    " Branch {pc} -> {to} (line {} to {}) violates windowOK. It requires fallthrough after parent step {paid} through the load.",
+                    self.code.get(pc)?.line, self.code.get(to)?.line
+                ).ok()?;
+            }
+            if let Some((a, b)) = lifetime {
+                write!(message,
+                    " Branch {a} -> {b} (line {} to {}) violates the checkWord lifetime rule for x{}.",
+                    self.code.get(a)?.line, self.code.get(b)?.line, c.dest
+                ).ok()?;
+            }
+            let ops: Vec<_> = self.code.iter().map(|i| i.op).collect();
+            if let Some(path) = super::super::window::unpaid_path(&ops, paid, start) {
+                write!(
+                    message,
+                    " Path {path:?} reaches the load without a fresh visit to designated parent step {paid}."
+                )
+                .ok()?;
+            } else {
+                write!(message,
+                    " The separate control-flow check found no load missing a visit to designated parent step {paid}.").ok()?;
+            }
+            message
+                .push_str(" This diagnostic establishes no value, lifetime or memory guarantees.");
+            return Some(message);
+        }
+        None
+    }
+}
+
 pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
     if g.code.is_empty() || g.code.len() > 256 {
         return Err("expected 1..256 streaming instructions".into());
