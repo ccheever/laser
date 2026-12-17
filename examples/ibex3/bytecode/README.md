@@ -1397,3 +1397,47 @@ synthetic controls repeated under both application labels.
 | original | Original Rust rebuild | loaded |
 | specialized | Rust specialized to the graph and active bits | loaded |
 | writer | Checked K writer and portable solve | loaded |
+
+### Reusing the validator walk
+
+The [follow-up experiment](../../../llp/0046.044.007-reuse-fields.rfc.md#measurements)
+uses the same Apple Arm64 environment, pinned Ibex3 checkout
+and Lean installation as the preceding trial. From the repository root
+the following commands exercise both the independent two-word example
+and the five solver variants.
+
+```sh
+work=$(mktemp -d)
+cargo build --release --offline --bin laser
+cargo test --offline -p laser-ir recheck_the_whole_validator
+cargo test --offline -p laser-cli --bin laser row_evidence
+cargo test --offline -p laser-cli --bin laser optional_field_proof -- --ignored
+sed 's/check fields/reuse fields/' examples/direct/linked_pairs.lsrm > "$work/gather.lsrm"
+target/release/laser test-region examples/direct/linked_pairs.lsrk "$work/gather.lsrm" \
+  --replay examples/direct/linked_pairs.cases --caller digest --exact-body --json
+LASER_ENTRY_FIELDS=reuse LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/reuse.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_construction -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/reuse.csv"
+```
+
+[Paired times](reuse_fields.csv) and [memory](reuse_fields.memory)
+use the earlier comparison key with the changes below. `walked`
+and `reused` have the same K validator with a local coverage
+check. The caller pays for no additional row traversal. The
+adapter still checks origin, length, register bindings and cost.
+
+| Suffix | Left | Right |
+| --- | --- | --- |
+| scan | prior (151 words) | scanned (151, separate scan) |
+| body | scanned | loaded (143, separate scan) |
+| audit | prior | walked (151, shared traversal) |
+| shorter | walked | reused (143, shared traversal) |
+| move_full | scanned | walked |
+| move | loaded | reused |
+| total | prior | reused |
+| noise | reused | reused |
+
+For all other suffixes the left arm is as in the preceding
+trial and the right arm is now `reused`. The synthetic controls
+also compare `matched` Rust. The assisted runs are test links
+and do not select a native production implementation.

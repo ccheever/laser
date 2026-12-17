@@ -491,10 +491,15 @@ pub(super) fn propose(
     {
         let stride = 1u32 << bits;
         let mask = stride - 1;
-        // Frame limits and overlap were checked before entry. Charge one
-        // complete pass for all selected lanes of this table on every call.
+        // Frame limits and overlap were checked before entry.
         writeln!(guard, "{{ uint64_t count=(uint32_t)frame.reg[{cap}][0];").unwrap();
         writeln!(guard,"if((count&{mask}u) || count*4!=arg[{arg}] || frame.reg[{root}][0]!=frame.bounds[{arg}][0])return 37;").unwrap();
+        // @ref LLP 0046.044.007#revision — keep the physical checks
+        // above. Only a paired caller can supply the contents proof.
+        if g.reuse.is_some() {
+            guard.push_str("}\n");
+            continue;
+        }
         writeln!(
             guard,
             "for(uint64_t i=0;i<count;i+={stride}){{ uint32_t field;"

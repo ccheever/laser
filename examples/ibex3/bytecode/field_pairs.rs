@@ -28,17 +28,38 @@ field_method!(prior, "prior.rs", prior_init, prior_observe);
 field_method!(scanned, "scanned.rs", scanned_init, scanned_observe);
 field_method!(loaded, "loaded.rs", loaded_init, loaded_observe);
 
+// @ref LLP 0046.044.007#trial — compare both loop bodies with
+// the independent check performed during the validator's walk.
+#[cfg(feature = "reuse")]
+field_method!(walked, "walked.rs", walked_init, walked_observe);
+#[cfg(feature = "reuse")]
+field_method!(reused, "reused.rs", reused_init, reused_observe);
+#[cfg(feature = "reuse")]
+const CHOICE: Solve = reused;
+#[cfg(not(feature = "reuse"))]
+const CHOICE: Solve = loaded;
+
 fn field_observe(active: i32) {
-    // One synchronous test thread owns the three private adapters.
+    // One synchronous test thread owns the private adapters.
     unsafe {
         if active != 0 {
             prior_init();
             scanned_init();
             loaded_init();
+            #[cfg(feature = "reuse")]
+            {
+                walked_init();
+                reused_init();
+            }
         }
         prior_observe(active);
         scanned_observe(active);
         loaded_observe(active);
+        #[cfg(feature = "reuse")]
+        {
+            walked_observe(active);
+            reused_observe(active);
+        }
     }
 }
 
@@ -93,13 +114,22 @@ pub fn compare_fields() {
             .collect::<Vec<_>>();
         let synthetic = [field_control(96, false), field_control(96, true)];
         if action == "check" {
+            let arms = [
+                prior as Solve,
+                scanned,
+                loaded,
+                #[cfg(feature = "reuse")]
+                walked,
+                #[cfg(feature = "reuse")]
+                reused,
+            ];
             for active in [1, 0] {
                 field_observe(active);
                 let mut count = 0;
                 for (f, g) in funcs.iter().zip(&graphs) {
                     let answer = isolated(f);
                     let log = trace(f);
-                    for method in [prior as Solve, scanned, loaded, matched, fast] {
+                    for method in arms.into_iter().chain([matched as Solve, fast]) {
                         assert_eq!(full(f, method, false), answer);
                         for limit in (0..=log.len() as u64).chain([g.budget()]) {
                             let mut s = g.empty();
@@ -120,7 +150,7 @@ pub fn compare_fields() {
                     // on pass two. In the reverse case, next rows still
                     // have work while that change propagates.
                     assert_eq!(n, [3, 97][i]);
-                    for method in [prior as Solve, scanned, loaded] {
+                    for method in arms {
                         let mut s = g.empty();
                         assert_eq!(method(g, &mut s, g.budget()), n);
                         assert_eq!(s, expected);
@@ -134,12 +164,20 @@ pub fn compare_fields() {
         for (key, left, right) in [
             ("scan", prior as Solve, scanned as Solve),
             ("body", scanned, loaded),
-            ("total", prior, loaded),
-            ("noise", loaded, loaded),
-            ("matched", matched, loaded),
-            ("rust", prepared_rust, loaded),
-            ("portable", fast, loaded),
-            ("base", base, loaded),
+            ("total", prior, CHOICE),
+            #[cfg(feature = "reuse")]
+            ("audit", prior, walked),
+            #[cfg(feature = "reuse")]
+            ("shorter", walked, reused),
+            #[cfg(feature = "reuse")]
+            ("move", loaded, reused),
+            #[cfg(feature = "reuse")]
+            ("move_full", scanned, walked),
+            ("noise", CHOICE, CHOICE),
+            ("matched", matched, CHOICE),
+            ("rust", prepared_rust, CHOICE),
+            ("portable", fast, CHOICE),
+            ("base", base, CHOICE),
         ] {
             pairs::pair(
                 &action,
@@ -155,7 +193,11 @@ pub fn compare_fields() {
                 live(&funcs, left, false),
                 live(&funcs, right, false),
             );
-            if matches!(key, "scan" | "body" | "total") {
+            if matches!(
+                key,
+                "scan" | "body" | "total" | "audit" | "shorter" | "move" | "move_full"
+            ) || (cfg!(feature = "reuse") && key == "matched")
+            {
                 for (kind, g) in ["short", "long"].into_iter().zip(&synthetic) {
                     let one = std::slice::from_ref(g);
                     pairs::pair(
@@ -173,21 +215,21 @@ pub fn compare_fields() {
             name,
             "live_field_original",
             original(&funcs, false),
-            live(&funcs, loaded, false),
+            live(&funcs, CHOICE, false),
         );
         pairs::pair(
             &action,
             name,
             "live_field_specialized",
             integrated::<false, false>(&funcs),
-            live(&funcs, loaded, false),
+            live(&funcs, CHOICE, false),
         );
         pairs::pair(
             &action,
             name,
             "live_field_writer",
             written::<false>(&funcs),
-            live(&funcs, loaded, false),
+            live(&funcs, CHOICE, false),
         );
     }
 }

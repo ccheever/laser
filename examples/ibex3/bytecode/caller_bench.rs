@@ -196,7 +196,11 @@ fn measured_construction() {
     python
         .current_dir(w)
         .arg("-B")
-        .arg(path.join(if fields {"borrowed.py"} else {"construction.py"}))
+        .arg(path.join(if fields {
+            "borrowed.py"
+        } else {
+            "construction.py"
+        }))
         .args([root, csv]);
     let mut arms = vec![
         ("both", true, true),
@@ -207,23 +211,35 @@ fn measured_construction() {
     if fields {
         fs::write(w.join("view.lsrk"), view_source()).unwrap();
         python.arg("fields");
-        arms = vec![("prior",false,true), ("scanned",false,true), ("loaded",false,true)];
+        arms = vec![
+            ("prior", false, true),
+            ("scanned", false, true),
+            ("loaded", false, true),
+        ];
+        if std::env::var("LASER_ENTRY_FIELDS").as_deref() == Ok("reuse") {
+            arms.extend([("walked", false, true), ("reused", false, true)]);
+        }
     } else if std::env::var_os("LASER_VALIDATED").is_some() {
         arms.extend([("shared", false, true), ("repeat", true, true)]);
     }
     for (name, geometry, scratch) in arms {
         let (source, body, entry) = if fields {
-            let (s,mut b)=validated_source(false);
-            if name!="prior" {
-                b=b.replace("  returns x10","  check fields\n  returns x10");
+            let (s, mut b) = validated_source(false);
+            if name != "prior" {
+                b = b.replace("  returns x10", "  check fields\n  returns x10");
             }
-            if name=="loaded" {
-                for r in ["w11","w12"] {
-                    let checks=format!("    tbnz {r}, #0, invalid\n    tbnz {r}, #1, invalid\n    cmp {r}, w7\n    b.hs invalid\n");
-                    b=b.replacen(&checks,"",1);
+            if matches!(name, "walked" | "reused") {
+                b = b.replace("  check fields", "  reuse fields");
+            }
+            if matches!(name, "loaded" | "reused") {
+                for r in ["w11", "w12"] {
+                    let checks = format!(
+                        "    tbnz {r}, #0, invalid\n    tbnz {r}, #1, invalid\n    cmp {r}, w7\n    b.hs invalid\n"
+                    );
+                    b = b.replacen(&checks, "", 1);
                 }
             }
-            (s,b,"checked")
+            (s, b, "checked")
         } else if matches!(name, "shared" | "repeat") {
             let (s, b) = validated_source(geometry);
             (s, b, "checked")
@@ -236,10 +252,24 @@ fn measured_construction() {
         assert!(!module.has_errors(), "{:?}", module.diagnostics);
         let g = Region::parse(&module, &body).unwrap();
         if fields {
-            assert_eq!(g.report().instructions.len(),if name=="loaded" {143} else {151});
+            assert_eq!(
+                g.report().instructions.len(),
+                if matches!(name, "loaded" | "reused") {
+                    143
+                } else {
+                    151
+                }
+            );
         }
         let (proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
-        let caller = laser_emit_c::emit::emit_region_caller(&module, entry, "solve").unwrap();
+        let caller =
+            laser_emit_c::emit::emit_field_caller(&module, entry, "solve", g.field_plan()).unwrap();
+        let link = field_link(&leaf, &caller).unwrap();
+        if g.field_plan().is_some() {
+            assert!(!leaf.driver.contains("uint32_t field;"));
+            assert!(caller.contains("laser_covered"));
+            assert!(!link.is_empty());
+        }
         let (prefix, _) = leaf
             .driver
             .split_once("#ifdef CALLER\nextern uint64_t laser_probe")
@@ -250,8 +280,8 @@ fn measured_construction() {
         write(".lsrk", &source);
         write(".lsrm", &body);
         write(".s", &leaf.assembly);
-        write(".c", &format!("{prefix}\n{adapter}"));
-        write("_outer.c", &caller);
+        write(".c", &format!("{link}{prefix}\n{adapter}"));
+        write("_outer.c", &format!("{link}{caller}"));
         python.args([
             name.to_owned(),
             image_hash(&leaf),
@@ -265,6 +295,7 @@ fn measured_construction() {
 
 // @ref LLP 0046.040.002.001#revised-boundary — use the exact same
 // checked boundary and portable implementation as the Arm64 trial.
+
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_borrowed_view() {

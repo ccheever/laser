@@ -250,7 +250,7 @@ def addresses(exe):
             or fields[2].startswith(("_laser_view_", "_view_checked", "_hinted_checked")) or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site","_trial_begin")))}
 
 
-def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=(), fields=False):
+def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=(), fields=False, reuse=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -313,6 +313,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
     [libc] = deps.glob("liblibc-*.rlib")
     subprocess.run(["clang","-std=c11","-O3","-c","alt_vector.c"],cwd=w,check=True)
     common = FLAGS + ["-L", f"dependency={deps}", "-L", ".", "--cfg", 'feature="broad"']
+    if reuse:
+        common += ["--cfg",'feature="reuse"']
     if validated:
         common += ["--cfg", 'feature="validated"']
     if handoff:
@@ -365,6 +367,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
             if fields:
                 terms = (*terms, "_prior_quick", "_scanned_quick", "_loaded_quick",
                          "_prior_trial_begin", "_loaded_trial_begin", "_scanned_trial_begin")
+            if reuse:
+                terms = (*terms, "_walked_quick", "_reused_quick", "_walked_trial_begin", "_reused_trial_begin")
             if validated:
                 terms = (*terms, "_shared_quick", "_repeat_quick")
             for term in terms:

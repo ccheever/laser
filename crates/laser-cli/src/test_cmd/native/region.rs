@@ -149,7 +149,7 @@ fn trial(
     // @ref LLP 0046.044.004#proposal — same caller unit, independent
     // links, fresh data and complete transcript consumption in each.
     let unit = caller
-        .map(|name| laser_emit_c::emit::emit_region_caller(&module, name, g.name()))
+        .map(|name| laser_emit_c::emit::emit_field_caller(&module, name, g.name(), g.field_plan()))
         .transpose()?;
     let test = match caller {
         Some(name) => g.guarded_caller(name)?,
@@ -270,6 +270,29 @@ fn image_hash(test: &Trial) -> String {
     )
 }
 
+// @ref LLP 0046.044.007#revision — a partial check is not a
+// reusable link. The private inner name covers the actual checked C,
+// the selected columns and argument mapping, driver and assembly.
+// The same K caller is compiled separately for each calling convention.
+fn field_link(test: &Trial, caller: &str) -> Result<String, String> {
+    let Some(plan) = &test.field_plan else {
+        return Ok(String::new());
+    };
+    let header = plan.link_header();
+    if !caller.starts_with(&header) || !test.driver.contains(&header) {
+        return Err("expected the matching checked field caller".into());
+    }
+    let mut identity = Vec::new();
+    for component in [caller, &test.driver, &test.assembly] {
+        identity.extend_from_slice(&(component.len() as u64).to_le_bytes());
+        identity.extend_from_slice(component.as_bytes());
+    }
+    Ok(format!(
+        "#define LASER_ROW_INNER laser_rows_{}\n",
+        blake3_hex(&identity)
+    ))
+}
+
 fn execute(
     dir: &Scratch,
     test: &Trial,
@@ -280,10 +303,11 @@ fn execute(
 ) -> Result<(u128, u128, u64), Box<dyn std::error::Error>> {
     let build = Instant::now();
     fs::write(dir.0.join("trial.s"), &test.assembly)?;
-    fs::write(dir.0.join("trial.c"), &test.driver)?;
+    let header = field_link(test, caller.unwrap_or_default())?;
+    fs::write(dir.0.join("trial.c"), format!("{header}{}", test.driver))?;
     let bin = dir.0.join("trial");
     if let Some(c) = caller {
-        fs::write(dir.0.join("caller.c"), c)?;
+        fs::write(dir.0.join("caller.c"), format!("{header}{c}"))?;
     }
     let mut command = Command::new("clang");
     command

@@ -756,6 +756,9 @@ fn optional_field_proof_rejects_wrong_lanes_scales_and_sentinel_edges() {
     let code = text.replace("    b.eq skip", "    mov x5, #0\n    b.eq skip");
     let g = Region::parse(&m, &code).unwrap();
     let (mut proof, _) = g.direct_caller("digest", LIMIT).unwrap();
+    let reuse = Region::parse(&m, &code.replace("check fields","reuse fields")).unwrap();
+    let (same, _) = reuse.direct_caller("digest", LIMIT).unwrap();
+    assert_eq!(same,proof);
     proof.push_str("\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\n");
     for (old, new) in [
         ("ldp w5, w4", "ldp w4, w5"),
@@ -788,4 +791,167 @@ fn optional_field_proof_rejects_wrong_lanes_scales_and_sentinel_edges() {
     }
     proof.push_str("end Laser.RegionCredits\n");
     replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
+}
+
+// @ref LLP 0046.044.007#revision — saving only the most recent
+// Boolean, or trusting a pointer across outer calls, fails this case.
+#[test]
+fn row_evidence_follows_immutable_arguments_and_complete_success() {
+    let src = include_str!("../../../../../../examples/direct/linked_pairs.lsrk");
+    let code = include_str!("../../../../../../examples/direct/linked_pairs.lsrm")
+        .replace("check fields", "reuse fields");
+    // Reset and reuse the same cursor after the recognized pass.
+    // This second walk establishes no new property of the rows.
+    let src = src.replacen("  return true", "  i=0\n  while data.len-i>=2:\n    invariant i<=data.len\n    i=i+2\n  if data.len==6: return false\n  if data.len==8: return data[data.len]==0\n  return true", 1);
+    let src = format!(
+        "{src}\n{}",
+        r#"
+fn visit(data:Slice[u32])->u64:
+  validated links(data:)
+  facets no_gc, fuel
+  return gather(data:)
+
+pub fn twice(a,b:Slice[u32], edit result:Slice[u32])->u64:
+  facets no_gc, fuel
+  if not links(data:a): return 77
+  if not links(data:b): return 88
+  if result.len!=0: result[0]=42
+  return visit(data:a)+%visit(data:a)
+"#
+    );
+    let checked = |s: &str| {
+        let beam = laser_syntax::compact::lower(s).unwrap();
+        laser_ir::elaborate_k("rows", &beam, &[], None).0
+    };
+    let m = checked(&src);
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let mut g = Region::parse(&m, &code).unwrap();
+    assert!(g.exact_candidate().is_err());
+    let sample = g
+        .caller_sample("twice", "[9,2,11,0] [5,0] [0] => 4 [42]")
+        .unwrap();
+    assert_eq!(sample.calls, 2);
+    for s in [
+        src.replace(
+            "if not links(data:a): return 77",
+            "if not links(data:b): return 77",
+        ),
+        src.replace("visit(data:a)", "visit(data:a.tail(0))"),
+        src.replace("visit(data:a)", "visit(data:result)"),
+    ] {
+        assert!(checked(&s).has_errors(), "{s}");
+    }
+    let c = laser_emit_c::emit::emit_field_caller(&m, "twice", "gather", g.field_plan()).unwrap();
+    let ordinary = laser_emit_c::emit::emit_region_caller(&m, "twice", "gather").unwrap();
+    let (_, first) = g.exact_caller("twice", LIMIT).unwrap();
+    let (_, second) = g.direct_caller("twice", LIMIT).unwrap();
+    let id = field_link(&first, &c).unwrap();
+    assert!(field_link(&second, &ordinary).is_err());
+    assert_ne!(id, field_link(&second, &c).unwrap());
+    for test in [&first, &second] {
+        assert!(test.driver.contains("return 37;"));
+        assert!(!test.driver.contains("uint32_t field;"));
+    }
+    // Distinct assembly, convention or caller must actually fail
+    // to link, even if every high-level parameter has the same type.
+    let alternative = code.replace("    b.eq skip", "    mov x5, #0\n    b.eq skip");
+    let other = Region::parse(&m, &alternative)
+        .unwrap()
+        .direct_caller("twice", LIMIT)
+        .unwrap()
+        .1;
+    let second_key = field_link(&second, &c).unwrap();
+    let direct_caller = format!("{second_key}{c}");
+    let dir = Scratch::new().unwrap();
+    let link = |body: &Trial, unit: &str, success: bool| {
+        let key = field_link(body, &c).unwrap();
+        fs::write(dir.0.join("trial.c"), format!("{key}{}", body.driver)).unwrap();
+        fs::write(dir.0.join("trial.s"), &body.assembly).unwrap();
+        fs::write(dir.0.join("caller.c"), unit).unwrap();
+        let result = Command::new("clang")
+            .current_dir(&dir.0)
+            .args([
+                "-std=c11",
+                "-O2",
+                "-mno-red-zone",
+                "caller.c",
+                "trial.c",
+                "trial.s",
+                "-o",
+                "trial",
+            ])
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&result.stderr);
+        assert_eq!(result.status.success(), success, "{err}");
+        if !success {
+            assert!(
+                err.contains(if unit == ordinary {
+                    "_laser_inner"
+                } else {
+                    "_laser_rows_"
+                }),
+                "{err}"
+            );
+        }
+    };
+    link(&second, &direct_caller, true);
+    link(&first, &direct_caller, false);
+    link(&second, &ordinary, false);
+    link(&other, &direct_caller, false);
+    let shifted = checked(&src.replacen("let link=data[i+1]", "let link=data[i]", 1));
+    assert!(
+        laser_emit_c::emit::emit_field_caller(&shifted, "twice", "gather", g.field_plan()).is_err()
+    );
+    let inner = r#"
+static unsigned calls;
+static const void *a0;
+uint64_t laser_inner(const uint64_t *lengths,const void *const *ptr){
+    if(ptr[0]!=a0 || lengths[0]!=4) __builtin_trap();
+    ++calls;
+    return 2;
+}
+int main(void){
+    uint32_t a[]={9,2,11,0}, b[]={5,0}, out[]={0};
+    a0=a;
+    uint64_t n[]={4,2,1},answer=0;
+    void *p[]={a,b,out};
+    if(laser_outer(n,p,&answer)||answer!=4||calls!=2||out[0]!=42)return 1;
+    a[3]=4;
+    if(laser_outer(n,p,&answer)||answer!=77||calls!=2)return 2;
+    a[3]=0;b[1]=1;
+    if(laser_outer(n,p,&answer)||answer!=88||calls!=2)return 3;
+    b[1]=0;p[2]=a+1;
+    if(laser_outer(n,p,&answer)!=LASER_TRAP_CONTRACT||a[1]!=2||calls!=2)return 4;
+    return 0;
+}
+"#;
+    check_entry(&format!("{id}{c}"), inner);
+    // Force a missed observation or a changed final field *after* the
+    // K check. The independent observation must reject true in both.
+    let check = "laser_covered = (laser_covered ==";
+    assert_eq!(c.matches(check).count(), 1);
+    for effect in [
+        "if (laser_covered != 2)",
+        "if (laser_covered == 2) ((uint32_t *)l_0.ptr)[3]=4;",
+    ] {
+        let damaged = c.replace(check, &format!("{effect} {check}"));
+        check_entry(
+            &format!("{id}{damaged}"),
+            r#"
+uint64_t laser_inner(const uint64_t *n,const void *const *p){__builtin_trap();}
+int main(void){
+    uint32_t a[]={9,2,11,0,13,0,15,0}, b[]={5,0}, out[]={0};
+    uint64_t n[]={4,2,1},answer=0;
+    void *p[]={a,b,out};
+    if(laser_outer(n,p,&answer)!=LASER_TRAP_CONTRACT||out[0]!=0)return 1;
+    // K false and a subsequent K trap take priority over a bad audit.
+    a[3]=0;n[0]=6;
+    if(laser_outer(n,p,&answer)||answer!=77||out[0]!=0)return 2;
+    a[3]=0;n[0]=8;
+    return laser_outer(n,p,&answer)!=LASER_TRAP_BOUNDS||out[0]!=0;
+}
+"#,
+        );
+    }
 }

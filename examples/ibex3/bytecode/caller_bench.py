@@ -14,11 +14,16 @@ def local_entry(source):
     # @ref LLP 0046.044.005#trial — same generated C statements and
     # order, but the transient register image cannot escape to the call.
     # Restrict this test to the pinned solver, which has no at() bindings.
-    def body(signature):
-        require(source.count(signature) == 1, signature)
-        return source.split(signature, 1)[1].split("\n}", 1)[0]
-    put = body("static void bind_frame(void) {")
-    check = body("static int entry(void){")
+    bind = "static void bind_frame(void) {"
+    check_sig = "static int entry(void){"
+    require(source.count(bind) == source.count(check_sig) == 1, "entry shape")
+    before, assignments = source.split(bind)
+    # Bindings are straight-line assignments. Entry can have nested
+    # blocks. Keep them all through the brace before bind_frame.
+    put, end, _ = assignments.partition("\n}")
+    entry = before.split(check_sig, 1)[1]
+    check, close, gap = entry.rpartition("\n}")
+    require(end and close and not gap.strip(), "incomplete entry or bindings")
     require("at(" not in put and "at(" not in check, "global cursor")
     local = (put + "\n" + check).replace("frame.", "context->")
     require("frame" not in local, "global access")

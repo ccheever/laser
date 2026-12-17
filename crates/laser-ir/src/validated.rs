@@ -73,6 +73,17 @@ fn leaf(code: &[IrStmt]) -> bool {
     })
 }
 
+fn validator_shape(v: &IrFunction, arity: usize) -> bool {
+    v.ret_ty == Ty::Scalar(ScalarTy::Bool)
+        && !v.params.is_empty()
+        && v.params.len() == arity
+        && v.operation.is_none()
+        && v.facets.fail_sum.is_none()
+        && !v.facets.raw
+        && leaf(&v.body)
+        && v.params.iter().all(|&p| input(v, p))
+}
+
 fn resolve(
     m: &IrModule,
     f: &IrFunction,
@@ -97,15 +108,7 @@ fn resolve(
     if v.is_pub || v.export_abi {
         return Err(error(span, "validated needs a private validator"));
     }
-    if v.ret_ty != Ty::Scalar(ScalarTy::Bool)
-        || v.params.is_empty()
-        || v.params.len() != args.len()
-        || v.operation.is_some()
-        || v.facets.fail_sum.is_some()
-        || v.facets.raw
-        || !leaf(&v.body)
-        || !v.params.iter().all(|&p| input(v, p))
-    {
+    if !validator_shape(v, args.len()) {
         return Err(error(
             span,
             format!(
@@ -223,18 +226,62 @@ pub(crate) fn check(m: &mut IrModule, ast: &FileAst, standalone: bool) {
         m.diagnostics.push(e);
         return;
     }
+    m.diagnostics.extend(call_errors(m, &validators))
+}
+
+// @ref LLP 0046.044.007#revision — repeat the flow check on the
+// final resolved calls before sharing validator results at a machine site.
+pub(super) fn recheck(m: &IrModule) -> Result<(), String> {
+    let mut validators = BTreeSet::new();
+    for f in &m.functions {
+        let mut changed = false;
+        crate::visit_operand_writes(&f.body, &mut |dst| {
+            changed |= f.params.contains(&dst) && input(f, dst);
+        });
+        if changed {
+            return Err(format!("immutable field input changed in {}", f.name));
+        }
+        for fact in &f.validated {
+            let v = m.func(fact.validator);
+            if f.is_pub
+                || f.export_abi
+                || v.is_pub
+                || v.export_abi
+                || !v.validated.is_empty()
+                || !validator_shape(v, fact.inputs.len())
+                || !fact.inputs.iter().zip(&v.params).all(|(&a, &b)| {
+                    f.params.contains(&a)
+                        && input(f, a)
+                        && f.locals[a.0 as usize].ty == v.locals[b.0 as usize].ty
+                })
+            {
+                return Err(
+                    "field reuse needs a private read-only validator and whole immutable inputs"
+                        .into(),
+                );
+            }
+            validators.insert(v.id);
+        }
+    }
+    match call_errors(m, &validators).into_iter().next() {
+        Some(error) => Err(error.message),
+        None => Ok(()),
+    }
+}
+
+fn call_errors(m: &IrModule, validators: &BTreeSet<FnId>) -> Vec<Diagnostic> {
     let mut problems = Vec::new();
     for f in &m.functions {
         let mut cx = Context {
             m,
             f,
-            validators: &validators,
+            validators,
             problems: &mut problems,
         };
         let mut facts = f.validated.iter().cloned().collect();
         cx.block(&f.body, &mut facts);
     }
-    m.diagnostics.extend(problems)
+    problems
 }
 
 impl Validation {

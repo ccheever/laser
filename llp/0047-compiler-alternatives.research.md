@@ -444,3 +444,12 @@ about 2% of the traced body steps across 749 cases. With
 the independent scan included, integrated liveness on the
 two applications became 1.7–1.9% slower. The next comparison
 needs one validation across both K and the authored loop.
+
+[observed] [Carrying validation to the call](0046.044.007-reuse-fields.rfc.md#decision)
+has removed that additional traversal. On the two applications
+most of the time penalty disappeared. Relative to the original
+single validation, shortening the loop and sharing the walk
+still took 0.3–0.4% more integrated time. A test on a long
+synthetic dependency took 12.9–13.0% less time than similarly
+validating Rust. The three-pass control lost to Rust. The
+current mechanism checks one immutable table at a time.

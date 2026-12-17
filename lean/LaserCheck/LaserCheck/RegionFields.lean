@@ -37,6 +37,34 @@ theorem grouped {x k : Nat} : (∀ b < k, LowZero x b) ↔ 2^k ∣ x := by
 def ValidField (limit : Nat → Nat) (c : Column) (x : Nat) :=
   x = 4294967295 ∨ (x < limit c.table.cap ∧ 2^c.table.alignBits ∣ x)
 
+-- @ref LLP 0046.044.007#revision — observations accumulate at
+-- successive offsets on ONE immutable snapshot. This applies to both
+-- a separate scan and a check fused into the validator. No premise
+-- states that a particular future reload addresses a valid value.
+inductive Observed (limit : Nat → Nat) (c : Column) (words : Nat → Nat) : Nat → Prop
+  | start : Observed limit c words 0
+  | next {i} : Observed limit c words i →
+      i + 2^c.table.alignBits ≤ limit c.table.cap →
+      ValidField limit c (words (i + c.lane)) →
+      Observed limit c words (i + 2^c.table.alignBits)
+
+theorem Observed.coverage {limit c words endAt} (trace : Observed limit c words endAt) :
+    2^c.table.alignBits ∣ endAt ∧
+    ∀ i, i < endAt → 2^c.table.alignBits ∣ i → ValidField limit c (words (i + c.lane)) := by
+  induction trace with
+  | start => exact ⟨Nat.dvd_zero _, fun _ h => by omega⟩
+  | @next j _ _ valid ih =>
+    refine ⟨Nat.dvd_add ih.1 (Nat.dvd_refl _), ?_⟩
+    intro i lt aligned
+    by_cases earlier : i < j
+    · exact ih.2 i earlier aligned
+    have same : i = j := by
+      by_cases ne : i = j
+      · exact ne
+      have gap := Nat.le_of_dvd (by omega : 0 < i - j) (Nat.dvd_sub aligned ih.1)
+      omega
+    rwa [same]
+
 structure Run (ix : Index) where
   live : List Arc → Prop
   total : Loan → Nat
@@ -50,8 +78,7 @@ structure Run (ix : Index) where
   equal : List Arc → Bool
   words : Table → Nat → Nat
   position : Table → Nat → List Arc → Nat
-  contents : ∀ c ∈ ix.columns, ∀ i, i < limit c.table.cap → 2^c.table.alignBits ∣ i →
-    ValidField limit c (words c.table (i+c.lane))
+  observed : ∀ c ∈ ix.columns, Observed limit c (words c.table) (limit c.table.cap)
   capEq : ∀ c ∈ ix.columns, ∀ p, live p → reg c.table.cap p = limit c.table.cap
   -- Interpret the existing induction clock and the register/memory
   -- interface. No premise identifies the lane carrying a good value.
@@ -230,7 +257,7 @@ theorem pathFields {ix p f} (t : Run ix) (why : Justified ix p f) :
           (by omega) (by omega)]
         have bytes : ((4 : Int) * c.lane).toNat / 4 = c.lane := by omega
         rw [bytes]
-        exact t.contents c member _ pair.1 pair.2
+        exact (t.observed c member).coverage.2 _ pair.1 pair.2
       · simp only [prior] at deriv
         split at deriv
         · contradiction

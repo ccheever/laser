@@ -2,7 +2,7 @@
 //! process. No target text or general-purpose replacement string enters C.
 use super::{CEmitter, EmitOptions, c_ty, is_valid_symbol_prefix};
 use crate::assembly::NativeBody;
-use laser_ir::{IrFunction, IrModule, ScalarTy, Ty};
+use laser_ir::{IrFunction, IrModule, ScalarTy, Ty, columns};
 use laser_syntax::ParamMode;
 use std::fmt::Write;
 
@@ -38,6 +38,17 @@ fn check(f: &IrFunction) -> Result<(), String> {
 /// Use the ordinary call emitter and replace only the target definition.
 /// The witness and driver are supplied separately by test-region.
 pub fn emit_region_caller(module: &IrModule, caller: &str, region: &str) -> Result<String, String> {
+    emit_field_caller(module, caller, region, None)
+}
+
+// @ref LLP 0046.044.007#revision — a checked private caller is the
+// only consumer. Reconstruct the plan, including the ordered arguments.
+pub fn emit_field_caller(
+    module: &IrModule,
+    caller: &str,
+    region: &str,
+    fields: Option<&columns::Plan>,
+) -> Result<String, String> {
     if module.has_errors() || caller == region || !module.imported_fns.is_empty() {
         return Err("expected a checked local caller and region".into());
     }
@@ -88,6 +99,14 @@ pub fn emit_region_caller(module: &IrModule, caller: &str, region: &str) -> Resu
     let mut emitter = CEmitter::new(module, opts);
     emitter.private_host = true;
     emitter.trial_entry = Some(outer.id);
+    if let Some(expected) = fields {
+        let walk = columns::plan(module, inner)?;
+        if &walk != expected {
+            return Err("different validator or field selection in caller".into());
+        }
+        emitter.c.push_str(&walk.link_header());
+        emitter.trial_walk = Some(walk);
+    }
     // @ref LLP 0046.044.005#caller-storage — one slot per formal.
     // The no-argument case still needs valid C11 object declarations.
     let slots = inner.params.len().max(1);
@@ -130,4 +149,41 @@ pub fn emit_region_caller(module: &IrModule, caller: &str, region: &str) -> Resu
     }
     c.push_str("&result); *out=result; return status;\n}\n");
     Ok(c)
+}
+
+// @ref LLP 0046.044.007#revision — observe exactly the next group on
+// the same immutable argument. Never use the classifier's local aliases
+// to establish a predicate about the actual storage. A mismatch poisons
+// progress permanently but must not preempt a later K false or trap.
+impl CEmitter<'_> {
+    pub(crate) fn walk_for(&self, f: &IrFunction) -> Option<&columns::Plan> {
+        self.trial_walk.as_ref().filter(|w| w.validator == f.id)
+    }
+
+    pub(crate) fn observe_row(&mut self, f: &IrFunction, pad: &str) {
+        let walk = self.walk_for(f).unwrap();
+        let i = walk.cursor.0;
+        let data = walk.slot.0;
+        let stride = 1u32 << walk.bits;
+        let mask = stride - 1;
+        // The cursor is u32. Widen before addition and guard the actual
+        // grouped read. UINT64_MAX can never equal the next cursor.
+        // The extent test short-circuits. Once the group is known
+        // readable, combine side-effect-free comparisons eagerly.
+        // This lets Clang reuse the validator's successful tests.
+        let mut bad = Vec::new();
+        for lane in &walk.lanes {
+            let x = format!("l_{data}.ptr[(uint64_t)l_{i} + {lane}u]");
+            bad.push(format!(
+                "(({x} != UINT32_MAX) & (({x} >= l_{data}.len) | (({x} & {mask}u) != 0)))"
+            ));
+        }
+        let next = format!("(uint64_t)l_{i} + {stride}u");
+        let invalid = bad.join(" | ");
+        writeln!(
+            self.c,
+            "{pad}laser_covered = (laser_covered == l_{i} && {next} <= l_{data}.len && !({invalid})) ? {next} : UINT64_MAX;"
+        )
+        .unwrap();
+    }
 }

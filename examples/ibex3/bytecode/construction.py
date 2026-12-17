@@ -1,4 +1,5 @@
 """@ref LLP 0047.002#revised-boundary — private, fixed comparison."""
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -48,7 +49,7 @@ def cases(w):
 def check(w, tag, leaf, proof, caller):
     src = w/(tag+".lsrk")
     graph = w/(tag+".lsrm")
-    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded")
+    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded", "walked", "reused")
     entry = "checked" if shared else "quick"
     if shared:
         compare(src, graph, w/"accepted.cases", "quick", "outer caller cannot itself require validation")
@@ -90,8 +91,8 @@ uint64_t {tag}_last(int charge) {{
     return charge ? (uint64_t)demand : arg[6];
 }}
 """
-    (w/(tag+"_site.c")).write_text(source)
-    (w/(tag+"_leaf.s")).write_text(scope((w/(tag+".s")).read_text()))
+    assembly = scope((w/(tag+".s")).read_text())
+    (w/(tag+"_leaf.s")).write_text(assembly)
     cc = ["clang", "-std=c11", "-O3", "-mno-red-zone", "-fstack-usage",
           "-fno-strict-aliasing", "-ffp-contract=off", "-fno-fast-math", "-c",
           "-DLOCAL_ENTRY", "-Dlaser_inner="+tag+"_inner", "-Dlaser_outer="+tag+"_outer",
@@ -99,6 +100,25 @@ uint64_t {tag}_last(int charge) {{
           "-Dprepare_image="+tag+"_init", "-Dmonitor_registers="+tag+"_observe",
           "-Dmeasured_limited="+tag+"_limited", "-Dmeasured_quick="+tag+"_quick",
           "-Dwide_quick="+tag+"_wide"]
+    if tag in ("walked", "reused"):
+        # @ref LLP 0046.044.007#revision — scope the timed link to the
+        # final adapter, header, flags and assembly after local_entry.
+        # The unmodified CLI links already have their own identities.
+        cc.remove("-Dlaser_inner="+tag+"_inner")
+        outer = w/(tag+"_outer.c")
+        first, caller = outer.read_text().split("\n",1)
+        old, site = source.split("\n",1)
+        require(old==first and first.startswith("#define LASER_ROW_INNER laser_rows_"),
+                "mismatched caller")
+        identity = hashlib.sha256()
+        for part in (first, caller, site, assembly, (w/"laser_rt.h").read_text(), *cc):
+            payload = part.encode()
+            identity.update(len(payload).to_bytes(8,"little"))
+            identity.update(payload)
+        header = "#define LASER_ROW_INNER timed_rows_"+identity.hexdigest()+"\n"
+        outer.write_text(header+caller)
+        source = header+site
+    (w/(tag+"_site.c")).write_text(source)
     subprocess.run(cc+[tag+"_outer.c", tag+"_site.c"], check=True)
     subprocess.run(["clang", "-c", tag+"_leaf.s"], check=True)
     for suffix in ("_outer", "_site"):

@@ -117,6 +117,9 @@ impl<'a> CEmitter<'a> {
         while let Some(s) = stmts.next() {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
+                    if self.walk_for(f).is_some_and(|w| w.advances(f, s)) {
+                        self.observe_row(f, &pad);
+                    }
                     self.emit_assign_pure(*dst, value, f, indent);
                     self.clear_transferred(value, f, &pad);
                 }
@@ -1301,6 +1304,10 @@ impl<'a> CEmitter<'a> {
                             continue;
                         }
                         let _ = writeln!(self.c, "{pad}*out_ret = {vs};");
+                        if let Some(walk) = self.walk_for(f) {
+                            let slot = walk.slot.0;
+                            let _ = writeln!(self.c, "{pad}if (*out_ret && laser_covered != l_{slot}.len) return LASER_TRAP_CONTRACT;");
+                        }
                     }
                     let _ = writeln!(self.c, "{pad}return LASER_OK;");
                 }

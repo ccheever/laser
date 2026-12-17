@@ -8,6 +8,7 @@ pub mod builtins;
 mod constants;
 mod sizes;
 mod validated;
+pub mod columns;
 #[cfg(test)]
 mod validated_tests;
 mod operations;

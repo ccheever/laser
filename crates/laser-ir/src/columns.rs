@@ -1,13 +1,13 @@
 //! @ref LLP 0046.044.006#review-revision — propose column checks
-//! from a typed validator. The adapter must check them independently
-//! on each actual loan. Recognition alone is never an admission test.
-use super::{IrFunction, IrModule, Result, ScalarTy, Ty};
-use laser_ir::{IrStmt as S, LocalId as Id, PureExpr as E};
+//! from a typed validator. Recognition alone never admits a load.
+//! @ref LLP 0046.044.007#revision — share the resolved walk between
+//! the test caller and the machine trial. No source spelling is a key.
+use crate::{FnId, IrFunction, IrModule, IrStmt as S, LocalId as Id, PureExpr as E, ScalarTy, Ty};
 use laser_syntax::BinOp as B;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct Column {
+pub struct Column {
     pub arg: usize,
     pub bits: u32,
     pub lane: u32,
@@ -65,13 +65,21 @@ fn length(e: &E, sizes: &BTreeMap<Id, Id>) -> Option<Id> {
 // All successful paths must finish the first whole-column traversal.
 // A rejection may leave earlier. No break, continue, nested conditional
 // or other write to the induction variable can skip a record.
-fn project(v: &IrFunction) -> Option<(Id, u32, BTreeSet<u32>)> {
+struct Walk {
+    loop_index: usize,
+    slot: Id,
+    cursor: Id,
+    bits: u32,
+    lanes: BTreeSet<u32>,
+}
+
+fn project(v: &IrFunction) -> Option<Walk> {
     let mut sizes = BTreeMap::new();
     let mut zero = BTreeSet::new();
     let mut grouped = BTreeSet::new();
     let mut loads = BTreeMap::new();
     let mut lanes = BTreeSet::new();
-    for st in &v.body {
+    for (loop_index, st) in v.body.iter().enumerate() {
         if let S::Let { dst, value, .. } = st {
             if word(value) == Some(0) {
                 zero.insert(*dst);
@@ -113,6 +121,7 @@ fn project(v: &IrFunction) -> Option<(Id, u32, BTreeSet<u32>)> {
         let i = local(cursor)?;
         let width = word(group)?;
         if !matches!(width, 2 | 4)
+            || v.locals[slot.0 as usize].is_mut
             || !grouped.contains(&(slot, width - 1))
             || !zero.contains(&i)
             || !matches!(
@@ -192,16 +201,24 @@ fn project(v: &IrFunction) -> Option<(Id, u32, BTreeSet<u32>)> {
                 }
             }
         }
-        return Some((slot, width.trailing_zeros(), lanes));
+        return Some(Walk {
+            loop_index,
+            slot,
+            cursor: i,
+            bits: width.trailing_zeros(),
+            lanes,
+        });
     }
     None
 }
 
-pub(super) fn discover(m: &IrModule, f: &IrFunction) -> Result<Vec<Column>> {
+pub fn discover(m: &IrModule, f: &IrFunction) -> Result<Vec<Column>, String> {
     let mut columns = BTreeSet::new();
     for validation in &f.validated {
         let v = m.func(validation.validator);
-        if let Some((slot, bits, lanes)) = project(v)
+        if let Some(Walk {
+            slot, bits, lanes, ..
+        }) = project(v)
             && let Some(param) = v.params.iter().position(|&p| p == slot)
             && let Some(&id) = validation.inputs.get(param)
             && let Some(arg) = f.params.iter().position(|&p| p == id)
@@ -215,4 +232,144 @@ pub(super) fn discover(m: &IrModule, f: &IrFunction) -> Result<Vec<Column>> {
         );
     }
     Ok(columns.into_iter().collect())
+}
+
+/// The typed walk and the ordered substitution for a private function.
+/// Neither the K source nor a query can supply a plan to the backend.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plan {
+    pub validator: FnId,
+    pub slot: Id,
+    pub cursor: Id,
+    pub bits: u32,
+    pub lanes: BTreeSet<u32>,
+    loop_index: usize,
+    consumer: FnId,
+    arguments: Vec<Id>,
+    input: usize,
+}
+
+impl Plan {
+    // A later pass can reuse the same cursor, even in the same
+    // function. Match the unique statement in this resolved body.
+    pub fn advances(&self, f: &IrFunction, stmt: &S) -> bool {
+        if self.validator != f.id {
+            return false;
+        }
+        let Some(S::While { body, .. }) = f.body.get(self.loop_index) else {
+            return false;
+        };
+        body.last().is_some_and(|end| std::ptr::eq(end, stmt))
+    }
+
+    // Both C units require the same substitution. Until paired with
+    // their particular trial and caller by the CLI, neither can link.
+    pub fn link_header(&self) -> String {
+        format!(
+            "/* checked walk {self:?} */\n#ifndef LASER_ROW_INNER\n#error missing checked field caller\n#endif\n#define laser_inner LASER_ROW_INNER\n"
+        )
+    }
+}
+
+pub fn plan(m: &IrModule, f: &IrFunction) -> Result<Plan, String> {
+    let fail = || "reuse fields needs one validated whole immutable table".to_string();
+    if m.has_errors()
+        || !m.externs.is_empty()
+        || !m.imported_fns.is_empty()
+        || f.is_pub
+        || f.export_abi
+    {
+        return Err(fail());
+    }
+    let [validation] = f.validated.as_slice() else {
+        return Err(fail());
+    };
+    let v = m.func(validation.validator);
+    crate::validated::recheck(m)?;
+    let Walk {
+        loop_index,
+        slot,
+        cursor,
+        bits,
+        lanes,
+    } = project(v).ok_or_else(fail)?;
+    let param = v.params.iter().position(|&p| p == slot).ok_or_else(fail)?;
+    let arg = validation.inputs.get(param).ok_or_else(fail)?;
+    let input = f.params.iter().position(|p| p == arg).ok_or_else(fail)?;
+    if lanes.is_empty()
+        || !matches!(
+            f.locals[arg.0 as usize].ty,
+            Ty::Slice {
+                elem: ScalarTy::U32,
+                writable: false
+            }
+        )
+        || v.params.len() != validation.inputs.len()
+        || v.is_pub
+        || v.export_abi
+    {
+        return Err(fail());
+    }
+    Ok(Plan {
+        loop_index,
+        validator: v.id,
+        slot,
+        cursor,
+        bits,
+        lanes,
+        consumer: f.id,
+        arguments: validation.inputs.clone(),
+        input,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // @ref LLP 0046.044.007#revision — simulate a stale plan after
+    // a change in the typed module, even if old diagnostics stay empty.
+    #[test]
+    fn recheck_the_whole_validator_and_formal_on_reuse() {
+        let src = include_str!("../../../examples/direct/linked_pairs.lsrk");
+        let beam = laser_syntax::compact::lower(src).unwrap();
+        let m = crate::elaborate_k("pair", &beam, &[], None).0;
+        let get = |m: &IrModule| plan(m, m.functions.iter().find(|f| f.name == "gather").unwrap());
+        let p = get(&m).unwrap();
+        let k = p.validator.0 as usize;
+        let mut mutable = m.clone();
+        mutable.functions[k].locals[p.slot.0 as usize].is_mut = true;
+        assert!(get(&mutable).is_err());
+
+        let mut replaced = m.clone();
+        let v = &mut replaced.functions[k];
+        v.body.insert(
+            v.body.len() - 1,
+            S::Assign {
+                dst: p.slot,
+                value: E::Local(p.slot, v.locals[p.slot.0 as usize].ty, v.span),
+                span: v.span,
+            },
+        );
+        assert!(
+            get(&replaced)
+                .unwrap_err()
+                .contains("immutable field input changed")
+        );
+
+        let mut delegated = m.clone();
+        let call = m
+            .functions
+            .iter()
+            .find(|f| f.name == "digest")
+            .unwrap()
+            .body
+            .iter()
+            .find(|s| matches!(s, S::Call { .. }))
+            .unwrap()
+            .clone();
+        let v = &mut delegated.functions[k];
+        v.body.insert(v.body.len() - 1, call);
+        assert!(get(&delegated).is_err());
+    }
 }

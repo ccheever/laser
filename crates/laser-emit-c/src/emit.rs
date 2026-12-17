@@ -15,7 +15,7 @@
 
 mod inline_import;
 mod region_trial;
-pub use region_trial::emit_region_caller;
+pub use region_trial::{emit_region_caller,emit_field_caller};
 pub use inline_import::ImportedRecord;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -212,6 +212,7 @@ pub(crate) struct CEmitter<'a> {
     private_host: bool,
     validated_calls: bool,
     trial_entry: Option<FnId>,
+    trial_walk: Option<columns::Plan>,
     // Present only while rendering a private copy in another C unit.
     pub(crate) copied_data: Option<inline_import::CopyData>,
     pub(crate) unbound: Option<String>,
@@ -299,6 +300,7 @@ impl<'a> CEmitter<'a> {
             script_context: false,
             private_host: false,
             trial_entry: None,
+            trial_walk: None,
             validated_calls: module.functions.iter().any(|f| !f.validated.is_empty()),
             copied_data: None,
             bindings: None,
@@ -808,6 +810,9 @@ impl<'a> CEmitter<'a> {
         }
 
         // Emit body statements.
+        if self.walk_for(f).is_some() {
+            self.c.push_str("    uint64_t laser_covered = 0;\n");
+        }
         self.emit_stmts(&f.body, f, 1);
         let body_c = std::mem::replace(&mut self.c, outer_c);
 

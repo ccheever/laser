@@ -56,14 +56,15 @@ def experiment(root, out, writer, fields=()):
     alt.build_k(w)
     if fields:
         from construction import check, compile_arm
-        require(tuple(fields[::4])==("prior","scanned","loaded"), "entry trial arms")
+        reuse = tuple(fields[::4]) == ("prior","scanned","loaded","walked","reused")
+        require(reuse or tuple(fields[::4])==("prior","scanned","loaded"), "entry trial arms")
         objects = []
         for i in range(0,len(fields),4):
             check(w,*fields[i:i+4])
             objects.extend(compile_arm(w,fields[i]))
         subprocess.run(["ar","rcs","libentryfields.a",*objects],check=True)
-        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True)
-        alt.measure(w,out,comparisons=25)
+        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True,reuse=reuse)
+        alt.measure(w,out,comparisons=43 if reuse else 25)
         return alt.summarize(out)
     alt.build_driver(root,w,libs,borrowed=True,writer=writer)
     if writer:

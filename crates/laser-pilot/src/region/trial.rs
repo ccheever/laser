@@ -24,6 +24,7 @@ pub(super) struct Capture {
 }
 
 pub struct Trial {
+    pub field_plan: Option<laser_ir::columns::Plan>,
     pub assembly: String,
     pub driver: String,
     pub words: Vec<u32>,
@@ -212,6 +213,9 @@ impl Region<'_> {
         let mut compose = direct.to_owned();
         if let Some(name) = caller {
             driver.push_str("#define CALLER 1\n");
+            if let Some(plan) = &self.reuse {
+                driver.push_str(&plan.link_header());
+            }
             if registers {
                 direct::observers(self, &mut assembly);
             } else {
@@ -232,6 +236,7 @@ impl Region<'_> {
                 .replace("/* OUTPUT */", &check),
         );
         Ok(Trial {
+            field_plan: self.reuse.clone(),
             assembly,
             driver,
             words,
