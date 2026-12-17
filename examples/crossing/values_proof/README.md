@@ -125,3 +125,11 @@ proof script counts as a failed test.
 The same command also runs the [transfer tests](../transfer/README.md)
 on four replacements. Each uses a changed numeric image and the
 original author proof. The standalone proofs here are unchanged.
+
+## Start with ordinary K locals
+
+The [placement trial](../local/README.md) runs in this suite too.
+The [additional tests](../local/linked.rs) use the same proof inputs
+and linked replay without requiring an author-written listing.
+They also check that changing the operation can falsify the value
+claim while leaving both register choices intact.

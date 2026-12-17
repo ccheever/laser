@@ -85,8 +85,13 @@ theorem source (a : Args) (x : File) (h : Heap) (l : (a 0).valid) :
     rw [next]
     exact sourceLoop _ _ t (by change 2+((a 0).len-2) ≤ (a 0).len; omega) l.1
 
-def code (p : Pins) : List Op :=
-  [.narrow 3 3, .cbz 3 15, .load p.a 0 true, .dec 3 3, .cond true 15,
+-- @ref LLP 0049.004#revision — the projected version checks the
+-- entire prefix before reading from it. The original may read one seed.
+def code (p : Pins) (guardFirst : Bool := false) : List Op :=
+  [.narrow 3 3, .cbz 3 15,
+   if guardFirst then .dec 3 3 else .load p.a 0 true,
+   if guardFirst then .cond true 15 else .dec 3 3,
+   if guardFirst then .load p.a 0 true else .cond true 15,
    .load p.b 0 true, .dec 3 3, .cond true 15, .load 5 0 false, .cbz 5 17,
    .xor64 p.a p.a 5, .add p.b p.b p.a, .store p.b 0, .dec 3 3, .cond false 8,
    .mov 4 1, .ret, .mov 4 0, .ret]
@@ -94,12 +99,12 @@ def code (p : Pins) : List Op :=
 def head (n : Nat) : Link := .target (if n = 0 then 15 else 8)
 abbrev access (a : Args) := allowed [.edit] a
 
-theorem machine (p : Pins) (a : Args) (lv : (a 0).valid)
+theorem machine (guardFirst : Bool) (p : Pins) (a : Args) (lv : (a 0).valid)
     (n i fuel : Nat) (s : Arm.State)
     (nlen : i+n = (a 0).len) (time : 7*n+4 ≤ fuel)
     (lr : s.lr = .outside) (ok : s.ok)
     (ptr : s.x 0 = word ((a 0).addr i)) (count : s.x 3 = word n) :
-    meets (code p) (access a) 4 (braid a n i (s.x p.a) (s.x p.b) s.h) fuel (head n) s := by
+    meets (code p guardFirst) (access a) 4 (braid a n i (s.x p.a) (s.x p.b) s.h) fuel (head n) s := by
   induction n generalizing i s fuel with
   | zero =>
     obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (show 2 ≤ fuel by omega)
@@ -128,16 +133,16 @@ theorem machine (p : Pins) (a : Args) (lv : (a 0).valid)
           (expected : answer = braid a n (i+1) (t.x p.a) (t.x p.b) t.h)
           (ret : t.lr = .outside) (safe : t.ok)
           (pl : t.x 0 = word ((a 0).addr (i+1))) (cl : t.x 3 = word n) :
-          meets (code p) (access a) 4 answer k to t := by
+          meets (code p guardFirst) (access a) 4 answer k to t := by
         rw [entry,expected]
         exact ih (i+1) k t (by omega) (by omega) ret safe pl cl
       simp [head, code, meets, step, State.set, put, p.separate,
         lr, ok, ptr, count, lp, la, hz, z, dec, advance, hn]
       apply back <;> simp [put,p.separate,head]
 
-theorem prove (p : Pins) (image : decode Direct.trial.words = some (code p)) :
+theorem ordered (p : Pins) (guardFirst : Bool) (image : decode Direct.trial.words = some (code p guardFirst)) :
     Direct.AllInputs := by
-  refine ⟨by decide +kernel, code p, image, ?_⟩
+  refine ⟨by decide +kernel, code p guardFirst, image, ?_⟩
   intro a good heap x flag
   have lv := good.1 0 (.inl rfl)
   simp only [Direct.trial]
@@ -162,7 +167,7 @@ theorem prove (p : Pins) (image : decode Direct.trial.words = some (code p)) :
     cases n with
     | zero =>
       have nz := isZero (n:=1) (by decide)
-      simp [result, code, meets, step, State.set, load, put, count, clear (n:=1) (by decide),
+      cases guardFirst <;> simp [result, code, meets, step, State.set, load, put, count, clear (n:=1) (by decide),
         nz, p.separate, base, left, dec, z]
     | succ n =>
       have hj : 1 < (a 0).len := by omega
@@ -172,17 +177,21 @@ theorem prove (p : Pins) (image : decode Direct.trial.words = some (code p)) :
           (entry : to = head n) (expected : answer = braid a n 2 (t.x p.a) (t.x p.b) t.h)
           (ret : t.lr = .outside) (safe : t.ok)
           (pl : t.x 0 = word ((a 0).addr 2)) (cl : t.x 3 = word n) :
-          meets (code p) (access a) 4 answer k to t := by
+          meets (code p guardFirst) (access a) 4 answer k to t := by
         rw [entry,expected]
-        exact machine p a lv n 2 k t (by omega) (by omega) ret safe pl cl
+        exact machine guardFirst p a lv n 2 k t (by omega) (by omega) ret safe pl cl
       have hn := isZero (n:=n) (by omega)
       have hn1 := isZero (n:=n+1) (by omega)
       have hn2 := isZero (n:=n+2) (by omega)
       have hc := clear (n:=n+2) (by omega)
-      simp [result, code, meets, step, State.set, load, put, count, hc, base, step0, second,
+      cases guardFirst <;> simp [result, code, meets, step, State.set, load, put, count, hc, base, step0, second,
         hn, hn1, hn2, p.separate, left, right, dec, advance]
-      apply start <;> simp [put,p.separate,head]
-      rw [ite_eq_right (by omega)]
-      rfl
+      all_goals
+        apply start <;> simp [put,p.separate,head]
+        rw [ite_eq_right (by omega)]
+        rfl
+
+theorem prove (p : Pins) (image : decode Direct.trial.words = some (code p)) :
+    Direct.AllInputs := ordered p false image
 
 end Braid

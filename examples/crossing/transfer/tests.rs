@@ -3,11 +3,11 @@
 use super::{FULL, SHORT, Trial, combined, lean, original, pair_source, quote, replay};
 use std::time::Instant;
 
-const LIB: &str = include_str!("../../../lean/LaserCheck/LaserCheck/BlockTransfer.lean");
+pub(super) const LIB: &str = include_str!("../../../lean/LaserCheck/LaserCheck/BlockTransfer.lean");
 
 // Both questions include the models. Require identical text outside
 // the two inputs, then put the second pair under its own namespace.
-fn replacement(old: &str, new: &str) -> String {
+pub(super) fn replacement(old: &str, new: &str) -> String {
     let (mut a, mut b) = (old, new);
     let mut out = String::from("\nnamespace Replacement\n");
     for _ in 0..2 {

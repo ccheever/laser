@@ -955,3 +955,4 @@ mod procedure;
 mod program;
 mod structures;
 mod values;
+mod locals;

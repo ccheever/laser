@@ -1,0 +1,235 @@
+//! @ref LLP 0049.004#revision — a placement experiment on checked
+//! K. Emit the existing typed listing, never raw words or a selected body.
+use super::{Region, Result, Width, flow, identifier, register};
+use laser_ir::{IrFunction, IrModule, IrStmt, LocalId, PureExpr, ScalarTy, Ty};
+use laser_syntax::{BinOp, ParamMode};
+use std::collections::BTreeMap;
+
+mod scalar;
+mod stream;
+
+const U64: Ty = Ty::Scalar(ScalarTy::U64);
+const U32: Ty = Ty::Scalar(ScalarTy::U32);
+
+type Names = BTreeMap<LocalId, String>;
+
+#[derive(Clone, Copy, Default)]
+struct Bank(u16);
+
+impl Bank {
+    fn take(&mut self, preferred: usize) -> Result<usize> {
+        let r = (preferred..16)
+            .chain(0..preferred)
+            .find(|r| self.0 & (1 << r) == 0)
+            .ok_or("local placement exhausted x0 through x15, no spills")?;
+        self.0 |= 1 << r;
+        Ok(r)
+    }
+}
+
+struct Project<'a> {
+    module: &'a IrModule,
+    f: &'a IrFunction,
+    view: LocalId,
+    cursor: String,
+    count: usize,
+    result: String,
+    names: Names,
+    bank: Bank,
+    listing: String,
+}
+
+fn choices(
+    f: &IrFunction,
+    requests: std::str::Split<'_, char>,
+) -> Result<BTreeMap<LocalId, usize>> {
+    let mut pins = BTreeMap::<LocalId, usize>::new();
+    let reads = f.runtime_reads();
+    for item in requests {
+        let (name, r) = item.split_once('=').ok_or("expected local=xN")?;
+        let mut matches = f.locals.iter().filter(|l| l.name == name && !l.is_temp);
+        let l = matches
+            .next()
+            .ok_or_else(|| format!("unknown source local {name}"))?;
+        if matches.next().is_some() {
+            return Err(format!("ambiguous local {name}"));
+        }
+        if l.is_param || l.ty != U64 || !identifier(name) {
+            return Err(format!("expected a u64 local, got {name}"));
+        }
+        if !reads.contains(&l.id) {
+            return Err(format!("unused local {name}"));
+        }
+        let (index, Width::X) = register(r)? else {
+            return Err(format!("expected an X register for {name}"));
+        };
+        if let Some((&other, _)) = pins.iter().find(|(_, v)| **v == index) {
+            return Err(format!(
+                "{} and {name} both request {r}",
+                f.locals[other.0 as usize].name
+            ));
+        }
+        if pins.insert(l.id, index).is_some() {
+            return Err(format!("duplicate request for {name}"));
+        }
+    }
+    Ok(pins)
+}
+
+impl<'a> Project<'a> {
+    fn new(
+        module: &'a IrModule,
+        f: &'a IrFunction,
+        iv: LocalId,
+        result_local: Option<LocalId>,
+        pins: &BTreeMap<LocalId, usize>,
+    ) -> Result<Self> {
+        let mut bank = Bank::default();
+        for &r in pins.values() {
+            bank.0 |= 1 << r;
+        }
+        let mut streams = f.params.iter().filter(|&&p| {
+            matches!(
+                f.locals[p.0 as usize].ty,
+                Ty::Slice {
+                    elem: ScalarTy::U64,
+                    ..
+                }
+            )
+        });
+        let &view = streams.next().ok_or("expected a u64 stream")?;
+        if streams.next().is_some() {
+            return Err("local placement requires one stream".into());
+        }
+        let stream = &f.locals[view.0 as usize];
+        if !matches!(
+            (stream.ty, stream.mode),
+            (Ty::Slice { writable: true, .. }, ParamMode::InOut)
+                | (
+                    Ty::Slice {
+                        writable: false,
+                        ..
+                    },
+                    ParamMode::In
+                )
+        ) {
+            return Err("unexpected stream mode".into());
+        }
+        let data = &stream.name;
+        if !identifier(data) {
+            return Err("invalid stream name".into());
+        }
+        // Prefer the existing stream convention. A pin has priority
+        // over every implicit choice including the cursor and output.
+        let cursor = format!("x{}", bank.take(0)?);
+        let count = bank.take(3)?;
+        let mut listing = format!("machine arm64 {}:\n", f.name);
+        let mut names = Names::new();
+        let mut seen = std::collections::BTreeSet::new();
+        for l in f.locals.iter().filter(|l| !l.is_temp) {
+            if !seen.insert(&l.name) {
+                return Err(format!("ambiguous local {}", l.name));
+            }
+            if l.ty != U64 {
+                continue;
+            }
+            if !identifier(&l.name) {
+                return Err(format!("invalid register name {}", l.name));
+            }
+            let r = match pins.get(&l.id) {
+                Some(&r) => r,
+                None => bank.take(if l.id > iv { 5 } else { 7 })?,
+            };
+            listing += &format!("  place {} = x{r}\n", l.name);
+            names.insert(l.id, format!("x.{}", l.name));
+        }
+        listing += &format!("  bind {cursor} = base({data})\n  bind w{count} = len({data})\n");
+        for &id in &f.params {
+            if id == view {
+                continue;
+            }
+            if f.locals[id.0 as usize].mode != ParamMode::In {
+                return Err("extra parameters must be input u64s".into());
+            }
+            let name = names
+                .get(&id)
+                .ok_or("extra parameters must be input u64s")?;
+            listing += &format!("  bind {name} = {}\n", f.locals[id.0 as usize].name);
+        }
+        let result = match result_local {
+            Some(id) => names.get(&id).ok_or("missing result local")?.clone(),
+            None => format!("x{}", bank.take(4)?),
+        };
+        listing += &format!("  returns {result}\n  start:\n");
+        Ok(Self {
+            module,
+            f,
+            view,
+            cursor,
+            count,
+            result,
+            names,
+            bank,
+            listing,
+        })
+    }
+
+    fn emit(&mut self, line: String) {
+        self.listing += &format!("    {line}\n");
+    }
+
+    fn slot(&self, id: LocalId) -> Result<String> {
+        self.names
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| format!("unavailable scalar %{}", id.0))
+    }
+}
+
+impl<'a> Region<'a> {
+    /// Request is function[,u64_local=xN...]. Return the listing so
+    /// authors can inspect, save and replace any part of the schedule.
+    pub fn place_locals(module: &'a IrModule, request: &str) -> Result<(Self, String)> {
+        if module.has_errors() {
+            return Err("placement requires checked K".into());
+        }
+        let mut fields = request.split(',');
+        let name = fields
+            .next()
+            .filter(|s| identifier(s))
+            .ok_or("expected function name")?;
+        let mut matching = module.functions.iter().filter(|f| f.name == name);
+        let f = matching.next().ok_or("unknown K function")?;
+        if matching.next().is_some() {
+            return Err("ambiguous K function".into());
+        }
+        let pins = choices(f, fields)?;
+        let listing = stream::lower(module, f, &pins)?;
+        let g = Self::parse(module, &listing)?;
+        // Refuse any result outside the independently quotable subset.
+        g.value_input()?;
+        for (id, r) in pins {
+            let name = &f.locals[id.0 as usize].name;
+            g.dedicated(name, r)?;
+        }
+        Ok((g, listing))
+    }
+
+    // A tag on just the seed or one dead write cannot meet the request.
+    fn dedicated(&self, name: &str, r: usize) -> Result<()> {
+        let tag = self.placements.handle(&format!("x.{name}"))?;
+        let (mut read, mut written) = (false, false);
+        for (pc, inst) in self.code.iter().enumerate() {
+            let (a, b) = flow::effects(inst.op, 1 << self.outputs[0].0);
+            if (a | b) & (1 << r) != 0 && self.placements.occurrence(pc, r) != tag {
+                return Err(format!("instruction {pc} reuses {name} in x{r}"));
+            }
+            read |= a & (1 << r) != 0;
+            written |= b & (1 << r) != 0;
+        }
+        if !read || !written {
+            return Err(format!("no producer and use for {name} in x{r}"));
+        }
+        Ok(())
+    }
+}

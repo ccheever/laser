@@ -5,10 +5,7 @@
 mod tests;
 use super::{Scratch, with_input};
 use crate::jstr;
-use laser_pilot::region::{
-    Region,
-    trial::{LIMIT, MAX_STATIC_STEPS, Trial},
-};
+use laser_pilot::region::trial::{LIMIT, MAX_STATIC_STEPS, Trial};
 use laser_sunfish::blake3_hex;
 use std::path::Path;
 use std::{
@@ -59,10 +56,13 @@ fn options(mut flags: &[String]) -> Option<(bool, Option<u64>, Option<String>)> 
 pub(crate) fn test_region(args: &[String]) -> i32 {
     let (a, flags) = args.split_at(args.len().min(4));
     let Some((json, exact, caller)) = options(flags).filter(|_| {
-        a.len() == 4 && a[2] == "--replay" && [0, 1, 3].iter().all(|&i| !a[i].starts_with('-'))
+        a.len() == 4
+            && a[2] == "--replay"
+            && [0, 3].iter().all(|&i| !a[i].starts_with('-'))
+            && (!a[1].starts_with('-') || a[1].starts_with(crate::region_input::PLACE))
     }) else {
         eprintln!(
-            "usage: laser test-region <file.lsrk> <graph.lsrm> --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]"
+            "usage: laser test-region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...]) --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]"
         );
         return 2;
     };
@@ -92,7 +92,9 @@ fn trial(
     }
     let started = Instant::now();
     let src = fs::read_to_string(file)?;
-    let code = fs::read_to_string(graph)?;
+    if graph.starts_with(crate::region_input::PLACE) && (caller.is_none() || exact.is_none()) {
+        return Err("local placement requires --exact-body --caller".into());
+    }
     let lines = fs::read_to_string(cases)?;
     let (beam, _) = laser_syntax::compact::lower_selection(&src)?;
     let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
@@ -105,7 +107,7 @@ fn trial(
             .join("\n")
             .into());
     }
-    let mut g = Region::parse(&module, &code)?;
+    let (mut g, code) = crate::region_input::read(&module, graph)?;
     if g.call_image().is_some() && (caller.is_none() || exact.is_none()) {
         return Err("private calls require --exact-body --caller".into());
     }
@@ -270,7 +272,8 @@ fn trial(
                             detail += &format!(r#","{field}_blake3":"{key}""#);
                         }
                         Err(e) => {
-                            detail += &format!(r#","{field}_blake3":null,"{field}_error":{}"#, jstr(&e));
+                            detail +=
+                                &format!(r#","{field}_blake3":null,"{field}_error":{}"#, jstr(&e));
                         }
                     }
                 }

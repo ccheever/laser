@@ -4,6 +4,7 @@ use laser_ir::columns;
 mod flow;
 mod isa;
 mod lanes;
+mod locals;
 mod placement;
 mod procedure;
 mod program;

@@ -1,6 +1,6 @@
 //! @ref LLP 0046.044#evidence — a source query never selects code.
 use crate::jstr;
-use laser_pilot::region::{Region, Site};
+use laser_pilot::region::Site;
 use laser_sunfish::blake3_hex;
 use std::fmt::Write;
 use std::io::{BufRead, BufReader};
@@ -88,6 +88,7 @@ fn request<'a>(it: &mut impl Iterator<Item = &'a str>) -> Option<Request<'a>> {
     })
 }
 enum Values<'a> {
+    Listing,
     Body,
     Caller(&'a str),
 }
@@ -102,7 +103,6 @@ fn inspect(
     values: Option<Values<'_>>,
 ) -> Result<(String, bool), String> {
     let source = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
-    let graph = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
     let (beam, _) = laser_syntax::compact::lower_selection(&source)?;
     let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
     if module.has_errors() {
@@ -113,9 +113,10 @@ fn inspect(
             .collect::<Vec<_>>()
             .join("\n"));
     }
-    let mut region = Region::parse(&module, &graph)?;
+    let (mut region, graph) = crate::region_input::read(&module, path)?;
     if let Some(question) = values {
         let unit = match question {
+            Values::Listing => return Ok((graph.trim_end().to_owned(), true)),
             Values::Body => region.value_input()?,
             Values::Caller(name) => region.caller_value_input(name)?,
         };
@@ -326,7 +327,7 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --value-input [--caller name] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
     let mut values = None;
     let mut proof = None;
     let mut strict = false;
@@ -337,6 +338,12 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
     let positive = |s: Option<&str>| s.and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0);
     while let Some(a) = it.next() {
         match a {
+            s if s.starts_with(crate::region_input::PLACE) && fields.len() == 1 => fields.push(s),
+            "--listing"
+                if !json && args.len() == 3 && args[1].starts_with(crate::region_input::PLACE) =>
+            {
+                values = Some(Values::Listing)
+            }
             "--value-input" if !json && args.len() == 3 => values = Some(Values::Body),
             "--value-input" if !json && args.len() == 5 => {
                 let (Some("--caller"), Some(name)) = (it.next(), it.next()) else {

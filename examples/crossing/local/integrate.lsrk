@@ -1,0 +1,23 @@
+// Recover positions from second differences, with both initial sums zero.
+fn advance(last,delta:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return last+%delta
+
+fn integrate(edit data:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var velocity:u64=0
+  var position:u64=0
+  for i in 0..<data.len:
+    let delta=data[i]
+    velocity=advance(last:velocity,delta:)
+    position=position+%velocity
+    data[i]=position
+  return position
+
+@export_abi
+pub fn checked(edit data:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return integrate(edit data:)

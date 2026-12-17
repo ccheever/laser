@@ -26,6 +26,8 @@ mod loans;
 mod linked_values;
 #[path = "outcomes/splits.rs"]
 mod splits;
+#[path = "outcomes/placed.rs"]
+mod placed;
 #[path = "outcomes/loops.rs"]
 mod loops;
 #[path = "outcomes/names.rs"]

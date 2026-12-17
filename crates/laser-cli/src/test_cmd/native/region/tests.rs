@@ -2,6 +2,7 @@
 //! prevents bad inputs from ever reaching the native adapter. These
 //! fixed, private probes provide shorter extents over real storage.
 use super::*;
+use laser_pilot::region::Region;
 
 #[path = "writer_tests.rs"]
 mod writer_tests;

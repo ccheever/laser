@@ -145,9 +145,6 @@ fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool
 
 fn replay(t: &Trial, caller: &str, body: &str, unit: &str, words: usize, private: bool) {
     let braid = caller == "checked";
-    let (visits, cases) = if braid { (3288, 3288) } else { (8580, 9100) };
-    let body_key = laser_sunfish::blake3_hex(body.as_bytes());
-    let key = laser_sunfish::blake3_hex(unit.as_bytes());
     oracle(
         t,
         if braid {
@@ -156,6 +153,25 @@ fn replay(t: &Trial, caller: &str, body: &str, unit: &str, words: usize, private
             include_str!("../splits/oracle.rs")
         },
     );
+    replay_cases(t, caller, body, unit, words, private, "arm.lsrm");
+}
+
+fn replay_cases(
+    t: &Trial,
+    caller: &str,
+    body: &str,
+    unit: &str,
+    words: usize,
+    private: bool,
+    graph: &str,
+) -> String {
+    let (visits, cases) = if caller == "checked" {
+        (3288, 3288)
+    } else {
+        (8580, 9100)
+    };
+    let body_key = laser_sunfish::blake3_hex(body.as_bytes());
+    let key = laser_sunfish::blake3_hex(unit.as_bytes());
     let observe = include_str!("Observe.lean");
     assert_eq!(
         lean(t, &format!("{unit}{REFUTE}{observe}"), Some(caller)).trim(),
@@ -166,7 +182,7 @@ fn replay(t: &Trial, caller: &str, body: &str, unit: &str, words: usize, private
         &[
             "test-region",
             "body.lsrk",
-            "arm.lsrm",
+            graph,
             "--replay",
             "oracle.cases",
             "--caller",
@@ -192,6 +208,7 @@ fn replay(t: &Trial, caller: &str, body: &str, unit: &str, words: usize, private
     } else {
         assert!(!report.contains(r#""private_calls":"#));
     }
+    report
 }
 
 #[test]
@@ -240,3 +257,6 @@ mod rejections;
 
 #[path = "../transfer/tests.rs"]
 mod transfer;
+
+#[path = "../local/linked.rs"]
+mod locals;
