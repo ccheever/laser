@@ -78,3 +78,47 @@ before and after [the scheduling patch](../matched.patch).
 The [assembly implementation](../../starts/controls/expert.s)
 is unchanged. The solver controls exclude application construction,
 consumption and shipping Rust.
+
+## Clip just one side
+
+The [caller proof](../values_proof/README.md#include-the-caller)
+shows why the [single-clip caller](prefix.lsrk) can use the
+shorter loop. It passes the entire right suffix. Its left
+length is still the number of pairs. In the same environment
+as above, run the comparison with this seventh timing arm.
+
+```sh
+python3 -B splits/compare.py --with-prefix --pairs 21 > "$work/prefix.csv"
+python3 -B splits/compare.py --summary "$work/prefix.csv"
+```
+
+[First run](prefix491.csv) used the existing cut at 491.
+[Follow-up](prefix.csv) rotates cuts 491, 533, 512, 31 and
+993 by process. The mode suffix is the cut in words. The
+rest of the input, C bridge, two Rust controls and statistics
+are the same as above. With seven arms, each number is the
+sum of seven measured rounds after one warmup. Check every
+array after each batch. Compare paired ratios within a cell.
+Neither run times a handwritten machine loop. The final two
+summary columns give single-clip K divided by two-clip K
+and single-clip K divided by inline Rust.
+
+To inspect the ordinary K bodies, use the same source order as
+the timer in a temporary directory. The following commands start
+in `examples/crossing`.
+
+```sh
+for k in paired splits/indexed splits/clipped splits/prefix
+do
+    cat "$k.lsrk"
+    echo
+done > "$work/pair.lsrk"
+(cd "$work" && "$LASER" build pair.lsrk --release --lean --emit-abi pair \
+    --static-lib pair/pair.a --symbol-prefix laser_ --json)
+llvm-objdump -d --disassemble-symbols=_laser_clipped,_laser_prefix "$work/pair/pair.a"
+```
+
+The single clip leaves an extra minimum at entry, a second
+countdown and a zero check inside the loop. The two-clip
+version has one countdown. See the [assessment](../../../llp/0049.002-linked-values.rfc.md#caller-decision)
+for results and scope.

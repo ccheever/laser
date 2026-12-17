@@ -1,5 +1,5 @@
 -- Cross-check both projections on the same Rust data as test-region.
--- Entry formation is explicit here. Invalid cuts never enter the body.
+-- Evaluate the quoted caller itself, including its no-call paths.
 namespace Observe
 open Laser.Values
 
@@ -20,13 +20,14 @@ def check (shape line : String) : Option Nat := do
   let xs ← parse before
   let ys ← parse after
   let k ← cut.toNat?
-  if k > xs.size then
-    guard (shape != "checked" && status == "2" && xs == ys)
+  guard (k < 2^64)
+  let route := Direct.caller xs.size (fun i => if i = 1 then word k else 0)
+  let .enter vs := route | do
+    let .stop r := route | none
+    guard (shape != "checked" && k > xs.size && r.toNat == (← status.toNat?) && xs == ys)
     return 0
-  let n := min k (xs.size-k)
-  let a : Args := if shape == "checked" then fun _ => ⟨0,xs.size,0⟩ else fun i =>
-    if i == 0 then ⟨0,if shape == "clipped" then n else k,0⟩
-    else ⟨8*k,if shape == "clipped" then n else xs.size-k,0⟩
+  guard (k ≤ xs.size)
+  let a := Caller.args ⟨0,xs.size,0⟩ vs
   let mem : Heap := ⟨fun p => xs[p/8]?.getD 0,[]⟩
   let (some (result,writes),some actual) := Refute.both Direct.trial a mem (fun _ => ~~~0)
     | none

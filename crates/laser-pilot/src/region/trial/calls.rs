@@ -174,7 +174,7 @@ pub(super) fn scalar(f: &IrFunction) -> Result<()> {
 }
 
 impl Region<'_> {
-    pub(super) fn caller(&self, name: &str) -> Result<(&IrFunction, Vec<Param>)> {
+    pub(in crate::region) fn caller(&self, name: &str) -> Result<(&IrFunction, Vec<Param>)> {
         let entry = self
             .module
             .functions

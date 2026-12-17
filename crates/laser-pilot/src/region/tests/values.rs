@@ -52,3 +52,41 @@ fn only_distinct_ordinary_registers_at_entry() {
         }
     }
 }
+
+// @ref LLP 0049.002#caller-review-revision — changing a call boundary
+// must change the question, even when the inner words are identical.
+#[test]
+fn caller_question_binds_the_resolved_tail_call() {
+    let clip = include_str!("../../../../../examples/crossing/splits/clipped.lsrk");
+    let spec = format!("{PAIR}\n{clip}");
+    let m = checked(&spec);
+    let graph = good(&m, FULL);
+    let body = graph.value_input().unwrap();
+    let caller = graph.caller_value_input("clipped").unwrap();
+    assert!(caller.starts_with(&body));
+    assert_ne!(caller, graph.caller_value_input("paired").unwrap());
+    assert!(graph.caller_value_input("pair_edit").is_err());
+    assert!(graph.caller_value_input("absent").is_err());
+
+    for changed in [
+        clip.replace("right:right.take_mut(n)", "right:right"),
+        clip.replace("return 2", "return 1"),
+        clip.replace("cut>as_u64(data.len)", "as_u32(cut)>data.len"),
+    ] {
+        let m = checked(&format!("{PAIR}\n{changed}"));
+        let g = good(&m, FULL);
+        assert_eq!(body, g.value_input().unwrap());
+        assert_ne!(caller, g.caller_value_input("clipped").unwrap());
+    }
+
+    let other = "fn redirect(edit left, edit right:Slice[u64]) -> u64:\n  facets no_gc, fuel\n  certify no_alloc\n  return 0\n";
+    for changed in [
+        clip.replace("  let k=", "  if data.len>0: data[0]=0\n  let k="),
+        clip.replace("  return pair_edit", "  let result=pair_edit") + "  return result+%1\n",
+        clip.replace("return pair_edit", "return redirect"),
+    ] {
+        let m = checked(&format!("{PAIR}\n{other}\n{changed}"));
+        let g = good(&m, FULL);
+        assert!(g.caller_value_input("clipped").is_err(), "{changed}");
+    }
+}

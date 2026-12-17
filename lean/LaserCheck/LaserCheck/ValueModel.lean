@@ -258,12 +258,17 @@ def Problem.layout (p : Problem) : Bool :=
       | .base i | .count i => p.modes[i]? == some .edit || p.modes[i]? == some .read
       | .value i => p.modes[i]? == some .scalar
 
-def Claim (p : Problem) (domain : Domain) : Prop :=
+-- @ref LLP 0049.002#caller-review-revision — a caller must prove the
+-- premise on every actual invocation. Standalone questions stay fixed.
+def ClaimWhere (p : Problem) (pre : Args → Prop) : Prop :=
   p.layout ∧ ∃ code, Arm.decode p.words = some code ∧
-    ∀ (a : Args), inputs p.modes domain a →
+    ∀ (a : Args), pre a →
     ∀ (h : Heap) (x : File) (flag : Bool),
       Arm.meets code (allowed p.modes a) p.output
         (p.source ⟨a,fun i => (a i).value,h⟩)
         (budget p.modes a) (.target 0) ⟨p.entry.foldl (load a) x,h,flag,.outside,.unknown,True⟩
+
+def Claim (p : Problem) (domain : Domain) : Prop :=
+  ClaimWhere p (inputs p.modes domain)
 
 end Laser.Values

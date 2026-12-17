@@ -54,9 +54,16 @@ def machine(work):
             log(caller, a, b, size, r["steps"], r["direct_leaf_blake3"])
 
 
-def isolated(work):
+def isolated(work, prefix):
     source = (HERE.parent/"paired.lsrk").read_text()
-    for extra in ("indexed","clipped"):
+    extras = ["indexed","clipped"]
+    checks = ["manual","siblings","trimmed","rust_pair","called_pair"]
+    flags = []
+    if prefix:
+        extras.append("prefix")
+        checks.append("one_clip")
+        flags.append("-DWITH_PREFIX")
+    for extra in extras:
         source += "\n"+(HERE/(extra+".lsrk")).read_text()
     (work/"pair.lsrk").write_text(source)
     machine(work)
@@ -65,11 +72,11 @@ def isolated(work):
     log("ordinary K", report["lean_approved"], "/", report["lean_total"], report["checks_emitted"], "emitted")
     run(*RUST,"--cfg","bench","-C","panic=abort","--crate-type","lib","--emit=obj",
         HERE/"oracle.rs","-o",work/"oracle.o")
-    for name in ("manual","siblings","trimmed","rust_pair","called_pair"):
-        run(*CLANG, "-Dpaired="+name, HERE.parent/"paired.c", HERE/"run.c",
+    for name in checks:
+        run(*CLANG, *flags, "-Dpaired="+name, HERE.parent/"paired.c", HERE/"run.c",
             "pair/pair.a","oracle.o","-o","check",cwd=work)
         log(name,run(work/"check").strip())
-    run(*CLANG, "-DTIME_PAIRS", "-c", HERE/"run.c", "-o","driver.o",cwd=work)
+    run(*CLANG, *flags, "-DTIME_PAIRS", "-c", HERE/"run.c", "-o","driver.o",cwd=work)
     return [work/"pair/pair.a", work/"oracle.o"]
 
 
@@ -78,16 +85,17 @@ def linked(work, objects):
         exe = work/order
         run("clang",work/"driver.o",*objects,"-o",exe)
         names = ("_laser_solve","_rust_solve","_laser_joined","_expert_solve",
-                 "_laser_paired","_laser_clipped","_laser_indexed","_rust_pair","_called_pair")
+                 "_laser_paired","_laser_prefix","_laser_clipped","_laser_indexed","_rust_pair","_called_pair")
         log(order,*(s for s in run("llvm-nm","-n",exe).splitlines() if s.endswith(names)))
         yield order,exe
         objects.reverse()
 
 
-def measure(entries, count):
+def measure(entries, count, prefix):
     rng = random.Random(491)
     out = csv.writer(sys.stdout,lineterminator="\n")
-    out.writerow(["order","process","mode","K","rust","called","repeat","indexed","clipped"])
+    header = ["order","process","mode","K","rust","called","repeat","indexed","clipped"]
+    out.writerow(header + (["prefix"] if prefix else []))
     for i in range(count):
         rng.shuffle(entries)
         for order, exe in entries:
@@ -102,8 +110,11 @@ def summary(path):
         groups.setdefault((r["order"],r["mode"]),[]).append(r)
     for cell,rows in sorted(groups.items()):
         result = []
-        for a,b in [("K","indexed"),("K","rust"),("K","called"),("repeat","K"),
-                    ("clipped","K"),("clipped","rust")]:
+        ratios = [("K","indexed"),("K","rust"),("K","called"),("repeat","K"),
+                  ("clipped","K"),("clipped","rust")]
+        if "prefix" in rows[0]:
+            ratios.extend([("prefix","clipped"),("prefix","rust")])
+        for a,b in ratios:
             values = [int(r[a])/int(r[b]) for r in rows]
             boot = sorted(median(rng.choices(values,k=len(rows))) for _ in range(4000))
             result.append(f"{median(values):.3f} [{boot[99]:.3f}, {boot[3899]:.3f}]")
@@ -115,13 +126,16 @@ def main():
     p.add_argument("--cases",type=Path,help="Run the packed Ibex3 comparison instead")
     p.add_argument("--pairs",type=int,default=0)
     p.add_argument("--summary",type=Path)
+    p.add_argument("--with-prefix",action="store_true",help="Include the single-clip K caller")
     a = p.parse_args()
     if a.summary:
         return summary(a.summary)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         if not a.cases:
-            return measure(list(linked(work,isolated(work))),a.pairs)
+            return measure(list(linked(work,isolated(work,a.with_prefix))),a.pairs,a.with_prefix)
+        if a.with_prefix:
+            p.error("the single-clip caller is a separate experiment")
         inputs = solve_input(a.cases)
         entrants = []
         for matched in [False,True]:

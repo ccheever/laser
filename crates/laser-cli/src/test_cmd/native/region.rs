@@ -260,13 +260,18 @@ fn trial(
             // matched at the call site. The digest covers the complete
             // query output including the final newline, not a verdict.
             if json {
-                match g.value_input() {
-                    Ok(unit) => {
-                        let key = blake3_hex(format!("{unit}\n").as_bytes());
-                        detail += &format!(r#","value_input_blake3":"{key}""#);
-                    }
-                    Err(e) => {
-                        detail += &format!(r#","value_input_blake3":null,"value_input_error":{}"#, jstr(&e));
+                for (field, question) in [
+                    ("value_input", g.value_input()),
+                    ("caller_value_input", g.caller_value_input(caller)),
+                ] {
+                    match question {
+                        Ok(unit) => {
+                            let key = blake3_hex(format!("{unit}\n").as_bytes());
+                            detail += &format!(r#","{field}_blake3":"{key}""#);
+                        }
+                        Err(e) => {
+                            detail += &format!(r#","{field}_blake3":null,"{field}_error":{}"#, jstr(&e));
+                        }
                     }
                 }
             }

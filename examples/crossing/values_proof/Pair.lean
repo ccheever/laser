@@ -121,7 +121,7 @@ theorem machine (short : Bool) (p : Pins) (a : Args)
     (lv : (a 0).valid) (rv : (a 1).valid)
     (n m i fuel : Nat) (s : Arm.State)
     (nlen : i+n = (a 0).len) (mlen : i+m = (a 1).len)
-    (shape : short = true → n = m)
+    (shape : short = true → n ≤ m)
     (time : 16*n+4 ≤ fuel)
     (lr : s.lr = .outside) (ok : s.ok)
     (left : s.x 0 = word ((a 0).addr i)) (right : s.x 1 = word ((a 1).addr i))
@@ -172,7 +172,7 @@ theorem machine (short : Bool) (p : Pins) (a : Args)
         rw [hk]
         have leftCount : i+1+n = (a 0).len := by omega
         have rightCount : i+1+m = (a 1).len := by omega
-        have equal : short = true → n = m := by simpa using shape
+        have enough : short = true → n ≤ m := by simpa using shape
         have ht : 16*n+4 ≤ k := by split at hk <;> omega
         have back (answer : K.Result) (to : Link) (t : State)
             (entry : to = head short n)
@@ -182,7 +182,7 @@ theorem machine (short : Bool) (p : Pins) (a : Args)
             (cl : t.x 2 = word n) (cr : short = false → t.x 3 = word m) :
             meets (code short p) (access a) 4 answer k to t := by
           rw [entry, expected]
-          exact ih m (i+1) k t leftCount rightCount equal ht ret safe pl pr cl cr
+          exact ih m (i+1) k t leftCount rightCount enough ht ret safe pl pr cl cr
         cases short
         · simp [head, code, meets, step, State.set, put, p.separate,
             lr, ok, left, right, count, lp, rp, la, ra, other rfl, live, hz, z, dec, advance, hn]
@@ -191,16 +191,19 @@ theorem machine (short : Bool) (p : Pins) (a : Args)
             lr, ok, left, right, count, lp, rp, la, ra, hz, z, dec, advance, hn]
           apply back <;> simp [put,p.separate,head]
 
-theorem prove (short : Bool) (p : Pins)
+-- @ref LLP 0049.002#caller-review-revision — the short schedule
+-- counts down the left view. The right view can be longer.
+def fits (short : Bool) (a : Args) :=
+  inputs Direct.trial.modes .all a ∧ (short = true → (a 0).len ≤ (a 1).len)
+
+theorem covers (short : Bool) (p : Pins)
     (image : decode Direct.trial.words = some (code short p)) :
-    Claim Direct.trial (if short then .equal else .all) := by
+    ClaimWhere Direct.trial (fits short) := by
   refine ⟨by decide +kernel, code short p, image, ?_⟩
   intro a good heap x flag
-  have lv := good.1 0 (.inl rfl)
-  have rv := good.1 1 (.inl rfl)
-  have both : short = true → (a 0).len = (a 1).len := by
-    intro h
-    exact good.2 (by simp [h]) 0 1 (.inl rfl) (.inl rfl)
+  have lv := good.1.1 0 (.inl rfl)
+  have rv := good.1.1 1 (.inl rfl)
+  have both := good.2
   simp only [Direct.trial]
   rw [source a _ heap lv rv]
   obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le
@@ -226,5 +229,16 @@ theorem prove (short : Bool) (p : Pins)
     apply start <;> simp [put,p.separate,head]
   · simp [code,meets,step,State.set,load,put,p.separate,clear lv.1,isZero lv.1]
     apply start <;> simp [put,p.separate,head]
+
+theorem prove (short : Bool) (p : Pins)
+    (image : decode Direct.trial.words = some (code short p)) :
+    Claim Direct.trial (if short then .equal else .all) := by
+  obtain ⟨layout,c,h,run⟩ := covers short p image
+  refine ⟨layout,c,h,?_⟩
+  intro a ok
+  apply run
+  refine ⟨⟨ok.1,by simp⟩,?_⟩
+  intro yes
+  exact Nat.le_of_eq (ok.2 (by simp [yes]) 0 1 (.inl rfl) (.inl rfl))
 
 end Pairs

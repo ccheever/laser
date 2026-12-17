@@ -19,6 +19,22 @@ fn quote(t: &Trial, source: &str, machine: &str) -> String {
     )
 }
 
+fn combined(t: &Trial, caller: &str) -> String {
+    t.run(
+        LASER,
+        &[
+            "query",
+            "region",
+            "body.lsrk",
+            "arm.lsrm",
+            "--value-input",
+            "--caller",
+            caller,
+        ],
+        true,
+    )
+}
+
 fn lean(t: &Trial, input: &str, run: Option<&str>) -> String {
     t.write("check.lean", input);
     let mut cmd = Command::new("lean");
@@ -62,7 +78,10 @@ fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool
     } else {
         listing.into()
     };
-    let unit = quote(&t, source, &machine);
+    let body = quote(&t, source, &machine);
+    let body_key = laser_sunfish::blake3_hex(body.as_bytes());
+    let unit = combined(&t, caller);
+    assert!(unit.starts_with(&body));
     let key = laser_sunfish::blake3_hex(unit.as_bytes());
     let braid = caller == "checked";
     let (proof, lemma, claim, visits, cases) = match caller {
@@ -80,7 +99,7 @@ fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool
             8580,
             9100,
         ),
-        "clipped" => (
+        "clipped" | "prefix" => (
             include_str!("Pair.lean"),
             "Pairs.prove true",
             "EqualLengths",
@@ -90,15 +109,33 @@ fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool
         _ => unreachable!(),
     };
     let common = include_str!("Common.lean");
+    let extra = if braid {
+        format!(
+            "{}\ntheorem outer : Direct.ConnectedTo Whole.spec := Whole.connect verified",
+            include_str!("Whole.lean")
+        )
+    } else {
+        let left = caller != "paired";
+        let right = caller == "clipped";
+        format!(
+            "{}{}{}\ntheorem outer : Direct.ConnectedTo (Split.spec {left} {right}) :=
+  Split.connect {left} {right} Proof.{pins} (by decide +kernel) (by split_views)",
+            include_str!("Route.lean"),
+            include_str!("Connect.lean"),
+            include_str!("Paths.lean")
+        )
+    };
     let check = format!(
         "{unit}{common}{proof}
 theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
-#print axioms verified\n"
+#print axioms verified
+{extra}
+#print axioms outer\n"
     );
     let start = Instant::now();
     assert_eq!(
         lean(&t, &check, None).trim(),
-        "'verified' depends on axioms: [propext, Classical.choice, Quot.sound]"
+        "'verified' depends on axioms: [propext, Classical.choice, Quot.sound]\n'outer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     );
     eprintln!(
         "{caller} {pins} {words}w {key} proof {}ms",
@@ -133,7 +170,8 @@ theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
         true,
     );
     for field in [
-        format!(r#""value_input_blake3":"{key}""#),
+        format!(r#""value_input_blake3":"{body_key}""#),
+        format!(r#""caller_value_input_blake3":"{key}""#),
         format!(r#""direct_linked_words":{words},"#),
         format!(r#""region_calls":{visits},"#),
         format!(r#""cases":{cases},"expected_cases":{cases},"#),
@@ -152,15 +190,17 @@ theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
 #[ignore = "Darwin Arm64, pinned Lean, Rust 1.99.1 and Clang"]
 fn linked() {
     let pair = format!(
-        "{PAIR}\n{}\n{}",
+        "{PAIR}\n{}\n{}\n{}",
         include_str!("../splits/indexed.lsrk"),
-        include_str!("../splits/clipped.lsrk")
+        include_str!("../splits/clipped.lsrk"),
+        include_str!("../splits/prefix.lsrk")
     );
     let mut keys = std::collections::BTreeSet::new();
     for swapped in [false, true] {
         for (caller, k, m, n) in [
             ("paired", pair.as_str(), FULL, 25),
             ("clipped", &pair, SHORT, 22),
+            ("prefix", &pair, SHORT, 22),
             (
                 "checked",
                 include_str!("../braid.lsrk"),
@@ -191,3 +231,6 @@ fn refuted() {
         assert!(lean(&t, &format!("{unit}{REFUTE}{proof}"), None).is_empty());
     }
 }
+
+#[path = "rejections.rs"]
+mod rejections;

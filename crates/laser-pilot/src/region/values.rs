@@ -1,5 +1,6 @@
 //! @ref LLP 0049.002#revision — quote checked IR and numeric direct
 //! words together. The result is a question, never an approval.
+mod caller;
 use super::{Region, Result, Source, Width};
 use laser_ir::{IrFunction, IrStmt, PureExpr, ScalarTy, Ty};
 use laser_syntax::{BinOp, ParamMode};

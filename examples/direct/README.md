@@ -550,7 +550,9 @@ target/release/laser query region "$d/initial.lsrk" "$d/initial.lsrm" \
 For scalar K and a single u64 result, try
 [the linked value experiment](../crossing/values_proof/README.md).
 `laser query region file.lsrk graph.lsrm --value-input` prints
-a standalone Lean question. Supply this switch alone. An author
+a standalone Lean question. Append `--caller name` to also
+[check the K caller](../crossing/values_proof/README.md#include-the-caller).
+Use these switches separately from replay and JSON. An author
 can prove the status, writes, permitted accesses and termination
 of the numeric private body under the model's entry assumptions.
 The direct hardware trial reports a digest of the question.

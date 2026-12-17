@@ -87,6 +87,11 @@ fn request<'a>(it: &mut impl Iterator<Item = &'a str>) -> Option<Request<'a>> {
         access: it.next()?.parse().ok()?,
     })
 }
+enum Values<'a> {
+    Body,
+    Caller(&'a str),
+}
+
 fn inspect(
     file: &str,
     path: &str,
@@ -94,7 +99,7 @@ fn inspect(
     budgets: (u64, u64),
     json: bool,
     proof: Option<Request<'_>>,
-    values: bool,
+    values: Option<Values<'_>>,
 ) -> Result<(String, bool), String> {
     let source = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
     let graph = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
@@ -109,8 +114,12 @@ fn inspect(
             .join("\n"));
     }
     let mut region = Region::parse(&module, &graph)?;
-    if values {
-        return Ok((region.value_input()?, true));
+    if let Some(question) = values {
+        let unit = match question {
+            Values::Body => region.value_input()?,
+            Values::Caller(name) => region.caller_value_input(name)?,
+        };
+        return Ok((unit, true));
     }
     let prepared = if let Some(q) = proof.as_ref() {
         let unit = match q.table {
@@ -317,8 +326,8 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --value-input | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
-    let mut values = false;
+    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --value-input [--caller name] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let mut values = None;
     let mut proof = None;
     let mut strict = false;
     let mut budgets = None;
@@ -328,7 +337,18 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
     let positive = |s: Option<&str>| s.and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0);
     while let Some(a) = it.next() {
         match a {
-            "--value-input" if !json && args.len() == 3 && !values => values = true,
+            "--value-input" if !json && args.len() == 3 => values = Some(Values::Body),
+            "--value-input" if !json && args.len() == 5 => {
+                let (Some("--caller"), Some(name)) = (it.next(), it.next()) else {
+                    eprintln!("{usage}");
+                    return 2;
+                };
+                if name.starts_with('-') {
+                    eprintln!("{usage}");
+                    return 2;
+                }
+                values = Some(Values::Caller(name));
+            }
             "--json" if proof.is_none() => (),
             "--loan-proof" | "--interval-proof" | "--interval-bounds"
                 if !json && proof.is_none() =>
