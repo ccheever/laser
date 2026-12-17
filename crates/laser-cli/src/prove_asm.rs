@@ -20,6 +20,7 @@ use std::{
 mod caller;
 mod fixed_view;
 mod graph;
+mod image;
 mod native;
 mod object_leaf;
 
@@ -148,7 +149,22 @@ pub(crate) fn build(
     if unroll.is_some() && (!graph || !value_calls || caller.is_none() || loop_words.is_none() || value("--asm-for").is_some()) {
         return Err("--unroll-loop needs --emit-caller, --value-calls and --require-loop-words without --asm-for".into());
     }
+    let linked = match value("--require-linked-fold") {
+        None => None,
+        Some(arg) => {
+            if unroll.is_none() || !cfg!(target_os = "macos") {
+                return Err("--require-linked-fold needs --unroll-loop on Darwin Arm64".into());
+            }
+            let bad = "--require-linked-fold expects zero=IMAGE or raw=IMAGE";
+            let (kind, file) = arg.split_once('=').ok_or(bad)?;
+            if !matches!(kind, "zero" | "raw") || file.is_empty() {
+                return Err(bad.into());
+            }
+            Some((kind == "zero", Path::new(file)))
+        }
+    };
     let settings = Settings {
+        linked,
         unroll,
         views: fixed_view::parse(value("--fixed-view"), caller, pairs)?,
         caller,
@@ -263,6 +279,7 @@ impl<'a> LoopWords<'a> {
 }
 
 struct Settings<'a> {
+    linked: Option<(bool, &'a Path)>,
     unroll: Option<&'a str>,
     views: Vec<fixed_view::View<'a>>,
     model_eq: Option<&'a str>,

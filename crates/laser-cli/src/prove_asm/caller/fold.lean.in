@@ -1,0 +1,65 @@
+
+-- @ref LLP 0049.012.009#revision — share one denotation with the
+-- linked register check. All views here are complete, borrowed rows.
+namespace Fold
+
+theorem mode : image.testZero = @MODE@ := rfl
+
+def observe (x : Word) : Word :=
+  if image.testZero then (if x = 0 then 1 else 0) else x
+def raw (a b c d : Word) : Word :=
+  ((applyBlock machine @BLOCK@ [.view [a,b,c,d]]).getD []).headD 0
+
+set_option maxRecDepth 8192 in
+theorem packet (a b c d : Word) :
+    applyBlock machine @BLOCK@ [.view [a,b,c,d]] = some [raw a b c d] := by rfl
+
+def sum : List Word → Word
+  | a::b::c::d::rest => observe (raw a b c d) + sum rest
+  | _ => 0
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 1100000 in
+set_option linter.unusedSimpArgs false in
+private theorem loop (xs : List Word) (small : xs.length < 2^32) (f fuel i : Nat)
+    (acc : Word) (rest : List Word) (tail : xs.drop i = rest)
+    (size : i + rest.length = xs.length) (aligned : rest.length % 4 = 0)
+    (enough : rest.length / 4 < fuel) :
+    iterate (@TURN@ (applyBlock machine) f xs xs.length) fuel (acc, i) =
+      some (acc + sum rest, xs.length) := by
+  induction fuel generalizing i acc rest with
+  | zero => omega
+  | succ k ih =>
+    rcases rest with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩
+    · simp at size
+      subst i
+      simp [iterate, @TURN@, minus, sum]
+    · simp at aligned
+    · simp at aligned
+    · simp at aligned
+    simp only [List.length_cons] at size aligned enough
+    have le : i ≤ xs.length := by omega
+    have pos : xs.length - i ≥ 4 := by omega
+    have drop : xs.drop (i + 4) = rest := by rw [← List.drop_drop, tail]; rfl
+    have go := ih (i+4) (acc + observe (raw a b c d)) rest drop (by omega) (by omega) (by omega)
+    rw [iterate]
+    simp [@TURN@, @DEFS@, minus, le, pos, requireTrue, plus, show i+4 < 2^32 by omega,
+      suffix, first, tail, packet, sum]
+    by_cases h : raw a b c d = 0#64 <;> simpa [h, observe, mode, BitVec.add_assoc] using go
+
+set_option linter.unusedSimpArgs false in
+theorem folded (xs : List Word) (small : xs.length < 2^32)
+    (aligned : xs.length % 4 = 0) (f : Nat) (enough : xs.length / 4 < f) :
+    @NS@scheduled (applyBlock machine) f xs = some (sum xs) := by
+  rw [@NS@schedule_eq]
+  have go := loop xs small f f 0 (0#64) xs (by simp) (by simp) aligned enough
+  simp [@ENTRY@, @DEFS@, requireTrue, modulo, small, aligned, go]
+
+set_option linter.unusedSimpArgs false in
+theorem malformed (xs : List Word) (small : xs.length < 2^32)
+    (bad : xs.length % 4 ≠ 0) (f : Nat) :
+    @NS@scheduled (applyBlock machine) f xs = none := by
+  rw [@NS@schedule_eq]
+  simp [@ENTRY@, @DEFS@, requireTrue, modulo, small, bad]
+
+end Fold

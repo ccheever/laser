@@ -217,6 +217,28 @@ pub(super) fn build(
     // its own witnesses. Its modules never enter the native plan.
     let mut reference = None;
     let mut ref_report = String::new();
+    let root = operation.map(|name| format!("{entry}.{name}"));
+    let pack = |paths| {
+        native::pack(
+            settings,
+            &modules,
+            paths,
+            &graph,
+            root.as_deref().zip(demanded.as_deref()),
+            &routes,
+            cycle.as_deref(),
+            schedule,
+        )
+    };
+    let early = if settings.linked.is_some() {
+        Some(pack(std::mem::take(&mut objects))?)
+    } else {
+        None
+    };
+    let evidence = early.as_ref().and_then(|(_, e)| e.as_ref());
+    if settings.linked.is_some() && evidence.is_none() {
+        return Err("missing linked fold".into());
+    }
     let model = if let Some(names) = settings.caller {
         let mut frozen = None;
         if let Some(old) = settings.reference {
@@ -247,6 +269,7 @@ pub(super) fn build(
             frozen,
             &settings.views,
             schedule,
+            evidence,
         )
         .map_err(|e| format!("--emit-caller: {e}"))?;
         caller::replay(&model, &stage.temp("caller-model.lean")).map_err(|e| match settings.model_eq {
@@ -265,17 +288,15 @@ pub(super) fn build(
     } else {
         String::new()
     };
-    let root = operation.map(|name| format!("{entry}.{name}"));
-    let native = native::pack(
-        settings,
-        &modules,
-        objects,
-        &graph,
-        root.as_deref().zip(demanded.as_deref()),
-        &routes,
-        cycle.as_deref(),
-        schedule,
-    )?;
+    if let (Some((_, path)), Some(e)) = (settings.linked, evidence)
+        && blake3_hex(&fs::read(path).map_err(io)?) != e.digest
+    {
+        return Err("--require-linked-fold image changed during replay".into());
+    }
+    let (native, _) = match early {
+        Some(done) => done,
+        None => pack(objects)?,
+    };
     let archive = blake3_hex(&fs::read(&stage.archive).map_err(io)?);
     let choices = actual.into_iter().collect::<Vec<_>>();
     let report = format!(
@@ -300,6 +321,13 @@ pub(super) fn build(
         "Checked {} K modules. Arm64 model results {choices:?}. Inspect the linked caller separately.",
         modules.len()
     );
+    let summary = if settings.linked.is_some() {
+        format!(
+            "{summary} Replayed the named linked fold from its entry. Caller binding remains unchecked."
+        )
+    } else {
+        summary
+    };
     let summary = match settings.model_eq {
         Some(pairs) => format!(
             "{summary}{ref_report} Equal optional typed IR results for {pairs} including preconditions. Equality alone does not prove success."

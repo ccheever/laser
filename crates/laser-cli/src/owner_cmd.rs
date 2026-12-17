@@ -48,6 +48,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                     .ok_or("--require-model-eq expects module.left=module.right")?;
                 a.as_str()
             }
+            "--require-linked-fold" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
+                    .ok_or("--require-linked-fold expects zero=IMAGE or raw=IMAGE")?;
+                a.as_str()
+            }
             "--unroll-loop" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("--unroll-loop expects module.function=width[+accumulator]")?;

@@ -151,7 +151,8 @@ pub(super) fn pack(
     sites: &[laser_emit_c::emit::ValueSite],
     cycle: Option<&[u32]>,
     schedule: Option<&laser_emit_c::emit::LoopSchedule>,
-) -> Result<String, String> {
+) -> Result<(String, Option<image::Evidence>), String> {
+    let mut evidence = None;
     let stage = settings.stage;
     if settings.group.is_none()
         && settings.leaves.is_none()
@@ -159,7 +160,7 @@ pub(super) fn pack(
         && settings.loop_words.is_none()
     {
         stage.pack(&paths.into_iter().map(|(path, _)| path).collect::<Vec<_>>())?;
-        return Ok(String::new());
+        return Ok((String::new(), None));
     }
     let mut group: BTreeSet<_> = settings
         .group
@@ -293,6 +294,15 @@ pub(super) fn pack(
                     )
                     .map_err(|e| format!("--require-object-leaf {qualified}: {e}"))?;
                 if let Some(q) = query {
+                    if let Some((zero, path)) = settings.linked {
+                        evidence = Some(image::read(
+                            path,
+                            zero,
+                            &symbol,
+                            &report,
+                            required.ok_or("missing loop packet")?,
+                        )?);
+                    }
                     let size = report.component.len();
                     if q.limit.is_some_and(|n| size > n) {
                         return Err(format!(
@@ -381,5 +391,8 @@ pub(super) fn pack(
         observed.join(",")
     );
     let digest = blake3_hex(format!("{graph}:{native}").as_bytes());
-    Ok(format!(r#""native_blake3":"{digest}","native":{native},"#))
+    Ok((
+        format!(r#""native_blake3":"{digest}","native":{native},"#),
+        evidence,
+    ))
 }

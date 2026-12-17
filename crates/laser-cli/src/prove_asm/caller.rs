@@ -9,6 +9,7 @@ use std::fmt::Write;
 mod body;
 mod compare;
 mod fixed;
+mod fold;
 mod observation;
 mod providers;
 mod reductions;
@@ -332,6 +333,18 @@ fn equations(
         let entry = format!("{scope}entry{i}");
         let root = compare::Root {
             entry: entry.clone(),
+            body: format!("{scope}{target}"),
+            fold_packet: if ex.used.packets.len() == 1 && schedule.is_some_and(|s| s.root == name) {
+                ex.table.iter().find_map(|(&(mi, id), binding)| {
+                    let slot = binding.as_ref()?.slot;
+                    ex.used
+                        .packets
+                        .contains(&slot)
+                        .then(|| (slot, format!("{scope}fn{mi}_{id}")))
+                })
+            } else {
+                None
+            },
             scheduled: schedule.is_some_and(|s| s.root == name),
             reductions: reductions::reachable(&ex, scope),
             observations: observation::reachable(&ex, scope),

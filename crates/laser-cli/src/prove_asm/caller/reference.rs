@@ -99,6 +99,7 @@ pub(in crate::prove_asm) fn export(
     frozen: Option<(Reference, f64)>,
     views: &[crate::prove_asm::fixed_view::View<'_>],
     schedule: Option<&schedule::LoopSchedule>,
+    image: Option<&super::super::image::Evidence>,
 ) -> Result<Model> {
     let side = if frozen.is_some() {
         Side::Live
@@ -136,6 +137,14 @@ pub(in crate::prove_asm) fn export(
         compare::emit(&mut model, &signatures, pairs, side)?;
     }
     fixed::emit(&mut model, &signatures, views)?;
+    if let Some(image) = image {
+        fold::emit(
+            &mut model,
+            &signatures,
+            schedule.ok_or("missing schedule")?,
+            image,
+        )?;
+    }
     for theorem in &model.reports {
         writeln!(model.script, "#print axioms {theorem}").unwrap();
     }

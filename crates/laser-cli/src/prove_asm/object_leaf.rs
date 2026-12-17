@@ -14,6 +14,7 @@ mod cycles;
 use cycles::Layout;
 
 pub(super) struct Report {
+    pub words: Vec<u32>,
     pub starts: Vec<usize>,
     pub cleanup: Vec<usize>,
     pub single: bool,
@@ -226,6 +227,7 @@ impl Table {
             component,
             listing: format!("{}\n{listing}", self.listing),
             count: words.len(),
+            words,
             offset,
         })
     }

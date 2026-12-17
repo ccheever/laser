@@ -5,6 +5,8 @@ use std::fmt::Write;
 
 pub(super) struct Root {
     pub entry: String,
+    pub body: String,
+    pub fold_packet: Option<(usize, String)>,
     pub scheduled: bool,
     pub side: Side,
     pub alias: Option<String>,
