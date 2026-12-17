@@ -14,6 +14,58 @@ struct Table {
     bits: u32,
 }
 
+// @ref LLP 0046.044.006#review-revision — the entry scan and
+// the proof are rendered together from one immutable field selection.
+#[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
+struct Column {
+    table: Table,
+    lane: u32,
+}
+
+impl std::fmt::Display for Column {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Table {
+            root,
+            cap,
+            bytes,
+            bits,
+        } = self.table;
+        write!(f, "⟨⟨{root},{cap},{bytes},{bits}⟩,{}⟩", self.lane)
+    }
+}
+
+fn columns(g: &Region, tables: &BTreeSet<Table>) -> Result<Vec<Column>> {
+    let mut out = Vec::new();
+    for requested in &g.columns {
+        let mut matching = tables.iter().filter(|t| {
+            t.bytes == 4
+                && t.bits == requested.bits
+                && !g.params[requested.arg].edit
+                && g.bindings.iter().any(|&(r, src)| {
+                    r == t.root && matches!(src,Source::Address(i,None) if i==requested.arg)
+                })
+                && g.bindings.iter().any(|&(r, src)| {
+                    r == t.cap && matches!(src,Source::Length(i,1) if i==requested.arg)
+                })
+        });
+        let Some(&table) = matching.next() else {
+            return Err("no grouped table for requested entry field".into());
+        };
+        if matching.next().is_some()
+            || g.code
+                .iter()
+                .any(|i| matches!(i.op, Op::Add(_,a,_,shift) if a==table.root && shift!=2))
+        {
+            return Err("entry fields need one root and exact u32 scale".into());
+        }
+        out.push(Column {
+            table,
+            lane: requested.lane,
+        });
+    }
+    Ok(out)
+}
+
 // @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
 // The checker verifies progress and every use. The adapter verifies
 // identity and extent without inspecting a single element.
@@ -46,6 +98,8 @@ impl std::fmt::Display for Loan {
 
 #[derive(Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
 enum Fact {
+    Optional(usize, Column),
+    Maximum(usize),
     Stepped(usize),
     Copied(usize),
     Narrow(usize),
@@ -67,6 +121,7 @@ fn touches(writes: u64, r: usize) -> bool {
 
 struct Inputs {
     tables: Vec<Table>,
+    columns: Vec<Column>,
     indexes: u64,
     loans: Vec<Loan>,
     copies: Vec<(usize, usize)>,
@@ -162,6 +217,7 @@ impl Inputs {
             }
         }
         Ok(Self {
+            columns: columns(g, &tables)?,
             tables: tables.into_iter().collect(),
             loans,
             copies,
@@ -175,6 +231,8 @@ impl Inputs {
         let mut after = before.clone();
         after.retain(|&f| match f {
             Copied(_) | Complete(_) => true,
+            Optional(r, _) => !touches(writes, r),
+            Maximum(r) => !touches(writes, r) && writes & FLAGS == 0,
             Scanned(l) => !touches(writes, l.scan) && s.dec != l.clock,
             Pending(l, r) => !touches(writes, l.scan) && !touches(writes, r) && s.dec != l.clock,
             Tested(_) => false,
@@ -204,6 +262,19 @@ impl Inputs {
             l.send(before, op, pc, to, s, &mut after);
         }
         match op {
+            Op::Cmn(r, 1) if before.iter().any(|f| matches!(*f,Optional(a,_) if a==r)) => {
+                after.insert(Maximum(r));
+            }
+            Op::Branch(Test::Bit(Z, true), target) if target != pc + 1 && to == pc + 1 => {
+                for &f in before {
+                    if let Optional(r, c) = f
+                        && before.contains(&Maximum(r))
+                    {
+                        after.insert(Below(r, c.table.cap));
+                        after.extend((0..c.table.bits).map(|b| ZeroBit(r, b)));
+                    }
+                }
+            }
             Op::Branch(Test::BitZero(r, b, false), target)
                 if target != to && b < 2 && touches(self.indexes, r) =>
             {
@@ -216,6 +287,16 @@ impl Inputs {
                 for r in [Some(m.a), m.b].into_iter().flatten() {
                     if touches(self.indexes, r) {
                         after.insert(Narrow(r));
+                        if m.bytes == 4 && !m.updates() {
+                            let lane_offset = m.offset() + if m.a == r { 0 } else { 4 };
+                            for &c in &self.columns {
+                                if lane_offset == 4 * c.lane as i32
+                                    && before.contains(&Block(m.base, c.table))
+                                {
+                                    after.insert(Optional(r, c));
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -319,6 +400,8 @@ pub(super) fn propose(
             proof.push_str("  [");
             for f in facts {
                 match f {
+                    Optional(r, c) => write!(proof, ".optional {r} {c},"),
+                    Maximum(r) => write!(proof, ".maximum {r},"),
                     Stepped(r) => write!(proof, ".stepped {r},"),
                     Copied(r) => write!(proof, ".copied {r},"),
                     Scanned(l) => write!(proof, ".scanned {l},"),
@@ -384,7 +467,53 @@ pub(super) fn propose(
     {
         write!(proof, "({pc},⟨{root},{cap},{bytes},{bits}⟩),").unwrap();
     }
+    proof.push_str("],[");
+    for col in &inputs.columns {
+        write!(proof, "{col},").unwrap();
+    }
     proof.push_str("]⟩\n");
+    let mut groups = std::collections::BTreeMap::<_, Vec<u32>>::new();
+    for (c, requested) in inputs.columns.iter().zip(&g.columns) {
+        groups
+            .entry((c.table, requested.arg))
+            .or_default()
+            .push(c.lane);
+    }
+    for (
+        (
+            Table {
+                root, cap, bits, ..
+            },
+            arg,
+        ),
+        lanes,
+    ) in groups
+    {
+        let stride = 1u32 << bits;
+        let mask = stride - 1;
+        // Frame limits and overlap were checked before entry. Charge one
+        // complete pass for all selected lanes of this table on every call.
+        writeln!(guard, "{{ uint64_t count=(uint32_t)frame.reg[{cap}][0];").unwrap();
+        writeln!(guard,"if((count&{mask}u) || count*4!=arg[{arg}] || frame.reg[{root}][0]!=frame.bounds[{arg}][0])return 37;").unwrap();
+        writeln!(
+            guard,
+            "for(uint64_t i=0;i<count;i+={stride}){{ uint32_t field;"
+        )
+        .unwrap();
+        for lane in lanes {
+            writeln!(
+                guard,
+                "memcpy(&field,(const void *)(uintptr_t)(frame.reg[{root}][0]+4*(i+{lane})),4);"
+            )
+            .unwrap();
+            writeln!(
+                guard,
+                "if(field!=UINT32_MAX && (field>=count || (field&{mask}u)))return 37;"
+            )
+            .unwrap();
+        }
+        guard.push_str("  }}\n");
+    }
     Ok(())
 }
 

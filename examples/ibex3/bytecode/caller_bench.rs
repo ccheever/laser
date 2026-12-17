@@ -191,11 +191,12 @@ fn measured_construction() {
     let dir = Scratch::new().unwrap();
     let w = &dir.0;
     fs::write(w.join("laser_rt.h"), laser_emit_c::LASER_RT_H).unwrap();
+    let fields = std::env::var_os("LASER_ENTRY_FIELDS").is_some();
     let mut python = Command::new("python3");
     python
         .current_dir(w)
         .arg("-B")
-        .arg(path.join("construction.py"))
+        .arg(path.join(if fields {"borrowed.py"} else {"construction.py"}))
         .args([root, csv]);
     let mut arms = vec![
         ("both", true, true),
@@ -203,11 +204,27 @@ fn measured_construction() {
         ("scratch", false, true),
         ("neither", false, false),
     ];
-    if std::env::var_os("LASER_VALIDATED").is_some() {
+    if fields {
+        fs::write(w.join("view.lsrk"), view_source()).unwrap();
+        python.arg("fields");
+        arms = vec![("prior",false,true), ("scanned",false,true), ("loaded",false,true)];
+    } else if std::env::var_os("LASER_VALIDATED").is_some() {
         arms.extend([("shared", false, true), ("repeat", true, true)]);
     }
     for (name, geometry, scratch) in arms {
-        let (source, body, entry) = if matches!(name, "shared" | "repeat") {
+        let (source, body, entry) = if fields {
+            let (s,mut b)=validated_source(false);
+            if name!="prior" {
+                b=b.replace("  returns x10","  check fields\n  returns x10");
+            }
+            if name=="loaded" {
+                for r in ["w11","w12"] {
+                    let checks=format!("    tbnz {r}, #0, invalid\n    tbnz {r}, #1, invalid\n    cmp {r}, w7\n    b.hs invalid\n");
+                    b=b.replacen(&checks,"",1);
+                }
+            }
+            (s,b,"checked")
+        } else if matches!(name, "shared" | "repeat") {
             let (s, b) = validated_source(geometry);
             (s, b, "checked")
         } else {
@@ -218,6 +235,9 @@ fn measured_construction() {
         let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
         assert!(!module.has_errors(), "{:?}", module.diagnostics);
         let g = Region::parse(&module, &body).unwrap();
+        if fields {
+            assert_eq!(g.report().instructions.len(),if name=="loaded" {143} else {151});
+        }
         let (proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
         let caller = laser_emit_c::emit::emit_region_caller(&module, entry, "solve").unwrap();
         let (prefix, _) = leaf
@@ -262,12 +282,7 @@ fn time_views(writer: bool) {
     let csv = std::env::var("LASER_PAIRS").expect("LASER_PAIRS");
     assert!(Path::new(&root).is_absolute() && Path::new(&csv).is_absolute());
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/ibex3/bytecode");
-    let (mut source, _) = validated_source(false);
-    for f in ["solve", "pass_limit", "quick"] {
-        let tag = format!("\nfn {f}(");
-        assert_eq!(source.matches(&tag).count(), 1);
-        source = source.replace(&tag, &format!("\n@view_method{tag}"));
-    }
+    let source = view_source();
     let dir = Scratch::new().unwrap();
     fs::write(dir.0.join("view.lsrk"), source).unwrap();
     let mut trial = Command::new("python3");
@@ -277,4 +292,14 @@ fn time_views(writer: bool) {
     }
     let result = trial.status().unwrap();
     assert!(result.success());
+}
+
+fn view_source() -> String {
+    let (mut source, _) = validated_source(false);
+    for f in ["solve", "pass_limit", "quick"] {
+        let tag = format!("\nfn {f}(");
+        assert_eq!(source.matches(&tag).count(), 1);
+        source = source.replace(&tag, &format!("\n@view_method{tag}"));
+    }
+    source
 }

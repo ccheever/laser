@@ -33,6 +33,10 @@ theorem grouped {x k : Nat} : (∀ b < k, LowZero x b) ↔ 2^k ∣ x := by
         exact Nat.dvd_mul_right _ _
       · exact ih.mpr (Nat.dvd_trans (Nat.dvd_mul_right _ _) div) b (by omega)
 
+-- @ref LLP 0046.044.006#review-revision — optional word offsets.
+def ValidField (limit : Nat → Nat) (c : Column) (x : Nat) :=
+  x = 4294967295 ∨ (x < limit c.table.cap ∧ 2^c.table.alignBits ∣ x)
+
 structure Run (ix : Index) where
   live : List Arc → Prop
   total : Loan → Nat
@@ -43,6 +47,34 @@ structure Run (ix : Index) where
   -- Low W values only. Narrowing the high half is a separate obligation.
   reg : Nat → List Arc → Nat
   carry : List Arc → Bool
+  equal : List Arc → Bool
+  words : Table → Nat → Nat
+  position : Table → Nat → List Arc → Nat
+  contents : ∀ c ∈ ix.columns, ∀ i, i < limit c.table.cap → 2^c.table.alignBits ∣ i →
+    ValidField limit c (words c.table (i+c.lane))
+  capEq : ∀ c ∈ ix.columns, ∀ p, live p → reg c.table.cap p = limit c.table.cap
+  -- Interpret the existing induction clock and the register/memory
+  -- interface. No premise identifies the lane carrying a good value.
+  walkIndex : ∀ c ∈ ix.columns, ∀ e p, live (e::p) → (e.pc,c.table) ∈ ix.walks →
+    reg (rhs e.w) p < limit c.table.cap ∧ 2^c.table.alignBits ∣ reg (rhs e.w) p
+  formWalk : ∀ c ∈ ix.columns, ∀ e p, live (e::p) → (e.pc,c.table) ∈ ix.walks →
+    position c.table (dst e.w) (e::p) = reg (rhs e.w) p
+  formIndex : ∀ c ∈ ix.columns, ∀ e p, live (e::p) → matchesTable e.w c.table →
+    Justified ix p (.narrow (rhs e.w)) →
+    position c.table (dst e.w) (e::p) = reg (rhs e.w) p
+  keepPosition : ∀ t r e p, live (e::p) → writes e.s e.w r = false →
+    position t r (e::p) = position t r p
+  wordLoad : ∀ c ∈ ix.columns, ∀ e p r off, live (e::p) → reads e.w →
+    e.s.move = 0 → e.s.cursor = src e.w → fieldOffset e r = some off →
+    Justified ix p (.block (src e.w) c.table) →
+    position c.table (src e.w) p < limit c.table.cap →
+    2^c.table.alignBits ∣ position c.table (src e.w) p →
+    0 ≤ off → off.toNat + 4 ≤ 4 * 2^c.table.alignBits →
+    reg r (e::p) = words c.table (position c.table (src e.w) p + off.toNat / 4)
+  laneSize : ∀ c ∈ ix.columns, c.lane < 2^c.table.alignBits
+  cmn : ∀ e p r, live (e::p) → isMaximum e.w r → equal (e::p) = false → reg r (e::p) ≠ 4294967295
+  keepEqual : ∀ e p, live (e::p) → flags e.w = false → equal (e::p) = equal p
+  miss : ∀ e p r, live (e::p) → missesMaximum e → equal p = false ∧ reg r (e::p) = reg r p
   prev : ∀ e p, live (e::p) → live p
   start : ∀ l ∈ ix.loans, ∀ e p, live (e::p) → e.pc = l.init →
     pos l (e::p) = 0 ∧ left l (e::p) = total l
@@ -71,6 +103,10 @@ def Run.scan {ix} (t : Run ix) (l : Loan) (p : List Arc) :=
   Prefix (t.field l) (inGroup t.limit l) l.stride (t.total l) (t.pos l p) (t.left l p)
 
 def Run.inv {ix} (t : Run ix) (p : List Arc) : Fact → Prop
+  | .block r block => ∀ c ∈ ix.columns, block = c.table →
+      t.position c.table r p < t.limit c.table.cap ∧ 2^c.table.alignBits ∣ t.position c.table r p
+  | .optional r c => ValidField t.limit c (t.reg r p)
+  | .maximum r => t.equal p = false → t.reg r p ≠ 4294967295
   | .scanned l | .tested l => l ∈ ix.loans ∧ t.scan l p
   | .pending l r => l ∈ ix.loans ∧ ∃ pos,
     Prefix (t.field l) (inGroup t.limit l) l.stride (t.total l) pos (t.left l p) ∧
@@ -122,6 +158,28 @@ theorem fromReload {ix e p r accept needs} (t : Run ix) (live : t.live (e::p))
     exact completeReload done within aligned
   · contradiction
 
+theorem fromColumn {ix e p needs r accept} (t : Run ix) (live : t.live (e::p))
+    (h : needs ∈ refineColumns ix e r accept)
+    (ih : ∀ x ∈ needs, t.inv p x) :
+    ∃ c ∈ ix.columns, accept c ∧ t.reg r (e::p) < t.reg c.table.cap (e::p) ∧
+      2^c.table.alignBits ∣ t.reg r (e::p) := by
+  unfold refineColumns at h
+  split at h
+  · rename_i edge
+    obtain ⟨c,mem,pair⟩ := List.mem_filterMap.mp h
+    split at pair
+    · rename_i accepted
+      simp at pair
+      subst needs
+      obtain ⟨ne,same⟩ := t.miss e p r live edge
+      have nz := ih (.maximum r) (by simp) ne
+      have valid : ValidField t.limit c (t.reg r p) := ih (.optional r c) (by simp)
+      refine ⟨c,mem,accepted,?_⟩
+      rw [same,t.capEq c mem _ live]
+      exact valid.resolve_left nz
+    · contradiction
+  · contradiction
+
 theorem pathFields {ix p f} (t : Run ix) (why : Justified ix p f) :
     t.live p → t.inv p f := by
   induction why with
@@ -129,6 +187,72 @@ theorem pathFields {ix p f} (t : Run ix) (why : Justified ix p f) :
     intro live
     have back := fun x hx => ih x hx (t.prev e p live)
     cases f with
+    | block r block =>
+      intro c mem eq
+      subst block
+      simp only [support] at deriv
+      split at deriv
+      · rename_i walk
+        simp at walk
+        rw [← walk.1,t.formWalk c mem e p live walk.2]
+        exact t.walkIndex c mem e p live walk.2
+      simp only [prior] at deriv
+      split at deriv
+      · rename_i origin
+        simp only [Bool.and_eq_true,beq_iff_eq] at origin
+        simp at deriv
+        subst needs
+        have narrow := proof (.narrow (rhs e.w)) (by simp)
+        rw [← origin.1.1.1,t.formIndex c mem e p live origin.2 narrow]
+        constructor
+        · rw [← t.capEq c mem p (t.prev e p live)]
+          exact back (.below (rhs e.w) c.table.cap) (by simp)
+        · exact grouped.mp fun b hb => back (.zeroBit (rhs e.w) b) (by simp [hb])
+      · split at deriv
+        · contradiction
+        rename_i same
+        simp at deriv
+        rw [t.keepPosition c.table r e p live (by simp [same])]
+        exact back (.block r c.table) (by simp [deriv]) c mem rfl
+    | optional r c =>
+      change ValidField t.limit c (t.reg r (e::p))
+      simp only [support] at deriv
+      split at deriv
+      · rename_i found
+        obtain ⟨mem,field⟩ := Bool.and_eq_true_iff.mp found
+        have member := List.contains_iff_mem.mp mem
+        have need : Fact.block (src e.w) c.table ∈ needs := by simp at deriv; simp [deriv]
+        have pair := back _ need c member rfl
+        simp only [Column.readsLane,Bool.and_eq_true,beq_iff_eq] at field
+        obtain ⟨⟨⟨⟨⟨isRead,_⟩,noMove⟩,cursor⟩,_⟩,offset⟩ := field
+        have fit := t.laneSize c member
+        rw [t.wordLoad c member e p r _ live isRead noMove cursor offset (proof _ need) pair.1 pair.2
+          (by omega) (by omega)]
+        have bytes : ((4 : Int) * c.lane).toNat / 4 = c.lane := by omega
+        rw [bytes]
+        exact t.contents c member _ pair.1 pair.2
+      · simp only [prior] at deriv
+        split at deriv
+        · contradiction
+        rename_i same
+        simp at deriv
+        rw [t.keep r e p live same]
+        exact back (.optional r c) (by simp [deriv])
+    | maximum r =>
+      change t.equal (e::p) = false → t.reg r (e::p) ≠ 4294967295
+      simp only [support] at deriv
+      split at deriv
+      · exact t.cmn e p r live ‹_›
+      simp only [prior] at deriv
+      split at deriv
+      · contradiction
+      rename_i kept
+      split at deriv
+      · contradiction
+      rename_i same
+      simp at deriv
+      rw [t.keepEqual e p live (by simp [kept]),t.keep r e p live same]
+      exact back (.maximum r) (by simp [deriv])
     | scanned l =>
       simp only [support] at deriv
       split at deriv
@@ -248,7 +372,11 @@ theorem pathFields {ix p f} (t : Run ix) (why : Justified ix p f) :
           rw [a,b]
           exact back (.compared r k) (by simp [h]) low
         · exact old h
-      · rcases List.mem_append.mp deriv with h | h
+      · rcases List.mem_append.mp deriv with prev | column
+        case inr =>
+          obtain ⟨c,_,cap,lt,_⟩ := fromColumn t live column back
+          simpa [show c.table.cap = k by simpa using cap] using lt
+        rcases List.mem_append.mp prev with h | h
         · exact old h
         · obtain ⟨l,mem,cap,below,_⟩ := fromReload t live h back
           simp at cap
@@ -258,7 +386,11 @@ theorem pathFields {ix p f} (t : Run ix) (why : Justified ix p f) :
       simp only [support] at deriv
       split at deriv
       · exact t.bit e p r b live ‹_›
-      rcases List.mem_append.mp deriv with h | h
+      rcases List.mem_append.mp deriv with prev | column
+      case inr =>
+        obtain ⟨c,_,lt,_,align⟩ := fromColumn t live column back
+        exact grouped.mpr align b (by simpa using lt)
+      rcases List.mem_append.mp prev with h | h
       · simp only [prior] at h
         split at h
         · contradiction

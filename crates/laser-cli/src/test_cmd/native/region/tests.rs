@@ -680,3 +680,112 @@ int main(void) {
             .status().unwrap().success());
     }
 }
+
+// @ref LLP 0046.044.006#review-revision — entry precedes both
+// exact call conventions. Keep the actual invoke and scan. Abort
+// if either instrumented stand-in is reached on a late bad word.
+#[test]
+fn optional_fields_are_rechecked_before_each_exact_invocation() {
+    let src = include_str!("../../../../../../examples/direct/linked_pairs.lsrk");
+    let text = include_str!("../../../../../../examples/direct/linked_pairs.lsrm");
+    let beam = laser_syntax::compact::lower(src).unwrap();
+    let m = laser_ir::elaborate_k("pairs", &beam, &[], None).0;
+    let g = Region::parse(&m, text).unwrap();
+    for direct in [false, true] {
+        let (_, trial) = if direct {
+            g.direct_caller("digest", LIMIT)
+        } else {
+            g.exact_caller("digest", LIMIT)
+        }
+        .unwrap();
+        let (setup, tail) = trial
+            .driver
+            .split_once("#ifdef CALLER\nextern uint64_t laser_probe")
+            .unwrap();
+        let (invoke, _) = tail.split_once("#define OUTER").unwrap();
+        let stub = format!("{setup}\n#ifdef CALLER\nextern uint64_t laser_probe{invoke}")
+            .replace("exit(1);", "exit(strcmp(why,\"entry refused\")!=0);")
+            .replace("=physical(v,p,1);", "=(abort(),0);")
+            .replace("if (TEST_BODY(&frame,0,NULL))", "if ((abort(),0))");
+        assert!(stub.contains("int key=entry();"));
+        check_entry(
+            &stub,
+            r#"
+int main(void) {
+    uint32_t data[]={UINT32_MAX-1,0, 3,UINT32_MAX, 6,2};
+    arg[0]=sizeof data;
+    frame.bounds[0][0]=(uintptr_t)data;
+    frame.bounds[0][1]=(uintptr_t)(data+6);
+    bind_frame();
+    if (entry()!=-1) return 1;
+    frame.reg[0][0]+=4;
+    if (entry()<0) return 2;
+    bind_frame();
+    frame.reg[1][0]=poison(4);
+    if (entry()<0) return 3;
+    bind_frame();
+    data[5]=1;
+    if (entry()!=37) return 4;
+    data[5]=6;
+    if (entry()!=37) return 5;
+#ifdef DIRECT
+    uint64_t lengths[]={6};
+    const void *views[]={data};
+    invoke(1,lengths,views);
+#else
+    invoke(1);
+#endif
+    return 6;
+}
+"#,
+        );
+    }
+}
+
+// @ref LLP 0046.044.006#review-revision — replay the same claims
+// against changed instructions. The answer oracle is deliberately absent.
+#[test]
+#[ignore = "requires pinned Lean and checks an exact image with word mutations"]
+fn optional_field_proof_rejects_wrong_lanes_scales_and_sentinel_edges() {
+    use std::fmt::Write;
+    let src = include_str!("../../../../../../examples/direct/linked_pairs.lsrk");
+    let text = include_str!("../../../../../../examples/direct/linked_pairs.lsrm");
+    let beam = laser_syntax::compact::lower(src).unwrap();
+    let m = laser_ir::elaborate_k("pairs", &beam, &[], None).0;
+    // Carry the condition across one unrelated instruction.
+    let code = text.replace("    b.eq skip", "    mov x5, #0\n    b.eq skip");
+    let g = Region::parse(&m, &code).unwrap();
+    let (mut proof, _) = g.direct_caller("digest", LIMIT).unwrap();
+    proof.push_str("\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\n");
+    for (old, new) in [
+        ("ldp w5, w4", "ldp w4, w5"),
+        ("ldp w5, w4, [x3]", "ldp x5, x4, [x3]"),
+        ("ldp w5, w4, [x3]", "ldp w5, w4, [x3], #8"),
+        ("x0, x2, lsl #2", "x0, x2, lsl #1"),
+        ("mov x5, #0", "cmp w4, w1"),
+        ("mov x5, #0", "mov x4, #0"),
+        ("cmn w4, #1", "cmn w5, #1"),
+        ("cmn w4, #1", "cmn w4, #2"),
+        ("b.eq skip", "b.ne skip"),
+    ] {
+        let bad = code.replace(old, new);
+        let changed = Region::parse(&m, &bad).unwrap();
+        let words: Vec<_> = changed
+            .report()
+            .instructions
+            .iter()
+            .map(|s| s.word)
+            .collect();
+        assert_ne!(
+            words,
+            g.report()
+                .instructions
+                .iter()
+                .map(|s| s.word)
+                .collect::<Vec<_>>()
+        );
+        writeln!(proof,"example : !(validImage {words:?} views clocks tests indexing graph claims) := by decide +kernel").unwrap();
+    }
+    proof.push_str("end Laser.RegionCredits\n");
+    replay_certificate(&Scratch::new().unwrap(), &proof).unwrap();
+}

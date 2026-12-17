@@ -247,10 +247,10 @@ def addresses(exe):
     lines = subprocess.check_output(["nm","-n",exe],text=True).splitlines()
     return {fields[2]:fields[0] for line in lines if len(fields:=line.split())==3
             and fields[1] in ("t","T") and ("7control7analyze" in fields[2]
-            or fields[2].startswith(("_laser_view_", "_view_checked", "_hinted_checked")) or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site")))}
+            or fields[2].startswith(("_laser_view_", "_view_checked", "_hinted_checked")) or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site","_trial_begin")))}
 
 
-def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=()):
+def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=(), fields=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -294,6 +294,9 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
             start = "compare_writer"
             with (w/"borrowed_pairs.rs").open("a") as f:
                 f.write((HERE/"writer_pairs.rs").read_text())
+                if fields:
+                    start = "compare_fields"
+                    f.write((HERE/"field_pairs.rs").read_text())
                 if extents:
                     start = "compare_extents"
                     shutil.copy(HERE/"writer_pairs.rs", w)
@@ -328,6 +331,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
         names = list(sources())
         if borrowed:
             names.extend(["view","hinted",*extents])
+            if fields:
+                names.append("entryfields")
         if callers:
             names += ["limited", "measured"]
         if construction:
@@ -357,6 +362,9 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
                          "_both_quick", "_geometry_quick", "_scratch_quick", "_neither_quick")
             if borrowed:
                 terms = (*terms, "16compute_liveness", "_view_checked", "_hinted_checked", "_laser_view_")
+            if fields:
+                terms = (*terms, "_prior_quick", "_scanned_quick", "_loaded_quick",
+                         "_prior_trial_begin", "_loaded_trial_begin", "_scanned_trial_begin")
             if validated:
                 terms = (*terms, "_shared_quick", "_repeat_quick")
             for term in terms:

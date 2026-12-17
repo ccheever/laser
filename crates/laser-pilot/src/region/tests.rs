@@ -873,3 +873,67 @@ fn range(a,b:Slice[u64])->u64:
             .contains("captured inputs failed ordered"));
     }
 }
+
+// @ref LLP 0046.044.006#review-revision — a field belongs to the
+// checked argument and lane, even when the two lanes have equal types.
+#[test]
+fn field_selection_uses_the_resolved_validation_and_complete_walk() {
+    let source = include_str!("../../../../examples/direct/linked_pairs.lsrk");
+    let listing = include_str!("../../../../examples/direct/linked_pairs.lsrm");
+    let m = checked(source);
+    let g = good(&m, listing);
+    assert_eq!(
+        g.columns,
+        [columns::Column {
+            arg: 0,
+            bits: 1,
+            lane: 1
+        }]
+    );
+    assert!(
+        g.report
+            .premises
+            .iter()
+            .any(|p| p.contains("stride 2 lane 1"))
+    );
+    assert!(
+        Region::parse(
+            &m,
+            &listing.replace("check fields", "check fields\n  check fields")
+        )
+        .is_err()
+    );
+    assert!(g.exact_candidate().is_err());
+    let smaller = listing.replace("lsl #2", "lsl #1");
+    let g = Region::parse(&m, &smaller).unwrap();
+    assert!(
+        g.direct_caller("digest", super::trial::LIMIT)
+            .err()
+            .unwrap()
+            .contains("exact u32 scale")
+    );
+    for bad in [
+        source.replace("  validated links(data:)\n", ""),
+        source.replace(
+            "if (data.len&1)!=0: return false",
+            "if data.len==1: return false",
+        ),
+        source.replace("var i:u32=0", "var i:u32=1"),
+        source.replace("i=i+2", "i=i+4"),
+        source.replace("i=i+2", "if link==0: break\n    i=i+2"),
+        source.replace("link>=data.len", "link>data.len"),
+        source.replace("link!=NONE", "link!=2"),
+        source.replace("(link&1)", "(link&0)"),
+        source.replace("if link!=NONE and", "if link==NONE and"),
+    ] {
+        let other = checked(&bad);
+        assert!(Region::parse(&other, listing).is_err(), "{bad}");
+    }
+    let first = checked(&source.replacen("let link=data[i+1]", "let link=data[i]", 1));
+    let shifted = good(&first, listing);
+    assert_eq!(shifted.columns[0].lane, 0);
+    let (proof, _) = shifted
+        .direct_caller("digest", super::trial::LIMIT)
+        .unwrap();
+    assert!(!proof.contains(".optional 4 ⟨"));
+}

@@ -435,3 +435,12 @@ assuming it is a good schedule. The private specialization
 in this research and the checked writer still make different
 assumptions. Their relative costs do not measure the price
 of verification alone.
+
+[observed] [Optional field loads](0046.044.006-entry-fields.rfc.md#decision)
+now use a property of actual rows across register reuse and
+sentinel branches in an exact test link. The check still
+reads the rows again. Removing eight instructions saved
+about 2% of the traced body steps across 749 cases. With
+the independent scan included, integrated liveness on the
+two applications became 1.7–1.9% slower. The next comparison
+needs one validation across both K and the authored loop.

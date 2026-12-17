@@ -1,0 +1,32 @@
+// @ref LLP 0046.044.006#review-revision — arbitrary payloads in
+// the first lane. Only the second lane is a checked word offset.
+const NONE: u32=0xffffffff
+
+fn links(data:Slice[u32])->bool:
+  facets no_gc, fuel
+  if (data.len&1)!=0: return false
+  var i:u32=0
+  while data.len-i>=2:
+    invariant i<=data.len
+    let link=data[i+1]
+    if link!=NONE and (link>=data.len or (link&1)!=0): return false
+    i=i+2
+  return true
+
+fn gather(data:Slice[u32])->u64:
+  validated links(data:)
+  facets no_gc, fuel
+  var i=data.len
+  var result:u64=0
+  while i>=2:
+    invariant i<=data.len
+    i=i-2
+    let link=data[i+1]
+    if link!=NONE:
+      result=result^as_u64(data[link])
+  return result
+
+pub fn digest(data:Slice[u32])->u64:
+  facets no_gc, fuel
+  if not links(data:): return 0xffffffffffffffff
+  return gather(data:)

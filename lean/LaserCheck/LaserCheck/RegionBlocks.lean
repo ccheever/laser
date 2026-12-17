@@ -72,7 +72,16 @@ theorem completeReload {field ok stride count off size}
   simp at extent
   exact coveredPrefix done off (by omega) aligned
 
+-- @ref LLP 0046.044.006#review-revision — optional word offsets
+-- are properties of one lane in a grouped immutable table.
+structure Column where
+  table : Table
+  lane : Nat
+  deriving DecidableEq
+
 inductive Fact where
+  | optional (r : Nat) (c : Column)
+  | maximum (r : Nat)
   | stepped (r : Nat)
   | copied (r : Nat)
   | narrow (r : Nat)
@@ -99,6 +108,7 @@ structure Index where
   loans : List Loan
   copies : List CursorCopy
   walks : List (Nat × Table)
+  columns : List Column
 
 -- If an address is made with a smaller stride than the available
 -- block width, the same bound holds. The closed high end is one past.
@@ -149,6 +159,8 @@ def prior (tabs : List Table) (e : Arc) (f : Fact) : Option (List Fact) :=
   let changed := writes e.s w
   let retain := fun r => if changed r then none else some [f]
   match f with
+  | .optional r _ => retain r
+  | .maximum r => if flags w then none else retain r
   | .stepped r => if e.s.dec != 16 && dst w == r then some [] else retain r
   | .copied _ => some [f]
   | .narrow r => if writesW e.s w r then some [] else retain r
@@ -212,19 +224,40 @@ def clearEdge (e : Arc) (r b : Nat) :=
   e.w &&& 0xff00001f == 0x37000000 + r && r < 16 && bits e.w 19 5 == b &&
     bits e.w 5 14 != 1 && e.to == e.pc+1
 
+def Column.readsLane (c : Column) (e : Arc) (r : Nat) :=
+  reads e.w && (if pairWord e.w then bits e.w 31 1 == 0 && !vectorPair e.w else bits e.w 30 2 == 2) &&
+  e.s.move == 0 && e.s.cursor == src e.w &&
+  (if pairWord e.w then bits e.w 23 2 == 2 else bits e.w 24 1 == 1) &&
+  fieldOffset e r == some (4 * (c.lane : Int))
+
+def isMaximum (w r : Nat) := r < 16 && w == 0x3100041f + 32*r
+
+-- B.EQ with distinct successors, on the fall-through edge only.
+def missesMaximum (e : Arc) :=
+  e.w &&& 0xff00001f == 0x54000000 && bits e.w 5 19 != 1 && e.to == e.pc+1
+
+def refineColumns (ix : Index) (e : Arc) (r : Nat) (accept : Column → Bool) :=
+  if missesMaximum e then ix.columns.filterMap fun c =>
+    if accept c then some [Fact.optional r c, .maximum r] else none
+  else []
+
 def support (ix : Index) (e : Arc) (f : Fact) : List (List Fact) :=
   let old := (prior ix.tables e f).toList
   match f with
+  | .optional r c =>
+    if ix.columns.contains c && c.readsLane e r then [[.block (src e.w) c.table]] else old
+  | .maximum r => if isMaximum e.w r then [[]] else old
   | .block r t =>
     if dst e.w == r && ix.walks.contains (e.pc,t) then [[]] else old
   | .copied r => if ix.copies.any (fun a => a.pc == e.pc && a.dest == r)
     then [[]] else old
   | .below r k =>
     if lowerEdge e.w e.pc e.to then [.compared r k] :: old
-    else old ++ reloads ix e r (·.cap == k)
+    else (old ++ reloads ix e r (·.cap == k)) ++ refineColumns ix e r (·.table.cap == k)
   | .zeroBit r b =>
     if clearEdge e r b then [[]]
-    else old ++ reloads ix e r (fun l => b < l.alignBits)
+    else (old ++ reloads ix e r (fun l => b < l.alignBits)) ++
+      refineColumns ix e r (fun c => b < c.table.alignBits)
   | .scanned l => if ix.loans.contains l then old ++ paid e l else []
   | .pending l r =>
     if e.s.cursor == l.scan && e.s.move == (l.stride : Int) && fieldOffset e r == some 0
@@ -395,7 +428,7 @@ def targets (ws : Words) (cs : List Clock) (pc w : Nat) (s : Step) : Bool :=
     s.edges == [(to.toNat,if zero then [] else grant),(pc+1,if zero then grant else [])])
 
 def checkWord (ws : Words) (bs : Bases) (cs : List Clock) (pc w : Nat) (s : Step)
-    (ix : Index := ⟨[],[],[],[],[]⟩) : Bool :=
+    (ix : Index := ⟨[],[],[],[],[],[]⟩) : Bool :=
   let dec := debitAt cs pc w
   let retire := w &&& 0xffe00000 == 0xd2800000 && ws[pc+1]? == some 0xd65f03c0 &&
     bs.any (·.1 == dst w)
@@ -543,6 +576,12 @@ def walkOK (ws : Words) (code : List Site) (cs : List Clock) (ix : Index)
     (if c.up then code[pc]?.any (fun s => s.positive.contains c.slot)
      else (ix.atPC pc).contains (.stepped c.dest))
 
+def columnOK (ws : Words) (bs : Bases) (ix : Index) (c : Column) :=
+  let t := c.table
+  ix.tables.contains t && bs.contains (t.root, false) && t.bytes == 4 &&
+  (t.alignBits == 1 || t.alignBits == 2) && c.lane < 2^t.alignBits &&
+  ws.all (fun w => !scaled w || src w != t.root || bits w 10 6 == 2)
+
 def validImage (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest) (ix : Index)
     (code : List Site) (budgets : List Budget) : Bool :=
   ws.length == code.length && ws.length ≤ 256 &&
@@ -552,6 +591,7 @@ def validImage (ws : Words) (bs : Bases) (cs : List Clock) (ts : List ExitTest) 
   (ix.copies.map CursorCopy.dest).Nodup && ix.copies.all (copyOK ws bs code ix) &&
   ix.walks.all (fun a => walkOK ws code cs ix a.1 a.2) &&
   ix.loans.all (loanOK code bs cs ix) &&
+  ix.columns.all (columnOK ws bs ix) &&
   ts.all (checkExit ws) &&
   cs.all (fun c => clockOK ws c && controlOK ws code cs ix c && cs.all c.disjoint &&
     !bs.any (fun p => p.1 == c.dest || p.1 == c.input) && (c.stride == 1 ||
@@ -597,7 +637,7 @@ namespace Laser.RegionCredits
 private def pairLoad (word : Nat) : Arc :=
   ⟨1,word,⟨16,0,0,8,8,[(2,[])]⟩,2⟩
 private def exampleLoan : Loan := ⟨4,0,5,1,8,1,2⟩
-private def exampleIndex : Index := ⟨[⟨2,1,8,2⟩],[],[exampleLoan],[],[]⟩
+private def exampleIndex : Index := ⟨[⟨2,1,8,2⟩],[],[exampleLoan],[],[],[]⟩
 private def reuse (word r : Nat) :=
   (support exampleIndex (pairLoad word) (.below r 1)).contains [.complete exampleLoan]
 example : reuse 0x28c10c02 2 && !reuse 0x28c10c02 3 &&
@@ -683,13 +723,13 @@ example : !(indexedEdges [0x34000042,0x6b01005f,0x54000042,0xd65f03c0,0xd65f03c0
      ⟨⟨16,16,0,0,0,[(2,[])]⟩,[]⟩,
      ⟨⟨16,16,0,0,0,[(4,[]),(3,[])]⟩,[]⟩,
      ⟨⟨16,16,0,0,0,[]⟩,[]⟩,⟨⟨16,16,0,0,0,[]⟩,[]⟩]
-    ⟨[],[[],[],[.compared 2 1],[.below 2 1],[]],[],[],[]⟩) := by decide +kernel
+    ⟨[],[[],[],[.compared 2 1],[.below 2 1],[]],[],[],[],[]⟩) := by decide +kernel
 
 -- Cycle checks X2 and X6 against W1. The second B.HS fallthrough
 -- keeps either established bound. Overwriting an index kills just
 -- that comparison, while overwriting the shared cap kills both.
 private def stillBelow (w r : Nat) :=
-  (support ⟨[],[],[],[],[]⟩ ⟨1,w,⟨16,16,0,0,0,[]⟩,2⟩ (.below r 1)).contains [.below r 1]
+  (support ⟨[],[],[],[],[],[]⟩ ⟨1,w,⟨16,16,0,0,0,[]⟩,2⟩ (.below r 1)).contains [.below r 1]
 example : stillBelow 0x54000042 2 && stillBelow 0x54000042 6 := by decide +kernel
 example : !stillBelow 0xd2800002 2 && stillBelow 0xd2800002 6 := by decide +kernel
 example : stillBelow 0xd2800006 2 && !stillBelow 0xd2800006 6 := by decide +kernel

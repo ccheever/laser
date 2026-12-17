@@ -48,7 +48,7 @@ def cases(w):
 def check(w, tag, leaf, proof, caller):
     src = w/(tag+".lsrk")
     graph = w/(tag+".lsrm")
-    shared = tag in ("shared", "repeat")
+    shared = tag in ("shared", "repeat", "prior", "scanned", "loaded")
     entry = "checked" if shared else "quick"
     if shared:
         compare(src, graph, w/"accepted.cases", "quick", "outer caller cannot itself require validation")

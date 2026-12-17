@@ -13,7 +13,7 @@ from live import LASER, engine, require
 from sweep import region_cases
 
 
-def experiment(root, out, writer):
+def experiment(root, out, writer, fields=()):
     w = Path.cwd()
     libs = engine(root)
     apps = [w/(name+".ibc") for name in alt.APPS]
@@ -25,7 +25,7 @@ def experiment(root, out, writer):
     # Select the portable row body explicitly in both programs.
     portable = "".join(line for line in source.splitlines(True) if "unsafe asm" not in line)
     require(source.count("unsafe asm")==1, "row implementation changed")
-    if writer and "LASER_EXTENT_BEFORE" in os.environ:
+    if writer and not fields and "LASER_EXTENT_BEFORE" in os.environ:
         return extents(root, out, libs, portable)
     inline=["--inline-record", "step"]
     for label, flags in [("view",inline if writer else []),("hinted",inline)]:
@@ -54,6 +54,17 @@ def experiment(root, out, writer):
         subprocess.run(["size",lib],check=True)
         print((w/"estimate.su").read_text(),flush=True)
     alt.build_k(w)
+    if fields:
+        from construction import check, compile_arm
+        require(tuple(fields[::4])==("prior","scanned","loaded"), "entry trial arms")
+        objects = []
+        for i in range(0,len(fields),4):
+            check(w,*fields[i:i+4])
+            objects.extend(compile_arm(w,fields[i]))
+        subprocess.run(["ar","rcs","libentryfields.a",*objects],check=True)
+        alt.build_driver(root,w,libs,borrowed=True,writer=True,fields=True)
+        alt.measure(w,out,comparisons=25)
+        return alt.summarize(out)
     alt.build_driver(root,w,libs,borrowed=True,writer=writer)
     if writer:
         for mode in ("normal","reverse"):
@@ -131,4 +142,6 @@ def extents(root, out, libs, portable):
 
 
 if __name__=="__main__":
-    experiment(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3:]==["writer"])
+    fields = sys.argv[3:4] == ["fields"]
+    experiment(Path(sys.argv[1]),Path(sys.argv[2]),fields or sys.argv[3:]==["writer"],
+               sys.argv[4:] if fields else ())

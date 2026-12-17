@@ -1,5 +1,6 @@
 //! @ref LLP 0046.044#revision — experimental source graphs for inspection
 //! and differential replay. They are deliberately absent from native selection.
+mod columns;
 mod flow;
 mod isa;
 mod proof;
@@ -43,6 +44,7 @@ pub struct Region<'a> {
     function: &'a IrFunction,
     params: Vec<Param>,
     bindings: Vec<(Reg, Source)>,
+    columns: Vec<columns::Column>,
     outputs: Vec<(Reg, Width)>,
     code: Vec<Instruction>,
     report: Report,
@@ -268,6 +270,7 @@ impl<'a> Region<'a> {
         let params = params(function)?;
         let mut entry = vec![];
         let mut bindings = vec![];
+        let mut columns = vec![];
         let mut outputs = None;
         let mut labels = Labels::new();
         let mut pending = None;
@@ -281,6 +284,8 @@ impl<'a> Region<'a> {
                         return Err(format!("line {line}: duplicate register binding"));
                     }
                     bindings.push(b);
+                } else if s == "check fields" && columns.is_empty() {
+                    columns = columns::discover(module, function)?;
                 } else if let Some(regs) = s.strip_prefix("returns ") {
                     outputs = Some(returns(regs, module, function)?)
                 } else {
@@ -327,6 +332,7 @@ impl<'a> Region<'a> {
             module,
             params,
             bindings,
+            columns,
             outputs,
             code,
             report: Report::default(),
@@ -336,6 +342,13 @@ impl<'a> Region<'a> {
         region.report.entry = entry;
         for fact in &function.validated {
             region.report.premises.push(format!("validated {}", fact.describe(module, function)));
+        }
+        for col in &region.columns {
+            let name = &region.params[col.arg].name;
+            region.report.premises.push(format!(
+                "entry scan {name} stride {} lane {}: u32::MAX or grouped offset below len({name})",
+                1 << col.bits, col.lane
+            ));
         }
         Ok(region)
     }

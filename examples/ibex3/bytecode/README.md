@@ -1356,3 +1356,44 @@ Other control names follow the writer trial. Times exclude checks
 of the answers. The forced variant retains runtime checks. Only
 the earlier compiler with both minimum lengths and the explicit
 request refuses to build.
+
+### Checking fields in the authored solver
+
+Use the pinned Ibex3 root, release compiler, Lean and Apple
+Arm64 tools from the preceding trials. Run from the repository
+root. The second command checks the negative instruction cases.
+
+```sh
+cargo build --release --offline --bin laser
+cargo test --offline -p laser-cli --bin laser optional_field_proof -- --ignored
+target/release/laser test-region examples/direct/linked_pairs.lsrk \
+  examples/direct/linked_pairs.lsrm --replay examples/direct/linked_pairs.cases \
+  --caller digest --exact-body --json
+work=$(mktemp -d)
+LASER_ENTRY_FIELDS=1 LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/entry.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_construction -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/entry.csv"
+```
+
+[Results](../../../llp/0046.044.006-entry-fields.rfc.md#measurements),
+[raw pairs](entry_fields.csv), [memory](entry_fields.memory).
+The [driver](field_pairs.rs) uses the same graph preparation
+and reset on both sides of each solver comparison. The
+[caller trial](caller_bench.rs) keeps the K validator. Only
+`scanned` and `loaded` add the independent field scan. Only
+`loaded` shortens the loop. `rows_short` and `rows_long` are
+synthetic controls repeated under both application labels.
+
+| Suffix | Left | Right |
+| --- | --- | --- |
+| scan | prior | scanned |
+| body | scanned | loaded |
+| total | prior | loaded |
+| noise | loaded | loaded |
+| matched | Safe Rust with graph validation and a scratch check | loaded |
+| rust | Prepared Rust without graph validation | loaded |
+| portable | Checked K view with explicit step inlining | loaded |
+| base | Ordinary K | loaded |
+| original | Original Rust rebuild | loaded |
+| specialized | Rust specialized to the graph and active bits | loaded |
+| writer | Checked K writer and portable solve | loaded |
