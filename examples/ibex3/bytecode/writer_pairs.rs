@@ -262,7 +262,7 @@ pub fn compare_writer() {
         let bytes = std::fs::read(arg).unwrap();
         let m = ibex_bc::verify_module_header(&bytes).unwrap();
         let funcs = (0..m.header.num_functions)
-            .map(|i| super::super::analyze_function(&m, i).unwrap())
+            .map(|i| crate::analyze::analyze_function(&m, i).unwrap())
             .collect::<Vec<_>>();
         assert_eq!(funcs.len(), [66, 47][app]);
         if action == "check" {

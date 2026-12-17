@@ -637,7 +637,9 @@ impl<'a> FnWitnessBuilder<'a> {
                         continue;
                     };
                     for g in goals {
-                        if let Some(pf) = extract_proof_cert(hyps, &g) {
+                        if let Some(pf) = extract_proof_cert(hyps, &g)
+                            .or_else(|| crate::extent::prove(hyps, &g))
+                        {
                             req_certs.push(pf);
                         } else {
                             if missing_call_goal.is_none() {

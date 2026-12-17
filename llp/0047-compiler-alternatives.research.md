@@ -419,3 +419,19 @@ the same producer's results, K takes 3.3–3.7% more time.
 The writer's scalar state also handles sorted intervals.
 Compiled use of the invariant at individual machine accesses
 remains a separate obligation.
+
+[observed] [Named tail proofs](0046.040.002.003-tail-extents.rfc.md#decision)
+let ordinary K consume more of the existing row evidence.
+On unchanged source with the same explicit placement request,
+the solver took 1.8–4.5% less time and integrated liveness
+0.4–1.5% less. K still took 2.1–2.4% longer than Rust with
+the same checked writer. Adding [two explicit preconditions](0046.010.000-inline-preconditions.rfc.md#decision)
+proved more accesses but led to a larger linked solver and a
+6.3–8.2% increase in solver time relative to inference alone.
+
+[inferred] Count facts, removed work and elapsed time separately.
+A useful compiler can verify an author's choice without
+assuming it is a good schedule. The private specialization
+in this research and the checked writer still make different
+assumptions. Their relative costs do not measure the price
+of verification alone.

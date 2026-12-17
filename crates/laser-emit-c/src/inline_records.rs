@@ -286,13 +286,17 @@ pub fn emit_named_record(
     m: &IrModule, name: &str, opts: EmitOptions,
 ) -> Result<EmittedBundle, String> {
     let mut emitter = CEmitter::new(m, opts);
-    apply_named(&mut emitter, name)?;
+    select_named(&mut emitter, name, true)?;
     emitter.try_finish(&[])
 }
 
-// @ref LLP 0046.021#revision — both paths use the same selection limits.
+// @ref LLP 0046.021#revision — retain the stricter limits for native requests.
 // A native entry controls its placement through its own declaration.
 pub(crate) fn apply_named(emitter: &mut CEmitter<'_>, name: &str) -> Result<(), String> {
+    select_named(emitter, name, false)
+}
+
+fn select_named(emitter: &mut CEmitter<'_>, name: &str, portable: bool) -> Result<(), String> {
     if emitter.asm_bodies.contains_key(name) {
         return Err(format!("cannot apply --inline-record to assembly function {name}"));
     }
@@ -306,7 +310,11 @@ pub(crate) fn apply_named(emitter: &mut CEmitter<'_>, name: &str) -> Result<(), 
     }
     let f = m.functions.iter().find(|f| f.name == name)
         .ok_or_else(|| format!("no record function {name}"))?;
-    check_record(m, f)?;
+    if portable && !f.requires.is_empty() && private_minimum_lengths(f) {
+        record_shape(m, f)?;
+    } else {
+        check_record(m, f)?;
+    }
     let uses = incoming(m).ok_or("cannot analyze tail calls for named inlining")?;
     let mut stack = uses[f.id.0 as usize].callers.clone();
     if !(1..=8).contains(&stack.len()) {
@@ -326,10 +334,34 @@ pub(crate) fn apply_named(emitter: &mut CEmitter<'_>, name: &str) -> Result<(), 
     Ok(())
 }
 
+// @ref LLP 0046.010.000#review-revision — placement only. Call
+// lowering still tests every unproved requirement before entering
+// the helper. Keep the old limits for cross-module and native requests.
+fn private_minimum_lengths(f: &IrFunction) -> bool {
+    use laser_syntax::{BinOp, ParamMode};
+    !f.export_abi && !f.is_pub && f.facets.no_gc && !f.facets.may_gc
+        && !f.facets.raw && f.facets.fail_sum.is_none()
+        && f.requires.iter().all(|req| {
+            let PureExpr::Binary { op: BinOp::Ge, lhs, rhs, .. } = req else { return false };
+            let PureExpr::SliceLen { slice, .. } = **lhs else { return false };
+            let input = &f.locals[slice.0 as usize];
+            f.params.contains(&slice) && input.mode == ParamMode::In
+                && matches!(input.ty, Ty::Slice { elem: ScalarTy::U8 | ScalarTy::U32 | ScalarTy::U64, writable: false })
+                && matches!(**rhs, PureExpr::Int(n, Ty::Scalar(ScalarTy::U32), _) if u32::try_from(n).is_ok())
+        })
+}
+
 pub(super) fn check_record(m: &IrModule, f: &IrFunction) -> Result<RecordId, String> {
+    if !f.requires.is_empty() {
+        return Err("expected an ordinary function returning a fixed scalar record up to 64 bytes".into());
+    }
+    record_shape(m, f)
+}
+
+fn record_shape(m: &IrModule, f: &IrFunction) -> Result<RecordId, String> {
     let Ty::Record(id) = f.ret_ty else { return Err("expected a record return".into()); };
     let r = m.record(id);
-    if !f.requires.is_empty() || !f.ensures.is_empty() || f.locals.len() > 256
+    if !f.ensures.is_empty() || f.locals.len() > 256
         || f.facets.must_tail || r.ownership != OwnershipKind::Copy || !(1..=64).contains(&r.size)
         || !r.fields.iter().all(|field| matches!(field.ty, Ty::Scalar(t)
             if !matches!(t, ScalarTy::Usize(_) | ScalarTy::Unit)))

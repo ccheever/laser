@@ -1305,3 +1305,54 @@ solver. The other comparisons include all of liveness from
 the decoded function. `same` uses the writer's success to
 admit the original buffers into a private Rust control. Its
 Rust loop still uses checked indexing.
+
+### Recheck named tails and helper placement
+
+Use the same pinned Ibex3 checkout, Apple Arm64 environment
+and Lean checker as the writer trial. Put `llvm-objdump` on
+`PATH`. From the repository root, supply a second release
+compiler from the parent of the proof change.
+
+```sh
+work=$(mktemp -d)
+mkdir "$work/prior"
+git archive ce6ff43b398949cc01ce85c412941d0ec496ad18 | tar -xf - -C "$work/prior"
+cargo build --release --offline --bin laser --manifest-path "$work/prior/Cargo.toml" --target-dir "$work/old"
+cargo build --release --offline --bin laser
+LASER_EXTENT_BEFORE="$work/old/release/laser" LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/extent.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_checked_writer -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/extent.csv"
+```
+
+[Source variants](borrowed.py) all use the same writer grammar
+and portable row body. [The paired driver](extent_pairs.rs)
+checks the pass prefixes, graph construction, full results and
+a second straight-line recurrence before timing. See the
+[measurements](../../../llp/0046.040.002.003-tail-extents.rfc.md#measurements),
+[raw batches](extent.csv) and [allocator counts](extent.memory).
+`live_` includes the producer, scratch, execution and conversion.
+`rows_` resets both columns and solves with the view already open.
+`rows_line_` resets and runs the separate `run` function.
+
+| Arm | Compiler | Minimum lengths | Named inline request |
+| --- | --- | --- | --- |
+| prior | previous | no | no |
+| baseline (view) | previous | no | yes |
+| oldreq | previous | yes | no |
+| current | new | no | no |
+| proved | new | no | yes |
+| newreq | new | yes | no |
+| candidate (hinted) | new | yes | yes |
+| forced | new, force all checks | yes | yes |
+
+For a variant suffix the variant is on the left and `candidate`
+on the right. `inferred` compares `baseline` to `proved` directly,
+`unhinted` compares `prior` to `current`. For controls with
+`inferred_` before the control name the right arm is `proved`.
+Otherwise the right arm is `candidate`. `rust` uses prepared wide
+Rust or the Rust chain for the straight recurrence. `same` shares
+the checked writer. `facts` and `kfacts` both mean specialized K.
+Other control names follow the writer trial. Times exclude checks
+of the answers. The forced variant retains runtime checks. Only
+the earlier compiler with both minimum lengths and the explicit
+request refuses to build.

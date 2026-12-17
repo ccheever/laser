@@ -148,3 +148,169 @@ int main(void) {
     std::fs::remove_file(exe).unwrap();
     assert!(status.success());
 }
+
+// @ref LLP 0046.010.000#review-revision — a placement request does
+// not authorize any omission of a precondition or a bounds check.
+const TAIL: &str = include_str!("../../../examples/direct/pair_tail.lsrk");
+
+fn tail_module(src: &str) -> IrModule {
+    let src = laser_syntax::compact::lower(src).unwrap();
+    let m = laser_ir::elaborate_k("probe", &src, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    m
+}
+
+#[test]
+fn inline_requirements_are_local_private_and_read_only() {
+    let m = tail_module(TAIL);
+    assert!(crate::inline_records::check_record(&m, &m.functions[0]).is_err());
+    let mut emitter = crate::emit::CEmitter::new(&m, Default::default());
+    assert!(crate::inline_records::apply_named(&mut emitter, "read").is_err());
+    assert!(emit_inline_records(&m, Default::default()).1.is_empty());
+    for src in [
+        TAIL.replace("fn read", "pub fn read"),
+        TAIL.replace("src.len>=2", "src.len>1"),
+        TAIL.replace("src.len>=2", "2<=src.len"),
+        TAIL.replace("src.len>=2", "mark.len>=1"),
+        TAIL.replace("src.len>=2", "src.len>=mark.len"),
+    ] {
+        let m = tail_module(&src);
+        assert!(
+            crate::emit_named_record(&m, "read", Default::default()).is_err(),
+            "{src}"
+        );
+    }
+}
+
+fn compare_calls(m: &IrModule, driver: &str, proved: bool) {
+    for force_all_checks in [false, true] {
+        let opts = EmitOptions {
+            force_all_checks,
+            ..Default::default()
+        };
+        let plain = emit_module(m, opts.clone());
+        let trial = crate::emit_named_record(m, "read", opts).unwrap();
+        assert_eq!(plain.c_header, trial.c_header);
+        assert_eq!(plain.rust_ffi, trial.rust_ffi);
+        assert_eq!(plain.checks_emitted, trial.checks_emitted);
+        assert_eq!(plain.checks_elided, trial.checks_elided);
+        assert_eq!(
+            trial
+                .c_source
+                .matches("static LASER_ALWAYS_INLINE uint32_t laser_read(")
+                .count(),
+            2
+        );
+        for code in [plain.c_source, trial.c_source] {
+            let guards = code.matches("return LASER_TRAP_CONTRACT;").count();
+            if proved && !force_all_checks {
+                assert_eq!(guards, 1);
+            } else {
+                assert!(guards >= 2);
+            }
+            let exe =
+                std::env::temp_dir().join(format!("laser-tail-{}-{proved}", std::process::id()));
+            compile_c_to_executable(&(code + driver), &exe, "-O3", true).unwrap();
+            let status = std::process::Command::new(&exe).status().unwrap();
+            std::fs::remove_file(exe).unwrap();
+            assert!(status.success());
+        }
+    }
+}
+
+#[test]
+fn proved_and_unproved_calls_keep_distinct_guards() {
+    use laser_pilot::{ExecOutcome, PilotState, PilotTrap, Val};
+    let mut m = tail_module(TAIL);
+    let mut args = [
+        Val::Slice(vec![Val::Int(5)]),
+        Val::Slice(vec![Val::Int(88)]),
+    ];
+    let result = PilotState::new(&m, 10000).eval_fn("first", &mut args);
+    assert!(matches!(
+        result,
+        ExecOutcome::Trap(PilotTrap::ContractViolation {
+            kind: "requires",
+            ..
+        })
+    ));
+    // @ref LLP 0041#pilot-test-costs — Pilot withholds writeback on
+    // traps. Native retains the first store and must not enter read.
+    assert_eq!(args[1], Val::Slice(vec![Val::Int(88)]));
+    args[0] = Val::Slice(vec![Val::Int(1), Val::Int(2)]);
+    assert_eq!(
+        PilotState::new(&m, 10000).eval_fn("first", &mut args),
+        ExecOutcome::Return(Val::Int(3))
+    );
+    assert_eq!(args[1], Val::Slice(vec![Val::Int(7)]));
+    let Some(bin) = laser_verify::find_lean_check_bin() else {
+        return;
+    };
+    let path = std::env::temp_dir().join(format!("laser-tail-{}.lsrw", std::process::id()));
+    let checked = laser_verify::CheckedModule::check(&mut m, &bin, &path, "ir", "spec").unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(checked.mask().approved_sites, 5);
+    compare_calls(
+        checked.module(),
+        r#"
+#include <assert.h>
+int main(void) {
+    uint32_t x[]={1,2,4,8}, y[]={88}, out=55;
+    LaserMutSliceU32 mark={y,1};
+    assert(laser_first((LaserSliceU32){x,1},mark,&out)==LASER_TRAP_CONTRACT);
+    assert(y[0]==9 && out==55);
+    assert(!laser_first((LaserSliceU32){x,2},mark,&out) && y[0]==7 && out==3);
+    assert(!laser_walk((LaserSliceU32){x,4},mark,&out) && y[0]==7 && out==15);
+    assert(!laser_walk((LaserSliceU32){x,3},mark,&out) && y[0]==7 && out==6);
+    assert(laser_walk((LaserSliceU32){x,2},(LaserMutSliceU32){y,0},&out)==LASER_TRAP_BOUNDS);
+    assert(y[0]==7 && out==6);
+}
+"#,
+        true,
+    );
+}
+
+#[test]
+fn either_input_can_fail_before_the_first_helper_edit() {
+    use laser_pilot::{ExecOutcome, PilotState, PilotTrap, Val};
+    let mut src = TAIL.split_once("@export_abi").unwrap().0.to_owned();
+    src.push_str(TAIL.split_once("  return acc\n").unwrap().1);
+    src = src
+        .replace("src:Slice", "extra:Slice[u32], src:Slice")
+        .replace("read(src:,", "read(extra:,src:,")
+        .replace("  mark[0]=7", "  requires extra.len>=1\n  mark[0]=7");
+    let m = tail_module(&src);
+    for (na, nb) in [(0, 2), (1, 1)] {
+        let mut args = [
+            Val::Slice(vec![Val::Int(1); na]),
+            Val::Slice(vec![Val::Int(2); nb]),
+            Val::Slice(vec![Val::Int(0)]),
+        ];
+        let result = PilotState::new(&m, 10000).eval_fn("first", &mut args);
+        assert!(matches!(
+            result,
+            ExecOutcome::Trap(PilotTrap::ContractViolation {
+                kind: "requires",
+                ..
+            })
+        ));
+        assert_eq!(args[2], Val::Slice(vec![Val::Int(0)]));
+    }
+    compare_calls(
+        &m,
+        r#"
+#include <assert.h>
+int main(void) {
+    uint32_t a[]={5}, b[]={1,2}, y[]={88}, out=55;
+    LaserMutSliceU32 mark={y,1};
+    assert(laser_first((LaserSliceU32){a,0},(LaserSliceU32){b,2},mark,&out)==LASER_TRAP_CONTRACT);
+    assert(y[0]==9 && out==55);
+    y[0]=88;
+    assert(laser_first((LaserSliceU32){a,1},(LaserSliceU32){b,1},mark,&out)==LASER_TRAP_CONTRACT);
+    assert(y[0]==9 && out==55);
+    assert(!laser_first((LaserSliceU32){a,1},(LaserSliceU32){b,2},mark,&out) && y[0]==7 && out==3);
+}
+"#,
+        false,
+    );
+}

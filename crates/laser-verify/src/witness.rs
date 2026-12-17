@@ -335,7 +335,8 @@ impl<'a> FnWitnessBuilder<'a> {
                 LinExprLocal::mk_le(&ie.add(&LinExprLocal { terms: vec![], c: width }), &lv, 0)
             };
             let p1 = extract_proof_cert(hyps, &g_lo);
-            let p2 = extract_proof_cert(hyps, &g_hi);
+            let p2 = extract_proof_cert(hyps, &g_hi)
+                .or_else(|| p1.as_ref().and_then(|_| crate::extent::prove(hyps, &g_hi)));
             let missing = if p2.is_none() { &g_hi } else { &g_lo };
             if let (Some(p1), Some(p2)) = (p1, p2) {
                 self.site_certs.push((sid, vec![p1, p2]));

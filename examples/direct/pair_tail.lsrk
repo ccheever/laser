@@ -1,0 +1,34 @@
+// @ref LLP 0046.010.000#review-revision — both callers use the
+// same helper. Only one has proved that a complete pair remains.
+record Pair:
+  lo:u32
+  hi:u32
+
+fn read(src:Slice[u32], edit mark:Slice[u32])->Pair:
+  facets no_gc, fuel
+  requires src.len>=2
+  mark[0]=7
+  let lo=src[0]
+  let hi=src[1]
+  return Pair(lo:,hi:)
+
+@export_abi
+pub fn walk(src:Slice[u32], edit mark:Slice[u32])->u32:
+  facets no_gc, fuel
+  var i=src.len
+  var acc:u32=0
+  while i>=2:
+    invariant i<=src.len
+    i=i-2
+    let pair=src.tail(i)
+    let alias=pair
+    let r=read(src:alias,edit mark:)
+    acc=acc^r.lo^r.hi
+  return acc
+
+@export_abi
+pub fn first(src:Slice[u32], edit mark:Slice[u32])->u32:
+  facets no_gc, fuel
+  mark[0]=9
+  let r=read(src:,edit mark:)
+  return r.lo^r.hi

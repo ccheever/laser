@@ -1,5 +1,7 @@
 """@ref LLP 0046.040.002.001#revised-boundary — portable host trial."""
 import json
+import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,16 +25,14 @@ def experiment(root, out, writer):
     # Select the portable row body explicitly in both programs.
     portable = "".join(line for line in source.splitlines(True) if "unsafe asm" not in line)
     require(source.count("unsafe asm")==1, "row implementation changed")
+    if writer and "LASER_EXTENT_BEFORE" in os.environ:
+        return extents(root, out, libs, portable)
     inline=["--inline-record", "step"]
     for label, flags in [("view",inline if writer else []),("hinted",inline)]:
         code=portable
         build_writer=writer and label=="hinted"
         if build_writer:
-            # The final equality and monotonicity imply the deleted test.
-            # Make the second loop independent of the carry from the first.
-            code=alt.edit(code," or next>edges.len","")
-            code=alt.edit(code,"\n  while end-k>=2:\n    invariant k<=end",
-                          "\n  while edges.len-k>=2:\n    invariant k<=edges.len")
+            code=normalized(code)
         (w/(label+".lsrk")).write_text(code)
         abi = w/(label+"_abi")
         lib = w/("lib"+label+".a")
@@ -62,6 +62,71 @@ def experiment(root, out, writer):
                 if any(key in line for key in ("write_graph", "through_writer", "writer_rust", "CheckedWriter")):
                     print("producer",mode,line,flush=True)
     alt.measure(w,out,comparisons=16 if writer else 25)
+    alt.summarize(out)
+
+
+def normalized(code):
+    # The final equality and monotonicity imply the deleted test.
+    # Make the second loop independent of the carry from the first.
+    code = alt.edit(code, " or next>edges.len", "")
+    return alt.edit(code, "\n  while end-k>=2:\n    invariant k<=end",
+                    "\n  while edges.len-k>=2:\n    invariant k<=edges.len")
+
+
+# @ref LLP 0046.040.002.003#review-revision — arrange the compiler,
+# source and request independently. The old compiler rejects the
+# combination of a minimum length with a placement request.
+def extents(root, out, libs, portable):
+    w = Path.cwd()
+    before = Path(os.environ["LASER_EXTENT_BEFORE"])
+    require(before.is_absolute() and not before.samefile(LASER), "prior compiler")
+    plain = normalized(portable)
+    guarded = alt.edit(plain, "  let k0=kill[0]",
+                       "  requires kill.len>=4\n  requires usebits.len>=4\n  let k0=kill[0]")
+    variants = {
+        "view": (before, plain, True), "hinted": (LASER, guarded, True),
+        "proved": (LASER, plain, True), "prior": (before, plain, False),
+        "current": (LASER, plain, False), "oldreq": (before, guarded, False),
+        "newreq": (LASER, guarded, False), "forced": (LASER, guarded, True),
+    }
+    for label, (exe, source, hint) in variants.items():
+        (w/(label+".lsrk")).write_text(source)
+        abi = w/(label+"_abi")
+        lib = w/("lib"+label+".a")
+        flags = ["--inline-record","step"] if hint else []
+        if label=="forced":
+            flags.append("--force-all-checks")
+        info = json.loads(subprocess.check_output([
+            exe,"build",label+".lsrk","--borrowed-view","--checked-writer","--release",
+            "--symbol-prefix",label+"_","--emit-abi",abi,"--static-lib",lib,"--json",*flags]))
+        require(info["verification_mode"]=="lean4" and info["assembly"] is None,info)
+        require(info["borrowed_view"]["checked_writer"],info)
+        require(info.get("trusted_inline_record_hints",[])==(["step"] if hint else []),info)
+        shutil.copy(abi/(label+".rs"),w)
+        text = (abi/(label+".c")).read_text()
+        for fn in ("solve", "run", "step"):
+            body = text.rsplit("uint32_t "+label+"_"+fn+"(",1)[1].split("\n}")[0]
+            print("guards", label, fn, body.count("return LASER_TRAP_BOUNDS"),
+                  body.count("return LASER_TRAP_CONTRACT"),flush=True)
+        subprocess.run(["size",lib],check=True)
+    alt.build_k(w)
+    alt.build_driver(root,w,libs,borrowed=True,writer=True,extents=tuple(variants)[2:])
+    for mode in ("normal","reverse"):
+        asm = subprocess.check_output(["llvm-objdump","-d","--no-show-raw-insn",w/mode],text=True)
+        for label, (_, _, hint) in variants.items():
+            for fn in ("solve","run","step"):
+                sym = "<_"+label+"_"+fn+">:"
+                if fn != "step":
+                    require(sym in asm, sym)
+                elif hint:
+                    require(sym not in asm, sym)
+                if sym in asm:
+                    body = asm.split(sym)[1].split("\n\n")[0]
+                    ops = re.findall(r"^\s*[0-9a-f]+:\s+([a-z0-9.]+)",body,re.M)
+                    require(ops,sym)
+                    cond = sum(op.startswith(("b.","cb","tb")) for op in ops)
+                    print("linked",mode,label,fn,len(ops),cond,ops.count("bl"),flush=True)
+    alt.measure(w,out,comparisons=44)
     alt.summarize(out)
 
 

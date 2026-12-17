@@ -250,7 +250,7 @@ def addresses(exe):
             or fields[2].startswith(("_laser_view_", "_view_checked", "_hinted_checked")) or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site")))}
 
 
-def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False):
+def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False, validated=False, borrowed=False, writer=False, extents=()):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -294,6 +294,10 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
             start = "compare_writer"
             with (w/"borrowed_pairs.rs").open("a") as f:
                 f.write((HERE/"writer_pairs.rs").read_text())
+                if extents:
+                    start = "compare_extents"
+                    shutil.copy(HERE/"writer_pairs.rs", w)
+                    f.write((HERE/"extent_pairs.rs").read_text())
         with (w/"alternatives.rs").open("a") as out:
             out.write('\n#[path="borrowed_pairs.rs"] mod borrowed_pairs;\npub use borrowed_pairs::'+start+';\n')
     if construction:
@@ -323,7 +327,7 @@ def build_driver(root, w, libs, *, callers=False, handoff=False, construction=Fa
         cmd = common+["-C","lto=fat","--extern","control=libcontrol.rlib","main.rs","-o",mode]
         names = list(sources())
         if borrowed:
-            names.extend(["view","hinted"])
+            names.extend(["view","hinted",*extents])
         if callers:
             names += ["limited", "measured"]
         if construction:

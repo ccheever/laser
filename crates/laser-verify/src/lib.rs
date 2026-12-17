@@ -5,6 +5,7 @@
 
 pub mod cert_extract;
 mod capacity;
+mod extent;
 mod checked_module;
 pub use checked_module::{BoundModule, CheckedModule};
 pub mod contracts;
