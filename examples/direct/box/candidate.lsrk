@@ -1,0 +1,26 @@
+// @ref LLP 0046.047.000#revision
+// A sum of two pairs plus 2 is at most 1022, so u32 additions are exact.
+fn box_row(top,bottom:Slice[u8], edit dst:Slice[u8])->u32:
+  requires dst.len<=2147483647
+  requires top.len==dst.len+dst.len
+  requires bottom.len==top.len
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<dst.len:
+    let j=i+i
+    let [a,b]=top[j..+2]
+    let [c,d]=bottom[j..+2]
+    let t=as_u32(a)+%as_u32(b)
+    let u=as_u32(c)+%as_u32(d)
+    dst[i]=as_u8((t+%u+%2)>>2)
+  return 1
+
+@export_abi
+pub fn downsample(top,bottom:Slice[u8], edit dst:Slice[u8])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if dst.len>2147483647: return 0
+  if bottom.len!=top.len: return 0
+  let full=dst.len+dst.len
+  if top.len!=full: return 0
+  return box_row(top:,bottom:,edit dst:)

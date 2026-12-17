@@ -1,0 +1,166 @@
+// @ref LLP 0046.044#check-an-exact-body-at-entry
+// Inputs 2*N each, exact destination length N checked by the caller.
+// Each 32-bit word holds two adjacent pairs in little-endian order.
+// Mask each byte into a separate 16-bit field. Sums fit in ten bits.
+machine arm64 box_row:
+  bind x0=base(top)
+  bind x1=base(bottom)
+  bind x2=base(dst)
+  bind w3=len(dst)
+  bind w4=len(dst,16)
+  dead x5, x6, x7, x8, x9, x10, x11, x12 at sixteen
+  preserve x3 from counted to remainder
+  before_store counted
+  returns w0
+  start:
+    lsr w3, w3, #0
+    mov x5, #15
+    and x3, x3, x5
+    lsr w4, w4, #0
+  counted:
+    cbz x4, remainder
+    mov x13, #255
+    mov x14, #2
+    add x13, x13, x13, lsl #16
+    add x14, x14, x14, lsl #16
+  sixteen:
+    ldp w5, w6, [x0, #8]
+    ldp w7, w8, [x1, #8]
+    lsr w9, w5, #8
+    lsr w10, w6, #8
+    lsr w11, w7, #8
+    lsr w12, w8, #8
+    and x5, x5, x13
+    and x6, x6, x13
+    and x7, x7, x13
+    and x8, x8, x13
+    and x9, x9, x13
+    and x10, x10, x13
+    and x11, x11, x13
+    and x12, x12, x13
+    add x5, x5, x7
+    add x6, x6, x8
+    add x9, x9, x11
+    add x10, x10, x12
+    add x5, x5, x14
+    add x6, x6, x14
+    add x5, x5, x9
+    add x6, x6, x10
+    lsr w7, w5, #18
+    lsr w8, w6, #18
+    lsr w5, w5, #2
+    lsr w6, w6, #2
+    strb w7, [x2, #5]
+    strb w8, [x2, #7]
+    strb w6, [x2, #6]
+    strb w5, [x2, #4]
+    ldp w5, w6, [x0, #16]
+    ldp w7, w8, [x1, #16]
+    lsr w9, w5, #8
+    lsr w10, w6, #8
+    lsr w11, w7, #8
+    lsr w12, w8, #8
+    and x5, x5, x13
+    and x6, x6, x13
+    and x7, x7, x13
+    and x8, x8, x13
+    and x9, x9, x13
+    and x10, x10, x13
+    and x11, x11, x13
+    and x12, x12, x13
+    add x5, x5, x7
+    add x6, x6, x8
+    add x9, x9, x11
+    add x10, x10, x12
+    add x5, x5, x14
+    add x6, x6, x14
+    add x5, x5, x9
+    add x6, x6, x10
+    lsr w7, w5, #18
+    lsr w8, w6, #18
+    lsr w5, w5, #2
+    lsr w6, w6, #2
+    strb w7, [x2, #9]
+    strb w8, [x2, #11]
+    strb w6, [x2, #10]
+    strb w5, [x2, #8]
+    ldp w5, w6, [x0, #24]
+    ldp w7, w8, [x1, #24]
+    lsr w9, w5, #8
+    lsr w10, w6, #8
+    lsr w11, w7, #8
+    lsr w12, w8, #8
+    and x5, x5, x13
+    and x6, x6, x13
+    and x7, x7, x13
+    and x8, x8, x13
+    and x9, x9, x13
+    and x10, x10, x13
+    and x11, x11, x13
+    and x12, x12, x13
+    add x5, x5, x7
+    add x6, x6, x8
+    add x9, x9, x11
+    add x10, x10, x12
+    add x5, x5, x14
+    add x6, x6, x14
+    add x5, x5, x9
+    add x6, x6, x10
+    lsr w7, w5, #18
+    lsr w8, w6, #18
+    lsr w5, w5, #2
+    lsr w6, w6, #2
+    strb w7, [x2, #13]
+    strb w8, [x2, #15]
+    strb w6, [x2, #14]
+    strb w5, [x2, #12]
+    ldp w5, w6, [x0], #32
+    ldp w7, w8, [x1], #32
+    lsr w9, w5, #8
+    lsr w10, w6, #8
+    lsr w11, w7, #8
+    lsr w12, w8, #8
+    and x5, x5, x13
+    and x6, x6, x13
+    and x7, x7, x13
+    and x8, x8, x13
+    and x9, x9, x13
+    and x10, x10, x13
+    and x11, x11, x13
+    and x12, x12, x13
+    add x5, x5, x7
+    add x6, x6, x8
+    add x9, x9, x11
+    add x10, x10, x12
+    add x5, x5, x14
+    add x6, x6, x14
+    add x5, x5, x9
+    add x6, x6, x10
+    lsr w7, w5, #18
+    lsr w8, w6, #18
+    lsr w5, w5, #2
+    lsr w6, w6, #2
+    strb w7, [x2, #1]
+    strb w8, [x2, #3]
+    strb w6, [x2, #2]
+    strb w5, [x2], #16
+    subs x4, x4, #1
+    b.ne sixteen
+  remainder:
+    cbz x3, done
+  pixel:
+    ldrb w4, [x0, #1]
+    ldrb w5, [x0], #2
+    ldrb w6, [x1, #1]
+    ldrb w7, [x1], #2
+    add x4, x4, x5
+    add x6, x6, x7
+    add x4, x4, #2
+    add x4, x4, x6
+    lsr w4, w4, #2
+    strb w4, [x2], #1
+    subs x3, x3, #1
+    b.ne pixel
+  done:
+    mov x0, #1
+    ret
