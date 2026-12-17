@@ -115,3 +115,120 @@ fn all_narrow_shifts_round_modulo_the_result_width() {
     probes.push_str("if(frame.reg[7][0])fail(\"D load upper bits\");}");
     build_run(&graph, None, &probes).unwrap();
 }
+
+// @ref LLP 0048.005#revision — every permitted shape, including
+// coincident maps. Inputs use distinct numbered bytes, both signs.
+#[test]
+fn complete_shape_corpus_on_hardware() {
+    let mut graph = format!("{HEAD}    ldp q0, q1, [x0]\n");
+    let mut probes = String::from(
+        r#"
+        unsigned char data[2048];
+        uint64_t trace[400];
+        for(int i=0;i<32;i++)data[i]=(i*71+93)&255;
+        frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)data;
+        frame.bounds[0][1]=(uintptr_t)data+sizeof data;
+        if(laser_trial(&frame,400,trace))fail("shape trial");
+    "#,
+    );
+    let mut off = 32;
+    let fixture = include_str!("../../../../../laser-pilot/src/region/tests/routes.txt");
+    for line in fixture.lines() {
+        let (_, rest) = line.split_once(' ').unwrap();
+        let (bytes, text) = rest.split_once(' ').unwrap();
+        writeln!(
+            graph,
+            "    movi v2.16b, #255\n    {text}\n    str q2, [x0, #{off}]"
+        )
+        .unwrap();
+        let want = bytes
+            .as_bytes()
+            .chunks_exact(2)
+            .map(|s| format!("0x{}", std::str::from_utf8(s).unwrap()))
+            .collect::<Vec<_>>()
+            .join(",");
+        writeln!(
+            probes,
+            "if(memcmp(data+{off},(unsigned char[]){{{want}}},16))fail(\"lane {off}\");"
+        )
+        .unwrap();
+        off += 16;
+    }
+    assert_eq!(off, 32 + 114 * 16);
+    graph.push_str("    umov x7, v2.d[0]\n    ret\n");
+    build_run(&graph, None, &probes).unwrap();
+}
+
+#[test]
+fn coincident_lane_maps_still_require_the_declared_encoding() {
+    let graph = format!(
+        "{HEAD}    ldp q0, q1, [x0]\n    perm v2.2d, v0.2d, v1.2d, [0 2], #zip1\n    umov x7, v2.d[0]\n    ret\n"
+    );
+    for other in ["trn1", "uzp1"] {
+        let err = build_run(&graph, Some(("zip1", other)), "return 1;").unwrap_err();
+        assert!(err.contains("linked listing"), "{err}");
+    }
+}
+
+// The numbered-byte inputs above have equal parity across sources.
+// Exercise rounding, negative odd differences and both kinds of alias
+// against independently widened arithmetic on the hardware too.
+#[test]
+fn destructive_halving_on_odd_extrema() {
+    let mut graph = HEAD.to_owned();
+    let mut c = String::from(
+        r#"
+        unsigned char data[2048];
+        uint64_t trace[400];
+        frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)data;
+        frame.bounds[0][1]=(uintptr_t)data+sizeof data;
+        const uint32_t values[]={0,1,2,0x7fffffff,0x80000000,0xffffffff,0x7fff7f7f,0x80008080,0x80007fff};
+        for(unsigned i=0;i<9;i++)for(unsigned j=0;j<9;j++){
+            for(int k=0;k<16;k+=4){
+                memcpy(data+k,values+i,4);
+                memcpy(data+16+k,values+j,4);
+            }
+            if(laser_trial(&frame,400,trace))fail("destructive halving");
+    "#,
+    );
+    let mut off = 32;
+    for (n, d, q) in [
+        (8, "8b", false),
+        (16, "4h", false),
+        (32, "2s", false),
+        (8, "16b", true),
+        (16, "8h", true),
+        (32, "4s", true),
+    ] {
+        for sign in ["s", "u"] {
+            for op in ["hadd", "rhadd", "hsub"] {
+                for (dest, src) in [(0, 1), (1, 1), (0, 0)] {
+                    writeln!(graph,"    ldp q0, q1, [x0]\n    {sign}{op} v{dest}.{d}, v0.{d}, v{src}.{d}\n    str q{dest}, [x0, #{off}]").unwrap();
+                    let signed = i32::from(sign == "s");
+                    let sub = i32::from(op == "hsub");
+                    let round = i32::from(op == "rhadd");
+                    let width = if q { 128 } else { 64 };
+                    writeln!(
+                        c,
+                        r#"for(unsigned k=0;k<128/{n};k++){{
+                        int64_t a=0,b=0,got=0,mod=1LL<<{n};
+                        memcpy(&a,data+k*({n}/8),{n}/8);
+                        memcpy(&b,data+{src}*16+k*({n}/8),{n}/8);
+                        memcpy(&got,data+{off}+k*({n}/8),{n}/8);
+                        if({signed} && a>=mod/2)a-=mod;
+                        if({signed} && b>=mod/2)b-=mod;
+                        int64_t t=a+({sub}? -b:b)+{round};
+                        int64_t floor=t/2-(t<0 && t%2!=0);
+                        if(got!=(k*{n}>={width}?0:(floor&(mod-1))))fail("destructive {off}");
+                    }}"#
+                    )
+                    .unwrap();
+                    off += 16;
+                }
+            }
+        }
+    }
+    graph.push_str("    umov x7, v0.d[0]\n    ret\n");
+    c.push_str("}");
+    build_run(&graph, None, &c).unwrap();
+}

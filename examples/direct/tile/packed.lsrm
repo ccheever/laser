@@ -1,0 +1,28 @@
+// Each ZIP forms two 64-bit half-columns. ST2 joins them top, bottom.
+machine arm64 transpose_tiles:
+  bind x0=base(src)
+  bind x1=base(dst)
+  bind w2=len(src,16)
+  op pair_rows(out left, out right, in a, in b):
+    perm left.4s, a.4s, b.4s, [0 4 1 5], #0x4e803800
+    perm right.4s, a.4s, b.4s, [2 6 3 7], #0x4e807800
+  end
+  op quadrants(out tl, out bl, out tr, out br, in a, in b, in c, in d):
+    use pair_rows bl, br, c, d
+    use pair_rows tl, tr, a, b
+  end
+  returns w0
+  start:
+    lsr w2, w2, #0
+    cbz x2, done
+  tile:
+    ldp q2, q3, [x0, #32]
+    ldp q0, q1, [x0], #64
+    use quadrants v4, v5, v6, v7, v0, v1, v2, v3
+    st2 {v4.2d, v5.2d}, [x1], #32
+    st2 {v6.2d, v7.2d}, [x1], #32
+    subs x2, x2, #1
+    b.ne tile
+  done:
+    mov x0, #1
+    ret

@@ -294,7 +294,13 @@ impl<'a> Region<'a> {
                 entry.push(s.to_owned());
                 if let Some(header) = s.strip_prefix("op ") {
                     library
-                        .define(line, header, &mut lines)
+                        .define(
+                            line,
+                            header,
+                            &mut lines
+                                .by_ref()
+                                .inspect(|(_, part)| entry.push((*part).into())),
+                        )
                         .map_err(|e| format!("line {line}: {s} {e}"))?;
                 } else if let Some(expr) = s.strip_prefix("bind ") {
                     let b = binding(expr, &params).map_err(|e| format!("line {line}: {e}"))?;

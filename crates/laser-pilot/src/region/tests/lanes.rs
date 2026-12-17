@@ -164,3 +164,139 @@ fn pilot_narrow_shifts_match_wide_arithmetic() {
         }
     }
 }
+
+// @ref LLP 0048.005#revision — all 78 routing encodings and 36
+// halving forms. MC assembled the native spelling. The fixture uses
+// byte i*71+93, so every input byte, including in the upper halves,
+// is distinguishable. Each answer includes the whole 128-bit result.
+#[test]
+fn complete_routing_and_halving_corpus() {
+    let source: [u8; 32] = std::array::from_fn(|i| (i * 71 + 93) as u8);
+    let inputs = [
+        u128::from_le_bytes(source[..16].try_into().unwrap()),
+        u128::from_le_bytes(source[16..].try_into().unwrap()),
+        u128::MAX,
+    ];
+    let mut count = 0;
+    for row in include_str!("routes.txt").lines() {
+        let (code, rest) = row.split_once(' ').unwrap();
+        let (bytes, s) = rest.split_once(' ').unwrap();
+        let wanted = u128::from_str_radix(bytes, 16).unwrap().swap_bytes();
+        let (_, word) = parse(s).unwrap_or_else(|e| panic!("{s}: {e}"));
+        assert_eq!(word, u32::from_str_radix(code, 16).unwrap(), "{s}");
+        assert_eq!(eval(s, inputs), wanted, "{s}");
+        if let Some((request, _)) = s.split_once("#0x") {
+            let (Op::Lanes(map), _) = parse(s).unwrap() else {
+                panic!()
+            };
+            let asm = map.text();
+            let mnemonic = asm.split_whitespace().next().unwrap();
+            let named = format!("{request}#{mnemonic}");
+            let choices = parse(&format!("{request}#?")).unwrap_err();
+            let code = s.strip_prefix(request).unwrap();
+            assert!(
+                choices.contains(&format!("#{mnemonic} or {code}")),
+                "{s}: {choices}"
+            );
+            assert_eq!(parse(&named).unwrap().1, word, "{named}");
+            assert_eq!(eval(&named, inputs), wanted, "{named}");
+        }
+        for d in ["v0.", "v1."] {
+            let alias = s.replacen("v2.", d, 1);
+            assert_eq!(eval(&alias, inputs), wanted, "{alias}");
+        }
+        count += 1;
+    }
+    assert_eq!(count, 114);
+}
+
+#[test]
+fn exhaustive_eight_bit_halving() {
+    for (name, sub, round) in [
+        ("hadd", false, false),
+        ("hsub", true, false),
+        ("rhadd", false, true),
+    ] {
+        for signed in [false, true] {
+            let op = format!(
+                "{}{name} v2.16b, v0.16b, v1.16b",
+                if signed { "s" } else { "u" }
+            );
+            let (Op::Lanes(instr), _) = parse(&op).unwrap() else {
+                panic!()
+            };
+            let value = |x: u8| {
+                if signed {
+                    i32::from(x as i8)
+                } else {
+                    i32::from(x)
+                }
+            };
+            let mut regs = [0; 48];
+            for a in 0..=255 {
+                regs[16] = u128::from_le_bytes([a; 16]);
+                for group in 0..16 {
+                    let b = std::array::from_fn(|i| group * 16 + i as u8);
+                    regs[17] = u128::from_le_bytes(b);
+                    let want = b.map(|x| {
+                        let sum = value(a) + if sub { -value(x) } else { value(x) };
+                        (sum + i32::from(round)).div_euclid(2) as u8
+                    });
+                    assert_eq!(instr.eval(&regs).1.to_le_bytes(), want, "{op} {a} {b:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn maps_require_exact_arrangement_arity_and_opcode() {
+    for invalid in [
+        "perm v0.8h, v1.8h, [1 0 2 3 4 5 6 7], #0x6e600800",
+        "perm v0.8h, v1.8h, [1 0 3 2 5 4 7 6], #rev16",
+        "perm v0.2d, v1.2d, v2.2d, [0 2], #zip2",
+        "perm v0.2d, v1.2d, v2.2d, [0 2], #zip",
+        "perm v0.2d, v1.2d, v2.2d, [0 2], zip1",
+        "perm v0.8b, v1.8b, v2.8b, [1 2 3 4 5 6 7 9], #ext",
+        "perm v0.8b, v1.8b, v2.8b, [8 9 10 11 12 13 14 15], #ext",
+        "perm v0.8h, v1.8h, [1 0 3 2 5 4 7 6], #0x6e600801",
+        "perm v0.8h, v1.8h, [1 0 3 2 5 4 7 6], #0x6e600820",
+        "perm v0.8h, v1.8h, [1 0 3 2 5 4 7 6], #0x6e200800",
+        "perm v0.8h, v1.4h, [1 0 3 2 5 4 7 6], #0x6e600800",
+        "perm v0.4s, v1.4s, [0 1 2 3], #0x6ea00800",
+        "perm v0.2s, v1.2s, v2.2s, [0 2], #0x0e813800",
+        "perm v0.2s, v1.2s, v2.2s, [0 2], #0x2e000000",
+        "perm v0.8b, v1.8b, v2.8b, [8 9 10 11 12 13 14 15], #0x2e004000",
+        "perm v0.8b, v1.8b, v2.8b, [0 1 2], #0x2e000000",
+        "perm v0.8b, v1.8b, v2.8b, [0 1 2 3 4 5 6 7 8], #0x2e000000",
+        "perm v0.1d, v1.1d, v2.1d, [0], #0x0ec03800",
+        "perm v0.2d, v1.2d, v2.2d, [0 9], #0x4ec03800",
+        "shsub v2.2d, v1.2d, v2.2d",
+        "shadd v2.8b, v1.16b, v2.8b",
+        "urhsub v2.8b, v1.8b, v2.8b",
+    ] {
+        assert!(parse(invalid).is_err(), "{invalid}");
+    }
+    for w in [0x4ec01800, 0x4ec02800, 0x4ec03800] {
+        let s = format!("perm v0.2d, v1.2d, v1.2d, [0 2], #0x{w:08x}");
+        assert_eq!(parse(&s).unwrap().1, w + 0x10020);
+    }
+}
+
+#[test]
+fn discover_maps_without_choosing_one() {
+    let query = |s| parse(s).unwrap_err();
+    let collision = query("perm v0.2d, v1.2d, v2.2d, [0 2], #?");
+    for option in [
+        "#uzp1 or #0x4ec01800",
+        "#zip1 or #0x4ec03800",
+        "#trn1 or #0x4ec02800",
+    ] {
+        assert!(collision.contains(option), "{collision}");
+    }
+    assert!(query("perm v2.8h, v0.8h, [1 0 3 2 5 4 7 6], #?").contains("#rev32 or #0x6e600800"));
+    assert!(query("perm v2.8h, v0.8h, [1 0 2 3 4 5 6 7], #?").contains("no modeled single"));
+    assert!(
+        query("perm v2.8b, v0.8b, v1.8b, [1 2 3 4 5 6 7 8], #?").contains("#ext or #0x2e000800")
+    );
+}

@@ -54,14 +54,9 @@ impl Map {
                 }
                 (Some(b.reg), map, code)
             }
-            _ => return Err("expected a lane list and #0x encoding".into()),
+            _ => return Err("expected a lane list and exact permutation selector".into()),
         };
         let count = (if d.full { 128 } else { 64 }) / d.bits;
-        let code = code
-            .strip_prefix("#0x")
-            .filter(|s| s.len() == 8 && s.bytes().all(|c| c.is_ascii_hexdigit()))
-            .and_then(|s| u32::from_str_radix(s, 16).ok())
-            .ok_or("expected #0x and eight hexadecimal digits")?;
         let mut ids = indices
             .strip_prefix('[')
             .and_then(|s| s.strip_suffix(']'))
@@ -98,11 +93,42 @@ impl Map {
                 }
             }
         }
-        // Equality includes all register fields, reserved and size bits.
-        let (form, base) = choices
-            .into_iter()
-            .find(|&(_, base)| code == base)
-            .ok_or("encoding unavailable for this permutation shape")?;
+        // @ref LLP 0048.005#assessment — discovery never picks an
+        // encoding, even when only one modeled spelling has this map.
+        if *code == "#?" {
+            let hits = choices
+                .iter()
+                .filter(|(form, _)| {
+                    (0..count).all(|i| lanes[i as usize] as u32 == form.source(d.bits, count, i))
+                })
+                .map(|(form, base)| format!("#{} or #0x{base:08x}", form.spelling()))
+                .collect::<Vec<_>>();
+            if hits.is_empty() {
+                return Err("no modeled single instruction realizes this lane map".into());
+            }
+            return Err(format!(
+                "choose an exact permutation encoding from {}",
+                hits.join(", ")
+            ));
+        }
+        // A mnemonic and the shape identify one exact instruction.
+        // EXT also needs its byte offset, fixed by the first map entry.
+        // Numeric demands include all register fields, reserved and size bits.
+        let (form, base) = if let Some(hex) = code.strip_prefix("#0x") {
+            let word = (hex.len() == 8 && hex.bytes().all(|c| c.is_ascii_hexdigit()))
+                .then(|| u32::from_str_radix(hex, 16).ok())
+                .flatten()
+                .ok_or("expected #0x and eight hexadecimal digits")?;
+            choices.into_iter().find(|&(_, base)| word == base)
+        } else {
+            let name = code
+                .strip_prefix('#')
+                .ok_or("expected #mnemonic, #0x followed by eight digits or #?")?;
+            choices.into_iter().find(|(form, _)| {
+                form.spelling() == name && !matches!(form, Form::Window(k) if *k != lanes[0] as u32)
+            })
+        }
+        .ok_or("encoding unavailable for this permutation shape, use #? to list matches")?;
         for i in 0..count {
             let want = form.source(d.bits, count, i);
             if lanes[i as usize] as u32 != want {

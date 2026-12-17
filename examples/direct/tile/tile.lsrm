@@ -1,0 +1,34 @@
+// 4-by-4 u32 transpose. Each half-column becomes one contiguous 64-bit lane.
+machine arm64 transpose_tiles:
+  bind x0=base(src)
+  bind x1=base(dst)
+  bind w2=len(src,16)
+  op pair_rows(out even, out odd, in a, in b):
+    perm even.4s, a.4s, b.4s, [0 4 2 6], #0x4e802800
+    perm odd.4s, a.4s, b.4s, [1 5 3 7], #0x4e806800
+  end
+  op join_halves(out near, out far, in top, in bottom):
+    perm near.2d, top.2d, bottom.2d, [0 2], #0x4ec03800
+    perm far.2d, top.2d, bottom.2d, [1 3], #0x4ec07800
+  end
+  op columns(out a, out b, out c, out d, in te, in to, in be, in bo):
+    use join_halves a, c, te, be
+    use join_halves b, d, to, bo
+  end
+  returns w0
+  start:
+    lsr w2, w2, #0
+    cbz x2, done
+  tile:
+    ldp q2, q3, [x0, #32]
+    ldp q0, q1, [x0], #64
+    use pair_rows v6, v7, v2, v3
+    use pair_rows v4, v5, v0, v1
+    use columns v0, v1, v2, v3, v4, v5, v6, v7
+    stp q2, q3, [x1, #32]
+    stp q0, q1, [x1], #64
+    subs x2, x2, #1
+    b.ne tile
+  done:
+    mov x0, #1
+    ret

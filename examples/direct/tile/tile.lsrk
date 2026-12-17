@@ -1,0 +1,20 @@
+// One 4 by 4 matrix per 16 input words. Output tiles retain their order.
+fn transpose_tiles(src:Slice[u32], edit dst:Slice[u32])->u32:
+  requires src.len==dst.len
+  requires (src.len&15)==0
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<src.len:
+    let origin=i&4294967280
+    let row=(i>>2)&3
+    let col=i&3
+    dst[i]=src[origin|(col<<2)|row]
+  return 1
+
+@export_abi
+pub fn transpose(src:Slice[u32], edit dst:Slice[u32])->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if src.len!=dst.len: return 0
+  if (src.len&15)!=0: return 0
+  return transpose_tiles(src:,edit dst:)

@@ -55,10 +55,13 @@ fn simd<const CENTER: bool>(src: &[u32], dst: &mut [u32]) {
 }
 
 #[cfg(not(halves))]
+use wide as simd;
+
+#[cfg(any(not(halves), compare))]
 // Native-endian packed L,R samples. Each load and store has two
 // 8x16-bit vectors within a complete 32-byte chunk.
 #[inline(always)]
-fn simd<const CENTER: bool>(src: &[u32], dst: &mut [u32]) {
+pub(crate) fn wide<const CENTER: bool>(src: &[u32], dst: &mut [u32]) {
     let (src, rest) = src.as_chunks::<8>();
     let (dst, tail) = dst.as_chunks_mut::<8>();
     for (s, d) in src.iter().zip(dst) {

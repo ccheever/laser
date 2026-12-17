@@ -14,7 +14,7 @@ pub(super) struct Library {
 // Each use has an independent boundary check over the actual numeric image.
 pub(super) struct Use {
     pub start: usize,
-    pub length: usize,
+    pub expected: Vec<u32>,
     pub inputs: u32,
     pub outputs: u32,
 }
@@ -49,7 +49,7 @@ fn name(s: &str) -> bool {
     identifier(s)
         && s.len() <= 48
         && !s
-            .strip_prefix('v')
+            .strip_prefix(['v', 'x', 'd', 'w', 'q'])
             .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
 }
 
@@ -155,9 +155,10 @@ impl Program {
         let mut reads = 0;
         let mut written = 0;
         let mut resolved = Vec::new();
+        let mut expected = Vec::new();
         for word in &self.words {
             let text = word.text(regs);
-            let (op, _) = isa::parse(&text, 0, &Labels::new())
+            let (op, code) = isa::parse(&text, 0, &Labels::new())
                 .map_err(|e| format!("body line {}: {e}", word.line))?;
             if !matches!(op, Op::Lanes(_) | Op::Bits(_, Width::Q, ..) | Op::Splat(..)) {
                 return Err(format!(
@@ -168,6 +169,7 @@ impl Program {
             let (r, w) = flow::effects(op, 0);
             reads |= r & !written;
             written |= w;
+            expected.push(code);
             resolved.push(text);
         }
         for ((name, role), r) in self.args.iter().zip(regs) {
@@ -182,7 +184,7 @@ impl Program {
         }
         let demand = Use {
             start,
-            length: resolved.len(),
+            expected,
             inputs: (reads >> isa::VECTOR) as u32,
             outputs: (written >> isa::VECTOR) as u32,
         };

@@ -1,0 +1,94 @@
+// @ref LLP 0048.005#revision — two independent packed groups per trip.
+machine arm64 matrix:
+  bind x0=base(src)
+  bind x1=base(dst)
+  bind w2=len(src)
+  bind w3=len(src,8)
+  bind w4=mode
+  bind w5=len(src,4)
+  before_store start
+  preserve x2 from dispatch to tail
+  op exchange(out d, in x):
+    perm d.8h, x.8h, [1 0 3 2 5 4 7 6], #0x6e600800
+  end
+  op channels(out a, out b, in x, in y):
+    use exchange a, x
+    use exchange b, y
+  end
+  op mean(edit d, in x):
+    shadd d.8h, x.8h, d.8h
+  end
+  op difference(edit d, in x):
+    shsub d.8h, x.8h, d.8h
+  end
+  returns w0
+  start:
+    lsr w2, w2, #0
+    mov x6, #3
+    and x2, x2, x6
+    lsr w5, w5, #0
+    mov x6, #1
+    and x5, x5, x6
+    lsr w3, w3, #0
+    lsr w4, w4, #0
+  dispatch:
+    cbz x3, four
+    cbnz x4, center
+  side:
+    ldp q0, q1, [x0], #32
+    use channels v2, v3, v0, v1
+    use mean v2, v0
+    use mean v3, v1
+    use mean v2, v0
+    use mean v3, v1
+    stp q2, q3, [x1], #32
+    subs x3, x3, #1
+    b.ne side
+    b four
+  center:
+    ldp q0, q1, [x0], #32
+    use channels v2, v3, v0, v1
+    use difference v2, v0
+    use difference v3, v1
+    use mean v2, v0
+    use mean v3, v1
+    stp q2, q3, [x1], #32
+    subs x3, x3, #1
+    b.ne center
+
+  four:
+    cbz x5, tail
+  quad:
+    ldr q0, [x0], #16
+    use exchange v2, v0
+    cbnz x4, subtract
+    use mean v2, v0
+    b complete
+  subtract:
+    use difference v2, v0
+  complete:
+    use mean v2, v0
+    str q2, [x1], #16
+    subs x5, x5, #1
+    b.ne quad
+  tail:
+    cbz x2, done
+    movi v0.16b, #0
+  one:
+    ldr w6, [x0], #4
+    ins v0.d[0], x6
+    use exchange v2, v0
+    cbnz x4, other
+    use mean v2, v0
+    b finish
+  other:
+    use difference v2, v0
+  finish:
+    use mean v2, v0
+    umov x6, v2.d[0]
+    str w6, [x1], #4
+    subs x2, x2, #1
+    b.ne one
+  done:
+    mov x0, #1
+    ret

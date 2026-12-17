@@ -611,9 +611,20 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
     writeln!(proof,"def initialized := Initialized image graph {input} {output}\ntheorem vectorInputs : initialized := initializedOnPaths (live:={live:?}) (by decide +kernel)").unwrap();
     // @ref LLP 0048.004#revision — match source ranges and the full
     // external read-before-write set, even for nested expansions.
+    // Derive ranges separately from the invocation lines on the final
+    // graph. Freeze what instantiation requested before parsing the image.
+    let mut uses = Vec::new();
+    let mut at = 0;
+    for same in g.code.chunk_by(|a, b| a.line == b.line) {
+        if same[0].text.starts_with("use ") {
+            uses.push((at, same.len()));
+        }
+        at += same.len();
+    }
+    writeln!(proof, "def requestedUses : List (Nat × Nat) := {uses:?}").unwrap();
     proof.push_str("def programs : List RegisterProgram := [");
     for p in &g.programs {
-        let body = &words[p.start..p.start + p.length];
+        let body = &p.expected;
         writeln!(
             proof,
             "⟨{}, {body:?}, {}, {}⟩,",
@@ -621,8 +632,10 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         )
         .unwrap();
     }
-    proof.push_str("]\ntheorem entries : programsOK image graph programs := by decide +kernel\n");
-    let checked = "(programsOK image graph programs ∧ initialized ∧ vectorImage image = vectorSource ∧ Checked image views clocks tests indexing graph claims)";
+    proof.push_str(
+        "]\ntheorem entries : programsOK image graph requestedUses programs := by decide +kernel\n",
+    );
+    let checked = "(programsOK image graph requestedUses programs ∧ initialized ∧ vectorImage image = vectorSource ∧ Checked image views clocks tests indexing graph claims)";
     if g.rows.is_empty() {
         writeln!(
             proof,

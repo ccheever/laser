@@ -177,3 +177,45 @@ example : !(checkWord [] [] [⟨3,3,3,1,none,0,3,.down⟩] 3 0x17ffffff
     ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
 
 end Laser.RegionCredits
+
+-- @ref LLP 0048.004#revision — independently check use boundaries and roles.
+namespace Laser.RegionCredits
+
+private def sequence (to : Nat) : List Site :=
+  [⟨⟨16,16,0,0,0,[(to,[])]⟩,[]⟩, ⟨⟨16,16,0,0,0,[(2,[])]⟩,[]⟩,
+   ⟨⟨16,16,0,0,0,[(3,[])]⟩,[]⟩, ⟨⟨16,16,0,0,0,[]⟩,[]⟩]
+private def shapePair : Words := [0x6e600802, 0x4e622402]
+private def checkPair (start source result to : Nat) (words : Words) :=
+  programOK ([0x14000001] ++ words ++ [0xd65f03c0]) (sequence to) ⟨start,words,source,result⟩
+example : checkPair 1 1 4 1 shapePair && !checkPair 0 1 4 1 shapePair &&
+    !checkPair 1 5 4 1 shapePair && !checkPair 1 1 0 1 shapePair &&
+    !checkPair 1 1 4 2 shapePair && !checkPair 1 1 4 1 [0x3dc00002,0x4e622402] &&
+    !checkPair 1 1 4 1 [0x6e600802,0x4e632402] &&
+    !checkPair 1 1 4 1 [0x6e600802,0x4e622403] := by decide +kernel
+
+-- Freeze the requested words, then vary only the image, the evidence
+-- ranges or an incoming branch. SHADD and SHSUB have identical masks.
+private def pairProof : RegisterProgram := ⟨1,shapePair,1,4⟩
+private def imageFor (op : Nat) := [0x14000001,0x6e600802,op,0xd65f03c0]
+private def pairImage := imageFor 0x4e622402
+example : programsOK pairImage (sequence 1) [(1,2)] [pairProof] &&
+    !programsOK (imageFor 0x4e620402) (sequence 1) [(1,2)] [pairProof] &&
+    !programsOK pairImage (sequence 1) [(1,2)] [] &&
+    !programsOK pairImage (sequence 1) [(1,2)] [pairProof,pairProof] &&
+    !programsOK pairImage (sequence 1) [(1,2),(1,2)] [pairProof,pairProof] &&
+    !programsOK pairImage (sequence 1) [(1,2),(2,1)]
+      [pairProof,⟨2,[0x4e622402],5,4⟩] &&
+    !programsOK (pairImage.set 0 0x14000002) (sequence 2) [(1,2)] [pairProof]
+    := by decide +kernel
+
+-- Map equality alone cannot distinguish all requested instructions.
+private def collision (base : Nat) :=
+  decodeVector (base+0x10020) == some (.route 0 1 (some 1) 64 true base [0,2])
+example : collision 0x4ec01800 && collision 0x4ec02800 && collision 0x4ec03800 &&
+    differs 0x4ec11820 0x4ec12820 && differs 0x4ec12820 0x4ec13820 &&
+    differs 0x4e622402 0x4e602442 && differs 0x4e622402 0x6e622402 &&
+    differs 0x4e620402 0x4e621402 && differs 0x2e013800 0x2e013000 &&
+    [0x2e014000,0x0ec13800,0x6ea00800,0x0e213900,0x4ee10400,0x4e213400].all
+      (fun w => (decodeVector w).isNone) := by decide +kernel
+
+end Laser.RegionCredits

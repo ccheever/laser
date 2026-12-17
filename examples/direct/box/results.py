@@ -7,7 +7,7 @@ from statistics import median
 import sys
 
 
-def preserve(path, dest):
+def preserve(path, dest, expected=None):
     trials=defaultdict(dict)
     with path.open() as f:
         next(f)
@@ -16,7 +16,9 @@ def preserve(path, dest):
             assert int(r) not in trials[key]
             trials[key][int(r)]=(first=='true',a,c)
     schedules={s for s,*_ in trials}
-    if schedules=={'side','center'}:
+    if expected is not None:
+        assert len(trials)==expected
+    elif schedules=={'side','center'}:
         assert len(trials)==2400
     elif schedules=={'pairwise','split'}:
         assert len(trials)==4400

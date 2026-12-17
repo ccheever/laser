@@ -521,8 +521,14 @@ def programOK (ws : Words) (code : List Site) (p : RegisterProgram) :=
     (!(first ≤ i && i < stop) || s.op.edges == [(i+1,[])]) &&
     s.op.edges.all fun e => e.1 ≤ first || stop ≤ e.1 || i+1 == e.1
 
-def programsOK (ws : Words) (code : List Site) (ps : List RegisterProgram) :=
-  ps.all (programOK ws code)
+def orderedPrograms : Nat → List RegisterProgram → Bool
+  | _, [] => true
+  | pos, p :: ps => pos ≤ p.start && orderedPrograms (p.start+p.words.length) ps
+
+def programsOK (ws : Words) (code : List Site) (requested : List (Nat × Nat))
+    (ps : List RegisterProgram) :=
+  ps.map (fun p => (p.start, p.words.length)) == requested &&
+  orderedPrograms 0 ps && ps.all (programOK ws code)
 
 def plain (w : Nat) : Bool :=
   (laneOp w).isSome || (routeOp w).isSome ||
