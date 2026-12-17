@@ -1095,8 +1095,16 @@ fn guard_each_view_before_entering_either_body() {
         ("v7.d[1]", "v7.d[2]", "0..2"),
         ("umov x7", "umov w7", "x register"),
         ("bic v1.16b", "bic v1.8b", "shape"),
-        ("let d3=defs[3]", "let d3=normal[3]", "unconditional"),
-        ("let n2=normal[2]", "let n2=defs[2]", "unconditional"),
+        (
+            "let [d0,d1,d2,d3]=defs[0..+4]",
+            "let [d0,d1,d2]=defs[0..+3]\n  let d3=normal[3]",
+            "unconditional",
+        ),
+        (
+            "let [n0,n1,n2,n3]=normal[0..+4]",
+            "let [n0,n1]=normal[0..+2]\n  let n2=defs[2]\n  let n3=normal[3]",
+            "unconditional",
+        ),
     ] {
         let bad = TRANSFER.replacen(old, new, 1);
         assert_ne!(bad, TRANSFER);

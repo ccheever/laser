@@ -16,13 +16,10 @@ fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit aft
     var diff=first
     first=0
     var previous:u64=0
-    var i=graph.len
-    while i>=4:
-      invariant i<=graph.len
-      i=i-4
+    // valid requires complete four-word rows.
+    for i in blocks_from_end(graph.len,4):
       let index=i>>2
-      let a=graph[i]
-      let b=graph[i+1]
+      let [a,b]=graph[i..+2]
       var bits:u64=0
       if a==i+4:
         bits=previous
@@ -34,8 +31,7 @@ fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit aft
       let end=graph[i+3]
       while end-k>=2:
         invariant k<=end
-        let h=edges[k]
-        let reg=edges[k+1]
+        let [h,reg]=edges[k..+2]
         var value=incoming[h>>2]
         if reg<64: value=value&((as_u64(1)<<(reg&63))^ALL)
         bits=bits|value

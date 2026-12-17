@@ -899,3 +899,69 @@ even when omitting the final check changes a return value.
 Compare results separately. With `--replay` the query also
 checks progress through actual ranges on each invocation.
 See the [assumptions and results](../../llp/0047.001-checked-edits.rfc.md#interval-results).
+
+### Distinguish word offsets from rows
+
+In [positions.lsrk](positions.lsrk), each four-word graph row starts
+with two links. `NONE` means no link. Every other link must be a word
+offset aligned to four and inside the graph. The value column has
+one u64 per row. A `Word` must pass a checked conversion to `Row`
+before it can be passed to `fetch`. The type identifies the unit.
+A forged row is still subject to the slice bounds check. Use
+`accepts` to tell a valid all-ones digest from malformed input.
+
+The following shorthand is available in ordinary K.
+
+```text
+for i in blocks_from_end(n,4):
+  let [a,b]=graph[i..+2]
+```
+
+This captures n once and names each full block starting from the
+right. With n equal to 10 the offsets are 6 and 2. With `blocks(n,4)`
+they are 0 and 4. Require a multiple of four before interpreting
+either as the same rows in opposite orders. Both forms take a u32
+name or a slice length and a positive decimal u32 literal width.
+Use an explicit loop for other invariants. The binding performs two
+ordinary checked reads in order. Use two to eight distinct names,
+a bare base, and a named offset or zero. The count matches the names.
+
+Run [the comparison](positions.rs) from the repository root with
+a release Laser build, Lean and Rust 1.99.1 on Darwin Arm64.
+
+```sh
+work=$(mktemp -d)
+target/release/laser build examples/direct/positions.lsrk --release --lean \
+  --emit-abi "$work" --static-lib "$work/libpos.a" --json
+POSITIONS_ABI="$work/positions.rs" rustc +1.99.1 --edition=2024 \
+  -C opt-level=3 -C overflow-checks=on -C panic=abort -C target-cpu=native \
+  examples/direct/positions.rs -L "$work" -l static=pos -o "$work/positions"
+"$work/positions"
+```
+
+To repeat the Ibex3 projection with the [bytecode setup](../ibex3/bytecode/README.md)
+at `3b2d0647`, set `IBEX3` to its absolute path and keep the same
+work directory. Timings in [positions.csv](positions.csv) are
+nanoseconds per complete input batch. `raw` and `typed` are K with
+a separate validation pass. `two` and `fused` are Rust with two
+and one pass respectively. `gathered` is one-pass K. `repeat`
+is another call to raw K. See [the assessment](../../llp/0046.047.003-nominal-positions.rfc.md#assessment)
+for the sampling method and limitations.
+
+```sh
+PYTHONPATH=examples/ibex3/bytecode python3 -B - "$IBEX3" "$work" <<'PY'
+from pathlib import Path
+import sys, subprocess
+import construction as c, packed
+root, work = map(Path,sys.argv[1:])
+libs = c.engine(root)
+apps = [work / (name+".ibc") for name in c.alt.APPS]
+for app in apps:
+    subprocess.run([libs["ibex3c"],root/f"bench/apps/{app.stem}.tsx","-o",app],check=True)
+c.region_cases(work,root,libs,apps)
+c.cases(work)
+packed.project(work,"all")
+PY
+"$work/positions" "$work/all.cases" "$work/packed_all.cases"
+"$work/positions" --pairs "$work/solver.cases"
+```

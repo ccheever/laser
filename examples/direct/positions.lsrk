@@ -1,0 +1,97 @@
+// @ref LLP 0046.047.003#revision — compare nominal parameters
+// and raw u32 positions on a four-word instruction table.
+const NONE:u32=0xffffffff
+const ALL:u64=0xffffffffffffffff
+
+record Word:
+  offset:u32
+
+record Row:
+  ordinal:u32
+
+fn row(at:Word,words:u32)->Row:
+  facets no_gc, fuel
+  requires at.offset<words
+  requires (at.offset&3)==0
+  certify no_alloc
+  return Row(ordinal:at.offset>>2)
+
+fn fetch(values:Slice[u64], at:Row)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return values[at.ordinal]
+
+fn links(graph:Slice[u32])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0: return false
+  for i in blocks(n,4):
+    let [a,b]=graph[i..+2]
+    if a!=NONE and (a>=n or (a&3)!=0): return false
+    if b!=NONE and (b>=n or (b&3)!=0): return false
+  return true
+
+fn flat(graph:Slice[u32],values:Slice[u64])->u64:
+  validated links(graph:)
+  facets no_gc, fuel
+  certify no_alloc
+  var result:u64=0
+  for i in blocks_from_end(graph.len,4):
+    let [a,b]=graph[i..+2]
+    if a!=NONE: result=result^values[a>>2]
+    if b!=NONE: result=result^values[b>>2]
+  return result
+
+fn nominal(graph:Slice[u32],values:Slice[u64])->u64:
+  validated links(graph:)
+  facets no_gc, fuel
+  certify no_alloc
+  var result:u64=0
+  for i in blocks_from_end(graph.len,4):
+    let [a,b]=graph[i..+2]
+    if a!=NONE: result=result^fetch(values:,at:row(at:Word(offset:a),words:graph.len))
+    if b!=NONE: result=result^fetch(values:,at:row(at:Word(offset:b),words:graph.len))
+  return result
+
+@export_abi
+pub fn accepts(graph:Slice[u32],values:Slice[u64])->bool:
+  facets no_gc, fuel
+  certify no_alloc
+  if values.len!=(graph.len>>2): return false
+  return links(graph:)
+
+@export_abi
+pub fn raw_digest(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if values.len!=(graph.len>>2): return ALL
+  if not links(graph:): return ALL
+  return flat(graph:,values:)
+
+@export_abi
+pub fn typed_digest(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if values.len!=(graph.len>>2): return ALL
+  if not links(graph:): return ALL
+  return nominal(graph:,values:)
+
+// Keep validation next to conversion. A malformed later row can cause
+// us to discard earlier reads, which are checked and have no side effects.
+@export_abi
+pub fn gathered(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0 or values.len!=(n>>2): return ALL
+  var result:u64=0
+  for i in blocks_from_end(n,4):
+    let [a,b]=graph[i..+2]
+    if a!=NONE:
+      if a>=n or (a&3)!=0: return ALL
+      result=result^fetch(values:,at:row(at:Word(offset:a),words:n))
+    if b!=NONE:
+      if b>=n or (b&3)!=0: return ALL
+      result=result^fetch(values:,at:row(at:Word(offset:b),words:n))
+  return result

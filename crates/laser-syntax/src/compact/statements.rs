@@ -83,6 +83,18 @@ impl<'a> Emitter<'a> {
         has_else: bool,
         contracted: bool,
     ) -> Result<bool> {
+        if t.starts_with(&["let", "["]) {
+            for line in super::groups::adjacent(t)? {
+                self.push(&line);
+            }
+            return Ok(false);
+        }
+        if super::groups::block_header(t) {
+            for line in super::groups::offsets(t, &self.tag)? {
+                self.push(&line);
+            }
+            return Ok(true);
+        }
         if !matches!(t[0], "if" | "else" | "while" | "for") {
             self.simple(t)?;
             return Ok(false);
@@ -267,6 +279,9 @@ impl<'a> Emitter<'a> {
 
     fn simple(&mut self, t: &[&str]) -> Result<()> {
         let line = match t {
+            ["let" | "var", "[", ..] => {
+                return Err("use an adjacent let binding on its own line".into());
+            }
             ["return"] => "return".into(),
             ["return", rhs @ ..] => format!("return {}", self.value(rhs)?),
             ["invariant", rhs @ ..] => format!("invariant {}", expr(rhs)?),

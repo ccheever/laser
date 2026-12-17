@@ -463,6 +463,20 @@ fn mapped_k(path: &str, source: &str) -> Result<(String, String, Option<laser_sy
     Ok((name.to_owned(), beam, Some(map)))
 }
 
+// @ref LLP 0046.047.002#revision — these spans are already K
+// coordinates. They never enter IR or certificate identities.
+fn membership_warnings(
+    map: &laser_syntax::compact::SourceMap,
+) -> impl Iterator<Item = Diagnostic> + '_ {
+    map.membership_warnings.iter().map(|(span, message)| Diagnostic {
+        code: "K_DUPLICATE_VALUE",
+        severity: Severity::Warning,
+        span: *span,
+        message: message.clone(),
+        hint: Some("Remove duplicates. For one distinct value, use a parenthesized equality and keep any surrounding negation.".into()),
+    })
+}
+
 fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
     let Some(path) = first_positional(args) else {
         eprintln!("usage: laser check <file.lsr> [--std-dir <dir>] [--json]");
@@ -518,6 +532,11 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
             let vac = audit_spec_vacuity(m);
             checks_deleted += rep.functions.iter().map(|f| f.checks_deleted).sum::<u32>();
             checks_total += rep.functions.iter().map(|f| f.checks_total).sum::<u32>();
+            if let Some(map) = prog.k_sources.get(&m.name) {
+                all_diags.extend(membership_warnings(map).map(|d| {
+                    (Some(map.source.as_str()), Some(project::source_name(&m.name)), d)
+                }));
+            }
             for mut d in m.diagnostics.iter().cloned().chain(vac) {
                 if let Some(map) = prog.k_sources.get(&m.name) {
                     if let Some(o) = map.origin(d.span) {
@@ -618,6 +637,7 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
                 }
             }
         }
+        all_diags.extend(membership_warnings(map));
     }
     let ok = all_diags.iter().all(|d| d.severity != Severity::Error);
 

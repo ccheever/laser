@@ -45,6 +45,7 @@ struct Expanded {
 impl Expanded {
     fn borrowed(&self) -> Line<'_> {
         Line {
+            notices: vec![],
             declaration: self.declaration,
             number: self.number,
             depth: self.depth,

@@ -195,3 +195,178 @@ fn a_guarded_read_still_needs_boolean_operands() {
         assert!(elaborate_source("k", &beam).has_errors(), "{cond}");
     }
 }
+
+// @ref LLP 0046.047.000#revision — a failed first read must
+// precede even the calculation of an overflowing second position.
+#[test]
+fn adjacent_traps_and_fresh_edits() {
+    let m = module("  let [x,y]=s[a..+2]\n  s[a]=x+y\n  return y");
+    assert_eq!(run(&m, 6, 0, 0).0, 7);
+    for i in [7, u32::MAX] {
+        let mut args = [
+            Val::Slice((0..8).map(Val::Int).collect()),
+            Val::Int(i.into()),
+            Val::Int(0),
+            Val::Int(0),
+        ];
+        let result = PilotState::new(&m, 1000).eval_fn("run", &mut args);
+        assert!(
+            matches!(
+                result,
+                ExecOutcome::Trap(laser_pilot::PilotTrap::Bounds { .. })
+            ),
+            "{result:?}"
+        );
+    }
+}
+
+// @ref LLP 0046.047.001#final-trial-contract — capture once, advance
+// before continue, and keep the suffix or prefix unobserved.
+#[test]
+fn block_offsets_are_anchored_and_make_progress() {
+    for (header, expected, skip, after) in [("blocks", 15, 0, 5), ("blocks_from_end", 73, 6, 3)] {
+        let code = format!(
+            "  var n=a\n  var total:u32=0\n  for i in {header}(n,4):\n    n=0\n    if i==b: continue\n    total=total*10+i+1\n  return total"
+        );
+        let m = module(&code);
+        for n in 0..4 {
+            assert_eq!(run(&m, n, 99, 0).0, 0);
+        }
+        assert_eq!(run(&m, 10, 99, 0).0, expected);
+        assert_eq!(run(&m, 10, skip, 0).0, after);
+    }
+    let m = module("  for i in blocks_from_end(a,3):\n    return i\n  return 0");
+    assert_eq!(run(&m, u32::MAX as usize, 0, 0).0, u32::MAX as i128 - 3);
+    let m = module(
+        "  var sum:u32=0\n  for i in blocks(s.len,4):\n    for j in blocks_from_end(a,2):\n      sum+=i+j\n  return sum",
+    );
+    assert_eq!(run(&m, 4, 0, 0).0, 12);
+    let m = module(
+        "  var total:u32=0\n  for i in blocks(a,1):\n    total+=1\n    if i==1: break\n  for j in blocks(a,4294967295):\n    total+=10\n  return total",
+    );
+    assert_eq!(run(&m, u32::MAX as usize, 0, 0).0, 12);
+    assert_eq!(run(&m, 1, 0, 0).0, 1);
+    for body in [
+        "  var n:u64=8\n  for i in blocks(n,2):\n    return i",
+        "  for i in blocks(a,2):\n    i=3",
+    ] {
+        let src = format!("fn run(a:u32)->u32:\n  facets fuel, no_gc\n{body}\n  return 0\n");
+        let beam = laser_syntax::compact::lower(&src).unwrap();
+        assert!(elaborate_source("k", &beam).has_errors(), "{body}");
+    }
+}
+
+// @ref LLP 0046.047.003#revision — an ordinary record distinguishes
+// parameter types. It cannot prove the value of a freely chosen field.
+#[test]
+fn nominal_units_protect_calls_only() {
+    let src = include_str!("../../../examples/direct/positions.lsrk");
+    let wrong = src.replace(
+        "at:row(at:Word(offset:a),words:graph.len)",
+        "at:Word(offset:a)",
+    );
+    let m = laser_ir::elaborate_k(
+        "positions",
+        &laser_syntax::compact::lower(&wrong).unwrap(),
+        &[],
+        None,
+    )
+    .0;
+    assert!(
+        m.has_errors()
+            && m.diagnostics
+                .iter()
+                .any(|d| d.message.contains("Row") && d.message.contains("Word")),
+        "{:?}",
+        m.diagnostics
+    );
+    // Make rejection distinguishable for this one valid all-ones
+    // result. Keep both validation calls and the private helpers intact.
+    let bad = src.replace("return ALL", "return 0")
+        + "\nfn forged(v:Slice[u64])->u64:\n  facets no_gc, fuel\n  return fetch(values:v,at:Row(ordinal:1))\n"
+        + "\nfn convert(v:Slice[u64],n:u32)->u64:\n  facets no_gc, fuel\n  return fetch(values:v,at:row(at:Word(offset:n),words:4))\n";
+    let m = laser_ir::elaborate_k(
+        "positions",
+        &laser_syntax::compact::lower(&bad).unwrap(),
+        &[],
+        None,
+    )
+    .0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    for offset in [1, 4, u32::MAX] {
+        let result = PilotState::new(&m, 1000).eval_fn(
+            "convert",
+            &mut [Val::Slice(vec![Val::Int(42)]), Val::Int(offset.into())],
+        );
+        assert!(
+            matches!(
+                result,
+                ExecOutcome::Trap(laser_pilot::PilotTrap::ContractViolation {
+                    kind: "requires",
+                    ..
+                })
+            ),
+            "{result:?}"
+        );
+    }
+    for name in ["raw_digest", "typed_digest", "gathered"] {
+        let result = PilotState::new(&m, 1000).eval_fn(
+            name,
+            &mut [
+                Val::Slice(
+                    [u32::MAX, 0, 0, 0]
+                        .into_iter()
+                        .map(|v| Val::Int(v.into()))
+                        .collect(),
+                ),
+                Val::Slice(vec![Val::Int(u64::MAX.into())]),
+            ],
+        );
+        assert_eq!(result, ExecOutcome::Return(Val::Int(u64::MAX.into())));
+    }
+    let result = PilotState::new(&m, 1000).eval_fn("forged", &mut [Val::Slice(vec![Val::Int(42)])]);
+    assert!(
+        matches!(
+            result,
+            ExecOutcome::Trap(laser_pilot::PilotTrap::Bounds { .. })
+        ),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn block_fuel_matches_explicit_guard_and_advance() {
+    for (header, initial, left, step) in [
+        (
+            "blocks",
+            "0",
+            "end-cursor",
+            "let i=cursor\n    cursor=cursor+4",
+        ),
+        (
+            "blocks_from_end",
+            "end",
+            "cursor",
+            "cursor=cursor-4\n    let i=cursor",
+        ),
+    ] {
+        let body = "\n    if i==b: continue\n    if i==c: break\n    total+=1\n  return total";
+        let brief = module(&format!(
+            "  var total:u32=0\n  for i in {header}(a,4):{body}"
+        ));
+        let hand = module(&format!(
+            "  var total:u32=0\n  let end:u32=a\n  var cursor:u32={initial}\n  while {left}>=4:\n    invariant cursor<=end\n    {step}{body}"
+        ));
+        for (a, b, c) in [(0, 0, 0), (16, 0, 12), (16, 12, 0), (10, 99, 99)] {
+            for fuel in 0..12 {
+                let eval = |m| {
+                    PilotState::new(m, fuel).eval_fn(
+                        "run",
+                        &mut [Val::Slice(vec![]), Val::Int(a), Val::Int(b), Val::Int(c)],
+                    )
+                };
+                assert_eq!(eval(&brief), eval(&hand), "{header} fuel {fuel}");
+            }
+        }
+    }
+}

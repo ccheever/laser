@@ -228,7 +228,7 @@ pub(super) fn prepare_calls(rows: &mut [super::Line<'_>]) -> Result<()> {
         }
         if !declaration && !signature(&row.tokens) {
             if row.depth > 0 {
-                super::predicates::expand(&mut row.tokens)
+                super::predicates::expand(&mut row.tokens, &mut row.notices)
                     .map_err(|e| format!("K line {}: {e}", row.number))?;
             }
             expand_labels(&mut row.tokens);
@@ -268,6 +268,9 @@ pub(super) fn prepare_calls(rows: &mut [super::Line<'_>]) -> Result<()> {
         }
         for (i, pair) in t.windows(2).enumerate() {
             if pair[1] != "(" || (i > 0 && t[i - 1] == ".") {
+                continue;
+            }
+            if i == 3 && super::groups::block_header(t) {
                 continue;
             }
             let Some(params) = edits.get(pair[0]) else {

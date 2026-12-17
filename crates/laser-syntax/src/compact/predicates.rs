@@ -10,7 +10,7 @@ fn token_is(s: &str, kind: TokenKind) -> bool {
         .is_some_and(|token| token.kind == kind && token.text(s) == s)
 }
 
-fn variable(s: &str) -> bool {
+pub(super) fn variable(s: &str) -> bool {
     name(s) && !matches!(s, "and" | "or" | "not") && token_is(s, TokenKind::Ident)
 }
 
@@ -42,7 +42,12 @@ fn ends_before(next: Option<&&str>) -> bool {
     matches!(next, None | Some(&("and" | "or" | ":" | ")" | "]" | ",")))
 }
 
-fn membership<'a>(receiver: &[&'a str], t: &[&'a str], out: &mut Vec<&'a str>) -> Result<usize> {
+fn membership<'a>(
+    receiver: &[&'a str],
+    t: &[&'a str],
+    out: &mut Vec<&'a str>,
+    notices: &mut Vec<String>,
+) -> Result<usize> {
     let end = 2 + close(&t[2..])?;
     let values: Vec<_> = t[3..end].split(|w| *w == ",").collect();
     if !variable(t[0])
@@ -52,6 +57,7 @@ fn membership<'a>(receiver: &[&'a str], t: &[&'a str], out: &mut Vec<&'a str>) -
     {
         return Err("use a name or name.field before in (a, b) with 2 to 16 alternatives".into());
     }
+    let mut integers = Vec::new();
     out.push("(");
     for (i, value) in values.iter().enumerate() {
         let [v] = *value else {
@@ -62,8 +68,13 @@ fn membership<'a>(receiver: &[&'a str], t: &[&'a str], out: &mut Vec<&'a str>) -
         if !atom(v) {
             return Err("expected a name or integer literal in membership test".into());
         }
-        if !name(v) && values[..i].contains(value) {
-            return Err(format!("repeated integer literal {v} in membership test"));
+        if !name(v) {
+            if values[..i].contains(value) {
+                return Err(format!("repeated integer literal {v} in membership test"));
+            }
+            // @ref LLP 0046.047.002#revision — keep acceptance and the
+            // canonical parse diagnostic. Never compare fallback values.
+            integers.push(crate::parser_stmt::parse_int_literal(v).map(|n| (n, *v)));
         }
         if i != 0 {
             out.push("or");
@@ -72,10 +83,20 @@ fn membership<'a>(receiver: &[&'a str], t: &[&'a str], out: &mut Vec<&'a str>) -
         out.extend(["==", *v]);
     }
     out.push(")");
+    if integers.iter().all(Option::is_some) {
+        let mut seen = std::collections::BTreeMap::new();
+        for (n, v) in integers.into_iter().flatten() {
+            if let Some(previous) = seen.insert(n, v) {
+                notices.push(format!(
+                    "membership alternatives {previous} and {v} both mean {n}"
+                ));
+            }
+        }
+    }
     Ok(end + 1)
 }
 
-pub(super) fn expand(tokens: &mut Vec<&str>) -> Result<()> {
+pub(super) fn expand(tokens: &mut Vec<&str>, notices: &mut Vec<String>) -> Result<()> {
     let mut out = Vec::new();
     let mut copied = 0;
     let mut i = 1;
@@ -112,7 +133,7 @@ pub(super) fn expand(tokens: &mut Vec<&str>) -> Result<()> {
         }
         if member {
             out.extend_from_slice(&tokens[copied..start]);
-            i += membership(&tokens[start..=i], t, &mut out)?;
+            i += membership(&tokens[start..=i], t, &mut out, notices)?;
             copied = i;
             continue;
         }

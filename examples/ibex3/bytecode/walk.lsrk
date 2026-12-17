@@ -11,8 +11,7 @@ fn valid(graph, edges: Slice[u32]) -> bool:
   var i:u32=0
   while n-i>=4:
     invariant i<=n
-    let a=graph[i]
-    let b=graph[i+1]
+    let [a,b]=graph[i..+2]
     if a!=NONE and (a>=n or (a&3)!=0): return false
     if b!=NONE and (b>=n or (b&3)!=0): return false
     if graph[i+2]!=end: return false
@@ -42,18 +41,9 @@ fn changed(next: Slice[u64], kill: Slice[u64], old: Slice[u64]) -> Step:
   unsafe asm arm64 block inline inputs x9 x10 x11 outputs a v0.d[0] b v0.d[1] c v1.d[0] d v1.d[1] lo v4.d[0] hi v4.d[1] "ldp q0, q1, [x9]" "ldp q2, q3, [x10]" "ldp q4, q5, [x11]" "bic v0.16b, v0.16b, v2.16b" "bic v1.16b, v1.16b, v3.16b" "eor v4.16b, v4.16b, v0.16b" "eor v5.16b, v5.16b, v1.16b" "orr v4.16b, v4.16b, v5.16b"
   facets no_gc, fuel
   certify no_alloc
-  let n0=next[0]
-  let n1=next[1]
-  let n2=next[2]
-  let n3=next[3]
-  let k0=kill[0]
-  let k1=kill[1]
-  let k2=kill[2]
-  let k3=kill[3]
-  let w=old[0]
-  let x=old[1]
-  let y=old[2]
-  let z=old[3]
+  let [n0,n1,n2,n3]=next[0..+4]
+  let [k0,k1,k2,k3]=kill[0..+4]
+  let [w,x,y,z]=old[0..+4]
   let a=n0&(k0^0xffffffffffffffff)
   let b=n1&(k1^0xffffffffffffffff)
   let c=n2&(k2^0xffffffffffffffff)
@@ -83,8 +73,7 @@ pub fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit
     while i>=4:
       invariant i<=n
       i=i-4
-      let a=graph[i]
-      let b=graph[i+1]
+      let [a,b]=graph[i..+2]
       let start=graph[i+2]
       let end=graph[i+3]
       if a!=NONE and b==NONE and start==end:

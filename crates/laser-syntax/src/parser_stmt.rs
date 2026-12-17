@@ -779,7 +779,7 @@ fn pattern_span(p: &Pattern) -> Span {
     }
 }
 
-fn parse_int_literal(text: &str) -> Option<i128> {
+pub(crate) fn parse_int_literal(text: &str) -> Option<i128> {
     let clean: String = text.chars().filter(|&c| c != '_').collect();
     if let Some(hex) = clean.strip_prefix("0x").or_else(|| clean.strip_prefix("0X")) {
         i128::from_str_radix(hex, 16).ok()

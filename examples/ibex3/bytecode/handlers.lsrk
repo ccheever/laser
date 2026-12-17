@@ -26,8 +26,7 @@ fn handlers(edges:Slice[u32], incoming:Slice[u64], a,b,c,d:u64) -> Bits:
   let ALL:u64=0xffffffffffffffff
   while end-k>=2:
     invariant k<=end
-    let h=edges[k]
-    let reg=edges[k+1]
+    let [h,reg]=edges[k..+2]
     let exc=incoming.tail(h)
     let mask=(as_u64(1)<<(reg&63))^ALL
     var e0=exc[0]

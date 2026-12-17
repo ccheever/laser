@@ -35,7 +35,7 @@ def build(w):
     integer = re.sub(r'"ldp .*', SCALAR, vector)
     half = (vector.replace("size 64", "size 32").replace(", uses: Slice[u64]", "")
             .replace("x11 outputs", "outputs").replace("l3 x7 ", "").replace("l1 x5 ", "").replace("l2 x6 l0 x4 ", ""))
-    half = re.sub(r'^  (l\d:|let u\d=).*\n| "ldp q6, q7, .*?\]"| "orr v[67][^"]+"| "umov x[4-7][^"]+"', "", half, flags=re.M)
+    half = re.sub(r'^  (l\d:|let \[u0,u1,u2,u3\]=).*\n| "ldp q6, q7, .*?\]"| "orr v[67][^"]+"| "umov x[4-7][^"]+"', "", half, flags=re.M)
     half = half[:half.index(",l0:")] + ")\n"
     aligned = vector.replace("inputs x8 x9 x10 x11","inputs x0 x2 x4 x6")
     for i in range(4):

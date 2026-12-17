@@ -16,6 +16,7 @@ pub struct Origin {
 #[derive(Clone, Debug, Default)]
 pub struct SourceMap {
     pub source: String,
+    pub membership_warnings: Vec<(Span, String)>,
     lines: Vec<Origin>,
     entries: Vec<(u32, u32, Origin)>,
     pub beam_fragment: Option<(u32, String)>,
@@ -50,15 +51,19 @@ impl SourceMap {
         let mut lines = Vec::with_capacity(rows.len());
         let mut parents = Vec::new();
         let mut cursor = 0;
+        let mut membership_warnings = vec![];
+        // Capture once, before chains and owners expand physical lines.
         for (row, raw) in rows.iter().zip(source.split_inclusive('\n')) {
             let end = raw.trim_end_matches(['\r', '\n']).len();
             let start = end - raw[..end].trim_start_matches([' ', '\t']).len();
             if !row.tokens.is_empty() {
                 parents.truncate(row.depth);
             }
+            let span = Span::new((cursor + start) as u32, (cursor + end) as u32);
+            membership_warnings.extend(row.notices.iter().map(|s| (span, s.clone())));
             lines.push(Origin {
                 line: row.number,
-                span: Span::new((cursor + start) as u32, (cursor + end) as u32),
+                span,
                 parent: parents.last().copied(),
                 declaration: None,
                 expansion: "statement",
@@ -70,6 +75,7 @@ impl SourceMap {
         }
         Self {
             source: source.to_owned(),
+            membership_warnings,
             lines,
             entries: Vec::new(),
             beam_fragment: None,

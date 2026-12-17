@@ -14,22 +14,10 @@ pub fn transfer(normal: Slice[u64], defs: Slice[u64], exc: Slice[u64], uses: Sli
   unsafe asm arm64 block inputs x0 x2 x4 x6 stores x8 "ldp q0, q1, [x0]" "ldp q2, q3, [x2]" "ldp q4, q5, [x4]" "ldp q6, q7, [x6]" "bic v0.16b, v0.16b, v2.16b" "bic v1.16b, v1.16b, v3.16b" "orr v0.16b, v0.16b, v4.16b" "orr v1.16b, v1.16b, v5.16b" "orr v6.16b, v6.16b, v0.16b" "orr v7.16b, v7.16b, v1.16b" "stp q6, q7, [x8, #32]" "stp q0, q1, [x8]"
   facets no_gc, fuel
   certify no_alloc
-  let n0=normal[0]
-  let n1=normal[1]
-  let n2=normal[2]
-  let n3=normal[3]
-  let d0=defs[0]
-  let d1=defs[1]
-  let d2=defs[2]
-  let d3=defs[3]
-  let e0=exc[0]
-  let e1=exc[1]
-  let e2=exc[2]
-  let e3=exc[3]
-  let u0=uses[0]
-  let u1=uses[1]
-  let u2=uses[2]
-  let u3=uses[3]
+  let [n0,n1,n2,n3]=normal[0..+4]
+  let [d0,d1,d2,d3]=defs[0..+4]
+  let [e0,e1,e2,e3]=exc[0..+4]
+  let [u0,u1,u2,u3]=uses[0..+4]
   let a0=e0|(n0&(d0^0xffffffffffffffff))
   let a1=e1|(n1&(d1^0xffffffffffffffff))
   let a2=e2|(n2&(d2^0xffffffffffffffff))

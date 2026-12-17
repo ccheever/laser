@@ -773,3 +773,113 @@ pub fn size()->u32:
         assert!(lower(&bad).is_err());
     }
 }
+
+// @ref LLP 0046.047.000#revision — a group must expand to the same
+// checked scalar operations, down to the ordinary expression tokens.
+#[test]
+fn adjacent_bindings_are_ordered_and_mapped() {
+    let src = "fn read(data:Slice[u32], i:u32)->u32:\n  let [a,b]=data[i..+2]\n  return a^b\n";
+    let hand = src.replace("let [a,b]=data[i..+2]", "let a=data[i]\n  let b=data[i+1]");
+    let (beam, _, map) = super::lower_mapped(src).unwrap();
+    assert_eq!(beam, lower(&hand).unwrap());
+    for item in ["let a", "let b"] {
+        assert_eq!(
+            map.statement_at(beam.find(item).unwrap() as u32)
+                .unwrap()
+                .line,
+            2
+        );
+    }
+    for body in [
+        "let [i,b]=data[i..+2]",
+        "let [a,data]=data[i..+2]",
+        "let [a,a]=data[0..+2]",
+        "let [a,b]=data[i..+02]",
+        "let [a,b]=data[i..+3]",
+        "let [a,b]=data[i..<2]",
+        "let [a,b]=data[f()..+2]",
+        "var [a,b]=data[i..+2]",
+        "let [a,b]=data[i..+%2]",
+        "if i==0: let [a,b]=data[i..+2]",
+    ] {
+        assert!(
+            lower(&src.replace("let [a,b]=data[i..+2]", body)).is_err(),
+            "{body}"
+        );
+    }
+    for file in [
+        src,
+        "fn scan(data:Slice[u32])->u32:\n  for i in blocks_from_end(data.len,3):\n    let [a,b,c]=data[i..+3]\n    return a^b^c\n  return 0\n",
+    ] {
+        for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+            let out = format(file, layout).unwrap();
+            assert_eq!(lower(&out).unwrap(), lower(file).unwrap());
+            assert_eq!(format(&out, layout).unwrap(), out);
+        }
+    }
+}
+
+// @ref LLP 0046.047.001#final-trial-contract — only a complete
+// loop header can denote groups. Keep user calls and edit checks.
+#[test]
+fn block_headers_do_not_capture_user_calls() {
+    let src = "fn blocks(edit v:Slice[u32], k:u32)->u32:\n  return k\nfn scan(n:u32)->u32:\n  for i in blocks(n,2):\n    return i\n  return 0\n";
+    assert!(lower(src).is_ok());
+    assert!(
+        lower(&src.replace("blocks(n,2):", "blocks(n,2)..<n:"))
+            .unwrap_err()
+            .contains("mutates")
+    );
+    for v in [
+        "blocks(n,0)",
+        "blocks(n,k)",
+        "blocks(n,04)",
+        "blocks(n,4294967296)",
+        "blocks(f(),2)",
+        "reverse_blocks(n,2)",
+    ] {
+        assert!(lower(&src.replace("blocks(n,2)", v)).is_err(), "{v}");
+    }
+    assert!(lower(&src.replace("for i in", "for _ in")).is_err());
+    assert!(
+        lower(&src.replace(
+            "    return i",
+            "\n    // comment\n    invariant i<=n\n    return i"
+        ))
+        .unwrap_err()
+        .contains("explicit range")
+    );
+}
+
+// @ref LLP 0046.047.002#revision — equal values in different
+// literal bases warn, preserving the original disjunction.
+#[test]
+fn membership_values_preserve_program_meaning() {
+    let test = |terms| {
+        super::lower_mapped(&format!(
+            "fn pick(x:u64)->bool:\n  return not x in ({terms})\n"
+        ))
+    };
+    for (terms, n) in [
+        ("66,0x42", 1),
+        ("0b1000010,6_6", 1),
+        ("010,8", 0),
+        ("010,10", 1),
+        ("x,x", 0),
+        ("0,0x00,0b0", 2),
+        ("18446744073709551615,0xffffffffffffffff", 1),
+    ] {
+        let (beam, _, map) = test(terms).unwrap();
+        assert_eq!(map.membership_warnings.len(), n, "{terms}");
+        assert!(beam.contains("||"));
+    }
+    let src = "fn p(x:u64)->bool:\n  if x==1: return true\n  else if x==2: return false\n  return x in (66,0x42)\n";
+    let (_, _, map) = super::lower_mapped(src).unwrap();
+    assert_eq!(map.membership_warnings.len(), 1);
+    assert_eq!(map.membership_warnings[0].0, map.line(4).unwrap().span);
+    assert!(test("0x42,0x42").unwrap_err().contains("repeated"));
+    for bad in ["0,0xZZ", "0,340282366920938463463374607431768211456"] {
+        let e = test(bad).unwrap_err();
+        assert!(!e.contains("both mean"), "{e}");
+    }
+}

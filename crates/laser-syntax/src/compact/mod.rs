@@ -3,6 +3,7 @@
 //! @ref LLP 0011.000#2-locked-canonical-beam-grammar-ll1-lossless-cst — preserve the contract boundary
 mod assembly;
 mod layout;
+mod groups;
 mod machine;
 mod reverse;
 pub use reverse::ReverseLoop;
@@ -35,6 +36,7 @@ type Result<T> = std::result::Result<T, String>;
 const MAX_DEPTH: usize = 64;
 
 struct Line<'s> {
+    notices: Vec<String>,
     declaration: Option<usize>,
     number: usize,
     depth: usize,
@@ -52,6 +54,7 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
         let fail = |msg: &str| format!("K line {number}: {msg}");
         if content.is_empty() {
             out.push(Line {
+                notices: vec![],
                 declaration: None,
                 number,
                 depth: 0,
@@ -112,6 +115,7 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
             return Err(fail("close delimiters on the same line"));
         }
         out.push(Line {
+            notices: vec![],
             declaration: None,
             number,
             depth,
@@ -159,6 +163,7 @@ fn expand_chains(rows: Vec<Line<'_>>) -> Result<Vec<Line<'_>>> {
         row.depth += levels.len();
         if chain {
             out.push(Line {
+                notices: vec![],
                 declaration: row.declaration,
                 number: row.number,
                 depth: row.depth,
@@ -564,6 +569,13 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 && rows
                     .get(index + 1)
                     .is_some_and(|next| next.depth == n + 1 && next.tokens[0] == "invariant");
+            if groups::block_header(t)
+                && rows
+                    .get(index + 1)
+                    .is_some_and(|next| next.depth == n + 1 && next.tokens[0] == "invariant")
+            {
+                return Err(fail("use an explicit range loop for a block invariant"));
+            }
             let block = emit
                 .statement(t, has_else, contracted)
                 .map_err(|s| fail(&s))?;
@@ -641,7 +653,7 @@ fn space(prev: &str, cur: &str, readable: bool) -> bool {
         return false;
     }
     if cur == "[" {
-        return false;
+        return prev == "let";
     }
     if cur == "(" {
         return matches!(
