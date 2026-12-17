@@ -15,6 +15,10 @@ machine arm64 solve:
   // @ref LLP 0046.046.000#revision — lane values live across the handler.
   dead x10, x13, x14 at handler
   dead x10, x11, x12, q0 at commit
+  // @ref LLP 0048.000#revision — preserve the current change mask
+  // and pass across both the empty and nonempty handler paths.
+  preserve x14 from kill to commit
+  preserve x8 from kill to commit
   before_store scan
   returns x10
   start:

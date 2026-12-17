@@ -451,7 +451,7 @@ pub fn test_even()->bool:
     for invalid in [
         "fn(edit x:Row)->bool",
         "fn(Slice[Row])->bool",
-        "fn(Row)->Row",
+        "fn(Row)->Slice[u32]",
     ] {
         assert!(compact::lower(&source.replace("fn(Row)->bool", invalid)).is_err());
     }
@@ -477,4 +477,37 @@ fn operation_marker_cannot_widen_the_k_interface() {
             m.diagnostics
         );
     }
+}
+
+// @ref LLP 0048.000#revision — result identity is nominal even
+// when two concrete producers have identical physical layouts.
+#[test]
+fn static_copy_results() {
+    let src = "record Pair:
+  a:u32
+  b:u32
+record Other:
+  a:u32
+  b:u32
+fn read(i:u32)->Pair:
+  return Pair(a:i,b:0)
+fn visit(op:fn(u32)->Pair,i:u32)->u32:
+  let pair=op(i)
+  return pair.a
+pub fn run(i:u32)->u32:
+  return visit(read,i)
+";
+    ok(src);
+    reject(
+        &src.replace("fn(u32)->Pair", "fn(u32)->Other"),
+        "does not match",
+    );
+    reject(
+        "record Bad:\n  a:FixedArray[u32,2]\nfn unused(op:fn(u32)->Bad)->bool:\n  return true\n",
+        "nonempty Copy",
+    );
+    reject(
+        &src.replace("fn(u32)->Pair", "fn(u32)->usize"),
+        "fixed-width",
+    );
 }

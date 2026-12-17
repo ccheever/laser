@@ -190,6 +190,9 @@ impl<'a> FnWitnessBuilder<'a> {
     }
 
     pub(crate) fn linearize_exact(&self, e: &PureExpr) -> Option<LinExprLocal> {
+        if let Some(v) = self.vmap.field_slot(e) {
+            return Some(LinExprLocal { terms: vec![(v, 1)], c: 0 });
+        }
         match e {
             PureExpr::Int(n, _, _) => Some(LinExprLocal { terms: vec![], c: *n }),
             PureExpr::Byte(b, _) => Some(LinExprLocal { terms: vec![], c: *b as i128 }),
@@ -205,7 +208,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 let &v = self.vmap.len_var.get(container)?;
                 Some(LinExprLocal { terms: vec![(v, 1)], c: 0 })
             }
-            PureExpr::ResultVal(_, _) => {
+            PureExpr::ResultVal(Ty::Scalar(_), _) => {
                 let v = self.vmap.result_var?;
                 Some(LinExprLocal { terms: vec![(v, 1)], c: 0 })
             }
@@ -242,6 +245,9 @@ impl<'a> FnWitnessBuilder<'a> {
     /// and `slice_tail`/`slice_take` track identical hypotheses to the Lean checker!
     pub(crate) fn expr_value_fits_ty(&self, hyps: &[LinIneq], dst_ty: ScalarTy, e: &PureExpr) -> bool {
         let (lo, hi) = dst_ty.bounds().unwrap_or((0, u32::MAX as i128));
+        if let Some(v) = self.vmap.field_slot(e) {
+            return self.var_fits_range(hyps, v, lo, hi);
+        }
         match e {
             PureExpr::Int(n, _, _) => *n >= lo && *n <= hi,
             PureExpr::Byte(b, _) => (*b as i128) >= lo && (*b as i128) <= hi,
@@ -554,6 +560,9 @@ impl<'a> FnWitnessBuilder<'a> {
             }
             PureExpr::FieldGet { base, .. } => {
                 let st = match e.ty() { Ty::Scalar(s) => scalar_tag_lean(s), _ => "u32" };
+                if let Some(v) = self.vmap.field_slot(e) {
+                    return format!("(var {v} {st})");
+                }
                 if expr_has_trap_site(base) {
                     let bs = self.ser_cexpr(base, hyps);
                     opaque_after(&bs, st)
@@ -885,6 +894,7 @@ impl<'a> FnWitnessBuilder<'a> {
             return None;
         }
         match e {
+            PureExpr::FieldGet { .. } if self.vmap.field_slot(e).is_some() => {}
             PureExpr::Int(..)
             | PureExpr::Byte(..)
             | PureExpr::Local(..)

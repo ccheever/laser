@@ -898,6 +898,15 @@ impl<'a> PilotState<'a> {
                 }
                 IrStmt::Return { value, .. } => {
                     let v = match value {
+                        Some(PureExpr::RecordLit { record, fields, .. })
+                            if self.trace.is_some() && self.trace_schedule.as_ref()
+                                .and_then(|s| s.get(&f.id)?.record_result) == Some(*record) =>
+                        {
+                            let [field] = fields.as_slice() else {
+                                return Err(PilotTrap::Unsupported("mismatched result schedule".into()));
+                            };
+                            Val::Record(*record, vec![self.eval_pure_traced(field, f, env)?])
+                        }
                         Some(e) => self.eval_pure_traced(e, f, env)?,
                         None => Val::Unit,
                     };

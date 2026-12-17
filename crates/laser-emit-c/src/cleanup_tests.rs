@@ -285,7 +285,7 @@ int main(void) {
 // negative diagnostics + negative Lean stale-len soundness tests.
 #[test]
 fn arena_clear_and_fill_pass_3arm_4arm_trace_asan_budget_and_negative_soundness() {
-    use laser_pilot::{PilotTraceFnSpec, PilotTraceSchedule};
+    use laser_pilot::PilotTraceSchedule;
 
     // 1. Negative elaboration / Law diagnostics: read-only `in`/`let` arena, non-Copy element, LinearProtocol clear.
     let bad_src = r#"
@@ -524,18 +524,7 @@ pub fn test_spill_records_and_u8(in n_big: u32) -> u32
 
         // 4th-arm `--eval-trace` replay on BOTH functions!
         let scheds = laser_verify::build_module_trace_schedules(&m);
-        let trace_sched: PilotTraceSchedule = scheds
-            .into_iter()
-            .map(|(fid, s)| {
-                (
-                    fid,
-                    PilotTraceFnSpec {
-                        tracked_locals: s.tracked_locals,
-                        tracked_lens: s.tracked_lens,
-                    },
-                )
-            })
-            .collect();
+        let trace_sched: PilotTraceSchedule = scheds;
         let mut p_trace = PilotState::new(&m, 100_000);
         for (fname, arg) in [
             ("test_sub1k_budget_and_dirty_reuse", 5i128),

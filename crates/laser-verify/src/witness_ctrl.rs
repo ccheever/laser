@@ -25,8 +25,16 @@ use crate::witness::{FnWitnessBuilder, LinExprLocal};
 // post-call cut against only the callee goals it has already certified.
 pub(crate) struct ResultHint {
     result: usize,
-    params: BTreeMap<usize, (usize, ScalarTy)>,
+    params: BTreeMap<usize, ResultInput>,
     goals: Vec<LinIneq>,
+}
+
+// @ref LLP 0048.000#revision — a goal can relate the returned
+// field to a particular input field. Carry the declaration index.
+struct ResultInput {
+    arg: usize,
+    ty: ScalarTy,
+    field: Option<(RecordId, u32)>,
 }
 
 impl<'a> FnWitnessBuilder<'a> {
@@ -48,7 +56,10 @@ impl<'a> FnWitnessBuilder<'a> {
             || !self.diag_notes.is_empty()
             || !self.ens_goals.iter().any(|g| g.coeffs.contains_key(&result))
             || self.ens_certs.is_empty()
-            || self.ens_certs.iter().flatten().any(Option::is_none)
+            || self.vmap.record_result.is_some() && self.vmap.record_exits != self.ens_certs.len()
+            || self.ens_certs.iter().any(|row| {
+                row.len() != self.ens_goals.len() || row.iter().any(Option::is_none)
+            })
         {
             return None;
         }
@@ -59,9 +70,15 @@ impl<'a> FnWitnessBuilder<'a> {
                 return None;
             }
             if let (Some(&v), Ty::Scalar(ty)) = (self.vmap.local_var.get(id), local.ty) {
-                params.insert(v, (i, ty));
+                params.insert(v, ResultInput { arg: i, ty, field: None });
             } else if let Some(&v) = self.vmap.len_var.get(id) {
-                params.insert(v, (i, ScalarTy::U32));
+                params.insert(v, ResultInput { arg: i, ty: ScalarTy::U32, field: None });
+            } else if let Some(plan) = self.vmap.records.get(id) {
+                for (j, &ty) in plan.fields.iter().enumerate() {
+                    params.insert(plan.first + j, ResultInput {
+                        arg: i, ty, field: Some((plan.record, j as u32)),
+                    });
+                }
             }
         }
         if collect_modified_vars(&self.f.body, &self.vmap).iter().any(|v| params.contains_key(v)) {
@@ -87,15 +104,26 @@ impl<'a> FnWitnessBuilder<'a> {
                     terms.push((dst, k));
                     continue;
                 }
-                let &(i, ty) = hint.params.get(&v)?;
+                let &ResultInput { arg: i, ty, field } = hint.params.get(&v)?;
                 let (_, arg) = args.get(i)?;
-                let len;
-                let value = match arg {
-                    PureExpr::Local(id, _, span) if self.vmap.len_var.contains_key(id) => {
-                        len = PureExpr::SliceLen { slice: *id, span: *span };
-                        &len
+                let projected;
+                let value = match (field, arg) {
+                    (Some((record, j)), PureExpr::RecordLit { record: r, fields, .. })
+                        if record == *r => fields.get(j as usize)?,
+                    (Some((record, field_idx)), PureExpr::Local(_, Ty::Record(r), span))
+                        if record == *r => {
+                        projected = PureExpr::FieldGet {
+                            base: Box::new(arg.clone()), record, field_idx,
+                            ty: Ty::Scalar(ty), span: *span,
+                        };
+                        &projected
                     }
-                    other => other,
+                    (Some(_), _) => return None,
+                    (None, PureExpr::Local(id, _, span)) if self.vmap.len_var.contains_key(id) => {
+                        projected = PureExpr::SliceLen { slice: *id, span: *span };
+                        &projected
+                    }
+                    (None, other) => other,
                 };
                 if !self.expr_value_fits_ty(hyps, ty, value) {
                     return None;
@@ -571,17 +599,6 @@ impl<'a> FnWitnessBuilder<'a> {
         out: &mut Vec<String>,
     ) {
         let pcut = self.alloc_cut();
-        let arg_strs: Vec<String> = args
-            .iter()
-            .map(|(_, a)| {
-                if let PureExpr::Local(lid, _, _) = a {
-                    if let Some(&lv) = self.vmap.len_var.get(lid) {
-                        return format!("(var {lv} u32)");
-                    }
-                }
-                self.ser_cexpr(a, hyps)
-            })
-            .collect();
         // @ref LLP 0034.007#source-contract-verdicts — an empty list of
         // goals can mean an unsupported precondition, not unconditional
         // permission to call. Keep such a site opaque and runtime checked.
@@ -590,7 +607,8 @@ impl<'a> FnWitnessBuilder<'a> {
         let target = self.callee_meta.get(&callee);
         let k = target.is_some_and(|m| m.k);
         let earlier = target.is_some_and(|m| m.earlier(callee, self.f.id));
-        let callee_is_known = earlier && target.is_some_and(|m| m.requires_complete);
+        let callee_is_known = earlier && target.is_some_and(|m| m.requires_complete && m.accepts_args(args));
+        let arg_strs = self.call_operands(callee, args, sid, callee_is_known, hyps);
         let mut entry_proved = false;
         let mut missing_call_goal: Option<String> = None;
         if let Some(meta) = target {
@@ -631,7 +649,10 @@ impl<'a> FnWitnessBuilder<'a> {
             }
             // 2. Prove substituted callee `requires:`!
             for req in &meta.requires {
-                if let Some(sub) = crate::contracts::subst_contract_args(req, &meta.params, args) {
+                if let Some(mut sub) = crate::contracts::subst_contract_args(req, &meta.params, args) {
+                    if !meta.projections.is_empty() {
+                        crate::record_args::select_actual_fields(&mut sub);
+                    }
                     let Some(goals) = self.contract_goals(&sub, true) else {
                         all_ok = false;
                         continue;
@@ -738,7 +759,7 @@ impl<'a> FnWitnessBuilder<'a> {
             }
         }
         let dst_s = if let Some(d) = dst {
-            if let Some(&dv) = self.vmap.local_var.get(&d) {
+            if let Some(&dv) = self.vmap.call_var(d) {
                 let sc = match self.f.locals[d.0 as usize].ty { Ty::Scalar(s) => s, _ => ScalarTy::U32 };
                 let (lo, hi) = sc.bounds().unwrap_or((0, u32::MAX as i128));
                 if callee_is_known {
@@ -769,7 +790,7 @@ impl<'a> FnWitnessBuilder<'a> {
         } else { "_".into() };
         if entry_proved {
             if let (Some(&dv), Some(hint)) = (
-                dst.and_then(|id| self.vmap.local_var.get(&id)),
+                dst.and_then(|id| self.vmap.call_var(id)),
                 self.callee_meta[&callee].result_hint.as_ref(),
             ) {
                 if let Some(facts) = self.call_facts(hint, dv, args, &after_hyps) {

@@ -51,6 +51,8 @@ mod builtin_simd_tests;
 #[cfg(test)]
 mod mask_trace_tests;
 #[cfg(test)]
+mod record_arg_tests;
+#[cfg(test)]
 mod cleanup_tests;
 #[cfg(test)]
 mod storage_tests;

@@ -735,6 +735,26 @@ impl<'a, 'b> FnElab<'a, 'b> {
             Expr::Ident(name, sp) if allow_result && name == "result" => {
                 PureExpr::ResultVal(self.ret_ty, *sp)
             }
+            // @ref LLP 0048.000#revision — a direct postcondition on
+            // the return value. Do not rebind an existing source name.
+            Expr::Field { base, field, span }
+                if allow_result && self.elab.k_imports
+                    && matches!(&**base, Expr::Ident(n, _) if n == "result")
+                    && self.lookup("result").is_none()
+                    && !self.quantified.iter().any(|n| n == "result")
+                    && matches!(self.ret_ty, Ty::Record(_)) =>
+            {
+                let Ty::Record(record) = self.ret_ty else { unreachable!() };
+                if let Some((field_idx, ty)) = self.find_field(record, field) {
+                    PureExpr::FieldGet {
+                        base: Box::new(PureExpr::ResultVal(self.ret_ty, *span)),
+                        record, field_idx, ty, span: *span,
+                    }
+                } else {
+                    self.elab.err("LSR0106", *span, format!("no field `{field}` on result"), None);
+                    PureExpr::Hole { expected: Ty::Hole, span: *span }
+                }
+            }
             // Only a real quantified variable can use the symbolic
             // representation. Ordinary references need normal lookup.
             Expr::Ident(name, _) if self.elab.k_imports && !self.quantified.contains(name) => {

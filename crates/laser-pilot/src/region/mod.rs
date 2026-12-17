@@ -292,7 +292,10 @@ impl<'a> Region<'a> {
                         return Err(format!("line {line}: duplicate register binding"));
                     }
                     bindings.push(b);
-                } else if s.starts_with("dead ") || s.starts_with("before_store ") {
+                } else if s.starts_with("dead ")
+                    || s.starts_with("before_store ")
+                    || s.starts_with("preserve ")
+                {
                     claims.push((line, s));
                 } else if let Some(request) = s.strip_prefix("rows ") {
                     rows.push((line, request));

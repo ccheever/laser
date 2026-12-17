@@ -35,6 +35,8 @@ mod loan_ends;
 mod loop_writes;
 pub use loop_writes::{visit_loop_writes, visit_operand_writes};
 mod moves;
+mod proof_args;
+pub use proof_args::{ProofTraceSchedule, RecordProjection};
 mod row_loans;
 mod sequence;
 pub mod site_ids;

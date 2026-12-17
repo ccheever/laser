@@ -1,7 +1,7 @@
 // @ref LLP 0027.000#summary — Step 12.0c + 12.1 typed pure builtins (`ctz32`, `ctz64`, `v128_*`)
 // 3-arm + 4th-arm `--eval-trace` + forced-scalar C parity + negative certification tests.
 use super::*;
-use laser_pilot::{ExecOutcome, PilotState, PilotTraceFnSpec, PilotTraceSchedule, Val};
+use laser_pilot::{ExecOutcome, PilotState, PilotTraceSchedule, Val};
 use std::fs;
 use std::process::Command;
 
@@ -177,18 +177,7 @@ pub fn test_v128_first_msb_arbitrary(in buf: Slice[u8]) -> u32
         laser_verify::apply_lean_mask_fail_closed(&mut m, &mask).unwrap();
 
         // 4th-arm `--eval-trace` replay on `test_ctz_bounded_index` AND `test_v128_find_json`!
-        let sched_map: PilotTraceSchedule = laser_verify::build_module_trace_schedules(&m)
-            .into_iter()
-            .map(|(fid, s)| {
-                (
-                    fid,
-                    PilotTraceFnSpec {
-                        tracked_locals: s.tracked_locals,
-                        tracked_lens: s.tracked_lens,
-                    },
-                )
-            })
-            .collect();
+        let sched_map: PilotTraceSchedule = laser_verify::build_module_trace_schedules(&m);
         let mut pilot = PilotState::new(&m, 10_000);
 
         let fn_ctz_id = m.functions.iter().find(|f| f.name == "test_ctz_bounded_index").unwrap().id.0;
@@ -585,18 +574,7 @@ pub fn test_v256_movemask_raw(in bytes: Slice[u8]) -> u32
 
         // 4th-arm `--eval-trace` replay on BOTH functions!
         let scheds = laser_verify::build_module_trace_schedules(&m);
-        let sched_map: PilotTraceSchedule = scheds
-            .into_iter()
-            .map(|(fid, s)| {
-                (
-                    fid,
-                    PilotTraceFnSpec {
-                        tracked_locals: s.tracked_locals,
-                        tracked_lens: s.tracked_lens,
-                    },
-                )
-            })
-            .collect();
+        let sched_map: PilotTraceSchedule = scheds;
         let mut pilot = PilotState::new(&m, 10_000);
         let mut buf33 = vec![b'x'; 33];
         buf33[29] = b'"';

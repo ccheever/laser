@@ -1,0 +1,16 @@
+memory mini direct_rust left 982 71808
+memory mini direct_rust right 982 71808
+memory mini direct_specialized left 982 98400
+memory mini direct_specialized right 982 71808
+memory mini direct_original left 1175 120560
+memory mini direct_original right 982 71808
+memory mini direct_noise left 982 71808
+memory mini direct_noise right 982 71808
+memory dashboard direct_rust left 765 71808
+memory dashboard direct_rust right 765 71808
+memory dashboard direct_specialized left 765 98400
+memory dashboard direct_specialized right 765 71808
+memory dashboard direct_original left 904 120560
+memory dashboard direct_original right 765 71808
+memory dashboard direct_noise left 765 71808
+memory dashboard direct_noise right 765 71808

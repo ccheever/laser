@@ -167,6 +167,11 @@ pub(crate) fn format_lin_ineq(
             .unwrap_or_else(|| format!("l_{}", lid.0));
         var_name.insert(lv, format!("{nm}.len"));
     }
+    for record in vmap.records.values() {
+        for v in record.first..record.first + record.fields.len() {
+            var_name.insert(v, vmap.names[v].clone());
+        }
+    }
     if let Some(rv) = vmap.result_var {
         var_name.insert(rv, "result".into());
     }

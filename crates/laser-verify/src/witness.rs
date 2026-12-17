@@ -6,8 +6,8 @@
 //! 2. Wildcard-free total lowering across EVERY `IrStmt` variant (`ArenaNew`/`PoolNew`,
 //!    `ArenaPush`/`PoolInsert`/`PoolRemove`, `CageLoad`/`PoolGet`, `BuiltinCall`, `Match`,
 //!    `SwitchInt`, `SliceStore`/`ArenaSet` value evaluation, `ForCounted` + `continue` shifting!).
-//! 3. Uniform 1-to-1 parameter & argument arity (emitting placeholder `(dummyVar u32)` for
-//!    non-scalar/non-len params like `f64`/`Record`/`bool` so `cf.params.length == args.length`).
+//! 3. Uniform CheckIR argument and parameter arity, including
+//!    matching in-place expansion of immutable record operands.
 //! 4. Updated `(havoc ((v lo hi) ...))` and `(call ... ((v lo hi) ...))` range-tagged havocs,
 //!    including `inout`/`out`/`move` container `lenVar`s!
 //!
@@ -60,6 +60,7 @@ pub(crate) struct CalleeMeta {
     pub(crate) k: bool,
     pub(crate) serialized: bool,
     pub(crate) params: Vec<LocalId>,
+    pub(crate) projections: BTreeMap<LocalId, RecordProjection>,
     pub(crate) len_max_by_idx: Vec<(usize, i128)>,
     pub(crate) requires: Vec<PureExpr>,
     pub(crate) has_ensures: bool,
@@ -108,6 +109,7 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) nonlinear_guard_hint: Option<String>,
     /// Tight `(lo, hi)` bounds for untracked `__tN` temporaries returned by bounded pure builtins
     /// (`ctz32`, `ctz64`, `v128_first_msb_u8`), lowered to Lean `(havoc ((dv lo hi)))` on `Let`/`Assign`!
+    pub(crate) projected_calls: BTreeSet<u32>,
     pub(crate) builtin_tmp_bounds: BTreeMap<LocalId, (i128, i128)>,
     /// Active multi-variable user loop invariants (and their `iv`-shifted back-edge forms) carried
     /// across inner `If` joins inside loops so Lean proves 3-var invariants like `path_off + path_len <= pos`
@@ -587,14 +589,7 @@ impl<'a> FnWitnessBuilder<'a> {
     }
 }
 
-/// Public `VarMap` / opaque-lowering summary per function so `Pilot` trace recording is
-/// driven directly from `witness.rs` (single source of truth, `LLP 0020.000 §1.3`),
-/// rather than duplicating heuristic `!name.starts_with("__t")` guesses!
-#[derive(Clone, Debug, Default)]
-pub struct FnTraceSchedule {
-    pub tracked_locals: BTreeSet<LocalId>,
-    pub tracked_lens: BTreeSet<LocalId>,
-}
+pub use laser_ir::ProofTraceSchedule as FnTraceSchedule;
 
 /// Compute the exact per-function `FnTraceSchedule` matching `build_module_lsrw`.
 pub fn build_module_trace_schedules(module: &IrModule) -> BTreeMap<FnId, FnTraceSchedule> {
@@ -663,6 +658,7 @@ fn serialize_module(
                     k: module.closed_calls,
                     serialized: false,
                     params: f.params.clone(),
+                    projections: BTreeMap::new(),
                     len_max_by_idx,
                     requires: f.requires.clone(),
                     has_ensures: !f.ensures.is_empty(),
@@ -684,14 +680,14 @@ fn serialize_module(
 
     for i in order {
         let f = &module.functions[i];
-        let vmap = VarMap::pack(f, |id| {
-            callee_meta.get(&id).is_some_and(|m| m.earlier(id, f.id) && m.result_hint.is_some())
+        let mut vmap = VarMap::pack(f, |id, args| {
+            callee_meta.get(&id).is_some_and(|m| {
+                m.earlier(id, f.id) && m.result_hint.is_some() && m.accepts_args(args)
+            })
         });
-        if let Some(schedule) = &mut schedules {
-            schedule.insert(f.id, FnTraceSchedule {
-                tracked_locals: vmap.local_var.keys().copied().collect(),
-                tracked_lens: vmap.len_var.keys().copied().collect(),
-            });
+        if module.closed_calls {
+            vmap.pack_record_args(f, &module.records);
+            vmap.pack_record_results(f, &module.records);
         }
         let lower = |vars, bounds, diags: &mut WitnessDiagTable| {
             FnWitnessBuilder::lower_function(f, &module.records, vars, &callee_meta, bounds, diags)
@@ -711,6 +707,15 @@ fn serialize_module(
             }
         }
         let FunctionWitness { builder: b, ir, complete, exits } = trial;
+        if let Some(schedule) = &mut schedules {
+            schedule.insert(f.id, FnTraceSchedule {
+                tracked_locals: b.vmap.local_var.keys().copied().collect(),
+                tracked_lens: b.vmap.len_var.keys().copied().collect(),
+                records: b.vmap.records.clone(),
+                record_result: b.vmap.record_result,
+                projected_calls: b.projected_calls.clone(),
+            });
+        }
         fn_irs.push(ir);
         let cuts_s: Vec<String> = b
             .cutpoints
@@ -763,12 +768,17 @@ fn serialize_module(
             ecs_s.join(" "),
             wcs_s.join(" "),
         ));
-        let result_hint = if complete && exits { b.result_hint() } else { None };
+        let complete_result = b.vmap.record_result.is_none() || (0..f.ensures.len()).all(|i|
+            diag_table.postconditions.get(&(f.id.0, i)).is_some_and(|goals| !goals.is_empty()));
+        let result_hint = if complete && exits && complete_result { b.result_hint() } else { None };
         for (sid, rec) in b.diag_sites {
             diag_table.sites.insert((f.id.0, sid), rec);
         }
         diag_table.fn_notes.extend(b.diag_notes);
+        let mut projections = b.vmap.records;
+        projections.retain(|id, _| f.params.contains(id));
         let meta = callee_meta.get_mut(&f.id).unwrap();
+        meta.projections = projections;
         meta.serialized = true;
         meta.requires_complete = complete;
         meta.result_hint = result_hint;
@@ -805,10 +815,20 @@ impl<'a> FnWitnessBuilder<'a> {
         let mut params_s = Vec::new();
         let mut lparams_s = Vec::new();
 
-        // Emit `params` 1-to-1 with `f.params` (using fresh dummy `(v u32)` for non-scalar /
-        // non-len params like `f64`/`bool`/`Record`) so `cf.params.length == args.length` ALWAYS!
+        // @ref LLP 0046.047.004#revision — expand in place. Source
+        // indices still drive len_max_by_idx and contract substitution.
         for &pid in &f.params {
             let l = &f.locals[pid.0 as usize];
+            if let Some(plan) = vmap.records.get(&pid) {
+                for (index, &ty) in plan.fields.iter().enumerate() {
+                    let v = plan.first + index;
+                    params_s.push(format!("({v} {})", scalar_tag_lean(ty)));
+                    let (lo, hi) = ty.bounds().unwrap();
+                    oct.add_range(v, lo, hi);
+                    entry_hyps.extend(var_range_hyps(v, ty));
+                }
+                continue;
+            }
             if let Some(&v) = vmap.local_var.get(&pid) {
                 if let Ty::Scalar(sc) = l.ty {
                     params_s.push(format!("({v} {})", scalar_tag_lean(sc)));
@@ -884,6 +904,7 @@ impl<'a> FnWitnessBuilder<'a> {
             missing_bounds: Vec::new(),
             preferred_bounds,
             nonlinear_guard_hint: None,
+            projected_calls: BTreeSet::new(),
             builtin_tmp_bounds: BTreeMap::new(),
             active_user_invs: Vec::new(),
         };
@@ -930,6 +951,7 @@ impl<'a> FnWitnessBuilder<'a> {
         body_stmts.extend(body);
 
         let ret_ty_s = match f.ret_ty {
+            Ty::Record(r) if b.vmap.record_result == Some(r) => "u32",
             Ty::Scalar(sc) if sc != ScalarTy::Unit && sc != ScalarTy::Bool => scalar_tag_lean(sc),
             _ => "_",
         };

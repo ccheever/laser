@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laser_ir::*;
-use laser_syntax::BinOp;
+use laser_syntax::{BinOp, ParamMode};
 
 use crate::farkas::LinIneq;
 use crate::octagon::ClosedOctagon;
@@ -26,27 +26,34 @@ pub(crate) struct VarMap {
     /// (`LLP 0028.000` Step 13.0 projected cutpoint candidates).
     pub(crate) index_vars: usize,
     pub(crate) omitted_store_indices: BTreeSet<LocalId>,
-    names: Vec<String>,
+    pub(crate) record_exits: usize,
+    pub(crate) record_result: Option<RecordId>,
+    pub(crate) record_calls: Vec<LocalId>,
+    pub(crate) records: BTreeMap<LocalId, RecordProjection>,
+    pub(crate) names: Vec<String>,
 }
 
 pub(crate) const MAX_PACK: usize = 32;
 
 impl VarMap {
     pub(crate) fn build(f: &IrFunction) -> Self {
-        Self::pack(f, |_| false)
+        Self::pack(f, |_, _| false)
     }
 
-    pub(crate) fn pack(f: &IrFunction, has_result: impl Fn(FnId) -> bool) -> Self {
+    pub(crate) fn pack(
+        f: &IrFunction,
+        has_result: impl Fn(FnId, &[(ParamMode, PureExpr)]) -> bool,
+    ) -> Self {
         let mut local_var = BTreeMap::new();
         let mut len_var = BTreeMap::new();
         let mut names = Vec::new();
         let mut hot_ints = BTreeSet::new();
         let mut returns = Vec::new();
         let mut spare = SpareSlots::default();
-        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee| {
+        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee, args| {
             // @ref LLP 0043.029.000#dependency-order — the serializer
             // decides availability for both trace packing and proof replay.
-            if has_result(callee) {
+            if has_result(callee, args) {
                 returns.push(dst);
             }
         });
@@ -131,6 +138,8 @@ impl VarMap {
         // @ref LLP 0041#operand-order — a saved index must carry the
         // proof of its checked calculation across the following load.
         // Add compiler bindings last so user and result slots stay stable.
+        let record_calls = returns.iter().copied().filter(|id|
+            matches!(f.locals[id.0 as usize].ty, Ty::Record(_))).collect();
         for dst in returns.into_iter().chain(fields).chain(spare.ends) {
             if names.len() == MAX_PACK {
                 break;
@@ -193,6 +202,10 @@ impl VarMap {
             result_var,
             index_vars,
             omitted_store_indices,
+            record_calls,
+            record_exits: 0,
+            record_result: None,
+            records: BTreeMap::new(),
             names,
         }
     }
@@ -290,7 +303,7 @@ fn collect_bounds_indexed_locals(
     stmts: &[IrStmt],
     out: &mut BTreeSet<LocalId>,
     spare: &mut SpareSlots,
-    call: &mut impl FnMut(LocalId, FnId),
+    call: &mut impl FnMut(LocalId, FnId, &[(ParamMode, PureExpr)]),
 ) {
     for s in stmts {
         match s {
@@ -310,7 +323,7 @@ fn collect_bounds_indexed_locals(
                     spare.aliases.insert(*dst);
                 }
             }
-            IrStmt::Call { dst: Some(dst), callee, .. } => call(*dst, *callee),
+            IrStmt::Call { dst: Some(dst), callee, args, .. } => call(*dst, *callee, args),
             IrStmt::SliceStore { index, .. } => {
                 if let PureExpr::Local(id, ..) = index {
                     spare.stores.insert(*id);
@@ -392,7 +405,7 @@ fn expr_mentions_len(e: &PureExpr) -> bool {
 pub(crate) fn collect_modified_vars(stmts: &[IrStmt], vmap: &VarMap) -> Vec<usize> {
     let mut out = Vec::new();
     visit_loop_writes(stmts, &mut |id| {
-        if let Some(&v) = vmap.local_var.get(&id).or_else(|| vmap.len_var.get(&id)) {
+        if let Some(&v) = vmap.call_var(id).or_else(|| vmap.len_var.get(&id)) {
             if !out.contains(&v) {
                 out.push(v);
             }
@@ -616,7 +629,8 @@ pub(crate) fn expr_as_var(expr: &PureExpr, vmap: &VarMap) -> Option<usize> {
         PureExpr::Local(lid, _, _) => vmap.local_var.get(lid).copied(),
         PureExpr::SliceLen { slice, .. } => vmap.len_var.get(slice).copied(),
         PureExpr::ContainerLen { container, .. } => vmap.len_var.get(container).copied(),
-        PureExpr::ResultVal(_, _) => vmap.result_var,
+        PureExpr::ResultVal(Ty::Scalar(_), _) => vmap.result_var,
+        PureExpr::FieldGet { .. } => vmap.field_slot(expr),
         _ => None,
     }
 }
@@ -695,13 +709,11 @@ pub(crate) fn eval_interval(
                 None
             }
         }
-        PureExpr::ResultVal(ty, _) => {
+        PureExpr::ResultVal(Ty::Scalar(s), _) => {
             if let Some(v) = vmap.result_var {
                 Some(oct.bounds(v))
-            } else if let Ty::Scalar(s) = ty {
-                s.bounds().map(|(lo, hi)| (Some(lo), Some(hi)))
             } else {
-                None
+                s.bounds().map(|(lo, hi)| (Some(lo), Some(hi)))
             }
         }
         PureExpr::SliceLen { slice, .. } => vmap.len_var.get(slice).map(|&v| oct.bounds(v)),

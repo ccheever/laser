@@ -97,3 +97,36 @@ python3 -B examples/ibex3/bytecode/fan_in.py "$IBEX3"
 The driver checks the compiler digest before and after. This is a
 correctness and authoring test only. The [record-prefix test](../../../llp/0046.044.009-parallel-columns.rfc.md#record-prefix)
 uses both layouts outside the measured liveness paths.
+
+## Preserved values
+
+[LLP 0048.000](../../../llp/0048.000-composition.plan.md#assessment)
+adds two optional assertions to the compact solver. On every
+path to `commit` the whole of x14 and x8 must have the values
+they had on the latest visit to `kill`. The test includes the
+empty range. The checker follows moves and vector lane saves,
+intersects at joins and discards stale aliases on every new
+visit. The assertions do not emit instructions. They make no
+claim about the values on an exit that skips `commit`.
+
+[Current samples](preserve-comparison.csv) and [allocation
+observations](preserve-comparison.memory) retain the direct
+controls above. [Vector samples](vector-comparison.csv) and
+[allocation observations](vector-comparison.memory) come from
+a separate build. To reproduce that discarded schedule in a
+scratch checkout, initialize v1 and v2 with `movi v1.16b, #0`
+and `movi v2.16b, #0` immediately after `ready:`. Keep the diff
+save. Change the following save to `ins v1.d[0], x13`. Replace
+the first three instructions at `merge:` with
+
+```
+    ins v2.d[0], x13
+    orr v1.16b, v1.16b, v2.16b
+```
+
+Insert `umov x13, v1.d[0]` immediately before restoring x14.
+Update the expected packed instruction count in
+[the trial](caller_bench.rs) from 105 to 107 for that build.
+Rerun the construction command above. Ratios are paired to
+the controls within each build. Comparing across the two
+executables is exploratory.

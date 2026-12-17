@@ -1,6 +1,6 @@
 //! @ref LLP 0038.001#opaque-results — both a nested trap and the value
 //! after it affect the next checked operation. Preserve both during replay.
-use laser_pilot::{ExecOutcome, PilotState, PilotTraceFnSpec, PilotTraceSchedule, PilotTrap, Val};
+use laser_pilot::{ExecOutcome, PilotState, PilotTraceSchedule, PilotTrap, Val};
 use std::{fs, process::Command};
 
 #[test]
@@ -24,18 +24,7 @@ pub fn mixed(in x: u32) -> u32 {
     laser_verify::verify_module(&mut module);
     let (witness, sites) = laser_verify::build_module_lsrw(&module, "ir", "spec");
     assert_eq!(sites, 6);
-    let schedule: PilotTraceSchedule = laser_verify::build_module_trace_schedules(&module)
-        .into_iter()
-        .map(|(id, s)| {
-            (
-                id,
-                PilotTraceFnSpec {
-                    tracked_locals: s.tracked_locals,
-                    tracked_lens: s.tracked_lens,
-                },
-            )
-        })
-        .collect();
+    let schedule: PilotTraceSchedule = laser_verify::build_module_trace_schedules(&module);
     let mut pilot = PilotState::new(&module, 10_000);
     let dir = std::env::temp_dir().join(format!("mask-replay-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();

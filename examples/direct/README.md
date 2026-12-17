@@ -965,3 +965,65 @@ PY
 "$work/positions" "$work/all.cases" "$work/packed_all.cases"
 "$work/positions" --pairs "$work/solver.cases"
 ```
+
+## Carry a checked position across a call
+
+[LLP 0048.000](../../llp/0048.000-composition.plan.md#revision)
+uses the same graph inputs. Build the compiler at `0ff2e803` in
+a separate checkout and set `OLD` to the absolute path of that
+release binary. Use `work` and the case generation above. The
+following shell function builds all arms with distinct symbols.
+
+```sh
+set -e
+build_reader() {
+  compiler=$1
+  arm=$2
+  source=$3
+  shift 3
+  mkdir -p "$work/$arm"
+  "$compiler" build "examples/direct/$source.lsrk" --release --lean \
+    --symbol-prefix "$arm" --emit-abi "$work/$arm" \
+    --static-lib "$work/$arm/lib$arm.a" "$@"
+}
+laser=target/release/laser
+build_reader "$OLD" priorunit positions
+build_reader "$laser" freshunit positions
+build_reader "$laser" forcedunit positions --force-all-checks
+build_reader "$laser" composed composition
+build_reader "$laser" forcecomp composition --force-all-checks
+export POSITIONS_ABI="$work/freshunit/positions.rs"
+export PRIOR_ABI="$work/priorunit/positions.rs"
+export FORCED_ABI="$work/forcedunit/positions.rs"
+export COMPOSED_ABI="$work/composed/composition.rs"
+export FORCECOMP_ABI="$work/forcecomp/composition.rs"
+rustc +1.99.1 --edition=2024 --cfg composition -C opt-level=3 \
+  -C overflow-checks=on -C panic=abort -C target-cpu=native \
+  examples/direct/positions.rs -L "$work/freshunit" -l static=freshunit \
+  -L "$work/priorunit" -l static=priorunit -L "$work/forcedunit" -l static=forcedunit \
+  -L "$work/composed" -l static=composed -L "$work/forcecomp" -l static=forcecomp \
+  -o "$work/comparison"
+"$work/comparison" "$work/all.cases" "$work/packed_all.cases"
+"$work/comparison" --pairs "$work/solver.cases"
+```
+
+[The Rust control](composition.rs) checks `returned` against the
+one-pass digest and both specializations of `visit` against a
+separate order-sensitive fold. Conversion to row ordinals uses a
+copy of the graph in this test. The row kernel itself takes
+pre-scaled input. The timing mode measures only the one-pass
+`indexed` reader and its controls, excluding input construction,
+conversion and answer checking. Its six columns are current K,
+the identical program on the old compiler, forced checks, Rust,
+Rust through a non-inlined C boundary and current K again.
+[Samples](composition.csv) record nanoseconds for each batch
+with process and trial numbers prepended. See the [results and
+limitations](../../llp/0046.047.004-record-arguments.rfc.md#assessment).
+
+For the [supplemental returned-record timing](returned.csv), add
+`--cfg time_returned` alongside `--cfg composition` on the Rust
+command. Use the same case files and `--pairs`. Its six columns
+compare the returned reader, indexed reader, forced returned
+reader, Rust, Rust through the ABI and the returned reader again.
+Each uses the XOR digest. The two layout policies are still
+checked with the separate order-sensitive computation.

@@ -1,0 +1,97 @@
+// @ref LLP 0048.000#revision — one traversal, two choices of unit.
+// NONE is absent. A bad word offset becomes an out-of-range row.
+const NONE:u32=0xffffffff
+const BAD:u32=0xfffffffe
+const ALL:u64=0xffffffffffffffff
+
+record Links:
+  left:u32
+  right:u32
+
+fn as_row(word:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if word==NONE: return NONE
+  if (word&3)!=0: return BAD
+  return word>>2
+
+fn words(graph:Slice[u32],i:u32)->Links:
+  facets no_gc, fuel
+  requires i+1<graph.len
+  certify no_alloc
+  let [a,b]=graph[i..+2]
+  return Links(left:as_row(a),right:as_row(b))
+
+fn rows(graph:Slice[u32],i:u32)->Links:
+  facets no_gc, fuel
+  requires i+1<graph.len
+  certify no_alloc
+  let [a,b]=graph[i..+2]
+  return Links(left:a,right:b)
+
+fn visit(load:fn(graph:Slice[u32],i:u32)->Links,graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if (graph.len&3)!=0 or values.len!=(graph.len>>2): return ALL
+  var acc:u64=1
+  for i in blocks_from_end(graph.len,4):
+    let pair=load(graph:,i:)
+    acc=acc*%33
+    if pair.left!=NONE:
+      if pair.left>=values.len: return ALL
+      acc=acc^values[pair.left]
+    acc=acc*%33
+    if pair.right!=NONE:
+      if pair.right>=values.len: return ALL
+      acc=acc^values[pair.right]
+  return acc
+
+@export_abi
+pub fn word_order(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return visit(load:words,graph:,values:)
+
+@export_abi
+pub fn row_order(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return visit(load:rows,graph:,values:)
+
+record Row:
+  ordinal:u32
+
+fn checked(i,n:u32)->Row:
+  facets no_gc, fuel
+  requires i<n
+  ensures result.ordinal==i
+  ensures result.ordinal<n
+  certify no_alloc
+  return Row(ordinal:i)
+
+fn checked_fetch(values:Slice[u64], at:Row)->u64:
+  facets no_gc, fuel
+  requires at.ordinal<values.len
+  certify no_alloc
+  return values[at.ordinal]
+
+// Check the index in the units of the destination. The caller rejects
+// an incomplete graph before interpreting any offsets.
+@export_abi
+pub fn returned(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0 or values.len!=(n>>2): return ALL
+  var result:u64=0
+  for i in blocks_from_end(n,4):
+    let [a,b]=graph[i..+2]
+    if a!=NONE:
+      let left=a>>2
+      if (a&3)!=0 or left>=values.len: return ALL
+      result=result^checked_fetch(values:,at:checked(i:left,n:values.len))
+    if b!=NONE:
+      let right=b>>2
+      if (b&3)!=0 or right>=values.len: return ALL
+      result=result^checked_fetch(values:,at:checked(i:right,n:values.len))
+  return result

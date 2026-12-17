@@ -569,3 +569,85 @@ fn column_addresses_select_a_scale_but_never_prove_the_index() {
             .contains("oracle 4294967296")
     );
 }
+
+// @ref LLP 0048.000#revision — the same register can be defined
+// and live on every path and still hold the wrong value.
+#[test]
+fn preserve_tracks_the_latest_snapshot_and_physical_aliases() {
+    let m = checked("fn put(edit a:Slice[u64])->u64:\n  facets no_gc, fuel\n  return 0\n");
+    let code = "machine arm64 put:
+    bind x0 = base(a)
+    bind w1 = len(a)
+    preserve x2 from save to done
+    returns x2
+    start:
+        mov x2, #1
+        movi v0.16b, #0
+    save:
+        cbz w1, done
+        ins v0.d[0], x2
+        mov x2, #0
+    again:
+        ins v0.d[1], x2
+        cbnz w1, again
+        umov x3, v0.d[0]
+        orr x2, x3, x3
+    done:
+        ret";
+    good(&m, code);
+    for (from, to, why) in [
+        ("umov x3, v0.d[0]", "umov x3, v0.d[1]", "not preserved"),
+        ("ins v0.d[1], x2", "movi v0.16b, #0", "not preserved"),
+        ("ins v0.d[1], x2", "ins v0.d[0], x2", "not preserved"),
+        ("orr x2, x3, x3", "lsr w2, w3, #0", "not preserved"),
+        (
+            "orr x2, x3, x3",
+            "orr x2, x3, x3\n        cbnz w1, save\n        mov x2, #0",
+            "not preserved",
+        ),
+        ("save:", "cbnz w1, done\n    save:", "not preserved"),
+        ("from save", "from start", "not fully defined"),
+        ("preserve x2", "preserve x1", "not fully defined"),
+        ("preserve x2", "preserve w2", "whole X"),
+        ("to done", "to save", "empty"),
+        ("to done", "to never", "unknown label"),
+        (
+            "to done",
+            "to done\n    preserve x2 from save to done",
+            "duplicate",
+        ),
+    ] {
+        let error = Region::parse(&m, &code.replace(from, to)).err().expect(to);
+        assert!(error.contains(why), "{to}: {error}");
+    }
+    let backedge = code.replace(
+        "cbnz w1, again",
+        "cbz w1, restore\n        ins v0.d[0], x2\n        b again\n    restore:",
+    );
+    let writeback = code.replace("preserve x2", "preserve x0").replace(
+        "cbnz w1, again",
+        "stp q0, q0, [x0], #32\n        cbnz w1, again",
+    );
+    for broken in [backedge, writeback] {
+        assert!(
+            Region::parse(&m, &broken)
+                .err()
+                .unwrap()
+                .contains("not preserved")
+        );
+    }
+    // No path through a later save may use a lane set only before it.
+    let stale = code
+        .replace("save:", "ins v0.d[0], x2\n    save:")
+        .replace("ins v0.d[0], x2\n        mov x2", "mov x2")
+        .replace(
+            "done:\n        ret",
+            "done:\n        add x2, x2, #1\n        cbnz w1, save\n        ret",
+        );
+    assert!(
+        Region::parse(&m, &stale)
+            .err()
+            .unwrap()
+            .contains("not preserved")
+    );
+}

@@ -7,19 +7,14 @@
 //!
 //! @ref LLP 0020.000#13-step-61--dual-oracle-edge-2-tcb-fuzzer-deletion-soundness--batch-4th-arm-trace-replay — witness-driven trace schedule
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
 
 use crate::{PilotState, PilotTrap, Val};
 
-/// Per-function tracked variable sets supplied by `laser_verify::build_module_trace_schedules`.
-#[derive(Clone, Debug, Default)]
-pub struct PilotTraceFnSpec {
-    pub tracked_locals: BTreeSet<LocalId>,
-    pub tracked_lens: BTreeSet<LocalId>,
-}
+pub use laser_ir::ProofTraceSchedule as PilotTraceFnSpec;
 
 pub type PilotTraceSchedule = BTreeMap<FnId, PilotTraceFnSpec>;
 
@@ -98,6 +93,59 @@ impl<'a> PilotState<'a> {
         }
     }
 
+    // @ref LLP 0046.047.004#revision — the call keeps its original
+    // argument. Only the trace consumes the component oracle events.
+    pub(crate) fn projected_arg(
+        &self,
+        caller: FnId,
+        site: u32,
+        callee: FnId,
+        index: usize,
+    ) -> Option<&RecordProjection> {
+        let schedule = self.trace_schedule.as_ref()?;
+        if !schedule.get(&caller)?.projected_calls.contains(&site) {
+            return None;
+        }
+        let id = self.module.func(callee).params.get(index)?;
+        schedule.get(&callee)?.records.get(id)
+    }
+
+    fn projected_source(&self, f: &IrFunction, id: LocalId) -> Option<&RecordProjection> {
+        self.trace_schedule.as_ref()?.get(&f.id)?.records.get(&id)
+    }
+
+    pub(crate) fn trace_record_arg(
+        &mut self,
+        arg: &PureExpr,
+        f: &IrFunction,
+        env: &[Val],
+    ) -> Result<Val, PilotTrap> {
+        match arg {
+            PureExpr::RecordLit { record, fields, .. } => {
+                let values = fields.iter().map(|field| self.eval_pure_traced(field, f, env))
+                    .collect::<Result<_, _>>()?;
+                Ok(Val::Record(*record, values))
+            }
+            PureExpr::Local(_, Ty::Record(record), _)
+            | PureExpr::FieldGet { ty: Ty::Record(record), .. } => {
+                let value = self.eval_pure(arg, f, env, None)?;
+                let Val::Record(actual, fields) = &value else {
+                    return Err(PilotTrap::Unsupported("missing record argument".into()));
+                };
+                if actual != record || fields.len() != self.module.record(*record).fields.len() {
+                    return Err(PilotTrap::Unsupported("mismatched record argument".into()));
+                }
+                if !matches!(arg, PureExpr::Local(id, ..) if self.projected_source(f, *id).is_some()) {
+                    for field in fields {
+                        self.record_int(Self::val_to_trace_int(field));
+                    }
+                }
+                Ok(value)
+            }
+            _ => Err(PilotTrap::Unsupported("unsupported record projection".into())),
+        }
+    }
+
     /// Evaluate `e` while recording every `(opaque ty)` read in exact `witness.rs::ser_cexpr` order!
     pub(crate) fn eval_pure_traced(
         &mut self,
@@ -161,7 +209,14 @@ impl<'a> PilotState<'a> {
                 let _ = self.eval_pure_traced(rhs, f, env)?;
                 self.eval_pure(e, f, env, None)
             }
-            PureExpr::FieldGet { base, .. } => {
+            PureExpr::FieldGet { base, field_idx, record, ty, .. } => {
+                if let PureExpr::Local(id, Ty::Record(r), _) = **base
+                    && r == *record
+                    && self.projected_source(f, id)
+                        .and_then(|plan| plan.slot(*record, *field_idx, *ty)).is_some()
+                {
+                    return self.eval_pure(e, f, env, None);
+                }
                 if expr_has_trap_site(base) {
                     let _ = self.eval_pure_traced(base, f, env)?;
                 }

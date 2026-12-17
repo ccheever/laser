@@ -693,12 +693,18 @@ impl<'a> FnWitnessBuilder<'a> {
                     out.push("(ret _)".into());
                 }
                 IrStmt::Return { value, .. } => {
+                    // @ref LLP 0048.000#revision — one scalar operand
+                    // carries the result of the nominal constructor.
+                    let value = match (&self.vmap.record_result, value.as_ref()) {
+                        (Some(id), Some(PureExpr::RecordLit { record, fields, .. })) if id == record => fields.first(),
+                        (_, value) => value,
+                    };
                     let vs = match value {
                         Some(v) => self.ser_cexpr(v, hyps),
                         None => "_".into(),
                     };
                     let ret_hyps = if let (Some(rv), Some(v), Ty::Scalar(rty)) =
-                        (self.vmap.result_var, value.as_ref(), self.f.ret_ty)
+                        (self.vmap.result_var, value, if self.vmap.record_result.is_some() { Ty::Scalar(ScalarTy::U32) } else { self.f.ret_ty })
                     {
                         self.apply_assign_hyps(hyps, rv, rty, v, tag + 50)
                     } else {

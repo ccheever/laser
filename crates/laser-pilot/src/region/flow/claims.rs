@@ -1,5 +1,6 @@
 //! @ref LLP 0046.046.000#revision — assertions consume the fixed
 //! point. They cannot prune any of its edges or establish facts.
+mod preserve;
 use super::{Op, Point, Region, Width, bit};
 use crate::region::{Labels, Result, register};
 use std::collections::BTreeSet;
@@ -51,7 +52,13 @@ pub(super) fn check(
 ) -> Result<()> {
     let mut stores = None;
     let mut seen = BTreeSet::new();
+    let mut preserved = BTreeSet::new();
     for &(line, claim) in claims {
+        if let Some(rest) = claim.strip_prefix("preserve ") {
+            preserve::check(region, graph, labels, rest, &mut preserved)
+                .map_err(|e| format!("line {line}: {e}"))?;
+            continue;
+        }
         let (regs, label) = if let Some(label) = claim.strip_prefix("before_store ") {
             (None, label.trim())
         } else {

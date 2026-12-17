@@ -95,3 +95,31 @@ pub fn gathered(graph:Slice[u32],values:Slice[u64])->u64:
       if b>=n or (b&3)!=0: return ALL
       result=result^fetch(values:,at:row(at:Word(offset:b),words:n))
   return result
+
+// @ref LLP 0046.047.004#revision — expose the guarded destination.
+fn checked_fetch(values:Slice[u64], at:Row)->u64:
+  facets no_gc, fuel
+  requires at.ordinal<values.len
+  certify no_alloc
+  return values[at.ordinal]
+
+// Check the index in the units of the destination. The caller rejects
+// an incomplete graph before interpreting any offsets.
+@export_abi
+pub fn indexed(graph:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0 or values.len!=(n>>2): return ALL
+  var result:u64=0
+  for i in blocks_from_end(n,4):
+    let [a,b]=graph[i..+2]
+    if a!=NONE:
+      let left=a>>2
+      if (a&3)!=0 or left>=values.len: return ALL
+      result=result^checked_fetch(values:,at:Row(ordinal:left))
+    if b!=NONE:
+      let right=b>>2
+      if (b&3)!=0 or right>=values.len: return ALL
+      result=result^checked_fetch(values:,at:Row(ordinal:right))
+  return result

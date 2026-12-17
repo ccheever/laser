@@ -585,7 +585,14 @@ impl<'a> PilotState<'a> {
             let is_tracked_len_arg =
                 matches!(a, PureExpr::Local(lid, _, _) if self.is_tracked_len(f, *lid));
             if self.trace.is_some() && !is_tracked_len_arg {
-                cvals.push(self.eval_pure_traced(a, f, env)?);
+                if let Some(plan) = self.projected_arg(f.id, site_id, callee, i) {
+                    if !plan.accepts(a) {
+                        return Err(PilotTrap::Unsupported("mismatched call schedule".into()));
+                    }
+                    cvals.push(self.trace_record_arg(a, f, env)?);
+                } else {
+                    cvals.push(self.eval_pure_traced(a, f, env)?);
+                }
             } else {
                 cvals.push(self.eval_pure(a, f, env, None)?);
             }

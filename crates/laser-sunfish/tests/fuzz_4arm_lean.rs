@@ -44,7 +44,7 @@ use std::time::Instant;
 use laser_emit_c::{compile_c_to_executable, emit_module, EmitOptions};
 use laser_ir::{elaborate_source, FnId, IrModule};
 use laser_pilot::{
-    ExecOutcome, PilotState, PilotTraceFnSpec, PilotTraceSchedule, PilotTrap, Val,
+    ExecOutcome, PilotState, PilotTraceSchedule, PilotTrap, Val,
 };
 use laser_verify::{
     apply_lean_mask_fail_closed, build_module_lsrw, build_module_trace_schedules,
@@ -68,17 +68,6 @@ impl Rng {
 
 fn pilot_schedule_from_verify(m: &IrModule) -> PilotTraceSchedule {
     build_module_trace_schedules(m)
-        .into_iter()
-        .map(|(fid, s)| {
-            (
-                fid,
-                PilotTraceFnSpec {
-                    tracked_locals: s.tracked_locals,
-                    tracked_lens: s.tracked_lens,
-                },
-            )
-        })
-        .collect()
 }
 
 fn buf_checksum(bs: &[u8]) -> u32 {

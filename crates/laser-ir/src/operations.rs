@@ -90,10 +90,13 @@ impl Elaborator<'_> {
         let Some((ret, fields)) = operation_type(&param.ty).and_then(|a| a.split_first()) else {
             return Err("expected an operation result");
         };
-        if !fixed_scalar(ret) {
-            return Err("an operation must return a fixed-width scalar");
-        }
+        // @ref LLP 0048.000#revision — the result must pass the same
+        // post-resolution check as a record parameter, even if unused.
         let result = self.resolve_type(ret, ParamMode::In);
+        if !(fixed_scalar(ret) || matches!(result, Ty::Record(_))
+            && matches!(ret, TypeExpr::Named { args, .. } if args.is_empty())) {
+            return Err("an operation must return a fixed-width scalar or Copy record");
+        }
         let mut inputs = Vec::new();
         let mut labels = BTreeSet::new();
         for field in fields {
@@ -176,7 +179,7 @@ impl Elaborator<'_> {
         let mut ready = None;
         let mut errors = Vec::new();
         for (name, t) in &self.templates {
-            for (_, _, input, _) in &t.inputs {
+            for input in t.inputs.iter().map(|arg| &arg.2).chain([&t.result]) {
                 if let Ty::Record(id) = input {
                     let allowed = ready.get_or_insert_with(|| {
                         crate::shared_records::plain_records(&self.records, order, false)

@@ -1,5 +1,7 @@
 //! @ref LLP 0046.047.003#revision — independent validity and result.
 //! Use the generated public methods, with no host access to K internals.
+#[cfg(composition)]
+mod composition;
 mod k {
     include!(env!("POSITIONS_ABI"));
 }
@@ -56,6 +58,8 @@ mod rust {
 
 fn check(g: &[u32], values: &[u64]) {
     let want = rust::digest(g, values);
+    #[cfg(composition)]
+    composition::check(g, values, want);
     assert_eq!(rust::two_pass(g, values), want);
     assert_eq!(k::accepts(g, values).unwrap(), want.is_some());
     for f in [k::typed_digest, k::raw_digest, k::gathered] {
@@ -81,6 +85,9 @@ type Input = (Vec<u32>, Vec<u64>);
 fn measure(inputs: &[Input]) {
     use std::hint::black_box;
     use std::time::Instant;
+    #[cfg(composition)]
+    let variants = composition::variants();
+    #[cfg(not(composition))]
     let variants: [Gather; 6] = [
         |g, v| k::raw_digest(g, v).unwrap(),
         |g, v| k::typed_digest(g, v).unwrap(),
@@ -103,11 +110,8 @@ fn measure(inputs: &[Input]) {
             times[index] = start.elapsed().as_nanos();
         }
         if trial >= 6 {
-            let [flat, typed, two, fused, gathered, repeat] = times;
-            println!(
-                "{},{flat},{typed},{two},{fused},{gathered},{repeat}",
-                trial - 6
-            );
+            let [a, b, c, d, e, f] = times;
+            println!("{},{a},{b},{c},{d},{e},{f}", trial - 6);
         }
     }
 }
@@ -140,7 +144,9 @@ fn main() {
     ] {
         check(g, &[7]);
     }
-    check(&[0, 4, 0, 0, none, none, 0, 0], &[7, 29]);
+    for pair in [[0, 4], [4, 0], [4, 4], [0, 0]] {
+        check(&[pair[0], pair[1], 0, 0, none, none, 0, 0], &[7, 29]);
+    }
 
     // All other graph lanes are opaque payloads. Reuse the first
     // column of any solver transcript and give each row its own bit mix.

@@ -86,11 +86,11 @@ fn signature_type(t: &[&str]) -> Result<String> {
 fn operation_type(t: &[&str]) -> Result<String> {
     let end = 1 + close(&t[1..])?;
     let ["->", result] = &t[end + 1..] else {
-        return Err("expected fn(inputs) -> scalar".into());
+        return Err("expected fn(inputs) -> scalar or record".into());
     };
     let scalar = |s: &str| matches!(s, "bool" | "u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64");
-    if !scalar(result) {
-        return Err("an operation must return a fixed-width scalar".into());
+    if !name(result) {
+        return Err("an operation must return a fixed-width scalar or Copy record".into());
     }
     let mut fields = vec![result.to_string()];
     let inputs = &t[2..end];
