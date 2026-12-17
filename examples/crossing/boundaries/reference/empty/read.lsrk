@@ -1,0 +1,6 @@
+from "words.lsrk" import empty
+
+pub fn cleared(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return empty(data:)

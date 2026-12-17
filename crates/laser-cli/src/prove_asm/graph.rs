@@ -3,21 +3,8 @@
 use super::*;
 use std::collections::BTreeSet;
 
-pub(super) fn build(
-    settings: &Settings<'_>,
-    path: &Path,
-    initial: &str,
-    lean: &Path,
-    portable: bool,
-    only: Option<&str>,
-    operation: Option<&str>,
-) -> Result<(String, String), String> {
-    if portable && only.is_some() {
-        return Err("--asm-only requires --prove-asm".into());
-    }
-    let start = Instant::now();
-    let stage = settings.stage;
-    let modules = BoundModule::check_graph(path, lean, &stage.temp(""), |m, deps| {
+fn check_graph(path: &Path, lean: &Path, dir: &Path) -> Result<Vec<BoundModule<'static>>, String> {
+    BoundModule::check_graph(path, lean, dir, |m, deps| {
         // Include the exact filtered K slots, modes and projected arguments.
         // A build-local identity, never used as a persistent cache format.
         let mut interface = SunfishCache::compute_lsri_bytes(m);
@@ -33,7 +20,36 @@ pub(super) fn build(
             SunfishCache::compute_normalized_ir_hash(m, deps),
             blake3_hex(&interface),
         )
-    })?;
+    })
+}
+
+fn unchanged(path: &Path, modules: &[BoundModule<'_>]) -> Result<(), String> {
+    for unit in modules {
+        let file = path.with_file_name(format!("{}.lsrk", unit.module().name));
+        if !fs::symlink_metadata(&file).map_err(io)?.is_file()
+            || fs::read(&file).map_err(io)? != unit.source().as_bytes()
+        {
+            return Err(format!("{} changed during machine proof", file.display()));
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn build(
+    settings: &Settings<'_>,
+    path: &Path,
+    initial: &str,
+    lean: &Path,
+    portable: bool,
+    only: Option<&str>,
+    operation: Option<&str>,
+) -> Result<(String, String), String> {
+    if portable && only.is_some() {
+        return Err("--asm-only requires --prove-asm".into());
+    }
+    let start = Instant::now();
+    let stage = settings.stage;
+    let modules = check_graph(path, lean, &stage.temp(""))?;
     let entry = path
         .file_stem()
         .and_then(|s| s.to_str())
@@ -166,8 +182,32 @@ pub(super) fn build(
         return Err("--require-loop-words needs a selected inline block".into());
     }
     let graph = blake3_hex(identity.as_bytes());
+    // @ref LLP 0049.012.004#revision — a reference graph has
+    // its own witnesses. Its modules never enter the native plan.
+    let mut reference = None;
+    let mut ref_report = String::new();
     let model = if let Some(names) = settings.caller {
-        let model = caller::export(&modules, names, settings.model_eq, packets, &graph)
+        let mut frozen = None;
+        if let Some(old) = settings.reference {
+            let begin = Instant::now();
+            if path.canonicalize().map_err(io)? == old.canonicalize().map_err(io)? {
+                return Err("--model-reference must name a separate K entry".into());
+            }
+            let dir = stage.temp("model-reference");
+            fs::create_dir(&dir).map_err(io)?;
+            let units =
+                check_graph(old, lean, &dir).map_err(|e| format!("--model-reference: {e}"))?;
+            let reference_model = caller::reference(old, &units, &dir, names, settings.pin)?;
+            let action = if reference_model.pinned {
+                "Matched pinned"
+            } else {
+                "Discovered"
+            };
+            ref_report = format!(" {action} reference {}.", reference_model.id);
+            frozen = Some((reference_model, begin.elapsed().as_secs_f64() * 1000.));
+            reference = Some((old, units));
+        }
+        let model = caller::export(&modules, names, settings.model_eq, packets, &graph, frozen)
             .map_err(|e| format!("--emit-caller: {e}"))?;
         caller::replay(&model, &stage.temp("caller-model.lean")).map_err(|e| match settings.model_eq {
             Some(pairs) => format!("--require-model-eq {pairs}: caller replay inconclusive (45 s and 65536 output bytes for the file, 1100000 heartbeats per comparison): {e}"),
@@ -209,13 +249,9 @@ pub(super) fn build(
         start.elapsed().as_secs_f64() * 1000.
     );
     write(&stage.out.join("selection.json"), &report)?;
-    for unit in &modules {
-        let file = path.with_file_name(format!("{}.lsrk", unit.module().name));
-        if !fs::symlink_metadata(&file).map_err(io)?.is_file()
-            || fs::read(&file).map_err(io)? != unit.source().as_bytes()
-        {
-            return Err(format!("{} changed during machine proof", file.display()));
-        }
+    unchanged(path, &modules)?;
+    if let Some((path, units)) = reference {
+        unchanged(path, &units).map_err(|e| format!("--model-reference: {e}"))?;
     }
     let summary = format!(
         "Checked {} K modules. Arm64 model results {choices:?}. Inspect the linked caller separately.",
@@ -223,7 +259,7 @@ pub(super) fn build(
     );
     let summary = match settings.model_eq {
         Some(pairs) => format!(
-            "{summary} Equal optional typed IR results for {pairs} including preconditions. No success proof."
+            "{summary}{ref_report} Equal optional typed IR results for {pairs} including preconditions. No success proof."
         ),
         None => summary,
     };

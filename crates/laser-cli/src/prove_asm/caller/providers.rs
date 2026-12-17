@@ -15,6 +15,7 @@ pub(super) type PacketsByFunction = BTreeMap<(usize, u32), Option<Binding>>;
 pub(super) fn compose(
     units: &[BoundModule<'_>],
     providers: Vec<Packets>,
+    side: Side,
 ) -> Result<(String, PacketsByFunction, String)> {
     if providers.is_empty() {
         return Err("missing machine packets".into());
@@ -25,7 +26,10 @@ pub(super) fn compose(
     }
     let mut seen = BTreeSet::new();
     let combined = providers.len() > 1;
-    let mut script = if combined {
+    let separate = side != Side::Solo || providers.iter().any(|p| p.range.is_none());
+    let mut script = if side == Side::Live {
+        String::new()
+    } else if combined || separate {
         ProvedAssembly::caller_library()?
     } else {
         String::new()
@@ -42,22 +46,25 @@ pub(super) fn compose(
         if !seen.insert(index) {
             return Err("duplicate packet provider".into());
         }
-        let prefix = if combined {
-            if provider.reverse {
-                return Err("combined caller equations require fixed blocks".into());
-            }
-            // Compiler-owned range in the in-memory proof. Never scan
-            // files or rename terms by replacing substrings.
-            let body = provider
-                .script
-                .get(provider.range)
-                .ok_or("incomplete proof declarations")?;
-            writeln!(
-                script,
-                "\nnamespace Laser.Machine.P{index}\n{body}\nend Laser.Machine.P{index}"
-            )
-            .unwrap();
-            format!("P{index}.")
+        let prefix = if combined || separate {
+            // Never offer an unsupported block as ordinary K. The table
+            // below retains those slots as None and a call must refuse.
+            let body = match provider.range {
+                Some(r) => provider
+                    .script
+                    .get(r)
+                    .ok_or("incomplete proof declarations")?,
+                None => &provider.script,
+            };
+            let prefix = match side {
+                Side::Live => format!("LivePackets.P{index}."),
+                _ if combined => format!("P{index}."),
+                _ => String::new(),
+            };
+            let ns = format!("Laser.Machine.{prefix}");
+            let ns = ns.trim_end_matches('.');
+            writeln!(script, "\nnamespace {ns}\n{body}\nend {ns}").unwrap();
+            prefix
         } else {
             script = provider.script;
             String::new()
@@ -71,6 +78,7 @@ pub(super) fn compose(
             let slot = manifest.len();
             let id = f.id.0;
             let tag = &provider.tag;
+            let supported = packet.is_some();
             let selected = packet.map(|packet| Binding {
                 slot,
                 prefix: prefix.clone(),
@@ -81,11 +89,11 @@ pub(super) fn compose(
                 return Err("duplicate qualified selected function".into());
             }
             manifest.push(format!(
-                r#"{{"slot":{slot},"provider":{index},"name":{},"id":{id},"packet":{local},"tag":{}}}"#,
+                r#"{{"slot":{slot},"provider":{index},"name":{},"id":{id},"packet":{local},"supported":{supported},"tag":{}}}"#,
                 jstr(&format!("{}.{}",m.name,f.name)),jstr(tag)));
         }
     }
-    let bindings = if combined {
+    let bindings = if combined || separate {
         format!(r#""bindings":[{}],"#, manifest.join(","))
     } else {
         String::new()

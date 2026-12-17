@@ -1,0 +1,15 @@
+fn joined(data: Slice[u64]) -> u64:
+  unsafe asm arm64 block inline inputs x0 output x0 "ldp x1, x2, [x0]" "ldp x3, x4, [x0, #16]" "orr x1, x1, x2" "orr x3, x3, x4" "orr x0, x1, x3"
+  facets no_gc, fuel
+  certify no_alloc
+  let a=data[0]
+  let b=data[1]
+  let c=data[2]
+  let d=data[3]
+  return (a|b)|(c|d)
+
+pub fn empty(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if joined(data:)==0: return 1
+  return 0

@@ -1095,3 +1095,6 @@ pub fn composed(a,b,c,d:u64)->u64:
 
 #[path = "caller_equations.rs"]
 mod caller_equations;
+
+#[path = "caller_reference.rs"]
+mod caller_reference;

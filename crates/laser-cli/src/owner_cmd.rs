@@ -28,6 +28,16 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 "--storage"
             }
             "--value-calls" if matches!(flag, "--prove-asm" | "--portable-blocks") => a.as_str(),
+            "--model-reference" if flag == "--prove-asm" => {
+                it.next().filter(|s| !s.starts_with('-') && s.ends_with(".lsrk") && Path::new(s).is_file())
+                    .ok_or("--model-reference expects a K entry file")?;
+                a.as_str()
+            }
+            "--require-model-reference-id" if flag == "--prove-asm" => {
+                it.next().filter(|s| s.len()==64 && s.bytes().all(|b| b.is_ascii_digit() || matches!(b,b'a'..=b'f')))
+                    .ok_or("--require-model-reference-id expects 64 lowercase hex digits")?;
+                a.as_str()
+            }
             "--require-model-eq" if flag == "--prove-asm" => {
                 it.next().filter(|s| !s.is_empty() && !s.starts_with('-'))
                     .ok_or("--require-model-eq expects module.left=module.right")?;
@@ -42,10 +52,14 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
                 let list = it.next().ok_or_else(|| format!("{a} expects a list"))?;
                 let mut names = std::collections::BTreeSet::new();
                 for item in list.split(',') {
+                    let qualified = if a == "--emit-caller" && args.iter().any(|s| s == "--model-reference")
+                        && item.matches('.').count() == 2 {
+                        item.strip_prefix("ref.").ok_or("expected ref.module.function")?
+                    } else { item };
                     let valid = if a == "--codegen-group" {
                         is_valid_symbol_prefix(item)
                     } else {
-                        item.split_once('.').is_some_and(|(m, f)| is_valid_symbol_prefix(m) && is_valid_symbol_prefix(f))
+                        qualified.split_once('.').is_some_and(|(m, f)| is_valid_symbol_prefix(m) && is_valid_symbol_prefix(f))
                     };
                     if !valid || !names.insert(item) {
                         return Err(format!("{a} invalid or repeated name {item:?}"));

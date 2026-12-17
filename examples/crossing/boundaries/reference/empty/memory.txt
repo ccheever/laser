@@ -1,0 +1,16 @@
+memory mini-react-runtime queries fast 0 0
+memory mini-react-runtime queries outside 0 0
+memory mini-react-runtime queries layout 0 0
+memory mini-react-runtime queries ship 0 0
+memory mini-react-runtime emit fast 13641 9966822
+memory mini-react-runtime emit control 13641 9966822
+memory mini-react-runtime emit layout 13641 9966822
+memory mini-react-runtime emit ship 13641 9966822
+memory sloppy-react-dashboard queries fast 0 0
+memory sloppy-react-dashboard queries outside 0 0
+memory sloppy-react-dashboard queries layout 0 0
+memory sloppy-react-dashboard queries ship 0 0
+memory sloppy-react-dashboard emit fast 11739 8421715
+memory sloppy-react-dashboard emit control 11739 8421715
+memory sloppy-react-dashboard emit layout 11739 8421715
+memory sloppy-react-dashboard emit ship 11739 8421715

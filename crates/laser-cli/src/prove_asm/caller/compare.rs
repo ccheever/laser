@@ -1,24 +1,28 @@
 //! @ref LLP 0049.012.003#automatic-comparison-trial — equality of
 //! two optional results for all common inputs and per-loop bounds.
-use super::{BTreeMap, BTreeSet, Export, IrFunction, Result, Ty, jstr};
+use super::{BTreeMap, BTreeSet, Model, Result, Side, Ty, jstr};
+use std::fmt::Write;
 
-pub(super) struct Root<'a> {
-    pub index: usize,
-    pub function: &'a IrFunction,
+pub(super) struct Root {
+    pub entry: String,
+    pub side: Side,
+    pub alias: Option<String>,
+    pub inputs: Vec<Ty>,
+    pub result: Ty,
     pub definitions: BTreeSet<String>,
 }
 
-fn inputs(f: &IrFunction) -> impl Iterator<Item = Ty> + '_ {
-    f.params.iter().map(|id| f.locals[id.0 as usize].ty)
-}
-
 pub(super) fn emit(
-    ex: &mut Export<'_>,
-    roots: &BTreeMap<&str, Root<'_>>,
+    model: &mut Model,
+    roots: &BTreeMap<String, Root>,
     pairs: &str,
-    reports: &mut Vec<String>,
-) -> Result<String> {
-    ex.script.push_str(include_str!("equality.lean"));
+    side: Side,
+) -> Result<()> {
+    model.script.push_str(include_str!("equality.lean"));
+    let mut remaining = roots
+        .iter()
+        .filter_map(|(n, r)| (r.side == Side::Live).then_some(n.as_str()))
+        .collect::<BTreeSet<_>>();
     let mut seen = BTreeSet::new();
     let mut receipts = Vec::new();
     for (i, pair) in pairs.split(',').enumerate() {
@@ -30,14 +34,17 @@ pub(super) fn emit(
                 "--require-model-eq needs two emitted callers: {pair}"
             ));
         };
-        let (l, r) = (x.index, y.index);
-        let (a, b) = (x.function, y.function);
-        if l == r || !seen.insert((l.min(r), l.max(r))) {
+        if side == Side::Live && (y.side != Side::Frozen || !remaining.remove(left)) {
+            return Err(format!(
+                "--require-model-eq expects each live caller once against a ref.module.function: {pair}"
+            ));
+        }
+        if left == right || !seen.insert((left.min(right), left.max(right))) {
             return Err(format!(
                 "--require-model-eq needs distinct callers and pairs: {pair}"
             ));
         }
-        if !matches!(a.ret_ty, Ty::Scalar(_)) || a.ret_ty != b.ret_ty || !inputs(a).eq(inputs(b)) {
+        if !matches!(x.result, Ty::Scalar(_)) || x.result != y.result || x.inputs != y.inputs {
             return Err(format!(
                 "--require-model-eq needs identical input types and scalar result: {pair}"
             ));
@@ -48,22 +55,37 @@ pub(super) fn emit(
             .union(&y.definitions)
             .map(|d| format!("{d}.eq_unfold,"))
             .collect::<String>();
-        let args = (0..=a.params.len())
+        let args = (0..=x.inputs.len())
             .map(|j| format!(" arg{j}"))
             .collect::<String>();
         let name = format!("model_eq{i}");
         let proof = include_str!("comparison.lean.in")
             .replace("@NAME@", &name)
-            .replace("@L@", &l.to_string())
-            .replace("@R@", &r.to_string())
+            .replace("@L@", &x.entry)
+            .replace("@R@", &y.entry)
             .replace("@ARGS@", &args)
             .replace("@DEFS@", &defs);
-        ex.script.push_str(&proof);
+        model.script.push_str(&proof);
+        let public = if let (Some(a), Some(b)) = (&x.alias, &y.alias) {
+            writeln!(model.script, "theorem {a}.agrees : {a} = {b} := {name}").unwrap();
+            format!(r#","rewrite":"{a}.agrees""#)
+        } else {
+            String::new()
+        };
         receipts.push(format!(
-            r#"{{"left":{},"right":{},"theorem":"{name}","scope":"typed_ir","result":"option","fuel":"per_loop","includes_preconditions":true,"success_proved":false}}"#,
+            r#"{{"left":{},"right":{},"theorem":"{name}","scope":"typed_ir","result":"option","fuel":"per_loop","includes_preconditions":true,"success_proved":false{public}}}"#,
             jstr(left), jstr(right)
         ));
-        reports.push(name);
+        model.reports.push(name);
     }
-    Ok(format!(r#""model_equalities":[{}],"#, receipts.join(",")))
+    if let Some(name) = remaining.first() {
+        return Err(format!("--require-model-eq missing live caller {name}"));
+    }
+    write!(
+        model.bindings,
+        r#""model_equalities":[{}],"#,
+        receipts.join(",")
+    )
+    .unwrap();
+    Ok(())
 }

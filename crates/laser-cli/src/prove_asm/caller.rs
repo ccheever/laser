@@ -9,8 +9,18 @@ use std::fmt::Write;
 mod body;
 mod compare;
 mod providers;
+mod reference;
 use providers::{Binding, PacketsByFunction};
+pub(super) use reference::{export, reference};
 
+#[derive(PartialEq, Eq, Clone, Copy)]
+enum Side {
+    Solo,
+    Frozen,
+    Live,
+}
+
+const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
 type Result<T> = std::result::Result<T, String>;
 const WORD: Ty = Ty::Scalar(ScalarTy::U64);
 const INDEX: Ty = Ty::Scalar(ScalarTy::U32);
@@ -25,8 +35,7 @@ pub(super) struct Packets {
     module: String,
     tag: String,
     script: String,
-    range: std::ops::Range<usize>,
-    reverse: bool,
+    range: Option<std::ops::Range<usize>>,
     blocks: Vec<(String, Option<Packet>)>,
 }
 
@@ -58,9 +67,16 @@ impl Packets {
         Self {
             module: module.into(),
             tag: p.theorem_tag().into(),
-            range: p.packet_range(),
-            reverse: p.selections().iter().any(|s| s.reverse.is_some()),
-            script: p.script().into(),
+            // Pure fixed providers need one owned script and its range.
+            // A mixed provider already has a smaller, closed projection.
+            range: p
+                .projected_declarations()
+                .is_none()
+                .then(|| p.packet_range()),
+            script: p
+                .projected_declarations()
+                .unwrap_or_else(|| p.script())
+                .into(),
             blocks,
         }
     }
@@ -126,8 +142,8 @@ impl<'a> Export<'a> {
             .ok_or_else(|| format!("unknown module {name}"))
     }
 
-    // Emit closed numeric names in dependency order. No source spelling
-    // becomes part of a Lean identifier, string literal or comment.
+    // Emit closed numeric names in dependency order. Public aliases
+    // are separate from the terms that implement the program.
     fn function(&mut self, index: usize, f: &'a IrFunction) -> Result<String> {
         let key = (index, f.id.0);
         let name = format!("fn{index}_{}", f.id.0);
@@ -231,18 +247,31 @@ pub(super) struct Model {
     reports: Vec<String>,
 }
 
-pub(super) fn export(
+struct Equations {
+    model: Model,
+    signatures: BTreeMap<String, compare::Root>,
+}
+
+fn equations(
     units: &[BoundModule<'_>],
     names: &str,
-    comparisons: Option<&str>,
     packets: Vec<Packets>,
     graph: &str,
-) -> Result<Model> {
-    let (mut script, table, mut bindings) = providers::compose(units, packets)?;
+    side: Side,
+) -> Result<Equations> {
+    let (mut script, table, bindings) = providers::compose(units, packets, side)?;
     writeln!(script, "\n-- Graph BLAKE3 {graph}").unwrap();
-    script.push_str(include_str!("caller/support.lean"));
+    if side != Side::Live {
+        script.push_str(include_str!("caller/support.lean"));
+    }
     // The K loop may intentionally discard some of its exit slots.
     script.push_str("\nnamespace Laser.Machine.Caller\nset_option linter.unusedVariables false\n");
+    let scope = if side == Side::Live {
+        script.push_str("namespace Live\n");
+        "Live."
+    } else {
+        ""
+    };
     let mut ex = Export {
         modules: units.iter().map(|u| u.module()).collect(),
         table,
@@ -254,7 +283,13 @@ pub(super) fn export(
     let mut roots = vec![];
     let mut signatures = BTreeMap::new();
     let mut reports = vec![];
-    for (i, name) in names.split(',').enumerate() {
+    for qualified in names.split(',') {
+        let frozen = qualified.starts_with("ref.") && qualified.matches('.').count() == 2;
+        if (side == Side::Frozen) != frozen {
+            continue;
+        }
+        let name = if frozen { &qualified[4..] } else { qualified };
+        let i = roots.len();
         let (module, function) = name.split_once('.').ok_or("expected module.function")?;
         let index = ex.module(module)?;
         let mut public = ex.modules[index]
@@ -268,21 +303,35 @@ pub(super) fn export(
         if public.next().is_some() {
             return Err(format!("ambiguous public caller {name}"));
         }
-        reports.push(format!("entry{i}_equivalent"));
+        reports.push(format!("{scope}entry{i}_equivalent"));
         ex.used = Used::default();
         let target = ex.function(index, f)?;
         if ex.used.packets.is_empty() {
             return Err(format!("no selected block reachable from {name}"));
         }
-        if comparisons.is_some() {
-            signatures.insert(
-                name,
-                compare::Root {
-                    index: i,
-                    function: f,
-                    definitions: std::mem::take(&mut ex.used.definitions),
-                },
-            );
+        // Internal identifiers stay numeric. Only these optional aliases
+        // use validated ASCII names, with one prefix per component.
+        let alias = reference::alias(side, module, function)?;
+        let entry = format!("{scope}entry{i}");
+        let root = compare::Root {
+            entry: entry.clone(),
+            side,
+            alias: alias.clone(),
+            inputs: f
+                .params
+                .iter()
+                .map(|id| f.locals[id.0 as usize].ty)
+                .collect(),
+            result: f.ret_ty,
+            definitions: ex
+                .used
+                .definitions
+                .iter()
+                .map(|n| format!("{scope}{n}"))
+                .collect(),
+        };
+        if signatures.insert(qualified.to_owned(), root).is_some() {
+            return Err(format!("duplicate caller {qualified}"));
         }
         let used: Vec<_> = ex.used.packets.iter().copied().collect();
         // A selected leaf has no ordinary wrapper to check the
@@ -303,22 +352,40 @@ pub(super) fn export(
             writeln!(ex.script, "def entry{i} := {target}").unwrap();
         }
         writeln!(ex.script,"theorem entry{i}_equivalent : entry{i} (applyBlock machine) = entry{i} (applyBlock portable) := transfer entry{i}").unwrap();
-        writeln!(ex.script, "#print axioms entry{i}_equivalent").unwrap();
+        let public = alias
+            .map(|a| format!(r#","public":{}"#, jstr(&a)))
+            .unwrap_or_default();
         roots.push(format!(
-            r#"{{"name":{},"id":{},"entry":"entry{i}","body":"{target}","packets":{used:?}}}"#,
+            r#"{{"name":{},"id":{},"entry":"{entry}","body":"{scope}{target}","packets":{used:?}{public}}}"#,
             jstr(name),
             f.id.0
         ));
     }
-    if let Some(pairs) = comparisons {
-        bindings.push_str(&compare::emit(&mut ex, &signatures, pairs, &mut reports)?);
+    if roots.is_empty() {
+        return Err("expected both live and reference callers".into());
+    }
+    if side == Side::Live {
+        ex.script.push_str("end Live\n");
+    }
+    for root in signatures.values() {
+        if let Some(alias) = &root.alias {
+            writeln!(
+                ex.script,
+                "abbrev {alias} := {} (applyBlock machine)",
+                root.entry
+            )
+            .unwrap();
+        }
     }
     ex.script.push_str("end Laser.Machine.Caller\n");
-    Ok(Model {
-        script: ex.script,
-        roots: format!("[{}]", roots.join(",")),
-        bindings,
-        reports,
+    Ok(Equations {
+        signatures,
+        model: Model {
+            script: ex.script,
+            roots: format!("[{}]", roots.join(",")),
+            bindings,
+            reports,
+        },
     })
 }
 
@@ -326,7 +393,6 @@ pub(super) fn export(
 // proof. A successful replay establishes substitution, even for a
 // caller whose portable result is wrong or always fails.
 pub(super) fn replay(model: &Model, file: &std::path::Path) -> Result<()> {
-    const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
     use std::io::{Seek, Write};
     let mut input = std::fs::File::options()
         .create_new(true)

@@ -146,6 +146,8 @@ pub(crate) fn build(
     let settings = Settings {
         caller,
         model_eq: value("--require-model-eq"),
+        reference: value("--model-reference").map(Path::new),
+        pin: value("--require-model-reference-id"),
         value_calls,
         loop_words,
         pairs,
@@ -255,6 +257,8 @@ impl<'a> LoopWords<'a> {
 
 struct Settings<'a> {
     model_eq: Option<&'a str>,
+    reference: Option<&'a Path>,
+    pin: Option<&'a str>,
     caller: Option<&'a str>,
     loop_words: Option<LoopWords<'a>>,
     value_calls: bool,

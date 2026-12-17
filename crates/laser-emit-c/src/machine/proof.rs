@@ -206,6 +206,7 @@ pub struct Proved<'a> {
     portable: Vec<String>,
     tag: String,
     packet_start: usize,
+    fixed_declarations: Option<String>,
     script: String,
     reports: String,
     selections: Vec<Selection>,
@@ -352,6 +353,14 @@ impl<'a> Proved<'a> {
         // @ref LLP 0049.012.003#revision — the prelude is closed here.
         // Only the provider declarations use the later theorem tag.
         let packet_start = script.len();
+        // @ref LLP 0049.012.004#revision — keep a projection of the
+        // fixed declarations only in a mixed proof. Preserve original
+        // packet numbers and the theorem tag of the complete script.
+        let mixed = reverse || all.iter().any(|b| {
+            (only.is_none() || requested.contains(b.function.name.as_str()))
+                && matches!(&b.kind, Kind::Fixed(leaf) if leaf.stores().is_some())
+        });
+        let mut fixed_declarations = mixed.then(String::new);
         let mut selections = Vec::new();
         let mut variants = Vec::new();
         let mut portable = Vec::new();
@@ -455,6 +464,7 @@ impl<'a> Proved<'a> {
             // identifiers nor user-provided assembly text become proof code.
             // @ref LLP 0049.012.002#revision — bind each proof packet
             // to its provider-local typed function before selection export.
+            let start = script.len();
             script.push_str(&format!("\ndef packet{i}_function : Nat := {}\n", f.id.0));
             script.push_str(&format!(
                 "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {codes:?}, {destination}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
@@ -466,6 +476,9 @@ impl<'a> Proved<'a> {
                     .replace("@PACKED@", if uses_packed(&f.body) { PACKED_PROOF } else { "" })
                     .replace("@FINISH@", finish),
             );
+            if leaf.stores().is_none() && let Some(body) = &mut fixed_declarations {
+                body.push_str(&script[start..]);
+            }
             selections.push(Selection {
                 reverse: None,
                 function: name.into(),
@@ -495,6 +508,7 @@ impl<'a> Proved<'a> {
             variants,
             check_reverse_exports,
             portable,
+            fixed_declarations: fixed_declarations.map(|body| body.replace("@TAG@", &tag)),
             tag,
             packet_start,
             script,
@@ -540,6 +554,9 @@ impl<'a> Proved<'a> {
     }
     pub fn packet_range(&self) -> std::ops::Range<usize> {
         self.packet_start..self.script.len() - CLOSE.len()
+    }
+    pub fn projected_declarations(&self) -> Option<&str> {
+        self.fixed_declarations.as_deref()
     }
     pub fn theorem_tag(&self) -> &str {
         &self.tag

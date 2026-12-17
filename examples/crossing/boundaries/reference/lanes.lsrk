@@ -1,0 +1,18 @@
+pub record Pair size 16 align 8:
+  lo:u64 at 0
+  hi:u64 at 8
+
+fn add_pair(lo,hi:u64,data:Slice[u64])->Pair:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] x0 outputs lo v0.d[0] hi v0.d[1] "ldr q3, [x0]" "add v0.16b, v0.16b, v3.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let x=data[0]
+  let y=data[1]
+  let a=u8x8_add_wrap(lo,x)
+  let b=u8x8_add_wrap(hi,y)
+  return Pair(lo:a,hi:b)
+
+pub fn mix(lo,hi:u64,data:Slice[u64])->Pair:
+  facets no_gc, fuel
+  certify no_alloc
+  return add_pair(lo:,hi:,data:)
