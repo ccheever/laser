@@ -3,6 +3,7 @@
 #[test]
 #[ignore = "requires the pinned Ibex3 source and Apple Arm64 tools"]
 fn measured_region_caller() {
+    let handoff = std::env::var_os("LASER_HANDOFF").is_some();
     let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
     let csv = std::env::var("LASER_PAIRS").expect("LASER_PAIRS");
     assert!(Path::new(&root).is_absolute() && Path::new(&csv).is_absolute());
@@ -33,7 +34,25 @@ fn measured_region_caller() {
     let adapter = include_str!("caller_bench.c");
     fs::write(w.join("fixed.c"), format!("{prefix}\n{adapter}")).unwrap();
     fs::write(w.join("outer.c"), &caller).unwrap();
-    fs::write(w.join("body.s"), &test.assembly).unwrap();
+    let mut assembly = test.assembly.clone();
+    let mut direct_hash = String::new();
+    if handoff {
+        let (same, leaf) = g.direct_caller("quick", LIMIT).unwrap();
+        assert_eq!(same, proof);
+        assert!(test.words.ends_with(&leaf.words));
+        direct_hash = image_hash(&leaf);
+        let (direct, _) = leaf
+            .driver
+            .split_once("#ifdef CALLER\nextern uint64_t laser_probe")
+            .unwrap();
+        fs::write(w.join("registers.c"), format!("{direct}\n{adapter}")).unwrap();
+        fs::write(w.join("registers.s"), &leaf.assembly).unwrap();
+        assembly = assembly
+            .replace("_laser_trial", "_frame_trial")
+            .replace("_trial_begin", "_frame_begin")
+            .replace("_trial_end", "_frame_end");
+    }
+    fs::write(w.join("body.s"), assembly).unwrap();
     fs::write(w.join("solver.lsrm"), graph).unwrap();
     fs::write(w.join("limited.lsrk"), source).unwrap();
     fs::write(w.join("laser_rt.h"), laser_emit_c::LASER_RT_H).unwrap();
@@ -50,6 +69,7 @@ fn measured_region_caller() {
             blake3_hex(proof.as_bytes()),
             blake3_hex(caller.as_bytes()),
             blake3_hex(quick.as_bytes()),
+            direct_hash,
         ])
         .status()
         .unwrap();

@@ -190,16 +190,39 @@ fn trial(
         let digest = image_hash(&candidate);
         let cert = blake3_hex(proof.as_bytes());
         let size = candidate.words.len();
-        let body = g.report().instructions.len();
+        let body_words = body.len();
         detail = if json {
             format!(
-                r#","guarded_peak_steps":{peak},"exact_step_bound":{bound},"exact_step_limit":{limit},"termination_only":{extended},"exact_body_words":{body},"exact_linked_words":{size},"linked_exact_blake3":"{digest}","credit_proof_blake3":"{cert}","credit_proof_ms":{elapsed},"exact_build_ms":{link},"exact_trial_ms":{trial}"#
+                r#","guarded_peak_steps":{peak},"exact_step_bound":{bound},"exact_step_limit":{limit},"termination_only":{extended},"exact_body_words":{body_words},"exact_linked_words":{size},"linked_exact_blake3":"{digest}","credit_proof_blake3":"{cert}","credit_proof_ms":{elapsed},"exact_build_ms":{link},"exact_trial_ms":{trial}"#
             )
         } else {
             format!(
-                " Also compared {body} unchanged body words ({size} linked). Peak guarded steps {peak}. Maximum static bound {bound} with ceiling {limit}. Above-default termination trial {extended}. Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
+                " Also compared {body_words} unchanged body words ({size} linked). Peak guarded steps {peak}. Maximum static bound {bound} with ceiling {limit}. Above-default termination trial {extended}. Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
             )
         };
+        if let Some(caller) = caller {
+            // @ref LLP 0046.044.005#review-revision — identical admission
+            // and invocation transcript, fresh caller storage, no adapter.
+            let (same, leaf) = g.direct_caller(caller, limit)?;
+            if same != proof || leaf.words != body {
+                return Err("direct leaf and frame certificate disagree".into());
+            }
+            let third = Scratch::new()?;
+            let (build, run, charge) =
+                execute(&third, &leaf, &input, count, steps, unit.as_deref())?;
+            if charge != bound {
+                return Err("inconsistent direct bound".into());
+            }
+            let hash = image_hash(&leaf);
+            let size = leaf.words.len();
+            detail += &if json {
+                format!(
+                    r#","direct_linked_words":{size},"direct_leaf_blake3":"{hash}","direct_build_ms":{build},"direct_trial_ms":{run},"direct_site_checked":true"#
+                )
+            } else {
+                format!(" Also checked a direct register call to {size} linked words.")
+            };
+        }
     }
     if let (Some(caller), Some(c)) = (caller, &unit) {
         if json {
@@ -266,6 +289,7 @@ fn execute(
     command
         .current_dir(&dir.0)
         .args(caller.map(|_| "caller.c"))
+        .args(caller.map(|_| "-mno-red-zone"))
         .args([
             "-fno-strict-aliasing",
             "-ffp-contract=off",

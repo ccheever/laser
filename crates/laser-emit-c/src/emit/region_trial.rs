@@ -84,7 +84,10 @@ pub fn emit_region_caller(module: &IrModule, caller: &str, region: &str) -> Resu
     };
     let mut emitter = CEmitter::new(module, opts);
     emitter.private_host = true;
-    let mut body = String::from("uint64_t values[64]={0}; const void *ptr[64]={0};\n");
+    // @ref LLP 0046.044.005#caller-storage — one slot per formal.
+    // The no-argument case still needs valid C11 object declarations.
+    let slots = inner.params.len().max(1);
+    let mut body = format!("uint64_t values[{slots}]={{0}}; const void *ptr[{slots}]={{0}};\n");
     for (i, id) in inner.params.iter().enumerate() {
         let j = id.0;
         if matches!(inner.locals[j as usize].ty, Ty::Slice { .. }) {

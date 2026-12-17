@@ -247,10 +247,10 @@ def addresses(exe):
     lines = subprocess.check_output(["nm","-n",exe],text=True).splitlines()
     return {fields[2]:fields[0] for line in lines if len(fields:=line.split())==3
             and fields[1] in ("t","T") and ("7control7analyze" in fields[2]
-            or fields[2].endswith(("_solve","_run","_laser_trial","_measured_limited")))}
+            or fields[2].endswith(("_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_measured_quick","_registers_quick","_local_site","_local_quick","_wide_quick")))}
 
 
-def build_driver(root, w, libs, *, callers=False):
+def build_driver(root, w, libs, *, callers=False, handoff=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -292,6 +292,8 @@ def build_driver(root, w, libs, *, callers=False):
     [libc] = deps.glob("liblibc-*.rlib")
     subprocess.run(["clang","-std=c11","-O3","-c","alt_vector.c"],cwd=w,check=True)
     common = FLAGS + ["-L", f"dependency={deps}", "-L", ".", "--cfg", 'feature="broad"']
+    if handoff:
+        common += ["--cfg", 'feature="handoff"']
     for mode in ("normal","reverse","memory"):
         args = common + ["--crate-name","control","--crate-type=rlib","-C","linker-plugin-lto",
                          "--extern",f"libc={libc}","--extern",f"ibex_bc={libs['ibex_bc']}"]
@@ -318,6 +320,8 @@ def build_driver(root, w, libs, *, callers=False):
             terms = ("5fused", "_specialized_solve", "4flow7prepare", "_base_solve")
             if callers:
                 terms = ("4flow7prepare", "_base_solve", "_laser_trial", "_measured_limited")
+            if handoff:
+                terms = (*terms[:-1], "_frame_trial", "_laser_site", "_measured_quick", "_registers_quick", "_local_site", "_local_quick", "_wide_quick")
             for term in terms:
                 hits = [k for k in before if term in k]
                 require(hits and all(before[k]!=after[k] for k in hits), "fixed placement "+term)

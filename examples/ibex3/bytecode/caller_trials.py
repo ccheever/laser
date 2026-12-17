@@ -18,6 +18,8 @@ def compare(src, graph, cases, name, why=None, limit=None):
         return
     require(test.returncode == 0 and p["passed"] and p["test_only"] and not p["selectable"]
             and not p["proved"] and p["caller"] == name and p["expected_cases"] == p["cases"]
+            and p["direct_site_checked"] and p["direct_linked_words"] == p["source_words"]
+            and p["direct_leaf_blake3"] != p["linked_exact_blake3"]
             and not p["termination_only"] and p["exact_step_limit"] == (limit or 10_000_000), p)
     print("caller", name, p["cases"], p["region_calls"], p["cases_without_calls"],
           p["steps"], p["guarded_peak_steps"], p["exact_step_bound"],
@@ -58,8 +60,32 @@ def check(w, reference):
     p = compare(source, graph, cases, "quick")
     require(p["cases"] == p["region_calls"] == 6 and p["exact_step_bound"] == 9972680,p)
 
+    # A scalar result aliases its input. All of the caller-visible
+    # bits are unchanged but the physical X register has high bits set.
+    source.write_text("""fn keep(x:u32)->u32:
+  facets no_gc, fuel
+  return x
+
+fn relay(x:u32)->u64:
+  facets no_gc, fuel
+  let y=keep(x:)
+  return as_u64(y)
+""")
+    word = w / "word.lsrm"
+    word.write_text("machine arm64 keep:\n  bind w15=x\n  returns w15\n  start:\n    ret\n")
+    cases.write_text("0 => 0\n1 => 1\n4294967295 => 4294967295\n")
+    p = compare(source, word, cases, "relay")
+    require(p["direct_linked_words"] == 1 and p["region_calls"] == 3, p)
+    word.write_text(word.read_text().replace("returns w15", "returns w9")
+                    .replace("    ret", "    lsr w9,w15,#0\n    ret"))
+    p = compare(source, word, cases, "relay")
+    require(p["direct_linked_words"] == 2 and p["region_calls"] == 3, p)
+
     d = HERE.parents[1] / "direct" / "holdouts"
     source.write_text((d / "swaps.lsrk").read_text() + (d / "twice.lsrk").read_text())
+    pressure = compare(d / "pressure.lsrk", d / "pressure.lsrm",
+                       d / "pressure.cases", "load_all")
+    require(pressure["region_calls"] == 2 and pressure["direct_linked_words"] == 5, pressure)
     swaps = d / "swaps.lsrm"
     calls = d / "twice.cases"
     p = compare(source, swaps, calls, "twice", limit=74)

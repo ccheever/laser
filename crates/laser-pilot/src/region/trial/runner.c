@@ -73,7 +73,13 @@ static uint64_t groups(uint64_t a,uint64_t b,uint64_t d) {
     return (b-a)/d;
 }
 
+#ifdef DIRECT
+static void linked_site(void);
+#endif
 static void linked(void) {
+#ifdef DIRECT
+    linked_site();
+#endif
     if ((uintptr_t)trial_begin!=(uintptr_t)&laser_trial ||
         (uintptr_t)trial_end-(uintptr_t)trial_begin!=sizeof required) fail("linked extent");
     for (size_t i=0;i<sizeof required/4;++i) {
@@ -87,13 +93,18 @@ static void linked(void) {
 static void bind_frame(void) {
     /* BIND */
 }
+/* REGISTERS */
 #ifdef CALLER
 extern uint64_t laser_probe(Frame *,uint64_t,uint64_t *);
 #define TEST_BODY laser_probe
 #else
 #define TEST_BODY laser_trial
 #endif
+#ifdef DIRECT
+static void invoke(uint64_t n,const uint64_t *v,const void *const *p) {
+#else
 static void invoke(uint64_t n) {
+#endif
         if (!n || n>LIMIT) fail("invalid allowance");
         bind_frame();
 #ifdef EXACT_BODY
@@ -110,7 +121,11 @@ static void invoke(uint64_t n) {
         // The fixture contains the guarded trace. This separate run
         // neither collects one nor claims to have observed a path.
         for (size_t i=0;i<n;++i) (void)number();
+#ifdef DIRECT
+        /* SAVE */=physical(v,p,1);
+#else
         if (TEST_BODY(&frame,0,NULL)) fail("exact trial status");
+#endif
 #else
         uint64_t *trace=calloc(n,sizeof *trace);
         if (!trace) fail("trace allocation");

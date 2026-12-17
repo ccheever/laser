@@ -2,9 +2,10 @@
 //! test only. This module neither builds nor selects an implementation.
 mod assembly;
 mod calls;
-pub(crate) use calls::Calls;
 pub use calls::CallerSample;
+pub(crate) use calls::Calls;
 mod credit;
+mod direct;
 mod expected;
 use super::{Op, Region, Result, Source, Width};
 use std::fmt::Write;
@@ -99,16 +100,29 @@ impl Region<'_> {
     }
 
     fn render(&self, guard: Option<String>) -> Result<Trial> {
-        self.render_for(guard, None)
+        self.render_for(guard, None, false)
     }
 
-    fn render_for(&self, guard: Option<String>, caller: Option<&str>) -> Result<Trial> {
+    fn render_for(
+        &self,
+        guard: Option<String>,
+        caller: Option<&str>,
+        registers: bool,
+    ) -> Result<Trial> {
         let exact = guard.is_some();
         if !self.report.diagnostics.is_empty() {
             return Err(self.report.diagnostics.join("\n"));
         }
-        let words = expected::words(self, exact)?;
-        let mut assembly = assembly::emit(self, exact)?;
+        let mut words = expected::words(self, exact)?;
+        let mut assembly = if registers {
+            if !exact || caller.is_none() {
+                return Err("direct call requires an exact caller".into());
+            }
+            words.drain(..words.len() - self.code.len());
+            assembly::leaf(self)
+        } else {
+            assembly::emit(self, exact)?
+        };
         let guards = self
             .report
             .instructions
@@ -183,18 +197,32 @@ impl Region<'_> {
         if exact {
             driver.push_str("#define EXACT_BODY 1\n");
         }
+        let mut site = String::new();
+        if registers {
+            driver.push_str("#define DIRECT 1\n");
+            site = direct::site(self)?;
+        }
         let (common, direct) = include_str!("trial/runner.c")
             .split_once("/* STANDALONE */")
             .expect("standalone test main");
         let mut compose = direct.to_owned();
         if let Some(name) = caller {
             driver.push_str("#define CALLER 1\n");
-            assembly::caller_probe(&mut assembly);
+            if registers {
+                direct::observers(self, &mut assembly);
+            } else {
+                assembly::caller_probe(&mut assembly);
+            }
             compose = self.composition(name)?;
         }
         driver.push_str(
             &format!("{common}\n{compose}")
+                .replace("/* REGISTERS */", &site)
                 .replace("/* BIND */", &bind)
+                .replace(
+                    "/* SAVE */",
+                    &format!("frame.reg[{}][0]", self.outputs[0].0),
+                )
                 .replace("/* ENTRY */", guard.as_deref().unwrap_or(""))
                 .replace("/* LOAD */", &prepare)
                 .replace("/* OUTPUT */", &check),

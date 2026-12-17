@@ -46,7 +46,11 @@ uint64_t laser_inner(const uint64_t *values,const void *const *ptr) {
     }
     boundaries();
     for (int i=0;i<OUTER;i++) if (roots[i]) memcpy(shadow[i],roots[i],original[i]);
+#ifdef DIRECT
+    invoke(n,values,ptr);
+#else
     invoke(n);
+#endif
     for (int i=0;i<NARGS;i++) if (width[i]) {
         equal(ptr[i],arg[i],"call output");
         if (edit[i]) memcpy(shadow[root[i]]+start[i],ptr[i],arg[i]);

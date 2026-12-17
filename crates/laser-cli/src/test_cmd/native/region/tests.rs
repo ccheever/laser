@@ -495,3 +495,110 @@ fn begin(x:u64)->u64:
     module.functions[1].name = module.functions[0].name.clone();
     assert_eq!(check(&module), "ambiguous region test function");
 }
+
+// @ref LLP 0046.044.005#review-revision — change only the private
+// test apparatus. Test before entry even when the result is unchanged.
+#[test]
+fn direct_registers_check_even_unused_bindings_and_link_targets() {
+    let src = include_str!("../../../../../../examples/direct/holdouts/pressure.lsrk");
+    let code = include_str!("../../../../../../examples/direct/holdouts/pressure.lsrm");
+    let cases = include_str!("../../../../../../examples/direct/holdouts/pressure.cases");
+    let (beam, _) = laser_syntax::compact::lower_selection(src).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let mut region = Region::parse(&module, code).unwrap();
+    let caller = laser_emit_c::emit::emit_region_caller(&module, "load_all", "mix").unwrap();
+    let dir = Scratch::new().unwrap();
+    let input = dir.0.join("cases");
+    let mut bytes = 2u64.to_le_bytes().to_vec();
+    let mut steps = 0;
+    for line in cases.lines() {
+        let sample = region.caller_sample("load_all", line).unwrap();
+        steps += sample.steps;
+        bytes.extend(sample.bytes);
+    }
+    fs::write(&input, bytes).unwrap();
+    let (proof, candidate) = region.direct_caller("load_all", LIMIT).unwrap();
+    let (other, framed) = region.exact_caller("load_all", LIMIT).unwrap();
+    assert_eq!(proof, other);
+    assert_eq!(candidate.words.len(), 5);
+    assert!(framed.words.ends_with(&candidate.words));
+    replay_certificate(&dir, &proof).unwrap();
+    execute(&dir, &candidate, &input, 2, steps, Some(&caller)).unwrap();
+    let check = |old: &str, new: &str, why: &str| {
+        let (_, mut t) = region.direct_caller("load_all", LIMIT).unwrap();
+        let s = if t.driver.contains(old) {
+            &mut t.driver
+        } else {
+            &mut t.assembly
+        };
+        assert_eq!(s.matches(old).count(), 1, "{old}");
+        *s = s.replace(old, new);
+        let run = Scratch::new().unwrap();
+        let actual = execute(&run, &t, &input, 2, steps, Some(&caller))
+            .unwrap_err()
+            .to_string();
+        assert!(actual.contains(why), "{actual}");
+    };
+    let entry = "physical register at entry";
+    check("a4=poison(v[4])", "a4=v[4]", entry);
+    check("a6=poison(v[6]/1u)", "a6=poison(v[6]*8)", entry);
+    check("a7=v[1]", "a7=v[2]", entry);
+    check("a16=(Pair){v[0],v[1]}", "a16=(Pair){v[1],v[0]}", entry);
+    check("a1=(uintptr_t)p[6]+v[4]*8ULL", "a1=(uintptr_t)p[6]", entry);
+    check(
+        "bl _laser_trial",
+        "bl _laser_leave",
+        "direct branch destination",
+    );
+    check(
+        "bl _laser_enter",
+        "bl _laser_leave",
+        "direct branch destination",
+    );
+    check(
+        "bl _laser_leave",
+        "bl _laser_enter",
+        "direct branch destination",
+    );
+    check("cbz x16,1f", "cbnz x16,1f", "direct observer condition");
+    check("cbz x16,2f", "cbnz x16,2f", "direct observer condition");
+    check("umov x13, v31.d[1]", "umov x13, v31.d[0]", "linked listing");
+    check("result=k15;", "result=k14;", "physical register at return");
+    check(
+        "str d15,[x16,#1096]",
+        "str d15,[x16,#1096]\nmov x17,#1\nstr x17,[x16,#936]",
+        "caller state changed",
+    );
+}
+
+// @ref LLP 0046.044.005#caller-storage — zero K arguments still
+// need an addressable C storage object. The caller has a different
+// arity and a distinct result register.
+#[test]
+fn direct_site_does_not_reserve_maximum_arity() {
+    let src = r#"fn constant()->u64:
+  facets no_gc, fuel
+  return 17
+
+fn add(x:u64)->u64:
+  facets no_gc, fuel
+  let y=constant()
+  return x+%y
+"#;
+    let code = "machine arm64 constant:\n  returns x13\n  start:\n    mov x13,#17\n    ret\n";
+    let (beam, _) = laser_syntax::compact::lower_selection(src).unwrap();
+    let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
+    let mut region = Region::parse(&module, code).unwrap();
+    let caller = laser_emit_c::emit::emit_region_caller(&module, "add", "constant").unwrap();
+    assert!(caller.contains("values[1]={0}; const void *ptr[1]={0}"));
+    let sample = region.caller_sample("add", "10 => 27").unwrap();
+    assert_eq!(sample.calls, 1);
+    let dir = Scratch::new().unwrap();
+    let input = dir.0.join("cases");
+    let mut bytes = 1u64.to_le_bytes().to_vec();
+    bytes.extend(sample.bytes);
+    fs::write(&input, bytes).unwrap();
+    let (proof, t) = region.direct_caller("add", LIMIT).unwrap();
+    replay_certificate(&dir, &proof).unwrap();
+    execute(&dir, &t, &input, 1, sample.steps, Some(&caller)).unwrap();
+}

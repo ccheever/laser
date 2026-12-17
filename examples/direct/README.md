@@ -776,6 +776,31 @@ at call two. See [the trial](../../llp/0046.044.004-machine-callers.rfc.md#resul
 for the limits of this comparison. It creates no selectable
 native implementation.
 
+### Check the register interface itself
+
+The `--caller` command above also runs a third link. It
+branches to the author's first instruction with the scalar,
+pointer and vector arguments in their named registers.
+The result can overwrite an input. The test compares
+each bound register before the branch, observes preserved
+state and the result on return, and checks the whole caller
+as before. The step and memory requirements are unchanged.
+
+```sh
+d=examples/direct/holdouts/pressure
+target/release/laser test-region "$d.lsrk" "$d.lsrm" \
+  --caller load_all --replay "$d.cases" --exact-body --json
+```
+
+[This example](holdouts/pressure.lsrm) fills x0–15, v0–7
+and v16–31. `direct_linked_words` counts just the five
+instructions at the direct destination. `direct_leaf_blake3`
+identifies their bytes. `direct_site_checked` covers the
+three branch destinations and two observation conditions.
+The probes, setup, Clang-generated caller and any spills
+are outside the leaf. The [direct call trial](../../llp/0046.044.005-direct-register-calls.rfc.md#implementation-and-negative-controls)
+describes the remaining assumptions.
+
 ### Reading a conditional span
 
 [LLP 0046.045.000](../../llp/0046.045.000-checked-spans.rfc.md)

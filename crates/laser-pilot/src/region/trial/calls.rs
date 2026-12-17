@@ -267,15 +267,25 @@ impl Region<'_> {
 
 impl Region<'_> {
     pub fn guarded_caller(&self, name: &str) -> Result<super::Trial> {
-        self.render_for(None, Some(name))
+        self.render_for(None, Some(name), false)
     }
 
     pub fn exact_caller(&self, name: &str, limit: u64) -> Result<(String, super::Trial)> {
+        self.bound_caller(name, limit, false)
+    }
+
+    // @ref LLP 0046.044.005#review-revision — same numeric obligations
+    // for both handoffs. The CLI checks equality before its second link.
+    pub fn direct_caller(&self, name: &str, limit: u64) -> Result<(String, super::Trial)> {
+        self.bound_caller(name, limit, true)
+    }
+
+    fn bound_caller(&self, name: &str, limit: u64, registers: bool) -> Result<(String, super::Trial)> {
         if !(1..=LIMIT).contains(&limit) {
             return Err("caller step limit out of range".into());
         }
         let (proof, guard) = super::credit::propose(self, limit)?;
-        Ok((proof, self.render_for(Some(guard), Some(name))?))
+        Ok((proof, self.render_for(Some(guard), Some(name), registers)?))
     }
 
     pub(super) fn composition(&self, name: &str) -> Result<String> {

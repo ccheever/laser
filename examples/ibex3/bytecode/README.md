@@ -1125,3 +1125,30 @@ and `original` rebuilds the original Rust algorithm. The
 peak live bytes seen by the Rust allocator.
 See [measurements](../../../llp/0046.044.004-machine-callers.rfc.md#measurements)
 for what the timed link includes.
+
+### Compare register handoffs
+
+Set `LASER_HANDOFF=1` for the same ignored test. This measures
+the original frame path, a direct branch with the original
+validation storage, and a direct branch whose validation
+storage is local. All three compile the typed K caller
+and use the same solver words. Each optimized executable
+runs all 521 Rust cases on both observed and unobserved
+direct calls before timing.
+
+```sh
+work=$(mktemp -d)
+LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/register.csv" LASER_HANDOFF=1 \
+  cargo test --offline -p laser-cli --bin laser measured_region_caller -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/register.csv"
+```
+
+In the [paired measurements](register.csv) the right arm
+is the direct call with local entry checks. `frame` is
+the frame adapter. `registers` is a direct call with
+the same file-scope register image as the adapter. `wide`
+is the local version with the old 64-slot argument arrays.
+`empty` repeats a valid zero-row solve per function. All
+other tags follow the comparison above. See the
+[results](../../../llp/0046.044.005-direct-register-calls.rfc.md#measurements)
+for the earlier runs and what the stack numbers cover.

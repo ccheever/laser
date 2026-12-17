@@ -409,3 +409,20 @@ live bytes tracked by the Rust allocator.
 reuse of checked graph properties independently. The test
 link does not establish verified selection, whole-application
 parity or total memory cost.
+
+## Register placement across the K call
+
+[observed] In the [paired trial](0046.044.005-direct-register-calls.rfc.md#measurements),
+the direct caller with local checks took 6.8–7.8% longer
+than scheduled Rust for reset and solve and 1.8–2.1% longer
+for integrated liveness. The integrated cost was 6.5–7.8%
+higher than Rust with construction facts, 2.9–3.3% lower
+than ordinary K and 22.6–23.9% lower than the Rust rebuild.
+Both K and scheduled Rust again peaked at 98,400 additional
+live bytes in the Rust allocator. The direct and framed calls
+matched the same 722 cases. These are liveness measurements
+on Mini React and Dashboard, with two link orders per app.
+
+[inferred] Keep Rust. Measure reuse of checked construction
+facts in the linked implementation. Avoid attributing the
+change in gap across compiler builds to a single optimization.

@@ -10,7 +10,26 @@ from live import LASER, engine, require
 from sweep import region_cases
 
 
-def experiment(root, out, image, proof, caller, quick):
+def local_entry(source):
+    # @ref LLP 0046.044.005#trial — same generated C statements and
+    # order, but the transient register image cannot escape to the call.
+    # Restrict this test to the pinned solver, which has no at() bindings.
+    def body(signature):
+        require(source.count(signature) == 1, signature)
+        return source.split(signature, 1)[1].split("\n}", 1)[0]
+    put = body("static void bind_frame(void) {")
+    check = body("static int entry(void){")
+    require("at(" not in put and "at(" not in check, "global cursor")
+    local = (put + "\n" + check).replace("frame.", "context->")
+    require("frame" not in local, "global access")
+    marker = "uint64_t laser_inner("
+    require(source.count(marker) == 1, marker)
+    fn = ("static inline __attribute__((always_inline)) int check_local("
+          "Frame *context, const uint64_t *arg) {\n"+local+"\n}\n")
+    return source.replace(marker, fn+marker).replace("laser_site", "local_site")
+
+
+def experiment(root, out, image, proof, caller, quick, direct):
     w = Path.cwd()
     libs = engine(root)
     apps = [w/(name+".ibc") for name in alt.APPS]
@@ -26,6 +45,9 @@ def experiment(root, out, image, proof, caller, quick):
                 and p["region_calls"] == p["cases"] == p["expected_cases"] == 521
                 and p["exact_step_bound"] == demand and p["linked_exact_blake3"] == image
                 and p["credit_proof_blake3"] == proof and p["caller_c_blake3"] == digest, p)
+        if direct:
+            require(p["direct_site_checked"] and p["direct_leaf_blake3"] == direct
+                    and p["direct_linked_words"] == 193, p)
         print("checked before timing", p, flush=True)
     d = w/"portable"
     portable = json.loads(subprocess.check_output([
@@ -39,14 +61,53 @@ def experiment(root, out, image, proof, caller, quick):
         require(abi.count(f"portable_{name}(") == 2, "caller ABI")
         abi = abi.replace(f"portable_{name}(", f"measured_{name}(")
     (w/"measured.rs").write_text(abi)
-    subprocess.run(["clang", "-std=c11", "-O3", "-fno-strict-aliasing", "-ffp-contract=off",
-                    "-fno-fast-math", "-Dlaser_outer=laser_quick", "-c", "quick.c"], check=True)
-    subprocess.run(["clang", "-std=c11", "-O3", "-fno-strict-aliasing", "-ffp-contract=off",
-                    "-fno-fast-math", "-c", "outer.c", "fixed.c", "body.s"], check=True)
-    subprocess.run(["ar", "rcs", "libmeasured.a", "outer.o", "quick.o", "fixed.o", "body.o"], check=True)
+    cc = ["clang", "-std=c11", "-O3", "-mno-red-zone", "-fstack-usage", "-fno-strict-aliasing",
+          "-ffp-contract=off", "-fno-fast-math", "-c"]
+    subprocess.run(cc+["-Dlaser_outer=laser_quick", "quick.c"], check=True)
+    extra = []
+    rename = []
+    if direct:
+        (w/"registers.rs").write_text(abi.replace("measured_", "registers_"))
+        rename = ["-Dlaser_trial=frame_trial", "-Dtrial_begin=frame_begin", "-Dtrial_end=frame_end"]
+        subprocess.run(cc+["-Dlaser_inner=register_inner", "-Dlaser_outer=register_quick",
+                           "quick.c", "-o", "quick_direct.o"], check=True)
+        subprocess.run(cc+["-Dlaser_inner=register_inner", "-Dlaser_outer=register_quick",
+                           "-Dlaser_quick=register_quick", "-Dprepare_image=prepare_direct",
+                           "-Dmeasured_limited=registers_limited", "-Dmeasured_quick=registers_quick",
+                           "registers.c"], check=True)
+        subprocess.run(["clang", "-c", "registers.s", "-o", "leaf.o"], check=True)
+        # Restore the previous capacity, keeping the exact same callback,
+        # local entry checks and linked direct site as the measured version.
+        (w/"wide.rs").write_text(abi.replace("measured_", "wide_"))
+        legacy = (w/"quick.c").read_text()
+        for slots in ("values", "ptr"):
+            marker = slots+"[7]={0}"
+            require(legacy.count(marker)==1, "solver argument array")
+            legacy = legacy.replace(marker, slots+"[64]={0}")
+        (w/"wide.c").write_text(legacy)
+        subprocess.run(cc+["-Dlaser_inner=local_inner", "-Dlaser_outer=wide_outer",
+                           "wide.c"], check=True)
+        (w/"local.rs").write_text(abi.replace("measured_", "local_"))
+        (w/"local.c").write_text(local_entry((w/"registers.c").read_text()))
+        subprocess.run(cc+["-Dlaser_inner=local_inner", "-Dlaser_outer=local_quick_outer",
+                           "quick.c", "-o", "quick_local.o"], check=True)
+        subprocess.run(cc+["-DLOCAL_ENTRY", "-Dlaser_inner=local_inner",
+                           "-Dlaser_mismatch=local_mismatch", "-Dmonitor_registers=monitor_local",
+                           "-Dlaser_outer=local_quick_outer", "-Dlaser_quick=local_quick_outer",
+                           "-Dprepare_image=prepare_local", "-Dmeasured_limited=local_limited",
+                           "-Dmeasured_quick=local_quick", "local.c"], check=True)
+        extra = ["quick_direct.o", "registers.o", "leaf.o", "quick_local.o", "local.o", "wide.o"]
+    subprocess.run(cc+rename+["outer.c", "fixed.c"], check=True)
+    subprocess.run(["clang", "-c", "body.s"], check=True)
+    subprocess.run(["ar", "rcs", "libmeasured.a", "outer.o", "quick.o", "fixed.o", "body.o",
+                    *extra], check=True)
+    if direct:
+        for source in ("fixed", "registers", "local", "quick", "quick_direct", "quick_local", "wide"):
+            for stack in (w/(source+".su")).read_text().splitlines():
+                print("stack", source, stack, flush=True)
     alt.build_k(w)
-    alt.build_driver(root, w, libs, callers=True)
-    alt.measure(w, out, comparisons=14)
+    alt.build_driver(root, w, libs, callers=True, handoff=bool(direct))
+    alt.measure(w, out, comparisons=21 if direct else 14)
     alt.summarize(out)
 
 

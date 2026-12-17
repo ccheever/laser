@@ -84,6 +84,19 @@ fn slot(r: usize) -> String {
     format!("{reg}, [x16, #{}]", 1024 + 16 * r)
 }
 
+// @ref LLP 0046.044.005#proposal — omit the frame adapter. The
+// caller provides all binding registers and consumes the result.
+pub(super) fn leaf(region: &Region) -> String {
+    let mut s = String::from(
+        ".text\n.p2align 2\n.globl _laser_trial, _trial_begin, _trial_end\n_trial_begin:\n_laser_trial:\n",
+    );
+    for (pc, i) in region.code.iter().enumerate() {
+        writeln!(s, "Lpc{pc}:\n{}", op(i.op)).unwrap();
+    }
+    s.push_str("_trial_end:\n");
+    s
+}
+
 // x16 is the frame, x19 the remaining trace slots, x23 the next
 // slot and x24 the status. No branches outside this function, calls
 // in the graph, stack traffic in the graph, or touching x18.

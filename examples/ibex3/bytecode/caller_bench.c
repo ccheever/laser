@@ -7,6 +7,15 @@ extern uint32_t laser_quick(const uint64_t *,void *const *,uint64_t *);
 static uint64_t lengths[6], budget;
 static const void *roots[6];
 static int ready, called;
+#ifdef LOCAL_ENTRY
+extern uint32_t wide_outer(const uint64_t *,void *const *,uint64_t *);
+#endif
+#ifdef DIRECT
+static int observe;
+void monitor_registers(int active) {
+    observe=active;
+}
+#endif
 void prepare_image(void) {
     linked();
     ready=1;
@@ -15,6 +24,12 @@ void prepare_image(void) {
 uint64_t laser_inner(const uint64_t *v,const void *const *ptr) {
     if (!ready || called || v[6]>budget) fail("unexpected call");
     called=1;
+#ifdef LOCAL_ENTRY
+    Frame local;
+    uint64_t sizes[7];
+    #define frame local
+    #define arg sizes
+#endif
     for (int i=0;i<6;i++) {
         if (ptr[i]!=roots[i] || v[i]!=lengths[i]) fail("unexpected loan");
         uint64_t w=i<2?4:8;
@@ -28,10 +43,31 @@ uint64_t laser_inner(const uint64_t *v,const void *const *ptr) {
         frame.bounds[i][1]=lo+size;
     }
     arg[6]=v[6];
+#ifdef LOCAL_ENTRY
+    #undef frame
+    #undef arg
+    if (check_local(&local,sizes)>=0 || demand<1 || demand>STATIC_LIMIT) fail("entry refused");
+    if (observe) {
+        // Build the independent witness only during the untimed checks.
+        for (int i=0;i<6;i++) {
+            frame.bounds[i][0]=(uintptr_t)ptr[i];
+            frame.bounds[i][1]=frame.bounds[i][0]+sizes[i];
+        }
+        memcpy(arg,sizes,sizeof sizes);
+        bind_frame();
+        __int128 original=demand;
+        if (entry()>=0 || original!=demand) fail("entry charge changed");
+    }
+#else
     bind_frame();
     if (entry()>=0 || demand<1 || demand>STATIC_LIMIT) fail("entry refused");
+#endif
+#ifdef DIRECT
+    return physical(v,ptr,observe);
+#else
     if (laser_trial(&frame,0,NULL)) fail("machine status");
     return frame.reg[10][0];
+#endif
 }
 
 // Calls come from Rust's generated checked slice wrapper. Each
@@ -46,7 +82,12 @@ static inline uint32_t measure(int quick,LaserSliceU32 g,LaserSliceU32 e,LaserSl
     }
     budget=p;
     called=0;
-    uint32_t status=quick ? laser_quick(values,views,out) : laser_outer(values,views,out);
+    uint32_t status;
+#ifdef LOCAL_ENTRY
+    if (quick==2) status=wide_outer(values,views,out);
+    else
+#endif
+    status=quick ? laser_quick(values,views,out) : laser_outer(values,views,out);
     if (!called) fail("bypassed solver");
     return status;
 }
@@ -59,3 +100,9 @@ uint32_t measured_quick(LaserSliceU32 g,LaserSliceU32 e,LaserSliceU64 d,LaserSli
                         LaserMutSliceU64 x,LaserMutSliceU64 y,uint64_t p,uint64_t *out) {
     return measure(1,g,e,d,u,x,y,p,out);
 }
+#ifdef LOCAL_ENTRY
+uint32_t wide_quick(LaserSliceU32 g,LaserSliceU32 e,LaserSliceU64 d,LaserSliceU64 u,
+                    LaserMutSliceU64 x,LaserMutSliceU64 y,uint64_t p,uint64_t *out) {
+    return measure(2,g,e,d,u,x,y,p,out);
+}
+#endif
