@@ -1,0 +1,31 @@
+machine arm64 pair_edit:
+  place a = x9
+  place b = x12
+  place l = x5
+  place r = x6
+  bind x0 = base(left)
+  bind x1 = base(right)
+  bind w2 = minlen(left,right)
+  returns x0
+  start:
+    mov x.a, #3
+    mov x.b, #7
+    lsr w2, w2, #0
+    cbz x2, done
+  loop:
+    ldr x.r, [x1]
+    cbz x.r, exit_0
+    ldr x.l, [x0]
+    eor x.a, x.a, x.l
+    add x3, x.b, x.r
+    add x.b, x3, x.a
+    str x.b, [x0], #8
+    str x.a, [x1], #8
+    subs x2, x2, #1
+    b.ne loop
+  done:
+    mov x0, #1
+    ret
+  exit_0:
+    mov x0, #0
+    ret

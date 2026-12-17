@@ -143,6 +143,13 @@ versions. For a second edit, change only `returns x4` and the
 two final `mov x4,` destinations to x0 in `shared.lsrm`. Keep the
 cursor in x0 until it dies. The transfer proof needs no register
 hint in this case. It compares the results at return separately.
+
+The [left-first](left.lsrm) and [right-first](right.lsrm)
+versions use that same convention. They differ by one moved
+load. [Order.lean](Order.lean) proves the new order skips
+the left word on failure and reuses the original value and
+caller proofs. The [load-order trial](../../../llp/0049.006-shared-count.rfc.md#load-order)
+gives the commands to check and time both.
 See the [assessment](../../../llp/0049.006-shared-count.rfc.md#decision)
 for the limit on reusing x0 and the [measurements](../../../llp/0049.006-shared-count.rfc.md#whole-calls)
 for the cost of changing the call.

@@ -203,6 +203,7 @@ fn shared(output: Return) {
             } else {
                 // Keep both live-in cursors. The return check compares
                 // x4 with x0 separately after the final memory access.
+                assert_eq!(listing, include_str!("left.lsrm"));
                 ("arm.lsrm", "[]")
             }
         }
@@ -232,15 +233,40 @@ theorem outer : Replacement.Direct.ConnectedTo (Split.spec false false) :=
 #print axioms noSpare
 #print axioms liveConflict"
     );
-    let text = format!(
+    let mut text = format!(
         "{base}{lib}{replacement}\ndef Shared.pins : Laser.Values.Block.Pins := {pins}\n{proof}"
     );
-    let expected = ["Shared.verified", "outer", "noSpare", "liveConflict"]
+    let mut checks = vec!["Shared.verified", "outer", "noSpare", "liveConflict"];
+    oracle(&t, include_str!("../splits/oracle.rs"));
+    let right = if matches!(output, Return::ReuseCursor) {
+        // @ref LLP 0049.006#load-order — the only edit moves a load after a branch.
+        let next = listing.replace("    ldr x.l, [x0]\n", "").replace(
+            "    cbz x.r, exit_0\n",
+            "    cbz x.r, exit_0\n    ldr x.l, [x0]\n",
+        );
+        assert_eq!(next, include_str!("right.lsrm"));
+        let trial = Trial::new("right-first");
+        let next_body = quote(&trial, &source, &next);
+        let next_unit = combined(&trial, "paired");
+        let changed = transfer::replacement(&unit, &next_unit);
+        text += &format!("\nnamespace Reordered\n{changed}\nend Reordered\n");
+        text += include_str!("Order.lean");
+        checks.extend(["moved", "reaches", "OnZero.order"]);
+        Some((trial, next_body, next_unit))
+    } else {
+        None
+    };
+    let expected = checks
+        .into_iter()
         .map(|k| format!("'{k}' depends on axioms: [propext, Classical.choice, Quot.sound]"))
+        .collect::<Vec<_>>()
         .join("\n");
     assert_eq!(super::lean(&t, &text, None).trim(), expected);
-    oracle(&t, include_str!("../splits/oracle.rs"));
     replay_cases(&t, "paired", &body, &unit, 18, false, route);
+    if let Some((trial, body, unit)) = right {
+        oracle(&trial, include_str!("../splits/oracle.rs"));
+        replay_cases(&trial, "paired", &body, &unit, 18, false, route);
+    }
 }
 
 #[test]
