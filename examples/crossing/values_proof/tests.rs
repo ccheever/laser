@@ -1,0 +1,193 @@
+//! @ref LLP 0049.002#revision — bind each proof input to an actual
+//! direct site. Only the original programs go to test-region.
+use super::{LASER, Trial};
+use std::{fs::File, process::Command, time::Instant};
+
+const PAIR: &str = include_str!("../paired.lsrk");
+const FULL: &str = include_str!("../splits/pair.lsrm");
+const SHORT: &str = include_str!("../splits/clipped.lsrm");
+const REFUTE: &str = include_str!("Refute.lean");
+const PIN: &str = include_str!("../../../lean/LaserCheck/lean-toolchain");
+
+fn quote(t: &Trial, source: &str, machine: &str) -> String {
+    t.write("body.lsrk", source);
+    t.write("arm.lsrm", machine);
+    t.run(
+        LASER,
+        &["query", "region", "body.lsrk", "arm.lsrm", "--value-input"],
+        true,
+    )
+}
+
+fn lean(t: &Trial, input: &str, run: Option<&str>) -> String {
+    t.write("check.lean", input);
+    let mut cmd = Command::new("lean");
+    cmd.current_dir(&t.0)
+        .env("ELAN_TOOLCHAIN", PIN.trim())
+        .args(["-j2", "-M", "2048", "-DwarningAsError=true"]);
+    if let Some(caller) = run {
+        cmd.args(["--run", "check.lean", caller]);
+    } else {
+        cmd.arg("--stdin")
+            .stdin(File::open(t.0.join("check.lean")).unwrap());
+    }
+    let path = t.0.join(if run.is_some() { "observe" } else { "proof" });
+    laser_verify::lean_mask::bounded_replay(&mut cmd, &path, 65536, 45).unwrap()
+}
+
+fn oracle(t: &Trial, source: &str) {
+    t.write("oracle.rs", source);
+    t.run(
+        "rustc",
+        &[
+            "+1.99.1",
+            "--edition=2024",
+            "-O",
+            "oracle.rs",
+            "-o",
+            "oracle",
+        ],
+        true,
+    );
+    t.write("oracle.cases", &t.run("./oracle", &[], true));
+}
+
+fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool) -> String {
+    let t = Trial::new("linked-values");
+    let pins = if swapped { "exchanged" } else { "first" };
+    let machine = if swapped {
+        listing
+            .replace("a = x9", "a = x12")
+            .replace("b = x12", "b = x9")
+    } else {
+        listing.into()
+    };
+    let unit = quote(&t, source, &machine);
+    let key = laser_sunfish::blake3_hex(unit.as_bytes());
+    let braid = caller == "checked";
+    let (proof, lemma, claim, visits, cases) = match caller {
+        "checked" => (
+            include_str!("Braid.lean"),
+            "Braid.prove",
+            "AllInputs",
+            3288,
+            3288,
+        ),
+        "paired" => (
+            include_str!("Pair.lean"),
+            "Pairs.prove false",
+            "AllInputs",
+            8580,
+            9100,
+        ),
+        "clipped" => (
+            include_str!("Pair.lean"),
+            "Pairs.prove true",
+            "EqualLengths",
+            8580,
+            9100,
+        ),
+        _ => unreachable!(),
+    };
+    let common = include_str!("Common.lean");
+    let check = format!(
+        "{unit}{common}{proof}
+theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
+#print axioms verified\n"
+    );
+    let start = Instant::now();
+    assert_eq!(
+        lean(&t, &check, None).trim(),
+        "'verified' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    );
+    eprintln!(
+        "{caller} {pins} {words}w {key} proof {}ms",
+        start.elapsed().as_millis()
+    );
+    oracle(
+        &t,
+        if braid {
+            include_str!("../oracle.rs")
+        } else {
+            include_str!("../splits/oracle.rs")
+        },
+    );
+    let observe = include_str!("Observe.lean");
+    assert_eq!(
+        lean(&t, &format!("{unit}{REFUTE}{observe}"), Some(caller)).trim(),
+        format!("{visits}/{cases}")
+    );
+    let report = t.run(
+        LASER,
+        &[
+            "test-region",
+            "body.lsrk",
+            "arm.lsrm",
+            "--replay",
+            "oracle.cases",
+            "--caller",
+            caller,
+            "--exact-body",
+            "--json",
+        ],
+        true,
+    );
+    for field in [
+        format!(r#""value_input_blake3":"{key}""#),
+        format!(r#""direct_linked_words":{words},"#),
+        format!(r#""region_calls":{visits},"#),
+        format!(r#""cases":{cases},"expected_cases":{cases},"#),
+        r#""direct_site_checked":true"#.into(),
+        r#""passed":true,"test_only":true,"proved":false,"selectable":false"#.into(),
+    ] {
+        assert!(report.contains(&field), "{field} absent: {report}");
+    }
+    if !braid {
+        assert!(report.contains(r#""pilot_visits":65040}],"call_refinement_proved":false"#));
+    }
+    key
+}
+
+#[test]
+#[ignore = "Darwin Arm64, pinned Lean, Rust 1.99.1 and Clang"]
+fn linked() {
+    let pair = format!(
+        "{PAIR}\n{}\n{}",
+        include_str!("../splits/indexed.lsrk"),
+        include_str!("../splits/clipped.lsrk")
+    );
+    let mut keys = std::collections::BTreeSet::new();
+    for swapped in [false, true] {
+        for (caller, k, m, n) in [
+            ("paired", pair.as_str(), FULL, 25),
+            ("clipped", &pair, SHORT, 22),
+            (
+                "checked",
+                include_str!("../braid.lsrk"),
+                include_str!("../braid.lsrm"),
+                19,
+            ),
+        ] {
+            assert!(keys.insert(verify(caller, k, m, n, swapped)));
+        }
+    }
+}
+
+#[test]
+#[ignore = "pinned Lean"]
+fn refuted() {
+    for (source, machine, proof) in [
+        (PAIR.to_owned(), FULL, include_str!("Wrong.lean")),
+        (PAIR.to_owned(), FULL, include_str!("Access.lean")),
+        (PAIR.to_owned(), SHORT, include_str!("Short.lean")),
+        (
+            PAIR.replace("return a^word", "return word-%a"),
+            FULL,
+            include_str!("Changed.lean"),
+        ),
+    ] {
+        let t = Trial::new("refuted");
+        let unit = quote(&t, &source, machine);
+        assert!(lean(&t, &format!("{unit}{REFUTE}{proof}"), None).is_empty());
+    }
+}

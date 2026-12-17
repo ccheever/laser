@@ -94,6 +94,7 @@ fn inspect(
     budgets: (u64, u64),
     json: bool,
     proof: Option<Request<'_>>,
+    values: bool,
 ) -> Result<(String, bool), String> {
     let source = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
     let graph = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
@@ -108,6 +109,9 @@ fn inspect(
             .join("\n"));
     }
     let mut region = Region::parse(&module, &graph)?;
+    if values {
+        return Ok((region.value_input()?, true));
+    }
     let prepared = if let Some(q) = proof.as_ref() {
         let unit = match q.table {
             Some((table, full)) => region
@@ -313,7 +317,8 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --value-input | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let mut values = false;
     let mut proof = None;
     let mut strict = false;
     let mut budgets = None;
@@ -323,6 +328,7 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
     let positive = |s: Option<&str>| s.and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0);
     while let Some(a) = it.next() {
         match a {
+            "--value-input" if !json && args.len() == 3 && !values => values = true,
             "--json" if proof.is_none() => (),
             "--loan-proof" | "--interval-proof" | "--interval-bounds"
                 if !json && proof.is_none() =>
@@ -376,6 +382,7 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
         budgets.unwrap_or((1_000_000, 1_000_000)),
         json,
         proof,
+        values,
     ) {
         Ok((s, clean)) => {
             println!("{s}");

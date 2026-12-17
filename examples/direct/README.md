@@ -547,6 +547,15 @@ target/release/laser query region "$d/initial.lsrk" "$d/initial.lsrm" \
   --replay "$path" --strict --json
 ```
 
+For scalar K and a single u64 result, try
+[the linked value experiment](../crossing/values_proof/README.md).
+`laser query region file.lsrk graph.lsrm --value-input` prints
+a standalone Lean question. Supply this switch alone. An author
+can prove the status, writes, permitted accesses and termination
+of the numeric private body under the model's entry assumptions.
+The direct hardware trial reports a digest of the question.
+These commands grant no production approval.
+
 Start the graph with `machine arm64 function:`. Bind registers
 to arguments with `bind` and list results in K declaration
 order with `returns`. Use one label or instruction per line.

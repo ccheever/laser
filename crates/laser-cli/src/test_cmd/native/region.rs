@@ -256,6 +256,20 @@ fn trial(
             if charge != bound {
                 return Err("inconsistent direct bound".into());
             }
+            // @ref LLP 0049.002#revision — only after the direct bytes
+            // matched at the call site. The digest covers the complete
+            // query output including the final newline, not a verdict.
+            if json {
+                match g.value_input() {
+                    Ok(unit) => {
+                        let key = blake3_hex(format!("{unit}\n").as_bytes());
+                        detail += &format!(r#","value_input_blake3":"{key}""#);
+                    }
+                    Err(e) => {
+                        detail += &format!(r#","value_input_blake3":null,"value_input_error":{}"#, jstr(&e));
+                    }
+                }
+            }
             let hash = image_hash(&leaf);
             let size = leaf.words.len();
             if g.call_image().is_some() {

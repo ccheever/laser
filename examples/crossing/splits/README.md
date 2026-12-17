@@ -32,6 +32,8 @@ Exchange x9 and x12, then require a placement collision to fail.
 Compare the whole input and output, including partial completion.
 These bodies are test-only. The selected private call is exercised
 in hardware. The visit count comes from Pilot.
+See the [linked value proofs](../values_proof/README.md) for
+the two length domains and all four placements of these loops.
 
 [The independent C driver](../paired.c) checks every ordinary entry
 against the same case family including both guards. [The timer](run.c)

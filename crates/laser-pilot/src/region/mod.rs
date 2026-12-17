@@ -13,6 +13,7 @@ mod rows;
 #[cfg(test)]
 mod tests;
 pub mod trial;
+mod values;
 mod window;
 #[cfg(test)]
 #[path = "../../../../examples/direct/windows/trial.rs"]
