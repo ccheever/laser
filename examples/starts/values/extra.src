@@ -1,0 +1,9 @@
+def accumulate(index: read32, value: read64, bins: edit64) -> u64:
+    if len(index) != len(value):
+        return 18446744073709551615
+    for i in range(0, len(index)):
+        target = index[i]
+        if target >= len(bins):
+            return i
+        bins[target] = bins[target] + value[i]
+    return len(index)

@@ -1,0 +1,17 @@
+// Compression control. Use the output itself to hold the next four carries.
+@export_abi
+pub fn run(defs,uses:Slice[u64], edit incoming, edit after:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=defs.len
+  if (n&3)!=0 or uses.len!=n or incoming.len!=n or after.len!=n: return 0
+  var i=n
+  while i>0:
+    invariant i<=n
+    i=i-1
+    var m:u64=0
+    if n-i>4:
+      m=incoming[i+4]&(defs[i]^0xffffffffffffffff)
+    after[i]=m
+    incoming[i]=m|uses[i]
+  return 1

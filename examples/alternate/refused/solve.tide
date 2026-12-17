@@ -1,0 +1,52 @@
+@entry(0xffffffffffffffff)
+def solve(graph: read32, edges: read32, defs: read64, uses: read64, incoming: edit64, after: edit64, limit: u64):
+    if limit == 0xffffffffffffffff:
+        return 0xffffffffffffffff
+    for i in rows(4, graph, defs, uses, incoming, after):
+        if incoming[i] or incoming[i+1] or incoming[i+2] or incoming[i+3]:
+            return 0xffffffffffffffff
+        if after[i] or after[i+1] or after[i+2] or after[i+3]:
+            return 0xffffffffffffffff
+        a = graph[i]
+        b = graph[i+1]
+        if a != 0xffffffff and (a >= len(graph) or a & 3):
+            return 0xffffffffffffffff
+        if b != 0xffffffff and (b >= len(graph) or b & 3):
+            return 0xffffffffffffffff
+    for j in rows(2, edges):
+        if edges[j] >= len(graph) or edges[j] & 3:
+            return 0xffffffffffffffff
+    cursor = 0
+    for i in rows(4, graph):
+        if graph[i+2] != cursor:
+            return 0xffffffffffffffff
+        if graph[i+3] < cursor or graph[i+3] & 1:
+            return 0xffffffffffffffff
+        cursor = graph[i+3]
+    if cursor != len(edges):
+        return 0xffffffffffffffff
+
+    for p in range(limit):
+        changed = 0
+        for i in backrows(4, graph):
+            for lane in range(4):
+                word = 0
+                if graph[i] != 0xffffffff:
+                    word |= incoming[graph[i]+lane]
+                if graph[i+1] != 0xffffffff:
+                    word |= incoming[graph[i+1]+lane]
+                word &= ~defs[i+lane]
+                for j in range(graph[i+2] >> 1, graph[i+3] >> 1):
+                    bits = incoming[edges[2*j]+lane]
+                    reg = edges[2*j+1]
+                    if reg >> 6 == lane:
+                        bits &= ~(1 << reg)
+                    word |= bits
+                changed |= after[i+lane] ^ word
+                after[i+lane] = word
+                word |= uses[i+lane]
+                changed |= incoming[i+lane] ^ word
+                incoming[i+lane] = word
+        if not changed:
+            return p+1
+    return 0

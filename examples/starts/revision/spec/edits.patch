@@ -1,0 +1,118 @@
+--- a/README.md
++++ b/README.md
+@@ -19,0 +20 @@
++python3 -B revision_test.py
+@@ -90 +91 @@
+-- `view v = source[lo:hi];` makes a checked half-open **read** view.
++- `view v = source[lo:hi];` makes a checked half-open view, inheriting read/edit permission.
+@@ -125,10 +126,17 @@
+-Inside Rill, call checking rejects two arguments with the same root if either is
+-an edit, unless the arguments descend from different sides of a checked split.
+-Read views may overlap. Editable views require `split`; arbitrary dynamic edit
+-slices are deliberately not admitted. A split suspends the parent for the rest of
+-that lexical block. At block exit the parent is usable again. Callee borrows end
+-at return, including failure returns. No runtime ownership counters are needed.
+-`examples.src` demonstrates nested calls with disjoint siblings and parent
+-recovery. These are path-sensitive structural separation checks, not arithmetic
+-interval solving. A pair of disjoint read views of one root cannot later be
+-promoted to edits. `bad.src` is an actual rejected conflicting call.
++Inside Rill, identical conflicting arguments and provably overlapping constant
++views of one root are rejected statically. Checked split siblings are structurally
++disjoint. `view` now also accepts editable buffers and runtime endpoints; bounds
++are checked when the view is made. For every call, captured buffer arguments are
++checked pairwise if either formal parameter is editable. Empty ranges and adjacent
++ranges are disjoint. An uncertain overlap returns the **caller's** `fails` value
++before entering the callee, preserving earlier edits. Argument expressions still
++evaluate left to right before the guard. Read/read overlap remains legal.
++
++For example, `view left = data[0:cut]; view right = data[cut:len(data)];`
++can pass both writable views to a function with two edit parameters. Views do not
++suspend the parent: sequential accesses retain their usual ordering. `split`
++still suspends its parent for the rest of the lexical block, with recovery at
++block exit. Callee borrows end at return, including failure returns. No runtime
++ownership counters or copies are needed. Host validity remains a promise;
++guards do not validate allocation lifetimes or pointer/count truthfulness.
++`bad.src` remains an actual statically rejected conflicting call.
+@@ -175,0 +184,11 @@
++
++`meaning.py` independently walks source expressions in emission order and decodes
++ARM64 register logical instructions in each actual function. It checks the ordered
++AND/OR/XOR/complement operations, including the normalized AND/OR used for eager
++booleans, and their canonical operand registers. It has its own decoder and no
++emitter operation table. It runs on assembled objects and actual linked functions.
++Thus a systematic XOR-to-OR lowering mistake fails even if rebuilding agrees.
++It adds no native instructions. This narrow rule does not verify value flow,
++arithmetic, comparisons, addresses, branch structure or source parsing; matching
++operation sequences can still operate on wrong values or on wrong paths. The
++baseline remains trusted for those properties. See `revision.md` for experiments.
+@@ -201 +220 @@
+-checker, baseline lowering, primitive instruction semantics/whitelist, ARM64,
++checker, baseline lowering outside the narrow logical rule, independent logical decoder, primitive instruction semantics/whitelist, ARM64,
+--- a/check.py
++++ b/check.py
+@@ -9 +9 @@
+-        print('PASS: %d exact code bytes; %d specifications; source/compiler identity and direct call destinations checked.'%(n,len(fs)))
++        print('PASS: %d exact code bytes; %d specifications; source/compiler identity, logical meaning and direct call destinations checked.'%(n,len(fs)))
+--- a/evidence.py
++++ b/evidence.py
+@@ -80,0 +81,2 @@
++        from meaning import validate as meaning
++        meaning(fs,actual)
+--- a/lang.py
++++ b/lang.py
+@@ -121 +121 @@
+-    def __init__(self,fs,f): self.fs=fs; self.f=f; self.env={}; self.calls=set(); self.retired=set(); self.storage={}
++    def __init__(self,fs,f): self.fs=fs; self.f=f; self.env={}; self.calls=set(); self.retired=set(); self.storage={}; self.intervals={}
+@@ -126,0 +127 @@
++        self.intervals[n]=(0,None) if root==n else None
+@@ -158 +159 @@
+-                for rt,pp,edit in borrows:
++                for rt,pp,edit,other in borrows:
+@@ -160,2 +161,5 @@
+-                    if root==rt and not disjoint and (edit or t.startswith('edit')): raise Error('conflicting edit borrows in call to '+n)
+-                borrows.append((root,path,t.startswith('edit')))
++                    if root==rt and not disjoint and (edit or t.startswith('edit')):
++                        x=self.intervals[a[1]]; y=self.intervals[other]
++                        overlap=x and y and None not in x+y and max(x[0],y[0])<min(x[1],y[1])
++                        if a[1]==other or overlap: raise Error('conflicting edit borrows in call to '+n)
++                borrows.append((root,path,t.startswith('edit'),a[1]))
+@@ -176 +179,0 @@
+-                if t.startswith('edit'): raise Error('editable subdivision requires split')
+@@ -177,0 +181,3 @@
++                base=self.intervals[s[2]]
++                if base and s[3][0]==s[4][0]=='num':
++                    self.intervals[s[1]]=(base[0]+s[3][1],base[0]+s[4][1])
+@@ -225 +231,8 @@
+-                return args[0].n if e[1]=='len' else self.run(e[1],args)
++                if e[1]=='len': return args[0].n
++                types=[t for _,t in self.fs[e[1]]['args']]
++                for i,a in enumerate(args):
++                    if types[i]=='u64': continue
++                    for j,b in enumerate(args[:i]):
++                        if types[j]=='u64' or not (types[i].startswith('edit') or types[j].startswith('edit')): continue
++                        if a.data is b.data and a.n and b.n and max(a.start,b.start)<min(a.start+a.n,b.start+b.n): fail()
++                return self.run(e[1],args)
+@@ -305 +318 @@
+-            held=[]
++            held=[]; buffers=[]
+@@ -308,0 +322 @@
++                    buffers.append((len(held),t))
+@@ -310,0 +325,11 @@
++            # Guard captured argument values, after left-to-right evaluation.
++            for j,(a,ta) in enumerate(buffers):
++                for b,tb in buffers[:j]:
++                    if not (ta.startswith('edit') or tb.startswith('edit')): continue
++                    safe=self.label()
++                    self.get(held[a],'x10'); self.get(held[a+1],'x11'); self.emit('cbz x11, '+safe)
++                    self.get(held[b],'x12'); self.get(held[b+1],'x13'); self.emit('cbz x13, '+safe)
++                    self.emit('add x14, x10, x11, lsl #'+('2' if ta[-2:]=='32' else '3'))
++                    self.emit('add x15, x12, x13, lsl #'+('2' if tb[-2:]=='32' else '3'))
++                    self.emit('cmp x10, x15'); self.emit('b.hs '+safe)
++                    self.emit('cmp x12, x14'); self.emit('b.lo '+self.fail); self.lines.append(safe+':')
+@@ -365 +390 @@
+-    trusted=b''.join(open(os.path.join(directory,n),'rb').read() for n in ('lang.py','refinement.py','evidence.py','build.py','check.py'))
++    trusted=b''.join(open(os.path.join(directory,n),'rb').read() for n in ('lang.py','refinement.py','evidence.py','meaning.py','build.py','check.py'))
+@@ -371,0 +397,3 @@
++    from meaning import validate as meaning
++    from evidence import MachO
++    meaning(fs,MachO(out))

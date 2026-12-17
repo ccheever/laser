@@ -1,0 +1,23 @@
+// Independent generality tests, not implementations of the public algorithms.
+fn sum(data: read64) -> u64 {
+    var i = 0; var total = 0;
+    while i < len(data) { total = total + data[i]; i = i + 1; }
+    return total;
+}
+fn stamp(data: edit64) -> u64 { data[0] = 7; return 5; }
+fn order(data: edit64) -> u64 { return data[0] + stamp(data); }
+fn short(data: edit64) -> u64 {
+    if 0 && stamp(data) { return 12; }
+    if 1 || data[99999] { return 13; }
+    return 0;
+}
+fn split(data: edit64) -> u64 {
+    if len(data) != 4 { return 0; }
+    return pair(data[0:2],data[2:4]);
+}
+fn pair(a: edit64, b: edit64) -> u64 { a[0] = 3; b[0] = 9; return 1; }
+fn partial(data: edit64) -> u64 { data[0] = 31; data[9999] = 22; return 1; }
+fn shift(a: u64, b: u64) -> u64 { return (a == b) << 63; }
+fn flags(a: u64, b: u64) -> u64 { var x = a; var c = 0; insn adds x, b, c; return c; }
+fn exact(a: u64) -> u64 { insn nop; insn dmb; return a; }
+fn quotient(a: u64, b: u64) -> u64 { return a / b; }

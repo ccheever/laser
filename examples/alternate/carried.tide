@@ -1,0 +1,13 @@
+@entry(0, "carried.lock")
+def unfold(data: edit64):
+    if not len(data):
+        return 1
+    previous = data[0]
+    for i in range(1, len(data)):
+        word = data[i]
+        if not word:
+            return 0
+        block("decode")
+        previous = word ^ previous
+        data[i] = previous
+    return 1

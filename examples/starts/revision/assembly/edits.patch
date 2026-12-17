@@ -1,0 +1,57 @@
+--- a/README.md
++++ b/README.md
+@@ -7 +7 @@
+-No installation or packages are needed. This implementation is frozen; see
++No installation or packages are needed. This implementation is frozen after one research revision; see [revision.md](revision.md) and
+@@ -110 +110,3 @@
+-entered. Passing identical views is conservatively rejected even when empty.
++entered. Passing the identical capability twice is conservatively rejected even when empty.
++Separately created views with equal slice expressions are runtime checked: start
++and count variables may have changed between their creation.
+@@ -151,0 +154,15 @@
++
++## Independent bitwise obligation
++
++`check.py` retains rebuilding byte identity and call destination checks and also
++walks source bitwise operations independently of the emitter. It decodes linked
++AArch64 logical instructions and requires the same ordered AND/OR/XOR/NOT sites
++(and the two SIMD ORs for `or4`) in each function. A consistently wrong translator
++can therefore fail even when its rebuild matches every byte. No CLI change.
++`python3 -B test.py` includes temporary faulty-translator tests; those images are
++never executed. `python3 -B revision_test.py` runs just the revision regressions.
++
++This is a limited operation correspondence check, not semantic equivalence. It
++shares the lexer/parser, does not prove operand provenance, memory accesses,
++control flow, arithmetic outside these bitwise operations, or operation placement.
++Compensating changes preserving the operation inventory can pass. See revision.md.
+--- a/check.py
++++ b/check.py
+@@ -4 +4 @@
+-This is translation identity evidence, not an independent semantic proof.
++Also checks an independent, limited bitwise source/machine obligation.
+@@ -11,0 +12 @@
++from meaning import check_meaning
+@@ -81 +82,3 @@
+-        obj=pathlib.Path(d)/'expected.o'; p=build(source,obj)
++        text = pathlib.Path(source).read_text()
++        snapshot = pathlib.Path(d)/'source.src'; snapshot.write_text(text)
++        obj=pathlib.Path(d)/'expected.o'; p=build(snapshot,obj)
+@@ -105 +108,2 @@
+-        print(f'checked {len(p.fs)} function ranges, {count} linked instruction bytes; exact source translation and call destinations match')
++        sites = check_meaning(text, actual)
++        print(f'checked {len(p.fs)} function ranges, {count} linked instruction bytes; rebuild identity and call destinations match; {sites} independent bitwise sites match')
+--- a/compiler.py
++++ b/compiler.py
+@@ -125 +124,0 @@
+-    region: object = None
+@@ -211 +210 @@
+-                    need(a is not b and (a.region is None or a.region != b.region), name+': conflicting loans of ' + a.name + ' and ' + b.name)
++                    need(a is not b, name+': conflicting loans of ' + a.name + ' and ' + b.name)
+@@ -239 +238 @@
+-                sym = f.new(n,b.ty,root=b.root,region=(b.name,repr(st),repr(ct)),span=span); env[n] = sym
++                sym = f.new(n,b.ty,root=b.root,span=span); env[n] = sym
+--- a/test.py
++++ b/test.py
+@@ -88,0 +89,2 @@
++        from revision_test import main as revision_tests
++        revision_tests()

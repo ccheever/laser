@@ -1,0 +1,17 @@
+fn swap(edit left, edit right:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var n=left.len
+  if right.len<n: n=right.len
+  for i in 0..<n:
+    let saved=left[i]
+    left[i]=right[i]
+    right[i]=saved
+  return as_u64(n)+3
+
+@export_abi
+pub fn partition(edit data:Slice[u64], k:u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if k>data.len: return 2
+  return swap(edit left:data.take_mut(k),edit right:data.tail_mut(k))

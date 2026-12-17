@@ -1,0 +1,14 @@
+// Example: index=[1,1,0], value=[5,7,18446744073709551615],
+// bins=[1,10] becomes [0,22] and returns 3.
+spec accumulate(index: read32, value: read64, bins: edit64) fails 18446744073709551615 {
+    let n = len(index);
+    if n != len(value) { return 18446744073709551615; }
+    let i = 0;
+    while i < n {
+        let j = index[i];
+        if j >= len(bins) { return i; }
+        bins[j] = bins[j] + value[i];
+        i = i + 1;
+    }
+    return n;
+}

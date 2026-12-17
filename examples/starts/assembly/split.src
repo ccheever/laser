@@ -1,0 +1,23 @@
+fn unfold(data: edit64) {
+    if data.len < 2 { return 1; }
+    pin previous @ x9 = data[0];
+    let i = 1;
+    while i < data.len {
+        let word = data[i];
+        guard word != 0 else 0;
+        previous = word ^ previous;
+        data[i] = previous;
+        i = i + 1;
+    }
+    return 1;
+}
+
+fn split(data: edit64, k: u64) {
+    k = k & 4294967295;
+    guard k < data.len else 2;
+    view first = data[0:k + 1];
+    let status = unfold(first);
+    if status == 0 { return 0; }
+    view second = data[k:data.len - k];
+    return unfold(second);
+}

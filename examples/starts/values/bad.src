@@ -1,0 +1,5 @@
+def helper(a: edit64, b: edit64) -> u64:
+    return 1
+
+def bad(data: edit64) -> u64:
+    return helper(data, data)

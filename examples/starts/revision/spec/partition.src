@@ -1,0 +1,22 @@
+// Scalars are u64; normalize the host-widened u32 k immediately.
+spec partition(data: edit64, k: u64) fails 18446744073709551615 {
+    k = k & 4294967295;
+    if k > len(data) { return 2; }
+    let left_end = k;
+    view left = data[0:left_end];
+    view right = data[k:len(data)];
+    return swap_pairs(left, right);
+}
+
+spec swap_pairs(left: edit64, right: edit64) fails 18446744073709551615 {
+    let n = len(left);
+    if len(right) < n { n = len(right); }
+    let i = 0;
+    while i < n {
+        let word = left[i];
+        left[i] = right[i];
+        right[i] = word;
+        i = i + 1;
+    }
+    return n + 3;
+}

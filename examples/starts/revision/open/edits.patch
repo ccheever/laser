@@ -1,0 +1,119 @@
+--- a/README.md
++++ b/README.md
+@@ -107,4 +107,7 @@
+-promise. For a shared root the compiler accepts two slices only if their
+-endpoints prove disjoint: literal nonoverlap or a shared adjacent endpoint on
+-the same parent. Other overlap questions are conservatively rejected. There
+-is no runtime overlap test and no general symbolic inequality solver.
++promise. For a shared root, literal nonoverlapping intervals on the same parent are
++accepted statically. Definite overlaps (including passing the same buffer twice)
++are compile errors. Other pairs, including runtime-sized and nested subviews,
++get a runtime address-interval disjointness check after evaluating the views and
++before the call. Failure returns UINT64_MAX from the caller without entering
++the callee; earlier effects are retained. Empty views do not overlap. Repeated
++endpoint expressions may have effects, so adjacency alone is not a static proof.
+@@ -159 +162 @@
+-bytes, the four compiler/checker Python files, flags, and clang version. Even a
++bytes, the five compiler/checker Python files, flags, and clang version. Even a
+@@ -169,2 +172,16 @@
+-Byte correspondence is **not** an independent proof of source semantics or
+-algorithmic correctness. The trusted base is Python, this frontend's type/loan
++The checker also independently walks parsed source and decodes labeled native
++instructions for scalar/SIMD `& | ^ ~` and explicit `and/orr/eor/bic` updates.
++It compares exact opcode classes (including width and inversion), without using
++the emitter's operator table or fresh bytes as its semantic oracle. Every source
++site must appear inside its function; duplicated sites from optimization are
++all checked. Bitwise operations now use single-instruction inline assembly,
++which can inhibit fusion, constant folding and scheduling. The checker fails
++closed if an unreachable source site is optimized away. Build and check CLIs
++are unchanged. Run `python3 -B test_revision.py` for the focused revision tests.
++
++This checks operator selection, **not** full source semantics or algorithmic
++correctness. It does not establish operand dataflow, source-site label honesty,
++control flow, bounds lowering, shifts, arithmetic, comparisons, implicit builtin
++operations such as anydiff, or memory operations. It shares the source parser
++and trusts its token positions and grammar. A compiler that supplies wrong
++operands to a correct opcode, or moves labels onto decoy operations, can pass. The trusted base is Python, this frontend's type/loan
+@@ -180 +197,2 @@
+-`native.py`, `build.py`, `check.py`; test sources are `test.py`, `test.c` and
++`native.py`, `build.py`, `check.py`, `meaning.py`; test sources are `test.py`,
++`test_revision.py`, `test.c` and
+--- a/check.py
++++ b/check.py
+@@ -6,0 +7 @@
++from meaning import verify
+@@ -14,0 +16 @@
++    semantic=verify(Path(src).read_text(),linked)
+@@ -38,0 +41 @@
++        print('SOURCE BITWISE: %d independently decoded sites'%semantic)
+--- a/lang.py
++++ b/lang.py
+@@ -70 +70 @@
+-        s=self.pop()
++        site=self.pos; s=self.pop()
+@@ -86 +86 @@
+-            self.need(';'); return ('insn',op,args)
++            self.need(';'); return ('insn',op,args,site)
+@@ -93,2 +93,2 @@
+-        s=self.pop()
+-        if s in ('~','!','-'): lhs=('un',s,self.expr(11))
++        site=self.pos; s=self.pop()
++        if s in ('~','!','-'): lhs=('un',s,self.expr(11),site)
+@@ -113 +113 @@
+-            op=self.pop(); rhs=self.expr(self.PRE[op]+1); lhs=('bin',op,lhs,rhs)
++            site=self.pos; op=self.pop(); rhs=self.expr(self.PRE[op]+1); lhs=('bin',op,lhs,rhs,site)
+@@ -139,0 +140,15 @@
++    def bitwise(self,op,l,r,site):
++        n=self.new(); vector=l.t=='v2'
++        self.emit('%s %s;' % ('V' if vector else 'uint64_t',n))
++        label='__sprig_op_%s_%d_'%(self.current,site)+'%='
++        if vector:
++            text=('%s %%0.16b, %%1.16b'%(op) if r is None else
++                  '%s %%0.16b, %%1.16b, %%2.16b'%op)
++        else:
++            text=('orn %0, xzr, %1' if r is None else '%s %%0, %%1, %%2'%op)
++        constraint='w' if vector else 'r'
++        inputs='"%s"(%s)'%(constraint,l.c)
++        if r is not None: inputs+=', "%s"(%s)'%(constraint,r.c)
++        self.emit('__asm__ volatile(".globl %s\\n%s:\\n%s" : "=%s"(%s) : %s);'%
++                  (label,label,text,constraint,n,inputs))
++        return Expr(n,l.t)
+@@ -150,0 +166 @@
++            if op=='~': return self.bitwise('not',e,None,a[3])
+@@ -161,0 +178 @@
++            if op in ('&','|','^'): return self.bitwise({'&':'and','|':'orr','^':'eor'}[op],l,r,a[4])
+@@ -216 +233,2 @@
+-                        disjoint=x[2]==y[1] or y[2]==x[1]
++                        # Repeated endpoint expressions can contain effectful calls.
++                        # Only literal interval proofs bypass the runtime guard.
+@@ -219 +237,10 @@
+-                    if not disjoint: raise Error('conflicting loans of '+e.root+' to '+name)
++                    if not disjoint:
++                        definite=e.c==old.c
++                        if e.val and old.val and e.val[0]==old.val[0]:
++                            x,y=e.val,old.val
++                            if all(z[0]=='num' for z in (x[1],x[2],y[1],y[2])):
++                                definite=max(x[1][1],y[1][1])<min(x[2][1],y[2][1])
++                        if definite: raise Error('conflicting loans of '+e.root+' to '+name)
++                        # uintptr_t avoids undefined relational comparisons of pointers.
++                        self.guard('%s.n == 0 || %s.n == 0 || (uintptr_t)(%s.p + %s.n) <= (uintptr_t)%s.p || (uintptr_t)(%s.p + %s.n) <= (uintptr_t)%s.p'%
++                                   (e.c,old.c,e.c,e.c,old.c,old.c,old.c,e.c))
+@@ -275 +302 @@
+-            elif k=='insn': self.insn(s[1],s[2])
++            elif k=='insn': self.insn(s[1],s[2],s[3])
+@@ -277 +304 @@
+-    def insn(self,op,aa):
++    def insn(self,op,aa,site):
+@@ -284,0 +312,3 @@
++        if op in ('and','orr','eor','bic'):
++            label='__sprig_op_%s_%d_'%(self.current,site)+'%='
++            self.emit('__asm__ volatile(".globl %s\\n%s:\\n%s %%0, %%0, %%1" : "+r"(%s) : "r"(%s));'%(label,label,op,d.c,r.c)); return
+--- a/native.py
++++ b/native.py
+@@ -15 +15 @@
+-    for name in ('lang.py','native.py','build.py','check.py'):
++    for name in ('lang.py','native.py','build.py','check.py','meaning.py'):
+--- a/test.py
++++ b/test.py
+@@ -67,0 +68 @@
++        cmd([sys.executable,'-B','test_revision.py'])

@@ -1,0 +1,18 @@
+; k uses the documented u64 scalar ABI; retain only its low 32 bits.
+(fn swap_pairs ((left edit64) (right edit64))
+  (let n (len left))
+  (if (lt (len right) n) (do (set n (len right))))
+  (let i 0)
+  (while (lt i n) (do
+    (let word (load left i))
+    (store left i (load right i))
+    (store right i word)
+    (set i (add i 1))))
+  (return (add i 3)))
+
+(fn partition ((data edit64) (k u64))
+  (set k (and k 4294967295))
+  (if (gt k (len data)) (do (return 2)))
+  (return (call swap_pairs
+    (view data 0 k)
+    (view data k (sub (len data) k)))))

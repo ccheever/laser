@@ -1,0 +1,19 @@
+// Scalar u32 is unavailable: the host widens k to u64.
+fn partition(data: edit64, k: u64) {
+    k = k & 4294967295;
+    guard k <= data.len else 2;
+    view left = data[0:k + (k > 0 && k < data.len)];
+    view right = data[k:data.len - k];
+    return swap_pairs(left, right);
+}
+
+fn swap_pairs(left: edit64, right: edit64) {
+    let i = 0;
+    while i < left.len && i < right.len {
+        let word = left[i];
+        left[i] = right[i];
+        right[i] = word;
+        i = i + 1;
+    }
+    return i + 3;
+}

@@ -1,0 +1,7 @@
+@export_abi
+pub fn split(edit data:Slice[u64], k:u32) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if k>=data.len: return 2
+  if unfold(edit data:data.take_mut(k+1))==0: return 0
+  return unfold(edit data:data.tail_mut(k))

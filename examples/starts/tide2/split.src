@@ -1,0 +1,19 @@
+(fn unfold ((data edit64))
+  (if (le (len data) 1) (do (return 1)))
+  (let word (load data 0)) (pin word x9)
+  (let i 1) (let encoded 0)
+  (while (lt i (len data)) (do
+    (set encoded (load data i))
+    (if (eq encoded 0) (do (return 0)))
+    (set word (xor word encoded))
+    (store data i word)
+    (set i (add i 1))))
+  (return 1))
+
+; The host must widen its uint32_t k to uint64_t for this scalar ABI.
+(fn split ((data edit64) (k u64))
+  (set k (and k 4294967295))
+  (if (ge k (len data)) (do (return 2)))
+  (let status (call unfold (view data 0 (add k 1))))
+  (if (eq status 0) (do (return 0)))
+  (return (call unfold (view data k (sub (len data) k)))))

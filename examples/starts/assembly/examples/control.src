@@ -1,0 +1,23 @@
+// Same meaning, two memory schedules. Both evaluate both reads before each write.
+fn scalar(dst: edit64, a: read64, b: read64) {
+    guard dst.len >= 4 && a.len >= 4 && b.len >= 4 else 0;
+    let i = 0;
+    while i < 4 { dst[i] = a[i] | b[i]; i = i + 1; }
+    return 1;
+}
+fn vector(dst: edit64, a: read64, b: read64) {
+    guard dst.len >= 4 && a.len >= 4 && b.len >= 4 else 0;
+    nop 0xd503201f;
+    or4(dst, 0, a, 0, b, 0);
+    return 1;
+}
+
+// Physical flags become a typed snapshot, so harmless work and calls cannot stale it.
+fn flagtest(a: u64, b: u64) {
+    flags order = a, b;
+    nop 0xd503201f;
+    let noise = (a + b) < 9;
+    if cc_lo(order) { return 11; }
+    if cc_eq(order) { return 22; }
+    return 33;
+}

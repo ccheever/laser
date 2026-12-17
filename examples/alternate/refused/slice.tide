@@ -1,0 +1,9 @@
+def count_words(a):
+    return len(a)
+
+@entry(2)
+def prefix(src: read64):
+    if not len(src):
+        return 2
+    n = len(src) - 1
+    return count_words(src[:n])

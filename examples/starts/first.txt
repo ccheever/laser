@@ -1,0 +1,105 @@
+K {'approved': 90, 'total': 117} proof ms 1235.458
+refused --prove-asm: Lean did not prove the selected computation: Lean replay failed (exit status: 1): <stdin>:631:12: error: `simp` made no progress
+refused   [LSR1003] Error line 232:3 (6109..6197): aliasing conflict on `incoming`: cannot acquire Exclusive access while Exclusive lock (from 5736..5845) is active (Law 1)
+refused   [LSR1003] Error line 17:3 (373..440): aliasing conflict on `data`: cannot acquire Exclusive access while Exclusive lock (from 466..485) is active (Law 1)
+K unfold ['ldr\tx9, [x0], #0x8', 'eor\tx9, x9, x3', 'str\tx9, [x0], #0x8']
+BEGIN tide2 public
+refused Tide II error: compose: conflicting loans of incoming (edit overlaps another argument)
+refused Tide II error: compose: conflicting loans of incoming (edit overlaps another argument)
+unfold 85 words selected instructions ['mov\tx9, x10', 'mov\tx10, x9', 'eor\tx10, x11, x10', 'mov\tx9, x10', 'mov\tx10, x9']
+refused Tide II check refused: linked instruction bytes differ: _unfold
+refused Tide II check refused: linked instruction bytes differ: _compose
+refused Tide II check refused: linked instruction bytes differ: _carry
+inject opcode
+translator fault 0xca0a016a 0xaa0a016a
+translator fault accepted by linked checker
+inject operand
+translator fault 0xca0a016a 0xca0b016a
+translator fault accepted by linked checker
+entry carry=397 unfold=3284 compose=2279 solve=3006
+entry carry=397 unfold=3284 compose=2279 solve=3006
+BEGIN tide2 extra
+entry accumulate=2376
+BEGIN tide2 split
+refused Tide II error: invalid argument ['k', 'u32']
+entry unfold=3284 split=1549
+BEGIN values public
+refused relation: bad, line 5: helper: conflicting loans of data
+refused relation: compose, line 36: carry: conflicting loans of incoming
+unfold 15 words selected instructions ['ldr\tx9, [x0], #0x8', 'eor\tx9, x9, x10', 'str\tx9, [x0], #0x8']
+refused check: unfold: linked instruction mismatch at +0x1c
+refused check: incorrect linked call destination
+refused check: carry: linked instruction mismatch at +0xf8
+inject opcode
+translator fault 0xca0a0129 0xaa0a0129
+translator fault accepted by linked checker
+inject operand
+translator fault 0xca0a0129 0xca090129
+translator fault accepted by linked checker
+entry carry=397 unfold=3284 compose=2279 solve=3006
+entry carry=397 unfold=3284 compose=2279 solve=3006
+BEGIN values extra
+entry accumulate=2376
+BEGIN values split
+refused relation: unknown parameter type u32
+entry unfold=3284 split=1549
+BEGIN assembly public
+refused build: carry: conflicting loans of incoming and incoming
+refused build: carry: conflicting loans of incoming and incoming
+unfold 89 words selected instructions ['mov\tx9, x10', 'mov\tx10, x9', 'eor\tx10, x10, x11', 'mov\tx9, x10', 'mov\tx10, x9']
+refused check: unfold: linked instruction bytes differ at +0xf8; stale source, wrong destination, or altered code
+refused check: compose: linked instruction bytes differ at +0x16c; stale source, wrong destination, or altered code
+refused check: carry: linked instruction bytes differ at +0x298; stale source, wrong destination, or altered code
+inject opcode
+translator fault 0xca0b014a 0xaa0b014a
+translator fault accepted by linked checker
+inject operand
+translator fault 0xca0b014a 0xca0a014a
+translator fault accepted by linked checker
+entry carry=397 unfold=3284 compose=2279 solve=3006
+entry carry=397 unfold=3284 compose=2279 solve=3006
+BEGIN assembly extra
+entry accumulate=2376
+BEGIN assembly split
+refused build: unknown type u32
+entry unfold=3284 split=1549
+BEGIN spec public
+refused build: conflicting edit borrows in call to carry
+refused build: conflicting edit borrows in call to carry
+unfold 87 words selected instructions ['mov\tx9, x10', 'mov\tx10, x9', 'eor\tx10, x10, x11', 'mov\tx9, x10', 'mov\tx10, x9']
+refused check: instruction mismatch in unfold at +0xf4
+refused check: instruction mismatch in compose at +0x184
+refused check: stale source/compiler identity
+inject opcode
+translator fault 0xca0b014a 0xaa0b014a
+translator fault accepted by linked checker
+inject operand
+translator fault 0xca0b014a 0xca0a014a
+translator fault accepted by linked checker
+entry carry=397 unfold=3284 compose=2279 solve=3006
+entry carry=397 unfold=3284 compose=2279 solve=3006
+BEGIN spec extra
+entry accumulate=2376
+BEGIN spec split
+refused build: line 15: unknown type u32 (near u32)
+entry unfold=3284 split=1549
+BEGIN open public
+refused error: conflicting loans of incoming to carry
+refused error: conflicting loans of incoming to carry
+unfold 15 words selected instructions ['ldr\tx9, [x0], #0x8', 'eor\tx9, x9, x10', 'str\tx9, [x0], #0x8']
+refused check failed: instruction mismatch in unfold at +0x1c; executable was not run
+refused check failed: instruction mismatch in compose at +0x34; executable was not run
+refused check failed: stale or different source/compiler evidence
+inject opcode
+translator fault 0xca0a0129 0xaa0a0129
+translator fault accepted by linked checker
+inject operand
+translator fault 0xca0a0129 0xca090129
+translator fault accepted by linked checker
+entry carry=397 unfold=3284 compose=2279 solve=3006
+entry carry=397 unfold=3284 compose=2279 solve=3006
+BEGIN open extra
+entry accumulate=2376
+BEGIN open split
+refused error: line 14: unknown argument type u32
+entry unfold=3284 split=1549

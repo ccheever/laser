@@ -1,0 +1,8 @@
+@entry(0)
+def unfold(data: edit64):
+    for i in range(1, len(data)):
+        word = data[i]
+        if not word:
+            return 0
+        data[i] = word ^ data[i-1]
+    return 1

@@ -1,0 +1,55 @@
+def sum_words(data: read64) -> u64:
+    total = 0
+    for i in range(0, len(data)):
+        total = total + data[i]
+    return total
+
+def add_into(a: read64, b: edit64) -> u64:
+    if len(a) != len(b):
+        return 0
+    for i in range(0, len(a)):
+        b[i] = b[i] + a[i]
+    return 1
+
+def split(data: edit64) -> u64:
+    if len(data) < 4:
+        return 0
+    left = view(data, 0, 2)
+    right = view(data, 2, 2)
+    return add_into(left, right)
+
+def carry_scalar(defs: read64, uses: read64, incoming: edit64, after: edit64) -> u64:
+    n = len(defs)
+    if n != len(uses) or n != len(incoming) or n != len(after) or n % 4 != 0:
+        return 0
+    for lane in range(0, 4):
+        carry = 0
+        for i in reverse(lane, n, 4):
+            m = carry & ~defs[i]
+            after[i] = m
+            carry = m | uses[i]
+            incoming[i] = carry
+    return 1
+
+def controls(data: edit64) -> u64:
+    encoding(3573751839)
+    fence()
+    if len(data) < 1:
+        return 0
+    data[0] = eq64(data[0], 7)
+    return 1
+
+def bounded_read(data: read64, i: u64) -> u64:
+    return data[i]
+
+def partial(data: edit64) -> u64:
+    if len(data) == 0:
+        return 0
+    data[0] = 99
+    short = view(data, 0, 1)
+    return bounded_read(short, 1)
+
+
+def dynamic_sum(data: read64, begin: u64, count: u64) -> u64:
+    part = view(data, begin, count)
+    return sum_words(part)

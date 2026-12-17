@@ -1,0 +1,42 @@
+// Negative composition: incoming is illegally lent twice as edit.
+// Every spec is executable by the reference evaluator and callable through C.
+spec carry(defs: read64, uses: read64, incoming: edit64, after: edit64) fails 0 {
+    let n = len(defs);
+    if n != len(uses) || n != len(incoming) || n != len(after) || (n & 3) != 0 { return 0; }
+    let c0 = 0; let c1 = 0; let c2 = 0; let c3 = 0;
+    let i = n;
+    while i != 0 {
+        i = i - 4;
+        let m0 = c0 & ~defs[i];
+        let m1 = c1 & ~defs[i+1];
+        let m2 = c2 & ~defs[i+2];
+        let m3 = c3 & ~defs[i+3];
+        after[i] = m0; after[i+1] = m1; after[i+2] = m2; after[i+3] = m3;
+        c0 = m0 | uses[i]; c1 = m1 | uses[i+1]; c2 = m2 | uses[i+2]; c3 = m3 | uses[i+3];
+        incoming[i] = c0; incoming[i+1] = c1; incoming[i+2] = c2; incoming[i+3] = c3;
+    }
+    return 1;
+}
+spec unfold(data: edit64) fails 0 {
+    if len(data) < 2 { return 1; }
+    let prev = data[0];
+    let i = 1;
+    while i < len(data) {
+        let word = data[i];
+        if word == 0 { return 0; }
+        prev = word ^ prev;
+        data[i] = prev;
+        i = i + 1;
+    }
+    return 1;
+}
+refine unfold using register { pin prev = x9; encode xor = 0xca0b014a; }
+spec compose(src: read64, incoming: edit64, after: edit64) fails 2 {
+    if len(src) == 0 { return 2; }
+    let n = len(src)-1;
+    view defs = src[0:n];
+    view uses = src[1:len(src)];
+    let ok = carry(defs, uses, incoming, incoming);
+    if ok == 0 { return 2; }
+    return unfold(incoming);
+}

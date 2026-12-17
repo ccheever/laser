@@ -1,0 +1,99 @@
+Timing run excerpts. Frame lines here cover the solver only.
+first timing run
+K 1518.2ms rss 712196096
+K {'approved': 90, 'total': 117} proof ms 1278.913
+K archive bytes 3296
+Rust 71.4ms rss 99598336
+assembly 99.0ms rss 35749888
+k.o bytes 1504
+rust.o bytes 2128
+expert.o bytes 1808
+prologue k_solve ['sub\tsp, sp, #0x50']
+prologue laser_solve ['stp\tx26, x25, [sp, #-0x40]!']
+K unfold ['ldr\tx9, [x0], #0x8', 'eor\tx9, x9, x3', 'str\tx9, [x0], #0x8']
+prologue expert_solve ['stp\tx29, x30, [sp, #-0x60]!']
+prologue rust_solve []
+BEGIN tide2 public
+public build 36.0ms rss 16924672
+entry bytes 7440 source bytes 5850
+rebuild 33.0ms rss 16809984
+linked check 33.6ms rss 17432576
+prologue solve ['stp\tx29, x30, [sp, #-0x10]!', 'sub\tsp, sp, #0x210']
+linked check 33.3ms rss 17432576
+BEGIN values public
+public build 107.3ms rss 59703296
+entry bytes 2288 source bytes 4483
+rebuild 107.3ms rss 59211776
+linked check 112.4ms rss 59539456
+prologue solve ['sub\tsp, sp, #0xc0']
+linked check 116.2ms rss 59195392
+BEGIN assembly public
+public build 139.2ms rss 35930112
+entry bytes 5544 source bytes 3870
+rebuild 141.1ms rss 35880960
+linked check 143.8ms rss 35848192
+prologue solve ['stp\tx29, x30, [sp, #-0x10]!', 'sub\tsp, sp, #0x120']
+linked check 142.9ms rss 35799040
+BEGIN spec public
+public build 253.0ms rss 35930112
+entry bytes 7008 source bytes 4509
+rebuild 250.9ms rss 35864576
+linked check 247.1ms rss 35946496
+prologue solve ['stp\tx29, x30, [sp, #-0x10]!', 'sub\tsp, sp, #0x170']
+linked check 254.7ms rss 35913728
+BEGIN open public
+public build 284.7ms rss 59670528
+entry bytes 2488 source bytes 4086
+rebuild 294.4ms rss 59801600
+linked check 320.6ms rss 59719680
+prologue solve ['stp\tx26, x25, [sp, #-0x40]!']
+linked check 291.3ms rss 59637760
+revised timing run
+K 1763.9ms rss 713244672
+K {'approved': 90, 'total': 117} proof ms 1548.895
+K archive bytes 3296
+Rust 177.3ms rss 100220928
+assembly 91.9ms rss 35766272
+k.o bytes 1504
+rust.o bytes 2128
+expert.o bytes 1808
+prologue k_solve ['sub\tsp, sp, #0x50']
+prologue laser_solve ['stp\tx26, x25, [sp, #-0x40]!']
+K unfold ['ldr\tx9, [x0], #0x8', 'eor\tx9, x9, x3', 'str\tx9, [x0], #0x8']
+prologue expert_solve ['stp\tx29, x30, [sp, #-0x60]!']
+prologue rust_solve []
+BEGIN tide2 public
+public build 29.7ms rss 16941056
+entry bytes 7440 source bytes 5850
+rebuild 30.0ms rss 16891904
+linked check 31.7ms rss 17661952
+prologue solve ['stp\tx29, x30, [sp, #-0x10]!', 'sub\tsp, sp, #0x210']
+linked check 32.1ms rss 17612800
+BEGIN values public
+public build 114.9ms rss 60833792
+entry bytes 4872 source bytes 4483
+rebuild 109.6ms rss 60932096
+linked check 115.3ms rss 60948480
+prologue solve ['sub\tsp, sp, #0x130']
+linked check 124.1ms rss 61374464
+BEGIN assembly public
+public build 141.7ms rss 35831808
+entry bytes 5544 source bytes 3870
+rebuild 142.5ms rss 35897344
+linked check 155.1ms rss 35930112
+prologue solve ['stp\tx29, x30, [sp, #-0x10]!', 'sub\tsp, sp, #0x120']
+linked check 174.7ms rss 35848192
+BEGIN spec public
+public build 256.4ms rss 35897344
+entry bytes 7248 source bytes 4509
+rebuild 256.5ms rss 35930112
+linked check 258.0ms rss 35864576
+prologue solve ['stp\tx29, x30, [sp, #-0x10]!', 'sub\tsp, sp, #0x170']
+linked check 250.9ms rss 35815424
+BEGIN open public
+public build 231.9ms rss 60112896
+entry bytes 3872 source bytes 4086
+rebuild 233.0ms rss 60325888
+linked check 263.4ms rss 59817984
+prologue solve ['stp\tx26, x25, [sp, #-0x40]!']
+linked check 266.9ms rss 59981824

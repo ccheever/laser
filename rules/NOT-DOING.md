@@ -260,3 +260,23 @@ extends the existing Clang path to internal Arena and Pool storage in
 unshared Wasm memory. It unblocks common container source across native
 and Wasm. Defer persistent host ownership, shared memory, a public
 allocator, WASI and a new backend. No production switch or new gate.
+
+## Scope movement — independent language experiment, 2026-12-17
+
+[confirmed] Charlie Cheever requested the [parallel clean-slate
+experiment](../llp/0049-clean-slate.research.md). [inferred] This
+unblocks a stand-alone language and bounded Arm64 compiler experiment
+in `examples/alternate/`, including executable tests of linked code.
+It displaces the completed window checker trial from the working set.
+Keep the main language, application ports, build and distribution
+unchanged. A general production backend and new gates stay deferred.
+
+## Scope movement — five language experiments, 2026-12-17
+
+[confirmed] Charlie Cheever requested [five parallel clean starts](../llp/0049.000-five-starts.research.md).
+[inferred] This extends the independent experiment to five isolated
+native prototypes, their comparison and a second iteration inside
+`examples/starts/`. The current link points to the five-way follow-up.
+It also links the completed Tide study. The window checker leaves
+the working set and the structured transfers trial was already archived. General production backends, new gates,
+distribution and application switches stay deferred.

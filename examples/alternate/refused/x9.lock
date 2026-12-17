@@ -1,0 +1,8 @@
+@9
+- - ld8 x9 x0 x2
+- - movi x3 1 0
+- - cmp x3 x1
+- - b.hs @5
+@decode
+- - eor x9 x5 x9
+- - st8 x9 x0 x4

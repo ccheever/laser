@@ -1,0 +1,38 @@
+// Negative composition: two simultaneous edit loans of incoming.
+// Sprig: all scalar arithmetic is wrapping u64. Reads and edits are views.
+fn carry(defs: read64, uses: read64, incoming: edit64, after: edit64) -> u64 {
+    var n = len(defs);
+    if n != len(uses) || n != len(incoming) || n != len(after) || n % 4 != 0 { return 0; }
+    var c0 = 0; var c1 = 0; var c2 = 0; var c3 = 0;
+    var i = n;
+    while i != 0 {
+        i = i - 4;
+        var m0 = c0 & ~defs[i]; var m1 = c1 & ~defs[i+1];
+        var m2 = c2 & ~defs[i+2]; var m3 = c3 & ~defs[i+3];
+        after[i] = m0; after[i+1] = m1; after[i+2] = m2; after[i+3] = m3;
+        c0 = m0 | uses[i]; c1 = m1 | uses[i+1];
+        c2 = m2 | uses[i+2]; c3 = m3 | uses[i+3];
+        incoming[i] = c0; incoming[i+1] = c1; incoming[i+2] = c2; incoming[i+3] = c3;
+    }
+    return 1;
+}
+fn unfold(data: edit64) -> u64 {
+    if len(data) < 2 { return 1; }
+    var prev @x9 = data[0];
+    var i = 1;
+    while i < len(data) {
+        var word = data[i];
+        if word == 0 { return 0; }
+        insn eor prev, word;
+        data[i] = prev;
+        i = i + 1;
+    }
+    return 1;
+}
+fn compose(src: read64, incoming: edit64, after: edit64) -> u64 {
+    if len(src) == 0 { return 2; }
+    var n = len(src)-1;
+    var status = carry(src[0:n], src[1:len(src)], incoming, incoming);
+    if status == 0 { return 2; }
+    return unfold(incoming);
+}

@@ -1,0 +1,13 @@
+; Example: index=[1,1,0], value=[5,7,3], bins=[10,20]
+; returns 3, bins=[13,32]. With index=[1,2,0], returns 1,
+; bins=[10,25]: the invalid index and suffix do not edit bins.
+(fn accumulate ((index read32) (value read64) (bins edit64))
+  (if (ne (len index) (len value))
+    (do (return 0xffffffffffffffff)))
+  (let i 0)
+  (while (lt i (len index)) (do
+    (let target (load index i))
+    (if (ge target (len bins)) (do (return i)))
+    (store bins target (add (load bins target) (load value i)))
+    (set i (add i 1))))
+  (return (len index)))

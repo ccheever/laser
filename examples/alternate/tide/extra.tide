@@ -1,0 +1,88 @@
+# Scalar helpers, fixed and data-dependent indices, partial failure.
+def successor(x):
+    return x+1
+
+
+def at(a, i):
+    return a[i]
+
+
+@entry(42)
+def scatter(data: read16, index: read32, out: edit8, bias: u64):
+    for i in rows(1, data, index):
+        p = index[i]
+        out[p] = at(out,p) + data[i] + bias
+        if not out[p]:
+            return successor(i)
+    return 0
+
+
+@entry(8)
+def partial(a: edit64, i: u32):
+    a[i] = a[i]+1
+    a[i] = pair(a,i)
+    return a[i]
+
+
+@entry(13)
+def count(a: read32, start: u32):
+    score = 0
+    stop = len(a)
+    for i in reverse(start, stop):
+        stop = 0
+        if i == 3:
+            continue
+        if (a[i] & 1) == 0 and (a[i] > 5 or not i):
+            score += a[i]
+        else:
+            for j in range(3):
+                if i+j == 4:
+                    break
+                score = score*3+j
+    return score
+
+
+@entry(0)
+def stacked(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64, g: u64, h: u64, i: u32, j: u32, k: u64, l: read16):
+    return (a+b+c+d+e+f+g+h+i+j+k) ^ l[0]
+
+
+@entry(3)
+def arithmetic(a: u64, b: u64):
+    c = ((~a << b) ^ (a >> b)) + (a % b)
+    return ror(c, b) ^ (a // b) ^ 0xdeadbeef88ff9000
+
+
+@entry(7)
+def lanes(a: edit64, b: read64):
+    for i in rows(2, a, b):
+        p = pair(a,i)
+        q = pair(b,i)
+        a[i] = ((p & q) + ~q) ^ (p - q)
+    return 1
+
+
+@entry(5)
+def narrow(a: edit16, b: edit32):
+    x = a[0]*b[0]
+    a[0] = x
+    b[0] = x-9
+    return a[0] + b[0]
+
+
+@entry(9)
+def first(a: read8, b: u64):
+    for i in range(b):
+        if i >= len(a):
+            return i
+        if not a[i]:
+            break
+    return 17
+
+
+@entry(0, "linear.lock")
+def linear(a: u64, b: u64, c: u64):
+    block("formula")
+    plus = a*b+c
+    minus = c-a*b
+    return plus ^ minus

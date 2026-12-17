@@ -1,0 +1,9 @@
+// @ref LLP 0049#freeze — caller unchanged across both implementations.
+@export_abi
+pub fn compose(src:Slice[u64], edit incoming, edit after:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if src.len==0: return 2
+  let ok=run(defs:src.take(src.len-1),uses:src.tail(1),edit incoming:,edit after:)
+  if ok==0: return 2
+  return unfold(edit data:incoming)

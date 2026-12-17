@@ -1,0 +1,9 @@
+clean published ['0xca030129']
+      20: ca030129     	eor	x9, x9, x3
+opcode published ['0xca030129']
+      20: aa030129     	orr	x9, x9, x3
+operand published ['0xca030129']
+      20: ca090129     	eor	x9, x9, x9
+flow published ['0xca030129']
+      20: aa0303e9     	mov	x9, x3
+      24: ca030129     	eor	x9, x9, x3

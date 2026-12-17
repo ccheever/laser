@@ -1,0 +1,115 @@
+// Every spec is executable by the reference evaluator and callable through C.
+spec carry(defs: read64, uses: read64, incoming: edit64, after: edit64) fails 0 {
+    let n = len(defs);
+    if n != len(uses) || n != len(incoming) || n != len(after) || (n & 3) != 0 { return 0; }
+    let c0 = 0; let c1 = 0; let c2 = 0; let c3 = 0;
+    let i = n;
+    while i != 0 {
+        i = i - 4;
+        let m0 = c0 & ~defs[i];
+        let m1 = c1 & ~defs[i+1];
+        let m2 = c2 & ~defs[i+2];
+        let m3 = c3 & ~defs[i+3];
+        after[i] = m0; after[i+1] = m1; after[i+2] = m2; after[i+3] = m3;
+        c0 = m0 | uses[i]; c1 = m1 | uses[i+1]; c2 = m2 | uses[i+2]; c3 = m3 | uses[i+3];
+        incoming[i] = c0; incoming[i+1] = c1; incoming[i+2] = c2; incoming[i+3] = c3;
+    }
+    return 1;
+}
+spec unfold(data: edit64) fails 0 {
+    if len(data) < 2 { return 1; }
+    let prev = data[0];
+    let i = 1;
+    while i < len(data) {
+        let word = data[i];
+        if word == 0 { return 0; }
+        prev = word ^ prev;
+        data[i] = prev;
+        i = i + 1;
+    }
+    return 1;
+}
+refine unfold using register { pin prev = x9; encode xor = 0xca0b014a; }
+spec compose(src: read64, incoming: edit64, after: edit64) fails 2 {
+    if len(src) == 0 { return 2; }
+    let n = len(src)-1;
+    view defs = src[0:n];
+    view uses = src[1:len(src)];
+    let ok = carry(defs, uses, incoming, after);
+    if ok == 0 { return 2; }
+    return unfold(incoming);
+}
+// Geometry is validated completely before the first store.
+spec solve(graph: read32, edges: read32, defs: read64, uses: read64, incoming: edit64, after: edit64, limit: u64) fails 18446744073709551615 {
+    let n = len(graph); let en = len(edges);
+    if (n & 3) != 0 || (en & 1) != 0 || limit == 18446744073709551615 { return 18446744073709551615; }
+    if len(defs) != n || len(uses) != n || len(incoming) != n || len(after) != n { return 18446744073709551615; }
+    let pos = 0; let endpoint = 0;
+    while pos < n {
+        let a = graph[pos]; let b = graph[pos+1];
+        if a != 4294967295 { if (a & 3) != 0 || a >= n { return 18446744073709551615; } }
+        if b != 4294967295 { if (b & 3) != 0 || b >= n { return 18446744073709551615; } }
+        let start = graph[pos+2]; let stop = graph[pos+3];
+        if start != endpoint || stop < start || stop > en || (stop & 1) != 0 { return 18446744073709551615; }
+        endpoint = stop;
+        pos = pos + 4;
+    }
+    if endpoint != en { return 18446744073709551615; }
+    pos = 0;
+    while pos < en {
+        let target = edges[pos];
+        if (target & 3) != 0 || target >= n { return 18446744073709551615; }
+        pos = pos + 2;
+    }
+    pos = 0;
+    while pos < n {
+        if incoming[pos] != 0 || after[pos] != 0 { return 18446744073709551615; }
+        pos = pos + 1;
+    }
+    let pass = 0;
+    while pass < limit {
+        pass = pass + 1;
+        let changed = 0;
+        pos = n;
+        while pos != 0 {
+            pos = pos - 4;
+            let a = graph[pos]; let b = graph[pos+1];
+            let lane = 0;
+            // Stage all lanes before any store: self edges read the old row.
+            let v0 = 0; let v1 = 0; let v2 = 0; let v3 = 0;
+            while lane < 4 {
+                let v = 0;
+                if a != 4294967295 { v = v | incoming[a+lane]; }
+                if b != 4294967295 { v = v | incoming[b+lane]; }
+                v = v & ~defs[pos+lane];
+                let e = graph[pos+2];
+                while e < graph[pos+3] {
+                    let t = edges[e]; let reg = edges[e+1];
+                    let bits = incoming[t+lane];
+                    if reg < 256 && (reg >> 6) == lane { bits = bits & ~(1 << (reg & 63)); }
+                    v = v | bits;
+                    e = e + 2;
+                }
+                if lane == 0 { v0 = v; }
+                if lane == 1 { v1 = v; }
+                if lane == 2 { v2 = v; }
+                if lane == 3 { v3 = v; }
+                lane = lane + 1;
+            }
+            lane = 0;
+            while lane < 4 {
+                let v = v0;
+                if lane == 1 { v = v1; }
+                if lane == 2 { v = v2; }
+                if lane == 3 { v = v3; }
+                let inc = v | uses[pos+lane];
+                if after[pos+lane] != v || incoming[pos+lane] != inc { changed = 1; }
+                after[pos+lane] = v;
+                incoming[pos+lane] = inc;
+                lane = lane + 1;
+            }
+        }
+        if changed == 0 { return pass; }
+    }
+    return 0;
+}

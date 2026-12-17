@@ -1,0 +1,128 @@
+--- a/LANGUAGE.md
++++ b/LANGUAGE.md
+@@ -66,3 +66,9 @@
+-rejected if either formal parameter edits, except when absolute constant
+-subview intervals prove disjoint. Nested constant offsets are accumulated.
+-Dynamic disjointness is conservatively refused; there is no runtime alias guard.
++checked if either formal parameter edits. Absolute constant
++subview intervals prove disjointness or cause a compile error for definite overlap. Nested constant offsets are accumulated.
++Other uncertain same-root pairs receive a runtime interval guard before calling:
++nonempty intervals must be disjoint or the caller returns UINT64_MAX, retaining
++previous edits. The offsets are captured relative to the original root, including
++nested views; no pointer ordering or allocation inference is used. Empty intervals
++are disjoint. Passing the identical view twice remains conservatively refused
++when its size is not statically known. Distinct parameter roots still rely on
++the host/caller contract.
+@@ -109 +115,7 @@
+-`eor(a,b)` emits an explicit scalar AArch64 EOR through constrained assembly.
++`& | ^ ~` and `eor(a,b)` now call reserved source-position capsules. Each
++capsule contains just the requested scalar or SIMD Arm64 logical instruction
++on ABI argument/result registers followed by RET. check.py independently derives
++the requested operator from the AST and checks this closed instruction grammar.
++The extra calls can introduce register moves, frames and spills. Pin still
++promises x9 at assignment boundaries; the former continuous unfold loop listing
++in RESULTS.md describes the previous implementation, not this revision.
+--- a/README.md
++++ b/README.md
+@@ -60,4 +60,16 @@
+-The checker establishes correspondence to a fresh compilation and checks linked
+-call destinations. It is **not an independent semantic or memory-safety proof**.
+-Compiler and Clang correctness, the host contract and executable loading remain
+-trusted. Do not treat its success message as a safety certificate.
++The checker establishes correspondence to a fresh compilation, checks linked
++call destinations, and independently checks each source bitwise operator's small
++Arm64 operation capsule. `& | ^ ~` and `eor` use these capsules for both scalar
++and SIMD values. They add real call overhead; this revision favors a narrow
++independent check over speed. Keep the reserved capsules in unstripped linked
++images. Run `python3 -B test.py` for all tests, including temporary translator
++mutation tests; erroneous images are never executed.
++
++Runtime-sized same-root subviews can now be passed together: uncertain pairs
++are guarded before the call and return UINT64_MAX on overlap, retaining earlier
++edits. Definite nonempty overlaps remain compile errors. See LANGUAGE.md.
++
++This is **not an independent semantic or memory-safety proof**. Operand selection,
++control flow, types, bounds, Clang, the host contract and loading remain trusted.
++A wrong operand or a bypassed/unused capsule can still pass. See revision.md for
++measurements, scope and the frozen revision's limitations.
+--- a/RESULTS.md
++++ b/RESULTS.md
+@@ -0,0 +1,4 @@
++> Historical baseline: the measurements and continuous unfold instruction listing
++> below precede the research revision. See revision.md for current check scope,
++> changed runtime loan behavior, costs and limitations.
++
+--- a/build.py
++++ b/build.py
+@@ -7 +7 @@
+-    def __init__(self, kind, root, start='0', end=None):
++    def __init__(self, kind, root, start='0', end=None, offset='0'):
+@@ -8,0 +9 @@
++        self.offset = offset
+@@ -37 +38 @@
+-        self.funcs={}; self.edges={}; self.serial=0
++        self.funcs={}; self.edges={}; self.serial=0; self.operations={}
+@@ -83 +84,14 @@
+-        return '\n'.join(out)+'\n'
++        return '\n'.join([PRELUDE]+list(self.operations.values())+out[1:])+'\n'
++    def bitwise(self,n,op,a,t,b=None):
++        key='_rel_op_'+'_'.join(str(x) for x in (n.lineno,n.col_offset,n.end_lineno,n.end_col_offset))
++        if t=='vec':
++            ins={'&':'and v0.16b, v0.16b, v1.16b', '|':'orr v0.16b, v0.16b, v1.16b',
++                 '^':'eor v0.16b, v0.16b, v1.16b', '~':'not v0.16b, v0.16b'}[op]
++        else:
++            ins={'&':'and x0, x0, x1', '|':'orr x0, x0, x1',
++                 '^':'eor x0, x0, x1', '~':'mvn x0, x0'}[op]
++        typ=CT[t]; params=typ+' a'+(', '+typ+' b' if b is not None else '')
++        self.operations[key]='__attribute__((naked,noinline)) '+typ+' '+key+'('+params+') { __asm__ volatile("'+ins+'\\n\\tret"); }'
++        value=self.fresh()
++        self.emit(typ+' '+value+'='+key+'('+a+(','+b if b is not None else '')+');')
++        return value,t
+@@ -114 +128 @@
+-            if isinstance(n.op,ast.Invert) and t in ('u64','vec'): return '(~'+a+')',t
++            if isinstance(n.op,ast.Invert) and t in ('u64','vec'): return self.bitwise(n,'~',a,t)
+@@ -123,0 +138 @@
++            if op in ('&','|','^'): return self.bitwise(n,op,a,t,b)
+@@ -154 +169 @@
+-            return v,Buffer(t.kind,t.root,begin,end)
++            return v,Buffer(t.kind,t.root,begin,end,'('+t.offset+'+'+s+')')
+@@ -163,3 +178,2 @@
+-            arity(2); a=self.scalar(args[0]); b=self.scalar(args[1]); v=self.fresh()
+-            self.emit('U '+v+'; __asm__ volatile("eor %0, %1, %2" : "=r"('+v+') : "r"('+a+'), "r"('+b+'));')
+-            return v,'u64'
++            arity(2); a=self.scalar(args[0]); b=self.scalar(args[1])
++            return self.bitwise(n,'^',a,'u64',b)
+@@ -176 +190 @@
+-                for other,edit in loans:
++                for other,edit,ob in loans:
+@@ -178,3 +192,10 @@
+-                        disjoint=isinstance(t.start,int) and isinstance(t.end,int) and isinstance(other.start,int) and isinstance(other.end,int) and (t.end<=other.start or other.end<=t.start)
+-                        if not disjoint: raise Error(op+': conflicting loans of '+t.root)
+-                loans.append((t,k.startswith('edit'))); actual.extend([b+'.p','(W)'+b+'.n'])
++                        static=all(isinstance(x,int) for x in (t.start,t.end,other.start,other.end))
++                        if static:
++                            overlap=t.start<t.end and other.start<other.end and t.start<other.end and other.start<t.end
++                            if overlap: raise Error(op+': conflicting loans of '+t.root)
++                        elif b==ob:
++                            raise Error(op+': conflicting loans of '+t.root)
++                        else:
++                            # Bounds-checked root offsets cannot exceed the root's uint32 count.
++                            self.fail(b+'.n && '+ob+'.n && !('+t.offset+'+'+b+'.n <= '+other.offset+' || '+other.offset+'+'+ob+'.n <= '+t.offset+')')
++                loans.append((t,k.startswith('edit'),b)); actual.extend([b+'.p','(W)'+b+'.n'])
+--- a/check.py
++++ b/check.py
+@@ -4,0 +5 @@
++from meaning import verify_operations, obligations
+@@ -57 +58,2 @@
+-    names=Compiler(pathlib.Path(source).read_text()).funcs
++    text=pathlib.Path(source).read_text()
++    names=list(Compiler(text).funcs)+list(obligations(text))
+@@ -60,0 +63 @@
++        verify_operations(text,b)
+@@ -99 +102 @@
+-        print(f'checked {n} functions, {size} instruction bytes, {calls} call destinations; source {digest}')
++        print(f'checked {n} functions, {size} instruction bytes, {calls} call destinations; independent bitwise capsules checked; source {digest}')
+--- a/test.py
++++ b/test.py
+@@ -55,0 +56 @@
++        run([sys.executable,'-B',ROOT/'revision_tests.py'])

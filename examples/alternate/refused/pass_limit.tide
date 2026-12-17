@@ -1,0 +1,24 @@
+@entry(0xffffffffffffffff)
+def pass_limit(graph: read32, edges: read32, limit: u64):
+    if limit <= 2 or limit == 0xffffffffffffffff or len(graph) % 4 != 0:
+        return limit
+    cursor = 0
+    bound = 2
+    for i in rows(4, graph):
+        start = graph[i+2]
+        stop = graph[i+3]
+        if start != cursor or stop < start or stop > len(edges) or stop & 1:
+            return limit
+        cursor = stop
+        if graph[i] <= i or graph[i+1] <= i:
+            bound += 1
+        else:
+            for j in range(start, stop, 2):
+                if edges[j] <= i:
+                    bound += 1
+                    break
+        if bound >= limit:
+            return limit
+    if cursor != len(edges):
+        return limit
+    return bound

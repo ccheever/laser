@@ -1,0 +1,11 @@
+// Same meaning as public unfold: optimizer-selected registers and scheduling.
+fn unfold_plain(data: edit64) -> u64 {
+    if len(data) < 2 { return 1; }
+    var prev = data[0]; var i = 1;
+    while i < len(data) {
+        var word = data[i];
+        if word == 0 { return 0; }
+        prev = prev ^ word; data[i] = prev; i = i + 1;
+    }
+    return 1;
+}

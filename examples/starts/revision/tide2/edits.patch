@@ -1,0 +1,100 @@
+--- a/README.md
++++ b/README.md
+@@ -100,8 +100,8 @@
+-Reads may overlap. For one call, overlapping arguments involving any edit are
+-refused statically when they share a root, unless intervals are constant and
+-disjoint, or have syntactically identical adjacent boundaries. For example,
+-`(view data 0 mid)` and `(view data mid (sub (len data) mid))` are accepted.
+-This is a deliberately small proof procedure, not a general arithmetic solver;
+-valid nonobvious partitions can be refused. `(call pair data data)` is refused
+-when pair edits either argument. A loan lasts for the call, so the caller
+-recovers its access on all returns, including failure. Views do not escape.
++Reads may overlap. For one call, definite overlapping constant intervals and
++identical whole-buffer arguments involving an edit are refused statically.
++Other same-root views, including runtime-sized nonadjacent partitions, are now
++accepted: the callee's entry byte-range guard refuses any actual overlap with
++UINT64_MAX before its body edits memory. Empty ranges do not overlap. View bounds
++are still checked when constructing each argument. Argument expressions evaluate
++left to right and may themselves call editing functions; those prior effects
++remain on failure. A loan lasts for the call, and views do not escape.
+@@ -165,7 +165,20 @@
+-This is linked byte correspondence, **not independent semantic verification**.
+-The compiler and checker share translation code. A matching wrong translation
+-would pass. The tests provide separate C and Rust behavioral evidence; they are
+-not exhaustive proofs. Trust includes Python, the compiler/checker, instruction
+-encodings and ABI, clang/linker, OS loader, hardware and the C host's storage
+-promises. The checker does not certify the C driver, imported libraries, whole
+-process behavior, termination, or execution after someone modifies a checked file.
++In addition, the checker records scalar `and`, `or`, `xor` and `not` source
++expressions (including `encoded` forms), then independently decodes each located
++linked logical instruction. It checks width, operand registers, absence of shifts
++and flag changes, and all four one-bit truth-table rows against the requested
++operation. This detects a consistent substitution such as XOR becoming OR even
++when recompilation reproduces identical bytes. It adds no native instructions.
++`python3 -B revision_test.py` tests such injected translator errors in temporary
++copies, without executing their images; it also tests runtime-sized view loans.
++The default test suite includes these checks.
++
++This is **local scalar bitwise correspondence**, not a whole-program proof.
++The source parser, expression dispatch, operation locations, operand transport,
++register allocation, control flow, memory operations, arithmetic other than these
++four scalar operations, SIMD and ABI remain trusted. A correct logical opcode
++with the wrong source operands, a skipped/mislocated source expression, or wrong
++surrounding code can still pass. The two schedules are not independent proofs.
++Tests supply separate behavioral evidence. Trust also includes Python, the
++checker/decoder, clang/linker, loader, hardware and host storage promises.
++The checker does not certify the C driver, imported libraries, whole-process
++behavior, termination, or execution after someone modifies a checked file.
+--- a/build.py
++++ b/build.py
+@@ -284 +284 @@
+-                    if r==root and (edit or TYPES[want][1]) and not self.disjoint(span,interval):
++                    if r==root and (edit or TYPES[want][1]) and self.overlap(span,interval):
+@@ -291,0 +292,9 @@
++    def overlap(self,a,b):
++        # Unknown relations are guarded at the callee entry, before any edit.
++        if self.disjoint(a,b): return False
++        sa,na=a; sb,nb=b
++        nums=[number(x) for x in (sa,na,sb,nb)]
++        if all(x is not None for x in nums):
++            x,n,y,m=nums; return n>0 and m>0 and x<y+m and y<x+n
++        # Identical whole-buffer loans must still be refused statically.
++        return a==b and sa=='0' and isinstance(na,tuple) and na[0]=='len'
+@@ -299 +308 @@
+-        return end(sa,na)==sb or end(sb,nb)==sa
++        return self.pure([sa,na,sb,nb]) and (end(sa,na)==sb or end(sb,nb)==sa)
+--- a/check.py
++++ b/check.py
+@@ -2 +2 @@
+-"""Fail-closed linked-byte correspondence checker; not a semantic proof."""
++"""Linked bytes plus independent local scalar bitwise instruction checks."""
+@@ -4 +4,2 @@
+-from build import compile_source, Error
++from build import Error
++from meaning import prepare, verify_word
+@@ -48 +49 @@
+-    expected,meta=compile_source(source,schedule)
++    expected,meta,obligations=prepare(pathlib.Path(source).read_text(),schedule)
+@@ -51,0 +53 @@
++    pending=iter(obligations); obligation=next(pending,None)
+@@ -70,0 +73,5 @@
++        while obligation is not None and obligation[0] < f['offset']+size:
++            offset,op=obligation
++            if offset < f['offset']: raise Error('bitwise meaning: invalid location')
++            verify_word(data,fileoff+offset-f['offset'],op)
++            obligation=next(pending,None)
+@@ -71,0 +79 @@
++    if obligation is not None: raise Error('bitwise meaning: unchecked location')
+@@ -74 +82 @@
+-            'text_bytes':len(expected),'ranges':ranges}
++            'text_bytes':len(expected),'ranges':ranges,'bitwise_checks':len(obligations)}
+@@ -80,0 +89 @@
++    print('Scalar bitwise meaning checks: %d' % r['bitwise_checks'])
+@@ -82 +91 @@
+-    print('Trust: compiler translation, checker, host storage promises, linker/loader; no functional proof.')
++    print('Trust: layout/operand transport and other translation, checker, host storage promises, linker/loader; no whole-program proof.')
+--- a/test.py
++++ b/test.py
+@@ -84,0 +85,2 @@
++        from revision_test import main as revision_tests
++        revision_tests()

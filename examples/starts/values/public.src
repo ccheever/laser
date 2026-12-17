@@ -1,0 +1,133 @@
+def carry(defs: read64, uses: read64, incoming: edit64, after: edit64) -> u64:
+    n = len(defs)
+    if n != len(uses) or n != len(incoming) or n != len(after) or n % 4 != 0:
+        return 0
+    c0 = splat(0)
+    c1 = splat(0)
+    for i in reverse(0, n, 4):
+        m0 = c0 & ~vload(defs, i)
+        m1 = c1 & ~vload(defs, i + 2)
+        vstore(after, i, m0)
+        vstore(after, i + 2, m1)
+        c0 = m0 | vload(uses, i)
+        c1 = m1 | vload(uses, i + 2)
+        vstore(incoming, i, c0)
+        vstore(incoming, i + 2, c1)
+    return 1
+
+def unfold(data: edit64) -> u64:
+    if len(data) < 2:
+        return 1
+    word = pin("x9", data[0])
+    for i in range(1, len(data)):
+        raw = data[i]
+        if raw == 0:
+            return 0
+        word = eor(word, raw)
+        data[i] = word
+    return 1
+
+def compose(src: read64, incoming: edit64, after: edit64) -> u64:
+    if len(src) == 0:
+        return 2
+    n = len(src) - 1
+    defs = view(src, 0, n)
+    uses = view(src, 1, n)
+    status = carry(defs, uses, incoming, after)
+    if status != 1:
+        return 2
+    return unfold(incoming)
+
+def solve(graph: read32, edges: read32, defs: read64, uses: read64, incoming: edit64, after: edit64, limit: u64) -> u64:
+    n = len(graph)
+    if limit == 18446744073709551615 or n % 4 != 0 or len(edges) % 2 != 0:
+        return 18446744073709551615
+    if len(defs) != n or len(uses) != n or len(incoming) != n or len(after) != n:
+        return 18446744073709551615
+    expected = 0
+    for i in range(0, n, 4):
+        a = graph[i]
+        b = graph[i + 1]
+        start = graph[i + 2]
+        stop = graph[i + 3]
+        if a != 4294967295:
+            if a % 4 != 0 or a >= n:
+                return 18446744073709551615
+        if b != 4294967295:
+            if b % 4 != 0 or b >= n:
+                return 18446744073709551615
+        if start != expected or stop < start or stop > len(edges) or stop % 2 != 0:
+            return 18446744073709551615
+        expected = stop
+    if expected != len(edges):
+        return 18446744073709551615
+    for e in range(0, len(edges), 2):
+        target = edges[e]
+        if target % 4 != 0 or target >= n:
+            return 18446744073709551615
+    for i in range(0, n):
+        if incoming[i] != 0 or after[i] != 0:
+            return 18446744073709551615
+    for iteration in range(0, limit):
+        changed = 0
+        for i in reverse(0, n, 4):
+            a = graph[i]
+            b = graph[i + 1]
+            start = graph[i + 2]
+            stop = graph[i + 3]
+            r0 = 0
+            r1 = 0
+            r2 = 0
+            r3 = 0
+            if a != 4294967295:
+                r0 = r0 | incoming[a]
+                r1 = r1 | incoming[a + 1]
+                r2 = r2 | incoming[a + 2]
+                r3 = r3 | incoming[a + 3]
+            if b != 4294967295:
+                r0 = r0 | incoming[b]
+                r1 = r1 | incoming[b + 1]
+                r2 = r2 | incoming[b + 2]
+                r3 = r3 | incoming[b + 3]
+            r0 = r0 & ~defs[i]
+            r1 = r1 & ~defs[i + 1]
+            r2 = r2 & ~defs[i + 2]
+            r3 = r3 & ~defs[i + 3]
+            for e in range(start, stop, 2):
+                target = edges[e]
+                reg = edges[e + 1]
+                t0 = incoming[target]
+                t1 = incoming[target + 1]
+                t2 = incoming[target + 2]
+                t3 = incoming[target + 3]
+                if reg < 256:
+                    bit = 1 << (reg % 64)
+                    lane = reg // 64
+                    if lane == 0:
+                        t0 = t0 & ~bit
+                    if lane == 1:
+                        t1 = t1 & ~bit
+                    if lane == 2:
+                        t2 = t2 & ~bit
+                    if lane == 3:
+                        t3 = t3 & ~bit
+                r0 = r0 | t0
+                r1 = r1 | t1
+                r2 = r2 | t2
+                r3 = r3 | t3
+            for lane in range(0, 4):
+                result = r0
+                if lane == 1:
+                    result = r1
+                if lane == 2:
+                    result = r2
+                if lane == 3:
+                    result = r3
+                new = result | uses[i + lane]
+                if result != after[i + lane] or new != incoming[i + lane]:
+                    changed = 1
+                after[i + lane] = result
+                incoming[i + lane] = new
+        if changed == 0:
+            return iteration + 1
+    return 0

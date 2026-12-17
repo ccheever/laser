@@ -1,0 +1,47 @@
+// Arbitrary reusable arithmetic, no public workload names.
+fn triangular(n: u64) {
+    let total = 0;
+    while n > 0 { total = total + n; n = n - 1; }
+    return total;
+}
+fn fill(data: edit64, bias: u64) {
+    let i = 0;
+    while i < data.len { data[i] = triangular(i) + bias; i = i + 1; }
+    return 1;
+}
+fn twin(a: edit64, b: edit64) {
+    let x = fill(a, 10);
+    return fill(b, 20) & x;
+}
+fn split(data: edit64, at: u64) {
+    view left = data[0:at];
+    view right = data[at:data.len - at];
+    return twin(left, right);
+}
+fn bounded(data: read64, index: u64) { return data[index]; }
+fn wrap(x: u64) { return (x + 1) ^ ((x << 64) | (x >> 64)); }
+
+fn increment(n: u64) { return n + 1; }
+fn pinned_call(n: u64) {
+    pin saved @ x9 = n;
+    let answer = increment(increment(4));
+    return saved ^ answer;
+}
+// An early-exiting callee leaves both loans available to its caller.
+fn partial(a: edit64, b: edit64) {
+    if a.len > 0 { a[0] = 9; }
+    return 0;
+}
+fn recover(data: edit64, at: u64) {
+    view a = data[0:at];
+    view b = data[at:data.len - at];
+    let status = partial(a, b);
+    if data.len > 0 { data[data.len - 1] = 77; }
+    return status;
+}
+// Dynamic overlap is refused at runtime before entering twin.
+fn dynamic_overlap(data: edit64, at: u64) {
+    view a = data[0:3];
+    view b = data[at:3];
+    return twin(a, b);
+}

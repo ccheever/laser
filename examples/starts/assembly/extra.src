@@ -1,0 +1,13 @@
+// Example: index=[1,1,0], value=[3,4,2], bins=[10,20]
+// returns 3 and leaves bins=[12,27].
+fn accumulate(index: read32, value: read64, bins: edit64) {
+    guard index.len == value.len else 0xffffffffffffffff;
+    let i = 0;
+    while i < index.len {
+        let at = index[i];
+        guard at < bins.len else i;
+        bins[at] = bins[at] + value[i];
+        i = i + 1;
+    }
+    return index.len;
+}

@@ -1,0 +1,11 @@
+// @ref LLP 0049.000#transfer — make value overflow independent of index failure.
+@export_abi
+pub fn accumulate(index:Slice[u32], value:Slice[u64], edit bins:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if index.len!=value.len: return 0xffffffffffffffff
+  for i in 0..<index.len:
+    let j=index[i]
+    if j>=bins.len: return as_u64(i)
+    bins[j]=bins[j]+%value[i]
+  return as_u64(index.len)

@@ -1,0 +1,28 @@
+spec unfold(data: edit64) fails 0 {
+    if len(data) < 2 { return 1; }
+    let prev = data[0];
+    let i = 1;
+    while i < len(data) {
+        let word = data[i];
+        if word == 0 { return 0; }
+        prev = word ^ prev;
+        data[i] = prev;
+        i = i + 1;
+    }
+    return 1;
+}
+refine unfold using register { pin prev = x9; encode xor = 0xca0b014a; }
+spec split(data: edit64, k: u32) fails 0 {
+    if k >= len(data) { return 2; }
+    if 1 {
+        split data at k+1 into left, rest;
+        let ok = unfold(left);
+        if ok == 0 { return 0; }
+    }
+    let result = 0;
+    if 1 {
+        split data at k into prefix, right;
+        result = unfold(right);
+    }
+    return result;
+}

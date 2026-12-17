@@ -1,0 +1,30 @@
+# Each argument of type readN or editN takes an additional u32 count.
+@entry(2)
+def window(data: read8, needle: read8, pos: u32):
+    for i in rows(1, needle, view(data, pos)):
+        if data[pos+i] != needle[i]:
+            return 0
+    return 1
+
+
+def clear(previous, defined):
+    return previous & ~defined
+
+
+@entry(0, "carry.lock")
+def carry(defs: read64, uses: read64, incoming: edit64, after: edit64):
+    low = splat(0)
+    high = low
+    for i in backrows(4, defs, uses, incoming, after):
+        block("step")
+        m = clear(low, pair(defs, i))
+        n = clear(high, pair(defs, i+2))
+        u = pair(uses, i)
+        v = pair(uses, i+2)
+        after[i] = m
+        after[i+2] = n
+        low = m | u
+        high = n | v
+        incoming[i] = low
+        incoming[i+2] = high
+    return 1

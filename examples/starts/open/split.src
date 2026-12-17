@@ -1,0 +1,20 @@
+fn unfold(data: edit64) -> u64 {
+    if len(data) < 2 { return 1; }
+    var prev @x9 = data[0];
+    var i = 1;
+    while i < len(data) {
+        var word = data[i];
+        if word == 0 { return 0; }
+        insn eor prev, word;
+        data[i] = prev;
+        i = i + 1;
+    }
+    return 1;
+}
+fn split(data: edit64, k: u64) -> u64 {
+    var cut = k & 4294967295;
+    if cut >= len(data) { return 2; }
+    var status = unfold(data[0:cut+1]);
+    if status == 0 { return 0; }
+    return unfold(data[cut:len(data)]);
+}

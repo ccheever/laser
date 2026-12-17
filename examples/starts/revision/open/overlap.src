@@ -1,0 +1,17 @@
+// Scalar k uses the documented u64 ABI; normalize the host value on entry.
+fn partition(data: edit64, k: u64) -> u64 {
+    var split = k & 4294967295;
+    if split > len(data) { return 2; }
+    return swap_two(data[0:split + (split > 0 && split < len(data))], data[split:len(data)]);
+}
+
+fn swap_two(left: edit64, right: edit64) -> u64 {
+    var i = 0;
+    while i < len(left) && i < len(right) {
+        var word = left[i];
+        left[i] = right[i];
+        right[i] = word;
+        i = i + 1;
+    }
+    return i + 3;
+}

@@ -1,0 +1,27 @@
+@entry   # source line 15
+0000 2a0103e1 ux x1 x1
+0004 2a0303e3 ux x3 x3
+0008 eb03003f cmp x1 x3
+000c 2a0503e5 ux x5 x5
+0010 2a0703e7 ux x7 x7
+0014 d2800008 movi x8 0 0
+0018 4e080d00 dup v0 x8
+001c 4ea01c01 vorr v1 v0 v0
+0020 54000381 b.ne @reject
+@step   # source line 20
+004c d37df109 scale x9 x8
+0050 9100412a addi x10 x9 16
+0054 3ce96803 ldq v3 x0 x9
+0058 3cea6804 ldq v4 x0 x10
+005c 3ce96842 ldq v2 x2 x9
+0060 3cea6845 ldq v5 x2 x10
+0064 4e631c03 vbic v3 v0 v3
+0068 4e641c24 vbic v4 v1 v4
+006c 4ea21c60 vorr v0 v3 v2
+0070 4ea51c81 vorr v1 v4 v5
+0074 3ca968c3 stq v3 x6 x9
+0078 3caa68c4 stq v4 x6 x10
+007c 3ca96880 stq v0 x4 x9
+0080 3caa6881 stq v1 x4 x10
+@2   # source line 29
+0084 b5fffe28 cbnz x8 @1

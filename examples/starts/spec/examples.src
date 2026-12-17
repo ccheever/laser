@@ -1,0 +1,33 @@
+// Reusable scalar abstraction, dynamic scalar operand, and a bounds-checked fold.
+spec mix(a: u64, b: u64) fails 0 { return (a ^ b) * 17 + (b >> 3); }
+spec checksum(data: read32, seed: u64) fails 0 {
+    let i = 0; let acc = seed;
+    while i < len(data) { acc = mix(acc, data[i]); i = i + 1; }
+    return acc;
+}
+spec bump(data: edit64, delta: u64) fails 99 {
+    let i = 0;
+    while i < len(data) { data[i] = data[i] + delta; i = i + 1; }
+    return 1;
+}
+// split suspends access to the parent for the rest of this lexical block.
+// Disjoint sibling edits may be lent together or independently.
+spec pair(a: edit64, b: edit64) fails 99 {
+    let x = bump(a, 7);
+    return bump(b, 11);
+}
+spec partition(data: edit64, cut: u64) fails 99 {
+    if 1 {
+        split data at cut into left, right;
+        let ok = pair(left, right);
+    }
+    // Parent access recovers at the end of the block, including early returns.
+    if len(data) != 0 { data[0] = data[0] + 1; }
+    return 1;
+}
+// Bounds failure returns 99 and preserves the first successful store.
+spec partial(data: edit64) fails 99 {
+    data[0] = 17;
+    data[len(data)] = 23;
+    return 1;
+}

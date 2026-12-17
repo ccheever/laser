@@ -1,0 +1,21 @@
+fn combine(prev,word:u64) -> u64:
+  unsafe asm arm64 block inline inputs x2 x3 output x2 "eor x2, x2, x3" words 0xca030042
+  facets no_gc, fuel
+  certify no_alloc
+  return prev^word
+
+// Same boundary, explicitly forward the decoded word.
+@export_abi
+pub fn unfold(edit data:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if data.len==0: return 1
+  var prev=data[0]
+  var i:u32=1
+  while i<data.len:
+    let word=data[i]
+    if word==0: return 0
+    prev=combine(prev:,word:)
+    data[i]=prev
+    i=i+1
+  return 1

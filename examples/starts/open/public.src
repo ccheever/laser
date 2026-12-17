@@ -1,0 +1,100 @@
+// Sprig: all scalar arithmetic is wrapping u64. Reads and edits are views.
+fn carry(defs: read64, uses: read64, incoming: edit64, after: edit64) -> u64 {
+    var n = len(defs);
+    if n != len(uses) || n != len(incoming) || n != len(after) || n % 4 != 0 { return 0; }
+    var c0 = 0; var c1 = 0; var c2 = 0; var c3 = 0;
+    var i = n;
+    while i != 0 {
+        i = i - 4;
+        var m0 = c0 & ~defs[i]; var m1 = c1 & ~defs[i+1];
+        var m2 = c2 & ~defs[i+2]; var m3 = c3 & ~defs[i+3];
+        after[i] = m0; after[i+1] = m1; after[i+2] = m2; after[i+3] = m3;
+        c0 = m0 | uses[i]; c1 = m1 | uses[i+1];
+        c2 = m2 | uses[i+2]; c3 = m3 | uses[i+3];
+        incoming[i] = c0; incoming[i+1] = c1; incoming[i+2] = c2; incoming[i+3] = c3;
+    }
+    return 1;
+}
+fn unfold(data: edit64) -> u64 {
+    if len(data) < 2 { return 1; }
+    var prev @x9 = data[0];
+    var i = 1;
+    while i < len(data) {
+        var word = data[i];
+        if word == 0 { return 0; }
+        insn eor prev, word;
+        data[i] = prev;
+        i = i + 1;
+    }
+    return 1;
+}
+fn compose(src: read64, incoming: edit64, after: edit64) -> u64 {
+    if len(src) == 0 { return 2; }
+    var n = len(src)-1;
+    var status = carry(src[0:n], src[1:len(src)], incoming, after);
+    if status == 0 { return 2; }
+    return unfold(incoming);
+}
+fn solve(graph: read32, edges: read32, defs: read64, uses: read64, incoming: edit64, after: edit64, limit: u64) -> u64 {
+    var n = len(graph);
+    if n % 4 != 0 || len(edges) % 2 != 0 || limit == 0xffffffffffffffff { return 0xffffffffffffffff; }
+    if len(defs) != n || len(uses) != n || len(incoming) != n || len(after) != n { return 0xffffffffffffffff; }
+    var i = 0; var end = 0;
+    while i < n {
+        var s0 = graph[i]; var s1 = graph[i+1];
+        if s0 != 0xffffffff && (s0 % 4 != 0 || s0 >= n) { return 0xffffffffffffffff; }
+        if s1 != 0xffffffff && (s1 % 4 != 0 || s1 >= n) { return 0xffffffffffffffff; }
+        var start = graph[i+2]; var stop = graph[i+3];
+        if start != end || start % 2 != 0 || stop % 2 != 0 || stop < start || stop > len(edges) { return 0xffffffffffffffff; }
+        end = stop;
+        i = i + 4;
+    }
+    if end != len(edges) { return 0xffffffffffffffff; }
+    i = 0;
+    while i < len(edges) {
+        if edges[i] % 4 != 0 || edges[i] >= n { return 0xffffffffffffffff; }
+        i = i + 2;
+    }
+    i = 0;
+    while i < n {
+        if incoming[i] != 0 || after[i] != 0 { return 0xffffffffffffffff; }
+        i = i + 1;
+    }
+    var pass = 0;
+    while pass < limit {
+        pass = pass + 1;
+        var changed = 0;
+        i = n;
+        while i != 0 {
+            i = i - 4;
+            var a = vec(0,0); var b = vec(0,0);
+            var j = 0;
+            while j < 2 {
+                var t = graph[i+j];
+                if t != 0xffffffff {
+                    a = a | vload(incoming,t);
+                    b = b | vload(incoming,t+2);
+                }
+                j = j + 1;
+            }
+            a = a & ~vload(defs,i); b = b & ~vload(defs,i+2);
+            var e = graph[i+2];
+            while e < graph[i+3] {
+                var t = edges[e]; var reg = edges[e+1];
+                var x = vload(incoming,t); var y = vload(incoming,t+2);
+                if reg < 64 { x = x & vec(~(1 << reg),0xffffffffffffffff); }
+                else { if reg < 128 { x = x & vec(0xffffffffffffffff,~(1 << (reg-64))); }
+                else { if reg < 192 { y = y & vec(~(1 << (reg-128)),0xffffffffffffffff); }
+                else { if reg < 256 { y = y & vec(0xffffffffffffffff,~(1 << (reg-192))); } } } }
+                a = a | x; b = b | y;
+                e = e + 2;
+            }
+            var ia = a | vload(uses,i); var ib = b | vload(uses,i+2);
+            if anydiff(a,vload(after,i)) || anydiff(b,vload(after,i+2)) || anydiff(ia,vload(incoming,i)) || anydiff(ib,vload(incoming,i+2)) { changed = 1; }
+            vstore(after,i,a); vstore(after,i+2,b);
+            vstore(incoming,i,ia); vstore(incoming,i+2,ib);
+        }
+        if changed == 0 { return pass; }
+    }
+    return 0;
+}

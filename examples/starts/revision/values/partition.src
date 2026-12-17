@@ -1,0 +1,19 @@
+def swap_parts(left: edit64, right: edit64) -> u64:
+    n = len(left)
+    if len(right) < n:
+        n = len(right)
+    for i in range(0, n):
+        word = left[i]
+        left[i] = right[i]
+        right[i] = word
+    return n + 3
+
+def partition(data: edit64, k: u64) -> u64:
+    k = k & 4294967295
+    count = len(data)
+    if k > count:
+        return 2
+    prefix_count = k
+    left = view(data, 0, prefix_count)
+    right = view(data, k, count - k)
+    return swap_parts(left, right)

@@ -1,0 +1,8 @@
+@entry(2)
+def compose(src: read64, incoming: edit64, after: edit64):
+    if not len(src):
+        return 2
+    n = len(src) - 1
+    if not carry(src[:n], src[1:], incoming, after):
+        return 2
+    return unfold(incoming)

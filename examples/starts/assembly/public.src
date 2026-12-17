@@ -1,0 +1,113 @@
+// Every scalar is a wrapping u64. Buffer counts retain their ABI u32 width.
+fn carry(defs: read64, uses: read64, incoming: edit64, after: edit64) {
+    guard defs.len == uses.len && defs.len == incoming.len && defs.len == after.len else 0;
+    guard (defs.len & 3) == 0 else 0;
+    let lane = 0;
+    while lane < 4 {
+        let c = 0;
+        let row = defs.len;
+        while row > 0 {
+            row = row - 4;
+            let i = row + lane;
+            let m = c & ~defs[i];
+            after[i] = m;
+            c = m | uses[i];
+            incoming[i] = c;
+        }
+        lane = lane + 1;
+    }
+    return 1;
+}
+
+fn unfold(data: edit64) {
+    if data.len < 2 { return 1; }
+    pin previous @ x9 = data[0];
+    let i = 1;
+    while i < data.len {
+        let word = data[i];
+        guard word != 0 else 0;
+        previous = word ^ previous;
+        data[i] = previous;
+        i = i + 1;
+    }
+    return 1;
+}
+
+fn compose(src: read64, incoming: edit64, after: edit64) {
+    if src.len == 0 { return 2; }
+    let n = src.len - 1;
+    view defs = src[0:n];
+    view uses = src[1:n];
+    let status = carry(defs, uses, incoming, after);
+    if status == 0 { return 2; }
+    return unfold(incoming);
+}
+
+fn solve(graph: read32, edges: read32, defs: read64, uses: read64,
+         incoming: edit64, after: edit64, limit: u64) {
+    guard (graph.len & 3) == 0 && (edges.len & 1) == 0 else 0xffffffffffffffff;
+    guard defs.len == graph.len && uses.len == graph.len else 0xffffffffffffffff;
+    guard incoming.len == graph.len && after.len == graph.len else 0xffffffffffffffff;
+    guard limit != 0xffffffffffffffff else 0xffffffffffffffff;
+    let i = 0;
+    while i < incoming.len {
+        guard incoming[i] == 0 && after[i] == 0 else 0xffffffffffffffff;
+        i = i + 1;
+    }
+    let row = 0;
+    let endpoint = 0;
+    while row < graph.len {
+        let a = graph[row];
+        let b = graph[row + 1];
+        guard a == 0xffffffff || ((a & 3) == 0 && a < graph.len) else 0xffffffffffffffff;
+        guard b == 0xffffffff || ((b & 3) == 0 && b < graph.len) else 0xffffffffffffffff;
+        let start = graph[row + 2];
+        let stop = graph[row + 3];
+        guard start == endpoint && stop >= start && stop <= edges.len && (stop & 1) == 0 else 0xffffffffffffffff;
+        endpoint = stop;
+        row = row + 4;
+    }
+    guard endpoint == edges.len else 0xffffffffffffffff;
+    i = 0;
+    while i < edges.len {
+        let target = edges[i];
+        guard (target & 3) == 0 && target < graph.len else 0xffffffffffffffff;
+        i = i + 2;
+    }
+    let pass = 0;
+    while pass < limit {
+        pass = pass + 1;
+        let changed = 0;
+        row = graph.len;
+        while row > 0 {
+            row = row - 4;
+            let a = graph[row];
+            let b = graph[row + 1];
+            let lane = 0;
+            while lane < 4 {
+                let m = 0;
+                if a != 0xffffffff { m = m | incoming[a + lane]; }
+                if b != 0xffffffff { m = m | incoming[b + lane]; }
+                m = m & ~defs[row + lane];
+                let edge = graph[row + 2];
+                while edge < graph[row + 3] {
+                    let target = edges[edge];
+                    let reg = edges[edge + 1];
+                    let word = incoming[target + lane];
+                    if reg < 256 && (reg >> 6) == lane {
+                        word = word & ~(1 << (reg & 63));
+                    }
+                    m = m | word;
+                    edge = edge + 2;
+                }
+                let value = m | uses[row + lane];
+                if after[row + lane] != m || incoming[row + lane] != value { changed = 1; }
+                after[row + lane] = m;
+                incoming[row + lane] = value;
+                lane = lane + 1;
+            }
+        }
+        if changed == 0 { return pass; }
+    }
+    return 0;
+}
