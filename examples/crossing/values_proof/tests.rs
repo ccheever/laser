@@ -1,5 +1,5 @@
 //! @ref LLP 0049.002#revision — bind each proof input to an actual
-//! direct site. Only the original programs go to test-region.
+//! direct site. Only positively checked programs go to test-region.
 use super::{LASER, Trial};
 use std::{fs::File, process::Command, time::Instant};
 
@@ -68,43 +68,15 @@ fn oracle(t: &Trial, source: &str) {
     t.write("oracle.cases", &t.run("./oracle", &[], true));
 }
 
-fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool) -> String {
-    let t = Trial::new("linked-values");
-    let pins = if swapped { "exchanged" } else { "first" };
-    let machine = if swapped {
-        listing
-            .replace("a = x9", "a = x12")
-            .replace("b = x12", "b = x9")
-    } else {
-        listing.into()
-    };
-    let body = quote(&t, source, &machine);
-    let body_key = laser_sunfish::blake3_hex(body.as_bytes());
-    let unit = combined(&t, caller);
-    assert!(unit.starts_with(&body));
-    let key = laser_sunfish::blake3_hex(unit.as_bytes());
+fn original(unit: &str, caller: &str, pins: &str) -> String {
     let braid = caller == "checked";
-    let (proof, lemma, claim, visits, cases) = match caller {
-        "checked" => (
-            include_str!("Braid.lean"),
-            "Braid.prove",
-            "AllInputs",
-            3288,
-            3288,
-        ),
-        "paired" => (
-            include_str!("Pair.lean"),
-            "Pairs.prove false",
-            "AllInputs",
-            8580,
-            9100,
-        ),
+    let (proof, lemma, claim) = match caller {
+        "checked" => (include_str!("Braid.lean"), "Braid.prove", "AllInputs"),
+        "paired" => (include_str!("Pair.lean"), "Pairs.prove false", "AllInputs"),
         "clipped" | "prefix" => (
             include_str!("Pair.lean"),
             "Pairs.prove true",
             "EqualLengths",
-            8580,
-            9100,
         ),
         _ => unreachable!(),
     };
@@ -125,13 +97,39 @@ fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool
             include_str!("Paths.lean")
         )
     };
-    let check = format!(
+    format!(
         "{unit}{common}{proof}
 theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
 #print axioms verified
 {extra}
 #print axioms outer\n"
-    );
+    )
+}
+
+fn pair_source() -> String {
+    format!(
+        "{PAIR}\n{}\n{}\n{}",
+        include_str!("../splits/indexed.lsrk"),
+        include_str!("../splits/clipped.lsrk"),
+        include_str!("../splits/prefix.lsrk")
+    )
+}
+
+fn verify(caller: &str, source: &str, listing: &str, words: usize, swapped: bool) -> String {
+    let t = Trial::new("linked-values");
+    let pins = if swapped { "exchanged" } else { "first" };
+    let machine = if swapped {
+        listing
+            .replace("a = x9", "a = x12")
+            .replace("b = x12", "b = x9")
+    } else {
+        listing.into()
+    };
+    let body = quote(&t, source, &machine);
+    let unit = combined(&t, caller);
+    assert!(unit.starts_with(&body));
+    let key = laser_sunfish::blake3_hex(unit.as_bytes());
+    let check = original(&unit, caller, pins);
     let start = Instant::now();
     assert_eq!(
         lean(&t, &check, None).trim(),
@@ -141,8 +139,17 @@ theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
         "{caller} {pins} {words}w {key} proof {}ms",
         start.elapsed().as_millis()
     );
+    replay(&t, caller, &body, &unit, words, caller != "checked");
+    key
+}
+
+fn replay(t: &Trial, caller: &str, body: &str, unit: &str, words: usize, private: bool) {
+    let braid = caller == "checked";
+    let (visits, cases) = if braid { (3288, 3288) } else { (8580, 9100) };
+    let body_key = laser_sunfish::blake3_hex(body.as_bytes());
+    let key = laser_sunfish::blake3_hex(unit.as_bytes());
     oracle(
-        &t,
+        t,
         if braid {
             include_str!("../oracle.rs")
         } else {
@@ -151,7 +158,7 @@ theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
     );
     let observe = include_str!("Observe.lean");
     assert_eq!(
-        lean(&t, &format!("{unit}{REFUTE}{observe}"), Some(caller)).trim(),
+        lean(t, &format!("{unit}{REFUTE}{observe}"), Some(caller)).trim(),
         format!("{visits}/{cases}")
     );
     let report = t.run(
@@ -180,21 +187,17 @@ theorem verified : Direct.{claim} := {lemma} Proof.{pins} (by decide +kernel)
     ] {
         assert!(report.contains(&field), "{field} absent: {report}");
     }
-    if !braid {
+    if private {
         assert!(report.contains(r#""pilot_visits":65040}],"call_refinement_proved":false"#));
+    } else {
+        assert!(!report.contains(r#""private_calls":"#));
     }
-    key
 }
 
 #[test]
 #[ignore = "Darwin Arm64, pinned Lean, Rust 1.99.1 and Clang"]
 fn linked() {
-    let pair = format!(
-        "{PAIR}\n{}\n{}\n{}",
-        include_str!("../splits/indexed.lsrk"),
-        include_str!("../splits/clipped.lsrk"),
-        include_str!("../splits/prefix.lsrk")
-    );
+    let pair = pair_source();
     let mut keys = std::collections::BTreeSet::new();
     for swapped in [false, true] {
         for (caller, k, m, n) in [
@@ -234,3 +237,6 @@ fn refuted() {
 
 #[path = "rejections.rs"]
 mod rejections;
+
+#[path = "../transfer/tests.rs"]
+mod transfer;

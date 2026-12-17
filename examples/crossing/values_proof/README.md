@@ -119,3 +119,9 @@ view operation. [Missing](Missing.lean) proves that omitting the
 left clip breaks even the corresponding changed specification.
 All negative controls stay in the models. A timeout or failed
 proof script counts as a failed test.
+
+## Change the machine listing
+
+The same command also runs the [transfer tests](../transfer/README.md)
+on four replacements. Each uses a changed numeric image and the
+original author proof. The standalone proofs here are unchanged.
