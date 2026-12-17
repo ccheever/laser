@@ -5,6 +5,8 @@ use super::*;
 
 #[path = "writer_tests.rs"]
 mod writer_tests;
+#[path = "event_tests.rs"]
+mod event_tests;
 #[path = "rows_tests.rs"]
 mod rows_tests;
 

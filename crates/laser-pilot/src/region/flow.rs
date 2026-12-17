@@ -6,6 +6,7 @@ use super::{Edge, Footprint, Region, Report, Site, Source};
 use std::collections::VecDeque;
 mod claims;
 mod ranges;
+pub(super) mod reads;
 mod spans;
 pub use ranges::{Loan, Validation};
 
@@ -303,12 +304,14 @@ fn solve(region: &Region) -> Vec<Point> {
 }
 
 pub(super) fn inspect(
-    region: &Region,
+    region: &mut Region,
     labels: &super::Labels,
     claims: &[(usize, &str)],
+    requests: &[(usize, &str)],
 ) -> super::Result<Report> {
     let graph = solve(region);
     claims::check(region, &graph, labels, claims)?;
+    region.events = reads::check(region, &graph, labels, requests)?;
     let mut report = Report::default();
     for (pc, (i, p)) in region.code.iter().zip(&graph).enumerate() {
         let mut fail = |msg: String| {

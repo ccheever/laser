@@ -193,7 +193,8 @@ fn validated_source(repeat: bool) -> (String, String) {
 fn measured_construction() {
     let fields_arg = std::env::var("LASER_ENTRY_FIELDS");
     let skip = fields_arg.as_deref() == Ok("adjacent_skip");
-    let adjacent = skip || fields_arg.as_deref() == Ok("adjacent");
+    let events = fields_arg.as_deref() == Ok("adjacent_events");
+    let adjacent = events || skip || fields_arg.as_deref() == Ok("adjacent");
     let family = adjacent || fields_arg.as_deref() == Ok("packed");
     let mut units = None;
     let root = std::env::var("LASER_IBEX3").expect("LASER_IBEX3");
@@ -272,6 +273,9 @@ fn measured_construction() {
                 b = fs::read_to_string(path.join("adjacent_skip.lsrm")).unwrap();
             } else if adjacent && (name == "authored" || skip) {
                 b = fs::read_to_string(path.join("adjacent.lsrm")).unwrap();
+                if events {
+                    b = event_tests::asserted(&b);
+                }
             }
             if name == "incumbent" {
                 b = b.replace("arm64 solve:", "arm64 thin:");
@@ -329,7 +333,20 @@ fn measured_construction() {
                 }
             );
         }
-        let (proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
+        let (mut proof, leaf) = g.direct_caller(entry, LIMIT).unwrap();
+        if events && name == "authored" {
+            let contract = g.event_contract().expect("missing memory observations");
+            assert_eq!(
+                contract.reads,
+                [23, 24, 25, 47, 50, 51, 52, 64, 88, 95, 127, 132]
+            );
+            assert_eq!(contract.writes, [67, 68]);
+            assert_eq!(contract.order, [67, 68]);
+            assert!(contract.unclaimed.is_empty());
+            proof.push_str(&contract.conclusion);
+        } else {
+            assert!(g.event_contract().is_none());
+        }
         if adjacent && (name == "authored" || skip) {
             let expected = if skip && name == "authored" {
                 "6bb9aad9a98c25f053888c0f00ddf3b7475873f207b0fc3dde7b3edc78f14ed7"

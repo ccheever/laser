@@ -529,6 +529,17 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
             .strip_prefix("import LaserCheck.RegionBlocks\n")
             .expect("model import"),
     );
+    // @ref LLP 0047.010.001#revision — keep the original certificate
+    // byte for byte when there are no additional obligations.
+    if g.events.requested() {
+        const EVENTS: &str =
+            include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionEvents.lean");
+        proof.push_str(
+            EVENTS
+                .strip_prefix("import LaserCheck.RegionBlocks\n")
+                .expect("events import"),
+        );
+    }
     let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
     writeln!(proof,"\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\ndef image : Words := {words:?}").unwrap();
     // @ref LLP 0048.003#revision — compare typed instructions against
@@ -756,12 +767,18 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         "]\ntheorem entries : programsOK image graph requestedUses programs := by decide +kernel\n",
     );
     let checked = "(programsOK image graph requestedUses programs ∧ initialized ∧ vectorImage image = vectorSource ∧ Checked image views clocks tests indexing graph claims)";
-    if g.rows.is_empty() {
-        writeln!(
-            proof,
-            "theorem checked : {checked} := ⟨entries, vectorInputs, vectors, certified accepted⟩"
+    let original = "⟨entries, vectorInputs, vectors, certified accepted⟩";
+    let (checked, evidence) = if g.events.requested() {
+        g.events.emit(&mut proof);
+        (
+            format!("({checked} ∧ EventHistories image views graph requestedEvents)"),
+            format!("⟨{original}, verifiedEvents eventEvidence⟩"),
         )
-        .unwrap();
+    } else {
+        (checked.to_owned(), original.to_owned())
+    };
+    if g.rows.is_empty() {
+        writeln!(proof, "theorem checked : {checked} := {evidence}").unwrap();
     } else {
         proof.push_str("def requested : List (Table × Nat) := [");
         for t in &g.rows {
@@ -779,7 +796,7 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         .unwrap();
         writeln!(proof, "theorem checked : {checked} ∧ exactRows image indexing requested ∧ \
             fixedRows image graph requested ∧ RowAddresses image indexing graph clocks requested := \
-            ⟨⟨entries, vectorInputs, vectors, certified accepted⟩, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
+            ⟨{evidence}, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
     }
     proof.push_str("#print axioms checked\nend Laser.RegionCredits\n");
     Ok((proof, guard))

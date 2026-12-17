@@ -163,7 +163,7 @@ fn trial(
     }
     if let Some(limit) = exact {
         let start = Instant::now();
-        let (proof, candidate) = match caller {
+        let (mut proof, candidate) = match caller {
             Some(name) => g.exact_caller(name, limit)?,
             None => g.exact_candidate_with_limit(limit)?,
         };
@@ -178,6 +178,13 @@ fn trial(
             || !proof.contains(&format!("\ndef image : Words := {body:?}\n"))
         {
             return Err("certificate and trial disagree on body".into());
+        }
+        // @ref LLP 0047.010.001#binding-the-destination — insist
+        // on the source requests even if a shorter witness also checks.
+        let proposed = proof.len();
+        let events = g.event_contract();
+        if let Some(e) = &events {
+            proof.push_str(&e.conclusion);
         }
         if let Err(error) = replay_certificate(&second, &proof) {
             // @ref LLP 0047.010.000#decision-before-testing — keep the
@@ -216,11 +223,23 @@ fn trial(
                 " Also compared {body_words} unchanged body words ({size} linked). Peak guarded steps {peak}. Maximum static bound {bound} with ceiling {limit}. Above-default termination trial {extended}. Streaming bounds checked in {elapsed} ms. Exact link {link} ms, test {trial} ms."
             )
         };
+        if let Some(e) = events {
+            let (reads, writes, order, rest) = (e.reads, e.writes, e.order, e.unclaimed);
+            detail += &if json {
+                format!(
+                    r#","event_words":{{"reads":{reads:?},"writes":{writes:?},"store_order":{order:?},"unclaimed":{rest:?}}}"#
+                )
+            } else {
+                format!(
+                    " Checked memory events at body words (zero-based). Reads {reads:?}, writes {writes:?}, store order {order:?}, unclaimed {rest:?}."
+                )
+            };
+        }
         if let Some(caller) = caller {
             // @ref LLP 0046.044.005#review-revision — identical admission
             // and invocation transcript, fresh caller storage, no adapter.
             let (same, leaf) = g.direct_caller(caller, limit)?;
-            if same != proof || leaf.words != body {
+            if same != proof[..proposed] || leaf.words != body {
                 return Err("direct leaf and frame certificate disagree".into());
             }
             let third = Scratch::new()?;

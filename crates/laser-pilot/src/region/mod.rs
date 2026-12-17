@@ -58,8 +58,19 @@ pub struct Region<'a> {
     outputs: Vec<(Reg, Width)>,
     code: Vec<Instruction>,
     programs: Vec<program::Use>,
+    events: flow::reads::Events,
     report: Report,
     watch: Option<proof::interval::Watch>,
+}
+
+/// Optional memory observations at zero-based body word indices.
+#[derive(Default, Debug)]
+pub struct EventContract {
+    pub reads: Vec<usize>,
+    pub writes: Vec<usize>,
+    pub unclaimed: Vec<usize>,
+    pub order: Vec<usize>,
+    pub conclusion: String,
 }
 
 #[derive(Default, Debug)]
@@ -297,6 +308,7 @@ impl<'a> Region<'a> {
         let mut bindings = vec![];
         let mut rows = vec![];
         let mut claims = vec![];
+        let mut reads = vec![];
         let mut columns = vec![];
         let mut reuse = None;
         let mut outputs = None;
@@ -324,6 +336,11 @@ impl<'a> Region<'a> {
                         return Err(format!("line {line}: duplicate register binding"));
                     }
                     bindings.push(b);
+                } else if s.starts_with("read ")
+                    || s.starts_with("write ")
+                    || s.starts_with("stores ")
+                {
+                    reads.push((line, s));
                 } else if s.starts_with("dead ")
                     || s.starts_with("before_store ")
                     || s.starts_with("preserve ")
@@ -386,6 +403,7 @@ impl<'a> Region<'a> {
             outputs,
             code: vec![],
             programs,
+            events: Default::default(),
             report: Report::default(),
             watch: None,
         };
@@ -412,7 +430,7 @@ impl<'a> Region<'a> {
             });
         }
         region.check_rows()?;
-        region.report = flow::inspect(&region, &labels, &claims)?;
+        region.report = flow::inspect(&mut region, &labels, &claims, &reads)?;
         for &r in &region.rows {
             region.report.premises.push(region.row_premise(r));
         }
