@@ -329,25 +329,49 @@ impl Machine {
                 p.name, self.versions[i]
             ));
         }
-        for (j, r) in std::iter::once(m.a).chain(m.b).enumerate() {
-            let start = offset as usize + j * m.bytes;
-            let bytes = &mut self.data[i][start..start + m.bytes];
-            if m.load {
-                let value = load(bytes);
-                self.write(r, value);
-                if r < 16 && m.bytes == 4 && !p.edit {
-                    self.trace[r] = Some(Reload {
-                        pc,
-                        source: i,
-                        byte: start,
-                        lane: j,
-                        value,
-                        confirmed,
-                        add: None,
-                    });
+        // @ref LLP 0048.003#revision — one checked contiguous access.
+        // Both directions use the same element permutation.
+        if let Some(lane) = m.interleave {
+            for (j, r) in [m.a, m.b.unwrap()].into_iter().enumerate() {
+                let mut v = if m.load {
+                    [0u8; 16]
+                } else {
+                    self.bits[r].to_le_bytes()
+                };
+                for (k, part) in v[..m.bytes].chunks_exact_mut(lane).enumerate() {
+                    let start = offset as usize + (2 * k + j) * lane;
+                    let bytes = &mut self.data[i][start..start + lane];
+                    if m.load {
+                        part.copy_from_slice(bytes)
+                    } else {
+                        bytes.copy_from_slice(part)
+                    }
                 }
-            } else {
-                bytes.copy_from_slice(&self.bits[r].to_le_bytes()[..m.bytes]);
+                if m.load {
+                    self.write(r, u128::from_le_bytes(v));
+                }
+            }
+        } else {
+            for (j, r) in std::iter::once(m.a).chain(m.b).enumerate() {
+                let start = offset as usize + j * m.bytes;
+                let bytes = &mut self.data[i][start..start + m.bytes];
+                if m.load {
+                    let value = load(bytes);
+                    self.write(r, value);
+                    if r < 16 && m.bytes == 4 && !p.edit {
+                        self.trace[r] = Some(Reload {
+                            pc,
+                            source: i,
+                            byte: start,
+                            lane: j,
+                            value,
+                            confirmed,
+                            add: None,
+                        });
+                    }
+                } else {
+                    bytes.copy_from_slice(&self.bits[r].to_le_bytes()[..m.bytes]);
+                }
             }
         }
         if !m.load {
@@ -432,6 +456,10 @@ impl Machine {
             }
             AddImm(d, a, k) => self.add_offset(d, a, k as u128, params)?,
             Lsl(d, a, b) => self.write(d, (self.bits[a] << (self.bits[b] & 63)) & x),
+            Lanes(v) => {
+                let (d, bits) = v.eval(&self.bits);
+                self.write(d, bits)
+            }
             Splat(d, byte) => self.write(d, u128::from_le_bytes([byte; 16])),
             Extract(d, a, n) => self.write(d, (self.bits[a] >> (64 * n)) & x),
             Insert(d, a, n) => {
@@ -516,13 +544,21 @@ impl Region<'_> {
         for fact in &self.function.validated {
             let mut views = Vec::new();
             for id in &fact.inputs {
-                let slot = self.function.params.iter().position(|v| v == id)
+                let slot = self
+                    .function
+                    .params
+                    .iter()
+                    .position(|v| v == id)
                     .ok_or("validator refers to a nonparameter")?;
                 views.push(args[slot].clone());
             }
             let mut pilot = PilotState::new(self.module, pilot_budget);
-            if pilot.eval_owned(fact.validator, &mut views) != ExecOutcome::Return(Val::Bool(true)) {
-                return Err(format!("captured inputs failed {}", fact.describe(self.module, self.function)));
+            if pilot.eval_owned(fact.validator, &mut views) != ExecOutcome::Return(Val::Bool(true))
+            {
+                return Err(format!(
+                    "captured inputs failed {}",
+                    fact.describe(self.module, self.function)
+                ));
             }
         }
         let mut machine = Machine::start(self, &args, data)
@@ -660,7 +696,8 @@ impl Region<'_> {
             Ty::Record(id) => Val::Record(id, values),
             _ => values.remove(0),
         };
-        let pilot = PilotState::new(self.module, pilot_budget).eval_owned(self.function.id, &mut args);
+        let pilot =
+            PilotState::new(self.module, pilot_budget).eval_owned(self.function.id, &mut args);
         if !matches!(&pilot,ExecOutcome::Return(v) if v==&result) {
             return Err(format!("graph returned {result:?}, Pilot {pilot:?}"));
         }

@@ -5,7 +5,7 @@ mod induction;
 use induction::Form;
 mod lifetime;
 use super::super::flow;
-use super::super::isa::{Logic, Op, Test, Width, Z};
+use super::super::isa::{Logic, Op, Test, VECTOR, Width, Z};
 use super::{Region, Result, Source};
 use lifetime::{Base, clocks};
 use std::fmt::Write;
@@ -37,6 +37,8 @@ impl Predicate {
     }
 }
 const FIELDS: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionFields.lean");
+const BLOCK_TESTS: &str =
+    include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionBlockTests.lean");
 const BLOCKS: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionBlocks.lean");
 const MODEL: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionCredits.lean");
 
@@ -398,12 +400,48 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
             .expect("model import"),
     );
     proof.push_str(
+        BLOCK_TESTS
+            .strip_prefix("import LaserCheck.RegionBlocks\n")
+            .expect("block test import"),
+    );
+    proof.push_str(
         FIELDS
             .strip_prefix("import LaserCheck.RegionBlocks\n")
             .expect("model import"),
     );
     let words = g.code.iter().map(|i| i.word).collect::<Vec<_>>();
     writeln!(proof,"\nnamespace Laser.RegionCredits\nset_option maxRecDepth 12000\nset_option maxHeartbeats 6000000\ndef image : Words := {words:?}").unwrap();
+    // @ref LLP 0048.003#revision — compare typed instructions against
+    // independent decoding at exact positions in the linked word list.
+    proof.push_str("def vectorSource : List (Nat × VectorOp) := [");
+    for (pc, i) in g.code.iter().enumerate() {
+        let op = match i.op {
+            Op::Lanes(v) => Some(v.claim()),
+            Op::Memory(m) => m.vector_claim(),
+            Op::Splat(d, n) => Some(format!(".splat {} {n}", d - VECTOR)),
+            Op::Extract(x, v, i) => Some(format!(".extract {x} {} {i}", v - VECTOR)),
+            Op::Insert(v, x, i) => Some(format!(".insert {} {x} {i}", v - VECTOR)),
+            Op::Bits(op, Width::Q, d, a, b) => {
+                let kind = match op {
+                    Logic::Or => "orBits",
+                    Logic::And => "andBits",
+                    Logic::Bic => "bic",
+                    Logic::Xor => "xor",
+                };
+                Some(format!(
+                    ".logic .{kind} {} {} {}",
+                    d - VECTOR,
+                    a - VECTOR,
+                    b - VECTOR
+                ))
+            }
+            _ => None,
+        };
+        if let Some(v) = op {
+            write!(proof, "({pc},{v}),").unwrap();
+        }
+    }
+    proof.push_str("]\ntheorem vectors : vectorImage image = vectorSource := by decide +kernel\n");
     let bs = bases
         .iter()
         .map(|b| (b.reg, g.params[b.arg].edit))
@@ -555,9 +593,29 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
     }
     guard.push_str("return -1;\n}\n");
     proof.push_str("]\ntheorem accepted : validImage image views clocks tests indexing graph claims := by decide +kernel\n");
-    let checked = "Checked image views clocks tests indexing graph claims";
+    let mask = |m: u32, r: usize| {
+        if r >= VECTOR {
+            m | (1 << (r - VECTOR))
+        } else {
+            m
+        }
+    };
+    let input = g.bindings.iter().fold(0u32, |m, (r, _)| mask(m, *r));
+    let output = g.outputs.iter().fold(0u32, |m, (r, _)| mask(m, *r));
+    let live = g
+        .report
+        .instructions
+        .iter()
+        .map(|s| s.vector_live)
+        .collect::<Vec<_>>();
+    writeln!(proof,"def initialized := Initialized image graph {input} {output}\ntheorem vectorInputs : initialized := initializedOnPaths (live:={live:?}) (by decide +kernel)").unwrap();
+    let checked = "(initialized ∧ vectorImage image = vectorSource ∧ Checked image views clocks tests indexing graph claims)";
     if g.rows.is_empty() {
-        writeln!(proof, "theorem checked : {checked} := certified accepted").unwrap();
+        writeln!(
+            proof,
+            "theorem checked : {checked} := ⟨vectorInputs, vectors, certified accepted⟩"
+        )
+        .unwrap();
     } else {
         proof.push_str("def requested : List (Table × Nat) := [");
         for t in &g.rows {
@@ -575,7 +633,7 @@ pub(super) fn propose(g: &Region, limit: u64) -> Result<(String, String)> {
         .unwrap();
         writeln!(proof, "theorem checked : {checked} ∧ exactRows image indexing requested ∧ \
             fixedRows image graph requested ∧ RowAddresses image indexing graph clocks requested := \
-            ⟨certified accepted, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
+            ⟨⟨vectorInputs, vectors, certified accepted⟩, requestedOK, by decide +kernel, exactAt (certified accepted) requestedOK⟩").unwrap();
     }
     proof.push_str("#print axioms checked\nend Laser.RegionCredits\n");
     Ok((proof, guard))

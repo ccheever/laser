@@ -1,0 +1,432 @@
+//! @ref LLP 0048.003#revision — lane selection, read dependencies
+//! and interpretation share a typed operation. No spelling reaches
+//! assembly generation after the operands have been parsed.
+use super::Result;
+use super::isa::{Access, Mode, Op, Reg, VECTOR, Width, register};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Arrangement {
+    reg: Reg,
+    bits: u32,
+    full: bool,
+}
+
+fn suffix(bits: u32, full: bool) -> String {
+    let letter = match bits {
+        8 => 'b',
+        16 => 'h',
+        32 => 's',
+        64 => 'd',
+        _ => unreachable!(),
+    };
+    format!("{}{letter}", (if full { 128 } else { 64 }) / bits)
+}
+
+fn operand(s: &str) -> Result<Arrangement> {
+    let (v, f) = s
+        .strip_prefix('v')
+        .and_then(|s| s.split_once('.'))
+        .ok_or("expected arranged vector")?;
+    let reg = register(&format!("q{v}"))?.0;
+    let (bits, full) = match f {
+        "8b" => (8, false),
+        "16b" => (8, true),
+        "4h" => (16, false),
+        "8h" => (16, true),
+        "2s" => (32, false),
+        "4s" => (32, true),
+        "1d" => (64, false),
+        "2d" => (64, true),
+        _ => return Err(format!("invalid vector arrangement {s}")),
+    };
+    Ok(Arrangement { reg, bits, full })
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Kind {
+    Pair {
+        unsigned: bool,
+        acc: bool,
+    },
+    Combine {
+        unsigned: bool,
+        sub: bool,
+        wide: bool,
+        b: Reg,
+    },
+    Narrow {
+        round: bool,
+        shift: u32,
+    },
+}
+use Kind::*;
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Lanes {
+    d: Reg,
+    a: Reg,
+    // Width of one narrow lane. The Q bit means full-register
+    // pairwise work, high inputs or high output, respectively.
+    bits: u32,
+    q: bool,
+    kind: Kind,
+}
+
+impl Lanes {
+    pub(super) fn parse(op: &str, args: &[&str]) -> Result<(Op, u32)> {
+        let wrong = || format!("invalid vector operands for {op}");
+        let [d, a, tail @ ..] = args else {
+            return Err(wrong());
+        };
+        let d = operand(d)?;
+        let a = operand(a)?;
+        let unsigned = op.starts_with('u');
+        let upper = op.ends_with('2');
+        let (bits, q, kind) = match (op.strip_suffix('2').unwrap_or(op), tail) {
+            ("uaddlp" | "saddlp" | "uadalp" | "sadalp", [])
+                if !upper && d.full == a.full && d.bits == 2 * a.bits =>
+            {
+                (
+                    a.bits,
+                    a.full,
+                    Pair {
+                        unsigned,
+                        acc: op.ends_with("alp"),
+                    },
+                )
+            }
+            (
+                "uaddl" | "saddl" | "usubl" | "ssubl" | "uaddw" | "saddw" | "usubw" | "ssubw",
+                [b],
+            ) => {
+                let b = operand(b)?;
+                let wide = op.trim_end_matches('2').ends_with('w');
+                if d.bits != 2 * b.bits
+                    || !d.full
+                    || b.full != upper
+                    || (a.bits, a.full)
+                        != if wide {
+                            (d.bits, true)
+                        } else {
+                            (b.bits, upper)
+                        }
+                {
+                    return Err(wrong());
+                }
+                (
+                    b.bits,
+                    upper,
+                    Combine {
+                        unsigned,
+                        wide,
+                        sub: op.contains("sub"),
+                        b: b.reg,
+                    },
+                )
+            }
+            ("shrn" | "rshrn", [shift]) if d.full == upper && a.full && a.bits == 2 * d.bits => {
+                let shift = shift
+                    .strip_prefix('#')
+                    .and_then(|v| v.parse::<u32>().ok())
+                    .filter(|v| (1..=d.bits).contains(v))
+                    .ok_or("expected shift in 1..=narrow lane width")?;
+                (
+                    d.bits,
+                    upper,
+                    Narrow {
+                        round: op.starts_with('r'),
+                        shift,
+                    },
+                )
+            }
+            _ => return Err(wrong()),
+        };
+        let lanes = Self {
+            d: d.reg,
+            a: a.reg,
+            bits,
+            q,
+            kind,
+        };
+        Ok((Op::Lanes(lanes), lanes.word()))
+    }
+
+    fn word(self) -> u32 {
+        let Self {
+            d,
+            a,
+            bits,
+            q,
+            kind,
+        } = self;
+        let size = (bits.trailing_zeros() - 3) << 22;
+        let code = match kind {
+            Pair { unsigned, acc } => {
+                0x0e202800 | (unsigned as u32) << 29 | size | (acc as u32) << 14
+            }
+            Combine {
+                unsigned,
+                sub,
+                wide,
+                b,
+            } => {
+                0x0e200000
+                    | (unsigned as u32) << 29
+                    | size
+                    | ((b - VECTOR) as u32) << 16
+                    | (sub as u32) << 13
+                    | (wide as u32) << 12
+            }
+            Narrow { round, shift } => 0x0f008400 | (2 * bits - shift) << 16 | (round as u32) << 11,
+        };
+        code | (q as u32) << 30 | ((a - VECTOR) as u32) << 5 | (d - VECTOR) as u32
+    }
+
+    pub(super) fn effects(self) -> (u64, u64) {
+        let old = match self.kind {
+            Pair { acc, .. } => acc,
+            Narrow { .. } => self.q,
+            Combine { b, .. } => return ((1 << self.a) | (1 << b), 1 << self.d),
+        };
+        (
+            (1 << self.a) | if old { 1 << self.d } else { 0 },
+            1 << self.d,
+        )
+    }
+
+    pub(super) fn eval(self, regs: &[u128]) -> (Reg, u128) {
+        let Self {
+            d,
+            a,
+            bits: n,
+            q,
+            kind,
+        } = self;
+        let lane = |r: Reg, bits: u32, i: u32| (regs[r] >> (bits * i)) & ((1u128 << bits) - 1);
+        // Extend the narrow value to the host arithmetic width, then
+        // keep exactly the hardware result bits after addition.
+        let extend = |r, i, unsigned: bool| {
+            let x = lane(r, n, i);
+            if unsigned || x & (1 << (n - 1)) == 0 {
+                x
+            } else {
+                x | (!0u128 << n)
+            }
+        };
+        let mut value = 0;
+        let width = 2 * n;
+        let count = 64 / n;
+        match kind {
+            Pair { unsigned, acc } => {
+                for i in 0..if q { count } else { count / 2 } {
+                    let sum =
+                        extend(a, 2 * i, unsigned).wrapping_add(extend(a, 2 * i + 1, unsigned));
+                    let out = if acc {
+                        sum.wrapping_add(lane(d, width, i))
+                    } else {
+                        sum
+                    };
+                    value |= (out & ((1 << width) - 1)) << (width * i);
+                }
+            }
+            Combine {
+                unsigned,
+                wide,
+                sub,
+                b,
+            } => {
+                for i in 0..count {
+                    let j = if q { i + count } else { i };
+                    let left = if wide {
+                        lane(a, width, i)
+                    } else {
+                        extend(a, j, unsigned)
+                    };
+                    let right = extend(b, j, unsigned);
+                    let out = if sub {
+                        left.wrapping_sub(right)
+                    } else {
+                        left.wrapping_add(right)
+                    };
+                    value |= (out & ((1 << width) - 1)) << (width * i);
+                }
+            }
+            Narrow { round, shift } => {
+                if q {
+                    value = regs[d] & u64::MAX as u128;
+                }
+                let bias = if round { 1u128 << (shift - 1) } else { 0 };
+                for i in 0..count {
+                    let out = (lane(a, width, i) + bias) >> shift;
+                    value |= (out & ((1 << n) - 1)) << ((if q { 64 } else { 0 }) + i * n);
+                }
+            }
+        }
+        (d, value)
+    }
+
+    pub(super) fn text(self) -> String {
+        let Self {
+            d,
+            a,
+            bits: n,
+            q,
+            kind,
+        } = self;
+        let v = |r: Reg, bits, full| format!("v{}.{}", r - VECTOR, suffix(bits, full));
+        let sign = |u| if u { "u" } else { "s" };
+        let upper = if q { "2" } else { "" };
+        match kind {
+            Pair { unsigned, acc } => format!(
+                "{}{} {}, {}",
+                sign(unsigned),
+                if acc { "adalp" } else { "addlp" },
+                v(d, 2 * n, q),
+                v(a, n, q)
+            ),
+            Combine {
+                unsigned,
+                sub,
+                wide,
+                b,
+            } => format!(
+                "{}{}{}{upper} {}, {}, {}",
+                sign(unsigned),
+                if sub { "sub" } else { "add" },
+                if wide { "w" } else { "l" },
+                v(d, 2 * n, true),
+                if wide { v(a, 2 * n, true) } else { v(a, n, q) },
+                v(b, n, q)
+            ),
+            Narrow { round, shift } => format!(
+                "{}shrn{upper} {}, {}, #{shift}",
+                if round { "r" } else { "" },
+                v(d, n, q),
+                v(a, 2 * n, true)
+            ),
+        }
+    }
+
+    // Describe the source operation independently of word formation.
+    pub(super) fn claim(self) -> String {
+        let Self {
+            d,
+            a,
+            bits: n,
+            q,
+            kind,
+        } = self;
+        let (d, a) = (d - VECTOR, a - VECTOR);
+        match kind {
+            Pair { unsigned, acc } => format!(".pair {d} {a} {n} {q} {unsigned} {acc}"),
+            Combine {
+                unsigned,
+                sub,
+                wide,
+                b,
+            } => format!(
+                ".combine {d} {a} {} {n} {q} {unsigned} {sub} {wide}",
+                b - VECTOR
+            ),
+            Narrow { round, shift } => format!(".narrow {d} {a} {n} {q} {round} {shift}"),
+        }
+    }
+}
+
+pub(super) fn structure(load: bool, args: &[&str]) -> Result<(Op, u32)> {
+    let [first, second, addr, rest @ ..] = args else {
+        return Err("expected vector pair and address".into());
+    };
+    let a = operand(first.strip_prefix('{').ok_or("expected {vN, vN+1}")?.trim())?;
+    let b = operand(
+        second
+            .strip_suffix('}')
+            .ok_or("expected {vN, vN+1}")?
+            .trim(),
+    )?;
+    if b.reg != a.reg + 1 || b.bits != a.bits || a.full != b.full || (a.bits == 64 && !a.full) {
+        return Err("expected consecutive vectors with the same structure arrangement".into());
+    }
+    let (base, Width::X) = register(
+        addr.strip_prefix('[')
+            .and_then(|s| s.strip_suffix(']'))
+            .ok_or("expected [xN]")?,
+    )?
+    else {
+        return Err("expected X address".into());
+    };
+    let bytes = if a.full { 16 } else { 8 };
+    let (mode, delta, post) = match rest {
+        [] => (Mode::Offset, 0, 0),
+        [v] if **v == format!("#{}", bytes * 2) => (Mode::Post, (bytes * 2) as i32, 0x009f0000),
+        _ => return Err("structure increment must equal transfer size".into()),
+    };
+    let code = 0x0c008000
+        | (a.full as u32) << 30
+        | (load as u32) << 22
+        | post
+        | (a.bits.trailing_zeros() - 3) << 10
+        | (base as u32) << 5
+        | (a.reg - VECTOR) as u32;
+    Ok((
+        Op::Memory(Access {
+            load,
+            base,
+            a: a.reg,
+            b: Some(b.reg),
+            bytes,
+            delta,
+            mode,
+            interleave: Some((a.bits / 8) as usize),
+        }),
+        code,
+    ))
+}
+
+impl Access {
+    pub(super) fn structure_text(self, lane: usize) -> String {
+        let side = if self.load { "ld2" } else { "st2" };
+        let f = suffix(8 * lane as u32, self.bytes == 16);
+        let post = if self.updates() {
+            format!(", #{}", self.size())
+        } else {
+            String::new()
+        };
+        format!(
+            "{side} {{v{}.{f}, v{}.{f}}}, [x{}]{post}",
+            self.a - VECTOR,
+            self.b.unwrap() - VECTOR,
+            self.base
+        )
+    }
+
+    pub(super) fn vector_claim(self) -> Option<String> {
+        if self.a < VECTOR {
+            return None;
+        }
+        let (d, x, bytes, load) = (self.a - VECTOR, self.base, self.bytes, self.load);
+        if let Some(lane) = self.interleave {
+            Some(format!(
+                ".interleaved {d} {x} {bytes} {lane} {load} {}",
+                self.updates()
+            ))
+        } else {
+            let mode = match self.mode {
+                Mode::Offset => 2,
+                Mode::Post => 1,
+                Mode::Pre => 3,
+            };
+            if let Some(b) = self.b {
+                return Some(format!(
+                    ".pairQ {d} {} {x} {load} {mode} ({})",
+                    b - VECTOR,
+                    self.delta
+                ));
+            }
+            Some(format!(
+                ".single {d} {x} {bytes} {load} {mode} ({})",
+                self.delta
+            ))
+        }
+    }
+}

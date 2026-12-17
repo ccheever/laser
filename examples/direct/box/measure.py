@@ -38,7 +38,9 @@ def link(w, name, order, build, pad):
     args = ['rustc',*FLAGS, f"-Clink-arg=-Wl,-order_file,{root/'layout'}",'--extern',f'controls={lib}', HERE/'time.rs',
             *[f'-Clink-arg={obj}' for obj in objects],'-o',binary]
     env = dict(GROUP=d/'group.rs',EXPECTED=d/'expected.rs',PORTABLE=w/'abi/candidate.rs')
-    if name=='scalar' and build==0 and order=='first':
+    if name not in GROUPS:
+        args[1:1]=['--cfg','vector_trial']
+    if name in ('scalar','pairwise') and build==0 and order=='first':
         # The label and length remain correct but the linked first word changes.
         old = (d/'body.s').read_text()
         assert 'Lpc0:' in old
@@ -60,10 +62,10 @@ def link(w, name, order, build, pad):
     return binary
 
 
-def main(w, repo):
+def main(w, repo, groups=GROUPS):
     archive(repo,YUV,w/'libyuv')
     rng=random.Random(48002)
-    jobs=list(product(GROUPS, ('first','last'), range(5)))
+    jobs=list(product(groups, ('first','last'), range(5)))
     rng.shuffle(jobs)
     binaries = {}
     for name,order,build in jobs:
@@ -75,7 +77,7 @@ def main(w, repo):
         for (name,order,build),proc in trials:
             binary=binaries[name,order,build]
             lines=run(binary,str(43+build*5+proc)).splitlines()
-            assert len(lines)==210
+            assert len(lines)==(210 if name in GROUPS else 330)
             for line in lines:
                 print(name,order,build,proc,line,sep=',',file=out)
             out.flush()

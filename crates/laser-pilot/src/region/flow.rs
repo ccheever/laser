@@ -30,14 +30,18 @@ fn low(op: Op, outputs: &[(Reg, Width)]) -> u64 {
         Op::Branch(Test::BitZero(r, n, _), _) if n < 32 => bit(r),
         Op::Cmp(a, b) => bit(a) | bit(b),
         Op::Cmn(a, _) | Op::Lsr(_, a, _) | Op::Branch(Test::Zero(a, Width::W, _), _) => bit(a),
-        Op::Memory(m) if !m.load && m.bytes <= 4 => (bit(m.a) | m.b.map_or(0, bit)) & !bit(m.base),
+        Op::Memory(m) if !m.load && m.a < super::isa::VECTOR && m.bytes <= 4 => {
+            (bit(m.a) | m.b.map_or(0, bit)) & !bit(m.base)
+        }
         _ => 0,
     }
 }
 fn extended(op: Op) -> u64 {
     match op {
         Op::Lsr(d, ..) => bit(d),
-        Op::Memory(m) if m.load && m.bytes <= 4 => bit(m.a) | m.b.map_or(0, bit),
+        Op::Memory(m) if m.load && m.a < super::isa::VECTOR && m.bytes <= 4 => {
+            bit(m.a) | m.b.map_or(0, bit)
+        }
         _ => 0,
     }
 }
@@ -49,6 +53,7 @@ pub(super) fn effects(op: Op, results: u64) -> (u64, u64) {
         Branch(Test::Always, _) => (0, 0),
         Branch(Test::Bit(r, _) | Test::Zero(r, ..) | Test::BitZero(r, ..), _) => (bit(r), 0),
         Move(d, _) | Splat(d, _) => (0, bit(d)),
+        Lanes(v) => v.effects(),
         Insert(d, a, _) => (bit(a) | bit(d), bit(d)),
         AddImm(d, a, _) | Extract(d, a, _) => (bit(a), bit(d)),
         Lsr(d, a, _) => (bit(a), bit(d)),
@@ -321,6 +326,7 @@ pub(super) fn inspect(
             _ => None,
         });
         let mut site = Site {
+            vector_live: (p.live >> isa::VECTOR) as u32,
             origin,
             label: i.label.clone(),
             line: i.line,

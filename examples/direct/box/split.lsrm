@@ -1,0 +1,46 @@
+// @ref LLP 0048.003#revision — select even and odd source lanes.
+machine arm64 box_row:
+  bind x0=base(top)
+  bind x1=base(bottom)
+  bind x2=base(dst)
+  bind w3=len(dst)
+  bind w4=len(dst,16)
+  returns w0
+  start:
+    lsr w3, w3, #0
+    mov x5, #15
+    and x3, x3, x5
+    lsr w4, w4, #0
+    cbz x4, remainder
+  sixteen:
+    ld2 {v0.16b, v1.16b}, [x0], #32
+    ld2 {v2.16b, v3.16b}, [x1], #32
+    uaddl v4.8h, v0.8b, v1.8b
+    uaddl2 v5.8h, v0.16b, v1.16b
+    uaddw v4.8h, v4.8h, v2.8b
+    uaddw2 v5.8h, v5.8h, v2.16b
+    uaddw v4.8h, v4.8h, v3.8b
+    uaddw2 v5.8h, v5.8h, v3.16b
+    rshrn v4.8b, v4.8h, #2
+    rshrn2 v4.16b, v5.8h, #2
+    str q4, [x2], #16
+    subs x4, x4, #1
+    b.ne sixteen
+  remainder:
+    cbz x3, done
+  pixel:
+    ldrb w4, [x0, #1]
+    ldrb w5, [x0], #2
+    ldrb w6, [x1, #1]
+    ldrb w7, [x1], #2
+    add x4, x4, x5
+    add x6, x6, x7
+    add x4, x4, #2
+    add x4, x4, x6
+    lsr w4, w4, #2
+    strb w4, [x2], #1
+    subs x3, x3, #1
+    b.ne pixel
+  done:
+    mov x0, #1
+    ret

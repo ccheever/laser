@@ -1,0 +1,35 @@
+// Packed PCM16. Input channels arrive as the low 16 bits of u32.
+// Sign extension and product use residue arithmetic. The low 16 bits
+// after a logical right shift by 2 match signed division toward -infinity.
+fn mix(primary,cross,mode:u32)->u32:
+  requires mode<=1
+  facets no_gc, fuel
+  certify no_alloc
+  let a=(primary^32768)-%32768
+  let b=(cross^32768)-%32768
+  let three=a*%3
+  if mode==0: return ((three+%b)>>2)&65535
+  return ((three-%b)>>2)&65535
+
+fn matrix(src:Slice[u32], edit dst:Slice[u32], mode:u32)->u32:
+  requires src.len==dst.len
+  requires mode<=1
+  facets no_gc, fuel
+  certify no_alloc
+  for i in 0..<src.len:
+    let frame=src[i]
+    let left=frame&65535
+    let right=frame>>16
+    let l=mix(primary:left,cross:right,mode:)
+    let r=mix(primary:right,cross:left,mode:)
+    dst[i]=l|(r<<16)
+  return 1
+
+// Mode 0 halves the side signal. Mode 1 halves the center signal.
+@export_abi
+pub fn shape(src:Slice[u32], edit dst:Slice[u32], mode:u32)->u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if mode>1: return 0
+  if src.len!=dst.len: return 0
+  return matrix(src:,edit dst:,mode:)

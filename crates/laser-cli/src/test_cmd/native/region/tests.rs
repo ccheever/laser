@@ -960,3 +960,6 @@ int main(void){
         );
     }
 }
+
+#[path = "vector_tests.rs"]
+mod vector_tests;

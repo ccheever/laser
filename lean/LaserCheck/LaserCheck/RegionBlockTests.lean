@@ -1,0 +1,179 @@
+import LaserCheck.RegionBlocks
+
+namespace Laser.RegionCredits
+
+-- @ref LLP 0046.044.002#revision — an entry count already owns its
+-- register at instruction zero. A masked initializer owns its full prefix.
+example : !(checkWord [] [] [⟨3,3,3,1,none,0,3,.down⟩] 0 0xd2800003
+    ⟨16,16,0,0,0,[(1,[])]⟩) := by decide +kernel
+example : !Clock.disjoint ⟨1,3,2,1,some 0,0,5,.down⟩ ⟨2,3,2,1,some 4,3,10,.down⟩ := by decide +kernel
+example : Clock.disjoint ⟨1,3,2,1,some 0,0,5,.down⟩ ⟨2,3,2,1,some 5,3,10,.down⟩ := by decide +kernel
+example : !clockOK [0x53007c62,0xd65f03c0] ⟨2,4,2,1,some 0,0,2,.down⟩ := by decide +kernel
+
+private def splitCounts : List Clock :=
+  [⟨0,3,2,2,some 9,0,18,.down⟩,⟨2,3,2,2,some 3,0,9,.down⟩,⟨5,3,5,1,some 12,3,18,.down⟩]
+private def pretest (w : Nat) (gain : List Nat) :=
+  targets [] splitCounts 0 w ⟨16,16,0,0,0,[(2,[]),(1,gain)]⟩
+example : pretest 0x34000043 [0,2] && !pretest 0x34000043 [0,2,5] &&
+    pretest 0xb4000043 [] && !pretest 0xb4000043 [0,2] := by decide +kernel
+example : !(checkWord [] [] splitCounts 6 0x17fffffd
+    ⟨16,16,0,0,0,[(3,[])]⟩) := by decide +kernel
+example : !(checkWord [] [(0,false)] [] 0 0xd2800000
+    ⟨16,16,0,0,0,[(1,[])]⟩) := by decide +kernel
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- @ref LLP 0046.044.001#complete-a-traversal-before-reloading-a-field
+-- The W register containing the second field of an eight-byte
+-- record has no proof, even though the entire pair fits.
+private def pairLoad (word : Nat) : Arc :=
+  ⟨1,word,⟨16,0,0,8,8,[(2,[])]⟩,2⟩
+private def exampleLoan : Loan := ⟨4,0,5,1,8,1,2⟩
+private def exampleIndex : Index := ⟨[⟨2,1,8,2⟩],[],[exampleLoan],[],[],[]⟩
+private def reuse (word r : Nat) :=
+  (support exampleIndex (pairLoad word) (.below r 1)).contains [.complete exampleLoan]
+example : reuse 0x28c10c02 2 && !reuse 0x28c10c02 3 &&
+    !reuse 0xa8c10c02 2 && !reuse 0x39400002 2 := by decide +kernel
+example : fieldOffset (pairLoad 0x297f0c02) 3 == some (-4) := by decide +kernel
+example : !(support exampleIndex (pairLoad 0x28c10c02) (.zeroBit 2 2)).contains
+    [.complete exampleLoan] := by decide +kernel
+
+-- @ref LLP 0048.003#revision — independent negative controls.
+-- The same numbered D, Q and structure registers grant no X facts.
+private def bankTest (w high move : Nat) : Bool :=
+  let s : Step := ⟨16,0,0,high,move,[]⟩
+  transfer [(0,false)] [] 0 w s && !loadDest s w 0 && !writesW s w 0 &&
+    !(transfer [(0,false)] [] 0 w {s with high := high-1 : Step})
+example : bankTest 0xfd400000 8 0 && bankTest 0x3dc00000 16 0 &&
+    bankTest 0x4cdf8000 32 32 && bankTest 0x0c408000 16 0 := by decide +kernel
+example : [0x4cdf8007,0x4cdf801f,0x4cc08000,0x0c408c00,0x4c9f8000].all fun w =>
+    !transfer [(0,false)] [] 0 w ⟨16,0,0,32,32,[]⟩ := by decide +kernel
+
+-- Preserve position, data width and both pair destinations.
+private def expectsQ (w : Nat) :=
+  vectorImage [w] == [(0,VectorOp.pairQ 0 1 0 true 1 32)]
+example : expectsQ 0xacc10400 && !expectsQ 0xacc10001 && !expectsQ 0xacc08400 &&
+    !expectsQ 0x28c10400 := by decide +kernel
+
+-- Valid alternative words must give a different typed claim.
+private def differs (a b : Nat) :=
+  (decodeVector a).isSome && (decodeVector b).isSome && vectorImage [a] != vectorImage [b]
+example : differs 0x0e220020 0x2e220020 && differs 0x2e221020 0x6e221020 &&
+    differs 0x0f0e8c20 0x0f0e8420 && differs 0x4f0e8c20 0x4f0d8c20 &&
+    differs 0x4cdf8000 0x4cdf8400 && differs 0x4cdf8000 0x4c408000 &&
+    differs 0x4e081c00 0x4e181c00 && differs 0x4e201c00 0x6e201c00 &&
+    differs 0x3dc00000 0xfd400000 := by decide +kernel
+
+-- A branch can skip the splat to v2. It cannot then use v2 for
+-- accumulation or a high-half insert without an entry value.
+private def joined (op : Nat) (live : List Nat) (inputs : Nat) :=
+  let node := fun edges => (⟨⟨16,16,0,0,0,edges⟩,[]⟩ : Site)
+  vectorFlow [0x34000040,0x4f00e402,op] [node [(2,[]),(1,[])],node [(2,[])],node []]
+    live inputs 0
+example : joined 0x6e202802 [1,1,1] 1 && joined 0x0f0e8c02 [1,1,1] 1 &&
+    !(joined 0x6e206802 [1,1,1] 1) && !(joined 0x4f0e8c02 [1,1,1] 1) &&
+    !(joined 0x6e206802 [1,1,5] 1) && joined 0x6e206802 [5,1,5] 5 := by decide +kernel
+
+-- INS with the same low register bits as a protected scalar is legal.
+-- A preserved vector register or a different lane width is outside the ABI.
+example : plain 0x4e181c11 && !plain 0x4e181c08 && !plain 0x4e141c10 := by decide +kernel
+example : checkExit [0x37080041,0xd65f03c0,0xd65f03c0] ⟨.bitSet,0,1,1⟩ &&
+    !checkExit [0x37080041,0xd65f03c0,0xd65f03c0] ⟨.bitSet,0,1,2⟩ := by decide +kernel
+
+-- LLVM MC fixtures. LDP w2,w3 / x2,x3 / q2,q3 from x0, using a
+-- two-element displacement. Test displacement and width separately.
+private def pairTrials (size : Int) (post pre ahead behind : Nat) : Bool :=
+  let ok := fun w lo hi mov => transfer [(0,false)] [] 0 w ⟨16,0,lo,hi,mov,[]⟩
+  ok post 0 size size && !(ok post 0 (size/2) (size/2)) &&
+  ok pre size 0 (-size) && !(ok pre (size/2) 0 (-size/2)) &&
+  ok ahead 0 (2*size) 0 && !(ok ahead 0 (2*size-1) 0) &&
+  ok behind size 0 0 && !(ok behind (size-1) 0 0)
+
+example : pairTrials 8 0x28c10c02 0x29ff0c02 0x29410c02 0x297f0c02 := by decide +kernel
+example : pairTrials 16 0xa8c10c02 0xa9ff0c02 0xa9410c02 0xa97f0c02 := by decide +kernel
+example : pairTrials 32 0xacc10c02 0xadff0c02 0xad410c02 0xad7f0c02 := by decide +kernel
+
+-- Clobber a bridge register, a protected W/X alias or a second lane.
+example : [0xa8c10c10,0x28c10c01,0xa8c14002,0xacc10c08,0x28c10802].all
+    (fun w => !transfer [(0,false)] [⟨1,1,1,1,some 0,0,4,.down⟩] 1 w
+      ⟨16,0,0,if w == 0xacc10c08 then 32 else if w / 2^31 == 0 then 8 else 16,
+        if w == 0xacc10c08 then 32 else if w / 2^31 == 0 then 8 else 16,[]⟩) := by decide +kernel
+
+-- No re-entry into an active phase from a retired clock. No jumping
+-- over normalization. No entering the middle of a flags dependency.
+example : !(checkWord [] [] [⟨1,1,1,1,some 0,0,3,.down⟩] 3 0x17ffffff
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
+example : !(checkWord [] [] [⟨1,1,1,1,some 1,0,3,.down⟩] 0 0x14000002
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
+example : !(checkWord [0x14000002,0xf1000421,0x54ffffe1] [] [] 0 0x14000002
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
+
+-- Release must never hide a later access, even when its bias is zero.
+example : !(Ready [⟨⟨16,16,0,0,0,[(1,[])]⟩,[]⟩,⟨⟨16,0,0,8,8,[]⟩,[]⟩]
+    ⟨1,[],[8,8],[0]⟩) := by decide +kernel
+
+end Laser.RegionCredits
+
+namespace Laser.RegionCredits
+
+-- CMP w2,w1 followed by B.HS, or B.NE with only the condition changed.
+private def earlyWords : Words := [0x6b01005f,0x54000042,0xd65f03c0,0xd65f03c0]
+example : checkExit earlyWords ⟨.atLeast,1,2,1⟩ := by decide +kernel
+example : !(checkExit earlyWords ⟨.unequal,1,2,1⟩) := by decide +kernel
+example : !(checkExit (earlyWords.set 1 0x54000041) ⟨.atLeast,1,2,1⟩) := by decide +kernel
+example : checkExit (earlyWords.set 1 0x54000041) ⟨.unequal,1,2,1⟩ := by decide +kernel
+
+-- Changing the compared low word before an otherwise valid prefix
+-- must not make the test driver's original value authoritative.
+example : !(checkExit (0xd2800002 :: earlyWords) ⟨.atLeast,2,2,1⟩) := by decide +kernel
+example : !(checkExit (0xd1000421 :: earlyWords) ⟨.atLeast,2,2,1⟩) := by decide +kernel
+example : !(checkExit (0x91000421 :: earlyWords) ⟨.atLeast,2,2,1⟩) := by decide +kernel
+
+-- Register 31 means SP for ADD and XZR for CBZ.
+example : !checkExit [0x9100043f,0xb400005f,0xd65f03c0,0xd65f03c0]
+    ⟨.maximum,1,1,16⟩ := by decide +kernel
+
+-- A full-width entry counter always spends one. No user-supplied
+-- stride or predicate can authorize a truncated entry value.
+example : !(clockOK [0xd65f03c0] ⟨3,3,3,2,none,0,1,.down⟩) := by decide +kernel
+example : !(clockOK [0x53007c21,0xd65f03c0] ⟨1,1,1,3,some 0,0,2,.down⟩) := by decide +kernel
+
+-- Sign-extending loads are outside the subset. Bypass edges cannot
+-- reuse a carry comparison on the strength of another predecessor.
+example : !(checkWord [] [(0,false)] [] 0 0xb9800001
+    ⟨16,0,0,4,0,[(1,[])]⟩) := by decide +kernel
+example : !(checkWord [] [(0,false)] [] 0 0x39800001
+    ⟨16,0,0,1,0,[(1,[])]⟩) := by decide +kernel
+example : !(checkWord [] [(0,false)] [] 0 0x69400801
+    ⟨16,0,0,8,0,[(1,[])]⟩) := by decide +kernel
+example : !(indexedEdges [0x34000042,0x6b01005f,0x54000042,0xd65f03c0,0xd65f03c0]
+    [⟨⟨16,16,0,0,0,[(2,[]),(1,[])]⟩,[]⟩,
+     ⟨⟨16,16,0,0,0,[(2,[])]⟩,[]⟩,
+     ⟨⟨16,16,0,0,0,[(4,[]),(3,[])]⟩,[]⟩,
+     ⟨⟨16,16,0,0,0,[]⟩,[]⟩,⟨⟨16,16,0,0,0,[]⟩,[]⟩]
+    ⟨[],[[],[],[.compared 2 1],[.below 2 1],[]],[],[],[],[]⟩) := by decide +kernel
+
+-- Cycle checks X2 and X6 against W1. The second B.HS fallthrough
+-- keeps either established bound. Overwriting an index kills just
+-- that comparison, while overwriting the shared cap kills both.
+private def stillBelow (w r : Nat) :=
+  (support ⟨[],[],[],[],[],[]⟩ ⟨1,w,⟨16,16,0,0,0,[]⟩,2⟩ (.below r 1)).contains [.below r 1]
+example : stillBelow 0x54000042 2 && stillBelow 0x54000042 6 := by decide +kernel
+example : !stillBelow 0xd2800002 2 && stillBelow 0xd2800002 6 := by decide +kernel
+example : stillBelow 0xd2800006 2 && !stillBelow 0xd2800006 6 := by decide +kernel
+example : !stillBelow 0xd2800001 2 && !stillBelow 0xd2800001 6 := by decide +kernel
+
+-- STR X3,[X5,#8] ends exactly at byte 16. A read-only view or
+-- a block just one byte smaller must fail independently of the parser.
+private def storeBlock (size : Nat) (edit : Bool) :=
+  transfer [(0,edit)] [] 4 0xf90004a3 ⟨16,5,0,16,0,[(5,[])]⟩
+    [.block 5 ⟨0,1,size,0⟩]
+example : storeBlock 16 true && !storeBlock 16 false && !storeBlock 15 true := by decide +kernel
+
+-- Reuse the counter as data after retirement, but never resurrect it.
+example : !(checkWord [] [] [⟨3,3,3,1,none,0,3,.down⟩] 3 0x17ffffff
+    ⟨16,16,0,0,0,[(2,[])]⟩) := by decide +kernel
+
+end Laser.RegionCredits

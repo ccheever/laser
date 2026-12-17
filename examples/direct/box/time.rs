@@ -52,7 +52,7 @@ fn shaped(a: &[u8], b: &[u8], d: &mut [u8]) -> u32 {
     if n > i32::MAX as usize || a.len() != 2 * n || b.len() != a.len() {
         return 0;
     }
-    // The harness calls only the four fixed, replayed schedules.
+    // The harness calls only fixed schedules checked before timing.
     unsafe {
         laser_trial(
             a.as_ptr(),
@@ -64,8 +64,8 @@ fn shaped(a: &[u8], b: &[u8], d: &mut [u8]) -> u32 {
     }
 }
 
-// Make each hot loop call a non-inlined kernel directly. All shapes and
-// casts are checked outside the clock. The fifth argument is unused by
+// Check the harness inputs before timing. Shaped calls below also
+// validate inside the clock. The fifth argument is unused by
 // schedules without a group binding. No padding read by the K routine.
 fn batch(arm: Arm, src: &[u8], dst: &mut [u8], count: usize) -> u128 {
     let n = dst.len();
@@ -179,9 +179,18 @@ fn main() {
                 ("portable", Portable, Expert),
                 ("portable_rust", Portable, Safe),
                 ("checked_rust", Checked, Safe),
+                #[cfg(vector_trial)]
+                ("checked_neon", Checked, Neon),
+                #[cfg(vector_trial)]
+                ("checked_libyuv", Checked, Expert),
+                #[cfg(vector_trial)]
+                ("bare_checked", K, Checked),
+                #[cfg(vector_trial)]
+                ("portable_neon", Portable, Neon),
             ];
-            for i in 0..arms.len() - 1 {
-                arms.swap(i, i + next(&mut seed) as usize % (7 - i));
+            let len = arms.len();
+            for i in 0..len - 1 {
+                arms.swap(i, i + next(&mut seed) as usize % (len - i));
             }
             for (name, left, other) in arms {
                 let mut take = |a| batch(a, &src, &mut dst, reps);

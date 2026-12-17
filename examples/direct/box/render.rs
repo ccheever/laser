@@ -11,8 +11,10 @@ fn main() {
     let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
     assert!(!module.has_errors(), "{:?}", module.diagnostics);
     let region = Region::parse(&module, &listing).unwrap();
-    let (proof, leaf) = region.direct_caller("downsample", LIMIT).unwrap();
-    let (frame, _) = region.exact_caller("downsample", LIMIT).unwrap();
+    let digest = args.next().unwrap();
+    let entry = args.next().unwrap_or_else(|| "downsample".into());
+    let (proof, leaf) = region.direct_caller(&entry, LIMIT).unwrap();
+    let (frame, _) = region.exact_caller(&entry, LIMIT).unwrap();
     assert_eq!(proof, frame);
     assert_eq!(leaf.guards, 0);
     assert_eq!(leaf.words.len(), region.report().instructions.len());
@@ -23,7 +25,7 @@ fn main() {
             .flat_map(|x| x.to_le_bytes())
             .collect::<Vec<_>>(),
     );
-    assert_eq!(hash, args.next().unwrap(), "replay leaf");
+    assert_eq!(hash, digest, "replay leaf");
     fs::write("body.s", leaf.assembly).unwrap();
     fs::write("expected.rs", format!("&{:?}", leaf.words)).unwrap();
 }

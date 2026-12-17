@@ -29,9 +29,9 @@ def archive(repo, rev, dest):
             raise RuntimeError(rev)
 
 
-def prepare(w):
+def prepare(w, revision=REV, *, build_box=True):
     build = w/'build'
-    archive(HERE.parents[2], REV, w/'compiler')
+    archive(HERE.parents[2], revision, w/'compiler')
     lines = run('cargo', 'build', '--release', '--offline', '-p', 'laser-cli',
                 '--message-format=json', cwd=w/'compiler', CARGO_TARGET_DIR=build)
     libs = []
@@ -47,6 +47,8 @@ def prepare(w):
     os.environ['LASER_CACHE_DIR'] = str(w/'cache')
     laser = build/'release/laser'
     print('compiler binary SHA-256', hashlib.sha256(laser.read_bytes()).hexdigest(),flush=True)
+    if not build_box:
+        return laser
     native = w/'abi'
     status = json.loads(run(laser, 'build', HERE/'candidate.lsrk', '--release', '--lean',
                             '--emit-abi', native, '--static-lib', native/'libbox.a', '--json'))
@@ -78,10 +80,10 @@ def cases(dest):
     return len(rows)
 
 
-def check(w, laser):
-    frozen = json.loads((HERE/'frozen.json').read_text())
+def check(w, laser, groups=GROUPS, manifest='frozen.json'):
+    frozen = json.loads((HERE/manifest).read_text())
     count = cases(w/'inputs.cases')
-    for name, group in GROUPS.items():
+    for name, group in groups.items():
         path = w/name
         path.mkdir()
         listing = HERE/(name+'.lsrm')

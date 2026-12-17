@@ -324,16 +324,134 @@ def scalar (w : Nat) : Bool :=
   (w &&& 0xffe0fc00 == 0x53007c00) ||
   [0x9ac02000,0xaa000000,0x8a000000,0x8a200000,0xca000000].contains (w &&& 0xffe0fc00) ||
   (w &&& 0xffe00000 == 0x8b000000) ||
-  [0x4e083c00,0x4e183c00].contains (w &&& 0xfffffc00)
+  ([0x4e083c00,0x4e183c00].contains (w &&& 0xfffffc00) && (src w < 8 || src w ≥ 16))
 
 def vec (r : Nat) := r < 8 || r ≥ 16
 
+-- @ref LLP 0048.003#revision — reconstruct the author's vector
+-- operations independently from the words, including the source
+-- arrangement, low/high selection and old destination dependencies.
+inductive VectorLogic where
+  | andBits | bic | orBits | xor
+  deriving DecidableEq
+
+inductive VectorOp where
+  | pairQ (d b base : Nat) (load : Bool) (mode : Nat) (delta : Int)
+  | splat (d byte : Nat)
+  | insert (d x lane : Nat)
+  | extract (x a lane : Nat)
+  | logic (op : VectorLogic) (d a b : Nat)
+  | pair (d a bits : Nat) (full unsigned accumulate : Bool)
+  | combine (d a b bits : Nat) (upper unsigned subtract wide : Bool)
+  | narrow (d a bits : Nat) (upper round : Bool) (shift : Nat)
+  | single (d base bytes : Nat) (load : Bool) (mode : Nat) (delta : Int)
+  | interleaved (d base bytes lane : Nat) (load post : Bool)
+  deriving DecidableEq
+
+def laneOp (w : Nat) : Option VectorOp :=
+  let d := dst w
+  let a := src w
+  let size := bits w 22 2
+  let q := bits w 30 1 == 1
+  let unsigned := bits w 29 1 == 1
+  if w &&& 0x9f3fbc00 == 0x0e202800 && size < 3 && vec d && vec a then
+    some (.pair d a (8 * 2^size) q unsigned (bits w 14 1 == 1))
+  else if w &&& 0x9f20cc00 == 0x0e200000 && size < 3 && vec d && vec a && vec (rhs w) then
+    some (.combine d a (rhs w) (8 * 2^size) q unsigned (bits w 13 1 == 1) (bits w 12 1 == 1))
+  else if w &&& 0xbfc0f400 == 0x0f008400 && vec d && vec a then
+    let imm := bits w 16 6
+    let n := if imm < 16 then 8 else if imm < 32 then 16 else 32
+    if imm < 8 then none else some (.narrow d a n q (bits w 11 1 == 1) (2*n-imm))
+  else none
+
+def vectorAccess (w : Nat) : Option VectorOp :=
+  let d := dst w
+  let base := src w
+  let load := bits w 22 1 == 1
+  if base ≥ 16 || !vec d then none else
+  if [0x3c800000,0xfc000000].contains (w &&& 0xfe800000) then
+    let bytes := if bits w 23 1 == 1 then 16 else 8
+    if bits w 24 1 == 1 then
+      some (.single d base bytes load 2 (bytes * bits w 10 12 : Nat))
+    else if bits w 21 1 == 0 && bits w 10 1 == 1 then
+      some (.single d base bytes load (bits w 10 2) (signed (bits w 12 9) 9))
+    else none
+  else
+    let op := w &&& 0xbfbff000
+    let post := op == 0x0c9f8000
+    let bytes := if bits w 30 1 == 1 then 16 else 8
+    let lane := 2^(bits w 10 2)
+    if (post || op == 0x0c008000) && lane < bytes && d < 31 && vec (d+1) then
+      some (.interleaved d base bytes lane load post)
+    else none
+
+def oldVector (w : Nat) : Option VectorOp :=
+  let d := dst w
+  let a := src w
+  let b := rhs w
+  let move := w &&& 0xfffffc00
+  let logic := w &&& 0xffe0fc00
+  if w &&& 0xfe000000 == 0xac000000 && vec d && vec (bits w 10 5) then
+    some (.pairQ d (bits w 10 5) a (bits w 22 1 == 1) (bits w 23 2) (16 * signed (bits w 15 7) 7))
+  else if w &&& 0xfff8fc00 == 0x4f00e400 then
+    some (.splat d (32*bits w 16 3 + bits w 5 5))
+  else if [0x4e081c00,0x4e181c00].contains move then some (.insert d a (bits w 20 1))
+  else if [0x4e083c00,0x4e183c00].contains move then some (.extract d a (bits w 20 1))
+  else if logic == 0x4e201c00 then some (.logic .andBits d a b)
+  else if logic == 0x4e601c00 then some (.logic .bic d a b)
+  else if logic == 0x4ea01c00 then some (.logic .orBits d a b)
+  else if logic == 0x6e201c00 then some (.logic .xor d a b)
+  else none
+
+def decodeVector (w : Nat) :=
+  (laneOp w).orElse fun _ => (vectorAccess w).orElse fun _ => oldVector w
+
+def vectorImage (words : Words) : List (Nat × VectorOp) :=
+  words.zipIdx.filterMap fun (w,i) => (decodeVector w).map (i,·)
+
+-- Only whole-register definitions are admitted. Even a D load or
+-- a low narrowing operation defines the high half (zero). Insertion,
+-- accumulation and a high narrow instead need the old destination.
+private def deps (op : VectorOp) : Nat × Nat :=
+  let reg := fun r : Nat => (2^r : Nat)
+  let both := fun a b => reg a ||| reg b
+  let data := fun (load : Bool) (rs : Nat) => if load then (0,rs) else (rs,0)
+  match op with
+  | .pair d a _ _ _ acc | .narrow d a _ acc _ _ =>
+    (if acc then both d a else reg a, reg d)
+  | .combine d a b .. | .logic _ d a b => (both a b,reg d)
+  | .splat d _ => (0,reg d)
+  | .insert d .. => (reg d,reg d)
+  | .extract _ a _ => (reg a,0)
+  | .single d _ _ load .. => data load (reg d)
+  | .interleaved d _ _ _ load _ => data load (both d (d+1))
+  | .pairQ d b _ load .. => data load (both d b)
+
+-- @ref LLP 0048.003#revision — independently check a live-in mask
+-- at every instruction, including joins and backedges. The harness
+-- supplies the designated registers at the initial entry only.
+def vectorReads (w outputs : Nat) :=
+  if w == 0xd65f03c0 then outputs else (((decodeVector w).map deps).getD (0,0)).1
+def vectorWrites (w : Nat) := (((decodeVector w).map deps).getD (0,0)).2
+def vectorFits (available used : Nat) := available &&& used == used
+
+def vectorFlow (ws : Words) (code : List Site) (live : List Nat) (inputs outputs : Nat) :=
+  vectorFits 0xffff00ff (inputs ||| outputs) &&
+  code.length == ws.length && live.length == ws.length && vectorFits inputs (live.getD 0 0) &&
+  (List.range ws.length).all fun i =>
+    let w := ws.getD i 0
+    let before := live.getD i 0
+    vectorFits 0xffff00ff (before ||| vectorWrites w) && vectorFits before (vectorReads w outputs) &&
+    code[i]?.any fun s => s.op.edges.all fun edge =>
+      edge.1 < live.length && vectorFits (before ||| vectorWrites w) (live.getD edge.1 0)
+
 def plain (w : Nat) : Bool :=
+  (laneOp w).isSome ||
   w &&& 0xffe0fc1f == 0x6b00001f ||
   w &&& 0xffc0001f == 0x3100001f ||
   (vec (dst w) && (w &&& 0xfff8fc00 == 0x4f00e400 ||
-    [0x4e081c00,0x4e181c00].contains (w &&& 0xfffffc00) ||
-    [0x4e201c00,0x4e601c00,0x4ea01c00,0x6e201c00].contains (w &&& 0xffe0fc00)))
+    ([0x4e081c00,0x4e181c00].contains (w &&& 0xfffffc00) && src w < 16) ||
+    vec (src w) && vec (rhs w) && [0x4e201c00,0x4e601c00,0x4ea01c00,0x6e201c00].contains (w &&& 0xffe0fc00)))
 
 def debitAt (cs : List Clock) (pc w : Nat) :=
   let found := cs.find? (fun c => c.live pc &&

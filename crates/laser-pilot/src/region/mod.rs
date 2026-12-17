@@ -3,6 +3,7 @@
 use laser_ir::columns;
 mod flow;
 mod isa;
+mod lanes;
 mod proof;
 mod replay;
 mod rows;
@@ -68,6 +69,7 @@ pub struct Report {
 }
 #[derive(Debug)]
 pub struct Site {
+    vector_live: u32,
     origin: Option<usize>,
     pub label: Option<String>,
     pub line: usize,

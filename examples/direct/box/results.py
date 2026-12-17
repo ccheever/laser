@@ -15,7 +15,13 @@ def preserve(path, dest):
             key=s,o,b,p,n,arm,reps
             assert int(r) not in trials[key]
             trials[key][int(r)]=(first=='true',a,c)
-    assert len(trials)==5600
+    schedules={s for s,*_ in trials}
+    if schedules=={'side','center'}:
+        assert len(trials)==2400
+    elif schedules=={'pairwise','split'}:
+        assert len(trials)==4400
+    else:
+        assert len(trials)==5600
     with dest.open('w',newline='') as f:
         out=csv.writer(f,lineterminator='\n')
         out.writerow(['schedule','order','build','process','n','arm','reps','first',

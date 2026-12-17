@@ -98,7 +98,7 @@ pub(super) fn origins(g: &Region) -> Result<Vec<Option<Address>>> {
                 continue;
             }
             Bits(_, Width::W, ..) => return Err("unexpected W logic".into()),
-            Branch(..) | Splat(..) | Bits(_, Width::Q, ..) => {}
+            Branch(..) | Lanes(..) | Splat(..) | Bits(_, Width::Q, ..) => {}
         }
         let mut visit = |to: usize| -> Result<()> {
             let dest = states

@@ -1,0 +1,140 @@
+2e202bf0 uaddlp v16.4h, v31.8b
+2e3f0050 uaddl v16.8h, v2.8b, v31.8b
+2e3f2050 usubl v16.8h, v2.8b, v31.8b
+2e206bf0 uadalp v16.4h, v31.8b
+2e3f1050 uaddw v16.8h, v2.8h, v31.8b
+2e3f3050 usubw v16.8h, v2.8h, v31.8b
+6e202bf0 uaddlp v16.8h, v31.16b
+6e3f0050 uaddl2 v16.8h, v2.16b, v31.16b
+6e3f2050 usubl2 v16.8h, v2.16b, v31.16b
+6e206bf0 uadalp v16.8h, v31.16b
+6e3f1050 uaddw2 v16.8h, v2.8h, v31.16b
+6e3f3050 usubw2 v16.8h, v2.8h, v31.16b
+0e202bf0 saddlp v16.4h, v31.8b
+0e3f0050 saddl v16.8h, v2.8b, v31.8b
+0e3f2050 ssubl v16.8h, v2.8b, v31.8b
+0e206bf0 sadalp v16.4h, v31.8b
+0e3f1050 saddw v16.8h, v2.8h, v31.8b
+0e3f3050 ssubw v16.8h, v2.8h, v31.8b
+4e202bf0 saddlp v16.8h, v31.16b
+4e3f0050 saddl2 v16.8h, v2.16b, v31.16b
+4e3f2050 ssubl2 v16.8h, v2.16b, v31.16b
+4e206bf0 sadalp v16.8h, v31.16b
+4e3f1050 saddw2 v16.8h, v2.8h, v31.16b
+4e3f3050 ssubw2 v16.8h, v2.8h, v31.16b
+0f0f8fff rshrn v31.8b, v31.8h, #1
+0f088fff rshrn v31.8b, v31.8h, #8
+0f0f87ff shrn v31.8b, v31.8h, #1
+0f0887ff shrn v31.8b, v31.8h, #8
+4f0f8fff rshrn2 v31.16b, v31.8h, #1
+4f088fff rshrn2 v31.16b, v31.8h, #8
+4f0f87ff shrn2 v31.16b, v31.8h, #1
+4f0887ff shrn2 v31.16b, v31.8h, #8
+2e602bf0 uaddlp v16.2s, v31.4h
+2e7f0050 uaddl v16.4s, v2.4h, v31.4h
+2e7f2050 usubl v16.4s, v2.4h, v31.4h
+2e606bf0 uadalp v16.2s, v31.4h
+2e7f1050 uaddw v16.4s, v2.4s, v31.4h
+2e7f3050 usubw v16.4s, v2.4s, v31.4h
+6e602bf0 uaddlp v16.4s, v31.8h
+6e7f0050 uaddl2 v16.4s, v2.8h, v31.8h
+6e7f2050 usubl2 v16.4s, v2.8h, v31.8h
+6e606bf0 uadalp v16.4s, v31.8h
+6e7f1050 uaddw2 v16.4s, v2.4s, v31.8h
+6e7f3050 usubw2 v16.4s, v2.4s, v31.8h
+0e602bf0 saddlp v16.2s, v31.4h
+0e7f0050 saddl v16.4s, v2.4h, v31.4h
+0e7f2050 ssubl v16.4s, v2.4h, v31.4h
+0e606bf0 sadalp v16.2s, v31.4h
+0e7f1050 saddw v16.4s, v2.4s, v31.4h
+0e7f3050 ssubw v16.4s, v2.4s, v31.4h
+4e602bf0 saddlp v16.4s, v31.8h
+4e7f0050 saddl2 v16.4s, v2.8h, v31.8h
+4e7f2050 ssubl2 v16.4s, v2.8h, v31.8h
+4e606bf0 sadalp v16.4s, v31.8h
+4e7f1050 saddw2 v16.4s, v2.4s, v31.8h
+4e7f3050 ssubw2 v16.4s, v2.4s, v31.8h
+0f1f8fff rshrn v31.4h, v31.4s, #1
+0f108fff rshrn v31.4h, v31.4s, #16
+0f1f87ff shrn v31.4h, v31.4s, #1
+0f1087ff shrn v31.4h, v31.4s, #16
+4f1f8fff rshrn2 v31.8h, v31.4s, #1
+4f108fff rshrn2 v31.8h, v31.4s, #16
+4f1f87ff shrn2 v31.8h, v31.4s, #1
+4f1087ff shrn2 v31.8h, v31.4s, #16
+2ea02bf0 uaddlp v16.1d, v31.2s
+2ebf0050 uaddl v16.2d, v2.2s, v31.2s
+2ebf2050 usubl v16.2d, v2.2s, v31.2s
+2ea06bf0 uadalp v16.1d, v31.2s
+2ebf1050 uaddw v16.2d, v2.2d, v31.2s
+2ebf3050 usubw v16.2d, v2.2d, v31.2s
+6ea02bf0 uaddlp v16.2d, v31.4s
+6ebf0050 uaddl2 v16.2d, v2.4s, v31.4s
+6ebf2050 usubl2 v16.2d, v2.4s, v31.4s
+6ea06bf0 uadalp v16.2d, v31.4s
+6ebf1050 uaddw2 v16.2d, v2.2d, v31.4s
+6ebf3050 usubw2 v16.2d, v2.2d, v31.4s
+0ea02bf0 saddlp v16.1d, v31.2s
+0ebf0050 saddl v16.2d, v2.2s, v31.2s
+0ebf2050 ssubl v16.2d, v2.2s, v31.2s
+0ea06bf0 sadalp v16.1d, v31.2s
+0ebf1050 saddw v16.2d, v2.2d, v31.2s
+0ebf3050 ssubw v16.2d, v2.2d, v31.2s
+4ea02bf0 saddlp v16.2d, v31.4s
+4ebf0050 saddl2 v16.2d, v2.4s, v31.4s
+4ebf2050 ssubl2 v16.2d, v2.4s, v31.4s
+4ea06bf0 sadalp v16.2d, v31.4s
+4ebf1050 saddw2 v16.2d, v2.2d, v31.4s
+4ebf3050 ssubw2 v16.2d, v2.2d, v31.4s
+0f3f8fff rshrn v31.2s, v31.2d, #1
+0f208fff rshrn v31.2s, v31.2d, #32
+0f3f87ff shrn v31.2s, v31.2d, #1
+0f2087ff shrn v31.2s, v31.2d, #32
+4f3f8fff rshrn2 v31.4s, v31.2d, #1
+4f208fff rshrn2 v31.4s, v31.2d, #32
+4f3f87ff shrn2 v31.4s, v31.2d, #1
+4f2087ff shrn2 v31.4s, v31.2d, #32
+0c4081de ld2 {v30.8b, v31.8b}, [x14]
+0cdf81de ld2 {v30.8b, v31.8b}, [x14], #16
+0c0081de st2 {v30.8b, v31.8b}, [x14]
+0c9f81de st2 {v30.8b, v31.8b}, [x14], #16
+4c4081de ld2 {v30.16b, v31.16b}, [x14]
+4cdf81de ld2 {v30.16b, v31.16b}, [x14], #32
+4c0081de st2 {v30.16b, v31.16b}, [x14]
+4c9f81de st2 {v30.16b, v31.16b}, [x14], #32
+0c4085de ld2 {v30.4h, v31.4h}, [x14]
+0cdf85de ld2 {v30.4h, v31.4h}, [x14], #16
+0c0085de st2 {v30.4h, v31.4h}, [x14]
+0c9f85de st2 {v30.4h, v31.4h}, [x14], #16
+4c4085de ld2 {v30.8h, v31.8h}, [x14]
+4cdf85de ld2 {v30.8h, v31.8h}, [x14], #32
+4c0085de st2 {v30.8h, v31.8h}, [x14]
+4c9f85de st2 {v30.8h, v31.8h}, [x14], #32
+0c4089de ld2 {v30.2s, v31.2s}, [x14]
+0cdf89de ld2 {v30.2s, v31.2s}, [x14], #16
+0c0089de st2 {v30.2s, v31.2s}, [x14]
+0c9f89de st2 {v30.2s, v31.2s}, [x14], #16
+4c4089de ld2 {v30.4s, v31.4s}, [x14]
+4cdf89de ld2 {v30.4s, v31.4s}, [x14], #32
+4c0089de st2 {v30.4s, v31.4s}, [x14]
+4c9f89de st2 {v30.4s, v31.4s}, [x14], #32
+4c408dde ld2 {v30.2d, v31.2d}, [x14]
+4cdf8dde ld2 {v30.2d, v31.2d}, [x14], #32
+4c008dde st2 {v30.2d, v31.2d}, [x14]
+4c9f8dde st2 {v30.2d, v31.2d}, [x14], #32
+fd4001ff ldr d31, [x15]
+fd4021ff ldr d31, [x15, #64]
+fc5f05ff ldr d31, [x15], #-16
+fc5f0dff ldr d31, [x15, #-16]!
+fd0001ff str d31, [x15]
+fd0021ff str d31, [x15, #64]
+fc1f05ff str d31, [x15], #-16
+fc1f0dff str d31, [x15, #-16]!
+3dc001ff ldr q31, [x15]
+3dc011ff ldr q31, [x15, #64]
+3cdf05ff ldr q31, [x15], #-16
+3cdf0dff ldr q31, [x15, #-16]!
+3d8001ff str q31, [x15]
+3d8011ff str q31, [x15, #64]
+3c9f05ff str q31, [x15], #-16
+3c9f0dff str q31, [x15, #-16]!

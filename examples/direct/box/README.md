@@ -106,3 +106,37 @@ allocation or frame traversal is included. Peak process memory,
 padded row pitches, cold data, energy and application performance
 were not measured. There is no shipping Rust baseline for this
 new task.
+
+## Typed vector follow-up
+
+[LLP 0048.003](../../../llp/0048.003-typed-vector-operations.rfc.md)
+retests the author's proposed `pairwise.lsrm` unchanged, including
+its comment about the earlier frozen compiler. `split.lsrm` is a
+second schedule using LD2 and widening across halves. Both require
+a compiler with the new operations. To reproduce from this directory
+use a fresh destination and a checkout containing the libyuv revision
+above. An optional third argument pins the Laser commit, default HEAD.
+
+```sh
+python3 -B results.py vectors.csv
+python3 -B vectors.py "$work/lanes" "$work/libyuv"
+python3 -B results.py "$work/lanes/vectors.csv"
+```
+
+`vector-words.json` pins source, listing and direct code identities.
+Proofs are rebuilt and checked for the requested compiler revision.
+`vectors.csv` retains 26,400 pairs with the same encoding as above.
+Four more comparisons use the following arms.
+
+| arm | Left | Right |
+|---|---|---|
+| checked_neon | Rust shape checks, then machine K | Rust NEON |
+| checked_libyuv | Rust shape checks, then machine K | libyuv |
+| bare_checked | machine K | Rust shape checks, then machine K |
+| portable_neon | exported portable K | Rust NEON |
+
+The timed Rust wrapper receives valid borrows. Private trial
+admission runs separately. Rust checks equal lengths
+and the input to output ratio. The K wrapper also checks a count
+limit. libyuv takes a stride and assumes valid input sizes. None
+of the timings include selecting a production implementation.

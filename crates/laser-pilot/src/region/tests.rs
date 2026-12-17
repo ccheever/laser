@@ -937,3 +937,5 @@ fn field_selection_uses_the_resolved_validation_and_complete_walk() {
         .unwrap();
     assert!(!proof.contains(".optional 4 ⟨"));
 }
+
+mod lanes;

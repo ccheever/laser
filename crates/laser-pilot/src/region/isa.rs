@@ -123,6 +123,7 @@ pub(super) struct Access {
     pub bytes: usize,
     pub delta: i32,
     pub mode: Mode,
+    pub interleave: Option<usize>,
 }
 impl Access {
     pub fn size(self) -> usize {
@@ -157,6 +158,7 @@ pub(super) enum Op {
     Cmp(Reg, Reg),
     Cmn(Reg, u32),
     Bits(Logic, Width, Reg, Reg, Reg),
+    Lanes(super::lanes::Lanes),
     Memory(Access),
 }
 
@@ -301,6 +303,13 @@ pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
                 (Bits(kind, X, d, a, b), scalar | fields(d, a, b))
             }
         }
+        ("ld2" | "st2", _) => super::lanes::structure(op == "ld2", &args)?,
+        (
+            "uaddlp" | "saddlp" | "uadalp" | "sadalp" | "uaddl" | "uaddl2" | "saddl" | "saddl2"
+            | "usubl" | "usubl2" | "ssubl" | "ssubl2" | "uaddw" | "uaddw2" | "saddw" | "saddw2"
+            | "usubw" | "usubw2" | "ssubw" | "ssubw2" | "shrn" | "shrn2" | "rshrn" | "rshrn2",
+            _,
+        ) => super::lanes::Lanes::parse(op, &args)?,
         ("ldp" | "stp" | "ldr" | "str" | "ldrb" | "strb", _) => memory(op, &args)?,
         _ => return Err(format!("unsupported Arm64 instruction {s}")),
     })
@@ -308,7 +317,13 @@ pub(super) fn parse(s: &str, pc: usize, labels: &Labels) -> Result<(Op, u32)> {
 
 fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
     let load = op.starts_with("ld");
-    let (a, width) = register(args[0])?;
+    // D and Q name the same bank. A load to D clears all upper bits.
+    let single_d = matches!(op, "ldr" | "str") && args[0].starts_with('d');
+    let (a, width) = if single_d {
+        register(&format!("q{}", &args[0][1..]))?
+    } else {
+        register(args[0])?
+    };
     let b = if op.ends_with('p') {
         Some(reg(args.get(1).ok_or("missing pair")?, width)?)
     } else {
@@ -340,7 +355,9 @@ fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         .strip_prefix('#')
         .and_then(|s| s.parse::<i32>().ok())
         .ok_or("invalid byte offset")?;
-    let bytes = if op.ends_with('b') && width == W {
+    let bytes = if single_d {
+        8
+    } else if op.ends_with('b') && width == W {
         1
     } else {
         width.bytes()
@@ -353,6 +370,7 @@ fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         bytes,
         delta,
         mode,
+        interleave: None,
     };
     if (m.updates() && (a == base || b == Some(base))) || (load && b == Some(a)) {
         return Err("overlapping load destinations or writeback base".into());
@@ -382,12 +400,14 @@ fn memory(op: &str, args: &[&str]) -> Result<(Op, u32)> {
         } << 23;
         code |= field(b) << 10 | ((delta / unit) as u32 & 127) << 15;
     } else {
-        if width == Q || (op.ends_with('b') && width != W) {
+        if op.ends_with('b') && width != W {
             return Err("expected byte, W or X access".into());
         }
         code |= match bytes {
             1 => 0x38000000,
             4 => 0xb8000000,
+            16 => 0x3c800000,
+            8 if single_d => 0xfc000000,
             _ => 0xf8000000,
         };
         if matches!(mode, Mode::Offset) {

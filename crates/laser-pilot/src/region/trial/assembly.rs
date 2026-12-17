@@ -51,6 +51,8 @@ fn op(i: Op) -> String {
             let f = |r| if w == Width::Q { vec(r) } else { reg(r, w) };
             format!("{name} {}, {}, {}", f(d), f(a), f(b))
         }
+        Lanes(v) => v.text(),
+        Memory(m) if m.interleave.is_some() => m.structure_text(m.interleave.unwrap()),
         Memory(m) => {
             let side = if m.load { "ld" } else { "st" };
             let w = match m.bytes {
@@ -61,6 +63,7 @@ fn op(i: Op) -> String {
             };
             let args = match m.b {
                 Some(b) => format!("p {}, {}", reg(m.a, w), reg(b, w)),
+                None if m.bytes == 8 && m.a >= VECTOR => format!("r d{}", m.a - VECTOR),
                 None => format!("{} {}", if m.bytes == 1 { "rb" } else { "r" }, reg(m.a, w)),
             };
             let (r, d) = (m.base, m.delta);
