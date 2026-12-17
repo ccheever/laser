@@ -1,0 +1,154 @@
+"""@ref LLP 0047.002#revised-boundary — private, fixed comparison."""
+import json
+import shutil
+from pathlib import Path
+import subprocess
+import sys
+
+import alternatives as alt
+from caller_bench import local_entry
+from caller_trials import compare, thresholds
+from live import LASER, engine, require
+from pass_trials import tight_cases
+from sweep import invalid_cases, region_cases
+
+
+def cases(w):
+    real = (w/"solver.cases").read_text().splitlines()
+    accepted = real + [line for line, _ in tight_cases()] + list(thresholds())
+    bad = invalid_cases()
+    # Last-row fallthrough to the first missing row, skipped empty ranges,
+    # a gap, an invalid target on a row reached after a write, dirty tails.
+    none = (1 << 32) - 1
+    fail = (1 << 64) - 1
+    show = lambda x: json.dumps(x, separators=(",", ":"))
+    for limit in (0, 1, 3):
+        for first, row, edges, dirty in [
+            (none, [8, none, 0, 0], [], -1),
+            (none, [none, none, 2, 2], [], -1),
+            (12, [none, none, 0, 0], [], -1),
+            (none, [none, none, 2, 2], [0, 0], -1),
+            (none, [none, none, 0, 2], [8, 3], -1),
+            (none, [none, none, 0, 0], [], 0),
+            (none, [none, none, 0, 0], [], 1),
+        ]:
+            graph = [first, none, 0, 0] + row
+            output = [[0]*8, [0]*8]
+            if dirty >= 0:
+                output[dirty][-1] = 1 << 63
+            fields = [graph, edges, [0]*8, [0]*7+[1], *output]
+            bad.append(" ".join(map(show, fields))+f" {limit} => {fail} "+
+                       " ".join(map(show, output)))
+    require(len(accepted) == 703 and len(bad) == 46, "case count")
+    (w/"accepted.cases").write_text("".join(s.rstrip()+"\n" for s in accepted))
+    (w/"all.cases").write_text((w/"accepted.cases").read_text()+
+                               "".join(s.rstrip()+"\n" for s in bad))
+
+
+def check(w, tag, leaf, proof, caller):
+    src = w/(tag+".lsrk")
+    graph = w/(tag+".lsrm")
+    for name, file, count in [("quick", "accepted", 703), ("checked", "all", 749)]:
+        p = compare(src, graph, w/(file+".cases"), name)
+        require(p["direct_leaf_blake3"] == leaf and p["credit_proof_blake3"] == proof
+                and p["cases"] == count, p)
+        if name == "quick":
+            require(p["caller_c_blake3"] == caller and p["region_calls"] == count, p)
+    out = w/(tag+"_abi")
+    build = json.loads(subprocess.check_output([
+        LASER, "build", src, "--release", "--symbol-prefix", tag+"_",
+        "--emit-abi", out, "--static-lib", out/"libtest.a", "--json"]))
+    require(build["verification_mode"] == "lean4", build)
+    abi = (out/(tag+".rs")).read_text()
+    require(abi.count(tag+"_checked(") == 2 and "pub fn quick(" not in abi, "private entry")
+    private = src.read_text().split("fn quick(", 1)[1].splitlines()[0]
+    public = src.read_text().split("fn checked(", 1)[1].splitlines()[0]
+    require(private == public, "different K parameter or return types")
+    shutil.copy(out/"libtest.a", w/("lib"+tag+"_abi.a"))
+    (w/(tag+"_checked.rs")).write_text(abi)
+    abi = alt.edit(abi, "pub fn checked(", "pub fn invoke_prepared(")
+    (w/(tag+".rs")).write_text(abi.replace(tag+"_checked(", tag+"_quick("))
+
+
+def compile_arm(w, tag):
+    # The leaf, direct site and probes have both C and assembler references.
+    # Give each copy a distinct name. The wrapper is never exported from K.
+    def scope(text):
+        for symbol in ["local_site", "laser_trial", "laser_enter", "laser_leave",
+                       "laser_mismatch", "trial_begin", "trial_end"]:
+            text = text.replace(symbol, tag+"_"+symbol)
+        return text
+
+    source = scope(local_entry((w/(tag+".c")).read_text()))
+    source += f"""
+uint64_t {tag}_last(int charge) {{
+    if (!observe || !called) fail("observation not active");
+    return charge ? (uint64_t)demand : arg[6];
+}}
+"""
+    (w/(tag+"_site.c")).write_text(source)
+    (w/(tag+"_leaf.s")).write_text(scope((w/(tag+".s")).read_text()))
+    cc = ["clang", "-std=c11", "-O3", "-mno-red-zone", "-fstack-usage",
+          "-fno-strict-aliasing", "-ffp-contract=off", "-fno-fast-math", "-c",
+          "-DLOCAL_ENTRY", "-Dlaser_inner="+tag+"_inner", "-Dlaser_outer="+tag+"_outer",
+          "-Dlaser_quick="+tag+"_outer", "-Dwide_outer="+tag+"_outer",
+          "-Dprepare_image="+tag+"_init", "-Dmonitor_registers="+tag+"_observe",
+          "-Dmeasured_limited="+tag+"_limited", "-Dmeasured_quick="+tag+"_quick",
+          "-Dwide_quick="+tag+"_wide"]
+    subprocess.run(cc+[tag+"_outer.c", tag+"_site.c"], check=True)
+    subprocess.run(["clang", "-c", tag+"_leaf.s"], check=True)
+    for suffix in ("_outer", "_site"):
+        for line in (w/(tag+suffix+".su")).read_text().splitlines():
+            print("stack", tag, line, flush=True)
+    return [tag+s+".o" for s in ("_outer", "_site", "_leaf")]
+
+
+def experiment(root, out, args):
+    w = Path.cwd()
+    libs = engine(root)
+    apps = [w/(name+".ibc") for name in alt.APPS]
+    for app in apps:
+        subprocess.run([libs["ibex3c"], root/f"bench/apps/{app.stem}.tsx", "-o", app], check=True)
+    region_cases(w, root, libs, apps)
+    cases(w)
+    objects = []
+    for i in range(0, len(args), 4):
+        check(w, *args[i:i+4])
+        objects.extend(compile_arm(w, args[i]))
+    subprocess.run(["ar", "rcs", "libconstruction.a", *objects], check=True)
+    alt.build_k(w)
+    alt.build_driver(root, w, libs, construction=True)
+    alt.measure(w, out, comparisons=33)
+    alt.summarize(out)
+
+
+def ownership(w, rustc):
+    # Check the real boundary from its parent, in an otherwise identical crate.
+    path = w/"construction_pairs.rs"
+    source = path.read_text()
+    start = "fn challenge(g:&mut Built,s:&mut State,t:&mut State){"
+    clear = "let mut fresh=g.clear(s).unwrap();"
+    run = "inputs::solve::<true,false,false>(fresh,0);"
+    try:
+        for code, error in [
+            (clear+run, None),
+            ("g.0.rows.clear();", "E0616"),
+            ("g.view().rows.clear();", "E0596"),
+            (clear+"fresh.state=t;"+run, "E0616"),
+            (clear+"s[0].clear();"+run, "E0499"),
+            (clear+run+run, "E0382"),
+            (clear+"drop(g);"+run, "E0505"),
+        ]:
+            path.write_text(source+"\n"+start+code+"}\n")
+            test = subprocess.run(rustc, cwd=w, capture_output=True, text=True)
+            if error:
+                require(test.returncode != 0 and f"error[{error}]" in test.stderr, test.stderr)
+            else:
+                require(test.returncode == 0, test.stderr)
+            print("ownership", error or "control", flush=True)
+    finally:
+        path.write_text(source)
+
+
+if __name__ == "__main__":
+    experiment(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:])

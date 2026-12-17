@@ -80,12 +80,7 @@ pub(crate) fn pair(
                 batch / rounds
             }
         };
-        let mut order = [true, false].repeat(6);
-        let mut seed = process + 37;
-        for i in (1..order.len()).rev() {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            order.swap(i, seed as usize % (i + 1));
-        }
+        let order = order(process);
         for (i, first) in order.into_iter().enumerate() {
             let (r, k) = if first {
                 (time(&mut rust), time(&mut laser))
@@ -96,4 +91,15 @@ pub(crate) fn pair(
             println!("ns {name} {case} {process} {i} {r} {k}");
         }
     }
+}
+
+#[cfg(not(feature = "memory"))]
+pub(crate) fn order(process: u32) -> Vec<bool> {
+    let mut order = [true, false].repeat(6);
+    let mut seed = process + 37;
+    for i in (1..order.len()).rev() {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        order.swap(i, seed as usize % (i + 1));
+    }
+    order
 }

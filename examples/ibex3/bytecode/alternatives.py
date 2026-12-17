@@ -247,10 +247,10 @@ def addresses(exe):
     lines = subprocess.check_output(["nm","-n",exe],text=True).splitlines()
     return {fields[2]:fields[0] for line in lines if len(fields:=line.split())==3
             and fields[1] in ("t","T") and ("7control7analyze" in fields[2]
-            or fields[2].endswith(("_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_measured_quick","_registers_quick","_local_site","_local_quick","_wide_quick")))}
+            or fields[2].endswith(("_quick","_solve","_run","_laser_trial","_measured_limited","_frame_trial","_laser_site","_local_site")))}
 
 
-def build_driver(root, w, libs, *, callers=False, handoff=False):
+def build_driver(root, w, libs, *, callers=False, handoff=False, construction=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src", src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm", target_is_directory=True)
@@ -287,6 +287,11 @@ def build_driver(root, w, libs, *, callers=False, handoff=False):
         start = "compare_callers"
         with (w/"alternatives.rs").open("a") as out:
             out.write((HERE/"caller_pairs.rs").read_text())
+    if construction:
+        start = "compare_construction"
+        shutil.copy(HERE/"construction_pairs.rs", w)
+        with (w/"alternatives.rs").open("a") as out:
+            out.write('\n#[path="construction_pairs.rs"] mod construction_pairs;\npub use construction_pairs::compare_construction;\n')
     (w/"main.rs").write_text("fn main(){control::analyze::alternatives::"+start+"()}\n")
     deps = libs["ibex_aot"].parent
     [libc] = deps.glob("liblibc-*.rlib")
@@ -297,6 +302,9 @@ def build_driver(root, w, libs, *, callers=False, handoff=False):
     for mode in ("normal","reverse","memory"):
         args = common + ["--crate-name","control","--crate-type=rlib","-C","linker-plugin-lto",
                          "--extern",f"libc={libc}","--extern",f"ibex_bc={libs['ibex_bc']}"]
+        if construction and mode == "normal":
+            from construction import ownership
+            ownership(w, [*args, "--emit=metadata", src/"lib.rs"])
         if mode == "memory":
             args += ["--cfg",'feature="memory"']
         if mode != "reverse":
@@ -305,6 +313,8 @@ def build_driver(root, w, libs, *, callers=False, handoff=False):
         names = list(sources())
         if callers:
             names += ["limited", "measured"]
+        if construction:
+            names.extend(["construction", "both_abi", "geometry_abi", "scratch_abi", "neither_abi"])
         for name in names[::-1] if mode=="reverse" else names:
             cmd += ["-l","static="+name]
         cmd += ["-C","link-arg=alt_vector.o"]
@@ -322,6 +332,10 @@ def build_driver(root, w, libs, *, callers=False, handoff=False):
                 terms = ("4flow7prepare", "_base_solve", "_laser_trial", "_measured_limited")
             if handoff:
                 terms = (*terms[:-1], "_frame_trial", "_laser_site", "_measured_quick", "_registers_quick", "_local_site", "_local_quick", "_wide_quick")
+            if construction:
+                terms = ("5fused", "4flow7prepare", "16compute_liveness", "6inputs5solve",
+                         "12alternatives4wide", "_specialized_solve", "_laser_trial", "_local_site",
+                         "_both_quick", "_geometry_quick", "_scratch_quick", "_neither_quick")
             for term in terms:
                 hits = [k for k in before if term in k]
                 require(hits and all(before[k]!=after[k] for k in hits), "fixed placement "+term)

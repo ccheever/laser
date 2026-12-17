@@ -576,6 +576,43 @@ def displacement_words(w):
     print("displacement words",len(cases),flush=True)
 
 
+def invalid_cases():
+    bad=(1<<64)-1
+    show=lambda a:json.dumps(a,separators=(",",":"))
+    rejects=[]
+    def reject(g,e=(),limit=3,broken=None,dirty=None):
+        fields=[[0]*len(g) for _ in range(4)]
+        if broken is not None:
+            fields[broken]=[]
+        if dirty is not None:
+            fields[dirty][-1]=1<<63
+        rejects.append(" ".join(map(show,[g,e,*fields]))+f" {limit} => {bad} "+
+                       " ".join(map(show,fields[2:]))+"\n")
+
+    row=[0,0,0,0]
+    for i in range(4):
+        reject(row,broken=i)
+    for i in [2,3]:
+        reject(row,dirty=i)
+    reject(row,limit=bad)
+    reject(row,[0])
+    reject(row,[0,0])
+    for n in [1,2,3]:
+        reject(row[:n])
+    for lane in [0,1]:
+        for x in [1,2,4]:
+            a=row[:]
+            a[lane]=x
+            reject(a)
+    for x in [1,2,4]:
+        reject([0,0,0,2],[x,0])
+    reject([0,0,2,2],[0,0])
+    reject([0,0,0,1],[0,0])
+    reject([0,0,0,4],[0,0])
+    reject([0,0,0,2,0,0,2,0],[0,0])
+    return rejects
+
+
 def hardware(w,exact=False):
     displacement_words(w)
     d=HERE.parents[1]/"direct"/"holdouts"
@@ -653,37 +690,7 @@ def hardware(w,exact=False):
         (w/"rows.cases").write_text("".join(map(complete,extra)))
         run(rows,body,"rows",146,indexed=True)
 
-    rejects=[]
-    def reject(g,e=(),limit=3,broken=None,dirty=None):
-        fields=[[0]*len(g) for _ in range(4)]
-        if broken is not None:
-            fields[broken]=[]
-        if dirty is not None:
-            fields[dirty][-1]=1<<63
-        rejects.append(" ".join(map(show,[g,e,*fields]))+f" {limit} => {bad} "+
-                       " ".join(map(show,fields[2:]))+"\n")
-
-    row=[0,0,0,0]
-    for i in range(4):
-        reject(row,broken=i)
-    for i in [2,3]:
-        reject(row,dirty=i)
-    reject(row,limit=bad)
-    reject(row,[0])
-    reject(row,[0,0])
-    for n in [1,2,3]:
-        reject(row[:n])
-    for lane in [0,1]:
-        for x in [1,2,4]:
-            a=row[:]
-            a[lane]=x
-            reject(a)
-    for x in [1,2,4]:
-        reject([0,0,0,2],[x,0])
-    reject([0,0,2,2],[0,0])
-    reject([0,0,0,1],[0,0])
-    reject([0,0,0,4],[0,0])
-    reject([0,0,0,2,0,0,2,0],[0,0])
+    rejects=invalid_cases()
     (w/"invalid.cases").write_text("".join(rejects))
 
     # Move the three scratch cursors out of the repeated scan.

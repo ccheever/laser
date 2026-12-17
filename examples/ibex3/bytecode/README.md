@@ -1152,3 +1152,39 @@ is the local version with the old 64-slot argument arrays.
 other tags follow the comparison above. See the
 [results](../../../llp/0046.044.005-direct-register-calls.rfc.md#measurements)
 for the earlier runs and what the stack numbers cover.
+
+### Reuse facts from construction
+
+The [construction trial](../../../llp/0047.002-constructed-inputs.rfc.md#private-machine-calls)
+compares four versions of the same Arm64 traversal with four
+safe Rust versions. Run on Apple Arm64 against the same pinned
+Ibex3 sources. Use a fresh output directory.
+
+```sh
+cargo build --offline --release --bin laser
+work=$(mktemp -d)
+LASER_IBEX3="$IBEX3" LASER_PAIRS="$work/construction.csv" \
+  cargo test --offline -p laser-cli --bin laser measured_construction -- --ignored --nocapture
+python3 -B examples/ibex3/bytecode/alternatives.py --csv "$work/construction.csv"
+```
+
+The [raw timings](construction.csv) use nanoseconds for all the
+functions in one application. Divide right by left. `both`,
+`geometry`, `scratch` and `neither` name which scans remain.
+All four read the uses. In `matched` pairs Rust is on the left
+and K on the right. In `k` and `rust` pairs the named control
+is on the left and the same language with neither scan on the
+right. `noise` uses identical K on both sides.
+
+`only` times already cleared outputs with a separate clock per
+batch of functions. `rows` includes clearing the outputs. `live`
+builds the graph, solves, converts and destroys the result.
+`priced` compares Rust computing the same admission cost to K.
+`price_cost` compares that Rust version to unpriced Rust on
+the left. Both Rust versions use the wide schedule. The final
+four integrated pairs compare K without either scan against
+scheduled Rust, specialized ordinary K, specialized Rust and
+the rebuilt original respectively. See the [memory log](construction.memory)
+for prepared and integrated measurements. The test-only Rust
+owner and generated C adapters are private to a single-threaded
+disposable benchmark.
