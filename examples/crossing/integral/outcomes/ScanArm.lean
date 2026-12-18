@@ -72,29 +72,25 @@ theorem combinePrev (p q r : Q) (upper : Bool) :
   change add (Arm.combine _ _ _ _ _) _ = _
   rw [plus,add_assoc,add_comm (partialSum _ _)]
 
--- A placement hint, checked at entry and after every iteration.
--- The first cleared vector is the proposed running sum.
-def accumulator := (code.ops.findSome? fun op => match op with
-  | .clear r => some r
-  | _ => none).getD 32
+def pins := Arm.cleared Direct.trial 1
+def ptr (j : Nat) := Arm.argument Direct.trial (.base j)
+def count (d : Nat) := Arm.argument Direct.trial (.count 0 d)
 
 def At (a : Input) (i : Nat) (s : Arm.State) : Prop :=
-  s.regs 0 = .ptr 0 i ∧ s.regs 1 = .ptr 1 (4*i) ∧ s.regs 2 = .ptr 2 (4*i) ∧
-  s.q accumulator = carry a i ∧ s.heap = output a i
+  s.regs (ptr 0) = .ptr 0 i ∧ s.regs (ptr 1) = .ptr 1 (4*i) ∧ s.regs (ptr 2) = .ptr 2 (4*i) ∧
+  s.q pins.1 = carry a i ∧ s.heap = output a i
 
--- The entry may establish a shared zero. Otherwise we make no assumption
--- about the temporary, including on a back edge.
-def liveZero (s : Arm.State) : Prop :=
-  (code.ops.take (code.pc 1)).contains (.clear 1) = true → s.q 1 = zeros
+-- An entry zero need only survive if it was proposed as invariant.
+def liveZero (s : Arm.State) : Prop := ∀ r, pins.2 = some r → s.q r = zeros
 
 def groupPC (n : Nat) := if n = 0 then code.pc 2 else code.pc 1
 def tailPC (n : Nat) := if n = 0 then code.pc 4 else code.pc 3
 
 set_option linter.unusedSimpArgs false in
 theorem batch (ctx : Ready a) (i n rem : Nat) (s : Arm.State) (ok : At a i s)
-    (_z : liveZero s) (hn : s.regs 4 = .num (n+1)) (hr : s.regs 3 = .num rem)
+    (_z : liveZero s) (hn : s.regs (count 4) = .num (n+1)) (hr : s.regs (count 1) = .num rem)
     (hi : i+4 ≤ (a.views 0).len) :
-    ∃ t, (At a (i+4) t ∧ liveZero t ∧ t.regs 4 = .num n ∧ t.regs 3 = .num rem) ∧
+    ∃ t, (At a (i+4) t ∧ liveZero t ∧ t.regs (count 4) = .num n ∧ t.regs (count 1) = .num rem) ∧
     ∀ fuel, Arm.run code a.views (fuel+code.span 1) (code.pc 1) s =
       Arm.run code a.views fuel (groupPC n) t := by
   have lens := lengths ctx
@@ -105,14 +101,15 @@ theorem batch (ctx : Ready a) (i n rem : Nat) (s : Arm.State) (ok : At a i s)
   apply Arm.block
   obtain ⟨row,above,dst,sum,mem⟩ := ok
   unfold groupPC At liveZero
-  generalize reg : accumulator = pin at sum ⊢
-  cbv at reg
-  rw [←reg] at sum ⊢
   unfold liveZero at _z
-  generalize h : code = body at _z ⊢
+  generalize reg : pins = pin at sum _z ⊢
+  cbv at reg
+  rw [←reg] at sum _z ⊢
+  generalize h : code = body
   cbv at h
-  rw [←h] at _z ⊢
-  simp [Arm.Code.pc,Arm.cuts] at _z
+  rw [←h]
+  simp at _z
+  simp [ptr,count,Arm.argument,Direct.trial] at row above dst hn hr ⊢
   simp [Arm.Code.span,Arm.Code.pc,Arm.cuts,Arm.check,Arm.step,Arm.access,Arm.move,
     Arm.State.set,Arm.State.put,Arm.Gpr.x,Arm.Gpr.w,row,above,dst,sum,mem,_z,hn,hr,
     hi,h1,h2,h3,h4,zeros,show 4*(i+4)=4*i+16 by omega,getFour ctx i hi]
@@ -132,8 +129,8 @@ theorem batch (ctx : Ready a) (i n rem : Nat) (s : Arm.State) (ok : At a i s)
 
 set_option linter.unusedSimpArgs false in
 theorem single (ctx : Ready a) (i n : Nat) (s : Arm.State) (ok : At a i s)
-    (hn : s.regs 3 = .num (n+1)) (hi : i < (a.views 0).len) :
-    ∃ t, (At a (i+1) t ∧ t.regs 3 = .num n) ∧
+    (hn : s.regs (count 1) = .num (n+1)) (hi : i < (a.views 0).len) :
+    ∃ t, (At a (i+1) t ∧ t.regs (count 1) = .num n) ∧
     ∀ fuel, Arm.run code a.views (fuel+code.span 3) (code.pc 3) s =
       Arm.run code a.views fuel (tailPC n) t := by
   have lens := lengths ctx
@@ -145,7 +142,8 @@ theorem single (ctx : Ready a) (i n : Nat) (s : Arm.State) (ok : At a i s)
   apply Arm.block
   obtain ⟨row,above,dst,sum,mem⟩ := ok
   unfold tailPC At
-  generalize reg : accumulator = pin at sum ⊢
+  simp [ptr,count,Arm.argument,Direct.trial] at row above dst hn ⊢
+  generalize reg : pins = pin at sum ⊢
   cbv at reg
   rw [←reg] at sum ⊢
   generalize h : code = body
@@ -162,23 +160,24 @@ theorem single (ctx : Ready a) (i n : Nat) (s : Arm.State) (ok : At a i s)
 def finish (a : Input) : Answer := ⟨1,output a (a.views 0).len⟩
 
 def tailRel (a : Input) (n i : Nat) (s : Arm.State) :=
-  At a i s ∧ s.regs 3 = .num n ∧ i+n = (a.views 0).len
+  At a i s ∧ s.regs (count 1) = .num n ∧ i+n = (a.views 0).len
 def complete (a : Input) (p : Nat) (s : Arm.State) :=
   ∃ fuel, Arm.run code a.views fuel p s = some (finish a)
 def tailDone (a : Input) (i : Nat) := complete a (tailPC ((a.views 0).len-i))
 
+set_option linter.unusedSimpArgs false in
 theorem tailLoop (ctx : Ready a) : ∀ n i s, tailRel a n i s → tailDone a i s := by
   apply simulate
   · rintro i s ⟨st,_,h⟩
     unfold tailDone complete
     rw [show (a.views 0).len-i = 0 by omega]
-    refine ⟨2,?_⟩
+    refine ⟨code.span 4,?_⟩
     have hm := st.2.2.2.2
     unfold tailPC
     generalize h : code = body
     cbv at h
     rw [←h]
-    simp [Arm.run,Arm.step,Arm.Gpr.w,Arm.State.set,Arm.Code.pc,Arm.cuts,finish,hm,
+    simp [Arm.run,Arm.step,Arm.Gpr.w,Arm.State.set,Arm.State.put,Arm.Code.span,Arm.Code.pc,Arm.cuts,finish,hm,
       show (a.views 0).len = i by omega]
   · rintro n i s ⟨st,hn,h⟩
     obtain ⟨t,⟨ok,r⟩,run⟩ := single ctx i n s st hn (by omega)
@@ -189,7 +188,7 @@ theorem tailLoop (ctx : Ready a) : ∀ n i s, tailRel a n i s → tailDone a i s
     exact ⟨fuel+code.span 3,(run fuel).trans hf⟩
 
 def groupRel (a : Input) (rem n i : Nat) (s : Arm.State) :=
-  At a i s ∧ liveZero s ∧ s.regs 4 = .num n ∧ s.regs 3 = .num rem ∧
+  At a i s ∧ liveZero s ∧ s.regs (count 4) = .num n ∧ s.regs (count 1) = .num rem ∧
     i+4*n+rem = (a.views 0).len
 def groupDone (a : Input) (i : Nat) := complete a (groupPC (((a.views 0).len-i)/4))
 
@@ -202,7 +201,8 @@ theorem groupLoop (ctx : Ready a) (rem : Nat) (hr : rem < 4) :
         (code.span 2) (code.pc 2) s := by
       obtain ⟨row,above,dst,sum,mem⟩ := st
       unfold tailPC tailRel At
-      generalize reg : accumulator = pin at sum ⊢
+      simp [ptr,count,Arm.argument,Direct.trial] at row above dst r ⊢
+      generalize reg : pins = pin at sum ⊢
       cbv at reg
       rw [←reg] at sum ⊢
       generalize e : code = body
@@ -234,7 +234,7 @@ theorem machine (ctx : Ready a) (q : Nat → Q) :
       p = groupPC (n/4) ∧ groupRel a (n%4) (n/4) 0 s)
       (code.span 0) 0 (Arm.start Direct.trial.entry a q) := by
     unfold groupPC groupRel At liveZero
-    generalize reg : accumulator = pin
+    generalize reg : pins = pin
     cbv at reg
     rw [←reg]
     generalize e : code = body
@@ -243,7 +243,7 @@ theorem machine (ctx : Ready a) (q : Nat → Q) :
     have mask : n &&& 3 = n % 4 := Nat.and_two_pow_sub_one_eq_mod n 2
     have len : 4*(n/4)+n%4 = n := by omega
     unfold n at mask len
-    simp [Arm.Code.span,Arm.Code.pc,Arm.cuts,Arm.check,Arm.step,Arm.start,Direct.trial,
+    simp [Arm.Code.span,Arm.Code.pc,Arm.cuts,Arm.check,Arm.step,Arm.start,Direct.trial,ptr,count,Arm.argument,
       Arm.State.set,Arm.State.put,Arm.Gpr.x,Arm.Gpr.w,n,mask,len,carry,output,zeros]
   obtain ⟨t,ok,run⟩ := Arm.block entry
   obtain ⟨fuel,hf⟩ := groupLoop ctx (n%4) (by omega) (n/4) 0 t ok

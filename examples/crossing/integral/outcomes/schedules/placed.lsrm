@@ -1,0 +1,21 @@
+machine arm64 advance:
+  bind x11=base(sums)
+  bind x5=base(incoming)
+  bind x9=base(outgoing)
+  bind w13=len(sums,4)
+  returns w0
+  entry:
+    lsr w13, w13, #0
+    cbz x13, end
+  body:
+    ldr q27, [x11]
+    ldr q3, [x5], #16
+    subs x13, x13, #1
+    ldr q18, [x9], #16
+    add v27.4s, v27.4s, v3.4s
+    sub v27.4s, v27.4s, v18.4s
+    str q27, [x11], #16
+    b.ne body
+  end:
+    mov x0, #1
+    ret

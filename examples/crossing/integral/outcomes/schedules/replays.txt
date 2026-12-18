@@ -1,0 +1,172 @@
+Private darwin-arm64 replays, 2026-12-17. Proof times in seconds.
+Frozen proof ff5253f4dff1f261fa7e86105794c734833a5ed9
+Compiler source 61571ceb3eb2d276e8c322cc985f51c16845f30f
+Compiler SHA-256 0b955c60e42ca4422b624f83f6d02ae1a519a93a6996d0867452289ebe78d5eb
+Checker SHA-256 adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2
+Independent source (delta) SHA-256 fc3d252b4a78aa4f640d57a8e790f50645efdc0b7c47bc3bf9f24637d53c5796
+All six link reports, both trials: passed direct_site_checked test_only. proved=false selectable=false.
+Rows below give BLAKE3 of standalone question, caller question, linked body in that order.
+Each triple matched across the two trials. Times include checking the equality of the image.
+
+slide  slide  12 words  24 cases  22 calls
+  f822dcc275529af31696f210737728dd977008481189ed0126de55188410bb54
+  60c5a8a1484b13fb21f5aae3d36f2b2ad5044b60557e80d302b4734e3355de57
+  f63f13236daf0b609eb6f37705e32d8a3cb414a3cfc6ad18ca620d78f8810ca9
+  frozen   SlideProof proved 2.86 s
+  revised  SlideProof proved 2.7 s
+
+extend  extend  40 words  64 cases  62 calls
+  dc3baca8b76d979d8296dedaf736d4469b504ca53ca1414c81e7b26699504b2a
+  3ca5653b2df58ee5cb182d5f6e300f400dc7e09a50a5effaac779fb9fdfa8dd4
+  f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f
+  frozen   ScanProof proved 12.117 s
+  revised  ScanProof proved 10.945 s
+
+delta  slide  12 words  24 cases  22 calls
+  31fd8dff7c92ea2fc7350fbcb3b0a8723329bf1bae70875dfec6b5c071cb524c
+  e7a11d7418d4ec95de2d7778a93bec1ad3ef4636299efa11dabe4e39bc7b9e3b
+  46bc6c07a04a75845f0ea69ab5dff720035822c334934372b3747123a45a863b
+  frozen   SlideProof proved 3.086 s
+  revised  SlideProof proved 2.865 s
+
+placed  slide  12 words  24 cases  22 calls
+  55a866c8e02e815b3fa2de46b1d4e263bbf58b4411464a312f00039518b8f590
+  e6999beb74369dc18427834f597504bc9390e84a4f373a6d354bc428967c61b8
+  756deaef77e4b223cf4c74dbfdd4e24fad966b51d0d6f38b7e17fc7baf50afa1
+  frozen   SlideProof proved 2.713 s
+  revised  SlideProof proved 2.568 s
+
+early  extend  41 words  64 cases  62 calls
+  5d024cc105cb1584681cf3056b77b3d619503e96f5375a7b9d491888b378e8e2
+  f1232a352f168120460f3201ef483dbb772d0bc36820a7b281aca34d5528bda6
+  787897443ae5e43c9f9922ca3afbe988c2762e580d60d40ecfd0cf3220c90fd7
+  frozen   ScanProof proved 17.407 s
+  revised  ScanProof proved 10.419 s
+
+rebound  extend  41 words  64 cases  62 calls
+  066c96fe2e919f29346360541a9fabc33ef6d3b31d0cc9ed048ce61567e3f065
+  3b0934a278d8b5b89bb608a44d9c11868382445178fecc1d59acdc4fca715b5b
+  76ca5e63956b3949359fa186f9e6d075210641575a858b3f2e527d6b5004b48b
+  frozen   ScanProof.lean:1458:2: error: `simp` failed: maximum number of steps exceeded
+  revised  ScanProof proved 13.355 s
+
+Axioms for slide (identical for every success)
+'matchedImage' depends on axioms: [propext]
+'Window.equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Window.verified' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Axioms for extend (identical for every success)
+'matchedImage' depends on axioms: [propext]
+'Prefix.routes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.decoded' depends on axioms: [propext]
+'Prefix.partials' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.lastPixel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.machine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.readResult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.verified' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Frozen controls
+commute proved 2.937 s
+checked proved 11.497 s
+reassociate proved 2.85 s
+earlycount proved 2.984 s
+separated proved 12.031 s
+flags old proof refused 4.269 s
+tail old proof refused 3.923 s
+selective old proof refused 4.075 s
+always old proof refused 4.367 s
+repeated old proof refused 4.586 s
+logic old proof refused 3.574 s
+call old proof refused 3.816 s
+portable old proof refused 4.16 s
+sub old proof refused 3.973 s
+views old proof refused 3.722 s
+stride old proof refused 4.36 s
+high query refused region: edit value input needs a clean, single region with ordinary views
+empty old proof refused 5.614 s
+pointer old proof refused 4.494 s
+branch old proof refused 3.412 s
+missing old proof refused 3.935 s
+cap old proof refused 2.729 s
+early old proof refused 2.755 s
+kscan old proof refused 9.932 s
+ktail old proof refused 10.06 s
+tailmask old proof refused 9.658 s
+
+Revised controls
+commute proved 2.687 s
+checked proved 11.042 s
+reassociate proved 2.874 s
+earlycount proved 2.921 s
+separated proved 11.669 s
+flags old proof refused 3.987 s
+tail old proof refused 4.001 s
+selective old proof refused 3.823 s
+always old proof refused 3.987 s
+repeated old proof refused 3.948 s
+logic old proof refused 4.129 s
+call old proof refused 5.935 s
+portable old proof refused 4.766 s
+sub old proof refused 4.541 s
+views old proof refused 4.252 s
+stride old proof refused 4.577 s
+high query refused region: edit value input needs a clean, single region with ordinary views
+empty old proof refused 4.908 s
+pointer old proof refused 5.201 s
+target old proof refused 4.615 s
+branch old proof refused 3.914 s
+missing old proof refused 3.465 s
+cap old proof refused 3.03 s
+early old proof refused 3.412 s
+kscan old proof refused 11.57 s
+ktail old proof refused 13.749 s
+tailmask old proof refused 10.764 s
+opaque old proof refused 3.544 s
+
+Frozen driver
+slide
+direct_leaf_blake3 refused
+value_input_blake3 refused
+caller_value_input_blake3 refused
+no direct site refused
+listing differs from proof refused
+wrong portable result refused
+extend
+direct_leaf_blake3 refused
+value_input_blake3 refused
+caller_value_input_blake3 refused
+no direct site refused
+listing differs from proof refused
+wrong portable result refused
+
+Revised driver
+delta crossed direct_leaf_blake3 refused
+delta crossed value_input_blake3 refused
+delta crossed caller_value_input_blake3 refused
+placed crossed direct_leaf_blake3 refused
+placed crossed value_input_blake3 refused
+placed crossed caller_value_input_blake3 refused
+early crossed direct_leaf_blake3 refused
+early crossed value_input_blake3 refused
+early crossed caller_value_input_blake3 refused
+rebound crossed direct_leaf_blake3 refused
+rebound crossed value_input_blake3 refused
+rebound crossed caller_value_input_blake3 refused
+slide
+direct_leaf_blake3 refused
+value_input_blake3 refused
+caller_value_input_blake3 refused
+no direct site refused
+StaleImage old proof refused 7.014 s
+StaleSource old proof refused 5.156 s
+extend
+direct_leaf_blake3 refused
+value_input_blake3 refused
+caller_value_input_blake3 refused
+no direct site refused
+StaleImage old proof refused 15.488 s
+StaleSource old proof refused 12.664 s
+
+Separate private link request for the separated control (query proof passed)
+{"passed":false,"error":"missing W normalization for counter x3"}

@@ -188,13 +188,13 @@ theorem loop (ctx : Ready a) :
     · unfold finish
       rw [eq]
       rfl
-    · refine ⟨2, ?_⟩
+    · refine ⟨code.span 2, ?_⟩
       have hm := st.2.2.2.2
       unfold pc
       generalize h : code = body
       cbv at h
       rw [←h]
-      simp [Arm.run,Arm.step,Arm.Gpr.w,Arm.State.set,Arm.Code.pc,Arm.cuts,finish,eq,hm]
+      simp [Arm.run,Arm.step,Arm.Gpr.w,Arm.State.set,Arm.Code.span,Arm.Code.pc,Arm.cuts,finish,eq,hm]
   · rintro n ⟨i,x⟩ s ⟨hi,st⟩
     change i+4*(n+1) = (a.views 0).len at hi
     have h : i+4 ≤ (a.views 0).len := by omega

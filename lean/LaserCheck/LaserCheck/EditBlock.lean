@@ -18,6 +18,18 @@ def Code.span (c : Code) (k : Nat) := c.pc (k+1) - c.pc k
 def argument (p : Problem) (source : Source) : Nat :=
   ((p.entry.find? fun (_,b) => decide (b = source)).map Prod.fst).getD 32
 
+-- Suggest two roles from the entry clears and the writes of a loop.
+-- The application must still prove the values at entry and every back
+-- edge. A missing or ambiguous role can only make that proof harder.
+def cleared (p : Problem) (k : Nat) : Nat × Option Nat :=
+  let c := image p
+  let regs := (c.ops.take (c.pc 1)).filterMap fun op => match op with
+    | .clear d => some d
+    | _ => none
+  let ws := (p.words.drop (c.pc k)).take (c.span k)
+  let writes := ws.foldl (fun m w => m ||| Laser.RegionCredits.vectorWrites w) 0
+  ((regs.find? (fun r => writes.testBit r)).getD 32, regs.find? (fun r => !writes.testBit r))
+
 -- A positive postcondition needs a successful step, including permissions.
 -- The last step can branch. A return is proved separately with run.
 def check (c : Code) (v : Views) (post : Nat → State → Prop) :

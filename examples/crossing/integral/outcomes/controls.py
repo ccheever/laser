@@ -30,6 +30,7 @@ CASES = [
     ("high",SLIDE,1,"    lsr w3, w3, #0\n","",False),
     ("empty",SLIDE,1,"    cbz x3, done\n","",False),
     ("pointer",SLIDE,1,"ldr q0, [x0]","ldr q0, [x0], #16",False),
+    ("target",SLIDE,1,"b.ne column","b.ne done",False),
     ("branch",SLIDE,1,"b.ne column","b.eq column",False),
     ("missing",SLIDE,1,"    str q0, [x0], #16\n","",False),
     ("cap",SCAN,0,"row.len>1073741823","row.len>1073741824",False),
@@ -67,7 +68,7 @@ def control(root,tag,task,slot,old,new,positive):
         kind=("machine","unsolved goals")
     elif tag in ("missing","empty"):
         kind=("group","`simp` made no progress")
-    elif tag in ("views","stride","flags","pointer","sub"):
+    elif tag in ("views","stride","flags","pointer","sub","target"):
         kind=("group","unsolved goals")
     elif tag in ("portable","kscan","ktail"):
         kind=("quoted","unsolved goals")
@@ -76,9 +77,24 @@ def control(root,tag,task,slot,old,new,positive):
     check(w,p.stdout,lemma,tag,None if positive else kind)
 
 
+def unnormalized(root):
+    # The compiler already refuses removal. Exercise the Lean semantics
+    # directly by replacing LSR W3,W3,#0 with MOV X6,#0, keeping all PCs.
+    w=root/"opaque"
+    w.mkdir()
+    src,graph,name,lemma=SLIDE
+    unit=build.run(w,os.environ["LASER"],"query","region",src,graph,"--value-input","--caller",name)
+    old=f"words := [{0x53007C63},"
+    require(unit.count(old)==1,"expected normalization as first word")
+    altered=unit.replace(old,f"words := [{0xD2800006},")
+    check(w,altered,lemma,"opaque",("beginRow","unsolved goals"))
+
+
 if __name__=="__main__":
     out=Path(sys.argv[1]).resolve()
     out.mkdir()
     for c in CASES:
         if len(sys.argv)==2 or c[0] in sys.argv[2:]:
             control(out,*c)
+    if len(sys.argv)==2 or "opaque" in sys.argv[2:]:
+        unnormalized(out)

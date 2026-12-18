@@ -20,6 +20,12 @@ SLIDE = (APP/"slide.lsrk", APP/"slide.lsrm", "slide", "SlideProof")
 SCAN = (APP/"jade/area.lsrk", APP/"jade/tree.lsrm", "extend", "ScanProof")
 
 
+def replacements():
+    for stem,(src,_,name,lemma) in (("delta",SLIDE), ("placed",SLIDE),
+                                    ("early",SCAN), ("rebound",SCAN)):
+        yield stem,(src,HERE/"schedules"/(stem+".lsrm"),name,lemma)
+
+
 def require(condition,detail):
     if not condition:
         raise ValueError(detail)
@@ -69,17 +75,17 @@ def check(w,unit,lemma,tag,expected_error=None,image=None):
     kernel="[propext]"
     claims=[]
     src=unit+"\n"
+    if expected_error:
+        # Check the question by itself, before adding even the image equality.
+        path.write_text(src)
+        rc,log=lean(w,path)
+        require(rc==0,log[:480])
     if image is not None:
         require(len(image)>0 and len(image)%4==0,"truncated image")
         words=[int.from_bytes(image[i:i+4],"little") for i in range(0,len(image),4)]
         src+=f"theorem matchedImage : Direct.trial.words = {words} := by decide +kernel\n"
         src+="#print axioms matchedImage\n"
         claims.append(("matchedImage",kernel))
-    if expected_error:
-        # The changed unit must elaborate on its own before a proof failure counts.
-        path.write_text(src)
-        rc,log=lean(w,path)
-        require(rc==0,log[:480])
     library = (ROOT/"lean/LaserCheck/LaserCheck/EditBlock.lean").read_text()
     header, _, body = library.partition("\n")
     require(header=="import LaserCheck.EditOutcome","block proof dependency")
@@ -155,6 +161,7 @@ if __name__=="__main__":
     choice=parser.add_mutually_exclusive_group()
     choice.add_argument("--slide", type=Path)
     choice.add_argument("--scan", type=Path)
+    choice.add_argument("--schedules", action="store_true")
     args=parser.parse_args()
     tasks=[SLIDE,SCAN]
     if args.slide or args.scan:
@@ -168,3 +175,9 @@ if __name__=="__main__":
         w=out/task[2]
         w.mkdir()
         linked(w,task)
+    if args.schedules:
+        for stem,task in replacements():
+            w=out/stem
+            w.mkdir()
+            print(stem)
+            linked(w,task)
