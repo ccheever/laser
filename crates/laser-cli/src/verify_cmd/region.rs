@@ -92,6 +92,70 @@ enum Values<'a> {
     Body,
     Caller(&'a str),
     Clients(&'a str, &'a str),
+    Project(&'a str, &'a str),
+}
+
+// @ref LLP 0049.017.009.000#binding-boundary-after-review
+// Use the application's ordinary K import graph. A caller name is
+// never looked up in a second source tree or an ad hoc concatenation.
+fn project_question(file: &str, graph: &str, parent: &str, list: &str) -> Result<String, String> {
+    let path = std::path::Path::new(file);
+    if !file.ends_with(".lsrk") || !path.is_file() {
+        return Err("expected a K application file".into());
+    }
+    let (p, _) = crate::project::load(path, None, false)?;
+    if p.k_sources.is_empty() || p.has_errors() {
+        return Err("expected a checked K project for imported clients".into());
+    }
+    let find = |key: &str| {
+        let (module, func) = key.split_once('.').ok_or("expected module.function")?;
+        let mut ms = p.modules.iter().filter(|m| m.name == module);
+        let m = ms
+            .next()
+            .ok_or_else(|| format!("missing module {module}"))?;
+        if ms.next().is_some() {
+            return Err("ambiguous module".to_string());
+        }
+        let mut fs = m.functions.iter().filter(|f| f.name == func && f.is_pub);
+        let f = fs
+            .next()
+            .ok_or_else(|| format!("missing public function {key}"))?;
+        if fs.next().is_some() {
+            return Err("ambiguous public function".to_string());
+        }
+        Ok((m, f))
+    };
+    let (worker, guard) = find(parent)?;
+    // load_k_program uses a single file stem as the root and one flat
+    // namespace of sibling K files. Require that unique, loaded source.
+    let root = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or("invalid K entry")?;
+    let clients = list.split(',').collect::<Vec<_>>();
+    if !p.k_sources.contains_key(root)
+        || clients.last().and_then(|s| s.split_once('.')).map(|x| x.0) != Some(root)
+    {
+        return Err("last client must belong to the requested application".into());
+    }
+    use laser_ir::{ScalarTy, Ty};
+    if guard.ret_ty != Ty::Scalar(ScalarTy::U32)
+        || guard.params.iter().any(|id| {
+            !matches!(
+                guard.locals[id.0 as usize].ty,
+                Ty::Slice {
+                    elem: ScalarTy::U32,
+                    ..
+                }
+            )
+        })
+    {
+        return Err(format!(
+            "{parent}: imported edit parent needs u32 slices and a u32 result"
+        ));
+    }
+    let (region, _) = crate::region_input::read(worker, graph)?;
+    region.project_client_input(&p, &guard.name, &clients)
 }
 
 fn inspect(
@@ -103,6 +167,9 @@ fn inspect(
     proof: Option<Request<'_>>,
     values: Option<Values<'_>>,
 ) -> Result<(String, bool), String> {
+    if let Some(Values::Project(parent, list)) = values {
+        return project_question(file, path, parent, list).map(|q| (q, true));
+    }
     let source = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
     let (beam, _) = laser_syntax::compact::lower_selection(&source)?;
     let module = laser_ir::elaborate_k("region", &beam, &[], None).0;
@@ -121,6 +188,7 @@ fn inspect(
             Values::Body => region.value_input()?,
             Values::Caller(name) => region.caller_value_input(name)?,
             Values::Clients(name, list) => region.client_value_input(name, list)?,
+            Values::Project(..) => unreachable!(),
         };
         return Ok((unit, true));
     }
@@ -329,7 +397,7 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name [--clients fn,...]] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name [--clients fn,... | --project-clients module.fn,...]] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
     let mut values = None;
     let mut proof = None;
     let mut strict = false;
@@ -357,7 +425,9 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
                     return 2;
                 }
                 values = Some(if args.len() == 7 {
-                    let (Some("--clients"), Some(list)) = (it.next(), it.next()) else {
+                    let (Some(mode @ ("--clients" | "--project-clients")), Some(list)) =
+                        (it.next(), it.next())
+                    else {
                         eprintln!("{usage}");
                         return 2;
                     };
@@ -365,7 +435,11 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
                         eprintln!("{usage}");
                         return 2;
                     }
-                    Values::Clients(name, list)
+                    if mode == "--project-clients" {
+                        Values::Project(name, list)
+                    } else {
+                        Values::Clients(name, list)
+                    }
                 } else {
                     Values::Caller(name)
                 });

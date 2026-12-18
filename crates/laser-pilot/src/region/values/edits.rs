@@ -148,12 +148,13 @@ fn instructions(
     use IrStmt::*;
     let mut result = vec![];
     for s in stmts {
+        if let Some(ctx) = client.as_deref_mut()
+            && clients::specific(s)
+        {
+            result.push(clients::statement(ctx, s)?);
+            continue;
+        }
         result.push(match s {
-            _ if let Some(ctx) = client.as_deref()
-                && clients::specific(s) =>
-            {
-                clients::statement(ctx, s)?
-            }
             Let { dst, value, .. } | Assign { dst, value, .. } => {
                 format!("K.set {} {}", dst.0, expr(value)?)
             }
@@ -171,14 +172,19 @@ fn instructions(
             ),
             SliceLoad {
                 dst, slice, index, ..
-            } => format!("K.read {} {} {}", dst.0, slice.0, expr(index)?),
+            } if client
+                .as_deref()
+                .is_none_or(|ctx| ctx.view(*slice).is_some()) =>
+            {
+                format!("K.read {} {} {}", dst.0, slice.0, expr(index)?)
+            }
             SliceStore {
                 slice,
                 index,
                 value,
                 ..
             } if client.as_deref().map_or(slice.0 as usize == edit, |ctx| {
-                ctx.writable(slice.0 as usize)
+                ctx.view(*slice) == Some(true)
             }) =>
             {
                 format!("K.store {} {} {}", slice.0, expr(index)?, expr(value)?)
@@ -217,6 +223,10 @@ fn instructions(
 
 impl Region<'_> {
     pub(super) fn edit_input(&self) -> Result<String> {
+        self.edit_body(false)
+    }
+
+    fn edit_body(&self, shared: bool) -> Result<String> {
         let f = self.function;
         let edit = profile(f, &self.params)?;
         let &[(out, Width::W)] = self.outputs.as_slice() else {
@@ -246,12 +256,18 @@ impl Region<'_> {
             });
         }
         let words = self.code.iter().map(|i| i.word).collect::<Vec<_>>();
-        let mut unit = String::from(DECODER);
-        unit.push_str(
-            MODEL
-                .strip_prefix("import LaserCheck.RegionCredits\n")
-                .ok_or("missing edit decoder import")?,
-        );
+        // @ref LLP 0049.017.009.000#binding-boundary-after-review
+        let mut unit = if shared {
+            String::from("import LaserCheck.EditClient\n")
+        } else {
+            let mut model = String::from(DECODER);
+            model.push_str(
+                MODEL
+                    .strip_prefix("import LaserCheck.RegionCredits\n")
+                    .ok_or("missing edit decoder import")?,
+            );
+            model
+        };
         writeln!(unit, "\nnamespace Direct\nopen Laser.Edit").unwrap();
         writeln!(
             unit,
@@ -284,6 +300,10 @@ impl Region<'_> {
 
 impl Region<'_> {
     pub(super) fn edit_caller(&self, name: &str) -> Result<String> {
+        self.edit_parent(name, false)
+    }
+
+    fn edit_parent(&self, name: &str, shared: bool) -> Result<String> {
         use IrStmt::*;
         let (f, params) = self.caller(name)?;
         let edit = profile(f, &params)?;
@@ -310,6 +330,7 @@ impl Region<'_> {
         };
         if *callee != self.function.id
             || dst != ret
+            || f.locals.get(dst.0 as usize).is_none_or(|l| l.ty != U32)
             || !on_err_drops.is_empty()
             || args.len() != params.len()
         {
@@ -360,7 +381,7 @@ impl Region<'_> {
                 return Err("only read-only early return guards may precede an edit call".into());
             }
         }
-        let mut unit = self.edit_input()?;
+        let mut unit = self.edit_body(shared)?;
         writeln!(unit, "\nnamespace Direct\nopen Laser.Edit").unwrap();
         writeln!(
             unit,

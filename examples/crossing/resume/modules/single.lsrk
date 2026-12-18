@@ -1,0 +1,9 @@
+from "worker.lsrk" import checked
+
+pub fn split(src: Slice[u32], edit dst: Slice[u32], cut: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return 0
+	if cut>src.len: return 0
+	let pending=checked(src:, edit dst:)
+	return src.len-pending

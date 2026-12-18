@@ -1,0 +1,11 @@
+from "provider.lsrk" import split
+
+pub fn last(src: Slice[u32], edit dst: Slice[u32], cut: u32) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return 4294967296
+	if cut>src.len: return 4294967297
+	if src.len==0: return 4294967298
+	let n=split(src:, edit dst:, cut:)
+	if n==0: return 4294967299
+	return as_u64(dst[n-1])

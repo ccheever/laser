@@ -329,7 +329,7 @@ fn print_help() {
            laser lower-k|build <file.lsrk> --join-beam=FILE.lsr    (one flat scope, including private helpers. Use build for execution)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
            laser test-region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) --replay cases [--exact-body [--caller name] [--exact-step-limit N]] [--json]\n\
-           laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name [--clients fn,...]] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]\n\
+           laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name [--clients fn,... | --project-clients module.fn,...]] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]\n\
            laser query entry <file.lsrk> <procedure.lsrm> [--symbol-prefix P] [--require-linked-entries IMAGE] [--refine-bits N] [--json | --proof-input [--with-source [--with-labels] [--also-source NAME]... [--also-entry FILE.lsrm]...]]\n\
            laser query machine <file.lsrk> <function> [--json] [--proof-input]\n\
            laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\

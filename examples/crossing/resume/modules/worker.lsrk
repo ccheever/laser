@@ -1,0 +1,16 @@
+// @ref LLP 0049.017.008#revision — compare the complete heap after an early stop.
+fn advance(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	requires src.len<=dst.len
+	for i in 0..<src.len:
+		let value=src[i]
+		if value==0: return src.len-i
+		dst[i]=value
+	return 0
+
+pub fn checked(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if src.len>dst.len: return src.len
+	return advance(src:, edit dst:)

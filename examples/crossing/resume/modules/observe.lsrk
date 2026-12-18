@@ -1,0 +1,9 @@
+from "decode.lsrk" import Boundary, decode_pcs
+
+pub fn last_pc(code: Slice[u8], edit pcs: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let result = decode_pcs(code, edit pcs: pcs)
+  if result.status == 0 and result.count > 0:
+    return as_u64(pcs[result.count - 1])
+  return 4294967296

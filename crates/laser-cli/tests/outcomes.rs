@@ -32,6 +32,8 @@ mod loans;
 mod linked_values;
 #[path = "outcomes/splits.rs"]
 mod splits;
+#[path = "../../../examples/crossing/resume/modules/tests.rs"]
+mod project_clients;
 #[path = "outcomes/placed.rs"]
 mod placed;
 #[path = "outcomes/loops.rs"]

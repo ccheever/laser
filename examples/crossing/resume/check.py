@@ -48,7 +48,7 @@ def pipeline(w, name):
     with (w / "Question.lean").open("a") as q:
         q.write(f"\ntheorem image : Direct.trial.words = {words} := by decide +kernel\n")
     shutil.copy(HERE / "cfg" / (name + ".lean"), w / "Config.lean")
-    for part in ("Question", "Prefix", "Clients", "Worker", "Config", "Arm", "Main", "Controls"):
+    for part in ("Question", "Prefix", "Clients", "Worker", "Config", "Arm", "Guard", "Main", "Controls"):
         path = w / (part + ".lean")
         if part not in ("Question", "Config"):
             shutil.copy(HERE / path.name, path)
