@@ -4,16 +4,16 @@ open ArmBlock ArmBlock.ByteAccess Laser.Edit Laser.Edit.K.Product
 namespace PCs.Machine
 set_option maxRecDepth 4096
 set_option maxHeartbeats 1200000
-variable {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
+variable {f : Field} {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
   {es : List Event} {r : Row} {p n : Nat} {b : Bytes}
 
 theorem low {p : Nat} (small : p < limit) : W p = p := Nat.mod_eq_of_lt small
 theorem full {p : Nat} (small : p < 2^64) : X p = p := Nat.mod_eq_of_lt small
 
-theorem endWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
+theorem endWalk (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
     (empty : s.result = none) (out : s.r 6 = e.output)
     (events : r.events = es) (same : r.heap = h) (answer : X (s.r 10) = r.see d) :
-    Result ws c d t e 20 s es r := by
+    Result f ws c d t e 20 s es r := by
   have limitOut := mem.endSlot
   refine ⟨[],_,.finish ⟨empty,10,6,.plus 0,22,_,instruction ok 20,?_,answer,
     .plain (instruction ok 21) rfl .same,instruction ok 22,rfl,rfl,rfl⟩,
@@ -22,17 +22,17 @@ theorem endWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
   · rw [same]
     exact mem.mem
 
-theorem failure (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
+theorem failure (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
     (empty : s.result = none) (out : s.r 6 = e.output)
     (events : r.events = es) (same : r.heap = h) (answer : r.see d = limit) :
-    Result ws c d t e 19 s es r := by
+    Result f ws c d t e 19 s es r := by
   refine step (instruction ok 19) rfl ?_
   exact endWalk ok mem empty out events same answer.symm
 
-structure Loop (c d t : View) (e : Env) (s : State) (p n : Nat) : Prop where
+structure Loop (f : Field) (c d t : View) (e : Env) (s : State) (p n : Nat) : Prop where
   src : s.r 0 = c.base
   size : W (s.r 1) = c.len
-  dst : n < d.len → s.r 2 = 4*(d.base+n)
+  dst : n < d.len → s.r 2 = f.addr d n
   tab : s.r 4 = t.base
   out : s.r 6 = e.output
   empty : s.result = none
@@ -46,19 +46,19 @@ theorem sub (x y : Nat) (ok : y ≤ W x) :
   unfold W
   omega
 
-theorem copyPC {k} (code : fetch ws k = some save) (state : Loop c d t e s p n)
+theorem copyPC {k} (code : fetch ws k = some save) (state : Loop f c d t e s p n)
     (small : p < limit)
-    (rest : ∀ z, Loop c d t e z p n → z.r 10 = p → z.r 14 = s.r 14 →
-      Result ws c d t e (k+1) z es r) : Result ws c d t e k s es r := by
+    (rest : ∀ z, Loop f c d t e z p n → z.r 10 = p → z.r 14 = s.r 14 →
+      Result f ws c d t e (k+1) z es r) : Result f ws c d t e k s es r := by
   have pcLow : s.low 9 = p := by simp [State.low,state.pc,low small]
   refine step code rfl ?_
   exact rest _ ⟨state.src,state.size,state.dst,state.tab,state.out,state.empty,state.pc,state.left⟩
     pcLow rfl
 
-theorem subtract {k} (code : fetch ws k = some minus) (state : Loop c d t e s p n)
+theorem subtract {k} (code : fetch ws k = some minus) (state : Loop f c d t e s p n)
     (live : p < c.len)
-    (rest : ∀ z, Loop c d t e z p n → z.r 10 = s.r 10 → z.r 13 = s.r 13 →
-      z.r 14 = c.len-p → Result ws c d t e (k+1) z es r) : Result ws c d t e k s es r := by
+    (rest : ∀ z, Loop f c d t e z p n → z.r 10 = s.r 10 → z.r 13 = s.r 13 →
+      z.r 14 = c.len-p → Result f ws c d t e (k+1) z es r) : Result f ws c d t e k s es r := by
   have diff : W (s.r 1+18446744073709551616-X (s.r 9*2^0)) = c.len-p := by
     rw [sub _ _ (by simp [state.size,state.pc,Nat.le_of_lt live]),state.size,state.pc]
     simp
@@ -70,12 +70,12 @@ theorem subtract {k} (code : fetch ws k = some minus) (state : Loop c d t e s p 
 
 -- Compute the two loads from the current replayed memory. The
 -- destination of the second is also its index on entry.
-theorem look (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
-    (state : Loop c d t e s p n) (live : p < c.len)
+theorem look (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
+    (state : Loop f c d t e s p n) (live : p < c.len)
     (sizeT : t.len = 256) {w : Fin 256} (atPC : b (c.base+p) = w)
-    (rest : ∀ z, Loop c d t e z p n → z.r 10 = p → z.r 13 = table b t w →
-      z.r 14 = c.len-p → Result ws c d t e 10 z es r) :
-    Result ws c d t e 6 s es r := by
+    (rest : ∀ z, Loop f c d t e z p n → z.r 10 = p → z.r 13 = table b t w →
+      z.r 14 = c.len-p → Result f ws c d t e 10 z es r) :
+    Result f ws c d t e 6 s es r := by
   have small := Nat.lt_trans live mem.code.1
   have get := mem.src p live
   rw [atPC] at get
@@ -88,11 +88,11 @@ theorem look (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
       (r9 : z.r 9 = p) (r10 : z.r 10 = p) :
       z.r 0 + z.r (if saved then 10 else 9) = c.base+p := by
     cases saved <;> simp [r0,r9,r10]
-  have loads (z : State) (k : Nat) (st : Loop c d t e z p n) (copied : z.r 10 = p)
+  have loads (z : State) (k : Nat) (st : Loop f c d t e z p n) (copied : z.r 10 = p)
       (op : fetch ws k = some (data a)) (sizeOp : fetch ws (k+1) = some sizeByte)
-      (more : ∀ u, Loop c d t e u p n → u.r 10 = p → u.r 13 = table b t w →
-        u.r 14 = z.r 14 → Result ws c d t e (k+2) u es r) :
-      Result ws c d t e k z es r := by
+      (more : ∀ u, Loop f c d t e u p n → u.r 10 = p → u.r 13 = table b t w →
+        u.r 14 = z.r 14 → Result f ws c d t e (k+2) u es r) :
+      Result f ws c d t e k z es r := by
     refine read op st.empty (index _ a.saved st.src st.pc copied) ca atCode get ?_
     refine read sizeOp st.empty (show z.r 4 + w.val = t.base+w.val by rw [st.tab])
       ta atTable (mem.tab _ haveSize) ?_

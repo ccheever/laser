@@ -4,16 +4,16 @@ open ArmBlock ArmBlock.ByteAccess Laser.Edit Laser.Edit.K.Product
 namespace PCs.Machine
 set_option maxRecDepth 4096
 set_option maxHeartbeats 1200000
-variable {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
+variable {f : Field} {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
   {es : List Event} {r : Row} {p n : Nat} {b : Bytes}
 
-theorem guardPC (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
-    (state : Loop c d t e s p n) (live : p < c.len)
+theorem guardPC (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
+    (state : Loop f c d t e s p n) (live : p < c.len)
     (sizeT : t.len = 256) {w : Fin 256} (atPC : b (c.base+p) = w)
-    (rest : ∀ z, Loop c d t e z p n → z.r 10 = p → z.r 13 = table b t w →
-      Result ws c d t e
+    (rest : ∀ z, Loop f c d t e z p n → z.r 10 = p → z.r 13 = table b t w →
+      Result f ws c d t e
         (if table b t w = 0 ∨ c.len-p < table b t w then 19 else 13) z es r) :
-    Result ws c d t e 6 s es r := by
+    Result f ws c d t e 6 s es r := by
   apply look ok mem state live sizeT atPC
   intro z st saved count diff
   have small : table b t w < limit := Nat.lt_trans (b (t.base+w.val)).isLt (by decide)
@@ -34,26 +34,29 @@ theorem guardPC (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
   refine step (instruction ok 12) go ?_
   exact rest u ⟨st.src,st.size,st.dst,st.tab,st.out,st.empty,st.pc,st.left⟩ saved count
 
-theorem writePC (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
-    (st : Loop c d t e s p n) (free : n < d.len) (small : p < limit)
-    (rest : Result ws c d t (ArmBlock.Edit.replay e [(4*(d.base+n),p)]) 14
-      (s.set 2 (X (4*(d.base+n)+4))) (.wrote (d.base+n) (word p)::es) r) :
-    Result ws c d t e 13 s es r := by
+theorem writePC (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
+    (st : Loop f c d t e s p n) (free : n < d.len) (small : p < limit)
+    (rest : Result f ws c d t (ArmBlock.Edit.replay e [(f.addr d n,p)]) 14
+      (s.set 2 (X (f.addr d n+4*f.stride))) (.wrote (d.base+n) (word p)::es) r) :
+    Result f ws c d t e 13 s es r := by
   obtain ⟨w,u,run,log,m,slot⟩ := rest
   have lowPC : s.low 9 = p := by simp [State.low,st.pc,low small]
-  have endD := mem.code.2.2.2.1
-  have aligned : s.r 2 % 4 = 0 := by rw [st.dst free]; omega
+  have endD := mem.storage.fits
+  have span := f.live d free
+  have aligned : s.r 2 % 4 = 0 := by rw [st.dst free]; unfold Field.addr; omega
   have bound : s.r 2+4 ≤ 18446744073709551616 := by rw [st.dst free]; omega
-  have part : ArmBlock.Edit.Runs ws e 13 s [(4*(d.base+n),p)] 14
-      (s.set 2 (X (4*(d.base+n)+4))) := by
+  have part : ArmBlock.Edit.Runs ws e 13 s [(f.addr d n,p)] 14
+      (s.set 2 (X (f.addr d n+4*f.stride))) := by
     rw [← st.dst free, ← lowPC]
     exact .storePost (instruction ok 13) st.empty aligned bound .same
   refine ⟨_,_,.block part run,?_,m,mem.slot,mem.endSlot,?_⟩
-  · simp [log,event]
+  · simp [log,f.storeEvent d free]
   · intro q x hit
     rcases List.mem_cons.mp hit with eq | more
     · cases eq
-      have apart := mem.outside
+      have apart := mem.storage.answer
+      have pos : 0 < (f.region d).len := Nat.lt_of_lt_of_le (by omega) (Nat.le_mul_of_pos_left d.len f.positive)
+      have base : (f.region d).base = d.base := rfl
       simp [separate] at apart
       omega
     · exact slot.2.2 q x more
@@ -66,16 +69,16 @@ theorem inc {i : Nat} (wide : Bool) (small : i < limit) : clip wide i = i := by
 def resumePC (c d : View) (p n : Nat) :=
   if p = c.len then 20 else if n = d.len then 19 else 6
 
-theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
-    (st : Loop c d t e s p n) (live : p < c.len) (free : n < d.len)
+theorem advance (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
+    (st : Loop f c d t e s p n) (live : p < c.len) (free : n < d.len)
     (count : n ≤ p) (saved : s.r 10 = p) {k} (width : s.r 13 = k)
     (pos : 0 < k) (fits : p+k ≤ c.len)
-    (rest : ∀ u, Loop c d t (ArmBlock.Edit.replay e [(4*(d.base+n),p)]) u (p+k) (n+1) →
-      u.r 10 = p → Result ws c d t (ArmBlock.Edit.replay e [(4*(d.base+n),p)])
+    (rest : ∀ u, Loop f c d t (ArmBlock.Edit.replay e [(f.addr d n,p)]) u (p+k) (n+1) →
+      u.r 10 = p → Result f ws c d t (ArmBlock.Edit.replay e [(f.addr d n,p)])
         (resumePC c d (p+k) (n+1)) u (.wrote (d.base+n) (word p)::es) r) :
-    Result ws c d t e 13 s es r := by
-  let e' := ArmBlock.Edit.replay e [(4*(d.base+n),p)]
-  let z := s.set 2 (X (4*(d.base+n)+4))
+    Result f ws c d t e 13 s es r := by
+  let e' := ArmBlock.Edit.replay e [(f.addr d n,p)]
+  let z := s.set 2 (X (f.addr d n+4*f.stride))
   let y := z.set 9 (p+k)
   let left := min c.len d.len - (n+1)
   let u := y.set 11 left
@@ -85,13 +88,13 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
   have lsmall : min c.len d.len - n < limit :=
     Nat.lt_of_le_of_lt (Nat.le_trans (Nat.sub_le _ _) (Nat.min_le_left _ _)) size
   have leftSmall : left < limit := Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.lt_of_le_of_lt (Nat.min_le_left _ _) size)
-  have nextAddr : n+1 < d.len → v.r 2 = 4*(d.base+(n+1)) := by
+  have nextAddr : n+1 < d.len → v.r 2 = f.addr d (n+1) := by
     intro more
-    have endD := mem.code.2.2.2.1
-    change X (4*(d.base+n)+4) = _
-    rw [full (by omega)]
-    omega
-  have post : Loop c d t e' v (p+k) (n+1) :=
+    have endD := mem.storage.fits
+    have span := f.live d more
+    change X (f.addr d n+4*f.stride) = _
+    rw [f.advance,full (by omega)]
+  have post : Loop f c d t e' v (p+k) (n+1) :=
     ⟨st.src,st.size,nextAddr,st.tab,st.out,st.empty,rfl,rfl⟩
   have sum : next e' 14 z (.act (.add a.wide 9 9 (.lsl 13 0))) = some (15,y) := by
     have xp : z.r 9 = p := st.pc
@@ -180,7 +183,7 @@ theorem advance (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
       refine step (instruction ok 25) rfl ?_
       simpa only [resumePC,done,endLoop.resolve_left done,ite_false,ite_true] using tail
     · rw [ite_eq_right endLoop]
-      have again : Loop c d t e' x (p+k) (n+1) :=
+      have again : Loop f c d t e' x (p+k) (n+1) :=
         ⟨st.src,st.size,nextAddr,st.tab,st.out,st.empty,rfl,rfl⟩
       simp only [not_or] at endLoop
       simpa only [resumePC,endLoop.1,endLoop.2,ite_false] using rest x again saved

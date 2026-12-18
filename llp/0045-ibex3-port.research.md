@@ -473,3 +473,16 @@ failed to improve the complete workload.
 
 [inferred] Retain the K experiment. Keep the existing Rust
 implementation and production emitter.
+
+## Changing the decoder's destination
+
+[observed] The [two-layout trial](0050.001.008-one-contract-through-linking.rfc.md#field-results)
+kept the K observer and its proof unchanged across dense PCs and
+PCs paired with a tag. Entry medians were 1.0–1.8% faster than an
+inlined Rust scan. With a checksum over the completed records they
+ranged from 0.9% faster to 0.8% slower. Full dense scratch used
+15,232 bytes on Mini React and 12,532 bytes on dashboard. Tags doubled
+those costs. The host preallocated storage and supplied the counts.
+
+[inferred] Keep the layout experiment and production Rust. Application
+consumption, allocation and validation costs remain unresolved.

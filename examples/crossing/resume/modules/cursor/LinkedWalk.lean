@@ -27,13 +27,13 @@ def Agreement (ws : Words) (v : Views) (e : Env) (s : State) (x : Nat)
       some (if 4*i = e.output+4 then W (x/limit)
         else if 4*i = e.output then W x else (heap i).toNat)
 
-theorem agree (ok : matchesPlan ws a) (proof : Result ws (v 0) (v 1) (v 2) e 0 s [] r) :
+theorem agree (ok : matchesPlan Field.dense ws a) (proof : Result Field.dense ws (v 0) (v 1) (v 2) e 0 s [] r) :
     Agreement ws v e s (r.see (v 1)) r.heap r.events := by
   obtain ⟨w,u,run,log,m,slot⟩ := proof
-  exact ⟨w,u,run,run.kept ok.2.2,by simpa using log,m,slot,published m _⟩
+  exact ⟨w,u,run,run.kept ok.2.2,by rw [List.append_nil] at log; exact log,m,slot,published m _⟩
 
 -- No fixed table or canonical high halves for u32 parameters.
-theorem arbitrary (ok : matchesPlan ws a) (input : Input (v 0) (v 1) (v 2) e s)
+theorem arbitrary (ok : matchesPlan Field.dense ws a) (input : Input (v 0) (v 1) (v 2) e s)
     (safe : Ranges (v 0) (v 1) (v 2) e) (initial : models e h) :
     ∃ x heap events, Authored.closed0 (projected h) v h = some ⟨[x],heap,events⟩ ∧
       Agreement ws v e s x heap events := by
@@ -43,13 +43,13 @@ theorem arbitrary (ok : matchesPlan ws a) (input : Input (v 0) (v 1) (v 2) e s)
       (v 0) (v 1) 0 0 h [] (Nat.zero_le _) (Nat.zero_le _)
     exact ⟨_,_,_,supplied sizeT safe.code path,agree ok (execute ok input mem sizeT path)⟩
   · let bad : Row := ⟨0,0,1,0,h,[]⟩
-    have actual : Result ws (v 0) (v 1) (v 2) e 0 s [] bad :=
+    have actual : Result Field.dense ws (v 0) (v 1) (v 2) e 0 s [] bad :=
       beginWalk ok mem input (fun eq => False.elim (sizeT eq)) (fun _ => ⟨rfl,rfl,rfl⟩)
     exact ⟨_,_,_,rejected _ _ _ sizeT,agree ok actual⟩
 
 -- Relate the generated provider, its imported caller, the generated
 -- single-pass edit and the checked machine schedule through one scan.
-theorem decoder (ok : matchesPlan ws a) (input : Input (v 0) (v 1) (v 2) e s)
+theorem decoder (ok : matchesPlan Field.dense ws a) (input : Input (v 0) (v 1) (v 2) e s)
     (safe : Ranges (v 0) (v 1) (v 2) e) (initial : models e h)
     (sizeT : (v 2).len = 256) (layout : table (projected h) (v 2) = width) :
     ∃ row : Row, Quoted.closed0 (projected h) v h = some row.out ∧
@@ -78,7 +78,7 @@ def Certificate (ws : Words) :=
         Authored.closed0 (projected h) v h = some (row.fused (v 1)) ∧
         Agreement ws v e s (row.see (v 1)) row.heap row.events)
 
-theorem certify (ok : matchesPlan ws a) : Certificate ws :=
+theorem certify (ok : matchesPlan Field.dense ws a) : Certificate ws :=
   fun _ _ _ _ input safe initial =>
     ⟨arbitrary ok input safe initial,decoder ok input safe initial⟩
 

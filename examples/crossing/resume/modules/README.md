@@ -276,3 +276,45 @@ continuation test through the existing route checker. Each
 placement has separate final word and address obligations.
 [The report](../../../../llp/0049.017.010.002-return-continuations.rfc.md#passing-exits-to-machine-helpers)
 records the Rust comparison and evidence limits.
+
+### One observer over words or records
+
+Use a fresh directory after the Ibex3 run, from
+`examples/crossing/resume` with `LASER` and `work` as above. Use
+Apple silicon, LLVM 22 and the pinned rustup and Lean tools. The
+record comparison depends on the two direct calls in the demangled
+rustc 1.99.1 output. All executable images stay in the work directory.
+
+```sh
+python3 -B modules/measure.py fields "$work/fields" "$work/pc"
+python3 -B modules/measure.py field-results modules/data/fields.csv
+```
+
+Read [Field](cursor/Field.lean) for the relation between abstract and
+physical word addresses. [FieldTrace](cursor/FieldTrace.lean) proves
+the exact sequence of stores. [ObserveField](cursor/ObserveField.lean)
+combines the real typed observer, the BL, the private entry branch,
+the body and the return to the next instruction. [FieldCases](cursor/FieldCases.lean)
+supplies a nonempty call that writes twice and fails. The generated
+`run0/Plans.lean` and `run1/Plans.lean` have the proofs for the two
+linked placements. Inspect `bypass/Plans.lean` for a call to a valid
+alternative that fails the requested target. No altered executable
+runs. `proof/Stride*.log` shows the failed transfer for each wrong
+post-increment. `proof/Failure.lean` compares the original consumer
+with a fresh one that incorrectly reads an unpublished PC.
+
+[The driver](cursor/fields.py) checks the local text symbols, section
+bytes and disassembly. It never exports a record entry with a dense
+signature. [The Rust fixture](cursor/records.rs) owns the real
+storage and checks full buffers, tags and neighboring canaries. It
+supplies a verified module's exact instruction count before timing
+the successful consumption pass. The consumer is a checksum. The
+half-capacity failure path has no published records to consume.
+
+[Samples](data/fields.csv) are link number, process, case, rotation
+block, round, arm and ns per batch. `k` and `k2` repeat the same linked
+body. `matched` uses the same argument and result convention in Rust,
+`native` uses an ordinary inlined Rust scan, and `typed` uses Ibex3's
+instruction decoder. Compare within a case and placement. See the
+[assessment](../../../../llp/0050.001.008-one-contract-through-linking.rfc.md#field-results)
+for assumptions and interpretation.

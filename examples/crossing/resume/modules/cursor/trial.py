@@ -205,7 +205,7 @@ def verify(w, queries, d, exe, index, inputs):
         else:
             bits = "0001" if name == "joined" else name[1:]+"0"
             flags = ",".join("true" if bit=="1" else "false" for bit in bits)
-            lines.append(f"theorem {name} : matchesPlan {actual} ⟨{flags}⟩ := by")
+            lines.append(f"theorem {name} : matchesPlan Field.dense {actual} ⟨{flags}⟩ := by")
             lines.append("  unfold matchesPlan")
             lines.append("  exact ⟨by rfl,by rfl,by decide +kernel⟩")
             lines.append(f"theorem {name}Proof : Certificate {actual} := certify {name}")

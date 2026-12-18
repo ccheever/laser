@@ -181,8 +181,10 @@ if __name__ == "__main__":
     from functools import partial
     from typed.proof import replay
     from cursor.trial import cursor
+    from cursor.fields import fields, summarize_fields
     mode, *paths = sys.argv[1:]
-    actions = {"cursor-native": partial(cursor, native=True), "cursor": cursor,
+    actions = {"fields": fields, "field-results": summarize_fields,
+               "cursor-native": partial(cursor, native=True), "cursor": cursor,
                "proof": replay, "copy": copy, "variations": variations,
                "ibex": ibex, "summarize": summarize}
     actions[mode](*(Path(p).resolve() for p in paths))

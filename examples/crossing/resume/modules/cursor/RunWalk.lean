@@ -4,14 +4,14 @@ open ArmBlock ArmBlock.ByteAccess Laser.Edit Laser.Edit.K.Product
 namespace PCs.Machine
 set_option maxRecDepth 4096
 set_option maxHeartbeats 1200000
-variable {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
+variable {f : Field} {ws : Words} {a : Plan} {e : Env} {s : State} {c d t : View} {h : Heap}
   {es : List Event} {r : Row} {p n : Nat} {b : Bytes}
 
-theorem runs (ok : matchesPlan ws a) (sizeT : t.len = 256)
+theorem runs (ok : matchesPlan f ws a) (sizeT : t.len = 256)
     (path : ScanWith (table b t) b c d p n h es r)
-    (mem : MemoryAt c d t e h b) (st : Loop c d t e s p n)
+    (mem : MemoryAt f c d t e h b) (st : Loop f c d t e s p n)
     (count : n ≤ p) (cap : n ≤ d.len) (saved : p = c.len → s.r 10 = last d n h) :
-    Result ws c d t e (resumePC c d p n) s es r := by
+    Result f ws c d t e (resumePC c d p n) s es r := by
   induction path generalizing e s with
   | @done n h es =>
     simp only [resumePC,ite_true]
@@ -61,12 +61,12 @@ structure Input (c d t : View) (e : Env) (s : State) : Prop where
   out : s.r 6 = e.output
   empty : s.result = none
 
-theorem beginWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
+theorem beginWalk (ok : matchesPlan f ws a) (mem : MemoryAt f c d t e h b)
     (input : Input c d t e s)
     (good : t.len = 256 → (min c.len d.len = 0 → r.events = [] ∧ r.heap = h ∧ r.see d = limit) ∧
-      (∀ u, Loop c d t e u 0 0 → 0 < min c.len d.len → Result ws c d t e 6 u [] r))
+      (∀ u, Loop f c d t e u 0 0 → 0 < min c.len d.len → Result f ws c d t e 6 u [] r))
     (bad : t.len ≠ 256 → r.events = [] ∧ r.heap = h ∧ r.see d = limit) :
-    Result ws c d t e 0 s [] r := by
+    Result f ws c d t e 0 s [] r := by
   let z := s.flags (compare32 t.len 256)
   have start : next e 0 s (.act (.cmp 5 (.imm 256))) = some (1,z) := by
     have eq : W 256 = 256 := rfl
@@ -102,16 +102,16 @@ theorem beginWalk (ok : matchesPlan ws a) (mem : MemoryAt c d t e h b)
       exact failure ok mem input.empty input.out done.1 done.2.1 done.2.2
     rw [ite_eq_right empty]
     refine step (instruction ok 5) rfl ?_
-    exact (good same).2 _ ⟨input.src,input.size,fun _ => input.dst,input.tab,input.out,
+    exact (good same).2 _ ⟨input.src,input.size,fun _ => by simp [Field.addr]; exact input.dst,input.tab,input.out,
       input.empty,rfl,rfl⟩ (Nat.pos_of_ne_zero empty)
   · rw [ite_eq_right same]
     have done := bad same
     exact failure ok mem input.empty input.out done.1 done.2.1 done.2.2
 
-theorem execute (ok : matchesPlan ws a) (input : Input c d t e s)
-    (mem : MemoryAt c d t e h b) (sizeT : t.len = 256)
+theorem execute (ok : matchesPlan f ws a) (input : Input c d t e s)
+    (mem : MemoryAt f c d t e h b) (sizeT : t.len = 256)
     (path : ScanWith (table b t) b c d 0 0 h [] r) :
-    Result ws c d t e 0 s [] r := by
+    Result f ws c d t e 0 s [] r := by
   refine beginWalk ok mem input (fun _ => ⟨?_,?_⟩) (fun bad => False.elim (bad sizeT))
   · intro empty
     generalize hp : 0 = p at path

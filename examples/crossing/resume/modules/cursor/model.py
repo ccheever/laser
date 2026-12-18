@@ -60,7 +60,7 @@ def replay(w, trial, spec):
     shutil.copy(HERE/"ValueBytes.lean", w)
     compile_lean(w, "ValueBytes", "ArmBlock.Values.published")
     for name, facts in [
-        ("WalkSource", "supplied rejected"), ("Schedule", ""),
+        ("WalkSource", "supplied rejected"), ("Field", ""), ("Schedule", ""),
         ("Steps", ""), ("Advance", ""), ("RunWalk", ""),
         ("LinkedWalk", "arbitrary decoder"), ("Controls", ""), ("Relayout", "transfer reassign"),
         ("PlacedWalk", "protects"),
