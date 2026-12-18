@@ -1,0 +1,301 @@
+-- @ref LLP 0049.019.004#one-proof-for-generated-blocks
+-- Partial little-endian Arm64 model for author proofs. Word PCs, byte
+-- addresses. The only permitted write is one final disjoint u32 output.
+-- No SP, BL, implicit writeback, floating data or preserved temporaries.
+namespace ArmBlock
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+
+def W (x : Nat) := x % 4294967296
+def X (x : Nat) := x % 18446744073709551616
+
+inductive Cond where
+  | eq | ne | hs | lo | hi | ls
+  deriving DecidableEq
+
+inductive Operand where
+  | imm (n : Nat)
+  | lsl (r k : Nat)
+  | lsr (r k : Nat)
+  | uxtw (r k : Nat)
+  deriving DecidableEq
+
+inductive Addr where
+  | plus (n : Nat)
+  | minus (n : Nat)
+  | index (r k : Nat)
+  deriving DecidableEq
+
+inductive Action where
+  | mov (d n : Nat)
+  | copy (d a : Nat)
+  | clz (d a : Nat)
+  | shr (d a b : Nat)
+  | add (wide : Bool) (d a : Nat) (rhs : Operand)
+  | sub (wide : Bool) (d a : Nat) (rhs : Operand)
+  | adr (d : Nat) (off : Addr)
+  | cmp (a : Nat) (rhs : Operand)
+  | ccmp (a b : Nat) (cond : Cond) (fallback : Nat)
+  | select (wide : Bool) (d a b : Nat) (cond : Cond)
+  | csneg (d a b : Nat) (cond : Cond)
+  | csinc (d a b : Nat) (cond : Cond)
+  | load (d a : Nat) (off : Addr)
+  | store (d a : Nat) (off : Addr)
+  | dup (d a : Nat)
+  | loadQ (d a : Nat) (off : Addr)
+  | loadQQ (d e a : Nat) (off : Addr)
+  | vectorCmp (equal : Bool) (d a b : Nat)
+  | vectorAdd (d a b : Nat)
+  | sum (d a : Nat)
+  | lowLane (d a : Nat)
+  deriving DecidableEq
+
+inductive Op where
+  | act (ins : Action)
+  | jump (to : Nat)
+  | branch (cond : Cond) (to : Nat)
+  | zero (r to : Nat)
+  | indirect (r : Nat)
+  | ret
+  deriving DecidableEq
+
+def condition : Nat → Option Cond
+  | 0 => some .eq | 1 => some .ne | 2 => some .hs
+  | 3 => some .lo | 8 => some .hi | 9 => some .ls
+  | _ => none
+
+def signed (bits scale v : Nat) : Addr :=
+  if v < 2^(bits-1) then .plus (scale*v) else .minus (scale*(2^bits-v))
+
+def relative (pc bits v : Nat) : Option Nat := do
+  if v < 2^(bits-1) then return pc+v
+  guard (2^bits-v ≤ pc)
+  return pc-(2^bits-v)
+
+def vector (n : Nat) := n < 8 || (16 ≤ n && n < 32)
+
+-- Admit an operand form only after checking the complete fixed bits.
+-- Narrow writes and argument high bits have distinct semantics.
+def decode (pc w : Nat) : Option Op := do
+  guard (w < 2^32)
+  let d := w%32
+  let a := w/32%32
+  let b := w/65536%32
+  let c := w/4096%16
+  let wide := w ≥ 2^31
+  let imm := w/1024%4096
+  let width := w%2^31
+  if w == 0xd65f03c0 then return .ret
+  if w/2^26 == 5 then return .jump (← relative pc 26 (w%2^26))
+  if w &&& 0xff000010 == 0x54000000 then
+    return .branch (← condition (w%16)) (← relative pc 19 (w/32%2^19))
+  if w &&& 0xff000000 == 0x34000000 && d < 18 then
+    return .zero d (← relative pc 19 (w/32%2^19))
+  if w &&& 0xfffffc1f == 0xd61f0000 && a < 18 then return .indirect a
+  if w &&& 0xffe00c10 == 0x7a400000 && a < 18 && b < 18 then
+    return .act (.ccmp a b (← condition c) (w%16))
+  if w &&& 0xff80001f == 0x7100001f && a < 18 then
+    return .act (.cmp a (.imm (imm * 2^(12 * (w/2^22%2)))))
+  if w &&& 0xffe0fc1f == 0x6b00001f && a < 18 && b < 18 then
+    return .act (.cmp a (.lsl b 0))
+  let v := w &&& 0xffe0fc00
+  if vector d && vector a && vector b then
+    if v == 0x6ea03400 then return .act (.vectorCmp false d a b)
+    if v == 0x6ea03c00 then return .act (.vectorCmp true d a b)
+    if v == 0x4ea08400 then return .act (.vectorAdd d a b)
+  let u := w &&& 0xfffffc00
+  if u == 0x4eb1b800 && vector d && vector a then return .act (.sum d a)
+  if u == 0x4e040c00 && vector d && a < 18 then return .act (.dup d a)
+  if u == 0x1e260000 && d < 18 && vector a then return .act (.lowLane d a)
+  if vector d && a < 18 then
+    let e := w/1024%32
+    if w &&& 0xffc00000 == 0xad400000 && vector e && d != e then
+      return .act (.loadQQ d e a (signed 7 16 (w/32768%128)))
+    if w &&& 0xffc00000 == 0x3dc00000 then return .act (.loadQ d a (.plus (16*imm)))
+    if w &&& 0xffe00c00 == 0x3cc00000 then
+      return .act (.loadQ d a (signed 9 1 (w/4096%512)))
+  guard (d < 18)
+  if w &&& 0x9f000000 == 0x10000000 then
+    return .act (.adr d (signed 21 1 (4*(w/32%2^19) + w/2^29%4)))
+  let k := (w/32%65536) * 2^(16*(w/2^21%2))
+  if w &&& 0xffc00000 == 0x52800000 then return .act (.mov d k)
+  if w &&& 0xffc00000 == 0x12800000 then return .act (.mov d (4294967295-k))
+  if w &&& 0xffe0ffe0 == 0x2a0003e0 && b < 18 then return .act (.copy d b)
+  if w &&& 0xffe00c00 == 0x1a800400 && (a < 18 || a == 31) && (b < 18 || b == 31) then
+    return .act (.csinc d a b (← condition c))
+  guard (a < 18)
+  if u == 0x5ac01000 then return .act (.clz d a)
+  if w &&& 0xffc00000 == 0xb9400000 then return .act (.load d a (.plus (4*imm)))
+  if w &&& 0xffc00000 == 0xb9000000 then return .act (.store d a (.plus (4*imm)))
+  if w &&& 0xffe00c00 == 0xb8400000 then
+    return .act (.load d a (signed 9 1 (w/4096%512)))
+  let off := Operand.imm (imm * 2^(12*(w/2^22%2)))
+  if width &&& 0x7f800000 == 0x11000000 then return .act (.add (decide wide) d a off)
+  if width &&& 0x7f800000 == 0x51000000 then return .act (.sub (decide wide) d a off)
+  guard (b < 18)
+  if v == 0xb8607800 then return .act (.load d a (.index b 2))
+  if v == 0x1ac02400 then return .act (.shr d a b)
+  if width &&& 0x7fe00c00 == 0x1a800000 then
+    return .act (.select (decide wide) d a b (← condition c))
+  if w &&& 0xffe00c00 == 0x5a800400 then return .act (.csneg d a b (← condition c))
+  let amount := w/1024%64
+  if w &&& 0xffe0e000 == 0x8b204000 && amount%8 ≤ 4 then
+    return .act (.add true d a (.uxtw b (amount%8)))
+  guard (wide ∨ amount < 32)
+  if width &&& 0x7fe00000 == 0x0b000000 then return .act (.add (decide wide) d a (.lsl b amount))
+  if width &&& 0x7fe00000 == 0x0b400000 then return .act (.add (decide wide) d a (.lsr b amount))
+  if width &&& 0x7fe00000 == 0x4b000000 then return .act (.sub (decide wide) d a (.lsl b amount))
+  none
+
+abbrev Words := List Nat
+def fetch (ws : Words) (pc : Nat) := ws[pc]?.bind (decode pc)
+
+structure Vec where
+  a : Nat
+  b : Nat
+  c : Nat
+  d : Nat
+
+def Vec.zip (f : Nat → Nat → Nat) (p q : Vec) :=
+  Vec.mk (f p.a q.a) (f p.b q.b) (f p.c q.c) (f p.d q.d)
+
+def Vec.sum (v : Vec) := W (v.a + v.b + v.c + v.d)
+
+structure Flags where
+  z : Bool
+  c : Bool
+
+def Flags.test (f : Flags) : Cond → Bool
+  | .eq => f.z
+  | .ne => !f.z
+  | .lo => !f.c
+  | .hs => f.c
+  | .ls => !f.c || f.z
+  | .hi => f.c && !f.z
+
+def compare32 (a b : Nat) : Flags := ⟨a == b, decide (a ≥ b)⟩
+
+structure Env where
+  origin : Nat
+  read : Nat → Option Nat
+  output : Nat
+
+structure State where
+  r : Nat → Nat
+  v : Nat → Vec
+  f : Flags
+  result : Option Nat
+
+def State.set (s : State) (d k : Nat) := {s with r := fun i => if i = d then k else s.r i}
+def State.vec (s : State) (d : Nat) (q : Vec) := {s with v := fun i => if i = d then q else s.v i}
+def State.flags (s : State) (f : Flags) := {s with f}
+def State.low (s : State) (i : Nat) := if i = 31 then 0 else W (s.r i)
+def clip (wide : Bool) (n : Nat) := if wide then X n else W n
+
+def Addr.get (s : State) (a : Nat) : Addr → Nat
+  | .plus k => X (a+k)
+  | .minus k => X (a+18446744073709551616-k)
+  | .index b k => X (a+s.r b * 2^k)
+
+def Operand.get (s : State) (wide : Bool) : Operand → Nat
+  | .imm n => n
+  | .lsl b k => s.r b * 2^k
+  | .lsr b k => clip wide (s.r b) / 2^k
+  | .uxtw b k => W (s.r b) * 2^k
+
+def Env.load (e : Env) (s : State) (p : Nat) : Option Nat := do
+  guard s.result.isNone
+  guard (p%4 == 0 && p < 2^64)
+  return W (← e.read p)
+
+def Env.quad (e : Env) (s : State) (p : Nat) : Option Vec := do
+  return ⟨← e.load s p, ← e.load s (p+4), ← e.load s (p+8), ← e.load s (p+12)⟩
+
+def compareLane (equal : Bool) (a b : Nat) :=
+  if a > b || (equal && a == b) then 4294967295 else 0
+
+def leading (n : Nat) := if n = 0 then 32 else 31 - n.log2
+
+def exec (e : Env) (pc : Nat) (s : State) : Action → Option State
+  | .mov d k => some (s.set d k)
+  | .copy d a => some (s.set d (s.low a))
+  | .clz d a => some (s.set d (leading (s.low a)))
+  | .shr d a b => some (s.set d (s.low a / 2^(s.low b % 32)))
+  | .add wide d a b => some (s.set d (clip wide (s.r a + b.get s wide)))
+  | .sub wide d a b =>
+    some (s.set d (clip wide (s.r a + 18446744073709551616 - X (b.get s wide))))
+  | .adr d addr => some (s.set d (addr.get s (e.origin + 4*pc)))
+  | .cmp a b => some (s.flags (compare32 (s.low a) (W (b.get s false))))
+  | .ccmp a b c k => some (s.flags (if s.f.test c then compare32 (s.low a) (s.low b)
+                                    else ⟨k/4%2 == 1, k/2%2 == 1⟩))
+  | .select wide d a b c =>
+    some (s.set d (clip wide (if s.f.test c then s.r a else s.r b)))
+  | .csneg d a b c => some (s.set d (if s.f.test c then s.low a else W (4294967296 - s.low b)))
+  | .csinc d a b c => some (s.set d (if s.f.test c then s.low a else W (s.low b+1)))
+  | .load d a off => do return s.set d (← e.load s (off.get s (s.r a)))
+  | .store d a off => do
+    guard (s.result.isNone && off.get s (s.r a) == e.output)
+    return {s with result := some (s.low d)}
+  | .dup d a => let x := s.low a; some (s.vec d ⟨x,x,x,x⟩)
+  | .loadQ d a off => do return s.vec d (← e.quad s (off.get s (s.r a)))
+  | .loadQQ d b a off => do
+    let p := off.get s (s.r a)
+    return (s.vec d (← e.quad s p)).vec b (← e.quad s (p+16))
+  | .vectorCmp ge d a b => some (s.vec d ((s.v a).zip (compareLane ge) (s.v b)))
+  | .vectorAdd d a b => some (s.vec d ((s.v a).zip (fun x y => W (x+y)) (s.v b)))
+  | .sum d a => some (s.vec d ⟨(s.v a).sum,0,0,0⟩)
+  | .lowLane d a => some (s.set d (s.v a).a)
+
+def next (e : Env) (pc : Nat) (s : State) : Op → Option (Nat × State)
+  | .act a => (exec e pc s a).map (pc+1, ·)
+  | .jump d => some (d,s)
+  | .branch c d => some (if s.f.test c then d else pc+1,s)
+  | .zero a d => some (if s.low a == 0 then d else pc+1,s)
+  | .indirect a => do
+    let off := X (s.r a + 18446744073709551616 - e.origin)
+    guard (off%4 == 0)
+    return (off/4,s)
+  | .ret => none
+
+-- Termination is by a finite derivation of successful steps. A fault,
+-- a missing instruction or a return cannot stand for a continuation.
+inductive Runs (ws : Words) (e : Env) : Nat → State → Nat → State → Prop where
+  | same {pc s} : Runs ws e pc s pc s
+  | step {pc s a to t last u} :
+    fetch ws pc = some a → next e pc s a = some (to,t) →
+    Runs ws e to t last u → Runs ws e pc s last u
+
+theorem Runs.thenRun {ws e pc s to t last u} (h : Runs ws e pc s to t)
+    (k : Runs ws e to t last u) : Runs ws e pc s last u := by
+  induction h with
+  | same => exact k
+  | step f a _ ih => exact .step f a (ih k)
+
+def matchesAt (ws : Words) (pc : Nat) (ops : List Action) : Bool :=
+  match ops with
+  | [] => true
+  | a :: rest => decide (fetch ws pc = some (.act a)) && matchesAt ws (pc+1) rest
+
+def segment (e : Env) (pc : Nat) (s : State) : List Action → Option State
+  | [] => some s
+  | a :: rest => (exec e pc s a).bind fun t => segment e (pc+1) t rest
+
+theorem compose {ws e pc s ops t} (code : matchesAt ws pc ops = true)
+    (done : segment e pc s ops = some t) :
+    Runs ws e pc s (pc+ops.length) t := by
+  induction ops generalizing pc s with
+  | nil =>
+    simp only [segment, Option.some.injEq] at done
+    subst t
+    exact .same
+  | cons a rest ih =>
+    simp only [matchesAt, Bool.and_eq_true, decide_eq_true_eq] at code
+    rw [segment] at done
+    cases h : exec e pc s a with
+    | none => rw [h] at done; contradiction
+    | some v =>
+      rw [h] at done
+      have r := ih code.2 done
+      rw [List.length_cons, show pc + (rest.length+1) = pc+1+rest.length by omega]
+      exact .step code.1 (by rw [next,h]; rfl) r
+end ArmBlock

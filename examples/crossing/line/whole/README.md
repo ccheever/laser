@@ -200,3 +200,55 @@ done
 The second invocation compiles the generated client with only the
 external names changed. The experiment explicitly supplies the
 previously compared object. No proof of that substitution follows.
+
+## Replay the search proof
+
+On Darwin Arm64 with the pinned tools above, run this from the
+repository root. Setting `LASER_LEAN_CHECK` makes missing proof
+tools fatal. Check that one test ran.
+
+```sh
+export LASER_LEAN_CHECK="$PWD/lean/LaserCheck/.lake/build/bin/laser-lean-check"
+cargo test --offline -p laser-cli --test outcomes \
+  whole_entry::proof::one_continuation_for_two_linked_searches -- --nocapture
+```
+
+The [test](proof/replay.rs) builds a fresh temporary Lean library.
+It independently assembles each control, demands the matching linked
+entry and compiles the inspector's `--proof-input` as `Image.lean`.
+The second schedule moves ten loads before their independent adds.
+Neither control is run. [Linked.lean](proof/Linked.lean) uses only
+`Laser.Dispatch.words` from that input. The final theorem is
+`boundedHit`. The same [examples](proof/Examples.lean) replay on both.
+The test checks all ten orderings in the kernel and refuses a
+one-word encoding change even when the semantics agree.
+
+For an existing matching workload image you can also replay just
+one proof. In the shell used for the measurement run, from the root,
+set `laser` to the compiler path and `d` to the measurement directory.
+Use an empty scratch directory and the pinned toolchain.
+
+```sh
+q=examples/crossing/line/whole
+p=$(mktemp -d)
+cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
+  "$q"/Prefix.lean "$q"/proof/*.lean "$p/"
+"$laser" query entry "$q/../coral/line.lsrk" "$q/hit-blocks.lsrm" \
+  --symbol-prefix whole_ --require-linked-entries "$d/run/first0" \
+  --proof-input > "$p/Image.lean" &&
+(
+  export ELAN_TOOLCHAIN="$(cat lean/LaserCheck/lean-toolchain)"
+  cd "$p" || exit 1
+  export LEAN_PATH=.
+  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Linked Examples
+  do
+    lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
+  done
+)
+```
+
+[LLP 0049.019.004](../../../../llp/0049.019.004-block-facts.rfc.md#one-proof-for-generated-blocks)
+records the limitations. In particular, the input must carry the
+prefix invariant on the accepted path. The decoder, execution model
+and translation of the portable loop into Lean are handwritten.
+No ordinary build uses this proof to select a procedure.

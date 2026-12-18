@@ -454,3 +454,6 @@ fn replay_checks_both_arms_and_physical_registers_without_rust() {
         );
     }
 }
+
+#[path = "proof/replay.rs"]
+mod proof;
