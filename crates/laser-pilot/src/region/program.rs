@@ -42,6 +42,7 @@ struct Word {
 #[derive(Clone)]
 enum Arg {
     Slot(usize, String),
+    Table(Vec<usize>),
     Constant(String),
 }
 
@@ -56,19 +57,41 @@ fn name(s: &str) -> bool {
 impl Word {
     fn read(p: &Program, line: usize, s: &str) -> Result<Self> {
         let (mnemonic, args) = s.split_once(' ').ok_or("expected a vector instruction")?;
-        let args = args
-            .split(',')
-            .map(|a| {
-                let a = a.trim();
-                if a.starts_with('#') || a.starts_with('[') {
-                    return Ok(Arg::Constant(a.to_string()));
-                }
-                let (id, suffix) = a
-                    .split_once('.')
-                    .ok_or("expected formal with lane arrangement")?;
-                Ok(Arg::Slot(p.slot(id)?, suffix.into()))
-            })
-            .collect::<Result<_>>()?;
+        // @ref LLP 0049.015.000#revision — retain the group through
+        // substitution. No concrete or unlisted registers in a definition.
+        let args = if matches!(mnemonic, "tbl" | "tbx") {
+            let (dst, rest) = args.split_once(',').ok_or("missing table")?;
+            let (table, index) = rest.rsplit_once(',').ok_or("missing index")?;
+            let list = table
+                .trim()
+                .strip_prefix('{')
+                .and_then(|s| s.strip_suffix('}'))
+                .ok_or("expected {byte table}")?;
+            let members = list
+                .split(',')
+                .map(|v| {
+                    p.slot(
+                        v.trim()
+                            .strip_suffix(".16b")
+                            .ok_or("expected .16b table member")?,
+                    )
+                })
+                .collect::<Result<Vec<_>>>()?;
+            if !(1..=4).contains(&members.len()) {
+                return Err("expected 1..4 table members".into());
+            }
+            vec![p.operand(dst)?, Arg::Table(members), p.operand(index)?]
+        } else {
+            args.split(',')
+                .map(|a| {
+                    let a = a.trim();
+                    if a.starts_with('#') || a.starts_with('[') {
+                        return Ok(Arg::Constant(a.to_string()));
+                    }
+                    p.operand(a)
+                })
+                .collect::<Result<_>>()?
+        };
         Ok(Self {
             line,
             mnemonic: mnemonic.into(),
@@ -82,6 +105,14 @@ impl Word {
             .iter()
             .map(|a| match a {
                 Arg::Slot(i, s) => format!("v{}.{}", regs[*i] - isa::VECTOR, s),
+                Arg::Table(ids) => {
+                    let list = ids
+                        .iter()
+                        .map(|i| format!("v{}.16b", regs[*i] - isa::VECTOR))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!("{{{list}}}")
+                }
                 Arg::Constant(x) => x.clone(),
             })
             .collect::<Vec<_>>()
@@ -131,6 +162,53 @@ impl Program {
             .iter()
             .position(|(n, _)| id == n)
             .ok_or_else(|| format!("unknown vector formal {id}"))
+    }
+
+    fn operand(&self, s: &str) -> Result<Arg> {
+        let (id, suffix) = s
+            .trim()
+            .split_once('.')
+            .ok_or("expected formal with lane arrangement")?;
+        Ok(Arg::Slot(self.slot(id)?, suffix.into()))
+    }
+
+    // @ref LLP 0049.015.000#revision — find a distinct witness for
+    // definition checking only. Uses must supply their own valid registers.
+    fn witness(&self) -> Result<Vec<Reg>> {
+        let n = self.args.len();
+        let mut next = vec![None; n];
+        let mut prev = vec![None; n];
+        for word in &self.words {
+            for arg in &word.args {
+                let Arg::Table(ids) = arg else { continue };
+                for pair in ids.windows(2) {
+                    let (a, b) = (pair[0], pair[1]);
+                    if next[a].replace(b).is_some_and(|x| x != b)
+                        || prev[b].replace(a).is_some_and(|x| x != a)
+                    {
+                        return Err(format!("conflicting table adjacency on line {}", word.line));
+                    }
+                }
+            }
+        }
+        let mut regs = vec![0; n];
+        let mut placed = 0;
+        for (head, pred) in prev.iter().enumerate() {
+            if pred.is_none() {
+                // At most 24 slots. Chains starting at a head cannot
+                // intersect or enter a cycle after the uniqueness check.
+                let mut at = Some(head);
+                while let Some(i) = at {
+                    regs[i] = isa::VECTOR + (16 + placed) % 32;
+                    placed += 1;
+                    at = next[i];
+                }
+            }
+        }
+        if placed != n {
+            return Err("cyclic table adjacency".into());
+        }
+        Ok(regs)
     }
 
     fn check_aliases(&self, slots: &[usize]) -> Result<()> {
@@ -238,8 +316,13 @@ impl Library {
                 for word in &child.words {
                     let mut mapped = word.clone();
                     for a in &mut mapped.args {
-                        if let Arg::Slot(i, _) = a {
-                            *i = slots[*i]
+                        let ids = match a {
+                            Arg::Slot(i, _) => std::slice::from_mut(i),
+                            Arg::Table(ids) => ids.as_mut_slice(),
+                            Arg::Constant(_) => continue,
+                        };
+                        for i in ids {
+                            *i = slots[*i];
                         }
                     }
                     p.words.push(mapped);
@@ -258,11 +341,7 @@ impl Library {
             return Err("empty op".into());
         }
         // A distinct legal vector for each formal, including unused definitions.
-        let regs = (0..8)
-            .chain(16..32)
-            .take(p.args.len())
-            .map(|i| isa::VECTOR + i)
-            .collect::<Vec<_>>();
+        let regs = p.witness()?;
         p.instantiate(0, &regs)?;
         self.defs.insert(id.into(), p);
         Ok(())

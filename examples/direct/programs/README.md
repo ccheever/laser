@@ -32,6 +32,34 @@ They have different words. The linked image must contain the chosen
 instruction. Inspect both the use line and its expansion with
 `laser query region ../stereo/stereo.lsrk ../stereo/stages.lsrm --strict --json`.
 
+## Register byte tables
+
+Use `tbl` to select bytes by a runtime index vector. Use `tbx` to
+preserve the corresponding destination byte on a miss. In this
+example each index selects from the 32 bytes of `lo` followed by
+`hi`. Index 15 picks the last byte of `lo`, 16 the first of `hi`,
+and 32 through 255 leave that byte of `dst` alone.
+
+```
+  op patch(edit dst, in indices, in lo, in hi):
+    tbx dst.16b, {lo.16b, hi.16b}, indices.16b
+  end
+```
+
+`use patch v2, v4, v31, v0` gives one instruction. Table members
+must be one to four consecutive `.16b` vectors in written order.
+They may wrap from v31 to v0. All must be available in the private
+calling convention, which excludes v8 through v15. Define each
+helper so the compiler can assign distinct registers to its formals.
+The author chooses actual registers at each use.
+
+Destination and indices can both be `.8b`. Either instruction
+then clears the upper half. A `tbl` miss gives zero. For an in-place
+shuffle, name the same `edit` formal as destination and source.
+All operands are read before writing the result. See the
+[pyramid example](../../crossing/pyramid/tables/lookup.lsrm)
+for two nested uses with an index vector built outside the loop.
+
 ## Replay
 
 On Darwin arm64, start in this directory with the repository Rust and

@@ -6,7 +6,20 @@ import re
 import subprocess
 import sys
 
-def inspect(exe, positions):
+def text_section(exe):
+    headers = subprocess.check_output(["llvm-objdump","--macho","--private-headers",exe], text=True)
+    found = re.findall(r"sectname __text\s+segname __TEXT\s+addr (0x\w+)\s+size (0x\w+)\s+offset (\d+)",headers)
+    if len(found)!=1:
+        raise ValueError("expected one Darwin text section")
+    addr,size,offset = found[0]
+    return int(addr,16),int(size,16),int(offset)
+
+
+def inspect(exe, positions, expected=None, rows=(), out=sys.stdout):
+    base,size,offset = text_section(exe)
+    targets = {"_"+r+"_make":positions["_"+r] for r in rows}
+    if expected and not expected.keys() <= positions.keys():
+        raise ValueError("missing requested symbol")
     text = subprocess.check_output(["llvm-objdump", "-d", exe], text=True)
     data = exe.read_bytes()
     blocks = re.split(r"(?m)^([0-9a-f]+) <([^>]+)>:\n", text)
@@ -21,12 +34,27 @@ def inspect(exe, positions):
             if int(a, 16) != pc+len(words):
                 raise ValueError(a)
             words.extend(int(w, 16).to_bytes(4, "little"))
-        off = pc-0x100000000
+        if pc<base or pc+len(words)>base+size:
+            raise ValueError(name+" outside text")
+        off = offset+pc-base
         if not words or data[off:off+len(words)] != words:
             raise ValueError("expected Darwin arm64 text at "+addr)
         if name == "_expert_make" and not re.search(r"\bbl\s+\S+ <_ScaleARGBRowDown2Box_NEON>", body):
             raise ValueError("expert row missing")
-        print(exe.name, name, hex(pc), len(words), sha256(words).hexdigest(), sep=",")
+        if expected and name in expected and expected[name]!=words:
+            raise ValueError(name+" wrong linked body or extent")
+        if name in targets:
+            # This Clang build unrolls all four levels. Independently
+            # recover the destinations of every direct BL from the words.
+            calls = []
+            for i in range(0,len(words),4):
+                w = int.from_bytes(words[i:i+4],"little")
+                if w >> 26 == 0x25:
+                    disp = (w & 0x3ffffff) - ((w & 0x2000000)<<1)
+                    calls.append(pc+i+4*disp)
+            if calls != [targets[name]]*4:
+                raise ValueError(name+" unexpected row calls")
+        print(exe.name, name, hex(pc), len(words), sha256(words).hexdigest(), sep=",", file=out)
         del positions[name]
     if positions:
         raise ValueError(positions)

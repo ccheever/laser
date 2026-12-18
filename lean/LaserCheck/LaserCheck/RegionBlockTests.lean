@@ -193,6 +193,23 @@ example : checkPair 1 1 4 1 shapePair && !checkPair 0 1 4 1 shapePair &&
     !checkPair 1 1 4 1 [0x6e600802,0x4e632402] &&
     !checkPair 1 1 4 1 [0x6e600802,0x4e622403] := by decide +kernel
 
+-- @ref LLP 0049.015.000#revision — the final member of this table
+-- is v0. Changing just the miss policy introduces a new dependency.
+example : decodeVector 0x0e0423e4 == some (.table 4 31 4 2 false false) &&
+    decodeVector 0x4e0173a0 == some (.table 0 29 1 4 true true) &&
+    differs 0x4e000000 0x4e001000 && differs 0x4e000000 0x0e000000 &&
+    differs 0x4e010000 0x4e002000 && differs 0x4e010000 0x4e000020 &&
+    vectorReads 0x4e0173a0 0 == 0xe0000003 &&
+    vectorWrites 0x4e0173a0 == 1 &&
+    vectorReads 0x4e010040 0 == 6 && vectorReads 0x4e011040 0 == 7 &&
+    checkPair 1 6 1 1 [0x4e010040,0x4e011040] &&
+    !checkPair 1 6 1 1 [0x4e011040,0x4e010040] &&
+    !checkPair 1 6 1 1 [0x4e012040,0x4e011040] &&
+    -- v7 followed by forbidden v8, invalid index, destination and size.
+    (decodeVector 0x4e0020e0).isNone && (decodeVector 0x4e080000).isNone &&
+    (decodeVector 0x4e000008).isNone && (decodeVector 0x4e400000).isNone &&
+    (decodeVector 0x14e000000).isNone := by decide +kernel
+
 -- Freeze the requested words, then vary only the image, the evidence
 -- ranges or an incoming branch. SHADD and SHSUB have identical masks.
 private def pairProof : RegisterProgram := ⟨1,shapePair,1,4⟩

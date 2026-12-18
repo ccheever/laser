@@ -16,21 +16,21 @@ PAIRS = [(a,"tuned") for a in m.ARMS[:-1]]+[("four","paired"),("eight","paired")
 # Only the reviewed leaf questions. No relocations, private stack,
 # callee-saved registers or calls. x0..2 point at top, bottom and output.
 QUESTIONS = {
-    "four": ("row",31,"f5711ab71ba5419c83c9a95d50db3fa1a1977cba8cbdac0f97e6a45988d6ffa7"),
-    "eight": ("row8",41,"1234014a351e5c33cf3fc938d1ae4a6fa72b064fd26a3305d9952ff81d9e95bf"),
+    "four": (P/"fern/row.lsrm",31,"f5711ab71ba5419c83c9a95d50db3fa1a1977cba8cbdac0f97e6a45988d6ffa7"),
+    "eight": (P/"fern/row8.lsrm",41,"1234014a351e5c33cf3fc938d1ae4a6fa72b064fd26a3305d9952ff81d9e95bf"),
 }
 
 
-def private(w):
+def private(w,questions=QUESTIONS):
     laser=os.environ["LASER"]
     cases=m.run(w,sys.executable,P/"fern/cases.py")
     (w/"cases").write_text(cases)
     expected={}
     asm=".subsections_via_symbols\n.text\n"
-    for symbol,(name,n,digest) in QUESTIONS.items():
-        inputs=[P/"fern/pyramid.lsrk",P/f"fern/{name}.lsrm"]
+    for symbol,(name,n,digest) in questions.items():
+        inputs=[P/"fern/pyramid.lsrk",name]
         text=m.run(w,laser,"query","region",*inputs,"--value-input")
-        path=w/(name+".lean")
+        path=w/(name.stem+".lean")
         path.write_text(text)
         if m.digest(path)!=digest:
             raise ValueError("Different question. Recheck the calling convention and body.")

@@ -516,7 +516,7 @@ def cmpCount (pc prev : Nat) (window : Bool) (c : Clock) :=
 -- explicit flag decision. Integer transfers admit only the supported
 -- fixed offsets and immediate pre/post forms (no unscaled or atomic).
 private def preservesVectorFlags : VectorOp → Bool
-  | .route .. | .modular .. | .halve .. | .pairQ .. | .splat .. | .insert .. | .extract ..
+  | .table .. | .route .. | .modular .. | .halve .. | .pairQ .. | .splat .. | .insert .. | .extract ..
   | .logic .. | .pair .. | .combine .. | .narrow .. | .single .. | .tuple .. => true
 
 private def preservesIntegerTransfer (w : Nat) : Bool :=

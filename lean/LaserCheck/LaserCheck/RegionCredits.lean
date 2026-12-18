@@ -356,6 +356,7 @@ inductive Half where
 
 inductive VectorOp where
   | route (d a : Nat) (b : Option Nat) (bits : Nat) (full : Bool) (base : Nat) (lanes : List Nat)
+  | table (d a index count : Nat) (full keep : Bool)
   | modular (d a b bits : Nat) (full subtract : Bool)
   | halve (d a b bits : Nat) (full unsigned : Bool) (action : Half)
   | pairQ (d b base : Nat) (load : Bool) (mode : Nat) (delta : Int)
@@ -409,9 +410,15 @@ def laneOp (w : Nat) : Option VectorOp :=
   let unsigned := bits w 29 1 == 1
   let n := 8 * 2^size
   let arith := w &&& 0x9f20fc00
+  -- @ref LLP 0049.015.000#revision — four lengths, Q and miss policy.
+  -- All implicitly encoded successors must lie in the private bank.
+  let count := bits w 13 2 + 1
+  if w < 2^32 && w &&& 0xbfe08c00 == 0x0e000000 && vec d && vec (rhs w) &&
+      (List.range count).all (fun i => vec ((a+i)%32)) then
+    some (.table d a (rhs w) count q (bits w 12 1 == 1))
   -- @ref LLP 0049.014.000#revision — for same-width ADD/SUB bit 29
   -- selects subtraction. Only the 128-bit form admits doublewords.
-  if arith == 0x0e208400 && (q || size < 3) && vec d && vec a && vec (rhs w) then
+  else if arith == 0x0e208400 && (q || size < 3) && vec d && vec a && vec (rhs w) then
     some (.modular d a (rhs w) n q (bits w 29 1 == 1))
   else if [0x0e200400,0x0e201400,0x0e202400].contains arith && size < 3 &&
       vec d && vec a && vec (rhs w) then
@@ -501,6 +508,9 @@ private def deps (op : VectorOp) : Nat × Nat :=
   match op with
   | .pair d a _ _ _ acc | .narrow d a _ acc _ _ =>
     (if acc then both d a else reg a, reg d)
+  | .table d a index count _ keep =>
+    let start := if keep then both d index else reg index
+    ((List.range count).foldl (fun mask i => mask ||| reg ((a+i)%32)) start, reg d)
   | .route d a none .. => (reg a, reg d)
   | .route d a (some b) .. => (both a b, reg d)
   | .modular d a b .. | .halve d a b .. | .combine d a b .. | .logic _ d a b => (both a b,reg d)

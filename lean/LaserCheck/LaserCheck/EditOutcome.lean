@@ -135,6 +135,7 @@ open Laser.RegionCredits (bits dst src rhs signed decodeVector VectorOp vec)
 inductive Op where
   | narrow (d a : Nat)
   | mov (d k : Nat)
+  | shiftedAdd (d a b shift : Nat)
   | mask (d a b : Nat)
   | subs (d a k : Nat)
   | zero (a target : Nat)
@@ -143,9 +144,10 @@ inductive Op where
   | transfer (load : Bool) (d a : Nat) (post : Bool)
   | pair (load : Bool) (d b a : Nat)
   | clear (d : Nat)
-  | insert (d a : Nat)
+  | insert (d a : Nat) (high : Bool)
   | window (d a b offset : Nat)
   | widen (d a b n : Nat) (high wide : Bool)
+  | table (d a index count : Nat) (full keep : Bool)
   | modular (d a b n : Nat) (sub : Bool)
   | ret
   deriving DecidableEq
@@ -164,6 +166,8 @@ def decodeAt (pc w : Nat) : Option Op := do
   if w &&& 0xffe00000 == 0xd2800000 && d < 16 then return .mov d (bits w 5 16)
   if d < 16 && a < 16 then
     if w &&& 0xfffffc00 == 0x53007c00 then return .narrow d a
+    if w &&& 0xffe00000 == 0x8b000000 && rhs w < 16 then
+      return .shiftedAdd d a (rhs w) (bits w 10 6)
     if w &&& 0xffe0fc00 == 0x8a000000 && rhs w < 16 then return .mask d a (rhs w)
     if w &&& 0xffc00000 == 0xf1000000 then return .subs d a (bits w 10 12)
     if w &&& 0xfffffc00 == 0xb8404400 && d != a then return .load d a
@@ -174,7 +178,9 @@ def decodeAt (pc w : Nat) : Option Op := do
       guard (x < 16 && r != b)
       return .pair load r b x
   | .splat r 0 => guard (vec r); return .clear r
-  | .insert r x 0 => guard (vec r && x < 16); return .insert r x
+  | .insert r x lane =>
+      guard (vec r && x < 16)
+      return .insert r x (lane == 1)
   | .route r l (some b) 8 true _ ids =>
       let offset := bits w 11 4
       guard (w &&& 0xffe08400 == 0x6e000000 && ids == (List.range 16).map (·+offset))
@@ -182,6 +188,7 @@ def decodeAt (pc w : Nat) : Option Op := do
   | .combine r l b n high true false wide =>
       guard ((n == 8 && !wide) || (n == 16 && wide))
       return .widen r l b n high wide
+  | .table r l idx n full keep => return .table r l idx n full keep
   | .modular r l b n true sub =>
       guard (n == 16 || n == 32)
       return .modular r l b n sub
@@ -204,6 +211,17 @@ def Q.byte (q : Q) (i : Nat) := ((q.get (i/4)) >>> (8*(i%4))) &&& 255
 def Q.half (q : Q) (i : Nat) := ((q.get (i/2)) >>> (16*(i%2))) &&& 65535
 def halves (f : Nat → Word) := pack fun i =>
   (f (2*i) &&& 65535) ||| (f (2*i+1) <<< 16)
+-- @ref LLP 0049.015.000#revision — compute every byte from a single
+-- snapshot. A short TBX preserves misses only in its low eight bytes.
+def tableByte (q : Nat → Q) (d a idx n : Nat) (full keep : Bool) (i : Nat) : Word :=
+  let k := ((q idx).byte i).toNat
+  if !full && i ≥ 8 then 0
+  else if k < 16*n then (q ((a+k/16)%32)).byte (k%16)
+  else if keep then (q d).byte i else 0
+def table (q : Nat → Q) (d a idx n : Nat) (full keep : Bool) : Q :=
+  let f := tableByte q d a idx n full keep
+  pack fun i => f (4*i) ||| (f (4*i+1) <<< 8) |||
+    (f (4*i+2) <<< 16) ||| (f (4*i+3) <<< 24)
 def window (p q : Q) (off : Nat) : Q :=
   let atByte := fun i => if off+i < 16 then p.byte (off+i) else q.byte (off+i-16)
   pack fun i => atByte (4*i) ||| (atByte (4*i+1) <<< 8) |||
@@ -276,6 +294,12 @@ def access (edit : Nat) (v : Views) (s : State) (load : Bool)
 def step (edit : Nat) (v : Views) (pc : Nat) (s : State) : Op → Option (Nat × State)
   | .narrow d a => do return (pc+1, s.set d (.num (← (s.regs a).w)))
   | .mov d k => some (pc+1,s.set d (.num k))
+  -- @ref LLP 0049.015.000#revision — only numeric X reads can
+  -- participate in constant construction. No pointer coercions.
+  | .shiftedAdd d a b shift => do
+    let x ← (s.regs a).x
+    let y ← (s.regs b).x
+    return (pc+1,s.set d (.num ((x + (y <<< shift)) % 2^64)))
   | .mask d a b => do return (pc+1,s.set d (.num ((← (s.regs a).x) &&& (← (s.regs b).x))))
   | .subs d a k => do
     let x ← (s.regs a).x
@@ -291,9 +315,14 @@ def step (edit : Nat) (v : Views) (pc : Nat) (s : State) : Op → Option (Nat ×
   | .transfer load d a post => do return (pc+1,← access edit v s load d none a post)
   | .pair load d b a => do return (pc+1,← access edit v s load d (some b) a true)
   | .clear d => some (pc+1, s.put d ⟨0,0,0,0⟩)
-  | .insert d a => do
+  | .insert d a high => do
     let x ← (s.regs a).x
-    return (pc+1, s.put d ⟨word x,word (x/limit),(s.q d).c,(s.q d).d⟩)
+    let old := s.q d
+    let q := if high then Q.mk old.a old.b (word x) (word (x/limit))
+             else Q.mk (word x) (word (x/limit)) old.c old.d
+    return (pc+1, s.put d q)
+  | .table d a idx n full keep =>
+    some (pc+1,s.put d (table s.q d a idx n full keep))
   | .window d a b off => some (pc+1,s.put d (window (s.q a) (s.q b) off))
   | .widen d a b n high wide => some (pc+1,s.put d (combine (s.q a) (s.q b) n high wide))
   | .modular d a b n sub => some (pc+1,s.put d (modular (s.q a) (s.q b) n sub))

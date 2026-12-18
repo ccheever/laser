@@ -161,3 +161,137 @@ fn aliased_inputs_and_a_skipped_definition() {
         missed.report.diagnostics
     );
 }
+
+// @ref LLP 0049.015.000#revision — adjacency follows use order,
+// including through nested substitutions and the v31 to v0 boundary.
+#[test]
+fn table_formals_and_physical_uses() {
+    let src = "op gather(edit x, in b, in i, in a):
+tbx x.8b, {a.16b, b.16b}, i.8b
+end
+op outer(in lo, in order, edit dst, in hi):
+use gather dst, hi, order, lo
+end";
+    let mut lib = crate::region::program::Library::default();
+    let mut lines = src.lines().enumerate();
+    while let Some((line, header)) = lines.next() {
+        lib.define(line, header.strip_prefix("op ").unwrap(), &mut lines)
+            .unwrap();
+    }
+    let mut alias = "use gather dst, x, y, x\nend".lines().enumerate();
+    assert!(
+        lib.define(0, "repeat(edit dst, in x, in y):", &mut alias)
+            .unwrap_err()
+            .contains("cyclic table")
+    );
+    let (d, text) = lib.expand("outer v31, v4, v2, v0", 0).unwrap();
+    assert_eq!(text, ["tbx v2.8b, {v31.16b, v0.16b}, v4.8b"]);
+    assert_eq!((d.inputs, d.outputs), (0x80000015, 4));
+    assert!(lib.expand("outer v31, v0, v2, v0", 0).is_ok());
+    for args in [
+        "v0, v4, v2, v0",
+        "v31, v4, v2, v1",
+        "v7, v4, v2, v8",
+        "v31, v2, v2, v0",
+    ] {
+        assert!(lib.expand(&format!("outer {args}"), 0).is_err());
+    }
+    let m = checked(SOURCE);
+    for (lines, reason) in [
+        (
+            "op bad(out x, in a):\ntbx x.8b, {a.16b}, a.8b",
+            "read-before-write",
+        ),
+        (
+            "op bad(edit x, in a):\ntbl x.8b, {a.16b}, a.8b",
+            "read-before-write",
+        ),
+        (
+            "op bad(out x, in a):\ntbl x.8b, {a.16b, x.16b}, a.8b",
+            "read-before-write",
+        ),
+        (
+            "op bad(out x, in a, in b):\ntbl x.8b, {a.16b, b.16b}, a.8b\ntbl x.8b, {b.16b, a.16b}, x.8b",
+            "cyclic table",
+        ),
+        (
+            "op bad(out x, in a):\ntbl x.8b, {a.16b, a.16b}, a.8b",
+            "cyclic table",
+        ),
+        (
+            "op bad(out x, in a, in b, in c):\ntbl x.8b, {a.16b, b.16b}, c.8b\ntbl x.8b, {a.16b, c.16b}, b.8b",
+            "conflicting table",
+        ),
+        (
+            "op bad(out x, in a):\ntbl x.8b, {v0.16b}, a.8b",
+            "unknown vector formal",
+        ),
+    ] {
+        reject(
+            &m,
+            &ORIGINAL.replace("  returns", &format!("{lines}\nend\n  returns")),
+            reason,
+        );
+    }
+    for op in [
+        "tbx v2.16b, {v0.16b}, v1.16b",
+        "tbl v2.16b, {v31.16b, v0.16b}, v1.16b",
+    ] {
+        let source = STAGES.replacen(
+            "    use channels v2, v3, v0, v1",
+            &format!("    {op}\n    use channels v2, v3, v0, v1"),
+            1,
+        );
+        assert!(
+            !Region::parse(&m, &source)
+                .unwrap()
+                .report
+                .diagnostics
+                .is_empty()
+        );
+    }
+}
+
+#[test]
+fn table_chain_uses_all_24_formals() {
+    let mut lib = crate::region::program::Library::default();
+    let mut child = "tbl x.16b, {x.16b, y.16b}, x.16b\nend".lines().enumerate();
+    lib.define(0, "join(edit x, in y):", &mut child).unwrap();
+    let args = (0..24)
+        .rev()
+        .map(|i| format!("{} a{i}", if i == 23 { "in" } else { "edit" }))
+        .collect::<Vec<_>>();
+    let body = (0..23)
+        .map(|i| format!("use join a{i}, a{}\n", i + 1))
+        .collect::<String>()
+        + "end";
+    lib.define(
+        0,
+        &format!("all({}):", args.join(", ")),
+        &mut body.lines().enumerate(),
+    )
+    .unwrap();
+    let regs = (0..24)
+        .rev()
+        .map(|i| format!("v{}", (i + 16) % 32))
+        .collect::<Vec<_>>();
+    let (d, words) = lib.expand(&format!("all {}", regs.join(", ")), 0).unwrap();
+    assert_eq!(words[15], "tbl v31.16b, {v31.16b, v0.16b}, v31.16b");
+    assert_eq!((d.inputs, d.outputs), (0xffff00ff, 0xffff007f));
+    let mut bad = "use join left, shared\nuse join right, shared\nend"
+        .lines()
+        .enumerate();
+    assert!(
+        lib.define(0, "conflict(edit left, edit right, in shared):", &mut bad)
+            .unwrap_err()
+            .contains("conflicting table")
+    );
+    let mut cycle = "use join left, right\nuse join right, left\nend"
+        .lines()
+        .enumerate();
+    assert!(
+        lib.define(0, "cycle(edit left, edit right):", &mut cycle)
+            .unwrap_err()
+            .contains("cyclic table")
+    );
+}

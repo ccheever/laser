@@ -59,6 +59,11 @@ enum Kind {
     // @ref LLP 0048.005#proposal — these operations use one common
     // arrangement for every operand. A 64-bit result clears the top.
     Perm(routing::Map),
+    Table {
+        index: Reg,
+        count: usize,
+        keep: bool,
+    },
     Modular(ModularLanes),
     Halve {
         unsigned: bool,
@@ -90,7 +95,60 @@ pub(super) struct Lanes {
     kind: Kind,
 }
 
+fn member(group: &[&str], i: usize) -> Result<Arrangement> {
+    let mut text = group[i];
+    if i == 0 {
+        text = text
+            .strip_prefix('{')
+            .ok_or("expected { before vector tuple")?
+            .trim();
+    }
+    if i + 1 == group.len() {
+        text = text
+            .strip_suffix('}')
+            .ok_or("expected } after vector tuple")?
+            .trim();
+    }
+    operand(text)
+}
+
+// @ref LLP 0049.015.000#revision — only table lookup wraps v31 to v0.
+// The index and table are always sampled before writing the destination.
+fn table_reg(base: Reg, i: usize) -> Reg {
+    VECTOR + (base - VECTOR + i) % 32
+}
+
 impl Lanes {
+    fn table(keep: bool, args: &[&str]) -> Result<(Op, u32)> {
+        let [dst, group @ .., idx] = args else {
+            return Err("expected destination, byte table and indices".into());
+        };
+        let (d, index) = (operand(dst)?, operand(idx)?);
+        let count = group.len();
+        if !(1..=4).contains(&count) || d.bits != 8 || index.bits != 8 || d.full != index.full {
+            return Err("expected matching byte vectors and a table of 1..4 registers".into());
+        }
+        let a = member(group, 0)?.reg;
+        for i in 0..count {
+            let v = member(group, i)?;
+            if !v.full || v.bits != 8 || v.reg != table_reg(a, i) {
+                return Err("expected consecutive .16b table registers".into());
+            }
+        }
+        let lanes = Self {
+            d: d.reg,
+            a,
+            bits: 8,
+            q: d.full,
+            kind: Table {
+                index: index.reg,
+                count,
+                keep,
+            },
+        };
+        Ok((Op::Lanes(lanes), lanes.word()))
+    }
+
     // @ref LLP 0049.014.000#revision — the private convention still
     // owns the register set, including the gap for v8..v15.
     pub(super) fn modular(op: &str, d: &str, a: &str, b: &str) -> Result<(Op, u32)> {
@@ -109,6 +167,9 @@ impl Lanes {
     }
 
     pub(super) fn parse(op: &str, args: &[&str]) -> Result<(Op, u32)> {
+        if matches!(op, "tbl" | "tbx") {
+            return Self::table(op == "tbx", args);
+        }
         let wrong = || format!("invalid vector operands for {op}");
         let [d, a, tail @ ..] = args else {
             return Err(wrong());
@@ -235,6 +296,12 @@ impl Lanes {
                     | (sub as u32) << 13
                     | (wide as u32) << 12
             }
+            Table { index, count, keep } => {
+                0x0e000000
+                    | ((index - VECTOR) as u32) << 16
+                    | ((count - 1) as u32) << 13
+                    | (keep as u32) << 12
+            }
             Modular(lane) => return lane.word(),
             Perm(map) => map.word(),
             Halve {
@@ -262,6 +329,16 @@ impl Lanes {
         let old = match self.kind {
             Pair { acc, .. } => acc,
             Narrow { .. } => self.q,
+            Table { index, count, keep } => {
+                let mut reads = 1 << index;
+                for i in 0..count {
+                    reads |= 1 << table_reg(self.a, i);
+                }
+                if keep {
+                    reads |= 1 << self.d;
+                }
+                return (reads, 1 << self.d);
+            }
             Modular(lane) => {
                 let (d, [a, b]) = lane.registers();
                 return ((1 << (VECTOR + a)) | (1 << (VECTOR + b)), 1 << (VECTOR + d));
@@ -336,6 +413,19 @@ impl Lanes {
                 let (_, [_, b]) = lane.registers();
                 value = lane.eval(regs[a], regs[VECTOR + b]);
             }
+            Table { index, count, keep } => {
+                for i in 0..if q { 16 } else { 8 } {
+                    let k = lane(index, 8, i) as usize;
+                    let byte = if k < 16 * count {
+                        lane(table_reg(a, k / 16), 8, (k % 16) as u32)
+                    } else if keep {
+                        lane(d, 8, i)
+                    } else {
+                        0
+                    };
+                    value |= byte << (8 * i);
+                }
+            }
             Perm(map) => value = map.eval(regs, a, n, q),
             Halve {
                 unsigned,
@@ -402,6 +492,14 @@ impl Lanes {
                 if wide { v(a, 2 * n, true) } else { v(a, n, q) },
                 v(b, n, q)
             ),
+            Table { index, count, keep } => {
+                let op = if keep { "tbx" } else { "tbl" };
+                let list = (0..count)
+                    .map(|i| v(table_reg(a, i), 8, true))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{op} {}, {{{list}}}, {}", v(d, 8, q), v(index, 8, q))
+            }
             Modular(lane) => lane.text(),
             Perm(map) => map.text(d, a, n, q),
             Halve {
@@ -456,6 +554,9 @@ impl Lanes {
                 let (_, [_, b]) = lane.registers();
                 format!(".modular {d} {a} {b} {n} {q} {}", lane.subtract())
             }
+            Table { index, count, keep } => {
+                format!(".table {d} {a} {} {count} {q} {keep}", index - VECTOR)
+            }
             Perm(map) => map.claim(d, a, n, q),
             Halve {
                 unsigned,
@@ -492,22 +593,7 @@ pub(super) fn structure(load: bool, fields: usize, args: &[&str]) -> Result<(Op,
         (4, 4) => 0,
         _ => return Err("vector count does not match structure instruction".into()),
     };
-    let arranged = |i: usize| -> Result<Arrangement> {
-        let mut text = args[i];
-        if i == 0 {
-            text = text
-                .strip_prefix('{')
-                .ok_or("expected { before vector tuple")?
-                .trim();
-        }
-        if i == last {
-            text = text
-                .strip_suffix('}')
-                .ok_or("expected } after vector tuple")?
-                .trim();
-        }
-        operand(text)
-    };
+    let arranged = |i| member(&args[..count], i);
     let a = arranged(0)?;
     if fields > 1 && a.bits == 64 && !a.full {
         return Err("interleaved fields require at least two lanes per register".into());

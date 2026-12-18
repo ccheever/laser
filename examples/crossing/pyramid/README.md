@@ -99,3 +99,10 @@ crate. All except `sliced` share its reader. The recorded diagnostic
 uses the original four-implementation log label. The replay script now prints five. The count of
 35,190,000 reads and the generated loop cover all five arms.
 No C traversal is a K submission or a production selector.
+
+## Register byte tables
+
+The [post-trial comparison](tables/README.md) uses a later compiler,
+a new helper and separately pinned proof questions. It preserves the
+historical trial above. Neither private comparison selects a K row
+for ordinary callers.

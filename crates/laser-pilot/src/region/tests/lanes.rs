@@ -14,7 +14,7 @@ fn independently_assembled_forms() {
         assert_eq!(word, u32::from_str_radix(hex, 16).unwrap(), "{s}");
         count += 1;
     }
-    assert_eq!(count, 140);
+    assert_eq!(count, 156);
     assert_eq!(parse("ldr d0, [x0, #8]").unwrap().1, 0xfd400400);
 }
 
@@ -377,6 +377,141 @@ fn modular_all_byte_pairs() {
                     }
                 });
                 assert_eq!(instr.eval(&regs), (17, u128::from_le_bytes(expected)));
+            }
+        }
+    }
+}
+
+// @ref LLP 0049.015.000#revision — one oracle for all indices,
+// including inactive TBX bytes and an index tied to the destination.
+#[test]
+fn byte_tables() {
+    for bad in [
+        "tbl v0.8b, v1.16b, v2.8b",
+        "tbl v0.16b, {v1.8b}, v2.16b",
+        "tbl v0.16b, {v1.16b}, v2.8b",
+        "tbl v0.4s, {v1.16b}, v2.4s",
+        "tbx v0.16b, {v1.16b,v3.16b}, v2.16b",
+        "tbx v0.16b, {v7.16b,v8.16b}, v2.16b",
+        "tbl v0.16b, {v31.16b,v0.16b,v1.16b,v2.16b,v3.16b}, v0.16b",
+        "tbl v0.8b, {}, v2.8b",
+        "tbl v0.8b, {v1.16b, v2.8b",
+    ] {
+        assert!(parse(bad).is_err(), "{bad}");
+    }
+    for line in include_str!("lanes.txt")
+        .lines()
+        .filter(|l| l.contains(" tb"))
+    {
+        let s = line.split_once(' ').unwrap().1;
+        let (Op::Lanes(op), _) = parse(s).unwrap() else {
+            panic!()
+        };
+        assert_eq!(op.text(), s);
+        let mut regs = [0u128; 48];
+        let mut table = Vec::new();
+        for (i, name) in s
+            .split_once('{')
+            .unwrap()
+            .1
+            .split_once('}')
+            .unwrap()
+            .0
+            .split(", ")
+            .enumerate()
+        {
+            let r = name[1..]
+                .split_once('.')
+                .unwrap()
+                .0
+                .parse::<usize>()
+                .unwrap();
+            let data = std::array::from_fn(|j| (16 * i + j + 1) as u8);
+            regs[16 + r] = u128::from_le_bytes(data);
+            table.extend(data);
+        }
+        for k in 0..=255u8 {
+            regs[32] = u128::from_le_bytes(std::array::from_fn(|j| k.wrapping_add(j as u8)));
+            let actual = op.eval(&regs).1.to_le_bytes();
+            for (i, &byte) in actual.iter().enumerate() {
+                let old = if s.starts_with("tbx") {
+                    regs[16].to_le_bytes()[i]
+                } else {
+                    0
+                };
+                let want = if i >= 8 && s.contains(".8b") {
+                    0
+                } else {
+                    table
+                        .get(k.wrapping_add(i as u8) as usize)
+                        .copied()
+                        .unwrap_or(old)
+                };
+                assert_eq!(byte, want, "{s} {k} {i}");
+            }
+        }
+    }
+    let x = u128::from_le_bytes([7, 6, 5, 4, 3, 2, 1, 0, 255, 16, 18, 22, 70, 11, 20, 2]);
+    let tied = eval("tbx v0.16b, {v0.16b}, v0.16b", [x, 0, 0]);
+    assert_eq!(
+        tied.to_le_bytes(),
+        [0, 1, 2, 3, 4, 5, 6, 7, 255, 16, 18, 22, 70, 22, 20, 5]
+    );
+}
+
+#[test]
+#[ignore = "requires llvm-mc with AArch64"]
+fn byte_table_encoding_space() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    for op in ["tbl", "tbx"] {
+        for width in [8, 16] {
+            for count in 1..=4 {
+                let mut input = String::new();
+                let mut expected = Vec::new();
+                let legal = |r: usize| !(8..16).contains(&r);
+                for a in 0..32 {
+                    let regs = (0..count).map(|i| (a + i) % 32).collect::<Vec<_>>();
+                    let group = regs
+                        .iter()
+                        .map(|r| format!("v{r}.16b"))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    for d in 0..32 {
+                        for index in 0..32 {
+                            let s = format!("{op} v{d}.{width}b, {{{group}}}, v{index}.{width}b");
+                            let word = parse(&s).ok().map(|x| x.1);
+                            assert_eq!(
+                                word.is_some(),
+                                legal(d) && legal(index) && regs.iter().copied().all(legal),
+                                "{s}"
+                            );
+                            expected.push(word);
+                            input.push_str(&s);
+                            input.push('\n');
+                        }
+                    }
+                }
+                let mut child = Command::new("llvm-mc")
+                    .args(["-triple=aarch64", "-show-encoding"])
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                let mut pipe = child.stdin.take().unwrap();
+                let writer = std::thread::spawn(move || pipe.write_all(input.as_bytes()).unwrap());
+                let output = child.wait_with_output().unwrap();
+                writer.join().unwrap();
+                assert!(output.status.success());
+                let text = String::from_utf8(output.stdout).unwrap();
+                let words = text.lines().filter_map(|s| s.split_once("encoding: ["));
+                assert_eq!(words.clone().count(), expected.len());
+                for ((_, bytes), word) in words.zip(expected) {
+                    if let Some(w) = word {
+                        let encoding = w.to_le_bytes().map(|b| format!("0x{b:02x}")).join(",");
+                        assert_eq!(bytes.trim_end_matches(']'), encoding);
+                    }
+                }
             }
         }
     }

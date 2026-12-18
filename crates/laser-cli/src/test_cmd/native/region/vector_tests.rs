@@ -423,3 +423,61 @@ fn modular_vector_shapes() {
     let err = build_run(&graph, Some(changed), "return 1;").unwrap_err();
     assert!(err.contains("linked listing"), "{err}");
 }
+
+// @ref LLP 0049.015.000#revision — every possible index in every
+// position, with wrap and a dirty destination tied to the first table.
+#[test]
+fn byte_table_hardware() {
+    let mut graph = format!("{HEAD}    ldr q1, [x0]\n");
+    let mut probes = String::from(
+        r#"
+        unsigned char data[352];
+        uint64_t trace[128];
+        for (int j=0;j<256;j++) {
+            for (int i=0;i<16;i++) data[i]=(unsigned char)(i+j);
+            for (int i=0;i<64;i++) data[16+i]=(unsigned char)(i+1);
+            frame.bounds[0][0]=frame.reg[0][0]=(uintptr_t)data;
+            frame.bounds[0][1]=(uintptr_t)data+sizeof data;
+            if(laser_trial(&frame,128,trace))fail("byte table trial");
+    "#,
+    );
+    let mut offset = 80;
+    for count in 1..=4 {
+        let group = (0..count)
+            .map(|i| format!("v{}.16b", (29 + i) % 32))
+            .collect::<Vec<_>>()
+            .join(", ");
+        for width in [8, 16] {
+            for (op, miss) in [("tbl", "0"), ("tbx", "i+1")] {
+                writeln!(graph,"    ldp q29, q30, [x0, #16]\n    ldp q31, q0, [x0, #48]\n    {op} v29.{width}b, {{{group}}}, v1.{width}b\n    str q29, [x0, #{offset}]").unwrap();
+                writeln!(
+                    probes,
+                    r#"
+                    for(int i=0;i<16;i++){{
+                        int k=data[i];
+                        int byte=i>={width}?0:k<16*{count}?k+1:{miss};
+                        if(data[{offset}+i]!=byte)fail("{op} width {width} count {count}");
+                    }}"#
+                )
+                .unwrap();
+                offset += 16;
+            }
+        }
+    }
+    graph.push_str(
+        "    movi v6.16b, #211\n    tbx v6.8b, {v30.16b, v31.16b}, v1.8b\n    str q6, [x0, #336]\n    tbx v1.16b, {v1.16b}, v1.16b\n    str q1, [x0, #16]\n    umov x7, v1.d[0]\n    ret\n",
+    );
+    probes.push_str(
+        r#"
+            for(int i=0;i<16;i++)
+                if(data[336+i]!=(i>=8?0:data[i]<32?17+data[i]:211))fail("distinct TBX");
+            for(int i=0;i<16;i++)
+                if(data[16+i]!=(data[i]<16?data[data[i]]:data[i]))fail("three-way tie");
+        }
+    "#,
+    );
+    build_run(&graph, None, &probes).unwrap();
+    let changed = ("tbx v1.16b, {v1.16b}", "tbl v1.16b, {v1.16b}");
+    let err = build_run(&graph, Some(changed), "return 1;").unwrap_err();
+    assert!(err.contains("linked listing"), "{err}");
+}

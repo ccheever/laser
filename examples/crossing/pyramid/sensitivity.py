@@ -31,6 +31,7 @@ def block(path, arms, targets):
                           (min(pos),max(pos),bs[99],bs[3899]))
 
 
-block(".",["fern"],["expert","tuned","repeat"])
-block("apple",["fern"],["expert","tuned"])
-block("diagnostic",["four","eight"],["paired","tuned"])
+if __name__=="__main__":
+    block(".",["fern"],["expert","tuned","repeat"])
+    block("apple",["fern"],["expert","tuned"])
+    block("diagnostic",["four","eight"],["paired","tuned"])
