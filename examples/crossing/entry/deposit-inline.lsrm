@@ -1,0 +1,16 @@
+machine arm64 deposit abi align 32:
+	clobber x0,x4
+	inline fn read(src:x,len:w,edit dst:w,absent:label):
+		cbz len,absent
+		ldr dst,[src]
+	entry:
+		read(src: x0,len: w1,edit dst: w4,absent: empty)
+		eor x4,x4,x2
+		str w4,[x0]
+		str w4,[x3]
+		mov x0,#0
+		ret
+	empty:
+		str w2,[x3]
+		mov x0,#0
+		ret

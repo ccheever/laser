@@ -70,11 +70,11 @@ impl Site<'_> {
     pub fn entering(&self) -> bool {
         self.first && self.frame.flags != Flags::Preserve
     }
-    pub fn kills(&self) -> bool {
-        self.last && self.frame.flags == Flags::Clobber
+    pub fn kills(&self, escape: bool) -> bool {
+        (self.last || escape) && self.frame.flags == Flags::Clobber
     }
-    pub fn exports(&self) -> bool {
-        self.last && self.frame.flags == Flags::Set
+    pub fn exports(&self, escape: bool) -> bool {
+        (self.last || escape) && self.frame.flags == Flags::Set
     }
     pub fn error(&self, why: &str) -> String {
         format!(
@@ -104,7 +104,7 @@ impl FrameCheck {
             Err("unterminated inline call".into())
         }
     }
-    pub fn step(&mut self, sites: &[Site], now: Use) -> Result<()> {
+    pub fn step(&mut self, sites: &[Site], escape: bool, now: Use) -> Result<()> {
         for site in sites.iter().rev().filter(|s| s.first) {
             self.0.push((site.call, Use::default()));
         }
@@ -138,6 +138,17 @@ impl FrameCheck {
             seen.reads |= now.reads & !seen.writes;
             seen.writes |= now.writes;
             seen.stores |= now.stores;
+            // @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+            // Every path within a helper is a prefix. Check a taken
+            // edge without popping the frames used on fallthrough.
+            if escape {
+                if frame.outputs & !seen.writes != 0 {
+                    return Err(site.error("undefined output on inline exit"));
+                }
+                if frame.required & !seen.reads != 0 {
+                    return Err(site.error("inline exit before reading connected input"));
+                }
+            }
         }
         for site in sites.iter().filter(|s| s.last) {
             let Some((call, seen)) = self.0.pop() else {

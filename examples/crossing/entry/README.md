@@ -13,6 +13,13 @@ target/debug/laser build examples/crossing/entry/deposit.lsrk \
     --emit-abi /tmp/entry-demo --static-lib /tmp/entry-demo/lib.a --json
 ```
 
+Try [the extracted version](deposit-inline.lsrm) in the same command
+with a fresh destination. The caller passes `empty` as a label to
+`read`. Empty input jumps directly to the existing failure path.
+Only fallthrough executes the load. The
+[linked test](tests.rs) checks the same words against a client
+built from the original flat version and rejects a reversed guard.
+
 Link a client against the generated header or Rust bindings and
 library. Repeat the command with a fresh destination and
 `--require-linked-entries /path/to/client`. A build without a

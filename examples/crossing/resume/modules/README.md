@@ -177,18 +177,21 @@ tests the remaining trip count before branching on the cursor.
 first file. From left to right the bits in `k101` indicate an early
 subtraction, indexing through the saved copy, and an X-register sum.
 A zero keeps the original choice. The eight combinations include
-the original. Six additional handwritten alternatives bring the
-total to fourteen. All keep the same portable K source. [Saved](cursor/saved.lsrm)
+the original. Eight additional alternatives bring the
+total to sixteen. All keep the same portable K source. [Saved](cursor/saved.lsrm)
 uses the copied cursor for indexing and writing. [Recover](cursor/recover.lsrm)
-computes the last cursor from the updated cursor and width at exit.
+computes the last cursor from the updated cursor and width at exit. [Twice](cursor/twice.lsrm)
+uses two copies of the guard and update helpers. [Pair](cursor/pair.lsrm)
+reverses the first continuation test to remove the intervening jump.
 
 Each `runN` contains the linked executable, its disassembly, a JSON
 record per schedule, a refused mismatch, `Plans.lean`, `positions.csv`,
 `samples.csv` and `time.txt`. The driver rechecks each executable
 in reverse order and records `repeat.csv` and `repeat.txt`. The
-[values](data/values.csv) and [native](data/values-native.csv)
-tables collect ns per paired round for 22 arms. Only the three
-external Rust scan controls change tuning in `cursor-native`.
+[exits table](data/exits.csv) records ns per paired round
+for 25 arms with native tuning of the four external Rust controls.
+[Values](data/values.csv) and [native](data/values-native.csv)
+preserve the 22-arm comparison at `e74807356`.
 [route.csv](data/route.csv) preserves 18 arms at `6b7044b29`. [capacity.csv](data/capacity.csv) preserves the earlier
 16-arm run at `e63a207a5`. The driver checks the actual
 entry offsets and prints paired ratios for each placement. The compiler build, Lean
@@ -247,8 +250,29 @@ No proof cache is shared between invocations.
 [Recovered Rust](cursor/recovered.rs) tries both cursor widths.
 `cursor` uses the same CPU defaults as earlier runs.
 `cursor-native` applies `-Ctarget-cpu=native` to matched Rust
-and each recovery control, building the latter separately.
-All three linked Rust bodies must match their object words.
+and both recovery controls, building the latter separately.
+It also tunes the [two-copy Rust helper](cursor/twice.rs).
+All four linked Rust bodies must match their object words.
 The native placements depend on rustc 1.99.1 on the recorded
 host. A changed loop offset can stop the experiment. Check the
 actual disassembly before adjusting the padding.
+
+### Extracting branches
+
+Use the `cursor-native` command above. Compare
+[caller branches](cursor/conditions.lsrm) and
+[helper branches](cursor/extract.lsrm) against [recover](cursor/recover.lsrm).
+The helper receives explicit labels for failure, full scratch and
+the next iteration. It has no implicit knowledge of the caller's
+labels. The inspector must report the same edges and memory
+operations. All three spellings have to match one linked symbol.
+The benchmark counts that symbol once.
+
+[Two copies](cursor/twice.lsrm) must match a [flat control](cursor/flat.lsrm)
+in the same way. Read `Choices.lean` in the proof directory for
+the loop relation. In `Plans.lean` each `twiceProof` uses the
+single-copy `recoverProof`. Then `pairProof` inverts the first
+continuation test through the existing route checker. Each
+placement has separate final word and address obligations.
+[The report](../../../../llp/0049.017.010.002-return-continuations.rfc.md#passing-exits-to-machine-helpers)
+records the Rust comparison and evidence limits.

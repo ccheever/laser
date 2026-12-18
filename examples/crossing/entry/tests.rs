@@ -20,7 +20,9 @@ fn ready() -> bool {
                     .is_ok_and(|o| o.status.success())
             });
     if !available {
-        eprintln!("SKIPPED public entry test: need laser-lean-check, Lean, llvm-ar, llvm-objdump and Clang");
+        eprintln!(
+            "SKIPPED public entry test: need laser-lean-check, Lean, llvm-ar, llvm-objdump and Clang"
+        );
     }
     available
 }
@@ -145,6 +147,17 @@ int main(void) {
     let flags = ["--require-linked-entries", "client"];
     let log = select(&t, CODE, "check", &flags, true);
     assert!(log.contains(r#""linked":{"image_blake3""#));
+    // @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+    // A checked public branch can live with the guarded load. Reuse
+    // the independently linked flat client and its empty-input case.
+    let extracted = include_str!("deposit-inline.lsrm");
+    let matched = select(&t, extracted, "extracted", &flags, true);
+    assert!(matched.contains(r#""linked":{"image_blake3""#));
+    let reversed = extracted.replace("cbz len", "cbnz len");
+    let refusal = select(&t, &reversed, "bad", &[], false);
+    assert!(refusal.contains("machine entry rejected"), "{refusal}");
+    let mismatch = select(&t, &reversed, "bad", &flags, false);
+    assert!(mismatch.contains("word 0"), "{mismatch}");
     let skipped = CODE.replace("cbz w1, empty", "b empty");
     assert!(select(&t, &skipped, "bad", &[], false).contains("unreachable instruction"));
     let different = include_str!("different.lsrm");

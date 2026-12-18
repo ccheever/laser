@@ -26,17 +26,17 @@ macro_rules! entries {
             let status = unsafe {
                 match id {
                     $($id => $name(a,b,c,&mut answer),)*
-                    18 => trial_limited(a,b,&mut answer),
-                    19 => return walk::limited(code,pcs),
-                    20 => return k::advancing_last(code,pcs).unwrap(),
-                    21 => return typed(code,pcs),
+                    21 => trial_limited(a,b,&mut answer),
+                    22 => return walk::limited(code,pcs),
+                    23 => return k::advancing_last(code,pcs).unwrap(),
+                    24 => return typed(code,pcs),
                     _ => unreachable!(),
                 }
             };
             LaserError::from_status(status).unwrap();
             answer
         }
-        const NAMES: [&str;22] = [$(stringify!($name),)*"limit_abi","limited","advancing","typed"];
+        const NAMES: [&str;25] = [$(stringify!($name),)*"limit_abi","limited","advancing","typed"];
     }
 }
 
@@ -51,7 +51,8 @@ entries!(
     7 => k111_walk,
     8 => joined_walk, 9 => matched_walk, 10 => portable_walk, 11 => capacity_walk,
     12 => flags_walk, 13 => moved_walk,
-    14 => saved_walk, 15 => recover_walk, 16 => recover_u32, 17 => recover_usize
+    14 => saved_walk, 15 => recover_walk, 16 => recover_u32, 17 => recover_usize,
+    18 => twice_walk, 19 => pair_walk, 20 => twice_u32
 );
 
 fn view(s: &[u8]) -> LaserSlice<u8> {

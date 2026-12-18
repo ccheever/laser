@@ -64,6 +64,16 @@ def controls(w, queries):
         if old == "[code,x9]":
             saved = queries["k010"][1]["words"]
             lines.append(f"example : Route.check {saved} {words} = true := by decide +kernel")
+    # A misspelled exit still denotes a real destination. Inspection
+    # cannot know that both copies are supposed to continue scanning.
+    query = queries["twice"][0].copy()
+    query[query.index(w/"twice.lsrm")] = path
+    original = (w/"twice.lsrm").read_text()
+    twice = queries["twice"][1]["words"]
+    for old,new in [("more: loop","more: success"),("b.lo reject","b.hi reject")]:
+        path.write_text(replace(original,old,new))
+        words = json.loads(run(*query))["words"]
+        lines.append(f"example : Route.check {twice} {words} = false := by decide +kernel")
     flags = queries["flags"][1]["words"]
     lines.extend([
         f"example : fetch {flags} 15 = some (.act (.subs32 11 11 1)) := by decide +kernel",

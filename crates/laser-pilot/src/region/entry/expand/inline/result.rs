@@ -63,6 +63,7 @@ pub struct Connection<'a> {
     pub register: &'a str,
     pub parameter: &'a str,
     pub producer: usize,
+    first: usize,
     pub call: usize,
     pub reusable: bool,
     pub(super) slot: u128,
@@ -159,6 +160,7 @@ impl<'a> Results<'a> {
         def: &Helper,
         local: &Bindings<'a>,
         call: usize,
+        first: usize,
         producer: usize,
     ) -> Result<()> {
         if !def.params.iter().any(|p| {
@@ -173,13 +175,14 @@ impl<'a> Results<'a> {
             });
         }
         let reg = local[c.field];
-        self.define(c, reg, call, producer)
+        self.define(c, reg, call, first, producer)
     }
     pub(super) fn define(
         &mut self,
         c: Capture<'a>,
         reg: &'a str,
         call: usize,
+        first: usize,
         producer: usize,
     ) -> Result<()> {
         let (vector, index) = register(reg).ok_or("invalid result register")?;
@@ -190,6 +193,7 @@ impl<'a> Results<'a> {
             register: reg,
             parameter: "",
             producer,
+            first,
             call,
             slot,
             reusable: c.reusable,
@@ -276,12 +280,18 @@ impl<'a> Results<'a> {
 // expansion's raw row numbers to word positions once layout is known.
 pub(in super::super::super) fn layout(row: &mut Line, positions: &[usize]) -> Result<()> {
     for dep in &mut row.direct.inputs {
+        dep.first = *positions
+            .get(dep.first)
+            .ok_or("invalid instruction start")?;
         dep.producer = *positions
             .get(dep.producer)
             .ok_or("invalid instruction result position")?;
     }
     for site in &mut row.calls {
         for dep in &mut site.connections {
+            dep.first = *positions
+                .get(dep.first)
+                .ok_or("invalid instruction start")?;
             dep.producer = *positions
                 .get(dep.producer)
                 .ok_or("invalid inline result position")?;
@@ -313,11 +323,14 @@ pub(super) fn check_edges<'a>(
     for (pc, (modified, edges)) in graph.enumerate() {
         budget = budget.checked_sub(edges.len()).ok_or(limit)?;
         writes.push(modified);
-        for &to in edges {
+        for (ordinal, &to) in edges.iter().enumerate() {
+            // @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+            // Keep parallel edges distinct even at a zero-length join.
+            let escape = ordinal == 0 && rows.get(pc).is_some_and(|r| r.direct.exit.is_some());
             predecessors
                 .get_mut(to)
                 .ok_or("invalid inline successor")?
-                .push(pc);
+                .push((pc, escape));
         }
     }
     if writes.len() != rows.len() {
@@ -340,8 +353,13 @@ pub(super) fn check_edges<'a>(
                 if next == 0 || predecessors[next].is_empty() {
                     return Err(fail(next, "missing producer"));
                 }
-                for &pred in &predecessors[next] {
+                for &(pred, escape) in &predecessors[next] {
                     budget = budget.checked_sub(1).ok_or(limit)?;
+                    // A producer that reenters and escapes without a write
+                    // cannot supply the value from its previous completion.
+                    if escape && (dep.first..=dep.producer).contains(&pred) {
+                        return Err(fail(pred, "exit bypasses result"));
+                    }
                     if pred == dep.producer {
                         continue;
                     }

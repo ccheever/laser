@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub struct Direct<'a> {
+    pub exit: Option<super::exit::Exit<'a>>,
     pub inputs: Vec<Connection<'a>>,
     output: Option<u128>,
 }
@@ -35,8 +36,8 @@ fn outputs(op: &str) -> Result<usize> {
         "ldp" => Ok(2),
         "adr" | "add" | "sub" | "adds" | "subs" | "csel" | "csneg" | "cset" | "cinc" | "mov"
         | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl" | "clz"
-        | "ldr" | "ldrb" | "ldur" | "dup" | "ins" | "fmov" | "addp" | "addv" | "trn1" | "trn2" | "tbl"
-        | "uaddlp" | "cmhi" | "cmhs" => Ok(1),
+        | "ldr" | "ldrb" | "ldur" | "dup" | "ins" | "fmov" | "addp" | "addv" | "trn1" | "trn2"
+        | "tbl" | "uaddlp" | "cmhi" | "cmhs" => Ok(1),
         _ => Err(format!("no instruction result roles for {op}")),
     }
 }
@@ -140,6 +141,7 @@ impl<'b, 'a> Operands<'b, 'a> {
                 },
                 reg,
                 self.line,
+                pc,
                 pc,
             )?;
         }

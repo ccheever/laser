@@ -1,10 +1,11 @@
 //! @ref LLP 0049.019.005#revision — lexical, finite helpers. The only
-//! substitutions are whole register operands and checked integer arguments.
+//! substitutions are whole register operands, checked integers and named exits.
 use super::{Bindings, Line, Raw, Result, arm, expr, identifier, register, variable};
 use expr::Constants;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod effect;
+mod exit;
 mod operand;
 mod result;
 use effect::{Flags, Frame};
@@ -179,9 +180,9 @@ impl<'a> Helpers<'a> {
             if !name_ok(key) || !seen.insert(key) || key == name || self.has(key) {
                 return Err(format!("invalid or duplicate inline parameter {key}"));
             }
-            if !matches!(class, "x" | "w" | "v" | "q" | "s" | "d" | "const")
+            if !matches!(class, "x" | "w" | "v" | "q" | "s" | "d" | "const" | "label")
                 || mode == Mode::Store && class != "x"
-                || class == "const" && mode != Mode::Read
+                || matches!(class, "const" | "label") && mode != Mode::Read
             {
                 return Err(format!("invalid class for inline parameter {key}"));
             }
@@ -215,13 +216,10 @@ impl<'a> Helpers<'a> {
             {
                 let op = text.split_whitespace().next().unwrap_or("");
                 if row.text.contains(':')
-                    || !identifier(op)
+                    || !(identifier(op) || exit::branch(op))
                     || matches!(
                         op,
-                        "b" | "br"
-                            | "ret"
-                            | "cbz"
-                            | "cbnz"
+                        "br" | "ret"
                             | "adr"
                             | "align"
                             | "clobber"
@@ -267,7 +265,7 @@ impl<'a> Helpers<'a> {
             out,
             at,
         };
-        expansion.call(row, bindings, &constants, results, 0)
+        expansion.call(row, bindings, &constants, None, results, 0)
     }
 }
 
@@ -284,6 +282,7 @@ impl<'a> Expansion<'_, 'a> {
         call: &Raw<'a>,
         regs: &Bindings<'a>,
         values: &Constants,
+        exits: Option<&mut exit::Targets<'a>>,
         results: &mut Results<'a>,
         depth: usize,
     ) -> Result<()> {
@@ -313,11 +312,11 @@ impl<'a> Expansion<'_, 'a> {
         self.out.charge(def.cost + call.text.len())?;
         self.used.insert(def.line);
         let mut connections = Vec::new();
-        let (local, constants, frame) = def.bind(
+        let (local, constants, mut targets, frame) = def.bind(
             args,
             regs,
             values,
-            depth == 0,
+            exits,
             results,
             &mut connections,
             call.line,
@@ -340,10 +339,23 @@ impl<'a> Expansion<'_, 'a> {
             };
             for row in selected {
                 self.used.insert(row.line);
-                let result = if let Action::Instruction(s, capture) = action(row.text)? {
+                let action = action(row.text)?;
+                let binding = match &action {
+                    Action::View(key, _) | Action::Instruction(_, Some(key)) => Some(*key),
+                    Action::Call(_, _, Some(c)) => Some(c.name),
+                    _ => None,
+                };
+                if binding.is_some_and(|key| targets.has(key)) {
+                    return Err("result shadows label parameter".into());
+                }
+                let result = if let Action::Instruction(s, capture) = action {
                     let mut operands = Operands::new(s, row.line, &mut inner);
-                    let text = instruction(s, &local, &constants, &mut operands)
-                        .map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
+                    let text = if exit::branch(s.split_whitespace().next().unwrap_or("")) {
+                        exit::expand(s, &local, &mut targets, &mut operands)
+                    } else {
+                        instruction(s, &local, &constants, &mut operands)
+                    }
+                    .map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
                     let direct = operands.finish(
                         capture,
                         s,
@@ -355,18 +367,40 @@ impl<'a> Expansion<'_, 'a> {
                     )?;
                     self.out.push(row.line, text, self.at, direct)
                 } else {
-                    self.call(row, &local, &constants, &mut inner, depth + 1)
+                    self.call(
+                        row,
+                        &local,
+                        &constants,
+                        Some(&mut targets),
+                        &mut inner,
+                        depth + 1,
+                    )
                 };
                 result.map_err(|e| format!("in {name} at line {}: {e}", row.line))?;
             }
         }
         inner.finish()?;
+        targets
+            .finish()
+            .map_err(|why| format!("in {name}: {why}"))?;
         let n = self.out.lines.len() - start;
         if n == 0 {
             return Err(format!("inline {name} emitted no instructions"));
         }
+        for (i, row) in self.out.lines[start..].iter().enumerate() {
+            if row.direct.exit.is_some_and(|e| !e.conditional) {
+                if i + 1 != n {
+                    return Err(format!("unconditional exit must end inline {name}"));
+                }
+                if capture.is_some() {
+                    return Err(format!(
+                        "inline {name} has no normal result after unconditional exit"
+                    ));
+                }
+            }
+        }
         if let Some(c) = capture {
-            results.capture(c, def, &local, call.line, self.out.lines.len() - 1)?;
+            results.capture(c, def, &local, call.line, start, self.out.lines.len() - 1)?;
         }
         for (i, row) in self.out.lines[start..].iter_mut().enumerate() {
             row.calls.push(Site {
@@ -389,16 +423,18 @@ impl<'a> Helper<'a> {
         args: &'a str,
         regs: &Bindings<'a>,
         values: &Constants,
-        top: bool,
+        mut exits: Option<&mut exit::Targets<'a>>,
         results: &mut Results<'a>,
         connections: &mut Vec<Connection<'a>>,
         line: usize,
-    ) -> Result<(Bindings<'a>, Constants<'a>, Frame)> {
+    ) -> Result<(Bindings<'a>, Constants<'a>, exit::Targets<'a>, Frame)> {
         let mut frame = Frame::new(self.flags);
         let mut local = Bindings::new();
         let mut constants = Constants::new();
-        // These are closed arithmetic constants. Labels and layout
-        // operators belong only to the entry, never to helper arguments.
+        let top = exits.is_none();
+        let mut targets = exit::Targets::default();
+        // Label parameters denote destinations only. Layout arithmetic
+        // cannot turn a label into an immediate or register operand.
         if args.contains("stride(") {
             return Err("inline arguments cannot use layout operators".into());
         }
@@ -416,7 +452,9 @@ impl<'a> Helper<'a> {
                 ));
             }
             let arg = arg.trim();
-            if p.class == "const" {
+            if p.class == "label" {
+                targets.bind(p.name, exits.as_deref_mut(), arg)?;
+            } else if p.class == "const" {
                 constants.insert(p.name, expr::constant(arg, values)?);
             } else {
                 let dep = results.take(arg, p.name, line)?;
@@ -450,7 +488,7 @@ impl<'a> Helper<'a> {
         if args.next().is_some() {
             return Err("extra inline argument".into());
         }
-        Ok((local, constants, frame))
+        Ok((local, constants, targets, frame))
     }
 }
 

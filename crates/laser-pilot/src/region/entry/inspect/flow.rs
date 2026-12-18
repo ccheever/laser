@@ -635,16 +635,17 @@ pub(super) fn analyze(
             s.state.flags = None;
         }
         let op = decode(pc, words[pc]).map_err(error)?;
+        raw.check_exit(
+            &plan.body.labels,
+            match op {
+                Op::Either(to, ..) => Some((to, true)),
+                Op::Jump(to) => Some((to, false)),
+                _ => None,
+            },
+            words[pc],
+        )?;
         s.step(op, words[pc]).map_err(error)?;
         s.upper(op, words[pc]).map_err(error)?;
-        for site in &raw.calls {
-            if site.kills() {
-                s.state.flags = None;
-            }
-            if site.exports() && s.state.flags.is_none() {
-                return Err(error(site.error("missing exported nzcv")));
-            }
-        }
         for (i, &to) in s.effects.edges.iter().enumerate() {
             if to >= n {
                 return Err(error("entry falls through or branches outside".into()));
@@ -652,6 +653,18 @@ pub(super) fn analyze(
             let mut next = s.state;
             if let Op::Either(_, None, cond) = op {
                 next.refine(cond ^ (i as u32))
+            }
+            // @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+            // The first edge is taken. It unwinds all nested contracts.
+            // Apply the branch fact before forgetting clobbered flags.
+            let escape = i == 0 && raw.direct.exit.is_some();
+            for site in &raw.calls {
+                if site.kills(escape) {
+                    next.flags = None;
+                }
+                if site.exports(escape) && next.flags.is_none() {
+                    return Err(error(site.error("missing exported nzcv")));
+                }
             }
             let changed = match &mut states[to] {
                 None => {

@@ -549,3 +549,257 @@ fn reusable_output_has_one_use_in_each_expansion() {
         .replace("d:w", "d:x");
     refused(&high, "invalid register argument x[j]");
 }
+
+// @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+const CHOICE: &str = "machine arm64 f abi align 32:
+    clobber x0,x2
+    inline fn choose(out n:w,a:w,stop:label):
+        mov n,a
+        cbz a,stop
+    entry:
+        let answer=choose(out n: w2,a: w0,stop: zero).n
+        str answer,[x1]
+        mov w0,#0
+        ret
+    zero:
+        str w0,[x1]
+        ret";
+
+#[test]
+fn branch_to_fallthrough_does_not_create_a_result() {
+    let same = CHOICE
+        .replace("stop: zero", "stop: join")
+        .replace("        str answer", "    join:\n        str answer")
+        .split("    zero:")
+        .next()
+        .unwrap()
+        .to_string();
+    refused(&same, "exit bypasses result");
+    let flat = "machine arm64 f abi align 32:
+    clobber x0,x2
+    entry:
+        mov w2,w0
+        cbz w0,zero
+        str w2,[x1]
+        mov w0,#0
+        ret
+    zero:
+        str w0,[x1]
+        ret";
+    let actual = Entry::parse(CHOICE).unwrap();
+    let expected = Entry::parse(flat).unwrap();
+    assert_eq!(actual.words, expected.words);
+    assert_eq!(actual.operands, expected.operands);
+}
+
+#[test]
+fn exit_checks_enclosing_prefixes() {
+    let nested = CHOICE
+        .replace(
+            "    inline fn choose",
+            "    inline fn guard(x:w,fail:label):\n        cbz x,fail\n    inline fn choose",
+        )
+        .replace("cbz a,stop", "guard(x: a,fail: stop)");
+    assert_eq!(
+        Entry::parse(&nested).unwrap().words,
+        Entry::parse(CHOICE).unwrap().words
+    );
+    refused(
+        &nested.replace(
+            "mov n,a\n        guard(x: a,fail: stop)",
+            "guard(x: a,fail: stop)\n        mov n,a",
+        ),
+        "undefined output",
+    );
+    refused(
+        &nested.replace("fail: stop", "fail: zero"),
+        "label parameter",
+    );
+    refused(
+        &CHOICE.replace("stop: zero", "stop: entry"),
+        "forward branch",
+    );
+    refused(&CHOICE.replace("stop: zero", "stop: x0"), "label argument");
+    refused(&CHOICE.replace("stop: zero", "stop: not_here"), "unknown");
+    refused(
+        &CHOICE.replace("stop:label", "edit stop:label"),
+        "invalid class",
+    );
+    refused(
+        &CHOICE.replace("mov n,a", "mov n,stop"),
+        "unbound inline operand",
+    );
+    refused(
+        &CHOICE.replace("cbz a,stop", "cbz a,zero"),
+        "label parameter",
+    );
+    refused(&CHOICE.replace("cbz a,stop", "cbz a,a"), "label parameter");
+    refused(
+        &CHOICE.replace("cbz a,stop", "cbz a,stop+4"),
+        "label parameter",
+    );
+    refused(
+        &CHOICE.replace("cbz a,stop", "cbz a,stop\n        mov n,stop"),
+        "unbound inline operand",
+    );
+}
+
+#[test]
+fn labels_are_closed_and_jumps_cannot_continue() {
+    let jump = "machine arm64 f abi align 32:
+    clobber x0
+    inline fn leave(edit n:w,done:label):
+        mov n,#0
+        b done
+    entry:
+        leave(edit n: w0,done: end)
+    end:
+        ret";
+    Entry::parse(jump).unwrap();
+    refused(
+        &jump.replace("b done", "mov n,#0"),
+        "unused label parameter",
+    );
+    refused(
+        &jump.replace("b done", "b done\n        mov n,#0"),
+        "unconditional exit",
+    );
+    refused(
+        &jump
+            .replace("done:label", "done:label,other:label")
+            .replace("done: end", "done: end,other: end"),
+        "unused label parameter other",
+    );
+    refused(
+        &jump.replace(
+            "leave(edit n: w0,done: end)",
+            "let ans=leave(edit n: w0,done: end).n",
+        ),
+        "no normal result",
+    );
+    refused(
+        &jump.replace("done:label", "lo:label"),
+        "invalid or duplicate",
+    );
+    refused(
+        &jump.replace("mov n,#0", "let done=mov n,#0"),
+        "shadows label",
+    );
+    let bypass = jump.replace("    entry:", "    inline fn outer(edit x:w,next:label):\n        leave(edit n: x,done: next)\n        mov x,#0\n    entry:")
+        .replace("leave(edit n: w0,done: end)","outer(edit x: w0,next: end)");
+    refused(&bypass, "unconditional exit");
+}
+
+#[test]
+fn connected_inputs_are_required_on_every_inline_exit() {
+    let guarded = "machine arm64 f abi align 32:
+    clobber x0,x2
+    inline fn guard(a:w,skip:label):
+        cbz a,skip
+    inline fn put(a:w,n:w,stores p:x,stop:label):
+        guard(a: a,skip: stop)
+        str n,[p]
+    entry:
+        let saved=mov w2,w0
+        put(a: w0,n: saved,stores p: x1,stop: exit)
+    exit:
+        mov w0,#0
+        ret";
+    refused(guarded, "exit before reading connected input");
+    Entry::parse(&guarded.replace("a: w0,n: saved", "a: saved,n: w0")).unwrap();
+}
+
+#[test]
+fn inline_exits_keep_the_entry_budgets() {
+    let prefix = "machine arm64 f abi align 32:
+    clobber x0
+    inline fn test(n:w,skip:label):
+        cbz n,skip
+    entry:
+";
+    let mut branches = String::new();
+    for i in 0..9 {
+        branches.push_str(&format!("        test(n: w0,skip: to{i})\n    to{i}:\n"));
+    }
+    // Nine parallel-edge pairs yield 511 branch visits and 512 returns.
+    let counted = |n| {
+        format!(
+            "{prefix}{}{branches}        ret",
+            "        mov w0,#0\n".repeat(n)
+        )
+    };
+    Entry::parse(&counted(1)).unwrap();
+    refused(&counted(2), "1024 path steps");
+    let sized = |n: usize| {
+        format!(
+            "{prefix}        test(n: w0,skip: end)\n{}    end:\n        ret",
+            "        mov w0,#0\n".repeat(n - 2)
+        )
+    };
+    Entry::parse(&sized(256)).unwrap();
+    refused(&sized(257), "expanded instruction limit");
+    Body::parse(&sized(4096), true).unwrap();
+    assert!(Body::parse(&sized(4097), true).is_err());
+}
+
+// @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+#[test]
+fn inline_exit_checks_the_decoded_branch_and_scalar_limits() {
+    let body = Body::parse(CHOICE, false).unwrap();
+    let branch = &body.rows[1];
+    let target = body.labels["zero"];
+    let word = Entry::parse(CHOICE).unwrap().words[1];
+    branch
+        .check_exit(&body.labels, Some((target, true)), word)
+        .unwrap();
+    // Invert CBZ, widen W0 to X0, or read W1 instead.
+    for difference in [1 << 24, 1 << 31, 1] {
+        assert!(
+            branch
+                .check_exit(&body.labels, Some((target, true)), word ^ difference)
+                .is_err()
+        );
+    }
+    let changed = CHOICE.replace(
+        "mov n,a\n        cbz a,stop",
+        "sets nzcv\n        cbz a,stop\n        subs n,a,#1",
+    );
+    refused(&changed, "flags require entry inspection");
+    let flags = CHOICE.replace(
+        "mov n,a\n        cbz a,stop",
+        "clobber nzcv\n        mov n,a\n        cmp a,#0\n        b.lo stop",
+    );
+    let other = Body::parse(&flags, true).unwrap();
+    let dest = Some((other.labels["zero"], true));
+    other.rows[2]
+        .check_exit(&other.labels, dest, 0x54000003)
+        .unwrap();
+    assert!(
+        other.rows[2]
+            .check_exit(&other.labels, dest, 0x54000008)
+            .is_err()
+    );
+}
+
+#[test]
+fn no_interior_entry_to_nested_helper_or_result_word() {
+    let text = CHOICE.replace("    inline fn choose",
+        "    inline fn inner(out n:w,a:w):\n        mov n,a\n        add n,n,#1\n    inline fn choose")
+        .replace("        mov n,a\n        cbz","        inner(out n: n,a: a)\n        cbz")
+        .replace("    entry:", "    entry:\n        cbz w0,begin\n    begin:");
+    let body = Body::parse(&text, false).unwrap();
+    let entry = Entry::parse(&text).unwrap();
+    assert_eq!(body.labels["begin"], 1);
+    assert_eq!(body.rows[2].calls.len(), 2);
+    for pc in [2, 3] {
+        assert!(!body.labels.values().any(|i| *i == pc));
+        let changed = text.replace("w0,begin", &format!("w0,begin+{}", 4 * (pc - 1)));
+        assert!(Entry::parse(&changed).is_err());
+        // Retarget the decoded exit at either interior word.
+        assert!(
+            body.rows[3]
+                .check_exit(&body.labels, Some((pc, true)), entry.words[3])
+                .is_err()
+        );
+    }
+}

@@ -112,8 +112,8 @@ comptime for i in 0..<4:
 	fill(stores base: history,zero: q0,offset: 32*i)
 ```
 
-Use only parameters and constants in helper operands. Keep layout,
-labels, loops and branches with the caller. A helper can choose
+Use only parameters and constants in helper operands. Define labels,
+alignment and loop headers in the caller. A helper can choose
 instructions using `comptime if` over a constant parameter. Every
 arm must occur in at least one expansion. Helpers cannot read
 incoming flags. A leading `sets nzcv` exports defined flags.
@@ -129,6 +129,44 @@ register assignments. [Carry](proof/Carry.lean) checks that the
 second reads the first result. [Stale](proof/Stale.lean) shows
 why one initialized register of the right width cannot substitute
 for another. A raw call can still make this mistake.
+
+## Pass an exit to a helper
+
+Use a `label` parameter for a direct branch. In the
+[decoder](../../resume/modules/cursor/extract.lsrm) the helper owns
+both the width check and its branch. The caller chooses where to
+handle the failure. This expands to three ordinary instructions.
+
+```text
+inline fn validate(left:w,width:w,reject:label):
+	clobber nzcv
+	cmp width,#0
+	ccmp left,width,#0,ne
+	b.lo reject
+```
+
+```text
+validate(left: remain,width: width,reject: bad)
+```
+
+Pass a plain entry label of at most 64 bytes. Use a name suitable
+for a binding or `entry` itself. Nested calls can forward a label
+parameter. Every expansion must use each label. A label cannot
+supply a register, an immediate or an indirect destination. A
+plain `b` must end every enclosing helper and supplies no result.
+Conditional branches can continue inside the helper. A taken exit
+leaves every enclosing call. The public forward-only subset admits
+`b`, `cbz` and `cbnz` on its usual operands. The
+[public example](../../entry/deposit-inline.lsrm) needs no flags.
+
+Every exit must define all `out` registers and must have read
+every connected input before any write to that input. Use `edit`
+to allow an unchanged register on early return. Stores remain
+optional on a path. A `sets nzcv` promise must hold even on an early
+exit. Each exiting `clobber nzcv` drops the flags, starting with
+the innermost helper. A named result exists on normal completion
+only. Even a taken branch targeting the next word skips that result.
+See [the trial](../../../../llp/0049.017.010.002-return-continuations.rfc.md#passing-exits-to-machine-helpers).
 
 ## Pass a particular helper result
 

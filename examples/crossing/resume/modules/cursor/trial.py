@@ -18,7 +18,7 @@ from typed.proof import replace
 
 SPEC = HERE/"walk.lsrk"
 TRANSFER = ("capacity", "flags", "moved")
-VALUES = ("saved", "recover")
+VALUES = ("saved", "recover", "twice")
 RUST = ("recover_u32", "recover_usize")
 
 
@@ -42,12 +42,13 @@ def value_proofs(w, queries):
     # Reuse the proof on relink only through definitional equality of both images.
     lines = ["import CarryValues", "open ArmBlock ArmBlock.Values",
              "set_option maxHeartbeats 4000000", "set_option maxRecDepth 8192"]
-    left = queries["flags"][1]["words"]
     for name in VALUES:
+        left = queries["recover" if name=="twice" else "flags"][1]["words"]
+        fuel = 72 if name=="twice" else 40
         right = queries[name][1]["words"]
         pc = 10 if name=="saved" else 9
         lines.append(f"theorem {name}Values : Certifies {left} {right} := by")
-        lines.append(f"  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,{pc}),(11,11)] [] [9]) within 40")
+        lines.append(f"  carry_values (loop 6 6 [(0,0),(1,1),(2,2),(4,4),(6,6),(9,{pc}),(11,11)] [] [9]) within {fuel}")
         lines.append(f"#print axioms {name}Values")
     (w/"proof"/"Choices.lean").write_text("\n".join(lines)+"\n")
     compile_lean(w/"proof","Choices",{k+"Values":AXIOMS for k in VALUES})
@@ -69,8 +70,11 @@ def schedules(w):
         if wide:
             body = replace(body, "add w9,w9,w13", "add x9,x9,x13")
         bodies[f"k{early}{saved}{wide}"] = body
-    for name in ("joined", *TRANSFER, *VALUES):
+    for name in ("joined", *TRANSFER, *VALUES, "pair"):
         bodies[name] = (HERE/(name+".lsrm")).read_text()
+    # @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+    # One symbol per distinct image. Require complete agreement with
+    # the separately authored flat body before using either extraction.
     queries = {}
     for name, body in bodies.items():
         path = w/(name+".lsrm")
@@ -81,8 +85,26 @@ def schedules(w):
                 not image["proved"] and image["alignment"] == 32 and
                 image["clobbers"] == ["x0","x2","x9","x10","x11","x13","x14","nzcv"], name)
         queries[name] = query, image
+    for alias,flat in [("conditions","recover"),("extract","recover"),("flat","twice")]:
+        (w/(alias+".lsrm")).write_text((HERE/(alias+".lsrm")).read_text())
+        args, original = queries[flat]
+        alt = args.copy()
+        alt[alt.index(w/(flat+".lsrm"))] = w/(alias+".lsrm")
+        same = json.loads(run(*alt))
+        compare_images(original,same)
+        if alias=="extract":
+            queries[flat] = alt, same
     require(len({tuple(img["words"]) for _,img in queries.values()}) == len(bodies), "duplicate plan")
     return queries
+
+
+def compare_images(left, right):
+    for key in ("words","clobbers","alignment","symbol","source_blake3","proved","selectable"):
+        require(left[key] == right[key],key)
+    require(len(left["rows"]) == len(right["rows"]) == len(left["words"]),"row count")
+    for x,y in zip(left["rows"],right["rows"]):
+        for key in ("instruction","reads","writes","memory","edges","dispatch"):
+            require(x[key] == y[key],key)
 
 
 def link(w, queries, index):
@@ -125,6 +147,8 @@ def link(w, queries, index):
         # modulo 64 in both cases, then check the actual back edges.
         for name, extra, alternate in native_positions(index):
             objects.extend([pad("before_"+name, alternate, extra),copied(name+".o")])
+    objects.extend([pad("before_twice",index//2,48 if (w/"recovered.o").exists() else 52),
+                    copied("twice.o")])
     objects.extend([pad("second", index in (1,2)), w/"portable/libk.a",w/"libk.a"])
     subprocess.run(["cargo","+1.99.1","rustc","--offline","--release","--",
                     *["-Clink-arg="+str(f) for f in objects]],cwd=w,check=True)
@@ -169,8 +193,12 @@ def verify(w, queries, d, exe, index, inputs):
             actual = [int.from_bytes(f.read(4),"little") for _ in image["words"]]
         require(actual == image["words"], name)
         if name in VALUES:
+            base = "recover" if name=="twice" else "flags"
             lines.append(f"theorem {name}Proof : Certificate {actual} :=")
-            lines.append(f"  reassign flagsProof {name}Values (by decide +kernel)")
+            lines.append(f"  reassign {base}Proof {name}Values (by decide +kernel)")
+        elif name=="pair":
+            lines.append(f"theorem pairProof : Certificate {actual} :=")
+            lines.append("  transfer twiceProof (by decide +kernel) (by decide +kernel)")
         elif name in TRANSFER:
             lines.append(f"theorem {name}Proof : Certificate {actual} :=")
             lines.append("  transfer k000Proof (by decide +kernel) (by decide +kernel)")
@@ -184,6 +212,13 @@ def verify(w, queries, d, exe, index, inputs):
         lines.append(f"theorem {name}Linked : Linked {actual} {address} :=")
         lines.append(f"  place {name}Proof (by unfold Fits; decide +kernel)")
         lines.append(f"#print axioms {name}Linked")
+    for alias,flat in [("conditions","recover"),("recover","recover"),("flat","twice")]:
+        args, original = queries[flat]
+        check = args.copy()
+        check[check.index("--symbol-prefix")-1] = w/(alias+".lsrm")
+        other = json.loads(run(*check,"--require-linked-entries",exe))
+        compare_images(original,other)
+        require(other["linked"] == json.loads((d/(flat+".json")).read_text())["linked"],alias)
     # Bind a changed schedule to the original symbol. The old binary must fail.
     bad = queries["k001"][0].copy()
     bad[bad.index("k001_")] = "k000_"
@@ -203,6 +238,7 @@ def verify(w, queries, d, exe, index, inputs):
     # Record actual addresses rather than trusting the padding request.
     text = (d/"linked.s").read_text()
     controls = rust_words(w/"matched.o", ("matched_walk",))
+    controls.update(rust_words(w/"twice.o", ("twice_u32",)))
     native = not (w/"recovered.o").exists()
     if native:
         for name in RUST:
@@ -210,7 +246,7 @@ def verify(w, queries, d, exe, index, inputs):
     else:
         controls.update(rust_words(w/"recovered.o"))
     names = [k+"_walk" for k in queries]
-    names += [*RUST,"matched_walk","trial_limited","portable_walk","laser_advancing_last"]
+    names += ["twice_u32",*RUST,"matched_walk","trial_limited","portable_walk","laser_advancing_last"]
     with (d/"positions.csv").open("w") as f:
         print("symbol,entry_mod64,loop_mod64",file=f)
         for name in names:
@@ -248,6 +284,15 @@ def verify(w, queries, d, exe, index, inputs):
                                re.search(rf"^{to:x}:\s+[0-9a-f]+\s+ldrb\s", block, re.M)]
                 require(len(targets)==1,(name,targets))
                 loop = targets[0]
+            if name == "twice_u32":
+                # Identify the actual two-copy loop in the checked object.
+                # Its back edge reaches MOV before the first byte lookup.
+                require(loop == entry+(36 if native else 40) and
+                        loop%64 == 24+32*(index//2),(name,loop%64))
+                for offset,op in [(0,"mov"),(12,"ldrb"),(16,"ldrb"),(36,"stur"),
+                                  (60,"ldrb"),(64,"ldrb"),(84,"str"),(120,r"b\.lo")]:
+                    require(re.search(rf"^{loop+offset:x}:\s+[0-9a-f]+\s+{op}\s",block,re.M),
+                            (name,offset,op))
             if native and name in RUST:
                 positions = {k:24+32*bit for k,_,bit in native_positions(index)}
                 require(loop%64 == positions[name],(name,loop%64,positions[name]))
@@ -262,7 +307,7 @@ def setup(w, trial, native=False):
         shutil.copy(HERE.parent/file,w)
     shutil.copy(HERE/"compare.rs",w/"main.rs")
     build(w/"portable",w/"walk.lsrk","portable")
-    for file in ("matched.rs","recovered.rs"):
+    for file in ("matched.rs","recovered.rs","twice.rs"):
         shutil.copy(HERE/file,w)
         options = ["-Ctarget-cpu=native"] if native else []
         variants = [options]
@@ -319,7 +364,7 @@ def samples(path, *, legacy=False):
                      "limited","advancing","typed"))
     if not legacy:
         expected.update(name+"_walk" for name in (*TRANSFER, *VALUES))
-        expected.update(RUST)
+        expected.update((*RUST,"twice_u32","pair_walk"))
     require(set(data)=={f"{name}-{mode}" for name in ("mini-react-runtime","sloppy-react-dashboard")
                        for mode in ("full","half")}, "incomplete fixture set")
     for group, arms in data.items():
@@ -330,7 +375,7 @@ def samples(path, *, legacy=False):
 
 def archive(w):
     """One row per paired observation, with the original ns precision."""
-    with (w/"values.csv").open("w") as out:
+    with (w/"exits.csv").open("w") as out:
         writer = csv.writer(out,lineterminator="\n")
         header = None
         for series in ("samples","repeat"):
@@ -360,6 +405,9 @@ def summarize(path, *, legacy=False):
                              if arm != k)
             pairs.extend((name,"matched_walk") for name in RUST)
             pairs.append(("recover_walk","saved_walk"))
+            for a in ("pair_walk","twice_walk","twice_u32"):
+                pairs.extend((a,b) for b in ("recover_walk","twice_walk","twice_u32",
+                              "limited","recover_u32","recover_usize","typed") if a!=b)
         for a,b in pairs:
             xs = [arms[a][i]/arms[b][i] for i in range(1,17)]
             dist = sorted(median(rng.choices(xs,k=16)) for _ in range(5000))

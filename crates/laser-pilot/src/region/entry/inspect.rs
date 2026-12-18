@@ -149,8 +149,8 @@ fn row(text: &str, line: usize, pc: usize, labels: &Labels) -> Result<Row> {
         (
             "add" | "sub" | "adds" | "subs" | "cmp" | "ccmp" | "csel" | "csneg" | "cset" | "cinc"
             | "mov" | "movz" | "movk" | "movn" | "and" | "orr" | "eor" | "bic" | "lsr" | "lsl"
-            | "clz" | "ldp" | "stp" | "ldr" | "ldrb" | "str" | "ldur" | "stur" | "dup" | "ins" | "fmov"
-            | "addp" | "addv" | "trn1" | "trn2" | "tbl" | "uaddlp" | "cmhi" | "cmhs",
+            | "clz" | "ldp" | "stp" | "ldr" | "ldrb" | "str" | "ldur" | "stur" | "dup" | "ins"
+            | "fmov" | "addp" | "addv" | "trn1" | "trn2" | "tbl" | "uaddlp" | "cmhi" | "cmhs",
             _,
         ) => {
             // Single closed operation. No assembly expressions, names,
@@ -334,8 +334,11 @@ impl<'a> Plan<'a> {
             if raw.calls.is_empty() {
                 continue;
             }
-            if e.edges != [pc + 1] {
-                return Err(raw.error("control transfer in inline helper"));
+            match (raw.direct.exit, e.edges.as_slice()) {
+                (None, [next]) if *next == pc + 1 => (),
+                (Some(exit), [_, next]) if exit.conditional && *next == pc + 1 => (),
+                (Some(exit), [_]) if !exit.conditional => (),
+                _ => return Err(raw.error("unexpected control transfer in inline helper")),
             }
             let stores = e
                 .access
@@ -345,6 +348,7 @@ impl<'a> Plan<'a> {
             helpers
                 .step(
                     &raw.calls,
+                    raw.direct.exit.is_some(),
                     super::expand::Use {
                         reads: e.reads,
                         writes: e.writes,

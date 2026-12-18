@@ -280,9 +280,14 @@ impl Entry {
             };
             raw.direct.check(reads.into(), writes.into()).map_err(err)?;
             if !raw.calls.is_empty() {
-                if matches!(op, Some(Op::Branch(..) | Op::Ret)) {
+                if matches!(op, Some(Op::Ret)) {
                     return Err(err("control transfer in inline helper".into()));
                 }
+                let branch = match op {
+                    Some(Op::Branch(test, to)) => Some((to, !matches!(test, Test::Always))),
+                    _ => None,
+                };
+                raw.check_exit(&labels, branch, word)?;
                 let bases = match op {
                     Some(Op::Memory(m)) if !m.load => 1 << m.base,
                     _ => 0,
@@ -290,6 +295,7 @@ impl Entry {
                 helpers
                     .step(
                         &raw.calls,
+                        branch.is_some(),
                         expand::Use {
                             reads: reads.into(),
                             writes: writes.into(),

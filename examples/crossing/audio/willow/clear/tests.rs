@@ -311,24 +311,45 @@ fn check_allocation(t: &Trial, base: &str) {
     let changed = linked(t, include_str!("values/trial.lsrm"), true, &[]);
     link(t, &asm.replace("#128", "#96"));
     let wrong = linked(t, include_str!("values/wrong.lsrm"), true, &[]);
-    let words = changed.lines().find(|s| s.starts_with("def words ")).unwrap();
+    let words = changed
+        .lines()
+        .find(|s| s.starts_with("def words "))
+        .unwrap();
     let source = &changed[changed.find("def primary : Definition").unwrap()..];
-    assert_eq!(format!("{source}{words}\n"), include_str!("values/input.txt"));
+    assert_eq!(
+        format!("{source}{words}\n"),
+        include_str!("values/input.txt")
+    );
 
     // The only permitted change outside the words and labels is the
     // explicitly named alternative frame. Check both target signatures.
     let expected = base
-        .replace("def gpr : List Nat := [0, 1, 3]", "def gpr : List Nat := [0, 1, 9]")
+        .replace(
+            "def gpr : List Nat := [0, 1, 3]",
+            "def gpr : List Nat := [0, 1, 9]",
+        )
         .replace("def simd : List Nat := [0]", "def simd : List Nat := [4]");
     assert_ne!(expected, base);
     let input = alternative(&expected, &changed, "changed")
         + &alternative(&expected, &wrong, "shortStride");
     for (name, source) in [
-        ("Observation", include_str!("../../../entry/Observation.lean")),
+        (
+            "Observation",
+            include_str!("../../../entry/Observation.lean"),
+        ),
         // In the byte replay these definitions already live in ArmEdit.
-        ("Values", concat!("import Path\n", include_str!("../../../entry/Values.lean"))),
-        ("SameEffects", include_str!("../../../entry/SameEffects.lean")),
-        ("CarryValues", include_str!("../../../entry/CarryValues.lean")),
+        (
+            "Values",
+            concat!("import Path\n", include_str!("../../../entry/Values.lean")),
+        ),
+        (
+            "SameEffects",
+            include_str!("../../../entry/SameEffects.lean"),
+        ),
+        (
+            "CarryValues",
+            include_str!("../../../entry/CarryValues.lean"),
+        ),
         ("ValueTests", include_str!("../../../entry/ValueTests.lean")),
         ("ValueEdit", include_str!("../../../entry/ValueEdit.lean")),
         ("Reordered", input.as_str()),
@@ -341,4 +362,60 @@ fn check_allocation(t: &Trial, base: &str) {
         "'Willow.allocated' depends on axioms: [propext, Classical.choice, Quot.sound]"
     );
     eprintln!("linked Willow register allocation and stride counterexample checked by Lean");
+}
+
+// @ref LLP 0049.017.010.002#passing-exits-to-machine-helpers
+#[test]
+fn inline_exits_unwind_only_the_departing_flags() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("../history.lsrk"));
+    let guard = "	inline fn first(n:w,reject:label):
+		sets nzcv
+		cmp n,#0
+		b.eq reject
+		ccmp n,n,#0,ne
+	inline fn outer(len:w,failed:label):
+		sets nzcv
+		first(n: len,reject: failed)
+		cmp len,#0
+";
+    let body = include_str!("clear.lsrm")
+        .replace("\tentry:", &format!("{guard}\tentry:"))
+        .replace("cbz len,Lbad", "outer(len: len,failed: early)")
+        .replace("\tLbad:", "\tearly:\n\t\tcsel w3,w1,w1,eq\n\tLbad:");
+    let check = |code: &str, ok| super::super::inspect(&t, code, ok, &[]);
+    check(&body, true);
+    // The CCMP on a non-exiting path still has its incoming flags.
+    let inner = body.replacen("sets nzcv", "clobber nzcv", 1);
+    assert!(check(&inner, false).contains("missing exported nzcv"));
+    let private = body.replace("sets nzcv", "clobber nzcv");
+    assert!(check(&private, false).contains("undefined or inconsistent nzcv"));
+    check(&private.replace("csel w3,w1,w1,eq", "mov w3,w1"), true);
+    let outer = body.replace("sets nzcv\n\t\tfirst", "clobber nzcv\n\t\tfirst");
+    assert!(check(&outer, false).contains("undefined or inconsistent nzcv"));
+    // Export must be possible on the first edge, not just the last.
+    let late = body.replace(
+        "cmp n,#0\n\t\tb.eq reject\n\t\tccmp n,n,#0,ne",
+        "cbz n,reject\n\t\tcmp n,#0",
+    );
+    assert!(check(&late, false).contains("missing exported nzcv"));
+}
+
+#[test]
+fn inline_reentry_cannot_keep_an_old_result() {
+    let Some(t) = setup() else { return };
+    t.write("line.lsrk", include_str!("../history.lsrk"));
+    let body = include_str!("clear.lsrm")
+        .replace("\tentry:\n\t\tcbz len,Lbad",
+            "\tinline fn again(edit n:w,done:label):\n\t\tcbz n,done\n\t\tsub n,n,#1\n\tentry:\n\t\tlet count=again(edit n: len,done: read).n\n\t\tb entry\n\tread:")
+        .replace("cmp len,#16","cmp count,#16");
+    let check = |code: &str, ok| super::super::inspect(&t, code, ok, &[]);
+    check(
+        &body
+            .replace("let count=again", "again")
+            .replace("done: read).n", "done: read)")
+            .replace("cmp count,#16", "cmp len,#16"),
+        true,
+    );
+    assert!(check(&body, false).contains("exit bypasses result"));
 }
