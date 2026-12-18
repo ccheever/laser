@@ -52,8 +52,9 @@ def question(w,src,graph,name):
     return unit,listing
 
 
-def lean(w,path):
-    p=subprocess.run(["lean","-j2","-M2048","-DwarningAsError=true",path.name],cwd=w,
+def lean(w,path,export=False):
+    output=["-o",path.stem+".olean"] if export else []
+    p=subprocess.run(["lean","-j2","-M2048","-DwarningAsError=true",*output,path.name],cwd=w,
                      env=dict(os.environ,ELAN_TOOLCHAIN=TOOL,LEAN_PATH=str(w)),
                      capture_output=True,text=True,timeout=60)
     log=p.stdout+p.stderr
@@ -68,7 +69,7 @@ def success(rc,log,claims):
     require(log.splitlines()==[f"'{name}' depends on axioms: {deps}" for name,deps in claims],log[:600])
 
 
-def check(w,unit,lemma,tag,expected_error=None,image=None):
+def check(w,unit,lemma,tag,expected_error=None,image=None,export=False):
     path=w/(tag+".lean")
     start=time.monotonic()
     std="[propext, Classical.choice, Quot.sound]"
@@ -108,7 +109,7 @@ def check(w,unit,lemma,tag,expected_error=None,image=None):
             claims.extend(("Prefix."+name,std) for name in
                           ("readResult","equivalent","verified"))
     path.write_text(src)
-    rc,log=lean(w,path)
+    rc,log=lean(w,path,export)
     if expected_error:
         failure=re.search(r":(\d+):\d+: error: ([^\n]*)",log)
         require(rc==1 and failure,log[:480])
@@ -121,7 +122,7 @@ def check(w,unit,lemma,tag,expected_error=None,image=None):
     print(tag,"old proof refused" if expected_error else "proved",round(time.monotonic()-start,3),"s")
 
 
-def linked(w,task):
+def linked(w,task,export=False):
     src,graph,name,lemma = task
     if name=="slide":
         replay.columns(w)
@@ -139,7 +140,7 @@ def linked(w,task):
     j = json.loads(log)
     unit,listing=question(w,src,graph,name)
     verify_link(w,name,j,listing)
-    check(w,unit,lemma,lemma,image=(w/"image").read_bytes())
+    check(w,unit,lemma,lemma,image=(w/"image").read_bytes(),export=export)
 
 
 def verify_link(w,name,j,listing):

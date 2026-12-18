@@ -211,3 +211,61 @@ fn prefix_scan_preserves_checked_and_wrapping_expressions() {
     }
     assert!(g.caller_value_input("construct").is_err());
 }
+
+// @ref LLP 0049.014.003#revision — an outer client may call only the
+// checked guarded caller. Its own guards and view cuts stay in the unit.
+#[test]
+fn clients_are_typed_extensions_of_the_guarded_question() {
+    const PROGRAM: &str = include_str!("../../../../../examples/crossing/integral/jade/area.lsrk");
+    const GRAPH: &str = include_str!("../../../../../examples/crossing/integral/jade/tree.lsrm");
+    let m = checked(PROGRAM);
+    let g = good(&m, GRAPH);
+    let outer = g.caller_value_input("extend").unwrap();
+    let query = |g: &Region<'_>| g.client_value_input("extend", "construct,query").unwrap();
+    let both = query(&g);
+    assert!(both.starts_with(&outer));
+    for part in [
+        "K.Client trial caller",
+        "[.scalar, .scalar, .read, .edit],false",
+        "K.wideTimes (K.get 0) (K.get 1)",
+        "K.part true ",
+        "K.part false ",
+        "K.call _hook 29 [26, 27, 28]",
+        "K.lit 18446744073709551615",
+        ".scalar],true",
+    ] {
+        assert!(both.contains(part), "{part}");
+    }
+    let renamed = checked(&PROGRAM.replace("construct(", "other_fn("));
+    assert_eq!(
+        good(&renamed, GRAPH)
+            .client_value_input("extend", "other_fn,query")
+            .unwrap(),
+        both
+    );
+    for names in ["", "extend", "scan", "query,query", "query,", "unknown"] {
+        assert!(g.client_value_input("extend", names).is_err(), "{names}");
+    }
+    for src in [
+        PROGRAM.replace("head[i]=a", "head[i]=b"),
+        PROGRAM.replace("cut=start*%4", "cut=start*%3"),
+        PROGRAM.replace("s=s-%table[j]", "s=s+%table[j]"),
+    ] {
+        let m = checked(&src);
+        let other = good(&m, GRAPH);
+        assert_eq!(other.caller_value_input("extend").unwrap(), outer);
+        assert_ne!(query(&other), both);
+    }
+    let direct = checked(&PROGRAM.replace("ok=extend(", "ok=scan("));
+    assert!(
+        good(&direct, GRAPH)
+            .client_value_input("extend", "construct")
+            .is_err()
+    );
+    let unsupported = checked(&PROGRAM.replace("let dx=(x1-%x0)*%4", "let dx=(x1-%x0)|4"));
+    assert!(
+        good(&unsupported, GRAPH)
+            .client_value_input("extend", "query")
+            .is_err()
+    );
+}

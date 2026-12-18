@@ -17,7 +17,7 @@ root=$(pwd)
 work=$(mktemp -d)
 export CARGO_TARGET_DIR="$work/target"
 cargo build --offline --release -p laser-cli
-(cd lean/LaserCheck && lake build && lake build LaserCheck.EditBlock)
+(cd lean/LaserCheck && lake build && lake build LaserCheck.EditBlock LaserCheck.EditClient)
 export LASER="$CARGO_TARGET_DIR/release/laser"
 export LASER_LEAN_CHECK="$root/lean/LaserCheck/.lake/build/bin/laser-lean-check"
 export LASER_CACHE_DIR="$work/cache"
@@ -137,3 +137,55 @@ and call convention. They cover neither ordinary executable
 selection nor the entire table constructor and query. The trial
 must continue to report `test_only` with `proved` and `selectable`
 false.
+
+## Compose the clients
+
+[LLP 0049.014.003](../../../../llp/0049.014.003-composed-edits.rfc.md)
+adds a further question for portable K clients of a guarded edit.
+With the same setup and directory as above, run
+
+```sh
+"$LASER" query region ../jade/area.lsrk ../jade/tree.lsrm \
+  --value-input --caller extend --clients construct,query > "$work/clients.lean"
+python3 -OBu clients.py "$work/composed" --controls
+```
+
+The first command writes a question, suitable for appending a proof.
+The second obtains its own questions. It checks the existing scan proof
+on each of three linked bodies, imports the fresh Lean result and adds
+the exact suffix after the guarded question. For each `construct`
+replay it checks the source, graph, leaf question and leaf bytes against
+the corresponding `extend` replay. Only the leaf is decoded. The
+constructor question comes from the compiler's checked IR. It is
+not a decoding of the caller's compiled instructions.
+
+The client list is ordered. `Direct.client0` is the constructor,
+`Direct.client1` the reader. Each client uses plain u32 arguments
+and u32 slices and returns u32 or u64. No client contracts, imported
+functions, fallible results or arbitrary call graph. Only the named
+guarded caller can be invoked. The current quotation covers a subset
+of scalar expressions, checked and wrapping arithmetic, branches,
+loops, view aliases, splits and calls. It fails on unknown forms.
+The prefix remains byte-for-byte identical without `--clients`.
+
+- [Image](clients/Image.lean) starts from the initial bytes and
+  expresses a table invariant and frame independent of the schedule.
+- [Construction](clients/Construction.lean) follows the actual
+  commands, including the first row, splits, guards and counted loop.
+  `oneSite` factors the only supplied service call out of a row step.
+- [Consumer](clients/Consumer.lean) proves indexing, refusal and the
+  sum over the requested half-open rectangle, modulo 2³². Retaining just
+  table words suffices between calls. The caller may replace the source.
+- `Table.application` uses those arguments and works with every total
+  service satisfying the same guarded problem. The existing proof
+  supplies one. [Recorded results](clients/replays.txt) include the
+  three links and the axiom reports.
+- [Witness](clients/Witness.lean) evaluates an independent argument
+  packet without the client theorem. With `--controls` each changed
+  program must produce its specified wrong result or failed completion
+  and refuse the existing proof at the expected declaration. These
+  tests use Lean's model and never execute altered native code.
+
+The driver requires three distinct linked images, identical client
+extensions and an explicit axiom report. It does not install a kernel,
+delete checks or authorize any release selection.

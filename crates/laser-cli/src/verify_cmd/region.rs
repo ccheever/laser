@@ -91,6 +91,7 @@ enum Values<'a> {
     Listing,
     Body,
     Caller(&'a str),
+    Clients(&'a str, &'a str),
 }
 
 fn inspect(
@@ -119,6 +120,7 @@ fn inspect(
             Values::Listing => return Ok((graph.trim_end().to_owned(), true)),
             Values::Body => region.value_input()?,
             Values::Caller(name) => region.caller_value_input(name)?,
+            Values::Clients(name, list) => region.client_value_input(name, list)?,
         };
         return Ok((unit, true));
     }
@@ -327,7 +329,7 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
+    let usage = "usage: laser query region <file.lsrk> (<graph.lsrm> | --place-arm64=fn[,local=xN...][,minlen@wN]) [--replay cases [--budgets graph pilot]] [--strict] [--json | --listing | --value-input [--caller name [--clients fn,...]] | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
     let mut values = None;
     let mut proof = None;
     let mut strict = false;
@@ -345,7 +347,7 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
                 values = Some(Values::Listing)
             }
             "--value-input" if !json && args.len() == 3 => values = Some(Values::Body),
-            "--value-input" if !json && args.len() == 5 => {
+            "--value-input" if !json && matches!(args.len(), 5 | 7) => {
                 let (Some("--caller"), Some(name)) = (it.next(), it.next()) else {
                     eprintln!("{usage}");
                     return 2;
@@ -354,7 +356,19 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
                     eprintln!("{usage}");
                     return 2;
                 }
-                values = Some(Values::Caller(name));
+                values = Some(if args.len() == 7 {
+                    let (Some("--clients"), Some(list)) = (it.next(), it.next()) else {
+                        eprintln!("{usage}");
+                        return 2;
+                    };
+                    if list.split(',').any(|n| n.is_empty() || n.starts_with('-')) {
+                        eprintln!("{usage}");
+                        return 2;
+                    }
+                    Values::Clients(name, list)
+                } else {
+                    Values::Caller(name)
+                });
             }
             "--json" if proof.is_none() => (),
             "--loan-proof" | "--interval-proof" | "--interval-bounds"

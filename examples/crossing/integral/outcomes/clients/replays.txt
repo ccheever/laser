@@ -1,0 +1,63 @@
+Darwin arm64, M5 Ultra, 2026-12-17, private replay with controls.
+Built with uncommitted client changes on top of the reported revision.
+laser 0.1.0 git=140bbeb94e77083c8051d31153c957acd5c2bcac source=dd73e90829beb67732b5d5da0f26497c962b11ce68e69dacc14abdf49d1e6615
+compiler SHA-256 27208023e966006d05888c825894da9632335b37a5b44e63cd0312a12ddd771c
+checker SHA-256 adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2
+Shared extension SHA-256 249b08a10e569c0da578cb8e734db30888a29ee8ad310d33d1659a5e778444ed
+Shared Clients.lean SHA-256 dfbd9ed013b6ec96ebe52d0e2d7414201756df178c144cfe0abf1909cd73a565
+Shared Clients.log SHA-256 2e58a78a22e965b419049c85dc52dcb74ad416a9e2376875177a90d654304617
+Schedules use separate imports of ScanProof.
+Client timings exclude the checked import. Times are single observations.
+Witness -1 denotes command failure and -2 constructor rejection.
+
+tree
+extend body question image 6429ab61f0d6ac2052943f5275fc6a8025722ced34a0650ceed1cd8a65a72975 ebe8f7368627fdfce5e029d77e0ba0eac03743e6b31dc82aa6bb55f4b42461ec f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f
+ScanProof proved 10.386 s
+construct matched source, graph, leaf question and linked body f6904730c0200f3347539244a62f6695a7e8c6e1cd5af8927e4802f520b8696f
+clients proved 3.133 s
+early
+extend body question image b187b1836df87de09414842422866a1bcba8ef149ddef7a225e75dbec7ee2a24 2d0c3c2d6e2a7abe1d1d732f40e0b6b3019c6567359e671254a2208eb070f4a2 787897443ae5e43c9f9922ca3afbe988c2762e580d60d40ecfd0cf3220c90fd7
+ScanProof proved 10.137 s
+construct matched source, graph, leaf question and linked body 787897443ae5e43c9f9922ca3afbe988c2762e580d60d40ecfd0cf3220c90fd7
+clients proved 3.212 s
+rebound
+extend body question image cad9e2da0c9a73100b6a4dfc10bca63d0bf4e51cf0674fafb0beb59f00943a80 2e558105e2963b42f6d45a9acb9f72c8d9d0117efad5589f12ce799f0f3441ea 76ca5e63956b3949359fa186f9e6d075210641575a858b3f2e527d6b5004b48b
+ScanProof proved 9.493 s
+construct matched source, graph, leaf question and linked body 76ca5e63956b3949359fa186f9e6d075210641575a858b3f2e527d6b5004b48b
+clients proved 3.329 s
+base [1, 69, 0]
+first [3, 69, 0]
+first firstStep Tactic `assumption` failed
+cut [-1, -1, -1]
+cut stepRun Tactic `rewrite` failed: Did not find an occurrence of the pattern
+previous [-2, -2, -2]
+previous stepRun Tactic `rfl` failed: The left-hand side
+reject [1, 69, 18446744073709551615]
+reject areaResult omega could not prove the goal:
+offset [-1, 63, 0]
+offset indices unsolved goals
+subtract [1, 99, 0]
+subtract evaluate Tactic `rfl` failed: The left-hand side
+
+'Table.oneSite' depends on axioms: [propext]
+'Table.makerArgs' depends on axioms: [propext, Quot.sound]
+'Table.readerArgs' depends on axioms: [propext, Quot.sound]
+'Table.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Table.inspect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Table.through' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Table.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Table.inhabited' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Table.profiles' depends on axioms: [propext]
+
+Separate public build and independent oracle
+opal 904c110685b55abaf8bb5db665d7ee3c34c8b2290de862840e8008e1ee0adde5 eadb9b9daa125ce3afeb8f77bb68880dcaa0fa1ca05d525a0df7bc101270953d
+jade 8a63b2594dd24ea8244f9d8a71ef865006118d1958bc6818b1eccac53b6b6b4e ecc8d268dc323116ee2a59322a5b4cbb9f6e8a1866540a9133a48ed0cd6daefa
+opal 38010 checks
+jade 38010 checks
+natural 38010 checks
+tuned 38010 checks
+expert 38010 checks
+All arms rejected wrapped row lengths
+All arms matched at widths 16843009 through 16843016
+extend scan.lsrm 64 62 129500 45 cac0736e9374a0952b771325b9f91469fd3496725f017c38725d93edb875ca42
+construct scan.lsrm 10 38 29080 45 cac0736e9374a0952b771325b9f91469fd3496725f017c38725d93edb875ca42

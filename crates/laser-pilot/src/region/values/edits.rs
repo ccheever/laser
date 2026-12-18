@@ -1,5 +1,6 @@
 //! @ref LLP 0049.014.001#revision — standalone question for procedures
 //! on one edit and shared views. No user text or tactics enter the unit.
+mod clients;
 use super::{Region, Result, Source, U32, Width};
 use crate::region::Param;
 use laser_ir::{IrFunction, IrStmt, PureExpr, ScalarTy, Ty};
@@ -67,6 +68,13 @@ fn expr(e: &PureExpr) -> Result<String> {
 }
 
 fn test(e: &PureExpr) -> Result<String> {
+    condition(e, false)
+}
+
+fn condition(e: &PureExpr, client: bool) -> Result<String> {
+    if client && !matches!(e, PureExpr::Binary { .. }) {
+        return clients::flag(e);
+    }
     let PureExpr::Binary {
         lhs,
         rhs,
@@ -81,7 +89,11 @@ fn test(e: &PureExpr) -> Result<String> {
     let (fun, l, r) = match op {
         And | Or => {
             let fun = if *op == And { "conj" } else { "disj" };
-            return Ok(format!("(K.{fun} {} {})", test(lhs)?, test(rhs)?));
+            return Ok(format!(
+                "(K.{fun} {} {})",
+                condition(lhs, client)?,
+                condition(rhs, client)?
+            ));
         }
         Le => ("le", lhs, rhs),
         Lt => ("lt", lhs, rhs),
@@ -91,7 +103,8 @@ fn test(e: &PureExpr) -> Result<String> {
         Eq => ("eq", lhs, rhs),
         _ => return Err("unsupported edit input comparison".into()),
     };
-    Ok(format!("(K.{fun} {} {})", expr(l)?, expr(r)?))
+    let operand = if client { clients::number } else { expr };
+    Ok(format!("(K.{fun} {} {})", operand(l)?, operand(r)?))
 }
 
 fn checks(ps: &[PureExpr]) -> Result<String> {
@@ -101,11 +114,46 @@ fn checks(ps: &[PureExpr]) -> Result<String> {
     ))
 }
 
-fn commands(stmts: &[IrStmt], edit: usize) -> Result<String> {
+fn commands(
+    stmts: &[IrStmt],
+    edit: usize,
+    client: Option<&mut clients::Context<'_>>,
+) -> Result<String> {
+    Ok(format!(
+        "(K.seq [{}])",
+        instructions(stmts, edit, client)?.join(",\n    ")
+    ))
+}
+
+// Clients can prove a loop once using the same named body as the quotation.
+fn loop_body(
+    stmts: &[IrStmt],
+    invariants: &[PureExpr],
+    edit: usize,
+    mut client: Option<&mut clients::Context<'_>>,
+) -> Result<String> {
+    let body = instructions(stmts, edit, client.as_deref_mut())?.join(",\n    ");
+    let inv = checks(invariants)?;
+    Ok(match client {
+        Some(ctx) => ctx.name_loop(&inv, &body),
+        None => format!("(K.check {inv} (K.seq [{body}]))"),
+    })
+}
+
+fn instructions(
+    stmts: &[IrStmt],
+    edit: usize,
+    mut client: Option<&mut clients::Context<'_>>,
+) -> Result<Vec<String>> {
     use IrStmt::*;
     let mut result = vec![];
     for s in stmts {
         result.push(match s {
+            _ if let Some(ctx) = client.as_deref()
+                && clients::specific(s) =>
+            {
+                clients::statement(ctx, s)?
+            }
             Let { dst, value, .. } | Assign { dst, value, .. } => {
                 format!("K.set {} {}", dst.0, expr(value)?)
             }
@@ -117,9 +165,9 @@ fn commands(stmts: &[IrStmt], edit: usize) -> Result<String> {
                 ..
             } => format!(
                 "K.branch {} {} {}",
-                test(cond)?,
-                commands(then_body, edit)?,
-                commands(else_body, edit)?
+                condition(cond, client.is_some())?,
+                commands(then_body, edit, client.as_deref_mut())?,
+                commands(else_body, edit, client.as_deref_mut())?
             ),
             SliceLoad {
                 dst, slice, index, ..
@@ -129,7 +177,10 @@ fn commands(stmts: &[IrStmt], edit: usize) -> Result<String> {
                 index,
                 value,
                 ..
-            } if slice.0 as usize == edit => {
+            } if client.as_deref().map_or(slice.0 as usize == edit, |ctx| {
+                ctx.writable(slice.0 as usize)
+            }) =>
+            {
                 format!("K.store {} {} {}", slice.0, expr(index)?, expr(value)?)
             }
             ForCounted {
@@ -140,12 +191,11 @@ fn commands(stmts: &[IrStmt], edit: usize) -> Result<String> {
                 body,
                 span: _,
             } => format!(
-                "K.counted {} {} {} (K.check {} {})",
+                "K.counted {} {} {} {}",
                 iv.0,
                 expr(start)?,
                 expr(end)?,
-                checks(invariants)?,
-                commands(body, edit)?
+                loop_body(body, invariants, edit, client.as_deref_mut())?
             ),
             While {
                 cond,
@@ -155,15 +205,14 @@ fn commands(stmts: &[IrStmt], edit: usize) -> Result<String> {
                 decreases: None,
                 span: _,
             } => format!(
-                "K.loop {} (K.check {} {}) _fuel",
-                test(cond)?,
-                checks(invariants)?,
-                commands(body, edit)?
+                "K.loop {} {} _fuel",
+                condition(cond, client.is_some())?,
+                loop_body(body, invariants, edit, client.as_deref_mut())?
             ),
             _ => return Err("unsupported statement in edit value input".into()),
         });
     }
-    Ok(format!("(K.seq [{}])", result.join(",\n    ")))
+    Ok(result)
 }
 
 impl Region<'_> {
@@ -207,7 +256,7 @@ impl Region<'_> {
         writeln!(
             unit,
             "def portable (_fuel : Nat) : K.Cmd := {}",
-            commands(&f.body, edit)?
+            commands(&f.body, edit, None)?
         )
         .unwrap();
         writeln!(

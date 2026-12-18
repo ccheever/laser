@@ -558,6 +558,13 @@ of the numeric private body under the model's entry assumptions.
 The direct hardware trial reports a digest of the question.
 These commands grant no production approval.
 
+For an edit with a guarded caller, append `--clients construct,query`
+after `--caller extend` to include the portable client commands and
+public parameter modes. The [integral-image replay](../crossing/integral/outcomes/README.md#compose-the-clients)
+checks a constructor and reader against the original pixels with a
+single client proof across three leaf schedules. Unsupported clients
+are rejected. Generating the question does not discharge it.
+
 Start the graph with `machine arm64 function:`. Bind registers
 to arguments with `bind` and list results in K declaration
 order with `returns`. Use one label or instruction per line.
