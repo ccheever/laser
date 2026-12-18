@@ -1,0 +1,9 @@
+@export_abi
+pub fn clamp(value,limit:u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var n=value
+	while n>limit:
+		invariant n<=value
+		n=n-1
+	return n

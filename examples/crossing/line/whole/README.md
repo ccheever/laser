@@ -215,13 +215,30 @@ cargo test --offline -p laser-cli --test outcomes \
 
 The [test](proof/replay.rs) builds a fresh temporary Lean library.
 It independently assembles each control, demands the matching linked
-entry and compiles the inspector's `--proof-input` as `Image.lean`.
+entry and compiles the inspector's `--proof-input --with-source`
+as `Image.lean`. That opt-in mode adds the named portable function's
+typed statements, parameter order, executable semantics and declared
+clobbers. It works for a direct entry too. It rejects unsupported
+translation, including mutation of slices, u64 and lowered loop guards.
+It still requires a separate author proof. A successful query alone
+makes no claim of equal results.
+
+[Bridge](../../entry/Bridge.lean) checks the declared frame against
+the emitted words. [Linked](proof/Linked.lean) proves the machine
+answer, restricting all reads to the initialized prefix.
+[Source](proof/Source.lean) executes the emitted K loop symbolically.
+`Line.Search.sortedHit` proves that both sides finish with the same
+answer for sorted, initialized words under the stated input conditions.
+The length guard keeps the loop within 21 probes and 110 portable
+statement steps. These count proof steps, independent of Pilot fuel.
+
 The second schedule moves ten loads before their independent adds.
-Neither control is run. [Linked.lean](proof/Linked.lean) uses only
-`Laser.Dispatch.words` from that input. The final theorem is
-`boundedHit`. The same [examples](proof/Examples.lean) replay on both.
-The test checks all ten orderings in the kernel and refuses a
-one-word encoding change even when the semantics agree.
+Neither control is run. Test both schedules, a different portable
+midpoint, and a stale machine body paired with a strict comparison.
+[Disagree](proof/Disagree.lean) is exclusively for that last input.
+It proves different answers on a tie. The
+[extra probes](proof/Examples.lean) apply to the correct programs.
+The fixture also checks exact byte demand independently of semantics.
 
 For an existing matching workload image you can also replay just
 one proof. In the shell used for the measurement run, from the root,
@@ -232,15 +249,15 @@ Use an empty scratch directory and the pinned toolchain.
 q=examples/crossing/line/whole
 p=$(mktemp -d)
 cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
-  "$q"/Prefix.lean "$q"/proof/*.lean "$p/"
+  "$q"/../../entry/Bridge.lean "$q"/Prefix.lean "$q"/proof/*.lean "$p/"
 "$laser" query entry "$q/../coral/line.lsrk" "$q/hit-blocks.lsrm" \
   --symbol-prefix whole_ --require-linked-entries "$d/run/first0" \
-  --proof-input > "$p/Image.lean" &&
+  --proof-input --with-source > "$p/Image.lean" &&
 (
   export ELAN_TOOLCHAIN="$(cat lean/LaserCheck/lean-toolchain)"
   cd "$p" || exit 1
   export LEAN_PATH=.
-  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Linked Examples
+  for m in ArmBlock Frame Prefix Window Shape Dispatch Tail Tiny Hit Image Bridge Linked Source Examples
   do
     lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" || exit 1
   done
@@ -248,7 +265,16 @@ cp "$q"/../../entry/ArmBlock.lean "$q"/../../entry/Frame.lean \
 ```
 
 [LLP 0049.019.004](../../../../llp/0049.019.004-block-facts.rfc.md#one-proof-for-generated-blocks)
-records the limitations. In particular, the input must carry the
-prefix invariant on the accepted path. The decoder, execution model
-and translation of the portable loop into Lean are handwritten.
-No ordinary build uses this proof to select a procedure.
+records the limitations. In particular, the caller must establish the
+prefix invariant on the accepted path. Trust still includes the K
+frontend, the exporter and the semantics of each modeled operation.
+Regenerate the input from current files and the intended linked
+image. Old proof inputs describe the old program. No ordinary
+build uses this proof to select a procedure.
+
+For an unrelated scalar example see [clamp](../../entry/clamp.lsrk),
+its [machine implementation](../../entry/clamp.lsrm) and its
+[proof](../../entry/Clamp.lean). The same `Agrees` statement connects
+a portable loop to a conditional select. Run
+`cargo test --offline -p laser-cli --test outcomes whole_entry::proof:: -- --nocapture`
+for both examples and the Pilot comparisons.

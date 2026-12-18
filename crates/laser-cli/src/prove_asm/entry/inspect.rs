@@ -81,6 +81,7 @@ fn certificate(
     effects: &[Effects],
     labels: &[usize],
     refinement: Option<(u32, String)>,
+    portable: Option<String>,
 ) -> Result<Option<String>> {
     let mut proof = format!(
         "{}\ndef words : List Nat := {words:?}\ndef labels : List Nat := {labels:?}\n",
@@ -126,7 +127,7 @@ fn certificate(
             count += 1;
         }
     }
-    if count == 0 && refinement.is_none() {
+    if count == 0 && refinement.is_none() && portable.is_none() {
         return Ok(None);
     }
     proof.push_str("#print axioms covered\nend Laser.Dispatch\n");
@@ -155,6 +156,9 @@ fn certificate(
         .unwrap();
         proof.push_str(include_str!("refine.lean"));
         axioms.push_str("\n'Laser.Entry.Block.refinement' depends on axioms: [propext, Classical.choice, Quot.sound]");
+    }
+    if let Some(source) = portable {
+        proof.push_str(&source);
     }
     let path = stage.join("dispatch.lean");
     write(&path, &proof)?;
@@ -188,6 +192,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let mut options = options.iter().map(String::as_str);
     let (mut prefix, mut image, mut proof, mut structured) = (None, None, false, false);
     let mut bits = None;
+    let mut with_source = false;
     while let Some(opt) = options.next() {
         match opt {
             "--json" if !structured => structured = true,
@@ -201,6 +206,7 @@ fn report(args: &[String], json: bool) -> Result<String> {
                 );
             }
             "--proof-input" if !proof && !json => proof = true,
+            "--with-source" if !with_source => with_source = true,
             "--symbol-prefix" if prefix.is_none() => {
                 prefix = Some(
                     options
@@ -219,6 +225,9 @@ fn report(args: &[String], json: bool) -> Result<String> {
             }
             _ => return Err(format!("invalid or duplicate query entry option {opt}")),
         }
+    }
+    if with_source && !proof {
+        return Err("--with-source requires --proof-input".into());
     }
     if structured != json {
         return Err("expected --json as a separate flag".into());
@@ -248,7 +257,10 @@ fn report(args: &[String], json: bool) -> Result<String> {
     let refinement = bits
         .map(|n| super::source::scalar(&m, plan.name()).map(|s| (n, s)))
         .transpose()?;
-    let replay = certificate(&stage.0, &words, &effects, &plan.labels(), refinement)?;
+    let portable = with_source
+        .then(|| super::portable::input(&m, &plan))
+        .transpose()?;
+    let replay = certificate(&stage.0, &words, &effects, &plan.labels(), refinement, portable)?;
     if proof {
         return replay.ok_or("no computed dispatch".into());
     }

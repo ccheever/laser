@@ -266,6 +266,16 @@ impl<'a> Plan<'a> {
     pub fn declared(&self) -> Vec<String> {
         names(self.clobber)
     }
+    // @ref LLP 0049.019.004#connect-the-portable-loop — keep the numeric
+    // clobber domains separate. A W write clobbers the full X register.
+    pub fn declared_frame(&self) -> (Vec<usize>, Vec<usize>, bool) {
+        let bank = |base: usize| {
+            (0..32)
+                .filter(|&i| self.clobber & (1 << (base + i)) != 0)
+                .collect()
+        };
+        (bank(0), bank(V), self.clobber & (1 << FLAGS) != 0)
+    }
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }

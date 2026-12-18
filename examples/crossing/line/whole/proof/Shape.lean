@@ -76,7 +76,7 @@ structure Result (i : Input) (s : State) : Prop where
   free : s.result = none
 
 theorem Ready.spec {i : Input} (v : Ready i) : i.spec = i.totalRank := by
-  simp [Input.spec, v.ok, reference v.sorted i.x 0 i.n (by omega), Input.totalRank]
+  simp [Input.spec, v.ok, Input.totalRank]
 
 theorem rankBound (e : Series) (x o l : Nat) : rank e x o l ≤ l := by
   induction l with

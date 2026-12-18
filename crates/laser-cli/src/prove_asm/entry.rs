@@ -13,6 +13,7 @@ use laser_verify::BoundModule;
 use std::{fs, path::Path, process::Command};
 mod source;
 mod inspect;
+mod portable;
 pub(crate) use inspect::query;
 
 fn replay(stage: &Bundle, proof: &str) -> Result<(), String> {

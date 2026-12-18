@@ -6,34 +6,6 @@ open ArmBlock
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 8192
 
--- hi exclusive. Same midpoint, load and updates as the portable K loop.
--- Recursion uses the decreasing length instead of a fuel cutoff.
-def binary (e : Series) (x lo : Nat) (len : Nat) : Nat :=
-  if len = 0 then lo else
-    let mid := lo + len/2
-    if e (mid+1) ≤ x then binary e x (mid+1) (len-(len/2+1))
-    else binary e x lo (len/2)
-termination_by len
-decreasing_by all_goals omega
-
-theorem reference {a e n} (v : Valid a e n) (x lo len : Nat) (ok : lo+len ≤ n) :
-    binary e x lo len = lo + rank e x lo len := by
-  induction len using Nat.strongRecOn generalizing lo with
-  | ind len ih =>
-    rw [binary]
-    by_cases h : len = 0
-    · simp [h, rank]
-    rw [ite_eq_right h]
-    let m := len/2
-    have part := narrow v x lo (m+1) (len-(m+1)) (by unfold m; omega)
-    rw [show m+1+(len-(m+1)) = len by unfold m; omega, ← Nat.add_assoc lo m 1] at part
-    rw [part]
-    by_cases good : e (lo+m+1) ≤ x
-    · rw [ite_eq_left good, ite_eq_left good, ih _ (by omega) _ (by omega)]
-      simp only [m, Nat.add_assoc]
-    · rw [ite_eq_right good, ite_eq_right good, ih _ (by omega) _ (by omega), rank, ite_eq_right good]
-      rfl
-
 structure Input where
   env : Env
   base : Nat
@@ -62,7 +34,7 @@ structure Ready (i : Input) : Prop where
   init : ∀ j, j < i.n → i.env.read (i.base + 4*j) = some (i.e (j+1))
 
 def Input.spec (i : Input) :=
-  if i.ok then binary i.e i.x 0 i.n else 4294967295
+  if i.ok then rank i.e i.x 0 i.n else 4294967295
 def Input.totalRank (i : Input) := rank i.e i.x 0 i.n
 def Input.ptr (i : Input) (o : Nat) := i.base + 4*o
 def Input.splat (i : Input) : Vec := ⟨i.x,i.x,i.x,i.x⟩

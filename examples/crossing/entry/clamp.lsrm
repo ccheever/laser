@@ -1,0 +1,9 @@
+machine arm64 clamp abi align 32:
+	clobber x0,nzcv
+	bind value=w0,limit=w1
+	entry:
+		cmp value,limit
+		csel value,value,limit,ls
+		str value,[x2]
+		mov value,#0
+		ret

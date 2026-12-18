@@ -1,7 +1,6 @@
 -- @ref LLP 0049.019.004#one-proof-for-generated-blocks
-import Image
+import Bridge
 import Hit
-import Frame
 open ArmBlock Line.Search Laser.Dispatch
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
@@ -12,11 +11,6 @@ theorem linkedHit {i : Input} {s : State} (a : Args i s) (ready : i.ok → Ready
       t.r 0 = 0 ∧ t.result = some i.spec :=
   correct checkedImage a ready
 #print axioms linkedHit
-
-def clobbers : Frame :=
-  ⟨fun r => [0,2,5,6,7,8,10].contains r, fun r => r ≤ 2⟩
-
-theorem frameCheck : clobbers.check words = true := by decide +kernel
 
 -- Explicitly erase the ability to read anything beyond valid, initialized
 -- words, or anything at all if the API guard fails.
@@ -55,27 +49,3 @@ theorem boundedHit {i : Input} {s : State} (a : Args i s) (ready : i.ok → Read
 
 #print axioms reads
 #print axioms boundedHit
-
--- Any producer may supply sorted initialized u32 words. The logical
--- zero at index 0 is a sentinel and has no corresponding load.
-theorem sortedHit {i : Input} {s : State} (a : Args i s)
-    (premise : i.ok → i.e 0 = 0 ∧ (∀ k, k < i.n → i.e k ≤ i.e (k+1)) ∧
-      i.e i.n < 4294967296 ∧
-      ∀ j, j < i.n → i.env.read (i.ptr j) = some (i.e (j+1))) :
-    ∃ t, Runs words (restrict i) 0 s 96 t ∧ fetch words 96 = some .ret ∧
-      t.r 0 = 0 ∧ t.result = some i.spec ∧ clobbers.kept s t := by
-  let j : Input := {i with a := fun k => i.e (k+1) - i.e k}
-  have ready : j.ok → Ready j := by
-    intro valid
-    obtain ⟨zero, ordered, fits, init⟩ := premise valid
-    refine ⟨valid, ?_, fits, init⟩
-    intro k bound
-    change k ≤ i.n at bound
-    change i.e k = Line.total (fun m => i.e (m+1) - i.e m) k
-    induction k with
-    | zero => exact zero
-    | succ k ih =>
-      rw [Line.total, ← ih (by omega), Nat.add_sub_of_le (ordered k bound)]
-  have args : Args j s := ⟨a.line,a.cap,a.used,a.pos,a.out,a.free⟩
-  exact boundedHit (i:=j) args ready
-#print axioms sortedHit

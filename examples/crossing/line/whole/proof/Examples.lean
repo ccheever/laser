@@ -1,5 +1,5 @@
 -- @ref LLP 0049.019.004#one-proof-for-generated-blocks
-import Linked
+import Source
 namespace Line.Search
 open ArmBlock Laser.Dispatch
 
@@ -57,7 +57,7 @@ theorem ties (n : Nat) (h : n ≤ 1048576) :
   have ans : i.spec = n := by
     rw [v.spec]
     exact allLeft v.sorted i.x 0 n (by rw [Nat.zero_add]; exact Nat.le_refl _) (Nat.le_refl _)
-  have result := boundedHit args (fun _ => v)
+  have result := (agreement args (fun _ => v)).2.2.2
   rw [ans] at result
   exact result
 
@@ -107,5 +107,13 @@ example : (List.range 135).all (fun pc =>
     decide (decode pc (w ^^^ 1) ≠ decode pc w)) = true := by decide +kernel
 
 -- The ordering precondition matters to functional equivalence.
-example : binary Line.broken 1 0 4 = 4 ∧ Line.rank Line.broken 1 0 4 = 3 := by
-  simp [binary,Line.broken,Line.rank]
+open Laser.Portable
+-- The frame theorem alone allows over-declaring writes. Pin both banks
+-- independently, including untouched x1 and the write through w8.
+example : gpr = [0,2,5,6,7,8,10] ∧ simd = [0,1,2] ∧ nzcv = true := by decide +kernel
+
+def brokenRegs : Nat → Nat
+  | 0 => 4096 | 1 | 2 => 4 | 3 => 1 | _ => 0
+example : run (fun p => some (if p = 4096 then 2 else 0)) 110
+    (initial brokenRegs params 0) program = .value 4 ∧ Line.rank Line.broken 1 0 4 = 3 := by
+  decide +kernel
