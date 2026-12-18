@@ -149,3 +149,54 @@ The exact independent instructions given to the two authors are in
 [the maintenance request](edit142.txt) and
 [the numerical brief](asm142.txt). The archive and image checks
 are separate from that authoring exercise.
+
+## One helper, several register assignments
+
+[Bound](bound.in) spells [Quad](quad.in) with one arithmetic body.
+[Eight](eight.in) goes further. It names three other destinations
+for the main loop and one for the cleanup. Each assignment checks
+again against the same authored K body. Both examples keep `v1`
+and `v2` for the common constants. A binding maps whole registers
+simultaneously. For example `bind swap(v0=v1,v1=v0)` exchanges both
+D lanes. The original must be an unattributed private Arm64 inline
+block without word pins. The banks are `v0` through `v7` and `x0`
+through `x15`. Every occupied register keeps its own slot unless
+explicitly rebound. A move onto an unmoved slot is rejected.
+
+To build Bound, copy `entry.lsrk` and `bound.in` into a fresh directory,
+naming the latter `ops.lsrk`. Run the following inside it.
+
+```sh
+"$LASER" build entry.lsrk --release --prove-asm \
+    --asm-only ops.fold,ops.next_pair --codegen-group ops,entry \
+    --require-loop-words entry.apply=ops.fold+ops.next_pair@14 \
+    --emit-abi native --static-lib native/lib.a --json
+```
+
+Link the archive with [the existing checker](check.c), then repeat
+the build with fresh output names and `--require-linked-entries IMAGE`
+to compare the complete entry. A plus list requires all the patterns
+in that order on a straight path through one loop. Listing a provider
+twice requires exactly two occurrences. Every occurrence in the whole
+symbol counts, including cleanup, compiler-generated matches and
+matches within another pattern. Overlaps fail. This checks observable
+words. It cannot prove a particular K call emitted them or that a
+client reaches this loop.
+
+Run the existing experiment with `--eight` at each step to substitute
+Eight for the Quad slot, retaining the same controls and trial order.
+`quad` in the [new report](eight/results.txt) always means Eight.
+
+```sh
+python3 -B transfer.py --eight prepare "$work/eight"
+python3 -B transfer.py --eight measure "$work/eight"
+python3 -B transfer.py --eight report "$work/eight"
+python3 -B transfer.py --eight report eight
+```
+
+The last command replays the checked-in measurements. New manifests
+bind the mode, provider list and input hashes. Earlier snapshots are
+recognized only in their original directories. [Loop positions](eight/placement.txt)
+list the main back-edge target first, then the cleanup for Eight.
+The [assessment](../../../../llp/0049.016.003-register-instances.rfc.md#assessment)
+separates reuse from loop width and timing.

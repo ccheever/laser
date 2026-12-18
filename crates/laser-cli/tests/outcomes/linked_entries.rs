@@ -249,3 +249,161 @@ int main(void){ uint32_t words[32],r; return laser_clear((LaserMutSliceU32){word
     build(&t, "fail", &[base.to_vec(), call.to_vec()].concat());
     build(&t, "fail", &["--portable-blocks", "--group-no-builtins"]);
 }
+
+// @ref LLP 0049.016.004#revision — exact static multiplicity, including
+// the case where two calls intentionally use the same assignment.
+#[test]
+fn bound_and_repeated_packets_in_one_linked_loop() {
+    const BOUND: &str = include_str!("../../../../examples/crossing/audio/lanes/bound.in");
+    let t = Trial::new("bound-pairs");
+    t.write("entry.lsrk", ENTRY);
+    t.write("main.c", CHECK);
+    let again = BOUND
+        .replace("  unsafe asm arm64 bind next_pair(v0=v3)\n", "")
+        .replace("next_pair(", "fold(");
+    for (dir, source, names, pattern) in [
+        (
+            "two",
+            BOUND,
+            "ops.fold,ops.next_pair",
+            "entry.apply=ops.fold+ops.next_pair@14",
+        ),
+        (
+            "same",
+            &again[..],
+            "ops.fold",
+            "entry.apply=ops.fold+ops.fold@14",
+        ),
+    ] {
+        t.write("ops.lsrk", source);
+        let mut flags = [
+            "--prove-asm",
+            "--asm-only",
+            names,
+            "--codegen-group",
+            "ops,entry",
+            "--require-loop-words",
+            pattern,
+        ];
+        build(&t, dir, &flags);
+        let image = format!("{dir}.exe");
+        t.run(
+            "clang",
+            &[
+                "-O2",
+                &format!("-I{dir}"),
+                "main.c",
+                &format!("{dir}/lib.a"),
+                "-o",
+                &image,
+            ],
+            true,
+        );
+        let report = demand(&t, &format!("checked-{dir}"), &flags, &image, &[]);
+        assert!(report.contains(r#""packets":[{"provider":"ops.fold","byte_offset":"#));
+        assert_eq!(
+            report.contains(r#""instance_of":"fold","register_map":"v0=v3""#),
+            dir == "two"
+        );
+        t.run(&format!("./{image}"), &[], true);
+        if dir == "same" {
+            flags[6] = "entry.apply=ops.fold";
+            assert!(build(&t, "fail", &flags).contains("ambiguous"));
+        } else {
+            // Change only the second ADD's operand order in the manual
+            // equivalent. Both versions prove, but the linked words differ.
+            const QUAD: &str = include_str!("../../../../examples/crossing/audio/lanes/quad.in");
+            t.write("ops.lsrk", &QUAD.replace("v3.4s, v1.4s", "v1.4s, v3.4s"));
+            assert!(
+                demand(&t, "fail", &flags, &image, &[]).contains("differs from object at byte")
+            );
+            t.write("ops.lsrk", &QUAD.replace("v3.", "v0."));
+            assert!(build(&t, "fail", &flags).contains("identical words"));
+            t.write("ops.lsrk", source);
+            for (option, arg) in [("--unroll-loop", "ops.run=2"), ("--asm-for", "apply")] {
+                let mut args = vec!["--prove-asm", "--require-loop-words", pattern, option, arg];
+                args.extend(["--codegen-group", "ops,entry"]);
+                assert!(build(&t, "fail", &args).contains("loop packet lists exclude"));
+            }
+            flags[6] = "entry.apply=ops.fold+ops.next_pair@1";
+            assert!(build(&t, "fail", &flags).contains("exceeds 1"));
+            flags[2] = "ops.fold";
+            assert!(build(&t, "fail", &flags).contains("selected inline block for ops.next_pair"));
+        }
+    }
+}
+
+#[test]
+fn ibex_count_swaps_inputs_scratch_and_outputs() {
+    const WORDS: &str = include_str!("../../../../examples/ibex3/bytecode/words.lsrk");
+    let t = Trial::new("bound-ibex");
+    let count = WORDS.split_once("@export_abi").unwrap().0;
+    let source = count.replacen(
+        "  facets",
+        concat!(
+            "  unsafe asm arm64 bind right(x9=x13,x10=x14,v0=v4,v1=v5)\n",
+            "  unsafe asm arm64 bind left(x9=x10,x10=x9,v0=v1,v1=v0)\n",
+            "  facets"
+        ),
+        1,
+    );
+    t.write(
+        "ops.lsrk",
+        &format!(
+            "{source}
+pub fn total(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let a=count(data:)
+  let b=left(data:data.tail(4))
+  return (a+%b)+%right(data:data.tail(8))
+"
+        ),
+    );
+    t.write(
+        "entry.lsrk",
+        "from \"ops.lsrk\" import total
+
+pub fn sum(data:Slice[u64])->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return total(data:)
+",
+    );
+    let report = build(
+        &t,
+        "native",
+        &[
+            "--prove-asm",
+            "--asm-only",
+            "ops.count,ops.right,ops.left",
+            "--codegen-group",
+            "ops,entry",
+        ],
+    );
+    assert_eq!(report.matches(r#""instance_of":"count""#).count(), 2);
+    t.write(
+        "count.c",
+        r#"#include "entry.h"
+#include <assert.h>
+int main(void) {
+    uint64_t words[12],total=0;
+    for(unsigned i=0;i<12;i++){
+        words[i]=UINT64_MAX-i*UINT64_C(0x15c90a356af7b37d);
+        total+=__builtin_popcountll(words[i]);
+    }
+    for(unsigned n=0;n<=12;n++){
+        uint64_t result=999;
+        uint32_t code=laser_sum((LaserSliceU64){words,n},&result);
+        if(n<12) assert(code && result==999);
+        else assert(!code && result==total);
+    }
+}"#,
+    );
+    t.run(
+        "clang",
+        &["-O2", "-Inative", "count.c", "native/lib.a", "-o", "count"],
+        true,
+    );
+    t.run("./count", &[], true);
+}

@@ -151,6 +151,13 @@ pub(crate) fn build(
         return Err("--emit-caller needs a checked K import graph".into());
     }
     let unroll = value("--unroll-loop");
+    if loop_words
+        .as_ref()
+        .is_some_and(|q| q.provider.contains('+'))
+        && (unroll.is_some() || value("--asm-for").is_some())
+    {
+        return Err("loop packet lists exclude --unroll-loop and --asm-for".into());
+    }
     if unroll.is_some()
         && (!graph
             || !value_calls
@@ -274,7 +281,7 @@ pub(crate) struct LoopWords<'a> {
 
 impl<'a> LoopWords<'a> {
     pub(crate) fn parse(s: &'a str) -> Result<Self, String> {
-        let error = "--require-loop-words expects module.caller=module.provider[@positive_limit]";
+        let error = "--require-loop-words expects module.caller=module.provider[+module.provider...][@positive_limit]";
         let (caller, rest) = s.split_once('=').ok_or(error)?;
         let (provider, limit) = if let Some((p, n)) = rest.split_once('@') {
             let bound = n
@@ -286,7 +293,10 @@ impl<'a> LoopWords<'a> {
         } else {
             (rest, None)
         };
-        for name in [caller, provider] {
+        if provider.split('+').count() > 32 {
+            return Err("--require-loop-words accepts at most 32 packets".into());
+        }
+        for name in std::iter::once(caller).chain(provider.split('+')) {
             if !name
                 .split_once('.')
                 .is_some_and(|(m, f)| is_valid_symbol_prefix(m) && is_valid_symbol_prefix(f))
@@ -299,6 +309,23 @@ impl<'a> LoopWords<'a> {
             provider,
             limit,
         })
+    }
+}
+
+#[test]
+fn loop_provider_lists_are_bounded_and_qualified() {
+    let parse = |s: &str| LoopWords::parse(s).is_ok();
+    let list = |n| format!("m.f={}@28", vec!["m.p"; n].join("+"));
+    assert!(parse(&list(32)));
+    assert!(!parse(&list(33)));
+    for bad in [
+        "m.f=+m.p",
+        "m.f=m.p+",
+        "m.f=m.p++m.q",
+        "m.f=m.p+q",
+        "m.f=m.p+m.q@0",
+    ] {
+        assert!(!parse(bad), "{bad}");
     }
 }
 
@@ -554,7 +581,12 @@ fn emit(
             let regs=f.outputs.iter().map(|p|p.proof_code()).collect::<Vec<_>>();
             format!(r#""output_registers":{regs:?}"#)
         };
-        format!(r#"{{"function":{},"words":[{words}]{inputs},{outputs},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
+        let binding = verified.variants().iter()
+            .find(|v| v.function() == f.function && v.arch() == "arm64")
+            .and_then(|v| v.binding())
+            .map(|(base,map)| format!(r#","instance_of":{},"register_map":{}"#,jstr(base),jstr(map)))
+            .unwrap_or_default();
+        format!(r#"{{"function":{}{binding},"words":[{words}]{inputs},{outputs},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
             jstr(&f.function), f.bytes, f.guarded_sites)
     }).collect::<Vec<_>>().join(",");
     let portable_json = portable

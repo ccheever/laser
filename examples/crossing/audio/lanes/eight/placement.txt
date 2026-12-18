@@ -1,0 +1,43 @@
+first0 first route 0x1000005a4 base 0x1000005a4
+first0 _quad_apply loop heads mod 64 [24, 56]
+first0 _simd_apply loop heads mod 64 [28]
+first0 _hand_apply loop heads mod 64 [0]
+quad cycle 15 pairs 4 restore False
+base cycle 7 pairs 1 restore False
+swap cycle 7 pairs 1 restore False
+restore cycle 8 pairs 1 restore True
+edit cycle 8 pairs 1 restore True
+fused cycle 7 pairs 1 restore True
+twice cycle 8 pairs 2 restore False
+hand cycle 28 pairs 8 restore False
+first1 first route 0x1000005b4 base 0x1000005b4
+first1 _quad_apply loop heads mod 64 [40, 8]
+first1 _simd_apply loop heads mod 64 [44]
+first1 _hand_apply loop heads mod 64 [0]
+first2 first route 0x1000005c4 base 0x1000005c4
+first2 _quad_apply loop heads mod 64 [56, 24]
+first2 _simd_apply loop heads mod 64 [60]
+first2 _hand_apply loop heads mod 64 [32]
+first3 first route 0x1000005d4 base 0x1000005d4
+first3 _quad_apply loop heads mod 64 [8, 40]
+first3 _simd_apply loop heads mod 64 [12]
+first3 _hand_apply loop heads mod 64 [32]
+first positions {'base': 4, 'swap': 4, 'restore': 4, 'edit': 4, 'quad': 4, 'safe': 4, 'simd': 4, 'hand': 2, 'fused': 4, 'twice': 4}
+last0 first route 0x100000a80 base 0x100000a80
+last0 _quad_apply loop heads mod 64 [40, 8]
+last0 _simd_apply loop heads mod 64 [8]
+last0 _hand_apply loop heads mod 64 [0]
+last1 first route 0x100000a90 base 0x100000a90
+last1 _quad_apply loop heads mod 64 [56, 24]
+last1 _simd_apply loop heads mod 64 [24]
+last1 _hand_apply loop heads mod 64 [0]
+last2 first route 0x100000aa0 base 0x100000aa0
+last2 _quad_apply loop heads mod 64 [8, 40]
+last2 _simd_apply loop heads mod 64 [40]
+last2 _hand_apply loop heads mod 64 [32]
+last3 first route 0x100000ab0 base 0x100000ab0
+last3 _quad_apply loop heads mod 64 [24, 56]
+last3 _simd_apply loop heads mod 64 [56]
+last3 _hand_apply loop heads mod 64 [32]
+last positions {'base': 4, 'swap': 4, 'restore': 4, 'edit': 4, 'quad': 4, 'safe': 4, 'simd': 4, 'hand': 2, 'fused': 4, 'twice': 4}
+redirected first route 0x100000ec0 base 0x100000e20

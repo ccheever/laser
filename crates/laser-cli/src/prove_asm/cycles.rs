@@ -12,13 +12,18 @@ pub(super) struct Layout {
 }
 
 fn linear(edges: &[Edge], copies: &[usize], len: usize) -> Result<Vec<usize>, String> {
-    let first = copies[0];
-    let offsets = cycle(edges, first, first + len)?;
+    let spans = copies.iter().map(|&i| i..i + len).collect::<Vec<_>>();
+    straight(edges, &spans)
+}
+
+fn straight(edges: &[Edge], spans: &[std::ops::Range<usize>]) -> Result<Vec<usize>, String> {
+    let first = spans[0].start;
+    let past_last = spans.last().unwrap().end;
+    let offsets = cycle(edges, first, past_last)?;
     let head = offsets[0] / 4;
     let latch = offsets[offsets.len() - 1] / 4;
     // After entry no path can skip a requested packet. The backend
     // can still use several trip-count tests after the last copy.
-    let past_last = copies.last().unwrap() + len;
     if offsets.len() != latch - head + 1
         || !edges[head..latch]
             .iter()
@@ -32,13 +37,74 @@ fn linear(edges: &[Edge], copies: &[usize], len: usize) -> Result<Vec<usize>, St
         || edges
             .iter()
             .any(|e| matches!(e,Edge::Jump(to,_) if head < *to && *to <= latch))
-        || copies.iter().any(|&i| i < head || i + len > latch)
+        || spans.iter().any(|r| r.start < head || r.end > latch)
     {
         return Err(
             "expected one straight-line cycle with a single entry and conditional back edge".into(),
         );
     }
     Ok(offsets)
+}
+
+// @ref LLP 0049.016.004#revision — count over the entire symbol.
+// No inferred source identity. Even a coincidental extra match refuses.
+pub(super) fn packets(
+    words: &[u32],
+    patterns: &[&[u32]],
+    edges: &[Edge],
+    seen: &[bool],
+) -> Result<Layout, String> {
+    if !(2..=32).contains(&patterns.len()) || patterns.iter().any(|p| p.is_empty()) {
+        return Err("expected 2–32 nonempty loop packets".into());
+    }
+    let mut spans = Vec::new();
+    for (index, &p) in patterns.iter().enumerate() {
+        if patterns[..index].contains(&p) {
+            continue;
+        }
+        let expected = patterns.iter().filter(|&&other| other == p).count();
+        let mut count = 0;
+        for (i, hit) in words.windows(p.len()).enumerate() {
+            if hit == p {
+                count += 1;
+                if count > expected {
+                    return Err(format!(
+                        "packet {} expected {expected} matches, extra at byte {}",
+                        index + 1,
+                        i * 4
+                    ));
+                }
+                spans.push(i..i + p.len());
+            }
+        }
+        if count != expected {
+            return Err(format!(
+                "packet {} expected {expected} matches, found {count}",
+                index + 1
+            ));
+        }
+    }
+    spans.sort_by_key(|r| r.start);
+    for (i, (r, p)) in spans.iter().zip(patterns).enumerate() {
+        let reason = if i > 0 && spans[i - 1].end > r.start {
+            "overlaps previous match"
+        } else if &words[r.clone()] != *p {
+            "wrong address order"
+        } else if !seen[r.start] {
+            "unreachable"
+        } else {
+            continue;
+        };
+        return Err(format!("packet {} at byte {} {reason}", i + 1, 4 * r.start));
+    }
+    let component = straight(edges, &spans)?;
+    let starts = spans.iter().map(|r| 4 * r.start).collect::<Vec<_>>();
+    Ok(Layout {
+        offset: Some(starts[0]),
+        component,
+        starts,
+        ..Default::default()
+    })
 }
 
 fn path(edges: &[Edge], origin: usize, dest: usize) -> bool {

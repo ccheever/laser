@@ -149,7 +149,7 @@ pub(super) fn pack(
     graph: &str,
     operation: Option<(&str, &[u32])>,
     sites: &[laser_emit_c::emit::ValueSite],
-    cycle: Option<&[u32]>,
+    cycles: &[&[u32]],
     schedule: Option<&laser_emit_c::emit::LoopSchedule>,
 ) -> Result<(String, Option<image::Evidence>), String> {
     let mut evidence = None;
@@ -304,7 +304,8 @@ pub(super) fn pack(
                     .loop_words
                     .as_ref()
                     .filter(|q| q.caller == qualified);
-                let required = query.and(cycle);
+                let packets = if query.is_some() { cycles } else { &[] };
+                let required = packets.first().copied();
                 if required.zip(demanded).is_some_and(|(a, b)| a != b) {
                     return Err("incompatible operation and loop demands".into());
                 }
@@ -313,10 +314,15 @@ pub(super) fn pack(
                         &member.path,
                         &symbol,
                         required.or(demanded),
-                        query.is_some(),
+                        packets,
                         query.and(schedule).map(|s| s.width as usize),
                     )
-                    .map_err(|e| format!("--require-object-leaf {qualified}: {e}"))?;
+                    .map_err(|e| match query {
+                        Some(q) if packets.len() > 1 => {
+                            format!("--require-loop-words {qualified}={}: {e}", q.provider)
+                        }
+                        _ => format!("--require-object-leaf {qualified}: {e}"),
+                    })?;
                 if let Some(q) = query {
                     if let Some((zero, path)) = settings.linked {
                         evidence = Some(image::read(
@@ -353,6 +359,24 @@ pub(super) fn pack(
                         format!(
                             r#""width":{},"selected_offsets":{:?},"cleanup_kind":"{kind}","cleanup_instructions":{tail},"cleanup_byte_offsets":{:?},"#,
                             s.width, report.starts, report.cleanup
+                        )
+                    } else if packets.len() > 1 {
+                        let hits = q
+                            .provider
+                            .split('+')
+                            .zip(&report.starts)
+                            .zip(packets)
+                            .map(|((p, start), words)| {
+                                format!(
+                                    r#"{{"provider":{},"byte_offset":{start},"instructions":{}}}"#,
+                                    jstr(p),
+                                    words.len()
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join(",");
+                        format!(
+                            r#""packets":[{hits}],"placement":"single-entry straight-line loop, static words only, origin unknown","#
                         )
                     } else {
                         String::new()

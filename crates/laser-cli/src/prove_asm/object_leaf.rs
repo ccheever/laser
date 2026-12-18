@@ -229,7 +229,7 @@ impl Table {
         file: &Path,
         name: &str,
         wanted: Option<&[u32]>,
-        require_cycle: bool,
+        packets: &[&[u32]],
         width: Option<usize>,
     ) -> Result<Report, String> {
         let range = self.export(name)?;
@@ -241,7 +241,12 @@ impl Table {
             starts,
             cleanup,
             single,
-        } = placement(&words, wanted, require_cycle, width)?;
+        } = if packets.len() > 1 {
+            let (seen, edges) = flow(&words, &[])?;
+            cycles::packets(&words, packets, &edges, &seen)?
+        } else {
+            placement(&words, wanted, !packets.is_empty(), width)?
+        };
         Ok(Report {
             starts,
             cleanup,
@@ -487,6 +492,44 @@ mod tests {
     const RET: u32 = 0xd65f03c0;
     const NOP: u32 = 0xd503201f;
     const ADD: u32 = 0x8b010000;
+
+    #[test]
+    fn multiple_packets_need_one_uninterrupted_path_in_address_order() {
+        let check = |w: &[u32], patterns: &[&[u32]]| {
+            let (seen, edges) = flow(w, &[])?;
+            cycles::packets(w, patterns, &edges, &seen)
+        };
+        let back = 0x54ffffa1; // b.ne -12
+        let body = [ADD, NOP, NOP, back, RET];
+        let pair: &[&[u32]] = &[&[ADD], &[NOP, NOP]];
+        let ok = check(&body, pair).unwrap();
+        assert_eq!(ok.starts, [0, 4]);
+        assert_eq!(ok.component, [0, 4, 8, 12]);
+        assert!(check(&body, &[&[NOP, NOP], &[ADD]]).is_err());
+        assert!(check(&body, &[&[ADD, NOP], &[NOP, NOP]]).is_err());
+        assert!(check(&body, &[&[ADD], &[NOP, NOP, back]]).is_err());
+        assert!(check(&body, &[&[ADD], &[NOP]]).is_err());
+        assert!(check(&body, &[&[NOP, NOP], &[NOP, NOP]]).is_err());
+        assert!(check(&[ADD, NOP, ADD, back, RET], &[&[ADD], &[ADD]]).is_ok());
+        // Different lengths, legal intervening word, then a side exit past both.
+        assert!(
+            check(
+                &[ADD, 0xd2800000, NOP, NOP, 0x54000040, 0x54ffff61, RET],
+                pair
+            )
+            .is_ok()
+        );
+        // bypass of second packet, interior entry, detached packet, cleanup copy
+        for w in [
+            &[ADD, 0x54000060, NOP, NOP, 0x54ffff81, RET][..],
+            &[0x54000060, ADD, NOP, NOP, back, RET],
+            &[ADD, 0x54ffffe1, NOP, NOP, 0x54ffffc1, RET],
+            &[ADD, NOP, NOP, back, ADD, RET],
+            &[ADD, NOP, NOP, back, RET, ADD],
+        ] {
+            assert!(check(w, pair).is_err(), "{w:x?}");
+        }
+    }
 
     #[test]
     fn word_cycle_requires_a_back_path_and_an_exit() {

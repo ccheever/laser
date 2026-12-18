@@ -22,6 +22,7 @@ pub struct Instruction {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AsmVariant {
+    binding: Option<(String, String)>,
     line: usize,
     function: String,
     arch: String,
@@ -34,6 +35,11 @@ pub struct AsmVariant {
 }
 
 impl AsmVariant {
+    pub fn binding(&self) -> Option<(&str, &str)> {
+        self.binding
+            .as_ref()
+            .map(|(base, map)| (base.as_str(), map.as_str()))
+    }
     pub fn reverse(&self) -> Option<&super::ReverseLoop> {
         self.reverse.as_ref()
     }
@@ -75,6 +81,7 @@ impl AsmVariant {
             }
             let args = super::expressions::parameters(params)?;
             return Ok(Self {
+                binding: None,
                 line,
                 function: id.to_string(),
                 arch: arch.to_string(),
@@ -155,6 +162,7 @@ impl AsmVariant {
             return Err("expected arm64 or x86_64".into());
         }
         let mut variant = Self {
+            binding: None,
             line,
             function: id.to_string(),
             arch: arch.to_string(),
@@ -276,9 +284,12 @@ impl AsmVariant {
 }
 
 pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<AsmVariant>)> {
-    let mut ordinary = Vec::new();
+    let mut ordinary: Vec<Line<'a>> = Vec::new();
     let mut variants: Vec<AsmVariant> = vec![];
     let mut header: Option<Vec<&str>> = None;
+    let mut template: Option<(usize, Vec<&str>)> = None;
+    let mut instances = Vec::new();
+    let mut start = 0;
     for row in lines {
         let t = row.tokens.as_slice();
         if t == ["unsafe", "asm"] {
@@ -292,7 +303,53 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
             let h = header.as_ref().filter(|_| row.depth == 1).ok_or_else(|| {
                 err("place unsafe asm directly below a top-level function signature")
             })?;
-            let v = AsmVariant::parse(h, arch, body, row.number).map_err(|e| err(&e))?;
+            // @ref LLP 0049.016.003#revision — all sibling instances
+            // refer to the original block. A bind never becomes a template.
+            let v = if let ("arm64", ["bind", id, "(", pairs @ .., ")"]) = (*arch, body) {
+                if h.first() != Some(&"fn")
+                    || !name(id)
+                    || id.starts_with("__")
+                    || ordinary[..start]
+                        .iter()
+                        .rev()
+                        .find(|r| !r.tokens.is_empty())
+                        .is_some_and(|r| r.tokens.first() == Some(&"@"))
+                {
+                    return Err(err(
+                        "bind needs an unattributed private function and a local name",
+                    ));
+                }
+                let (index, ops) = template
+                    .as_ref()
+                    .ok_or_else(|| err("bind must follow its inline block"))?;
+                let base = &variants[*index];
+                if instances.len() >= 32 {
+                    return Err(err("at most 32 register instances per module"));
+                }
+                let (leaf, map) = base
+                    .fixed()
+                    .ok_or_else(|| err("bind needs an inline block"))?
+                    .bind(ops, pairs)
+                    .map_err(|e| err(&e))?;
+                instances.push((start, *id, row.number));
+                AsmVariant {
+                    binding: Some((base.function.clone(), map)),
+                    function: id.to_string(),
+                    fixed: Some(leaf),
+                    line: row.number,
+                    ..base.clone()
+                }
+            } else {
+                if body.first() == Some(&"bind") {
+                    return Err(err("expected unsafe asm arm64 bind name(v0=v3)"));
+                }
+                let v = AsmVariant::parse(h, arch, body, row.number).map_err(|e| err(&e))?;
+                template = match (*arch, body) {
+                    ("arm64", ["block", ops @ ..]) => Some((variants.len(), ops.to_vec())),
+                    _ => None,
+                };
+                v
+            };
             if variants
                 .iter()
                 .any(|other| other.function == v.function && other.arch == v.arch)
@@ -303,6 +360,8 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
             continue;
         }
         if !t.is_empty() {
+            template = None;
+            start = ordinary.len();
             header = if row.depth == 0 && matches!(t, ["fn", ..] | ["pub", "fn", ..]) {
                 Some(t.to_vec())
             } else {
@@ -314,5 +373,107 @@ pub(super) fn extract<'a>(lines: Vec<Line<'a>>) -> Result<(Vec<Line<'a>>, Vec<As
     if !variants.is_empty() && ordinary.iter().any(|l| l.tokens.first() == Some(&"owner")) {
         return Err("assembly currently requires a standalone K module without owners".into());
     }
+    // Clone only original private definitions. Keep body source spans,
+    // including all contracts. Never copy surrounding attributes.
+    let original = ordinary.len();
+    if !instances.is_empty()
+        && ordinary
+            .iter()
+            .rev()
+            .find(|r| !r.tokens.is_empty())
+            .is_some_and(|r| r.tokens.first() == Some(&"@"))
+    {
+        return Err("expected a declaration after the final attribute".into());
+    }
+    let mut generated = Vec::new();
+    for (i, id, line) in instances {
+        let end = (i + 1..original)
+            .find(|&j| ordinary[j].depth == 0 && !ordinary[j].tokens.is_empty())
+            .unwrap_or(original);
+        if generated.len() + end - i > 4096 {
+            return Err(format!("K line {line}: bind expands more than 4096 rows"));
+        }
+        if ordinary
+            .iter()
+            .any(|r| matches!(r.tokens.as_slice(), ["fn", n, ..] | ["pub","fn",n,..] if *n==id))
+        {
+            return Err(format!("K line {line}: duplicate bind function {id}"));
+        }
+        for (j, r) in ordinary[i..end].iter().enumerate() {
+            let mut tokens = r.tokens.clone();
+            if j == 0 {
+                tokens[1] = id;
+            }
+            generated.push(Line {
+                tokens,
+                number: if j == 0 { line } else { r.number },
+                depth: r.depth,
+                notices: vec![],
+                declaration: None,
+                comment: None,
+            });
+        }
+    }
+    ordinary.extend(generated);
     Ok((ordinary, variants))
+}
+
+#[test]
+fn bind_preserves_private_body_and_rejects_invalid_instances() {
+    let src = r#"fn twice(x:u64)->u64:
+  unsafe asm arm64 block inline "add x0, x0, x0"
+  unsafe asm arm64 bind again(x0=x3)
+  unsafe asm arm64 bind third(x0=x4)
+  facets no_gc, fuel
+  certify no_alloc
+  return x+%x
+
+pub fn run(x:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return again(x:)
+"#;
+    let (beam, versions) = super::lower_with_asm(src).unwrap();
+    assert_eq!(versions.len(), 3);
+    assert_eq!(versions[2].binding(), Some(("twice", "x0=x4")));
+    assert_eq!(beam.matches("certify: no_alloc").count(), 4, "{beam}");
+    assert_eq!(beam.matches("facets: no_gc").count(), 4, "{beam}");
+    for bad in [
+        format!("@export_abi\n{src}"),
+        format!("{src}\n@export_abi\n"),
+        src.replace("fn twice", "pub fn twice"),
+        src.replace("block inline", "block"),
+        src.replace(
+            "block inline \"add x0, x0, x0\"",
+            "block inline \"add x0, x0, x0\" words 0x8b000000",
+        ),
+        src.replace("again(", "third("),
+        src.replace("again(", "run("),
+        src.replace("again(x0=x3)", "again()"),
+        src.replace("again(x0=x3)", "again(x0=x3,)"),
+        src.replace("third(x0=x4)", "third(x3=x4)"),
+        src.replace("arm64 bind again", "x86_64 bind again"),
+        src.replace("bind again", "bind twice"),
+    ] {
+        assert!(super::lower_with_asm(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn bind_caps_both_instances_and_expanded_rows() {
+    let check = |count: usize, blanks: usize| {
+        let mut src = String::from(
+            "fn twice(x:u64)->u64:\n  unsafe asm arm64 block inline \"add x0, x0, x0\"\n",
+        );
+        for i in 0..count {
+            src.push_str(&format!("  unsafe asm arm64 bind copy{i}(x0=x3)\n"));
+        }
+        src.push_str(&"\n".repeat(blanks));
+        src.push_str("  return x+%x\n");
+        extract(super::lines(&src).unwrap()).map(|(rows, _)| rows.len())
+    };
+    assert!(check(32, 0).is_ok());
+    assert!(check(33, 0).unwrap_err().contains("32 register instances"));
+    assert!(check(1, 4094).is_ok());
+    assert!(check(1, 4095).unwrap_err().contains("4096 rows"));
 }

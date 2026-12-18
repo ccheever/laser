@@ -3,8 +3,14 @@ from compare import HERE, digest, run, m, linked, os, Path, random, sys, csv, js
 import re
 import subprocess
 
-AUDIT = "--audit" in sys.argv
-if AUDIT:
+if sum(flag in sys.argv for flag in ("--eight", "--quad", "--audit")) > 1:
+    raise SystemExit("choose one experiment")
+# @ref LLP 0049.016.003#revision — substitute Eight for the Quad slot.
+EIGHT = "--eight" in sys.argv
+if EIGHT:
+    sys.argv.remove("--eight")
+AUDIT = EIGHT or "--audit" in sys.argv
+if "--audit" in sys.argv:
     sys.argv.remove("--audit")
 QUAD = "--quad" in sys.argv
 if QUAD:
@@ -19,6 +25,30 @@ SIZES = (32, 34, 2048, 2050, 262144, 262146) if AUDIT else (32, 2048, 262144)
 TRIALS = range(16)
 
 
+def experiment():
+    sources = ["ops.lsrk", "entry.lsrk", "second.in", "edit.in", "speed.c",
+               "audit.rs" if AUDIT else "controls.rs", "hand.s", "cases.s"]
+    if QUAD:
+        sources.append("eight.in" if EIGHT else "quad.in")
+    return {
+        "mode": "eight" if EIGHT else "audit" if AUDIT else "quad" if QUAD else "handoff",
+        "quad_providers": (["fold", "next_pair", "third", "fourth", "tail_pair"] if EIGHT
+                           else ["fold", "next_pair"] if QUAD else []),
+        "sources": {name: digest(HERE / name) for name in sources},
+    }
+
+
+def checked_manifest(w, legacy=False):
+    ids = json.loads((w / "objects.json").read_text())
+    if "experiment" in ids:
+        assert ids["experiment"] == experiment(), "experiment or sources differ"
+    else:
+        # The four checked-in snapshots predate experiment descriptors.
+        old = {"handoff": "handoff", "repeat": "handoff", "double": "quad", "audit": "audit"}
+        assert legacy and w.parent == HERE and old.get(w.name) == experiment()["mode"], "unlabeled experiment"
+    return ids
+
+
 def kbuild(w, name, out, exe=None, bound=False, reject=False, provider="fold"):
     d = w / name
     flags = ["--require-loop-words", "entry.apply=ops.fold" + ("@7" if bound else "")]
@@ -26,6 +56,9 @@ def kbuild(w, name, out, exe=None, bound=False, reject=False, provider="fold"):
     if name == "quad":
         choice += ",ops.next_pair"
         flags = ["--require-loop-words", "entry.apply=ops." + provider + "@14"]
+        if EIGHT:
+            choice += ",ops.third,ops.fourth,ops.tail_pair"
+            flags = ["--require-loop-words", "entry.apply=ops.fold+ops.next_pair+ops.third+ops.fourth@28"]
     if exe:
         flags += ["--require-linked-entries", exe]
     cmd = [os.environ["LASER"], "build", "entry.lsrk", "--release", "--prove-asm",
@@ -37,6 +70,9 @@ def kbuild(w, name, out, exe=None, bound=False, reject=False, provider="fold"):
         return
     assert p.returncode == 0, (p.stdout, p.stderr)
     j = json.loads(p.stdout)
+    if EIGHT and name == "quad":
+        hits = j["native"]["loop_words"]["packets"]
+        assert [h["provider"] for h in hits] == choice.split(",")[:-1]
     if exe:
         assert j["native"]["linked_entries"]["entries"][0]["function"] == "entry.apply"
         assert not j["caller_verified"]
@@ -59,7 +95,7 @@ def build_k(w):
     if QUAD:
         (w / "quad").mkdir()
         (w / "quad/entry.lsrk").write_bytes((HERE / "entry.lsrk").read_bytes())
-        (w / "quad/ops.lsrk").write_bytes((HERE / "quad.in").read_bytes())
+        (w / "quad/ops.lsrk").write_bytes((HERE / ("eight.in" if EIGHT else "quad.in")).read_bytes())
         print("quad", kbuild(w, "quad", "native"), flush=True)
 
 
@@ -112,15 +148,27 @@ def inspect(w, exe, out):
         assert matches
     print(exe.name, "first route", hex(routes[0]), "base", hex(pos["_base_apply"]))
     listing = run(w, "llvm-objdump", "-d", exe)
+    if EIGHT and exe.name != "redirected":
+        for symbol in ("_quad_apply", "_simd_apply", "_hand_apply"):
+            body = listing.split("<" + symbol + ">:\n")[1].split("\n\n")[0]
+            branches = re.findall(r"(?m)^([0-9a-f]+): \w+\s+b\.\w+\s+0x(\w+)", body)
+            heads = [int(j, 16) for i, j in branches if int(j, 16) < int(i, 16)]
+            assert len(heads) == (2 if symbol == "_quad_apply" else 1)
+            print(exe.name, symbol, "loop heads mod 64", [h % 64 for h in heads])
     # External control restricted to these reviewable linear loops.
     # Pair counts come from manual inspection of pointer advances.
-    wide = [("quad", 2)] if QUAD else []
+    wide = [("quad", 4 if EIGHT else 2)] if QUAD else []
     for name, pairs in [*wide, ("base", 1), ("swap", 1), ("restore", 1), ("edit", 1),
                         ("fused", 1), ("twice", 2), ("hand", 8)]:
         body = listing.split("<_" + name + "_apply>:\n")[1].split("\n\n")[0]
         assert not re.search(r"\b(bl|blr|br)\s", body)
         branches = re.findall(r"(?m)^([0-9a-f]+): \w+\s+b\.\w+\s+0x(\w+)", body)
-        [(end, start)] = [(int(i, 16), int(j, 16)) for i, j in branches if int(j, 16) < int(i, 16)]
+        loops = [(int(i, 16), int(j, 16)) for i, j in branches if int(j, 16) < int(i, 16)]
+        if EIGHT and name == "quad":
+            main, tail = loops
+            assert main[0] < tail[1]
+            loops = [main]
+        [(end, start)] = loops
         loop = [line for line in body.splitlines() if ":" in line and
                 start <= int(line.split(":")[0], 16) <= end]
         assert len(loop) * 4 == end - start + 4
@@ -133,7 +181,10 @@ def inspect(w, exe, out):
 
 
 def examine(w):
-    ids = {}
+    ids = {"experiment": experiment()}
+    if QUAD:
+        selected = json.loads((w / "quad/native/ops.selection.json").read_text())["assembly"]["selections"]
+        assert sorted(v["function"] for v in selected) == sorted(ids["experiment"]["quad_providers"])
     with (w / "linked.csv").open("w") as out:
         print("exe,symbol,address,bytes,sha256", file=out)
         for o in r.ORDERS:
@@ -151,14 +202,14 @@ def examine(w):
                 run(w, exe)
                 ids[exe.name] = digest(exe)
             print(o, "positions", {n: len(s) for n, s in variants.items()})
-            assert all(len(variants[n]) == 4 for n in K)
+            assert all(len(variants[n]) == 4 for n in (*K, *EXTRA))
         inspect(w, w / "redirected", out)
     ids["linked.csv"] = digest(w / "linked.csv")
     (w / "objects.json").write_text(json.dumps(ids, indent=2) + "\n")
 
 
 def check_quad(w):
-    for provider in ("fold", "next_pair"):
+    for provider in (("fold",) if EIGHT else ("fold", "next_pair")):
         checked = "checked-" + provider
         size = kbuild(w, "quad", checked, w / "first0", provider=provider)
         assert digest(w / "quad" / checked / "lib.a") == digest(w / "quad/native/lib.a")
@@ -192,10 +243,11 @@ def check(w):
 
 def measure(w):
     rng = random.Random(142)
-    ids = json.loads((w / "objects.json").read_text())
+    ids = checked_manifest(w)
     jobs = [(o, i) for o in r.ORDERS for i in r.LINKS]
     for name, expected in ids.items():
-        assert digest(w / name) == expected
+        if name != "experiment":
+            assert digest(w / name) == expected
     with (w / "samples.csv").open("x") as out:
         print("order,link,trial,n,pass,arm,reps,elapsed", file=out)
         for t in rng.sample(list(TRIALS), len(TRIALS)):
@@ -209,7 +261,9 @@ def measure(w):
 
 
 def report(w):
-    ids = json.loads((w / "objects.json").read_text())
+    ids = checked_manifest(w, legacy=True)
+    if EIGHT:
+        print("Eight in quad slot, four pairs plus tail_pair cleanup")
     for name in ("samples.csv", "linked.csv"):
         assert digest(w / name) == ids[name]
     data = {}
@@ -241,7 +295,7 @@ def report(w):
 
 if __name__ == "__main__":
     if not __debug__ or len(sys.argv) != 3:
-        raise SystemExit("python3 transfer.py [--quad|--audit] prepare|measure|report DIRECTORY (assertions required)")
+        raise SystemExit("python3 transfer.py [--quad|--audit|--eight] prepare|measure|report DIRECTORY (assertions required)")
     root = Path(sys.argv[2]).resolve()
     if sys.argv[1] == "prepare":
         build_k(root)

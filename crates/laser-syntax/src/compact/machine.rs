@@ -1,6 +1,8 @@
 //! @ref LLP 0046.007#dataflow — the only exposed strings are reconstructed
 //! from enumerated forms and range-checked register and lane numbers.
+mod bind;
 use super::Result;
+use bind::Registers;
 use std::collections::BTreeSet;
 
 // @ref LLP 0046.031#revision — (0, 0) denotes a scalar input.
@@ -78,7 +80,8 @@ enum Producer {
     Difference,
 }
 
-struct State {
+struct State<'a> {
+    registers: &'a Registers,
     integer: [bool; 16],
     vector: [Vector; 8],
     chunks: [u8; 6],
@@ -122,9 +125,9 @@ fn location<'a>(register: &str, ops: &'a [&'a str]) -> Result<(MachineLocation, 
     }
 }
 
-impl State {
+impl State<'_> {
     fn source(&self, s: &str) -> Result<usize> {
-        let r = reg(s, 'x', "")?;
+        let r = self.registers.reg(s, 'x', "")?;
         if !self.integer[r] {
             return Err(format!("x{r} is not an initialized integer"));
         }
@@ -139,7 +142,7 @@ impl State {
     }
 
     fn full(&self, src: &str, shape: &str) -> Result<usize> {
-        let n = reg(src, 'v', shape)?;
+        let n = self.registers.reg(src, 'v', shape)?;
         if self.vector[n] != Vector::Bytes {
             return Err("need 16 initialized byte lanes".into());
         }
@@ -170,7 +173,9 @@ impl State {
             }
             _ => return Err(invalid.into()),
         };
-        let base = reg(at.strip_prefix('[').ok_or(invalid)?, 'x', "")?;
+        let base = self
+            .registers
+            .reg(at.strip_prefix('[').ok_or(invalid)?, 'x', "")?;
         let index = self
             .leaf
             .inputs
@@ -196,8 +201,8 @@ impl State {
     fn pair(&mut self, a: &str, b: &str, addr: &[&str]) -> Result<(String, u32)> {
         let vector = a.starts_with('q');
         let class = if vector { 'q' } else { 'x' };
-        let d = reg(a, class, "")?;
-        let e = reg(b, class, "")?;
+        let d = self.registers.reg(a, class, "")?;
+        let e = self.registers.reg(b, class, "")?;
         if d == e {
             return Err("ldp needs two distinct destinations".into());
         }
@@ -239,7 +244,11 @@ impl State {
             [b, k] => (*b, immediate(k.strip_suffix(']').ok_or(invalid)?, 64)?),
             _ => return Err(invalid.into()),
         };
-        if reg(base.strip_prefix('[').ok_or(invalid)?, 'x', "")? != plan.base {
+        if self
+            .registers
+            .reg(base.strip_prefix('[').ok_or(invalid)?, 'x', "")?
+            != plan.base
+        {
             return Err("wrong result base".into());
         }
         let vector = sources[0].starts_with('q');
@@ -255,8 +264,10 @@ impl State {
             (_, true) => (0xad000000, 15),
         };
         let mut bits = opcode | ((offset / unit) as u32) << shift | (plan.base as u32) << 5;
+        let mut names = Vec::new();
         for (j, src) in sources.iter().enumerate() {
-            let r = reg(src, class, "")?;
+            let r = self.registers.reg(src, class, "")?;
+            names.push(format!("{class}{r}"));
             bits |= (r as u32) << (j * 10);
             for i in 0..unit / 8 {
                 let place = if vector {
@@ -276,14 +287,14 @@ impl State {
             format!(", #{offset}")
         };
         Ok((
-            format!("{op} {}, [x{}{suffix}]", sources.join(", "), plan.base),
+            format!("{op} {}, [x{}{suffix}]", names.join(", "), plan.base),
             bits,
         ))
     }
 
     fn load(&mut self, dst: &str, address: &[&str]) -> Result<(String, u32)> {
         let (base, chunk, suffix) = self.address(address, 1)?;
-        let d = reg(dst, 'q', "")?;
+        let d = self.registers.reg(dst, 'q', "")?;
         self.vector(d, Vector::Bytes);
         let encoding = 0x3dc00000 | chunk << 10 | (base as u32) << 5 | d as u32;
         Ok((format!("ldr q{d}, [x{base}{suffix}]"), encoding))
@@ -302,7 +313,7 @@ impl State {
         };
         match (op, operands.as_slice()) {
             ("rev" | "rbit" | "clz", [d, n]) => {
-                let d = reg(d, 'x', "")?;
+                let d = self.registers.reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 self.write(d);
                 let (name, base) = match op {
@@ -315,7 +326,7 @@ impl State {
             // @ref LLP 0046.013#proposal — shifts and extraction are aliases
             // of UBFM. In particular LSL #0 is the identity with immr=0.
             ("lsl" | "lsr" | "ror", [d, n, shift]) => {
-                let d = reg(d, 'x', "")?;
+                let d = self.registers.reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 let s = immediate(shift, 64)?;
                 let (base, r, last) = match op {
@@ -330,7 +341,7 @@ impl State {
                 ))
             }
             ("ubfx", [d, n, start, width]) => {
-                let d = reg(d, 'x', "")?;
+                let d = self.registers.reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 let start = immediate(start, 64)?;
                 let width = immediate(width, 65 - start)?;
@@ -359,7 +370,7 @@ impl State {
                 let (d, base) = if op == "uadalp" {
                     (self.full(dst, to)?, 0x6e206800)
                 } else {
-                    (reg(dst, 'v', to)?, 0x6e202800)
+                    (self.registers.reg(dst, 'v', to)?, 0x6e202800)
                 };
                 self.vector(d, Vector::Bytes);
                 Ok((
@@ -374,6 +385,8 @@ impl State {
                 if !add.full() || [d, a, b].iter().any(|&r| r >= self.vector.len()) {
                     return Err("expected full vector ADD with v0..v7".into());
                 }
+                let add = add.remap(&self.registers.v);
+                let (d, [a, b]) = add.registers();
                 if self.vector[a] != Vector::Bytes || self.vector[b] != Vector::Bytes {
                     return Err("need 16 initialized byte lanes".into());
                 }
@@ -384,7 +397,7 @@ impl State {
             // @ref LLP 0046.018#proposal — OR reads both full vectors
             // before updating the destination, including tied operands.
             ("orr" | "bic" | "eor", [d, n, m]) if d.starts_with('v') => {
-                let d = reg(d, 'v', ".16b")?;
+                let d = self.registers.reg(d, 'v', ".16b")?;
                 let n = self.bytes(n)?;
                 let m = self.bytes(m)?;
                 self.vector(d, Vector::Bytes);
@@ -404,7 +417,7 @@ impl State {
                 "add" | "sub" | "adds" | "subs" | "mul" | "and" | "bic" | "orr" | "eor",
                 [d, n, m],
             ) => {
-                let d = reg(d, 'x', "")?;
+                let d = self.registers.reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 let m = self.source(m)?;
                 self.write(d);
@@ -431,7 +444,7 @@ impl State {
             // @ref LLP 0046.014#proposal — a flag writer defines all NZCV
             // bits and both inputs must exist even if one is never selected.
             ("csel", [d, n, m, cond]) => {
-                let d = reg(d, 'x', "")?;
+                let d = self.registers.reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 let m = self.source(m)?;
                 if self.leaf.flags.is_none() {
@@ -463,11 +476,11 @@ impl State {
             ("cnt" | "addv" | "umaxv", [dst, src]) => {
                 let n = self.bytes(src)?;
                 if op == "cnt" {
-                    let d = reg(dst, 'v', ".16b")?;
+                    let d = self.registers.reg(dst, 'v', ".16b")?;
                     self.vector(d, Vector::Bytes);
                     Ok((format!("cnt v{d}.16b, v{n}.16b"), word(0x4e205800, d, n, 0)))
                 } else {
-                    let d = reg(dst, 'b', "")?;
+                    let d = self.registers.reg(dst, 'b', "")?;
                     self.vector(d, Vector::Low);
                     let base = if op == "addv" { 0x4e31b800 } else { 0x6e30a800 };
                     Ok((format!("{op} b{d}, v{n}.16b"), word(base, d, n, 0)))
@@ -483,7 +496,7 @@ impl State {
                     ('d', ".4s", Vector::Double, 0x6eb03800)
                 };
                 let n = self.full(src, from)?;
-                let d = reg(dst, scalar, "")?;
+                let d = self.registers.reg(dst, scalar, "")?;
                 self.vector(d, shape);
                 Ok((
                     format!("uaddlv {scalar}{d}, v{n}{from}"),
@@ -492,15 +505,15 @@ impl State {
             }
             ("uaddlv", [dst, src]) => {
                 let n = self.bytes(src)?;
-                let d = reg(dst, 'h', "")?;
+                let d = self.registers.reg(dst, 'h', "")?;
                 self.vector(d, Vector::Half);
                 Ok((format!("uaddlv h{d}, v{n}.16b"), word(0x6e303800, d, n, 0)))
             }
             // @ref LLP 0049.013.000#revision — after a scalar write only
             // the matching lane-zero extraction is available.
             ("umov", [dst, src]) if src.ends_with(".s[0]") => {
-                let d = reg(dst, 'w', "")?;
-                let n = reg(src, 'v', ".s[0]")?;
+                let d = self.registers.reg(dst, 'w', "")?;
+                let n = self.registers.reg(src, 'v', ".s[0]")?;
                 if self.vector[n] != Vector::Single {
                     return Err("expected a scalar S reduction".into());
                 }
@@ -508,12 +521,12 @@ impl State {
                 Ok((format!("umov w{d}, v{n}.s[0]"), word(0x0e043c00, d, n, 0)))
             }
             ("umov", [dst, src]) if src.contains(".d[") => {
-                let d = reg(dst, 'x', "")?;
+                let d = self.registers.reg(dst, 'x', "")?;
                 let (name, lane) = src
                     .strip_suffix(']')
                     .and_then(|s| s.split_once(".d["))
                     .ok_or("expected vN.d[lane]")?;
-                let n = reg(name, 'v', "")?;
+                let n = self.registers.reg(name, 'v', "")?;
                 let lane = number(lane, 2)?;
                 if self.vector[n] != Vector::Bytes
                     && !(lane == 0 && self.vector[n] == Vector::Double)
@@ -527,8 +540,8 @@ impl State {
                 ))
             }
             ("umov", [dst, src]) if src.ends_with(".h[0]") => {
-                let d = reg(dst, 'w', "")?;
-                let n = reg(src, 'v', ".h[0]")?;
+                let d = self.registers.reg(dst, 'w', "")?;
+                let n = self.registers.reg(src, 'v', ".h[0]")?;
                 if !matches!(self.vector[n], Vector::Bytes | Vector::Half) {
                     return Err("undefined halfword lane".into());
                 }
@@ -536,12 +549,12 @@ impl State {
                 Ok((format!("umov w{d}, v{n}.h[0]"), word(0x0e023c00, d, n, 0)))
             }
             ("umov", [dst, src]) => {
-                let d = reg(dst, 'w', "")?;
+                let d = self.registers.reg(dst, 'w', "")?;
                 let (src, i) = src
                     .strip_suffix(']')
                     .and_then(|s| s.split_once(".b["))
                     .ok_or("expected vN.b[lane]")?;
-                let n = reg(src, 'v', "")?;
+                let n = self.registers.reg(src, 'v', "")?;
                 let lane = number(i, 16)?;
                 if matches!(
                     self.vector[n],
@@ -613,6 +626,15 @@ impl MachineLeaf {
     }
 
     pub(super) fn parse(body: &[&str], units: &[u8], block: bool) -> Result<Self> {
+        Self::parse_mapped(body, units, block, &Registers::identity())
+    }
+
+    fn parse_mapped(
+        body: &[&str],
+        units: &[u8],
+        block: bool,
+        registers: &Registers,
+    ) -> Result<Self> {
         let inputs = units.len();
         if !(1..=6).contains(&inputs) {
             return Err("expected 1–6 inputs".into());
@@ -715,7 +737,13 @@ impl MachineLeaf {
         if !(1..=64).contains(&ops.len()) || (!block && ops.last() != Some(&"\"ret\"")) {
             return Err("expected 1–64 fixed instructions ending with a quoted ret".into());
         }
+        let inputs = inputs.into_iter().map(|p| registers.location(p)).collect();
+        let outputs = outputs.into_iter().map(|p| registers.location(p)).collect();
+        if let Some(plan) = &mut stores {
+            plan.base = registers.x[plan.base];
+        }
         let mut state = State {
+            registers,
             integer: [false; 16],
             vector: [Vector::Empty; 8],
             chunks: [0; 6],

@@ -137,7 +137,7 @@ pub(super) fn build(
         }
     }
     let mut routes = vec![];
-    let mut cycle = None;
+    let mut patterns = std::collections::BTreeMap::new();
     let mut actual = BTreeSet::new();
     let mut objects = Vec::new();
     let mut demanded = None;
@@ -170,17 +170,19 @@ pub(super) fn build(
         }
         routes.extend(result.edges);
         for (function, words) in result.selected {
-            if settings
-                .loop_words
-                .as_ref()
-                .is_some_and(|q| q.provider == format!("{name}.{function}"))
-                && unit.variants().iter().any(|v| {
-                    v.function() == function
-                        && v.fixed()
-                            .is_some_and(|leaf| leaf.block() && leaf.inline_requested())
-                })
-            {
-                cycle = Some(words.clone());
+            if settings.loop_words.as_ref().is_some_and(|q| {
+                q.provider
+                    .split('+')
+                    .any(|p| p == format!("{name}.{function}"))
+            }) && unit.variants().iter().any(|v| {
+                v.function() == function
+                    && v.fixed()
+                        .is_some_and(|leaf| leaf.block() && leaf.inline_requested())
+            }) {
+                if patterns.values().any(|w| *w == words) {
+                    return Err("distinct loop providers have identical words".into());
+                }
+                patterns.insert(format!("{name}.{function}"), words.clone());
             }
             if terminal.as_deref() == Some(&format!("{name}.{function}")) {
                 demanded = Some(words);
@@ -209,9 +211,16 @@ pub(super) fn build(
             }
         }
     }
-    if settings.loop_words.is_some() && cycle.is_none() {
-        return Err("--require-loop-words needs a selected inline block".into());
-    }
+    let cycles = settings
+        .loop_words
+        .iter()
+        .flat_map(|q| q.provider.split('+'))
+        .map(|name| {
+            patterns.get(name).map(Vec::as_slice).ok_or_else(|| {
+                format!("--require-loop-words needs a selected inline block for {name}")
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let graph = blake3_hex(identity.as_bytes());
     // @ref LLP 0049.012.004#revision — a reference graph has
     // its own witnesses. Its modules never enter the native plan.
@@ -226,7 +235,7 @@ pub(super) fn build(
             &graph,
             root.as_deref().zip(demanded.as_deref()),
             &routes,
-            cycle.as_deref(),
+            &cycles,
             schedule,
         )
     };
